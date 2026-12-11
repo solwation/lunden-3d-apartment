@@ -56,6 +56,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
     readonly FurnitureLayoutBridge layout;
     readonly Task exchange;
     internal string DirectoryPath { get; }
+    internal int BusiestSecond => room.BusiestSecond; // #2695 (tests: the room's 6 messages a second)
     // FParse::Value also treats comma and ')' as separators in an unquoted value.
     internal string GameArgument => "-LundenPlayersBridge=" + DirectoryPath.Replace("%", "%25")
         .Replace(" ", "%20").Replace(",", "%2C").Replace(")", "%29");

@@ -144,6 +144,8 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     readonly Queue<string> events = new();
     long eventNumber;
     readonly SharedRoom shared = new();
+    // #2695: the computer games' shared top lists (/games, SharedGames.cs), next to the room
+    readonly SharedGames games = new(endpoint, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(capFile))!, "game-boards-key.txt"));
     readonly RoomNotices notices = new();
     RoomClock? clock;
 
@@ -159,7 +161,12 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     internal string? ClockPacket() { lock (gate) return clock?.Packet(); }
     internal void OfferShared(string packet)
     {
-        lock (gate) if (ownId.Length != 0 && Active() != null && shared.Offer(packet)) changed = Environment.TickCount64;
+        lock (gate)
+        {
+            if (ownId.Length == 0 || Active() is not { } now) return;
+            if (packet.StartsWith("shared\tgame\t", StringComparison.Ordinal)) { games.Offer(packet.Split('\t'), now.Name, now.Look); return; } // #2695
+            if (shared.Offer(packet)) changed = Environment.TickCount64;
+        }
     }
     internal string Table(PresenceFrame? next)
     {
@@ -168,10 +175,35 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // A welcome acknowledges the local player. Count active room members before they
             // send a position, while leaving away avatars out of the online total.
             int visitors = next == null || ownId.Length == 0 ? 0 : 1 + peers.Values.Count(peer => !peer.Away);
-            return PresencePacket.Write(snapshot, Events(), shared.Snapshot(ownId), visitors);
+            string rows = shared.Snapshot(ownId);
+            if (ownId.Length > 0) foreach (string top in games.Rows()) rows += "\n" + top; // #2695
+            return PresencePacket.Write(snapshot, Events(), rows, visitors);
         }
     }
     internal string Events() { lock (gate) return string.Join('\n', events); }
+
+    // #2695: the messages of the last second (PLAYERS.perSecond = 6 a connection), and the most seen in any second
+    const int PerSecond = 6;
+    readonly Queue<long> sends = new();
+    int busiest;
+    internal int BusiestSecond { get { lock (gate) return busiest; } }
+    void Sent(long now)
+    {
+        lock (gate)
+        {
+            while (sends.TryPeek(out long at) && now - at >= 1000) sends.Dequeue();
+            sends.Enqueue(now);
+            busiest = Math.Max(busiest, sends.Count);
+        }
+    }
+    bool Room(long now)
+    {
+        lock (gate)
+        {
+            while (sends.TryPeek(out long at) && now - at >= 1000) sends.Dequeue();
+            return sends.Count < PerSecond;
+        }
+    }
 
     readonly CancellationTokenSource stop = new();
     readonly string awayToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
@@ -360,6 +392,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 string? outgoing = fresh || repeat ? current.Message : now - lastWrite >= 10000 ? "p" : null;
                 if (outgoing != null)
                 {
+                    Sent(now);
                     await ws.SendAsync(Encoding.UTF8.GetBytes(outgoing).AsMemory(), WebSocketMessageType.Text, true, session.Token);
                     needsRepeat = fresh;
                     last = current.Message; lastWrite = now;
@@ -367,9 +400,11 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 SharedRoom.Command? action;
                 // #2691: a computer's game picture only in a round without a presence message (PLAYERS.perSecond), and only
                 // while somebody else stands in that computer's room
-                lock (gate) action = generation == startingGeneration ? shared.Next(outgoing == null ? ownId : null,
+                // #2695: never more than PLAYERS.perSecond messages in any second (the room drops the rest silently)
+                lock (gate) action = generation == startingGeneration && Room(Environment.TickCount64) ? shared.Next(outgoing == null ? ownId : null,
                     station => peers.Values.Any(p => !p.Away && p.Position is { } at && SharedComputers.Viewer(station, at))) : null;
                 if (action != null) {
+                    Sent(Environment.TickCount64);
                     await ws.SendAsync(Encoding.UTF8.GetBytes(action.Json).AsMemory(), WebSocketMessageType.Text, true, session.Token);
                     if (action.LocalChat is { } line)
                         lock (gate) if (generation == startingGeneration && ownId.Length != 0) shared.Local(current.Name, line);
@@ -420,6 +455,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     {
         stop.Cancel();
         if (pump != null) await pump;
+        await games.DisposeAsync();
         stop.Dispose();
     }
 }

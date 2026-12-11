@@ -126,6 +126,10 @@ def basic_graphs(bp, me):
     g.run(me + "SendRoom", Kind="power", Args="0")
 
     g, _ = pp.function(bp, "ClearFeed")
+    s = _side(g)  # #2695: a watched Meteoriter picture is forgotten too (our own round is never a feed)
+    s.branch(s.op("BooleanAND", A=s.get("Watching"), B=string_eq(s, s.get("FeedApp"), "meteors")))
+    s.run(me + "MReset")
+    g.set("FeedApp", "")
     g.set("Watching", False)
     i, done = g.count(0, 199)
     g.run(A + "Array_Set", TargetArray=g.get("Cells"), Index=i, Item=0, bSizeToFit=False)
@@ -147,6 +151,7 @@ def basic_graphs(bp, me):
     g.set("Running", string_eq(g, g.item(f, 12), "r"))
     g.set("GameOver", string_eq(g, g.item(f, 12), "o"))
     g.set("Watching", True)
+    g.set("FeedApp", "blocks")  # #2695
     g.run(me + "DrawMonitor")
 
 
@@ -217,10 +222,10 @@ def apply_graph(bp, me):
     s.set("ReleaseSent", True)
     s.run(me + "SendRoom", Kind="release", Args="")
     s.fork(keep, s.y + 300).set("ReleaseSent", False)
-    # nobody else's Klossar to watch any more
+    # nobody else's game to watch any more (#2695: or another app than the watched picture's)
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.get("Watching"), B=s.op("BooleanOR", A=s.op("Not_PreBool", A=_owner(s, 2)),
-                                                            B=s.pure(S + "NotEqual_StrStr", A=s.get("RoomApp"), B="blocks"))))
+                                                            B=s.pure(S + "NotEqual_StrStr", A=s.get("RoomApp"), B=s.get("FeedApp")))))
     s.run(me + "ClearFeed")
     g.run(me + "DrawMonitor")
 
@@ -242,6 +247,8 @@ def read_graph(bp, me):
     g.set("LastPacket", packet)
     g.set("SawRow", False)
     g.set("SawPicture", False)
+    for name in ("TopBoards", "TopNames", "TopScores", "TopMe"):  # #2695: the shared lists of this table
+        g.run(A + "Array_Clear", TargetArray=g.get(name))
     rows = local_value(g, "Rows", STRINGS, split(g, packet, "\n"))
     row, _, done = g.loop(rows)
     fields = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
@@ -260,9 +267,24 @@ def read_graph(bp, me):
                   B=s.op("EqualEqual_IntInt", A=count, B=PICTURE)))
     s.set("SawPicture", True)
     s.branch(s.op("BooleanAND", A=s.op("BooleanAND", A=_owner(s, 2), B=s.op("Not_PreBool", A=s.get("Session"))),
-                  B=s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Watching")),
+                  B=s.op("BooleanOR", A=s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Watching")),
+                                             B=s.pure(S + "NotEqual_StrStr", A=s.get("FeedApp"), B="blocks")),
                          B=s.op("NotEqual_IntInt", A=_int(s, s.item(fields, 2)), B=s.get("FeedN")))))
     s.run(me + "Feed", Fields=fields)
+    # #2695: another controller's Meteoriter (lime_screens.FeedMeteors)
+    s = _side(g)
+    s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pcmet\t", s.get("Station"), "\t"])),
+                  B=s.op("EqualEqual_IntInt", A=count, B=16)))
+    s.set("SawPicture", True)
+    s.branch(s.op("BooleanAND", A=s.op("BooleanAND", A=_owner(s, 2), B=s.op("Not_PreBool", A=s.get("Session"))),
+                  B=s.op("BooleanOR", A=s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Watching")),
+                                             B=s.pure(S + "NotEqual_StrStr", A=s.get("FeedApp"), B="meteors")),
+                         B=s.op("NotEqual_IntInt", A=_int(s, s.item(fields, 2)), B=s.get("FeedN")))))
+    s.run(me + "FeedMeteors", Fields=fields)
+    # #2695: the games' shared top lists (lime_screens.ReadTop)
+    s = _side(g)
+    s.branch(s.op("BooleanAND", A=string_eq(s, s.item(fields, 0), "gtop"), B=s.op("GreaterEqual_IntInt", A=count, B=4)))
+    s.run(me + "ReadTop", Fields=fields)
     g.branch(g.op("GreaterEqual_IntInt", A=count, B=4))
     seq = local_value(g, "Seq", pp.INT, _int(g, g.item(fields, 0)))
     g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=string_eq(g, g.item(fields, 1), "pcno"),

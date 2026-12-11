@@ -26,8 +26,8 @@ def variables():
             "MLeft": pp.BOOL, "MRight": pp.BOOL, "MThrust": pp.BOOL, "MFireHeld": pp.BOOL, "MSeeded": pp.BOOL, "MSeed": pp.BP.get_basic_type_by_name("int64")}
 
 
-EDITABLE = ("MSX", "MSY", "MSA", "MAlive", "MScore", "MLives", "MWave", "MRunning", "MOver", "MRX", "MBX", "MLeft", "MRight",
-            "MThrust", "MFireHeld", "MSeeded", "MSeed", "MMs")
+EDITABLE = ("MSX", "MSY", "MSA", "MAlive", "MSafeUntil", "MScore", "MLives", "MWave", "MRunning", "MOver", "MRX", "MRSize", "MBX",
+            "MLeft", "MRight", "MThrust", "MFireHeld", "MSeeded", "MSeed", "MMs")
 
 
 def d(g, op, a, b):
@@ -354,6 +354,10 @@ def draw(bp, c, me, w, h, text, rectangle, color, top_list):
     wave = hh.pure(S + "Concat_StrStr", A=hh.pure(S + "Concat_StrStr", A=T["wave"], B=hh.pure(S + "Conv_IntToString", InInt=hh.op("Max", A=1, B=hh.get("MWave")))),
                    B=hh.pure(S + "Concat_StrStr", A=" · ", B=lives))
     text(hh, canvas, wave, round(w * .72), round(h * .035), 2.0)
+    # #2695: another player's game: whose it is (as Klossar's sidebar)
+    hh = side(g)
+    hh.branch(hh.get("Watching"))
+    text(hh, canvas, hh.pure(S + "Concat_StrStr", A=hh.get("RoomName"), B=" spelar"), round(w * .03), round(h * .9), 1.6, 0x9FB0C8)
     # the start / game-over card with the profile's best rounds (overlay)
     g.branch(g.op("Not_PreBool", A=g.get("MRunning")))
     rectangle(g, canvas, 0, 0, w, h, "(R=0.002,G=0.003,B=0.006,A=0.72)")

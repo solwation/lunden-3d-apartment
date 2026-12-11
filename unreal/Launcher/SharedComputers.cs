@@ -20,6 +20,7 @@ namespace Lunden.Launcher;
 // SCREEN_SHARE.hz a second (unchanged every keyMs), numbered like ComputerHub.frameSeq. A relayed frame of the screen's
 // current owner (and app) comes back decoded the same strict way as decodeBlocks, as ScreenFeed keeps it:
 //   pcscr screen n cells piece turn x y next score lines level mode      (only while fresh: SCREEN_SHARE.staleMs)
+// #2695: Meteoriter's picture the same way both ways (SharedMeteors.cs: `shared scr screen meteors …` and `pcmet` rows).
 internal sealed partial class SharedComputers
 {
     // COMPUTER_MEDIA.stations: id, the floor it stands on (y) and its room `bounds` [x0, x1, z0, z1] (computerViewer).
@@ -49,7 +50,7 @@ internal sealed partial class SharedComputers
     readonly Dictionary<string, State> states = [];
     sealed record Feed(string From, string App, long N, long At, string Row);
     readonly Dictionary<string, Feed> feeds = [];
-    sealed record Outgoing(string F, long Offered);
+    sealed record Outgoing(string F, long Offered, string App = "blocks");
     readonly Dictionary<string, Outgoing> offered = [];
     readonly Dictionary<string, (string F, long At)> sent = [];
     long frameSeq = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 250; // ComputerHub.frameSeq (a reconnect never falls behind)
@@ -87,6 +88,12 @@ internal sealed partial class SharedComputers
     /// <summary>`shared scr screen blocks …` from the game: the web's encodeBlocks text, kept as the screen's newest picture.</summary>
     internal bool OfferFrame(string[] f)
     {
+        if (f.Length > 3 && f[3] == "meteors") // #2695
+        {
+            if (!IsStation(f[2]) || EncodeMeteors(f) is not { } m) return false;
+            offered[f[2]] = new(m, Environment.TickCount64, "meteors");
+            return true;
+        }
         if (f.Length != 14 || !IsStation(f[2]) || f[3] != "blocks" || f[4].Length != Cols * Height || f[4].Any(c => c is < '0' or > '7')
             || !Int(f[5], -1, 6, out int piece) || !Int(f[6], 0, 3, out int turn) || !Int(f[7], -3, Cols, out int x) || !Int(f[8], -4, Height, out int y)
             || !Int(f[9], -1, 6, out int next) || !Int(f[10], 0, 999_999_999, out int score) || !Int(f[11], 0, 9_999_999, out int lines)
@@ -114,17 +121,18 @@ internal sealed partial class SharedComputers
     }
 
     /// <summary>The newest picture that is due (ComputerHub.shareFrame / frameDue) while we control that computer and it runs
-    /// Klossar; nothing while nobody else stands in that computer's room (the web's `watchers`).</summary>
+    /// the picture's game (Klossar, or #2695 Meteoriter); nothing while nobody else stands in that computer's room (the web's
+    /// `watchers`).</summary>
     internal string? NextFrame(string own, Func<Station, bool> watched)
     {
         long now = Environment.TickCount64;
         foreach (var (screen, o) in offered)
         {
-            if (now - o.Offered > OfferMs || states.GetValueOrDefault(screen) is not { Power: true, App: "blocks" } s || Owner(s, own) != 1) continue;
+            if (now - o.Offered > OfferMs || states.GetValueOrDefault(screen) is not { Power: true } s || s.App != o.App || Owner(s, own) != 1) continue;
             if (sent.TryGetValue(screen, out var last) && (now - last.At < 1000 / Hz || o.F == last.F && now - last.At < KeyMs)) continue;
             if (!watched(Stations.First(x => x.Id == screen))) { sent.Remove(screen); continue; }
             sent[screen] = (o.F, now);
-            return JsonSerializer.Serialize(new { t = "scr", screen, app = "blocks", n = ++frameSeq, f = o.F });
+            return JsonSerializer.Serialize(new { t = "scr", screen, app = o.App, n = ++frameSeq, f = o.F });
         }
         return null;
     }
@@ -213,15 +221,15 @@ internal sealed partial class SharedComputers
     void ReceiveFrame(JsonElement m)
     {
         if (!m.TryGetProperty("screen", out var sc) || sc.ValueKind != JsonValueKind.String || !IsStation(sc.GetString()!)
-            || !m.TryGetProperty("app", out var a) || a.ValueKind != JsonValueKind.String || a.GetString() != "blocks"
+            || !m.TryGetProperty("app", out var a) || a.ValueKind != JsonValueKind.String || a.GetString() is not ("blocks" or "meteors")
             || !m.TryGetProperty("n", out var nv) || nv.ValueKind != JsonValueKind.Number || !nv.TryGetInt64(out long n) || n < 0
             || !m.TryGetProperty("f", out var fv) || fv.ValueKind != JsonValueKind.String
             || !m.TryGetProperty("i", out var iv) || iv.ValueKind != JsonValueKind.String || !Sender().IsMatch(iv.GetString()!)) return;
-        string screen = sc.GetString()!, from = iv.GetString()!, f = fv.GetString()!;
+        string screen = sc.GetString()!, from = iv.GetString()!, f = fv.GetString()!, app = a.GetString()!;
         if (f.Any(c => c is < '\x20' or > '\x7e')) return;
-        if (feeds.TryGetValue(screen, out var old) && old.From == from && old.App == "blocks" && n <= old.N) return;
-        if (Decode(f) is not { } row) return;
-        feeds[screen] = new(from, "blocks", n, Environment.TickCount64, row);
+        if (feeds.TryGetValue(screen, out var old) && old.From == from && old.App == app && n <= old.N) return;
+        if ((app == "blocks" ? Decode(f) : DecodeMeteors(f)) is not { } row) return;
+        feeds[screen] = new(from, app, n, Environment.TickCount64, row);
     }
 
     static int Owner(State s, string own) => s.Owner == null ? 0 : s.Owner == own || own.Length > 16 && s.Owner == own[..16] ? 1 : 2;
@@ -239,7 +247,7 @@ internal sealed partial class SharedComputers
             // ScreenFeed.current: only the owner's picture of its current app, while fresh, and never our own
             if (owner == 2 && s.Power && feeds.TryGetValue(station.Id, out var feed) && feed.From == s.Owner && feed.App == s.App
                 && now - feed.At <= StaleMs)
-                yield return string.Join('\t', "pcscr", station.Id, feed.N.ToString(CultureInfo.InvariantCulture), feed.Row);
+                yield return string.Join('\t', feed.App == "meteors" ? "pcmet" : "pcscr", station.Id, feed.N.ToString(CultureInfo.InvariantCulture), feed.Row);
         }
     }
 }

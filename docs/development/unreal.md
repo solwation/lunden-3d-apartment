@@ -169,6 +169,11 @@ tools/unreal-engine/game-catalogue.mjs        (#2694) writes/--checks game-catal
 tools/unreal-engine/python/lime_meteors.py    Meteoriter in BP_LundenLime (#2694): src/meteors.js and drawMeteors in Blueprint
 tools/unreal-engine/python/lime_catalogue.py  the Lime's game choice and the profile's finished rounds (SG_LundenArcade, #2694)
 tools/unreal-engine/tests/test_lime_catalogue.py  PIE (-WithRhi): Meteoriter's fixture, choose, play, switch and reopen (#2694)
+unreal/Launcher/SharedMeteors.cs              (#2695) Meteoriter's onlooker picture both ways: encodeMeteors / decodeMeteors
+unreal/Launcher/SharedGames.cs                (#2695) the games' shared top lists (/games): post a round, read the list, `gtop` rows
+tools/unreal-engine/python/lime_screens.py    Meteoriter for onlookers, rounds posted, the shared lists on the card (#2695)
+tools/unreal-engine/tests/meteors-wire.mjs    the web's own Meteoriter frames for SharedScreensTests (#2695)
+tools/unreal-engine/tests/test_lime_screens.py  PIE (-WithRhi): watch, switch, records and reconnect on Lime (#2695)
 tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune against tv-contract.json, the remote taken with E, then on
                                    each set a click on, a click to another programme through snow and the power button off, each
                                    time only the aimed set changing; two programmes per set for the web/Unreal pairs;
@@ -3855,6 +3860,26 @@ of a game stay with the profile (`src/gameboards.js`: `lunden.gameBest.<board>`,
   tick; E, 3, Space and the held keys play a round; 2 switches to Klossar and keeps the round; a new play session for the
   same profile reads the rounds back. Results: [docs/verification/2694/](../verification/2694/README.md).
 
+
+## Onlookers and shared records on the computers (#2695)
+
+The web shows a controller's single-player game to the others in the computer's room (#2241 `src/screenshare.js`) and
+keeps a top list per game on the Worker (#1577 `src/gameboards.js`, `cloudflare/games.js`). Unreal now does both for
+Klossar and Meteoriter:
+- **Pictures.** The launcher encodes the game's state as the web's frame text (`SharedComputers.cs` for Klossar,
+  `SharedMeteors.cs` for Meteoriter, the vector or grid form), paced at `SCREEN_SHARE.hz`. Another controller's frame comes
+  back decoded the same strict way (`pcscr` / `pcmet` rows). `lime_screens.py` draws a watched Meteoriter with the game's
+  own drawing; a watcher never runs the game. Another app or another controller drops the picture.
+- **Records.** A finished round above 0 is posted once to `/games/<game>` with a per-installation, per-profile id
+  (`SharedGames.cs`; HMAC of the profile with a random key in the launcher's user data), the presence name and look.
+  The lists are read when the computer is taken, at most every `GAME_BOARDS.cacheMs`. While a list has come, Meteoriter's
+  card shows it under "Topplista" with our own row marked; otherwise the profile's own rounds (#2694).
+- **Budget.** The room loop never sends more than `PLAYERS.perSecond` (6) messages in any second (`PlayerRoom.cs`).
+- **Not ported.** Klossar's card has no room for the list in its sidebar (the round is still posted); Ormstriden's
+  server-written list (with Ormstriden, #3024).
+- **Verification.** `SharedScreensTests` (the web's frames both ways, the Worker's lists, and a live test against
+  `cloudflare/dev.mjs` with a web player from the web's own code) and `tests/test_lime_screens.py` (`-WithRhi`).
+  Results: [docs/verification/2695/](../verification/2695/README.md).
 ## Outdoor gym at Karpvägen (#2686)
 
 The web builds its outdoor gym in `src/main.js` (`new OutdoorGym` on `parkGround`), outside `buildWorld`, so the

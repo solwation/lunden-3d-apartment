@@ -134,7 +134,8 @@ def install(bp, spec, method):
     rested = g.fork(idle, 1100)
     # (shared: the room's app and who uses the computer, as drawComputerMenu / drawArcadeCard)
     other = rested.op("BooleanAND", A=rested.get("Shared"), B=rested.op("EqualEqual_IntInt", A=rested.get("RoomOwner"), B=2))
-    klossar = rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="blocks")
+    klossar = rested.op("BooleanOR", A=rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="blocks"),
+                        B=rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="meteors"))  # (#2695: a game)
     user = rested.pure("KismetStringLibrary:Concat_StrStr", A=rested.get("RoomName"),
                        B=rested.op("SelectString", A=" spelar.", B=lime_shared.IN_USE, bPickA=klossar))
     # #2693: larger, lighter words: the station's name and the key, readable from where one stands
@@ -146,7 +147,9 @@ def install(bp, spec, method):
     rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
     # #2694: a Meteoriter session (lime_meteors.MDraw), local or the room's app
-    klossar = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("Session"), B=g.pure(
+    # (#2695: also another controller's Meteoriter, drawn from their picture)
+    watched = g.op("BooleanAND", A=g.get("Watching"), B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("FeedApp"), B="meteors"))
+    klossar = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanOR", A=g.get("Session"), B=watched), B=g.pure(
         "KismetStringLibrary:EqualEqual_StrStr", A=g.pure(method + "ActiveApp", result="App"), B="meteors"))))
     meteors = g.fork(klossar, 1300)
     meteors.run(method + "MDraw", Canvas=canvas)

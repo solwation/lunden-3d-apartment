@@ -8,9 +8,12 @@
 // stdin, one JSON per line: { "at": [x, y, z] }, { "power": [screen, true|false] }, { "claim": screen }, { "close": screen },
 //   { "app": [screen, app] }, { "start": screen } (a Klossar round, shared while we control), { "play": [screen, action] }
 //   (left / right / rotate / soft / hard), { "leave": 1 }
+//   #2695: { "meteors": screen } (a Meteoriter round with src/meteors.js, steered by a fixed pattern, shared with
+//   SCREEN_CODECS.meteors while we control), { "top": game } (GameBoards.refresh, forced) and { "submit": [game, result] }
+//   (GameBoards.submit with the web's own player id; the client's third argument is the Worker's http origin)
 // stdout, one JSON per line: { "welcome": id }; for each computer message { "screen", "k", "why", "q", "owner", "name",
 //   "power", "app", "owns", "notice" }; for each accepted picture { "scr", "n", "from", "frame": decodeBlocks(f) }; for each
-//   sent picture { "sent", "n", "f" }.
+//   sent picture { "sent", "n", "f", "app" }; #2695: for each list { "top": game, "rows": GameBoards.top(game), "global" }.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -34,12 +37,18 @@ const element = () => {
 globalThis.document = { createElement: element, body: element(), head: element(), addEventListener() {}, hidden: false };
 globalThis.window = { addEventListener() {} };
 globalThis.location = { origin: 'https://solwation.github.io', href: 'https://solwation.github.io/lunden-3d-apartment/' };
+const store = new Map(); // (the profile's localStorage for GameBoards' local rounds)
+globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const { CinemaPlayer } = await import('../../../src/cinemaplayer.js');
 const { COMPUTER_MEDIA, SCREEN_SHARE, computerViewer } = await import('../../../src/config.js');
 const { SCREEN_CODECS, ScreenFeed, cleanScreenRelay, frameDue, decodeBlocks } = await import('../../../src/screenshare.js');
 const { BlocksGame } = await import('../../../src/blocks.js');
+const { MeteorsGame } = await import('../../../src/meteors.js');
+const { GameBoards } = await import('../../../src/gameboards.js');
 
-const [url, name = 'Webb'] = process.argv.slice(2);
+const [url, name = 'Webb', http = ''] = process.argv.slice(2);
+const playerId = `web-${process.pid}-player`; // (lunden.playerId)
+const boards = new GameBoards({ url: http, id: () => playerId, name: () => name, look: () => '' });
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 let id = '', connected = false, notice = null, frameSeq = Math.floor(Date.now() / 250);
 const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`, { headers: { Origin: 'https://solwation.github.io' } });
@@ -50,7 +59,7 @@ for (const info of COMPUTER_MEDIA.stations) {
   player.load = async function (video) { this.video = video; };
   player.onNotice = (text) => { notice = text; };
   player.net = { ready: net.ready, id: net.id, send: (m) => net.send({ ...m, screen: info.id }) }; // ComputerHub.connect
-  sessions.set(info.id, { info, player, feed: new ScreenFeed(), game: null, shared: null });
+  sessions.set(info.id, { info, player, feed: new ScreenFeed(), game: null, shared: null, app: 'blocks' });
 }
 let p = [0, 0, 0];
 // ComputerHub.update: a computer's session is live while the player stands in its room (computerViewer)
@@ -68,7 +77,7 @@ ws.onmessage = (e) => {
   if (m.t === 'scr') { // ComputerHub.receiveScreen
     const c = cleanScreenRelay(m), s = c && sessions.get(c.screen), pl = s?.player;
     if (!s || !pl.inside || pl.owns || pl.state?.owner !== c.i || pl.state?.app !== c.app || !s.feed.accept(c, performance.now())) return;
-    out({ scr: c.screen, n: c.n, from: c.i, f: c.f, frame: decodeBlocks(c.f) });
+    out({ scr: c.screen, app: c.app, n: c.n, from: c.i, f: c.f, frame: SCREEN_CODECS[c.app].decode(c.f) });
     return;
   }
   if (m.t !== 'cinema' || !sessions.has(m.screen)) return;
@@ -76,7 +85,7 @@ ws.onmessage = (e) => {
   const s = sessions.get(m.screen);
   s.player.receive(m);
   if (m.k === 'no' && m.why) notice = s.player.status.textContent;
-  if (!s.player.owns || s.player.state?.app !== 'blocks') { s.game = null; s.shared = null; }
+  if (!s.player.owns || s.player.state?.app !== s.app) { s.game = null; s.shared = null; }
   report(m.screen, m);
 };
 ws.onclose = () => { out({ closed: true }); process.exit(0); };
@@ -85,12 +94,13 @@ setInterval(() => { if (connected) state(); }, 1000);
 setInterval(() => {
   const now = performance.now();
   for (const [screen, s] of sessions) {
-    if (!s.game || !s.player.owns || s.player.state?.app !== 'blocks' || !s.player.state?.power) continue;
+    if (!s.game || !s.player.owns || s.player.state?.app !== s.app || !s.player.state?.power) continue;
+    if (s.app === 'meteors') { s.t = (s.t ?? 0) + 3; const t = s.t; s.game.input = { left: t % 240 < 60, right: t % 240 >= 150 && t % 240 < 180, thrust: t % 120 < 30, fire: t % 20 < 2 }; }
     s.game.step(50);
-    const f = SCREEN_CODECS.blocks.encode(s.game);
+    const f = SCREEN_CODECS[s.app].encode(s.game);
     if (!frameDue(s.shared, f, now, SCREEN_SHARE.hz)) continue;
-    const m = { t: 'scr', screen, app: 'blocks', n: ++frameSeq, f };
-    if (net.send(m)) { s.shared = { f, at: now }; out({ sent: screen, n: m.n, f }); }
+    const m = { t: 'scr', screen, app: s.app, n: ++frameSeq, f };
+    if (net.send(m)) { s.shared = { f, at: now }; out({ sent: screen, app: s.app, n: m.n, f }); }
   }
 }, 50);
 for await (const line of readline.createInterface({ input: process.stdin })) {
@@ -101,7 +111,10 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   if (c.claim) { const { player } = session(c.claim); player.wantsControl = true; player.awaitingPresence = !player.state; player.command('claim'); }
   if (c.close) session(c.close).player.close();
   if (c.app) { const { player } = session(c.app[0]); if (player.owns) player.command('app', { app: c.app[1] }); }
-  if (c.start) { const s = session(c.start); s.game = new BlocksGame(); s.game.start(); s.shared = null; }
+  if (c.start) { const s = session(c.start); s.app = 'blocks'; s.game = new BlocksGame(); s.game.start(); s.shared = null; }
+  if (c.meteors) { const s = session(c.meteors); s.app = 'meteors'; s.t = 0; s.game = new MeteorsGame(); s.game.start(); s.shared = null; }
+  if (c.top) { await boards.refresh(c.top, true); out({ top: c.top, rows: boards.top(c.top), global: boards.global(c.top) }); }
+  if (c.submit) { await boards.submit(c.submit[0], c.submit[1]); out({ top: c.submit[0], rows: boards.top(c.submit[0]), global: boards.global(c.submit[0]) }); }
   if (c.play) { const g = session(c.play[0]).game; if (g) ({ left: () => g.move(-1), right: () => g.move(1), rotate: () => g.rotate(1), soft: () => g.down(true), hard: () => g.hard() })[c.play[1]]?.(); }
   if (c.leave) ws.close();
 }

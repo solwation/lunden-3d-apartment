@@ -82,6 +82,7 @@ def install(bp, c, me, record):
     # GameBoards.submit: the round joins its list highest first, the list keeps `local` rows, then the profile's save
     g, p = pp.function(bp, "SubmitRound", [("Board", pp.STRING), ("Score", pp.INT)])
     g.branch(g.op("Greater_IntInt", A=p["Score"], B=0))
+    g.run(me + "ShareRound", Board=p["Board"], Score=p["Score"])  # #2695: the shared list too (lime_screens)
     local(g, "At", pp.INT, "-1")
     board, index, done = g.loop(g.get("RoundBoards"))
     g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=lget(g, "At"), B=-1),
@@ -139,6 +140,19 @@ def draw_rounds(bp, c, me, text, rectangle, color):
     left = g.op("Add_DoubleDouble", A=p["X"], B=g.op("Multiply_DoubleDouble", A=p["W"], B=.06))
     text(g, canvas, T["top"], left, g.op("Add_DoubleDouble", A=p["Y"], B=g.op("Multiply_DoubleDouble", A=line, B=.35)), 1.6)
     local(g, "Row", pp.INT, "0")
+    # #2695: the shared list once the Worker has answered (GameBoards.global), our own row as drawTopList's `me`
+    shared = g.branch(g.op("Not_PreBool", A=g.pure(A + "Array_Contains", TargetArray=g.get("TopBoards"), ItemToFind=p["Board"])))
+    t = g.fork(shared, g.y + 900)
+    board, index, _ = t.loop(t.get("TopBoards"))
+    t.branch(t.op("BooleanAND", A=t.pure("KismetStringLibrary:EqualEqual_StrStr", A=board, B=p["Board"]),
+                  B=t.op("Less_IntInt", A=lget(t, "Row"), B=10)))
+    lset(t, "Row", t.op("Add_IntInt", A=lget(t, "Row"), B=1))
+    named = t.pure(S + "Concat_StrStr", A=t.pure(S + "Concat_StrStr", A=t.pure(S + "Conv_IntToString", InInt=lget(t, "Row")), B=". "),
+                   B=t.pure(S + "Left", SourceString=t.item(t.get("TopNames"), index), Count=12))
+    words = t.pure(S + "Concat_StrStr", A=t.pure(S + "Concat_StrStr", A=named, B="   "),
+                   B=t.pure(S + "Conv_IntToString", InInt=t.item(t.get("TopScores"), index)))
+    y = t.op("Add_DoubleDouble", A=p["Y"], B=t.op("Multiply_DoubleDouble", A=line, B=t.op("Add_DoubleDouble", A=.55, B=t.op("Conv_IntToDouble", InInt=lget(t, "Row")))))
+    text(t, canvas, words, left, y, 1.4, t.op("SelectColor", A=color(0xFFE28A), B=color(0xC9D6EA), bPickA=t.item(t.get("TopMe"), index)))
     board, index, done = g.loop(g.get("RoundBoards"))
     g.branch(g.op("BooleanAND", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=board, B=p["Board"]),
                   B=g.op("Less_IntInt", A=lget(g, "Row"), B=c["storage"]["local"])))

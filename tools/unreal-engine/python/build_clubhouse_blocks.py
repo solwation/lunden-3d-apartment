@@ -13,6 +13,7 @@ import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
 import lime_catalogue
 import lime_meteors
+import lime_screens
 import lime_shared
 import pad_input
 import player_parts as pp
@@ -119,6 +120,7 @@ def session_graphs(bp, method):
     g.branch(g.pure("NavMovementComponent:IsMovingOnGround", movement))
     g.run(method + "ReadBest")
     g.run(method + "ReadRounds")  # #2694
+    g.run(method + "AskTops")  # #2695: the shared lists (lime_screens)
     g.set("Player", player)
     g.set("MoveComponent", movement)
     g.set("SavedJump", g.get("JumpZVelocity", "/Script/Engine.CharacterMovementComponent", movement))
@@ -262,6 +264,7 @@ def event_graphs(bp, method):
     events.branch(events.get("Session"))
     events.run(method + "FollowDevice")
     events.run(method + "ShareFrame")
+    events.run(method + "ShareMeteors")  # #2695
     delta = pp.out(tick, "DeltaSeconds")
     events.run(method + "PlayInput", DeltaSeconds=delta)
     events.run(method + "ArcadeFrame", DeltaSeconds=delta)  # #2694: a Meteoriter round
@@ -278,7 +281,7 @@ def make_receiver(spec):
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__),
-                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), CATALOGUE):
+                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), Path(lime_screens.__file__), CATALOGUE):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -301,13 +304,14 @@ def make_receiver(spec):
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
         "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
         "Portal": pp.STRING, "Label": pp.STRING, "Accent": BP.get_struct_type(u.LinearColor.static_struct()),
-        **lime_catalogue.variables(), **lime_meteors.variables(),
+        **lime_catalogue.variables(), **lime_meteors.variables(), **lime_screens.variables(),
     })
     for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent",
-                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE):
+                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE, *lime_screens.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+    lime_screens.install_lists(bp, catalogue, method)  # #2695: the shared lists (SubmitRound posts the round)
     lime_catalogue.install(bp, catalogue, method, lime_catalogue.save_class(ARCADE))  # #2694 (before the rules: EndRound keeps the round)
     rules.install(bp, spec["rules"], method)
     pad_input.add_pad_active(bp)
@@ -319,6 +323,7 @@ def make_receiver(spec):
     screen.install(bp, spec, method)
     lime_shared.basic_graphs(bp, method)
     lime_catalogue.play_graphs(bp, method)
+    lime_screens.install(bp, catalogue, method)  # #2695: Meteoriter for the onlookers
     input_graphs(bp, method)
     session_graphs(bp, method)
     for install_shared in (lime_shared.apply_graph, lime_shared.read_graph, lime_shared.frame_graph, lime_shared.use_graph,
