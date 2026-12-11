@@ -7,7 +7,7 @@ or looking away for chargeGrace cancels. E on the cue rack takes or returns a cu
 wall board's left half switches Fri lek / 8-boll and on its right half racks a new round. The board shows the web's
 lines (drawBoard); a refused press or the power being charged shows on its last line, because Unreal has no badge.
 The exported static balls of build_clubhouse.py are hidden at play; this controller's own sixteen balls move.
-Local only: sharing a table with the web is #2682. Builds after build_clubhouse.py and build_clubhouse_use.py.
+#2682: through the launcher's room the table is the room's (billiard_shared.py, src/billiards.js onNet); without it, local. Builds after build_clubhouse.py and build_clubhouse_use.py.
 """
 
 import hashlib
@@ -20,6 +20,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import billiard_physics as physics
 import billiard_rules as rules
+import billiard_shared as share
 import player_parts as pp
 from build_clubhouse import LEVEL, PROJECT, material
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
@@ -53,7 +54,7 @@ VARIABLES = {
     "InShot": pp.BOOL, "Acc": pp.REAL, "StrokeT": pp.REAL, "StrokePull": pp.REAL, "StrokeOrigin": pp.VEC, "StrokeDir": pp.VEC,
     "AimDir": pp.VEC, "Charging": pp.BOOL, "ChargeT": pp.REAL, "ChargeOff": pp.REAL, "HasCue": pp.BOOL, "LastPower": pp.REAL,
     "Strokes": pp.INT, "BlockReason": pp.STRING, "Dirty": pp.BOOL, "NextUseAt": pp.REAL, "Steps": pp.INT,
-    **rules.VARIABLES,
+    **rules.VARIABLES, **share.VARIABLES,
 }
 EDITABLE = ("Rack", "RespotSpots", "Pockets", "Centre", "AxisX", "AxisZ", "BallActors", "Cue", "TablePick", "BoardText",
             "ModeText", "NoGroups", "AllRemaining", "NoScores", "Groups", "Remaining", "PlayerScores", "Winner", "Message")
@@ -169,7 +170,10 @@ def board_graph(bp, base, texts):
     total = join(g, "Sänkta bollar: ", rules.num(g, g.get("Total")), " / 15")
     charge = join(g, "Laddar stöt: ", rules.num(g, g.op("Round", A=physics.f(
         g, "Multiply", A=g.pure(base + "ChargePower", result="Power"), B=100))), " %")
-    hint = rules.pick(g, charge, rules.pick(g, "Stöt genom att sikta på biljardbordet", g.get("BlockReason"),
+    seat = share.seat_hint(g)
+    idle = rules.pick(g, join(g, texts["seat"], rules.num(g, g.op("Add_IntInt", A=seat, B=1))),
+                      "Stöt genom att sikta på biljardbordet", g.op("GreaterEqual_IntInt", A=seat, B=0))
+    hint = rules.pick(g, charge, rules.pick(g, idle, g.get("BlockReason"),
                                             g.pure(S + "IsEmpty", InString=g.get("BlockReason"))), g.get("Charging"))
     text = join(g, title, "\n", mode_line, "\n", rules.pick(g, players, total, eight), "\n", g.get("Message"), "\n", hint)
     g.run("TextRenderComponent:K2_SetText", g.get("BoardText"), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=text))
@@ -194,6 +198,14 @@ def play_graphs(bp, base, c, texts):
 
     g, p = pp.function(bp, "Strike", [("Power", pp.REAL)])
     g.run(base + "AimFromCamera")
+    # #2682: a shared table: the room runs the stroke and everybody plays it when its 'S' comes (billiards.js strike)
+    local = g.branch(g.get("Shared"))
+    g.pure(base + "SendPool", result="Sent", Kind="s", Direction=g.get("AimDir"), Power=p["Power"])
+    g.set("LastPower", p["Power"])
+    g.set("BlockReason", "")
+    g.set("Dirty", True)
+    g.ret()
+    g = g.fork(local, 300)
     shot = g.pure(base + "PhysicsShoot", result="Shot", Direction=g.get("AimDir"), Power=p["Power"])
     refused = g.branch(shot)
     g.run(A + "Array_Clear", TargetArray=g.get("Pocketed"))  # rules.beginShot
@@ -229,7 +241,8 @@ def play_graphs(bp, base, c, texts):
     refuse(g.op("Less_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0), texts["hand"], cancel=False)
     refuse(g.get("HasCue"), texts["noCue"])
     refuse(g.op("Not_PreBool", A=g.get("Over")), texts["over"])
-    busy = g.op("BooleanOR", A=g.pure(base + "IsMoving", result="Moving"), B=g.get("InShot"))
+    busy = g.op("BooleanOR", A=g.op("BooleanOR", A=g.pure(base + "IsMoving", result="Moving"), B=g.get("InShot")),
+                B=g.op("Greater_DoubleDouble", A=g.get("WaitT"), B=0))  # (waitT: a request to the room is out)
     refuse(g.op("Not_PreBool", A=busy), texts["busy"])
     start = g.fork(g.branch(g.get("Charging")), g.y + 600)
     start.set("Charging", True)
@@ -248,6 +261,7 @@ def play_graphs(bp, base, c, texts):
 
     g, p = pp.function(bp, "Advance", [("Delta", pp.REAL)])
     dt = p["Delta"]
+    g.set("WaitT", g.op("FMax", A=0, B=physics.f(g, "Subtract", A=g.get("WaitT"), B=dt)))
     g.set("Acc", g.op("FMin", A=physics.f(g, "Add", A=g.get("Acc"), B=dt), B=c["maxFrame"]))
     g.set("Steps", g.op("FFloor", A=physics.f(g, "Divide", A=g.get("Acc"), B=c["step"])))
     _, stepped = g.count(1, g.get("Steps"))
@@ -275,10 +289,14 @@ def advance_tail(bp, base):
                                                          B=g.op("Not_PreBool", A=rolling)))
     skip = g.branch(done)
     g.set("InShot", False)
-    g.run(base + "EndShot", FirstHit=g.get("FirstHit"))
-    g.set("Dirty", True)
+    local = g.branch(g.get("HasPending"))
+    g.run(base + "FinishNow")  # #2682: the room's stroke ends in its own end snapshot
+    ended = g.fork(local, g.y + 300)
+    ended.run(base + "EndShot", FirstHit=ended.get("FirstHit"))
+    ended.set("Dirty", True)
     draw = g.run(base + "DrawBalls")
     pp.link(skip, pp.inp(draw, "execute"))
+    pp.link(ended.exec, pp.inp(draw, "execute"))
     g.run(base + "DrawCue", Aimed=p["Aimed"])
     g.branch(g.get("Dirty"))
     g.run(base + "DrawBoard")
@@ -300,15 +318,31 @@ def use_graph(bp, base):
     now = g.pure("GameplayStatics:GetTimeSeconds")
     g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextUseAt")))
     g.set("NextUseAt", g.op("Add_DoubleDouble", A=now, B=USE_INTERVAL_SECONDS))
+    def ask(kind, local):
+        """#2682: the board's buttons ask the room on a shared table (billiards.js toggleMode / requestRack)."""
+        def run(c):
+            alone = c.branch(c.get("Shared"))
+            c.pure(base + "SendPool", result="Sent", Kind=kind, Direction="1,0,0", Power=1)
+            c.run(base + "DrawBoard")
+            lc = c.fork(alone, c.y + 150)
+            local(lc)
+            lc.run(base + "DrawBoard")
+        return run
+
+    def plain(action):
+        def run(c):
+            action(c)
+            c.run(base + "DrawBoard")
+        return run
+
     chain = g
-    for key, action in (("table", lambda c: c.run(base + "Shoot")),
-                        ("mode", lambda c: c.run(base + "NewRack", NewMode=c.op("Subtract_IntInt", A=1, B=c.get("Mode")))),
-                        ("rack", lambda c: c.run(base + "NewRack", NewMode=c.get("Mode"))),
-                        ("cues", lambda c: c.run(base + "ToggleCue"))):
+    for key, action in (("table", plain(lambda c: c.run(base + "Shoot"))),
+                        ("mode", ask("m", lambda c: c.run(base + "NewRack", NewMode=c.op("Subtract_IntInt", A=1, B=c.get("Mode"))))),
+                        ("rack", ask("r", lambda c: c.run(base + "NewRack", NewMode=c.get("Mode")))),
+                        ("cues", plain(lambda c: c.run(base + "ToggleCue")))):
         other = chain.branch(string_eq(chain, ident, IDS[key]))
         action(chain)
-        chain.run(base + "DrawBoard")
-        chain = chain.fork(other, chain.y + 300)
+        chain = chain.fork(other, chain.y + 450)
 
     events = pp.events(bp)
     pp.event(events, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
@@ -322,6 +356,7 @@ def use_graph(bp, base):
     events.run(base + "DrawCue", Aimed=False)
     events.run(base + "DrawBoard")
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 900)
+    events.run(base + "ReadRoom")  # #2682
     events.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))
     events.run(base + "FinishFrame", Aimed=events.pure(base + "Aimed", result="Aimed"))
 
@@ -337,7 +372,7 @@ def make_controller(contract):
     if not parent:
         raise RuntimeError("The stock interaction listener is required")
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True).encode())
-    for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__)):
+    for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -362,6 +397,7 @@ def make_controller(contract):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     rules.install(bp, base)  # (Boundary calls NotePocket)
     physics.install(bp, base, contract)
+    share.install(bp, base, contract)  # (before Strike, which asks the room)
     world_graph(bp)
     hide_graph(bp)
     draw_balls_graph(bp, base, c, table)
@@ -469,6 +505,7 @@ def install(world, actors, contract, cls, door):
         "BallActors": balls, "Cue": cue, "TablePick": proxies["table"], "BoardText": main, "ModeText": mode_text,
         "NoGroups": [0, 0], "AllRemaining": [False] + [True] * 15, "NoScores": [0, 0], "Groups": [0, 0],
         "Remaining": [False] + [True] * 15, "PlayerScores": [0, 0], "Winner": -1, "Message": "Skjut fritt",
+        **share.DEFAULTS,
     })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the billiards in the Interaction level")

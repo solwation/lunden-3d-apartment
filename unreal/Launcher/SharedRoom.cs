@@ -10,7 +10,7 @@ namespace Lunden.Launcher;
 // The game writes through its existing numbered string-table files. Only the listed commands can leave it.
 internal sealed class SharedRoom
 {
-    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false);
+    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false, bool Pool = false);
     readonly Queue<Command> outgoing = new();
     readonly Queue<(long At, string Row)> events = new();
     readonly Dictionary<string, (string Name, long Until)> typing = new();
@@ -66,6 +66,17 @@ internal sealed class SharedRoom
     long conversationSeq;
     int conversationCapability;
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
+    // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
+    // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
+    // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or
+    // a newer message is a new stamp.
+    internal sealed record PoolTable(string Kind, string By, double[]? Direction, double Power, string[] Seats, long Q, int Mode,
+        int Turn, int[] Groups, bool Over, int Winner, int Remaining, int Active, int[] Spots, string Message);
+    PoolTable? pool;
+    string? poolRefusal;
+    long poolRevision, poolAsked = -1; // (the table state of our last stroke request: the same one again is a duplicate)
+    static readonly string[] PoolModes = ["free", "eight"];
+    static readonly HashSet<string> PoolRefusals = ["stale", "busy", "turn", "away", "fast", "over"];
 
     static bool Door(string id)
     {
@@ -141,6 +152,19 @@ internal sealed class SharedRoom
                 command = new(JsonSerializer.Serialize(new { t = "ch", k = "hi", u = f[3] })); break;
             case "ch" when f.Length == 7 && f[2] == "g" && HelperKey.IsMatch(f[3]) && ChoreDay.IsMatch(f[4]) && ChoreId.IsMatch(f[5]) && ChoreId.IsMatch(f[6]):
                 command = new(JsonSerializer.Serialize(new { t = "ch", k = "g", u = f[3], d = f[4], i = f[5], g = f[6] }), Chore: true); break;
+            // #2682: src/billiards.js netSend: { t: 'pool', k, q, d?, w? }; the room cleans d and w (cleanDirection, cleanPower)
+            case "pool" when f.Length == 4 && f[2] is "m" or "r" && long.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out long q) && q <= int.MaxValue:
+                command = new(JsonSerializer.Serialize(new { t = "pool", k = f[2], q }), Pool: true); break;
+            case "pool" when f.Length == 7 && f[2] == "s" && long.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out long sq) && sq <= int.MaxValue:
+                var stroke = new double[3];
+                for (int k = 0; k < 3; k++)
+                    if (!double.TryParse(f[4 + k], NumberStyles.Float, CultureInfo.InvariantCulture, out stroke[k]) || !double.IsFinite(stroke[k]) || Math.Abs(stroke[k]) > 1e3) return false;
+                if (Math.Abs(stroke[0]) + Math.Abs(stroke[1]) < 1e-6 || stroke[2] is < 0 or > 1) return false;
+                // (a second request for the same table state is the same stroke, unless the room refused the first)
+                if (sq == poolAsked || outgoing.Any(c => c.Pool)) return false;
+                poolAsked = sq;
+                command = new(JsonSerializer.Serialize(new { t = "pool", k = "s", q = sq, d = new[] { Math.Round(stroke[0], 4), Math.Round(stroke[1], 4) },
+                    w = Math.Round(stroke[2], 2) }), Pool: true); break;
             default: return false;
         }
         outgoing.Enqueue(command);
@@ -157,15 +181,20 @@ internal sealed class SharedRoom
     // The room drops a connection's chore goal within 0.8 x CHORE_SYNC.every of its last one (cloudflare/chores.js).
     const long ChoreGapMs = 250;
     long choreSent = long.MinValue / 2;
+    // The room refuses ('fast') a connection's table request within 0.8 x PLAYERS.pool.every of its last one.
+    const long PoolGapMs = 450;
+    long poolSent = long.MinValue / 2;
     internal Command? Next()
     {
         if (!outgoing.TryPeek(out var command) || command.Thing && Environment.TickCount64 - thingSent < ThingGapMs
             || command.Part && Environment.TickCount64 - partSent < PartGapMs
-            || command.Chore && Environment.TickCount64 - choreSent < ChoreGapMs) return null;
+            || command.Chore && Environment.TickCount64 - choreSent < ChoreGapMs
+            || command.Pool && Environment.TickCount64 - poolSent < PoolGapMs) return null;
         outgoing.Dequeue();
         if (command.Thing) thingSent = Environment.TickCount64;
         if (command.Part) partSent = Environment.TickCount64;
         if (command.Chore) choreSent = Environment.TickCount64;
+        if (command.Pool) poolSent = Environment.TickCount64;
         return command;
     }
 
@@ -178,6 +207,7 @@ internal sealed class SharedRoom
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
         boule.Reset();
+        pool = null; poolRefusal = null; poolAsked = -1;
     }
 
     void Add(string kind, params string[] data)
@@ -228,7 +258,64 @@ internal sealed class SharedRoom
                 rows.Add(string.Join('\t', ["cg", c.Rev.ToString(CultureInfo.InvariantCulture), .. key.Split('|'), c.Mine ? "1" : "0",
                     PresencePacket.EncodeName(c.Name)]));
         }
+        // #2682: `pool stamp k by dx dz w q mode turn g0 g1 over winner remaining active spots message seat0 seat1`: the room's
+        // last table message since the welcome (mode 0 free 1 eight; remaining/active sixteen 0/1 characters by ball id;
+        // spots 32 comma-separated whole millimetres x,z per ball), and `poolno stamp why` for its last refusal of ours.
+        if (own.Length > 0 && pool is { } t)
+        {
+            static string N(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
+            static string Bits(int mask) => new(Enumerable.Range(0, 16).Select(id => (mask >> id & 1) == 1 ? '1' : '0').ToArray());
+            rows.Add(string.Join('\t', ["pool", $"{welcomes}.{poolRevision}", t.Kind, t.By, N(t.Direction?[0] ?? 0), N(t.Direction?[1] ?? 0),
+                N(t.Power), t.Q.ToString(CultureInfo.InvariantCulture), t.Mode.ToString(CultureInfo.InvariantCulture),
+                t.Turn.ToString(CultureInfo.InvariantCulture), t.Groups[0].ToString(CultureInfo.InvariantCulture),
+                t.Groups[1].ToString(CultureInfo.InvariantCulture), t.Over ? "1" : "0", t.Winner.ToString(CultureInfo.InvariantCulture),
+                Bits(t.Remaining), Bits(t.Active), string.Join(',', t.Spots.Select(v => v.ToString(CultureInfo.InvariantCulture))),
+                PresencePacket.EncodeName(t.Message), t.Seats[0], t.Seats[1]]));
+        }
+        if (own.Length > 0 && poolRefusal != null) rows.Add($"poolno\t{welcomes}.{poolRevision}\t{poolRefusal}");
         return string.Join('\n', rows);
+    }
+
+    // src/billiardsync.js validSnapshot and src/billiards.js onNet: a table ('T'), a stroke ('S') or a refusal of ours ('no').
+    void ReceivePool(JsonElement m)
+    {
+        if (!m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
+        string kind = k.GetString()!;
+        if (kind == "no")
+        {
+            if (m.TryGetProperty("why", out var why) && why.ValueKind == JsonValueKind.String && PoolRefusals.Contains(why.GetString()!))
+            { poolRefusal = why.GetString(); poolRevision++; poolAsked = -1; }
+            return;
+        }
+        if (kind is not ("T" or "S") || !m.TryGetProperty("e", out var e) || Snapshot(e) is not { } snap) return;
+        string Seat(int n) => m.TryGetProperty("st", out var st) && st.ValueKind == JsonValueKind.Array && st.GetArrayLength() == 2
+            && st[n].ValueKind == JsonValueKind.String && st[n].GetString() is { Length: > 0 and <= 16 } id && !id.Any(char.IsControl) ? id : "";
+        double[]? d = null; double w = 1; string by = "";
+        if (kind == "S")
+        {
+            d = Numbers(m.TryGetProperty("d", out var dir) ? dir : default, 2);
+            if (d == null || d.Any(v => Math.Abs(v) > 1.01)) return;
+            if (m.TryGetProperty("w", out var power) && power.ValueKind == JsonValueKind.Number && power.TryGetDouble(out double pw) && double.IsFinite(pw)) w = Math.Clamp(pw, 0, 1);
+            by = m.TryGetProperty("i", out var i) && i.ValueKind == JsonValueKind.String ? new string(i.GetString()!.Where(c => !char.IsControl(c)).Take(16).ToArray()) : "";
+        }
+        pool = snap with { Kind = kind, By = by, Direction = d, Power = w, Seats = [Seat(0), Seat(1)] };
+        poolRevision++;
+    }
+
+    static PoolTable? Snapshot(JsonElement s)
+    {
+        static int? Int(JsonElement o, string key) => o.TryGetProperty(key, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out int n) ? n : null;
+        if (s.ValueKind != JsonValueKind.Object || !s.TryGetProperty("q", out var qv) || qv.ValueKind != JsonValueKind.Number || !qv.TryGetInt64(out long q) || q < 0) return null;
+        int mode = s.TryGetProperty("m", out var m) && m.ValueKind == JsonValueKind.String ? Array.IndexOf(PoolModes, m.GetString()) : -1;
+        if (mode < 0 || Int(s, "t") is not (0 or 1) || Int(s, "o") is not (0 or 1) || Int(s, "w") is not (-1 or 0 or 1)
+            || Int(s, "r") is not int r || r is < 0 or >= 1 << 16 || Int(s, "a") is not int a || a is < 0 or >= 1 << 16) return null;
+        if (!s.TryGetProperty("g", out var g) || g.ValueKind != JsonValueKind.Array || g.GetArrayLength() != 2) return null;
+        var groups = g.EnumerateArray().Select(v => v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) && n is >= 0 and <= 2 ? n : -1).ToArray();
+        if (groups.Contains(-1) || !s.TryGetProperty("p", out var p) || p.ValueKind != JsonValueKind.Array || p.GetArrayLength() != 32) return null;
+        var spots = p.EnumerateArray().Select(v => v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) && Math.Abs(n) < 5000 ? n : int.MinValue).ToArray();
+        if (spots.Contains(int.MinValue) || !s.TryGetProperty("s", out var text) || text.ValueKind != JsonValueKind.String || text.GetString()!.Length >= 120) return null;
+        return new("T", "", null, 1, ["", ""], q, mode, Int(s, "t")!.Value, groups, Int(s, "o") == 1, Int(s, "w")!.Value, r, a, spots,
+            new string(text.GetString()!.Where(c => !char.IsControl(c)).ToArray()));
     }
 
     // src/choresync.js cleanGoal and main.js ghosts.onChores: the room's list after our `hi`, or another player's goal.
@@ -333,6 +420,9 @@ internal sealed class SharedRoom
                 break;
             case "ch":
                 ReceiveChore(m);
+                break;
+            case "pool":
+                ReceivePool(m);
                 break;
             case "dr" when Door(id) && Number(m, "o") is 0 or 1:
                 if (Number(m, "o") == 1) doors.Add(id); else doors.Remove(id);

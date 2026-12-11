@@ -125,6 +125,15 @@ tools/unreal-engine/billiard-contract.mjs     (#2679) writes/--checks billiard-c
 tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
                                    billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
                                    16 balls, a table cue, the board with mode/rack buttons and four picks; --check
+tools/unreal-engine/python/billiard_shared.py (#2682) the shared table in BP_LundenBilliards: ReadRoom reads the launcher's `pool` /
+                                   `poolno` rows (unreal/Launcher/SharedRoom.cs, the room's T/S/no messages), adopts a table, plays
+                                   the next stroke with the same fixed step and ends on the room's snapshot (Drift); SendPool asks
+                                   the room (`shared\tpool\tk\tq[\tdx\tdz\tw]`) for E strokes and the board's buttons
+tools/unreal-engine/tests/test_billiards_shared.py  PIE: the room's table and a peer's stroke through the real receiver (peers
+                                   table), our charged E-E stroke out once, a refusal, a reconnect, the seat line and the mode
+                                   button; Saved/BilliardsShared2682. The launcher's leg is unreal/Launcher.Tests/
+                                   SharedBilliardsTests.cs: a whole match with web players (tests/billiard-web-client.mjs, the
+                                   web's own table code) over cloudflare/dev.mjs, a late joiner and a reconnect
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)

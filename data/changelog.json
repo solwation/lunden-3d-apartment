@@ -1,4 +1,5 @@
 [
+  {"id": 1880, "date": "2026-12-11", "platform": "unreal", "text": "Biljarden i klubbhuset delas med webbens spelare, så att alla ser samma stötar, turer och poäng.", "issues": [2682]},
   {"id": 1879, "date": "2026-12-11", "platform": "unreal", "text": "Boulebanan på gården delas nu med de andra spelarna, också med dem i webbläsaren, och du kommer tillbaka till rätt omgång efter ett avbrott.", "issues": [2681]},
   {"id": 1878, "date": "2026-12-11", "platform": "unreal", "text": "Boulepulpeten har nu knapparna Ny omgång och Nytt parti, så du kan avbryta en omgång eller börja om.", "issues": [2680]},
   {"id": 1877, "date": "2026-12-11", "platform": "unreal", "text": "I klubbhusets biljardrum kan du hämta en kö och spela biljard, fritt eller 8-boll med två spelare och poäng på tavlan.", "issues": [2679]},

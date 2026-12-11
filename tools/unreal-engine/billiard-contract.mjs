@@ -8,7 +8,7 @@ import { PLAYROOM as R } from '../../src/config.js';
 import { BilliardPhysics } from '../../src/billiardphysics.js';
 import { BilliardRules, MODE_NAMES } from '../../src/billiardrules.js';
 import { billiardScore } from '../../src/billiardscore.js';
-import { STEP } from '../../src/billiardsync.js';
+import { STEP, freshTable, simulateStroke, cleanDirection, restoreTable } from '../../src/billiardsync.js';
 import { webToUnreal } from './coordinates.mjs';
 
 const C = R.billiards, D = C.board, CL = R.clubhouse;
@@ -22,6 +22,32 @@ const cm = (v) => Math.round(v * 1e4) / 100;
 const cx = R.x + C.x, cz = R.z + C.z, cos = Math.cos(C.yaw), sin = Math.sin(C.yaw);
 const world = (tx, y, tz) => [cx + cos * tx + sin * tz, y, cz - sin * tx + cos * tz];
 const unreal = (tx, y, tz) => webToUnreal(world(tx, y, tz)).map((v) => Math.round(v * 100) / 100);
+
+// #2682: src/billiards.js NO_TEXT, the room's refusals as the board says them
+const NO_TEXT = Function(`return ${/const NO_TEXT=(\{[^}]*\})/.exec(fs.readFileSync(new URL('../../src/billiards.js', import.meta.url), 'utf8'))[1]}`)();
+
+/** #2682: the launcher's `pool` row (unreal/Launcher/SharedRoom.cs Snapshot) for a room table message. */
+export function poolRow(stamp, k, by, d, w, e, seats) {
+  const n = (v) => String(Number(v.toFixed(4))), bits = (mask) => Array.from({ length: 16 }, (_, id) => mask >> id & 1).join('');
+  const text = e.s.replaceAll('%', '%25').replaceAll('\\', '%5C').replaceAll("'", '%27').replaceAll('"', '%22');
+  return ['pool', stamp, k, by, n(d?.[0] ?? 0), n(d?.[1] ?? 0), n(w), e.q, e.m === 'eight' ? 1 : 0, e.t, e.g[0], e.g[1], e.o, e.w,
+    bits(e.r), bits(e.a), e.p.join(','), text, seats[0] ?? '', seats[1] ?? ''].join('\t');
+}
+
+/** #2682: a table the room sends and another player's stroke on it, with the room's own end snapshot (simulateStroke). */
+function sharedFixture() {
+  const start = freshTable(C, 'eight', 5), d = cleanDirection([1, 0.02]), w = 0.9;
+  const r = simulateStroke(C, start, d, w), end = { ...r.snap, q: 6 };
+  // what billiards.js playStroke + update run locally before finishNow adopts `end`: mm missed (its `drift`)
+  const physics = new BilliardPhysics(C), rules = new BilliardRules('eight');
+  restoreTable(physics, rules, start);
+  physics.shoot(d[0], d[1], w);
+  for (let t = 0; t < C.strokeSeconds || physics.moving; t += STEP) physics.step(STEP);
+  const drift = Math.max(...physics.balls.map((b, i) => b.active ? Math.hypot(b.x * 1000 - end.p[i * 2], b.z * 1000 - end.p[i * 2 + 1]) : 0));
+  return { start, stroke: { by: 'peer-1', d, w, ms: r.ms }, end, driftMm: r6(drift),
+    rows: { table: poolRow('1.1', 'T', '', null, 1, start, [null, null]), stroke: poolRow('1.2', 'S', 'peer-1', d, w, end, ['peer-1', null]),
+      refusal: 'poolno\t1.3\tturn' } };
+}
 
 /** One stroke as the web's local table plays it (billiards.js strike + update, at the room's fixed STEP). */
 function stroke(physics, rules, dir, power) {
@@ -118,9 +144,11 @@ export function contract() {
       buttonSize: [cm(D.width / 2 - D.rim), cm(D.height * D.buttonHeight)] },
     cueRack: { center: webToUnreal([R.x + CR.x - 0.045, CR.y, R.z + CR.z]), size: [cm(0.09), cm(CR.w), cm(CR.h)] },
     texts: { modes: MODE_NAMES, noCue: 'Hämta en kö i stället först', over: 'Spelet är slut – ställ upp en ny omgång på tavlan',
-      busy: 'Vänta tills bollarna ligger still', hand: 'Lägg ifrån dig det du håller först', rack: 'Nya bollar uppställda' },
+      busy: 'Vänta tills bollarna ligger still', hand: 'Lägg ifrån dig det du håller först', rack: 'Nya bollar uppställda',
+      no: NO_TEXT, seat: 'Du är Spelare ' },
     physics: physicsFixtures,
     round: { placements: ROUND, nominalPower: 0.6, strokes: nominal },
+    shared: sharedFixture(),
   };
 }
 

@@ -1,0 +1,83 @@
+[
+  {
+    "ev": "T",
+    "q": 1,
+    "by": "",
+    "message": "Skjut fritt",
+    "turn": 0,
+    "total": 0,
+    "drift": null
+  },
+  {
+    "ev": "T",
+    "q": 2,
+    "by": "",
+    "message": "Spelare 1 inleder",
+    "turn": 0,
+    "total": 0,
+    "drift": null
+  },
+  {
+    "ev": "S",
+    "q": 3,
+    "by": "fc86b696",
+    "message": "Spelare 1 har halva bollar, forts\u00E4tter",
+    "turn": 0,
+    "total": 1,
+    "drift": 0.631
+  },
+  {
+    "ev": "S",
+    "q": 4,
+    "by": "fc86b696",
+    "message": "Foul: ingen boll tr\u00E4ffades, Spelare 2 skjuter",
+    "turn": 1,
+    "total": 1,
+    "drift": 0.196
+  },
+  {
+    "ev": "S",
+    "q": 5,
+    "by": "1cf3c3a4",
+    "message": "Spelare 2 forts\u00E4tter",
+    "turn": 1,
+    "total": 2,
+    "drift": 0.631
+  },
+  {
+    "ev": "S",
+    "q": 6,
+    "by": "1cf3c3a4",
+    "message": "Spelare 2 forts\u00E4tter",
+    "turn": 1,
+    "total": 3,
+    "drift": 0.346
+  },
+  {
+    "ev": "S",
+    "q": 7,
+    "by": "1cf3c3a4",
+    "message": "Foul: ingen boll tr\u00E4ffades, Spelare 1 skjuter",
+    "turn": 0,
+    "total": 3,
+    "drift": 0.406
+  },
+  {
+    "ev": "S",
+    "q": 8,
+    "by": "fc86b696",
+    "message": "Spelare 1 s\u00E4nkte \u00E5ttan f\u00F6r tidigt, Spelare 2 vinner",
+    "turn": 0,
+    "total": 4,
+    "drift": 0.447
+  },
+  {
+    "ev": "T",
+    "q": 9,
+    "by": "",
+    "message": "Spelare 1 inleder",
+    "turn": 0,
+    "total": 0,
+    "drift": null
+  }
+]

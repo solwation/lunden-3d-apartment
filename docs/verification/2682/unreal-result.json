@@ -1,0 +1,128 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "walk": [
+    {
+      "waypoint": "hall centre",
+      "fromCm": [
+        -150000.0,
+        -149555.0,
+        2.15
+      ],
+      "toCm": [
+        -150000.0,
+        -149693.664,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "BILJARD passage",
+      "fromCm": [
+        -150000.0,
+        -149693.664,
+        2.15
+      ],
+      "toCm": [
+        -150000.0,
+        -149960.656,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "BILJARD east",
+      "fromCm": [
+        -150000.0,
+        -149960.656,
+        2.15
+      ],
+      "toCm": [
+        -149742.453,
+        -149915.131,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "cue rack",
+      "fromCm": [
+        -149742.453,
+        -149915.131,
+        2.15
+      ],
+      "toCm": [
+        -149771.092,
+        -150289.26,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "west of the table",
+      "fromCm": [
+        -150000.0,
+        -149995.8,
+        2.15
+      ],
+      "toCm": [
+        -150189.918,
+        -150077.085,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "board",
+      "fromCm": [
+        -150189.918,
+        -150077.085,
+        2.15
+      ],
+      "toCm": [
+        -150201.624,
+        -150200.056,
+        2.15
+      ]
+    }
+  ],
+  "shots": {
+    "peer-stroke-rolling": [
+      1014,
+      550
+    ],
+    "peer-stroke-settled": [
+      1014,
+      550
+    ],
+    "shared-board": [
+      1014,
+      550
+    ]
+  },
+  "table": {
+    "seq": 5,
+    "worstM": 0.0,
+    "board": "Tur: Spelare 1\n8-boll · Mål: valfri boll utom åttan\nSpelare 1: Grupp ej vald    Spelare 2: Grupp ej vald\nSpelare 1 inleder\nStöt genom att sikta på biljardbordet"
+  },
+  "ownStroke": {
+    "packet": "shared\tpool\ts\t5\t1.0\t0.0\t0.85",
+    "direction": [
+      1.0,
+      0.0
+    ],
+    "power": 0.85
+  },
+  "refusal": {
+    "block": "Det är inte din tur",
+    "waitT": 0.0,
+    "board": "Tur: Spelare 1\n8-boll · Mål: valfri boll utom åttan\nSpelare 1: Grupp ej vald    Spelare 2: Grupp ej vald\nSpelare 1 inleder\nDet är inte din tur"
+  },
+  "peerStroke": {
+    "driftMm": 0.5887378310653465,
+    "webDriftMm": 0.588738,
+    "worstM": 0.0002681420198453188,
+    "message": "Spelare 2: din tur",
+    "turn": 1,
+    "board": "Tur: Spelare 2\n8-boll · Mål: valfri boll utom åttan\nSpelare 1: Grupp ej vald    Spelare 2: Grupp ej vald\nSpelare 2: din tur\nStöt genom att sikta på biljardbordet"
+  },
+  "reconnect": {
+    "board": "Tur: Spelare 2\n8-boll · Mål: valfri boll utom åttan\nSpelare 1: Grupp ej vald    Spelare 2: Grupp ej vald\nSpelare 2: din tur\nDu är Spelare 1",
+    "played": 1
+  },
+  "modeRequest": "shared\tpool\tm\t6"
+}

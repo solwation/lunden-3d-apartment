@@ -8,7 +8,7 @@
   "src/billiardsync.js": "19e9beaa48464a1cdc61dcc757de03b76ad2f9c160c093513cd465576aaa73c3",
   "src/billiards.js": "648f315838e052dcce5a4076ef33658df8c83797a475c8a5fec7302b73d323d4",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/billiard-contract.mjs": "07a4cfe0b5f80cf39099e80ccbf858d5ae70ac9569a9130f277ce4906a60950f"
+  "tools/unreal-engine/billiard-contract.mjs": "6a0182b443b6c314298cc486e5fac6ab7fdd9d26566071252d42f2d162cebece"
  },
  "table": {
   "centre": [
@@ -1410,7 +1410,16 @@
   "over": "Spelet är slut – ställ upp en ny omgång på tavlan",
   "busy": "Vänta tills bollarna ligger still",
   "hand": "Lägg ifrån dig det du håller först",
-  "rack": "Nya bollar uppställda"
+  "rack": "Nya bollar uppställda",
+  "no": {
+   "stale": "Bordet hade ändrats – försök igen",
+   "busy": "Vänta tills bollarna ligger still",
+   "turn": "Det är inte din tur",
+   "away": "Gå närmare bordet",
+   "fast": "Inte så fort",
+   "over": "Spelet är slut – ställ upp en ny omgång på tavlan"
+  },
+  "seat": "Du är Spelare "
  },
  "physics": [
   {
@@ -1824,5 +1833,118 @@
     "seconds": 0.241667
    }
   ]
+ },
+ "shared": {
+  "start": {
+   "q": 5,
+   "m": "eight",
+   "t": 0,
+   "g": [
+    0,
+    0
+   ],
+   "o": 0,
+   "w": -1,
+   "r": 65534,
+   "a": 65535,
+   "p": [
+    -672,
+    0,
+    336,
+    0,
+    390,
+    -31,
+    390,
+    31,
+    443,
+    -62,
+    443,
+    0,
+    443,
+    62,
+    497,
+    -93,
+    497,
+    -31,
+    497,
+    31,
+    497,
+    93,
+    550,
+    -124,
+    550,
+    -62,
+    550,
+    0,
+    550,
+    62,
+    550,
+    124
+   ],
+   "s": "Spelare 1 inleder"
+  },
+  "stroke": {
+   "by": "peer-1",
+   "d": [
+    0.9998,
+    0.02
+   ],
+   "w": 0.9,
+   "ms": 4467
+  },
+  "end": {
+   "q": 6,
+   "m": "eight",
+   "t": 1,
+   "g": [
+    0,
+    0
+   ],
+   "o": 0,
+   "w": -1,
+   "r": 65534,
+   "a": 65535,
+   "p": [
+    1121,
+    -166,
+    343,
+    -3,
+    387,
+    -44,
+    393,
+    34,
+    450,
+    -69,
+    443,
+    0,
+    443,
+    66,
+    505,
+    -100,
+    497,
+    -32,
+    496,
+    29,
+    500,
+    95,
+    -229,
+    -115,
+    553,
+    -64,
+    550,
+    0,
+    550,
+    60,
+    582,
+    112
+   ],
+   "s": "Spelare 2: din tur"
+  },
+  "driftMm": 0.588738,
+  "rows": {
+   "table": "pool\t1.1\tT\t\t0\t0\t1\t5\t1\t0\t0\t0\t0\t-1\t0111111111111111\t1111111111111111\t-672,0,336,0,390,-31,390,31,443,-62,443,0,443,62,497,-93,497,-31,497,31,497,93,550,-124,550,-62,550,0,550,62,550,124\tSpelare 1 inleder\t\t",
+   "stroke": "pool\t1.2\tS\tpeer-1\t0.9998\t0.02\t0.9\t6\t1\t1\t0\t0\t0\t-1\t0111111111111111\t1111111111111111\t1121,-166,343,-3,387,-44,393,34,450,-69,443,0,443,66,505,-100,497,-32,496,29,500,95,-229,-115,553,-64,550,0,550,60,582,112\tSpelare 2: din tur\tpeer-1\t",
+   "refusal": "poolno\t1.3\tturn"
+  }
  }
 }
