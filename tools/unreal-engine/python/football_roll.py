@@ -23,19 +23,21 @@ ME = pp.class_path(PLAY) + ":"
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "football-contract.json"
 CONTRACT = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
 K = CONTRACT["constants"]
-FUNCTIONS = ("PlaceBall", "Draw", "Spawn", "Posts", "Crossing", "Header", "StepBall", "Collide", "StepWorld", "RunTicks",
+FUNCTIONS = ("Ask", "PlaceBall", "Draw", "Spawn", "Posts", "Crossing", "Header", "StepBall", "Collide", "StepWorld", "RunTicks",
              "DribbleTo", "Mirror", "ToLocal", "ToWorld")
 LEGACY = ("MoveBall", "TryGoal", "SetReset", "AdvanceBall")  # (#2351's one-ball functions, removed on rebuild)
 VARIABLES = {"Spots": pp.array(pp.VEC), "Velocities": pp.array(pp.VEC), "Heights": pp.array(pp.REAL),
              "Climbs": pp.array(pp.REAL), "ResetAts": pp.array(pp.REAL), "HeaderAts": pp.array(pp.REAL),
              "Clock": pp.REAL, "Dribble": pp.INT, "Current": pp.INT, "Manual": pp.BOOL,
-             "HeaderOn": pp.BOOL, "HeaderFeet": pp.VEC, "HeaderDir": pp.VEC}
+             "HeaderOn": pp.BOOL, "HeaderFeet": pp.VEC, "HeaderDir": pp.VEC,
+             # #2684 (football_shared.py): in a room, a ball another player holds, the room's match, the next "q"
+             "Held": pp.array(pp.BOOL), "Shared": pp.BOOL, "AskAt": pp.REAL}
 
 
 def defaults():
     homes = [(u, v, 0.0) for u, v in CONTRACT["homes"]]
     return {"Spots": homes, "Velocities": [(0.0, 0.0, 0.0)] * 2, "Heights": [0.0, 0.0], "Climbs": [0.0, 0.0],
-            "ResetAts": [0.0, 0.0], "HeaderAts": [0.0, 0.0], "Dribble": -1, "Current": 0}
+            "ResetAts": [0.0, 0.0], "HeaderAts": [0.0, 0.0], "Dribble": -1, "Current": 0, "Held": [False, False]}
 
 
 def vector(xyz):
@@ -171,6 +173,15 @@ def place(bp, spec):
         g.run(ME + "PlaceBall", I=i)
 
 
+def ask(bp):
+    """Ask(): in a room, ask where the match is 0.35 s after the own prediction saw a goal, an out, a stop or a ball going
+    home (src/football.js confirmAt; the room moves only when a message arrives)."""
+    g, _ = pp.function(bp, "Ask")
+    g.branch(g.get("Shared"))
+    g.branch(le(g, g.get("AskAt"), 0))
+    g.set("AskAt", plus(g, g.get("Clock"), .35))
+
+
 def spawn(bp):
     """Spawn(I): src/footballphysics.js spawn: home, still, on the ground."""
     g, p = pp.function(bp, "Spawn", [("I", pp.INT)])
@@ -180,6 +191,7 @@ def spawn(bp):
     put(g, "Velocities", p["I"], "0,0,0")
     for name in ("Heights", "Climbs", "ResetAts", "HeaderAts"):
         put(g, name, p["I"], 0)
+    g.run(ME + "Ask")
 
 
 def posts_graph(bp):
@@ -268,12 +280,18 @@ def crossing(bp):
         miss = g.branch(inside)
         # over the bar: no goal at all (goalCrossing returns null at once)
         g.fork(g.branch(lt(g, f(g, "Heights", i), K["goalHeight"])), g.y + 220).ret(Scored=False)
+        # (in a room only the room counts goals: its score arrives in the next football row)
+        counted = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Shared"))), g.y + 150)
         g.set(score, g.op("Min", A=g.op("Add_IntInt", A=g.get(score), B=1), B=1000000))
+        seq = g.named("Utilities|FlowControl|Sequence")
+        g.step(seq, exec_out="then_0")
+        pp.link(counted.exec, pp.inp(seq, "execute"))
         put(g, "Velocities", i, "0,0,0")
         put(g, "Heights", i, 0)
         put(g, "Climbs", i, 0)
         put(g, "ResetAts", i, plus(g, at, K["goalReset"]))
         put(g, "Spots", i, flat(g, nu, sign * (K["length"] / 2 + K["goalDepth"] * .45)))
+        g.run(ME + "Ask")
         mine = g.branch(g.op("EqualEqual_IntInt", A=g.get("Dribble"), B=i))
         g.set("Dribble", -1)
         g.ret(Scored=True)
@@ -321,6 +339,7 @@ def step_ball(bp):
     g.run(ME + "Spawn", I=i)
     g = g.fork(waiting, 500)
     g.branch(g.op("NotEqual_IntInt", A=g.get("Dribble"), B=i))
+    g.branch(g.op("Not_PreBool", A=f(g, "Held", i)))  # (#2684: at another player's feet, from the room's row)
     old = local(g, "Old", pp.VEC, f(g, "Spots", i))
     # gravity, landing and bounce
     after = block(g, 900)
@@ -353,6 +372,7 @@ def step_ball(bp):
     put(g, "Climbs", i, 0)
     put(g, "Heights", i, 0)
     put(g, "ResetAts", i, plus(g, at, K["outReset"]))
+    g.run(ME + "Ask")
     mine = g.branch(g.op("EqualEqual_IntInt", A=g.get("Dribble"), B=i))
     g.set("Dribble", -1)
     g = g.fork(inside, g.y + 500)
@@ -362,6 +382,7 @@ def step_ball(bp):
     g.branch(still)
     put(g, "Velocities", i, "0,0,0")
     put(g, "Climbs", i, 0)
+    g.run(ME + "Ask")
 
 
 def collide(bp):
@@ -380,8 +401,8 @@ def collide(bp):
     n = local(g, "N", pp.VEC, g.op("SelectVector", A=scaled(g, sub(g, old_b, old_a), g.op("Divide_DoubleDouble", A=1, B=g.op("FMax", A=d, B=1e-12))),
                                     B="1,0,0", bPickA=gt(g, d, 1e-8)))
     dribble = g.get("Dribble")
-    share = local(g, "Share", pp.REAL, g.op("SelectFloat", A=0, B=g.op("SelectFloat", A=1, B=.5, bPickA=g.op("EqualEqual_IntInt", A=dribble, B=1)),
-                                            bPickA=g.op("EqualEqual_IntInt", A=dribble, B=0)))
+    held = [either(g, g.op("EqualEqual_IntInt", A=dribble, B=k), f(g, "Held", k)) for k in range(2)]  # (a held ball stays)
+    share = local(g, "Share", pp.REAL, g.op("SelectFloat", A=0, B=g.op("SelectFloat", A=1, B=.5, bPickA=held[1]), bPickA=held[0]))
     over = minus(g, rr, d)
     put(g, "Spots", 0, sub(g, old_a, scaled(g, n, mul(g, over, share))))
     put(g, "Spots", 1, add(g, old_b, scaled(g, n, mul(g, over, minus(g, 1, share)))))
@@ -441,6 +462,7 @@ def mirror(bp):
 
 def build(bp, spec):
     frames(bp, spec)
+    ask(bp)
     spawn(bp)
     place(bp, spec)
     build_posts(bp)

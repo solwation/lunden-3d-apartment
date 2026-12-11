@@ -9,6 +9,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import football_input as inputs
+import football_shared as shared  # #2684
 import football_roll as roll
 import football_ui as ui
 import pad_input
@@ -21,7 +22,7 @@ ASSETS = u.EditorAssetLibrary
 BALL, PLAY, ME = roll.BALL, roll.PLAY, roll.ME
 UMG = "/Script/UMG."
 STAMP = "Lunden.FootballSpec"
-METHODS = roll.FUNCTIONS + roll.LEGACY + inputs.FUNCTIONS + ("EnsurePitch", "SyncScore", "PlayFrame", "TickFootball",
+METHODS = roll.FUNCTIONS + roll.LEGACY + inputs.FUNCTIONS + shared.FUNCTIONS + ("EnsurePitch", "SyncScore", "PlayFrame", "TickFootball",
                                                                 "LeavePitch", "StepBall", pad_input.FUNCTION)
 
 
@@ -96,7 +97,8 @@ def scoreboard(bp):
         return g.pure(strings + "Concat_StrStr", A=a, B=b)
 
     first, second = (g.pure(strings + "Conv_IntToString", InInt=g.get(team)) for team in ("First", "Second"))
-    line = join(join("Fotboll · ", first), join("–", join(second, " · Lokalt")))
+    where = g.pure("KismetMathLibrary:SelectString", A=" · Delat spel", B=" · Lokalt", bPickA=g.get("Shared"))  # (#2684, src/football.js)
+    line = join(join("Fotboll · ", first), join("–", join(second, where)))
     # #2818: the pad's buttons while the pad was used last
     dribble = pad_input.words(g, ME, "E Släpp · Vänsterklick Sparka · Högerklick Passa", "X Släpp · RT Sparka · LT Passa")
     aim = pad_input.words(g, ME, "Sikta på bollen och tryck E", "Sikta på bollen och tryck X")
@@ -115,6 +117,7 @@ def play_frame(bp, spec):
     g.branch(inputs.not_(g, g.get("Manual")))  # (the PIE test drives the ticks itself)
     now = g.pure("GameplayStatics:GetTimeSeconds")
     g.set("Clock", g.op("FMax", A=g.get("Clock"), B=now))  # (game time; a paused frame catches up)
+    g.run(ME + "SyncShared")  # #2684: the room's match first
     g.run(ME + "PollInput")
     dribbling = g.fork(g.branch(g.op("Less_IntInt", A=g.get("Dribble"), B=0)), 600)
     after = dribbling.named("Utilities|FlowControl|Sequence")
@@ -187,13 +190,14 @@ def build(spec):
     asset = pp.fresh_component(PLAY, METHODS)
     pp.variables(asset, {"Balls": pp.array(pp.BP.get_object_reference_type(ball)), "Board": pp.BP.get_object_reference_type(board),
                          "Velocity": pp.VEC, "Dribbling": pp.BOOL, "ResetAt": pp.REAL, "Accumulator": pp.REAL,
-                         "First": pp.INT, "Second": pp.INT, "LastLabel": pp.STRING, **roll.VARIABLES})
-    for name in [*roll.VARIABLES, "First", "Second"]:  # (the PIE tests set the state)
+                         "First": pp.INT, "Second": pp.INT, "LastLabel": pp.STRING, **roll.VARIABLES, **shared.variables()})
+    for name in [*roll.VARIABLES, "First", "Second", "SharedKey"]:  # (the PIE tests set the state)
         pp.BP.set_blueprint_variable_instance_editable(asset, name, True)
     if "Ball" in {str(n) for n in pp.BP.list_member_variable_names(asset)}:
         pp.BP.remove_member_variable(asset, "Ball") if hasattr(pp.BP, "remove_member_variable") else None
     pad_input.add_pad_active(asset)
     roll.build(asset, spec)
+    shared.install(asset)
     inputs.build(asset, spec)
     ensure_pitch(asset, spec)
     scoreboard(asset)
@@ -216,7 +220,7 @@ def main(argv):
         raise RuntimeError("Invalid campus football export version")
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     digest.update(path.with_name(spec["ball"]["zone"] + ".glb").read_bytes())
-    for name in ("build_football.py", "football_roll.py", "football_input.py", "football_ui.py", "pad_input.py"):
+    for name in ("build_football.py", "football_roll.py", "football_input.py", "football_ui.py", "pad_input.py", "football_shared.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").encode())
     digest.update(roll.CONTRACT_FILE.read_text(encoding="utf-8").replace("\r\n", "\n").encode())  # #2683
     signature = digest.hexdigest()

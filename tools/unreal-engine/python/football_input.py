@@ -91,8 +91,9 @@ def can_take(bp, spec):
     g, p = pp.function(bp, "CanTake", [("I", pp.INT)], outputs=[("Allowed", pp.BOOL)])
     ball = f(g, "Balls", p["I"])
     g.fork(g.branch(valid(g, ball)), 200).ret(Allowed=False)
-    low = both(g, g.op("LessEqual_DoubleDouble", A=f(g, "Heights", p["I"]), B=K["takeHeight"]),
-               g.op("LessEqual_DoubleDouble", A=f(g, "ResetAts", p["I"]), B=0))
+    low = both(g, both(g, g.op("LessEqual_DoubleDouble", A=f(g, "Heights", p["I"]), B=K["takeHeight"]),
+                       g.op("LessEqual_DoubleDouble", A=f(g, "ResetAts", p["I"]), B=0)),
+               g.op("Not_PreBool", A=f(g, "Held", p["I"])))  # (#2684: not at another player's feet)
     g.fork(g.branch(low), 280).ret(Allowed=False)
     location = g.pure("Actor:K2_GetActorLocation", ball)
     feet = g.pure("Actor:K2_GetActorLocation", pawn(g))
@@ -112,6 +113,13 @@ def can_take(bp, spec):
     g.ret(Allowed=not_(g, pp.out(trace, "ReturnValue")))
 
 
+STRINGS = "KismetStringLibrary:"
+
+
+def text(g, value):
+    return g.pure(STRINGS + "Conv_DoubleToString", InDouble=value)
+
+
 def kick(bp):
     """Kick(Speed): src/footballphysics.js footballCommand kick: the view's upward share lofts the ball (at most 0.85; over
     0.05 it leaves the ground at 5 cm, climbing at loft x speed x 0.85, and keeps 1 - loft x 0.35 of the speed along)."""
@@ -125,6 +133,15 @@ def kick(bp):
     put(g, "Velocities", i, scaled(g, ahead, along))
     put(g, "Climbs", i, g.op("SelectFloat", A=mul(g, mul(g, loft, p["Speed"]), K["loftLift"]), B=0, bPickA=lofted))
     put(g, "Heights", i, g.op("SelectFloat", A=K["kickStart"], B=0, bPickA=lofted))
+    # #2684: the same kick for the room (src/football.js kick: the view's x/z, 1 a shot / 0 a pass, the loft)
+    hx, hy = uv(g, heading(g))
+    power = g.op("SelectString", A="1", B="0", bPickA=g.op("GreaterEqual_DoubleDouble", A=p["Speed"], B=K["kick"][1] - 1))
+    parts = ["shared\tft\tkick\t", g.pure(STRINGS + "Conv_IntToString", InInt=i), "\t", text(g, hx), "\t", text(g, hy),
+             "\t", power, "\t", text(g, loft)]
+    command = parts[0]
+    for part in parts[1:]:
+        command = g.pure(STRINGS + "Concat_StrStr", A=command, B=part)
+    g.run(ME + "Tell", Command=command)
     g.set("Current", i)
     g.set("Dribble", -1)
     g.set("Dribbling", False)
@@ -140,6 +157,8 @@ def poll_input(bp, spec):
     free = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Dribble"), B=0)), 450)
     keep = g.fork(g.branch(use), 240)
     put(g, "Velocities", g.get("Dribble"), "0,0,0")
+    g.run(ME + "Tell", Command=g.pure("KismetStringLibrary:Concat_StrStr", A="shared\tft\tdrop\t",
+                                      B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("Dribble"))))  # (#2684)
     g.set("Dribble", -1)
     g.set("Dribbling", False)
     keep.branch(either(keep, primary, secondary))
@@ -154,6 +173,7 @@ def poll_input(bp, spec):
         put(free, "Climbs", i, 0)
         free.set("Dribble", i)
         free.set("Current", i)
+        free.run(ME + "Tell", Command=f"shared\tft\ttake\t{i}")  # (#2684: the room decides; its next row confirms)
         free.set("Dribbling", True)
         free = free.fork(other, free.y + 260)
 
