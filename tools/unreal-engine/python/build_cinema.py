@@ -147,7 +147,7 @@ def local_uv(material):
     local = MEL.create_material_expression(material, u.MaterialExpressionTransformPosition, -1200, 0)
     local.set_editor_property("transform_source_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
     local.set_editor_property("transform_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
-    wire(material, world, "", local, "Input")
+    wire(material, world, "", local, "")
     uv = custom(material, UV_CODE, ["Local"], u.CustomMaterialOutputType.CMOT_FLOAT2, -1000, 0)
     wire(material, local, "", uv, "Local")
     return uv
