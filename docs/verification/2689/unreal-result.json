@@ -1,0 +1,161 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "finalOutputGain": 0.0,
+ "gainParity": 2.7755575615628914e-17,
+ "rooms": {
+  "vardagsrum": {
+   "unreal": [
+    0.09,
+    0.45,
+    1.0
+   ],
+   "web": [
+    0.09,
+    0.45,
+    1
+   ],
+   "level": 0
+  },
+  "kok": {
+   "unreal": [
+    0.09,
+    1.0,
+    0.45
+   ],
+   "web": [
+    0.09,
+    1,
+    0.45
+   ],
+   "level": 0
+  },
+  "hall": {
+   "unreal": [
+    0.09,
+    1.0,
+    1.0
+   ],
+   "web": [
+    0.09,
+    1,
+    1
+   ],
+   "level": 0
+  },
+  "sovrum-1": {
+   "unreal": [
+    1.0,
+    0.09,
+    0.09
+   ],
+   "web": [
+    1,
+    0.09,
+    0.09
+   ],
+   "level": 1
+  },
+  "sovrum-2": {
+   "unreal": [
+    0.45,
+    0.09,
+    0.09
+   ],
+   "web": [
+    0.45,
+    0.09,
+    0.09
+   ],
+   "level": 1
+  }
+ },
+ "speakers": [
+  [
+   456.6,
+   33.0,
+   410.0
+  ],
+  [
+   448.0,
+   33.0,
+   95.0
+  ],
+  [
+   455.0,
+   1230.0,
+   75.0
+  ]
+ ],
+ "afterPlay": {
+  "playing": [
+   true,
+   true,
+   true
+  ],
+  "multipliers": [
+   0.012727921828627586,
+   0.06363961100578308,
+   0.1414213627576828
+  ],
+  "rooms": 21,
+  "starts": 1,
+  "nextRoom": 6.239293000102043,
+  "now": 6.182084500789642,
+  "submixOfWave": "<Object '/Game/Lunden/Generated/Sonos/SM_LundenSonos.SM_LundenSonos' (0x0000027206E3A800) Class 'SoundSubmix'>"
+ },
+ "channel": {
+  "name": "Jazz",
+  "voices": [
+   "SW_bossa_antigua",
+   "SW_bossa_antigua",
+   "SW_bossa_antigua"
+  ]
+ },
+ "recordings": {
+  "living-volume-2": -67.19,
+  "living-volume-8": -50.34,
+  "sovrum-2-volume-8": -78.34,
+  "paused": -210.31
+ },
+ "volumeStepDb": {
+  "recorded": 16.85,
+  "web": 18.06
+ },
+ "upstairs": {
+  "camera": [
+   460,
+   1050,
+   487
+  ],
+  "level": 1,
+  "speakers": [
+   [
+    457,
+    33,
+    410
+   ],
+   [
+    448,
+    33,
+    95
+   ],
+   [
+    455,
+    1230,
+    75
+   ]
+  ],
+  "onGround": true
+ },
+ "roomsDb": {
+  "recorded": 28.0,
+  "web": 22.5,
+  "upstairsFactors": [
+   0.45,
+   0.09000000000000001,
+   0.09000000000000001
+  ]
+ },
+ "plays": 1,
+ "problems": []
+}

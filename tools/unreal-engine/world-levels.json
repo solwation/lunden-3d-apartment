@@ -173,6 +173,13 @@
       "builder": "build_outdoor_gym.py (after import_world.py --zones utegym)",
       "streaming": "always",
       "what": "the outdoor gym at Karpvägen from src/outdoorgym.js with walking collision, and its ordinary stations (räckhäv, bänkpress, step-up, sit-ups, dips): E to start, F for effort, repetitions and the HUD"
+    },
+    {
+      "package": "/Game/Lunden/Generated/Sonos/Level_Sonos",
+      "owner": "#2689",
+      "builder": "build_sonos.py",
+      "streaming": "always",
+      "what": "L1007's SYMFONISK music from src/sonos.js: six channels of licensed recordings in the three speakers, volume steps, room levels and the panel"
     }
   ]
 }

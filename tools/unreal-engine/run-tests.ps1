@@ -9,11 +9,14 @@
 .EXAMPLE
   powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1
   powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_fixture_material
+  powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_sonos
+  (-WithSound runs the silent mixer for tests that record a submix, #2689: nothing reaches the loudspeakers)
 #>
 [CmdletBinding()]
 param(
 	[string]$Filter = 'Editor.Python.Lunden.',
 	[switch]$WithRhi,
+	[switch]$WithSound,
 	[string]$EngineDir
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -26,6 +29,13 @@ $argsFor = { param($logPath)
 	$a = "$(ConvertTo-UnrealArg $p.UProject) -EnablePlugins=PythonAutomationTest -ExecCmds=`"Automation RunTests $Filter; Quit`" -TestExit=`"Automation Test Queue Empty`"" +
 		" -ReportExportPath=$(ConvertTo-UnrealArg $report) -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -abslog=$(ConvertTo-UnrealArg $logPath)"
 	if (-not $WithRhi) { $a += ' -nullrhi' }
+	# -WithSound: the silent mixer of docs/development/unreal.md "Listening without the speakers" (#2320): the mixer runs,
+	# its final output is scaled to 0 (submix recordings are taken before that), and the hidden editor keeps its volume
+	if ($WithSound) {
+		$a = $a.Replace(' -nosound', '') + ' -RenderOffScreen -dpcvars=au.LinearGainScalarForFinalOutut=0' +
+			' -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0' +
+			' -ini:EditorPerProjectUserSettings:[/Script/UnrealEd.LevelEditorMiscSettings]:bAllowBackgroundAudio=True'
+	}
 	$a }
 $envr = Resolve-UnrealForRun $EngineDir 'run-tests' -SkipToolchain { param($root) Format-UnrealCommand (Join-Path $root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') (& $argsFor $log) }
 

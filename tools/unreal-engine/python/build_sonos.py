@@ -1,0 +1,729 @@
+"""Build L1007's SYMFONISK music (#2689): the six channels of licensed recordings in the three speakers, with the web's
+volume steps, room levels and panel (src/sonos.js Sonos, src/music.js, src/keep.js sonos, main.js behindWall).
+
+    run-python.ps1 tools/unreal-engine/python/build_sonos.py [--force] [--check]
+
+Inputs: tools/unreal-engine/sonos-contract.json (sonos-contract.mjs: channels, recordings, gain law, panner, room rule
+and L1007's wall segments), the recordings under music/ (each channel's .ogg, the web's first choice; CC BY 4.0, credits
+in music/CREDITS.md) and the speakers' furniture ids in the #2245 export (measurements.json furnishing.items).
+Everything it writes is generated (Content/Lunden/Generated/Sonos, ignored by Git):
+
+  SW_<basename>      one SoundWave per recording, in SC_LundenMusic (the menu's Musik) and the submix SM_LundenSonos
+  SM_LundenSonos     the speakers' own submix: the tests record it alone (tests/test_sonos.py)
+  ATT_LundenSonos    the web's PannerNode: inverse distance, refDistance 1 m, rolloff 1.1 (UE's inverse law with the
+                     radius and falloff that give the same curve, as peer_audio.py), spatialised by Unreal (#2952)
+  WBP_LundenSonos    the panel: channel, now playing, volume, the web's help line; and the aim line
+  BP_LundenSonos     in Level_Sonos (world-levels.json): one voice per speaker at the speaker's actor, all three
+                     started together; each voice's level = masterGain x SONOS.gain x (volume / steps)^1.5 x the room
+                     factor (SONOS.floor on another level than the listener, SONOS.wall behind a wall or slab), as
+                     Sonos.update, a tenth of a second at a time. E on a speaker plays and opens the panel (the web's
+                     reading mode: walking stops); A D change channel, W S the volume, Space plays or pauses, E closes
+                     (the music plays on). A finished recording gives the channel's next one. Playing, channel and
+                     volume are kept per profile in the save (src/keep.js sonos).
+Ends with LUNDEN_SONOS_OK.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pad_input  # noqa: E402
+import player_parts as pp  # noqa: E402
+import river_fishing_input as inputs  # noqa: E402
+from build_drawings import ensure_asset, save  # noqa: E402
+from build_pilot_doors import blueprint  # noqa: E402
+from build_stats import local, lget, lset  # noqa: E402
+
+FOLDER = "/Game/Lunden/Generated/Sonos"
+PATH = FOLDER + "/BP_LundenSonos"
+WIDGET = FOLDER + "/WBP_LundenSonos"
+LEVEL = FOLDER + "/Level_Sonos"
+SUBMIX = FOLDER + "/SM_LundenSonos"
+ATTENUATION = FOLDER + "/ATT_LundenSonos"
+MUSIC_CLASS = "/Game/Lunden/Audio/SC_LundenMusic"
+ME = pp.class_path(PATH) + ":"
+UMG = "/Script/UMG."
+PC = "/Script/Engine.PlayerController"
+CHARACTER = "/Script/Engine.Character"
+MOVE = "/Script/Engine.CharacterMovementComponent"
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+ARR = "KismetArrayLibrary:"
+TAG = "lunden:sonos"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+CONTRACT = REPO / "tools/unreal-engine/sonos-contract.json"
+DISK = PROJECT / "Content" / FOLDER.removeprefix("/Game/")
+STAMP = DISK / "sonos-stamp.json"
+SETTLE = .25  # s between opening and closing the panel (a key read twice; as build_outdoor_gym.py)
+ROOM_STEP = .1  # s between room updates (the web eases each speaker's gain over 0.15 s, Sonos.update)
+EASE = .15  # s: AdjustVolume's fade, the web's setTargetAtTime(k, t, 0.15)
+REACH = 220.0  # cm: HOLD.reach, how far the view picks a speaker (main.js raycaster.far)
+AIM_RADIUS = 25.0  # cm round the speaker's sound point (*guess*: the SYMFONISK is 0.2-0.4 m)
+EYE = 162.0  # cm: the standing eye over the feet (src/config.js PLAYER), for the listener's level
+METHODS = ("Edge", "GuardRest", "InputAllowed", "ClearSight", "Gain", "ListenerLevel", "ThroughSlab", "BehindWall", "FindSpeakers",
+           "AimSpeaker", "StopVoices", "StartTrack", "ApplyGains", "UpdateRooms", "Play", "Pause", "Toggle", "Next",
+           "SetVolume", "OpenPanel", "ClosePanel", "Refresh", "SaveSonos", "RestoreSonos", "PanelKeys", "TickSonos",
+           pad_input.FUNCTION)
+KEYS = {"Playing": "sonos:playing", "Channel": "sonos:channel", "Volume": "sonos:volume"}
+
+
+def srgb(c):
+    v = c / 255
+    return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+
+
+def num(g, a, op, b):
+    return g.op(op + "_DoubleDouble", A=a, B=b)
+
+
+EDGES = {"A": 0, "D": 1, "W": 2, "S": 3, "SpaceBar": 4, "E": 5}
+
+
+def pressed(g, keys):
+    """True in the one frame the first of `keys` goes down (any of them held = down): Edge() keeps each control's last
+    state, as the TV's latch does. WasInputKeyJustPressed can read one press in several of the actor's frames."""
+    pc = inputs.controller(g)
+    down = None
+    for key in keys:
+        held = g.pure("PlayerController:IsInputKeyDown", target=pc, Key=key)
+        down = held if down is None else g.op("BooleanOR", A=down, B=held)
+    return pp.out(g.node_of(ME + "Edge", Index=EDGES[keys[0]], Down=down), "Pulse")
+
+
+def edge_graph(bp):
+    g, p = pp.function(bp, "Edge", [("Index", pp.INT), ("Down", pp.BOOL)], [("Pulse", pp.BOOL)])
+    was = g.item(g.get("Held"), p["Index"])
+    # (a local keeps the pulse: the pure reads would otherwise run after the Array_Set below)
+    local(g, "Rising", pp.BOOL)
+    lset(g, "Rising", g.op("BooleanAND", A=p["Down"], B=g.op("Not_PreBool", A=was)))
+    g.run(ARR + "Array_Set", TargetArray=g.get("Held"), Index=p["Index"], Item=p["Down"], bSizeToFit=True)
+    g.ret(Pulse=lget(g, "Rising"))
+
+
+def merge(g, *execs):
+    """A pass-through Branch that every `execs` (and g's own chain) continue into."""
+    node = g.g.add_branch_node()
+    pp.feed(node, "Condition", True)
+    g.step(node)
+    for e in execs:
+        pp.link(e, pp.inp(node, "execute"))
+    return node
+
+
+def split(g, vector):
+    node = g.node_of("KismetMathLibrary:BreakVector", InVec=vector)
+    return pp.out(node, "X"), pp.out(node, "Y"), pp.out(node, "Z")
+
+
+# assets -------------------------------------------------------------------------------------------------------------------
+
+def import_waves(contract):
+    """One SoundWave per recording from its .ogg (the web's first choice), in the Musik class and the speakers' submix."""
+    submix = ensure_asset(SUBMIX, u.SoundSubmix, u.SoundSubmixFactory())
+    save(submix)
+    music = u.load_asset(MUSIC_CLASS)
+    if not music:
+        raise RuntimeError("Build the audio classes first (build_audio.py: SC_LundenMusic)")
+    waves = []
+    for channel in contract["channels"]:
+        for track in channel["tracks"]:
+            name, ogg = "SW_" + track["basename"].replace("-", "_"), REPO / track["files"][0]
+            path = f"{FOLDER}/{name}"
+            wave = u.load_asset(path) if pp.ASSETS.does_asset_exist(path) else None
+            if not wave or pp.ASSETS.get_metadata_tag(wave, "Lunden.Source") != digest(ogg):
+                task = u.AssetImportTask()
+                task.set_editor_property("filename", str(ogg))
+                task.set_editor_property("destination_path", FOLDER)
+                task.set_editor_property("destination_name", name)
+                task.set_editor_property("automated", True)
+                task.set_editor_property("replace_existing", True)
+                task.set_editor_property("save", False)
+                u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+                wave = u.load_asset(path)
+                if not isinstance(wave, u.SoundWave):
+                    raise RuntimeError(f"Could not import {ogg}")
+                pp.ASSETS.set_metadata_tag(wave, "Lunden.Source", digest(ogg))
+            wave.set_editor_property("sound_class_object", music)
+            wave.set_editor_property("sound_submix_object", submix)
+            wave.set_editor_property("looping", False)
+            # the three voices of one recording stay in step: a far, quiet one keeps playing instead of being culled and
+            # restarted (the web's three panners share one stream)
+            wave.set_editor_property("virtualization_mode", u.VirtualizationMode.PLAY_WHEN_SILENT)
+            save(wave)
+            waves.append(wave)
+    return waves
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def attenuation(contract):
+    """The web's PannerNode (inverse, refDistance, rolloffFactor) as UE's inverse law (see peer_audio.py)."""
+    panner = contract["panner"]
+    att = ensure_asset(ATTENUATION, u.SoundAttenuation, u.SoundAttenuationFactory())
+    settings = att.get_editor_property("attenuation")
+    numerator = 100.0 * panner["refDistance"] / panner["rolloff"]
+    for name, value in {"spatialize": True, "distance_algorithm": u.AttenuationDistanceModel.INVERSE,
+                        "attenuation_shape_extents": u.Vector(100.0 * panner["refDistance"] - numerator, 0, 0),
+                        "falloff_distance": numerator / 0.02, "enable_occlusion": False}.items():
+        settings.set_editor_property(name, value)
+    att.set_editor_property("attenuation", settings)
+    save(att)
+    return att
+
+
+def make_panel():
+    """The web's #sonos-panel at the bottom centre: the channel, now playing, the volume and the help line."""
+    bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    lookup = u.EditorUtilityLibrary.find_source_widget_by_name
+    add = u.EditorUtilityLibrary.add_source_widget
+    if not lookup(bp, "Title"):
+        add(bp, u.CanvasPanel, "Root", "")
+        frame = add(bp, u.Border, "Panel", "Root")
+        slot = frame.get_editor_property("slot")
+        slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, 1), maximum=u.Vector2D(.5, 1)))
+        slot.set_alignment(u.Vector2D(.5, 1))
+        slot.set_position(u.Vector2D(0, -16))
+        slot.set_auto_size(True)
+        frame.set_padding(u.Margin(14, 10, 14, 8))
+        frame.set_brush_color(u.LinearColor(srgb(20), srgb(35), srgb(45), .82))
+        add(bp, u.VerticalBox, "Body", "Panel")
+        for name, size in (("Title", 18), ("Track", 14), ("Meter", 0), ("Help", 12)):
+            wrapper = add(bp, u.InvalidationBox, name, "Body")
+            wrapper.set_editor_property("can_cache", False)
+            if name == "Meter":
+                add(bp, u.ProgressBar, "MeterBar", name)
+                continue
+            line = add(bp, u.TextBlock, name + "Text", name)
+            font = line.get_editor_property("font")
+            font.set_editor_property("size", size)
+            line.set_editor_property("font", font)
+            line.set_editor_property("justification", u.TextJustify.CENTER)
+            line.set_editor_property("min_desired_width", 330.0)
+            line.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+    # the volume meter: index.html .vol, a white fill on a dark track
+    meter = lookup(bp, "MeterBar")
+    meter.set_fill_color_and_opacity(u.LinearColor(1, 1, 1, 1))
+    style = meter.get_editor_property("widget_style")
+    track = style.get_editor_property("background_image")
+    track.set_editor_property("tint_color", u.SlateColor(specified_color=u.LinearColor(.02, .03, .04, 1)))
+    style.set_editor_property("background_image", track)
+    meter.set_editor_property("widget_style", style)
+    inputs_ = (("Title", pp.STRING), ("Track", pp.STRING), ("Percent", pp.REAL), ("Help", pp.STRING), ("Panel", pp.BOOL))
+    if "ShowSonos" in map(str, pp.BP.list_graph_names(bp)):
+        editor = pp.GRAPH.get_graph_editor_by_name(bp, "ShowSonos")
+        entry = next(node for node in editor.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
+        editor.remove_nodes([node for node in editor.list_all_nodes() if node != entry])
+        g = pp.Graph(editor, pp.out(entry, "then"), bp)
+        p = {name: pp.out(entry, name) for name, _ in inputs_}
+    else:
+        g, p = pp.function(bp, "ShowSonos", inputs_)
+    for key in ("Title", "Track", "Help"):
+        block = g.pure(UMG + "ContentWidget:GetContent", g.get(key))
+        label = g.cast(block, ["CastToTextBlock"], u.TextBlock.static_class())
+        g.run(UMG + "TextBlock:SetText", label, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p[key]))
+    bar = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Meter")), ["CastToProgressBar"], u.ProgressBar.static_class())
+    g.run(UMG + "ProgressBar:SetPercent", bar, InPercent=p["Percent"])
+    for key in ("Track", "Meter", "Help"):
+        off = g.fork(g.branch(p["Panel"]), g.y + 300)  # (an enum pin: one visibility call per case)
+        g.run(UMG + "Widget:SetVisibility", g.get(key), InVisibility="SelfHitTestInvisible")
+        off.run(UMG + "Widget:SetVisibility", off.get(key), InVisibility="Collapsed")
+        merge(g, off.exec)
+    pp.compiled(bp)
+    save(bp)
+    return bp.generated_class()
+
+
+# the room rule (main.js throughSlab, behindWall; Sonos.update) --------------------------------------------------------------
+
+def room_graphs(bp, c):
+    floor1 = 100.0 * c["levels"][1]["floor"]
+    g, _ = pp.function(bp, "ListenerLevel", [], [("Level", pp.INT)], pure=True)
+    feet = g.op("Subtract_DoubleDouble", A=split(g, inputs.eye(g))[2], B=EYE)
+    g.ret(Level=g.op("SelectInt", A=1, B=0, bPickA=num(g, feet, "GreaterEqual", floor1 - 50)))
+
+    g, p = pp.function(bp, "ThroughSlab", [("A", pp.VEC), ("B", pp.VEC)], [("Through", pp.BOOL)])
+    ax, ay, az = split(g, p["A"])
+    bx, by, bz = split(g, p["B"])
+    face, index, done = g.loop(g.get("Faces"))
+    sides = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=az, B=face),
+                 B=g.op("Subtract_DoubleDouble", A=bz, B=face))
+    g.branch(num(g, sides, "Less", 0))
+    t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=face, B=az), B=g.op("Subtract_DoubleDouble", A=bz, B=az))
+    x = g.op("Add_DoubleDouble", A=ax, B=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=bx, B=ax), B=t))
+    y = g.op("Add_DoubleDouble", A=ay, B=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=by, B=ay), B=t))
+    size_x, size_y = 100.0 * c["size"]["x"], 100.0 * c["size"]["z"]
+    inside = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=x, Min=0, Max=size_x, InclusiveMin=False, InclusiveMax=False),
+                  B=g.op("InRange_FloatFloat", Value=y, Min=0, Max=size_y, InclusiveMin=False, InclusiveMax=False))
+    g.branch(inside)
+    h = c["stairHole"]
+    in_hole = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=x, Min=100 * h["x0"] - 5, Max=100 * h["x1"] + 5,
+                                        InclusiveMin=False, InclusiveMax=False),
+                   B=g.op("InRange_FloatFloat", Value=y, Min=100 * h["z0"] - 5, Max=100 * h["z1"] + 5,
+                          InclusiveMin=False, InclusiveMax=False))
+    opening = g.op("BooleanAND", A=g.item(g.get("FaceHole"), index), B=in_hole)
+    g.branch(g.op("Not_PreBool", A=opening))
+    g.ret(Through=True)
+    tail = g.fork(done, 900)
+    tail.ret(Through=False)
+
+    g, p = pp.function(bp, "BehindWall", [("Eye", pp.VEC), ("Level", pp.INT), ("P", pp.VEC)], [("Behind", pp.BOOL)])
+    slab = g.fork(g.branch(g.op("Not_PreBool", A=pp.out(g.node_of(ME + "ThroughSlab", A=p["Eye"], B=p["P"]), "Through"))), 300)
+    slab.ret(Behind=True)
+    ax, az, _ = split(g, p["Eye"])
+    bx, bz, _ = split(g, p["P"])
+    a, index, done = g.loop(g.get("WallA"))
+    b = g.item(g.get("WallB"), index)
+    cx, cz, lv = split(g, a)
+    dx, dz, _ = split(g, b)
+    g.branch(g.op("EqualEqual_IntInt", A=g.op("FTrunc", A=lv), B=p["Level"]))
+    sub = lambda m, n: g.op("Subtract_DoubleDouble", A=m, B=n)  # noqa: E731
+    mul = lambda m, n: g.op("Multiply_DoubleDouble", A=m, B=n)  # noqa: E731
+    d = sub(mul(sub(bx, ax), sub(dz, cz)), mul(sub(bz, az), sub(dx, cx)))
+    g.branch(num(g, g.op("Abs", A=d), "GreaterEqual", 1e-5))
+    t = g.op("Divide_DoubleDouble", A=sub(mul(sub(cx, ax), sub(dz, cz)), mul(sub(cz, az), sub(dx, cx))), B=d)
+    w = g.op("Divide_DoubleDouble", A=sub(mul(sub(cx, ax), sub(bz, az)), mul(sub(cz, az), sub(bx, ax))), B=d)
+    crosses = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=t, Min=0, Max=.98, InclusiveMin=False, InclusiveMax=False),
+                   B=g.op("InRange_FloatFloat", Value=w, Min=0, Max=1, InclusiveMin=False, InclusiveMax=False))
+    g.branch(crosses)
+    g.ret(Behind=True)
+    tail = g.fork(done, 1100)
+    tail.ret(Behind=False)
+
+
+# the music -----------------------------------------------------------------------------------------------------------------
+
+def music_graphs(bp, c):
+    g, _ = pp.function(bp, "Gain", [], [("Gain", pp.REAL)], pure=True)
+    steps = float(c["steps"])
+    share = g.op("MultiplyMultiply_FloatFloat", Base=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Volume")),
+                                                                                    B=steps), Exp=1.5)
+    level = g.op("Multiply_DoubleDouble", A=c["masterGain"] * c["gain"], B=share)
+    g.ret(Gain=g.op("SelectFloat", A=level, B=0, bPickA=g.get("Playing")))
+
+    g, _ = pp.function(bp, "FindSpeakers")
+    ident, index, done = g.loop(g.get("SpeakerIds"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", Tag=g.pure("KismetStringLibrary:Conv_StringToName", InString=ident),
+                   result="OutActors")
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARR + "Array_Length", TargetArray=found), B=0))
+    where = g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=g.item(found, 0)),
+                 B=g.op("MakeVector", X=0, Y=0, Z=100.0 * c["panner"]["lift"]))
+    g.run(ARR + "Array_Set", TargetArray=g.get("SpeakerAt"), Index=index, Item=where, bSizeToFit=True)
+
+    g, _ = pp.function(bp, "StopVoices")
+    voice, index, done = g.loop(g.get("Voices"))
+    g.branch(inputs.valid(g, voice))
+    g.run("AudioComponent:Stop", target=voice)
+    g.run("ActorComponent:K2_DestroyComponent", target=voice)
+    tail = g.fork(done, 600)
+    tail.run(ARR + "Array_Clear", TargetArray=tail.get("Voices"))
+
+    g, _ = pp.function(bp, "StartTrack")
+    g.run(ME + "StopVoices")
+    g.run(ME + "FindSpeakers")
+    count = g.item(g.get("ChannelCount"), g.get("Channel"))
+    k = g.op("Percent_IntInt", A=g.get("TrackNo"), B=count)
+    g.set("TrackNo", k)
+    g.set("Wave", g.op("Add_IntInt", A=g.item(g.get("ChannelFirst"), g.get("Channel")), B=k))
+    g.set("TrackStarted", inputs.game_time(g))
+    g.set("Starts", g.op("Add_IntInt", A=g.get("Starts"), B=1))
+    sound = g.item(g.get("Waves"), g.get("Wave"))
+    point, index, done = g.loop(g.get("SpeakerAt"))
+    level = g.op("Multiply_DoubleDouble", A=g.pure(ME + "Gain", result="Gain"), B=g.item(g.get("K"), index))
+    spawned = g.node_of("GameplayStatics:SpawnSoundAtLocation", Sound=sound, Location=point, VolumeMultiplier=level,
+                        PitchMultiplier=1.0, StartTime=0.0, AttenuationSettings=ATTENUATION + "." + ATTENUATION.rsplit("/", 1)[1],
+                        bAutoDestroy=False)
+    g.run(ARR + "Array_Add", TargetArray=g.get("Voices"), NewItem=pp.out(spawned, "ReturnValue"))
+
+    g, _ = pp.function(bp, "ApplyGains")
+    voice, index, done = g.loop(g.get("Voices"))
+    g.branch(inputs.valid(g, voice))
+    level = g.op("Multiply_DoubleDouble", A=g.pure(ME + "Gain", result="Gain"), B=g.item(g.get("K"), index))
+    g.run(ARR + "Array_Set", TargetArray=g.get("Levels"), Index=index, Item=level, bSizeToFit=True)
+    g.run("AudioComponent:AdjustVolume", target=voice, AdjustVolumeDuration=EASE, AdjustVolumeLevel=level, FadeCurve="Linear")
+
+    g, _ = pp.function(bp, "UpdateRooms")
+    g.set("RoomUpdates", g.op("Add_IntInt", A=g.get("RoomUpdates"), B=1))  # (the tests count them)
+    g.set("Level", g.pure(ME + "ListenerLevel", result="Level"))
+    eye = inputs.eye(g)
+    point, index, done = g.loop(g.get("SpeakerAt"))
+    other = g.op("NotEqual_IntInt", A=g.item(g.get("SpeakerLevel"), index), B=g.get("Level"))
+    behind = pp.out(g.node_of(ME + "BehindWall", Eye=eye, Level=g.get("Level"), P=point), "Behind")
+    k = g.op("Multiply_DoubleDouble", A=g.op("SelectFloat", A=c["floor"], B=1, bPickA=other),
+             B=g.op("SelectFloat", A=c["wall"], B=1, bPickA=behind))
+    g.run(ARR + "Array_Set", TargetArray=g.get("K"), Index=index, Item=k, bSizeToFit=True)
+    tail = g.fork(done, 800)
+    tail.run(ME + "ApplyGains")
+
+    g, p = pp.function(bp, "Play", [("Quiet", pp.BOOL)])
+    g.set("Playing", True)
+    g.set("Plays", g.op("Add_IntInt", A=g.get("Plays"), B=1))
+    g.set("TrackNo", 0)
+    g.run(ME + "UpdateRooms")
+    g.run(ME + "StartTrack")
+    g.run(ME + "ApplyGains")
+    g.run(ME + "SaveSonos")
+
+    g, _ = pp.function(bp, "Pause")
+    g.set("Playing", False)
+    g.run(ME + "StopVoices")
+    g.run(ME + "SaveSonos")
+
+    g, _ = pp.function(bp, "Toggle")
+    off = g.fork(g.branch(g.get("Playing")), 300)
+    g.run(ME + "Pause")
+    off.run(ME + "Play", Quiet=False)
+
+    g, p = pp.function(bp, "Next", [("Step", pp.INT)])
+    n = len(c["channels"])
+    g.set("Channel", g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.get("Channel"), B=p["Step"]), B=n), B=n))
+    g.set("TrackNo", 0)
+    g.run(ME + "SaveSonos")
+    g.branch(g.get("Playing"))
+    g.run(ME + "StartTrack")
+    g.run(ME + "ApplyGains")
+
+    g, p = pp.function(bp, "SetVolume", [("Volume", pp.INT)])
+    g.set("Volume", g.op("Clamp", Value=p["Volume"], Min=0, Max=int(c["steps"])))
+    g.run(ME + "ApplyGains")
+    g.run(ME + "SaveSonos")
+
+
+def save_graph(bp):
+    """src/keep.js sonos: { p, ch, vol } in the profile's save (the shared number map, as bedcare and watering)."""
+    g, _ = pp.function(bp, "SaveSonos")
+    g.branch(g.get("Restored"))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(inputs.valid(g, saved))
+    row = g.get("KitchenValues", SAVE, saved)
+    g.run(MAP + "Map_Add", TargetMap=row, Key=KEYS["Playing"], Value=g.op("SelectFloat", A=1, B=0, bPickA=g.get("Playing")))
+    g.run(MAP + "Map_Add", TargetMap=row, Key=KEYS["Channel"], Value=g.op("Conv_IntToDouble", InInt=g.get("Channel")))
+    g.run(MAP + "Map_Add", TargetMap=row, Key=KEYS["Volume"], Value=g.op("Conv_IntToDouble", InInt=g.get("Volume")))
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+
+def restore_graph(bp):
+    g, _ = pp.function(bp, "RestoreSonos")
+    g.set("Restored", True)
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(inputs.valid(g, saved))
+    row = g.get("KitchenValues", SAVE, saved)
+    found = {}
+    for name, key in KEYS.items():
+        node = g.node_of(MAP + "Map_Find", TargetMap=row, Key=key)
+        found[name] = node
+    g.branch(pp.out(found["Channel"], "ReturnValue"))
+    g.set("Channel", g.op("Clamp", Value=g.op("FTrunc", A=pp.out(found["Channel"], "Value")), Min=0, Max=99))
+    g.set("Volume", g.op("Clamp", Value=g.op("FTrunc", A=pp.out(found["Volume"], "Value")), Min=0, Max=99))
+    g.branch(num(g, pp.out(found["Playing"], "Value"), "Greater", .5))
+    g.run(ME + "Play", Quiet=True)  # (keep.js: no points again)
+
+
+# input, panel and frame ------------------------------------------------------------------------------------------------------
+
+def panel_graphs(bp, c, texts):
+    g, _ = pp.function(bp, "AimSpeaker", [], [("Index", pp.INT)])
+    g.set("BestIndex", -1)
+    g.set("BestMiss", AIM_RADIUS)
+    eye, ray = inputs.eye(g), inputs.forward(g)
+    point, index, done = g.loop(g.get("SpeakerAt"))
+    rel = g.op("Subtract_VectorVector", A=point, B=eye)
+    along = g.op("Dot_VectorVector", A=rel, B=ray)
+    miss = g.op("VSize", A=g.op("Subtract_VectorVector", A=rel, B=g.op("Multiply_VectorFloat", A=ray, B=along)))
+    ok = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=along, Min=0, Max=REACH, InclusiveMin=False, InclusiveMax=True),
+              B=num(g, miss, "Less", g.get("BestMiss")))
+    g.branch(ok)
+    short = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ray, B=g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=along, B=AIM_RADIUS))))
+    g.branch(pp.out(g.node_of(ME + "ClearSight", From=eye, To=short), "Clear"))
+    g.set("BestIndex", index)
+    g.set("BestMiss", miss)
+    tail = g.fork(done, 900)
+    tail.ret(Index=tail.get("BestIndex"))
+
+    g, _ = pp.function(bp, "OpenPanel")
+    g.set("Open", True)
+    g.set("SwitchedAt", inputs.game_time(g))
+    pc = inputs.controller(g)
+    g.run("Controller:SetIgnoreMoveInput", pc, bNewMoveInput=True)
+    move = g.get("CharacterMovement", CHARACTER, inputs.pawn(g))
+    g.run("MovementComponent:StopMovementImmediately", move)
+    g.set("SavedJump", g.get("JumpZVelocity", MOVE, move))
+    g.set("JumpZVelocity", 0, MOVE, move)
+
+    g, _ = pp.function(bp, "ClosePanel")
+    g.branch(g.get("Open"))
+    g.set("Open", False)
+    g.set("SwitchedAt", inputs.game_time(g))
+    g.run("Controller:SetIgnoreMoveInput", inputs.controller(g), bNewMoveInput=False)
+    g.set("JumpZVelocity", g.get("SavedJump"), MOVE, g.get("CharacterMovement", CHARACTER, inputs.pawn(g)))
+
+    g, _ = pp.function(bp, "PanelKeys")
+    pad = pad_input.PAD
+    actions = ((("A", "Left", pad["Left"]), ME + "Next", {"Step": -1}), (("D", "Right", pad["Right"]), ME + "Next", {"Step": 1}),
+               (("W", "Up", pad["Up"]), ME + "SetVolume", "up"), (("S", "Down", pad["Down"]), ME + "SetVolume", "down"),
+               (("SpaceBar", pad["SpaceBar"]), ME + "Toggle", {}))
+    for keys, method, args in actions:
+        skip = g.fork(g.branch(pressed(g, keys)), g.y + 300)
+        if args == "up" or args == "down":
+            args = {"Volume": g.op("Add_IntInt", A=g.get("Volume"), B=1 if args == "up" else -1)}
+        g.run(method, **args)
+        merge(g, skip.exec)
+    settled = num(g, g.op("Subtract_DoubleDouble", A=inputs.game_time(g), B=g.get("SwitchedAt")), "Greater", SETTLE)
+    g.branch(g.op("BooleanAND", A=pressed(g, ("E", pad["E"])), B=settled))
+    g.run(ME + "ClosePanel")
+
+    g, p = pp.function(bp, "Refresh", [("Aimed", pp.INT)])
+    board = g.get("Board")
+    once = g.fork(g.branch(inputs.valid(g, board)), 700)
+    widget = once.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(WIDGET))
+    pp.feed(widget, "OwningPlayer", inputs.controller(once))
+    once.step(widget)
+    once.set("Board", pp.out(widget, "ReturnValue"))
+    once.run(UMG + "UserWidget:AddToViewport", once.get("Board"), ZOrder=1)
+    merge(g, once.exec)
+    g.branch(inputs.valid(g, g.get("Board")))
+    show = g.op("BooleanOR", A=g.get("Open"), B=g.op("GreaterEqual_IntInt", A=p["Aimed"], B=0))
+    hide = g.fork(g.branch(show), g.y + 300)
+    hide.run(UMG + "Widget:SetVisibility", hide.get("Board"), InVisibility="Collapsed")
+    hide.set("Line", "")
+    g.run(UMG + "Widget:SetVisibility", g.get("Board"), InVisibility="HitTestInvisible")
+    use = pad_input.words(g, ME, " · E", " · X")
+    aim = g.pure("KismetStringLibrary:Concat_StrStr", A=g.op("SelectString", A=texts["steer"], B=texts["play"], bPickA=g.get("Playing")), B=use)
+    name = g.item(g.get("ChannelNames"), g.get("Channel"))
+    title = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=name, B="  ·  "),
+                   B=g.op("SelectString", A="spelar", B="pausad", bPickA=g.get("Playing")))
+    wave = g.get("Wave")
+    track = g.pure("KismetStringLibrary:Concat_StrStr", A=texts["now"],
+                   B=g.pure("KismetStringLibrary:Concat_StrStr", A=g.item(g.get("Titles"), wave),
+                            B=g.pure("KismetStringLibrary:Concat_StrStr", A=" – ", B=g.item(g.get("Artists"), wave))))
+    track = g.op("SelectString", A=track, B="", bPickA=g.get("Playing"))
+    volume = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr",
+                    A="Volym ", B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("Volume"))),
+                    B=f" av {c['steps']}")
+    help_line = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=volume, B="\n"),
+                       B=pad_input.words(g, ME, texts["help"], texts["helpPad"]))
+    title = g.op("SelectString", A=title, B=aim, bPickA=g.get("Open"))
+    percent = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Volume")), B=float(c["steps"]))
+    key = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=title, B=track),
+                 B=g.pure("KismetStringLibrary:Concat_StrStr", A=help_line, B=g.pure("KismetStringLibrary:Conv_BoolToString", InBool=g.get("Open"))))
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=key, B=g.get("Line")))
+    g.set("Line", key)
+    g.run(pp.class_path(WIDGET) + ":ShowSonos", g.get("Board"), Title=title, Track=track, Percent=percent, Help=help_line,
+          Panel=g.get("Open"))
+
+
+REST = "/Game/Lunden/Player/BPC_LundenRest"
+
+
+def rest_guard_graph(bp):
+    """GuardRest(Quiet): while the panel is open or a speaker is aimed at, the player's rest picks no seat. E also reaches
+    BPC_LundenRest.Use through the controller's one use dispatcher (#2917), and the sofa beside the lamp speaker would
+    take the press that opens or closes the panel; on the web the focused speaker owns E (main.js use)."""
+    g, p = pp.function(bp, "GuardRest", [("Quiet", pp.BOOL)])
+    g.branch(inputs.valid(g, inputs.pawn(g)))  # (none at the end of play)
+    found = g.pure("Actor:GetComponentByClass", target=inputs.pawn(g), ComponentClass=pp.class_path(REST))
+    rest = pp.cast_component(g, found, REST)
+    loud = g.fork(g.branch(p["Quiet"]), 400)
+    g.branch(num(g, g.get("SavedPick"), "Less", 0))
+    g.set("SavedPick", g.get("PickRadius", pp.class_path(REST), rest))
+    g.set("PickRadius", 0.0, pp.class_path(REST), rest)
+    loud.branch(num(loud, loud.get("SavedPick"), "GreaterEqual", 0))
+    loud.set("PickRadius", loud.get("SavedPick"), pp.class_path(REST), rest)
+    loud.set("SavedPick", -1.0)
+
+
+def tick_graph(bp):
+    g, p = pp.function(bp, "TickSonos", [("DeltaSeconds", pp.REAL)])
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    g.branch(g.pure("Pawn:IsLocallyControlled", target=who))
+    restore = g.fork(g.branch(g.get("Restored")), 300)
+    restore.run(ME + "RestoreSonos")
+    merge(g, restore.exec)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    rooms = g.fork(pp.out(seq, "then_1"), 1200)
+    # then_0: the panel's keys, or E on a speaker; then the panel / aim line
+    panel = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Open"))), 600)
+    panel.run(ME + "GuardRest", Quiet=True)
+    panel.run(ME + "PanelKeys")
+    panel.run(ME + "Refresh", Aimed=-1)
+    aimed = pp.out(g.node_of(ME + "AimSpeaker"), "Index")
+    allowed = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
+    target = g.op("SelectInt", A=aimed, B=-1, bPickA=allowed)
+    g.set("Aimed", target)
+    g.run(ME + "GuardRest", Quiet=g.op("GreaterEqual_IntInt", A=g.get("Aimed"), B=0))
+    g.run(ME + "Refresh", Aimed=g.get("Aimed"))
+    settled = num(g, g.op("Subtract_DoubleDouble", A=inputs.game_time(g), B=g.get("SwitchedAt")), "Greater", SETTLE)
+    use = g.op("BooleanAND", A=g.op("BooleanAND", A=pressed(g, ("E", pad_input.PAD["E"])), B=settled),
+               B=g.op("GreaterEqual_IntInt", A=g.get("Aimed"), B=0))
+    g.branch(use)
+    playing = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Playing"))), g.y + 300)
+    g.run(ME + "Play", Quiet=False)
+    merge(g, playing.exec)
+    g.run(ME + "OpenPanel")
+    g.run(ME + "Refresh", Aimed=-1)
+    # then_1: the rooms a tenth of a second at a time; a finished recording gives the next
+    r = rooms
+    r.branch(r.get("Playing"))
+    now = inputs.game_time(r)
+    r.branch(num(r, now, "GreaterEqual", r.get("NextRoom")))
+    r.set("NextRoom", r.op("Add_DoubleDouble", A=now, B=ROOM_STEP))
+    r.run(ME + "UpdateRooms")
+    r.branch(r.op("Greater_IntInt", A=r.pure(ARR + "Array_Length", TargetArray=r.get("Voices")), B=0))
+    # (by the recording's own length: a far, quiet voice can be virtual and then says it is not playing)
+    length = r.item(r.get("Durations"), r.get("Wave"))
+    r.branch(num(r, r.op("Subtract_DoubleDouble", A=now, B=r.get("TrackStarted")), "GreaterEqual", length))
+    r.set("TrackNo", r.op("Add_IntInt", A=r.get("TrackNo"), B=1))
+    r.run(ME + "StartTrack")
+    r.run(ME + "ApplyGains")
+
+
+def build_blueprint(c, waves, measurements, board):
+    bp, fresh = blueprint(PATH, u.Actor)
+    if not fresh:
+        graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        graph.remove_nodes(list(graph.list_all_nodes()))
+        for name in METHODS:
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+    items = {i["webId"]: i for i in measurements["furnishing"]["items"]}
+    speakers = [items[s["webId"]] for s in c["speakers"]]
+    first, counts = [], []
+    for channel in c["channels"]:
+        first.append(sum(counts))
+        counts.append(len(channel["tracks"]))
+    tracks = [t for channel in c["channels"] for t in channel["tracks"]]
+    faces, holes = [], []
+    for i, level in enumerate(c["levels"]):
+        for y in (level["floor"] + level["ceiling"], level["top"]):
+            faces.append(100.0 * y)
+            holes.append(i == 0)
+    wall_a = [u.Vector(100 * s[0], 100 * s[1], li) for li, segs in enumerate(c["walls"]) for s in segs]
+    wall_b = [u.Vector(100 * s[2], 100 * s[3], li) for li, segs in enumerate(c["walls"]) for s in segs]
+    lift = 100.0 * c["panner"]["lift"]
+    defaults = {
+        "Waves": waves, "Durations": [float(w.get_editor_property("duration")) for w in waves], "Titles": [t["title"] for t in tracks], "Artists": [t["artist"] for t in tracks],
+        "ChannelNames": [ch["name"] for ch in c["channels"]], "ChannelFirst": first, "ChannelCount": counts,
+        "SpeakerIds": [s["id"] for s in speakers], "SpeakerLevel": [s["level"] for s in speakers],
+        "SpeakerAt": [u.Vector(*s["unreal"]["location"]) + u.Vector(0, 0, lift) for s in speakers],
+        "K": [1.0] * len(speakers), "Levels": [0.0] * len(speakers),
+        "Faces": faces, "FaceHole": holes, "WallA": wall_a, "WallB": wall_b,
+        "Volume": int(c["start"]), "Channel": 0, "SwitchedAt": -1e9, "Aimed": -1, "Held": [False] * len(EDGES), "SavedPick": -1.0,
+    }
+    kinds = {"Waves": pp.array(pp.BP.get_object_reference_type(u.SoundBase.static_class())), "Titles": pp.array(pp.STRING), "Durations": pp.array(pp.REAL),
+             "Artists": pp.array(pp.STRING), "ChannelNames": pp.array(pp.STRING), "ChannelFirst": pp.array(pp.INT),
+             "ChannelCount": pp.array(pp.INT), "SpeakerIds": pp.array(pp.STRING), "SpeakerLevel": pp.array(pp.INT),
+             "SpeakerAt": pp.array(pp.VEC), "K": pp.array(pp.REAL), "Levels": pp.array(pp.REAL), "Faces": pp.array(pp.REAL),
+             "FaceHole": pp.array(pp.BOOL), "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
+             "Voices": pp.array(pp.BP.get_object_reference_type(u.AudioComponent.static_class())),
+             "Playing": pp.BOOL, "Channel": pp.INT, "Volume": pp.INT, "TrackNo": pp.INT, "Wave": pp.INT, "Level": pp.INT,
+             "Plays": pp.INT, "Open": pp.BOOL, "Restored": pp.BOOL, "Ordered": pp.BOOL, "Aimed": pp.INT,
+             "SwitchedAt": pp.REAL, "TrackStarted": pp.REAL, "NextRoom": pp.REAL, "SavedJump": pp.REAL,
+             "BestIndex": pp.INT, "BestMiss": pp.REAL, "Line": pp.STRING, "Held": pp.array(pp.BOOL), "RoomUpdates": pp.INT, "Starts": pp.INT, "SavedPick": pp.REAL,
+             "Board": pp.BP.get_object_reference_type(board)}
+    pp.variables(bp, kinds)
+    for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
+                 "SpeakerAt", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted"):
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
+    texts = dict(c["texts"])
+    texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"
+    pad_input.add_pad_active(bp)
+    edge_graph(bp)
+    inputs.input_allowed(bp)
+    inputs.clear_sight(bp)
+    room_graphs(bp, c)
+    save_graph(bp)
+    music_graphs(bp, c)
+    restore_graph(bp)
+    panel_graphs(bp, c, texts)
+    rest_guard_graph(bp)
+    tick_graph(bp)
+    g = pp.events(bp)
+    tick_event = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    play = g.fork(pp.out(seq, "then_1"), 800)
+    # once there is a player controller: it reads its keys before this actor's frame (as build_outdoor_gym.py)
+    g.branch(g.op("Not_PreBool", A=g.get("Ordered")))
+    g.branch(inputs.valid(g, inputs.controller(g)))
+    g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=inputs.controller(g))
+    g.set("Ordered", True)
+    play.run(ME + "TickSonos", DeltaSeconds=pp.out(tick_event, "DeltaSeconds"))
+    pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1100)
+    g.run(ME + "StopVoices")
+    g.run(ME + "GuardRest", Quiet=False)
+    g.branch(inputs.valid(g, g.get("Board")))
+    g.run(UMG + "Widget:RemoveFromParent", g.get("Board"))
+    pp.compiled(bp)
+    default = u.get_default_object(bp.generated_class())
+    for name, value in defaults.items():
+        default.set_editor_property(name, value)
+    save(bp)
+    return bp.generated_class()
+
+
+def build_level(cls):
+    maps = u.EditorLoadingAndSavingUtils
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    if pp.ASSETS.does_asset_exist(LEVEL):
+        world = maps.load_map(LEVEL)
+        for old in actors.get_all_level_actors():
+            if old.actor_has_tag(TAG) and not actors.destroy_actor(old):
+                raise RuntimeError("Could not replace the previous Sonos actor")
+    else:
+        world = maps.new_blank_map(False)
+    sonos = actors.spawn_actor_from_class(cls, u.Vector(450, 600, 150))
+    sonos.set_actor_label("L1007 SYMFONISK music")
+    sonos.tags = [u.Name(TAG)]
+    if not world or not maps.save_map(world, LEVEL):
+        raise RuntimeError(f"Could not save {LEVEL}")
+
+
+def packages():
+    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(DISK.iterdir()) if path.suffix in (".uasset", ".umap")} if DISK.is_dir() else {}
+
+
+def main(argv):
+    paths = [arg for arg in argv if not arg.startswith("--")]
+    measurements_file = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
+    measurements = json.loads(measurements_file.read_text(encoding="utf-8"))
+    contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    items = {i["webId"]: i for i in measurements["furnishing"]["items"]}
+    missing = [s["webId"] for s in contract["speakers"] if s["webId"] not in items]
+    if missing:
+        raise RuntimeError(f"The export has no speakers {missing}")
+    digest_ = hashlib.sha256(CONTRACT.read_text(encoding="utf-8").replace("\r\n", "\n").encode())
+    digest_.update(json.dumps([items[s["webId"]] for s in contract["speakers"]], sort_keys=True).encode())
+    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__):
+        digest_.update(Path(module).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
+    for channel in contract["channels"]:
+        for track in channel["tracks"]:
+            digest_.update(digest(REPO / track["files"][0]).encode())
+    signature = digest_.hexdigest()
+    state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
+    exact = state.get("signature") == signature and state.get("files") == packages()
+    if "--check" in argv:
+        if not exact:
+            raise RuntimeError("The Sonos music is missing or stale: run build_sonos.py")
+    elif "--force" in argv or not exact:
+        waves = import_waves(contract)
+        attenuation(contract)
+        board = make_panel()
+        cls = build_blueprint(contract, waves, measurements, board)
+        build_level(cls)
+        STAMP.write_text(json.dumps({"signature": signature, "files": packages()}, indent=1) + "\n", encoding="utf-8")
+    u.log(f"LUNDEN_SONOS_OK {signature[:16]}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

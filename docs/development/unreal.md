@@ -3643,6 +3643,48 @@ ordinary switch as a short claim, `tv`, release (`CinemaPlayer.shareTv`). The ga
   web (the game refused, then the web refused while the game controls), an approved film followed playing and paused,
   a late joiner, a second TV in Sovrum 1 and a reconnect. `tests/test_home_tv_shared.py` (`-WithRhi`) feeds the fixture
   through the bridge's `peers.csv`. Results: [docs/verification/2688/](../verification/2688/README.md).
+## SYMFONISK music and room levels (#2689)
+
+The web plays six channels of licensed recordings in L1007's three SYMFONISK speakers (`src/sonos.js` Sonos, `src/music.js`,
+`music/CREDITS.md`, `src/keep.js` sonos). The game plays the same files with the same rules:
+
+- **Contract.** `sonos-contract.mjs` writes `sonos-contract.json` from the real web code:
+  - the channels and their recordings, each checked against its file and its `music/CREDITS.md` row;
+  - the volume steps and `Sonos.gain` (`SONOS.gain × (volume / steps)^1.5`, times the web's unmuted master gain);
+  - the panner (inverse, refDistance 1 m, rolloff 1.1, 0.15 m over the speaker) and the speakers' furniture ids;
+  - the room rule of `Sonos.update` with `main.js` `behindWall` / `throughSlab` for our flat: `SONOS.floor` on another
+    level, `SONOS.wall` behind a wall or slab, L1007's wall segments, slab faces and stair hole;
+  - fixtures: five rooms against every speaker, with the room factor and the whole web level;
+  - the panel's Swedish lines.
+
+  The bodies it transcribes are hashed, so `--check` fails when the web changes them.
+- **Game.** `build_sonos.py` writes everything into the ignored `Generated/Sonos` folder, so no audio goes into LFS:
+  - the twelve recordings imported from their `.ogg` (the web's first choice) into `SC_LundenMusic` (the menu's Musik)
+    and a submix of their own, `SM_LundenSonos`;
+  - `ATT_LundenSonos`: the web's inverse law in UE's form, as `peer_audio.py`, spatialised by Unreal (#2952);
+  - the panel `WBP_LundenSonos`;
+  - `BP_LundenSonos` in `Level_Sonos` (`world-levels.json`, `sync-import.ps1`).
+
+  One voice per speaker at the speaker's actor plays the channel's recording. All three start together, and with
+  `PlayWhenSilent` a far, quiet one is not culled. Every tenth of a second each voice eases (0.15 s) to the gain times
+  its room factor. E on a speaker plays and opens the panel: walking stops and the rest picks no seat while a speaker is
+  aimed at or the panel is open. A D change channel, W S the volume, Space plays or pauses, and E closes (the music
+  plays on). The pad uses the left stick, A and X. A recording that ends gives the channel's next one. Playing, channel
+  and volume are kept per profile in the save's number map.
+- **Not ported.** The speakers' status light, ducking (Kaffeturbo, laptop clips, the car, the vacuum, Nest), the
+  statistics counter `songs`, the car radio, a visited flat's and the roof's muffling, and the load-failure status.
+  On the lamp speaker, E also reaches the lamp's own interaction.
+- **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
+  mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
+  - every volume gain and every room factor of the five rooms equal the web's;
+  - real E, D, S and W: Bossa Antigua on Jazz, the voices' levels as the web's;
+  - the recorded level from volume 2 to 8 rises about 18 dB, as the web's law says;
+  - Sovrum 2 upstairs is far quieter than the living room;
+  - Space pauses to silence;
+  - E does not also seat the player on the sofa.
+
+  Results: [docs/verification/2689/](../verification/2689/README.md).
+
 ## Outdoor gym at Karpvägen (#2686)
 
 The web builds its outdoor gym in `src/main.js` (`new OutdoorGym` on `parkGround`), outside `buildWorld`, so the
