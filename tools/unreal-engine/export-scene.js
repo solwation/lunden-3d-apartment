@@ -500,7 +500,7 @@ function plainGeometry(g, keepColor) {
   return out;
 }
 
-export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond', 'campus', 'paddock'];
+export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond', 'campus', 'paddock', 'utegym'];
 
 /** Convert GLB bytes without a whole-buffer array of one-character strings. */
 function glbBase64(buffer) {
@@ -1531,6 +1531,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     }
     measurements.site.paddockPonies = ponies.rows;
   }
+
   if (wanted.includes('omgivning')) {
     const { riverDuckExport } = await import('./export-river-ducks.js');
     const { models, rows } = await riverDuckExport(renderedTerrainY, FORMAT_VERSION);
@@ -1600,6 +1601,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
     measurements.interaction.indoorCats = indoorCats.rows;
+  }
+  if (wanted.includes('utegym')) { // #2686: the outdoor gym (main.js builds it outside buildWorld); last, so every earlier zone keeps its bytes
+    const { GYM_ZONE, exportOutdoorGym } = await import('./export-outdoor-gym.js');
+    const { root, triangles, rows } = exportOutdoorGym(FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: GYM_ZONE, triangles, what: 'the outdoor gym at Karpvägen: gravel pad, stations, course and benches with walking collision' });
+    measurements.interaction.outdoorGym = rows;
   }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }

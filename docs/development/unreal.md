@@ -3601,6 +3601,41 @@ The game joins the same protocol without a second rule set.
   throw flies and ends on the room's state, refusal notice, missed revisions, lectern, offline play.
   Results: [docs/verification/2681/](../verification/2681/README.md).
 
+## Outdoor gym at Karpvägen (#2686)
+
+The web builds its outdoor gym in `src/main.js` (`new OutdoorGym` on `parkGround`), outside `buildWorld`, so the
+export builds it the same way:
+
+- **Export.** `export-outdoor-gym.js` writes the zone `utegym` (last in `export-scene.js`, so every earlier zone keeps
+  its bytes): the gravel pad (walkable), the stations, the course, benches, bin and lamps, and hidden BlockAll boxes
+  from the gym's own obstacle outlines (`OutdoorGym.polys`). `measurements.json` `interaction.outdoorGym` has one row per
+  station used in one place (räckhäv, bänkpress, step-up, the two sit-up benches and dips): the invisible pick box, the
+  rest kind, the approach point, the view `Rest.begin` turns to, and the eye at five effort levels sampled by the web's
+  own `OutdoorGym.update` (straight for räckhäv and step-up, an arc for the sit-ups). Bänkpress names its log node and
+  lift. The four course routes (armgång, sidoklättring, balansgång, stubbar) are listed in `notPorted`.
+- **Contract.** `gym-contract.mjs` writes `gym-contract.json`: `OUTDOOR_GYM.effort`, the HUD's Swedish lines (checked
+  against the source text) and five frame sequences played by `src/gymeffort.js` itself (steady presses, presses
+  inside `pulseGap`, two repetitions, too slow to reach the top, a frame over `maxStep`). `--check` fails when the web
+  code or the contract changes.
+- **Game.** `build_outdoor_gym.py` copies `Level_utegym` to `Generated/OutdoorGym/Level_OutdoorGym` (in
+  `world-levels.json`, built by `sync-import.ps1`) and adds `BP_LundenOutdoorGym`. Aiming at a station within the hand's
+  reach shows "Träna – <station> · E", or the web's blocked line when the hand holds something or the player is not on
+  the ground. E (pad X) starts an ordinary rest of the station's kind: walking and collision stop, the eye glides over
+  `REST.move`, and the view is clamped like `BPC_LundenRest`. F (pad RT) is `GymEffort.push`, and every frame is
+  `GymEffort.update`. A full rise and release counts a repetition and bumps the statistics counter `gymReps` (the medal
+  Utegymmare), as `main.js` `onRep` does. The eye or the press's log follows the effort level. The HUD shows the
+  status, the meter, the hint and the exit line. E, Space or C (pad X, A, B) end the session: back where you stood,
+  walking again, the log down. An unfinished lift counts nothing.
+- **Not ported.** The course routes, the visible arm pump (`src/gympump.js`), the daily-capped exercise points
+  (`creditGym`; the Windows statistics have no score yet), the statistics row "Repetitioner på utegymmet", other
+  players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
+- **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
+  sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv
+  (E, F to the top, one repetition, `gymReps` +1, E back where you stood); does step-up (eye along the board, two
+  repetitions, Space); and does an interrupted bänkpress (log part way, C, nothing counted, log down, then walking
+  away hides the prompt). `capture-outdoor-gym.cjs` takes the web's views of the same stations.
+  Results: [docs/verification/2686/](../verification/2686/README.md).
+
 ## Rug textiles in the shared home (#2339, #2648)
 
 The web's material library (#991) offers each L1007 rug's textile from `MATERIAL_CHOICES` (`src/materialcatalog.js`,

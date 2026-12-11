@@ -166,6 +166,13 @@
       "builder": "build_river_fishing.py (after import_world.py --zones river-fishing-props)",
       "streaming": "always",
       "what": "the local fishing rod, float, line and single catch on the real Höje å bank under the road bridge"
+    },
+    {
+      "package": "/Game/Lunden/Generated/OutdoorGym/Level_OutdoorGym",
+      "owner": "#2686",
+      "builder": "build_outdoor_gym.py (after import_world.py --zones utegym)",
+      "streaming": "always",
+      "what": "the outdoor gym at Karpvägen from src/outdoorgym.js with walking collision, and its ordinary stations (räckhäv, bänkpress, step-up, sit-ups, dips): E to start, F for effort, repetitions and the HUD"
     }
   ]
 }
