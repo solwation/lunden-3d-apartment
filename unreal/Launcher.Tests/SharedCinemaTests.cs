@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
 using Lunden.Launcher;
@@ -83,7 +84,9 @@ public sealed partial class PlayerBridgeTests
             var endpoint = new Uri($"ws://127.0.0.1:{port}/players");
             // the web player: the web's own CinemaPlayer (src/cinemaplayer.js) on the room socket
             var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                // #3010: Node writes UTF-8; without this Windows decodes the web's Swedish status with the console code page
+                StandardOutputEncoding = new UTF8Encoding(false), StandardInputEncoding = new UTF8Encoding(false) };
             info.ArgumentList.Add("tools/unreal-engine/tests/cinema-web-client.mjs"); info.ArgumentList.Add(endpoint.ToString()); info.ArgumentList.Add("Webb");
             web = Process.Start(info)!;
             var lines = Channel.CreateUnbounded<JsonElement>();
