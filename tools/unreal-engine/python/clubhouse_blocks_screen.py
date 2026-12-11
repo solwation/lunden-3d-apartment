@@ -177,7 +177,7 @@ def install(bp, spec, method):
         text(running, canvas, caption(running, label, running.get(name)), sidebar, oy + h * row, 2.1)
     # #2691: another player's game: whose it is
     text(running, canvas, running.op("SelectString", A=running.pure("KismetStringLibrary:Concat_StrStr", A=running.get("RoomName"), B=" spelar"),
-                                     B="", bPickA=running.get("Watching")), sidebar, oy + h * .9, 1.6, SECONDARY_TEXT)
+                                     B="", bPickA=running.get("Watching")), sidebar, oy + h * .84, 1.6, SECONDARY_TEXT)
     notice(running, canvas, w, h)
     running.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 

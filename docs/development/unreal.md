@@ -1908,7 +1908,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   None of these collide with the gamepad component, the player's mapping context or the UI's (X and RT keep their shared
   meaning, as E and the left button do). Football (X take/release, RT kick, LT pass), boule (X throw/collect), fishing
   (X rod/reel/catch, RT cast), the lounge TV (X power, D-pad down programme) and the Lime blocks game (X open/leave, A
-  play/drop, stick move/turn) use them; each Blueprint has a `PadActive` like the fuse box, and the football hint, the
+  play/drop, stick move/turn; on the shared computer D-pad left / right / up for the start page, Klossar and power off,
+  #2691) use them; each Blueprint has a `PadActive` like the fuse box, and the football hint, the
   boule board, the fishing prompt and the Lime help switch words (boule and Lime redraw through `FollowDevice` when the
   device changes). `test_gamepad_features` plays each with injected pad keys (`Saved/Gamepad2818/`). The torch's
   left click (#2827): `BPC_LundenHand`'s tick sends an RT press to `TryFlashlightClick` once until RT is let go
@@ -3648,6 +3649,43 @@ ordinary switch as a short claim, `tv`, release (`CinemaPlayer.shareTv`). The ga
   web (the game refused, then the web refused while the game controls), an approved film followed playing and paused,
   a late joiner, a second TV in Sovrum 1 and a reconnect. `tests/test_home_tv_shared.py` (`-WithRhi`) feeds the fixture
   through the bridge's `peers.csv`. Results: [docs/verification/2688/](../verification/2688/README.md).
+## Computers shared with the room (#2691)
+
+The web shares each computer through the room (#1577: `cloudflare/cinema.js` RoomCinema for every `COMPUTER_MEDIA`
+station, `src/computerhub.js` ComputerHub, `src/cinemaplayer.js`): `{ q, owner, name, power, app, … }` goes to the players
+the room counts in that computer's room (`computerViewer`), at once on arriving or after a reconnect. Anybody in reach
+switches it on or off while nobody else controls it; only the controller chooses the app (`menu`, `youtube`, `snake`,
+`blocks`, `meteors`, `nes`). A single-player game's picture reaches the onlookers as the controller's compact snapshots
+(#2241: `src/screenshare.js` codecs, `src/screenwire.js`; relayed only from the owner of a powered computer for its app).
+The game joins the same packets; in Unreal the clubhouse's Lime station (#2353) is the playable computer so far:
+
+- **Launcher.** `unreal/Launcher/SharedComputers.cs` (one-liners in `SharedRoom`, beside the home TVs and the BIO) turns
+  `shared pc screen k q [on | app]` into the room's `{ t: 'cinema', screen, k, q, … }` and keeps one Shared row per
+  computer it has heard about, `pc screen q owner power app name` (owner 0 / 1 us / 2 another player); a refusal is the
+  event `pcno screen why`. The game's Klossar picture `shared scr screen blocks cells piece turn x y next score lines level
+  mode` becomes the web's `encodeBlocks` text, sent at most `SCREEN_SHARE.hz` a second (the same picture every `keyMs`),
+  numbered like `ComputerHub.frameSeq`, only while the game controls a powered computer running Klossar, somebody else
+  stands in its room (`watchers`) and the round's socket slot has no presence message (`PLAYERS.perSecond`). The owner's
+  relayed picture comes back decoded as strictly as `decodeBlocks` (`ScreenFeed`: rising numbers, fresh for `staleMs`)
+  as `pcscr screen n cells piece turn x y next score lines level mode`.
+- **Game.** `lime_shared.py`, installed into `BP_LundenLime` by `build_clubhouse_blocks.py`, reads Lime's rows every
+  tick. Switched off in the room the monitor is dark; E switches it on (`requestPower`, one request per room state), takes
+  control when it is free and opens Klossar there, and leaves and lets go again (`CinemaPlayer.close`); another player's
+  control is refused with the web's words. In control 1 / 2 ask for the start page or Klossar and 0 switches off; the
+  room's answer changes the monitor (another app ends a running round). Another player's Klossar is drawn from their
+  picture with Lime's own drawing; other apps show their card and who uses the computer. Without the room Lime is the
+  local Klossar computer it was.
+- **Not ported.** The other clubhouse computers, the home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
+  computer, Ormstriden and Meteoriter/NES on Lime (their cards show; Meteoriter's picture is not decoded), the top lists.
+- **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
+  `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live
+  run against a local Worker with a web player on the web's own `CinemaPlayer` and `screenshare.js`
+  (`tests/pc-web-client.mjs`): the game's power once, the web's control and Klossar picture on the game's rows (the very
+  frame), the game refused (claim, power, app), the game's control and picture on the web (no duplicate), the web refused,
+  Turkos held by the web while the game keeps Lime, the game's app choice, and a reconnect while the web switches off.
+  `tests/test_computers_shared.py` (`-WithRhi`) feeds the fixture through the bridge's `peers.csv` and reads the game's
+  packets back. Results: [docs/verification/2691/](../verification/2691/README.md).
+
 ## SYMFONISK music and room levels (#2689)
 
 The web plays six channels of licensed recordings in L1007's three SYMFONISK speakers (`src/sonos.js` Sonos, `src/music.js`,

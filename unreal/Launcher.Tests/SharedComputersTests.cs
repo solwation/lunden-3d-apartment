@@ -165,10 +165,14 @@ public sealed partial class PlayerBridgeTests
             }
             async Task Game(string screen, string kind, string q, params string[] args) =>
                 await Sync(bridge, string.Join('\t', ["shared", "pc", screen, kind, q, .. args]));
+            long lastEvent = 0; // (each refusal must be a new event)
+            bool NewRefusal(string x, string screen, string why) => x.EndsWith($"\tpcno\t{screen}\t{why}", StringComparison.Ordinal)
+                && long.Parse(x[..x.IndexOf('\t', StringComparison.Ordinal)], CultureInfo.InvariantCulture) > lastEvent;
             async Task<string> Refused(string screen, string why)
             {
-                var rows = await Until(() => Sync(bridge, frame, "Shared"), r => r.Any(x => x.EndsWith($"\tpcno\t{screen}\t{why}", StringComparison.Ordinal)), ct);
-                string row = rows.First(x => x.EndsWith($"\tpcno\t{screen}\t{why}", StringComparison.Ordinal));
+                var rows = await Until(() => Sync(bridge, frame, "Shared"), r => r.Any(x => NewRefusal(x, screen, why)), ct);
+                string row = rows.First(x => NewRefusal(x, screen, why));
+                lastEvent = long.Parse(row[..row.IndexOf('\t', StringComparison.Ordinal)], CultureInfo.InvariantCulture);
                 log.Add(row);
                 return row;
             }

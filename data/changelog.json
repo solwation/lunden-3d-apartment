@@ -1,4 +1,5 @@
 [
+  {"id": 1890, "date": "2026-12-11", "platform": "unreal", "text": "Datorn Lime i klubbhuset delas nu med de andra spelarna, också i webbläsaren: slå på och av, välj startsida eller Klossar och se någon annans spel på skärmen.", "issues": [2691]},
   {"id": 1889, "date": "2026-12-11", "platform": "unreal", "text": "Bion i spelet visar samma film för alla spelare i lekstugan, och den som styr kan spela, pausa och spola.", "issues": [2678]},
   {"id": 1888, "date": "2026-12-11", "platform": "unreal", "text": "Högtalarna i L1007 spelar nu musik: tryck E på en högtalare, byt kanal med A och D och volym med W och S, och musiken låter svagare i andra rum.", "issues": [2689]},
   {"id": 1887, "date": "2026-12-11", "platform": "unreal", "text": "Hemmets TV-apparater delas nu med de andra spelarna, också i webbläsaren: av och på, kanal, vem som styr och filmens tid.", "issues": [2688]},
