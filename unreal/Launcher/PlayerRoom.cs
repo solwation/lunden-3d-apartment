@@ -298,6 +298,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     readonly Queue<long> sends = new();
     int busiest;
     internal int BusiestSecond { get { lock (gate) return busiest; } }
+    // #3089: the last connection steps (tick ms), so a test that waits for a reconnect can say what happened instead
+    readonly System.Collections.Concurrent.ConcurrentQueue<string> history = new();
+    void Note(string what) { history.Enqueue($"{Environment.TickCount64} {what}"); while (history.Count > 32) history.TryDequeue(out _); }
+    internal string History => string.Join(" | ", history);
     void Sent(long now)
     {
         lock (gate)
@@ -334,7 +338,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
         lock (gate)
         {
             long now = Environment.TickCount64;
-            if (frame != null && now - touched >= MissingGameMs) generation++;
+            if (frame != null && now - touched >= MissingGameMs) { generation++; Note($"game back after {now - touched} ms: g{generation}"); }
             if (now - touched >= MissingGameMs || next.ChangedFrom(frame)) {
                 changed = now;
                 frame = next;
@@ -408,7 +412,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
         string kind = tag.GetString()!;
         lock (gate)
         {
-            if (frame == null || generation != connectionGeneration) return;
+            if (frame == null || generation != connectionGeneration) { if (kind == "w") Note($"welcome for g{connectionGeneration} ignored (now g{generation})"); return; }
             if (kind == "w" && (!m.TryGetProperty("i", out var own) || own.ValueKind != JsonValueKind.String ||
                 own.GetString() is not { Length: > 0 and <= 80 } idValue || idValue.Any(char.IsControl))) return;
             if (kind == "w")
@@ -440,7 +444,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             switch (kind)
             {
                 case "w":
-                    peers.Clear(); notices.Reset(); ownId = id;
+                    peers.Clear(); notices.Reset(); ownId = id; Note($"welcome {id} g{connectionGeneration}");
                     if (m.TryGetProperty("ps", out var list) && list.ValueKind == JsonValueKind.Array)
                         foreach (var row in list.EnumerateArray())
                             if (row.TryGetProperty("i", out var i) && i.ValueKind == JsonValueKind.String) Upsert(i.GetString()!, row);
@@ -504,6 +508,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 var current = Active();
                 if (current == null || Interlocked.Read(ref generation) != startingGeneration || current.Name != first.Name)
                 {
+                    Note(current == null ? "game missing: away close" : $"g{Interlocked.Read(ref generation)} replaces g{startingGeneration}: close");
                     using var closing = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     closing.CancelAfter(TimeSpan.FromSeconds(2));
                     await ws.CloseOutputAsync((WebSocketCloseStatus)(current?.Name == first.Name || current == null ? 4100 : 1000), "", closing.Token);
@@ -557,8 +562,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 var current = Active();
                 if (current == null || cappedMonth == Month) { await Task.Delay(200, ct); continue; }
                 int code = 0; long opened = Environment.TickCount64;
+                Note($"connect g{version}");
                 try { code = await Connect(current, version, ct); }
-                catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException or JsonException or InvalidOperationException or FormatException) { ClearPeers(); }
+                catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException or JsonException or InvalidOperationException or FormatException)
+                { ClearPeers(); Note($"{e.GetType().Name}: {e.Message}"); }
                 if (ct.IsCancellationRequested) break;
                 if (code == 4001)
                 {
@@ -568,10 +575,12 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 }
                 if (code == 4100 || Environment.TickCount64 - opened > 30000) attempts = 0;
                 int delay = code switch { 4100 => 0, 4003 => 600, 4029 => 60, _ => RetrySeconds[Math.Min(attempts++, RetrySeconds.Length - 1)] };
+                Note($"closed {code} after {Environment.TickCount64 - opened} ms, next in {delay} s");
                 await Task.Delay(TimeSpan.FromSeconds(delay), ct);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception e) { Note($"pump stopped: {e.GetType().Name}: {e.Message}"); throw; } // (never reconnects again)
     }
 
     public async ValueTask DisposeAsync()

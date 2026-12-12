@@ -153,7 +153,7 @@ public sealed partial class PlayerBridgeTests
             await Task.Delay(3600, ct);
             Volatile.Write(ref playing, true);
             for (long until = Environment.TickCount64 + 15000; (await Rows()).FirstOrDefault(r => r.StartsWith("things\t", StringComparison.Ordinal)) is not { } now || now == welcomes; await Task.Delay(100, ct))
-                Assert.True(Environment.TickCount64 < until, "no new connection");
+                Assert.True(Environment.TickCount64 < until, $"no new connection: {bridge.RoomHistory}");
             rows = await Until(r => r.Any(x => x.StartsWith("pk\t1\t", StringComparison.Ordinal)) && Obj(r, 2)[10..12] is ["1", "1"], "the bottle after the reconnect");
             log.AddRange(rows.Where(r => r.StartsWith("pk", StringComparison.Ordinal)));
             events = 0; // (a new connection numbers its events afresh)

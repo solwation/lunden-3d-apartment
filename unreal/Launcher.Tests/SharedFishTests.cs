@@ -122,7 +122,7 @@ public sealed partial class PlayerBridgeTests
             await Task.Delay(3600, ct);
             Volatile.Write(ref playing, true);
             for (long until = Environment.TickCount64 + 15000; (await Shared()).FirstOrDefault(r => r.StartsWith("things\t", StringComparison.Ordinal)) is not { } now || now == welcomes; await Task.Delay(100, ct))
-                Assert.True(Environment.TickCount64 < until, "no new connection");
+                Assert.True(Environment.TickCount64 < until, $"no new connection: {bridge.RoomHistory}");
             step = 6; var back = await web.Next(e => e.TryGetProperty("seen", out _) && Fb(e) is [31.03, -6.99, 121.44, 0], ct);
             string again = back.GetProperty("seen").GetString()!;
             log.Add($"after the reconnect the game is {again} (was {game}): " + back.GetRawText());
@@ -280,7 +280,7 @@ public sealed partial class PlayerBridgeTests
             await web.Next(e => WebRow(e, FishId) is { } r && r.GetProperty("who").GetString() == "", ct);
             Volatile.Write(ref playing, true);
             for (long until = Environment.TickCount64 + 15000; (await Rows()).FirstOrDefault(r => r.StartsWith("things\t", StringComparison.Ordinal)) is not { } now || now == welcomes; await Task.Delay(100, ct))
-                Assert.True(Environment.TickCount64 < until, "no new connection");
+                Assert.True(Environment.TickCount64 < until, $"no new connection: {bridge.RoomHistory}");
             rows = await Until(r => Row(r, FishId) is ["dfo", _, "held", "1", ..], "held again after the reconnect");
             log.AddRange(rows);
             // 4b. a new launcher (the same user data): the key from shared-fish-keys.json resumes it again

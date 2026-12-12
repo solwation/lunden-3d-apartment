@@ -57,6 +57,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
     readonly Task exchange;
     internal string DirectoryPath { get; }
     internal int BusiestSecond => room.BusiestSecond; // #2695 (tests: the room's 6 messages a second)
+    internal string RoomHistory => room.History; // #3089 (tests: the connection steps behind a missing reconnect)
     // FParse::Value also treats comma and ')' as separators in an unquoted value.
     internal string GameArgument => "-LundenPlayersBridge=" + DirectoryPath.Replace("%", "%25")
         .Replace(" ", "%20").Replace(",", "%2C").Replace(")", "%29");
