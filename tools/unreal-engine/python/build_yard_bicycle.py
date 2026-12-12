@@ -39,6 +39,16 @@ ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 LOADER = u.EditorLoadingAndSavingUtils
 STAMP = "Lunden.YardBicycle"
 ME = ride.ME
+PITCH = -14.3  # the view's pitch on mounting (deg)
+
+
+def use_blueprint(path, tag, stamp, pitch):
+    """#2703: build another vehicle family's controller (build_scooters.py) with this ride: its Blueprint, actor tag,
+    metadata stamp and mounting view pitch. The graphs read these module values while they are built."""
+    global ME, TAG, STAMP, PITCH
+    ride.BLUEPRINT = path
+    ride.ME = ME = pp.class_path(path) + ":"
+    TAG, STAMP, PITCH = tag, stamp, pitch
 
 
 def marked(actor, name, role):
@@ -126,7 +136,7 @@ def mount_graph(bp, spec):
     g.run("MovementComponent:StopMovementImmediately", comp)
     g.run("CharacterMovementComponent:SetMovementMode", comp, NewMovementMode="MOVE_None", NewCustomMode=0)
     g.run("Controller:SetIgnoreMoveInput", owner, bNewMoveInput=True)
-    g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading"), -14.3))
+    g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading"), PITCH))
     g.set("Speed", 0)
     g.set("Active", True)
     g.run("Actor:SetActorTickEnabled", bEnabled=True)
@@ -195,7 +205,7 @@ def build_class(spec, digest, check):
     if saved == digest:
         return bp.generated_class()
     if check:
-        raise RuntimeError(f"Build the measured yard bicycle before checking it: {saved[:12]} != {digest[:12]}")
+        raise RuntimeError(f"Build {ride.BLUEPRINT} before checking it: {saved[:12]} != {digest[:12]}")
     if not bp:
         listener = u.load_class(None, pp.class_path(LISTENER))
         bp = BP.create_blueprint_asset_with_parent(ride.BLUEPRINT, listener) if listener else None

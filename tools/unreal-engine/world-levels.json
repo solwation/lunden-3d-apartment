@@ -72,9 +72,9 @@
     {
       "package": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
       "owner": "#2279 (line), #2314 (package swap)",
-      "builder": "import_world.py --zones kvarteret, then build_interaction.py, build_courtyard_cat.py, build_outdoor_cats.py, build_world_clock.py, build_room_notices.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_basketball.py, build_dj.py (after build_sonos.py), build_yard_bicycle.py and build_picnic.py",
+      "builder": "import_world.py --zones kvarteret, then build_interaction.py, build_courtyard_cat.py, build_outdoor_cats.py, build_world_clock.py, build_room_notices.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_basketball.py, build_dj.py (after build_sonos.py), build_yard_bicycle.py, build_scooters.py (after import_world.py --zones scooter-model) and build_picnic.py",
       "streaming": "always",
-      "what": "Hus A/B/C (facades, loggias, roofs, stairwells, lifts, entrance shells) and the garage under the courtyard, as imported; #2314's copy whose entrance doors of Hus A/B/C and garage door open, with #2344's named courtyard cat, #2654's other outdoor cats and their baked days, #2349's shared world clock, #2365's room notices, #2352's clubhouse and cinema, #2353's Lime Klossar monitor, #2676's disco light and seats, #2679's local billiards, #2685's basketball hoop on the car park, #2690's DJ booth, #2357's local yard bicycle with #2702's other yard bicycles, and #2700's roof picnic on Karpvägen 6–8"
+      "what": "Hus A/B/C (facades, loggias, roofs, stairwells, lifts, entrance shells) and the garage under the courtyard, as imported; #2314's copy whose entrance doors of Hus A/B/C and garage door open, with #2344's named courtyard cat, #2654's other outdoor cats and their baked days, #2349's shared world clock, #2365's room notices, #2352's clubhouse and cinema, #2353's Lime Klossar monitor, #2676's disco light and seats, #2679's local billiards, #2685's basketball hoop on the car park, #2690's DJ booth, #2357's local yard bicycle with #2702's other yard bicycles, #2703's rental e-scooters, and #2700's roof picnic on Karpvägen 6–8"
     },
     {
       "package": "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",

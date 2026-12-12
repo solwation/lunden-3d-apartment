@@ -1594,6 +1594,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       const { bicyclesMeasurements } = await import('./export-yard-bicycle.js');
       measurements.interaction.bicycles = bicyclesMeasurements(world.bicycles, extra.garage.bicycles, parked);
     }
+    // #2703: the rental e-scooters: their model zone and the web's own placement
+    const { scooterModel, scooterMeasurements } = await import('./export-scooters.js');
+    const scooterRows = scooterMeasurements(groundY, renderedTerrainY);
+    const scooterZone = scooterModel(FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root: scooterZone.root, zone: scooterRows.zone, triangles: scooterZone.triangles, what: 'the web rental e-scooter model (src/scooters.js scooterGeometry) for the local scooters' });
+    measurements.interaction.scooters = scooterRows;
     const { riverSwimMeasurements } = await import('./export-river-swim.js');
     measurements.site.riverSwim = riverSwimMeasurements();
   }

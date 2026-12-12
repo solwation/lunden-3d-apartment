@@ -1,0 +1,107 @@
+{
+ "formatVersion": 1,
+ "what": "#2703: the web e-scooter's speed profile, view and words for the Unreal port (the mount, hull and dismount: bicycle-contract.json)",
+ "transcribed": {
+  "buildScooters": "2fed097d451746a26195926b7038d5682d1dd0d4a1d793cc6c32e3250929e0a9",
+  "scooterGeometry": "9e8222a46a40d2d064055ebc52e1cfab9ad9832822fbbb3bbdb3c6b587e928cf",
+  "scooterSpots": "adc7952d02e25ae8aaad235c8d90eb65ff8c0ffe59c89343851d98fa2d04e818",
+  "scooterProfile": "2e018635c8df8fffb085b63f74d69d574f75430705e25068ef4b6d4b4865c6a9",
+  "bicycleSpeed": "4009afd7a7548babf5a4028439cfffb4d82c111ae1c1b2a313c35514fb52b4ef",
+  "SCOOTER": "9d472d74f1856a6ccf0782dfe0373aabdcbaad7fb4198f0b1e8a90278801b76e"
+ },
+ "profile": {
+  "speedCm": 555.6,
+  "reverseCm": 150,
+  "pedalCm": 220,
+  "brakeCm": 600,
+  "capCm": 555.6,
+  "rollingCm": 20,
+  "coastCm": 120,
+  "drag": 0.002,
+  "kmh": 20
+ },
+ "view": {
+  "eyeCm": 172,
+  "cameraBackCm": 2,
+  "pitchDeg": -18.335
+ },
+ "placement": {
+  "count": 22,
+  "spacingCm": 1600,
+  "stepCm": 700,
+  "area": {
+   "x": 15,
+   "z": 40,
+   "r": 200
+  }
+ },
+ "fixtures": {
+  "pedalling": [
+   [
+    0.5,
+    100
+   ],
+   [
+    1,
+    199.7
+   ],
+   [
+    1.5,
+    299.1
+   ],
+   [
+    2,
+    397.8
+   ],
+   [
+    2.5,
+    495.8
+   ],
+   [
+    3,
+    555.1
+   ],
+   [
+    3.5,
+    555.1
+   ],
+   [
+    4,
+    555.1
+   ]
+  ],
+  "topCm": 555.1,
+  "coasting": [
+   [
+    0.5,
+    492.4
+   ],
+   [
+    1,
+    430.2
+   ],
+   [
+    1.5,
+    368.6
+   ],
+   [
+    2,
+    307.5
+   ]
+  ],
+  "braking": {
+   "seconds": 0.9333333333333333,
+   "distanceCm": 256.8
+  }
+ },
+ "later": [
+  "tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner)",
+  "jump slow motion and chase camera",
+  "speedometer",
+  "other players' scooters"
+ ],
+ "texts": {
+  "name": "elsparkcykeln",
+  "verb": "köra"
+ }
+}

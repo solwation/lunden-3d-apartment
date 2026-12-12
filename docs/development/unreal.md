@@ -3716,6 +3716,32 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   opening that station alone, the "Nästa" preview read back from the canvas, and power, access and app choice through
   the room naming that station only. Results: [docs/verification/2693/](../verification/2693/README.md).
 
+## Rental e-scooters (#2703)
+
+The web places its Ryde-style rental e-scooters on the pavements round the block (`src/scooters.js` buildScooters,
+`src/scootermotion.js` scooterSpots: SCOOTER.count within SCOOTER.area, `spacing` apart, off roads and parked
+vehicles) and rides them through the bicycle's Player path with their own speed profile (SCOOTER.untuned: 20 km/h,
+the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Unreal:
+
+- **Export.** `export-scooters.js` writes the model zone `scooter-model` (one node, `scooterGeometry` with its vertex
+  colours) and `interaction.scooters`: every scooter's home, yaw and pick by the web's own placement, the rider's view
+  and the profile with the bicycle's hull, in centimetres.
+- **Contract.** `scooter-contract.mjs` (`--check`) hashes `buildScooters`, `scooterGeometry`, `scooterSpots`,
+  `scooterProfile`, `bicycleSpeed` and SCOOTER, and writes the web's own speed fixtures (W from rest, letting go, S to a
+  stop at 60 steps a second) that the PIE test compares with the game.
+- **Game.** `build_scooters.py` builds `BP_LundenScooter` with the bicycle's ride (`build_yard_bicycle.py`
+  `use_blueprint`, `yard_bicycle_ride.py`) and the scooter's profile and view pitch, and puts every scooter into
+  `Level_kvarteret_interaction` (tag `scooter:2703`): the parked model (solid to walk into), its ride copy, the pose, the
+  E pick and the controller. E mounts it where it stands (no rack; the web's extraction starts at 0 m); W/S, A/D ride and
+  brake it; a held thing is stowed and comes back; both wheels follow the ground; E puts the rider down beside it and it
+  stays there until the level loads again.
+- **Not ported.** Tuning with the screwdriver at the hatch (SCOOTER.tuned, 90 km/h), the jump slow motion and chase
+  camera, the speedometer, the standing rider's higher eye (the ride keeps the walking camera), other players' scooters.
+- **Verification.** `tests/test_scooters.py` (`-WithRhi`): the scooter with the longest open pavement, mounted with the
+  basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
+  stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:
+  [docs/verification/2703/](../verification/2703/README.md).
+
 ## Parked bicycles to ride (#2357, #2702)
 
 The web lets the player ride every parked bicycle in the yard racks (`src/streetlife.js`), the courtyard rack
