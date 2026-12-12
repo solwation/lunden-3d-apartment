@@ -337,10 +337,11 @@ def bicycles_test():
 
     try:
         world, rider, controller = yield from play()
-        yield from frames(.6)
         homes = {}
-        for area, bike, holding, slope in bikes:
-            homes[bike["id"]] = yield from ride_one(area, bike, holding, slope)
+        with viewport_capture.scripted_look(controller):
+            yield from frames(.6)
+            for area, bike, holding, slope in bikes:
+                homes[bike["id"]] = yield from ride_one(area, bike, holding, slope)
         LEVELS.editor_request_end_play()
         while EDITOR.get_game_world():
             yield from wait("closing the first visit")

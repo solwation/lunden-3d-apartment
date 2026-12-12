@@ -23,6 +23,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
 DOOR = "/Game/Lunden/Generated/TodoNotes/WBP_LundenTodoDoor.WBP_LundenTodoDoor_C"
@@ -144,32 +145,33 @@ def todo_notes():
         yield from frames(10)
 
     def press_e():
-        """E at the notes; the view is held on them (the desktop's real mouse can turn a -WithRhi PIE view)."""
+        """Aim at the notes and send the ordinary E input."""
         game, pc = state["game"], state["pc"]
-        for _ in range(3):
+        with viewport_capture.scripted_look(pc):
             pc.set_control_rotation(state["aim"])
-            yield from frames(1)
-        pc.set_control_rotation(state["aim"])
-        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
-        yield from frames(1)
-        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
-        yield from frames(4)
+            yield from frames(3)
+            u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+            try:
+                yield from frames(1)
+            finally:
+                u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+            yield from frames(4)
 
     def photo(name):
         """The game view alone at 1280 x 720 (HighResShot), from 60 cm in front of the notes."""
-        yield from stand(60)
         output = RESULTS / (name + ".png")
         output.unlink(missing_ok=True)
         pc = state["pc"]
-        view = pc.get_control_rotation()  # (held each frame: after the list the mouse may still move the view)
-        report.setdefault("photoViews", {})[name] = [round(view.pitch, 2), round(view.yaw, 2)]
-        u.SystemLibrary.execute_console_command(state["game"], f'HighResShot 1280x720 filename="{output.as_posix()}"', pc)
-        for _ in range(240):
-            pc.set_control_rotation(view)
-            if output.is_file() and output.stat().st_size > 1000:
-                break
-            yield from wait("taking a photo")
-        yield from frames(10)
+        with viewport_capture.scripted_look(pc):
+            yield from stand(60)
+            view = state["aim"]
+            report.setdefault("photoViews", {})[name] = [round(view.pitch, 2), round(view.yaw, 2)]
+            u.SystemLibrary.execute_console_command(state["game"], f'HighResShot 1280x720 filename="{output.as_posix()}"', pc)
+            for _ in range(240):
+                if output.is_file() and output.stat().st_size > 1000:
+                    break
+                yield from wait("taking a photo")
+            yield from frames(10)
         report["shots"].append(name)
         yield from stand()
 

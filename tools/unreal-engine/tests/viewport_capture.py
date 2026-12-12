@@ -4,11 +4,23 @@ The opt-in Linux runner supplies LUNDEN_VIEWPORT_SIZE. HighResShot then redraws
 that same live viewport at the explicit target size. It does not resize ongoing
 PIE frames. Without that opt-in, the existing Windows shot command is preserved.
 """
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
 import re
 import struct
+
+
+@contextmanager
+def scripted_look(player_controller):
+    """Keep physical look input out of a scripted view while allowing direct control rotation."""
+    player_controller.set_ignore_look_input(True)
+    try:
+        yield
+    finally:
+        # Unreal stacks these calls. Release only this test's lock.
+        player_controller.set_ignore_look_input(False)
 
 
 def request(game, target, player_controller, size=None):
