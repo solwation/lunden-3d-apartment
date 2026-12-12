@@ -36,6 +36,7 @@ import lift_audio
 import nerf_audio
 import nerf_shared
 import player_parts as pp
+import tracked_assets
 from build_clubhouse import LEVEL, PROJECT, material
 from build_drawings import ensure_asset, save
 from build_network_peers import local_value
@@ -651,6 +652,8 @@ def make_controller(P, digest, sg_class, badge_class):
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest:
         return existing.generated_class()
+    if existing and tracked_assets.keep_committed(ACTOR, ASSETS.get_metadata_tag(existing, FLAG), digest, "nerf"):
+        return existing.generated_class()  # #3059/#3104: a lock-free sync keeps the committed controller
     if existing:  # rebuild in place: the saved level holds an instance
         names = [str(n) for n in BP.list_graph_names(existing)]
         if "EventGraph" in names:
