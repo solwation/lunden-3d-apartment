@@ -131,8 +131,8 @@ public sealed partial class PlayerBridgeTests
             var ashore = await WebRow(f => Z(f) > Z(swim) + 200);
             log.Add($"web as the game reads it: bank {Z(bank):F0}, swim {Z(swim):F0}, dive {Z(dive):F0} crouch {dive[8]}, ashore {Z(ashore):F0} cm");
 
-            // the game player through the same path: the web's own probe on its rows
-            await Game("bank");
+            // the game player through the same path: the web's own probe on its rows (#2896: its rows from the bank are still
+            // queued; a new Game("bank") would throw them away, and a player who stands still sends no more)
             var seen = await Seen(e => !e.GetProperty("swim").GetBoolean());
             ownId = seen.GetProperty("seen").GetString()!;
             await Game("swim");

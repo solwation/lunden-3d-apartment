@@ -82,12 +82,13 @@ public sealed partial class PlayerBridgeTests
     static async Task<string> Sync(PlayerBridge bridge, string body, string key = "Packet")
     {
         string input = Path.Combine(bridge.DirectoryPath, $"game-{Interlocked.Increment(ref nextPacket)}.csv");
-        await File.WriteAllTextAsync(input, PresencePacket.Write(body), Encoding.Unicode);
         string output = Path.Combine(bridge.DirectoryPath, "peers.csv");
         try {
+            await File.WriteAllTextAsync(input, PresencePacket.Write(body), Encoding.Unicode);
             using var stream = new FileStream(output, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             return PresencePacket.Read(stream, key) ?? "";
         } catch (FileNotFoundException) { return ""; }
+        catch (DirectoryNotFoundException) { return ""; } // (#2896: a game loop that meets a bridge just closing goes on with the next one)
     }
 
     [Fact]
@@ -160,8 +161,16 @@ public sealed partial class PlayerBridgeTests
     static async Task<JsonElement> SetRoomClock(ClientWebSocket web, long q, long stamp, int paused, CancellationToken ct)
     {
         var request = JsonSerializer.SerializeToUtf8Bytes(new { t = "tm", v = 2, k = "set", q, stamp, p = paused, s = 0 });
-        await web.SendAsync(request.AsMemory(), WebSocketMessageType.Text, true, ct);
-        var response = await WaitFor(web, e => e.GetProperty("t").GetString() == "tm", ct);
+        JsonElement response;
+        while (true)
+        {
+            await web.SendAsync(request.AsMemory(), WebSocketMessageType.Text, true, ct);
+            response = await WaitFor(web, e => e.GetProperty("t").GetString() == "tm", ct);
+            // #2896: the room compares wall-clock times (WORLD_TIME.every), and the clock of a WSL machine steps back by
+            // seconds now and then: ask again until that time has passed.
+            if (!response.TryGetProperty("why", out var refused) || refused.GetString() != "fast") break;
+            await Task.Delay(300, ct);
+        }
         Assert.False(response.TryGetProperty("why", out var why), why.ValueKind == JsonValueKind.String ? why.GetString() : null);
         Assert.Equal(q + 1, response.GetProperty("q").GetInt64());
         return response;
@@ -268,7 +277,12 @@ public sealed partial class PlayerBridgeTests
                 await Task.Delay(260, ct); // Worker's published time-control interval
                 var resumed = await SetRoomClock(web, pausedRevision, beforeMidnight, 0, ct);
                 Assert.Equal(0, resumed.GetProperty("p").GetInt32());
-                await Task.Delay(300, ct); // reconnect after the running timeline crosses midnight
+                // Reconnect after the running timeline has crossed midnight: ask the room, whose wall clock can step (#2896).
+                var ask = JsonSerializer.SerializeToUtf8Bytes(new { t = "tm", v = 2, k = "get", q = pausedRevision + 1 });
+                do {
+                    await Task.Delay(300, ct);
+                    await web.SendAsync(ask.AsMemory(), WebSocketMessageType.Text, true, ct);
+                } while ((await WaitFor(web, e => e.GetProperty("t").GetString() == "tm", ct)).GetProperty("stamp").GetInt64() < midnight.ToUnixTimeMilliseconds());
                 Assert.Equal(string.Join('\t', paused), ReadClock(bridge));
                 rows = await Until(() => Sync(bridge, Frame(x: 210)), r => r[0] == "1\t" + nativeId && Figures(r) == 2, ct);
                 Assert.Equal(nativeId, rows[0][2..]);
