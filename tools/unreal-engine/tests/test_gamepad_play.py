@@ -234,13 +234,25 @@ def run():
         trace = []
         count0 = fuse.get_editor_property("ChangeCount")
         yield from hold_x()
-        for _ in range(8):
+        started = now()
+        progress_at_start = read("Progress")
+        longest_frame = 0.0
+        x_key = slate_key("Gamepad_FaceButton_Left")
+        # Sample the input and repair during the same two game seconds, even at a low frame rate.
+        while now() - started < 2.0:
+            before_frame = now()
             yield from tick()
-            trace.append([read("Phase"), bool(read("UseLatched")), bool(read("Holding")), round(read("Progress"), 3),
-                          fuse.get_editor_property("ChangeCount") - count0, bool(pc.is_input_key_down(slate_key("Gamepad_FaceButton_Left")))])
+            longest_frame = max(longest_frame, now() - before_frame)
+            if len(trace) < 8:
+                trace.append([read("Phase"), bool(read("UseLatched")), bool(read("Holding")), round(read("Progress"), 3),
+                              fuse.get_editor_property("ChangeCount") - count0, bool(pc.is_input_key_down(x_key))])
         steps["holdTrace"] = trace
-        yield from seconds(2.0)
         snap("held")
+        held_seconds = now() - started
+        repaired_seconds = read("Progress") - progress_at_start
+        tolerance = max(0.2, longest_frame)
+        result["powerHoldTiming"] = {"gameSeconds": round(held_seconds, 3), "repairSeconds": round(repaired_seconds, 3),
+                                     "longestFrameSeconds": round(longest_frame, 3), "toleranceSeconds": round(tolerance, 3)}
         yield from release_x()
         yield from seconds(0.6)
         snap("released")
@@ -261,7 +273,8 @@ def run():
             key("E", 0)
             yield from seconds(0.3)
         o, t, h, r = steps["opened"], steps["tripped"], steps["held"], steps["released"]
-        ok = (o["open"] and t["phase"] == BUZZ and steps["outage"]["phase"] == OFF and h["holding"] and 1.8 <= h["progress"] <= 2.2
+        ok = (o["open"] and t["phase"] == BUZZ and steps["outage"]["phase"] == OFF and h["phase"] == OFF and h["holding"]
+              and abs(repaired_seconds - held_seconds) <= tolerance
               and abs(r["progress"] - h["progress"]) < 0.05 and not r["holding"] and steps["repaired"]["phase"] == ON
               and steps["stillHeld"]["phase"] == ON and steps["afterRelease"]["phase"] == ON
               and all(v["spot"] == -1 for k, v in steps.items() if k != "holdTrace"))
