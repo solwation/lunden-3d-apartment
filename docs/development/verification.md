@@ -251,6 +251,31 @@ Measured peaks (cgroup `memory.peak`, SwiftShader, full Chromium unless stated):
 | Blank page, 15 s pointer lock: headless-shell 1208 / full Chromium 1248 | 2.5 GB / 0.45 GB |
 | `playroomtest.cjs`: headless-shell 1208 / full Chromium 1248 | >12 GB (killed) / 1.9 GB, all 74 checks pass |
 
+### Chromium dependencies and Windows fallback in WSL (#2987)
+
+If Chromium exits before Playwright opens a page and reports `libnspr4.so` or another missing shared library, run
+`ldd` on the full Chromium binary selected by the wrapper to identify which libraries are missing. On a
+supported Debian or Ubuntu distro, use the Playwright CLI for the project's installed version to run
+`npx playwright install-deps chromium`. This may request sudo. Retry the original command through
+`tools/browsertest.sh` after installing the dependencies. [Playwright browser dependencies](https://playwright.dev/docs/browsers#install-system-dependencies)
+
+If installing WSL system packages is unavailable, run the same test from a Windows-drive checkout with
+Windows Node and an installed Windows Chrome. Use Windows paths for the Playwright module, browser, test
+script and file arguments. Leave URL arguments unchanged. This example uses a test that honours
+`PLAYWRIGHT_MODULE` and `CHROME_PATH`.
+
+```bash
+export PLAYWRIGHT_MODULE="$(wslpath -w /path/to/node_modules/playwright)"
+export CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'
+export WSLENV="${WSLENV:+$WSLENV:}PLAYWRIGHT_MODULE/w:CHROME_PATH/w"
+BROWSERTEST_SLOTS=1 tools/browsertest.sh node.exe \
+  "$(wslpath -w "$PWD/tools/playroomtest.cjs")" http://localhost:8137
+```
+
+Use the module version expected by the test. The WSL wrapper keeps its browser lock, but its Linux
+memory ceiling cannot constrain Windows Chrome. Run the fallback by itself and confirm that the
+test can reach its server from Windows and write its requested output files.
+
 ## Footprints in the snow (#1773)
 
 Scoped plan: `node --test src/footprinttrail.test.mjs cloudflare/trails.test.mjs` (stride and placement, alternating feet, sampling
