@@ -52,7 +52,24 @@ const boards = new GameBoards({ url: http, id: () => playerId, name: () => name,
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 let id = '', connected = false, notice = null, frameSeq = Math.floor(Date.now() / 250);
 const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`, { headers: { Origin: 'https://solwation.github.io' } });
-const net = { ready: () => connected, id: () => id, send: (m) => { ws.send(JSON.stringify(m)); return true; } };
+// #3088: like src/ghosts.js (GHOSTS.hz), one message per 200 ms at most: a waiting command first, then the newest due
+// screen frame, then our state. A state a second plus four frames a second plus a command went over the room's
+// PLAYERS.perSecond (6), which drops the excess silently (a lost close: OnlookersRecordsAndReconnects…).
+const outbox = [], frames = new Map(); // screen → { m, s, f, at } (only the newest frame of a screen waits)
+let lastSent = -Infinity, stateDue = false;
+function pump() {
+  const now = performance.now();
+  if (!connected || now - lastSent < 200) return;
+  if (outbox.length) ws.send(JSON.stringify(outbox.shift()));
+  else if (frames.size) {
+    const [screen, w] = frames.entries().next().value; frames.delete(screen);
+    ws.send(JSON.stringify(w.m)); w.s.shared = { f: w.f, at: now }; out({ sent: screen, app: w.m.app, n: w.m.n, f: w.f });
+  } else if (stateDue) { stateDue = false; ws.send(JSON.stringify({ t: 's', p, r: 0 })); }
+  else return;
+  lastSent = now;
+}
+setInterval(pump, 20);
+const net = { ready: () => connected, id: () => id, send: (m) => { outbox.push(m); pump(); return true; } };
 const sessions = new Map();
 for (const info of COMPUTER_MEDIA.stations) {
   const player = new CinemaPlayer(element(), () => {}, '', { id: info.id, label: info.name, place: 'datorskärmen' });
@@ -64,7 +81,7 @@ for (const info of COMPUTER_MEDIA.stations) {
 let p = [0, 0, 0];
 // ComputerHub.update: a computer's session is live while the player stands in its room (computerViewer)
 const place = () => { for (const [screen, { player }] of sessions) { const inside = computerViewer(screen, p); if (player.inside && !inside) player.leave('exit'); player.inside = inside; } };
-const state = () => { if (connected) ws.send(JSON.stringify({ t: 's', p, r: 0 })); };
+const state = () => { stateDue = true; pump(); };
 const report = (screen, m) => {
   const { player } = sessions.get(screen);
   out({ screen, k: m.k, why: m.why ?? null, q: player.state?.q ?? null, owner: player.state?.owner ?? null, name: player.state?.name ?? '',
@@ -99,8 +116,7 @@ setInterval(() => {
     s.game.step(50);
     const f = SCREEN_CODECS[s.app].encode(s.game);
     if (!frameDue(s.shared, f, now, SCREEN_SHARE.hz)) continue;
-    const m = { t: 'scr', screen, app: s.app, n: ++frameSeq, f };
-    if (net.send(m)) { s.shared = { f, at: now }; out({ sent: screen, app: s.app, n: m.n, f }); }
+    frames.set(screen, { m: { t: 'scr', screen, app: s.app, n: ++frameSeq, f }, s, f }); // (sent, and `shared`, by pump)
   }
 }, 50);
 for await (const line of readline.createInterface({ input: process.stdin })) {
