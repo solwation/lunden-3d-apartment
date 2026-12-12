@@ -4628,6 +4628,38 @@ is `text/plain` without a User-Agent or cookies.
   play, with `--offline`, with the receiver down and with `--no-crash-reports`. `crash-receipt-proxy.mjs` records
   every POST byte for byte. Results: [#2711 verification](../verification/2711/README.md).
 
+### Authorised manual report from the game (#2360, #2712)
+
+The pause/start menu's **Felanmälan** opens `WBP_LundenReport` (`tools/unreal-engine/python/build_report.py`, the
+`Report` row in `ui-extensions.json`). It ports the web's admin report (`src/adminreports.js`) to the ordinary Windows
+controls and uses the same separate receiver (`cloudflare/reports.js`), so the agent import (`docs/development/report-import.md`)
+sees the game's reports like the web's.
+
+- **Sign-in.** The player types the admin code (the private game code) in a password field and chooses Logga in. The
+  game writes it once into a request file for the launcher's `ReportBridge` (`unreal/Launcher/ReportBridge.cs`,
+  `-LundenReportBridge=`), clears the field and empties its string table. The launcher reads and deletes the request at
+  once, normalises the code like the web (`normalizeCode`) and posts it to `/report-session`. The session token (one
+  hour) stays in the launcher process; the game only learns "in" or "out". A wrong code shows "Inloggningen
+  misslyckades." and an expired or refused session signs the dialog out.
+- **Report.** The text (1–4000 characters), the player's shown name and, when "Bifoga skärmbild av spelvyn" is ticked, one
+  screenshot go to `PUT /reports/<uuid>` with the session as bearer. The screenshot is a one-shot scene capture from the
+  player's camera without menus, 1280 × 720, written by the game as a JPEG beside the request (quality 60, a *guess*
+  that keeps it under the receiver's 200 KiB). The launcher checks it against the receiver's JPEG rules and sends it as
+  the web's `image` field. The web's own photo uploads (`photos`) are not part of the Windows dialog.
+- **Retry.** A failed send keeps the text; sending the same text and picture choice again keeps the report id (and the
+  picture), so the receiver stores it once (`200` for the identical retry). Changed text or picture choice is a new report.
+- **Origin.** The receiver only accepts writes that name an allowed `Origin` (its browser CSRF guard). The launcher
+  names the web's origin `https://solwation.github.io`; the session token is the actual authorisation.
+- **Offline.** Without a bridge (`--offline`, or the game started without the launcher) the dialog only says that
+  reporting is not available. `--worker http://127.0.0.1:PORT/` (test channel) also points the report bridge at a local
+  `cloudflare/dev.mjs`.
+- **Tests.** `unreal/Launcher.Tests/ReportBridgeTests.cs` runs the bridge against `cloudflare/dev.mjs` with a test
+  session secret: a refused code, a send without a session, a report whose first reply is lost and its retry, a report
+  with a test JPEG, a forged session, Logga ut, and the admin read (`GET /reports`) of exactly what was stored, which is
+  refused without the admin token. With `LUNDEN_TEST_PRIVATE_CODE` it signs in with the real code (never stored). The
+  opt-in `ServesTheGameDialogInPie` serves `tools/unreal-engine/tests/test_report.py`, which drives the real dialog in
+  paused PIE through the same steps and saves the dialog pictures. Results: [#2712 verification](../verification/2712/README.md).
+
 ### Per-user setup and removal (#2250)
 
 The self-contained launcher also handles setup. The distribution filename

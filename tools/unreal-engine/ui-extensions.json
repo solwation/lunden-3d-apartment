@@ -61,6 +61,13 @@
       "what": "asks first, then empties only the active player's home (place, moved things, inventory, kitchen, plants and curtains), keeps name, look, bestiary and the other players, sends shared things home and restarts the map (build_reset.py)"
     },
     {
+      "name": "Report",
+      "label": "Felanmälan",
+      "widget": "/Game/Lunden/UI/Report/WBP_LundenReport.WBP_LundenReport_C",
+      "owner": "#2712",
+      "what": "the authorised manual report: the admin code, the report text and an optional screenshot of the game view to the separate report receiver through the launcher (build_report.py)"
+    },
+    {
       "name": "Privacy",
       "label": "Integritet och cookies",
       "page": "Privacy",

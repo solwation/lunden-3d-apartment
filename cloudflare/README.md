@@ -255,6 +255,10 @@ ogiltigförklara alla rapportsessioner. Utan nyckeln är rapportinloggningen st�
 Lokala `cloudflare/dev.mjs` läser en uttrycklig testnyckel från
 `LUNDEN_REPORT_SESSION_SECRET` och har inget standardvärde.
 
+Unreal-spelets Felanmälan (#2712) använder samma `/report-session` och `/reports` via
+startprogrammet, som skickar webbens `Origin`; se
+[Unreal-dokumentationen](../docs/development/unreal.md#authorised-manual-report-from-the-game-2360-2712).
+
 Agentens separata `REPORT_IMPORT_TOKEN` sätts med
 `npx wrangler secret put REPORT_IMPORT_TOKEN`; den får bara läsa/reservera/kvittera
 rapporter och ger ingen rätt till nödbromsen. Spara den utanför repot i en privat fil

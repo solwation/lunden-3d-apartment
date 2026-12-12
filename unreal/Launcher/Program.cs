@@ -130,6 +130,7 @@ internal static class Program
             ChangelogBridge? news = null;
             WeatherBridge? weather = null;
             CinemaBridge? cinema = null;
+            ReportBridge? reports = null; // #2712
             Process? game = null;
             string? gameVersion = null;
             bool reported = false;
@@ -175,6 +176,12 @@ internal static class Program
                             Console.Error.WriteLine("Bions filmval är inte tillgängligt.");
                         }
                     }
+                    if (!options.Offline && reports == null) {
+                        try { reports = ReportBridge.Open(userData, options.Worker); }
+                        catch (Exception ex) when (ExpectedFailure(ex)) {
+                            Console.Error.WriteLine("Felanmälan är inte tillgänglig.");
+                        }
+                    }
                     if (news == null) {
                         try { news = ChangelogBridge.Open(userData, options.Offline); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
@@ -193,6 +200,7 @@ internal static class Program
                     if (news != null) info.ArgumentList.Add(news.GameArgument);
                     if (weather != null) info.ArgumentList.Add(weather.GameArgument);
                     if (cinema != null) info.ArgumentList.Add(cinema.GameArgument);
+                    if (reports != null) info.ArgumentList.Add(reports.GameArgument);
                     game?.Dispose();
                     game = Process.Start(info) ?? throw new IOException("Spelet kunde inte startas.");
                     gameVersion = installation.AppVersion;
@@ -210,7 +218,7 @@ internal static class Program
                 maintenance?.Dispose();
                 var gameWindow = Task.CompletedTask;
                 Task? gameExit = null;
-                bool hasBridges = bridge != null || drawings != null || boards != null || news != null || weather != null || cinema != null;
+                bool hasBridges = bridge != null || drawings != null || boards != null || news != null || weather != null || cinema != null || reports != null;
                 if (result == 0 && game != null && (hasBridges || OperatingSystem.IsWindows())) {
                     gameExit = game.WaitForExitAsync();
                     gameWindow = WindowsGameWindow.Watch(game.Id, gameExit);
@@ -246,7 +254,11 @@ internal static class Program
                                 try {
                                     if (weather != null) await weather.DisposeAsync();
                                 } finally {
-                                    if (cinema != null) await cinema.DisposeAsync();
+                                    try {
+                                        if (cinema != null) await cinema.DisposeAsync();
+                                    } finally {
+                                        if (reports != null) await reports.DisposeAsync();
+                                    }
                                 }
                             }
                         }

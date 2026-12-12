@@ -1,0 +1,105 @@
+{
+  "reports": [
+    {
+      "id": "4b970792-2350-47f9-8134-575770fbe693",
+      "text": "Syntetisk felanmälan #2712 utan bild: \"citat\", komma, snedstreck \\ och\nen andra rad.",
+      "playerName": "Okänd spelare",
+      "fields": [
+        "created",
+        "id",
+        "playerName",
+        "text",
+        "untrusted"
+      ],
+      "image": null
+    },
+    {
+      "id": "32daa3d8-ab95-4543-957e-7a453c60dd82",
+      "text": "Syntetisk felanmälan #2712 med skärmbild av spelvyn.",
+      "playerName": "Okänd spelare",
+      "fields": [
+        "created",
+        "id",
+        "image",
+        "playerName",
+        "text",
+        "untrusted"
+      ],
+      "image": {
+        "bytes": 41966,
+        "sha256": "49d52280dd2c203354476c68a1f89b737d12202945a65ab6d9b39560c5cc3486"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/report-session",
+      "origin": "https://solwation.github.io",
+      "bearer": false,
+      "status": 403,
+      "replyLost": false,
+      "headers": [
+        "Content-Length",
+        "Content-Type",
+        "Origin"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/report-session",
+      "origin": "https://solwation.github.io",
+      "bearer": false,
+      "status": 200,
+      "replyLost": false,
+      "headers": [
+        "Content-Length",
+        "Content-Type",
+        "Origin"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/reports/4b970792-2350-47f9-8134-575770fbe693",
+      "origin": "https://solwation.github.io",
+      "bearer": true,
+      "status": 201,
+      "replyLost": true,
+      "headers": [
+        "Authorization",
+        "Content-Length",
+        "Content-Type",
+        "Origin"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/reports/4b970792-2350-47f9-8134-575770fbe693",
+      "origin": "https://solwation.github.io",
+      "bearer": true,
+      "status": 200,
+      "replyLost": false,
+      "headers": [
+        "Authorization",
+        "Content-Length",
+        "Content-Type",
+        "Origin"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/reports/32daa3d8-ab95-4543-957e-7a453c60dd82",
+      "origin": "https://solwation.github.io",
+      "bearer": true,
+      "status": 201,
+      "replyLost": false,
+      "headers": [
+        "Authorization",
+        "Content-Length",
+        "Content-Type",
+        "Origin"
+      ]
+    }
+  ],
+  "readWithoutAdmin": 403
+}
