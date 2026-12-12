@@ -335,8 +335,7 @@ internal sealed class WeatherBridge : IAsyncDisposable
         {
             string path = CachePath(key);
             var o = new JsonObject { ["v"] = 2, ["at"] = Millis(), ["final"] = final, ["d"] = Pack(rec) };
-            File.WriteAllText(path + ".tmp", o.ToJsonString());
-            File.Move(path + ".tmp", path, overwrite: true);
+            SharedFile.WriteAtomicSync(path, Encoding.UTF8.GetBytes(o.ToJsonString())); // #3093
             foreach (var old in Directory.GetFiles(cacheDirectory, "????-??.json").Order(StringComparer.Ordinal).SkipLast(KeepMonths)) File.Delete(old);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the memory copy still serves this visit */ }
@@ -389,8 +388,7 @@ internal sealed class WeatherBridge : IAsyncDisposable
         foreach (var k in months.Keys.Where(k => !keep.Contains(k)).ToArray()) months.Remove(k);
         if (months.Count == 0) return; // nothing to publish: the game keeps its fallback weather
         string table = Table(months.Values.Select(v => v.Rec));
-        File.WriteAllText(TablePath + ".tmp", table, CsvEncoding);
-        File.Move(TablePath + ".tmp", TablePath, overwrite: true);
+        SharedFile.WriteAtomicSync(TablePath, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(table)).ToArray()); // #3093
     }
 
     async Task Run(bool offline, CancellationToken token)

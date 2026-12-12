@@ -183,7 +183,7 @@ public sealed class WeatherBridgeTests
                     Assert.DoesNotContain(header + ":", sent, StringComparison.OrdinalIgnoreCase);
                 first = (await Table(launch, token))!;
                 Assert.NotNull(first);
-                using var stream = File.OpenRead(launch.TablePath);
+                using var stream = TestFiles.Open(launch.TablePath);
                 string? row = PresencePacket.Read(stream, "W2026011413");
                 Assert.NotNull(row);
                 Assert.Equal(3, Blend(row!, 13.0).Kind); // hail
@@ -220,7 +220,7 @@ public sealed class WeatherBridgeTests
             string? table = await Table(launch, deadline.Token, 45000);
             Assert.NotNull(table);
             var t = DateTime.Now;
-            using var stream = File.OpenRead(launch.TablePath);
+            using var stream = TestFiles.Open(launch.TablePath);
             string? row = PresencePacket.Read(stream, WeatherBridge.Key(t.Year, t.Month, t.Day, t.Hour));
             Assert.NotNull(row);
             var now = Blend(row!, t.Hour + t.Minute / 60.0);

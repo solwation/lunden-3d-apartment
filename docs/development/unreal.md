@@ -4471,7 +4471,7 @@ and writes the projected notes as a string table `todo.csv` into the directory o
 Total, Stamp and per note `N`, `Text`, `Size` (one of three text sizes, estimated: the web measures and shrinks), `Kind`, `Progress`, `Color`, `X`/`Y` = its centre in the full 3 × 4 block in metres,
 `Tilt`, `Url`). Without a download and without a copy there is no table and no notes, as the web with an empty list. A
 table is written to a temporary file and moved over the old one, retried while the game has it open (#3046's Windows
-race; `SharedFile.WriteAtomic`, which the changelog, cinema, report and boards bridges use as well since #3093, and
+race; `SharedFile.WriteAtomic`, which the changelog, cinema, report, boards, weather, furniture, drawing and player bridges use as well since #3093, and
 whose `SharedFile.ReadAllBytes` counterpart reads the game's request files shared and retried). `tools/unreal-engine/todo-contract.mjs [--check]` runs the web's own `cleanTitle`,
 `byPriority` and the guarded copy of the selection on fixed lists (the committed sample, 15 issues, titles that need
 cleaning, none) and writes `todo-contract.json`; `TodoBridgeTests` compares `TodoBridge.Project` with it note for note

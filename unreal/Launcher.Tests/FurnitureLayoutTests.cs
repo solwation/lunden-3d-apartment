@@ -67,7 +67,7 @@ public sealed class FurnitureLayoutTests
         try
         {
             await bridge.Refresh();
-            await using var file = File.OpenRead(Path.Combine(directory.FullName, "furniture.csv"));
+            await using var file = TestFiles.Open(Path.Combine(directory.FullName, "furniture.csv"));
             string[] rows = PresencePacket.Read(file)!.Split('\n');
             Assert.Equal(new[] { "3", "f-chair\t2\t100\t300\t200\t-0\t-0\t-0\t1" }, rows);
         }
@@ -137,7 +137,7 @@ public sealed class FurnitureLayoutTests
 
         string Table(string name)
         {
-            using var file = File.OpenRead(Path.Combine(directory.FullName, name));
+            using var file = TestFiles.Open(Path.Combine(directory.FullName, name));
             return PresencePacket.Read(file)!;
         }
 
@@ -209,7 +209,7 @@ public sealed class FurnitureLayoutTests
             string token = Guid.NewGuid().ToString("N");
             await bridge.OfferEdit("furniture-edit\t" + token + "\tmove\tf-byas-0-4.25-8.01-0-0\t5\t400\t800\t0\t0\t0\t0\t1" +
                                    "\tf-tv-0-4.25-8-0-0\t5\t400\t800\t45\t0\t0\t0\t1");
-            using var file = File.OpenRead(Path.Combine(directory.FullName, "furniture-edit.csv"));
+            using var file = TestFiles.Open(Path.Combine(directory.FullName, "furniture-edit.csv"));
             Assert.Equal(token + "\tapplied", PresencePacket.Read(file));
             Assert.Equal(1, worker.Writes);
         }
@@ -291,7 +291,7 @@ public sealed class FurnitureLayoutTests
 
         static string Table(DirectoryInfo folder, string name)
         {
-            using var file = File.OpenRead(Path.Combine(folder.FullName, name));
+            using var file = TestFiles.Open(Path.Combine(folder.FullName, name));
             return PresencePacket.Read(file)!;
         }
 
@@ -359,7 +359,7 @@ public sealed class FurnitureLayoutTests
 
         string Table(string name)
         {
-            using var file = File.OpenRead(Path.Combine(directory.FullName, name));
+            using var file = TestFiles.Open(Path.Combine(directory.FullName, name));
             return PresencePacket.Read(file)!;
         }
     }

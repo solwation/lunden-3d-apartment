@@ -174,9 +174,7 @@ internal sealed class FurnitureLayoutBridge(string directory, CancellationToken 
     async Task WriteTable(string name, string packet)
     {
         string output = Path.Combine(directory, name);
-        string temporary = output + ".tmp";
-        await File.WriteAllTextAsync(temporary, PresencePacket.Write(packet), CsvEncoding, stop);
-        File.Move(temporary, output, overwrite: true);
+        await SharedFile.WriteAtomic(output, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(packet))).ToArray(), stop); // #3093
     }
 
     static bool ExchangeFailed(Exception failure) => failure is HttpRequestException or JsonException or

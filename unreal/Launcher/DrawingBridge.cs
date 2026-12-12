@@ -97,7 +97,6 @@ internal sealed class DrawingBridge : IAsyncDisposable
     {
         string numberText = number.ToString(CultureInfo.InvariantCulture);
         string response = Path.Combine(DirectoryPath, ResponsePrefix + numberText + ".csv");
-        string temporary = response + ".tmp";
         if (!File.Exists(response))
         {
             if (!pendingReplies.TryGetValue(number, out string? reply))
@@ -105,7 +104,7 @@ internal sealed class DrawingBridge : IAsyncDisposable
                 string? packet = null;
                 if (request.Length is > 0 and <= 4096)
                 {
-                    using var input = new FileStream(request.FullName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                    using var input = new MemoryStream(await SharedFile.ReadAllBytes(request.FullName, ct)); // #3093
                     try { packet = PresencePacket.Read(input); }
                     catch (MalformedLineException) { }
                 }
@@ -116,8 +115,7 @@ internal sealed class DrawingBridge : IAsyncDisposable
             }
             // Keep the accepted reply in memory until its acknowledgement is fully written.
             // Retrying a failed local write does not repeat the outgoing mutation.
-            await File.WriteAllTextAsync(temporary, PresencePacket.Write(reply), CsvEncoding, ct);
-            File.Move(temporary, response);
+            await SharedFile.WriteAtomic(response, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(reply))).ToArray(), ct); // #3093
         }
         pendingReplies.Remove(number);
         string image = Path.Combine(DirectoryPath, "drawing-input-" + numberText + ".png");
@@ -183,10 +181,9 @@ internal sealed class DrawingBridge : IAsyncDisposable
 
     static async Task<DrawingImage> ReadImage(string file, CancellationToken ct)
     {
-        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        if (stream.Length is < 4 or > DrawingImage.MaxBytes) throw new InvalidDataException("Invalid drawing input size.");
-        byte[] bytes = new byte[(int)stream.Length];
-        await stream.ReadExactlyAsync(bytes, ct);
+        if (new FileInfo(file).Length is < 4 or > DrawingImage.MaxBytes) throw new InvalidDataException("Invalid drawing input size.");
+        byte[] bytes = await SharedFile.ReadAllBytes(file, ct); // #3093
+        if (bytes.Length is < 4 or > DrawingImage.MaxBytes) throw new InvalidDataException("Invalid drawing input size.");
         return new DrawingImage("image/png", bytes);
     }
 
@@ -194,8 +191,7 @@ internal sealed class DrawingBridge : IAsyncDisposable
     {
         string basename = "drawing-image-" + number + (image.MediaType == "image/png" ? ".png" : ".jpg");
         string path = Path.Combine(DirectoryPath, basename);
-        File.WriteAllBytes(path + ".tmp", image.Bytes);
-        File.Move(path + ".tmp", path, true);
+        SharedFile.WriteAtomicSync(path, image.Bytes); // #3093
         return basename;
     }
 

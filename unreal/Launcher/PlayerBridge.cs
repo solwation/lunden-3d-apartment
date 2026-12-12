@@ -92,7 +92,6 @@ internal sealed class PlayerBridge : IAsyncDisposable
     async Task ExchangeFiles()
     {
         string output = Path.Combine(DirectoryPath, "peers.csv");
-        string temporary = output + ".tmp";
         string clockFile = Path.Combine(DirectoryPath, ClockFile);
         string noticeFile = Path.Combine(DirectoryPath, NoticeFile);
         string? lastOutput = null, lastClock = null, lastNotice = null;
@@ -118,7 +117,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
                     string? packet = null;
                     try {
                         if (file.Length is > 0 and <= 4096) {
-                            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                            using var stream = new MemoryStream(await SharedFile.ReadAllBytes(file.FullName, ct)); // #3093
                             packet = PresencePacket.Read(stream);
                         }
                     }
@@ -156,8 +155,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
                     }
                     if (table != null && table != lastOutput)
                     {
-                        await File.WriteAllTextAsync(temporary, table, new UTF8Encoding(true), ct);
-                        File.Move(temporary, output, true);
+                        await SharedFile.WriteAtomic(output, Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(table)).ToArray(), ct); // #3093
                         lastOutput = table;
                     }
                     File.Delete(file.FullName);
@@ -181,9 +179,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
             File.Delete(path);
         else
         {
-            string pending = path + ".tmp";
-            await File.WriteAllTextAsync(pending, PresencePacket.Write(packet), new UTF8Encoding(true), ct);
-            File.Move(pending, path, true);
+            await SharedFile.WriteAtomic(path, Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(PresencePacket.Write(packet))).ToArray(), ct); // #3093
         }
         return packet;
     }

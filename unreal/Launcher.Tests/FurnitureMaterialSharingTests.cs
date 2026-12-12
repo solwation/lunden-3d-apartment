@@ -60,7 +60,7 @@ public sealed class FurnitureMaterialSharingTests
 
         internal string Table(string name)
         {
-            using var file = File.OpenRead(Path.Combine(directory.FullName, name));
+            using var file = TestFiles.Open(Path.Combine(directory.FullName, name));
             return PresencePacket.Read(file)!;
         }
 

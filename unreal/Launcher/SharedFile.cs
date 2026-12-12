@@ -27,6 +27,22 @@ internal static class SharedFile
         finally { File.Delete(pending); }
     }
 
+    /// <summary>WriteAtomic for the bridges' synchronous paths (the weather cache and table).</summary>
+    internal static void WriteAtomicSync(string target, byte[] bytes)
+    {
+        string pending = target + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        File.WriteAllBytes(pending, bytes);
+        try
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                try { File.Move(pending, target, overwrite: true); return; }
+                catch (Exception ex) when (attempt < Attempts && ex is IOException or UnauthorizedAccessException) { Thread.Sleep(PauseMs); }
+            }
+        }
+        finally { File.Delete(pending); }
+    }
+
     /// <summary>Reads a whole file opened for shared reading (others may write, replace or delete it meanwhile); a
     /// sharing conflict is retried, a missing file is not.</summary>
     internal static async Task<byte[]> ReadAllBytes(string path, CancellationToken token)
