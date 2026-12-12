@@ -1,0 +1,465 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a new profile: the start menu opens with Kontroller",
+      "ok": true,
+      "state": {
+        "open": true,
+        "page": 3,
+        "paused": true,
+        "cursor": true,
+        "kicker": "KV. LUNDEN · ETT HEM ATT UPPTÄCKA",
+        "title": "Välkommen till Lunden.",
+        "desc": "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Det finns alltid något nytt att hitta."
+      }
+    },
+    {
+      "check": "the controls are the contract's Windows rows, in order",
+      "ok": true,
+      "shown": [
+        [
+          "W A S D",
+          "Gå"
+        ],
+        [
+          "Mus",
+          "Titta"
+        ],
+        [
+          "Vänster Shift",
+          "Spring"
+        ],
+        [
+          "Vänster Ctrl",
+          "Håll inne för att huka dig (sittande: res dig)"
+        ],
+        [
+          "Mellanslag",
+          "Hoppa (sittande: res dig)"
+        ],
+        [
+          "E eller vänsterklick",
+          "Öppna, stäng och använd det du tittar på"
+        ],
+        [
+          "E med något i handen",
+          "Lägg ner det där du tittar; mot luften: ät det (fisk, stekt ägg)"
+        ],
+        [
+          "R",
+          "Vrid det du håller innan du lägger ner det"
+        ],
+        [
+          "F1–F4, F6",
+          "Välj en plats i fickan (hjulet bläddrar)"
+        ],
+        [
+          "Q",
+          "Mätläge av/på · klicka på två ytor för att mäta"
+        ],
+        [
+          "K",
+          "Visa/dölj kartan"
+        ],
+        [
+          "Enter",
+          "Skriv i chatten (i det delade rummet)"
+        ],
+        [
+          "Esc",
+          "Pausmenyn (släpper musen); i menyn: tillbaka"
+        ],
+        [
+          "Vänster spak",
+          "Gå"
+        ],
+        [
+          "Höger spak",
+          "Titta"
+        ],
+        [
+          "LB",
+          "Spring"
+        ],
+        [
+          "B",
+          "Huka dig (sittande: res dig)"
+        ],
+        [
+          "A",
+          "Hoppa (sittande: res dig)"
+        ],
+        [
+          "X",
+          "Som E: öppna, stäng, använd och lägg ner"
+        ],
+        [
+          "RB",
+          "Vrid det du håller"
+        ],
+        [
+          "Styrkors upp",
+          "Visa/dölj kartan"
+        ],
+        [
+          "Styrkors höger",
+          "Mätläge av/på (RT sätter en punkt)"
+        ],
+        [
+          "Start",
+          "Pausmenyn; i menyn: B eller Start tillbaka"
+        ]
+      ]
+    },
+    {
+      "check": "its title and intro",
+      "ok": true,
+      "texts": [
+        "Kontroller",
+        "Så styr du Lunden i Windows. Sidan finns kvar under Kontroller i menyn."
+      ]
+    },
+    {
+      "check": "the list scrolls (Page Down)",
+      "ok": true,
+      "before": 0.0,
+      "after": 240.0
+    },
+    {
+      "check": "Tillbaka: the web's introduction",
+      "ok": true,
+      "state": {
+        "open": true,
+        "page": 0,
+        "paused": true,
+        "cursor": true,
+        "kicker": "KV. LUNDEN · ETT HEM ATT UPPTÄCKA",
+        "title": "Välkommen till Lunden.",
+        "desc": "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Det finns alltid något nytt att hitta."
+      },
+      "highlights": "Två våningar · Ett levande kvarter · I din egen takt"
+    },
+    {
+      "check": "Spela gives the game back: unpaused, no cursor, W walks",
+      "ok": true,
+      "state": {
+        "open": false,
+        "page": 0,
+        "paused": false,
+        "cursor": false,
+        "kicker": "KV. LUNDEN · ETT HEM ATT UPPTÄCKA",
+        "title": "Välkommen till Lunden.",
+        "desc": "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Det finns alltid något nytt att hitta."
+      },
+      "moved": 105.37195435047147
+    },
+    {
+      "check": "the same profile again: the intro, not Kontroller",
+      "ok": true,
+      "state": {
+        "open": true,
+        "page": 0,
+        "paused": true,
+        "cursor": true,
+        "kicker": "KV. LUNDEN · ETT HEM ATT UPPTÄCKA",
+        "title": "Välkommen till Lunden.",
+        "desc": "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Det finns alltid något nytt att hitta."
+      }
+    },
+    {
+      "check": "Kontroller reached again from the start menu",
+      "ok": true
+    },
+    {
+      "check": "Esc returns to the intro",
+      "ok": true
+    },
+    {
+      "check": "Esc while playing: the pause menu with the web's pause texts",
+      "ok": true,
+      "state": {
+        "open": true,
+        "page": 0,
+        "paused": true,
+        "cursor": true,
+        "kicker": "KV. LUNDEN / L1007 · PAUS",
+        "title": "Pausmeny",
+        "desc": "Spelet är pausat. Välj Fortsätt för att återgå till lägenheten, eller välj en åtgärd nedan."
+      }
+    },
+    {
+      "check": "Kontroller from the pause menu",
+      "ok": true
+    },
+    {
+      "check": "Fortsätt gives control back",
+      "ok": true,
+      "state": {
+        "open": false,
+        "page": 0,
+        "paused": false,
+        "cursor": false,
+        "kicker": "KV. LUNDEN / L1007 · PAUS",
+        "title": "Pausmeny",
+        "desc": "Spelet är pausat. Välj Fortsätt för att återgå till lägenheten, eller välj en åtgärd nedan."
+      }
+    },
+    {
+      "check": "W walks",
+      "ok": true,
+      "along": 121.24126663684845
+    },
+    {
+      "check": "S walks",
+      "ok": true,
+      "along": 116.9595324087143
+    },
+    {
+      "check": "D walks",
+      "ok": true,
+      "along": 85.11088481426238
+    },
+    {
+      "check": "A walks",
+      "ok": true,
+      "along": 132.55600264549255
+    },
+    {
+      "check": "the mouse looks: MouseX / MouseY are IA_LundenLookX / LookY",
+      "ok": true,
+      "bound": [
+        [
+          "IA_LundenBack",
+          "S"
+        ],
+        [
+          "IA_LundenCrouch",
+          "Gamepad_FaceButton_Right"
+        ],
+        [
+          "IA_LundenCrouch",
+          "LeftControl"
+        ],
+        [
+          "IA_LundenForward",
+          "W"
+        ],
+        [
+          "IA_LundenJump",
+          "Gamepad_FaceButton_Bottom"
+        ],
+        [
+          "IA_LundenJump",
+          "SpaceBar"
+        ],
+        [
+          "IA_LundenLeft",
+          "A"
+        ],
+        [
+          "IA_LundenLookX",
+          "MouseX"
+        ],
+        [
+          "IA_LundenLookY",
+          "MouseY"
+        ],
+        [
+          "IA_LundenRight",
+          "D"
+        ],
+        [
+          "IA_LundenRun",
+          "Gamepad_LeftShoulder"
+        ],
+        [
+          "IA_LundenRun",
+          "LeftShift"
+        ]
+      ]
+    },
+    {
+      "check": "the look action turns the view",
+      "ok": true,
+      "turned": 3.7242257595062256
+    },
+    {
+      "check": "Vänster Shift runs",
+      "ok": true,
+      "walk": 160.0,
+      "run": 480.0
+    },
+    {
+      "check": "Vänster Ctrl (held) crouches, let go stands",
+      "ok": true
+    },
+    {
+      "check": "Mellanslag jumps",
+      "ok": true,
+      "rise": 67.03917601371076
+    },
+    {
+      "check": "E and the left button use (one use each)",
+      "ok": true,
+      "uses": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "check": "Q toggles measuring",
+      "ok": true
+    },
+    {
+      "check": "K toggles the map",
+      "ok": true
+    },
+    {
+      "check": "the chat panel is there",
+      "ok": true
+    },
+    {
+      "check": "joined the shared room for the press",
+      "ok": true
+    },
+    {
+      "check": "Enter opens the chat (in the shared room)",
+      "ok": true,
+      "direct": null
+    },
+    {
+      "check": "the chat gives control back: no menu, no cursor",
+      "ok": true,
+      "state": {
+        "open": false,
+        "page": 0,
+        "paused": false,
+        "cursor": false,
+        "kicker": "KV. LUNDEN / L1007 · PAUS",
+        "title": "Pausmeny",
+        "desc": "Spelet är pausat. Välj Fortsätt för att återgå till lägenheten, eller välj en åtgärd nedan."
+      }
+    }
+  ],
+  "keys": {
+    "Esc": {
+      "open": true,
+      "page": 0,
+      "paused": true,
+      "cursor": true,
+      "kicker": "KV. LUNDEN / L1007 · PAUS",
+      "title": "Pausmeny",
+      "desc": "Spelet är pausat. Välj Fortsätt för att återgå till lägenheten, eller välj en åtgärd nedan."
+    },
+    "W": 121.24126663684845,
+    "S": 116.9595324087143,
+    "D": 85.11088481426238,
+    "A": 132.55600264549255,
+    "Mus": 3.7242257595062256,
+    "Vänster Shift": [
+      160.0,
+      480.0
+    ],
+    "E eller vänsterklick": [
+      0,
+      1,
+      2
+    ]
+  },
+  "rows": [
+    [
+      "W A S D",
+      "Gå"
+    ],
+    [
+      "Mus",
+      "Titta"
+    ],
+    [
+      "Vänster Shift",
+      "Spring"
+    ],
+    [
+      "Vänster Ctrl",
+      "Håll inne för att huka dig (sittande: res dig)"
+    ],
+    [
+      "Mellanslag",
+      "Hoppa (sittande: res dig)"
+    ],
+    [
+      "E eller vänsterklick",
+      "Öppna, stäng och använd det du tittar på"
+    ],
+    [
+      "E med något i handen",
+      "Lägg ner det där du tittar; mot luften: ät det (fisk, stekt ägg)"
+    ],
+    [
+      "R",
+      "Vrid det du håller innan du lägger ner det"
+    ],
+    [
+      "F1–F4, F6",
+      "Välj en plats i fickan (hjulet bläddrar)"
+    ],
+    [
+      "Q",
+      "Mätläge av/på · klicka på två ytor för att mäta"
+    ],
+    [
+      "K",
+      "Visa/dölj kartan"
+    ],
+    [
+      "Enter",
+      "Skriv i chatten (i det delade rummet)"
+    ],
+    [
+      "Esc",
+      "Pausmenyn (släpper musen); i menyn: tillbaka"
+    ],
+    [
+      "Vänster spak",
+      "Gå"
+    ],
+    [
+      "Höger spak",
+      "Titta"
+    ],
+    [
+      "LB",
+      "Spring"
+    ],
+    [
+      "B",
+      "Huka dig (sittande: res dig)"
+    ],
+    [
+      "A",
+      "Hoppa (sittande: res dig)"
+    ],
+    [
+      "X",
+      "Som E: öppna, stäng, använd och lägg ner"
+    ],
+    [
+      "RB",
+      "Vrid det du håller"
+    ],
+    [
+      "Styrkors upp",
+      "Visa/dölj kartan"
+    ],
+    [
+      "Styrkors höger",
+      "Mätläge av/på (RT sätter en punkt)"
+    ],
+    [
+      "Start",
+      "Pausmenyn; i menyn: B eller Start tillbaka"
+    ]
+  ]
+}

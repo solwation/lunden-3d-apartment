@@ -1,4 +1,5 @@
 [
+  {"id": 1911, "date": "2026-12-12", "platform": "unreal", "text": "Spelet välkomnar dig nu som webben och visar en gång hur du styr med tangentbord, mus och handkontroll; sidan finns kvar under Kontroller.", "issues": [2716]},
   {"id": 1910, "date": "2026-12-12", "platform": "unreal", "text": "I spelet finns nu samma hemliga fiskeuppdrag som på webben, med belöning när du klarar det.", "issues": [2699]},
   {"id": 1909, "date": "2026-12-12", "platform": "unreal", "text": "Ficklampan i spelet klickar nu när du tänder och släcker den, och andra spelare ser den lysa i din hand.", "issues": [2713]},
   {"id": 1908, "date": "2026-12-12", "platform": "unreal", "text": "I spelet ser du nu andra som fiskar i Höje å med spö, flöte och lina, också webbspelare, och de ser ditt flöte guppa och dyka när det nappar.", "issues": [2698]},

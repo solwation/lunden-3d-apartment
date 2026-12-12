@@ -219,15 +219,20 @@ def ui_test():
             if current["page"] != 3 or not current["paused"] or not current["cursor"]:
                 raise RuntimeError(f"Controls must keep the menu open and the game paused: {current}")
             page = menu.get_editor_property("Pages").get_active_widget()
-            actual = [
-                [label(row.get_child_at(0)), str(row.get_child_at(1).get_text())]
-                for row in page.get_all_children() if isinstance(row, u.HorizontalBox)
-            ]
-            expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag",
-                             "E eller vänsterklick", "Q", "K", "Esc",
-                             "Handkontroll, spakar", "X, A, B, LB", "Start", "Styrkors upp, höger"]
-            if ([keys for keys, _ in actual] != expected_keys or any(not action for _, action in actual)
-                    or dict(actual).get("K") != "Visa/dölj kartan tillfälligt"):
+
+            def rows_in(widget):  # (#2716: the rows sit in a scroll box under the page)
+                found = []
+                for child in (widget.get_all_children() if hasattr(widget, "get_all_children") else
+                              [widget.get_content()] if hasattr(widget, "get_content") and widget.get_content() else []):
+                    if isinstance(child, u.HorizontalBox):
+                        found.append(child)
+                    else:
+                        found.extend(rows_in(child))
+                return found
+            actual = [[label(row.get_child_at(0)), str(row.get_child_at(1).get_text())] for row in rows_in(page)]
+            help_rows = json.loads((REPO / "tools/unreal-engine/help-contract.json").read_text(encoding="utf-8"))["rows"]
+            expected = [[r["keys"], r["action"][0].upper() + r["action"][1:]] for r in help_rows]
+            if actual != expected:
                 raise RuntimeError(f"Unexpected Windows controls: {actual}")
             if from_pause:
                 yield from press_escape()
@@ -676,7 +681,7 @@ def ui_test():
             problems.append("Spela did not give control back")
         if saved_name != NAME:
             problems.append(f"the typed name was saved as {saved_name!r}")
-        if not (esc_open["open"] and esc_open["paused"] and esc_open["title"] == "Paus"):
+        if not (esc_open["open"] and esc_open["paused"] and esc_open["title"] == "Pausmeny"):
             problems.append("Esc (IA_LundenMenu) did not open the pause menu")
         if not (esc_back["open"] and esc_back["page"] == 0) or esc_closed["open"] or esc_closed["paused"]:
             problems.append("Esc did not step back from the settings page and then close the menu")

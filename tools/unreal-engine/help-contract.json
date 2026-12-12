@@ -1,0 +1,442 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "tools/unreal-engine/help-contract.mjs": "081252a848f51ad88170a9685d9fe3d6de0ec7cccc535eb434ac5a892610c71a"
+  },
+  "intro": {
+    "start": {
+      "kicker": "KV. LUNDEN · ETT HEM ATT UPPTÄCKA",
+      "title": "Välkommen till Lunden.",
+      "desc": "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Det finns alltid något nytt att hitta.",
+      "kickerAgain": "KV. LUNDEN / L1007"
+    },
+    "pause": {
+      "kicker": "KV. LUNDEN / L1007 · PAUS",
+      "title": "Pausmeny",
+      "desc": "Spelet är pausat. Välj Fortsätt för att återgå till lägenheten, eller välj en åtgärd nedan."
+    },
+    "highlights": [
+      "Två våningar",
+      "Ett levande kvarter",
+      "I din egen takt"
+    ],
+    "controlsButton": "Inställningar & kontroller"
+  },
+  "web": [
+    {
+      "keys": "W A S D",
+      "action": "gå"
+    },
+    {
+      "keys": "Mus",
+      "action": "titta"
+    },
+    {
+      "keys": "Shift",
+      "action": "spring"
+    },
+    {
+      "keys": "C",
+      "action": "håll inne för att huka dig (sittande: res dig)"
+    },
+    {
+      "keys": "Mellanslag",
+      "action": "med jetpacken på: lyft (C ner fortare)"
+    },
+    {
+      "keys": "Spindelmannendräkten",
+      "action": "gå in i en yttervägg utomhus: W S klättra, A D åt sidan, Mellanslag släpp; klick skjuter nät som drar dig dit; Mellanslag hoppar högt och släpper nätet"
+    },
+    {
+      "keys": "← →",
+      "action": "vrid (om pekplattan är spärrad medan du skriver)"
+    },
+    {
+      "keys": "E eller vänsterklick",
+      "action": "öppna, stäng och använd det du tittar på"
+    },
+    {
+      "keys": "Vänsterklick",
+      "action": "inget framför dig: använd det du håller; vapen och bollen: skjut / kasta"
+    },
+    {
+      "keys": "Högerklick",
+      "action": "använd det du håller (ät, drick, krama, läs …)"
+    },
+    {
+      "keys": "M",
+      "action": "ljud av/på"
+    },
+    {
+      "keys": "F",
+      "action": "möbler och prylar av/på (visa den tomma lägenheten)"
+    },
+    {
+      "keys": "Q",
+      "action": "mätläge av/på · klicka på två ytor för att mäta"
+    },
+    {
+      "keys": "Tab",
+      "action": "håll för statistik och karta; T behåller dem. Musen blir fri. Bläddra med hjul eller piltangenter; stäng med Esc. Klicka eller tryck Enter för att styra igen"
+    },
+    {
+      "keys": "K",
+      "action": "visa/dölj bara kartan"
+    },
+    {
+      "keys": "Enter eller §",
+      "action": "öppna konsolen"
+    },
+    {
+      "keys": "Esc",
+      "action": "släpp musen — här på startskärmen: börja med mus & tangentbord"
+    }
+  ],
+  "page": {
+    "title": "Kontroller",
+    "intro": "Så styr du Lunden i Windows. Sidan finns kvar under Kontroller i menyn.",
+    "sections": {
+      "keyboard": "Tangentbord och mus",
+      "pad": "Handkontroll"
+    }
+  },
+  "rows": [
+    {
+      "section": "keyboard",
+      "keys": "W A S D",
+      "action": "gå",
+      "web": 0,
+      "play": "move",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"Forward\": \"W\", \"Back\": \"S\", \"Left\": \"A\", \"Right\": \"D\","
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Mus",
+      "action": "titta",
+      "web": 1,
+      "play": "look",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"LookX\": \"MouseX\", \"LookY\": \"MouseY\", \"Jump\": \"SpaceBar\","
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Vänster Shift",
+      "action": "spring",
+      "web": 2,
+      "play": "run",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"Run\": \"LeftShift\", \"Crouch\": \"LeftControl\","
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Vänster Ctrl",
+      "action": "håll inne för att huka dig (sittande: res dig)",
+      "web": 3,
+      "play": "crouch",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"Run\": \"LeftShift\", \"Crouch\": \"LeftControl\","
+        },
+        {
+          "file": "tools/unreal-engine/python/rest_use.py",
+          "line": "B=g.pure(\"PlayerController:WasInputKeyJustPressed\", target=pc, Key=\"LeftControl\"))"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Mellanslag",
+      "action": "hoppa (sittande: res dig)",
+      "web": null,
+      "play": "jump",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"LookX\": \"MouseX\", \"LookY\": \"MouseY\", \"Jump\": \"SpaceBar\","
+        },
+        {
+          "file": "tools/unreal-engine/python/rest_use.py",
+          "line": "up = g.op(\"BooleanOR\", A=g.pure(\"PlayerController:WasInputKeyJustPressed\", target=pc, Key=\"SpaceBar\"),"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "E eller vänsterklick",
+      "action": "öppna, stäng och använd det du tittar på",
+      "web": 7,
+      "play": "use",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "mapping.map_key(ASSETS.load_asset(IA_MEASURE_SUPPRESS_USE), key(\"E\"))"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "E med något i handen",
+      "action": "lägg ner det där du tittar; mot luften: ät det (fisk, stekt ägg)",
+      "web": 9,
+      "play": "place",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_hand.py",
+          "line": "d.run(me + \":Release\", Location=d.get(\"PlaceLocation\"), Rotation=d.get(\"PlaceRotation\"), Returned=False)"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "R",
+      "action": "vrid det du håller innan du lägger ner det",
+      "web": null,
+      "play": "turn",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/hand_place.py",
+          "line": "TURN_KEYS = (\"R\", \"Gamepad_RightShoulder\")"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "F1–F4, F6",
+      "action": "välj en plats i fickan (hjulet bläddrar)",
+      "web": null,
+      "play": "slot",
+      "unreal": [
+        {
+          "file": "src/inventoryhud.js",
+          "line": "export const INVENTORY_KEYS = ['F1', 'F2', 'F3', 'F4', 'F6'];"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Q",
+      "action": "mätläge av/på · klicka på två ytor för att mäta",
+      "web": 12,
+      "play": "measure",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "mapping.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key(\"LeftMouseButton\"))"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "K",
+      "action": "visa/dölj kartan",
+      "web": 14,
+      "play": "map",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "# K toggles the current view only. The action is disabled while paused."
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Enter",
+      "action": "skriv i chatten (i det delade rummet)",
+      "web": 15,
+      "play": "chat",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/shared_chat_widget.py",
+          "line": "g.branch(g.pure(\"PlayerController:WasInputKeyJustPressed\", controller(g), Key=\"Enter\"))"
+        }
+      ]
+    },
+    {
+      "section": "keyboard",
+      "keys": "Esc",
+      "action": "pausmenyn (släpper musen); i menyn: tillbaka",
+      "web": 16,
+      "play": "menu",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "mapping.map_key(ASSETS.load_asset(IA_MENU), key(\"Escape\"))"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "Vänster spak",
+      "action": "gå",
+      "web": 0,
+      "play": "padMove",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_gamepad.py",
+          "line": "for key, axis in ((\"Gamepad_LeftY\", \"Forward\"), (\"Gamepad_LeftX\", \"Right\")):"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "Höger spak",
+      "action": "titta",
+      "web": 1,
+      "play": "padLook",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_gamepad.py",
+          "line": "Gamepad_RightY"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "LB",
+      "action": "spring",
+      "web": 2,
+      "play": "padRun",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"Run\": \"Gamepad_LeftShoulder\"}  # #2334"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "B",
+      "action": "huka dig (sittande: res dig)",
+      "web": 3,
+      "play": "padCrouch",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "\"Crouch\": \"Gamepad_FaceButton_Right\""
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "A",
+      "action": "hoppa (sittande: res dig)",
+      "web": null,
+      "play": "padJump",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_player.py",
+          "line": "GAMEPAD = {\"Jump\": \"Gamepad_FaceButton_Bottom\""
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "X",
+      "action": "som E: öppna, stäng, använd och lägg ner",
+      "web": 7,
+      "play": "padUse",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/pad_input.py",
+          "line": "\"E\": \"Gamepad_FaceButton_Left\",           # X"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "RB",
+      "action": "vrid det du håller",
+      "web": null,
+      "play": "padTurn",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/hand_place.py",
+          "line": "TURN_KEYS = (\"R\", \"Gamepad_RightShoulder\")"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "Styrkors upp",
+      "action": "visa/dölj kartan",
+      "web": 14,
+      "play": "padMap",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "Gamepad_DPad_Up"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "Styrkors höger",
+      "action": "mätläge av/på (RT sätter en punkt)",
+      "web": 12,
+      "play": "padMeasure",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "measuring.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key(\"Gamepad_RightTrigger\"))"
+        }
+      ]
+    },
+    {
+      "section": "pad",
+      "keys": "Start",
+      "action": "pausmenyn; i menyn: B eller Start tillbaka",
+      "web": 16,
+      "play": "padMenu",
+      "unreal": [
+        {
+          "file": "tools/unreal-engine/python/build_ui.py",
+          "line": "Gamepad_Special_Right"
+        }
+      ]
+    }
+  ],
+  "notPorted": [
+    {
+      "web": 4,
+      "why": "no jetpack in the Windows game; Mellanslag jumps there"
+    },
+    {
+      "web": 5,
+      "why": "no Spindelmannendräkt in the Windows game"
+    },
+    {
+      "web": 6,
+      "why": "the arrow keys turn the view on the web only while a touchpad is locked by typing; the Windows game turns with the mouse or the right stick"
+    },
+    {
+      "web": 8,
+      "why": "no weapons or throwing ball in the hand; a held thing is used with E (row \"E med något i handen\") and each game names its own keys on screen"
+    },
+    {
+      "web": 10,
+      "why": "sound is set under Inställningar (volume sliders); no M key"
+    },
+    {
+      "web": 11,
+      "why": "no empty-flat view in the Windows game"
+    },
+    {
+      "web": 13,
+      "why": "Tab: statistics and the map are Statistik in the menu and K"
+    }
+  ]
+}

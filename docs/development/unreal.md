@@ -1820,18 +1820,29 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
 
 - **`BPC_LundenUI`** rides on `BP_LundenPlayerController`. At BeginPlay, for the local player, it creates `WBP_LundenHud`
   (Z 0) and `WBP_LundenMenu` (Z 10, collapsed), adds `IMC_LundenUI` at priority 2, applies the saved settings and
-  opens the start menu. Esc maps to `IA_LundenMenu` and also triggers while paused. Q maps to `IA_LundenMeasure`. `IA_LundenMenu` opens the pause menu
+  opens the start menu (`OpenStart`, below). Esc maps to `IA_LundenMenu` and also triggers while paused. Q maps to `IA_LundenMeasure`. `IA_LundenMenu` opens the pause menu
   while playing and steps back while the menu is open. A 0.25 s timer gives every newly possessed pawn the mouse
   settings. **Start menu and automation:** `StartMenuWanted()` is false when the command line contains `-run=`
   (run-python), `Automation RunTests` (run-tests) or `-LundenNoStartMenu`, so other areas' PIE tests and captures are
   not paused behind a start menu; the packaged game and a plain PIE session get it.
-- **Menu** (`WBP_LundenMenu`). `Open(Start)` shows "Välkommen till Lunden." / Spela or "Paus" / Fortsätt, the name field
+- **Menu** (`WBP_LundenMenu`). `Open(Start)` shows the web's introduction (#2716: kicker, "Välkommen till Lunden.",
+  the description and the highlights line, as `#overlay` at a first visit) / Spela, or its pause texts ("Pausmeny") /
+  Fortsätt, the name field
   (from `BFL_LundenSave.GetPlayerName`), Inställningar, the `menuButtons` rows and Avsluta; it pauses the game, sets
   UI-only input with keyboard focus on the first button and shows the mouse cursor. `Close()` saves the trimmed name
   when it changed and gives control back. Keyboard: Tab/arrows move the focus, Enter/Space press, Esc (`OnKeyDown`)
   goes back one step (settings → main page → play), as the web's Esc starts the game from the start screen.
-  **Kontroller** in both menus lists the Windows movement, view, jump, use, measuring and pause bindings. Tillbaka or Esc
-  returns to the invoking menu and focuses Kontroller. The game stays paused until Spela or Fortsätt.
+  **Kontroller** (#2716) in both menus is the web's control help (`#instructions`) adapted to the Windows bindings, from
+  `tools/unreal-engine/help-contract.json`: `node tools/unreal-engine/help-contract.mjs [--check]` reads the web's
+  start/pause texts (`src/main.js` `showMenu`, `#overlay`) and its keyboard rows, ties each Windows row (keyboard and
+  mouse, then Handkontroll) to the web row it adapts and to the build lines that bind its keys (it fails when one of
+  them is gone), and lists the web rows the Windows game does not have (jetpack, spider suit, arrow-key turning,
+  weapons/throwing, M, F, Tab) with the reason. The list scrolls (Page Up/Down, arrows, the D-pad, the wheel).
+  **First time:** `OpenStart()` opens the start menu and, while the setting `help.seen.<player id>` is not `true`,
+  shows Kontroller on top once and stores it, so each new profile meets the controls once and an existing profile
+  reaches them again through Kontroller. Tillbaka or Esc returns to the invoking menu and focuses Kontroller. The game
+  stays paused until Spela or Fortsätt. `tests/test_help.py` (-WithRhi) checks the texts and rows, the first-time
+  page, the way back to it, and plays every keyboard and mouse row; `tests/help-web.cjs` takes the web's pictures.
 - **Settings** (saved at once through `BFL_LundenSave.SetSetting`, applied at once and again at every start by
   `BFL_LundenSettings`):
 

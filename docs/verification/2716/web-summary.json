@@ -1,0 +1,51 @@
+{
+ "start": {
+  "kicker": "KV. LUNDEN · ETT HEM ATT UPPTÄCKA",
+  "title": "Välkommen till Lunden.",
+  "desc": "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Det finns alltid något nytt att hitta.",
+  "highlights": [
+   "Två våningar",
+   "Ett levande kvarter",
+   "I din egen takt",
+   "Två våningar",
+   "Ett levande kvarter",
+   "I din egen takt"
+  ]
+ },
+ "rows": [
+  "W A S D",
+  "gå",
+  "Mus",
+  "titta",
+  "Shift",
+  "spring",
+  "C",
+  "håll inne för att huka dig (sittande: res dig)",
+  "Mellanslag",
+  "med jetpacken på: lyft (C ner fortare)",
+  "Spindelmannendräkten",
+  "gå in i en yttervägg utomhus: W S klättra, A D åt sidan, Mellanslag släpp; klick skjuter nät som drar dig dit; Mellanslag hoppar högt och släpper nätet",
+  "← →",
+  "vrid (om pekplattan är spärrad medan du skriver)",
+  "E eller vänsterklick",
+  "öppna, stäng och använd det du tittar på",
+  "Vänsterklick",
+  "inget framför dig: använd det du håller; vapen och bollen: skjut / kasta",
+  "Högerklick",
+  "använd det du håller (ät, drick, krama, läs …)",
+  "M",
+  "ljud av/på",
+  "F",
+  "möbler och prylar av/på (visa den tomma lägenheten)",
+  "Q",
+  "mätläge av/på · klicka på två ytor för att mäta",
+  "Tab",
+  "håll för statistik och karta; T behåller dem. Musen blir fri. Bläddra med hjul eller piltangenter; stäng med Esc. Klicka eller tryck Enter för att styra igen",
+  "K",
+  "visa/dölj bara kartan",
+  "Enter eller §",
+  "öppna konsolen",
+  "Esc",
+  "släpp musen — här på startskärmen: börja med mus & tangentbord"
+ ]
+}

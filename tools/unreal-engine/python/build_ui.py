@@ -104,6 +104,7 @@ IGNORE_OVER = 0.25  # s: a longer frame is a stall (loading, a pause), not a fra
 PROMPT_EVERY = 0.1  # seconds between interaction traces while playing
 FPS_EVERY = 0.5  # seconds per frame-rate window: src/config.js HUD_FPS.everyMs
 SENSITIVITY = (0.25, 3.0, 0.05)  # mouse speed factor slider min, max, step (assumption: the web has no such setting)
+CONTROLS_HEIGHT = 330  # px of the Kontroller list before it scrolls (#2716; the card fits a 720 px high window)
 INVERT_PRIORITY = 1  # above IMC_LundenPlayer (0): the higher context consumes MouseY for IA_LundenLookY
 UI_PRIORITY = 2
 MEASURE_PRIORITY = 3
@@ -1496,36 +1497,36 @@ def add_privacy_page(tree, privacy):
     tree.button("BtnPrivacyBack", "PrivacyPage", "Tillbaka", primary=True)
 
 
-def add_controls_page(tree):
+def add_controls_page(tree, help_spec):
+    """#2716: the web's control help (#instructions) adapted to the Windows bindings, from tools/unreal-engine/help-contract.json
+    (each row names the build lines that bind its keys). A scroll box: Page Up / Page Down, the arrow keys and the pad's
+    D-pad scroll it, the wheel too."""
+    page = help_spec["page"]
     tree.add(u.VerticalBox, "ControlsPage", "Pages")
-    pad(tree.label("ControlsTitle", "ControlsPage", "Kontroller", size=24, bold=True), 0, 0, 0, 10)
-    # These are bindings in build_player.py, build_pilot_doors.py and input_assets() below.
-    rows = (
-        ("W A S D", "Gå"),
-        ("Mus", "Titta"),
-        ("Vänster Shift", "Spring"),
-        ("Vänster Ctrl", "Huka dig"),
-        ("Mellanslag", "Hoppa"),
-        ("E eller vänsterklick", "Använd det du tittar på"),
-        ("Q", "Mät avstånd med två klick"),
-        ("K", "Visa/dölj kartan tillfälligt"),
-        ("Esc", "Öppna pausmenyn"),
-        ("Handkontroll, spakar", "Gå och titta"),
-        ("X, A, B, LB", "Använd, hoppa, huka dig, spring"),
-        ("Start", "Öppna pausmenyn"),
-        ("Styrkors upp, höger", "Kartan, mät (RT sätter punkt)"),
-    )
-    for i, (keys, action) in enumerate(rows):
+    pad(tree.label("ControlsTitle", "ControlsPage", page["title"], size=24, bold=True), 0, 0, 0, 4)
+    pad(tree.label("ControlsIntro", "ControlsPage", page["intro"], size=13, wrap=True), 0, 0, 0, 8)
+    area = tree.add(u.SizeBox, "ControlsSize", "ControlsPage")
+    area.set_height_override(CONTROLS_HEIGHT)
+    holder = tree.add(u.InvalidationBox, "ControlsScrollHolder", "ControlsSize")
+    holder.set_editor_property("can_cache", False)
+    tree.add(u.ScrollBox, "ControlsScroll", "ControlsScrollHolder")
+    section = None
+    for i, row in enumerate(help_spec["rows"]):
+        if row["section"] != section:
+            section = row["section"]
+            pad(tree.label(f"ControlsSection{i}", "ControlsScroll", page["sections"][section], size=12, color=BLUE, bold=True), 0, 8, 0, 2)
         name = f"Control{i}"
-        tree.add(u.HorizontalBox, name, "ControlsPage")
+        tree.add(u.HorizontalBox, name, "ControlsScroll")
         key_box = tree.add(u.SizeBox, name + "KeyBox", name)
-        key_box.set_width_override(196)
-        pad(tree.label(name + "Keys", name + "KeyBox", keys, size=15, bold=True), 0, 3, 12, 3)
-        pad(tree.label(name + "Action", name, action, size=15), 0, 3, 0, 3)
+        key_box.set_width_override(170)
+        pad(tree.label(name + "Keys", name + "KeyBox", row["keys"], size=14, bold=True, wrap=True), 0, 2, 10, 2)
+        action = tree.label(name + "Action", name, row["action"][0].upper() + row["action"][1:], size=14, wrap=True)
+        pad(action, 0, 2, 8, 2)
+        action.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
     pad(tree.button("BtnControlsBack", "ControlsPage", "Tillbaka", primary=True), 0, 12, 0, 0)
 
 
-def menu(extensions, privacy):
+def menu(extensions, privacy, help_spec):
     wbp = widget_blueprint(MENU)
     tree = Tree(wbp)
     root = tree.add(u.CanvasPanel, "Root", None)
@@ -1541,10 +1542,12 @@ def menu(extensions, privacy):
     pages = tree.add(u.WidgetSwitcher, "Pages", "CardWidth")
 
     main = tree.add(u.VerticalBox, "MainPage", "Pages")
-    tree.label("Kicker", "MainPage", "KV. LUNDEN · ETT HEM ATT UPPTÄCKA", size=11, color=BLUE, bold=True)
-    pad(tree.label("Title", "MainPage", "Välkommen till Lunden.", size=28, bold=True, box=True), 0, 6, 0, 6)
-    pad(tree.label("Desc", "MainPage", "Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. "
-                   "Det finns alltid något nytt att hitta.", size=14, wrap=True), 0, 0, 0, 14)
+    intro = help_spec["intro"]  # #2716: the web's start / pause texts (src/main.js showMenu) and highlights
+    tree.label("Kicker", "MainPage", intro["start"]["kicker"], size=11, color=BLUE, bold=True, box=True)
+    pad(tree.label("Title", "MainPage", intro["start"]["title"], size=28, bold=True, box=True), 0, 6, 0, 6)
+    desc = tree.label("Desc", "MainPage", intro["start"]["desc"], size=14, wrap=True, box=True)
+    pad(desc, 0, 0, 0, 8)
+    pad(tree.label("Highlights", "MainPage", " · ".join(intro["highlights"]), size=12, color=BLUE, bold=True), 0, 0, 0, 14)
     tree.label("NameLabel", "MainPage", "Ditt namn", size=12, bold=True)
     name = tree.add(u.EditableTextBox, "NameBox", "MainPage")
     name.set_editor_property("hint_text", u.Text("Anonym"))
@@ -1590,7 +1593,7 @@ def menu(extensions, privacy):
         slider(f"VolumeSlider{i}", 0.0, 1.0, 0.05)
     pad(tree.button("BtnBack", "SettingsPage", "Tillbaka", primary=True), 0, 16, 0, 0)
     add_privacy_page(tree, privacy)
-    add_controls_page(tree)
+    add_controls_page(tree, help_spec)
     root.set_visibility(u.SlateVisibility.VISIBLE)
 
     hud_bp = ASSETS.load_asset(HUD)
@@ -1656,7 +1659,8 @@ def menu(extensions, privacy):
     # menu the mouse and keyboard, with keyboard focus on the first button
     g, p, _ = function(wbp, "Open", [("Start", BOOL)])
     g.set("IsStart", p["Start"])
-    set_label(g, "Title", select_string(g, p["Start"], "Välkommen till Lunden.", "Paus"))
+    for box, key_name in (("Kicker", "kicker"), ("Title", "title"), ("Desc", "desc")):  # #2716
+        set_label(g, box, select_string(g, p["Start"], help_spec["intro"]["start"][key_name], help_spec["intro"]["pause"][key_name]))
     set_label(g, "BtnPlayLabel", select_string(g, p["Start"], "Spela", "Fortsätt"))
     current_name = g.call(save_lib + ":GetPlayerName")
     g.step(current_name)
@@ -1728,13 +1732,38 @@ def menu(extensions, privacy):
     if privacy_button:
         g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("Ext" + privacy_button["name"]))
 
+    def controls_scroll(g):
+        content = g.pure("/Script/UMG.ContentWidget:GetContent", target=g.get("ControlsScrollHolder"))
+        cast = g.cast("CastToScrollBox", None)
+        g.step(cast)
+        link(content, inp(cast, "Object"))
+        return cast_out(cast)
+
+    g, p, _ = function(wbp, "ScrollControls", [("Delta", REAL)])
+    scroll = controls_scroll(g)
+    offset = g.pure("/Script/UMG.ScrollBox:GetScrollOffset", target=scroll)
+    end = g.pure("/Script/UMG.ScrollBox:GetScrollOffsetOfEnd", target=scroll)
+    g.run("/Script/UMG.ScrollBox:SetScrollOffset", target=scroll,
+          NewScrollOffset=g.pure("KismetMathLibrary:FClamp", Value=g.pure("KismetMathLibrary:Add_DoubleDouble", A=offset, B=p["Delta"]),
+                                 Min=0.0, Max=end))
+
     g, _, _ = function(wbp, "ShowControls")
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=3)
+    g.run("/Script/UMG.ScrollBox:ScrollToStart", target=controls_scroll(g))
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnControlsBack"))
 
     g, _, _ = function(wbp, "CloseControls")
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=0)
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnControls"))
+
+    # #2716 OpenStart(): the start menu, and for a profile that has not seen it yet the Kontroller page on top of it once
+    # (help.seen.<player id> in the save's settings; the web shows its help behind "Inställningar & kontroller")
+    g, _, _ = function(wbp, "OpenStart")
+    g.run(me + ":Open", Start=True)
+    seen_key = concat(g, "help.seen.", g.pure(save_lib + ":GetPlayerId", result="PlayerId"))
+    g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=read_flag(g, seen_key, False)))
+    store(g, seen_key, "true")
+    g.run(me + ":ShowControls")
 
     # Esc returns from the current subpage, or resumes play from the main page.
     g, _, _ = function(wbp, "Back")
@@ -1852,6 +1881,19 @@ def menu(extensions, privacy):
     g.ret(result, ReturnValue=g.pure("/Script/UMG.WidgetBlueprintLibrary:Handled"))
     keys = Graph(editor, other)
     page = keys.pure("/Script/UMG.WidgetSwitcher:GetActiveWidgetIndex", target=keys.get("Pages"))
+    # #2716: on the Kontroller page Page Up / Page Down, the arrow keys and the D-pad scroll its list
+    on_controls = keys.branch(keys.pure("KismetMathLibrary:EqualEqual_IntInt", A=page, B=3))
+    ckeys = Graph(editor, keys.exec)
+    for key_name, delta in (("PageDown", 240.0), ("PageUp", -240.0), ("Down", 60.0), ("Up", -60.0),
+                            ("Gamepad_DPad_Down", 60.0), ("Gamepad_DPad_Up", -60.0)):
+        key = ckeys.call("KismetInputLibrary:EqualEqual_KeyKey")
+        feed(key, "A", pressed)
+        feed(key, "B", key_name)
+        next_key = ckeys.branch(out(key, "ReturnValue"))
+        ckeys.run(me + ":ScrollControls", Delta=delta)
+        ckeys.ret(editor.add_return_node(), ReturnValue=ckeys.pure("/Script/UMG.WidgetBlueprintLibrary:Handled"))
+        ckeys = Graph(editor, next_key)
+    keys = Graph(editor, on_controls)
     not_privacy = keys.branch(keys.pure("KismetMathLibrary:EqualEqual_IntInt", A=page, B=2))
     for key_name, delta in (("PageDown", 240.0), ("PageUp", -240.0)):
         key = keys.call("KismetInputLibrary:EqualEqual_KeyKey")
@@ -1864,6 +1906,7 @@ def menu(extensions, privacy):
     no = editor.add_return_node()
     keys.ret(no, ReturnValue=keys.pure("/Script/UMG.WidgetBlueprintLibrary:Unhandled"))
     link(not_privacy, inp(no, "execute"))
+    link(ckeys.exec, inp(no, "execute"))
 
     # Construct: the buttons' and sliders' events
     ev = events(wbp)
@@ -2008,7 +2051,7 @@ def component(hud_bp, menu_bp):
     ev.run(me + ":CheckMouse")
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="CheckMouse", Time=ev.get("WatchSeconds"), bLooping=True)
     ev.branch(ev.pure(me + ":StartMenuWanted", result="Wanted"))
-    ev.run(menu_class + ":Open", target=ev.get("Menu"), Start=True)
+    ev.run(menu_class + ":OpenStart", target=ev.get("Menu"))  # #2716: the first time for a profile with Kontroller
 
     # IA_LundenMenu (Esc, also while paused): open the pause menu, or step back when it is open and lost the focus
     action = ev.g.create_node_from_name("Input|EnhancedActionEvents|" + IA_MENU.rsplit("/", 1)[1], u.Vector2D(0, 900), [])
@@ -2068,7 +2111,10 @@ def main(argv):
     values = export_values(measurements)
     extensions = load_extensions(REPO / "tools/unreal-engine/ui-extensions.json")
     privacy = windows_privacy((REPO / "index.html").read_text(encoding="utf-8"))
-    spec = hashlib.sha256(json.dumps({"values": values, "extensions": extensions, "privacy": privacy,
+    help_spec = json.loads((REPO / "tools/unreal-engine/help-contract.json").read_text(encoding="utf-8"))  # #2716
+    if help_spec.get("formatVersion") != 1 or not help_spec["rows"]:
+        raise RuntimeError("Invalid help contract: run node tools/unreal-engine/help-contract.mjs")
+    spec = hashlib.sha256(json.dumps({"values": values, "extensions": extensions, "privacy": privacy, "help": help_spec,
                                       "script": Path(__file__).read_text(encoding="utf-8"),
                                       "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8")
                                       }, sort_keys=True).encode()).hexdigest()
@@ -2109,7 +2155,7 @@ def main(argv):
     save(lib)
     hud_bp = hud(values, minimap_textures(values["mapRasters"]))
     save(hud_bp)
-    menu_bp = menu(extensions, privacy)
+    menu_bp = menu(extensions, privacy, help_spec)
     save(menu_bp)
     comp = component(hud_bp, menu_bp)
     ASSETS.set_metadata_tag(comp, SPEC_TAG, spec)
