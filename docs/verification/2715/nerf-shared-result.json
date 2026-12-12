@@ -1,0 +1,238 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "e_takes_blaster": {
+   "ok": true,
+   "detail": "held 14"
+  },
+  "frame_carries_weapon": {
+   "ok": true,
+   "detail": "HeldState 'nerf'"
+  },
+  "peer_holds_blaster": {
+   "ok": true,
+   "detail": {
+    "Blaster": true,
+    "BlasterBody": true,
+    "BlasterMuzzle": true,
+    "Torch": false
+   }
+  },
+  "one_foe": {
+   "ok": true,
+   "detail": "Foes 1"
+  },
+  "hit_shot_sent_once": {
+   "ok": true,
+   "detail": "1 new, last ['shared', 'a', 'nerf', '1048.713257', '2621.853708', '136.723953', '0.862061', '0.497711', '-0.095572', '30.0', 'p-web'], steps 4"
+  },
+  "miss_sent_without_to": {
+   "ok": true,
+   "detail": "['shared', 'a', 'nerf', '941.811543', '2625.951905', '145.999998', '-0.499775', '0.865636', '0.029987', '30.0', '']"
+  },
+  "unarmed_no_shot": {
+   "ok": true,
+   "detail": "2 sent"
+  },
+  "remote_dart_drawn": {
+   "ok": true,
+   "detail": "remote 1, slots [{'i': 3, 'at': [1244.9, 2571.1, 137.0], 'flying': False}], shown [3]"
+  },
+  "remote_dart_stops": {
+   "ok": true,
+   "detail": "[[1244.9, 2571.1, 137.0]]"
+  },
+  "remote_dart_scores_nothing": {
+   "ok": true,
+   "detail": "target hits 0"
+  },
+  "hit_badge_and_points": {
+   "ok": true,
+   "detail": "hits 1, points 5, badge 'Träff!'"
+  },
+  "hit_once": {
+   "ok": true,
+   "detail": "hits 1"
+  },
+  "hurt_flash_and_life": {
+   "ok": true,
+   "detail": "hurts 1, room lives 9, pawn lives 9"
+  },
+  "remote_dart_expires": {
+   "ok": true,
+   "detail": "[False, False, False, False, False, False, False, False]"
+  },
+  "hung_back_no_weapon": {
+   "ok": true,
+   "detail": "held -1, ''"
+  }
+ },
+ "shots": {
+  "unreal-sees-web-armed": {
+   "size": [
+    1014,
+    550
+   ],
+   "camera": {
+    "location": [
+     994.9,
+     2570.0,
+     161.0
+    ],
+    "rotation": [
+     -8.95,
+     30.0
+    ],
+    "fov": 104.50486755371094
+   }
+  },
+  "unreal-fires-at-web": {
+   "size": [
+    1014,
+    550
+   ],
+   "camera": {
+    "location": [
+     994.9,
+     2570.0,
+     161.0
+    ],
+    "rotation": [
+     -7.2,
+     30.0
+    ],
+    "fov": 104.50486755371094
+   }
+  },
+  "unreal-sees-web-dart": {
+   "size": [
+    1014,
+    550
+   ],
+   "camera": {
+    "location": [
+     994.9,
+     2570.0,
+     161.0
+    ],
+    "rotation": [
+     -4.62,
+     15.87
+    ],
+    "fov": 104.50486755371094
+   }
+  },
+  "unreal-hit-receipt": {
+   "size": [
+    1014,
+    550
+   ],
+   "camera": {
+    "location": [
+     994.9,
+     2570.0,
+     161.0
+    ],
+    "rotation": [
+     -8.95,
+     30.0
+    ],
+    "fov": 104.50486755371094
+   }
+  },
+  "unreal-hurt-flash": {
+   "size": [
+    1014,
+    550
+   ],
+   "camera": {
+    "location": [
+     994.9,
+     2570.0,
+     161.0
+    ],
+    "rotation": [
+     -8.95,
+     30.0
+    ],
+    "fov": 104.50486755371094
+   }
+  }
+ },
+ "take": {
+  "home": [
+   281.2,
+   906.0,
+   477.0
+  ],
+  "pawn": [
+   371.2,
+   906.0,
+   419.7
+  ],
+  "camera": [
+   371.2,
+   906.0,
+   487.0
+  ]
+ },
+ "peer": {
+  "feet": [
+   1272.0,
+   2730.0,
+   0.6
+  ],
+  "freeCm": 600.0,
+  "distanceCm": 320.0
+ },
+ "spot": {
+  "unrealEye": [
+   994.9,
+   2570.0,
+   161.0
+  ],
+  "unrealFeet": [
+   994.9,
+   2570.0,
+   1.1
+  ],
+  "webFeet": [
+   1272.0,
+   2730.0,
+   0.6
+  ]
+ },
+ "sentHit": [
+  "shared",
+  "a",
+  "nerf",
+  "1048.713257",
+  "2621.853708",
+  "136.723953",
+  "0.862061",
+  "0.497711",
+  "-0.095572",
+  "30.0",
+  "p-web"
+ ],
+ "remoteSlots": [
+  {
+   "i": 3,
+   "at": [
+    1244.9,
+    2571.1,
+    137.0
+   ],
+   "flying": false
+  }
+ ],
+ "remoteDart": {
+  "from": [
+   1237.4,
+   2710.0,
+   140.6
+  ],
+  "at": null
+ }
+}

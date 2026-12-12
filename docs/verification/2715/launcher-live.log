@@ -1,0 +1,7 @@
+armed both ways: the web sees h=nerf from d0c63597; the game's i row for c260678a is nerf, its tag shows ❤ 10
+our hit: the web drew it ([-4.5,2.6,7.25]), hurt by d0c63597 to 9; our row: hit c260678a 9 0 5 0 (pvpHitPoints 5)
+a miss: drawn by the web player, no hurt
+the web's hit: our a row c260678a -450 150 140 0 0.985 0.171 30, our life 9; the web's award 5 = pvpHitPoints
+away and back: the same id d0c63597 with 9 lives, armed; the web player still 9 and armed
+unarmed: h '' for the web, no life on the web player's tag
+busiest second: 3 messages (room limit 6)

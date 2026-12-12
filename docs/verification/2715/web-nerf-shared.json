@@ -1,0 +1,141 @@
+{
+ "spot": {
+  "unrealEye": [
+   994.9,
+   2570,
+   161
+  ],
+  "unrealFeet": [
+   994.9,
+   2570,
+   1.1
+  ],
+  "webFeet": [
+   1272,
+   2730,
+   0.6
+  ]
+ },
+ "shot": {
+  "t": "a",
+  "i": "unreal-1",
+  "w": "nerf",
+  "o": [
+   10.49,
+   1.37,
+   26.22
+  ],
+  "d": [
+   0.862,
+   -0.096,
+   0.498
+  ],
+  "s": 30
+ },
+ "armed": {
+  "ghost": true,
+  "h": "nerf",
+  "solid": true,
+  "prop": true,
+  "seen": 0,
+  "lastSeen": null,
+  "hits": 0,
+  "lives": 10,
+  "marker": "",
+  "eye": [
+   12.72,
+   1.6300000000000001,
+   27.3
+  ]
+ },
+ "dart": {
+  "ghost": true,
+  "h": "nerf",
+  "solid": true,
+  "prop": true,
+  "seen": 1,
+  "lastSeen": {
+   "w": "nerf",
+   "o": [
+    10.49,
+    1.37,
+    26.22
+   ],
+   "d": [
+    0.862,
+    -0.096,
+    0.498
+   ],
+   "s": 30,
+   "from": "unreal-1"
+  },
+  "hits": 0,
+  "lives": 10,
+  "marker": "",
+  "eye": [
+   12.72,
+   1.6300000000000001,
+   27.3
+  ]
+ },
+ "hit": {
+  "ghost": true,
+  "h": "nerf",
+  "solid": true,
+  "prop": true,
+  "seen": 1,
+  "lastSeen": {
+   "w": "nerf",
+   "o": [
+    10.49,
+    1.37,
+    26.22
+   ],
+   "d": [
+    0.862,
+    -0.096,
+    0.498
+   ],
+   "s": 30,
+   "from": "unreal-1"
+  },
+  "hits": 1,
+  "lives": 10,
+  "marker": "Träff!",
+  "eye": [
+   12.72,
+   1.6300000000000001,
+   27.3
+  ]
+ },
+ "hurt": {
+  "ghost": true,
+  "h": "nerf",
+  "solid": true,
+  "prop": true,
+  "seen": 1,
+  "lastSeen": {
+   "w": "nerf",
+   "o": [
+    10.49,
+    1.37,
+    26.22
+   ],
+   "d": [
+    0.862,
+    -0.096,
+    0.498
+   ],
+   "s": 30,
+   "from": "unreal-1"
+  },
+  "hits": 1,
+  "lives": 9,
+  "marker": "Träff!",
+  "eye": [
+   12.72,
+   1.6300000000000001,
+   27.3
+  ]
+ }
+}
