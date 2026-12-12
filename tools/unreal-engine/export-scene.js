@@ -1372,11 +1372,16 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.windowCoveringLight = blindLight(world); // #2751
   }
   // These interaction meshes bypass exportMaterial to keep their exact texture and material settings.
-  const nameInteractionMaterial = (material, key) => {
+  const nameInteractionMaterial = (material, key, { water = false } = {}) => {
     if (Object.hasOwn(materialTable, key)) throw new Error(`Duplicate interaction material key: ${key}`);
     const { info } = materialInfo(material);
     // Powered displays use the top-level unlit flag. Water effects use the nested source descriptor.
-    materialTable[key] = { ...info, sourceAmbient: sourceAmbientMaterial(material) };
+    // #2801: every other Basic (the hob's glow and digit, the pan's smear, the paddock's winter bulbs) is a powered unlit
+    // label like the scene's own Basic keys (#2424/#2435), so the importer gives it the display gain; the web does not dim
+    // them with a power level, so its share is 1. Without the flag they imported on Interchange's M_Unlit about 2^2.55 too
+    // dark (#2964).
+    const label = material.isMeshBasicMaterial && !water ? { unlit: true, powerCut: 1 } : {};
+    materialTable[key] = { ...info, ...label, sourceAmbient: sourceAmbientMaterial(material) };
     material.name = key;
     return material;
   };
@@ -2549,7 +2554,8 @@ async function exportTapZones(rows, specs, zones, write, nameInteractionMaterial
     const pieces = row.shower ? { splash } : { stream: tapBasinStream(spec), splash };
     for (const [role, mesh] of Object.entries(pieces)) {
       row[role] = row.id + '_' + role;
-      materials[role] ??= nameInteractionMaterial(mesh.material.clone(), (zones.water === VISIT_TAP_ZONE ? 'lunden_visit_tap_' : 'lunden_tap_') + role);
+      materials[role] ??= nameInteractionMaterial(mesh.material.clone(), (zones.water === VISIT_TAP_ZONE ? 'lunden_visit_tap_' : 'lunden_tap_') + role,
+        { water: true }); // (#2561: built separately in Unreal, never a powered label)
       mesh.material = materials[role];
       mesh.position.add(new THREE.Vector3().fromArray(spec.pos));
       if (role === 'splash') {

@@ -3196,7 +3196,11 @@ the export and the pictures section of `notices.mjs`.
   lit, lacks `KHR_materials_unlit` or its image, or a rule would replace it. The tap water keys `build_interaction.py`
   draws with its own `tap_visuals` material (the roles in `interaction.tapVisuals` on the taps' meshes: the Basic splash
   ring) are not labels: the test requires them *without* `unlit`/`powerCut`, as `check-export.mjs` does (#2561,
-  `tests/test_tap_splash_label.py`). *Not carried:* the garage's sensor fade
+  `tests/test_tap_splash_label.py`). The interaction zones' other Basic keys, named by `nameInteractionMaterial` (the hob's glow
+  ring and digit, the pan's smear, the paddock shelter's winter bulbs), are labels like the scene's own: the export marks
+  them `unlit` with `powerCut` 1, and the importer takes a named key's `textured` for its image (#2801; before, they kept
+  Interchange's plain `M_Unlit`, about 2.55 EV too dark, #2964). `label_signature` stamps the named labels, so only
+  `l1007-hob` and `paddock` import again. *Not carried:* the garage's sensor fade
   (the labels always show the lit level), and the web's `toneMapped: false` screens get the same gain as tone-mapped
   labels. `tests/capture_flat_signs.py` takes optional lighting rounds (`Saved/sign-shots.json`: hour and power);
   see [the #2435 pictures](../verification/2435/README.md).
@@ -5533,7 +5537,8 @@ What 5.8.4 does, and what the importer does about it:
   far net all but vanished in Unreal (Nanite off made no difference). The net's key (`std_c6ccc8_r82_m0`, campus only)
   is re-parented (`instanceOverrides`) onto the generated `M_LundenScreenStrand`, a copy of Interchange's `M_Default`
   whose World Position Offset moves each vertex out along its normal until the tube's radius is 0.28 screen pixels
-  (never below its own 3 mm, so it is unchanged within a few metres; the net casts no shadow). The thin pitch lines
+  (never below its own 3 mm, so it is unchanged within a few metres; the net casts no shadow). `tests/test_materials.py` knows the
+  `gltf-screen-strand` graph as an override target and checks its `screenStrand` numbers (#2801). The thin pitch lines
   (7 cm strips 2.5 cm above the turf) are a coverage effect, not depth: lifting them 5 cm left the far circle's gaps
   unchanged, and their summed brightness in the locked view is already within 0.85–1.15 of the web's under TSR
   ([#2630 verification](../verification/2630/README.md)).
@@ -5909,6 +5914,9 @@ the hedges, `std_78a64b_…`) were unaffected, which is why they were green.
   listed in `vertexColor.masters`. The export of `816b695d` has 56 such keys in 7 zones (64 zone instances, 6 of them
   textured), all on `M_Default`. That historical export flattened untextured `MeshBasicMaterial` to lit Standard;
   #2453 now preserves all source Basic keys as unlit, including untextured vertex colours (see above).
+  The model zones with their own importers (the cats, mallards, ponies, squirrels and the river's fish and flora:
+  `import_skeletal_zone`) are left out: each keeps COLOR_0 on its own generated copy of the vertex-colour master or graph
+  and fails its own `--check` without it (#2801).
 - Hand-made materials of the rules ignore the vertex colour unless their master reads it; the lawns' grass master has
   `VertexColorWeight` 0 and no lawn key is vertex-coloured. The vegetation's leaf cards keep `MI_LundenLeaf` (#2281),
   which multiplies the vertex AO. Textured keys with vertex colours (`…_vc_tex_t…`: the sofas' upholstery, the garage

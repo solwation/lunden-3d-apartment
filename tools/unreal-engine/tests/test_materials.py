@@ -21,6 +21,8 @@
      itself), or the key matches `vertexColor.match` and the glTF master Interchange gives it (from the GLB material:
      KHR_materials_unlit, transmission, clearcoat, sheen, else M_Default) has a vertex-colour copy listed under
      `vertexColor.masters` and built as a `gltf-vertex-color` material from that master.
+     (#2801: the model zones with their own importers, the cats, mallards, ponies, squirrels and river fish and flora,
+     keep their vertex colours themselves and are left out.)
   8. (#2416) meshes drawing the same web canvas (measurements.json materials[].looks[].mapIndex), in any zone, reach the
      same material: a `mesh` selector that misses a sibling (Hus L's screen walls) would send it to the key's catch-all.
   9. (#2425) the A/B/C windows' soldier courses (src/surroundings.js openingTexture, map `site-opening-soldiers`) are in
@@ -72,6 +74,7 @@ GLTF_VC = "gltf-vertex-color"  # #2321: build_materials.py's copy of an Intercha
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: build_materials.py's copy for a tinted mirror's opaque tint
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: build_materials.py's copy of an Interchange master with ForwardShading
 GLTF_FROST = "gltf-frost"  # #2792: build_materials.py's copy of a glTF master with the hoar-frost step (python/frost_cover.py)
+GLTF_STRAND = "gltf-screen-strand"  # #2630: build_materials.py's copy of a glTF master that widens thin strands on screen
 FROST_KINDS = ("car", "glass", "wood")  # #2792: frost_cover.GLTF_KINDS
 OPAQUE_MIN = 0.85  # #2440: a translucent key drawn opaque loses at most this much see-through
 BAKED = "baked-light"  # #2431: build_materials.py's unlit master, emissive = vertex colour x display gain x power
@@ -180,6 +183,28 @@ def scope_nodes(export_dir, scope):
     return out
 
 
+def skeletal_zones(export_dir):
+    """#2801: the model zones import_world.py hands to their own importers (import_skeletal_zone: the cats, the mallards,
+    the ponies, the squirrels, the river's fish and flora). Each keeps COLOR_0 itself on a generated copy of the Lunden
+    vertex-colour master or its own graph (import_courtyard_cat.coat_materials, river_ducks, paddock_ponies, squirrels,
+    river_fish, river_habitat) and fails its import --check when it does not, so Interchange's glTF masters and
+    vertexColor.match never see these keys. The same derivation as import_world.main."""
+    path = os.path.join(export_dir, "measurements.json")
+    if not os.path.isfile(path):
+        return set()
+    with open(path, encoding="utf-8") as f:
+        m = json.load(f)
+    site, interaction = m.get("site", {}), m.get("interaction", {})
+    zones = {"gard-kanel"}  # (import_courtyard_cat.ZONE: Kanel, imported whenever its zone is exported)
+    zones |= {c["zone"] for c in interaction.get("outdoorCats", {}).get("cats", [])}
+    zones |= {c["zone"] for c in interaction.get("indoorCats", {}).get("cats", [])}
+    zones |= {d["zone"] for d in site.get("riverDucks", {}).get("models", [])}
+    zones |= {s["zone"] for s in site.get("squirrels", {}).get("animals", [])}
+    zones |= {p["zone"] for p in site.get("paddockPonies", {}).get("models", [])}
+    zones |= {x["zone"] for x in (site.get("riverFish"), site.get("riverHabitat")) if x}
+    return zones
+
+
 def vertex_color_check(export_dir, table, rule_rx, errors):
     """#2321: Interchange's glTF masters ignore COLOR_0, so a vertex-coloured key on one renders as its plain (often
     white) base colour. Every key whose GLB material is vertex-coloured (the export's `_vc`, or COLOR_0 on a primitive
@@ -191,9 +216,9 @@ def vertex_color_check(export_dir, table, rule_rx, errors):
         spec = mats.get(dst.split(".")[0])
         if not spec or spec.get("graph") != GLTF_VC or spec.get("from") != src.split(".")[0]:
             errors.append(f"vertexColor master {src} -> {dst} is not a listed {GLTF_VC} material built from {src.split('.')[0]}")
-    keys = {}
+    keys, skeletal = {}, skeletal_zones(export_dir)
     for name in sorted(os.listdir(export_dir)):
-        if not name.endswith(".glb"):
+        if not name.endswith(".glb") or name[:-4] in skeletal:
             continue
         j = glb_json(os.path.join(export_dir, name))
         materials = j.get("materials", [])
@@ -293,8 +318,8 @@ def instance_override_check(export_dir, table, rule_rx, errors):
             errors.append(f"instanceOverrides {e['match']}: blend {e['blend']!r} is not supported (only \"opaque\")")
         for src, dst in (e.get("masters") or {}).items():
             spec = mats.get(dst.split(".")[0])
-            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
-                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT} or {GLTF_FROST} copy of {src}")
+            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST, GLTF_STRAND) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
+                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT}, {GLTF_FROST} or {GLTF_STRAND} copy of {src}")
         if e.get("mesh"):  # #2792: the entry changes a copy of the instance for the meshes it names; they must exist
             mx, named = re.compile(e["mesh"]), set()
             for name in sorted(os.listdir(export_dir)):
@@ -423,7 +448,8 @@ def unlit_label_check(export_dir, export_materials, table, rule_rx, errors, sepa
             if m.get("name") not in labels:
                 continue
             seen.add(m["name"])
-            needs_texture = bool(export_materials[m["name"]].get("texture") or export_materials[m["name"]].get("map"))
+            info = export_materials[m["name"]]
+            needs_texture = bool(info.get("texture") or info.get("map") or info.get("textured"))  # (#2801: named keys)
             if ("KHR_materials_unlit" not in m.get("extensions", {})
                     or (needs_texture and "baseColorTexture" not in m.get("pbrMetallicRoughness", {}))):
                 errors.append(f"{name}: unlit label {m['name']} lacks KHR_materials_unlit or its base colour texture (it would import lit)")
@@ -550,8 +576,15 @@ def main(argv):
                 errors.append(f"{path}: FilterJoint (#2497) is the non-brick joint filter and needs the web canvas TexelBlur")
             if unknown:
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
-        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, *MASTER_PARAMS):
+        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, GLTF_STRAND, *MASTER_PARAMS):
             errors.append(f"{path}: unknown graph {spec.get('graph')}")
+        if spec.get("graph") == GLTF_STRAND:  # #2630: build_materials.py screen_strand_ok reads the same three numbers
+            strand = spec.get("screenStrand")
+            if (not path.startswith("/Game/Lunden/Generated/") or not spec.get("from") or not isinstance(strand, dict)
+                    or set(strand) != {"pixels", "radiusCm", "maxOffsetCm"}
+                    or not all(type(v) in (float, int) and v > 0 for v in strand.values())):
+                errors.append(f"{path}: a {GLTF_STRAND} master is generated (under /Game/Lunden/Generated/) from a `from` master "
+                              "with positive screenStrand pixels, radiusCm and maxOffsetCm")
         if spec.get("graph") == GLTF_FROST and (not path.startswith("/Game/Lunden/Generated/") or spec.get("frost") not in FROST_KINDS
                                                 or not spec.get("from")):
             errors.append(f"{path}: a {GLTF_FROST} master is generated (under /Game/Lunden/Generated/) from a `from` master "

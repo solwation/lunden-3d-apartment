@@ -1,4 +1,5 @@
 [
+  {"id": 1920, "date": "2026-12-12", "platform": "unreal", "text": "I spelet lyser spishällens glödring och siffra och vinterslingans lampor i ponnyernas skydd lika starkt som på webben.", "issues": [2801]},
   {"id": 1919, "date": "2026-12-12", "platform": "unreal", "text": "I spelet lyser gardinerna inte längre varmt när någon tänder lampan i en grannlägenhet du besöker.", "issues": [3098]},
   {"id": 1918, "date": "2026-12-12", "platform": "unreal", "text": "I spelet blir rummet mörkare när du drar ner plisségardinen eller drar för gardinen, och de ljusa plisségardinerna lyser svagt i dagsljuset, som på webben.", "issues": [2751]},
   {"id": 1917, "date": "2026-12-12", "platform": "unreal", "text": "När en annan spelare tar något, till exempel fjärrkontrollen, syns det nu som taget i spelet också efter att anslutningen har kopplats om.", "issues": [3091]},

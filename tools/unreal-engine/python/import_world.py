@@ -210,9 +210,12 @@ def instanced_signature(zone):
 
 def label_signature(glb_path, labels):
     """#2597: the power-cut shares below 1 of the zone's unlit labels (export-scene.js labelPower). The GLB does not carry
-    them, so a changed share alone must still re-import the zone; None (as in older stamps) when the zone has none."""
+    them, so a changed share alone must still re-import the zone; None (as in older stamps) when the zone has none.
+    #2801: also every named interaction label (export-scene.js nameInteractionMaterial: not a std_/bas_ key), whatever its
+    share, so a named key that becomes a label re-imports its own zone (l1007-hob, paddock) and no other."""
     names = {m.get("name") for m in glb_json(glb_path).get("materials", [])}
-    shares = {k: labels[k].get("powerCut") for k in sorted(names & labels.keys()) if labels[k].get("powerCut", 1) != 1}
+    shares = {k: labels[k].get("powerCut") for k in sorted(names & labels.keys())
+              if labels[k].get("powerCut", 1) != 1 or not re.match(r"(std|bas)_", k)}
     return hashlib.sha256(json.dumps(shares, sort_keys=True).encode()).hexdigest() if shares else None
 
 
@@ -605,7 +608,8 @@ def baked_unlit(mi, table):
 
 def unlit_target(mi, info, table):
     """Same unlit/display/power graph for plain Basic and labels; only plain VC needs the VC copy."""
-    expected_texture = bool(info.get("texture") or info.get("map"))
+    # (#2801: a named interaction label carries its canvas in the GLB without a texture id: `textured`)
+    expected_texture = bool(info.get("texture") or info.get("map") or info.get("textured"))
     if textured(mi) != expected_texture:
         raise RuntimeError("Unlit source base-colour texture mismatch: " + mi.get_path_name())
     return garage_materials.target_for(mi, info, table)
