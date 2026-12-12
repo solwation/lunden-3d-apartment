@@ -48,3 +48,21 @@ is counted as a put, not as `home`: `test_shared_things` step 3 checks that it i
     there, so the browser player's avatar stood in the Windows player's line of sight, and the real E found nothing to
     take.
   - Each side steps back to where it stood after taking its own picture.
+
+## Running the launcher test on Windows (#3092)
+
+Run this opt-in test in Windows PowerShell from a checkout on a Windows drive, with Windows .NET 10,
+Node and full Chrome. This keeps the editor and the launcher bridge on the same side of the WSL file
+boundary. The Windows test process starts the local worker and browser driver with Windows Node.
+
+```powershell
+npm.cmd install --prefix . --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+$env:CHROME_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+$env:LUNDEN_TEST_THINGS_LIVE_DIR = Join-Path $env:TEMP ('Lunden-things-' + [guid]::NewGuid().ToString('N'))
+dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj --filter FullyQualifiedName~WindowsGameAndBrowserShareTheRemoteLive
+```
+
+Once `bridge.txt` appears in the run directory, join its relative path to that directory. Use the resulting
+path as the Windows game's `-LundenPlayersBridge` value when starting the PIE run with
+`tools/unreal-engine/tests/test_things_live.py` and `-WithRhi`. The output is stored under the run directory's `out`
+folder unless `LUNDEN_TEST_THINGS_LIVE_OUT` is set.

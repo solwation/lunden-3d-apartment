@@ -13,18 +13,53 @@ namespace Lunden.Launcher.Tests;
 // clients at once: a real browser on the real game page (tools/unreal-engine/tests/things-live-web.cjs under
 // tools/browsertest.sh, "Åsa"), the launcher (this PlayerBridge) and the Windows game in PIE (test_things_live.py, "Klara"),
 // started by the operator with this bridge's -LundenPlayersBridge once bridge.txt names it.
-//   LUNDEN_TEST_THINGS_LIVE_DIR  a folder both this test and the Windows editor can reach (e.g. under C:\…\Temp, via /mnt/c in WSL)
+// Run with Windows dotnet when the game is on Windows (#3092), so both read and write the bridge on Windows.
+//   LUNDEN_TEST_THINGS_LIVE_DIR  a dedicated directory on a Windows drive
+//   CHROME_PATH                 path to a full Chrome executable on Windows
 //   LUNDEN_TEST_THINGS_LIVE_OUT  where the browser's pictures and the round's log go (optional)
 // The web player takes the remote (e0) and puts it on the hall floor; the Windows player takes it there with a real E and puts it
 // on the living-room floor with a real E; both reconnect (the page reloads, the launcher goes away and back); both see the same things
 // away from home and the remote at the same place.
 public sealed partial class PlayerBridgeTests
 {
+    static ProcessStartInfo ThingsBrowserStartInfo(string repository)
+    {
+        var windows = OperatingSystem.IsWindows();
+        var info = new ProcessStartInfo(windows ? "node" : Path.Combine(repository, "tools", "browsertest.sh"))
+        {
+            WorkingDirectory = repository, UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = new UTF8Encoding(false)
+        };
+        if (!windows) info.ArgumentList.Add("node");
+        return info;
+    }
+
+    [Fact]
+    public async Task ThingsLiveBrowserStartsWindowsNode()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var info = ThingsBrowserStartInfo(Root());
+        info.ArgumentList.Add("-p");
+        info.ArgumentList.Add("process.platform");
+        using var node = Process.Start(info)!;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            Assert.Equal("win32", await node.StandardOutput.ReadLineAsync(deadline.Token));
+            await node.WaitForExitAsync(deadline.Token);
+            Assert.Equal(0, node.ExitCode);
+        }
+        finally { if (!node.HasExited) node.Kill(); }
+    }
+
     [Fact]
     public async Task WindowsGameAndBrowserShareTheRemoteLive()
     {
         string? root = Environment.GetEnvironmentVariable("LUNDEN_TEST_THINGS_LIVE_DIR");
         if (root == null) return;
+        if (OperatingSystem.IsWindows())
+            Assert.True(File.Exists(Environment.GetEnvironmentVariable("CHROME_PATH")),
+                "Set CHROME_PATH to a full Windows Chrome executable before running the live test.");
         string outDir = Environment.GetEnvironmentVariable("LUNDEN_TEST_THINGS_LIVE_OUT") ?? Path.Combine(root, "out");
         Directory.CreateDirectory(outDir);
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(25));
@@ -93,9 +128,8 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal("home", g0.GetProperty("e0").GetProperty("room").GetString() is "" ? "home" : g0.GetProperty("e0").GetProperty("room").GetString());
 
             // 2. A real browser joins the same room
-            var info = new ProcessStartInfo(Path.Combine(Root(), "tools", "browsertest.sh")) { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = new UTF8Encoding(false) };
-            foreach (string arg in new[] { "node", "tools/unreal-engine/tests/things-live-web.cjs", port.ToString(CultureInfo.InvariantCulture), outDir })
+            var info = ThingsBrowserStartInfo(Root());
+            foreach (string arg in new[] { "tools/unreal-engine/tests/things-live-web.cjs", port.ToString(CultureInfo.InvariantCulture), outDir })
                 info.ArgumentList.Add(arg);
             web = Process.Start(info)!;
             web.ErrorDataReceived += (_, e) => { if (!string.IsNullOrEmpty(e.Data)) Note("web! " + e.Data); };
