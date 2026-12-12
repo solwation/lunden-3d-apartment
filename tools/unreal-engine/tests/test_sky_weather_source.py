@@ -21,6 +21,11 @@ def constant_source(text, name):
     raise AssertionError("Missing source constant " + name)
 
 
+# Inputs LIGHT got after the fixture was recorded, at the value that leaves its recorded outputs alone: no real cloud cover
+# (#2608), no fill reflex (#2462), not under the garage (CameraUnder), no blinds drawn (#2751).
+LATER = {"WeatherOvercast": -1.0, "FillOvercast": 0.0, "FillClear": 0.0, "CameraUnder": 0.0, "RoomDim": 0.0}
+
+
 class Node:
     def __init__(self, name, pins):
         self.name, self.pins = name.rsplit(":", 1)[-1], pins
@@ -91,8 +96,7 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         Expr = emitter()
         code = SOURCE.read_text()
         for row in fixture["cases"]:
-            params = row["inputs"]
-            params = {"WeatherOvercast": -1.0, **params}  # (#2608: no real cloud cover given)
+            params = {**LATER, **row["inputs"]}
             base = Expr(Graph(), params).run(constant_source(code, "LIGHT"))
             day, exposure = resolve(base["day"]), resolve(base["expo"])
             hemi = 1 + (params["HemiNight"] - 1) * (1 - day)
@@ -107,9 +111,34 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         fixture = json.loads((Path(__file__).with_name("fixtures") / "sky-weather-no-flash.json").read_text())
         Expr = emitter()
         for row in fixture["cases"]:
-            after = Expr(Graph(), {"WeatherOvercast": -1.0, **row["inputs"]}).run(constant_source(SOURCE.read_text(), "LIGHT"))
+            after = Expr(Graph(), {**LATER, **row["inputs"]}).run(constant_source(SOURCE.read_text(), "LIGHT"))
             for key, expected in row["expected"].items():
                 self.assertEqual(resolve(after[key]), expected, key)
+
+    def test_fill_garage_camera_and_blinds(self):
+        """The later inputs do what they say: the fill reflex follows the clear sky (#2462), the garage camera takes the
+        daylight exposure away (CameraUnder) and drawn blinds take the room's daylight but not the sun outside (#2751)."""
+        fixture = json.loads((Path(__file__).with_name("fixtures") / "sky-weather-no-flash.json").read_text())
+        Expr, light = emitter(), constant_source(SOURCE.read_text(), "LIGHT")
+        row = fixture["cases"][0]["inputs"]  # a clear day: day = clear = 1
+
+        def run(**change):
+            values = Expr(Graph(), {**LATER, **row, **change}).run(light)
+            return {k: resolve(v) for k, v in values.items()}
+        base = run()
+        self.assertEqual((base["day"], base["clear"], base["fillLux"], base["cameraRatio"]), (1, 1, 0, row["ExpRatio"]))
+        filled = run(FillOvercast=0.2, FillClear=0.5)
+        self.assertAlmostEqual(filled["fillLux"], row["SunLux"] / row["SunClear"] * 0.5, places=12)
+        self.assertAlmostEqual(run(FillOvercast=0.2, FillClear=0.5, Rain=1.0)["fillLux"], row["SunLux"] / row["SunClear"] * 0.2, places=12)
+        garage = run(CameraUnder=1.0)
+        self.assertAlmostEqual(garage["cameraRatio"], 1, places=12)
+        self.assertAlmostEqual(garage["expoW"], 0, places=12)
+        self.assertEqual(garage["fill"], base["fill"])
+        drawn = run(RoomDim=1.0, FillClear=0.5)
+        self.assertEqual(drawn["fillLux"], 0)
+        self.assertAlmostEqual(drawn["hemi"], row["NightAmbient"], places=12)
+        self.assertAlmostEqual(drawn["ambient"], row["NightAmbient"] * 0.5, places=12)
+        self.assertEqual((drawn["sunOut"], drawn["windowSky"]), (base["sunOut"], base["windowSky"]))
 
     def test_real_cloud_cover_drives_the_sky_like_the_web(self):
         """#2608: the real hour's cloud cover (BP_LundenRealWeather writes WeatherOvercast) is the web's
@@ -118,7 +147,7 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         fixture = json.loads((Path(__file__).with_name("fixtures") / "sky-weather-no-flash.json").read_text())
         Expr = emitter()
         code = SOURCE.read_text()
-        inputs = {"FillOvercast": 0.0, "FillClear": 0.0, "CameraUnder": 0.0, **fixture["cases"][0]["inputs"]}  # (the #2462 fill and the garage camera are not in the fixture)
+        inputs = {**LATER, **fixture["cases"][0]["inputs"]}
         for overcast, rain, snow in ((0.55, 0.0, 0.0), (0.3, 0.0, 0.0), (1.0, 0.9, 0.0), (0.7085, 0.0, 0.545), (0.0, 0.0, 0.0)):
             env = {**inputs, "WeatherOvercast": overcast, "Rain": rain, "Snow": snow}
             light = Expr(Graph(), env).run(constant_source(code, "LIGHT"))
