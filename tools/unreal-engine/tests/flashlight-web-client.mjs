@@ -16,13 +16,26 @@ class Flashlight {} // (src/toys.js Flashlight: heldCategory reads the class nam
 const lamp = new Flashlight();
 let id = '', hand = null; // what heldItem() returns: the lamp in the hand, or nothing (pocketed or put back)
 
-function send() {
+function sendState() {
   if (ws.readyState !== 1) return;
   const s = { t: 's', p: [-4.5, 0, 1.5], r: 0, look: [0, -0.2], hi: heldCategory(hand) };
   ws.send(JSON.stringify(s));
   out({ sent: { hi: s.hi } });
 }
-setInterval(send, 200);
+// #3088: like src/ghosts.js (GHOSTS.hz), one message per 200 ms at most: a waiting event first, else our state when one is due.
+// Five states a second plus events sent beside them went over the room's PLAYERS.perSecond (6), which drops the excess silently.
+const outbox = [];
+let lastSent = -Infinity, due = true;
+function pump() {
+  if (ws.readyState !== 1 || performance.now() - lastSent < 200) return;
+  if (outbox.length) ws.send(JSON.stringify(outbox.shift()));
+  else if (due) { due = false; sendState(); }
+  else return;
+  lastSent = performance.now();
+}
+function send() { due = true; pump(); } // a changed state: in the next free slot
+setInterval(() => { due = true; }, 200); // (GHOSTS.sendEvery)
+setInterval(pump, 20);
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.t === 'w') { id = m.i; out({ welcome: id }); }

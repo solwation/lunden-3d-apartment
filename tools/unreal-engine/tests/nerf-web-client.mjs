@@ -16,13 +16,26 @@ const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}${token ? `&a=${to
 const FEET = [-4.5, 0, 1.5];
 let id = '', armed = false, lives = null;
 
-function send() {
+function sendState() {
   if (ws.readyState !== 1) return;
   const s = { t: 's', p: FEET, r: 0, look: [0, 0], h: armed ? 'nerf' : '' };
   ws.send(JSON.stringify(s));
   out({ sent: { h: s.h } });
 }
-setInterval(send, 200);
+// #3088: like src/ghosts.js (GHOSTS.hz), one message per 200 ms at most: a waiting event first, else our state when one is due.
+// Five states a second plus events sent beside them went over the room's PLAYERS.perSecond (6), which drops the excess silently.
+const outbox = [];
+let lastSent = -Infinity, due = true;
+function pump() {
+  if (ws.readyState !== 1 || performance.now() - lastSent < 200) return;
+  if (outbox.length) ws.send(JSON.stringify(outbox.shift()));
+  else if (due) { due = false; sendState(); }
+  else return;
+  lastSent = performance.now();
+}
+function send() { due = true; pump(); } // a changed state: in the next free slot
+setInterval(() => { due = true; }, 200); // (GHOSTS.sendEvery)
+setInterval(pump, 20);
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.t === 'w') { id = m.i; lives = m.l; out({ welcome: id, l: m.l }); }
@@ -44,7 +57,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     const r = (x, k) => Math.round(x * k) / k;
     const shot = { t: 'a', w: 'nerf', o: o.map((x) => r(x, 100)), d: v.map((x) => r(x / n, 1000)), s: r(TOYS.nerf.dart.speed, 100),
       ...(cmd.fire.to ? { to: cmd.fire.to } : {}) };
-    ws.send(JSON.stringify(shot));
+    outbox.push(shot); pump();
     out({ fired: shot });
   }
   if (cmd.away) ws.close(4100, "away"); // (src/config.js AWAY.code)

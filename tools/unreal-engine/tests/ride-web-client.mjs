@@ -28,13 +28,26 @@ function state() {
   return { t: 's', p: P, r: R, look: [0, 0],
     bk: riding && riding.kind === 'bike' ? heading(riding.yaw) : null, sc: riding && riding.kind === 'scooter' ? heading(riding.yaw) : null };
 }
-function send() {
+function sendState() {
   if (ws.readyState !== 1) return;
   const s = state();
   ws.send(JSON.stringify(s));
   out({ sent: { bk: s.bk, sc: s.sc } });
 }
-setInterval(send, 200);
+// #3088: like src/ghosts.js (GHOSTS.hz), one message per 200 ms at most: a waiting event first, else our state when one is due.
+// Five states a second plus events sent beside them went over the room's PLAYERS.perSecond (6), which drops the excess silently.
+const outbox = [];
+let lastSent = -Infinity, due = true;
+function pump() {
+  if (ws.readyState !== 1 || performance.now() - lastSent < 200) return;
+  if (outbox.length) ws.send(JSON.stringify(outbox.shift()));
+  else if (due) { due = false; sendState(); }
+  else return;
+  lastSent = performance.now();
+}
+function send() { due = true; pump(); } // a changed state: in the next free slot
+setInterval(() => { due = true; }, 200); // (GHOSTS.sendEvery)
+setInterval(pump, 20);
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.t === 'w') { id = m.i; out({ welcome: id }); }
