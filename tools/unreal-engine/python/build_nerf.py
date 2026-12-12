@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import basket_flight as v
 import lift_audio
 import nerf_audio
+import nerf_shared
 import player_parts as pp
 from build_clubhouse import LEVEL, PROJECT, material
 from build_drawings import ensure_asset, save
@@ -67,6 +68,9 @@ def params():
     for key, sha in nerf_audio.TRANSCRIBED.items():
         if P["sounds"][key]["sha256"] != sha:
             raise RuntimeError(f"src/audio.js sfx.{key} changed: re-transcribe it in nerf_audio.py, then update TRANSCRIBED")
+    for key, sha in COMBAT_TRANSCRIBED.items():
+        if P["combat"][key]["sha256"] != sha:
+            raise RuntimeError(f"The web's combat.js / nerf.js {key} changed: re-transcribe it in nerf_shared.py, then update COMBAT_TRANSCRIBED")
     for key, sha in TRANSCRIBED.items():
         if P["bodies"][key]["sha256"] != sha:
             raise RuntimeError(f"The web's {key} changed: re-transcribe it in build_nerf.py, then update TRANSCRIBED")
@@ -86,6 +90,16 @@ TRANSCRIBED = {
     "Target.reset": "e72aed1b4164d82585889309c382a513cd54c40b0f06f5c5cce6f28c43452418",
     "Target.update": "e8ebd0574b667b55143d841b6c797342b9c59807b26d9ffedf52ef2a9d57444e",
     "Target.draw": "aeebf768bbf575f0562ba16b674c7f4e6977347cc341911cfb710d5523093362",
+}
+
+
+# #2715: the web's fight code nerf_shared.py transcribes (nerf-params.json combat)
+COMBAT_TRANSCRIBED = {
+    "fire": "9796eaa7a0562cb4feecbc2040dc5aed09dcdf0c8153a3acf4dc33860c1af1e4",
+    "remote": "8866697a836124e241a7125377a7c25afbf374c5b6e9671edcbf143bfb924d1a",
+    "hit": "e10067e25dfc12ff1814dff4713356046ab123405ea88ec685211cfa0ad79636",
+    "hurt": "ae33e191976b808f12dce487c7d98884f355025df4054f9739bc78e34a2ae13a",
+    "nerfBodyContact": "94dcd18d1739e10d5bc0b2ea21eaf6dea101b8f9c95f283cf86ce495f13db468",
 }
 
 
@@ -208,7 +222,8 @@ def sounds(stamp):
     staging.mkdir(parents=True, exist_ok=True)
     made = {}
     for key, samples in (("Shot", nerf_audio.nerf), ("PlingBull", lambda: nerf_audio.pling(2)), ("Pling", lambda: nerf_audio.pling(1.2)),
-                         ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click"))):
+                         ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click")),
+                         ("PlayerHit", nerf_audio.player_hit)):
         name = "SW_LundenNerf" + key
         path = f"{SOUNDS}/{name}"
         sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -260,11 +275,12 @@ def variables(sg_class, badge_class):
         "ShotSound": snd, "PlingBullSound": snd, "PlingSound": snd, "SplatSound": snd, "ClickSound": snd,
         "Attenuation": BP.get_object_reference_type(u.SoundAttenuation.static_class()),
         # state
-        "DPos": vecs, "DVel": vecs, "DFrom": vecs, "DFloor": reals, "DTravel": reals, "DFlying": bools, "DSpent": bools,
+        "DPos": vecs, "DVel": vecs, "DFrom": vecs, "DFloor": reals, "DTravel": reals, "DFlying": bools, "DSpent": bools, "DRemote": bools, "DBorn": reals,
         "Next": pp.INT, "LastFire": pp.REAL, "Kick": pp.REAL, "KickActor": OBJECT, "KickBase": pp.VEC, "KickPitch": pp.REAL,
         "K": pp.REAL, "Total": pp.INT, "Best": pp.INT, "Hits": pp.INT, "Ignore": pp.array(OBJECT),
         "Badge": BP.get_object_reference_type(badge_class), "BadgeT": pp.REAL, "BadgeText": pp.STRING,
         "Score": BP.get_object_reference_type(sg_class),
+        **nerf_shared.variables(snd, OBJECT),
         # test log
         "Shots": pp.INT, "Splats": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
     }
@@ -399,9 +415,12 @@ def graphs(bp, base, sg_class, badge_class):
     aset(g, "DTravel", i, 0.0)
     aset(g, "DFlying", i, True)
     aset(g, "DSpent", i, False)
+    aset(g, "DRemote", i, False)
     g.run(base + "Show", Index=i, Visible=True)
     g.run(base + "PlaceDart", Index=i, Flat=False)
     g.set("Shots", g.op("Add_IntInt", A=g.get("Shots"), B=1))
+
+    nerf_shared.graphs(bp, base)  # #2715: Foes, Meets, PredictTarget, SendShot, FireRemote, OnHit, OnHurt, ReadShared, ExpireRemote
 
     # FireHeld(Held, HasHeld) -> Used: Blaster.onUse
     g, p = pp.function(bp, "FireHeld", [("Held", OBJECT), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
@@ -419,6 +438,7 @@ def graphs(bp, base, sg_class, badge_class):
     from_ = v.add(g, at, v.mul(g, dir_, g.get("Muzzle")))
     aim = g.op("Normal", A=v.add(g, dir_, v.vec(g, 0, 0, g.get("Lift"))), Tolerance=1e-8)
     g.run(base + "Fire", From=from_, Dir=aim)
+    g.run(base + "SendShot", From=from_, Dir=aim)  # #2715: one message for the others in a fight (combat.js fire)
     play(g, "ShotSound", at)
     # the recoil (Blaster.tick): from the pose the hand gave it
     same = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=g.get("KickActor"), B=p["Held"])))
@@ -485,6 +505,14 @@ def graphs(bp, base, sg_class, badge_class):
     aset(g, "DPos", i, new)
     aset(g, "DVel", i, v.vec(g, vx, vy, v.f(g, "Subtract", A=vz, B=v.f(g, "Multiply", A=grav, B=t2))))
     aset(g, "DTravel", i, v.f(g, "Add", A=aget(g, "DTravel", i), B=dist))
+    # #2715: another player's dart (Darts.update `remote`): it stops where a wall blocks it, no paint, no score
+    local_dart = g.branch(g.op("Not_PreBool", A=aget(g, "DRemote", i)))
+    r = g.fork(local_dart, g.y + 1200)
+    r_hit, r_point, _ = v.trace(r, old, new)
+    r_free = r.branch(r_hit)
+    aset(r, "DPos", i, r_point)
+    aset(r, "DFlying", i, False)
+    r.run(base + "PlaceDart", Index=i, Flat=False)
     # what the dart meets between Old and New (only an unspent dart; Darts.impact)
     fresh = g.branch(g.op("Not_PreBool", A=aget(g, "DSpent", i)))
     n = g.get("FaceNormal")
@@ -505,7 +533,7 @@ def graphs(bp, base, sg_class, badge_class):
     clear = w.branch(hit)
     w.run(base + "Impact", Index=i, Point=point, Normal=normal, OnFace=False)
     # every way on joins: the face, a surface, nothing met, a spent dart
-    for pin in (w.exec, clear, fresh):
+    for pin in (w.exec, clear, fresh, r_free):
         pp.link(pin, pp.inp(after, "execute"))
     # on the floor: it lies there; past the range: gone
     pos = aget(g, "DPos", i)
@@ -527,6 +555,8 @@ def graphs(bp, base, sg_class, badge_class):
 def frame_graph(bp, base):
     g, p = pp.function(bp, "Frame", [("Dt", pp.REAL)])
     dt = p["Dt"]
+    g.run(base + "ReadShared")  # #2715: other players' darts, our hits, our hurts
+    g.run(base + "ExpireRemote")
     # the blasters' level streams in after BeginPlay: look them up again until all are found
     few = g.op("Less_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Blasters")),
                B=g.pure(A + "Array_Length", TargetArray=g.get("BlasterTags")))
@@ -597,9 +627,9 @@ def frame_graph(bp, base):
     body = events
     for name, value in (("DPos", body.op("MakeVector")), ("DVel", body.op("MakeVector")), ("DFrom", body.op("MakeVector"))):
         body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=value)
-    for name in ("DFloor", "DTravel"):
+    for name in ("DFloor", "DTravel", "DBorn"):
         body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=0.0)
-    for name in ("DFlying", "DSpent"):
+    for name in ("DFlying", "DSpent", "DRemote"):
         body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=False)
     events = events.fork(done, events.y + 300)
     events.set("Ignore", events.get("Darts"))
@@ -743,6 +773,10 @@ def install(world, actors, P, cls, sounds_, face_mat):
         "BlasterTags": [u.Name("furn_nerf_blaster_%d" % i) for i in range(3)],
         "ShotSound": sounds_["Shot"], "PlingBullSound": sounds_["PlingBull"], "PlingSound": sounds_["Pling"],
         "SplatSound": sounds_["Splat"], "ClickSound": sounds_["Click"], "Attenuation": ASSETS.load_asset(ATTENUATION),
+        # #2715: the fight (src/config.js COMBAT): the body (cm over the feet), another player's dart's life, the red flash, the marker
+        "HitRadius": P["combat"]["hitRadius"] * 100, "BodyLow": P["combat"]["body"][0] * 100, "BodyHigh": P["combat"]["body"][1] * 100,
+        "ShotLife": P["combat"]["shotLife"], "FlashSeconds": P["combat"]["flash"], "MarkerSeconds": P["combat"]["markerSeconds"],
+        "PlayerHitSound": sounds_["PlayerHit"], "OuchSound": ASSETS.load_asset(nerf_shared.OUCH), "LastSharedSeq": 0,
         "K": 1.0, "LastFire": -10.0,
     })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
@@ -766,7 +800,7 @@ def validate(actors, P, cls):
 def build(check):
     P = params()
     digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
-    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__)):
+    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     digest = digest.hexdigest()
     if check:
@@ -784,7 +818,10 @@ def build(check):
         raise RuntimeError("The kvarteret Interaction level and the Nerf controller are required")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     if not check:
-        install(world, actors, P, cls, sounds(digest), face_material(P, digest))
+        # (the waves and the face keep their own stamps: a change elsewhere in the builder leaves those assets as they are)
+        audio = hashlib.sha256(b"".join(m.read_bytes().replace(b"\r\n", b"\n") for m in (Path(nerf_audio.__file__), Path(lift_audio.__file__)))).hexdigest()
+        face = hashlib.sha256(json.dumps([P["target"]["rings"], 2714]).encode()).hexdigest()
+        install(world, actors, P, cls, sounds(audio), face_material(P, face))
     validate(actors, P, cls)
 
 

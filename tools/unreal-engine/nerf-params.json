@@ -324,6 +324,37 @@
   "perPoint": 0.1,
   "perDay": 30
  },
+ "combat": {
+  "hitRadius": 0.4,
+  "body": [
+   0.25,
+   1.75
+  ],
+  "shotLife": 4,
+  "flash": 0.35,
+  "markerSeconds": 0.7,
+  "dartColor": 2060287,
+  "fire": {
+   "sha256": "9796eaa7a0562cb4feecbc2040dc5aed09dcdf0c8153a3acf4dc33860c1af1e4",
+   "lines": 61
+  },
+  "remote": {
+   "sha256": "8866697a836124e241a7125377a7c25afbf374c5b6e9671edcbf143bfb924d1a",
+   "lines": 21
+  },
+  "hit": {
+   "sha256": "e10067e25dfc12ff1814dff4713356046ab123405ea88ec685211cfa0ad79636",
+   "lines": 21
+  },
+  "hurt": {
+   "sha256": "ae33e191976b808f12dce487c7d98884f355025df4054f9739bc78e34a2ae13a",
+   "lines": 11
+  },
+  "nerfBodyContact": {
+   "sha256": "94dcd18d1739e10d5bc0b2ea21eaf6dea101b8f9c95f283cf86ce495f13db468",
+   "lines": 27
+  }
+ },
  "bodies": {
   "stepNerf": {
    "sha256": "092f61a2eab2d1070ed53bcd4df79798d25449778bbb2386ad9a1c20aaabb3b2",
@@ -370,6 +401,10 @@
   }
  },
  "sounds": {
+  "playerHit": {
+   "sha256": "37d7e3c1e593e5b3a7f54026dbf5c91a5018924bbc63f050cab81c25387b8dc0",
+   "lines": 4
+  },
   "nerf": {
    "sha256": "d188bb8f875737667784c5302350d4bc16ae1cde5dc02a3ec33cafba43da7699",
    "lines": 5

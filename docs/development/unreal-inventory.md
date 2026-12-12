@@ -298,7 +298,7 @@ The initial reconciliation covered the closing or latest comments for #2243–#2
 | Computer games, arcade, cartridges, spectator screens | G17 | O | — | #2353 |
 | Music, DJ, Sonos, TV, smart screens | G17/G09 | O | — | #2354 |
 | Fishing and the roof picnic | G17/G13 | O | — | #2355 |
-| Tools, toys, targets and play combat | G18 | O | The flashlight: its click and other players' lamps both ways (#2713, [verification](../verification/2713/README.md)); the Nerf blasters, darts and target, locally (#2714, [verification](../verification/2714/README.md), [family list](unreal.md#g18-inventory-2714)) | #2356 |
+| Tools, toys, targets and play combat | G18 | O | The flashlight: its click and other players' lamps both ways (#2713, [verification](../verification/2713/README.md)); the Nerf blasters, darts and target (#2714, [verification](../verification/2714/README.md), [family list](unreal.md#g18-inventory-2714)), shared with other players (#2715, [verification](../verification/2715/README.md)) | #2356 |
 | Bicycle, scooter, car, passengers, traffic | G19 | O | — | #2357 (web fixes #2269/#2273/#2274 included) |
 | Christmas tree by date | G20 | D | #2295; [June and December Windows views of the same tree corner](https://github.com/solwation/lunden-3d-apartment/blob/118ba96819c0d8ac38f7c31d5ca0a4a95e7a1a9c/docs/verification/2326/README.md) (#2303, #2326); patio cushions #2387, patio beers #2406, [the winter snowman](../verification/2445/README.md) #2445. | The snowman has collision in Unreal, none on the web. |
 | Christmas, New Year, Santa and calendar visits | G20 | O | — | #2359 |

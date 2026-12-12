@@ -194,7 +194,12 @@ def player(bp):
         pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
         g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
         hand = component(g, pawn, HAND)
-        g.ret(Held=g.op("SelectString", A="flashlight", B="",
+        # #2715: a Nerf blaster in the hand is the weapon `h` 'nerf' (main.js weaponKey; the launcher sends it as `h`)
+        held = g.get("Held", pp.class_path(HAND), hand)
+        tag = g.pure(S + "Conv_NameToString", InName=g.item(g.get("ItemTags", pp.class_path(HAND), hand), g.op("Max", A=held, B=0)))
+        blaster = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=held, B=0),
+                       B=g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_nerf_blaster_"))
+        g.ret(Held=g.op("SelectString", A="flashlight", B=g.op("SelectString", A="nerf", B="", bPickA=blaster),
                         bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active")))
     else:
         g.ret(Held="")

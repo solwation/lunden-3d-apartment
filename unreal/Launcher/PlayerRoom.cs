@@ -40,7 +40,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         string ride = f.Length >= 13 ? f[12] : "";
         string fishing = f.Length >= 14 ? f[13] : "";
         string held = f.Length == 15 ? f[14] : "";
-        if (held.Length != 0 && !PeerHeld.Categories.Contains(held)) return null;
+        if (held.Length != 0 && !PeerHeld.Categories.Contains(held) && held != PeerHeld.Nerf) return null;
         double[]? floatAt = null;
         if (fishing.Length != 0 && !PeerFloat.Read(fishing, out floatAt)) return null;
         double? rideYaw = ride.Length == 0 ? null : PeerRide.Read(ride);
@@ -70,6 +70,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
         // #2698: src/heldcategory.js 'rod' and the float (fishing.js wire: metres, two decimals, bite 0 / 1)
         if (fishing.Length != 0) state["hi"] = "rod";
+        else if (held == PeerHeld.Nerf) state["h"] = held; // #2715: main.js `h`, the weapon (a blaster): no `hi` beside it
         else if (held.Length != 0) state["hi"] = held; // #2713: main.js `hi`
         if (floatAt != null) state["fb"] = new object[] { Math.Round(floatAt[0] / 100, 2) + 0.0, Math.Round(floatAt[2] / 100, 2) + 0.0, Math.Round(floatAt[1] / 100, 2) + 0.0, (int)floatAt[3] };
         int digits = look.TakeWhile(char.IsAsciiDigit).Count();
@@ -116,7 +117,11 @@ internal static class PeerHeld
         "rod", "fish", "sharkfin", "mussel", "chicken", "drumstick", "fries", "popcorn", "fishfinger", "banana", "orange", "pear",
         "pan", "flashlight", "remote", "harpoon", "plush" };
 
+    // #2715: a weapon travels as `h` (cloudflare/players.js COMBAT.weapons); the game shows a blaster for "nerf"
+    internal const string Nerf = "nerf";
+
     internal static string Row(JsonElement row) =>
+        row.TryGetProperty("h", out var w) && w.ValueKind == JsonValueKind.String && w.GetString() == Nerf ? Nerf :
         row.TryGetProperty("hi", out var f) && f.ValueKind == JsonValueKind.String && f.GetString() is { } key && Categories.Contains(key) ? key : "";
 }
 
@@ -193,8 +198,8 @@ internal static class PeerRide
 internal static class PeerBadge
 {
     internal const long ScoreMax = 10_000_000; // src/config.js GHOSTS.scoreMax
-    // Without the later G18 weapons the Windows player is never armed (docs/development/unreal-inventory.md), so it
-    // sees no other player's life, exactly like an unarmed web player.
+    // #2715: the Windows player is armed while a Nerf blaster is in the hand (its frame's held row "nerf"); unarmed it sees
+    // no other player's life, exactly like an unarmed web player.
     internal const bool LocalArmed = false;
 
     internal static long Score(JsonElement row) =>
@@ -348,7 +353,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // #2720: one name-tag row per shown figure after all figure rows. Four fields, so a game from before
             // #2720 (which reads only twelve-field rows) skips it and keeps its name-only tag.
             foreach (var (id, p) in peers)
-                if (p.Position != null) result.Append("\nb\t").Append(id).Append('\t').Append(p.Badge());
+                if (p.Position != null) result.Append("\nb\t").Append(id).Append('\t').Append(p.Badge(next.Held == PeerHeld.Nerf));
             // #2656: one carried-cat row per shown figure, five fields ("k", id, breed, coat, kitten; -1 for none), which a
             // game from before #2656 skips.
             foreach (var (id, p) in peers)

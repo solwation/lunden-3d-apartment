@@ -14,7 +14,7 @@ import math
 
 from lift_audio import Mix, SAMPLE_RATE, write  # noqa: F401 (write is re-exported for the builder)
 
-TRANSCRIBED = {"nerf": "d188bb8f875737667784c5302350d4bc16ae1cde5dc02a3ec33cafba43da7699",
+TRANSCRIBED = {"playerHit": "37d7e3c1e593e5b3a7f54026dbf5c91a5018924bbc63f050cab81c25387b8dc0", "nerf": "d188bb8f875737667784c5302350d4bc16ae1cde5dc02a3ec33cafba43da7699",
                "pling": "3d26c06147294d0b5f439ff8165ce145f0e3d1f9f67e46a2691bf67af9951922",
                "splat": "66adb88e6210f013cf7712f729c6f4053d4fff80c454359de79d906f43a91b0a"}
 
@@ -49,3 +49,12 @@ def splat():
     m.noise(0, 0.12, "lowpass", 1400, 1.0, 0.35, attack=0.002)
     m.tone(0, 0.08, 320, 90, 0.15)
     return [v * 0.8 for v in m.out]
+
+
+def player_hit():
+    """sfx.playerHit (#2715, our dart hit another player): sine 880 -> 1320 Hz over 0.06 s at 0.16, then 1320 -> 1760 Hz from
+    55 ms over 0.07 s at 0.12; out() at the master (no panner)."""
+    m = Mix(0.15, 2717)
+    m.tone(0, 0.06, 880, 1320, 0.16)
+    m.tone(0.055, 0.07, 1320, 1760, 0.12)
+    return m.out

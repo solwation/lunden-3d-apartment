@@ -157,6 +157,13 @@ tools/unreal-engine/python/build_nerf.py      the Nerf target on the lawn (kvart
                                    build_hand.py. Content/Lunden/Nerf is versioned in LFS: the committed BPC_LundenHand calls it
 tools/unreal-engine/tests/test_nerf.py        PIE: the contract's flights and points, then E on a blaster, a scoring click at the target,
                                    the cooldown, a splat on the score board, E on the target, E to hang it back; Saved/Nerf2714
+tools/unreal-engine/python/nerf_shared.py     (#2715) shared Nerf in BP_LundenNerf: Foes, PredictTarget (the dart's path against armed
+                                   figures, stopped by walls), SendShot (`shared a nerf ...`), ReadShared (the room's a/hit/hurt
+                                   rows), FireRemote, OnHit, OnHurt, ExpireRemote; the peer's blaster prop lives in peer_torch.py
+tools/unreal-engine/tests/test_nerf_shared.py PIE over the real bridge: the weapon in the frame, the other player's blaster, a hit shot
+                                   with `to`, a miss, no foe unarmed, its dart, our hit, our hurt; Saved/NerfShared2715
+tools/unreal-engine/tests/nerf-shared-web.cjs the web side: the real page sees the Unreal player armed, its dart, our receipt and hurt
+tools/unreal-engine/tests/nerf-web-client.mjs a web player for unreal/Launcher.Tests/NerfSharedTests.cs (local cloudflare/dev.mjs)
 tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
                                    Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
                                    frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
@@ -6978,12 +6985,29 @@ not ported yet.
   widget, the pling (pitch 2 on a bullseye, 1.2 otherwise) and the splat, and bounces the dart off at 0.6 m/s. The
   target rises while a blaster is held and sinks otherwise (smoothstep, hidden at the bottom). The score is kept in
   the SaveGame slot `LundenNerfTarget` (the web's `lunden.target`).
+- **Shared Nerf (#2715).** The game's frame carries the weapon: `HeldState` is "nerf" while a
+  `furn_nerf_blaster_*` is in the hand, and the launcher sends it as the web's `h` (`PlayerRoom.cs` `PeerHeld.Nerf`;
+  other players' `h: 'nerf'` comes back as their "i" row). `peer_torch.py` gives `BP_LundenPeer` the ghost's
+  orange pistol blaster (`ghostprops.js` nerf, five boxes and tubes) in the right hand. A shot with an armed figure
+  in the room sends ONE `shared a nerf o d s to` (Unreal cm and axes); `SharedRoom.cs` `NerfShot` rounds it as
+  `combat.js` does (`o` to cm, `d` to thousandths) into `{ t: 'a', w: 'nerf', o, d, s, to? }`. `to` comes from
+  `PredictTarget`: the dart's own `stepNerf` path in 20 ms segments, each sampled five times against the armed
+  figures' bodies (`COMBAT.body`, `hitRadius`) and cut at the first wall. The room relays the shot to the other
+  armed players (row `a`) and answers the shooter's `to` with `hit` (row `hit to l dead points head`, the award's
+  points from `pvpHitPoints`) and the target with `hurt` (the existing life rows, #2293). The game draws another
+  player's dart from the blasters' pool (it stops at a wall and goes after `COMBAT.shotLife`), shows "Träff!" /
+  "Huvudträff!" on the badge with `sfx.playerHit`, and on a hurt fades the view red for `COMBAT.flash` with "aj".
+  The lives and the return after away are the room's (the launcher's away token, `CLOSE.away`).
 - **Not ported yet.** The paint splash (`marks.js`), the cat's reaction, breaking glass, the shared target
-  move after 50 points (`targetmove.js`), the daily score (`targetscore.js`), other players' darts and Nerf
-  combat; see the #2714 child issues.
+  move after 50 points (`targetmove.js`), the daily score (`targetscore.js`), the other players' hit flinch,
+  the points into the stats total and the hearts HUD; see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
   blaster 0, a scoring shot from 4 m, a second click inside the cooldown, a splat on the ground, E on the target,
   and E to hang it back. Results: [#2714 verification](../verification/2714/README.md).
+  Shared: `unreal/Launcher.Tests/NerfSharedTests.cs` (a web player through the local `cloudflare/dev.mjs`: the
+  weapon both ways, a hit with the award, a miss, the web's hit on us, away and back with the lives kept, unarmed),
+  `tests/test_nerf_shared.py` (`-WithRhi`) and `tests/nerf-shared-web.cjs`. Results:
+  [#2715 verification](../verification/2715/README.md).
 
 #### G18 inventory (#2714)
 
@@ -6991,7 +7015,7 @@ not ported yet.
 |---|---|---|---|
 | Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
-| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported locally (#2714); move, daily score, splashes left |
+| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715); move, daily score, splashes left |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart, arrow, ball | Not ported |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Not ported |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Not ported |
@@ -7001,7 +7025,7 @@ not ported yet.
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Not ported |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Not ported (shared: #2715) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Not ported |
-| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | #2715 and later |
+| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); other weapons and the shark later |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

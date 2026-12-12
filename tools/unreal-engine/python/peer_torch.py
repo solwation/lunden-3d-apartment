@@ -14,6 +14,12 @@ so the web draws every holder's lamp with its pale lit lens (0xfff3c4). The laun
     remote fishing rod (peer_fishing.HAND_CM), and points where the player looks: the body's yaw and the look pitch
     (carryPose tilts a torch with the gaze pitch).
 
+#2715: the same for a weapon, the web's `h` (the launcher's "i" row "nerf"): ShowHeld("nerf") shows the ghost's blaster
+(src/ghostprops.js nerf: blasterModel(TOYS.nerf.models[0] 'pistol', colours[0], accents[0]) held at TOYS.nerf.grip) as five
+boxes and tubes in its colours: the orange body, the white side panels, the dark grip, the grey barrel and the orange muzzle;
+TorchStep holds it out where the web's aimPose puts a long weapon's right hand (AIM_CM) and tilts it with the gaze pitch.
+Simplified from the web's extruded outline.
+
 Left for later: the web's carry pose that lifts the forearm forward (src/ghosts.js carryPose); the Unreal figure's arm
 hangs and the lamp points ahead from the hand.
 """
@@ -38,6 +44,15 @@ CYLINDER = "/Engine/BasicShapes/Cylinder"  # 100 cm across and tall, centred, al
 PARTS = (("TorchBody", 1.9, 13.0, 10.0, 0x2a2d31, 0.0), ("TorchHead", 2.55, 4.5, 18.5, 0x8a8f94, 0.0),
          ("TorchLens", 2.6, 0.4, 21.0, 0xfff3c4, 1.0))
 UP_CM = 2.0
+CUBE = "/Engine/BasicShapes/Cube"  # 100 cm, centred
+# #2715: the pistol blaster of src/toys.js blasterModel, about its grip (cm: ahead, up; size: length, width, height; colour)
+BLASTER = (("BlasterBody", "box", 9.0, 9.2, (25.0, 4.2, 6.4), 0xff7a1a), ("BlasterSide", "box", 14.3, 9.3, (12.5, 4.6, 4.2), 0xf2f2f2),
+           ("BlasterGrip", "box", 0.0, 0.0, (3.0, 4.8, 7.5), 0x2f3338), ("BlasterBarrel", "tube", 22.8, 9.2, (4.5, 2.6, 2.6), 0x2f3338),
+           ("BlasterMuzzle", "tube", 25.6, 9.2, (1.8, 3.2, 3.2), 0xff7a1a))
+# where the web holds a long weapon (src/config.js AVATAR_AIM.kinds.long, byWeapon.nerf): the right hand y0 1.36 m up, reach
+# 0.34 m + 0.06 ahead, x 0.1 m to the right; the Unreal figure's arm still hangs (the aim pose is not ported), the blaster is
+# held out there all the same, as the web shows it
+AIM_CM = (40.0, 10.0, 136.0)
 
 
 def spec():
@@ -114,6 +129,24 @@ def components(component, parent_of):
                                 "light_color": u.Color(r=data["tint"] >> 16, g=(data["tint"] >> 8) & 255, b=data["tint"] & 255, a=255)})
     beam.set_editor_property("relative_location", u.Vector(21.5, 0, UP_CM))
     beam.set_visibility(False)
+    blaster = component("Blaster", u.SceneComponent)
+    blaster.set_editor_property("visible", False)
+    blaster.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+    blaster.set_editor_property("relative_location", u.Vector(*AIM_CM))
+    cube = u.EditorAssetLibrary.load_asset(CUBE)
+    for name, shape, ahead, up, (length, width, height), _ in BLASTER:
+        part = component(name, u.StaticMeshComponent, parent_of("Blaster"))
+        part.set_editor_property("static_mesh", cube if shape == "box" else mesh)
+        part.set_material(0, mat)
+        part.set_editor_property("visible", False)
+        part.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        part.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+        part.set_editor_property("relative_location", u.Vector(ahead, 0, up))
+        if shape == "box":
+            part.set_editor_property("relative_scale3d", u.Vector(length / 100, width / 100, height / 100))
+        else:  # the cylinder's +Z ahead
+            part.set_editor_property("relative_rotation", u.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+            part.set_editor_property("relative_scale3d", u.Vector(width / 100, height / 100, length / 100))
 
 
 def install(bp):
@@ -129,13 +162,21 @@ def install(bp):
               ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
         g.run("MeshComponent:SetScalarParameterValueOnMaterials", part, ParameterName="Glow", ParameterValue=glow)
     g.run("SceneComponent:SetVisibility", g.get("Torch"), bNewVisibility=shown, bPropagateToChildren=True)
+    for name, _, _, _, _, colour in BLASTER:
+        c = linear(colour)
+        g.run("MeshComponent:SetVectorParameterValueOnMaterials", g.get(name), ParameterName="Color",
+              ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
+    g.run("SceneComponent:SetVisibility", g.get("Blaster"), bNewVisibility=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="nerf"),
+          bPropagateToChildren=True)
 
     g, _ = pp.function(bp, "TorchStep")
-    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Holding"), B="flashlight"))
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=g.get("Holding"))))
     figure = g.get("Figure")
     figure_yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("SceneComponent:K2_GetComponentRotation", figure)), "Yaw")
     aim = g.op("MakeRotator", Pitch=g.get("ViewPitch"), Yaw=figure_yaw)
     hand = g.op("TransformLocation", T=g.pure("SceneComponent:K2_GetComponentToWorld", figure),
                 Location=g.op("MakeVector", X=HAND_CM[0], Y=HAND_CM[1], Z=HAND_CM[2]))
-    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Torch"), NewLocation=hand, NewRotation=aim,
-          bSweep=False, bTeleport=True)
+    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Torch"), NewLocation=hand, NewRotation=aim, bSweep=False, bTeleport=True)
+    held_out = g.op("TransformLocation", T=g.pure("SceneComponent:K2_GetComponentToWorld", figure),
+                    Location=g.op("MakeVector", X=AIM_CM[0], Y=AIM_CM[1], Z=AIM_CM[2]))
+    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Blaster"), NewLocation=held_out, NewRotation=aim, bSweep=False, bTeleport=True)

@@ -33,7 +33,7 @@ globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => n
 const src = (f) => pathToFileURL(path.join(root, 'src', f)).href;
 const text = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').replace(/\r\n/g, '\n'); // (a Windows checkout has CRLF)
 const THREE = await import('three');
-const { TOYS, LEVELS, TARGET, TARGET_SCORE } = await import(src('config.js'));
+const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT } = await import(src('config.js'));
 const { stepNerf, nerfFloor } = await import(src('nerf.js'));
 const { groundY } = await import(src('surroundings.js'));
 
@@ -100,6 +100,12 @@ const data = {
   target: { ...TARGET, range: TARGET.range.map(([upTo, k]) => [Number.isFinite(upTo) ? upTo : 1e9, k]), riseSeconds: Number(rise[1]),
     ground: groundY(TARGET.x, TARGET.z), board: [words[1], words[2]], badge: badge[1], pitch: { bullseye: Number(pitch[1]), other: Number(pitch[2]) } },
   targetScore: { ...TARGET_SCORE },
+  // #2715: the fight between armed players (src/combat.js): the body a dart meets, another player's dart's life, the red flash
+  // and the hit marker's time; nerf_shared.py
+  combat: { hitRadius: COMBAT.hitRadius, body: COMBAT.body, shotLife: COMBAT.shotLife, flash: COMBAT.flash,
+    markerSeconds: COMBAT.hitMarker.lifeMs / 1000, dartColor: COMBAT.dartColor,
+    fire: method('combat.js', 'fire(key, shot = null, held = false)'), remote: method('combat.js', 'remote(m, g)'),
+    hit: method('combat.js', 'hit(m, g)'), hurt: method('combat.js', 'hurt(m, by = null)'), nerfBodyContact: method('nerf.js', 'export function nerfBodyContact(', '') },
   bodies: {
     stepNerf: method('nerf.js', 'export function stepNerf(', ''), nerfFloor: { sha256: hash(need(/export const nerfFloor = [^\n]+/, 'nerf.js', 'nerfFloor')[0]) },
     'Darts.fire': method('toys.js', 'fire(from, dir'), 'Darts.update': method('toys.js', 'update(dt) {\n    for (const d of this.list)'.split('\n')[0]),
@@ -107,7 +113,7 @@ const data = {
     'Target.points': method('target.js', 'points(p, from)'), 'Target.hit': method('target.js', 'hit(p, from)'),
     'Target.reset': method('target.js', 'reset()'), 'Target.update': method('target.js', 'update(dt, show)'), 'Target.draw': method('target.js', 'draw()'),
   },
-  sounds: { nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
+  sounds: { playerHit: sfxBody('playerHit'), nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
     about: 'src/audio.js; build_nerf.py transcribes nerf, pling (at the two pitches), splat; click is lift_audio.bake("Click")' },
   flights,
   hits,

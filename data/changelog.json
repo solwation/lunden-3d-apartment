@@ -1,4 +1,5 @@
 [
+  {"id": 1915, "date": "2026-12-12", "platform": "unreal", "group": "nerf", "text": "Med Nerf-blastern i handen ser du och andra spelare, också på webben, varandras blastrar och pilar, och en träff ger poäng och kostar den träffade ett liv.", "issues": [2715]},
   {"id": 1914, "date": "2026-12-12", "platform": "unreal", "text": "På kylskåpet i spelet sitter nu samma ärendelappar som på webben, och med E kan du läsa dem och öppna varje ärende.", "issues": [2717]},
   {"id": 1913, "date": "2026-12-12", "platform": "unreal", "text": "Nerf-blastrarna på väggen i sovrummet går nu att ta och skjuta med i spelet, och måltavlan på gräsmattan ger poäng när du träffar.", "issues": [2714]},
   {"id": 1912, "date": "2026-12-12", "platform": "unreal", "text": "På julafton kommer tomten och sitter i soffan i spelet, ger dig en julklapp att öppna och sätter på Kalle Anka på tv:n.", "issues": [2710]},
