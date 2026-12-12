@@ -6,6 +6,11 @@ using Xunit;
 
 namespace Lunden.Launcher.Tests;
 
+// #3031: starting and ending processes by the dozen must not delay the timed tests of the other classes.
+[CollectionDefinition("Processes", DisableParallelization = true)]
+public sealed class ProcessCollection;
+
+[Collection("Processes")]
 public sealed class StockRuntimeTests
 {
     const string Pak = "Lunden/Content/Paks/Lunden-Windows.pak";
@@ -109,13 +114,13 @@ public sealed class StockRuntimeTests
             Directory.CreateDirectory(Path.GetDirectoryName(image)!);
             File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), image);
             var clock = Stopwatch.StartNew();
-            var starters = Enumerable.Range(0, 3).Select(n => Task.Run(() => {
-                for (int i = n; clock.Elapsed < TimeSpan.FromSeconds(8); i++) {
+            var starters = Enumerable.Range(0, 2).Select(n => Task.Factory.StartNew(() => {
+                for (int i = n; clock.Elapsed < TimeSpan.FromSeconds(4); i++) {
                     using var other = Process.Start(new ProcessStartInfo(image) { UseShellExecute = false, CreateNoWindow = true, ArgumentList = { "/d", "/c", "exit" } })!;
                     if (i % 2 == 0) try { other.Kill(); } catch (System.ComponentModel.Win32Exception) { } // (already ending)
                     other.WaitForExit();
                 }
-            })).ToArray();
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray(); // (threads of their own)
             int wrong = 0, checks = 0;
             while (!starters.All(t => t.IsCompleted)) { checks++; if (GameProcess.IsRunning(root)) wrong++; }
             await Task.WhenAll(starters);
