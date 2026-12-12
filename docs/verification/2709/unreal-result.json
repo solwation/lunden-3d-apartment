@@ -1,0 +1,813 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "visit_before": {
+   "ok": true,
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "visit_justBefore": {
+   "ok": true,
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "visit_count5": {
+   "ok": true,
+   "phase": 1,
+   "left": 5,
+   "flutes": true,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "count_switches_on": {
+   "ok": true,
+   "forced": [
+    true,
+    true,
+    false
+   ],
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": true,
+     "channel": 3
+    },
+    {
+     "id": "bedroom3",
+     "on": true,
+     "channel": 5
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ]
+  },
+  "count_words": {
+   "ok": true,
+   "words": [
+    "Ny\u00e5rsafton 2026",
+    "Ny\u00e5rsafton 2026",
+    "Ny\u00e5rsafton 2026",
+    "5",
+    "5",
+    "5"
+   ]
+  },
+  "overlay_material": {
+   "ok": true,
+   "material": "/Engine/Transient.MID_M_LundenNewYearScreen_62"
+  },
+  "visit_count1": {
+   "ok": true,
+   "phase": 1,
+   "left": 1,
+   "flutes": true,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "cheer_starts_show": {
+   "ok": true,
+   "shows": 1
+  },
+  "cheer_words": {
+   "ok": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ]
+  },
+  "bursts": {
+   "ok": true,
+   "bursts": 7,
+   "launches": 9
+  },
+  "visit_cheer": {
+   "ok": true,
+   "phase": 2,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "visit_afterCheer": {
+   "ok": true,
+   "phase": 0,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "release_restores": {
+   "ok": true,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "start": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ]
+  },
+  "programme_back": {
+   "ok": true,
+   "material": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_tv_l0_x425_z798__1.StaticMeshComponent0.MID_M_LundenLoungeTV_0"
+  },
+  "one_show_per_passage": {
+   "ok": true,
+   "shows": 1
+  },
+  "visit_glassesLast": {
+   "ok": true,
+   "phase": 0,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "visit_glassesGone": {
+   "ok": true,
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "jump_back_one_more": {
+   "ok": true,
+   "shows": 2
+  },
+  "paused_over_midnight_one_more": {
+   "ok": true,
+   "shows": 3
+  },
+  "restart_in_greeting": {
+   "ok": true,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": true,
+     "channel": 5
+    },
+    {
+     "id": "bedroom3",
+     "on": true,
+     "channel": 2
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 4
+    }
+   ],
+   "shows": 1
+  },
+  "restart_release": {
+   "ok": true,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": false,
+     "channel": 0
+    }
+   ]
+  },
+  "visit_otherDay": {
+   "ok": true,
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "flutesVisible": true,
+   "wordsShown": true
+  },
+  "reopen_outside": {
+   "ok": true,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": false,
+     "channel": 0
+    }
+   ]
+  },
+  "ordinary_toggle": {
+   "ok": true
+  }
+ },
+ "visits": [
+  {
+   "label": "before",
+   "civil": "2026-12-31T23:59:45",
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 0,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": false,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "justBefore",
+   "civil": "2026-12-31T23:59:49.5",
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 0,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": false,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "count5",
+   "civil": "2026-12-31T23:59:55.5",
+   "phase": 1,
+   "left": 5,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": true,
+     "channel": 3
+    },
+    {
+     "id": "bedroom3",
+     "on": true,
+     "channel": 5
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 0,
+   "web": {
+    "phase": 1,
+    "left": 5,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Ny\u00e5rsafton 2026",
+    "Ny\u00e5rsafton 2026",
+    "Ny\u00e5rsafton 2026",
+    "5",
+    "5",
+    "5"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "count1",
+   "civil": "2026-12-31T23:59:59.5",
+   "phase": 1,
+   "left": 1,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": true,
+     "channel": 3
+    },
+    {
+     "id": "bedroom3",
+     "on": true,
+     "channel": 5
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 0,
+   "web": {
+    "phase": 1,
+    "left": 1,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Ny\u00e5rsafton 2026",
+    "Ny\u00e5rsafton 2026",
+    "Ny\u00e5rsafton 2026",
+    "1",
+    "1",
+    "1"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "cheer",
+   "civil": "2027-01-01T00:00:30",
+   "phase": 2,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": true,
+     "channel": 3
+    },
+    {
+     "id": "bedroom3",
+     "on": true,
+     "channel": 5
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 1,
+   "web": {
+    "phase": 2,
+    "left": 0,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "afterCheer",
+   "civil": "2027-01-01T00:01:05",
+   "phase": 0,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 1,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "glassesLast",
+   "civil": "2027-01-01T03:59:50",
+   "phase": 0,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 1,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "glassesGone",
+   "civil": "2027-01-01T04:00:05",
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 1,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": false,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "afterCheer",
+   "civil": "2027-01-01T00:01:05",
+   "phase": 0,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 3
+    }
+   ],
+   "shows": 3,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "cheer",
+   "civil": "2027-01-01T00:00:30",
+   "phase": 2,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": true,
+     "channel": 5
+    },
+    {
+     "id": "bedroom3",
+     "on": true,
+     "channel": 2
+    },
+    {
+     "id": "lounge",
+     "on": true,
+     "channel": 4
+    }
+   ],
+   "shows": 1,
+   "web": {
+    "phase": 2,
+    "left": 0,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "afterCheer",
+   "civil": "2027-01-01T00:01:05",
+   "phase": 0,
+   "left": 0,
+   "flutes": true,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": false,
+     "channel": 0
+    }
+   ],
+   "shows": 1,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": true,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "Gott nytt \u00e5r!",
+    "2027",
+    "2027",
+    "2027"
+   ],
+   "wordsShown": true
+  },
+  {
+   "label": "otherDay",
+   "civil": "2027-01-02T00:00:30",
+   "phase": 0,
+   "left": 0,
+   "flutes": false,
+   "year": 2027,
+   "tvs": [
+    {
+     "id": "bedroom1",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "bedroom3",
+     "on": false,
+     "channel": 0
+    },
+    {
+     "id": "lounge",
+     "on": false,
+     "channel": 0
+    }
+   ],
+   "shows": 0,
+   "web": {
+    "phase": 0,
+    "left": 0,
+    "glasses": false,
+    "year": 2027
+   },
+   "flutesVisible": true,
+   "words": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "wordsShown": true
+  }
+ ],
+ "shots": {
+  "unreal-before": [
+   1280,
+   720
+  ],
+  "unreal-count5": [
+   1280,
+   720
+  ],
+  "unreal-cheer": [
+   1280,
+   720
+  ],
+  "unreal-fireworks": [
+   1280,
+   720
+  ],
+  "unreal-after": [
+   1280,
+   720
+  ],
+  "unreal-gone": [
+   1280,
+   720
+  ]
+ },
+ "start": [
+  {
+   "id": "bedroom1",
+   "on": false,
+   "channel": 0
+  },
+  {
+   "id": "bedroom3",
+   "on": false,
+   "channel": 0
+  },
+  {
+   "id": "lounge",
+   "on": true,
+   "channel": 3
+  }
+ ]
+}

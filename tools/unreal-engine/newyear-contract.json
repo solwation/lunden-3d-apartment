@@ -1,0 +1,1743 @@
+{
+ "issue": 2709,
+ "sources": {
+  "src/newyear.js": "e7ff0155fb20b4870b319af483f2a0da9160bc9da9b989fb463c972b17db3d09",
+  "src/fireworks.js": "012479a517a6062621b7855d3e1d8d1d6dd49565f0b39e9cc00db276200c9e15",
+  "tools/unreal-engine/newyear-contract.mjs": "32d1c695c92fd1d23e86362d65c5dabe281659b4bc9056789aa17ca3ccdc2498"
+ },
+ "transcribed": {
+  "newYearPhase": "3aef827877fa57974fb0cf8fb5632ef14bf0ea4f19108c05978a2acd7982848d",
+  "glassesOut": "4771416974624ab978f957cc92208b0286dedcbb9ca9d0dc4117477b88846cd1",
+  "drawNewYear": "597d469118a4f04639589d405742dee3d7d4dc26fa55f5b901cdae80b61a735b",
+  "fluteShapes": "e3a4c9ab881526a88f188020ecf90aa7dd1fef189bf26c1685094d223406b0b6",
+  "update": "07bb6b4755a7152c9ec7c417088880779074c5c9fcdfbc3ea1cc8ade5c126e05",
+  "NEW_YEAR": "c2182a7ac0ffa0b9386ed02c225cd59f63b6d321c638d526e2a4ed5bce7369d8",
+  "FIREWORKS": "e31a4bbf653e67fbf73630e944a215720227613c49916aaf30a8f9dc3b216e79",
+  "fireworks": "012479a517a6062621b7855d3e1d8d1d6dd49565f0b39e9cc00db276200c9e15",
+  "liquidGeometry": "2d2b8e4bdcd15fceb4530a03e277fd384e67e3ae2c36e2e678b3c53f99732b26"
+ },
+ "newYear": {
+  "count": 10,
+  "cheer": 60,
+  "glassesUntil": 4
+ },
+ "overlay": {
+  "background": {
+   "inner": "#1b2d63",
+   "outer": "#08102a",
+   "innerRadius": 0.1,
+   "outerRadiusOfWidth": 0.7
+  },
+  "count": {
+   "title": {
+    "text": "Nyårsafton {year-1}",
+    "y": 0.14,
+    "size": 0.09,
+    "weight": 600,
+    "colour": "#f3cf6a"
+   },
+   "digit": {
+    "y": 0.56,
+    "size": 0.62,
+    "weight": 800,
+    "colour": "#ffffff",
+    "pop": {
+     "from": 0.75,
+     "gain": 0.18
+    }
+   },
+   "glow": [
+    0.62,
+    0.5,
+    0.28
+   ]
+  },
+  "cheer": {
+   "title": {
+    "text": "Gott nytt år!",
+    "y": 0.42,
+    "size": 0.2,
+    "weight": 800,
+    "colour": "#f3cf6a"
+   },
+   "digit": {
+    "text": "{year}",
+    "y": 0.7,
+    "size": 0.24,
+    "weight": 700,
+    "colour": "#ffffff"
+   },
+   "glow": [
+    0.12,
+    0.8,
+    0.45
+   ]
+  }
+ },
+ "flutes": {
+  "places": [
+   [
+    386,
+    1036,
+    47
+   ],
+   [
+    399,
+    1044,
+    47
+   ],
+   [
+    412,
+    1035,
+    47
+   ],
+   [
+    415,
+    1052,
+    47
+   ]
+  ],
+  "outer": [
+   [
+    0,
+    0
+   ],
+   [
+    3.5,
+    0
+   ],
+   [
+    3.5,
+    0.3
+   ],
+   [
+    0.64,
+    0.8
+   ],
+   [
+    0.4,
+    1.4
+   ],
+   [
+    0.4,
+    8.24
+   ],
+   [
+    1,
+    9.24
+   ],
+   [
+    2.38,
+    12.43
+   ],
+   [
+    2.8,
+    18.172
+   ],
+   [
+    2.688,
+    22
+   ]
+  ],
+  "inner": [
+   [
+    0.01,
+    9.64
+   ],
+   [
+    0.8,
+    9.64
+   ],
+   [
+    2.24,
+    12.43
+   ],
+   [
+    2.604,
+    18.172
+   ],
+   [
+    2.52,
+    21.7
+   ]
+  ],
+  "liquid": [
+   [
+    0,
+    9.64
+   ],
+   [
+    0.01,
+    9.64
+   ],
+   [
+    2.24,
+    12.43
+   ],
+   [
+    2.604,
+    18.172
+   ],
+   [
+    2.563071,
+    19.891
+   ],
+   [
+    2.560508,
+    19.891
+   ],
+   [
+    0,
+    19.891
+   ]
+  ],
+  "segments": 16,
+  "liquidSegments": 24,
+  "glass": {
+   "colour": "#e8f0f2",
+   "opacity": 0.35,
+   "roughness": 0.05
+  },
+  "champagne": {
+   "colour": "#eed98a",
+   "opacity": 0.6,
+   "roughness": 0.15
+  }
+ },
+ "fireworks": {
+  "seconds": 180,
+  "shells": 22,
+  "sparks": 26,
+  "phoneShells": 12,
+  "phoneSparks": 16,
+  "interval": [
+   0.25,
+   0.55
+  ],
+  "finale": 15,
+  "finaleInterval": 0.1,
+  "phoneInterval": [
+   0.45,
+   0.9
+  ],
+  "area": {
+   "x": [
+    -48,
+    16
+   ],
+   "z": [
+    4,
+    56
+   ]
+  },
+  "height": [
+   28,
+   55
+  ],
+  "radius": [
+   8,
+   16
+  ],
+  "rise": [
+   1.1,
+   1.8
+  ],
+  "life": 2.6,
+  "flash": {
+   "hemi": 0.55,
+   "ambient": 0.25,
+   "decay": 4.5,
+   "indoors": 0.4
+  },
+  "soundDistance": 10,
+  "volume": 0.5,
+  "areaUnreal": {
+   "x": [
+    -4800,
+    1600
+   ],
+   "y": [
+    400,
+    5600
+   ]
+  },
+  "heightCm": [
+   2800,
+   5500
+  ],
+  "radiusCm": [
+   800,
+   1600
+  ],
+  "fallCmPerS2": 130,
+  "spreadRate": 2.6,
+  "slotFree": 4.7,
+  "palette": [
+   [
+    1,
+    0.25,
+    0.2
+   ],
+   [
+    1,
+    0.75,
+    0.2
+   ],
+   [
+    0.3,
+    0.7,
+    1
+   ],
+   [
+    0.4,
+    1,
+    0.45
+   ],
+   [
+    1,
+    0.4,
+    0.9
+   ],
+   [
+    1,
+    1,
+    0.9
+   ],
+   [
+    0.7,
+    0.45,
+    1
+   ]
+  ],
+  "crackle": 0.3
+ },
+ "visits": [
+  {
+   "label": "before",
+   "civil": "2026-12-31T23:59:45",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": false,
+   "year": 2027
+  },
+  {
+   "label": "justBefore",
+   "civil": "2026-12-31T23:59:49.5",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": false,
+   "year": 2027
+  },
+  {
+   "label": "count5",
+   "civil": "2026-12-31T23:59:55.5",
+   "phase": "count",
+   "left": 5,
+   "frac": 0.5,
+   "glasses": true,
+   "year": 2027
+  },
+  {
+   "label": "count1",
+   "civil": "2026-12-31T23:59:59.5",
+   "phase": "count",
+   "left": 1,
+   "frac": 0.5,
+   "glasses": true,
+   "year": 2027
+  },
+  {
+   "label": "midnight",
+   "civil": "2027-01-01T00:00:00",
+   "phase": "cheer",
+   "left": 0,
+   "frac": 0,
+   "glasses": true,
+   "year": 2027
+  },
+  {
+   "label": "cheer",
+   "civil": "2027-01-01T00:00:30",
+   "phase": "cheer",
+   "left": 0,
+   "frac": 0,
+   "glasses": true,
+   "year": 2027
+  },
+  {
+   "label": "afterCheer",
+   "civil": "2027-01-01T00:01:05",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": true,
+   "year": 2027
+  },
+  {
+   "label": "glassesLast",
+   "civil": "2027-01-01T03:59:50",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": true,
+   "year": 2027
+  },
+  {
+   "label": "glassesGone",
+   "civil": "2027-01-01T04:00:05",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": false,
+   "year": 2027
+  },
+  {
+   "label": "otherDay",
+   "civil": "2027-01-02T00:00:30",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": false,
+   "year": 2027
+  },
+  {
+   "label": "lastYearsEve",
+   "civil": "2026-12-30T23:59:55",
+   "phase": "",
+   "left": 0,
+   "frac": 0,
+   "glasses": false,
+   "year": 2027
+  }
+ ],
+ "timeline": [
+  {
+   "seconds": -40,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -39.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -39,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -38.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -38,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -37.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -37,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -36.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -36,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -35.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -35,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -34.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -34,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -33.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -33,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -32.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -32,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -31.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -31,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -30.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -30,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -29.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -29,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -28.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -28,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -27.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -27,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -26.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -26,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -25.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -25,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -24.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -24,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -23.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -23,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -22.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -22,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -21.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -21,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -20.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -20,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -19.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -19,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -18.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -18,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -17.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -17,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -16.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -16,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -15.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -15,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -14.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -14,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -13.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -13,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -12.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -12,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -11.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -11,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -10.5,
+   "phase": "",
+   "left": 0,
+   "glasses": false
+  },
+  {
+   "seconds": -10,
+   "phase": "count",
+   "left": 10,
+   "glasses": true
+  },
+  {
+   "seconds": -9.5,
+   "phase": "count",
+   "left": 10,
+   "glasses": true
+  },
+  {
+   "seconds": -9,
+   "phase": "count",
+   "left": 10,
+   "glasses": true
+  },
+  {
+   "seconds": -8.5,
+   "phase": "count",
+   "left": 9,
+   "glasses": true
+  },
+  {
+   "seconds": -8,
+   "phase": "count",
+   "left": 9,
+   "glasses": true
+  },
+  {
+   "seconds": -7.5,
+   "phase": "count",
+   "left": 8,
+   "glasses": true
+  },
+  {
+   "seconds": -7,
+   "phase": "count",
+   "left": 7,
+   "glasses": true
+  },
+  {
+   "seconds": -6.5,
+   "phase": "count",
+   "left": 7,
+   "glasses": true
+  },
+  {
+   "seconds": -6,
+   "phase": "count",
+   "left": 6,
+   "glasses": true
+  },
+  {
+   "seconds": -5.5,
+   "phase": "count",
+   "left": 6,
+   "glasses": true
+  },
+  {
+   "seconds": -5,
+   "phase": "count",
+   "left": 6,
+   "glasses": true
+  },
+  {
+   "seconds": -4.5,
+   "phase": "count",
+   "left": 5,
+   "glasses": true
+  },
+  {
+   "seconds": -4,
+   "phase": "count",
+   "left": 5,
+   "glasses": true
+  },
+  {
+   "seconds": -3.5,
+   "phase": "count",
+   "left": 4,
+   "glasses": true
+  },
+  {
+   "seconds": -3,
+   "phase": "count",
+   "left": 3,
+   "glasses": true
+  },
+  {
+   "seconds": -2.5,
+   "phase": "count",
+   "left": 3,
+   "glasses": true
+  },
+  {
+   "seconds": -2,
+   "phase": "count",
+   "left": 2,
+   "glasses": true
+  },
+  {
+   "seconds": -1.5,
+   "phase": "count",
+   "left": 2,
+   "glasses": true
+  },
+  {
+   "seconds": -1,
+   "phase": "count",
+   "left": 2,
+   "glasses": true
+  },
+  {
+   "seconds": -0.5,
+   "phase": "count",
+   "left": 1,
+   "glasses": true
+  },
+  {
+   "seconds": 0,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 0.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 1,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 1.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 2,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 2.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 3,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 3.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 4,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 4.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 5.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 6,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 6.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 7,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 7.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 8,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 8.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 9,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 9.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 10,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 10.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 11,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 11.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 12,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 12.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 13,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 13.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 14,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 14.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 15,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 15.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 16,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 16.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 17,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 17.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 18,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 18.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 19,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 19.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 20,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 20.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 21,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 21.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 22,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 22.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 23,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 23.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 24,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 24.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 25,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 25.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 26,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 26.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 27,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 27.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 28,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 28.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 29,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 29.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 30,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 30.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 31,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 31.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 32,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 32.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 33,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 33.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 34,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 34.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 35,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 35.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 36,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 36.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 37,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 37.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 38,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 38.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 39,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 39.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 40,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 40.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 41,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 41.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 42,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 42.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 43,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 43.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 44,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 44.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 45,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 45.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 46,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 46.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 47,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 47.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 48,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 48.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 49,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 49.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 50,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 50.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 51,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 51.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 52,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 52.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 53,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 53.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 54,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 54.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 55,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 55.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 56,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 56.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 57,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 57.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 58,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 58.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 59,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 59.5,
+   "phase": "cheer",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 60,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 60.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 61,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 61.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 62,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 62.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 63,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 63.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 64,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 64.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 65,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 65.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 66,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 66.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 67,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 67.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 68,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 68.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 69,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 69.5,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  },
+  {
+   "seconds": 70,
+   "phase": "",
+   "left": 0,
+   "glasses": true
+  }
+ ]
+}

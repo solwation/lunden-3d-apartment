@@ -1,0 +1,158 @@
+{
+ "web-before": {
+  "civil": [
+   2026,
+   12,
+   31,
+   23,
+   59,
+   45
+  ],
+  "phase": "",
+  "left": 0,
+  "out": false,
+  "flutes": 0,
+  "tvsOpen": [
+   false,
+   false,
+   false
+  ],
+  "forced": 0,
+  "fireworks": {
+   "left": 0,
+   "bursts": 0,
+   "flash": 0,
+   "shells": 0
+  }
+ },
+ "web-count5": {
+  "civil": [
+   2026,
+   12,
+   31,
+   23,
+   59,
+   55.5
+  ],
+  "phase": "count",
+  "left": 5,
+  "out": true,
+  "flutes": 4,
+  "tvsOpen": [
+   true,
+   true,
+   true
+  ],
+  "forced": 3,
+  "fireworks": {
+   "left": 0,
+   "bursts": 0,
+   "flash": 0,
+   "shells": 0
+  }
+ },
+ "web-cheer": {
+  "civil": [
+   2027,
+   1,
+   1,
+   0,
+   0,
+   2
+  ],
+  "phase": "cheer",
+  "left": 0,
+  "out": true,
+  "flutes": 4,
+  "tvsOpen": [
+   true,
+   true,
+   true
+  ],
+  "forced": 3,
+  "fireworks": {
+   "left": 179.88333333333324,
+   "bursts": 0,
+   "flash": 0,
+   "shells": 1
+  }
+ },
+ "web-fireworks": {
+  "civil": [
+   2027,
+   1,
+   1,
+   0,
+   0,
+   2
+  ],
+  "phase": "cheer",
+  "left": 0,
+  "out": true,
+  "flutes": 4,
+  "tvsOpen": [
+   true,
+   true,
+   true
+  ],
+  "forced": 3,
+  "fireworks": {
+   "left": 173.46666666666675,
+   "bursts": 14,
+   "flash": 0.3905981205649439,
+   "shells": 11
+  }
+ },
+ "web-after": {
+  "civil": [
+   2027,
+   1,
+   1,
+   0,
+   1,
+   5
+  ],
+  "phase": "",
+  "left": 0,
+  "out": true,
+  "flutes": 4,
+  "tvsOpen": [
+   false,
+   false,
+   false
+  ],
+  "forced": 0,
+  "fireworks": {
+   "left": 173.04999999999993,
+   "bursts": 14,
+   "flash": 0.05990016182892833,
+   "shells": 12
+  }
+ },
+ "web-gone": {
+  "civil": [
+   2027,
+   1,
+   1,
+   4,
+   0,
+   5
+  ],
+  "phase": "",
+  "left": 0,
+  "out": false,
+  "flutes": 0,
+  "tvsOpen": [
+   false,
+   false,
+   false
+  ],
+  "forced": 0,
+  "fireworks": {
+   "left": 172.48333333333306,
+   "bursts": 17,
+   "flash": 0.19139301077675525,
+   "shells": 11
+  }
+ }
+}

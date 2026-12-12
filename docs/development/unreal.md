@@ -1521,7 +1521,7 @@ The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inc
   date and hour (the test hooks).
 - **Not ported (G20).** The web recalculates coverage when the player rearranges furniture. Unreal uses the poses at export. The kitchen calendar's
   date choice, sub-levels streamed in after BeginPlay (all are `always` today), the tree's animated light string and the rest of G20
-  (New Year, Santa, fireworks) are not ported.
+  (Santa) are not ported; New Year and its fireworks are #2709 ([New Year on the TVs](#new-year-on-the-tvs-flutes-and-fireworks-2359-2709)).
 
 Both season assets are committed (#2380): `MPC_LundenVegetation` (the `Month` the crowns, lawns and river read) and
 `BPC_LundenSeasons`. `sync-import.ps1` runs `build_seasons.py` before the import, so a fresh checkout needs no manual
@@ -6660,6 +6660,39 @@ The launcher carries feet and crouch as on land (no launcher change).
   Results: [#2707 verification](../verification/2707/README.md).
 - **Not ported (#2707):** the diving mask (`SWIM.dive.mask`), the swim stroke's speed jump (`swimStroke`), the stroke's tempo
   following the speed (`strokeHz` × speed), and swimming anywhere but the local reach (Unreal has no other swimmable water).
+
+### New Year on the TVs, flutes and fireworks (#2359, #2709)
+
+The web's New Year (`src/newyear.js`, `src/fireworks.js`, #1199/#1200/#1222) runs from the game's civil date and hour, so
+Unreal reads the same from the ordinary Sky clock, which carries #2349's shared world time (`build_world_clock.py`).
+
+- **Contract:** `newyear-contract.mjs` runs the web's own `newYearPhase` and `glassesOut` (from the file's text) and writes
+  `newyear-contract.json`. It holds the phase times, `drawNewYear`'s texts, places, sizes, colours and Ambilight HSL, and the
+  flutes' places and lathe profiles with the poured champagne. It also has the fireworks' parameters, the civil times the
+  test visits and a half-second timeline across midnight. `--check` fails when the transcribed web bodies change;
+  `tests/newyear-contract.test.mjs` checks it.
+- **Game:** `build_new_year.py` (after `build_lounge_tv.py`, on `Level_l1007_interaction`) builds `BP_LundenNewYear`, which
+  follows `NewYear.update` every frame:
+  - The countdown (the last 10 s of 31 December) and the greeting (the first minute of 1 January) switch on every home TV
+    that is off through its own `Toggle`. Power and programme are kept first.
+  - Every open set shows the overlay: `M_LundenNewYearScreen`'s gradient, plus two unlit `TextRender`s with
+    "Nyårsafton 2026" and the number, or "Gott nytt år!" and the year. The set's Ambilight takes the overlay's colour.
+  - Afterwards the sets it switched on go off with their programme back, and the others show their programme again.
+  - Entering the greeting starts the fireworks, also after a late start, a jump or a pause over midnight, as on the web.
+  - From the countdown until 04:00 the four flutes stand full on the coffee table.
+- **Fireworks:** 22 shell meshes, each a rocket and 26 sparks as camera-facing quads. `M_LundenFireworkSpark` (additive)
+  moves them from the launch the Blueprint writes into the shell's custom primitive data: the rise, burst, spread, fall,
+  fade and crackle of `fireworks.js`. A launch every 0.25–0.55 s (finale 0.1 s) goes into a free shell. Each burst moves
+  one unshadowed point light there with the web's flash and decay (#2952: a real light where the web lifts its
+  hemisphere light).
+- **Test:** `tests/test_new_year.py` (PIE `-WithRhi`) needs `-LundenPlayersBridge=` with a private directory and its
+  `new-year-2709-fixture` marker. It writes world-time anchors as `test_season_world_clock.py` does and visits the times in
+  the contract, comparing phase, number, year and flutes with the web. It also checks the sets switched on and back, the
+  programme material back, one show per midnight passage (including a jump back and a pause over midnight), a restart in
+  the greeting and on 2 January, and the ordinary `Toggle` afterwards. `tests/newyear-web.cjs` takes the web's pictures.
+  Results: [#2709 verification](../verification/2709/README.md).
+- **Not ported (#2709):** the fireworks' sounds, the flutes as glasses to take and drink from (#1222), the mains /
+  furniture-hidden gate and the New Year toast lines.
 
 ### The courtyard slide ride (#2358, #2708)
 
