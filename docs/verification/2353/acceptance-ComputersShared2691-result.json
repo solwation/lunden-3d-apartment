@@ -1,0 +1,103 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "local Lime before the room",
+      "pass": true
+    },
+    {
+      "name": "entering: off, nobody",
+      "pass": true
+    },
+    {
+      "name": "E on an off computer: only the room's power, no game here",
+      "pass": true
+    },
+    {
+      "name": "switched on: the start page",
+      "pass": true
+    },
+    {
+      "name": "their picture is drawn: the very board",
+      "pass": true
+    },
+    {
+      "name": "the newest picture only",
+      "pass": true
+    },
+    {
+      "name": "refused here: nothing goes out, nothing starts",
+      "pass": true
+    },
+    {
+      "name": "the claim alone: no game before the room's answer",
+      "pass": true
+    },
+    {
+      "name": "in control on Klossar: no app request",
+      "pass": true
+    },
+    {
+      "name": "our picture for the launcher",
+      "pass": true,
+      "frame": [
+        "shared",
+        "scr",
+        "pc-lime",
+        "blocks",
+        "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "2",
+        "0",
+        "2",
+        "1",
+        "3",
+        "0",
+        "0",
+        "1",
+        "r"
+      ]
+    },
+    {
+      "name": "paced: a few pictures a second, not one a frame",
+      "pass": true,
+      "sent": 6
+    },
+    {
+      "name": "the key asks; the room's answer changes the monitor",
+      "pass": true
+    },
+    {
+      "name": "the start page: still in control, no round",
+      "pass": true
+    },
+    {
+      "name": "no round on the start page",
+      "pass": true
+    },
+    {
+      "name": "no duplicate command across the reconnect",
+      "pass": true,
+      "packets": [
+        "shared\tpc\tpc-lime\tpower\t0\t1",
+        "shared\tpc\tpc-lime\tclaim\t4",
+        "shared\tpc\tpc-lime\tapp\t5\tmenu",
+        "shared\tpc\tpc-lime\tapp\t6\tblocks",
+        "shared\tpc\tpc-lime\tpower\t7\t0",
+        "shared\tpc\tpc-lime\trelease\t7"
+      ]
+    }
+  ],
+  "packets": [
+    "shared\tpc\tpc-lime\tpower\t0\t1",
+    "shared\tpc\tpc-lime\tclaim\t4",
+    "shared\tpc\tpc-lime\tapp\t5\tmenu",
+    "shared\tpc\tpc-lime\tapp\t6\tblocks",
+    "shared\tpc\tpc-lime\tpower\t7\t0",
+    "shared\tpc\tpc-lime\trelease\t7"
+  ],
+  "pictures": [
+    "shared\tscr\tpc-lime\tblocks\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\t2\t0\t2\t7\t3\t0\t0\t1\tr",
+    "shared\tscr\tpc-lime\tblocks\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\t-1\t0\t2\t7\t3\t0\t0\t1\to",
+    "shared\tscr\tpc-lime\tblocks\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\t-1\t0\t2\t7\t3\t0\t0\t1\to"
+  ]
+}

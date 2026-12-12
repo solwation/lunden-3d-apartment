@@ -1,0 +1,136 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "their Meteoriter is drawn from their picture",
+      "pass": true,
+      "state": {
+        "Shared": true,
+        "RoomOwner": 2,
+        "RoomApp": "meteors",
+        "Session": false,
+        "Watching": true,
+        "FeedApp": "meteors",
+        "FeedN": 3001,
+        "MScore": 70,
+        "MRunning": true,
+        "MetFramesSent": 0,
+        "RoundsPosted": 0,
+        "TopsAsked": 0
+      }
+    },
+    {
+      "name": "watching never plays: nothing steps, nothing goes out",
+      "pass": true
+    },
+    {
+      "name": "the Meteoriter picture is forgotten",
+      "pass": true,
+      "state": {
+        "Shared": true,
+        "RoomOwner": 2,
+        "RoomApp": "blocks",
+        "Session": false,
+        "Watching": false,
+        "FeedApp": "",
+        "FeedN": 3007,
+        "MScore": 0,
+        "MRunning": false,
+        "MetFramesSent": 0,
+        "RoundsPosted": 0,
+        "TopsAsked": 0
+      }
+    },
+    {
+      "name": "their Klossar is drawn",
+      "pass": true
+    },
+    {
+      "name": "the lists are asked for with our profile",
+      "pass": true,
+      "asks": [
+        "shared\tgame\tget\tklossar\t347CAD0D4A03EFA5B7E11F81978C4E74",
+        "shared\tgame\tget\tmeteoriter\t347CAD0D4A03EFA5B7E11F81978C4E74"
+      ]
+    },
+    {
+      "name": "our Meteoriter picture for the launcher",
+      "pass": true,
+      "frame": [
+        "shared",
+        "scr",
+        "pc-lime",
+        "meteors",
+        "20",
+        "1",
+        "3",
+        "r",
+        "1",
+        "1",
+        "0",
+        "0",
+        "16.0",
+        "10.0",
+        "-1.570796",
+        "16.0,7.88",
+        "25.732647,11.528312,2.974456,0;4.237989,17.004525,1.52147,0;17.219013,3.82866,3.677419,1;17.17716,3.992801,4.611469,1"
+      ]
+    },
+    {
+      "name": "paced: at most SCREEN_SHARE.hz a second",
+      "pass": true,
+      "sent": 6
+    },
+    {
+      "name": "the shared list: names, scores, our row",
+      "pass": true
+    },
+    {
+      "name": "one post for the round",
+      "pass": true,
+      "posted": [
+        "shared\tgame\tput\tmeteoriter\t347CAD0D4A03EFA5B7E11F81978C4E74\t40\t13016\t1"
+      ]
+    },
+    {
+      "name": "no duplicate command across the reconnect",
+      "pass": true
+    }
+  ],
+  "shots": {
+    "unreal-watch-meteoriter": [
+      1014,
+      550
+    ],
+    "unreal-watch-meteoriter-grid": [
+      1014,
+      550
+    ],
+    "unreal-watch-klossar": [
+      1014,
+      550
+    ],
+    "unreal-meteoriter-shared-top": [
+      1014,
+      550
+    ],
+    "unreal-reconnect-watch": [
+      1014,
+      550
+    ]
+  },
+  "state": {
+    "Shared": true,
+    "RoomOwner": 2,
+    "RoomApp": "meteors",
+    "Session": false,
+    "Watching": true,
+    "FeedApp": "meteors",
+    "FeedN": 3005,
+    "MScore": 360,
+    "MRunning": true,
+    "MetFramesSent": 53,
+    "RoundsPosted": 1,
+    "TopsAsked": 2
+  }
+}

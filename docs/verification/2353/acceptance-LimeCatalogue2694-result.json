@@ -1,0 +1,4800 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "the catalogue's Unreal games",
+      "pass": true
+    },
+    {
+      "name": "Meteoriter tick 30 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 3,
+        "bullets": 2,
+        "score": 0,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 30,
+        "ship": {
+          "x": 15.294741,
+          "y": 9.23783,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 3,
+        "bullets": 2,
+        "score": 0,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.2793104881866384e-07
+    },
+    {
+      "name": "Meteoriter tick 60 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 3,
+        "bullets": 4,
+        "score": 0,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 60,
+        "ship": {
+          "x": 13.905954,
+          "y": 8.520591,
+          "a": -5.700796,
+          "alive": true
+        },
+        "rocks": 3,
+        "bullets": 4,
+        "score": 0,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267948986973579e-07
+    },
+    {
+      "name": "Meteoriter tick 90 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 3,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 90,
+        "ship": {
+          "x": 12.825498,
+          "y": 7.962589,
+          "a": -5.700796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 3,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.6681885617895205e-07
+    },
+    {
+      "name": "Meteoriter tick 120 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 4,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 120,
+        "ship": {
+          "x": 11.987219,
+          "y": 7.529988,
+          "a": -5.700796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 4,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.577917671610976e-07
+    },
+    {
+      "name": "Meteoriter tick 150 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 3,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 150,
+        "ship": {
+          "x": 12.380121,
+          "y": 7.881701,
+          "a": -5.630796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 3,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.7055156631993214e-07
+    },
+    {
+      "name": "Meteoriter tick 180 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 4,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 180,
+        "ship": {
+          "x": 13.477128,
+          "y": 8.676492,
+          "a": -3.600796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 4,
+        "score": 20,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.849684369645502e-07
+    },
+    {
+      "name": "Meteoriter tick 210 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 2,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 210,
+        "ship": {
+          "x": 14.330583,
+          "y": 9.294829,
+          "a": -3.600796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 2,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.467341436191873e-07
+    },
+    {
+      "name": "Meteoriter tick 240 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 240,
+        "ship": {
+          "x": 14.992181,
+          "y": 9.777276,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489292419817e-07
+    },
+    {
+      "name": "Meteoriter tick 270 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 270,
+        "ship": {
+          "x": 15.144057,
+          "y": 11.181837,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.3797013837831855e-07
+    },
+    {
+      "name": "Meteoriter tick 300 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 300,
+        "ship": {
+          "x": 15.579059,
+          "y": 13.062495,
+          "a": -7.800796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 90,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.273840321644684e-07
+    },
+    {
+      "name": "Meteoriter tick 330 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 3,
+        "score": 140,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 330,
+        "ship": {
+          "x": 15.917483,
+          "y": 14.525619,
+          "a": -7.800796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 3,
+        "score": 140,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.917414475613668e-07
+    },
+    {
+      "name": "Meteoriter tick 360 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 360,
+        "ship": {
+          "x": 16.180919,
+          "y": 15.661158,
+          "a": -7.800796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.4314271718803866e-07
+    },
+    {
+      "name": "Meteoriter tick 390 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 390,
+        "ship": {
+          "x": 16.452391,
+          "y": 15.295005,
+          "a": -7.730796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.590489162126232e-07
+    },
+    {
+      "name": "Meteoriter tick 420 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 420,
+        "ship": {
+          "x": 16.713963,
+          "y": 14.063949,
+          "a": -5.700796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.515766320878356e-07
+    },
+    {
+      "name": "Meteoriter tick 450 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 450,
+        "ship": {
+          "x": 16.917462,
+          "y": 13.106205,
+          "a": -5.700796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 240,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.950113510204801e-07
+    },
+    {
+      "name": "Meteoriter tick 480 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 3,
+        "score": 290,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 480,
+        "ship": {
+          "x": 17.078182,
+          "y": 12.362444,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 3,
+        "score": 290,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267948995855363e-07
+    },
+    {
+      "name": "Meteoriter tick 510 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 390,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 510,
+        "ship": {
+          "x": 18.274833,
+          "y": 11.577414,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 390,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 540 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 390,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 540,
+        "ship": {
+          "x": 19.726001,
+          "y": 10.295386,
+          "a": -9.900796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 390,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949164609263e-07
+    },
+    {
+      "name": "Meteoriter tick 570 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 390,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 570,
+        "ship": {
+          "x": 20.854989,
+          "y": 9.297987,
+          "a": -9.900796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 390,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949164609263e-07
+    },
+    {
+      "name": "Meteoriter tick 600 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 4,
+        "score": 410,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 600,
+        "ship": {
+          "x": 21.730877,
+          "y": 8.523288,
+          "a": -9.900796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 4,
+        "score": 410,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.899350720677376e-07
+    },
+    {
+      "name": "Meteoriter tick 630 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 3,
+        "score": 410,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 630,
+        "ship": {
+          "x": 21.300067,
+          "y": 8.494008,
+          "a": -9.830796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 3,
+        "score": 410,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.7681136372546007e-07
+    },
+    {
+      "name": "Meteoriter tick 660 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 4,
+        "score": 410,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 660,
+        "ship": {
+          "x": 20.122709,
+          "y": 8.905432,
+          "a": -7.800796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 4,
+        "score": 410,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.9426041098522546e-07
+    },
+    {
+      "name": "Meteoriter tick 690 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 2,
+        "score": 510,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 690,
+        "ship": {
+          "x": 19.206742,
+          "y": 9.225513,
+          "a": -7.800796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 2,
+        "score": 510,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 720 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 510,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 720,
+        "ship": {
+          "x": 18.494087,
+          "y": 9.471777,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 510,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 750 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 2,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 750,
+        "ship": {
+          "x": 17.22049,
+          "y": 8.842539,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 2,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.978292622581648e-07
+    },
+    {
+      "name": "Meteoriter tick 780 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 4,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 780,
+        "ship": {
+          "x": 15.387572,
+          "y": 8.242863,
+          "a": -12.000796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 4,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.588376298324647e-07
+    },
+    {
+      "name": "Meteoriter tick 810 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 3,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 810,
+        "ship": {
+          "x": 13.961589,
+          "y": 7.776323,
+          "a": -12.000796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 3,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.834846176748897e-07
+    },
+    {
+      "name": "Meteoriter tick 840 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 4,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 840,
+        "ship": {
+          "x": 12.854521,
+          "y": 7.414838,
+          "a": -12.000796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 4,
+        "score": 560,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.6712464296660983e-07
+    },
+    {
+      "name": "Meteoriter tick 870 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 870,
+        "ship": {
+          "x": 13.049734,
+          "y": 7.804211,
+          "a": -11.930796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679492356635365e-07
+    },
+    {
+      "name": "Meteoriter tick 900 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 900,
+        "ship": {
+          "x": 14.001592,
+          "y": 8.614922,
+          "a": -9.900796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.011128424963317e-07
+    },
+    {
+      "name": "Meteoriter tick 930 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 930,
+        "ship": {
+          "x": 14.742124,
+          "y": 9.245643,
+          "a": -9.900796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.0344046858820093e-07
+    },
+    {
+      "name": "Meteoriter tick 960 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 960,
+        "ship": {
+          "x": 15.315892,
+          "y": 9.737765,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949164609263e-07
+    },
+    {
+      "name": "Meteoriter tick 990 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 990,
+        "ship": {
+          "x": 15.416796,
+          "y": 11.155808,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.882836748265618e-07
+    },
+    {
+      "name": "Meteoriter tick 1020 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1020,
+        "ship": {
+          "x": 15.825344,
+          "y": 13.041516,
+          "a": -14.100796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.62309569013064e-07
+    },
+    {
+      "name": "Meteoriter tick 1050 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1050,
+        "ship": {
+          "x": 16.143188,
+          "y": 14.50857,
+          "a": -14.100796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679493244813784e-07
+    },
+    {
+      "name": "Meteoriter tick 1080 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1080,
+        "ship": {
+          "x": 16.390567,
+          "y": 15.647163,
+          "a": -14.100796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.76231216239853e-07
+    },
+    {
+      "name": "Meteoriter tick 1110 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1110,
+        "ship": {
+          "x": 16.628526,
+          "y": 15.282445,
+          "a": -14.030796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679493244813784e-07
+    },
+    {
+      "name": "Meteoriter tick 1140 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1140,
+        "ship": {
+          "x": 16.84811,
+          "y": 14.051791,
+          "a": -12.000796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949253427105e-07
+    },
+    {
+      "name": "Meteoriter tick 1170 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1170,
+        "ship": {
+          "x": 17.018943,
+          "y": 13.094361,
+          "a": -12.000796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.727918554436883e-07
+    },
+    {
+      "name": "Meteoriter tick 1200 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1200,
+        "ship": {
+          "x": 17.154272,
+          "y": 12.350803,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.2203401484641745e-07
+    },
+    {
+      "name": "Meteoriter tick 1230 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1230,
+        "ship": {
+          "x": 18.327546,
+          "y": 11.547943,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949342244947e-07
+    },
+    {
+      "name": "Meteoriter tick 1260 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1260,
+        "ship": {
+          "x": 19.749168,
+          "y": 10.243391,
+          "a": -16.200796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 1290 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1290,
+        "ship": {
+          "x": 20.855169,
+          "y": 9.228469,
+          "a": -16.200796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 1320 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1320,
+        "ship": {
+          "x": 21.713195,
+          "y": 8.440178,
+          "a": -16.200796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 660,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 1350 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 2,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1350,
+        "ship": {
+          "x": 21.278287,
+          "y": 8.418945,
+          "a": -16.130796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 2,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 1380 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1380,
+        "ship": {
+          "x": 20.105161,
+          "y": 8.850727,
+          "a": -14.100796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.881310431414931e-07
+    },
+    {
+      "name": "Meteoriter tick 1410 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1410,
+        "ship": {
+          "x": 19.192487,
+          "y": 9.186647,
+          "a": -14.100796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.26794930671781e-07
+    },
+    {
+      "name": "Meteoriter tick 1440 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1440,
+        "ship": {
+          "x": 18.482346,
+          "y": 9.445235,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.314893864432179e-07
+    },
+    {
+      "name": "Meteoriter tick 1470 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1470,
+        "ship": {
+          "x": 17.197006,
+          "y": 8.837792,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 1500 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1500,
+        "ship": {
+          "x": 15.35322,
+          "y": 8.269246,
+          "a": -18.300796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.970110278890161e-07
+    },
+    {
+      "name": "Meteoriter tick 1530 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1530,
+        "ship": {
+          "x": 13.918782,
+          "y": 7.826926,
+          "a": -18.300796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679495021170624e-07
+    },
+    {
+      "name": "Meteoriter tick 1560 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1560,
+        "ship": {
+          "x": 12.80516,
+          "y": 7.484245,
+          "a": -18.300796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.89580364693154e-07
+    },
+    {
+      "name": "Meteoriter tick 1590 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1590,
+        "ship": {
+          "x": 13.0064,
+          "y": 7.870387,
+          "a": -18.230796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679494665899256e-07
+    },
+    {
+      "name": "Meteoriter tick 1620 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1620,
+        "ship": {
+          "x": 13.971372,
+          "y": 8.665062,
+          "a": -16.200796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 810,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.2841511316282777e-07
+    },
+    {
+      "name": "Meteoriter tick 1650 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 1,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1650,
+        "ship": {
+          "x": 14.722106,
+          "y": 9.283307,
+          "a": -16.200796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 1,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.3020209439248447e-07
+    },
+    {
+      "name": "Meteoriter tick 1680 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 2,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1680,
+        "ship": {
+          "x": 15.303836,
+          "y": 9.765763,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 2,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 1710 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1710,
+        "ship": {
+          "x": 15.428388,
+          "y": 11.181948,
+          "a": -18.370796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.927522869735412e-07
+    },
+    {
+      "name": "Meteoriter tick 1740 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1740,
+        "ship": {
+          "x": 15.868444,
+          "y": 13.060551,
+          "a": -20.400796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 1770 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1770,
+        "ship": {
+          "x": 16.210801,
+          "y": 14.522077,
+          "a": -20.400796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 1800 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1800,
+        "ship": {
+          "x": 16.477204,
+          "y": 15.656369,
+          "a": -20.400796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 1830 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1830,
+        "ship": {
+          "x": 16.708931,
+          "y": 15.287715,
+          "a": -20.330796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.369171691109841e-07
+    },
+    {
+      "name": "Meteoriter tick 1860 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 4,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1860,
+        "ship": {
+          "x": 16.907741,
+          "y": 14.053554,
+          "a": -18.300796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 4,
+        "score": 960,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.1600937272789906e-07
+    },
+    {
+      "name": "Meteoriter tick 1890 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 5,
+        "bullets": 2,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1890,
+        "ship": {
+          "x": 17.062411,
+          "y": 13.093396,
+          "a": -18.300796,
+          "alive": true
+        },
+        "rocks": 5,
+        "bullets": 2,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.824695221117281e-07
+    },
+    {
+      "name": "Meteoriter tick 1920 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 5,
+        "bullets": 3,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1920,
+        "ship": {
+          "x": 17.185188,
+          "y": 12.347675,
+          "a": -18.370796,
+          "alive": true
+        },
+        "rocks": 5,
+        "bullets": 3,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679495021170624e-07
+    },
+    {
+      "name": "Meteoriter tick 1950 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 5,
+        "bullets": 3,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1950,
+        "ship": {
+          "x": 18.344773,
+          "y": 11.525206,
+          "a": -20.470796,
+          "alive": true
+        },
+        "rocks": 5,
+        "bullets": 3,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.098689121434518e-07
+    },
+    {
+      "name": "Meteoriter tick 1980 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 5,
+        "bullets": 4,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 1980,
+        "ship": {
+          "x": 19.744241,
+          "y": 10.19694,
+          "a": -22.500796,
+          "alive": true
+        },
+        "rocks": 5,
+        "bullets": 4,
+        "score": 1060,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.8571779370499826e-07
+    },
+    {
+      "name": "Meteoriter tick 2010 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 2,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2010,
+        "ship": {
+          "x": 20.833006,
+          "y": 9.163568,
+          "a": -22.500796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 2,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679496442256095e-07
+    },
+    {
+      "name": "Meteoriter tick 2040 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 3,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2040,
+        "ship": {
+          "x": 21.677645,
+          "y": 8.360964,
+          "a": -22.500796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 3,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679496442256095e-07
+    },
+    {
+      "name": "Meteoriter tick 2070 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 3,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2070,
+        "ship": {
+          "x": 21.242433,
+          "y": 8.347048,
+          "a": -22.430796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 3,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.0161232561786164e-07
+    },
+    {
+      "name": "Meteoriter tick 2100 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 4,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2100,
+        "ship": {
+          "x": 20.076726,
+          "y": 8.798496,
+          "a": -20.400796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 4,
+        "score": 1160,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.092392895671537e-07
+    },
+    {
+      "name": "Meteoriter tick 2130 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 3,
+        "bullets": 3,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2130,
+        "ship": {
+          "x": 19.169823,
+          "y": 9.149715,
+          "a": -20.400796,
+          "alive": true
+        },
+        "rocks": 3,
+        "bullets": 3,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 2160 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 3,
+        "bullets": 4,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2160,
+        "ship": {
+          "x": 18.464127,
+          "y": 9.420207,
+          "a": -20.470796,
+          "alive": true
+        },
+        "rocks": 3,
+        "bullets": 4,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.3453651226977854e-07
+    },
+    {
+      "name": "Meteoriter tick 2190 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 3,
+        "bullets": 3,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2190,
+        "ship": {
+          "x": 17.168751,
+          "y": 8.834463,
+          "a": -22.570796,
+          "alive": true
+        },
+        "rocks": 3,
+        "bullets": 3,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.996951782880842e-07
+    },
+    {
+      "name": "Meteoriter tick 2220 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 3,
+        "bullets": 4,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2220,
+        "ship": {
+          "x": 15.315664,
+          "y": 8.296999,
+          "a": -24.600796,
+          "alive": true
+        },
+        "rocks": 3,
+        "bullets": 4,
+        "score": 1260,
+        "lives": 3,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.3973850338829834e-07
+    },
+    {
+      "name": "Meteoriter tick 2250 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 2,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": false
+      },
+      "want": {
+        "t": 2250,
+        "ship": {
+          "x": 14.94621,
+          "y": 8.189844,
+          "a": -24.600796,
+          "alive": false
+        },
+        "rocks": 2,
+        "bullets": 2,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.26794975080702e-07
+    },
+    {
+      "name": "Meteoriter tick 2280 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 1,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": false
+      },
+      "want": {
+        "t": 2280,
+        "ship": {
+          "x": 14.94621,
+          "y": 8.189844,
+          "a": -24.600796,
+          "alive": false
+        },
+        "rocks": 2,
+        "bullets": 1,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.26794975080702e-07
+    },
+    {
+      "name": "Meteoriter tick 2310 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 1,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2310,
+        "ship": {
+          "x": 16,
+          "y": 9.854975,
+          "a": -1.500796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 1,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489647691184e-07
+    },
+    {
+      "name": "Meteoriter tick 2340 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2340,
+        "ship": {
+          "x": 16,
+          "y": 9.226679,
+          "a": 0.529204,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.709933865143512e-07
+    },
+    {
+      "name": "Meteoriter tick 2370 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2370,
+        "ship": {
+          "x": 16,
+          "y": 8.737875,
+          "a": 0.529204,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.6310621293343956e-07
+    },
+    {
+      "name": "Meteoriter tick 2400 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2400,
+        "ship": {
+          "x": 16.002469,
+          "y": 8.358812,
+          "a": 0.459204,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.6960799754126583e-07
+    },
+    {
+      "name": "Meteoriter tick 2430 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2430,
+        "ship": {
+          "x": 17.063516,
+          "y": 7.800837,
+          "a": -1.640796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.649578428939094e-07
+    },
+    {
+      "name": "Meteoriter tick 2460 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2460,
+        "ship": {
+          "x": 18.372765,
+          "y": 6.66875,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.4614022698397093e-07
+    },
+    {
+      "name": "Meteoriter tick 2490 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2490,
+        "ship": {
+          "x": 19.391341,
+          "y": 5.788003,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.7644425443517093e-07
+    },
+    {
+      "name": "Meteoriter tick 2520 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2520,
+        "ship": {
+          "x": 20.181401,
+          "y": 5.104185,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489292419817e-07
+    },
+    {
+      "name": "Meteoriter tick 2550 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2550,
+        "ship": {
+          "x": 19.715874,
+          "y": 5.203926,
+          "a": -3.600796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.971115359353462e-07
+    },
+    {
+      "name": "Meteoriter tick 2580 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2580,
+        "ship": {
+          "x": 18.535781,
+          "y": 5.759883,
+          "a": -1.570796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489625486724e-07
+    },
+    {
+      "name": "Meteoriter tick 2610 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2610,
+        "ship": {
+          "x": 17.617685,
+          "y": 6.192409,
+          "a": -1.570796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.1171099951498036e-07
+    },
+    {
+      "name": "Meteoriter tick 2640 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2640,
+        "ship": {
+          "x": 16.903228,
+          "y": 6.52616,
+          "a": -1.640796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.463300073391906e-07
+    },
+    {
+      "name": "Meteoriter tick 2670 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2670,
+        "ship": {
+          "x": 15.58561,
+          "y": 6.004377,
+          "a": -3.740796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489292419817e-07
+    },
+    {
+      "name": "Meteoriter tick 2700 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2700,
+        "ship": {
+          "x": 13.713781,
+          "y": 5.53322,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267948995855363e-07
+    },
+    {
+      "name": "Meteoriter tick 2730 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2730,
+        "ship": {
+          "x": 12.257525,
+          "y": 5.166667,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.8691349502073535e-07
+    },
+    {
+      "name": "Meteoriter tick 2760 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2760,
+        "ship": {
+          "x": 11.126981,
+          "y": 4.882844,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.632461762492767e-07
+    },
+    {
+      "name": "Meteoriter tick 2790 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2790,
+        "ship": {
+          "x": 11.338084,
+          "y": 5.275525,
+          "a": -5.700796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.878695545329492e-07
+    },
+    {
+      "name": "Meteoriter tick 2820 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2820,
+        "ship": {
+          "x": 12.328168,
+          "y": 6.045563,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489292419817e-07
+    },
+    {
+      "name": "Meteoriter tick 2850 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2850,
+        "ship": {
+          "x": 13.098439,
+          "y": 6.644642,
+          "a": -3.670796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679489292419817e-07
+    },
+    {
+      "name": "Meteoriter tick 2880 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2880,
+        "ship": {
+          "x": 13.695424,
+          "y": 7.112271,
+          "a": -3.740796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.833588356234486e-07
+    },
+    {
+      "name": "Meteoriter tick 2910 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2910,
+        "ship": {
+          "x": 13.869907,
+          "y": 8.52816,
+          "a": -5.840796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.745019903078628e-07
+    },
+    {
+      "name": "Meteoriter tick 2940 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2940,
+        "ship": {
+          "x": 14.376831,
+          "y": 10.393541,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.0394138167698657e-07
+    },
+    {
+      "name": "Meteoriter tick 2970 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 2970,
+        "ship": {
+          "x": 14.77121,
+          "y": 11.84478,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 3000 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3000,
+        "ship": {
+          "x": 15.077985,
+          "y": 12.971069,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.900951520170338e-07
+    },
+    {
+      "name": "Meteoriter tick 3030 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3030,
+        "ship": {
+          "x": 15.295611,
+          "y": 12.596126,
+          "a": -7.800796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 3060 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3060,
+        "ship": {
+          "x": 15.448989,
+          "y": 11.357026,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267948995855363e-07
+    },
+    {
+      "name": "Meteoriter tick 3090 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3090,
+        "ship": {
+          "x": 15.568315,
+          "y": 10.393024,
+          "a": -5.770796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267948995855363e-07
+    },
+    {
+      "name": "Meteoriter tick 3120 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3120,
+        "ship": {
+          "x": 15.663639,
+          "y": 9.644224,
+          "a": -5.840796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.101149464474929e-07
+    },
+    {
+      "name": "Meteoriter tick 3150 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3150,
+        "ship": {
+          "x": 16.792351,
+          "y": 8.780827,
+          "a": -7.940796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949084673205e-07
+    },
+    {
+      "name": "Meteoriter tick 3180 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3180,
+        "ship": {
+          "x": 18.142439,
+          "y": 7.403091,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949164609263e-07
+    },
+    {
+      "name": "Meteoriter tick 3210 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3210,
+        "ship": {
+          "x": 19.192788,
+          "y": 6.331232,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949164609263e-07
+    },
+    {
+      "name": "Meteoriter tick 3240 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3240,
+        "ship": {
+          "x": 20.00759,
+          "y": 5.498772,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.744939292005256e-07
+    },
+    {
+      "name": "Meteoriter tick 3270 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3270,
+        "ship": {
+          "x": 19.572087,
+          "y": 5.500945,
+          "a": -9.900796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.7299092109653884e-07
+    },
+    {
+      "name": "Meteoriter tick 3300 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3300,
+        "ship": {
+          "x": 18.42351,
+          "y": 5.99468,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 3330 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3330,
+        "ship": {
+          "x": 17.529934,
+          "y": 6.378798,
+          "a": -7.870796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949075791421e-07
+    },
+    {
+      "name": "Meteoriter tick 3360 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3360,
+        "ship": {
+          "x": 16.834506,
+          "y": 6.674892,
+          "a": -7.940796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.419008072214069e-07
+    },
+    {
+      "name": "Meteoriter tick 3390 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3390,
+        "ship": {
+          "x": 15.518661,
+          "y": 6.136732,
+          "a": -10.040796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.7549685849569414e-07
+    },
+    {
+      "name": "Meteoriter tick 3420 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3420,
+        "ship": {
+          "x": 13.647235,
+          "y": 5.667079,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949253427105e-07
+    },
+    {
+      "name": "Meteoriter tick 3450 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3450,
+        "ship": {
+          "x": 12.191293,
+          "y": 5.301696,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949253427105e-07
+    },
+    {
+      "name": "Meteoriter tick 3480 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3480,
+        "ship": {
+          "x": 11.061015,
+          "y": 5.018744,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.73580681056751e-07
+    },
+    {
+      "name": "Meteoriter tick 3510 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3510,
+        "ship": {
+          "x": 11.282487,
+          "y": 5.393676,
+          "a": -12.000796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.83330819811556e-07
+    },
+    {
+      "name": "Meteoriter tick 3540 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3540,
+        "ship": {
+          "x": 12.28833,
+          "y": 6.135956,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.627520056033063e-07
+    },
+    {
+      "name": "Meteoriter tick 3570 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3570,
+        "ship": {
+          "x": 13.070862,
+          "y": 6.713439,
+          "a": -9.970796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.6365834432672273e-07
+    },
+    {
+      "name": "Meteoriter tick 3600 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3600,
+        "ship": {
+          "x": 13.677412,
+          "y": 7.164304,
+          "a": -10.040796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.877537076453109e-07
+    },
+    {
+      "name": "Meteoriter tick 3630 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3630,
+        "ship": {
+          "x": 13.877069,
+          "y": 8.571878,
+          "a": -12.140796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 3,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.55331760459876e-07
+    },
+    {
+      "name": "Meteoriter tick 3660 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3660,
+        "ship": {
+          "x": 14.416367,
+          "y": 10.424441,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 2,
+        "bullets": 4,
+        "score": 1360,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.7542961922886207e-07
+    },
+    {
+      "name": "Meteoriter tick 3690 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 2,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3690,
+        "ship": {
+          "x": 14.835932,
+          "y": 11.865708,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 2,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.143628604680316e-07
+    },
+    {
+      "name": "Meteoriter tick 3720 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3720,
+        "ship": {
+          "x": 15.162256,
+          "y": 12.98424,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949342244947e-07
+    },
+    {
+      "name": "Meteoriter tick 3750 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3750,
+        "ship": {
+          "x": 15.374057,
+          "y": 12.603793,
+          "a": -14.100796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.960739481418841e-07
+    },
+    {
+      "name": "Meteoriter tick 3780 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3780,
+        "ship": {
+          "x": 15.506975,
+          "y": 11.360813,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949253427105e-07
+    },
+    {
+      "name": "Meteoriter tick 3810 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3810,
+        "ship": {
+          "x": 15.610384,
+          "y": 10.393792,
+          "a": -12.070796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949253427105e-07
+    },
+    {
+      "name": "Meteoriter tick 3840 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3840,
+        "ship": {
+          "x": 15.693344,
+          "y": 9.642601,
+          "a": -12.140796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.8043553729494306e-07
+    },
+    {
+      "name": "Meteoriter tick 3870 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3870,
+        "ship": {
+          "x": 16.807566,
+          "y": 8.759653,
+          "a": -14.240796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949342244947e-07
+    },
+    {
+      "name": "Meteoriter tick 3900 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3900,
+        "ship": {
+          "x": 18.134443,
+          "y": 7.35887,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 3930 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3930,
+        "ship": {
+          "x": 19.166734,
+          "y": 6.269082,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.5824752941948645e-07
+    },
+    {
+      "name": "Meteoriter tick 3960 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3960,
+        "ship": {
+          "x": 19.967512,
+          "y": 5.422712,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.1248689619521883e-07
+    },
+    {
+      "name": "Meteoriter tick 3990 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 3990,
+        "ship": {
+          "x": 19.532176,
+          "y": 5.431953,
+          "a": -16.200796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.926097219026815e-07
+    },
+    {
+      "name": "Meteoriter tick 4020 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4020,
+        "ship": {
+          "x": 18.392116,
+          "y": 5.944732,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.4346976224574064e-07
+    },
+    {
+      "name": "Meteoriter tick 4050 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4050,
+        "ship": {
+          "x": 17.505166,
+          "y": 6.343666,
+          "a": -14.170796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679493244813784e-07
+    },
+    {
+      "name": "Meteoriter tick 4080 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4080,
+        "ship": {
+          "x": 16.814847,
+          "y": 6.651291,
+          "a": -14.240796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679493244813784e-07
+    },
+    {
+      "name": "Meteoriter tick 4110 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4110,
+        "ship": {
+          "x": 15.490165,
+          "y": 6.135238,
+          "a": -16.340796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 4.779511906249923e-07
+    },
+    {
+      "name": "Meteoriter tick 4140 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4140,
+        "ship": {
+          "x": 13.611126,
+          "y": 5.697045,
+          "a": -18.370796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679495021170624e-07
+    },
+    {
+      "name": "Meteoriter tick 4170 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4170,
+        "ship": {
+          "x": 12.149262,
+          "y": 5.356137,
+          "a": -18.370796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.803230921306522e-07
+    },
+    {
+      "name": "Meteoriter tick 4200 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4200,
+        "ship": {
+          "x": 11.014397,
+          "y": 5.092185,
+          "a": -18.370796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 4,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679495021170624e-07
+    },
+    {
+      "name": "Meteoriter tick 4230 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4230,
+        "ship": {
+          "x": 11.242151,
+          "y": 5.463307,
+          "a": -18.300796,
+          "alive": true
+        },
+        "rocks": 1,
+        "bullets": 3,
+        "score": 1460,
+        "lives": 2,
+        "wave": 1,
+        "running": true
+      },
+      "off": 3.2679495021170624e-07
+    },
+    {
+      "name": "Meteoriter tick 4260 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 4,
+        "bullets": 3,
+        "score": 1560,
+        "lives": 2,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4260,
+        "ship": {
+          "x": 12.26034,
+          "y": 6.188543,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 4,
+        "bullets": 3,
+        "score": 1560,
+        "lives": 2,
+        "wave": 2,
+        "running": true
+      },
+      "off": 4.68354675930982e-07
+    },
+    {
+      "name": "Meteoriter tick 4290 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 5,
+        "bullets": 2,
+        "score": 1580,
+        "lives": 2,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4290,
+        "ship": {
+          "x": 13.052477,
+          "y": 6.752766,
+          "a": -16.270796,
+          "alive": true
+        },
+        "rocks": 5,
+        "bullets": 2,
+        "score": 1580,
+        "lives": 2,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267949395535652e-07
+    },
+    {
+      "name": "Meteoriter tick 4320 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 6,
+        "bullets": 3,
+        "score": 1600,
+        "lives": 2,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4320,
+        "ship": {
+          "x": 13.666527,
+          "y": 7.193353,
+          "a": -16.340796,
+          "alive": true
+        },
+        "rocks": 6,
+        "bullets": 3,
+        "score": 1600,
+        "lives": 2,
+        "wave": 2,
+        "running": true
+      },
+      "off": 4.62476108964438e-07
+    },
+    {
+      "name": "Meteoriter tick 4350 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 7,
+        "bullets": 2,
+        "score": 1650,
+        "lives": 2,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4350,
+        "ship": {
+          "x": 13.889825,
+          "y": 8.597358,
+          "a": -18.440796,
+          "alive": true
+        },
+        "rocks": 7,
+        "bullets": 2,
+        "score": 1650,
+        "lives": 2,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.58284632184791e-07
+    },
+    {
+      "name": "Meteoriter tick 4380 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 8,
+        "bullets": 3,
+        "score": 1700,
+        "lives": 2,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4380,
+        "ship": {
+          "x": 14.460198,
+          "y": 10.440582,
+          "a": -20.470796,
+          "alive": true
+        },
+        "rocks": 8,
+        "bullets": 3,
+        "score": 1700,
+        "lives": 2,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 4410 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 2,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": false
+      },
+      "want": {
+        "t": 4410,
+        "ship": {
+          "x": 14.493371,
+          "y": 10.547784,
+          "a": -20.470796,
+          "alive": false
+        },
+        "rocks": 9,
+        "bullets": 2,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 4440 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 1,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": false
+      },
+      "want": {
+        "t": 4440,
+        "ship": {
+          "x": 14.493371,
+          "y": 10.547784,
+          "a": -20.470796,
+          "alive": false
+        },
+        "rocks": 9,
+        "bullets": 1,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 4470 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 0,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": false
+      },
+      "want": {
+        "t": 4470,
+        "ship": {
+          "x": 14.493371,
+          "y": 10.547784,
+          "a": -20.470796,
+          "alive": false
+        },
+        "rocks": 9,
+        "bullets": 0,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267949573171336e-07
+    },
+    {
+      "name": "Meteoriter tick 4500 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 1,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4500,
+        "ship": {
+          "x": 16,
+          "y": 10,
+          "a": -1.150796,
+          "alive": true
+        },
+        "rocks": 9,
+        "bullets": 1,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.2679489625486724e-07
+    },
+    {
+      "name": "Meteoriter tick 4530 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 2,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4530,
+        "ship": {
+          "x": 16,
+          "y": 10,
+          "a": -1.150796,
+          "alive": true
+        },
+        "rocks": 9,
+        "bullets": 2,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.2679489625486724e-07
+    },
+    {
+      "name": "Meteoriter tick 4560 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 4,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4560,
+        "ship": {
+          "x": 16.000945,
+          "y": 9.997412,
+          "a": -1.220796,
+          "alive": true
+        },
+        "rocks": 9,
+        "bullets": 4,
+        "score": 1720,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 4.4353965122923e-07
+    },
+    {
+      "name": "Meteoriter tick 4590 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 10,
+        "bullets": 3,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4590,
+        "ship": {
+          "x": 15.624745,
+          "y": 8.971254,
+          "a": -3.320796,
+          "alive": true
+        },
+        "rocks": 10,
+        "bullets": 3,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267948938123766e-07
+    },
+    {
+      "name": "Meteoriter tick 4620 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 10,
+        "bullets": 4,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4620,
+        "ship": {
+          "x": 14.585511,
+          "y": 7.768101,
+          "a": -5.350796,
+          "alive": true
+        },
+        "rocks": 10,
+        "bullets": 4,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 4.550016114990285e-07
+    },
+    {
+      "name": "Meteoriter tick 4650 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 10,
+        "bullets": 3,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4650,
+        "ship": {
+          "x": 13.777001,
+          "y": 6.832065,
+          "a": -5.350796,
+          "alive": true
+        },
+        "rocks": 10,
+        "bullets": 3,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 4.727290976447307e-07
+    },
+    {
+      "name": "Meteoriter tick 4680 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 10,
+        "bullets": 4,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4680,
+        "ship": {
+          "x": 13.149634,
+          "y": 6.106056,
+          "a": -5.350796,
+          "alive": true
+        },
+        "rocks": 10,
+        "bullets": 4,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 4.97939812049708e-07
+    },
+    {
+      "name": "Meteoriter tick 4710 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 10,
+        "bullets": 3,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4710,
+        "ship": {
+          "x": 13.407256,
+          "y": 6.546126,
+          "a": -5.280796,
+          "alive": true
+        },
+        "rocks": 10,
+        "bullets": 3,
+        "score": 1770,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267948978091795e-07
+    },
+    {
+      "name": "Meteoriter tick 4740 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 3,
+        "score": 1870,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4740,
+        "ship": {
+          "x": 14.172334,
+          "y": 7.649408,
+          "a": -3.250796,
+          "alive": true
+        },
+        "rocks": 9,
+        "bullets": 3,
+        "score": 1870,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.814025708592794e-07
+    },
+    {
+      "name": "Meteoriter tick 4770 as the web's",
+      "pass": true,
+      "got": {
+        "rocks": 9,
+        "bullets": 2,
+        "score": 1870,
+        "lives": 1,
+        "wave": 2,
+        "running": true,
+        "alive": true
+      },
+      "want": {
+        "t": 4770,
+        "ship": {
+          "x": 14.767554,
+          "y": 8.507746,
+          "a": -3.250796,
+          "alive": true
+        },
+        "rocks": 9,
+        "bullets": 2,
+        "score": 1870,
+        "lives": 1,
+        "wave": 2,
+        "running": true
+      },
+      "off": 3.267948942564658e-07
+    },
+    {
+      "name": "Meteoriter's game over as the web's",
+      "pass": true,
+      "t": 4788,
+      "score": 1970,
+      "want": {
+        "t": 4788,
+        "over": true,
+        "score": 1970,
+        "lives": 0,
+        "wave": 2
+      }
+    },
+    {
+      "name": "Klossar is the computer's first game",
+      "pass": true
+    },
+    {
+      "name": "Meteoriter scores",
+      "pass": true,
+      "score": 170
+    },
+    {
+      "name": "the switched-away round is kept",
+      "pass": true,
+      "kept": [
+        [
+          "meteoriter",
+          170
+        ]
+      ]
+    },
+    {
+      "name": "a new play session starts without rounds",
+      "pass": true
+    },
+    {
+      "name": "reopened: the same rounds",
+      "pass": true,
+      "rounds": [
+        [
+          "meteoriter",
+          170
+        ]
+      ]
+    }
+  ],
+  "shots": {
+    "unreal-lime-meteoriter-start": [
+      1014,
+      550
+    ],
+    "unreal-lime-meteoriter-playing": [
+      1014,
+      550
+    ],
+    "unreal-lime-klossar-after-switch": [
+      1014,
+      550
+    ],
+    "unreal-lime-meteoriter-reopened": [
+      1014,
+      550
+    ]
+  },
+  "meteorsFixture": {
+    "samples": 159,
+    "worstShipOff": 4.97939812049708e-07
+  },
+  "aimedAt": [
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": false,
+      "doorAfter": true,
+      "nextUseAt": 2.623234808743,
+      "now": 2.8432348147034645,
+      "session": true,
+      "ignored": true,
+      "frames": [
+        [
+          2.061,
+          false,
+          0.0
+        ],
+        [
+          2.269,
+          false,
+          0.0
+        ],
+        [
+          2.443,
+          true,
+          2.623
+        ]
+      ]
+    },
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": true,
+      "doorAfter": false,
+      "nextUseAt": 15.257020905911922,
+      "now": 15.269246213138103,
+      "session": false,
+      "ignored": false,
+      "frames": [
+        [
+          14.726,
+          true,
+          2.623
+        ],
+        [
+          14.907,
+          true,
+          2.623
+        ],
+        [
+          15.077,
+          false,
+          15.257
+        ]
+      ]
+    },
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": false,
+      "doorAfter": true,
+      "nextUseAt": 2.356839113235474,
+      "now": 2.3910665214061737,
+      "session": true,
+      "ignored": true,
+      "frames": [
+        [
+          1.859,
+          false,
+          0.0
+        ],
+        [
+          2.018,
+          false,
+          0.0
+        ],
+        [
+          2.177,
+          true,
+          2.357
+        ]
+      ]
+    },
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": true,
+      "doorAfter": false,
+      "nextUseAt": 5.525154538750648,
+      "now": 5.5102818459272385,
+      "session": false,
+      "ignored": false,
+      "frames": [
+        [
+          5.004,
+          true,
+          2.357
+        ],
+        [
+          5.156,
+          true,
+          2.357
+        ],
+        [
+          5.345,
+          false,
+          5.525
+        ]
+      ]
+    }
+  ],
+  "kept": [
+    [
+      "meteoriter",
+      170
+    ]
+  ]
+}

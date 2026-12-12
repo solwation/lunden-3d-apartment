@@ -17,7 +17,7 @@ RESULTS = PROJECT / "Saved/ClubhouseBlocks2353"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(170)
+u.AutomationScheduler.set_latent_command_timeout(420)  # #3070: map load plus a slow PIE on a busy machine
 
 
 @u.AutomationScheduler.add_latent_command
@@ -26,7 +26,7 @@ def lime_klossar():
     if not u.EditorLoadingAndSavingUtils.load_map(WORLD):
         raise RuntimeError("The composed map is required")
     saves = save_isolation.isolate()
-    deadline = time.monotonic() + 140
+    deadline = time.monotonic() + 380
     results = {"engine": u.SystemLibrary.get_engine_version(), "screen": spec["station"], "shots": {}, "use": []}
     RESULTS.mkdir(parents=True, exist_ok=True)
 
@@ -68,7 +68,9 @@ def lime_klossar():
     def key(key_name, seconds=.075, observe=None):
         # A capture frame can consume a duration-based Space pulse before the
         # game samples it. Keep the existing stock E pulse for world interaction.
-        minimum = 4 if key_name == "SpaceBar" else 0
+        # #3070: every key at least two game frames: in a slow PIE (a few frames per second) a 0.075 s press lasted
+        # one frame, which the station's Tick could read before the controller had applied the injected key.
+        minimum = 4 if key_name == "SpaceBar" else 2
         u.SystemLibrary.execute_console_command(game, f"Input.+key {key_name} 1", player)
         try:
             yield from frames(seconds, minimum, observe)
@@ -98,13 +100,14 @@ def lime_klossar():
             yield from wait(f"capturing {name}")
         results["shots"][name] = viewport_capture.verify(target, requested)
 
-    def walking():
+    def walking(walk_key="W"):
         yield from aim(centre)
+        yield from frames(0, 3)  # #3070: let the restored movement settle for a few frames in a slow PIE
         before = pawn.get_actor_location()
-        yield from key("W", .15)
+        yield from key(walk_key, .15)
         moved = pawn.get_actor_location() - before
         if u.Vector(moved.x, moved.y, 0).length() < 15:
-            raise RuntimeError("Ordinary W should move the player while Lime is idle")
+            raise RuntimeError(f"Ordinary {walk_key} should move the player while Lime is idle, moved {moved}")
         return round(u.Vector(moved.x, moved.y, 0).length(), 3)
 
     def check_screen_hit():
@@ -217,7 +220,8 @@ def lime_klossar():
         yield from toggle_screen(False, "E did not leave the physical monitor")
         if player.is_move_input_ignored() or pawn.character_movement.get_editor_property("jump_z_velocity") != jump:
             raise RuntimeError("The game left a movement or jump change behind")
-        results["walkingAfterCm"] = yield from walking()
+        # #3070: back away from the desk: in a slow PIE the first W's long frames can already reach the desk
+        results["walkingAfterCm"] = yield from walking("S")
         yield from aim(centre)
         check_screen_hit()
         yield from toggle_screen(True, "E did not reopen Lime")
@@ -246,12 +250,17 @@ def lime_klossar():
             raise RuntimeError("Klossar must restore standard control of the same pawn")
         # Send two independent E presses close together, with no rendering or
         # movement between them, to check that the filter still allows a quick exit.
+        t0 = u.GameplayStatics.get_time_seconds(game)
+        yield from frames(0, 4)
+        frame = (u.GameplayStatics.get_time_seconds(game) - t0) / 4  # #3070: this machine's current game frame
         yield from toggle_screen(True, "E did not reopen Lime for the quick exit")
         yield from frames(.035)
         yield from toggle_screen(False, "The second deliberate E did not close Lime")
         gap = round(results["use"][-1]["startedAt"] - results["use"][-2]["startedAt"], 3)
         # (#2693: the upper bound is the test's own pacing in frames; the furnished clubhouse renders slower, 0.359 s seen)
-        if not .18 <= gap <= .45 or player.is_move_input_ignored():
+        # (#3070: two key pulses of at least two frames each plus their release frames: in a slow PIE that is longer)
+        results["quickPair"] = {"gap": gap, "frame": round(frame, 3)}
+        if not .18 <= gap <= max(.45, 10 * frame) or player.is_move_input_ignored():
             raise RuntimeError(f"The deliberate E pair must release standard control within its quick interval, got {gap}s")
         results["quickUseSeconds"] = gap
         (RESULTS / "result.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")

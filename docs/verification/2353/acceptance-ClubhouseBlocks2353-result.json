@@ -1,0 +1,158 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "screen": "pc-lime",
+  "shots": {
+    "lime-ready": [
+      1014,
+      550
+    ],
+    "lime-playing": [
+      1014,
+      550
+    ],
+    "lime-record": [
+      1014,
+      550
+    ]
+  },
+  "use": [
+    {
+      "expected": true,
+      "startedAt": 5.123,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 32.459,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 35.026,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 39.556,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 41.539,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 43.336,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    }
+  ],
+  "walkingBeforeCm": 63.549,
+  "movement": {
+    "spawnX": 3,
+    "startX": 3,
+    "dx": -1,
+    "targetX": 2,
+    "directX": 2,
+    "restoredX": 3,
+    "session": true,
+    "physicalLeft": [
+      3,
+      3,
+      2
+    ]
+  },
+  "firstDrop": {
+    "before": {
+      "Score": 1,
+      "Pieces": 0,
+      "Piece": 2,
+      "PieceY": 6,
+      "Running": true
+    },
+    "targetY": 17,
+    "frames": [
+      [
+        false,
+        1,
+        0,
+        6
+      ],
+      [
+        false,
+        1,
+        0,
+        6
+      ],
+      [
+        true,
+        23,
+        1,
+        0
+      ],
+      [
+        true,
+        23,
+        1,
+        0
+      ]
+    ],
+    "after": {
+      "Score": 23,
+      "Pieces": 1,
+      "Piece": 6,
+      "PieceY": 1,
+      "Running": true
+    }
+  },
+  "firstDropScore": 23,
+  "round": {
+    "Score": 145,
+    "Lines": 0,
+    "Level": 1,
+    "Pieces": 11,
+    "BestScore": 145
+  },
+  "walkingAfterCm": 57.225,
+  "savedRecord": 145,
+  "preparedLineClear": {
+    "score": 134,
+    "lines": 1,
+    "pieces": 1,
+    "seededBottomHoles": [
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "quickPair": {
+    "gap": 1.797,
+    "frame": 0.299
+  },
+  "quickUseSeconds": 1.797
+}

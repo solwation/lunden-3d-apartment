@@ -1,0 +1,275 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "one station actor per clubhouse computer",
+      "pass": true,
+      "stations": [
+        "pc-lime",
+        "pc-cyan",
+        "pc-rose",
+        "pc-amber"
+      ]
+    },
+    {
+      "name": "pc-lime: the screen is the web's monitor",
+      "pass": true,
+      "measured": {
+        "screenCm": [
+          65.0,
+          38.0
+        ],
+        "centreZ": 100.0
+      }
+    },
+    {
+      "name": "pc-lime: its own canvas",
+      "pass": true
+    },
+    {
+      "name": "pc-cyan: the screen is the web's monitor",
+      "pass": true,
+      "measured": {
+        "screenCm": [
+          65.0,
+          38.0
+        ],
+        "centreZ": 100.0
+      }
+    },
+    {
+      "name": "pc-cyan: its own canvas",
+      "pass": true
+    },
+    {
+      "name": "pc-rose: the screen is the web's monitor",
+      "pass": true,
+      "measured": {
+        "screenCm": [
+          65.0,
+          38.0
+        ],
+        "centreZ": 100.0
+      }
+    },
+    {
+      "name": "pc-rose: its own canvas",
+      "pass": true
+    },
+    {
+      "name": "pc-amber: the screen is the web's monitor",
+      "pass": true,
+      "measured": {
+        "screenCm": [
+          65.0,
+          38.0
+        ],
+        "centreZ": 100.0
+      }
+    },
+    {
+      "name": "pc-amber: its own canvas",
+      "pass": true
+    },
+    {
+      "name": "pc-lime: E opens this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-lime: Nästa shows the next piece's four cells",
+      "pass": true,
+      "piece": "O",
+      "lit": [
+        [
+          255,
+          210,
+          94
+        ],
+        [
+          255,
+          210,
+          94
+        ],
+        [
+          255,
+          210,
+          94
+        ],
+        [
+          255,
+          210,
+          94
+        ]
+      ]
+    },
+    {
+      "name": "pc-cyan: E opens this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-cyan: Nästa shows the next piece's four cells",
+      "pass": true,
+      "piece": "S",
+      "lit": [
+        [
+          115,
+          230,
+          107
+        ],
+        [
+          115,
+          230,
+          107
+        ],
+        [
+          115,
+          230,
+          107
+        ],
+        [
+          115,
+          230,
+          107
+        ]
+      ]
+    },
+    {
+      "name": "pc-rose: E opens this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-rose: Nästa shows the next piece's four cells",
+      "pass": true,
+      "piece": "T",
+      "lit": [
+        [
+          200,
+          154,
+          255
+        ],
+        [
+          200,
+          154,
+          255
+        ],
+        [
+          200,
+          154,
+          255
+        ],
+        [
+          200,
+          154,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "pc-amber: E opens this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-amber: Nästa shows the next piece's four cells",
+      "pass": true,
+      "piece": "I",
+      "lit": [
+        [
+          88,
+          217,
+          236
+        ],
+        [
+          88,
+          217,
+          236
+        ],
+        [
+          88,
+          217,
+          236
+        ],
+        [
+          88,
+          217,
+          236
+        ]
+      ]
+    },
+    {
+      "name": "pc-lime: power, access and app choice name this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-cyan: power, access and app choice name this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-rose: power, access and app choice name this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-amber: power, access and app choice name this station only",
+      "pass": true,
+      "others": []
+    }
+  ],
+  "stations": {
+    "pc-lime": {
+      "screenCm": [
+        65.0,
+        38.0
+      ],
+      "centreZ": 100.0
+    },
+    "pc-cyan": {
+      "screenCm": [
+        65.0,
+        38.0
+      ],
+      "centreZ": 100.0
+    },
+    "pc-rose": {
+      "screenCm": [
+        65.0,
+        38.0
+      ],
+      "centreZ": 100.0
+    },
+    "pc-amber": {
+      "screenCm": [
+        65.0,
+        38.0
+      ],
+      "centreZ": 100.0
+    }
+  },
+  "packets": [
+    "shared\tpc\tpc-lime\tpower\t0\t1",
+    "shared\tpc\tpc-lime\tclaim\t1",
+    "shared\tpc\tpc-lime\tapp\t2\tblocks",
+    "shared\tpc\tpc-lime\tapp\t3\tmenu",
+    "shared\tpc\tpc-lime\trelease\t4",
+    "shared\tpc\tpc-cyan\tpower\t10\t1",
+    "shared\tpc\tpc-cyan\tclaim\t11",
+    "shared\tpc\tpc-cyan\tapp\t12\tblocks",
+    "shared\tpc\tpc-cyan\tapp\t13\tmenu",
+    "shared\tpc\tpc-cyan\trelease\t14",
+    "shared\tpc\tpc-rose\tpower\t20\t1",
+    "shared\tpc\tpc-rose\tclaim\t21",
+    "shared\tpc\tpc-rose\tapp\t22\tblocks",
+    "shared\tpc\tpc-rose\tapp\t23\tmenu",
+    "shared\tpc\tpc-rose\trelease\t24",
+    "shared\tpc\tpc-amber\tpower\t30\t1",
+    "shared\tpc\tpc-amber\tclaim\t31",
+    "shared\tpc\tpc-amber\tapp\t32\tblocks",
+    "shared\tpc\tpc-amber\tapp\t33\tmenu",
+    "shared\tpc\tpc-amber\trelease\t34"
+  ]
+}
