@@ -177,11 +177,18 @@ def _build(bp, me, drawing_path, door_tags):
     g.run(R + "ClearRenderTarget2D", TextureRenderTarget=g.get("Sheet"), ClearColor=g.get("Paper"))
     begin = g.node_of(R + "BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("Sheet"))
     canvas = pp.out(begin, "Canvas")
+    # #2724: without a renderer (-nullrhi) the sheet has no resource and Begin gives no canvas: no strokes, just the end
+    blank = g.branch(g.pure(K + "IsValid", Object=canvas))
     crayons = g.get("Crayons")
     colour = g.item(crayons, g.op("Percent_IntInt", A=g.get("Tapes"), B=len(CRAYONS)))
     for (ax, ay), (bx, by) in STROKES:
         g.run("Canvas:K2_DrawLine", target=canvas, ScreenPositionA=g.op("MakeVector2D", X=ax, Y=ay),
               ScreenPositionB=g.op("MakeVector2D", X=bx, Y=by), Thickness=CRAYON_WIDTH, RenderColor=colour)
+    joined = g.g.add_branch_node()  # both ways on: the draw is closed and the tape counted either way
+    pp.feed(joined, "Condition", True)
+    pp.link(g.exec, pp.inp(joined, "execute"))
+    pp.link(blank, pp.inp(joined, "execute"))
+    g.exec = pp.out(joined, "then")
     g.run(R + "EndDrawCanvasToRenderTarget", Context=pp.out(begin, "Context"))
     g.set("Tapes", g.op("Add_IntInt", A=g.get("Tapes"), B=1))
 

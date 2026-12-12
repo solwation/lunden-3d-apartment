@@ -3734,7 +3734,9 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   local Klossar computer it was.
 - **No renderer (#2724).** Under `-nullrhi` the monitor's render target has no resource and
   `BeginDrawCanvasToRenderTarget` gives no canvas: `DrawMonitor` then only closes the draw, and `MDraw` and `DrawRounds`
-  stop at an invalid canvas, so headless tests on `L_Lunden` log no `BP_LundenLime` errors.
+  stop at an invalid canvas, so headless tests on `L_Lunden` log no `BP_LundenLime` errors. The other two canvas draws
+  have the same guard: `BPC_LundenDrawings.Paint` (`drawing_hand.py`; the tape still counts) and the lift indicator's
+  `Show` (`lift_control.py`).
 - **Not ported.** The home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
   computer, Ormstriden and Meteoriter/NES on Lime (their cards show; Meteoriter's picture is not decoded), the top lists.
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against

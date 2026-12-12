@@ -319,6 +319,9 @@ def controller(door, listener):
     g.run("KismetRenderingLibrary:ClearRenderTarget2D", TextureRenderTarget=g.get("Board"), ClearColor=BOARD)
     begin = g.node_of("KismetRenderingLibrary:BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("Board"))
     canvas, context = pp.out(begin, "Canvas"), pp.out(begin, "Context")
+    # #2724: without a renderer (-nullrhi) the board has no resource and Begin gives no canvas: close the draw, nothing more
+    blank = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=canvas))
+    g.fork(blank, 1500).run("KismetRenderingLibrary:EndDrawCanvasToRenderTarget", Context=context)
     still = g.branch(g.op("NotEqual_IntInt", A=g.get("Arrow"), B=0))
     # the triangle: apex a = H x 0.26 from the middle (up for +1), base 0.8 a the other side, half width 0.9 a at the base
     line, drawn = g.count(0, ARROW_LINES)
