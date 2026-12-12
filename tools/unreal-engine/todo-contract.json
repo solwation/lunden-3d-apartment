@@ -1,0 +1,622 @@
+{
+ "formatVersion": 1,
+ "published": "https://solwation.github.io/lunden-3d-apartment/data/todo.json",
+ "issues": "https://github.com/solwation/lunden-3d-apartment/issues",
+ "sources": {
+  "src/todo.js": "542a9bac83def4287ed817da96f29b898154845844839a940c008aff1072d400",
+  "tools/todo.py": "174540c03146b9fd60758e5fb9603ea7046c46cdb4875d4256080d91a3042064"
+ },
+ "notesConfig": {
+  "size": 0.076,
+  "cols": 3,
+  "rows": 4,
+  "gap": 0.012,
+  "margin": 0.008,
+  "tilt": 6,
+  "top": 1.66,
+  "fromHinge": 0.1,
+  "ppm": 2600,
+  "maxChars": 40
+ },
+ "colors": [
+  "#fff17a",
+  "#ffa8cf",
+  "#b9f0a2",
+  "#a6dcff"
+ ],
+ "fixtures": {
+  "sample": {
+   "input": [
+    {
+     "n": 340,
+     "text": "Att göra-lappar på kylen",
+     "title": "TODO-lappar på kylskåpet: öppna issues som små post-its, hämtade vid publicering",
+     "kind": "nytt",
+     "inProgress": true,
+     "prio": "medium"
+    },
+    {
+     "n": 339,
+     "text": "Dämpa speglarnas ljus",
+     "title": "Speglar med belysning: dämpa ljuset och reflexerna (för starkt)",
+     "kind": "nytt",
+     "inProgress": true,
+     "prio": "high"
+    },
+    {
+     "n": 335,
+     "text": "Laga glitchiga kuddar",
+     "title": "Bugg: en del kuddar ser glitchiga ut grafiskt sedan lakan och kuddar blev \"mjukare\" (#308/#309)",
+     "kind": "bugg",
+     "inProgress": false,
+     "prio": "high"
+    },
+    {
+     "n": 334,
+     "text": "Kaffeburk vid bryggaren",
+     "title": "Kaffeburk med sked bredvid Moccamastern – fyll på vatten och kaffe innan man kan brygga",
+     "kind": "nytt",
+     "inProgress": false,
+     "prio": "low"
+    },
+    {
+     "n": 331,
+     "text": "",
+     "title": "Sovrum 1: flytta NORDLI-byrån så långt till höger som möjligt (bort med glappet)",
+     "kind": "nytt",
+     "inProgress": false,
+     "prio": "medium"
+    },
+    {
+     "n": 327,
+     "text": "Tak-terrasser på hus L",
+     "title": "Hus L: takterrasser för de övre lägenheterna",
+     "kind": "nytt",
+     "inProgress": false
+    },
+    {
+     "n": 322,
+     "text": "",
+     "title": "Bugg: katten fastnar ibland bakom soffan",
+     "kind": "bugg",
+     "inProgress": false,
+     "prio": "medium"
+    }
+   ],
+   "output": {
+    "total": 7,
+    "notes": [
+     {
+      "n": 335,
+      "text": "Laga glitchiga kuddar",
+      "kind": "bugg",
+      "inProgress": false,
+      "color": 0,
+      "row": 0,
+      "col": 0,
+      "dx": -0.0002,
+      "dy": 0.0027,
+      "tilt": -4.6056,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/335"
+     },
+     {
+      "n": 339,
+      "text": "Dämpa speglarnas ljus",
+      "kind": "nytt",
+      "inProgress": true,
+      "color": 1,
+      "row": 0,
+      "col": 1,
+      "dx": 0.0057,
+      "dy": -0.0046,
+      "tilt": 1.4544,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/339"
+     },
+     {
+      "n": 322,
+      "text": "Katten fastnar ibland bakom soffan",
+      "kind": "bugg",
+      "inProgress": false,
+      "color": 2,
+      "row": 0,
+      "col": 2,
+      "dx": 0.0039,
+      "dy": 0.0014,
+      "tilt": 4.6404,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/322"
+     },
+     {
+      "n": 331,
+      "text": "Flytta NORDLI-byrån så långt till höger…",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 3,
+      "row": 1,
+      "col": 0,
+      "dx": 0.0016,
+      "dy": 0.0024,
+      "tilt": 5.7108,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/331"
+     },
+     {
+      "n": 340,
+      "text": "Att göra-lappar på kylen",
+      "kind": "nytt",
+      "inProgress": true,
+      "color": 0,
+      "row": 1,
+      "col": 1,
+      "dx": -0.0008,
+      "dy": 0.0034,
+      "tilt": -5.2188,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/340"
+     },
+     {
+      "n": 327,
+      "text": "Tak-terrasser på hus L",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 1,
+      "row": 1,
+      "col": 2,
+      "dx": 0.0033,
+      "dy": -0.0023,
+      "tilt": -0.3492,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/327"
+     },
+     {
+      "n": 334,
+      "text": "Kaffeburk vid bryggaren",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 2,
+      "row": 2,
+      "col": 0,
+      "dx": -0.0057,
+      "dy": -0.0053,
+      "tilt": 2.0676,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/334"
+     }
+    ]
+   }
+  },
+  "long": {
+   "input": [
+    {
+     "n": 3000,
+     "text": "",
+     "title": "Bugg: Köket: kranen droppar (#0), ibland",
+     "kind": "bugg",
+     "inProgress": true,
+     "prio": "high"
+    },
+    {
+     "n": 3007,
+     "text": "Lapp nummer 1",
+     "title": "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+     "inProgress": false,
+     "prio": "medium"
+    },
+    {
+     "n": 3014,
+     "text": "Lapp nummer 2",
+     "title": "Unreal efter release 1: väder – snö",
+     "inProgress": false,
+     "prio": "low"
+    },
+    {
+     "n": 3006,
+     "text": "Lapp nummer 3",
+     "title": "\"Citat\" i titeln - och mer",
+     "inProgress": true,
+     "prio": "urgent"
+    },
+    {
+     "n": 3013,
+     "text": "",
+     "title": "Bugg: Köket: kranen droppar (#4), ibland",
+     "inProgress": false
+    },
+    {
+     "n": 3005,
+     "text": "Lapp nummer 5",
+     "title": "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+     "kind": "bugg",
+     "inProgress": false,
+     "prio": "high"
+    },
+    {
+     "n": 3012,
+     "text": "Lapp nummer 6",
+     "title": "Unreal efter release 1: väder – snö",
+     "inProgress": true,
+     "prio": "medium"
+    },
+    {
+     "n": 3004,
+     "text": "Lapp nummer 7",
+     "title": "\"Citat\" i titeln - och mer",
+     "inProgress": false,
+     "prio": "low"
+    },
+    {
+     "n": 3011,
+     "text": "",
+     "title": "Bugg: Köket: kranen droppar (#8), ibland",
+     "inProgress": false,
+     "prio": "urgent"
+    },
+    {
+     "n": 3003,
+     "text": "Lapp nummer 9",
+     "title": "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+     "inProgress": true
+    },
+    {
+     "n": 3010,
+     "text": "Lapp nummer 10",
+     "title": "Unreal efter release 1: väder – snö",
+     "kind": "bugg",
+     "inProgress": false,
+     "prio": "high"
+    },
+    {
+     "n": 3002,
+     "text": "Lapp nummer 11",
+     "title": "\"Citat\" i titeln - och mer",
+     "inProgress": false,
+     "prio": "medium"
+    },
+    {
+     "n": 3009,
+     "text": "",
+     "title": "Bugg: Köket: kranen droppar (#12), ibland",
+     "inProgress": true,
+     "prio": "low"
+    },
+    {
+     "n": 3001,
+     "text": "Lapp nummer 13",
+     "title": "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+     "inProgress": false,
+     "prio": "urgent"
+    },
+    {
+     "n": 3008,
+     "text": "Lapp nummer 14",
+     "title": "Unreal efter release 1: väder – snö",
+     "inProgress": false
+    }
+   ],
+   "output": {
+    "total": 15,
+    "notes": [
+     {
+      "n": 3000,
+      "text": "Kranen droppar",
+      "kind": "bugg",
+      "inProgress": true,
+      "color": 0,
+      "row": 0,
+      "col": 0,
+      "dx": -0.006,
+      "dy": -0.0028,
+      "tilt": 2.166,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3000"
+     },
+     {
+      "n": 3005,
+      "text": "Lapp nummer 5",
+      "kind": "bugg",
+      "inProgress": false,
+      "color": 1,
+      "row": 0,
+      "col": 1,
+      "dx": 0.0055,
+      "dy": -0.0021,
+      "tilt": -2.8236,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3005"
+     },
+     {
+      "n": 3010,
+      "text": "Lapp nummer 10",
+      "kind": "bugg",
+      "inProgress": false,
+      "color": 2,
+      "row": 0,
+      "col": 2,
+      "dx": -0.0027,
+      "dy": -0.0014,
+      "tilt": -3.4368,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3010"
+     },
+     {
+      "n": 3002,
+      "text": "Lapp nummer 11",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 3,
+      "row": 1,
+      "col": 0,
+      "dx": 0.0008,
+      "dy": 0.0056,
+      "tilt": 0.8196,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3002"
+     },
+     {
+      "n": 3007,
+      "text": "Lapp nummer 1",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 0,
+      "row": 1,
+      "col": 1,
+      "dx": 0.0046,
+      "dy": 0.0019,
+      "tilt": 0.2064,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3007"
+     },
+     {
+      "n": 3012,
+      "text": "Lapp nummer 6",
+      "kind": "nytt",
+      "inProgress": true,
+      "color": 1,
+      "row": 1,
+      "col": 2,
+      "dx": -0.0036,
+      "dy": 0.0026,
+      "tilt": -0.4068,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3012"
+     },
+     {
+      "n": 3001,
+      "text": "Lapp nummer 13",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 2,
+      "row": 2,
+      "col": 0,
+      "dx": -0.0004,
+      "dy": 0.0052,
+      "tilt": -4.5072,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3001"
+     },
+     {
+      "n": 3003,
+      "text": "Lapp nummer 9",
+      "kind": "nytt",
+      "inProgress": true,
+      "color": 3,
+      "row": 2,
+      "col": 1,
+      "dx": -0.0057,
+      "dy": 0.0016,
+      "tilt": -1.4772,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3003"
+     },
+     {
+      "n": 3004,
+      "text": "Lapp nummer 7",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 0,
+      "row": 2,
+      "col": 2,
+      "dx": -0.0001,
+      "dy": -0.0024,
+      "tilt": 3.8496,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3004"
+     },
+     {
+      "n": 3006,
+      "text": "Lapp nummer 3",
+      "kind": "nytt",
+      "inProgress": true,
+      "color": 1,
+      "row": 3,
+      "col": 0,
+      "dx": -0.001,
+      "dy": 0.0059,
+      "tilt": -5.1204,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3006"
+     },
+     {
+      "n": 3008,
+      "text": "Lapp nummer 14",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 2,
+      "row": 3,
+      "col": 1,
+      "dx": -0.0019,
+      "dy": 0.0023,
+      "tilt": 5.5332,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/3008"
+     },
+     {
+      "n": 0,
+      "text": "+ 4 till …",
+      "kind": null,
+      "inProgress": false,
+      "color": 0,
+      "row": 3,
+      "col": 2,
+      "dx": 0.0009,
+      "dy": 0.0022,
+      "tilt": -2.628,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues"
+     }
+    ]
+   }
+  },
+  "cleaning": {
+   "input": [
+    {
+     "n": 12,
+     "title": "Bugg – Sovrum 1: lampan blinkar (se #11), ibland"
+    },
+    {
+     "n": 13,
+     "title": "Hallen: \"spegeln\" ska ha ram; och krok",
+     "prio": "high"
+    },
+    {
+     "n": 14,
+     "title": "åäö börjar med liten bokstav och fortsätter med en lång förklaring av allt",
+     "text": ""
+    },
+    {
+     "n": 15,
+     "title": "Bugg: x",
+     "text": "Egen lapptext",
+     "kind": "nytt",
+     "inProgress": true,
+     "prio": "medium"
+    }
+   ],
+   "output": {
+    "total": 4,
+    "notes": [
+     {
+      "n": 13,
+      "text": "Spegeln ska ha ram; och krok",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 0,
+      "row": 0,
+      "col": 0,
+      "dx": 0.0012,
+      "dy": -0.0041,
+      "tilt": 4.5024,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/13"
+     },
+     {
+      "n": 15,
+      "text": "Egen lapptext",
+      "kind": "nytt",
+      "inProgress": true,
+      "color": 1,
+      "row": 0,
+      "col": 1,
+      "dx": 0.0003,
+      "dy": 0.0043,
+      "tilt": -4.4676,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/15"
+     },
+     {
+      "n": 12,
+      "text": "Lampan blinkar",
+      "kind": "bugg",
+      "inProgress": false,
+      "color": 2,
+      "row": 0,
+      "col": 2,
+      "dx": -0.0044,
+      "dy": -0.0044,
+      "tilt": -0.8244,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/12"
+     },
+     {
+      "n": 14,
+      "text": "Åäö börjar med liten bokstav och…",
+      "kind": "nytt",
+      "inProgress": false,
+      "color": 3,
+      "row": 1,
+      "col": 0,
+      "dx": -0.0053,
+      "dy": 0.0039,
+      "tilt": -2.1708,
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/14"
+     }
+    ]
+   }
+  },
+  "empty": {
+   "input": [],
+   "output": {
+    "total": 0,
+    "notes": []
+   }
+  }
+ },
+ "cleanTitle": [
+  [
+   "Bugg – Sovrum 1: lampan blinkar (se #11), ibland",
+   "Lampan blinkar"
+  ],
+  [
+   "Hallen: \"spegeln\" ska ha ram; och krok",
+   "Spegeln ska ha ram; och krok"
+  ],
+  [
+   "åäö börjar med liten bokstav och fortsätter med en lång förklaring av allt",
+   "Åäö börjar med liten bokstav och…"
+  ],
+  [
+   "Bugg: x",
+   "X"
+  ],
+  [
+   "Bugg: Köket: kranen droppar (#0), ibland",
+   "Kranen droppar"
+  ],
+  [
+   "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+   "En mycket lång titel som inte får plats…"
+  ],
+  [
+   "Unreal efter release 1: väder – snö",
+   "Väder"
+  ],
+  [
+   "\"Citat\" i titeln - och mer",
+   "Citat i titeln"
+  ],
+  [
+   "Bugg: Köket: kranen droppar (#4), ibland",
+   "Kranen droppar"
+  ],
+  [
+   "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+   "En mycket lång titel som inte får plats…"
+  ],
+  [
+   "Unreal efter release 1: väder – snö",
+   "Väder"
+  ],
+  [
+   "\"Citat\" i titeln - och mer",
+   "Citat i titeln"
+  ],
+  [
+   "Bugg: Köket: kranen droppar (#8), ibland",
+   "Kranen droppar"
+  ],
+  [
+   "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+   "En mycket lång titel som inte får plats…"
+  ],
+  [
+   "Unreal efter release 1: väder – snö",
+   "Väder"
+  ],
+  [
+   "\"Citat\" i titeln - och mer",
+   "Citat i titeln"
+  ],
+  [
+   "Bugg: Köket: kranen droppar (#12), ibland",
+   "Kranen droppar"
+  ],
+  [
+   "Rum: en mycket lång titel som inte får plats på en enda liten lapp på kylen alls",
+   "En mycket lång titel som inte får plats…"
+  ],
+  [
+   "Unreal efter release 1: väder – snö",
+   "Väder"
+  ]
+ ]
+}

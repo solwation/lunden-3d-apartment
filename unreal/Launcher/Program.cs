@@ -128,6 +128,7 @@ internal static class Program
             DrawingBridge? drawings = null;
             BoardsBridge? boards = null;
             ChangelogBridge? news = null;
+            TodoBridge? todo = null; // #2717
             WeatherBridge? weather = null;
             CinemaBridge? cinema = null;
             ReportBridge? reports = null; // #2712
@@ -188,6 +189,12 @@ internal static class Program
                             Console.Error.WriteLine("Spelet visar den installerade ändringshistoriken.");
                         }
                     }
+                    if (todo == null) {
+                        try { todo = TodoBridge.Open(userData, options.Offline); }
+                        catch (Exception ex) when (ExpectedFailure(ex)) {
+                            Console.Error.WriteLine("Kylskåpet visar inga ärendelappar.");
+                        }
+                    }
                     if (weather == null) {
                         try { weather = WeatherBridge.Open(userData, options.Offline); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
@@ -198,6 +205,7 @@ internal static class Program
                     if (drawings != null) info.ArgumentList.Add(drawings.GameArgument);
                     if (boards != null) info.ArgumentList.Add(boards.GameArgument);
                     if (news != null) info.ArgumentList.Add(news.GameArgument);
+                    if (todo != null) info.ArgumentList.Add(todo.GameArgument);
                     if (weather != null) info.ArgumentList.Add(weather.GameArgument);
                     if (cinema != null) info.ArgumentList.Add(cinema.GameArgument);
                     if (reports != null) info.ArgumentList.Add(reports.GameArgument);
@@ -218,7 +226,7 @@ internal static class Program
                 maintenance?.Dispose();
                 var gameWindow = Task.CompletedTask;
                 Task? gameExit = null;
-                bool hasBridges = bridge != null || drawings != null || boards != null || news != null || weather != null || cinema != null || reports != null;
+                bool hasBridges = bridge != null || drawings != null || boards != null || news != null || todo != null || weather != null || cinema != null || reports != null;
                 if (result == 0 && game != null && (hasBridges || OperatingSystem.IsWindows())) {
                     gameExit = game.WaitForExitAsync();
                     gameWindow = WindowsGameWindow.Watch(game.Id, gameExit);
@@ -251,6 +259,9 @@ internal static class Program
                             try {
                                 if (news != null) await news.DisposeAsync();
                             } finally {
+                                try {
+                                    if (todo != null) await todo.DisposeAsync();
+                                } catch (Exception ex) when (ExpectedFailure(ex)) { }
                                 try {
                                     if (weather != null) await weather.DisposeAsync();
                                 } finally {

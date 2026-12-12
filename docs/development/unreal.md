@@ -4428,9 +4428,44 @@ dotnet publish unreal/Launcher -c Release -r win-x64 --self-contained true \
 A build without the public manifest key supports `--help` and declines updates.
 
 Besides the update and the players' bridge the launcher runs small local bridges for the game's lifetime: shared drawings,
-leaderboards, the changelog (`ChangelogBridge`), the real weather (`WeatherBridge`, #2608, also offline from its
+leaderboards, the changelog (`ChangelogBridge`), the fridge's issue post-its (`TodoBridge`, #2717; see
+[The fridge's issue post-its](#the-fridges-issue-post-its-2717)), the real weather (`WeatherBridge`, #2608, also offline from its
 cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)) and the BIO's film choice (`CinemaBridge`, #2677;
 see [The BIO's film choice](#the-bios-film-choice-2677)).
+
+### The fridge's issue post-its (#2717)
+
+The web puts the open issues of its published `data/todo.json` (written by `tools/todo.py` when the site is published) on
+the fridge door: `src/todo.js` `loadTodo` (a missing priority counts as low, the text is the issue's `Lapp:` line or
+`cleanTitle(title)`, bug or new from the title, high → medium → low and oldest first) and `buildTodoNotes` (at most
+`TODO_NOTES.cols × rows` = 12 notes, with more issues the last becomes "+ N till …", each with its seeded tilt and offset).
+The launcher's `TodoBridge` fetches the same `https://solwation.github.io/lunden-3d-apartment/data/todo.json`, keeps the
+last good copy in the profile (`Todo/todo.json`) for an offline start, fetches again every 5 minutes while the game runs,
+and writes the projected notes as a string table `todo.csv` into the directory of `-LundenTodoBridge=` (Source, Count,
+Total, Stamp and per note `N`, `Text`, `Size` (one of three text sizes, estimated: the web measures and shrinks), `Kind`, `Progress`, `Color`, `X`/`Y` = its centre in the full 3 × 4 block in metres,
+`Tilt`, `Url`). Without a download and without a copy there is no table and no notes, as the web with an empty list. A
+table is written to a temporary file and moved over the old one, retried while the game has it open (#3046's Windows
+race; `TodoBridge.WriteAtomic`). `tools/unreal-engine/todo-contract.mjs [--check]` runs the web's own `cleanTitle`,
+`byPriority` and the guarded copy of the selection on fixed lists (the committed sample, 15 issues, titles that need
+cleaning, none) and writes `todo-contract.json`; `TodoBridgeTests` compares `TodoBridge.Project` with it note for note
+and runs the bridge against a loopback copy (fetch, refresh during a visit, offline with and without a copy, the replace
+while a reader holds the file).
+
+`build_todo_notes.py` (after `build_interaction.py`, generated content) puts `BP_LundenTodoNotes` on the fridge door of
+the L1007 interaction level, attached to the door pivot so the notes swing with it: its top `TODO_NOTES.top` above the
+door's foot, its hinge side `TODO_NOTES.fromHinge` from the hinge, on the door's front, from the export's storage row
+`kylskåpet`; with fewer than three columns the notes stay at the hinge side as on the web. Its `WidgetComponent` draws
+`WBP_LundenTodoDoor` (2000 px per metre; paper colour, tilt, `#n`, the text in the table's size, "✓ pågår", ● for a bug and ★
+for something new). It imports the table every second and redraws when its `Stamp` changes, so a publication during a
+visit reaches the door. E on the notes (a pick box that is on only while there are notes; otherwise E opens the fridge as
+before) opens `WBP_LundenTodoList`: the same notes in the same order as buttons that open the issue on GitHub
+(`LaunchURL`), the source ("Publicerade ärenden" or "Senast hämtade ärenden") and the number of open issues; Stäng or
+Escape give the game back. The web has no reading view (its notes are only a teaser, #431); the list is the Windows way
+to read them up close. `tests/test_todo_notes.py` (-WithRhi, `run-tests.ps1 -ExtraArgs "-LundenTodoBridge=<dir>"` with the
+tables `TodoBridgeTests.WritesTheGameFixture` writes) checks no table, a table arriving during the visit, a publication
+while the list is open, the links, Stäng and walking, and the door emptying without a table; `tests/todo-web.cjs` takes
+the web's pictures of the same lists. Not ported: keeping taped drawings clear of the notes (the web's `posters.js`
+`reserved` area, like the changelog note's `overNote`), the web's handwriting font and paper curl.
 
 ### The BIO's film choice (#2677)
 

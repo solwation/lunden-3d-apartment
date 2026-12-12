@@ -1,0 +1,529 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "no table: no notes on the door",
+      "ok": true
+    },
+    {
+      "check": "no table: the pick box and its use target are off",
+      "ok": true
+    },
+    {
+      "check": "no table: E there opens the fridge as before, no list",
+      "ok": true,
+      "before": false,
+      "after": true,
+      "uses": 1,
+      "changes": 1,
+      "presses": 1,
+      "hand": {
+        "held": -1,
+        "actor": null
+      },
+      "at": "<Struct 'Vector' (0x0000011A9BA37030) {x: 368.340000, y: 389.290000, z: 94.649999}>",
+      "view": "<Struct 'Rotator' (0x0000011A9BA37030) {pitch: -0.475690, yaw: 87.252113, roll: 0.000000}>"
+    },
+    {
+      "check": "the fridge is shut again",
+      "ok": true
+    },
+    {
+      "check": "cached: the door shows the web's notes in its order",
+      "ok": true,
+      "shown": [
+        {
+          "num": "#335",
+          "text": "Laga glitchiga kuddar",
+          "progress": false,
+          "bug": true,
+          "star": false,
+          "angle": -4.606
+        },
+        {
+          "num": "#339",
+          "text": "Dämpa speglarnas ljus",
+          "progress": true,
+          "bug": false,
+          "star": true,
+          "angle": 1.454
+        },
+        {
+          "num": "#322",
+          "text": "Katten fastnar ibland bakom soffan",
+          "progress": false,
+          "bug": true,
+          "star": false,
+          "angle": 4.64
+        },
+        {
+          "num": "#331",
+          "text": "Flytta NORDLI-byrån så långt till höger…",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 5.711
+        },
+        {
+          "num": "#340",
+          "text": "Att göra-lappar på kylen",
+          "progress": true,
+          "bug": false,
+          "star": true,
+          "angle": -5.219
+        },
+        {
+          "num": "#327",
+          "text": "Tak-terrasser på hus L",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": -0.349
+        },
+        {
+          "num": "#334",
+          "text": "Kaffeburk vid bryggaren",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 2.068
+        }
+      ]
+    },
+    {
+      "check": "cached: the pick box is on",
+      "ok": true
+    },
+    {
+      "check": "the list takes the mouse",
+      "ok": true
+    },
+    {
+      "check": "cached: the list rows and issue links",
+      "ok": true,
+      "rows": [
+        [
+          "#335   Laga glitchiga kuddar",
+          "#339   Dämpa speglarnas ljus   ✓ pågår",
+          "#322   Katten fastnar ibland bakom soffan",
+          "#331   Flytta NORDLI-byrån så långt till höger…",
+          "#340   Att göra-lappar på kylen   ✓ pågår",
+          "#327   Tak-terrasser på hus L",
+          "#334   Kaffeburk vid bryggaren"
+        ],
+        [
+          "https://github.com/solwation/lunden-3d-apartment/issues/335",
+          "https://github.com/solwation/lunden-3d-apartment/issues/339",
+          "https://github.com/solwation/lunden-3d-apartment/issues/322",
+          "https://github.com/solwation/lunden-3d-apartment/issues/331",
+          "https://github.com/solwation/lunden-3d-apartment/issues/340",
+          "https://github.com/solwation/lunden-3d-apartment/issues/327",
+          "https://github.com/solwation/lunden-3d-apartment/issues/334"
+        ]
+      ],
+      "source": "Senast hämtade ärenden · öppna ärenden: 7"
+    },
+    {
+      "check": "published: the open list follows (11 + '+ 4 till …')",
+      "ok": true,
+      "rows": [
+        [
+          "#3000   Kranen droppar   ✓ pågår",
+          "#3005   Lapp nummer 5",
+          "#3010   Lapp nummer 10",
+          "#3002   Lapp nummer 11",
+          "#3007   Lapp nummer 1",
+          "#3012   Lapp nummer 6   ✓ pågår",
+          "#3001   Lapp nummer 13",
+          "#3003   Lapp nummer 9   ✓ pågår",
+          "#3004   Lapp nummer 7",
+          "#3006   Lapp nummer 3   ✓ pågår",
+          "#3008   Lapp nummer 14",
+          "+ 4 till …"
+        ],
+        [
+          "https://github.com/solwation/lunden-3d-apartment/issues/3000",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3005",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3010",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3002",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3007",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3012",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3001",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3003",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3004",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3006",
+          "https://github.com/solwation/lunden-3d-apartment/issues/3008",
+          "https://github.com/solwation/lunden-3d-apartment/issues"
+        ]
+      ],
+      "source": "Publicerade ärenden · öppna ärenden: 15"
+    },
+    {
+      "check": "a row opens its issue",
+      "ok": true,
+      "link": "https://github.com/solwation/lunden-3d-apartment/issues/3005"
+    },
+    {
+      "check": "Stäng gives the game back",
+      "ok": true
+    },
+    {
+      "check": "published: the door shows 11 notes and '+ 4 till …'",
+      "ok": true,
+      "shown": [
+        {
+          "num": "#3000",
+          "text": "Kranen droppar",
+          "progress": true,
+          "bug": true,
+          "star": false,
+          "angle": 2.166
+        },
+        {
+          "num": "#3005",
+          "text": "Lapp nummer 5",
+          "progress": false,
+          "bug": true,
+          "star": false,
+          "angle": -2.824
+        },
+        {
+          "num": "#3010",
+          "text": "Lapp nummer 10",
+          "progress": false,
+          "bug": true,
+          "star": false,
+          "angle": -3.437
+        },
+        {
+          "num": "#3002",
+          "text": "Lapp nummer 11",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 0.82
+        },
+        {
+          "num": "#3007",
+          "text": "Lapp nummer 1",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 0.206
+        },
+        {
+          "num": "#3012",
+          "text": "Lapp nummer 6",
+          "progress": true,
+          "bug": false,
+          "star": true,
+          "angle": -0.407
+        },
+        {
+          "num": "#3001",
+          "text": "Lapp nummer 13",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": -4.507
+        },
+        {
+          "num": "#3003",
+          "text": "Lapp nummer 9",
+          "progress": true,
+          "bug": false,
+          "star": true,
+          "angle": -1.477
+        },
+        {
+          "num": "#3004",
+          "text": "Lapp nummer 7",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 3.85
+        },
+        {
+          "num": "#3006",
+          "text": "Lapp nummer 3",
+          "progress": true,
+          "bug": false,
+          "star": true,
+          "angle": -5.12
+        },
+        {
+          "num": "#3008",
+          "text": "Lapp nummer 14",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 5.533
+        },
+        {
+          "num": "",
+          "text": "+ 4 till …",
+          "progress": false,
+          "bug": false,
+          "star": false,
+          "angle": -2.628
+        }
+      ]
+    },
+    {
+      "check": "S walks after closing",
+      "ok": true,
+      "moved": 110.88544300079349
+    },
+    {
+      "check": "updated: four notes",
+      "ok": true,
+      "shown": [
+        {
+          "num": "#13",
+          "text": "Spegeln ska ha ram; och krok",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": 4.502
+        },
+        {
+          "num": "#15",
+          "text": "Egen lapptext",
+          "progress": true,
+          "bug": false,
+          "star": true,
+          "angle": -4.468
+        },
+        {
+          "num": "#12",
+          "text": "Lampan blinkar",
+          "progress": false,
+          "bug": true,
+          "star": false,
+          "angle": -0.824
+        },
+        {
+          "num": "#14",
+          "text": "Åäö börjar med liten bokstav och…",
+          "progress": false,
+          "bug": false,
+          "star": true,
+          "angle": -2.171
+        }
+      ]
+    },
+    {
+      "check": "without a table the door is empty and E opens the fridge again",
+      "ok": true
+    }
+  ],
+  "shots": [
+    "unreal-fridge-empty",
+    "unreal-fridge-cached",
+    "unreal-list-cached",
+    "unreal-list-published",
+    "unreal-fridge-published",
+    "unreal-fridge-updated"
+  ],
+  "pickPlaces": [
+    "<Struct 'Vector' (0x0000011A9BA36090) {x: 368.340000, y: 483.390000, z: 149.200000}>",
+    "<Struct 'Vector' (0x0000011A9BA37080) {x: 368.340000, y: 483.390000, z: 149.200000}>",
+    "<Struct 'Vector' (0x0000011A9BA371C0) {x: 368.340000, y: 483.390000, z: 149.200000}>",
+    "<Struct 'Vector' (0x0000011A9BA370D0) {x: 368.340000, y: 483.390000, z: 149.200000}>",
+    "<Struct 'Vector' (0x0000011A9BA370D0) {x: 368.340000, y: 483.390000, z: 149.200000}>",
+    "<Struct 'Vector' (0x0000011A9BA37580) {x: 344.939995, y: 490.240023, z: 1.000000}>",
+    "<Struct 'Vector' (0x0000011A9BA379E0) {x: 344.939995, y: 490.240023, z: 1.000000}>",
+    "<Struct 'Vector' (0x0000011A9BA37C60) {x: 344.939995, y: 490.240023, z: 1.000000}>",
+    "<Struct 'Vector' (0x0000011A9BA37E90) {x: 344.939995, y: 490.240023, z: 1.000000}>"
+  ],
+  "emptyTrace": {
+    "actor": "int_kylskapet_l0_x375_z513__15 use",
+    "parent": "int_kylskapet_l0_x375_z513__15 interact",
+    "fridge": "int_kylskapet_l0_x375_z513__15 interact",
+    "eye": "<Struct 'Vector' (0x0000011A9BA36090) {x: 368.340000, y: 389.290000, z: 161.999997}>",
+    "aim": "<Struct 'Vector' (0x0000011A9BA36DB0) {x: 368.340000, y: 483.390000, z: 149.200000}>",
+    "component": "CollisionComp"
+  },
+  "fridgePresses": 1,
+  "hand": {
+    "held": -1,
+    "actor": null
+  },
+  "pawnAt": "<Struct 'Vector' (0x0000011A9BA37030) {x: 368.340000, y: 389.290000, z: 94.649999}>",
+  "view": "<Struct 'Rotator' (0x0000011A9BA37030) {pitch: -0.475690, yaw: 87.252113, roll: 0.000000}>",
+  "photoViews": {
+    "unreal-fridge-empty": [
+      -12.04,
+      90.0
+    ],
+    "unreal-fridge-cached": [
+      -12.04,
+      90.0
+    ],
+    "unreal-fridge-published": [
+      -12.04,
+      90.0
+    ],
+    "unreal-fridge-updated": [
+      -12.04,
+      90.0
+    ]
+  },
+  "doorCached": [
+    {
+      "num": "#335",
+      "text": "Laga glitchiga kuddar",
+      "progress": false,
+      "bug": true,
+      "star": false,
+      "angle": -4.606
+    },
+    {
+      "num": "#339",
+      "text": "Dämpa speglarnas ljus",
+      "progress": true,
+      "bug": false,
+      "star": true,
+      "angle": 1.454
+    },
+    {
+      "num": "#322",
+      "text": "Katten fastnar ibland bakom soffan",
+      "progress": false,
+      "bug": true,
+      "star": false,
+      "angle": 4.64
+    },
+    {
+      "num": "#331",
+      "text": "Flytta NORDLI-byrån så långt till höger…",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": 5.711
+    },
+    {
+      "num": "#340",
+      "text": "Att göra-lappar på kylen",
+      "progress": true,
+      "bug": false,
+      "star": true,
+      "angle": -5.219
+    },
+    {
+      "num": "#327",
+      "text": "Tak-terrasser på hus L",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": -0.349
+    },
+    {
+      "num": "#334",
+      "text": "Kaffeburk vid bryggaren",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": 2.068
+    }
+  ],
+  "doorPublished": [
+    {
+      "num": "#3000",
+      "text": "Kranen droppar",
+      "progress": true,
+      "bug": true,
+      "star": false,
+      "angle": 2.166
+    },
+    {
+      "num": "#3005",
+      "text": "Lapp nummer 5",
+      "progress": false,
+      "bug": true,
+      "star": false,
+      "angle": -2.824
+    },
+    {
+      "num": "#3010",
+      "text": "Lapp nummer 10",
+      "progress": false,
+      "bug": true,
+      "star": false,
+      "angle": -3.437
+    },
+    {
+      "num": "#3002",
+      "text": "Lapp nummer 11",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": 0.82
+    },
+    {
+      "num": "#3007",
+      "text": "Lapp nummer 1",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": 0.206
+    },
+    {
+      "num": "#3012",
+      "text": "Lapp nummer 6",
+      "progress": true,
+      "bug": false,
+      "star": true,
+      "angle": -0.407
+    },
+    {
+      "num": "#3001",
+      "text": "Lapp nummer 13",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": -4.507
+    },
+    {
+      "num": "#3003",
+      "text": "Lapp nummer 9",
+      "progress": true,
+      "bug": false,
+      "star": true,
+      "angle": -1.477
+    },
+    {
+      "num": "#3004",
+      "text": "Lapp nummer 7",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": 3.85
+    },
+    {
+      "num": "#3006",
+      "text": "Lapp nummer 3",
+      "progress": true,
+      "bug": false,
+      "star": true,
+      "angle": -5.12
+    },
+    {
+      "num": "#3008",
+      "text": "Lapp nummer 14",
+      "progress": false,
+      "bug": false,
+      "star": true,
+      "angle": 5.533
+    },
+    {
+      "num": "",
+      "text": "+ 4 till …",
+      "progress": false,
+      "bug": false,
+      "star": false,
+      "angle": -2.628
+    }
+  ]
+}

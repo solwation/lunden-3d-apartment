@@ -1,0 +1,100 @@
+{
+ "long": [
+  [
+   3000,
+   "Kranen droppar"
+  ],
+  [
+   3005,
+   "Lapp nummer 5"
+  ],
+  [
+   3010,
+   "Lapp nummer 10"
+  ],
+  [
+   3002,
+   "Lapp nummer 11"
+  ],
+  [
+   3007,
+   "Lapp nummer 1"
+  ],
+  [
+   3012,
+   "Lapp nummer 6"
+  ],
+  [
+   3001,
+   "Lapp nummer 13"
+  ],
+  [
+   3003,
+   "Lapp nummer 9"
+  ],
+  [
+   3004,
+   "Lapp nummer 7"
+  ],
+  [
+   3006,
+   "Lapp nummer 3"
+  ],
+  [
+   3008,
+   "Lapp nummer 14"
+  ],
+  [
+   0,
+   "+ 4 till …"
+  ]
+ ],
+ "sample": [
+  [
+   335,
+   "Laga glitchiga kuddar"
+  ],
+  [
+   339,
+   "Dämpa speglarnas ljus"
+  ],
+  [
+   322,
+   "Katten fastnar ibland bakom soffan"
+  ],
+  [
+   331,
+   "Flytta NORDLI-byrån så långt till höger…"
+  ],
+  [
+   340,
+   "Att göra-lappar på kylen"
+  ],
+  [
+   327,
+   "Tak-terrasser på hus L"
+  ],
+  [
+   334,
+   "Kaffeburk vid bryggaren"
+  ]
+ ],
+ "cleaning": [
+  [
+   13,
+   "Spegeln ska ha ram; och krok"
+  ],
+  [
+   15,
+   "Egen lapptext"
+  ],
+  [
+   12,
+   "Lampan blinkar"
+  ],
+  [
+   14,
+   "Åäö börjar med liten bokstav och…"
+  ]
+ ]
+}

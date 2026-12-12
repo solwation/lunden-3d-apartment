@@ -17,7 +17,9 @@ param(
 	[string]$Filter = 'Editor.Python.Lunden.',
 	[switch]$WithRhi,
 	[switch]$WithSound,
-	[string]$EngineDir
+	[string]$EngineDir,
+	# extra editor arguments for one test, e.g. a bridge directory (#2717: -LundenTodoBridge=<dir>)
+	[string]$ExtraArgs
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -29,6 +31,7 @@ $argsFor = { param($logPath)
 	$a = "$(ConvertTo-UnrealArg $p.UProject) -EnablePlugins=PythonAutomationTest -ExecCmds=`"Automation RunTests $Filter; Quit`" -TestExit=`"Automation Test Queue Empty`"" +
 		" -ReportExportPath=$(ConvertTo-UnrealArg $report) -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -abslog=$(ConvertTo-UnrealArg $logPath)"
 	if (-not $WithRhi) { $a += ' -nullrhi' }
+	if ($ExtraArgs) { $a += ' ' + $ExtraArgs }
 	# -WithSound: the silent mixer of docs/development/unreal.md "Listening without the speakers" (#2320): the mixer runs,
 	# its final output is scaled to 0 (submix recordings are taken before that), and the hidden editor keeps its volume
 	if ($WithSound) {
