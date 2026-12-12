@@ -893,7 +893,14 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const list of byZone.values()) for (const a of list) {
     const c = a.centre, lv = `l${a.level}`;
     if (parked.meshes.has(a.object)) {
-      const first = parked.meshes.get(a.object).instances.get(a.instance)[0].vehicle;
+      const source = parked.meshes.get(a.object);
+      if (source.rackBody) {
+        a.kind = 'structure'; a.name = 'parked bicycle rack';
+        a.source = source.zone === 'gard' ? 'src/courtyard.js' : 'src/garage.js parked vehicles';
+        a.id = unique('parked_' + source.rackBody.replaceAll('-', '_') + '_rack');
+        continue;
+      }
+      const first = source.instances.get(a.instance)[0].vehicle;
       a.kind = 'structure'; a.name = first.area + ' parked ' + (first.id.includes('-car-') ? 'car' : 'bicycle');
       a.source = ({street:'src/streetlife.js',yard:'src/streetlife.js',eastlot:'src/eastlot.js',garage:'src/garage.js parked vehicles',
         storage:'src/garage.js parked bicycles',courtyard:'src/courtyard.js'})[first.area];

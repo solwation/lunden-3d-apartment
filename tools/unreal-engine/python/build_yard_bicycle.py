@@ -329,9 +329,8 @@ def build(check=False):
     spec = interaction["yardBicycle"]
     bikes = interaction.get("bicycles") or [{**{k: spec[k] for k in ("id", "webId", "rack", "parts", "home", "yaw", "pick", "departure")},
                                              "area": "yard", "zone": "omgivning"}]
-    # The courtyard rack's and the bike rooms' bikes are exported inside merged rack-row meshes (one node per row, the
-    # web's vertex ranges): riding one would carry its whole row along. Only bikes with parts of their own are bound;
-    # the others wait for an export that splits the rows per bike (#2702's remainder).
+    # Older exports put several bikes in the same rack-row node. Bind only bikes
+    # with independent parts so a ride never drags the rest of the rack along.
     uses = {}
     for bike in bikes:
         for part in bike["parts"]:

@@ -3,6 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import * as THREE from 'three';
+import { splitBicycleBatches } from '../export-parked-vehicles.js';
 import { bicyclesMeasurements } from '../export-yard-bicycle.js';
 import { BICYCLE } from '../../../src/config.js';
 
@@ -31,4 +33,31 @@ test('each bike leaves its rack backwards past the rack footprint', () => {
 
 test('the bicycle contract is current', () => {
   execFileSync(process.execPath, [new URL('../bicycle-contract.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
+});
+
+test('bike ranges have independent triangles and the rack keeps the unowned triangles', () => {
+  const rack = new THREE.Mesh(new THREE.BufferGeometry());
+  const vertices = Float32Array.from({ length: 36 }, (_, i) => i);
+  rack.geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  rack.geometry.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(36).fill(60), 3, true));
+  const root = new THREE.Group();
+  root.position.set(1, 2, 3);
+  root.add(rack);
+  rack.position.x = 5;
+  root.updateMatrixWorld(true);
+  rack.userData.garageBikeLod = { hi: rack }; // the near web mesh has a circular LOD reference
+  const first = { vehicle: { id: 'garage-bicycle-0', area: 'garage' }, start: 0, count: 3 };
+  const second = { vehicle: { id: 'garage-bicycle-1', area: 'garage' }, start: 6, count: 3 };
+  const meshes = new Map([[rack, { zone: 'kvarteret', instances: new Map([[undefined, [second, first]]]) }]]);
+  splitBicycleBatches(meshes);
+  assert.equal(meshes.get(rack).rackBody, first.vehicle.id);
+  assert.deepEqual([...rack.geometry.attributes.position.array], [...vertices.slice(9, 18), ...vertices.slice(27)]);
+  assert.equal(root.children.length, 3);
+  for (const [part, row] of [[root.children[1], first], [root.children[2], second]]) {
+    assert.deepEqual(meshes.get(part).instances.get(undefined), [{ ...row, start: 0 }]);
+    assert.deepEqual([...part.geometry.attributes.position.array], [...vertices.slice(row.start * 3, (row.start + row.count) * 3)]);
+    assert.equal(part.geometry.attributes.color.normalized, true);
+    assert.equal(part.material, rack.material);
+    assert.deepEqual(part.matrixWorld.elements, rack.matrixWorld.elements);
+  }
 });

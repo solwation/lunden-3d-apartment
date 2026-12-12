@@ -45,6 +45,7 @@ export function parkedVehicles(world, garage) {
       });
     });
   }
+  splitBicycleBatches(meshes);
   const box = (area,kind,foot) => {
     const garageFloor = area === 'garage';
     const heights = foot.map(([x,z]) => garageFloor ? GARAGE.floor : area === 'eastlot' ? renderedTerrainY(x,z) : 0);
@@ -61,6 +62,74 @@ export function parkedVehicles(world, garage) {
   garage.parkedRackSegments.forEach(r => rack('garage',r));
   // A stored bike returns an empty footprint at its source. Its cage walls/door are existing garage structures.
   return {meshes,vehicles,footprints};
+}
+
+function geometryForRanges(source, ranges) {
+  const geometry = new THREE.BufferGeometry();
+  const vertices = ranges.reduce((sum, range) => sum + range.count, 0);
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    const { array, itemSize, normalized } = attribute;
+    const values = new array.constructor(vertices * itemSize);
+    let offset = 0;
+    for (const { start, count } of ranges) {
+      values.set(array.subarray(start * itemSize, (start + count) * itemSize), offset);
+      offset += count * itemSize;
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(values, itemSize, normalized));
+  }
+  return geometry;
+}
+
+// #3032: the web keeps these non-indexed triangles batched and records each bike's
+// vertex interval. Give the exporter a mesh per interval, keeping racks and any other
+// triangles from the original mesh in a stationary remainder.
+export function splitBicycleBatches(meshes) {
+  for (const [mesh, source] of [...meshes]) {
+    const rows = source.instances.get(undefined);
+    const area = rows?.[0]?.vehicle.area;
+    if (area !== 'courtyard' && area !== 'garage') continue;
+    const geometry = mesh.geometry;
+    const size = geometry.attributes.position.count;
+    const ordered = [...rows].sort((a, b) => a.start - b.start);
+    const remainder = [];
+    let end = 0;
+    for (const { start, count, vehicle } of ordered) {
+      if (!mesh.parent || geometry.index || size % 3 || vehicle.area !== area || start < end
+          || !Number.isInteger(start) || !Number.isInteger(count) || count <= 0
+          || start % 3 || count % 3 || start + count > size) {
+        throw Error(`Invalid parked bicycle triangles for ${vehicle.id}`);
+      }
+      if (start > end) remainder.push({ start: end, count: start - end });
+      end = start + count;
+    }
+    if (end < size) remainder.push({ start: end, count: size - end });
+    for (const row of ordered) {
+      const bikePart = new THREE.Mesh(geometryForRanges(geometry, [row]), mesh.material);
+      bikePart.name = mesh.name;
+      bikePart.position.copy(mesh.position);
+      bikePart.quaternion.copy(mesh.quaternion);
+      bikePart.scale.copy(mesh.scale);
+      bikePart.matrix.copy(mesh.matrix);
+      bikePart.matrixAutoUpdate = mesh.matrixAutoUpdate;
+      bikePart.visible = mesh.visible;
+      bikePart.castShadow = mesh.castShadow;
+      bikePart.receiveShadow = mesh.receiveShadow;
+      bikePart.userData = { ...mesh.userData };
+      mesh.parent.add(bikePart);
+      bikePart.updateWorldMatrix(false, false);
+      meshes.set(bikePart, { zone: source.zone, instances: new Map([
+        [undefined, [{ ...row, start: 0 }]],
+      ]) });
+    }
+    if (remainder.length) {
+      mesh.geometry = geometryForRanges(geometry, remainder);
+      source.rackBody = ordered[0].vehicle.id;
+      source.instances.delete(undefined);
+    } else {
+      mesh.removeFromParent();
+      meshes.delete(mesh);
+    }
+  }
 }
 
 export function recordParkedPart(parked, atom, matrix) {

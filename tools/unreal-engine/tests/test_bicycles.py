@@ -1,7 +1,7 @@
 """#2702: the other yard bicycles on the ordinary L_Lunden (-WithRhi), from the ordinary game camera.
 
-For three yard bikes other than #2357's (export-yard-bicycle.js bicyclesMeasurements, build_yard_bicycle.py; the
-courtyard rack's and the bike rooms' bikes share merged row meshes and are not bound yet): stand in the aisle behind
+For three yard bikes other than #2357's (export-yard-bicycle.js bicyclesMeasurements, build_yard_bicycle.py):
+stand in the aisle behind
 it, aim at it and press E (the stock pick and use path); it leaves its rack backwards to its measured exit and only that
 bike's parts move; W rides it and both wheels keep contact with the ground under them (the frame pitched between them,
 Player.bikeSupport), one also down the courtyard ramp by Hus L, where E between the ramp's walls keeps the rider on the
@@ -39,8 +39,7 @@ def xyz(p):
 
 
 def rideable():
-    """The bikes build_yard_bicycle.py binds: those with parked parts of their own (the courtyard rack's and the bike
-    rooms' bikes share merged rack-row meshes and wait for a per-bike export split)."""
+    """The bikes build_yard_bicycle.py binds: those with parked parts of their own."""
     bikes = MEASUREMENTS["interaction"]["bicycles"]
     uses = {}
     for bike in bikes:
@@ -63,7 +62,7 @@ def chosen():
         xs, ys = [p[0] * 100 for p in rack["foot"]], [p[1] * 100 for p in rack["foot"]]
         ends = min(d.x - min(xs), max(xs) - d.x) if max(xs) - min(xs) > max(ys) - min(ys) else min(d.y - min(ys), max(ys) - d.y)
         return min(others, ends)
-    others = sorted((b for b in bikes if b["id"] != "yard-bicycle-0"), key=room, reverse=True)
+    others = sorted((b for b in bikes if b["area"] == "yard" and b["id"] != "yard-bicycle-0"), key=room, reverse=True)
     first = others[0]
     second = next((b for b in others if b["rack"] != first["rack"]), others[1])
     third = next(b for b in others if b not in (first, second))
