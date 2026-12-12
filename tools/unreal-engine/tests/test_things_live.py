@@ -208,9 +208,13 @@ def live_things():
                     yield from until(lambda: share.get_editor_property("Live"), "no welcome after the return", 120)
                     yield from seconds(1.0)
                 elif want.startswith("shot:"):
+                    back = pawn.get_actor_location()
                     yield from look_from_near(remote.get_actor_location())
                     yield from seconds(0.4)
                     picture(want[5:])
+                    # (back where we stood: the web player looks from this very spot for its picture)
+                    pawn.set_actor_location(back, False, True)
+                    movement.stop_movement_immediately()
                 elif want == "done":
                     row["after"] = state()
                     log["steps"].append(row)

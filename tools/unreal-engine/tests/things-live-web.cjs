@@ -53,7 +53,7 @@ const setup = () => {
   const game = `http://127.0.0.1:${server.address().port}`;
   const browser = await kit.launch();
   let page;
-  const q = `${game}/?time=13&year=2026&month=12&day=12&weather=clear&freeze&shot&cloud=http://127.0.0.1:${workerPort}&at=3.98,9.2,0,0`;
+  const q = `${game}/?time=13&year=2026&month=12&day=12&weather=clear&freeze&shot&cloud=http://127.0.0.1:${workerPort}&at=4.6,9.2,0,0`; // (0.6 m east of the spot the Windows player takes and looks from, out of its way)
   const open = async () => {
     const r = await kit.open(browser, q, { init: (n) => { localStorage.setItem('lunden.name', n); sessionStorage.setItem('lunden.nameSkipped', '1'); }, arg: 'Åsa' });
     r.page.on('pageerror', (e) => process.stderr.write(`pageerror ${e.message}\n`));
@@ -80,9 +80,13 @@ const setup = () => {
         if (c.cmd === 'reconnect') { await r.ctx.close(); r = await open(); page = r.page; }
         await page.evaluate(() => T.pump(1500));
         if (c.cmd === 'shot') {
+          // (stand back where we were afterwards: the Windows player takes and looks from this very spot, and our avatar
+          // there would stand in its way)
+          const back = await page.evaluate(() => [T.a.camera.position.x, T.a.camera.position.z]);
           await page.evaluate(() => { const p = T.it('e0').model.getWorldPosition(new T.V()); const dx = 3.98 - p.x, dz = 9.2 - p.z, d = Math.hypot(dx, dz) || 1;
             T.stand(p.x + dx / d * 0.75, p.z + dz / d * 0.75); T.look(p.x, p.y + 0.02, p.z); T.a.step(0.05); });
           await kit.shot(page, path.join(out, `${c.name}.png`));
+          await page.evaluate(([x, z]) => { T.stand(x, z); T.a.step(0.05); }, back);
         }
         say({ ok: c.cmd, n: c.n, ...(await page.evaluate(() => T.info())) });
       } catch (e) { say({ error: String(e && e.stack || e), cmd: c.cmd, n: c.n }); }
