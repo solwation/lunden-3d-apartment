@@ -115,7 +115,9 @@ class PipelineTest(unittest.TestCase):
         self.u.Paths.convert_relative_path_to_full.return_value = str(self.root)
         self.u.EditorAssetLibrary.list_assets.return_value = []
         self.u.SystemLibrary.get_engine_version.return_value = "CPU stub, no Unreal process"
+        self.u.SystemLibrary.get_console_variable_int_value.return_value = 0  # (the report's cvars)
         self.u.load_asset.return_value = self.collection
+        self.u.MaterialLibrary.get_scalar_parameter_value.return_value = 0.0  # (the shot report's RoomDim)
         sky, lamp, sun, skylight = [Mock() for _ in range(4)]
         self.sky, self.skylight = sky, skylight
         sky.tags, lamp.tags = ["lunden:sky"], ["lamp:test"]
@@ -142,7 +144,9 @@ class PipelineTest(unittest.TestCase):
                  "prepare_nanite_materials": types.SimpleNamespace(static_mesh_editor=Mock()),
                  "capture_light": types.SimpleNamespace(game_bias=lambda sky: 0.0,
                      update_sky_for_capture=lambda *args: self.event("sky", self.properties["Month"]),
-                     settle_furnishing_lights=lambda *args: self.event("lights", self.properties["Month"])),
+                     # (the real signatures, capture_light.py)
+                     apply_coverings=lambda world, coverings, eye: self.event("coverings", self.properties["Month"]),
+                     settle_furnishing_lights=lambda world, eye=None: self.event("lights", self.properties["Month"])),
                  "capture_world": types.SimpleNamespace(CaptureSeasons=lambda world: self.seasons),
                  "capture_parasol": types.SimpleNamespace(CaptureParasol=lambda *args: self.parasol)}
         # Execute the real module definitions; omit only its unconditional command-line invocation.
@@ -174,6 +178,7 @@ class PipelineTest(unittest.TestCase):
         order = [name for name, month in self.events]
         for position, event in enumerate(order):
             if event == "render": self.assertEqual(order[position-3:position], ["lights", "parasol", "recapture"])
+            if event == "sky": self.assertEqual(order[position-1], "coverings")  # #2751: before UpdateSky reads RoomDim
         self.assertEqual([month for name, month in self.events if name == "parasol"], [12, 6, 12])
         report = json.loads((self.root / "images/capture.json").read_text())
         self.assertEqual([shot["parasol"]["month"] for shot in report["shots"]], [12, 6, 12])
