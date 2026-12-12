@@ -1866,7 +1866,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   and Back. The UI builder reads the shared room description directly from the static web dialog in `index.html`
   (`data-privacy="shared"`) and appends its Windows-only template. The rendered text contributes to the build stamp.
   The Windows text describes the launcher’s connection after Play and its `--offline` option (#2292). Refresh the
-  disclosure when the data exchanged by #2293 or crash reporting in #2360 changes. `volumes`
+  disclosure when the data exchanged by #2293 or the launcher's crash reports (#2711) change. `volumes`
   `{key, label, soundClass, owner, what}`: a slider; with a `soundClass` the volume is applied to that class.
   Since #2287 the three rows name `/Game/Lunden/Audio/SC_LundenMaster`, `SC_LundenMusic` and `SC_LundenEffects`
   ([Footsteps, wind and outdoor sound](#footsteps-wind-and-outdoor-sound-2287)); the engine's own `Master` cannot be the
@@ -4599,6 +4599,34 @@ fixture on the Windows host, so the Windows file-lock and full helper/restart te
 approved signed build or CI environment. The release-manifest generator, test-channel publishing,
 actual IoStore mounting, UE 5.8 user-data location, quick-crash threshold and real signed
 N-to-N+1/offline pilot remain to be verified with #2246, #2248 and #2250.
+
+### Crash reports from the launcher (#2360, #2711)
+
+When the game process ends with a nonzero exit code, the Windows launcher (`CrashReports.cs`) sends one report to the
+Worker's verified `unreal-windows` contract on `/crash` (`cloudflare/crash.js` `nativeReport`). It sends exactly six
+fields: `client`, `typ: "fel"`, `kind`, `build` (the installed app version), a fresh random 32-hex `sig` per event and
+`uptimeSec`. The `kind` is `startup-exit` within the launcher's first-start window (8 s) and `game-exit` after it.
+Nothing else leaves the computer: no exit code, name, player id, log, file path, dump, hardware or free text. The request
+is `text/plain` without a User-Agent or cookies.
+
+- **Consent path (decided in #2711, overturnable).** The Windows privacy text before Play gives clear notice of exactly
+  these fields. Reports are on by default, like the web's anonymised crash reports. `--offline` never sends: the
+  report waits in `%LOCALAPPDATA%\Lunden[-Test]\crash-reports.json` until an online start. `--no-crash-reports` neither
+  keeps nor sends a report. Linux launchers do not report, because the contract is Windows-only. A clean exit (0)
+  sends nothing.
+- **Delivery.** The launcher sends once right after the game ends. Earlier waiting reports go out at start, beside
+  the update check, with their original `sig`, so the Worker counts a retry once (`dup: true`). A report the receiver
+  refuses as invalid (400 or 413) is dropped. One it cannot take now (unreachable, timeout, 429 or 5xx) waits, for at
+  most 5 attempts (an online start and the game's end each count as one). At most 5 reports wait at a time, the newest kept.
+- **Test Worker.** `--worker http://127.0.0.1:PORT/` (test channel, loopback http only) points every Worker route
+  (room, drawings, boards, cinema, crash) at a local `cloudflare/dev.mjs`, so tests never reach the production Worker.
+- **Tests.** `unreal/Launcher.Tests/CrashReportsTests.cs` checks the exit classification and the exact field list.
+  It checks retries with the same `sig` through unreachable and 503 answers, dropping a 400, the attempt and queue
+  limits, and the headers. A live test against `cloudflare/dev.mjs` checks the stored fields, the duplicate and the
+  public `Windows Unreal` view without `sig`. `tools/unreal-engine/tests/crash-launcher-e2e.mjs` (Windows) runs a
+  launcher built from the checkout against the installed test-channel game. The game is ended normally, at start, after
+  play, with `--offline`, with the receiver down and with `--no-crash-reports`. `crash-receipt-proxy.mjs` records
+  every POST byte for byte. Results: [#2711 verification](../verification/2711/README.md).
 
 ### Per-user setup and removal (#2250)
 

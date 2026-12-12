@@ -23,7 +23,7 @@ internal static class Program
             if (args.FirstOrDefault() == UninstallHelper.Switch) return UninstallHelper.Finish(args, image, signer);
             Ui.Init(args);
             if (args.Contains("--help")) {
-                Console.WriteLine("Lunden [--channel stable|test] [--manifest FIL/URL] [--dry-run] [--offline]");
+                Console.WriteLine("Lunden [--channel stable|test] [--manifest FIL/URL] [--dry-run] [--offline] [--no-crash-reports]");
                 Console.WriteLine("Lunden [--install | --uninstall | --dry-run-install] [--quiet] [--channel stable|test]");
                 return 0;
             }
@@ -39,6 +39,10 @@ internal static class Program
             string name = options.Channel == "test" ? "Lunden-Test" : "Lunden";
             string root = Path.Combine(local, "Programs", platform == "linux-x64" ? name + "-linux-x64" : name);
             string userData = Path.Combine(local, name);
+            // #2711: bounded diagnostics when the game ends with an error (CrashReports.cs); none on Linux or when turned off
+            var crashes = options.NoCrashReports || !OperatingSystem.IsWindows() || options.DryRun ? null : new CrashReports(userData, options.Worker);
+            // reports kept from an earlier offline or unreachable start go out now, beside the update check
+            var earlier = crashes != null && !options.Offline ? crashes.Flush(TimeSpan.FromSeconds(10)) : null;
             using var http = new HttpClient {Timeout = TimeSpan.FromSeconds(20)};
             var store = new UpdateStore(root, http, (path, file, stock) => StockRuntime.Verify(path, file, stock, signer), platform);
             // #2420: one progress dialog from the update check until the game window appears.
@@ -127,29 +131,46 @@ internal static class Program
             WeatherBridge? weather = null;
             CinemaBridge? cinema = null;
             Process? game = null;
+            string? gameVersion = null;
+            bool reported = false;
+            // #2711: one report per ended game process with a nonzero exit, sent at once unless --offline
+            async Task Report(Process ended)
+            {
+                if (crashes == null || reported || gameVersion == null) return;
+                reported = true;
+                try {
+                    if (!ended.HasExited) return;
+                    var report = CrashReport.FromExit(ended.ExitCode, ended.ExitTime - ended.StartTime, gameVersion, FirstStartSeconds);
+                    if (report == null) return;
+                    crashes.Add(report);
+                    if (earlier != null) await earlier;
+                    if (!options.Offline) await crashes.Flush(TimeSpan.FromSeconds(10));
+                }
+                catch (Exception ex) when (ExpectedFailure(ex)) { Console.Error.WriteLine("Felrapporten kunde inte skickas."); }
+            }
             try {
                 window?.Set("Startar " + SetupLayout.ProductName, "Kontrollerar spelfilerna…", null);
-                int result = await RunInstalled(store, state, key, userData, async (info, _, pending) => {
+                int result = await RunInstalled(store, state, key, userData, async (info, installation, pending) => {
                     if (!options.Offline && bridge == null) {
-                        try { bridge = PlayerBridge.Open(userData); }
+                        try { bridge = PlayerBridge.Open(userData, options.Worker == null ? null : new UriBuilder(options.Worker) { Scheme = "ws", Path = "/players" }.Uri); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
                             Console.Error.WriteLine("Flerspelarläget är inte tillgängligt. Du kan fortfarande spela lokalt.");
                         }
                     }
                     if (!options.Offline && drawings == null) {
-                        try { drawings = DrawingBridge.Open(userData); }
+                        try { drawings = DrawingBridge.Open(userData, options.Worker); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
                             Console.Error.WriteLine("Delade teckningar är inte tillgängliga.");
                         }
                     }
                     if (!options.Offline && boards == null) {
-                        try { boards = BoardsBridge.Open(userData); }
+                        try { boards = BoardsBridge.Open(userData, options.Worker == null ? null : new Uri(options.Worker, "boards")); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
                             Console.Error.WriteLine("Topplistor är inte tillgängliga.");
                         }
                     }
                     if (!options.Offline && cinema == null) {
-                        try { cinema = CinemaBridge.Open(userData); }
+                        try { cinema = CinemaBridge.Open(userData, options.Worker); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
                             Console.Error.WriteLine("Bions filmval är inte tillgängligt.");
                         }
@@ -174,11 +195,16 @@ internal static class Program
                     if (cinema != null) info.ArgumentList.Add(cinema.GameArgument);
                     game?.Dispose();
                     game = Process.Start(info) ?? throw new IOException("Spelet kunde inte startas.");
+                    gameVersion = installation.AppVersion;
+                    reported = false;
                     window?.Set("Startar " + SetupLayout.ProductName, "Spelet öppnas…", null);
                     if (!pending) return true;
                     var exit = game.WaitForExitAsync();
-                    return await Task.WhenAny(exit, Task.Delay(TimeSpan.FromSeconds(FirstStartSeconds))) != exit || game.ExitCode == 0;
+                    bool started = await Task.WhenAny(exit, Task.Delay(TimeSpan.FromSeconds(FirstStartSeconds))) != exit || game.ExitCode == 0;
+                    if (!started) await Report(game); // the new version failed to start; the previous one may start next
+                    return started;
                 });
+                if (result != 0 && game != null) await Report(game);
                 // Confirm (or roll back) the update first. The bridges follow the running game's lifetime.
                 lease?.Dispose();
                 maintenance?.Dispose();
@@ -197,6 +223,11 @@ internal static class Program
                 }
                 if (hasBridges && gameExit != null) await gameExit;
                 await gameWindow;
+                if (gameExit != null) {
+                    await gameExit;
+                    await Report(game!);
+                }
+                else if (earlier != null) await earlier;
                 return result;
             } finally {
                 game?.Dispose();
@@ -303,23 +334,32 @@ internal static class Program
         return await response.Content.ReadAsByteArrayAsync();
     }
 
-    sealed record Options(string Source, string Channel, bool DryRun, bool Offline)
+    sealed record Options(string Source, string Channel, bool DryRun, bool Offline, bool NoCrashReports = false, Uri? Worker = null)
     {
         public static Options Parse(string[] args) {
             string? source = null;
             string channel = "stable";
-            bool dry = false, offline = false;
+            bool dry = false, offline = false, noCrash = false;
+            Uri? worker = null;
             for (int i = 0; i < args.Length; i++) {
                 switch (args[i]) {
                     case "--manifest" when i + 1 < args.Length: source = args[++i]; break;
                     case "--channel" when i + 1 < args.Length: channel = args[++i]; break;
                     case "--dry-run": dry = true; break;
                     case "--offline": offline = true; break;
+                    case "--no-crash-reports": noCrash = true; break; // #2711
+                    // #2711: a local test Worker (cloudflare/dev.mjs) for every Worker route, test channel and loopback http only
+                    case "--worker" when i + 1 < args.Length:
+                        if (!Uri.TryCreate(args[++i], UriKind.Absolute, out worker) || worker.Scheme != "http" || !worker.IsLoopback ||
+                            worker.AbsolutePath != "/" || worker.UserInfo.Length != 0 || worker.Query.Length != 0 || worker.Fragment.Length != 0)
+                            throw new ArgumentException("--worker måste vara en lokal http-adress, till exempel http://127.0.0.1:8144/.");
+                        break;
                     default: throw new ArgumentException("Okänt eller ofullständigt argument: " + args[i]);
                 }
             }
             if (channel is not ("test" or "stable")) throw new ArgumentException("Okänd uppdateringskanal.");
-            return new(source ?? Assets + ReleasePlatform.ManifestName(ReleasePlatform.Current, channel), channel, dry, offline);
+            if (worker != null && channel != "test") throw new ArgumentException("--worker gäller bara testkanalen.");
+            return new(source ?? Assets + ReleasePlatform.ManifestName(ReleasePlatform.Current, channel), channel, dry, offline, noCrash, worker);
         }
     }
 }

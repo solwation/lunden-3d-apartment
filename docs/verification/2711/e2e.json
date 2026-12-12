@@ -1,0 +1,231 @@
+{
+ "launcher": "%TEMP%\\l2711bin\\Lunden.exe",
+ "manifest": "%TEMP%\\m2711\\lunden-manifest-test.json",
+ "steps": [
+  {
+   "name": "normal",
+   "args": [],
+   "end": "close",
+   "waitMs": 3000,
+   "gamePid": 14368,
+   "startedAfterMs": 5516,
+   "launcherExit": 0,
+   "posts": [],
+   "pending": []
+  },
+  {
+   "name": "startup",
+   "args": [],
+   "end": "kill",
+   "waitMs": 1500,
+   "gamePid": 12352,
+   "startedAfterMs": 8488,
+   "launcherExit": 0,
+   "posts": [
+    {
+     "at": "2026-12-12T01:27:37.921Z",
+     "path": "/crash",
+     "headers": [
+      "content-length",
+      "content-type",
+      "host"
+     ],
+     "contentType": "text/plain; charset=utf-8",
+     "userAgent": null,
+     "body": "{\"client\":\"unreal-windows\",\"typ\":\"fel\",\"kind\":\"startup-exit\",\"build\":\"0.2.18\",\"sig\":\"bc866f0b8b843de9306663f15c89fe79\",\"uptimeSec\":3}",
+     "status": 200,
+     "answer": "{\"ok\":true,\"id\":\"1797038857914-8dttrl\"}"
+    }
+   ],
+   "pending": []
+  },
+  {
+   "name": "game",
+   "args": [],
+   "end": "kill",
+   "waitMs": 20000,
+   "gamePid": 19480,
+   "startedAfterMs": 8831,
+   "launcherExit": 0,
+   "posts": [
+    {
+     "at": "2026-12-12T01:28:07.986Z",
+     "path": "/crash",
+     "headers": [
+      "content-length",
+      "content-type",
+      "host"
+     ],
+     "contentType": "text/plain; charset=utf-8",
+     "userAgent": null,
+     "body": "{\"client\":\"unreal-windows\",\"typ\":\"fel\",\"kind\":\"game-exit\",\"build\":\"0.2.18\",\"sig\":\"f5e69cac6a4d118f63c4a2e6b0e4d0ff\",\"uptimeSec\":21}",
+     "status": 200,
+     "answer": "{\"ok\":true,\"id\":\"1797038887984-u3axw2\"}"
+    }
+   ],
+   "pending": []
+  },
+  {
+   "name": "offline",
+   "args": [
+    "--offline"
+   ],
+   "end": "kill",
+   "waitMs": 1500,
+   "gamePid": 4428,
+   "startedAfterMs": 8705,
+   "launcherExit": 0,
+   "posts": [],
+   "pending": [
+    {
+     "Kind": "startup-exit",
+     "Build": "0.2.18",
+     "Sig": "86961f4aecc9d52bf208ff60f8bdc6d3",
+     "UptimeSec": 2,
+     "Attempts": 0
+    }
+   ]
+  },
+  {
+   "name": "unreachable",
+   "args": [],
+   "end": "kill",
+   "waitMs": 1500,
+   "gamePid": 6272,
+   "startedAfterMs": 9858,
+   "launcherExit": 0,
+   "posts": [],
+   "pending": [
+    {
+     "Kind": "startup-exit",
+     "Build": "0.2.18",
+     "Sig": "86961f4aecc9d52bf208ff60f8bdc6d3",
+     "UptimeSec": 2,
+     "Attempts": 2
+    },
+    {
+     "Kind": "startup-exit",
+     "Build": "0.2.18",
+     "Sig": "37d7dc97a757c8f8c4dfecd19ffc8d5d",
+     "UptimeSec": 3,
+     "Attempts": 1
+    }
+   ]
+  },
+  {
+   "name": "retry",
+   "args": [],
+   "end": "close",
+   "waitMs": 3000,
+   "gamePid": 8492,
+   "startedAfterMs": 9631,
+   "launcherExit": 0,
+   "posts": [
+    {
+     "at": "2026-12-12T01:28:36.219Z",
+     "path": "/crash",
+     "headers": [
+      "content-length",
+      "content-type",
+      "host"
+     ],
+     "contentType": "text/plain; charset=utf-8",
+     "userAgent": null,
+     "body": "{\"client\":\"unreal-windows\",\"typ\":\"fel\",\"kind\":\"startup-exit\",\"build\":\"0.2.18\",\"sig\":\"86961f4aecc9d52bf208ff60f8bdc6d3\",\"uptimeSec\":2}",
+     "status": 200,
+     "answer": "{\"ok\":true,\"id\":\"1797038916216-vtpmxg\"}"
+    },
+    {
+     "at": "2026-12-12T01:28:36.239Z",
+     "path": "/crash",
+     "headers": [
+      "content-length",
+      "content-type",
+      "host"
+     ],
+     "contentType": "text/plain; charset=utf-8",
+     "userAgent": null,
+     "body": "{\"client\":\"unreal-windows\",\"typ\":\"fel\",\"kind\":\"startup-exit\",\"build\":\"0.2.18\",\"sig\":\"37d7dc97a757c8f8c4dfecd19ffc8d5d\",\"uptimeSec\":3}",
+     "status": 200,
+     "answer": "{\"ok\":true,\"id\":\"1797038916237-10igt5\"}"
+    }
+   ],
+   "pending": []
+  },
+  {
+   "name": "optout",
+   "args": [
+    "--no-crash-reports"
+   ],
+   "end": "kill",
+   "waitMs": 1500,
+   "gamePid": 14156,
+   "startedAfterMs": 11811,
+   "launcherExit": 0,
+   "posts": [],
+   "pending": []
+  }
+ ],
+ "stored": [
+  {
+   "client": "unreal-windows",
+   "typ": "fel",
+   "kind": "startup-exit",
+   "build": "0.2.18",
+   "sig": "37d7dc97a757c8f8c4dfecd19ffc8d5d",
+   "uptimeSec": 3,
+   "received": 1797038916237
+  },
+  {
+   "client": "unreal-windows",
+   "typ": "fel",
+   "kind": "startup-exit",
+   "build": "0.2.18",
+   "sig": "86961f4aecc9d52bf208ff60f8bdc6d3",
+   "uptimeSec": 2,
+   "received": 1797038916216
+  },
+  {
+   "client": "unreal-windows",
+   "typ": "fel",
+   "kind": "game-exit",
+   "build": "0.2.18",
+   "sig": "f5e69cac6a4d118f63c4a2e6b0e4d0ff",
+   "uptimeSec": 21,
+   "received": 1797038887984
+  },
+  {
+   "client": "unreal-windows",
+   "typ": "fel",
+   "kind": "startup-exit",
+   "build": "0.2.18",
+   "sig": "bc866f0b8b843de9306663f15c89fe79",
+   "uptimeSec": 3,
+   "received": 1797038857914
+  }
+ ],
+ "publicView": [
+  {
+   "hour": "2026-12-12T01:00Z",
+   "client": "unreal-windows",
+   "typ": "fel",
+   "kind": "startup-exit",
+   "build": "0.2.18",
+   "uptimeSec": 3,
+   "device": "Windows Unreal",
+   "count": 3,
+   "first": "2026-12-12T01:00Z"
+  },
+  {
+   "hour": "2026-12-12T01:00Z",
+   "client": "unreal-windows",
+   "typ": "fel",
+   "kind": "game-exit",
+   "build": "0.2.18",
+   "uptimeSec": 21,
+   "device": "Windows Unreal",
+   "count": 1,
+   "first": "2026-12-12T01:00Z"
+  }
+ ]
+}

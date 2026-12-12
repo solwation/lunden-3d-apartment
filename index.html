@@ -1492,7 +1492,9 @@
           <p>Spelet sparar ditt spelarnamn, ett slumpmässigt spelar-id, avatarens utseendekod, inställningar, karta, position och blickriktning.</p>
           <p>Med startprogrammet ligger sparfilen i %LOCALAPPDATA%\Lunden\Saved\SaveGames\LundenSave.sav. Testversionen använder Lunden-Test i stället för Lunden. Sparfilen ligger kvar vid vanlig avinstallation. Vill du ta bort den kan du stänga spelet och radera filen.</p>
           <h2>Kraschdata i Windows</h2>
-          <p>Unreal kan skapa lokala kraschfiler på datorn. Windows-spelet skickar i dag inga automatiska kraschrapporter till Lundens kraschserver.</p>
+          <p>Unreal kan skapa lokala kraschfiler på datorn. De stannar på datorn och skickas aldrig.</p>
+          <p>Om spelet avslutas med ett fel skickar startprogrammet en kort teknisk felrapport till Lundens kraschserver: om felet kom vid start eller under spel, spelets versionsnummer, hur många sekunder spelet var igång och ett slumpat engångsnummer så att samma rapport inte räknas två gånger. Inget namn, spelar-id, loggar, filvägar eller kraschfiler skickas. Servern använder din IP-adress bara för att begränsa antalet rapporter och sparar den inte.</p>
+          <p>Med --offline skickas inget; rapporten väntar på datorn tills du startar spelet utan --offline. Med --no-crash-reports varken sparas eller skickas några felrapporter.</p>
         </template>
       </div>
     </div>
