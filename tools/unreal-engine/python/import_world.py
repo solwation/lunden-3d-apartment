@@ -1228,13 +1228,13 @@ def main(argv):
                f"{', check only' if check_only else ''}{', forced' if force else ''}")
     duck_models = {m["zone"]: m for m in measurements["site"].get("riverDucks", {}).get("models", [])}
     # #2654: the other outdoor cats' model zones come with the courtyard, as Kanel's does
-    cat_models = {m["zone"]: m for m in measurements["interaction"].get("outdoorCats", {}).get("cats", [])}
+    cat_models = {m["zone"]: m for m in measurements.get("interaction", {}).get("outdoorCats", {}).get("cats", [])}
     if zones and "gard" in zones:
         zones.update(cat_models)
     # #2663: the squirrels' model zones come with the site, as the mallards' do
     squirrel_models = {m["zone"]: m for m in measurements["site"].get("squirrels", {}).get("animals", [])}
     # #2655: the indoor cat's model zones come with L1007
-    indoor_models = {m["zone"]: m for m in measurements["interaction"].get("indoorCats", {}).get("cats", [])}
+    indoor_models = {m["zone"]: m for m in measurements.get("interaction", {}).get("indoorCats", {}).get("cats", [])}
     cat_models.update(indoor_models)
     if zones and "l1007" in zones:
         zones.update(indoor_models)

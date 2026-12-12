@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory() as folder:
     (export / "export-manifest.json").write_text(json.dumps({
         "formatVersion": 1, "sourceCommit": "test", "sourceDirty": False, "files": [],
     }), encoding="utf-8")
-    (export / "measurements.json").write_text("{}", encoding="utf-8")
+    # `site` is required by shared/schema/measurements.schema.json; `interaction` is optional (#3099)
+    (export / "measurements.json").write_text('{"site": {}}', encoding="utf-8")
     with (patch.dict(sys.modules, {"unreal": unreal}),
           patch.object(sys, "argv", [str(importer), str(export)]),
           patch.object(sys, "path", list(sys.path))):
