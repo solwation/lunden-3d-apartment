@@ -9,11 +9,16 @@ namespace Lunden.Launcher;
 // The local game sends feet in centimetres and control rotation in degrees. Only public presence fields go on /players.
 // #2656: a twelfth row (empty, or "breed,coat,kitten" as 0/1) is the carried cat's look, the web's `cat` (src/ghostcat.js
 // heldCatState); a game from before #2656 sends eleven rows.
-internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "")
+// #2704: a thirteenth row (empty, or "b,<deg>" / "s,<deg>") is the ridden bicycle's or e-scooter's heading (Unreal yaw), the
+// web's `bk` / `sc` (main.js state); a game from before #2704 sends eleven or twelve rows.
+internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "")
 {
     internal bool ChangedFrom(PresenceFrame? previous)
     {
         if (previous == null || Name != previous.Name || Look != previous.Look || Posture != previous.Posture || Cat != previous.Cat)
+            return true;
+        if (Ride != previous.Ride && (Ride.Length == 0 || previous.Ride.Length == 0 || Ride[0] != previous.Ride[0] ||
+            PeerRide.Turn(PeerRide.Heading(Ride), PeerRide.Heading(previous.Ride)) > 0.03))
             return true;
         double distanceSquared = Position.Zip(previous.Position, (a, b) => (a - b) * (a - b)).Sum();
         static double Turn(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 2 * Math.PI));
@@ -24,9 +29,12 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     internal static PresenceFrame? Read(string body)
     {
         string[] f = body.Split('\n');
-        if (f.Length is not (11 or 12) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
-        int[]? cat = f.Length == 12 ? HeldCat.Read(f[11]) : null;
-        if (f.Length == 12 && f[11].Length != 0 && cat == null) return null;
+        if (f.Length is not (11 or 12 or 13) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        int[]? cat = f.Length >= 12 ? HeldCat.Read(f[11]) : null;
+        if (f.Length >= 12 && f[11].Length != 0 && cat == null) return null;
+        string ride = f.Length == 13 ? f[12] : "";
+        double? rideYaw = ride.Length == 0 ? null : PeerRide.Read(ride);
+        if (ride.Length != 0 && rideYaw == null) return null;
         string name = PresencePacket.DecodeName(f[1]).Trim(), look = f[2];
         if (name.Length > 20 || name.Any(char.IsControl) || look.Length > 100 ||
             look.Any(c => !char.IsAsciiLetterOrDigit(c)) || f[8] is not ("0" or "1")) return null;
@@ -48,6 +56,8 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (f[8] == "1") state["c"] = true;
         if (f[9] != "0") state["pose"] = int.Parse(f[9], CultureInfo.InvariantCulture);
         if (cat != null) state["cat"] = new object[] { cat[0], cat[1], cat[2] == 1 };
+        // #2704: main.js `bk` (a bicycle) or `sc` (an e-scooter): the heading in the camera-yaw convention of `r`
+        if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
         int digits = look.TakeWhile(char.IsAsciiDigit).Count();
         if (digits > 0)
         {
@@ -55,7 +65,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
             if (digits < look.Length) state["ax"] = look[digits..];
         }
         string json = JsonSerializer.Serialize(state);
-        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat)) : null;
+        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride) : null;
     }
 }
 
@@ -80,6 +90,38 @@ internal static class HeldCat
         c[1].ValueKind == JsonValueKind.Number && c[1].TryGetInt32(out int coat) && coat is >= 0 and <= 99 &&
         c[2].ValueKind is JsonValueKind.True or JsonValueKind.False
             ? $"{breed}\t{coat}\t{(c[2].ValueKind == JsonValueKind.True ? 1 : 0)}" : None;
+}
+
+// #2704: the vehicle under another player (src/ghosts.js setBike / bikeAt): the web's `bk` (the bicycle's heading while
+// riding, #1286) or `sc` (the e-scooter's, #2235; the room drops it when `bk` is present), in the camera-yaw convention of
+// `r`. The vehicles themselves stay local to each client, as on the web: no seat is reserved and a parked bike is not moved.
+// The game gets one "v" row per shown figure: kind (0 none, 1 bicycle, 2 e-scooter) and the heading as an Unreal yaw.
+internal static class PeerRide
+{
+    internal const string None = "0\t0";
+
+    internal static double Turn(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 360)) * Math.PI / 180;
+    internal static double Heading(string ride) => PeerRide.Read(ride) ?? 0;
+
+    // The game's row: "b,<deg>" or "s,<deg>" (Unreal yaw in degrees, finite).
+    internal static double? Read(string text)
+    {
+        if (text.Length < 3 || text[0] is not ('b' or 's') || text[1] != ',') return null;
+        return double.TryParse(text[2..], NumberStyles.Float, CultureInfo.InvariantCulture, out double deg) &&
+               double.IsFinite(deg) && Math.Abs(deg) <= 1e5 ? deg : null;
+    }
+
+    // ghosts.js push: `sc` counts only without `bk`; a heading is a finite number within 100 rad (the room's fin(m.bk, 100)).
+    internal static string Row(JsonElement row)
+    {
+        static double? Wire(JsonElement row, string key) =>
+            row.TryGetProperty(key, out var f) && f.ValueKind == JsonValueKind.Number && f.TryGetDouble(out double v) &&
+            double.IsFinite(v) && Math.Abs(v) <= 100 ? v : null;
+        double? bike = Wire(row, "bk"), scooter = bike == null ? Wire(row, "sc") : null;
+        if ((bike ?? scooter) is not double r) return None;
+        double yaw = Math.IEEERemainder(-90 - r * 180 / Math.PI, 360);
+        return (bike != null ? "1" : "2") + "\t" + yaw.ToString("G15", CultureInfo.InvariantCulture);
+    }
 }
 
 // The other player's name tag (src/ghostbadge.js, src/ghosts.js refreshBadge): the public score always, the room's
@@ -109,7 +151,7 @@ internal static class PeerBadge
 
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
-    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None)
+    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None)
 {
     internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
         PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
@@ -132,7 +174,7 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
         return new(name, appearance, [p[0] * 100, p[2] * 100, p[1] * 100], Math.IEEERemainder(-90 - r * 180 / Math.PI, 360), pitch,
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
             row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
-            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row));
+            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row));
     }
 }
 
@@ -247,6 +289,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // game from before #2656 skips.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\nk\t").Append(id).Append('\t').Append(p.Cat);
+            // #2704: one ridden-vehicle row per shown figure, four fields ("v", id, kind, Unreal yaw), which a game from
+            // before #2704 skips.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\nv\t").Append(id).Append('\t').Append(p.Ride);
             return result.ToString();
         }
     }

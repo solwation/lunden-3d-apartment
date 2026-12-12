@@ -1,0 +1,10 @@
+web as the game reads it: bike south 1	89.9087476710785, bike east, scooter west 2	-179.954373835539, off 0	0
+the game as the web sees it: on a bike (-3.14), on a scooter (-1.57), off (22867dfa)
+seat race: both on the same bike at once, seen as riders by a third player (no reservation, as on the web)
+after the reconnect: on the bike again as 0c05e73c, and the web rider back in peers.csv
+most states a second from 22867dfa: 3
+most states a second from a93692ca: 2
+most states a second from 0c05e73c: 1
+identical states within 2 s from the game (22867dfa): 0
+identical states within 2 s from the game (0c05e73c): 0
+the web rider left: no figure and no ride row

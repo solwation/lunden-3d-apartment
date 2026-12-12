@@ -883,6 +883,16 @@
             }
           }
         },
+        "peerRides": {
+          "description": "#2704: the vehicle under another player (src/ghosts.js setBike): the bicycle's and the e-scooter's model zone and node, and the rider's lift over the figure's feet in centimetres.",
+          "type": "object", "additionalProperties": false, "required": ["bike", "scooter"],
+          "properties": {
+            "bike": { "type": "object", "additionalProperties": false, "required": ["zone", "node", "liftCm"],
+              "properties": { "zone": { "const": "ghost-bike" }, "node": { "type": "string" }, "liftCm": { "type": "number" } } },
+            "scooter": { "type": "object", "additionalProperties": false, "required": ["zone", "node", "liftCm", "hipCm"],
+              "properties": { "zone": { "const": "scooter-model" }, "node": { "type": "string" }, "liftCm": { "type": "number" }, "hipCm": { "type": "number" } } }
+          }
+        },
         "scooters": {
           "description": "#2703: the rental e-scooters: their model zone and node, every scooter's home, yaw and pick, the rider's view and the handling (SCOOTER.untuned with the bicycle's hull) in Unreal centimetres.",
           "type": "object", "additionalProperties": false,

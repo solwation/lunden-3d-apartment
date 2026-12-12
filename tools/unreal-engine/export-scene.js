@@ -1600,6 +1600,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const scooterZone = scooterModel(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root: scooterZone.root, zone: scooterRows.zone, triangles: scooterZone.triangles, what: 'the web rental e-scooter model (src/scooters.js scooterGeometry) for the local scooters' });
     measurements.interaction.scooters = scooterRows;
+    // #2704: another player's bicycle (the ghost's own model) and the rider's lift; the scooter reuses the zone above
+    const { ghostBikeModel, peerRidesMeasurements } = await import('./export-peer-rides.js');
+    const ghostBikeZone = ghostBikeModel(FORMAT_VERSION, nameInteractionMaterial);
+    const peerRides = peerRidesMeasurements();
+    await writeInteractionZone({ root: ghostBikeZone.root, zone: peerRides.bike.zone, triangles: ghostBikeZone.triangles, what: "another player's bicycle (src/ghostprops.js ghostBike) under a remote rider" });
+    measurements.interaction.peerRides = peerRides;
     const { riverSwimMeasurements } = await import('./export-river-swim.js');
     measurements.site.riverSwim = riverSwimMeasurements();
   }

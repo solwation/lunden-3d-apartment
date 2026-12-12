@@ -6644,6 +6644,43 @@ the jetpack and the suit are separate porting issues.
   [#2708 verification](../verification/2708/README.md).
 - **Not ported (#2708):** the 2D free-path checks from the feet to the ladder and from the run-out to the exit (the capsule
   check at the exit stands in for the last), `life.interrupt`, and a visible body on the slide for other players.
+### Other players on bicycles and e-scooters (#2357, #2704)
+
+The web shares only the vehicle's heading on a rider's presence: `bk` while on a bicycle and `sc` while on an e-scooter
+(`main.js` state, `Math.atan2(-Math.cos(riding.yaw), Math.sin(riding.yaw))`, the camera-yaw convention of `r`; the room
+drops `sc` next to `bk`). `src/ghosts.js` puts a ghost bike or scooter under that figure (`setBike` / `bikeAt`) and poses
+the rider (`poseBike` / `poseScooter`). The vehicles themselves stay local to each client: a ride reserves no seat, moves
+no parked bike for the others and has no driver or passenger roles. Car passengers belong to the car (#3039), and the web
+has no moving street traffic besides the player's own car (`src/car.js`, also #3039). The bell (#1302, a `snd` event) is
+not ported yet.
+
+- **Unreal → web:** `BPC_LundenNetwork.RideState` (`build_network.py`) finds the ride controller that ticks (only a ridden
+  one does) among `bicycle:controller` and `scooter:controller`. It reads the heading off the controller's rotation
+  (`yard_bicycle_ride.py` `TryRideStep` turns it with the ride), so the tracked component holds no reference to the
+  generated Blueprints. `FormatFrame` writes it as a thirteenth row, `b,<yaw>` or `s,<yaw>`, and the launcher
+  (`PlayerRoom.cs` `PresenceFrame`, `PeerRide`) sends `bk` or `sc` in radians. Getting on, off or turning by more than
+  0.03 rad counts as a change, even when standing still.
+- **Web → Unreal:** the launcher writes one `v` row per shown figure (`v`, id, kind 0 none / 1 bicycle / 2 e-scooter, the
+  heading as an Unreal yaw). A game from before #2704 skips the row. `BPC_LundenNetworkPeers.ReadRide` calls
+  `BP_LundenPeer.ShowRide` (`peer_ride.py`). It copies the mesh from a hidden template actor that `build_peer_rides.py`
+  places in `Level_kvarteret_interaction` (tags `peer-ride:bike`, `peer-ride:scooter`), so the tracked Blueprint needs no
+  generated asset. The bicycle is the web ghost's own model (`ghostprops.js` `ghostBike`, zone `ghost-bike`, written by
+  `export-peer-rides.js`) and the scooter is the rental model (zone `scooter-model`, as `ghostScooter`).
+  `RideStep` (every tick after `SwimStep`) turns the vehicle and the body to the heading, not the look. A cyclist sits
+  (pose 1), lifted so its hips are at `bikeSeat`'s 0.86 m over `REST.avatarSeat`, scaled with the figure
+  (`interaction.peerRides.bike.liftCm`). A scooter rider stands still on the deck (`SCOOTER.deck`). Their legs do not walk.
+- **Test:** `tests/RideTests.cs` has a unit test of both conversions and a live test against `cloudflare/dev.mjs`. In
+  the live test a web player (`tests/ride-web-client.mjs`, the web's own `bk`/`sc` and `Ghost.push` rules) and the
+  launcher see each other get on a bike, turn, switch to a scooter and get off. Two riders take the same seat at once and
+  a third player sees both. After a reconnect the rider is still riding, and when the web rider leaves its row goes too.
+  Each player sends at most 6 states a second, with no identical state from the game within 2 s.
+  `tests/test_peer_rides.py` (PIE, `-WithRhi`) sends the same states through `ApplyPeers`: old launcher, bike, turn,
+  scooter, off, a disconnect while riding, and our own scooter ride on the wire (E on the scooter a remote rider stands
+  on, a turn, E off). `tests/peer-rides-web.cjs` takes the web's pictures at the same place. Results:
+  [#2704 verification](../verification/2704/README.md).
+- **Not ported (#2704):** the web rider's pedalling, steering and hands on the grips, the lean into curves and the
+  turning wheels and crank (`poseBike`, `bikeshader.js`). The same goes for the scooter rider's planted feet
+  (`poseScooter`) and the bell. A plain sit or stand pose stands in.
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

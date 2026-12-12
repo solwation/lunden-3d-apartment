@@ -30,6 +30,10 @@ GAME_TABLE = DIR + "/ST_LundenGame"
 PEER_TABLE = DIR + "/ST_LundenPeers"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2656, build_indoor_cats.py
+# #2704: the local ride controllers' tags (build_yard_bicycle.py, build_scooters.py) and the web's wire kind. A controller
+# ticks only while it is ridden (Mount / EndRide) and turns with the ride's heading (yard_bicycle_ride.py TryRideStep), so
+# this tracked component needs no reference to the generated Blueprints.
+RIDES = (("bicycle:controller", "b"), ("scooter:controller", "s"))
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SLOT = "/Game/Lunden/Save/SG_LundenSave.SG_LundenSave_C"
 TAG = "Lunden.SpecHash"
@@ -39,7 +43,7 @@ T = "KismetStringTableLibrary:"
 K = "KismetSystemLibrary:"
 ASSETS = u.EditorAssetLibrary
 FUNCTIONS = ("SafeAppearance", "LookScale", "RefreshProfile", "ConfigureBridge", "WritePacket", "ReadPeers",
-             "SetPresenceAway", "FormatFrame", "LocalFrame", "SyncPresence") + network_events.FUNCTIONS
+             "SetPresenceAway", "FormatFrame", "RideState", "LocalFrame", "SyncPresence") + network_events.FUNCTIONS
 
 
 def join(g, fields, sep=""):
@@ -183,7 +187,7 @@ def exchange(bp):
 
 def player(bp):
     shape = [("Feet", pp.VEC), ("BodyYaw", pp.REAL), ("Pitch", pp.REAL), ("Crouched", pp.BOOL),
-             ("Pose", pp.INT), ("HeadYaw", pp.REAL)]
+             ("Pose", pp.INT), ("HeadYaw", pp.REAL), ("Ride", pp.STRING)]
     g, p = pp.function(bp, "FormatFrame", shape, [("Packet", pp.STRING)])
     xyz = g.node_of("KismetMathLibrary:BreakVector", InVec=p["Feet"])
     fields = ["1", g.get("DisplayName"), g.get("Appearance")]
@@ -197,9 +201,24 @@ def player(bp):
         found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=cat.get_path_name())
         alone = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cat)
-        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State")], "\n"))
+        # #2704: the thirteenth row, the ridden vehicle (unreal/Launcher/PlayerRoom.cs PeerRide)
+        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"]], "\n"))
         g = g.fork(alone, 400)
-    g.ret(Packet=join(g, fields, "\n"))
+    g.ret(Packet=join(g, fields + ["", p["Ride"]], "\n"))
+
+    # #2704: main.js `bk` / `sc`: "b,<yaw>" while this player rides a bicycle, "s,<yaw>" on an e-scooter (the ride's heading
+    # as an Unreal yaw, degrees), else empty.
+    g, _ = pp.function(bp, "RideState", outputs=[("Ride", pp.STRING)])
+    for tag, kind in RIDES:
+        found = g.pure("GameplayStatics:GetAllActorsWithTag", Tag=tag, result="OutActors")
+        actor, _, done = g.loop(found)
+        body = g
+        body.branch(body.pure("Actor:IsActorTickEnabled", actor))
+        rot = body.node_of("KismetMathLibrary:BreakRotator", InRot=body.pure("Actor:K2_GetActorRotation", actor))
+        heading = body.pure(S + "Conv_DoubleToString", InDouble=pp.out(rot, "Yaw"))
+        body.ret(Ride=join(body, [kind + ",", heading]))
+        g = g.fork(done, g.y + 500)
+    g.ret(Ride="")
 
     g, _ = pp.function(bp, "LocalFrame", outputs=[("Packet", pp.STRING)])
     pawn = pp.owner_character(g)
@@ -224,7 +243,8 @@ def player(bp):
                               Crouched=walk.op("BooleanOR", A=walk.get("bIsCrouched", "/Script/Engine.Character", pawn),
                                                B=walk.op("BooleanAND", A=walk.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", moves),
                                                          B=walk.op("EqualEqual_ByteByte", A=walk.get("MovementMode", "/Script/Engine.CharacterMovementComponent", moves),
-                                                                   B=0))), Pose=0, HeadYaw=0))
+                                                                   B=0))), Pose=0, HeadYaw=0,
+                              Ride=walk.pure(ME + "RideState", result="Ride")))
     seat_yaw = g.item(headings, spot)
     lie = g.item(g.get("SpotLie", pp.class_path(REST), rest), spot)
     # #2669: pose 3, the long sit, where the web stretches the legs out (measurements spawn.restLegsUp)
@@ -238,7 +258,7 @@ def player(bp):
                   B=g.op("Multiply_VectorFloat", A=g.item(g.get("RootOffsets"), spot), B=g.get("BodyScale")))
     for chain, anchor in ((g, actual), (g.fork(legacy, 900), feet)):
         chain.ret(Packet=chain.pure(ME + "FormatFrame", result="Packet", Feet=anchor, BodyYaw=seat_yaw, Pitch=pitch,
-                                    Crouched=False, Pose=pose, HeadYaw=head))
+                                    Crouched=False, Pose=pose, HeadYaw=head, Ride=""))
 
     g, _ = pp.function(bp, "SyncPresence")
     g.branch(g.op("Not_PreBool", A=empty(g, g.get("SessionPath"))))

@@ -164,6 +164,8 @@ def bike_routing(bp, params):
     g.set("Pitch", tilt)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bike"), NewLocation=floor,
           NewRotation=rotation(g, p["Angle"], g.get("Pitch")), bSweep=False, bTeleport=True)
+    # #2704: the controller turns with the ride, so the network component reads the heading off it (build_network.py RideState)
+    g.run("Actor:K2_SetActorRotation", NewRotation=rotation(g, p["Angle"]), bTeleportPhysics=True)
     g.ret(Safe=True)
 
     g, p = pp.function(bp, "RideFrame", [("Delta", pp.REAL)])

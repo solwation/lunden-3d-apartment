@@ -1,0 +1,217 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "scooter": {
+  "id": "scooter-0",
+  "home": [
+   2035.193,
+   7170.422,
+   -299.2
+  ],
+  "yaw": -86.947
+ },
+ "checks": {
+  "templates_in_level": true,
+  "frame_has_ride_row": true,
+  "old_launcher_standing": true,
+  "bike_shown": true,
+  "bike_heading": true,
+  "cyclist_seated": true,
+  "bike_turns": true,
+  "scooter_shown": true,
+  "dismounted": true,
+  "reconnect_rides_again": true,
+  "own_ride_on_the_wire": true,
+  "own_turn_on_the_wire": true,
+  "own_dismount_on_the_wire": true
+ },
+ "samples": {
+  "old_launcher": {
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   }
+  },
+  "bike": {
+   "RideKind": 1,
+   "RideYaw": -56.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -56.946998596191406,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -56.946998596191406
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -56.946998596191406
+   }
+  },
+  "bike_turned": {
+   "RideKind": 1,
+   "RideYaw": -146.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -146.94700622558597,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -146.94700622558597
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -146.94700622558597
+   }
+  },
+  "scooter": {
+   "RideKind": 2,
+   "RideYaw": 3.053,
+   "RideLift": 14.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 14.0,
+   "figureYaw": 3.0529999732971196,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": true,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   }
+  },
+  "off": {
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   }
+  },
+  "reconnect": {
+   "RideKind": 1,
+   "RideYaw": -86.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -86.94699859619143,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -86.94699859619143
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -86.94699859619143
+   }
+  }
+ },
+ "frames": {
+  "standing": [
+   "1",
+   "",
+   "",
+   "2028.26924",
+   "7300.23749",
+   "-296.841054",
+   "90.0",
+   "0.0",
+   "0",
+   "0",
+   "0.0",
+   "",
+   ""
+  ],
+  "riding": [
+   "1",
+   "",
+   "",
+   "2035.193",
+   "7170.422",
+   "-296.700012",
+   "-86.946999",
+   "-18.334999",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "s,-86.946999"
+  ],
+  "off": [
+   "1",
+   "",
+   "",
+   "2186.22665",
+   "7191.738264",
+   "-296.700009",
+   "-20.818544",
+   "0.0",
+   "0",
+   "0",
+   "0.0",
+   "",
+   ""
+  ]
+ },
+ "shots": {
+  "unreal-sees-web-cycling": [
+   1014,
+   550
+  ],
+  "unreal-sees-web-scooter": [
+   1014,
+   550
+  ],
+  "unreal-seat-shared": [
+   1014,
+   550
+  ]
+ }
+}

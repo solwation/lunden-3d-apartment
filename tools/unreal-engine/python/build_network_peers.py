@@ -11,6 +11,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import peer_swim  # #2707
+import peer_ride  # #2704
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -66,7 +67,7 @@ def local_value(g, name, kind, source):
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug",
-                                         *peer_swim.FUNCTIONS))
+                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -104,6 +105,7 @@ def visual_components(bp, rig):
     cat.set_editor_property("visible", False)
     cat.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     cat.set_editor_property("animation_mode", u.AnimationMode.ANIMATION_SINGLE_NODE)
+    peer_ride.components(component)  # #2704: the vehicle under a rider
     pick = component("Pick", u.BoxComponent)  # #2672: query only, blocks only the hand's view ray (Visibility)
     pick.set_editor_property("box_extent", u.Vector(*PICK_EXTENT_CM))
     pick.set_editor_property("relative_location", u.Vector(0, 0, PICK_CENTRE_Z_CM))
@@ -143,6 +145,7 @@ def figure_graphs(bp, rig, look):
         "TargetTurn": pp.ROT, "Progress": pp.REAL, "SpeedCm": pp.REAL, "CatBreed": pp.INT, "CatCoat": pp.INT,
     })
     pp.variables(bp, peer_swim.VARIABLES)  # #2707 (Dress sets TagZ)
+    pp.variables(bp, peer_ride.VARIABLES)  # #2704 (Motion reads RideKind)
     own = pp.class_path(PEER) + ":"
     g, p = pp.function(bp, "ShowName", [("Encoded", pp.STRING)])
     text = p["Encoded"]
@@ -207,12 +210,16 @@ def figure_graphs(bp, rig, look):
         avatar = child_actor(g, rig)
         g.run("Actor:SetActorEnableCollision", avatar, bNewActorEnableCollision=False)
         # #2707: a swimming figure's legs neither walk nor crouch (the web passes crouch 0 to a swimmer; the clips swim)
-        g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"), bPickA=g.get("Wet")),
-              InCrouch=g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=g.get("Wet")))),
-              InAirborne=False, InPose=g.get("Pose"))
+        # #2704: a rider's legs do not walk either, and a cyclist sits on the saddle (peer_ride.py)
+        still = g.op("BooleanOR", A=g.get("Wet"), B=peer_ride.riding(g))
+        g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"), bPickA=still),
+              InCrouch=g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=still))),
+              InAirborne=False, InPose=peer_ride.motion_pose(g))
         if look:
             clothing = g.get("Look", pp.class_path(RIG), avatar)
             g.run(pp.class_path(LOOK) + ":SetLookAngles", clothing, InYaw=g.get("HeadYaw"), InPitch=g.get("ViewPitch"))
+
+    peer_ride.install(bp, rig, RIG, child_actor)  # #2704: ShowRide, RideStep (after Motion, which ShowRide calls)
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -285,6 +292,7 @@ def figure_graphs(bp, rig, look):
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
     g.run(own + "Advance", Seconds=pp.out(tick, "DeltaSeconds"))
     g.run(own + "SwimStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2707
+    g.run(own + "RideStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2704 (after SwimStep: a rider's height wins)
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
     label = g.get("NameTag")
@@ -349,6 +357,17 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":ShowHeldCat", figure, Breed=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
           Coat=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 3)), Kitten=string_eq(g, g.item(fields, 4), "1"))
 
+    # #2704: "v", id, kind (0 none, 1 bicycle, 2 e-scooter), Unreal yaw: the vehicle under the figure (PlayerRoom.cs PeerRide)
+    g, p = pp.function(bp, "ReadRide", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=4),
+                  B=string_eq(g, g.item(fields, 0), "v")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":ShowRide", figure, Kind=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
+          Yaw=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
+
     # #2671: a chat line from a peer opens and moves its mouth (src/ghosts.js talk -> avatar.talk), keyed by its id
     g, p = pp.function(bp, "TalkPeer", [("Id", pp.STRING), ("Text", pp.STRING)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -412,6 +431,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadPeer", Fields=split(g,row,"\t"))
     g.run(own + "ReadBadge", Fields=split(g,row,"\t"))
     g.run(own + "ReadHeldCat", Fields=split(g,row,"\t"))
+    g.run(own + "ReadRide", Fields=split(g,row,"\t"))
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -424,7 +444,8 @@ def receiver_graphs(bp):
 def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
-    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() +
+    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() +
+                            str(peer_ride.spec()).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
     paths = (PEER, RECEIVER)
@@ -444,7 +465,8 @@ def main(argv):
         defaults.set_editor_property("CatBreed", -1)  # #2656: no carried cat shown yet
         defaults.set_editor_property("CatCoat", -1)
         defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer",
+        peer_ride.defaults(defaults)  # #2704
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
