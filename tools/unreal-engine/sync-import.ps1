@@ -20,6 +20,8 @@
   and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts. #2794: no
   step starts with less than LUNDEN_MIN_FREE_GB (default 6) free on the project's drive (a warning below
   LUNDEN_WARN_FREE_GB, default 15), and a step whose log reports a full disk stops the sync, listing the assets it saved.
+  #2795: stops before the first Unreal step when tracked Unreal assets are still Git LFS pointers (a clone without
+  `git config lfs.fetchexclude " "`; `git lfs pull` then skips unreal/** silently), listing them with the fix.
   A builder that writes a versioned asset (for example BP_LundenSky when the lamps changed) leaves the Git worktree
   changed: commit it with its LFS lock before a release; release.ps1 refuses a dirty worktree.
 .PARAMETER ExportFrom
@@ -197,6 +199,13 @@ if ((Test-Export $importDir) -eq 0) {
 }
 
 $times.Add("export $(Format-Duration $clock.Elapsed.TotalSeconds)")
+
+# #2795: no Unreal step on assets that are still Git LFS pointers (a clone without `git config lfs.fetchexclude " "`)
+$pointers = Test-LfsCheckout $root
+if ($pointers) {
+    if ($DryRun) { Write-Host "DRY-RUN [lfs] would stop: $pointers" -ForegroundColor Yellow } else { Fail 'lfs' $pointers }
+}
+$env:LUNDEN_SKIP_LFS_CHECK = '1' # (checked once here; each step's run-python.ps1 would otherwise list the files again)
 
 # 2. the season collection the imported materials read (#2380; skips itself when unchanged), then the zones
 #    (unchanged ones are skipped by import_world.py itself)

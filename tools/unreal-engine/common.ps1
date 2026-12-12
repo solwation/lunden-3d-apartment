@@ -4,7 +4,7 @@
 #
 # Exit codes used by all scripts (docs/development/unreal.md "Scripts"):
 #   0 ok | 1 command failed | 2 engine not found | 3 wrong engine version | 4 toolchain (VS/MSVC/SDK) missing
-#   5 project files invalid | 6 project on an unsupported path (WSL/UNC) | 7 disk full or too little free space (#2794)
+#   5 project files invalid (also: Unreal assets still Git LFS pointers, #2795) | 6 project on an unsupported path (WSL/UNC) | 7 disk full or too little free space (#2794)
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -285,6 +285,11 @@ function Resolve-UnrealForRun([string]$EngineDir, [string]$What, [scriptblock]$D
 		[void]$envr.Errors.Add("Refusing to run $What on a WSL/UNC checkout ($($envr.Project.RepoRoot)); use the Windows-drive checkout.")
 		$envr.Code = $UnrealExit.Path
 	}
+	if ($envr.Code -eq $UnrealExit.Ok) {
+		# #2795: never start the engine on assets that are still LFS pointers (it saves over them or cannot load them)
+		$pointers = Test-LfsCheckout $envr.Project.RepoRoot
+		if ($pointers) { [void]$envr.Errors.Add($pointers); $envr.Code = $UnrealExit.Project }
+	}
 	if ($envr.Code -ne $UnrealExit.Ok) {
 		Write-UnrealEnvironment $envr
 		$root = if ($envr.Engine.Root) { $envr.Engine.Root } else { "<UE_$($envr.Project.Association) root>" }
@@ -364,4 +369,77 @@ function Write-DiskFullReport([string]$Step, [string]$LogPath, [string[]]$Lines)
 		Write-Host 'Assets this step saved (check or restore them with git before going on):' -ForegroundColor Red
 		foreach ($a in $assets) { Write-Host "  $a" -ForegroundColor Red }
 	} else { Write-Host 'The log names no saved assets; check git status in unreal/Lunden for changed .uasset/.umap files.' -ForegroundColor Red }
+}
+
+# #2795: .lfsconfig excludes unreal/** from LFS downloads (agent and cloud clones, quota). A Windows Unreal checkout must opt
+# in with `git config lfs.fetchexclude " "`; without it `git lfs pull` exits 0 and leaves every Unreal asset as its pointer
+# text (the exclusion also covers checkout, so objects already in .git/lfs are not used either), and the editor then
+# reports "Package is unloadable" or a builder overwrites the pointer. The scripts that run the engine refuse to start then.
+# The opt-in used to be documented as `git config lfs.fetchexclude ""`, which silently does nothing in Windows PowerShell
+# 5.1: it drops the empty argument, so git only reads the key (exit 1, no output). A single space works in cmd, Git Bash,
+# PowerShell 5.1 and 7 alike (git lfs trims it to no pattern; verified with a file:// LFS remote).
+$script:LfsPointerMark = 'version https://git-lfs.github.com/spec/v1'
+$script:LfsFixCommand = 'git config lfs.fetchexclude " "   then   git lfs pull   (or: powershell -NoProfile -File tools\unreal-engine\check-lfs.ps1 -Fix)'
+
+function Set-LfsOptIn([string]$RepoRoot) {
+	<# #2795: git config --local lfs.fetchexclude " " (a space, which every shell passes on; see above). True when this
+	   checkout then excludes nothing. #>
+	$git = (Get-Command git -ErrorAction Stop).Source
+	$old = $ErrorActionPreference
+	try {
+		$ErrorActionPreference = 'Continue'
+		& $git -C $RepoRoot config --local lfs.fetchexclude ' ' 2>$null
+		if ($LASTEXITCODE -ne 0) { return $false }
+		$value = & $git -C $RepoRoot config --local --get lfs.fetchexclude 2>$null
+		$LASTEXITCODE -eq 0 -and -not "$value".Trim()
+	} finally { $ErrorActionPreference = $old }
+}
+
+function Find-LfsPointers([string]$RepoRoot) {
+	<# Tracked files under unreal/ that .gitattributes routes through LFS but whose working copy is still the pointer text.
+	   Returns @{ Checked; Pointers; Excluded } (Checked $false when the folder is not a Git checkout or Git is missing). #>
+	$result = [pscustomobject]@{ Checked = $false; Pointers = @(); Excluded = $false }
+	$git = Get-Command git -ErrorAction SilentlyContinue
+	$attributes = Join-Path $RepoRoot '.gitattributes'
+	if (-not $git -or -not (Test-Path -LiteralPath (Join-Path $RepoRoot '.git')) -or -not (Test-Path -LiteralPath $attributes)) { return $result }
+	$extensions = @(Get-Content -LiteralPath $attributes | ForEach-Object {
+		if ($_ -match '^\s*unreal/\*\*/\*\.(\w+)\s.*\bfilter=lfs\b') { '.' + $Matches[1].ToLowerInvariant() } })
+	if (-not $extensions.Count) { return $result }
+	$old = $ErrorActionPreference
+	try {
+		$ErrorActionPreference = 'Continue'
+		$files = @(& $git.Source -C $RepoRoot -c core.quotepath=false ls-files -- unreal 2>$null)
+		$code = $LASTEXITCODE
+		$local = & $git.Source -C $RepoRoot config --local --get lfs.fetchexclude 2>$null
+		$hasLocal = $LASTEXITCODE -eq 0
+	} finally { $ErrorActionPreference = $old }
+	if ($code -ne 0) { return $result }
+	$result.Checked = $true
+	$result.Excluded = if ($hasLocal) { [bool]("$local".Trim()) } else {
+		[bool]@(Get-Content -LiteralPath (Join-Path $RepoRoot '.lfsconfig') -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*fetchexclude\s*=\s*\S' }).Count }
+	$markLength = $script:LfsPointerMark.Length
+	$found = New-Object System.Collections.Generic.List[string]
+	foreach ($f in $files) {
+		if ($extensions -notcontains [System.IO.Path]::GetExtension($f).ToLowerInvariant()) { continue }
+		$path = Join-Path $RepoRoot $f
+		$info = New-Object System.IO.FileInfo $path
+		if (-not $info.Exists -or $info.Length -gt 1024 -or $info.Length -lt $markLength) { continue } # (sparse: not here)
+		$head = New-Object byte[] $markLength
+		$stream = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
+		try { [void]$stream.Read($head, 0, $head.Length) } finally { $stream.Dispose() }
+		if ([Text.Encoding]::ASCII.GetString($head) -ceq $script:LfsPointerMark) { $found.Add($f) }
+	}
+	$result.Pointers = @($found)
+	$result
+}
+
+function Test-LfsCheckout([string]$RepoRoot) {
+	<# #2795: $null when the Unreal assets are checked out (or this is no Git checkout), else the message to fail with. #>
+	if ($env:LUNDEN_SKIP_LFS_CHECK -eq '1') { return $null }
+	$r = Find-LfsPointers $RepoRoot
+	if (-not $r.Checked -or -not $r.Pointers.Count) { return $null }
+	$shown = ($r.Pointers | Select-Object -First 15 | ForEach-Object { "  $_" }) -join "`n"
+	$more = if ($r.Pointers.Count -gt 15) { "`n  … and $($r.Pointers.Count - 15) more" } else { '' }
+	$why = if ($r.Excluded) { 'lfs.fetchexclude still excludes unreal/** here (.lfsconfig; the Unreal checkout must opt in locally), so git lfs pull skipped them without an error' } else { 'git lfs pull has not fetched them (or failed)' }
+	"$($r.Pointers.Count) Unreal asset(s) in $RepoRoot are still Git LFS pointers, not the assets: $why.`n$shown$more`nFix, in this checkout: $script:LfsFixCommand"
 }

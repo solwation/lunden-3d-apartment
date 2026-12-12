@@ -1,4 +1,4 @@
 [lfs]
 	# Agent clones, cloud sessions and the Pages checkout never download Unreal content (LFS quota, #2243).
-	# The Unreal machine opts in locally: git config lfs.fetchexclude ""
+	# The Unreal machine opts in locally: git config lfs.fetchexclude " " (a space: an empty "" is dropped by Windows PowerShell 5.1, #2795)
 	fetchexclude = unreal/**

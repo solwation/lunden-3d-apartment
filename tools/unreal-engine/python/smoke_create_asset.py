@@ -60,7 +60,7 @@ def check_fixture(create):
     with open(FIXTURE_FILE, "rb") as f:
         if f.read(len(LFS_POINTER_PREFIX)) == LFS_POINTER_PREFIX:
             raise RuntimeError(f"{FIXTURE_FILE} is a Git LFS pointer, not the asset. In this checkout run: "
-                               'git config lfs.fetchexclude "" && git lfs pull')
+                               'git config lfs.fetchexclude " " and then git lfs pull (#2795)')
     loaded = eal.load_asset(FIXTURE_PATH)
     if loaded is None or not isinstance(loaded, unreal.Material):
         raise RuntimeError(f"load_asset did not return the fixture material {FIXTURE_PATH}: {loaded!r}")

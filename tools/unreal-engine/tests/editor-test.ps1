@@ -9,6 +9,7 @@ $project = Join-Path $temp 'unreal\Lunden'
 $previous = $env:LUNDEN_TEST_EDITOR
 $previousMin = $env:LUNDEN_MIN_FREE_GB
 $previousWarn = $env:LUNDEN_WARN_FREE_GB
+$previousSkip = $env:LUNDEN_SKIP_LFS_CHECK
 try {
     . "$tools\common.ps1"
     New-Item -ItemType Directory -Path $temp | Out-Null
@@ -135,10 +136,44 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
         }
     }
     Write-Host 'PASS: low free space stops run-python and run-tests before the editor; a disk-full log fails them and names the saved assets.'
+
+    # #2795: Unreal assets left as Git LFS pointers (.lfsconfig excludes unreal/** until the checkout opts in) stop the engine
+    $env:LUNDEN_SKIP_LFS_CHECK = $null
+    $noLfs = @('-c', 'filter.lfs.clean=', '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.process=', '-c', 'filter.lfs.required=false')
+    function Invoke-TestGit([string[]]$GitArgs) { $o = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & git -C $temp @noLfs @GitArgs 2>&1 | Out-Null } finally { $ErrorActionPreference = $o } }
+    if ((Find-LfsPointers $temp).Checked) { throw 'a folder without Git was checked' }
+    $content = Join-Path $project 'Content'
+    New-Item -ItemType Directory -Force -Path $content | Out-Null
+    Set-Content -LiteralPath (Join-Path $temp '.gitattributes') -Value 'unreal/**/*.uasset filter=lfs diff=lfs merge=lfs -text lockable'
+    Set-Content -LiteralPath (Join-Path $temp '.lfsconfig') -Value "[lfs]`n`tfetchexclude = unreal/**"
+    $pointerText = "version https://git-lfs.github.com/spec/v1`noid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393`nsize 12345`n"
+    [IO.File]::WriteAllText((Join-Path $content 'M_LundenGrass.uasset'), $pointerText)
+    [IO.File]::WriteAllBytes((Join-Path $content 'M_LundenTiled.uasset'), [byte[]](1..200))
+    [IO.File]::WriteAllText((Join-Path $temp 'notes.txt'), $pointerText) # (outside unreal/: never an asset)
+    Invoke-TestGit @('init', '-q'); Invoke-TestGit @('add', '.gitattributes', '.lfsconfig', 'notes.txt', 'unreal/Lunden/Content')
+    $found = Find-LfsPointers $temp
+    if (-not $found.Checked -or -not $found.Excluded -or @($found.Pointers) -join ',' -ne 'unreal/Lunden/Content/M_LundenGrass.uasset') {
+        throw "pointers: checked $($found.Checked), excluded $($found.Excluded), $(@($found.Pointers) -join ',')"
+    }
+    $message = Test-LfsCheckout $temp
+    if ($message -notlike '*M_LundenGrass.uasset*' -or $message -notlike '*lfs.fetchexclude still excludes unreal/***' -or $message -notlike '*check-lfs.ps1 -Fix*') { throw "LFS message: $message" }
+    if (-not (Set-LfsOptIn $temp)) { throw 'Set-LfsOptIn did not leave lfs.fetchexclude blank' }
+    if ((Find-LfsPointers $temp).Excluded -or (Test-LfsCheckout $temp) -notlike '*has not fetched them*') { throw 'an opted-in checkout with a pointer' }
+    $env:LUNDEN_SKIP_LFS_CHECK = '1'
+    if (Test-LfsCheckout $temp) { throw 'LUNDEN_SKIP_LFS_CHECK=1 did not skip the check' }
+    $env:LUNDEN_SKIP_LFS_CHECK = $null
+    $env:LUNDEN_TEST_EDITOR = 'must-not-run'; $env:LUNDEN_MIN_FREE_GB = '0'
+    $text = & $runner -NoProfile -NonInteractive -File "$fixture\run-python.ps1" $dummy -EngineDir $engine 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 5 -or $text -notlike '*M_LundenGrass.uasset*' -or $text -notlike '*Nothing was run*') { throw "run-python with an LFS pointer: exit $LASTEXITCODE, output:`n$text" }
+    [IO.File]::WriteAllBytes((Join-Path $content 'M_LundenGrass.uasset'), [byte[]](1..200))
+    if (Test-LfsCheckout $temp) { throw 'a checked-out asset still reported as a pointer' }
+    Remove-Item -LiteralPath (Join-Path $temp '.git') -Recurse -Force
+    Write-Host 'PASS: Unreal assets left as LFS pointers are listed with the fix and stop run-python before the editor.'
 } finally {
     $env:LUNDEN_TEST_EDITOR = $previous
     $env:LUNDEN_MIN_FREE_GB = $previousMin
     $env:LUNDEN_WARN_FREE_GB = $previousWarn
+    $env:LUNDEN_SKIP_LFS_CHECK = $previousSkip
     if (Test-Path $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
 # The last child may be an expected negative probe. Actions inherits its exit code otherwise.

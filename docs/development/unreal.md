@@ -94,6 +94,7 @@ tools/unreal-engine/sources.mjs               the export's source list (import c
 tools/unreal-engine/check-export.mjs          staleness + schema check of an export, no Unreal or browser needed
 tools/unreal-engine/check-import.mjs          release gate (#2305): the local import against the export (zone stamps, sync stamp)
 tools/unreal-engine/export-ci.mjs             export workflow helpers (#2305): export key, zone-by-zone comparison, tracking issue
+tools/unreal-engine/check-lfs.ps1             lists Unreal assets still left as Git LFS pointers, with the fix; -Fix opts in and pulls (#2795)
 tools/unreal-engine/sync-import.ps1           Windows helper (#2305): export → build_seasons.py → import_world.py → derived levels → compose --check → checks
 .github/workflows/unreal-export.yml           checks versioned Lighting on every main push and exports when the source changes (#2305, #2385)
 tools/unreal-engine/json-schema.mjs            small dependency-free JSON Schema validator for shared/schema/ (and GLB JSON reader)
@@ -406,9 +407,14 @@ and **not** registered with `wsl-repo-sync`: the mirror must stay clean for the 
 git clone --filter=blob:none https://github.com/solwation/lunden-3d-apartment C:\Users\Olof\Documents\lunden-unreal-engine
 cd C:\Users\Olof\Documents\lunden-unreal-engine
 git lfs install --local
-git config lfs.fetchexclude ""
+git config lfs.fetchexclude " "
 git lfs pull
 ```
+
+The opt-in value is a single space (#2795): `git config lfs.fetchexclude ""` silently sets nothing in Windows PowerShell
+5.1, which drops the empty argument (git then only reads the key), and `git lfs pull` afterwards exits 0 with every Unreal
+asset still a pointer. `" "` works in cmd, Git Bash and PowerShell 5.1 and 7; `tools\unreal-engine\check-lfs.ps1 -Fix` does
+the same and checks the result.
 
 The scripts refuse to run the engine on a WSL/UNC checkout (exit code 6) and only warn in `check-environment.ps1`.
 For the first content-only cook, use a fresh Windows checkout. Earlier native or temporary
@@ -456,7 +462,7 @@ default path. Logs go to `unreal/Lunden/Saved/Logs/<script>-<time>.log` and test
 | `run-tests.ps1` | `UnrealEditor-Cmd.exe <uproject> -ExecCmds="Automation RunTests <filter>; Quit" -TestExit="Automation Test Queue Empty" -ReportExportPath=… -nullrhi` | editor exit 0 and report `index.json` with ≥ 1 passed, 0 failed and 0 not run |
 
 Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong engine version, 4 toolchain
-(VS/MSVC/SDK/.NET targeting pack) missing, 5 project files invalid, 6 checkout on a WSL/UNC path, 7 disk full or too
+(VS/MSVC/SDK/.NET targeting pack) missing, 5 project files invalid (also: Unreal assets still Git LFS pointers, #2795), 6 checkout on a WSL/UNC path, 7 disk full or too
 little free space (#2794).
 When the environment is not usable the scripts run **nothing**: they print the problems and the exact command they
 would have run.
@@ -707,12 +713,21 @@ Check with `git check-attr -a -- <path>`: web paths must print nothing, `unreal/
 and `lockable: set`.
 
 `.lfsconfig` sets `lfs.fetchexclude = unreal/**`, so agent clones, cloud sessions and CI never download Unreal
-content. The Unreal checkout opts in locally, once:
+content. The Unreal checkout opts in locally, once (a space, not `""`: see #2795 above):
 
 ```text
-git config lfs.fetchexclude ""
+git config lfs.fetchexclude " "
 git lfs pull
 ```
+
+#2795: without that opt-in `git lfs pull` leaves `unreal/**` as pointer files and still exits 0 (the exclusion also
+covers checkout, so objects already in `.git/lfs/objects` stay unused); that is how a Windows clone kept `M_LundenTiled`,
+`M_LundenGrass` and `MPC_LundenVegetation` from `de9a69d8` as pointers. `tools/unreal-engine/check-lfs.ps1` lists the
+LFS-tracked files under `unreal/` that are still pointers (exit 5, with the fix; `-Fix` opts in, pulls and checks
+again), and the scripts that start the engine (`run-python.ps1`, `run-tests.ps1`, `capture-streamed.ps1`, `release.ps1`
+through `Resolve-UnrealForRun`, and `sync-import.ps1` once before its first step) refuse with the same list and exit 5.
+`LUNDEN_SKIP_LFS_CHECK=1` skips it in those scripts (sync-import sets it for its own steps after its check).
+`tests/editor-test.ps1` covers the listing, the opt-in and run-python's refusal.
 
 **Quota (user decision, non-blocking now; #2242 point 3):** GitHub Free includes 10 GiB LFS storage and 10 GiB
 download per month ([billing](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)). Every saved
@@ -4108,7 +4123,7 @@ with scripts on the Windows development PC**; signing and publishing happen late
   `%LOCALAPPDATA%\UnrealEngine\Common\Zen\Data`. Set `UE-ZenDataPath` for a different local disk.
   [Epic documents the Zen data location and overrides](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-zen-storage-server-as-cooked-output-store-for-unreal-engine).
 - Another Windows PC can take over by following the install steps above, cloning the repository, running
-  `git config lfs.fetchexclude ""` + `git lfs pull` and `check-environment.ps1`.
+  `git config lfs.fetchexclude " "` (#2795: not `""`) + `git lfs pull` and `check-environment.ps1`.
 
 #### Apartment and garage doors (#2328)
 
@@ -4443,7 +4458,8 @@ These results describe the original native project before the content-only conve
 3. `run-python.ps1 tools/unreal-engine/python/smoke_create_asset.py` → `LUNDEN_SMOKE_OK …; loaded fixture
    /Game/Lunden/Fixtures/M_LundenFixture.M_LundenFixture (2067 bytes) (engine 5.8.4-58902052+++UE5+Release-5.8)`,
    `Success - 0 error(s), 0 warning(s)`, exit 0. With the fixture replaced by its pointer text: exit 1 and
-   `… is a Git LFS pointer, not the asset. In this checkout run: git config lfs.fetchexclude "" && git lfs pull`.
+   `… is a Git LFS pointer, not the asset. In this checkout run: git config lfs.fetchexclude "" && git lfs pull` (since
+   #2795 the message gives `" "` instead, which also works in Windows PowerShell 5.1).
 4. `run-tests.ps1` → `Automation 'Lunden.': passed 1 (with warnings 0), failed 0, not run 0; editor exit code 0`,
    exit 0. A deliberately failing build of the test → `passed 0 …, failed 1 …; editor exit code 255`, exit 1; a
    filter without tests (`-Filter Lunden.NoSuchTest`) → no report, exit 1.
