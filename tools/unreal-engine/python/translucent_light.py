@@ -8,7 +8,8 @@ transparent materials with the same hemisphere and window light as everything el
 
 This adds that same term to the common Surface ForwardShading master (M_LundenGltfSurfaceForward, built by
 build_materials.py): Emissive += BaseColor x (1 - Metallic) x the irradiance build_window_light.code computes for an opaque
-pixel with no screen AO (the same cube mip, DIFFUSE_GAIN, base factor, tint and window light at WINDOW_GAIN / pi). The
+pixel with no screen AO (the same cube mip, DIFFUSE_GAIN, base factor, tint and window light at WINDOW_GAIN / pi), x the post
+process's OneOverPreExposure (#2811). The
 translucent blend then weighs it by the surface's opacity, as the direct light. Not the stairwell's diffuse correction
 (#2480: stair receivers are opaque).
 """
@@ -52,7 +53,10 @@ if (windowSources.y > 0) {
     float3 kept = H*win.base_factor(DayShare)*win.tint(DayShare)*lerp(''' + f(bwl.DIFFUSE_GAIN) + r''',1.0,saturate(DayShare));
     irradiance = kept+windowLight*''' + f(bwl.WINDOW_GAIN / math.pi) + r''';
 }
-return BaseColorIn.rgb*(1.0-saturate(MetallicIn))*irradiance;
+// #2811: the post process adds Diffuse x irradiance x OneOverPreExposure to its scene colour input (in absolute units:
+// an emissive at that value matches it). Without the factor the term was about 6 x too weak (grey drinking glasses, a
+// dark bread bag); with it twice (as if the input were pre-exposed) white glasses and a white bag
+return BaseColorIn.rgb*(1.0-saturate(MetallicIn))*irradiance*View.OneOverPreExposure;
 '''
 
 

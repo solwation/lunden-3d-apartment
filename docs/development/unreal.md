@@ -5718,7 +5718,9 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   (`M_LundenWindowDaylight`: the hemisphere cube x `WindowAmbientFill`, and in a flat the web's window light) on the
   GBuffer's opaque pixels; the sky light is off. A translucent surface is not in the GBuffer, so in the shade it got
   only the direct lights: the bread bag's print was black in the shut pantry. `translucent_light.py` adds the same
-  irradiance (no screen AO) x BaseColor x (1 - Metallic) to the emissive of `M_LundenGltfSurfaceForward`, read from
+  irradiance (no screen AO) x BaseColor x (1 - Metallic) x `View.OneOverPreExposure` (the post process's own factor; #2811:
+  without it the term was about 6 x too weak and the drinking glasses grey and solid, the bread bag dark; with it twice
+  both white) to the emissive of `M_LundenGltfSurfaceForward`, read from
   `MPC_LundenWeather` and the export's `site.windowDaylight` (`set_translucent_light`; the master's spec hash follows
   it; set in code, not in `material-map.json`, whose hash is in every zone's import stamp). The translucent blend weighs it by the surface's opacity. It covers every instance on the common master: the
   bread bag and its print, the textured curtains, the Snorlampan shade, the taps' water, the coffee jar, the
