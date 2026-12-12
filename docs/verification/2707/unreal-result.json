@@ -1,0 +1,300 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "bank_standing": {
+   "ok": true,
+   "Wet": false,
+   "SwimAmt": 0.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": 0.0,
+   "SwimWater": -698.4177718743152,
+   "ThroughCm": 61131.230127079965,
+   "rig": {
+    "SwimAmt": 0.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -550.38,
+   "headOverWater": 303.08737310455047,
+   "expectedDy": 0.0
+  },
+  "swimming": {
+   "ok": true,
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 1.0,
+   "DiveAmt": 0.0,
+   "SwimDy": 0.13623792206536223,
+   "SwimWater": -698.3994341672684,
+   "ThroughCm": 84.97982036448289,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 1.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -826.48,
+   "headOverWater": -1.2163399472761967,
+   "expectedDy": 0.13623792206536223
+  },
+  "treading": {
+   "ok": true,
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": -24.76187681705133,
+   "SwimWater": -698.4315317159641,
+   "ThroughCm": 0.015039519191800977,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -828.52,
+   "headOverWater": -2.303692844583111,
+   "expectedDy": -24.76187681705133
+  },
+  "diving": {
+   "ok": true,
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 1.0,
+   "SwimDy": -62.73435866878404,
+   "SwimWater": -698.4700414944219,
+   "ThroughCm": 0.015039519194064986,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 1.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -828.37,
+   "headOverWater": -90.04418757194355,
+   "expectedDy": -62.73435866878404
+  },
+  "reconnect_dives_again": {
+   "ok": true,
+   "gone": true,
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 1.0,
+   "SwimDy": -62.73435866878404,
+   "SwimWater": -698.5406397216044,
+   "ThroughCm": 0.03505238964850498,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 1.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -825.86,
+   "headOverWater": -87.7372099870239,
+   "expectedDy": -62.73435866878404
+  },
+  "surfaced": {
+   "ok": true,
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": -23.753082371387364,
+   "SwimWater": -698.5727372703001,
+   "ThroughCm": 0.015039519191800977,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -829.67,
+   "headOverWater": -2.337788183561088,
+   "expectedDy": -23.753082371387364
+  },
+  "ashore_standing": {
+   "ok": true,
+   "Wet": false,
+   "SwimAmt": 0.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": 0.0,
+   "SwimWater": -698.5204752296362,
+   "ThroughCm": 0.015039519194064986,
+   "rig": {
+    "SwimAmt": 0.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -547.52,
+   "headOverWater": 295.7728977071009,
+   "expectedDy": 0.0
+  }
+ },
+ "samples": {
+  "bank": {
+   "Wet": false,
+   "SwimAmt": 0.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": 0.0,
+   "SwimWater": -698.4177718743152,
+   "ThroughCm": 61131.230127079965,
+   "rig": {
+    "SwimAmt": 0.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -550.38,
+   "headOverWater": 303.08737310455047,
+   "expectedDy": 0.0
+  },
+  "swim": {
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 1.0,
+   "DiveAmt": 0.0,
+   "SwimDy": 0.13623792206536223,
+   "SwimWater": -698.3994341672684,
+   "ThroughCm": 84.97982036448289,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 1.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -826.48,
+   "headOverWater": -1.2163399472761967,
+   "expectedDy": 0.13623792206536223
+  },
+  "tread": {
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": -24.76187681705133,
+   "SwimWater": -698.4315317159641,
+   "ThroughCm": 0.015039519191800977,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -828.52,
+   "headOverWater": -2.303692844583111,
+   "expectedDy": -24.76187681705133
+  },
+  "dive": {
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 1.0,
+   "SwimDy": -62.73435866878404,
+   "SwimWater": -698.4700414944219,
+   "ThroughCm": 0.015039519194064986,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 1.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -828.37,
+   "headOverWater": -90.04418757194355,
+   "expectedDy": -62.73435866878404
+  },
+  "dive_seen": {
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 1.0,
+   "SwimDy": -62.73435866878404,
+   "SwimWater": -698.5021299431465,
+   "ThroughCm": 0.03505238964850498,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 1.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -826.59,
+   "headOverWater": -88.17333828413427,
+   "expectedDy": -62.73435866878404
+  },
+  "reconnect_dive": {
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 1.0,
+   "SwimDy": -62.73435866878404,
+   "SwimWater": -698.5406397216044,
+   "ThroughCm": 0.03505238964850498,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 1.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -825.86,
+   "headOverWater": -87.7372099870239,
+   "expectedDy": -62.73435866878404
+  },
+  "surface": {
+   "Wet": true,
+   "SwimAmt": 1.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": -23.753082371387364,
+   "SwimWater": -698.5727372703001,
+   "ThroughCm": 0.015039519191800977,
+   "rig": {
+    "SwimAmt": 1.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -829.67,
+   "headOverWater": -2.337788183561088,
+   "expectedDy": -23.753082371387364
+  },
+  "ashore": {
+   "Wet": false,
+   "SwimAmt": 0.0,
+   "StrokeAmt": 0.0,
+   "DiveAmt": 0.0,
+   "SwimDy": 0.0,
+   "SwimWater": -698.5204752296362,
+   "ThroughCm": 0.015039519194064986,
+   "rig": {
+    "SwimAmt": 0.0,
+    "StrokeAmt": 0.0,
+    "DiveAmt": 0.0,
+    "HeightScale": 1.0114285714285713
+   },
+   "feetZ": -547.52,
+   "headOverWater": 295.7728977071009,
+   "expectedDy": 0.0
+  }
+ },
+ "shots": {
+  "unreal-sees-web-swimming": [
+   1280,
+   720
+  ],
+  "unreal-sees-web-diving": [
+   1280,
+   720
+  ],
+  "unreal-sees-web-ashore": [
+   1280,
+   720
+  ]
+ }
+}

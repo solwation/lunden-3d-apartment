@@ -1,0 +1,5 @@
+web as the game reads it: bank -548, swim -857, dive -856 crouch 1, ashore -548 cm
+the game as the web sees it: dry, swimming, diving, swimming, dry (8fa7b5d0)
+after the reconnect: diving again as 8bfeee6e, then dry
+most states a second from 8fa7b5d0: 3
+most states a second from 8bfeee6e: 2

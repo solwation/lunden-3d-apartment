@@ -217,8 +217,14 @@ def player(bp):
     headings = g.get("SpotYaw", pp.class_path(REST), rest)
     standing = g.branch(g.pure("KismetArrayLibrary:Array_IsValidIndex", TargetArray=headings, IndexToTest=spot))
     walk = g.fork(standing, 600)
+    moves = walk.get("CharacterMovement", "/Script/Engine.Character", pawn)
     walk.ret(Packet=walk.pure(ME + "FormatFrame", result="Packet", Feet=feet, BodyYaw=yaw, Pitch=pitch,
-                              Crouched=walk.get("bIsCrouched", "/Script/Engine.Character", pawn), Pose=0, HeadYaw=0))
+                              # #2707: a diver sends `c` as the web's diver does (`c: player.crouched || !!player.swim?.dive`):
+                              # river_swim.py holds the swimmer in MOVE_None and dives while the Crouch input is held
+                              Crouched=walk.op("BooleanOR", A=walk.get("bIsCrouched", "/Script/Engine.Character", pawn),
+                                               B=walk.op("BooleanAND", A=walk.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", moves),
+                                                         B=walk.op("EqualEqual_ByteByte", A=walk.get("MovementMode", "/Script/Engine.CharacterMovementComponent", moves),
+                                                                   B=0))), Pose=0, HeadYaw=0))
     seat_yaw = g.item(headings, spot)
     lie = g.item(g.get("SpotLie", pp.class_path(REST), rest), spot)
     # #2669: pose 3, the long sit, where the web stretches the legs out (measurements spawn.restLegsUp)

@@ -6540,7 +6540,40 @@ from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fa
   up the far bank. `tests/dive-contract.test.mjs` checks the contract; `tests/dive-web.cjs` takes the web pictures.
   Results: [#2706 verification](../verification/2706/README.md).
 - **Not ported (#2706):** the warning's camera shake, heartbeats, bubbles, muffled sound and gasp; the kick stroke (Space);
-  the specks under the surface (`RiverDriftUnder`); remote poses for swimmers and divers (#2707).
+  the specks under the surface (`RiverDriftUnder`). Other players swimming and diving: the next section (#2707).
+
+### Other players swimming and diving (#2358, #2707)
+
+Nothing new travels for a swimmer: the web tells one by its feet `WALK.waterDepth` or more under the river's surface where
+one can swim (`main.js` `swim` → `src/ghosts.js`), and a diver by its `c` there (`c: player.crouched || !!player.swim?.dive`).
+The launcher carries feet and crouch as on land (no launcher change).
+
+- **Unreal → web:** `river_swim.py` keeps the swimmer's capsule 2 cm over the traced bed, so its feet are under the web's
+  water; `BPC_LundenNetwork.LocalFrame` sends crouched while the pawn is in `MOVE_None` (the swim) with the Crouch input held,
+  as the web's diver does.
+- **Web → Unreal:** `BP_LundenPeer.SwimStep` (`peer_swim.py`, every tick after `Advance`) reads the local swim reach
+  (`site.riverSwim`, the only water a player swims in Unreal): `Wet` when the feet are in it, `WALK.waterDepth` under its
+  water line and the figure not resting. The speed through the water is the last row's step less the river's current
+  (`ThroughCm`). The web's eases give `SwimAmt` (`SWIM.avatar.ease`), `StrokeAmt` (through the water faster than
+  `strokeSpeed`, 4/s) and `DiveAmt` (`Crouch` in the water, `SWIM.dive.avatar.ease`), and `BP_LundenAvatar` gets them. The
+  figure sinks by the web's `sink`: the clips' water line (mixed as the clips are, × `HeightScale`) at the surface, a
+  diver's to `SWIM.dive.eyeOverBed` over its feet. The name tag goes down with it, and its legs neither walk nor crouch.
+- **The pose:** `swim-pose.mjs` runs the web's own `Avatar.update` headless at four steady states (treading, stroking, and both
+  under water) for one whole period of their motions each (5 s and 100/11 s). It bakes them through the lying pose's
+  Web-to-Mannequin retarget into `AS_LundenSwimTread`, `AS_LundenSwimStroke`, `AS_LundenDiveTread` and
+  `AS_LundenDiveStroke` (`build_avatar_rig.py --swim-only`). `ABP_LundenAvatar` blends treading ↔ stroking by `StrokeAmt`,
+  surface ↔ under by `DiveAmt`, and all of it over the land pose by `SwimAmt`. `swim-pose.json` keeps the clips' water lines
+  and the eases, and `--check` fails when `src/avatar.js`, `src/ghosts.js` or `src/config.js` change.
+- **Test:** `tests/SharedSwimTests.cs` (live, `cloudflare/dev.mjs`) puts a web player (`tests/swim-web-client.mjs`: the
+  web's swimming rules and its probe on the other player) through the bank, swim, dive, surface and ashore. The game's row
+  shows each step, and the web sees the game's player dry, swimming, diving, swimming and dry. After a reconnect while
+  diving it dives again at once, and each player sends at most 6 states a second. `tests/test_peer_swim.py` (PIE,
+  `-WithRhi`) sends the same path through `ApplyPeers`: the amounts, the sink within 2 cm, the head over or under the water
+  and the reconnect. Our own player watches from the bank, dives beside the diver and climbs out again.
+  `tests/peer-swim-web.cjs` takes the web's pictures of the Unreal player. `tests/swim-pose.test.mjs` checks the contract.
+  Results: [#2707 verification](../verification/2707/README.md).
+- **Not ported (#2707):** the diving mask (`SWIM.dive.mask`), the swim stroke's speed jump (`swimStroke`), the stroke's tempo
+  following the speed (`strokeHz` × speed), and swimming anywhere but the local reach (Unreal has no other swimmable water).
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

@@ -10,6 +10,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import peer_swim  # #2707
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -64,7 +65,8 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug"))
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug",
+                                         *peer_swim.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -140,6 +142,7 @@ def figure_graphs(bp, rig, look):
         "HasTarget": pp.BOOL, "StartFeet": pp.VEC, "TargetFeet": pp.VEC, "StartTurn": pp.ROT,
         "TargetTurn": pp.ROT, "Progress": pp.REAL, "SpeedCm": pp.REAL, "CatBreed": pp.INT, "CatCoat": pp.INT,
     })
+    pp.variables(bp, peer_swim.VARIABLES)  # #2707 (Dress sets TagZ)
     own = pp.class_path(PEER) + ":"
     g, p = pp.function(bp, "ShowName", [("Encoded", pp.STRING)])
     text = p["Encoded"]
@@ -195,14 +198,18 @@ def figure_graphs(bp, rig, look):
         extra = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=height, B=1), B=180)
         position = g.op("MakeVector", Z=g.op("Add_DoubleDouble", A=extra, B=TAG_Z_CM))
         g.run("SceneComponent:K2_SetRelativeLocation", g.get("NameTag"), NewLocation=position, bSweep=False, bTeleport=True)
+        g.set("TagZ", g.op("Add_DoubleDouble", A=extra, B=TAG_Z_CM))  # #2707: SwimStep lowers the tag with a swimmer
     g.set("Appearance", code)
 
+    peer_swim.install(bp, rig, RIG, child_actor)  # #2707: SwimStep (Wet is read by Motion)
     g, _ = pp.function(bp, "Motion")
     if rig:
         avatar = child_actor(g, rig)
         g.run("Actor:SetActorEnableCollision", avatar, bNewActorEnableCollision=False)
-        g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.get("SpeedCm"),
-              InCrouch=g.op("SelectFloat", A=1, B=0, bPickA=g.get("Crouch")), InAirborne=False, InPose=g.get("Pose"))
+        # #2707: a swimming figure's legs neither walk nor crouch (the web passes crouch 0 to a swimmer; the clips swim)
+        g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"), bPickA=g.get("Wet")),
+              InCrouch=g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=g.get("Wet")))),
+              InAirborne=False, InPose=g.get("Pose"))
         if look:
             clothing = g.get("Look", pp.class_path(RIG), avatar)
             g.run(pp.class_path(LOOK) + ":SetLookAngles", clothing, InYaw=g.get("HeadYaw"), InPitch=g.get("ViewPitch"))
@@ -277,6 +284,7 @@ def figure_graphs(bp, rig, look):
     g = pp.events(bp)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
     g.run(own + "Advance", Seconds=pp.out(tick, "DeltaSeconds"))
+    g.run(own + "SwimStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2707
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
     label = g.get("NameTag")
@@ -416,7 +424,8 @@ def receiver_graphs(bp):
 def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
-    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() +
+    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() +
+                            peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
     paths = (PEER, RECEIVER)
     current = all(ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), TAG) == digest
@@ -434,6 +443,7 @@ def main(argv):
         defaults.set_editor_property("primary_actor_tick", actor_tick)
         defaults.set_editor_property("CatBreed", -1)  # #2656: no carried cat shown yet
         defaults.set_editor_property("CatCoat", -1)
+        defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)

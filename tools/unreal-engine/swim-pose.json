@@ -1,0 +1,69 @@
+{
+ "issue": 2707,
+ "sources": {
+  "tools/unreal-engine/swim-pose.mjs": "ce6000895f493cc29e95129cb5ebdd005c9a14b4dc5e9dfeb079f86022ba1351",
+  "tools/buildavatarglb.mjs": "33f4d5e548a3f2f343c4513da2f5829ea01bb4870cfbae51f54a019f768dac54",
+  "src/avatar.js": "8c40d7c8b2bfac19d6b9e57633eac1e500d192684a6bf97ba5dc8ce616a1fe0f",
+  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/olof.js": "c4dd297df9256124e066077ade7c770bc7a96733fb8f1186e221cfe6e0d7c2cb",
+  "src/ghosts.js": "f0f229103f1171c7dfb5adc1df989f8a3c865ae1a02fb6c7d718a513f1088d36"
+ },
+ "probe": {
+  "waterDepth": 0.15,
+  "eyeOverBed": 0.4
+ },
+ "ease": {
+  "swim": 5,
+  "stroke": 4,
+  "dive": 4
+ },
+ "strokeSpeed": 0.2,
+ "speed": 0.9,
+ "strokeHz": 0.8,
+ "clips": [
+  {
+   "name": "tread",
+   "stroke": 0,
+   "dive": 0,
+   "seconds": 9.090909090909092,
+   "line": 1.5310062368751565,
+   "lineRange": [
+    1.5274153608143406,
+    1.535414048832328
+   ]
+  },
+  {
+   "name": "stroke",
+   "stroke": 1,
+   "dive": 0,
+   "seconds": 5,
+   "line": 1.2649862929020677,
+   "lineRange": [
+    1.2617934857996878,
+    1.2697919997610085
+   ]
+  },
+  {
+   "name": "diveTread",
+   "stroke": 0,
+   "dive": 1,
+   "seconds": 9.090909090909092,
+   "line": 1.0157351845783733,
+   "lineRange": [
+    1.012144308517432,
+    1.0201429965354194
+   ]
+  },
+  {
+   "name": "diveStroke",
+   "stroke": 1,
+   "dive": 1,
+   "seconds": 5,
+   "line": 1.015337117889901,
+   "lineRange": [
+    1.0121443107874597,
+    1.020142824748878
+   ]
+  }
+ ]
+}

@@ -21,6 +21,9 @@ BP_LundenAvatar (Actor) is what other areas spawn. Its interface:
   SetMotion(Speed cm/s, Crouch 0..1, Airborne, Pose)   #2292 feeds it from the network state (`c`, `pose`, ground
                          speed, in the air); the mirror (#2291) from the local player. Pose is the web's code: 0 none,
                          1 sit, 2 lie, 3 long sit. Location = the feet, yaw = the way the figure faces.
+  SwimAmt, StrokeAmt, DiveAmt   #2707: 0 … 1, set by BP_LundenPeer (peer_swim.py) for a swimmer; ABP_LundenAvatar blends the
+                         web's swimming clips (AS_LundenSwim*/AS_LundenDive*, node tools/unreal-engine/swim-pose.mjs; build
+                         them into an existing rig with --swim-only)
   LookCode, HeightScale, WidthScale   set by #2291's look component (HeightScale/WidthScale scale the hit zones)
   Body                   the SkeletalMeshComponent (Mannequin) the look component dresses
   HitZones/HeadPivot/HeadLower|HeadMiddle|HeadTop, HitZones/BodyPivot/BodyZone
@@ -94,6 +97,14 @@ RTG = RIG + "/RTG_LundenWebToMannequin"
 SIT = ANIM + "/AS_LundenSit"
 LIE = ANIM + "/AS_LundenLie"
 LONG_SIT = ANIM + "/AS_LundenLongSit"
+# #2707: the web's swimming figure (node tools/unreal-engine/swim-pose.mjs): four looping clips, blended by SwimAmt,
+# StrokeAmt and DiveAmt (BP_LundenPeer sets them from a remote player's feet in the river and its crouch flag)
+SWIM_DIR = PROJECT / "Saved/avatar-swim"
+SWIM_CONTRACT = REPO / "tools/unreal-engine/swim-pose.json"
+SWIM_INPUTS = ("tools/unreal-engine/swim-pose.mjs", "tools/buildavatarglb.mjs", "src/avatar.js", "src/config.js", "src/olof.js",
+               "src/ghosts.js")
+SWIM_CLIPS = {"tread": ANIM + "/AS_LundenSwimTread", "stroke": ANIM + "/AS_LundenSwimStroke",
+              "diveTread": ANIM + "/AS_LundenDiveTread", "diveStroke": ANIM + "/AS_LundenDiveStroke"}
 
 # The web rig's retarget chains (models/avatar-rigged.glb), named like the Mannequin template's auto chains.
 WEB_CHAINS = [("Spine", "torso", "torso"), ("Head", "head", "head"),
@@ -467,7 +478,15 @@ def retarget_long_sit():
     retarget_pose(LONG_SIT_GLB, LONG_SIT_INPUTS, LONG_SIT, "tools/unreal-engine/avatar-longsit.mjs", "LongSit")
 
 
-def retarget_pose(glb, names, dest, script, tag):
+def retarget_swim():
+    """#2707: the four swimming clips, baked and retargeted as the lying pose (each one whole period long, looping)."""
+    seconds = {c["name"]: c["seconds"] for c in json.loads(SWIM_CONTRACT.read_text(encoding="utf-8"))["clips"]}
+    for name, dest in SWIM_CLIPS.items():
+        retarget_pose(SWIM_DIR / f"AvatarSwim_{name}.glb", SWIM_INPUTS, dest, "tools/unreal-engine/swim-pose.mjs",
+                      "Swim" + name[0].upper() + name[1:], seconds[name])
+
+
+def retarget_pose(glb, names, dest, script, tag, length_s=1.0):
     receipt = glb.with_suffix(".glb.json")
     if not glb.is_file() or not receipt.is_file():
         raise RuntimeError(f"Run node {script} before building {dest}")
@@ -492,8 +511,8 @@ def retarget_pose(glb, names, dest, script, tag):
         if len(meshes) != 1 or len(clips) != 1:
             raise RuntimeError(f"Expected a single lying mesh and clip, got {len(meshes)} meshes and {len(clips)} clips")
         length = u.AnimationLibrary.get_sequence_length(clips[0].get_asset())
-        if abs(length - 1.0) > 0.05:
-            raise RuntimeError(f"Expected a one-second lying clip, got {length:.3f}s")
+        if abs(length - length_s) > 0.05:
+            raise RuntimeError(f"Expected a {length_s:.3f} s clip for {dest}, got {length:.3f}s")
         target = ASSETS.load_asset(MESH)
         retargeted = u.IKRetargetBatchOperation.duplicate_and_retarget(
             clips, meshes[0].get_asset(), target, ASSETS.load_asset(RTG), "", "", "", "", outgoing, False, False, True)
@@ -706,6 +725,7 @@ BP_VARS = {
     "MoveThreshold": REAL, "HipY": REAL, "HipDrop": REAL, "HipForward": REAL, "CrouchLeanDeg": REAL,
     "SitHip": VECTOR, "SitLeanDeg": REAL, "LieHip": VECTOR, "LieLeanDeg": REAL,
     "MeshDropPerCrouch": VECTOR, "MeshLeanPerCrouch": REAL,
+    "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707: set by BP_LundenPeer (0 … 1, eased as the web's avatar)
 }
 BP_FUNCTIONS = ("SetMotion", "UpdateHitZones")
 
@@ -895,7 +915,8 @@ ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "J
             # ground) from its frame-to-frame motion, the climb gradient StairC, and the lean/sink it adds
             "StairLast": VECTOR, "StairHas": BOOL, "StairVz": REAL, "StairVh": REAL, "StairC": REAL,
             "StairRoll": REAL, "StairSink": REAL, "StairShrink": REAL, "StairLift": REAL,
-            "FootOffL": REAL, "FootOffR": REAL, "MeshFootL": VECTOR, "MeshFootR": VECTOR}
+            "FootOffL": REAL, "FootOffR": REAL, "MeshFootL": VECTOR, "MeshFootR": VECTOR,
+            "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL}  # #2707
 # #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
 # height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
 STAIR_FILTER = 0.25
@@ -950,7 +971,8 @@ def abp_event_graph(abp, stairs=None, scale=1.0, feet=None):
     link(out(owner, "ReturnValue"), inp(cast, "Object"))
     typed = [p for p in BP.list_output_pins(cast) if str(p.get_pin_name()).startswith("As")][0]
     sets = []
-    sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose"}
+    sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose",
+               "SwimAmt": "SwimAmt", "StrokeAmt": "StrokeAmt", "DiveAmt": "DiveAmt"}
     for i, (mine, theirs) in enumerate(sources.items()):
         getter = g.get(theirs, class_path(BP_PATH), x=800 + i * 280, y=250)
         link(typed, inp(getter, "self"))
@@ -1230,7 +1252,23 @@ def abp_anim_graph(abp):
     link(var("Sitting", 0, 700), inp(seated, "bActiveValue"))
     value(seated, "BlendTime_0", 0.3)
     value(seated, "BlendTime_1", 0.3)
-    link(out(seated, "Pose"), inp(root, "Result"))
+    # #2707: in the water the web's swimming figure (src/avatar.js): treading ↔ stroking by StrokeAmt, at the surface ↔ under
+    # it by DiveAmt, and all of it over whatever the legs did on land by SwimAmt (the web blends its swim pose in the same way)
+    def clip(name, x, y):
+        return anim_node(g, "Animation|Sequences|SequencePlayer", x, y, sequence=ASSETS.load_asset(SWIM_CLIPS[name]), loop_animation=True)
+
+    def mix(a, b, alpha, x, y):
+        node = anim_node(g, "Animation|Blends|TwoWayBlend", x, y)
+        link(out(a, "Pose"), inp(node, "A"))
+        link(out(b, "Pose"), inp(node, "B"))
+        link(alpha, inp(node, "Alpha"))
+        return node
+
+    surface = mix(clip("tread", 300, 1700), clip("stroke", 300, 1900), var("StrokeAmt", 300, 2100), 600, 1800)
+    under = mix(clip("diveTread", 300, 2300), clip("diveStroke", 300, 2500), var("StrokeAmt", 300, 2700), 600, 2400)
+    swim = mix(surface, under, var("DiveAmt", 600, 2700), 900, 2000)
+    water = mix(seated, swim, var("SwimAmt", 900, 2300), 1200, 100)
+    link(out(water, "Pose"), inp(root, "Result"))
 
 
 # Main -----------------------------------------------------------------------------------------------------------------
@@ -1240,13 +1278,15 @@ def spec_hash(contract_text, rows_text, glb_hash):
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
                  json.dumps(lying_inputs(), sort_keys=True).encode(),
-                 json.dumps(lying_inputs(LONG_SIT_INPUTS), sort_keys=True).encode(), u.SystemLibrary.get_engine_version().encode()):
+                 json.dumps(lying_inputs(LONG_SIT_INPUTS), sort_keys=True).encode(),
+                 json.dumps(lying_inputs(SWIM_INPUTS), sort_keys=True).encode(), u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()
 
 
 def all_assets():
-    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, ABP_PATH, BP_PATH]
+    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, *SWIM_CLIPS.values(),
+                                       ABP_PATH, BP_PATH]
 
 
 def build_animation(gait, contract):
@@ -1290,6 +1330,20 @@ def main(argv):
         save(ABP_PATH, BP_PATH)
         u.log("LUNDEN_AVATAR_LONG_SIT_BUILD_OK")
         return
+    if "--swim-only" in argv:  # #2707: the swimming clips, their variables and the ABP; the rest of the rig stays
+        required = [p for p in missing if p not in SWIM_CLIPS.values()]
+        if required:
+            raise RuntimeError(f"Build the existing avatar rig before adding swimming: {required}")
+        if any(p in missing for p in SWIM_CLIPS.values()) or "--retarget" in argv:
+            retarget_swim()
+        bp = ASSETS.load_asset(BP_PATH)
+        variables(bp, BP_VARS)
+        BP.compile_blueprint(bp)
+        build_animation(gait_speeds(contract), contract)
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+        save(ABP_PATH, BP_PATH)
+        u.log("LUNDEN_AVATAR_SWIM_BUILD_OK")
+        return
     if check:
         if missing or have != spec:
             raise RuntimeError(f"avatar rig out of date: missing {missing}, spec {have} != {spec}")
@@ -1305,6 +1359,7 @@ def main(argv):
     retarget()
     retarget_lie()
     retarget_long_sit()
+    retarget_swim()
     clips()
     gait = gait_speeds(contract)
     scale = contract["motion"]["standardHeight"] * 100 / mesh_height()
