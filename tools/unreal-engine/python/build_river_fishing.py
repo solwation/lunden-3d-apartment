@@ -17,6 +17,7 @@ import river_fishing_play as play
 import river_fishing_keep as keeping
 import river_fishing_species as species
 import river_fishing_ui as ui
+import river_fishing_wire as wire  # #2698
 
 ASSETS = u.EditorAssetLibrary
 LEVELS = u.EditorLoadingAndSavingUtils
@@ -29,7 +30,7 @@ TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Line": "river-fishing:line"}
 KEPT_TAG = "river-fishing:kept"
 KEPT_DEPTH = 5000.0  # cm under the rod's home where the unused catches wait  # #2697: the kept catches (and `carry:<id>` on each one's grab box)
-METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
                                                  "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
@@ -67,6 +68,7 @@ def tick(bp, spec):
     g.branch(inputs.valid(g, who))
     g.branch(g.pure("Pawn:IsLocallyControlled", who))
     g.run(ME + "TickKeep")  # #2697: the kept catches (wherever the player is)
+    g.run(ME + "ShareFloat")  # #2698: our rod and float on the presence wire
     # the web's rodWatch (#1781): the rod lying away from home, not in a hand, is back under the bridge after `respawn` s
     home = inputs.xyz(spec["homeCm"])
     now = inputs.game_time(g)
@@ -115,6 +117,7 @@ def controller_class(spec):
     play.build(bp, spec)
     ui.refresh(bp, spec)
     ui.build(bp)
+    wire.build(bp)
     leave_fishing(bp, spec)
     frame(bp, spec)
     tick(bp, spec)
@@ -125,6 +128,7 @@ def controller_class(spec):
     pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
     g.run(ME + "TickFishing")
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1100)
+    wire.clear(wire.side(g))
     g.branch(inputs.valid(g, g.get("Board")))
     g.run(ui.UMG + "Widget:RemoveFromParent", g.get("Board"))
     pp.compiled(bp)
@@ -290,7 +294,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, wire.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

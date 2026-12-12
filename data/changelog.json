@@ -1,4 +1,5 @@
 [
+  {"id": 1908, "date": "2026-12-12", "platform": "unreal", "text": "I spelet ser du nu andra som fiskar i Höje å med spö, flöte och lina, också webbspelare, och de ser ditt flöte guppa och dyka när det nappar.", "issues": [2698]},
   {"id": 1907, "date": "2026-12-12", "platform": "unreal", "text": "Spelets meny har nu Felanmälan, där den som har adminkoden kan skicka en felrapport med en skärmbild av spelvyn.", "issues": [2712]},
   {"id": 1906, "date": "2026-12-12", "platform": "unreal", "text": "På nyårsafton räknar TV:arna ner de sista tio sekunderna, champagneglasen står på soffbordet och fyrverkerier smäller över gården vid tolvslaget.", "issues": [2709]},
   {"id": 1905, "date": "2026-12-12", "platform": "unreal", "text": "Om spelet stängs av ett fel skickar startprogrammet nu en kort anonym felrapport; vad den innehåller och hur du stänger av den står under Integritet.", "issues": [2711]},

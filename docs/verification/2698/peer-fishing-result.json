@@ -1,0 +1,492 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "frame_has_fishing_row": {
+   "ok": true,
+   "rows": 14,
+   "fishing": [
+    ""
+   ]
+  },
+  "old_launcher_empty_handed": {
+   "ok": true,
+   "FishRod": {
+    "visible": false,
+    "mesh": null,
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": false,
+    "mesh": null,
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": false,
+    "mesh": null,
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   }
+  },
+  "rod_in_hand": {
+   "ok": true,
+   "rod_mesh": "river_fishing_rod",
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": false,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": false,
+    "mesh": "Cylinder",
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   }
+  },
+  "float_on_the_water": {
+   "ok": true,
+   "water": [
+    3402.73,
+    12144.38,
+    -699.31
+   ],
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": true,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -698.6
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": true,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -530.9
+    ],
+    "scaleZ": 4.221
+   }
+  },
+  "line_from_tip_to_float": {
+   "ok": true,
+   "expected": 422.089095683079,
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": true,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -698.6
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": true,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -530.9
+    ],
+    "scaleZ": 4.221
+   }
+  },
+  "bite_pulls_under": {
+   "ok": true,
+   "lowest": -705.5753528371475,
+   "water": -699.31,
+   "dip": 6
+  },
+  "far_float_hidden": {
+   "ok": true,
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": false,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -706.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": false,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -534.6
+    ],
+    "scaleZ": 4.28
+   }
+  },
+  "reconnect_fishes_again": {
+   "ok": true,
+   "gone": true,
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": true,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -698.6
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": true,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -530.9
+    ],
+    "scaleZ": 4.221
+   }
+  },
+  "own_rod_on_the_wire": {
+   "ok": true,
+   "phase": 1,
+   "fishing": [
+    "r"
+   ]
+  },
+  "own_float_on_the_wire": {
+   "ok": true,
+   "sent": [
+    "r",
+    "3102.73",
+    "12144.306699",
+    "-699.307549",
+    "0"
+   ],
+   "point": [
+    3102.73,
+    12144.30669873944,
+    -699.3075487590029
+   ]
+  },
+  "own_float_in_the_bridge_packet": {
+   "ok": true,
+   "packets": 15
+  },
+  "own_bite_on_the_wire": {
+   "ok": true,
+   "fishing": [
+    "r,3102.73,12144.306699,-699.307549,1"
+   ]
+  },
+  "own_reel_on_the_wire": {
+   "ok": true,
+   "fishing": [
+    "r"
+   ]
+  },
+  "own_rod_down_on_the_wire": {
+   "ok": true,
+   "fishing": [
+    ""
+   ]
+  }
+ },
+ "samples": {
+  "old_launcher": {
+   "FishRod": {
+    "visible": false,
+    "mesh": null,
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": false,
+    "mesh": null,
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": false,
+    "mesh": null,
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   }
+  },
+  "rod": {
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": false,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": false,
+    "mesh": "Cylinder",
+    "at": [
+     3402.7,
+     11709.4,
+     -577.0
+    ],
+    "scaleZ": 1.0
+   }
+  },
+  "float": {
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": true,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -698.6
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": true,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -530.9
+    ],
+    "scaleZ": 4.221
+   }
+  },
+  "far": {
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": false,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -706.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": false,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -534.6
+    ],
+    "scaleZ": 4.28
+   }
+  },
+  "reconnect": {
+   "FishRod": {
+    "visible": true,
+    "mesh": "river_fishing_rod",
+    "at": [
+     3380.7,
+     11739.4,
+     -477.0
+    ],
+    "scaleZ": 1.0
+   },
+   "FishFloat": {
+    "visible": true,
+    "mesh": "river_fishing_float",
+    "at": [
+     3402.7,
+     12144.4,
+     -698.6
+    ],
+    "scaleZ": 1.0
+   },
+   "FishLine": {
+    "visible": true,
+    "mesh": "Cylinder",
+    "at": [
+     3391.7,
+     12016.7,
+     -530.9
+    ],
+    "scaleZ": 4.221
+   }
+  }
+ },
+ "shots": {
+  "unreal-sees-web-float": [
+   1014,
+   550
+  ],
+  "unreal-sees-web-bite": [
+   1014,
+   550
+  ]
+ },
+ "frames": {
+  "empty_hand": [
+   "1",
+   "",
+   "",
+   "3102.73",
+   "11709.38",
+   "-553.894349",
+   "90.0",
+   "0.0",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "",
+   ""
+  ],
+  "rod": [
+   "1",
+   "",
+   "",
+   "2380.0",
+   "11050.0",
+   "-546.172287",
+   "-130.410461",
+   "-50.873585",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "",
+   "r"
+  ],
+  "float": [
+   "1",
+   "",
+   "",
+   "3102.73",
+   "11709.38",
+   "-553.894349",
+   "90.0",
+   "-35.059647",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "",
+   "r,3102.73,12144.306699,-699.307549,0"
+  ],
+  "packet": "Key,SourceString,DevNotes\n\"Packet\",\"1\\n\\n\\n3102.73\\n11709.38\\n-553.894349\\n90.0\\n-35.059647\\n0\\n0\\n0.0\\n\\n\\nr,3102.73,12144.306699,-699.307549,0\",\"\"\n"
+ }
+}

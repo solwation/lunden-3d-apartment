@@ -8,7 +8,7 @@ namespace Lunden.Launcher;
 
 // Transient commands and results for the current /players connection. PlayerRoom owns the lock and socket.
 // The game writes through its existing numbered string-table files. Only the listed commands can leave it.
-internal sealed class SharedRoom
+internal sealed class SharedRoom(string? fishKeys = null)
 {
     internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false, bool Pool = false);
     readonly Queue<Command> outgoing = new();
@@ -72,7 +72,7 @@ internal sealed class SharedRoom
     readonly SharedComputers computers = new(); // #2691: the computers' power, app, control and game picture (SharedComputers.cs)
     readonly SharedPicnic picnic = new(); // #2700: the roof picnic's glasses, bottle, food and seats (SharedPicnic.cs)
     readonly SharedDj dj = new(); // #2690: the clubhouse DJ booth's two decks (SharedDj.cs)
-    readonly SharedFish fish = new(); // #2698: caught fish in the room's drop journal (SharedFish.cs)
+    readonly SharedFish fish = new(fishKeys); // #2698: caught fish in the room's drop journal (SharedFish.cs)
     // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
     // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
     // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or

@@ -36,10 +36,52 @@ The Unreal pictures follow the game's December date (snow on the bank); the web 
 different moments of the exchange, not the same view; no web/Unreal look difference is claimed from them. The web picture
 hides nothing but the start screen: the page was never clicked, so it joins the room and runs `SharedFish.update` by hand.
 
-## Not in this slice (#2698 remains open for it)
+## Slice 2: other anglers' rod, float and line; the drop key across launchers
 
-- The float and line of another player (`fb` in the player state, `hi: 'rod'`): the presence frame and peer rows do not
-  carry them yet, so neither side sees the other's float, bite dip or line.
+The presence frame now carries our rod and float (a fourteenth row: "", "r", or "r,x,y,z,bite" in cm), which the launcher
+sends as the web's `hi: 'rod'` and `fb`; every other player comes back to the game as an "fl" row that `BP_LundenPeer` draws
+as `src/fishing.js` updateRemote does: the rod in the hand, the float bobbing at their spot (pulled under on a bite) and the
+line from the rod's tip, within 60 m. The launcher keeps each catch's drop key in its user data
+(`shared-fish-keys.json`), so a catch held in the room is resumed after a new launcher.
+
+- **Launcher, live** `FloatsBiteAndLinesGoBothWaysAndAfterAReconnect` (local Worker, the web player in `fish-web-client.mjs`
+  reading other players' states as `ghosts.js` does): the game's rod alone (`hi: 'rod'`, no `fb`), the float
+  (`fb` [31.03, -6.99, 121.44, 0]), the bite (…, 1) and the float gone; the web's rod (`fl … 0 0 0 0 0 1`), float
+  (`fl … 1 3403 12144 -699 0 1`) and bite; a reconnect with the float out (the web sees it again, the game the web's); 3–4
+  states a second from the game (at most 6 allowed), no identical state twice within 2 s; the room keeps the game's id
+  across the reconnect. Four runs in a row passed after the web client's own drop updates went back to every 250 ms (sending its
+  state every 200 ms with them had made the web's take of the catches test hit the room's 250 ms drop limit once). [launcher-float.log](launcher-float.log)
+- **Launcher, live** `CatchesGoThroughTheDropJournalBothWaysAndAfterAReconnect`, extended: after the reconnect the launcher
+  is closed (the room shows the fish with no holder), `shared-fish-keys.json` holds the catch, and a new launcher on the same
+  user data resumes it (`dfo … held 1`) before the game eats it.
+- **Launcher, unit** `TheFishingRowIsTheWebsHeldRodAndFloat`: the row's JSON (`hi`, `fb` rounded to cm, y and z swapped),
+  a bite is a change, bad rows refused (not "r", wrong length, bite 2, NaN, out of range); the peer row from the web's state.
+- **Launcher suite**: 164 passed, 7 skipped, 1 failed: `RapidGameTicksRespectRateSizeAndStillnessBudget`, the known flake
+  #3047, which passed 3 of 3 alone. (A first run also failed three tests whose figure counts did not skip the new "fl"
+  rows; they now skip them as they skip "v" rows.)
+- **PIE** `test_peer_fishing.py` (-WithRhi, through the real receiver `BPC_LundenNetworkPeers.ApplyPeers`): an older launcher
+  without "fl" rows shows nothing; the rod alone in the hand (the river's rod model); the float on the water at the row's
+  place within the bob and the line from the rod's tip to it (its length within 3 cm); a bite pulls it 5–6 cm under; more
+  than 60 m from the camera no float and no line; a disconnect drops the figure and the reconnect shows rod, float and line
+  at once. Our own, through the real station: E takes the rod ("r"), a click casts and the float on the water is
+  "r,x,y,z,0" at WaterPoint, the game's packet on the bridge carries it, a bite ",1", E reels in ("r"), the rod put down "".
+  [peer-fishing-result.json](peer-fishing-result.json)
+- **Regression PIE**: `test_river_drop.py` passes on the same build. `test_peer_rides.py` (only its frame-length checks
+  change: 13 or 14 rows) could not run in this checkout, whose export predates #2704 (`interaction.peerRides` missing).
+
+| Picture | What it shows |
+|---|---|
+| ![](web-sees-unreal-float.png) | The web (Chrome on the local Worker) by the cast spot: Klara is the Windows game through the launcher, holding the rod with its line out to the float the game cast; Webb is the test's web player fishing beside it. |
+| ![](unreal-sees-web-angler.png) | Unreal: the web player (the "fl" row from their `fb` and `hi`) on the bank with the river's rod in the hand and the line out to the float (the small red dot on the water). |
+| ![](unreal-sees-web-float.png) | Unreal: a web player's rod, line and float (the "fl" row from their `fb` and `hi`), the float at their spot on the water. |
+| ![](unreal-sees-web-bite.png) | Unreal: the same float on a bite, pulled under. |
+
+The pair shows the same exchange from both sides (web sees the game's float, the game sees the web's), not the same view.
+Visible differences: the Unreal figure holds the river's own rod model (its tip at 188 cm), the web's figure a simpler 1.8 m
+proxy; Unreal draws a straight line where the web sags it slightly; the hand's place on the Unreal figure is a guess. These
+are documented deviations (docs/development/unreal.md, River fishing, Other anglers).
+
+## Still not here
+
 - Taking a caught fish out of the river for everybody (`rf` catch arbitration, `cloudflare/riverfish.js`) belongs to #2965.
-- The drop key lives in the launcher's memory: after a new launcher a catch still held in the room is not resumed (the web
-  keeps the key in keep.js).
+- Another player's splash when the cast lands or a fish bites (the web plays it only for the local angler).

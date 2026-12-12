@@ -1,0 +1,4 @@
+web sees the game's float {"seen":"d2e13acc","fb":[31.03,-6.99,121.44,0],"hi":"rod"}
+game sees the web's float fl	4b66168f	1	3403	12144	-699	0	1
+after the reconnect the game is d2e13acc (was d2e13acc): {"seen":"d2e13acc","fb":[31.03,-6.99,121.44,0],"hi":"rod"}
+rate {"rate":{"d2e13acc":4}} {"dupes":{}}

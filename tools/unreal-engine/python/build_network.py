@@ -187,7 +187,7 @@ def exchange(bp):
 
 def player(bp):
     shape = [("Feet", pp.VEC), ("BodyYaw", pp.REAL), ("Pitch", pp.REAL), ("Crouched", pp.BOOL),
-             ("Pose", pp.INT), ("HeadYaw", pp.REAL), ("Ride", pp.STRING)]
+             ("Pose", pp.INT), ("HeadYaw", pp.REAL), ("Ride", pp.STRING), ("Fishing", pp.STRING)]
     g, p = pp.function(bp, "FormatFrame", shape, [("Packet", pp.STRING)])
     xyz = g.node_of("KismetMathLibrary:BreakVector", InVec=p["Feet"])
     fields = ["1", g.get("DisplayName"), g.get("Appearance")]
@@ -202,9 +202,10 @@ def player(bp):
         alone = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cat)
         # #2704: the thirteenth row, the ridden vehicle (unreal/Launcher/PlayerRoom.cs PeerRide)
-        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"]], "\n"))
+        # #2698: the fourteenth row, the rod and the float (FishingWire, set by the river fishing station; PlayerRoom.cs PeerFloat)
+        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"], p["Fishing"]], "\n"))
         g = g.fork(alone, 400)
-    g.ret(Packet=join(g, fields + ["", p["Ride"]], "\n"))
+    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"]], "\n"))
 
     # #2704: main.js `bk` / `sc`: "b,<yaw>" while this player rides a bicycle, "s,<yaw>" on an e-scooter (the ride's heading
     # as an Unreal yaw, degrees), else empty.
@@ -244,7 +245,7 @@ def player(bp):
                                                B=walk.op("BooleanAND", A=walk.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", moves),
                                                          B=walk.op("EqualEqual_ByteByte", A=walk.get("MovementMode", "/Script/Engine.CharacterMovementComponent", moves),
                                                                    B=0))), Pose=0, HeadYaw=0,
-                              Ride=walk.pure(ME + "RideState", result="Ride")))
+                              Ride=walk.pure(ME + "RideState", result="Ride"), Fishing=walk.get("FishingWire")))
     seat_yaw = g.item(headings, spot)
     lie = g.item(g.get("SpotLie", pp.class_path(REST), rest), spot)
     # #2669: pose 3, the long sit, where the web stretches the legs out (measurements spawn.restLegsUp)
@@ -258,7 +259,7 @@ def player(bp):
                   B=g.op("Multiply_VectorFloat", A=g.item(g.get("RootOffsets"), spot), B=g.get("BodyScale")))
     for chain, anchor in ((g, actual), (g.fork(legacy, 900), feet)):
         chain.ret(Packet=chain.pure(ME + "FormatFrame", result="Packet", Feet=anchor, BodyYaw=seat_yaw, Pitch=pitch,
-                                    Crouched=False, Pose=pose, HeadYaw=head, Ride=""))
+                                    Crouched=False, Pose=pose, HeadYaw=head, Ride="", Fishing=""))
 
     g, _ = pp.function(bp, "SyncPresence")
     g.branch(g.op("Not_PreBool", A=empty(g, g.get("SessionPath"))))
@@ -284,7 +285,10 @@ def build(rest, hz, listener):
                       "LastGameFile": pp.STRING, "GameTableAsset": table_type, "PeerTableAsset": table_type,
                       "GameTableId": pp.NAME, "PeerTableId": pp.NAME, "FirstHeight": pp.INT,
                       "RootBases": pp.array(pp.VEC), "RootOffsets": pp.array(pp.VEC), "BodyScale": pp.REAL,
-                      "HeightScales": pp.array(pp.REAL), "SeedScales": pp.array(pp.REAL), "LongSitSpots": pp.array(pp.INT)})
+                      "HeightScales": pp.array(pp.REAL), "SeedScales": pp.array(pp.REAL), "LongSitSpots": pp.array(pp.INT),
+                      # #2698: "", "r" (the rod in the hand) or "r,x,y,z,bite" (the float on the water, cm): set every tick by the
+                      # river fishing station (river_fishing_wire.py), the web's `hi: 'rod'` / `fb`
+                      "FishingWire": pp.STRING})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)

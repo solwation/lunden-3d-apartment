@@ -155,7 +155,7 @@ def run():
         network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(BRIDGE).replace(" ", "%20"),))
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last two rows may be empty)
         result["frames"]["standing"] = frame
-        check("frame_has_ride_row", len(frame) == 13 and frame[12] == "", rows=len(frame), ride=frame[12:] if len(frame) > 12 else None)
+        check("frame_has_ride_row", len(frame) in (13, 14) and frame[12] == "", rows=len(frame), ride=frame[12:] if len(frame) > 12 else None)
         base = frame[:11]
         base[2] = LOOK
 
@@ -294,7 +294,7 @@ def run():
         ridden = cycle.get_editor_property("Active")
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last two rows may be empty)
         result["frames"]["riding"] = frame
-        sent = frame[12] if len(frame) == 13 else ""
+        sent = frame[12] if len(frame) in (13, 14) else ""
         heading = cycle.get_editor_property("Heading")
         check("own_ride_on_the_wire", ridden and sent.startswith("s,") and turn(float(sent[2:]), heading) < .5, sent=sent, heading=heading)
         # turning on the scooter changes the heading sent
@@ -307,7 +307,7 @@ def run():
         yield from wait(1.5)
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last two rows may be empty)
         turned = cycle.get_editor_property("Heading")
-        sent2 = frame[12] if len(frame) == 13 else ""
+        sent2 = frame[12] if len(frame) in (13, 14) else ""
         check("own_turn_on_the_wire", sent2.startswith("s,") and turn(float(sent2[2:]), turned) < .5 and turn(turned, heading) > 3,
               sent=sent2, heading=turned, before=heading)
         # E: off again, the row empty
@@ -315,7 +315,7 @@ def run():
         yield from wait(0.4)
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last two rows may be empty)
         result["frames"]["off"] = frame
-        check("own_dismount_on_the_wire", not cycle.get_editor_property("Active") and len(frame) == 13 and frame[12] == "",
+        check("own_dismount_on_the_wire", not cycle.get_editor_property("Active") and len(frame) in (13, 14) and frame[12] == "",
               active=cycle.get_editor_property("Active"), ride=frame[12:])
     except Exception as e:
         failures.append(f"exception: {e!r}")

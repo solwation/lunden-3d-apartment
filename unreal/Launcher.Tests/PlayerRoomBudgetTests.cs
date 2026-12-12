@@ -111,7 +111,7 @@ public sealed class PlayerRoomBudgetTests
             } while (!snapshot.Contains("peer-new",StringComparison.Ordinal));
             Assert.StartsWith("1\tself-new",snapshot);
             Assert.DoesNotContain("peer-old",snapshot);
-            Assert.Equal(2,snapshot.Split('\n').Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) && !r.StartsWith("v\t", StringComparison.Ordinal))); // (#2720 tag, #2656 cat, #2704 ride rows)
+            Assert.Equal(2,snapshot.Split('\n').Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) && !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal))); // (#2720 tag, #2656 cat, #2704 ride, #2698 fishing rows)
             Assert.Equal("2", visitors(Frame(250)));
             Assert.Equal(2,attempts);
         } finally { await host.StopAsync(); dir.Delete(true); }

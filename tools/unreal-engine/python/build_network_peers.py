@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import peer_swim  # #2707
 import peer_ride  # #2704
+import peer_fishing  # #2698
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -67,7 +68,7 @@ def local_value(g, name, kind, source):
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug",
-                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS))
+                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -106,6 +107,7 @@ def visual_components(bp, rig):
     cat.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     cat.set_editor_property("animation_mode", u.AnimationMode.ANIMATION_SINGLE_NODE)
     peer_ride.components(component)  # #2704: the vehicle under a rider
+    peer_fishing.components(component)  # #2698: rod, float and line
     pick = component("Pick", u.BoxComponent)  # #2672: query only, blocks only the hand's view ray (Visibility)
     pick.set_editor_property("box_extent", u.Vector(*PICK_EXTENT_CM))
     pick.set_editor_property("relative_location", u.Vector(0, 0, PICK_CENTRE_Z_CM))
@@ -220,6 +222,7 @@ def figure_graphs(bp, rig, look):
             g.run(pp.class_path(LOOK) + ":SetLookAngles", clothing, InYaw=g.get("HeadYaw"), InPitch=g.get("ViewPitch"))
 
     peer_ride.install(bp, rig, RIG, child_actor)  # #2704: ShowRide, RideStep (after Motion, which ShowRide calls)
+    peer_fishing.install(bp)  # #2698: ShowFishing, FishingStep (after LoadRideMesh)
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -293,6 +296,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "Advance", Seconds=pp.out(tick, "DeltaSeconds"))
     g.run(own + "SwimStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2707
     g.run(own + "RideStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2704 (after SwimStep: a rider's height wins)
+    g.run(own + "FishingStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2698 (after RideStep: the hand where the body is)
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
     label = g.get("NameTag")
@@ -368,6 +372,19 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":ShowRide", figure, Kind=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
           Yaw=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
 
+    # #2698: "fl", id, float 0 / 1, x, y, z (Unreal cm), bite 0 / 1, rod 0 / 1: their rod, float and line (PlayerRoom.cs PeerFloat)
+    g, p = pp.function(bp, "ReadFloat", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=8),
+                  B=string_eq(g, g.item(fields, 0), "fl")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    axis = lambda n: g.pure(S + "Conv_StringToDouble", InString=g.item(fields, n))  # noqa: E731
+    g.run(pp.class_path(PEER) + ":ShowFishing", figure, Shown=string_eq(g, g.item(fields, 2), "1"),
+          At=g.op("MakeVector", X=axis(3), Y=axis(4), Z=axis(5)), Bite=string_eq(g, g.item(fields, 6), "1"),
+          Rod=string_eq(g, g.item(fields, 7), "1"))
+
     # #2671: a chat line from a peer opens and moves its mouth (src/ghosts.js talk -> avatar.talk), keyed by its id
     g, p = pp.function(bp, "TalkPeer", [("Id", pp.STRING), ("Text", pp.STRING)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -432,6 +449,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadBadge", Fields=split(g,row,"\t"))
     g.run(own + "ReadHeldCat", Fields=split(g,row,"\t"))
     g.run(own + "ReadRide", Fields=split(g,row,"\t"))
+    g.run(own + "ReadFloat", Fields=split(g,row,"\t"))
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -444,7 +462,7 @@ def receiver_graphs(bp):
 def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
-    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() +
+    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
                             str(peer_ride.spec()).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
@@ -466,7 +484,8 @@ def main(argv):
         defaults.set_editor_property("CatCoat", -1)
         defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
         peer_ride.defaults(defaults)  # #2704
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "RemoveMissing", "FindOrSpawnPeer",
+        peer_fishing.defaults(defaults)  # #2698
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):

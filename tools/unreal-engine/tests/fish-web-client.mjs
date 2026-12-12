@@ -3,7 +3,12 @@
 // Fishing is a stand-in with what SharedFish and CaughtFish read (fish, scene, camera, shared, onItem, onMessage, dropSpot).
 //   [THREE_DIR=…] node tools/unreal-engine/tests/fish-web-client.mjs ws://127.0.0.1:PORT/players Name
 // stdin, one JSON per line: { "at": [x, y, z] }, { "catch": ["abborre", 23] } (a new catch in the hand),
-//   { "put": [x, y, z, yaw] } (the held fish laid there), { "take": id }, { "remove": id } (eaten up: consumed), { "leave": 1 }
+//   { "put": [x, y, z, yaw] } (the held fish laid there), { "take": id }, { "remove": id } (eaten up: consumed), { "leave": 1 },
+//   #2698: { "rod": true | false } (the rod in the hand: heldcategory.js 'rod'), { "float": [x, y, z, bite 0|1] | null } (Fishing.wire,
+//   metres rounded to cm as r2), { "rate": 1 } (report)
+// #2698 also: { "seen": id, "fb": [x, y, z, bite] | null, "hi": category | null } for every other player's state, read as ghosts.js
+//   does (cleanState: four finite numbers); { "rate": { id: most states in a second } }, { "dupes": { id: n } } (identical states
+//   from one player within 2 s); our own state goes out five times a second (GHOSTS.sendEvery) with `fb` / `hi`.
 // stdout, one JSON per line: { "welcome": id }, and after every df message and every update tick { "ready", "rows", "fish",
 //   "said" }: the room's rows SharedFish holds and the fish the web player has (id, held, foreign, placed, p, species, cm).
 import fs from 'node:fs';
@@ -25,14 +30,19 @@ const { SharedFish } = await import('../../../src/sharedfishclient.js');
 
 const [url, name = 'Webb'] = process.argv.slice(2);
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
-let said = null, p = [0, 0, 0], last = '';
+let said = null, p = [0, 0, 0], last = '', rod = false, bob = null;
+const r2 = (v) => Math.round(v * 100) / 100;
+const counts = new Map(), dupes = new Map(), lastSeen = new Map();
 const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`, { headers: { Origin: 'https://solwation.github.io' } });
 const scene = new T.Scene(), camera = new T.PerspectiveCamera();
 const fishing = { fish: [], scene, camera, shared: null, onItem() {}, onMessage(t) { said = t; }, dropSpot: () => new T.Vector3(...p),
   takenOff() {}, eaten() {}, onCooked() {}, onBurnt() {} };
 const ghosts = { on: true, connected: false, me: '', sharedFish(m) { if (!this.connected) return false; ws.send(JSON.stringify(m)); return true; } };
 const shared = new SharedFish({ fishing, ghosts, say: (t) => { said = t; } });
-const state = () => { if (ghosts.connected) ws.send(JSON.stringify({ t: 's', p, r: 0 })); camera.position.set(p[0], p[1] + 1.6, p[2]); };
+const state = () => {
+  if (ghosts.connected) ws.send(JSON.stringify({ t: 's', p, r: 0, ...(rod ? { hi: 'rod' } : {}), ...(bob ? { fb: bob.map((v, i) => (i < 3 ? r2(v) : v)) } : {}) }));
+  camera.position.set(p[0], p[1] + 1.6, p[2]);
+};
 const report = (force = false) => {
   const o = { ready: shared.ready, rows: [...shared.rows.values()], said,
     fish: fishing.fish.map((f) => ({ id: f.dropId, held: !!f.held, foreign: !!f.dropState?.foreign, placed: !!f.placed, species: f.species, cm: f.cm,
@@ -43,13 +53,27 @@ const report = (force = false) => {
 ws.onmessage = (e) => {
   if (e.data === 'q') return;
   const m = JSON.parse(e.data);
-  if (m.t === 'w') { ghosts.connected = true; ghosts.me = m.i; out({ welcome: m.i }); state(); ghosts.onSharedFish(m.sharedFish ?? null, true); report(true); return; }
+  if (m.t === 'w') { ghosts.connected = true; ghosts.me = m.i; out({ welcome: m.i }); state(); ghosts.onSharedFish(m.sharedFish ?? null, true); report(true); }
+  const rows = m.t === 's' ? [m] : m.t === 'w' && Array.isArray(m.ps) ? m.ps : [];
+  for (const s of rows) {
+    if (!s.i || s.i === ghosts.me) continue;
+    if (m.t === 's') {
+      const sec = Math.floor(performance.now() / 1000), per = counts.get(s.i) ?? new Map();
+      per.set(sec, (per.get(sec) ?? 0) + 1); counts.set(s.i, per);
+      const text = JSON.stringify(s), now = performance.now(), was = lastSeen.get(s.i);
+      if (was && was[0] === text && now - was[1] < 2000) dupes.set(s.i, (dupes.get(s.i) ?? 0) + 1); lastSeen.set(s.i, [text, now]);
+    }
+    // ghosts.js cleanState / Ghost.push: fb only as four finite numbers
+    const fb = Array.isArray(s.fb) && s.fb.length === 4 && s.fb.every(Number.isFinite) ? s.fb : null;
+    out({ seen: s.i, fb, hi: typeof s.hi === 'string' ? s.hi : null });
+  }
   if (m.t !== 'df') return;
   ghosts.onSharedFish(m, false);
   report();
 };
 ws.onclose = () => { out({ closed: true }); process.exit(0); };
-setInterval(() => { if (ghosts.connected) { state(); shared.update(); report(); } }, 250);
+setInterval(() => { if (ghosts.connected) { shared.update(); report(); } }, 250);
+setInterval(() => { if (ghosts.connected) state(); }, 200); // (GHOSTS.sendEvery)
 const byId = (id) => fishing.fish.find((f) => f.dropId === id);
 for await (const line of readline.createInterface({ input: process.stdin })) {
   const c = JSON.parse(line);
@@ -63,6 +87,9 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   if (c.put) fishing.fish.find((f) => f.held)?.placeAt(new T.Vector3(c.put[0], c.put[1], c.put[2]), c.put[3] ?? 0);
   if (c.take) byId(c.take)?.take();
   if (c.remove) byId(c.remove)?.remove();
+  if ('rod' in c) { rod = !!c.rod; state(); }
+  if ('float' in c) { bob = c.float; state(); }
+  if (c.rate) { out({ rate: Object.fromEntries([...counts].map(([k, per]) => [k, Math.max(0, ...per.values())])) }); out({ dupes: Object.fromEntries(dupes) }); }
   report(true);
   if (c.leave) ws.close();
 }

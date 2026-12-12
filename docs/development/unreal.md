@@ -6565,9 +6565,20 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   across a reconnect is resumed with the launcher's key, a shared one that is eaten or gone is consumed. Its rows
   (`dfo` every live row, `dfx` a catch that is no longer ours) are read by ReadDrop: a web player's fish lying nearby is
   shown in a free catch (KeptForeign: the room's, not saved) and becomes the player's own when the room says it holds it;
-  a catch taken by somebody else is let go. Deviations: the drop key lives in the launcher's memory, so after a new
-  launcher a catch still held in the room is not resumed (the web keeps the key in keep.js); a room fish is shown only in
-  a free one of the six catches; a refused first put keeps the catch unshared for the run.
+  a catch taken by somebody else is let go. The launcher keeps each catch's key in its user data
+  (`shared-fish-keys.json`, the web keeps them in keep.js), so a catch held in the room is resumed after a new launcher
+  too. Deviations: a room fish is shown only in a free one of the six catches; a refused first put keeps the catch
+  unshared.
+- **Other anglers (#2698).** The presence frame's fourteenth row (`BPC_LundenNetwork.FishingWire`, set every tick by the
+  station's `ShareFloat`, `river_fishing_wire.py`) is "" or "r" (the rod in the hand) or "r,x,y,z,bite" (the float on the
+  water at WaterPoint, cm); the launcher (`PlayerRoom.cs` PeerFloat) sends it as the web's `hi: 'rod'` and `fb`, a change
+  at once within the 6 states a second. Back to the game every figure gets an "fl" row (float, x y z cm, bite, rod) that
+  `BPC_LundenNetworkPeers.ReadFloat` hands to `BP_LundenPeer.ShowFishing` (`peer_fishing.py`): the river's rod in the
+  figure's right hand raised as the web's proxy (ROD_UP 0.65 rad; the hand's place is a *guess*), and within the web's
+  remoteDist (60 m) the float bobbing at their spot, pulled under on a bite, with the line from the rod's tip (from 1.6 m
+  above the feet without a rod), as `src/fishing.js` updateRemote. The meshes are copied from the fishing level's hidden
+  rod, float and line props. Deviation: the figure holds the river's full rod model (tip at rodTipCm 188), not the web's
+  simpler 1.8 m proxy, and the line is straight (the web sags it a little).
 - **Release (#2696, Unreal only).** Aimed at the water with nowhere to put it, E puts the fish back ("Du släppte tillbaka
   en gädda i ån.").
   The web keeps every catch; the issue asked for release. Unreal does not take a caught fish out of the river yet (the
@@ -6591,7 +6602,11 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   reports in the hand and lying, let go when taken by another player, a web fish shown and taken, the drop id after a
   restart. `Launcher.Tests/SharedFishTests.cs` runs the launcher against the local Worker with a web player on the web's own
   SharedFish (`tests/fish-web-client.mjs`): put, the web's take (owner switch), the web's put, the game's take, a
-  reconnect while holding (resume), consume. Results: [#2698 verification](../verification/2698/README.md).
+  reconnect while holding (resume), a new launcher on the same user data (resume with the saved key), consume; and the
+  floats both ways (`FloatsBiteAndLinesGoBothWaysAndAfterAReconnect`: rod, float, bite, a reconnect, at most 6 states a
+  second, no duplicates). `tests/test_peer_fishing.py` (PIE, -WithRhi, through the real receiver): another player's rod,
+  float, line, bite, the 60 m limit and a reconnect, and our own rod, float, bite and reel on the wire and in the bridge's
+  packets. Results: [#2698 verification](../verification/2698/README.md).
 
 ### Flora, mussels and drift in Höje å (#2345, #2665)
 

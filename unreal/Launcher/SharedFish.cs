@@ -11,7 +11,8 @@ namespace Lunden.Launcher;
 // player sees and may take. Requests are { t: 'df', k: put / take / resume / consume, id, n, r, key, next?, d?, p?, q? },
 // answered { t: 'df', v: 1, n, ok, row?, why?, retry? } and announced { t: 'df', v: 1, row }; the welcome carries
 // `sharedFish` { v: 1, rows }. `key` is the private claim of the drop: the web keeps it in keep.js, this launcher in memory
-// for its run (a reconnect resumes; a new launcher no longer holds the key of a fish it held, as a new browser).
+// in its user data (`keyFile`, shared-fish-keys.json: id -> key, shared, refused), so a catch held in the room is resumed after
+// a reconnect and after a new launcher, as keep.js's `sd` does for the web.
 //
 // The game does not speak the protocol; it reports what its kept catches are and the launcher asks the room for the
 // difference, one request at a time (SharedFish.request), like the web's wrapped take / placeAt / consume:
@@ -24,7 +25,7 @@ namespace Lunden.Launcher;
 //   dfx id                                     (a catch the game shows that is no longer its: taken by somebody else,
 //                                               eaten, expired or refused; the game lets it go)
 //   seq dfno k why                             (a refusal of ours, the room's words)
-internal sealed class SharedFish
+internal sealed class SharedFish(string? keyFile = null)
 {
     const long ResendMs = 1800;          // SHARED_FISH.answerMs is 6 s; the web asks again only on a new action
     const long GapMs = 300;              // SHARED_FISH.everyMs 250 per connection, with jitter
@@ -42,6 +43,8 @@ internal sealed class SharedFish
     internal sealed record Row(string Id, long R, string Mode, Fish D, double[] P, double[] Q, string Who);
     internal sealed record Local(string Id, bool Held, bool Foreign, Fish D, double[] Pose);
     sealed class Claim { internal string Key = ""; internal bool Shared; internal bool PutRefused; internal bool TakeRefused; }
+    const int MaxClaims = 64;
+    bool loaded;
     sealed record Pending(long N, string Kind, string Id, string Json, string NextKey) { internal long At = long.MinValue; }
 
     readonly Dictionary<string, Row> rows = new(StringComparer.Ordinal);
@@ -56,6 +59,39 @@ internal sealed class SharedFish
     internal static string NewId() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 
     internal void Reset() { rows.Clear(); supported = false; pending = null; dropped.Clear(); }
+
+    sealed record Saved(string Key, bool Shared, bool Refused);
+
+    void Load()
+    {
+        if (loaded) return;
+        loaded = true;
+        if (keyFile == null) return;
+        try
+        {
+            var saved = JsonSerializer.Deserialize<Dictionary<string, Saved>>(File.ReadAllText(keyFile));
+            foreach (var (id, c) in saved ?? [])
+                if (Hex.IsMatch(id) && Hex.IsMatch(c.Key) && claims.Count < MaxClaims)
+                    claims[id] = new() { Key = c.Key, Shared = c.Shared, PutRefused = c.Refused };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException) { }
+    }
+
+    void Save()
+    {
+        if (keyFile == null) return;
+        // (the newest first when there are too many: a claim of a long-gone fish is dropped)
+        var keep = claims.Where(c => c.Value.Key.Length > 0).TakeLast(MaxClaims)
+            .ToDictionary(c => c.Key, c => new Saved(c.Value.Key, c.Value.Shared, c.Value.PutRefused));
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(keyFile))!);
+            string tmp = keyFile + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(keep));
+            File.Move(tmp, keyFile, true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     bool Mine(string who) => who.Length > 0 && own.Length > 0 && (who == own || own.Length > 16 && who == own[..16]);
 
@@ -96,6 +132,7 @@ internal sealed class SharedFish
     /// <summary>The welcome's `sharedFish` and every `df` message.</summary>
     internal void Receive(string kind, JsonElement m, Action<string, string[]> add)
     {
+        Load();
         if (kind == "w")
         {
             Reset();
@@ -120,7 +157,12 @@ internal sealed class SharedFish
         var claim = claims.GetValueOrDefault(p.Id);
         if (ok && got != null)
         {
-            if (claim != null) { claim.Key = p.NextKey; claim.Shared = p.Kind != "consume"; claim.TakeRefused = false; }
+            if (claim != null)
+            {
+                claim.Key = p.NextKey; claim.Shared = p.Kind != "consume"; claim.TakeRefused = false;
+                if (p.Kind == "consume") claims.Remove(p.Id);
+                Save();
+            }
             return;
         }
         if (retry) return; // (asked again on the next round: the room was busy or could not save)
@@ -130,6 +172,7 @@ internal sealed class SharedFish
             else if (p.Kind == "take") { claim.TakeRefused = true; dropped.Add(p.Id); }
             else if (p.Kind != "put") dropped.Add(p.Id);
             else claim.PutRefused = true;
+            Save();
         }
         if (why.Length > 0) add("dfno", [p.Kind, why]);
     }
@@ -140,6 +183,7 @@ internal sealed class SharedFish
     /// <summary>`shared df s n …` from the game: its kept catches now.</summary>
     internal bool Offer(string[] f)
     {
+        Load();
         if (f.Length < 4 || f[2] != "s" || !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int count)
             || count > 16 || f.Length != 4 + count * Fields) return false;
         var list = new Local[count];

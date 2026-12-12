@@ -77,7 +77,7 @@ public sealed partial class PlayerBridgeTests
     static int nextPacket;
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
-        !r.StartsWith("v\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows)
+        !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows)
 
     static async Task<string> Sync(PlayerBridge bridge, string body, string key = "Packet")
     {
