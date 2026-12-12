@@ -15,7 +15,9 @@
   5. Quick tests: import_world.py --check (stamps, content fingerprints, ids, collision, fixture positions).
   6. Writes unreal/Lunden/Content/Lunden/Generated/sync-stamp.json and runs the release gate (check-import.mjs).
   Every Unreal step runs through run-python.ps1 (UnrealEditor-Cmd -unattended -nullrhi -nosplash). Any failure stops
-  with exit 1 and names the step; the log of each step is under unreal/Lunden/Saved/Logs.
+  with exit 1 and names the step; the log of each step is under unreal/Lunden/Saved/Logs. #2727: the script waits for
+  each step's process (not for handles its editor's services inherit), stops a step that runs past -StepTimeoutMinutes
+  and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts.
   A builder that writes a versioned asset (for example BP_LundenSky when the lamps changed) leaves the Git worktree
   changed: commit it with its LFS lock before a release; release.ps1 refuses a dirty worktree.
 .PARAMETER ExportFrom
@@ -26,6 +28,9 @@
   Import only these zones (comma separated); implies -ImportOnly.
 .PARAMETER Repo
   GitHub repository of the export workflow (default solwation/lunden-3d-apartment).
+.PARAMETER StepTimeoutMinutes
+  The longest an Unreal step may run (default 60; the zone import three times that). A step past it is stopped with its
+  editor (not the shared zenserver / UnrealTraceServer) and the sync fails naming it.
 .PARAMETER DryRun
   Print what would run; no export, no Unreal.
 .EXAMPLE
@@ -38,7 +43,10 @@ param(
     [string]$Zones,
     [string]$Repo = 'solwation/lunden-3d-apartment',
     [switch]$DryRun,
-    [string]$EngineDir
+    [string]$EngineDir,
+    # #2727: the longest an Unreal step may run before it is stopped and the sync fails naming it (the zone import gets
+    # three times as long: a fresh checkout imports every zone)
+    [int]$StepTimeoutMinutes = 60
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -49,8 +57,15 @@ $importDir = Join-Path $project.Dir 'Import'
 $ps = (Get-Process -Id $PID).Path
 if ($Zones) { $ImportOnly = $true }
 $steps = New-Object Collections.Generic.List[string]
+$times = New-Object Collections.Generic.List[string]
+$clock = [Diagnostics.Stopwatch]::StartNew()
+
+function Write-StepTimes {
+    if ($times.Count) { Write-Host "Step times: $($times -join ', '); total $(Format-Duration $clock.Elapsed.TotalSeconds)" }
+}
 
 function Fail([string]$step, [string]$message) {
+    Write-StepTimes
     Write-Host "SYNC-IMPORT FAILED in step '$step': $message" -ForegroundColor Red
     exit $UnrealExit.Failed
 }
@@ -127,15 +142,17 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     Write-Host "[$name] $line"
     $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), '-Summary', "tools/unreal-engine/python/$script") + $scriptArgs
     if ($EngineDir) { $runArgs += @('-EngineDir', $EngineDir) }
-    $old = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        Push-Location $root
-        # The wrapper summarizes its log. A native pipeline can stay open in the editor's services.
-        & $ps @runArgs
-        $code = $LASTEXITCODE
-    } finally { Pop-Location; $ErrorActionPreference = $old }
-    if ($code -ne 0) { Fail $name "run-python.ps1 $script exited $code; see the log named above" }
+    # #2727: wait for the wrapper process itself, never for a pipe or console handle that the editor's services
+    # (zenserver, UnrealTraceServer) inherit and keep open, and at most the step's time limit
+    $limit = $StepTimeoutMinutes * $(if ($name -eq 'import') { 3 } else { 1 })
+    Push-Location $root
+    try { $run = Invoke-StepProcess $ps $runArgs ($limit * 60) } finally { Pop-Location }
+    $times.Add("$name $(Format-Duration $run.Seconds)")
+    Write-Host "[$name] finished in $(Format-Duration $run.Seconds) (exit $($run.Code))"
+    if ($run.TimedOut) {
+        Fail $name "run-python.ps1 $script did not finish within $limit minutes; stopped it and its editor (the shared zenserver and UnrealTraceServer keep running); see the log named above"
+    }
+    if ($run.Code -ne 0) { Fail $name "run-python.ps1 $script exited $($run.Code); see the log named above" }
 }
 
 # 1. the export
@@ -170,6 +187,8 @@ if ((Test-Export $importDir) -eq 0) {
             "  Optional instead: the GitHub CLI (gh auth login) or Playwright in this checkout let this script fetch or make it itself.")
     }
 }
+
+$times.Add("export $(Format-Duration $clock.Elapsed.TotalSeconds)")
 
 # 2. the season collection the imported materials read (#2380; skips itself when unchanged), then the zones
 #    (unchanged ones are skipped by import_world.py itself)
@@ -223,11 +242,14 @@ if ($ImportOnly) { $stampArgs += '--partial' }
 $r = Invoke-Node $stampArgs
 $r.Out | ForEach-Object { Write-Host "  $_" }
 if ($r.Code -ne 0) { Fail 'sync-stamp' 'could not write Generated/sync-stamp.json' }
+$gateStart = $clock.Elapsed.TotalSeconds
 $gate = Invoke-Node @((Join-Path $tools 'check-import.mjs'))
+$times.Add("release-gate $(Format-Duration ($clock.Elapsed.TotalSeconds - $gateStart))")
 $gate.Out | ForEach-Object { Write-Host "  $_" }
-if ($ImportOnly) { Write-Host 'Partial sync done (import only): release.ps1 still needs a full sync-import run.'; exit $UnrealExit.Ok }
+if ($ImportOnly) { Write-StepTimes; Write-Host 'Partial sync done (import only): release.ps1 still needs a full sync-import run.'; exit $UnrealExit.Ok }
 if ($gate.Code -ne 0) { Fail 'release-gate' 'check-import.mjs still reports the import as stale (see above)' }
 $dirty = & git -C $root status --porcelain=v1 --untracked-files=no
 if ($dirty) { Write-Host "Note: versioned files changed (commit them with their LFS locks before a release):`n$($dirty -join "`n")" -ForegroundColor Yellow }
+Write-StepTimes
 Write-Host 'LUNDEN_SYNC_IMPORT_OK'
 exit $UnrealExit.Ok

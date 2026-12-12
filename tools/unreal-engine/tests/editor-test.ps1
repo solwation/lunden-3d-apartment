@@ -35,6 +35,30 @@ exit 23
         if ($helper) { Wait-Process -InputObject $helper -Timeout 5 -ErrorAction SilentlyContinue }
     }
 
+    # #2727: a sync-import step waits for its own process only, and a step past its limit is stopped and reported
+    $sleeperPidFile = Join-Path $temp 'sleeper-pid'
+    $stepCommand = @"
+`$helper = Start-Process -FilePath '$runner' -ArgumentList '-NoProfile -NonInteractive -EncodedCommand $helperEncoded' -NoNewWindow -PassThru
+exit 7
+"@
+    $stepEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($stepCommand))
+    $quick = Invoke-StepProcess $runner @('-NoProfile', '-NonInteractive', '-EncodedCommand', $stepEncoded) 60
+    if ($quick.TimedOut -or $quick.Code -ne 7) { throw "Step returned $($quick.Code) (timed out: $($quick.TimedOut)), expected 7" }
+    $hangCommand = @"
+`$child = Start-Process -FilePath '$runner' -ArgumentList '-NoProfile -NonInteractive -Command Start-Sleep 120' -NoNewWindow -PassThru
+Set-Content -LiteralPath '$sleeperPidFile' -Value `$child.Id
+Start-Sleep 120
+"@
+    $hangEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($hangCommand))
+    $slow = Invoke-StepProcess $runner @('-NoProfile', '-NonInteractive', '-EncodedCommand', $hangEncoded) 4
+    Start-Sleep -Milliseconds 500
+    $left = Get-Process -Id (Get-Content -LiteralPath $sleeperPidFile) -ErrorAction SilentlyContinue
+    if (-not $slow.TimedOut -or $slow.Code -ne -1 -or $slow.Seconds -gt 40 -or $left) {
+        throw "Hung step: timed out $($slow.TimedOut), code $($slow.Code), $($slow.Seconds) s, child still running: $([bool]$left)"
+    }
+    if ($env:GIT_TERMINAL_PROMPT -ne '0' -or $env:GCM_INTERACTIVE -ne 'Never') { throw 'Git prompts are not turned off' }
+    Write-Host 'PASS: a step ends with its own process, a hung step is stopped with its children, Git never prompts.'
+
     New-Item -ItemType Directory -Path $fixture, $project, "$engine\Engine\Build", "$engine\Engine\Binaries\Win64" | Out-Null
     Copy-Item "$tools\common.ps1", "$tools\run-tests.ps1" $fixture
     Copy-Item "$tools\..\..\unreal\Lunden\ENGINE_VERSION", "$tools\..\..\unreal\Lunden\Lunden.uproject" $project

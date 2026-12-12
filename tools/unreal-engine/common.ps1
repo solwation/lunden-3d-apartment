@@ -11,6 +11,11 @@ $ErrorActionPreference = 'Stop'
 
 $script:UnrealExit = @{ Ok = 0; Failed = 1; EngineMissing = 2; EngineVersion = 3; Toolchain = 4; Project = 5; Path = 6 }
 
+# #2727: unattended runs never wait for a credential dialog or prompt. Git, Git LFS and Git Credential Manager started by
+# these scripts or their children (node, the editor's source control) fail at once instead of waiting for a person.
+$env:GIT_TERMINAL_PROMPT = '0'
+$env:GCM_INTERACTIVE = 'Never'
+
 # Minimums from Epic's UE 5.8 requirements (docs/development/unreal.md "Requirements").
 $script:UnrealMinVsVersion = [version]'17.14'     # VS 2022 17.14+, or VS 2026 (18.x)
 $script:UnrealMinMsvc = [version]'14.38'          # recommended 14.50
@@ -222,6 +227,47 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
 	} finally {
 		$proc.Dispose()
 	}
+}
+
+function Stop-OwnProcessTree([int]$Id) {
+	<# #2727: stop a step's process and everything it started, except the engine's per-user services (zenserver,
+	   UnrealTraceServer), which other editors on this machine share: they outlive an editor by design. #>
+	$children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$Id" -ErrorAction SilentlyContinue)
+	foreach ($child in $children) {
+		if ($child.Name -notmatch '^(zenserver|UnrealTraceServer)') { Stop-OwnProcessTree ([int]$child.ProcessId) }
+	}
+	Stop-Process -Id $Id -Force -ErrorAction SilentlyContinue
+}
+
+function Invoke-StepProcess([string]$Exe, [string[]]$ArgList, [int]$TimeoutSeconds) {
+	<# #2727: run one step and wait for its process only (not for pipes or console handles that its children inherit),
+	   at most TimeoutSeconds; on a timeout stop its own process tree (Stop-OwnProcessTree). Its output goes straight to
+	   this console. Returns Code (-1 after a timeout), TimedOut and Seconds. #>
+	$start = New-Object System.Diagnostics.ProcessStartInfo
+	$start.FileName = $Exe
+	$start.Arguments = (@($ArgList) | ForEach-Object { if ($_ -match '[\s"]' -or $_ -eq '') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join ' '
+	$start.WorkingDirectory = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+	$start.UseShellExecute = $false
+	$clock = [System.Diagnostics.Stopwatch]::StartNew()
+	$proc = [System.Diagnostics.Process]::Start($start)
+	try {
+		# WaitForExit(ms) returns when the process exits; it does not wait for redirected streams to reach their end
+		$done = $proc.WaitForExit([Math]::Max(1, $TimeoutSeconds) * 1000)
+		if (-not $done) {
+			Stop-OwnProcessTree $proc.Id
+			[void]$proc.WaitForExit(30000)
+		}
+		[pscustomobject]@{ Code = $(if ($done) { $proc.ExitCode } else { -1 }); TimedOut = -not $done; Seconds = [Math]::Round($clock.Elapsed.TotalSeconds) }
+	} finally {
+		$proc.Dispose()
+	}
+}
+
+function Format-Duration([double]$Seconds) {
+	$t = [TimeSpan]::FromSeconds([Math]::Round($Seconds))
+	if ($t.TotalHours -ge 1) { '{0}h{1:00}m{2:00}s' -f [int][Math]::Floor($t.TotalHours), $t.Minutes, $t.Seconds }
+	elseif ($t.TotalMinutes -ge 1) { '{0}m{1:00}s' -f $t.Minutes, $t.Seconds }
+	else { '{0}s' -f $t.Seconds }
 }
 
 function New-UnrealLogPath([string]$Name) {

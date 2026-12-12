@@ -463,6 +463,13 @@ would have run.
 The Windows wrappers wait for the primary editor process. Trace and Zen services may keep running.
 `sync-import.ps1` uses `run-python.ps1 -Summary` to print selected lines from the editor log
 after each step and keep the live editor output out of the import pipeline.
+#2727: `sync-import.ps1` starts each step as its own process (`Invoke-StepProcess` in `common.ps1`) and waits for that
+process, not for a pipe or console handle its editor's services inherit. A step that runs past `-StepTimeoutMinutes`
+(default 60; the zone import three times that) is stopped with its editor (`Stop-OwnProcessTree` leaves the shared
+`zenserver` and `UnrealTraceServer` running) and the sync fails naming it. Each step prints its time, and the end prints
+all of them with the total. The scripts set `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=Never`, so Git, Git LFS and Git
+Credential Manager fail at once instead of waiting for a hidden sign-in dialog; a fresh checkout's LFS download then needs
+credentials that need no prompt (a cached sign-in, or a token header). `tests/editor-test.ps1` checks the step runner.
 
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
