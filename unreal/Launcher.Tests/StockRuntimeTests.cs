@@ -100,6 +100,30 @@ public sealed class StockRuntimeTests
     }
 
     [WindowsFact]
+    public async Task AnotherProcessThatStartsOrEndsIsNotTheInstalledGame()
+    {
+        // #3031: Windows cannot name the image of a process that is just starting or ending.
+        string root = Directory.CreateTempSubdirectory("Lunden process race ").FullName;
+        try {
+            string image = Path.Combine(root, "elsewhere", Path.GetFileName(ReleaseManifest.StockGameExe));
+            Directory.CreateDirectory(Path.GetDirectoryName(image)!);
+            File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), image);
+            var clock = Stopwatch.StartNew();
+            var starters = Enumerable.Range(0, 3).Select(n => Task.Run(() => {
+                for (int i = n; clock.Elapsed < TimeSpan.FromSeconds(8); i++) {
+                    using var other = Process.Start(new ProcessStartInfo(image) { UseShellExecute = false, CreateNoWindow = true, ArgumentList = { "/d", "/c", "exit" } })!;
+                    if (i % 2 == 0) try { other.Kill(); } catch (System.ComponentModel.Win32Exception) { } // (already ending)
+                    other.WaitForExit();
+                }
+            })).ToArray();
+            int wrong = 0, checks = 0;
+            while (!starters.All(t => t.IsCompleted)) { checks++; if (GameProcess.IsRunning(root)) wrong++; }
+            await Task.WhenAll(starters);
+            Assert.True(wrong == 0, $"{wrong} of {checks} checks took another process for the installed game");
+        } finally { Directory.Delete(root, true); }
+    }
+
+    [WindowsFact]
     public async Task RemovalAndPruningWaitForEitherGameInTheirOwnInstallation()
     {
         const string readyMarker = "LUNDEN_PROCESS_READY";

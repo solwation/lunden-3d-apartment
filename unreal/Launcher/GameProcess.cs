@@ -26,21 +26,31 @@ internal static class GameProcess
             ReleaseManifest.LinuxGame, ReleaseManifest.LinuxProjectGame }) {
             var games = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(entry));
             try {
-                foreach (var game in games) {
-                    try {
-                        string? path = game.MainModule?.FileName;
-                        if (path == null || IsInstalledProcess(installRoot, path, entry)) return true;
-                    }
-                    catch (InvalidOperationException) when (game.HasExited) { }
-                    catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or UnauthorizedAccessException) {
-                        // Removal and pruning can wait if Windows refuses to identify a running image.
-                        return true;
-                    }
-                }
+                foreach (var game in games)
+                    if (IsRunning(game, installRoot, entry)) return true;
             }
             finally { foreach (var game in games) game.Dispose(); }
         }
         return false;
+    }
+
+    // #3031: Windows still lists a process for a moment after it has ended, and cannot name the image of one that is just
+    // starting or ending (no path, or error 299). Such a process is looked at again for up to a second.
+    const int IdentifyTries = 20, IdentifyDelayMs = 50;
+
+    static bool IsRunning(Process game, string installRoot, string entry)
+    {
+        for (int tries = 0; ; tries++) {
+            try {
+                if (game.MainModule?.FileName is { } path) return IsInstalledProcess(installRoot, path, entry);
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or UnauthorizedAccessException) { }
+            try { if (game.HasExited) return false; }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or UnauthorizedAccessException) { }
+            // Removal and pruning can wait if Windows refuses to identify a running image.
+            if (tries == IdentifyTries) return true;
+            Thread.Sleep(IdentifyDelayMs);
+        }
     }
 
     internal static bool IsInstalledProcess(string installRoot, string image, string entry)
