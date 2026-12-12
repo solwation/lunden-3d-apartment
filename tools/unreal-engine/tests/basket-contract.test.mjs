@@ -27,3 +27,12 @@ test('the hoop stands on the exported court and faces it', () => {
   assert.ok(contract.hoop.parts.length > 20 && contract.hoop.net.strands.length === 24);
   for (const c of contract.fixtures.collisions.filter((x) => x.name !== 'clear')) assert.ok(c.hit > 0, c.name);
 });
+
+test('#3008: a hit on the hoop keeps the ball\'s speed but for the bounce loss of the piece it hit', () => {
+  const k = contract.constants, e = { 'rim front': k.rimBounce, 'rim side': k.rimBounce, board: k.boardBounce, pole: k.poleBounce };
+  const speed2 = (v) => v.reduce((sum, n) => sum + n * n, 0);
+  for (const c of contract.fixtures.collisions) { // only the normal part (c.hit) loses speed: v1² = v² − (1 − e²)·hit²
+    const want = Math.sqrt(speed2(c.v) - (1 - (e[c.name] ?? 1) ** 2) * c.hit ** 2);
+    assert.ok(Math.abs(Math.sqrt(speed2(c.v1)) - want) < 0.5, `${c.name}: ${Math.sqrt(speed2(c.v1))} cm/s, expected ${want}`);
+  }
+});

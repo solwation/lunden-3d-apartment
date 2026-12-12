@@ -106,9 +106,7 @@ def collide_graph(bp, c):
     g, _ = pp.function(bp, "HoopCollide")
     r = c["ballR"]
     lc = local(g, "Lc", pp.VEC, to_local(g, g.get("C")))
-    # (three.js transformDirection normalises: the web's hoop works on the unit direction of the velocity, and a hit leaves
-    # the ball at 1 m/s along the new direction; kept for parity, reported as a web bug)
-    lv = local(g, "Lv", pp.VEC, mul(g, g.op("Normal", A=to_local(g, add(g, g.get("Origin"), g.get("V"))), Tolerance=1e-12), 100))
+    lv = local(g, "Lv", pp.VEC, to_local(g, add(g, g.get("Origin"), g.get("V"))))  # (#3008: the real velocity, not its direction)
     g.set("Hit", 0)
     pieces = []
     # the rim: the nearest point of its circle
@@ -154,7 +152,7 @@ def collide_graph(bp, c):
         pp.link(away, pp.inp(join, "execute"))
     g.branch(g.op("Greater_DoubleDouble", A=g.get("Hit"), B=0))
     g.set("C", add(g, g.get("Origin"), to_world_dir(g, g.get("LcNow"))))
-    g.set("V", mul(g, g.op("Normal", A=to_world_dir(g, g.get("LvNow")), Tolerance=1e-12), 100))
+    g.set("V", to_world_dir(g, g.get("LvNow")))
 
 
 def three_graph(bp, c3):

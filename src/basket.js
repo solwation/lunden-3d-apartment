@@ -291,7 +291,8 @@ export class Hoop {
     const invMat = this._invMat ??= new THREE.Matrix4();
     invMat.copy(this.object.matrixWorld).invert();
     const lc = c.clone().applyMatrix4(invMat);
-    const lv = v.clone().transformDirection(invMat);
+    const rot = this._rot ??= new THREE.Matrix3(); // (not transformDirection: it normalises, so a hit left the ball at 1 m/s, #3008)
+    const lv = v.clone().applyMatrix3(rot.setFromMatrix4(invMat));
     let hit = 0;
     const push = (q, rr, e) => { // q = the nearest point of a part, rr = its thickness
       const d = tmp.subVectors(lc, q), l = d.length();
@@ -315,7 +316,7 @@ export class Hoop {
     push(a.clone().addScaledVector(seg, t), this.pole.r, 0.6);
     if (hit > 0) {
       c.copy(lc).applyMatrix4(this.object.matrixWorld);
-      v.copy(lv).transformDirection(this.object.matrixWorld);
+      v.copy(lv).applyMatrix3(rot.setFromMatrix4(this.object.matrixWorld));
     }
     return hit;
   }

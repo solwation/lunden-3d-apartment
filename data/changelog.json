@@ -1,4 +1,5 @@
 [
+  {"id": 1922, "date": "2026-12-12", "text": "Basketbollen studsar från korgen och plattan med sin riktiga fart i stället för att nästan stanna.", "issues": [3008]},
   {"id": 1921, "date": "2026-12-12", "text": "Filmtitlar i sökningen på bion, TV:n och datorerna visar citattecken och &-tecken rätt i stället för konstiga koder.", "issues": [3006]},
   {"id": 1920, "date": "2026-12-12", "platform": "unreal", "text": "I spelet lyser spishällens glödring och siffra och vinterslingans lampor i ponnyernas skydd lika starkt som på webben.", "issues": [2801]},
   {"id": 1919, "date": "2026-12-12", "platform": "unreal", "text": "I spelet lyser gardinerna inte längre varmt när någon tänder lampan i en grannlägenhet du besöker.", "issues": [3098]},
