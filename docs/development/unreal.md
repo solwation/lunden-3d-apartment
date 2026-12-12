@@ -6295,7 +6295,9 @@ room time), as the ducks and squirrels: the cursor is hour × 3600 × `Rate` wra
 sees each pony at the same place and a client that joins or reconnects reads it back from the clock; the hay is the
 amount the day has there (`HayAt`, src/paddockfeed.js's rules run over the patrol in `build`). A pat holds the pony
 (`Lag` grows) and it then walks `CatchUp` (25 %) faster until it is back on the clock; pats stay local to the client that
-gives them. `ClockDriven` off (the older tests) gives #2659's local cursor and hay clock. `UpdateWeather` (every 0.25 s)
+gives them. `ClockDriven` off (the older tests) gives #2659's local cursor and hay clock. The patrol ticks after the sky (a tick
+prerequisite from `BeginPlay`), so it reads this frame's hour: before #3107 it was a whole frame behind whenever it
+ticked first (0.7–1.7 samples at the test's 5 fps); a pony reaching cover plays its idle clip in the same step. `UpdateWeather` (every 0.25 s)
 reads the sky's `Rain` and `MPC_LundenVegetation` `SnowLies` (the web's `snowLies`: real snow cover, else the snow
 months). Rain: the web's `RainWatch` (`PADDOCK.rain` on/off/dry); when a shower begins each pony seeks cover with `chance`
 (at least one), pony 1 after pony 0, and takes the web's best free place (two stalls under the shelter roof and four on a

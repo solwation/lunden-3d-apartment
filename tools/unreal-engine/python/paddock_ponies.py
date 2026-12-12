@@ -771,6 +771,7 @@ def shelter_step(bp):
     walk = w.node_of(ME + "WalkTo", Delta=p["Delta"], Target=pp.out(route, "Point"))
     w.branch(both(w, pp.out(walk, "Arrived"), pp.out(route, "Direct")))
     w.set("Mode", MODES.index("in-cover"))
+    w.run(ME + "PlayGait", Gait=GAITS.index("idle"))  # #3107: it stands the frame it arrives, not one frame later
     b = w.fork(back, 900)
     b.branch(op(b, "GreaterEqual_IntInt", A=b.get("BackI"), B=0))
     walk = b.node_of(ME + "WalkTo", Delta=p["Delta"], Target=b.item(b.get("Back"), op(b, "Max", A=b.get("BackI"), B=0)))
@@ -855,6 +856,9 @@ def begin_play(graph):
     graph.run(ME + "FindHay")
     graph.set("BornAt", now(graph))
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
+    # #3107: tick after the sky, so UpdateCursor reads this frame's Hour: ticking first, the cursor was a whole frame
+    # behind on some runs (Rate x the frame's sky seconds, 0.7-1.7 samples at 5 fps under load)
+    graph.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=graph.get("Sky"))
     graph.run(ME + "UpdateWeather")
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=WEATHER_STEP, bLooping=True)
 
