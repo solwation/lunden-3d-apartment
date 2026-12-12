@@ -207,50 +207,53 @@ if ($pointers) {
 }
 $env:LUNDEN_SKIP_LFS_CHECK = '1' # (checked once here; each step's run-python.ps1 would otherwise list the files again)
 
-# 2. the season collection the imported materials read (#2380; skips itself when unchanged), then the zones
-#    (unchanged ones are skipped by import_world.py itself)
-Invoke-UnrealStep 'seasons' 'build_seasons.py'
-$zoneArgs = @()
-if ($Zones) { $zoneArgs = @('--zones', $Zones) }
-Invoke-UnrealStep 'import' 'import_world.py' $zoneArgs
-if (-not $ImportOnly) {
-    # 3. derived levels (each skips when unchanged), 4. the world map
-    foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_drinks', 'build_microwave', 'build_lounge_tv', 'build_new_year', 'build_santa', 'build_flashlight', 'build_river_fishing', 'build_outdoor_gym', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_indoor_cats') {
-        Invoke-UnrealStep $b "$b.py"
+$build = {
+    # 2. the season collection the imported materials read (#2380; skips itself when unchanged), then the zones
+    #    (unchanged ones are skipped by import_world.py itself)
+    Invoke-UnrealStep 'seasons' 'build_seasons.py'
+    $zoneArgs = @()
+    if ($Zones) { $zoneArgs = @('--zones', $Zones) }
+    Invoke-UnrealStep 'import' 'import_world.py' $zoneArgs
+    if (-not $ImportOnly) {
+        # 3. derived levels (each skips when unchanged), 4. the world map
+        foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_drinks', 'build_microwave', 'build_lounge_tv', 'build_new_year', 'build_santa', 'build_flashlight', 'build_river_fishing', 'build_outdoor_gym', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_indoor_cats') {
+            Invoke-UnrealStep $b "$b.py"
+        }
+        Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py'
+        Invoke-UnrealStep 'rest-exit-check' 'build_rest_exit.py' @('--check')
+        Invoke-UnrealStep 'indoor-halo-check' 'build_indoor_halos.py' @('--check')
+        Invoke-UnrealStep 'surface-ao-check' 'build_surface_ao.py' @('--check')
+        Invoke-UnrealStep 'compose-check' 'compose_world.py' @('--check')
+        Invoke-UnrealStep 'clubhouse-check' 'build_clubhouse.py' @('--check')
+        Invoke-UnrealStep 'clubhouse-blocks-check' 'build_clubhouse_blocks.py' @('--check')
+        Invoke-UnrealStep 'clubhouse-use-check' 'build_clubhouse_use.py' @('--check')
+        Invoke-UnrealStep 'billiards-check' 'build_billiards.py' @('--check')
+        Invoke-UnrealStep 'cinema-check' 'build_cinema.py' @('--check')
+        Invoke-UnrealStep 'basketball-check' 'build_basketball.py' @('--check')
+        Invoke-UnrealStep 'nerf-check' 'build_nerf.py' @('--check')
+        Invoke-UnrealStep 'world-clock-check' 'build_world_clock.py' @('--check')
+        Invoke-UnrealStep 'real-weather-check' 'build_real_weather.py' @('--check')
+        Invoke-UnrealStep 'room-notices-check' 'build_room_notices.py' @('--check')
+        Invoke-UnrealStep 'lounge-tv-check' 'build_lounge_tv.py' @('--check')
+        Invoke-UnrealStep 'new-year-check' 'build_new_year.py' @('--check')
+        Invoke-UnrealStep 'santa-check' 'build_santa.py' @('--check')
+        Invoke-UnrealStep 'silvia-check' 'build_silvia.py' @('--check')
+        Invoke-UnrealStep 'flashlight-check' 'build_flashlight.py' @('--check')
+        Invoke-UnrealStep 'river-fishing-check' 'build_river_fishing.py' @('--check')
+        Invoke-UnrealStep 'outdoor-gym-check' 'build_outdoor_gym.py' @('--check')
+        Invoke-UnrealStep 'sonos-check' 'build_sonos.py' @('--check')
+        Invoke-UnrealStep 'dj-check' 'build_dj.py' @('--check')
+        Invoke-UnrealStep 'yard-bicycle-check' 'build_yard_bicycle.py' @('--check')
+        Invoke-UnrealStep 'scooters-check' 'build_scooters.py' @('--check')
+        Invoke-UnrealStep 'peer-rides-check' 'build_peer_rides.py' @('--check')
+        Invoke-UnrealStep 'picnic-check' 'build_picnic.py' @('--check')
+        Invoke-UnrealStep 'changelog-note-check' 'build_changelog_note.py' @('--check')
+        Invoke-UnrealStep 'todo-notes-check' 'build_todo_notes.py' @('--check')
     }
-    Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py'
-    Invoke-UnrealStep 'rest-exit-check' 'build_rest_exit.py' @('--check')
-    Invoke-UnrealStep 'indoor-halo-check' 'build_indoor_halos.py' @('--check')
-    Invoke-UnrealStep 'surface-ao-check' 'build_surface_ao.py' @('--check')
-    Invoke-UnrealStep 'compose-check' 'compose_world.py' @('--check')
-    Invoke-UnrealStep 'clubhouse-check' 'build_clubhouse.py' @('--check')
-    Invoke-UnrealStep 'clubhouse-blocks-check' 'build_clubhouse_blocks.py' @('--check')
-    Invoke-UnrealStep 'clubhouse-use-check' 'build_clubhouse_use.py' @('--check')
-    Invoke-UnrealStep 'billiards-check' 'build_billiards.py' @('--check')
-    Invoke-UnrealStep 'cinema-check' 'build_cinema.py' @('--check')
-    Invoke-UnrealStep 'basketball-check' 'build_basketball.py' @('--check')
-    Invoke-UnrealStep 'nerf-check' 'build_nerf.py' @('--check')
-    Invoke-UnrealStep 'world-clock-check' 'build_world_clock.py' @('--check')
-    Invoke-UnrealStep 'real-weather-check' 'build_real_weather.py' @('--check')
-    Invoke-UnrealStep 'room-notices-check' 'build_room_notices.py' @('--check')
-    Invoke-UnrealStep 'lounge-tv-check' 'build_lounge_tv.py' @('--check')
-    Invoke-UnrealStep 'new-year-check' 'build_new_year.py' @('--check')
-    Invoke-UnrealStep 'santa-check' 'build_santa.py' @('--check')
-    Invoke-UnrealStep 'silvia-check' 'build_silvia.py' @('--check')
-    Invoke-UnrealStep 'flashlight-check' 'build_flashlight.py' @('--check')
-    Invoke-UnrealStep 'river-fishing-check' 'build_river_fishing.py' @('--check')
-    Invoke-UnrealStep 'outdoor-gym-check' 'build_outdoor_gym.py' @('--check')
-    Invoke-UnrealStep 'sonos-check' 'build_sonos.py' @('--check')
-    Invoke-UnrealStep 'dj-check' 'build_dj.py' @('--check')
-    Invoke-UnrealStep 'yard-bicycle-check' 'build_yard_bicycle.py' @('--check')
-    Invoke-UnrealStep 'scooters-check' 'build_scooters.py' @('--check')
-    Invoke-UnrealStep 'peer-rides-check' 'build_peer_rides.py' @('--check')
-    Invoke-UnrealStep 'picnic-check' 'build_picnic.py' @('--check')
-    Invoke-UnrealStep 'changelog-note-check' 'build_changelog_note.py' @('--check')
-    Invoke-UnrealStep 'todo-notes-check' 'build_todo_notes.py' @('--check')
+    # 5. quick tests
+    Invoke-UnrealStep 'import-check' 'import_world.py' (@('--check') + $zoneArgs)
 }
-# 5. quick tests
-Invoke-UnrealStep 'import-check' 'import_world.py' (@('--check') + $zoneArgs)
+if ($DryRun) { & $build } else { Invoke-WithWritableUnrealPackages $root $build }
 if ($DryRun) { Write-Host "DRY-RUN steps: $($steps -join ', ')"; exit $UnrealExit.Ok }
 
 # 6. record the sync, then the release gate

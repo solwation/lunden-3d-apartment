@@ -167,8 +167,33 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
     if ($LASTEXITCODE -ne 5 -or $text -notlike '*M_LundenGrass.uasset*' -or $text -notlike '*Nothing was run*') { throw "run-python with an LFS pointer: exit $LASTEXITCODE, output:`n$text" }
     [IO.File]::WriteAllBytes((Join-Path $content 'M_LundenGrass.uasset'), [byte[]](1..200))
     if (Test-LfsCheckout $temp) { throw 'a checked-out asset still reported as a pointer' }
-    Remove-Item -LiteralPath (Join-Path $temp '.git') -Recurse -Force
     Write-Host 'PASS: Unreal assets left as LFS pointers are listed with the fix and stop run-python before the editor.'
+
+    $protected = Join-Path $content 'M_LundenGrass.uasset'
+    $writable = Join-Path $content 'M_LundenTiled.uasset'
+    $untracked = Join-Path $content 'Untracked.uasset'
+    Set-Content -LiteralPath $untracked -Value 'untracked package'
+    (Get-Item -LiteralPath $protected).IsReadOnly = $true
+    (Get-Item -LiteralPath $untracked).IsReadOnly = $true
+    foreach ($fail in $false, $true) {
+        $failed = $false
+        try {
+            Invoke-WithWritableUnrealPackages $temp {
+                if ((Get-Item -LiteralPath $protected).IsReadOnly) { throw 'tracked package is still read-only' }
+                if (-not (Get-Item -LiteralPath $untracked).IsReadOnly) { throw 'untracked package became writable' }
+                [IO.File]::AppendAllText($protected, 'package write')
+                if ($fail) { throw 'simulated builder failure' }
+            }
+        } catch {
+            if ($_.Exception.Message -ne 'simulated builder failure') { throw }
+            $failed = $true
+        }
+        if ($fail -ne $failed -or -not (Get-Item -LiteralPath $protected).IsReadOnly -or (Get-Item -LiteralPath $writable).IsReadOnly) {
+            throw 'unexpected builder result or package attributes'
+        }
+    }
+    Remove-Item -LiteralPath (Join-Path $temp '.git') -Recurse -Force
+    Write-Host 'PASS: tracked package is writable during the build and restored on success or failure.'
 } finally {
     $env:LUNDEN_TEST_EDITOR = $previous
     $env:LUNDEN_MIN_FREE_GB = $previousMin

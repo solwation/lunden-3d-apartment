@@ -488,6 +488,11 @@ list the assets the log says the step saved (`LogSavePackage`, `Saving package`,
 be truncated; `sync-import.ps1` then stops. `tests/editor-test.ps1` simulates both with a 1 000 000 GB limit and a fake
 editor that writes a disk-full line after saving an asset.
 
+#2991: On Windows, `sync-import.ps1` temporarily makes versioned `.uasset` and `.umap` packages in
+`unreal/Lunden/Content` writable while the Unreal steps run. It restores the local file attributes even
+when a step fails. Git LFS locks still apply when committing the resulting changes. Use separate checkouts
+for simultaneous imports.
+
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
 a Python script raises or cannot be loaded, and 255 when an Automation Test fails. `run-python.ps1` passes the script

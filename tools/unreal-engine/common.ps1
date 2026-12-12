@@ -443,3 +443,45 @@ function Test-LfsCheckout([string]$RepoRoot) {
 	$why = if ($r.Excluded) { 'lfs.fetchexclude still excludes unreal/** here (.lfsconfig; the Unreal checkout must opt in locally), so git lfs pull skipped them without an error' } else { 'git lfs pull has not fetched them (or failed)' }
 	"$($r.Pointers.Count) Unreal asset(s) in $RepoRoot are still Git LFS pointers, not the assets: $why.`n$shown$more`nFix, in this checkout: $script:LfsFixCommand"
 }
+
+function Invoke-WithWritableUnrealPackages([string]$RepoRoot, [scriptblock]$Build) {
+    # Git LFS sets the local read-only bit on lockable packages. Restore that bit after
+    # import, even if a builder fails; remote LFS locks are unaffected.
+    $path = [IO.Path]::GetFullPath($RepoRoot).TrimEnd('\').ToUpperInvariant()
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $key = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($path))).Replace('-', '') }
+    finally { $sha.Dispose() }
+    $mutex = New-Object Threading.Mutex($false, "Local\Lunden-Unreal-Packages-$key")
+    $acquired = $false
+    try {
+        try { $acquired = $mutex.WaitOne(0) }
+        catch [Threading.AbandonedMutexException] { $acquired = $true }
+        if (-not $acquired) { throw "Another Unreal import is using $RepoRoot." }
+
+        $packages = @(& git -C $RepoRoot -c core.quotepath=false ls-files -- `
+            ':(glob)unreal/Lunden/Content/**/*.uasset' ':(glob)unreal/Lunden/Content/**/*.umap')
+        if ($LASTEXITCODE -ne 0) { throw "Could not list versioned Unreal packages in $RepoRoot." }
+        $restore = New-Object Collections.Generic.List[string]
+        try {
+            foreach ($package in $packages) {
+                $file = New-Object IO.FileInfo (Join-Path $RepoRoot $package)
+                if (-not $file.Exists -or -not $file.IsReadOnly -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                $restore.Add($file.FullName)
+                $file.IsReadOnly = $false
+            }
+            & $Build
+        } finally {
+            $failed = New-Object Collections.Generic.List[string]
+            foreach ($filePath in $restore) {
+                try {
+                    $file = New-Object IO.FileInfo $filePath
+                    if ($file.Exists -and -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $file.IsReadOnly = $true }
+                } catch { $failed.Add("$filePath ($($_.Exception.Message))") }
+            }
+            if ($failed.Count) { throw "Could not restore the read-only attribute: $($failed -join '; ')" }
+        }
+    } finally {
+        if ($acquired) { $mutex.ReleaseMutex() }
+        $mutex.Dispose()
+    }
+}
