@@ -1,0 +1,855 @@
+"""#2710: Christmas Eve's guest, his gifts and the Christmas programme on the L1007 map (src/santa.js, src/santagifts.js,
+src/santatv.js, src/santaconfig.js, main.js santa.onInteract), from the export's `interaction.santa` rows and zone `santa`
+(export-santa.js: the web's own Santa posed on the real sofa, the web's own gift models) and
+tools/unreal-engine/santa-contract.json (santa-contract.mjs: the schedule, the words, the laugh, the programme).
+
+BP_LundenSanta (tag santa:l1007, on Level_l1007_interaction with the TVs) reads the civil date and hour every frame from the
+ordinary Sky clock (#2349's shared world time) and follows the web:
+  * santaState: sitting on the sofa 15–16 and asleep there 16–21 on 24 December (the web's two poses; "Zzzzz" rises over
+    the sleeper), else away;
+  * E (pad X) on him with empty hands: "HO HO HO" or "God jul" over his head for SANTA.greetingSeconds, his laugh (the web's
+    synthesis, rendered to SW_LundenSantaLaugh) at its last SANTA.laugh.seconds, then a wrapped parcel into the hand
+    (christmasGifts.give: a toy drawn once from the pool; "Lägg ifrån dig det du håller först" while the hand is busy);
+  * the gift has its own life, apart from the tree's decorative parcels: held in front of the view, E (or the right button)
+    "Öppna julklappen" opens it into the toy ("Du fick <name>!"), the left button puts it down on the surface looked at
+    within HOLD.reach, E takes it up again; it stays where it was put after the visit;
+  * the programme (SantaTV): while he is there the living-room TV is on and his (E, the remote and the wheel cannot switch
+    it off; the web's toggle is refused, here it is switched straight back), showing the clip through the TV's own film
+    path (the launcher's CinemaBridge checks it and gives its picture, tv_shared.py FilmAsk) with the web's words under the
+    screen: "Laddar Kalle Anka…", the clip's title, or why it cannot be shown; afterwards the TV gets its power and
+    programme back.
+Not ported: the clip's moving picture and sound (the game shows the clip's still), Santa's breathing, head turns, sipping and
+blush, the gifts' save across restarts, and the hand's five places for a gift.
+    run-python.ps1 tools/unreal-engine/python/build_santa.py [--check]   (after import_world.py --zones santa and build_lounge_tv.py)
+Logs LUNDEN_SANTA_OK.
+"""
+
+import hashlib
+import json
+import math
+from pathlib import Path
+import random
+import struct
+import sys
+import wave
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import patio_glass_runtime as patio
+import player_parts as pp
+import river_fishing_input as inputs
+from build_drawings import ensure_asset
+from build_network_peers import local_value
+from build_pilot_doors import blueprint
+
+FOLDER = "/Game/Lunden/Generated/Santa"
+PATH = FOLDER + "/BP_LundenSanta"
+WIDGET = FOLDER + "/WBP_LundenSantaPrompt"
+TEXT = FOLDER + "/M_LundenSantaText"
+LAUGH = FOLDER + "/SW_LundenSantaLaugh"
+ZONE_LEVEL = "/Game/Lunden/Generated/santa/Level_santa"
+TV = "/Game/Lunden/Generated/LoungeTV/BP_LundenLoungeTV"
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+CONTRACT_FILE = REPO / "tools/unreal-engine/santa-contract.json"
+TAG, PART = "santa:l1007", "santa:part"
+STAMP = "Lunden.Santa"
+ME = pp.class_path(PATH) + ":"
+TVC = pp.class_path(TV)
+TVF = TVC + ":"
+UMG = "/Script/UMG."
+ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
+SLOTS = 6            # gifts the game can hand out in one session (*guess*: the web has no limit; each greeting gives one)
+KINDS = ("wrapped",)  # + the pool, in the contract's order
+SETTLE = .25
+TINY = 1e-6
+MESSAGE_S = 3.0      # s a message stays under the crosshair (the web's badge; *guess*)
+SPEECH_UP = 30.0     # cm over the head where the greeting stands (the web's speech bubble over `head`; *guess*)
+RATE = 48000
+FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "ApplyState", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
+             "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "ShowLine", "Say", "TickSanta")
+
+
+def contract():
+    return json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
+
+
+def rows():
+    m = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+    s = m["interaction"].get("santa")
+    if not s:
+        raise RuntimeError("measurements.json has no interaction.santa: export with the zone l1007 (#2710)")
+    return s
+
+
+def source(path):
+    return Path(path).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def signature(spec):
+    digest = hashlib.sha256(source(__file__).encode())
+    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__):
+        digest.update(source(path).encode())
+    digest.update(json.dumps(spec, sort_keys=True).encode())
+    stamp = PROJECT / "Content/Lunden/Generated/santa/import-stamp.json"
+    if stamp.is_file():
+        digest.update(stamp.read_bytes())
+    return digest.hexdigest()
+
+
+def save(asset, stamp):
+    ASSETS.set_metadata_tag(asset, STAMP, stamp)
+    if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + asset.get_path_name())
+
+
+# the laugh ------------------------------------------------------------------------------------------------------------------
+
+def laugh_samples(L):
+    """src/audio.js santaLaugh, offline: per beat a triangle sweep (exponential pitch and gain ramps to 0.0001 over the
+    beat), its third harmonic, and white noise through a Web Audio bandpass (RBJ, peak 0 dB) with a linear attack and an
+    exponential decay, all times SANTA.laugh.gain. Seeded noise: the same bytes every build."""
+    rng = random.Random(2710)
+    total = (L["beats"] - 1) * L["gap"] + L["duration"] + .05
+    n = int(total * RATE)
+    out = [0.0] * n
+
+    def ramp(a, b, frac):  # (exponentialRampToValueAtTime)
+        return a * (b / a) ** frac
+
+    for i in range(L["beats"]):
+        t0, hz = i * L["gap"], L["hz"] * (1 - i * L["drop"])
+        start, count = int(t0 * RATE), int(L["duration"] * RATE)
+        for spec, shape in ((L["base"], "triangle"), (L["harmonic"], "sine")):
+            f0 = hz * (spec.get("from", 1))
+            f1 = hz * spec["to"]
+            phase = 0.0
+            for k in range(count):
+                frac = k / count
+                phase += ramp(f0, f1, frac) / RATE
+                x = phase % 1.0
+                wave_ = (4 * abs(x - .5) - 1) if shape == "triangle" else math.sin(2 * math.pi * phase)
+                out[start + k] += wave_ * spec["gain"] * (1e-4 / spec["gain"]) ** frac  # (exponentialRampToValueAtTime(0.0001))
+        N = L["noise"]
+        w0 = 2 * math.pi * N["freq"] / RATE
+        alpha = math.sin(w0) / (2 * N["q"])
+        b0, b1, b2, a0, a1, a2 = alpha, 0.0, -alpha, 1 + alpha, -2 * math.cos(w0), 1 - alpha
+        x1 = x2 = y1 = y2 = 0.0
+        attack = int(N["attack"] * RATE)
+        for k in range(count):
+            x0 = rng.uniform(-1, 1)
+            y0 = (b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0
+            x2, x1, y2, y1 = x1, x0, y1, y0
+            g = N["gain"] * k / attack if k < attack else N["gain"] * (1e-4 / N["gain"]) ** ((k - attack) / max(1, count - attack))
+            out[start + k] += y0 * g
+    return [v * L["gain"] for v in out]
+
+
+def laugh_wave(C, stamp):
+    samples = laugh_samples(C["laugh"])
+    path = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SantaLaugh2710.wav"
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(v * 32767)))) for v in samples))
+    task = u.AssetImportTask()
+    task.set_editor_property("filename", str(path))
+    task.set_editor_property("destination_path", FOLDER)
+    task.set_editor_property("destination_name", LAUGH.rsplit("/", 1)[1])
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", False)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    sound = u.load_asset(LAUGH)
+    if not isinstance(sound, u.SoundWave):
+        raise RuntimeError("Could not import the laugh")
+    save(sound, stamp)
+    return sound, len(samples) / RATE
+
+
+def text_material(stamp):
+    """Words that glow over the figure (the engine's TextRender material made unlit, as build_new_year.py)."""
+    if ASSETS.does_asset_exist(TEXT):
+        ASSETS.delete_asset(TEXT)
+    m = ASSETS.duplicate_asset("/Engine/EngineMaterials/DefaultTextMaterialOpaque", TEXT)
+    colour = MEL.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    if colour and not MEL.connect_material_property(colour, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Cannot make the Santa words glow")
+    MEL.recompile_material(m)
+    save(m, stamp)
+    return m
+
+
+def srgb(c):
+    v = c / 255
+    return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+
+
+def prompt_widget(stamp):
+    """index.html #prompt under the crosshair (as slide_ride.py's)."""
+    bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    lookup = u.EditorUtilityLibrary.find_source_widget_by_name
+    add = u.EditorUtilityLibrary.add_source_widget
+    if not lookup(bp, "Line"):
+        add(bp, u.CanvasPanel, "Root", "")
+        add(bp, u.Border, "Panel", "Root")
+        box = add(bp, u.InvalidationBox, "Line", "Panel")
+        box.set_editor_property("can_cache", False)
+        add(bp, u.TextBlock, "LineText", "Line")
+    slot = lookup(bp, "Panel").get_editor_property("slot")
+    slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
+    slot.set_alignment(u.Vector2D(.5, 0))
+    slot.set_position(u.Vector2D(0, 36))
+    slot.set_auto_size(True)
+    panel = lookup(bp, "Panel")
+    panel.set_padding(u.Margin(10, 4, 10, 4))
+    panel.set_brush_color(u.LinearColor(srgb(20), srgb(35), srgb(45), .75))
+    text = lookup(bp, "LineText")
+    font = text.get_editor_property("font")
+    font.set_editor_property("size", 14)
+    text.set_editor_property("font", font)
+    text.set_editor_property("justification", u.TextJustify.CENTER)
+    text.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+    editor = pp.GRAPH.get_graph_editor_by_name(bp, "SetLine") if "SetLine" in map(str, pp.BP.list_graph_names(bp)) else None
+    if editor:
+        entry = next(node for node in editor.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
+        editor.remove_nodes([node for node in editor.list_all_nodes() if node != entry])
+        g = pp.Graph(editor, pp.out(entry, "then"), bp)
+        p = {"Text": pp.out(entry, "Text")}
+    else:
+        g, p = pp.function(bp, "SetLine", [("Text", pp.STRING)])
+    label = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Line")), ["CastToTextBlock"], u.TextBlock.static_class())
+    g.run(UMG + "TextBlock:SetText", label, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Text"]))
+    pp.compiled(bp)
+    save(bp, stamp)
+    return bp
+
+
+# graph helpers -------------------------------------------------------------------------------------------------------------
+
+def num(g, a, op, b):
+    return g.op(op + "_DoubleDouble", A=a, B=b)
+
+
+def add(g, a, b):
+    return g.op("Add_DoubleDouble", A=a, B=b)
+
+
+def mul(g, a, b):
+    return g.op("Multiply_DoubleDouble", A=a, B=b)
+
+
+def ieq(g, a, b):
+    return g.op("EqualEqual_IntInt", A=a, B=b)
+
+
+def both(g, *values):
+    result = values[0]
+    for v in values[1:]:
+        result = g.op("BooleanAND", A=result, B=v)
+    return result
+
+
+def not_(g, v):
+    return g.op("Not_PreBool", A=v)
+
+
+def join(g, other):
+    node = g.g.add_branch_node()
+    pp.feed(node, "Condition", True)
+    g.step(node)
+    pp.link(other.exec, pp.inp(node, "execute"))
+
+
+def set_item(g, array, index, value):
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(array), Index=index, Item=value, bSizeToFit=True)
+
+
+def split(g, vector):
+    node = g.node_of("KismetMathLibrary:BreakVector", InVec=vector)
+    return pp.out(node, "X"), pp.out(node, "Y"), pp.out(node, "Z")
+
+
+def pressed(g, keys):
+    pc = inputs.controller(g)
+    result = None
+    for key in keys:
+        down = g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=key)
+        result = down if result is None else g.op("BooleanOR", A=result, B=down)
+    return result
+
+
+def settled(g):
+    return num(g, g.op("Subtract_DoubleDouble", A=inputs.game_time(g), B=g.get("SwitchedAt")), "Greater", SETTLE)
+
+
+def camera(g):
+    return g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+
+
+# graphs --------------------------------------------------------------------------------------------------------------------
+
+def read_clock(bp, C):
+    """ReadClock() -> Ok: santaState at the Sky's civil date and hour (1 sitting, 2 sleeping, 0 away)."""
+    g, _ = pp.function(bp, "ReadClock", [], [("Ok", pp.BOOL)])
+    sky = g.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY)
+    g.fork(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=sky)), 300).ret(Ok=False)
+    sky = g.cast(sky, ("CastToActor",), u.Actor.static_class(), u.load_class(None, SKY))
+    S = C["schedule"]
+    month, day = g.get("Month", SKY, sky), g.get("Day", SKY, sky)
+    hour = local_value(g, "H", pp.REAL, g.get("Hour", SKY, sky))
+    eve = both(g, ieq(g, month, S["month"]), ieq(g, day, S["date"]))
+    sitting = both(g, eve, num(g, hour, "GreaterEqual", S["arrives"]), num(g, hour, "Less", S["sleeps"]))
+    sleeping = both(g, eve, num(g, hour, "GreaterEqual", S["sleeps"]), num(g, hour, "Less", S["leaves"]))
+    g.set("StateNow", g.op("SelectInt", A=1, B=g.op("SelectInt", A=2, B=0, bPickA=sleeping), bPickA=sitting))
+    g.set("CivilHour", hour)
+    year = g.get("Year", SKY, sky)
+    g.set("CivilDate", g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=year, B=10000),
+                             B=g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=month, B=100), B=day)))
+    g.ret(Ok=True)
+
+
+def apply_state(bp):
+    """ApplyState(): Santa.update on a change of state: the pose shown, the greeting dropped, the clock of the pose reset."""
+    g, _ = pp.function(bp, "ApplyState")
+    g.branch(g.op("NotEqual_IntInt", A=g.get("StateNow"), B=g.get("State")))
+    g.set("State", g.get("StateNow"))
+    g.set("T", 0.0)
+    g.set("Delivering", False)
+    g.set("Changes", g.op("Add_IntInt", A=g.get("Changes"), B=1))
+    g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=True, bPropagateToChildren=False)
+    actor, _, done = g.loop(g.get("SitActors"))
+    g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=g.op("NotEqual_IntInt", A=g.get("State"), B=1))
+    s = g.fork(done, g.y + 300)
+    actor, _, _ = s.loop(s.get("SleepActors"))
+    s.run("Actor:SetActorHiddenInGame", actor, bNewHidden=s.op("NotEqual_IntInt", A=s.get("State"), B=2))
+
+
+def aim_box(bp):
+    """AimBox(Centre, Extent, Yaw) -> Hit, Along: the view ray enters the box within the reach with clear sight."""
+    g, p = pp.function(bp, "AimBox", [("Centre", pp.VEC), ("Extent", pp.VEC), ("Yaw", pp.REAL)], [("Hit", pp.BOOL), ("Along", pp.REAL)])
+    eye, ray = inputs.eye(g), inputs.forward(g)
+    turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=p["Yaw"])
+    o = split(g, g.op("LessLess_VectorRotator", A=g.op("Subtract_VectorVector", A=eye, B=p["Centre"]), B=turn))
+    d = split(g, g.op("LessLess_VectorRotator", A=ray, B=turn))
+    h = split(g, p["Extent"])
+    enter = leave = None
+    for oi, di, hi in zip(o, d, h):
+        safe = g.op("SelectFloat", A=di, B=TINY, bPickA=num(g, g.op("Abs", A=di), "Greater", TINY))
+        t1 = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=mul(g, hi, -1), B=oi), B=safe)
+        t2 = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=hi, B=oi), B=safe)
+        lo, hi_ = g.op("FMin", A=t1, B=t2), g.op("FMax", A=t1, B=t2)
+        enter = lo if enter is None else g.op("FMax", A=enter, B=lo)
+        leave = hi_ if leave is None else g.op("FMin", A=leave, B=hi_)
+    along = local_value(g, "Dist", pp.REAL, g.op("FMax", A=enter, B=0))
+    hit = both(g, num(g, enter, "LessEqual", leave), num(g, leave, "GreaterEqual", 0), num(g, along, "LessEqual", g.get("Reach")))
+    g.fork(g.branch(hit), g.y + 300).ret(Hit=False, Along=along)
+    point = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ray, B=along))
+    g.ret(Hit=pp.out(g.node_of(ME + "ClearSight", From=eye, To=point), "Clear"), Along=along)
+
+
+def aim_santa(bp):
+    g, _ = pp.function(bp, "AimSanta", [], [("Hit", pp.BOOL)])
+    g.fork(g.branch(g.op("Greater_IntInt", A=g.get("State"), B=0)), 300).ret(Hit=False)
+    sleeping = ieq(g, g.get("State"), 2)
+    node = g.node_of(ME + "AimBox", Centre=g.op("SelectVector", A=g.get("SleepCentre"), B=g.get("SitCentre"), bPickA=sleeping),
+                     Extent=g.get("PickExtent"), Yaw=g.get("PickYaw"))
+    g.ret(Hit=pp.out(node, "Hit"))
+
+
+def aim_gift(bp):
+    """AimGift() -> Index: the nearest gift put down whose box the view ray enters (-1 none)."""
+    g, _ = pp.function(bp, "AimGift", [], [("Index", pp.INT)])
+    g.set("Best", -1)
+    g.set("BestAlong", 1e9)
+    anchor, i, done = g.loop(g.get("GiftAnchors"))
+    g.branch(both(g, g.item(g.get("SlotPlaced"), i), g.op("NotEqual_IntInt", A=i, B=g.get("Held"))))
+    centre = g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", anchor), B=g.op("MakeVector", Z=mul(g, g.get("GiftSize"), .5)))
+    node = g.node_of(ME + "AimBox", Centre=centre, Extent=g.op("MakeVector", X=g.get("GiftSize"), Y=g.get("GiftSize"), Z=mul(g, g.get("GiftSize"), .5)),
+                     Yaw=0.0)  # (a square parcel: its turn does not matter to the aim)
+    g.branch(both(g, pp.out(node, "Hit"), num(g, pp.out(node, "Along"), "Less", g.get("BestAlong"))))
+    g.set("Best", i)
+    g.set("BestAlong", pp.out(node, "Along"))
+    tail = g.fork(done, g.y + 500)
+    tail.ret(Index=tail.get("Best"))
+
+
+def find_surface(bp):
+    """FindSurface() -> Found, Point: a level surface under the view within the reach (the web puts a held thing down on the
+    surface it is aimed at; GroundPlacement's slope)."""
+    g, _ = pp.function(bp, "FindSurface", [], [("Found", pp.BOOL), ("Point", pp.VEC)])
+    eye, ray = inputs.eye(g), inputs.forward(g)
+    if not g.g.add_local_variable("Ignore", pp.array(inputs.ACTOR), ""):
+        raise RuntimeError("Could not add the surface ignore list")
+    ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignore")), "Ignore")
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=ignored, NewItem=inputs.pawn(g))
+    g.run("KismetArrayLibrary:Array_Append", TargetArray=ignored, SourceArray=g.get("GiftParts"))
+    trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=eye, End=g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ray, B=g.get("Reach"))),
+                      TraceChannel="TraceTypeQuery1", bTraceComplex=True, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+    g.fork(g.branch(pp.out(trace, "ReturnValue")), g.y + 300).ret(Found=False, Point=g.op("MakeVector"))
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    _, _, nz = split(g, pp.out(hit, "ImpactNormal"))
+    g.ret(Found=num(g, nz, "GreaterEqual", .7), Point=pp.out(hit, "ImpactPoint"))
+
+
+def show_slot(bp, parts_per_slot):
+    """ShowSlot(Slot): the slot's wrapped parcel until opened, then its toy; nothing while the slot is unused."""
+    g, p = pp.function(bp, "ShowSlot", [("Slot", pp.INT)])
+    s = p["Slot"]
+    used, opened, kind = g.item(g.get("SlotUsed"), s), g.item(g.get("SlotOpened"), s), g.item(g.get("SlotKind"), s)
+    k, _ = g.count(0, parts_per_slot - 1)
+    part_kind = g.item(g.get("PartKind"), k)
+    shown = both(g, used, g.op("BooleanOR", A=both(g, ieq(g, part_kind, 0), not_(g, opened)), B=both(g, opened, ieq(g, part_kind, kind))))
+    actor = g.item(g.get("GiftParts"), g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=s, B=parts_per_slot), B=k))
+    g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=not_(g, shown))
+
+
+def say(bp):
+    g, p = pp.function(bp, "Say", [("Words", pp.STRING)])
+    g.set("Message", p["Words"])
+    g.set("MessageUntil", add(g, inputs.game_time(g), MESSAGE_S))
+
+
+def greet(bp, C, R):
+    """Greet(): main.js santa.onInteract: the words over his head, then (TickSanta) the laugh and the gift."""
+    g, _ = pp.function(bp, "Greet")
+    g.branch(not_(g, g.get("Delivering")))
+    words = R["greeting"]["words"]
+    g.run("TextRenderComponent:K2_SetText", g.get("Speech"),
+          Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=g.op("SelectString", A=words[0], B=words[1],
+                                                                                bPickA=num(g, g.op("RandomFloat"), "Less", .5))))
+    g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=False, bPropagateToChildren=False)
+    g.set("Delivering", True)
+    g.set("Delivery", float(C["greeting"]["seconds"]))
+    g.set("Laughed", False)
+    g.set("Greeted", g.op("Add_IntInt", A=g.get("Greeted"), B=1))
+
+
+def give(bp, C, R, parts_per_slot):
+    """Give(): christmasGifts.give: busy hands get the web's words; else a wrapped parcel with a toy drawn once, into the hand."""
+    g, _ = pp.function(bp, "Give")
+    hand_free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
+    busy = g.fork(g.branch(both(g, hand_free, g.op("Less_IntInt", A=g.get("Held"), B=0))), g.y + 300)
+    busy.run(ME + "Say", Words=C["gifts"]["words"]["busy"])
+    g.set("Free", -1)
+    used, i, done = g.loop(g.get("SlotUsed"))
+    g.branch(both(g, not_(g, used), ieq(g, g.get("Free"), -1)))
+    g.set("Free", i)
+    t = g.fork(done, g.y + 400)
+    t.branch(t.op("GreaterEqual_IntInt", A=t.get("Free"), B=0))
+    slot = t.get("Free")
+    set_item(t, "SlotUsed", slot, True)
+    set_item(t, "SlotOpened", slot, False)
+    set_item(t, "SlotPlaced", slot, False)
+    set_item(t, "SlotKind", slot, t.op("RandomIntegerInRange", Min=1, Max=len(C["gifts"]["pool"])))
+    t.set("Held", slot)
+    t.set("Given", t.op("Add_IntInt", A=t.get("Given"), B=1))
+    t.run(ME + "ShowSlot", Slot=slot)
+    t.run(ME + "HoldTick")
+
+
+def open_gift(bp, R):
+    """Open(): ChristmasGift.onUse: the parcel becomes the toy drawn at receipt; "Du fick <name>!"."""
+    g, _ = pp.function(bp, "Open")
+    held = g.get("Held")
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=held, B=0), not_(g, g.item(g.get("SlotOpened"), held))))
+    set_item(g, "SlotOpened", held, True)
+    g.run(ME + "ShowSlot", Slot=held)
+    name = g.item(g.get("ToyNames"), g.op("Subtract_IntInt", A=g.item(g.get("SlotKind"), held), B=1))
+    g.run(ME + "Say", Words=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A="Du fick ", B=name), B="!"))
+    g.set("Opened", g.op("Add_IntInt", A=g.get("Opened"), B=1))
+
+
+def place(bp):
+    """Place(): the held gift down on the surface looked at (turned as one looks), where it stays."""
+    g, _ = pp.function(bp, "Place")
+    held = g.get("Held")
+    g.branch(g.op("GreaterEqual_IntInt", A=held, B=0))
+    node = g.node_of(ME + "FindSurface")
+    g.branch(pp.out(node, "Found"))
+    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("PlayerCameraManager:GetCameraRotation", camera(g)), result="Yaw")
+    g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), held), NewLocation=pp.out(node, "Point"),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw), bSweep=False, bTeleport=True)
+    set_item(g, "SlotPlaced", held, True)
+    g.set("Held", -1)
+    g.set("Placed", g.op("Add_IntInt", A=g.get("Placed"), B=1))
+
+
+def take_gift(bp):
+    g, p = pp.function(bp, "TakeGift", [("Slot", pp.INT)])
+    set_item(g, "SlotPlaced", p["Slot"], False)
+    g.set("Held", p["Slot"])
+    g.run(ME + "HoldTick")
+
+
+def hold_tick(bp, R):
+    """HoldTick(): the held gift in front of the view (SANTA_GIFTS.held, heldRotation, in the camera's frame)."""
+    g, _ = pp.function(bp, "HoldTick")
+    held = g.get("Held")
+    g.branch(g.op("GreaterEqual_IntInt", A=held, B=0))
+    cam = camera(g)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", cam)
+    rot = g.pure("PlayerCameraManager:GetCameraRotation", cam)
+    H = R["gift"]["held"]
+    at = g.op("Add_VectorVector", A=eye, B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.op("GetForwardVector", InRot=rot), B=H["forwardCm"]),
+                                                  B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.op("GetRightVector", InRot=rot), B=H["rightCm"]),
+                                                         B=g.op("Multiply_VectorFloat", A=g.op("GetUpVector", InRot=rot), B=H["upCm"]))))
+    tilt = R["gift"]["heldRotationDeg"]
+    turn = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=0, Pitch=tilt[0], Yaw=-tilt[1]), B=rot)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), held), NewLocation=at, NewRotation=turn, bSweep=False, bTeleport=True)
+
+
+def tv_tick(bp, C):
+    """TvTick(): SantaTV: locked while he is there (switched on, switched straight back on), the clip through the TV's film
+    path with the web's words under the screen; afterwards its power and programme back."""
+    g, _ = pp.function(bp, "TvTick")
+    tv = g.get("Tv")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=tv))
+    locked = g.op("Greater_IntInt", A=g.get("State"), B=0)
+    W = C["tv"]["words"]
+    # the end of the visit: everything back
+    stop = g.fork(g.branch(locked), g.y + 300)
+    stop.branch(stop.get("TvLocked"))
+    stop.set("TvLocked", False)
+    t = stop.get("Tv")
+    stop.run("TextRenderComponent:K2_SetText", stop.get("Caption", TVC, t), Value=stop.pure("KismetTextLibrary:Conv_StringToText", InString=""))
+    back = stop.fork(stop.branch(both(stop, not_(stop, stop.get("TvWasOn")), stop.get("Powered", TVC, t))), stop.y + 300)
+    stop.run(TVF + "Toggle", t)
+    join(stop, back)
+    stop.set("Channel", stop.get("TvChannel"), TVC, t)
+    stop.run(TVF + "RefreshScreen", t)
+    # the start of the visit
+    started = g.fork(g.branch(not_(g, g.get("TvLocked"))), g.y + 600)
+    g.set("TvLocked", True)
+    g.set("TvWasOn", g.get("Powered", TVC, tv))
+    g.set("TvChannel", g.get("Channel", TVC, tv))
+    g.set("TvStarts", g.op("Add_IntInt", A=g.get("TvStarts"), B=1))
+    off = g.fork(g.branch(not_(g, g.get("Powered", TVC, tv))), g.y + 300)
+    g.run(TVF + "Toggle", tv)
+    join(g, off)
+    noask = g.fork(g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("Bridge", TVC, tv), B="")), g.y + 300)
+    g.run(TVF + "FilmAsk", tv, Id=C["tv"]["video"])
+    join(g, noask)
+    join(g, started)
+    # every frame of the visit: on, the clip on the screen, the words
+    refused = g.fork(g.branch(g.get("Powered", TVC, tv)), g.y + 300)
+    refused.run(TVF + "Toggle", refused.get("Tv"))
+    refused.set("Refusals", refused.op("Add_IntInt", A=refused.get("Refusals"), B=1))
+    join(g, refused)
+    dynamic = g.get("Dynamic", TVC, tv)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=dynamic))
+    g.run("PrimitiveComponent:SetMaterial", g.get("Screen", TVC, tv), ElementIndex=g.get("ScreenSlot", TVC, tv), Material=dynamic)
+    state = g.get("FilmState", TVC, tv)
+    thumb = g.get("Thumb", TVC, tv)
+    shown = both(g, ieq(g, state, 1), g.pure("KismetSystemLibrary:IsValid", Object=thumb))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", dynamic, ParameterName="Film", Value=1.0)
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", dynamic, ParameterName="HasThumb", Value=g.op("SelectFloat", A=1, B=0, bPickA=shown))
+    pic = g.fork(g.branch(shown), g.y + 300)
+    g.run("MaterialInstanceDynamic:SetTextureParameterValue", dynamic, ParameterName="Thumb", Value=thumb)
+    join(g, pic)
+    no_bridge = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Bridge", TVC, tv), B="")
+    title = g.get("FilmTitle", TVC, tv)
+    ok_words = g.op("SelectString", A=C["tv"]["title"], B=title, bPickA=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=title, B=""))
+    words = g.op("SelectString", A=W["unloadable"], B=g.op("SelectString", A=ok_words, B=g.op("SelectString", A=W["failed"], B=W["loading"],
+                 bPickA=ieq(g, state, 2)), bPickA=ieq(g, state, 1)), bPickA=no_bridge)
+    g.set("TvWords", words)
+    g.run("TextRenderComponent:K2_SetText", g.get("Caption", TVC, tv), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
+    light, _, _ = g.loop(g.get("Lights", TVC, tv))
+    g.run("SceneComponent:SetVisibility", light, bNewVisibility=False, bPropagateToChildren=False)
+
+
+def show_line(bp):
+    g, p = pp.function(bp, "ShowLine", [("Text", pp.STRING)])
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=p["Text"], B=g.get("LastLine")))
+    g.set("LastLine", p["Text"])
+    once = g.fork(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Board"))), 600)
+    widget = once.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(WIDGET))
+    pp.feed(widget, "OwningPlayer", inputs.controller(once))
+    once.step(widget)
+    once.set("Board", pp.out(widget, "ReturnValue"))
+    once.run(UMG + "UserWidget:AddToViewport", once.get("Board"), ZOrder=2)
+    join(g, once)
+    hide = g.fork(g.branch(not_(g, g.pure("KismetStringLibrary:IsEmpty", InString=p["Text"]))), 900)
+    hide.run(UMG + "Widget:SetVisibility", hide.get("Board"), InVisibility="Collapsed")
+    g.run(UMG + "Widget:SetVisibility", g.get("Board"), InVisibility="HitTestInvisible")
+    g.run(pp.class_path(WIDGET) + ":SetLine", g.get("Board"), Text=p["Text"])
+
+
+def tick(bp, C, R, laugh_s):
+    g, p = pp.function(bp, "TickSanta", [("Dt", pp.REAL)])
+    g.branch(pp.out(g.node_of(ME + "ReadClock"), "Ok"))
+    g.run(ME + "ApplyState")
+    g.set("T", add(g, g.get("T"), p["Dt"]))
+    g.run(ME + "TvTick")
+    g.run(ME + "HoldTick")
+    # the greeting: the laugh at its last SANTA.laugh.seconds, then the gift
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    rest = g.fork(pp.out(seq, "then_1"), g.y + 1600)
+    g.branch(g.get("Delivering"))
+    g.set("Delivery", g.op("Subtract_DoubleDouble", A=g.get("Delivery"), B=p["Dt"]))
+    nolaugh = g.fork(g.branch(both(g, not_(g, g.get("Laughed")), num(g, g.get("Delivery"), "LessEqual", C["greeting"]["laughAtLeft"]))), g.y + 300)
+    g.set("Laughed", True)
+    g.set("Laughs", g.op("Add_IntInt", A=g.get("Laughs"), B=1))
+    head = g.op("SelectVector", A=g.get("SleepHead"), B=g.get("SitHead"), bPickA=ieq(g, g.get("State"), 2))
+    g.run("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("LaughSound"), Location=head, VolumeMultiplier=1.0, PitchMultiplier=1.0)
+    join(g, nolaugh)
+    g.branch(num(g, g.get("Delivery"), "LessEqual", 0))
+    g.set("Delivering", False)
+    g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=True, bPropagateToChildren=False)
+    g.run(ME + "Give")
+    # then: the words over him, the sleeper's text, the keys and the prompt
+    r = rest
+    head = r.op("SelectVector", A=r.get("SleepHead"), B=r.get("SitHead"), bPickA=ieq(r, r.get("State"), 2))
+    eye = inputs.eye(r)
+    face = r.pure("KismetMathLibrary:FindLookAtRotation", Start=head, Target=eye)
+    yaw = r.pure("KismetMathLibrary:BreakRotator", InRot=face, result="Yaw")
+    r.run("SceneComponent:K2_SetWorldLocationAndRotation", r.get("Speech"), NewLocation=r.op("Add_VectorVector", A=head, B=r.op("MakeVector", Z=SPEECH_UP)),
+          NewRotation=r.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw), bSweep=False, bTeleport=True)
+    Z = R["sleepText"]
+    rise = r.op("Fraction", A=r.op("Divide_DoubleDouble", A=r.get("T"), B=float(Z["seconds"])))  # (Santa.update: (t % textSeconds) / textSeconds)
+    r.run("SceneComponent:K2_SetWorldLocationAndRotation", r.get("Zzz"),
+          NewLocation=r.op("Add_VectorVector", A=r.get("SleepHead"), B=r.op("MakeVector", Z=add(r, float(Z["overHeadCm"]), mul(r, rise, float(Z["riseCm"]))))),
+          NewRotation=r.op("MakeRotator", Roll=0, Pitch=0, Yaw=r.pure("KismetMathLibrary:BreakRotator", InRot=r.pure("KismetMathLibrary:FindLookAtRotation", Start=r.get("SleepHead"), Target=eye), result="Yaw")),
+          bSweep=False, bTeleport=True)
+    r.run("SceneComponent:SetHiddenInGame", r.get("Zzz"), NewHidden=not_(r, both(r, ieq(r, r.get("State"), 2), not_(r, r.get("Delivering")))), bPropagateToChildren=False)
+    # keys
+    pc = inputs.controller(r)
+    e_key = both(r, pressed(r, ("E", "Gamepad_FaceButton_Left")), settled(r))
+    aim_santa_ = pp.out(r.node_of(ME + "AimSanta"), "Hit")
+    santa_hit = local_value(r, "SantaHit", pp.BOOL, aim_santa_)
+    gift_hit = local_value(r, "GiftHit", pp.INT, pp.out(r.node_of(ME + "AimGift"), "Index"))
+    holding = r.op("GreaterEqual_IntInt", A=r.get("Held"), B=0)
+    wrapped_held = both(r, holding, not_(r, r.item(r.get("SlotOpened"), r.op("Max", A=r.get("Held"), B=0))))
+    # E: Santa (greet), else open a held parcel, else take a gift that lies there
+    s = r
+    noe = s.fork(s.branch(e_key), s.y + 400)
+    s.set("SwitchedAt", inputs.game_time(s))
+    other = s.fork(s.branch(santa_hit), s.y + 300)
+    s.run(ME + "Greet")
+    o = other
+    notopen = o.fork(o.branch(wrapped_held), o.y + 300)
+    o.run(ME + "Open")
+    t = notopen
+    t.branch(both(t, not_(t, holding), t.op("GreaterEqual_IntInt", A=gift_hit, B=0)))
+    t.run(ME + "TakeGift", Slot=gift_hit)
+    # the buttons: left puts a held gift down, right opens it (the web's right click: useLabel)
+    k = noe
+    left = both(k, holding, k.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="LeftMouseButton"))
+    noleft = k.fork(k.branch(left), k.y + 300)
+    k.run(ME + "Place")
+    join(k, noleft)
+    right = both(k, wrapped_held, k.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="RightMouseButton"))
+    noright = k.fork(k.branch(right), k.y + 300)
+    k.run(ME + "Open")
+    join(k, noright)
+    # the line under the crosshair: a message, else what E does here
+    now = inputs.game_time(k)
+    message = num(k, now, "Less", k.get("MessageUntil"))
+    toy = k.item(k.get("ToyNames"), k.op("Subtract_IntInt", A=k.item(k.get("SlotKind"), k.op("Max", A=gift_hit, B=0)), B=1))
+    gift_name = k.op("SelectString", A=toy, B=R["gift"]["words"]["wrapped"], bPickA=k.item(k.get("SlotOpened"), k.op("Max", A=gift_hit, B=0)))
+    line = k.op("SelectString", A=k.pure("KismetStringLibrary:Concat_StrStr", A=k.pure("KismetStringLibrary:Concat_StrStr", A="Ta ", B=gift_name), B=" · E"), B="",
+                bPickA=both(k, not_(k, holding), k.op("GreaterEqual_IntInt", A=gift_hit, B=0)))
+    line = k.op("SelectString", A=f"{C['gifts']['words']['open']} · E · klicka: lägg ner", B=line, bPickA=wrapped_held)
+    line = k.op("SelectString", A="Klicka: lägg ner", B=line, bPickA=both(k, holding, not_(k, wrapped_held)))
+    line = k.op("SelectString", A=f"{R['greeting']['verb'].capitalize()} {R['greeting']['name']} · E", B=line, bPickA=santa_hit)
+    line = k.op("SelectString", A=k.get("Message"), B=line, bPickA=message)
+    k.run(ME + "ShowLine", Text=line)
+
+
+def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kind):
+    bp, fresh = blueprint(PATH, u.Actor)
+    if not fresh:
+        graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        graph.remove_nodes(list(graph.list_all_nodes()))
+        for name in FUNCTIONS:
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+    obj = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
+    tv_class = u.load_class(None, TVC)
+    if not tv_class:
+        raise RuntimeError("Build the L1007 TVs first (build_lounge_tv.py)")
+    text = obj(u.TextRenderComponent.static_class())
+    kinds = {
+        "SitActors": pp.array(inputs.ACTOR), "SleepActors": pp.array(inputs.ACTOR), "SitCentre": pp.VEC, "SleepCentre": pp.VEC,
+        "PickExtent": pp.VEC, "PickYaw": pp.REAL, "SitHead": pp.VEC, "SleepHead": pp.VEC, "Reach": pp.REAL, "GiftSize": pp.REAL,
+        "GiftAnchors": pp.array(inputs.ACTOR), "GiftParts": pp.array(inputs.ACTOR), "PartKind": pp.array(pp.INT), "ToyNames": pp.array(pp.STRING),
+        "SlotUsed": pp.array(pp.BOOL), "SlotOpened": pp.array(pp.BOOL), "SlotPlaced": pp.array(pp.BOOL), "SlotKind": pp.array(pp.INT),
+        "Held": pp.INT, "Speech": text, "Zzz": text, "LaughSound": obj(u.SoundBase.static_class()), "Tv": obj(tv_class),
+        "Board": pp.BP.get_object_reference_type(board.generated_class()), "LastLine": pp.STRING, "Message": pp.STRING, "MessageUntil": pp.REAL,
+        "State": pp.INT, "StateNow": pp.INT, "T": pp.REAL, "CivilHour": pp.REAL, "CivilDate": pp.INT, "Changes": pp.INT,
+        "Delivering": pp.BOOL, "Delivery": pp.REAL, "Laughed": pp.BOOL, "Greeted": pp.INT, "Laughs": pp.INT, "Given": pp.INT, "Opened": pp.INT,
+        "Placed": pp.INT, "Free": pp.INT, "Best": pp.INT, "BestAlong": pp.REAL, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL,
+        "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
+    }
+    pp.variables(bp, kinds)
+    for name in ("SitActors", "SleepActors", "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
+                 "SlotPlaced", "SlotKind", "Greeted", "Laughs", "Given", "Opened", "Placed", "Delivering", "TvLocked", "TvWasOn", "TvStarts",
+                 "Refusals", "TvWords", "LastLine", "CivilHour", "CivilDate", "Changes", "Message"):
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    inputs.input_allowed(bp)
+    inputs.clear_sight(bp)
+    read_clock(bp, C)
+    apply_state(bp)
+    aim_box(bp)
+    aim_santa(bp)
+    aim_gift(bp)
+    find_surface(bp)
+    show_slot(bp, parts_per_slot)
+    say(bp)
+    greet(bp, C, R)
+    hold_tick(bp, R)
+    give(bp, C, R, parts_per_slot)
+    open_gift(bp, R)
+    place(bp)
+    take_gift(bp)
+    tv_tick(bp, C)
+    show_line(bp)
+    tick(bp, C, R, laugh_s)
+    g = pp.events(bp)
+    tick_event = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    play = g.fork(pp.out(seq, "then_1"), 800)
+    g.branch(not_(g, g.get("Ordered")))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=inputs.controller(g)))
+    g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=inputs.controller(g))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Tv")))
+    g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=g.get("Tv"))
+    g.set("Ordered", True)
+    play.run(ME + "TickSanta", Dt=pp.out(tick_event, "DeltaSeconds"))
+    pp.compiled(bp)
+    default = u.get_default_object(bp.generated_class())
+    S = R["sitting"]["pick"]
+    for name, value in (("SitCentre", u.Vector(*S["centre"])), ("SleepCentre", u.Vector(*R["sleeping"]["pick"]["centre"])),
+                        ("PickExtent", u.Vector(*(v / 2 for v in S["sizeCm"]))), ("PickYaw", float(S["yaw"])),
+                        ("SitHead", u.Vector(*R["sitting"]["head"])), ("SleepHead", u.Vector(*R["sleeping"]["head"])),
+                        ("Reach", float(R["gift"]["reachCm"])), ("GiftSize", float(max(R["gift"]["sizeCm"]))), ("PartKind", part_kind),
+                        ("ToyNames", [R["gift"]["names"][k] for k in C["gifts"]["pool"]]), ("SlotUsed", [False] * SLOTS),
+                        ("SlotOpened", [False] * SLOTS), ("SlotPlaced", [False] * SLOTS), ("SlotKind", [1] * SLOTS), ("Held", -1),
+                        ("SwitchedAt", -1e9), ("LaughSound", laugh), ("State", 0)):
+        default.set_editor_property(name, value)
+    save(bp, "pending")
+    return bp.generated_class()
+
+
+# the level -----------------------------------------------------------------------------------------------------------------
+
+def zone_meshes():
+    """{node id: (static mesh, materials, transform)} from the imported zone level."""
+    loader = u.EditorLoadingAndSavingUtils
+    if not loader.load_map(ZONE_LEVEL):
+        raise RuntimeError("Import the santa zone first (import_world.py --zones santa)")
+    found = {}
+    for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors():
+        if isinstance(a, u.StaticMeshActor):
+            comp = a.static_mesh_component
+            found[a.get_actor_label()] = (comp.static_mesh, [comp.get_material(i) for i in range(comp.get_num_materials())], a.get_actor_transform())
+    return found
+
+
+def mesh_actor(actors, meshes, node, label, transform=None):
+    mesh, materials, xf = meshes[node]
+    a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector())
+    a.set_actor_label(label)
+    a.tags = [u.Name(PART)]
+    comp = a.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    for i, m in enumerate(materials):
+        comp.set_material(i, m)
+    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    a.set_actor_transform(transform or xf, False, True)
+    a.set_actor_hidden_in_game(True)
+    return a
+
+
+def text_actor(actors, label, words, size, colour, material):
+    t = actors.spawn_actor_from_class(u.TextRenderActor, u.Vector())
+    t.set_actor_label(label)
+    t.tags = [u.Name(PART)]
+    comp = t.text_render
+    comp.set_editor_properties({"horizontal_alignment": u.HorizTextAligment.EHTA_CENTER, "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER,
+                                "world_size": size, "text_render_color": colour})
+    comp.set_editor_property("text", words)
+    comp.set_text_material(material)
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_hidden_in_game(True)
+    return comp
+
+
+def build_level(cls, C, R, meshes, text_mat, kinds):
+    loader = u.EditorLoadingAndSavingUtils
+    world = loader.load_map(patio.LEVEL)
+    if not world:
+        raise RuntimeError("Build the L1007 interaction map first")
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    for a in list(actors.get_all_level_actors()):
+        if a.actor_has_tag(PART) or a.actor_has_tag(TAG):
+            actors.destroy_actor(a)
+    sit = [mesh_actor(actors, meshes, n, f"Santa sitting {n}") for n in R["sitting"]["nodes"]]
+    sleep = [mesh_actor(actors, meshes, n, f"Santa sleeping {n}") for n in R["sleeping"]["nodes"]]
+    anchors, parts = [], []
+    for s in range(SLOTS):
+        anchor = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -5000))
+        anchor.set_actor_label(f"Santa gift {s}")
+        anchor.tags = [u.Name(PART)]
+        anchor.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+        anchors.append(anchor)
+        for kind in kinds:
+            for n in R["gift"]["nodes"][kind]:
+                part = mesh_actor(actors, meshes, n, f"Santa gift {s} {n}")
+                part.attach_to_actor(anchor, "", u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, False)
+                part.set_actor_relative_location(u.Vector(), False, True)
+                part.set_actor_relative_rotation(u.Rotator(), False, True)
+                parts.append(part)
+    speech = text_actor(actors, "Santa greeting", "", 14.0, u.Color(r=255, g=248, b=223, a=255), text_mat)
+    zzz = text_actor(actors, "Santa asleep", R["sleepText"]["text"], 12.0, u.Color(r=255, g=248, b=223, a=255), text_mat)
+    tv_class = u.load_class(None, TVC)
+    lounge = [a for a in actors.get_all_level_actors() if a.get_class() == tv_class and str(a.get_editor_property("TvId")) == R["tv"]["mediaId"]]
+    if len(lounge) != 1:
+        raise RuntimeError("Expected one living-room TV")
+    actor = actors.spawn_actor_from_class(cls, u.Vector(*R["sitting"]["head"]))
+    actor.set_actor_label("Santa")
+    actor.tags = [u.Name(TAG)]
+    actor.set_editor_properties({"SitActors": sit, "SleepActors": sleep, "GiftAnchors": anchors, "GiftParts": parts, "Speech": speech, "Zzz": zzz,
+                                 "Tv": lounge[0]})
+    if not loader.save_map(world, patio.LEVEL):
+        raise RuntimeError("Could not save " + patio.LEVEL)
+
+
+def main(argv):
+    C, R = contract(), rows()
+    stamp = signature(R)
+    bp = ASSETS.load_asset(PATH) if ASSETS.does_asset_exist(PATH) else None
+    exact = bp is not None and ASSETS.get_metadata_tag(bp, STAMP) == stamp
+    if "--check" in argv:
+        if not exact:
+            raise RuntimeError("The Santa assets are missing or stale: run build_santa.py")
+        u.log(f"LUNDEN_SANTA_OK check {stamp[:16]}")
+        return
+    if exact and "--force" not in argv:
+        u.log(f"LUNDEN_SANTA_OK unchanged {stamp[:16]}")
+        return
+    kinds = ("wrapped", *C["gifts"]["pool"])
+    part_kind = [i for i, kind in enumerate(kinds) for _ in R["gift"]["nodes"][kind]]
+    meshes = zone_meshes()
+    missing = [n for n in [*R["sitting"]["nodes"], *R["sleeping"]["nodes"], *(n for k in kinds for n in R["gift"]["nodes"][k])] if n not in meshes]
+    if missing:
+        raise RuntimeError(f"The santa zone lacks {missing}")
+    laugh, laugh_s = laugh_wave(C, stamp)
+    text_mat = text_material(stamp)
+    board = prompt_widget(stamp)
+    cls = build_blueprint(C, R, stamp, board, laugh, laugh_s, len(part_kind), part_kind)
+    build_level(cls, C, R, meshes, text_mat, kinds)
+    save(ASSETS.load_asset(PATH), stamp)
+    u.log(f"LUNDEN_SANTA_OK parts={len(part_kind)} laugh={laugh_s:.2f}s {stamp[:16]}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

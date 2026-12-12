@@ -1619,6 +1619,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
     }
     measurements.interaction.indoorCats = indoorCats.rows;
+    // #2710: Christmas Eve's guest on the sofa and his gifts (export-santa.js); last, so every earlier zone keeps its bytes
+    const { exportSanta } = await import('./export-santa.js');
+    const santa = await exportSanta(FORMAT_VERSION, nameInteractionMaterial, world);
+    await writeInteractionZone({ root: santa.root, zone: santa.rows.zone, triangles: santa.triangles, what: "Christmas Eve's guest on the sofa, sitting and asleep, and his gift wrapped and opened (src/santa.js, src/santagifts.js)" });
+    measurements.interaction.santa = santa.rows;
   }
   if (wanted.includes('utegym')) { // #2686: the outdoor gym (main.js builds it outside buildWorld); last, so every earlier zone keeps its bytes
     const { GYM_ZONE, exportOutdoorGym } = await import('./export-outdoor-gym.js');

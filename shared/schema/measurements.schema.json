@@ -883,6 +883,11 @@
             }
           }
         },
+        "santa": {
+          "description": "#2710: Christmas Eve's guest (src/santa.js): the zone `santa`, the schedule (SANTA month, date, arrives, sleeps, leaves), each pose's nodes, pick box and head in Unreal centimetres, the greeting, laugh and sleep words, the gift's nodes (wrapped and each opened toy), pool, names, size, held pose and words, and the TV the programme takes over.",
+          "type": "object", "required": ["zone", "schedule", "sitting", "sleeping", "gift", "tv"],
+          "properties": { "zone": { "const": "santa" } }
+        },
         "peerRides": {
           "description": "#2704: the vehicle under another player (src/ghosts.js setBike): the bicycle's and the e-scooter's model zone and node, and the rider's lift over the figure's feet in centimetres.",
           "type": "object", "additionalProperties": false, "required": ["bike", "scooter"],

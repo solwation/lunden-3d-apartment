@@ -1,0 +1,315 @@
+{
+ "issue": 2710,
+ "sources": {
+  "src/santaconfig.js": "21b0908ee6d40153ca8900d6e117e4dd69c91c59de24481d4fb879c7eb052768",
+  "src/santagifts.js": "21bb94ed1855b2a7e1d542bc8dad19a8691996ed49a2ae07776b55ed1f951ab5",
+  "src/santagiftconfig.js": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
+  "src/santatv.js": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
+  "src/santatvconfig.js": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
+  "tools/unreal-engine/santa-contract.mjs": "b76cfc5c8bbcfad01c0f46dc15152db5f6d8da2c71f215eb4919b9461a50dbba"
+ },
+ "transcribed": {
+  "santaState": "4241a6b9efe28bc6a23bdfd617067d6a76bee802e669ff6756dce8330d229390",
+  "schedule": "00ef72434330f68ec63323bb376966908c79ed3c595811ab112d74e3328d445f",
+  "giftConfig": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
+  "give": "0e4c05e69860c789303b80171105ede2c7dfe2b7184b5b4d37dd76a52732ad8b",
+  "onUse": "6ab0a3e396452bd8b62749f7b067645975a36c7fbf6d2ffb463ba6c726a64677",
+  "tvConfig": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
+  "santaTv": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
+  "onInteract": "8b0f2ab9f8e3958f1a59570637e683909f8763c6fdcad6dabc0c8495ea82a2f0",
+  "delivery": "c7eb60d642a726e10488f1c56e621f5cf2ec20d876bfb3e80f39fc7a7f0c799b",
+  "laugh": "f9f9215c88643eba091b5be33c3790ab9780302a836462028125f561c355fbf5"
+ },
+ "schedule": {
+  "month": 12,
+  "date": 24,
+  "arrives": 15,
+  "sleeps": 16,
+  "leaves": 21
+ },
+ "greeting": {
+  "seconds": 2.5,
+  "words": [
+   "HO HO HO",
+   "God jul"
+  ],
+  "laughAtLeft": 0.8
+ },
+ "laugh": {
+  "seconds": 0.8,
+  "beats": 3,
+  "gap": 0.23,
+  "duration": 0.18,
+  "hz": 145,
+  "gain": 0.28,
+  "harmonic": {
+   "from": 3,
+   "to": 2.4,
+   "gain": 0.22
+  },
+  "base": {
+   "to": 0.72,
+   "gain": 0.7
+  },
+  "noise": {
+   "freq": 550,
+   "q": 0.7,
+   "gain": 0.15,
+   "attack": 0.025
+  },
+  "drop": 0.06
+ },
+ "sleepText": {
+  "text": "Zzzzz",
+  "seconds": 2.8,
+  "rise": 0.4
+ },
+ "gifts": {
+  "pool": [
+   "car",
+   "crayons",
+   "crystal"
+  ],
+  "words": {
+   "open": "Öppna julklappen",
+   "got": "Du fick {name}!",
+   "busy": "Lägg ifrån dig det du håller först"
+  }
+ },
+ "tv": {
+  "video": "I0SW0f0ww84",
+  "sync": {
+   "maxDrift": 1,
+   "every": 1000,
+   "settle": 3000
+  },
+  "words": {
+   "loading": "Laddar Kalle Anka…",
+   "press": "Tryck på TV:n för att starta Kalle Anka.",
+   "failed": "Kalle Anka kunde inte spelas. Försök starta TV:n igen.",
+   "unloadable": "Kalle Anka kunde inte laddas. Kontrollera anslutningen."
+  },
+  "title": "Kalle Anka – Toy Tinkers",
+  "clock": [
+   {
+    "nowMs": 0,
+    "position": 0
+   },
+   {
+    "nowMs": 1000,
+    "position": 1
+   },
+   {
+    "nowMs": 436500,
+    "position": 436.5
+   },
+   {
+    "nowMs": 437000,
+    "position": 0
+   },
+   {
+    "nowMs": 1000000000000250,
+    "position": 197.25
+   }
+  ],
+  "drift": [
+   {
+    "target": 10,
+    "current": 9.5,
+    "drift": 0.5
+   },
+   {
+    "target": 1,
+    "current": 436,
+    "drift": 2
+   },
+   {
+    "target": 436,
+    "current": 1,
+    "drift": -2
+   },
+   {
+    "target": 200,
+    "current": 10,
+    "drift": 190
+   }
+  ],
+  "duration": 437
+ },
+ "visits": [
+  {
+   "label": "before",
+   "civil": "2026-12-24T14:59:50",
+   "state": "away"
+  },
+  {
+   "label": "arrives",
+   "civil": "2026-12-24T15:00:05",
+   "state": "sitting"
+  },
+  {
+   "label": "sitting",
+   "civil": "2026-12-24T15:30:00",
+   "state": "sitting"
+  },
+  {
+   "label": "sleeps",
+   "civil": "2026-12-24T16:00:05",
+   "state": "sleeping"
+  },
+  {
+   "label": "sleeping",
+   "civil": "2026-12-24T18:00:00",
+   "state": "sleeping"
+  },
+  {
+   "label": "leaves",
+   "civil": "2026-12-24T21:00:05",
+   "state": "away"
+  },
+  {
+   "label": "christmasDay",
+   "civil": "2026-12-25T15:30:00",
+   "state": "away"
+  },
+  {
+   "label": "dayBefore",
+   "civil": "2026-12-23T15:30:00",
+   "state": "away"
+  }
+ ],
+ "timeline": [
+  {
+   "hour": 14,
+   "state": "away"
+  },
+  {
+   "hour": 14.25,
+   "state": "away"
+  },
+  {
+   "hour": 14.5,
+   "state": "away"
+  },
+  {
+   "hour": 14.75,
+   "state": "away"
+  },
+  {
+   "hour": 15,
+   "state": "sitting"
+  },
+  {
+   "hour": 15.25,
+   "state": "sitting"
+  },
+  {
+   "hour": 15.5,
+   "state": "sitting"
+  },
+  {
+   "hour": 15.75,
+   "state": "sitting"
+  },
+  {
+   "hour": 16,
+   "state": "sleeping"
+  },
+  {
+   "hour": 16.25,
+   "state": "sleeping"
+  },
+  {
+   "hour": 16.5,
+   "state": "sleeping"
+  },
+  {
+   "hour": 16.75,
+   "state": "sleeping"
+  },
+  {
+   "hour": 17,
+   "state": "sleeping"
+  },
+  {
+   "hour": 17.25,
+   "state": "sleeping"
+  },
+  {
+   "hour": 17.5,
+   "state": "sleeping"
+  },
+  {
+   "hour": 17.75,
+   "state": "sleeping"
+  },
+  {
+   "hour": 18,
+   "state": "sleeping"
+  },
+  {
+   "hour": 18.25,
+   "state": "sleeping"
+  },
+  {
+   "hour": 18.5,
+   "state": "sleeping"
+  },
+  {
+   "hour": 18.75,
+   "state": "sleeping"
+  },
+  {
+   "hour": 19,
+   "state": "sleeping"
+  },
+  {
+   "hour": 19.25,
+   "state": "sleeping"
+  },
+  {
+   "hour": 19.5,
+   "state": "sleeping"
+  },
+  {
+   "hour": 19.75,
+   "state": "sleeping"
+  },
+  {
+   "hour": 20,
+   "state": "sleeping"
+  },
+  {
+   "hour": 20.25,
+   "state": "sleeping"
+  },
+  {
+   "hour": 20.5,
+   "state": "sleeping"
+  },
+  {
+   "hour": 20.75,
+   "state": "sleeping"
+  },
+  {
+   "hour": 21,
+   "state": "away"
+  },
+  {
+   "hour": 21.25,
+   "state": "away"
+  },
+  {
+   "hour": 21.5,
+   "state": "away"
+  },
+  {
+   "hour": 21.75,
+   "state": "away"
+  },
+  {
+   "hour": 22,
+   "state": "away"
+  }
+ ]
+}

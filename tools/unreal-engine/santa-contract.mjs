@@ -1,0 +1,78 @@
+// #2710: Christmas Eve's visit, gifts and programme for the Unreal port (python/build_santa.py, tests/test_santa.py). From
+// the real web code:
+//   * the visit's state at a civil date and hour (src/santaconfig.js santaState: 'sitting' 15–16, 'sleeping' 16–21 on
+//     24 December, else 'away'), run here at the times the test visits and along a timeline over the day;
+//   * the greeting (main.js santa.onInteract: the words, SANTA.greetingSeconds, the laugh at its last SANTA.laugh.seconds,
+//     then christmasGifts.give()), the laugh's synthesis (src/audio.js santaLaugh) and the sleeper's text;
+//   * the gifts (src/santagifts.js ChristmasGifts.give / ChristmasGift.onUse: a wrapped parcel into the hand, a toy drawn
+//     once from SANTA_GIFTS.pool, "Öppna julklappen", "Du fick <name>!"; the hand must be empty);
+//   * the programme (src/santatv.js SantaTV: the living-room TV is locked on while he is there and watched, its power
+//     given back afterwards; the clip's words; santaTvPosition / santaTvDrift on the shared wall clock).
+// The geometry (the posed figure on the real sofa, the gift's models) comes from the export (export-santa.js).
+// The web bodies it transcribes are hashed: a change fails --check until the port is looked at again.
+//   node tools/unreal-engine/santa-contract.mjs [--check]
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { SANTA, santaState } from '../../src/santaconfig.js';
+import { SANTA_GIFTS } from '../../src/santagiftconfig.js';
+import { SANTA_TV, SANTA_TV_SYNC, santaTvPosition, santaTvDrift } from '../../src/santatvconfig.js';
+
+const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const hash = (text) => createHash('sha256').update(text).digest('hex');
+const body = (text, start, end) => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
+const config = read('src/santaconfig.js'), gifts = read('src/santagifts.js'), tv = read('src/santatv.js'), main = read('src/main.js'), audio = read('src/audio.js');
+const TRANSCRIBED = {
+  santaState: hash(body(config, 'export function santaState(', '\n}\n')),
+  schedule: hash(body(config, '  month: 12,', 'leaves: 21,')),
+  giftConfig: hash(read('src/santagiftconfig.js')),
+  give: hash(body(gifts, '  give() {', '\n  }\n')),
+  onUse: hash(body(gifts, '  onUse() {', '\n  }\n')),
+  tvConfig: hash(read('src/santatvconfig.js')),
+  santaTv: hash(tv),
+  onInteract: hash(body(main, 'santa.onInteract = () => {', '};')),
+  delivery: hash(body(main, '  if (santaDelivery) {', 'christmasGifts.give(); }')),
+  laugh: hash(body(audio, '  santaLaugh(pos) {', '\n  },\n')),
+};
+const SOURCES = ['src/santaconfig.js', 'src/santagifts.js', 'src/santagiftconfig.js', 'src/santatv.js', 'src/santatvconfig.js', 'tools/unreal-engine/santa-contract.mjs'];
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+const day = (y, mo, d, h, mi = 0, s = 0) => ({ year: y, month: mo, date: d, hour: h + mi / 60 + s / 3600 });
+const civil = (y, mo, d, h, mi = 0, s = 0) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+const visit = (label, ...t) => ({ label, civil: civil(...t), state: santaState(day(...t)) });
+// the test's visits (test_santa.py): before, sitting, asleep, after, another day
+const visits = [
+  visit('before', 2026, 12, 24, 14, 59, 50), visit('arrives', 2026, 12, 24, 15, 0, 5), visit('sitting', 2026, 12, 24, 15, 30, 0),
+  visit('sleeps', 2026, 12, 24, 16, 0, 5), visit('sleeping', 2026, 12, 24, 18, 0, 0), visit('leaves', 2026, 12, 24, 21, 0, 5),
+  visit('christmasDay', 2026, 12, 25, 15, 30, 0), visit('dayBefore', 2026, 12, 23, 15, 30, 0),
+];
+const timeline = [];
+for (let h = 14; h <= 22; h += 0.25) timeline.push({ hour: h, state: santaState(day(2026, 12, 24, h)) });
+// the clip on the shared wall clock: positions at a few instants for an assumed duration, and the drift rule
+const duration = 437;
+const clock = [0, 1, 436.5, 437, 1e12 + 0.25].map((ms) => ({ nowMs: ms * 1000, position: r6(santaTvPosition(ms * 1000, duration)) }));
+const drift = [[10, 9.5], [1, 436], [436, 1], [200, 10]].map(([target, current]) => ({ target, current, drift: r6(santaTvDrift(target, current, duration)) }));
+const contract = {
+  issue: 2710,
+  sources: Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))])),
+  transcribed: TRANSCRIBED,
+  schedule: { month: SANTA.month, date: SANTA.date, arrives: SANTA.arrives, sleeps: SANTA.sleeps, leaves: SANTA.leaves },
+  greeting: { seconds: SANTA.greetingSeconds, words: ['HO HO HO', 'God jul'], laughAtLeft: SANTA.laugh.seconds },
+  // src/audio.js santaLaugh: per beat a triangle sweep hz → 0.72 hz (gain 0.7), its third harmonic 3 hz → 2.4 hz (0.22) and a
+  // band of noise at 550 Hz (Q 0.7, 0.15, attack 0.025 s); beat i at i × gap, hz × (1 − 0.06 i); all at SANTA.laugh.gain
+  laugh: { ...SANTA.laugh, harmonic: { from: 3, to: 2.4, gain: 0.22 }, base: { to: 0.72, gain: 0.7 }, noise: { freq: 550, q: 0.7, gain: 0.15, attack: 0.025 }, drop: 0.06 },
+  sleepText: { text: 'Zzzzz', seconds: SANTA.sleep.textSeconds, rise: SANTA.sleep.textRise },
+  gifts: { pool: SANTA_GIFTS.pool, words: { open: 'Öppna julklappen', got: 'Du fick {name}!', busy: 'Lägg ifrån dig det du håller först' } },
+  tv: { video: SANTA_TV.video, sync: SANTA_TV_SYNC, words: { loading: 'Laddar Kalle Anka…', press: 'Tryck på TV:n för att starta Kalle Anka.',
+    failed: 'Kalle Anka kunde inte spelas. Försök starta TV:n igen.', unloadable: 'Kalle Anka kunde inte laddas. Kontrollera anslutningen.' },
+    title: 'Kalle Anka – Toy Tinkers', clock, drift, duration },
+  visits,
+  timeline,
+};
+const json = JSON.stringify(contract, null, 1) + '\n';
+const file = new URL('./santa-contract.json', import.meta.url);
+if (process.argv.includes('--check')) {
+  if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== json) { console.error('santa-contract.json is stale: node tools/unreal-engine/santa-contract.mjs'); process.exit(1); }
+  console.log('santa-contract.json is current');
+} else {
+  fs.writeFileSync(file, json);
+  console.log(`wrote santa-contract.json: ${visits.map((v) => `${v.label} ${v.state}`).join('; ')}`);
+}
