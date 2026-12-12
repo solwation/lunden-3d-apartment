@@ -245,6 +245,19 @@ ceilings. If a defect prevents one of these core paths, prioritize it by its
 observed impact. Review #2242 against its own acceptance and linked children
 before closing it. Follow the wider web port separately in #2327.
 
+## Backlog inflow (user, 2026-12-12; #3094)
+
+The original backlog grew from about 30 to 382 open issues in two weeks while closures
+kept pace with earlier weeks: pre-split Later-group children and one issue per visual
+difference outran the queue. Until #2327 (web-compatible Unreal) closes, apply CLAUDE.md
+"Backlog inflow": visual polish goes as a line into collectors #3095 (light), #3096
+(materials) and #3097 (figures/UI/sound) instead of new issues; parents are split only when
+work on them starts; existing issues are reused before new ones are created; workers and
+reviewers file no self-invented feature issues. Review and drain findings (session loop
+step 6) follow the same rule. At each queue drain and idle check, record issues created and
+closed by this session in the #420 heartbeat; if created exceeds closed, consolidate before
+filing more. The collectors are low priority and do not block #2327.
+
 ## Unreal release cadence
 
 This policy applies to the original project's signed stable channels for installed
@@ -417,7 +430,7 @@ evidence (for example "docs-only: no result images"). Listed order is execution 
 | Complete issue | `follow-up`: every tracked change, before closure | Completion comment with outcome, revision, checks, limits and evidence; remove all recognized work labels (including `integration-ready`) and own owner labels | Closed only when acceptance is met; unmet acceptance stays open with next action and owner |
 | Prune issue images | `follow-up`: every resolved issue, in the resolving commit; idle check, at most once per day | Remove `docs/verification/<issue>/before/` and other bug/before screenshots after the pinned completion comment; at the idle check run `python3 tools/image_retention.py --prune` and commit it with a housekeeping issue reference (CLAUDE.md "Image retention") | No before-images of resolved issues in the tree; pruned result images older than 30 days after closure |
 | Public transfer | `follow-up`: changes in the areas listed under CLAUDE.md "Update the public downstream" | Read the public checkout's AGENTS.md and docs/upstream.md; create/reuse its own `priority: low` port issue, cross-linked; exclude personal content, gameplay and services | Port issue or recorded "not applicable" reason in the original issue |
-| Unreal transfer | `follow-up`: web changes in R1 groups of the [Unreal inventory](../docs/development/unreal-inventory.md#inventory), per CLAUDE.md "Carry web changes into Unreal" (#2304) | Make the Unreal change in the same work, or create a linked porting issue (or comment on the group's open porting issue); export-borne data only needs its export-source/`check-export.mjs` check; a Later group is recorded under the inventory's affected Later groups. Original only, never transferred to the public downstream | Unreal commit, porting issue/comment, export check or recorded "not applicable" reason in the completion comment |
+| Unreal transfer | `follow-up`: web changes in R1 groups of the [Unreal inventory](../docs/development/unreal-inventory.md#inventory), per CLAUDE.md "Carry web changes into Unreal" (#2304) | Make the Unreal change in the same work, or comment on the group's open porting/parent issue (preferred, #3094), else create a linked porting issue; export-borne data only needs its export-source/`check-export.mjs` check; a Later group is recorded under the inventory's affected Later groups. Original only, never transferred to the public downstream | Unreal commit, porting issue/comment, export check or recorded "not applicable" reason in the completion comment |
 
 `tools/orkester_queue.py` remains an original-only helper (hard-coded #420). It
 recognizes only canonical priorities/literal `in-progress`, so raw labels and
@@ -469,7 +482,8 @@ and after each Unreal delivery, run the
    [session review](shared/COORDINATION.md#review-the-session)). Workers may
    take read-only review parts within the currently evaluated active capacity. Also check changelog ids,
    result images on closed issues, public transfer issues and leftover labels/worktrees.
-6. Findings become issues under the normal priority/ancestor rules (`Bugg: …` for defects).
+6. Findings become issues under the normal priority/ancestor rules (`Bugg: …` for defects), except visual
+   polish, which becomes a line in its collector (see [backlog inflow](#backlog-inflow-user-2026-12-12-3094)).
 7. If eligible issues exist or were created, continue at 1.
 8. Before idle or final exit, check [Unreal release cadence](#unreal-release-cadence).
    An actionable release resumes the loop under the same ownership and capacity rules.

@@ -26,8 +26,8 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   the Windows Unreal version (#2242) in step for the groups it ports. After a web change in a group marked R1 or
   R1 (part) in the [Unreal inventory](docs/development/unreal-inventory.md#inventory) (for a part group, only its R1
   parts), either make the matching Unreal change in the same work or create a linked porting issue with a Swedish
-  `Lapp:` (if the group's release-1 porting issue is still open, a comment on it with the web issue and commit is
-  enough). Geometry, measurements, models and other data that reach Unreal through the shared export (#2245) need no
+  `Lapp:` (if the group's release-1 porting issue or another open issue for that group is still open, a comment on it
+  with the web issue and commit is enough and preferred; #3094). Geometry, measurements, models and other data that reach Unreal through the shared export (#2245) need no
   separate Unreal work: check whether the changed files are export sources (`tools/unreal-engine/sources.mjs`) and,
   where an export exists, run `node tools/unreal-engine/check-export.mjs`; say which in the completion comment.
   A change in a Later group stays web-only: record the group as affected in the inventory's
@@ -141,7 +141,27 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
 - **Problems found along the way become bug issues, not fixes on the fly** (the user): a failing test or bug outside
   your issue's scope (pre-existing, or caused by someone else's change) gets its own issue titled `Bugg: …` with a
   `Lapp:` line, what fails, how to reproduce and the suspected cause/commit — then carry on and finish your own issue.
-  Only fix it in your change if your change caused it.
+  Only fix it in your change if your change caused it. Exceptions under the backlog inflow rule below: a visual
+  polish finding goes into its collector issue instead, and a trivial polish fix in the scene and files you are
+  already changing may be made in your change.
+- **Backlog inflow: reach a web-compatible Unreal first (user, 2026-12-12; #3094).** The goal is an Unreal version
+  compatible with the web (#2327); new features follow after that. Small differences are not blocking and are fixed
+  later. The backlog must not keep growing, so:
+  - *Visual polish gets no issue of its own.* A web/Unreal (or before/after) difference in shade, brightness, shadow
+    strength, saturation, haze, reflection quality, pose or the look of a view, with no functional fault, is added as
+    a line (view, time, pinned image, suspected cause) to the matching open collector: light/shadows/reflections
+    #3095, materials/colours/small details #3096, figures/UI/sound #3097. Collectors are `priority: low` and are worked
+    after #2327 unless a change already touches that scene. Own issues remain for broken behaviour, crashes, failing
+    tests/tooling, missing collision, clearly broken rendering and clearly wrong colours on a graphics level
+    (the medium tier of the priority order) and for missing objects that matter for play.
+  - *Do not pre-split.* A Later group or other parent is split into child issues only when work on it actually
+    starts, and only for the next deliverable slice; the rest stays as a checklist in the parent.
+  - *Reuse before creating.* Search open issues first and add a comment or checklist line to an existing issue;
+    create a new issue only for a new, independently reviewable item. One issue per reviewed view, not per difference.
+  - *No agent-invented features until #2327 closes.* Agents do not file new feature/enhancement ideas on their own
+    initiative; the user's own requests are registered as before.
+  - *Watch the balance.* At every queue drain/idle check the conductor compares issues created and closed in the
+    session; when created exceeds closed, consolidate (merge duplicates, move polish into collectors) before filing more.
 - **Check equivalent houses (user, 2026-10-14).** When fixing a house layout/geometry bug, inspect the equivalent
   elements in the other relevant houses (A, B, C and L), including their data variants and shared implementation.
   Do this without asking the user. Record which houses were checked, affected or not applicable in the issue/verification.
@@ -236,7 +256,8 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   changes), explain this in the completion comment and provide the relevant concrete verification instead.
   **Every visible difference needs an open issue (user, 2026-11-21; #2318, #2319).** Review the whole picture, not
   only the issue's own subject: every visible difference between a web and an Unreal (or before and after) picture
-  must map to an *open* issue before closing, or be marked as an intended, documented deviation. A difference where
+  must map to an *open* issue before closing — for visual polish a line in the matching collector issue (#3095–#3097,
+  see "Backlog inflow") — or be marked as an intended, documented deviation. A difference where
   Unreal is deliberately more realistic than the web (#2952) is such a deviation; say so in the completion comment. Pointing at a closed
   issue is not coverage; file the gap then. The white façade brick went unnoticed for hours that way. Prefer tests that
   fail on a fallback to a default material over tests that accept it.
