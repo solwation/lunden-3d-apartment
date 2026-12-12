@@ -6617,6 +6617,34 @@ The launcher carries feet and crouch as on land (no launcher change).
 - **Not ported (#2707):** the diving mask (`SWIM.dive.mask`), the swim stroke's speed jump (`swimStroke`), the stroke's tempo
   following the speed (`strokeHz` × speed), and swimming anywhere but the local reach (Unreal has no other swimmable water).
 
+### The courtyard slide ride (#2358, #2708)
+
+The web's height movements: the courtyard slide ride (`src/slidemovement.js`, #1414), the jetpack (`src/jetpack.js`, #359),
+the spider suit's wall climbing, web swinging and flinging (`src/spidersuit.js`, `player.climb` / `swing` / `fling` in
+`src/player.js`, #597/#600/#636) and sliding down steep ground (`farwalk.js` `slideAt`, #1281). #2708 ports the slide ride;
+the jetpack and the suit are separate porting issues.
+
+- **Contract:** `slide-contract.mjs` runs the web's own `slideLayout` and `slideSample` on `COURTYARD.slide` and writes
+  `slide-contract.json`: the path's nodes in web metres and Unreal cm, the two pick boxes (`slide-ladder`, `slide-top`), the
+  entry rule, the start view (east, `ride.pitch`), exitSpot's candidates, main.js's words and two sampled rides (from the
+  ladder and from the deck). `--check` fails when `src/slidemovement.js`, `COURTYARD.slide`, the picks or main.js's slide
+  lines change. `tests/slide-contract.test.mjs` checks it.
+- **Game:** `slide_ride.py` (called by `build_site.py`, in the site level) builds `BP_LundenSlideRide`. Looking at a pick
+  box within `HOLD.reach` shows "Klättra upp och åk rutschkanan · E". E (pad X) starts the ride when the ordinary rules
+  allow (empty hands, not resting, on the ground) and the player is on the deck or west of it within `entryReach` of the
+  ladder's foot; otherwise the web's blocked line shows. The feet and eye then follow `slideSample` (smoothstep per leg)
+  with collision and walking off: up the ladder, the seated eye on the deck, down the chute and the run-out, then off at
+  the first exit candidate with level ground and room for the capsule, walking again with the standing eye. The view
+  stays free. E, Space or C (pad X, A, B) cancel back to where the ride began; the E that started it counts only once it
+  is let go, as the web ignores key repeats.
+- **Test:** `tests/test_slide_ride.py` (PIE, `-WithRhi`, stock `L_Lunden`) walks up to the ladder with W, aims and presses
+  E. It compares the eye and the camera with the web's ride at the same ride time (within 4 cm), the phases in order, the
+  start view, the exit spot, walking and the standing eye again, a Space cancel and the blocked line. The pictures pause
+  the game at the web's 1.8 s and 2.2 s; `tests/slide-web.cjs` takes the web's. Results:
+  [#2708 verification](../verification/2708/README.md).
+- **Not ported (#2708):** the 2D free-path checks from the feet to the ladder and from the run-out to the exit (the capsule
+  check at the exit stands in for the last), `life.interrupt`, and a visible body on the slide for other players.
+
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 
 `export-bestiary.js` writes `interaction.bestiary` (version 3 since #2668): src/config.js `BESTIARY` (`observeEvery`, `seenDistance`,

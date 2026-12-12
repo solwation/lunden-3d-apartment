@@ -43,6 +43,7 @@ import river_fish  # noqa: E402
 import river_habitat  # noqa: E402
 import river_swim  # noqa: E402
 import river_dive  # noqa: E402
+import slide_ride  # noqa: E402
 import courtyard_boule  # noqa: E402
 import pad_input  # noqa: E402
 import boule_physics  # noqa: E402
@@ -127,6 +128,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
     if swim:
         wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__),
                                "dive": [text_sha(river_dive.__file__), text_sha(river_dive.CONTRACT_FILE)]}  # #2706
+    wanted["slideRide"] = [text_sha(slide_ride.__file__), text_sha(slide_ride.CONTRACT_FILE)]  # #2708
     if ponies:
         wanted["paddockPonies"] = {
             "route": hashlib.sha256(json.dumps(ponies, sort_keys=True).encode()).hexdigest(),
@@ -217,6 +219,7 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
     courtyard_boule.build(FOLDER, spawner, scoreboard)
     if swim:
         river_swim.build(swim, spawner)
+    slide_ride.build(spawner)  # #2708
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)
     u.EditorLoadingAndSavingUtils.new_blank_map(False)

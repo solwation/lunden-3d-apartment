@@ -1,0 +1,74 @@
+{
+ "web-ladder": {
+  "active": false,
+  "phase": null,
+  "elapsed": null,
+  "eye": [
+   -28.65,
+   1.62,
+   28.6
+  ],
+  "eyeUnreal": [
+   -2865,
+   2860,
+   162
+  ],
+  "yawDeg": -90,
+  "pitchDeg": -53.45891240017062,
+  "prompt": ""
+ },
+ "web-deck": {
+  "active": true,
+  "phase": "slide",
+  "elapsed": 1.8166676666666666,
+  "eye": [
+   -27.018283403172273,
+   1.6493793841602873,
+   28.6
+  ],
+  "eyeUnreal": [
+   -2701.8283403172272,
+   2860,
+   164.93793841602871
+  ],
+  "yawDeg": -90,
+  "pitchDeg": -17.188733853924695,
+  "prompt": "Åker rutschkana"
+ },
+ "web-chute": {
+  "active": true,
+  "phase": "slide",
+  "elapsed": 2.216667666666666,
+  "eye": [
+   -26.251937012598486,
+   1.37231566074284,
+   28.6
+  ],
+  "eyeUnreal": [
+   -2625.1937012598487,
+   2860,
+   137.231566074284
+  ],
+  "yawDeg": -90,
+  "pitchDeg": -17.188733853924695,
+  "prompt": "Åker rutschkana"
+ },
+ "web-after": {
+  "active": false,
+  "phase": "exit",
+  "elapsed": 3.500000999999995,
+  "eye": [
+   -24.219149128718602,
+   1.62,
+   28.6
+  ],
+  "eyeUnreal": [
+   -2421.91491287186,
+   2860,
+   162
+  ],
+  "yawDeg": 90,
+  "pitchDeg": -0.40912428651076477,
+  "prompt": "Åker rutschkana"
+ }
+}
