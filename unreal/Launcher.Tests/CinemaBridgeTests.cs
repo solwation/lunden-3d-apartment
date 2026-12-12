@@ -90,7 +90,7 @@ public sealed class CinemaBridgeTests
         var table = new Dictionary<string, string>();
         foreach (string key in new[] { "Packet", "Kind", "Message", "Count" }.Concat(Enumerable.Range(0, 8).Select(i => "I" + i)))
         {
-            using var stream = File.OpenRead(result);
+            using var stream = TestFiles.Open(result, ct);
             if (PresencePacket.Read(stream, key) is { } value) table[key] = value;
         }
         return table;

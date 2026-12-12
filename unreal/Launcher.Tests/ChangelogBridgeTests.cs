@@ -70,7 +70,7 @@ public sealed class ChangelogBridgeTests
     {
         string table = Path.Combine(bridge.DirectoryPath, "changelog.csv");
         while (!File.Exists(table)) await Task.Delay(20, token);
-        using var stream = File.OpenRead(table);
+        using var stream = TestFiles.Open(table, token);
         return PresencePacket.Read(stream, key);
     }
 

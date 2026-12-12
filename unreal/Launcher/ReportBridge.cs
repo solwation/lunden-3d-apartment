@@ -84,12 +84,12 @@ internal sealed class ReportBridge : IAsyncDisposable
                 foreach (string request in Directory.EnumerateFiles(DirectoryPath, "report-*.csv"))
                 {
                     if (RequestId(request) is not { } id) { File.Delete(request); continue; }
-                    var rows = ReadRows(await File.ReadAllBytesAsync(request, ct));
+                    var rows = ReadRows(await SharedFile.ReadAllBytes(request, ct));
                     File.Delete(request); // (it may hold the private code)
                     string reply = await Handle(rows, id, ct);
                     string result = Path.Combine(DirectoryPath, $"reply-{id}.csv");
-                    await File.WriteAllTextAsync(result + ".tmp", PresencePacket.Write(reply), CsvEncoding, ct);
-                    File.Move(result + ".tmp", result, overwrite: true);
+                    // #3093: the request is gone by now, so a refused replace must be retried here, not by the next round
+                    await SharedFile.WriteAtomic(result, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(reply))).ToArray(), ct);
                 }
                 foreach (string old in Directory.EnumerateFiles(DirectoryPath, "reply-*.csv"))
                     if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddMinutes(-2)) File.Delete(old);

@@ -151,10 +151,9 @@ internal sealed class ChangelogBridge : IAsyncDisposable
                     item.Row.Date + (item.IsNew ? "   Nytt" : "") + "\n" + PlainText(item.Row.Text)));
                 string table = "Key,SourceString\n" + PresencePacket.Row("Entries", text)
                     + PresencePacket.Row("Source", entries == null ? "Senast hämtade ändringar" : "Publicerade ändringar");
-                File.WriteAllText(target + ".tmp", table, CsvEncoding);
-                File.Move(target + ".tmp", target, overwrite: true);
-                File.WriteAllBytes(cache + ".tmp", JsonSerializer.SerializeToUtf8Bytes(next, JsonOptions));
-                File.Move(cache + ".tmp", cache, overwrite: true);
+                // #3046: replaced atomically, retried while the game (or a test) reads the old table
+                await SharedFile.WriteAtomic(target, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(table)).ToArray(), token);
+                await SharedFile.WriteAtomic(cache, JsonSerializer.SerializeToUtf8Bytes(next, JsonOptions), token);
                 return;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

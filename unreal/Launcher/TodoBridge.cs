@@ -205,25 +205,7 @@ internal sealed class TodoBridge : IAsyncDisposable
         return null;
     }
 
-    /// <summary>Writes `bytes` to `target` through a temporary file in the same directory and an atomic replace; the
-    /// replace is retried while a reader has the old file open (Windows refuses to replace an open file).</summary>
-    internal static async Task WriteAtomic(string target, byte[] bytes, CancellationToken token)
-    {
-        string pending = target + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
-        await File.WriteAllBytesAsync(pending, bytes, token);
-        try
-        {
-            for (int attempt = 0; ; attempt++)
-            {
-                try { File.Move(pending, target, overwrite: true); return; }
-                catch (Exception ex) when (attempt < 50 && ex is IOException or UnauthorizedAccessException)
-                {
-                    await Task.Delay(20, token);
-                }
-            }
-        }
-        finally { File.Delete(pending); }
-    }
+    internal static Task WriteAtomic(string target, byte[] bytes, CancellationToken token) => SharedFile.WriteAtomic(target, bytes, token);
 
     async Task Publish(Item[] items, bool fresh, CancellationToken token)
     {

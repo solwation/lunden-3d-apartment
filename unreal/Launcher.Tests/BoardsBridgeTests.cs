@@ -25,7 +25,7 @@ public sealed class BoardsBridgeTests
         await File.WriteAllTextAsync(Path.Combine(bridge.DirectoryPath, $"boards-{id}.csv"),
             PresencePacket.Write("snapshot"), ct);
         while (!File.Exists(result)) await Task.Delay(25, ct);
-        using var stream = File.OpenRead(result);
+        using var stream = TestFiles.Open(result, ct);
         return PresencePacket.Read(stream);
     }
 

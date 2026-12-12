@@ -166,13 +166,13 @@ public sealed class ReportBridgeTests
             File.WriteAllText(request, "Key,SourceString\n\"Packet\",\"state\"\n", new UTF8Encoding(true));
             string reply = Path.Combine(bridge.DirectoryPath, "reply-abc123.csv");
             for (int i = 0; i < 100 && !File.Exists(reply); i++) await Task.Delay(50);
-            using (var stream = File.OpenRead(reply)) Assert.Equal("out", PresencePacket.Read(stream));
+            using (var stream = TestFiles.Open(reply)) Assert.Equal("out", PresencePacket.Read(stream));
             Assert.False(File.Exists(request));
             File.WriteAllText(Path.Combine(bridge.DirectoryPath, "report-code1.csv"),
                 "Key,SourceString\n\"Packet\",\"login\"\n\"Code\",\"fel kod\"\n", new UTF8Encoding(true));
             string second = Path.Combine(bridge.DirectoryPath, "reply-code1.csv");
             for (int i = 0; i < 200 && !File.Exists(second); i++) await Task.Delay(50);
-            using (var stream = File.OpenRead(second)) Assert.Equal("net", PresencePacket.Read(stream)); // (no receiver)
+            using (var stream = TestFiles.Open(second)) Assert.Equal("net", PresencePacket.Read(stream)); // (no receiver)
             Assert.False(File.Exists(Path.Combine(bridge.DirectoryPath, "report-code1.csv")));
         }
         finally { try { dir.Delete(true); } catch (IOException) { } }

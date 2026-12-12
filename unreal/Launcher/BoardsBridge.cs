@@ -68,8 +68,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
                         refreshAfter = DateTime.UtcNow + RefreshGap;
                     }
                     string result = Path.Combine(DirectoryPath, $"result-{id}.csv");
-                    await File.WriteAllTextAsync(result + ".tmp", PresencePacket.Write(reply), CsvEncoding, ct);
-                    File.Move(result + ".tmp", result, overwrite: true);
+                    await SharedFile.WriteAtomic(result, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(reply))).ToArray(), ct); // #3093
                     File.Delete(request);
                     foreach (string old in Directory.EnumerateFiles(DirectoryPath, "result-*.csv"))
                         if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddMinutes(-1)) File.Delete(old);

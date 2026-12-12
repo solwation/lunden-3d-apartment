@@ -118,11 +118,10 @@ internal sealed partial class CinemaBridge : IAsyncDisposable
                 {
                     if (RequestId(request) is not { } id) continue;
                     string? packet;
-                    using (var stream = File.OpenRead(request)) packet = PresencePacket.Read(stream);
+                    using (var stream = new MemoryStream(await SharedFile.ReadAllBytes(request, ct))) packet = PresencePacket.Read(stream);
                     string reply = await Answer(packet ?? "", ct);
                     string result = Path.Combine(DirectoryPath, $"result-{id}.csv");
-                    await File.WriteAllTextAsync(result + ".tmp", reply, CsvEncoding, ct);
-                    File.Move(result + ".tmp", result, overwrite: true);
+                    await SharedFile.WriteAtomic(result, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(reply)).ToArray(), ct); // #3093
                     File.Delete(request);
                     foreach (string old in Directory.EnumerateFiles(DirectoryPath, "result-*.csv"))
                         if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddMinutes(-1)) File.Delete(old);
@@ -225,8 +224,7 @@ internal sealed partial class CinemaBridge : IAsyncDisposable
             response.EnsureSuccessStatusCode();
             byte[] data = await response.Content.ReadAsByteArrayAsync(ct);
             if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8) throw new InvalidDataException("Not a JPEG.");
-            await File.WriteAllBytesAsync(file + ".tmp", data, ct);
-            File.Move(file + ".tmp", file, overwrite: true);
+            await SharedFile.WriteAtomic(file, data, ct);
             return film with { Thumbnail = file };
         }
         catch (Exception ex) when (Expected(ex, ct)) { return film; }
