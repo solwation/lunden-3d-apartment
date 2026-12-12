@@ -28,6 +28,9 @@ jobs:
         env:
           LUNDEN_MANIFEST_PUBLIC_KEY: ${{ vars.LUNDEN_MANIFEST_PUBLIC_KEY }}
         run: node tools/unreal-engine/launcher-release-inputs.mjs "$RUNNER_TEMP/trust"
+      # The shared-screen tests' web players import three.js (#2688, as launcher-tests.yml; #3090).
+      - name: three.js for the web players of the shared-screen tests
+        run: npm install --prefix . --no-save --no-package-lock --no-audit --no-fund --ignore-scripts three@0.170.0
       - name: Test the launcher and the release inputs
         run: |
           node --test tools/unreal-engine/tests/launcher-release-inputs.test.mjs
