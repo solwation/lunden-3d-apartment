@@ -700,6 +700,21 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (lightsInfo.group) scene.add(lightsInfo.group);
   for (const o of extra.objects) scene.add(o);
   scene.add(loose.root);
+  // #2809: the web hides this decoration while the cabinet fronts are closed. Export the same
+  // meshes at their world poses as stationary scenery, separately from the movable fronts.
+  if (wanted.includes('l1007')) {
+    let stockSeed = 2809;
+    for (const kind of ['pantry', 'platesLife', 'glasses']) {
+      const cabinet = world.lids.find((lid) => lid.stock === kind);
+      if (!cabinet?.contents?.children.length) throw Error(`Missing fixed kitchen contents for ${kind}`);
+      cabinet.contents.visible = true;
+      for (const [index, mesh] of cabinet.contents.children.entries()) {
+        mesh.name = `kitchen-stock-${kind}-${index + 1}`;
+        loose.ownRandom.set(mesh, stockSeed++);
+      }
+      scene.attach(cabinet.contents);
+    }
+  }
   const visitLights = includeVisits ? await exportVisitLights(world) : null;
   const visitStorage = new Map((includeVisits ? world.units : []).map(unit => [unit, storageTargets(unit.lids)]));
   scene.updateMatrixWorld(true);
