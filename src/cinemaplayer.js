@@ -51,6 +51,10 @@ export function youtubeAPI() {
   return apiPromise;
 }
 
+// #3022: the room silently drops what exceeds PLAYERS.perSecond (cloudflare/players.js), so a release is sent again once
+// that one-second window has passed, until the room's answer shows that this player no longer controls the screen.
+const RELEASE_RETRY_MS = 1000;
+
 export class CinemaPlayer {
   constructor(el, onClose, searchEndpoint = '', options = {}) {
     this.soundVolume=new TVVolume();
@@ -83,9 +87,13 @@ export class CinemaPlayer {
   command(k,extra={}) {
     if(!this.connected){this.status.textContent=`${this.label} saknar anslutning. Försök igen när ni är anslutna.`;return false;}
     if(k==='release'&&this.releasePending)return true;
-    const sent=this.net.send({t:'cinema',k,q:this.state?.q??0,...extra});
-    if(sent&&k==='release')this.releasePending=true;
-    return sent;
+    if(k==='claim')this.releasePending=0;
+    if(k==='release')this.releasePending=performance.now();
+    return this.net.send({t:'cinema',k,q:this.state?.q??0,...extra});
+  }
+  retryRelease() {
+    if(!this.releasePending||this.wantsControl||!this.connected||performance.now()-this.releasePending<RELEASE_RETRY_MS)return;
+    this.releasePending=0;this.command('release');
   }
   show() {
     if(this.activate()||this.open)return;
@@ -121,6 +129,8 @@ export class CinemaPlayer {
       Math.max(0,(this.receivedServerNow-this.state.at)/1000)+(performance.now()-this.receivedAt)/1000:0));
   }
   receive(m) {
+    // Also after walking away: the state or a refusal tells that the control is gone.
+    if(this.releasePending&&(m.k==='no'?['owner','away'].includes(m.why):m.k==='state'&&m.s&&m.s.owner!==this.net.id()))this.releasePending=0;
     if(!this.inside)return;
     if(m.k==='no') {
       const poster=this.pendingChoice;this.pendingChoice=undefined;
@@ -136,7 +146,7 @@ export class CinemaPlayer {
     if(this.state&&s.q<this.state.q)return;
     const hadControl=this.owns;
     if(this.ended&&s.position!==this.state?.position)this.ended=false;
-    this.state=s;if(!this.owns)this.releasePending=false;
+    this.state=s;
     if(this.pendingVideo===s.video)this.pendingVideo=null;
     if(this.pendingChoice&&s.owner&&!this.owns){this.pendingChoice=undefined;this.awaitingPresence=false;if(!this.open)this.wantsControl=false;this.onNotice?.('Någon annan styr skärmen just nu.');} // #1575
     if(this.awaitingPresence&&this.wantsControl&&!s.owner){this.awaitingPresence=false;this.command('claim');}
@@ -268,13 +278,14 @@ export class CinemaPlayer {
     this.autoplayBlocked=false;const state=this.player.getPlayerState();this.surface?.loading(state!==1&&state!==2);this.updateWatch();
   }
   update(inside,camera,renderer) {
+    this.retryRelease();
     if(!inside){if(this.inside)this.leave();return;}
     if(!this.inside){this.inside=true;this.command('get');}
     const connected=this.connected;
     if(this.wasConnected!==connected){
       this.wasConnected=connected;
       if(connected)this.command('get');
-      else{this.wantsControl=false;this.pendingSeek=undefined;this.pendingChoice=undefined;this.releasePending=false;this.awaitingPresence=false;this.destroyMedia();this.state=null;this.watch.hidden=true;this.status.textContent=`${this.label} väntar på anslutning till de andra spelarna.`;}
+      else{this.wantsControl=false;this.pendingSeek=undefined;this.pendingChoice=undefined;this.releasePending=0;this.awaitingPresence=false;this.destroyMedia();this.state=null;this.watch.hidden=true;this.status.textContent=`${this.label} väntar på anslutning till de andra spelarna.`;}
       this.controls();
     }
     this.surface?.update(camera,renderer);

@@ -498,6 +498,9 @@ fixture uses four fixed tree sources, with exact positive-hit restoration.
 
 ## Film handoff and shared seeking (#1490)
 
+`node --test tools/cinemareleasetest.mjs` (#3022) runs the real `CinemaPlayer` against the real `RoomCinema` over a wire
+that loses chosen messages: a lost `release` is sent again a second later until the room has let go.
+
 Scoped plan:9server cases in `node --test --test-isolation=none cloudflare/cinema.test.mjs`
 plus `tools/mediatransporttest.cjs GAME FRESH_LOCAL_WORKER OUT`. The lightweight
 actual CinemaPlayer/CinemaSurface fixture controls vendor events: immediate modal

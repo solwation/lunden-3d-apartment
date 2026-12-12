@@ -96,13 +96,16 @@ internal sealed partial class SharedHomeTv
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException) { }
     }
 
+    internal bool Owns(string screen, string own) => states.TryGetValue(screen, out var s) && Owner(s.Owner, own) == 1;
+    static int Owner(string? owner, string own) => owner == null ? 0 : owner == own || own.Length > 16 && owner == own[..16] ? 1 : 2;
+
     /// <summary>One row per home TV the room has told us about (none before it counts us in front of that TV).</summary>
     internal IEnumerable<string> Rows(string own)
     {
         foreach (string screen in Screens)
         {
             if (!states.TryGetValue(screen, out var s)) continue;
-            int owner = s.Owner == null ? 0 : s.Owner == own || own.Length > 16 && s.Owner == own[..16] ? 1 : 2;
+            int owner = Owner(s.Owner, own);
             double position = s.Position;
             if (s.Playing) position += Math.Max(0, (s.ServerNow - s.At) / 1000) + (Environment.TickCount64 - s.Received) / 1000.0;
             position = Math.Min(MaxPosition, position);

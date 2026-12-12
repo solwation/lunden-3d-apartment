@@ -232,6 +232,7 @@ internal sealed partial class SharedComputers
         feeds[screen] = new(from, app, n, Environment.TickCount64, row);
     }
 
+    internal bool Owns(string screen, string own) => states.TryGetValue(screen, out var s) && Owner(s, own) == 1;
     static int Owner(State s, string own) => s.Owner == null ? 0 : s.Owner == own || own.Length > 16 && s.Owner == own[..16] ? 1 : 2;
 
     /// <summary>One row per computer the room has told us about, and the current owner's fresh picture of it.</summary>

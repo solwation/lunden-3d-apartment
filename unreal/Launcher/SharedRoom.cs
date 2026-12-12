@@ -10,7 +10,8 @@ namespace Lunden.Launcher;
 // The game writes through its existing numbered string-table files. Only the listed commands can leave it.
 internal sealed class SharedRoom(string? fishKeys = null)
 {
-    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false, bool Pool = false);
+    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false, bool Pool = false,
+        string? Screen = null, string? Kind = null);
     readonly Queue<Command> outgoing = new();
     readonly Queue<(long At, string Row)> events = new();
     readonly Dictionary<string, (string Name, long Until)> typing = new();
@@ -133,9 +134,9 @@ internal sealed class SharedRoom(string? fishKeys = null)
             case "bl" when boule.Offer(f) is { } play: // #2681
                 command = new(play); break;
             case "ft" when football.Offer(f) is { } kick: command = new(kick); break; // #2684
-            case "tv" when SharedHomeTv.Offer(f) is { } tv: command = new(tv); break; // #2688
-            case "ci" when SharedCinema.Offer(f) is { } film: command = new(film); break; // #2678
-            case "pc" when SharedComputers.Offer(f) is { } pc: command = new(pc); break; // #2691
+            case "tv" when SharedHomeTv.Offer(f) is { } tv: command = Screen(f[2], f[3], tv); break; // #2688
+            case "ci" when SharedCinema.Offer(f) is { } film: command = Screen("", f[2], film); break; // #2678
+            case "pc" when SharedComputers.Offer(f) is { } pc: command = Screen(f[2], f[3], pc); break; // #2691
             case "scr": return computers.OfferFrame(f); // #2691: kept as the newest picture, sent by Next when due
             case "pk": return picnic.Offer(f, Add); // #2700: one waiting request, sent (and sent again) by Next
             case "df": return fish.Offer(f); // #2698: the game's kept catches; Next asks the room for the difference
@@ -200,16 +201,41 @@ internal sealed class SharedRoom(string? fishKeys = null)
     // The room refuses ('fast') a connection's table request within 0.8 x PLAYERS.pool.every of its last one.
     const long PoolGapMs = 450;
     long poolSent = long.MinValue / 2;
+    // #3022: the room silently drops what exceeds PLAYERS.perSecond, so a release of a shared screen (a TV, a computer, "" the
+    // BIO) is sent again once that one-second window has passed, as src/cinemaplayer.js retryRelease, while the room's
+    // state still says that we control the screen. Taking the control again cancels it.
+    const long ReleaseRetryMs = 1000;
+    readonly Dictionary<string, (string Json, long Sent)> releases = [];
+    internal Func<long> Clock = () => Environment.TickCount64; // (tests)
+
+    static Command Screen(string id, string kind, string json) => new(json, Screen: id, Kind: kind);
+
+    Command? Released(string own)
+    {
+        foreach (var (id, release) in releases.ToArray())
+        {
+            if (Clock() - release.Sent < ReleaseRetryMs) continue;
+            releases.Remove(id);
+            if (!(id.Length == 0 ? cinema.Owns(own) : homeTv.Owns(id, own) || computers.Owns(id, own))) continue;
+            releases[id] = (release.Json, Clock());
+            return new(release.Json);
+        }
+        return null;
+    }
+
     /// <summary>The next command that may leave now; with `own` (the socket's slot is free this round) and `watched` (somebody
     /// else stands in a computer's room) otherwise a due game picture (#2691).</summary>
     internal Command? Next(string? own = null, Func<SharedComputers.Station, bool>? watched = null)
     {
         if (picnic.Next() is { } meal) return new(meal); // #2700
         if (fish.Next() is { } drop) return new(drop); // #2698
+        if (own is { Length: > 0 } && (outgoing.Count == 0 || Blocked(outgoing.Peek())) && Released(own) is { } again) return again; // #3022
         if (own is { Length: > 0 } && watched != null && (outgoing.Count == 0 || Blocked(outgoing.Peek()))
             && computers.NextFrame(own, watched) is { } frame) return new(frame);
         if (!outgoing.TryPeek(out var command) || Blocked(command)) return null;
         outgoing.Dequeue();
+        if (command is { Screen: { } screen, Kind: "release" }) releases[screen] = (command.Json, Clock());
+        else if (command is { Screen: { } taken, Kind: "claim" }) releases.Remove(taken);
         if (command.Thing) thingSent = Environment.TickCount64;
         if (command.Part) partSent = Environment.TickCount64;
         if (command.Chore) choreSent = Environment.TickCount64;
@@ -224,7 +250,7 @@ internal sealed class SharedRoom(string? fishKeys = null)
 
     internal void Reset()
     {
-        outgoing.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
+        outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
         partsLive = false;
         chores.Clear();

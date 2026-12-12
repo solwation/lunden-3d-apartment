@@ -3744,7 +3744,10 @@ The web shares each home TV through the room (#2257: `cloudflare/cinema.js` Room
 `src/tvmedia.js`, `src/cinemaplayer.js`). The room sends a screen's state `{ q, owner, name, video, playing, position, at,
 tv: { on, ch } }` to the players its own presence check counts in front of that TV (`tvViewer`), at once when a player
 arrives, so a late join or a reconnect gets the TV as it stands. Only the controller changes it; the remote and E share an
-ordinary switch as a short claim, `tv`, release (`CinemaPlayer.shareTv`). The game joins the same packets:
+ordinary switch as a short claim, `tv`, release (`CinemaPlayer.shareTv`). The room silently drops what exceeds
+`PLAYERS.perSecond`, so both the web (`CinemaPlayer.retryRelease`) and the launcher (`SharedRoom.Released`, also for the
+BIO and the computers) send a `release` again after one second while the room still says they control the screen (#3022).
+The game joins the same packets:
 
 - **Launcher.** `unreal/Launcher/SharedHomeTv.cs` (hooked into `SharedRoom` by one-liners; it takes only the
   messages that name a home screen, so the BIO's screen-less cinema messages stay with the BIO, #2678) turns `shared tv screen k q [on ch | v | p]` into the

@@ -34,6 +34,42 @@ public sealed partial class PlayerBridgeTests
             using (var d = JsonDocument.Parse(room.Next()!.Json)) Assert.Equal(json, d.RootElement.GetRawText());
     }
 
+    // #3022: the room drops what exceeds its messages per second without a word, so a release is sent again while the room's
+    // state still says that we control the screen: a home TV, the BIO and a computer.
+    [Theory]
+    [InlineData("shared\ttv\tlounge\t{0}\t0", "\"screen\":\"lounge\",", "")]
+    [InlineData("shared\tci\t{0}\t0", "", "")]
+    [InlineData("shared\tpc\tpc-lime\t{0}\t0", "\"screen\":\"pc-lime\",", ",\"power\":true,\"app\":\"menu\"")]
+    public void ADroppedReleaseIsSentAgainUntilTheRoomLetsGo(string packet, string screen, string extra)
+    {
+        long clock = 10_000;
+        var room = new SharedRoom { Clock = () => clock };
+        void State(long q, string? owner)
+        {
+            using var m = JsonDocument.Parse("{\"t\":\"cinema\"," + screen + "\"k\":\"state\",\"now\":1,\"s\":{\"q\":" + q + ",\"owner\":"
+                + (owner == null ? "null" : $"\"{owner}\"") + ",\"name\":\"\",\"video\":\"\",\"playing\":false,\"position\":0,\"at\":1" + extra + "}}");
+            room.Receive("cinema", m.RootElement, id => id);
+        }
+        string? Kind() => room.Next("me") is { } c ? JsonDocument.Parse(c.Json).RootElement.GetProperty("k").GetString() : null;
+        void Say(string kind) { Assert.True(room.Offer(string.Format(CultureInfo.InvariantCulture, packet, kind))); Assert.Equal(kind, Kind()); }
+
+        Say("claim"); State(1, "me");
+        Say("release");
+        clock += 900; Assert.Null(Kind());              // not within the room's one-second window
+        clock += 200; Assert.Null(room.Next());         // (a round that sends the player's presence)
+        Assert.Equal("release", Kind());                // still ours: the first one was dropped
+        Assert.Null(Kind());
+        clock += 1100; Assert.Equal("release", Kind()); // and so was the second
+        State(2, null);
+        clock += 1100; Assert.Null(Kind());             // the room has let go
+        clock += 5000; Assert.Null(Kind());
+
+        Say("claim"); State(3, "me"); Say("release"); Say("claim");
+        clock += 5000; Assert.Null(Kind());             // taken again: the old release is not repeated
+        Say("release"); State(4, "other");
+        clock += 5000; Assert.Null(Kind());             // somebody else's now
+    }
+
     [Fact]
     public void HomeTvRowsMatchTheGameFixture()
     {

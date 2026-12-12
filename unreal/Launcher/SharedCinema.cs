@@ -77,11 +77,14 @@ internal sealed partial class SharedCinema
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException) { }
     }
 
+    internal bool Owns(string own) => state is { } s && Owner(s.Owner, own) == 1;
+    static int Owner(string? owner, string own) => owner == null ? 0 : owner == own || own.Length > 16 && owner == own[..16] ? 1 : 2;
+
     /// <summary>The row for the game's shared table (none before the room has told us the BIO's state).</summary>
     internal IEnumerable<string> Rows(string own)
     {
         if (state is not { } s) yield break;
-        int owner = s.Owner == null ? 0 : s.Owner == own || own.Length > 16 && s.Owner == own[..16] ? 1 : 2;
+        int owner = Owner(s.Owner, own);
         double position = s.Position;
         if (s.Playing) position += Math.Max(0, (s.ServerNow - s.At) / 1000) + (Environment.TickCount64 - s.Received) / 1000.0;
         position = Math.Min(MaxPosition, position);
