@@ -1,0 +1,125 @@
+// #2714: the web's Nerf blasters, foam darts and the Nerf target for the Unreal port, read from the web's own modules (never
+// typed in by hand). Writes tools/unreal-engine/nerf-params.json, which tools/unreal-engine/python/build_nerf.py turns into
+// BP_LundenNerf's defaults and baked sounds, and which tests/test_nerf.py checks the game against.
+//
+// It stores src/config.js TOYS.nerf (the board, the three blasters, the dart), LEVELS' floors (src/nerf.js nerfFloor),
+// TARGET and TARGET_SCORE, the target's ground (src/surroundings.js groundY), the muzzle literals of src/toys.js Blaster.onUse (0.3 m ahead, 0.03 up) and its recoil
+// (Blaster.tick), the score board's words (src/target.js draw) and the rise (Target.update), hashes of the web bodies the
+// Python side transcribes (stepNerf, nerfFloor, Darts.fire / update / impact, Blaster.onUse / tick, Target.points / hit /
+// reset / update / draw, sfx.nerf / pling / splat / click), and the web's own answers: stepNerf trajectories at 20 ms
+// steps and Target.points for a set of hits and shooting distances.
+//
+//   THREE_DIR=<node_modules/three> node tools/unreal-engine/export-nerf.mjs [--check]
+//
+// --check: exit 1 when the versioned file differs from what the web sources give now (stale), else 0.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { register } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..');
+const OUT = path.join(here, 'nerf-params.json');
+const three = process.env.THREE_DIR ?? path.join(root, 'node_modules/three');
+if (!fs.existsSync(path.join(three, 'build/three.module.js'))) {
+  console.error(`export-nerf: three.js not found at ${three} (set THREE_DIR)`); process.exit(2);
+}
+const base = pathToFileURL(three + '/').href;
+register('data:text/javascript,' + encodeURIComponent(`const base=${JSON.stringify(base)};export async function resolve(s,c,n){` +
+  `if(s==='three')return{url:base+'build/three.module.js',shortCircuit:true};` +
+  `if(s.startsWith('three/addons/'))return{url:base+'examples/jsm/'+s.slice(13),shortCircuit:true};return n(s,c);}`));
+globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+
+const src = (f) => pathToFileURL(path.join(root, 'src', f)).href;
+const text = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').replace(/\r\n/g, '\n'); // (a Windows checkout has CRLF)
+const THREE = await import('three');
+const { TOYS, LEVELS, TARGET, TARGET_SCORE } = await import(src('config.js'));
+const { stepNerf, nerfFloor } = await import(src('nerf.js'));
+const { groundY } = await import(src('surroundings.js'));
+
+const fail = (what) => { console.error(`export-nerf: ${what} not found`); process.exit(3); };
+const need = (re, file, what) => re.exec(text(file)) ?? fail(`${file} ${what}`);
+const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
+// a method or function body by its first line's indent: `  name(args) {` … the next line at that indent with `}`
+const method = (file, head, indent = '  ') => {
+  const at = text(file).indexOf('\n' + indent + head);
+  if (at < 0) fail(`${file} ${head}`);
+  const rest = text(file).slice(at + 1), end = rest.indexOf('\n' + indent + '}');
+  if (end < 0) fail(`${file} ${head} end`);
+  const body = rest.slice(0, end + indent.length + 2);
+  return { sha256: hash(body), lines: body.split('\n').length };
+};
+const sfxBody = (name) => {
+  const m = new RegExp(`\\n {2,4}${name}\\([^)]*\\) \\{\\n([\\s\\S]*?)\\n {2,4}\\},\\n`).exec(text('audio.js')) ?? fail(`audio.js sfx.${name}`);
+  return { sha256: hash(m[1]), lines: m[1].split('\n').length };
+};
+
+// src/toys.js Blaster.onUse: from = where().addScaledVector(dir, 0.3); dir.add((0, 0.03, 0)).normalize()
+const muzzle = need(/const from = this\.where\(\)\.addScaledVector\(dir, ([\d.]+)\);\s*this\.darts\.fire\(from, dir\.add\(new THREE\.Vector3\(0, ([\d.]+), 0\)\)\.normalize\(\)/, 'toys.js', 'Blaster.onUse muzzle');
+// Blaster.tick: kick decays dt * 6; position.z = held.z + 0.05 * kick; rotation.x = 0.05 + 0.2 * kick
+const recoil = need(/this\.kick = Math\.max\(0, this\.kick - dt \* ([\d.]+)\);\s*this\.model\.position\.z = T\.nerf\.held\.z \+ ([\d.]+) \* this\.kick;[^\n]*\n\s*this\.model\.rotation\.x = ([\d.]+) \+ ([\d.]+) \* this\.kick;/, 'toys.js', 'Blaster.tick recoil');
+const cooldown = need(/backVerb: 'hänga tillbaka blastern på'[\s\S]*?cooldown: ([\d.]+), useLabel: '([^']+)'/, 'toys.js', 'Blaster cooldown');
+// src/target.js draw: `Poäng: ${total}` and `Bästa skott: ${best}`; update: the rise over 0.6 s (smoothstep)
+const words = need(/fillText\(`([^`$]+)\$\{this\.score\.total\}`[\s\S]*?fillText\(`([^`$]+)\$\{this\.score\.best\}`/, 'target.js', 'draw');
+const rise = need(/const k = Math\.max\(0, Math\.min\(1, this\.k \+ \(show \? dt : -dt\) \/ ([\d.]+)\)\);/, 'target.js', 'update rise');
+const badge = need(/badge\(`([^$`]*)\$\{pts\}`/, 'target.js', 'hit badge');
+const pitch = need(/sfx\.pling\(p, [^?]+\? ([\d.]+) : ([\d.]+)\)/, 'target.js', 'hit pling pitch');
+
+// The web's own answers. stepNerf at the dart's 20 ms steps from a muzzle 1.5 m above the ground floor, three directions.
+const r6 = (v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 + 0 : v);
+const D = TOYS.nerf.dart;
+const flights = [[0, 0.03, -1], [0, 0.3, -1], [0.5, -0.2, -1]].map((d) => {
+  const dir = new THREE.Vector3(...d).normalize(), p = new THREE.Vector3(0, LEVELS[0].floor + 1.5, 0), v = dir.clone().multiplyScalar(D.speed);
+  const floor = nerfFloor(p) + 0.008, path = [[p.x, p.y, p.z]];
+  let travelled = 0;
+  for (let i = 0; i < 200 && travelled < D.range - 1e-7 && p.y > floor; i++) {
+    travelled += stepNerf(p, v, 0.02, D.range - travelled, floor);
+    path.push([p.x, p.y, p.z]);
+  }
+  return { dir: dir.toArray(), floor, travelled, path };
+});
+// Target.points: the web's own method text (src/target.js pulls in the whole page, so it is not imported), run with the face at
+// the origin (its local frame = the world's)
+const pointsText = need(/\n  points\(p, from\) \{\n([\s\S]*?)\n  \}\n/, 'target.js', 'points')[1];
+const points = new Function('T', `return function points(p, from) {\n${pointsText}\n};`)(TARGET);
+const face = { worldToLocal: (v) => v };
+const hits = [];
+for (const [x, y] of [[0, 0], [0.05, 0], [0.1, 0.05], [0.2, 0], [0.3, 0.1], [0.39, 0], [0.41, 0]])
+  for (const d of [1, 3, 5, 10])
+    hits.push({ at: [x, y], from: d, points: points.call({ pending: null, k: 1, face }, new THREE.Vector3(x, y, 0), new THREE.Vector3(0, 0, -d)) });
+
+const data = {
+  formatVersion: 1,
+  kind: 'lunden-nerf-params',
+  generator: 'tools/unreal-engine/export-nerf.mjs',
+  owner: '#2714',
+  units: 'web units: metres, seconds, radians; build_nerf.py converts lengths to centimetres and the web frame (x, y up, z) to Unreal (x, z, y)',
+  nerf: { ...TOYS.nerf, muzzle: Number(muzzle[1]), lift: Number(muzzle[2]), cooldown: Number(cooldown[1]), useLabel: cooldown[2],
+    recoil: { decay: Number(recoil[1]), back: Number(recoil[2]), pitch0: Number(recoil[3]), pitch: Number(recoil[4]) } },
+  floors: LEVELS.map((l) => l.floor),
+  target: { ...TARGET, range: TARGET.range.map(([upTo, k]) => [Number.isFinite(upTo) ? upTo : 1e9, k]), riseSeconds: Number(rise[1]),
+    ground: groundY(TARGET.x, TARGET.z), board: [words[1], words[2]], badge: badge[1], pitch: { bullseye: Number(pitch[1]), other: Number(pitch[2]) } },
+  targetScore: { ...TARGET_SCORE },
+  bodies: {
+    stepNerf: method('nerf.js', 'export function stepNerf(', ''), nerfFloor: { sha256: hash(need(/export const nerfFloor = [^\n]+/, 'nerf.js', 'nerfFloor')[0]) },
+    'Darts.fire': method('toys.js', 'fire(from, dir'), 'Darts.update': method('toys.js', 'update(dt) {\n    for (const d of this.list)'.split('\n')[0]),
+    'Darts.impact': method('toys.js', 'impact(d, from)'), 'Blaster.onUse': method('toys.js', 'onUse() {\n    const cam = this.camera, dir'.split('\n')[0]),
+    'Target.points': method('target.js', 'points(p, from)'), 'Target.hit': method('target.js', 'hit(p, from)'),
+    'Target.reset': method('target.js', 'reset()'), 'Target.update': method('target.js', 'update(dt, show)'), 'Target.draw': method('target.js', 'draw()'),
+  },
+  sounds: { nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
+    about: 'src/audio.js; build_nerf.py transcribes nerf, pling (at the two pitches), splat; click is lift_audio.bake("Click")' },
+  flights,
+  hits,
+  source: 'src/toys.js Darts / Blaster / nerfBoard, src/nerf.js stepNerf / nerfFloor, src/target.js Target, src/config.js TOYS.nerf / TARGET / TARGET_SCORE / LEVELS, src/audio.js',
+};
+
+const json = JSON.stringify(data, (_, v) => r6(v), 1) + '\n';
+if (process.argv.includes('--check')) {
+  const have = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+  if (have !== json) { console.error('export-nerf: nerf-params.json is stale (run export-nerf.mjs)'); process.exit(1); }
+  console.log('export-nerf: nerf-params.json is current');
+} else {
+  fs.writeFileSync(OUT, json);
+  console.log(`export-nerf: wrote ${path.relative(root, OUT)} (${data.flights.length} flights, ${data.hits.length} hits)`);
+}

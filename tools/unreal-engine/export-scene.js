@@ -46,6 +46,7 @@ import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, RUG_MATERIAL_IDS, materialChoices } from '../../src/materialcatalog.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
+import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
@@ -655,6 +656,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.of.set(flashlight.model, { id: FLASHLIGHT_ID, type: 'flashlight', name: flashlight.name,
       webId: null, source: 'src/config.js#TOYS.flashlight' });
     loose.flashlight = { flashlight, profile };
+    // #2714: the Nerf pegboard and its three blasters in Sovrum 2 (src/toys.js; built on their own seeded random)
+    const nerf = await exportNerf();
+    loose.root.add(nerf.board);
+    loose.of.set(nerf.board, { type: 'nerfboard', name: 'nerfväggen', webId: null, source: 'src/toys.js#nerfBoard; src/config.js#TOYS.nerf' });
+    loose.ownRandom ??= new Map();
+    loose.ownRandom.set(nerf.board, 2714);
+    nerf.blasters.forEach((blaster, i) => loose.ownRandom.set(blaster.model, 2715 + i));
+    nerf.blasters.forEach((blaster, i) => {
+      loose.root.add(blaster.model);
+      loose.holdables.push(blaster);
+      loose.of.set(blaster.model, { id: NERF_IDS[i], type: 'nerf-blaster', name: blaster.name, webId: null,
+        source: `src/toys.js#Blaster; src/config.js#TOYS.nerf (${blaster.i})` });
+    });
     // #2615, #2814: what the kitchen's storage holds on the web (src/stores.js, LIFE_FOOD / LIFE_TOOLS stock): the bread
     // and bun bags in the pantry, three plates in their wall cabinet, three drinking glasses in the glass cabinet, the
     // knives and the cheese slicer in the utensil drawer, the food in the fridge, the freezer and its drawers. The same

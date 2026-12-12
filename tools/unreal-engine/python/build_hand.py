@@ -12,7 +12,8 @@ on the ground, roofs and patios, turned in steps with R or the pad's RB, and a g
 (hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down. #2659: then a paddock pony
 under the view ray is patted (pony_hand.py). #2672: then E on another player's figure runs the marked row of their
 choice menu (peer_hand.py, shared_social.py). #2685: a click
-with the basketball in the hand shoots it (basket_hand.py, build_basketball.py, which builds before this). Build after build_save.py, build_indoor_cats.py and build_site.py, and
+with the basketball in the hand shoots it (basket_hand.py, build_basketball.py, which builds before this). #2714: a click
+with a Nerf blaster fires a dart and E on the Nerf target clears it (nerf_hand.py, build_nerf.py, which builds before this). Build after build_save.py, build_indoor_cats.py and build_site.py, and
 before build_player.py.
 """
 import hashlib
@@ -36,6 +37,7 @@ import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
+import nerf_hand  # noqa: E402
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 
@@ -139,7 +141,7 @@ def hob_refresh(g, hob, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False):
+          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -345,6 +347,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     n = g.fork(unrelated, 650)
     if basket:
         n = basket_hand.click(n, me)  # #2685: the basketball in the hand is shot
+    if nerf:
+        n = nerf_hand.click(n, me)  # #2714: a Nerf blaster in the hand fires a dart
     if remote:
         n = tv_hand.click(n, carry["items"])  # #2687: the TV remote's click works the TV it points at
     if drinks:
@@ -408,6 +412,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = pony_hand.try_use(h, acted)  # #2659: pat the paddock pony under the view ray
     if peer:
         h = peer_hand.try_use(h, acted)  # #2672: greet another player's figure under the view ray
+    if nerf:
+        h = nerf_hand.try_use(h, acted)  # #2714: E on the Nerf target clears its score
     if coffee:
         kitchen, missing = kitchen_actor(h, coffee)
         uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),
@@ -661,6 +667,9 @@ def main(argv):
     basket = basket_hand.present()  # #2685
     if basket:
         sources += (Path(basket_hand.__file__),)
+    nerf = nerf_hand.present()  # #2714
+    if nerf:
+        sources += (Path(nerf_hand.__file__),)
     remote = tv_hand.present()  # #2687
     if remote:
         sources += (Path(tv_hand.__file__),)
@@ -687,7 +696,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish)
+              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

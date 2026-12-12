@@ -1,0 +1,177 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "fixtures": {
+    "points": {
+      "cases": 28
+    },
+    "flights": [
+      {
+        "dir": [
+          0,
+          0.029987,
+          -0.99955
+        ],
+        "steps": 42,
+        "worstCm": 0.0019,
+        "travelled": 25.0
+      },
+      {
+        "dir": [
+          0,
+          0.287348,
+          -0.957826
+        ],
+        "steps": 43,
+        "worstCm": 0.0028,
+        "travelled": 25.0
+      },
+      {
+        "dir": [
+          0.440225,
+          -0.17609,
+          -0.880451
+        ],
+        "steps": 13,
+        "worstCm": 0.0007,
+        "travelled": 7.7455
+      }
+    ]
+  },
+  "play": [
+    {
+      "step": "take",
+      "held": 14,
+      "K": 1.0
+    },
+    {
+      "step": "hit",
+      "points": 8,
+      "total": 8,
+      "best": 8,
+      "badge": "🎯 +8",
+      "board": [
+        "Poäng: 8",
+        "Bästa skott: 8"
+      ],
+      "bullseyes": 0,
+      "dartAfter": [
+        1241.9,
+        2588.0,
+        129.439
+      ],
+      "shotFrom": [
+        844.9,
+        2570.0,
+        140.0
+      ]
+    },
+    {
+      "step": "splat",
+      "splats": 1
+    },
+    {
+      "step": "reset",
+      "board": [
+        "Poäng: 0",
+        "Bästa skott: 0"
+      ]
+    },
+    {
+      "step": "put back",
+      "K": 0.0
+    }
+  ],
+  "shots": {
+    "board": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          371.2,
+          906.0,
+          487.0
+        ],
+        "rotation": [
+          -6.34,
+          180.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "hit": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          844.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -3.005,
+          0.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "splat": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          844.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -12.838,
+          9.529
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "reset": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1124.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -9.926,
+          0.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "back": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          371.2,
+          906.0,
+          487.0
+        ],
+        "rotation": [
+          -6.34,
+          180.0
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "injectedClickRetries": 1
+}

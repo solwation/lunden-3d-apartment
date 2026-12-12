@@ -147,6 +147,16 @@ tools/unreal-engine/python/build_basketball.py  the hoop on the car park (kvarte
 tools/unreal-engine/tests/test_basketball.py  PIE: the contract's collisions, shots and flights frame by frame and the return, then E
                                    from the holder, a click at the rim (two points, the badge), E where it lies, a miss, a throw out
                                    over the east edge that comes back, E down and up; Saved/Basketball2685
+tools/unreal-engine/export-nerf.mjs        (#2714) writes/--checks nerf-params.json from src/toys.js, src/nerf.js, src/target.js and
+                                   src/config.js: the dart, muzzle, recoil, target, score words, body hashes, stepNerf flights and
+                                   Target.points answers; export-nerf.js exports the three blasters and the pegboard (l1007 zone)
+tools/unreal-engine/python/build_nerf.py      the Nerf target on the lawn (kvarteret Interaction level), eight darts and
+                                   BP_LundenNerf: FireHeld (a click with a blaster in the hand, nerf_hand.py in build_hand.py's
+                                   TryFlashlightClick), UseTarget (E on the target, in TryUse), the darts' stepNerf flight, the score,
+                                   badge and sounds (nerf_audio.py); build after build_basketball.py (its badge widget) and before
+                                   build_hand.py. Content/Lunden/Nerf is versioned in LFS: the committed BPC_LundenHand calls it
+tools/unreal-engine/tests/test_nerf.py        PIE: the contract's flights and points, then E on a blaster, a scoring click at the target,
+                                   the cooldown, a splat on the score board, E on the target, E to hang it back; Saved/Nerf2714
 tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
                                    Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
                                    frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
@@ -6903,6 +6913,55 @@ not ported yet.
 - **Left for later.** The web's carry pose that lifts the forearm forward (`src/ghosts.js` `carryPose`): the Unreal
   figure's arm hangs and the lamp points ahead from the hand. Other held categories (`hi`) are carried on the wire
   both ways but shown only for the flashlight.
+
+### Nerf blasters, darts and the Nerf target (#2356, #2714)
+
+- **Contract.** `tools/unreal-engine/export-nerf.mjs` reads the web's own modules into `nerf-params.json`:
+  `TOYS.nerf` (board, blasters, dart), `LEVELS` floors, `TARGET`, `TARGET_SCORE`, the target's ground
+  (`src/surroundings.js` `groundY`), the muzzle and recoil literals of `src/toys.js` `Blaster`, the score board's
+  words and the 0.6 s rise of `src/target.js`, SHA-256 of every web body the Python side transcribes (`stepNerf`,
+  `nerfFloor`, `Darts.fire` / `update` / `impact`, `Blaster.onUse`, `Target.points` / `hit` / `reset` / `update` /
+  `draw`, `sfx.nerf` / `pling` / `splat` / `click`) and the web's own answers: three `stepNerf` flights at 20 ms
+  steps and `Target.points` for 28 hits. `--check` exits 1 when the file is stale; `build_nerf.py` refuses to build
+  when a body hash differs from its `TRANSCRIBED` table (and `nerf_audio.py`'s for the sounds).
+- **Blasters.** `export-nerf.js` builds the three `Blaster`s and the pegboard (`nerfBoard`) on their own seeded
+  random, as loose things of the l1007 zone: `furn_nerf_blaster_0..2` are carry items (E takes, E on the board
+  spot hangs back, pocketable as on the web).
+- **Darts and target.** `build_nerf.py` puts into the kvarteret Interaction level the target (legs, strut, straw
+  backing, the ring face as a masked texture drawn like `faceTexture`, the post and the score board's two
+  TextRender lines) on the lawn at `TARGET`, eight darts (foam body and tip) and `BP_LundenNerf`.
+  `nerf_hand.py` hooks it into `BPC_LundenHand`: a click or the pad's RT with a blaster in the hand calls
+  `FireHeld` (a dart 0.3 m ahead of the blaster along the view, lifted 0.03, the 0.35 s cooldown, the shot sound,
+  the recoil), E on the target calls `UseTarget` (score cleared, click). Each frame `Step` runs `stepNerf` in closed
+  form (the range cut scales the step instead of bisecting; under 0.5 mm against the web), finds the face crossing
+  or a Visibility hit, scores with `Points` (ring x distance bonus), shows "🎯 +N" on the basketball's badge
+  widget, the pling (pitch 2 on a bullseye, 1.2 otherwise) and the splat, and bounces the dart off at 0.6 m/s. The
+  target rises while a blaster is held and sinks otherwise (smoothstep, hidden at the bottom). The score is kept in
+  the SaveGame slot `LundenNerfTarget` (the web's `lunden.target`).
+- **Not ported yet.** The paint splash (`marks.js`), the cat's reaction, breaking glass, the shared target
+  move after 50 points (`targetmove.js`), the daily score (`targetscore.js`), other players' darts and Nerf
+  combat; see the #2714 child issues.
+- **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
+  blaster 0, a scoring shot from 4 m, a second click inside the cooldown, a splat on the ground, E on the target,
+  and E to hang it back. Results: [#2714 verification](../verification/2714/README.md).
+
+#### G18 inventory (#2714)
+
+| Family | Web files | Where | Unreal |
+|---|---|---|---|
+| Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
+| Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
+| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported locally (#2714); move, daily score, splashes left |
+| Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart, arrow, ball | Not ported |
+| Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Not ported |
+| Lightsaber | `src/saber.js` | On the Nerf pegboard | Not ported |
+| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Not ported |
+| Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |
+| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
+| Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Not ported |
+| Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Not ported (shared: #2715) |
+| Paper balls | `src/paperball.js` | Thrown drawings | Not ported |
+| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | #2715 and later |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

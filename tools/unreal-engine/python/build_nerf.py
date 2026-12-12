@@ -1,0 +1,792 @@
+"""#2714: the Nerf blasters' darts and the Nerf target (src/toys.js Darts / Blaster, src/nerf.js stepNerf, src/target.js Target).
+
+    run-python.ps1 tools/unreal-engine/python/build_nerf.py [--check]
+
+nerf-params.json (export-nerf.mjs, from the web's own modules) gives the dart, the muzzle, the recoil, the target and its
+score. The blasters and the pegboard are the exported loose things of Sovrum 2 (export-nerf.js); this builder puts into the
+kvarteret Interaction level the target (the ring board on its stand, the score board on its post, at TARGET's spot on the east
+landing, all parts under one root that rises and sinks), eight darts (a blue foam body and its orange tip) and one
+BP_LundenNerf:
+  FireHeld(Held, HasHeld) -> Used   BPC_LundenHand.TryFlashlightClick (a click / the pad's RT, nerf_hand.py): a blaster in the
+                                    hand fires a dart (Blaster.onUse: 0.3 m ahead of the blaster along the view, 0.03 up), the
+                                    shot sound, the recoil (Blaster.tick); the blaster's cooldown.
+  UseTarget(Hit) -> Used            BPC_LundenHand.TryUse: E on the target clears its score (Target.reset), with the click.
+  every frame                       each dart's flight (stepNerf at the frame's step, its floor nerfFloor), what it meets: the
+                                    target's face scores (Target.points: ring x distance bonus; "+N" badge, the pling higher
+                                    for a bullseye, the board's "Poäng" / "Bästa skott"), any other surface stops it with the
+                                    splat (no paint mark yet) and it drops; the target rises while a blaster is in the hand
+                                    and sinks otherwise (Target.update, 0.6 s smoothstep), hidden when down.
+The score (total, best, hits) is kept in the SaveGame slot LundenNerfTarget (the web's localStorage lunden.target).
+Build after build_clubhouse.py and before build_hand.py.
+"""
+
+import hashlib
+import json
+import math
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import basket_flight as v
+import lift_audio
+import nerf_audio
+import player_parts as pp
+from build_clubhouse import LEVEL, PROJECT, material
+from build_drawings import ensure_asset, save
+from build_network_peers import local_value
+
+PARAMS = Path(__file__).resolve().parents[1] / "nerf-params.json"
+AUDIO_PARAMS = Path(__file__).resolve().parents[1] / "audio-params.json"
+FOLDER = "/Game/Lunden/Nerf"
+ACTOR = FOLDER + "/BP_LundenNerf"
+SAVEGAME = FOLDER + "/SG_LundenNerfTarget"
+FACE_TEXTURE = FOLDER + "/T_LundenNerfTargetFace"
+FACE_MATERIAL = FOLDER + "/M_LundenNerfTargetFace"
+SOUNDS = FOLDER + "/Audio"
+EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
+ATTENUATION = "/Game/Lunden/Audio/ATT_LundenWindowWind"  # (window_audio.py: the web panner's inverse model, ref 1.2 m)
+BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # (the web's stats.js badge line, build_basketball.py)
+FLAG = "Lunden.Nerf"
+TAG = "nerf:2714"
+SLOT = "LundenNerfTarget"
+BADGE_SECONDS = 2.6  # (stats.js badge, as the basketball's)
+ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
+K, S, A, UMG = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:", "/Script/UMG."
+OBJECT = BP.get_object_reference_type(u.Actor.static_class())
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+
+
+def params():
+    P = json.loads(PARAMS.read_text(encoding="utf-8"))
+    if P.get("formatVersion") != 1 or P.get("kind") != "lunden-nerf-params":
+        raise RuntimeError(f"{PARAMS}: not a version 1 nerf-params.json (run export-nerf.mjs)")
+    for key, sha in nerf_audio.TRANSCRIBED.items():
+        if P["sounds"][key]["sha256"] != sha:
+            raise RuntimeError(f"src/audio.js sfx.{key} changed: re-transcribe it in nerf_audio.py, then update TRANSCRIBED")
+    for key, sha in TRANSCRIBED.items():
+        if P["bodies"][key]["sha256"] != sha:
+            raise RuntimeError(f"The web's {key} changed: re-transcribe it in build_nerf.py, then update TRANSCRIBED")
+    return P
+
+
+# the web bodies this file transcribes (nerf-params.json bodies); a changed body fails the build until re-transcribed
+TRANSCRIBED = {
+    "stepNerf": "092f61a2eab2d1070ed53bcd4df79798d25449778bbb2386ad9a1c20aaabb3b2",
+    "nerfFloor": "aa2f227d209e8555b5b8fc98b2a4da11672c79ce574eb1150975c724dbc7f32b",
+    "Darts.fire": "2879cb5431e1ecc7e39165f584009a12a634cc665920d91eb6ee907268d1d447",
+    "Darts.update": "540dbeaaea90a72d07a1ce8f38be87b22f2d1d36dc6bc0596c08916eb917df77",
+    "Darts.impact": "da7c5d37188e055f009c73a294bf3d306f24c737a764e2ab4f7f2002185a188d",
+    "Blaster.onUse": "e2f96eab1b92e7391df3d10aad4e523a1912a0d14b2922bc14deb2f31e5adbe6",
+    "Target.points": "39f4ada7a0bc63d0774d950f96b9a6dd7134b0ad453b91f1bc053b774912acca",
+    "Target.hit": "6153b8e75dd8cff00d7b46d5b7e8ad3c8c81ef839b0d3423dc0b2a22bdc0bc56",
+    "Target.reset": "e72aed1b4164d82585889309c382a513cd54c40b0f06f5c5cce6f28c43452418",
+    "Target.update": "e8ebd0574b667b55143d841b6c797342b9c59807b26d9ffedf52ef2a9d57444e",
+    "Target.draw": "aeebf768bbf575f0562ba16b674c7f4e6977347cc341911cfb710d5523093362",
+}
+
+
+# ---------- the target's geometry: src/target.js, in the target's own frame (web metres, its face towards local −z) ----------
+
+def web_to_unreal(p):
+    return [p[0] * 100, p[2] * 100, p[1] * 100]
+
+
+class Frame:
+    """The target group's transform: at (T.x, ground, T.z), turned T.rot degrees about y (three.js)."""
+
+    def __init__(self, T, ground):
+        self.T, self.ground, self.th = T, ground, math.radians(T["rot"])
+
+    def point(self, lx, ly, lz, ground=True):
+        c, s = math.cos(self.th), math.sin(self.th)
+        return web_to_unreal([self.T["x"] + lx * c + lz * s, (self.ground if ground else 0) + ly, self.T["z"] - lx * s + lz * c])
+
+    def axis(self, lx, ly, lz):
+        """a direction (unit length when the input is): the turn only, no metres-to-cm scale"""
+        c, s = math.cos(self.th), math.sin(self.th)
+        x, y, z = lx * c + lz * s, ly, -lx * s + lz * c
+        return [x, z, y]
+
+
+def euler_axes(rx, rz):
+    """three.js Euler (rx, 0, rz) in XYZ order: the part's local x, y, z axes in the group frame."""
+    cx, sx, cz, sz = math.cos(rx), math.sin(rx), math.cos(rz), math.sin(rz)
+    # R = Rx(rx) * Rz(rz)
+    m = [[cz, -sz, 0], [cx * sz, cx * cz, -sx], [sx * sz, sx * cz, cx]]
+    return [[m[r][c] for r in range(3)] for c in range(3)]
+
+
+def parts(T):
+    """[shape, centre (group-local), axes (x, y, z) group-local, size along those axes, colour] after Target's constructor."""
+    ident = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    out = []
+    for s in (-1, 1):
+        out.append(("box", [s * 0.32, (T["y"] + 0.5) / 2 - 0.05, 0.08], euler_axes(0, s * 0.06), [0.05, T["y"] + 0.5, 0.05], 0x9a7448))
+    out.append(("box", [0, (T["y"] + 0.2) / 2 - 0.08, 0.45], euler_axes(-0.35, 0), [0.05, T["y"] + 0.2, 0.05], 0x9a7448))
+    # the straw backing: a cylinder rotateX(pi/2): its axis along local z
+    out.append(("cylinder", [0, T["y"], 0.03], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [2 * (T["r"] + 0.03), 2 * (T["r"] + 0.03), 0.06], 0xcdb37a))
+    out.append(("box", [-0.68, 0.42, 0.08], ident, [0.04, 0.85, 0.04], 0x9a7448))
+    out.append(("box", [-0.68, 0.8, 0.055], ident, [0.5, 0.25, 0.004], 0x2c3a2e))  # the score board (PlaneGeometry 0.5 x 0.25)
+    return out
+
+
+def face_png(path, rings, size=256):
+    """src/target.js faceTexture: the rings from the outside in, yellow / red / white, thin dark lines; transparent outside."""
+    colours = ["#ffd21a", "#ffd21a", "#d8252b", "#f4f1ea", "#d8252b", "#f4f1ea"]
+    rgb = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in colours]
+    n, half, rows = len(rings), size / 2, []
+    for y in range(size):
+        row = bytearray([0])
+        for x in range(size):
+            d = math.hypot(x + 0.5 - half, y + 0.5 - half) / half
+            if d >= 1:
+                row += bytes((0, 0, 0, 0))
+                continue
+            i = min(n - 1, int(d * n))
+            edge = abs(d * n - round(d * n)) * half / n < 0.75 and round(d * n) > 0
+            c = (34, 34, 34) if edge else rgb[i] if i < len(rgb) else (244, 241, 234)
+            row += bytes((*c, 255))
+        rows.append(bytes(row))
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)  # noqa: E731
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) + \
+        chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
+def import_file(path, folder, name):
+    task = u.AssetImportTask()
+    for field, value in {"filename": str(path), "destination_path": folder, "destination_name": name,
+                         "automated": True, "replace_existing": True, "save": False}.items():
+        task.set_editor_property(field, value)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    asset = ASSETS.load_asset(folder + "/" + name)
+    if not asset:
+        raise RuntimeError(f"Could not import {path}")
+    return asset
+
+
+def face_material(P, stamp):
+    mat = ASSETS.load_asset(FACE_MATERIAL) if ASSETS.does_asset_exist(FACE_MATERIAL) else None
+    if mat and ASSETS.get_metadata_tag(mat, FLAG) == stamp:
+        return mat
+    staging = PROJECT / "Saved" / "LundenNerf"
+    staging.mkdir(parents=True, exist_ok=True)
+    png = staging / "T_LundenNerfTargetFace.png"
+    face_png(png, P["target"]["rings"])
+    tex = import_file(png, FOLDER, FACE_TEXTURE.rsplit("/", 1)[1])
+    tex.set_editor_property("srgb", True)
+    save(tex)
+    if mat is None:
+        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(FACE_MATERIAL.rsplit("/", 1)[1], FOLDER, u.Material, u.MaterialFactoryNew())
+    else:
+        MEL.delete_all_material_expressions(mat)
+    mat.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
+    mat.set_editor_property("two_sided", False)
+    sample = MEL.create_material_expression(mat, u.MaterialExpressionTextureSample, -400, 0)
+    sample.set_editor_property("texture", tex)
+    MEL.connect_material_property(sample, "RGB", u.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(sample, "A", u.MaterialProperty.MP_OPACITY_MASK)
+    rough = MEL.create_material_expression(mat, u.MaterialExpressionConstant, -400, 300)
+    rough.set_editor_property("r", 0.9)
+    MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    MEL.recompile_material(mat)
+    ASSETS.set_metadata_tag(mat, FLAG, stamp)
+    save(mat)
+    return mat
+
+
+def sounds(stamp):
+    """The baked waves (Effects class; the click is the lift buttons' same sfx.click)."""
+    effects = ASSETS.load_asset(EFFECTS)
+    if not effects:
+        raise RuntimeError(f"Missing sound class {EFFECTS} (build_audio.py)")
+    staging = PROJECT / "Saved" / "LundenNerf"
+    staging.mkdir(parents=True, exist_ok=True)
+    made = {}
+    for key, samples in (("Shot", nerf_audio.nerf), ("PlingBull", lambda: nerf_audio.pling(2)), ("Pling", lambda: nerf_audio.pling(1.2)),
+                         ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click"))):
+        name = "SW_LundenNerf" + key
+        path = f"{SOUNDS}/{name}"
+        sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+        if not sound or ASSETS.get_metadata_tag(sound, FLAG) != stamp:
+            wav = staging / (name + ".wav")
+            nerf_audio.write(wav, samples())
+            sound = import_file(wav, SOUNDS, name)
+            if not isinstance(sound, u.SoundWave):
+                raise RuntimeError(f"Could not import {wav}")
+            sound.set_editor_property("sound_class_object", effects)
+            ASSETS.set_metadata_tag(sound, FLAG, stamp)
+            save(sound)
+        made[key] = sound
+    return made
+
+
+def savegame():
+    if ASSETS.does_asset_exist(SAVEGAME):
+        return ASSETS.load_asset(SAVEGAME).generated_class()
+    bp = BP.create_blueprint_asset_with_parent(SAVEGAME, u.SaveGame.static_class())
+    pp.variables(bp, {"Total": pp.INT, "Best": pp.INT, "Hits": pp.INT})
+    pp.compiled(bp)
+    save(bp)
+    return bp.generated_class()
+
+
+# ---------- BP_LundenNerf ----------
+
+def aget(g, name, i):
+    return g.item(g.get(name), i)
+
+
+def aset(g, name, i, value):
+    g.run(A + "Array_Set", TargetArray=g.get(name), Index=i, Item=value, bSizeToFit=False)
+
+
+def variables(sg_class, badge_class):
+    vecs, reals, bools = pp.array(pp.VEC), pp.array(pp.REAL), pp.array(pp.BOOL)
+    snd = BP.get_object_reference_type(u.SoundBase.static_class())
+    return {
+        # constants (instance-editable, set by install from nerf-params.json)
+        "Speed": pp.REAL, "Gravity": pp.REAL, "Range": pp.REAL, "Floors": reals, "FloorSplit": pp.REAL, "Muzzle": pp.REAL,
+        "Lift": pp.REAL, "Cooldown": pp.REAL, "RecoilDecay": pp.REAL, "RecoilBack": pp.REAL, "RecoilPitch": pp.REAL,
+        "Rings": pp.array(pp.INT), "RangeUpTo": reals, "RangeBonus": pp.array(pp.INT), "Radius": pp.REAL,
+        "RiseSeconds": pp.REAL, "Depth": pp.REAL, "Ground": pp.REAL, "FaceCentre": pp.VEC, "FaceNormal": pp.VEC,
+        "BoardWords": pp.array(pp.STRING), "BadgeWords": pp.STRING, "Volume": pp.REAL,
+        "Darts": pp.array(OBJECT), "Tips": pp.array(OBJECT), "TargetRoot": OBJECT, "TargetParts": pp.array(OBJECT),
+        "BoardLines": pp.array(BP.get_object_reference_type(u.TextRenderActor.static_class())), "BlasterTags": pp.array(pp.NAME), "Blasters": pp.array(OBJECT),
+        "ShotSound": snd, "PlingBullSound": snd, "PlingSound": snd, "SplatSound": snd, "ClickSound": snd,
+        "Attenuation": BP.get_object_reference_type(u.SoundAttenuation.static_class()),
+        # state
+        "DPos": vecs, "DVel": vecs, "DFrom": vecs, "DFloor": reals, "DTravel": reals, "DFlying": bools, "DSpent": bools,
+        "Next": pp.INT, "LastFire": pp.REAL, "Kick": pp.REAL, "KickActor": OBJECT, "KickBase": pp.VEC, "KickPitch": pp.REAL,
+        "K": pp.REAL, "Total": pp.INT, "Best": pp.INT, "Hits": pp.INT, "Ignore": pp.array(OBJECT),
+        "Badge": BP.get_object_reference_type(badge_class), "BadgeT": pp.REAL, "BadgeText": pp.STRING,
+        "Score": BP.get_object_reference_type(sg_class),
+        # test log
+        "Shots": pp.INT, "Splats": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
+    }
+
+
+def play(g, sound, at):
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get(sound), Location=at, VolumeMultiplier=g.get("Volume"),
+          AttenuationSettings=g.get("Attenuation"))
+
+
+def graphs(bp, base, sg_class, badge_class):
+    hand_class = pp.class_path(HAND)
+
+    # Load / Save / Draw: the score (Target.save, draw)
+    g, _ = pp.function(bp, "LoadScore")
+    exists = g.branch(g.pure("GameplayStatics:DoesSaveGameExist", SlotName=SLOT, UserIndex=0))
+    fresh = g.fork(exists, g.y + 300)
+    fresh.set("Score", fresh.cast(fresh.pure("GameplayStatics:CreateSaveGameObject", SaveGameClass=sg_class.get_path_name()),
+                                  ["CastToSaveGame"], u.SaveGame.static_class(), sg_class))
+    loaded = g.pure("GameplayStatics:LoadGameFromSlot", SlotName=SLOT, UserIndex=0)
+    g.set("Score", g.cast(loaded, ["CastToSaveGame"], u.SaveGame.static_class(), sg_class))
+    for name in ("Total", "Best", "Hits"):
+        g.set(name, g.get(name, sg_class.get_path_name(), g.get("Score")))
+
+    g, _ = pp.function(bp, "SaveScore")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Score")))
+    for name in ("Total", "Best", "Hits"):
+        g.set(name, g.get(name), sg_class.get_path_name(), g.get("Score"))
+    g.run("GameplayStatics:SaveGameToSlot", SaveGameObject=g.get("Score"), SlotName=SLOT, UserIndex=0)
+
+    g, _ = pp.function(bp, "DrawBoard")
+    for i, name in enumerate(("Total", "Best")):
+        comp = g.get("TextRender", "/Script/Engine.TextRenderActor", aget(g, "BoardLines", i))
+        words = g.pure(S + "Concat_StrStr", A=aget(g, "BoardWords", i), B=g.pure(S + "Conv_IntToString", InInt=g.get(name)))
+        g.run("TextRenderComponent:K2_SetText", comp, Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
+
+    # Points(P, From) -> Points, Ring: Target.points on the face (FaceCentre, FaceNormal, Radius; cm)
+    g, p = pp.function(bp, "Points", [("P", pp.VEC), ("From", pp.VEC)], [("Points", pp.INT), ("Ring", pp.INT)])
+    raised = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("K"), B=0.999))
+    g.fork(raised, g.y + 300).ret(Points=0, Ring=-1)
+    radial = v.f(g, "Divide", A=g.op("VSize", A=v.sub(g, p["P"], g.get("FaceCentre"))), B=g.get("Radius"))
+    rings = g.get("Rings")
+    ring = local_value(g, "RingIndex", pp.INT, g.op("FFloor", A=v.f(g, "Multiply", A=radial,
+                                                                 B=g.op("Conv_IntToDouble", InInt=g.pure(A + "Array_Length", TargetArray=rings)))))
+    outside = g.branch(g.op("Less_IntInt", A=ring, B=g.pure(A + "Array_Length", TargetArray=rings)))
+    g.fork(outside, g.y + 300).ret(Points=0, Ring=-1)
+    d = g.op("VSize", A=v.sub(g, p["From"], p["P"]))
+    upto, i, done = g.loop(g.get("RangeUpTo"))
+    body = g
+    body.branch(body.op("LessEqual_DoubleDouble", A=d, B=upto))
+    body.ret(Points=body.op("Multiply_IntInt", A=body.item(rings, ring), B=body.item(body.get("RangeBonus"), i)), Ring=ring)
+    g = g.fork(done, g.y + 400)
+    g.ret(Points=0, Ring=-1)
+
+    # HitTarget(P, From): Target.hit
+    g, p = pp.function(bp, "HitTarget", [("P", pp.VEC), ("From", pp.VEC)], [("Points", pp.INT)])
+    pts_node = g.node_of(base + "Points", P=p["P"], From=p["From"])
+    pts = local_value(g, "Pts", pp.INT, pp.out(pts_node, "Points"))
+    ring = local_value(g, "HitRing", pp.INT, pp.out(pts_node, "Ring"))
+    g.branch(g.op("Greater_IntInt", A=pts, B=0))
+    g.set("Total", g.op("Add_IntInt", A=g.get("Total"), B=pts))
+    g.set("Hits", g.op("Add_IntInt", A=g.get("Hits"), B=1))
+    g.set("Best", g.op("Max", A=g.get("Best"), B=pts))
+    g.set("LastPoints", pts)
+    g.set("TargetHits", g.op("Add_IntInt", A=g.get("TargetHits"), B=1))
+    g.run(base + "SaveScore")
+    g.run(base + "DrawBoard")
+    g.set("BadgeText", g.pure(S + "Concat_StrStr", A=g.get("BadgeWords"), B=g.pure(S + "Conv_IntToString", InInt=pts)))
+    g.set("BadgeT", BADGE_SECONDS)
+    bull = g.op("EqualEqual_IntInt", A=ring, B=0)
+    g.set("Bullseyes", g.op("Add_IntInt", A=g.get("Bullseyes"), B=g.op("SelectInt", A=1, B=0, bPickA=bull)))
+    other = g.branch(bull)
+    play(g, "PlingBullSound", p["P"])
+    g.ret(Points=pts)
+    o = g.fork(other, g.y + 300)
+    play(o, "PlingSound", p["P"])
+    o.ret(Points=pts)
+
+    # UseTarget(Hit) -> Used: E on the target (any of its parts) clears the score (Target.reset)
+    g, p = pp.function(bp, "UseTarget", [("Hit", OBJECT)], [("Used", pp.BOOL)])
+    mine = g.branch(g.op("BooleanAND", A=g.pure(K + "IsValid", Object=p["Hit"]),
+                         B=g.pure(A + "Array_Contains", TargetArray=g.get("TargetParts"), ItemToFind=p["Hit"])))
+    g.fork(mine, g.y + 300).ret(Used=False)
+    g.set("Total", 0)
+    g.set("Best", 0)
+    g.set("Hits", 0)
+    g.set("Resets", g.op("Add_IntInt", A=g.get("Resets"), B=1))
+    g.run(base + "SaveScore")
+    g.run(base + "DrawBoard")
+    play(g, "ClickSound", g.get("FaceCentre"))
+    g.ret(Used=True)
+
+    # FindBlasters: the exported blasters (the actors tagged with their carry ids, as the basketball's BallTag)
+    g, _ = pp.function(bp, "FindBlasters")
+    g.run(A + "Array_Clear", TargetArray=g.get("Blasters"))
+    tag, _, done = g.loop(g.get("BlasterTags"))
+    body = g
+    found = body.pure("GameplayStatics:GetAllActorsWithTag", Tag=tag, result="OutActors")
+    body.branch(body.op("Greater_IntInt", A=body.pure(A + "Array_Length", TargetArray=found), B=0))
+    body.run(A + "Array_Add", TargetArray=body.get("Blasters"), NewItem=body.item(found, 0))
+
+    # Show(Index, Visible) / PlaceDart(Index, Flat): the dart's body along its flight and its tip behind it (the web's lookAt
+    # turns the dart's +z along the velocity, and its tip sits at local z -0.041: behind, kept as on the web)
+    g, p = pp.function(bp, "Show", [("Index", pp.INT), ("Visible", pp.BOOL)])
+    for name in ("Darts", "Tips"):
+        g.run("Actor:SetActorHiddenInGame", target=aget(g, name, p["Index"]), bNewHidden=g.op("Not_PreBool", A=p["Visible"]))
+
+    g, p = pp.function(bp, "PlaceDart", [("Index", pp.INT), ("Flat", pp.BOOL)])
+    vel = aget(g, "DVel", p["Index"])
+    vx, vy, _ = v.brk(g, vel)
+    level = v.vec(g, vx, vy, 0)
+    level = g.op("SelectVector", A=v.vec(g, 1, 0, 0), B=level, bPickA=g.op("Less_DoubleDouble", A=g.op("VSize", A=level), B=1e-3))
+    axis = local_value(g, "Axis", pp.VEC, g.op("Normal", A=g.op("SelectVector", A=level, B=vel, bPickA=p["Flat"]), Tolerance=1e-8))
+    rot = local_value(g, "Turn", pp.ROT, g.op("MakeRotFromZ", Z=axis))
+    pos = aget(g, "DPos", p["Index"])
+    g.run("Actor:K2_SetActorLocationAndRotation", target=aget(g, "Darts", p["Index"]), NewLocation=pos, NewRotation=rot, bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=aget(g, "Tips", p["Index"]), NewLocation=v.sub(g, pos, v.mul(g, axis, 4.1)),
+          NewRotation=rot, bSweep=False, bTeleport=True)
+
+    # Fire(From, Dir): Darts.fire
+    g, p = pp.function(bp, "Fire", [("From", pp.VEC), ("Dir", pp.VEC)])
+    count = g.pure(A + "Array_Length", TargetArray=g.get("Darts"))
+    i = local_value(g, "Slot", pp.INT, g.op("Percent_IntInt", A=g.get("Next"), B=count))
+    g.set("Next", g.op("Add_IntInt", A=g.get("Next"), B=1))
+    _, _, fz = v.brk(g, p["From"])
+    floor = g.op("SelectFloat", A=g.item(g.get("Floors"), 1), B=g.item(g.get("Floors"), 0),
+                 bPickA=g.op("Greater_DoubleDouble", A=fz, B=g.get("FloorSplit")))
+    aset(g, "DPos", i, p["From"])
+    aset(g, "DFrom", i, p["From"])
+    aset(g, "DVel", i, v.mul(g, p["Dir"], g.get("Speed")))
+    aset(g, "DFloor", i, floor)
+    aset(g, "DTravel", i, 0.0)
+    aset(g, "DFlying", i, True)
+    aset(g, "DSpent", i, False)
+    g.run(base + "Show", Index=i, Visible=True)
+    g.run(base + "PlaceDart", Index=i, Flat=False)
+    g.set("Shots", g.op("Add_IntInt", A=g.get("Shots"), B=1))
+
+    # FireHeld(Held, HasHeld) -> Used: Blaster.onUse
+    g, p = pp.function(bp, "FireHeld", [("Held", OBJECT), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
+    g.set("Asks", g.op("Add_IntInt", A=g.get("Asks"), B=1))  # (test log: every click with something in the hand)
+    g.branch(p["HasHeld"])
+    blaster = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=p["Held"]))
+    g.fork(blaster, g.y + 300).ret(Used=False)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    ready = g.branch(g.op("GreaterEqual_DoubleDouble", A=v.f(g, "Subtract", A=now, B=g.get("LastFire")), B=g.get("Cooldown")))
+    g.fork(ready, g.y + 300).ret(Used=True)  # (a click within the cooldown is the blaster's, not a put-down)
+    g.set("LastFire", now)
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    dir_ = local_value(g, "Ahead", pp.VEC, g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", camera)))
+    at = local_value(g, "At", pp.VEC, g.pure("Actor:K2_GetActorLocation", target=p["Held"]))
+    from_ = v.add(g, at, v.mul(g, dir_, g.get("Muzzle")))
+    aim = g.op("Normal", A=v.add(g, dir_, v.vec(g, 0, 0, g.get("Lift"))), Tolerance=1e-8)
+    g.run(base + "Fire", From=from_, Dir=aim)
+    play(g, "ShotSound", at)
+    # the recoil (Blaster.tick): from the pose the hand gave it
+    same = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=g.get("KickActor"), B=p["Held"])))
+    root = g.pure("Actor:K2_GetRootComponent", target=p["Held"])
+    g.set("KickActor", p["Held"])
+    g.set("KickBase", g.get("RelativeLocation", "/Script/Engine.SceneComponent", root))
+    g.set("KickPitch", pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.get("RelativeRotation", "/Script/Engine.SceneComponent", root)), "Pitch"))
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(same, pp.inp(join, "execute"))
+    g.set("Kick", 1.0)
+    g.ret(Used=True)
+
+    # Impact(Index, Point, Normal, OnFace, Old): Darts.impact (the face scores; anything else splats; both bounce off and fall)
+    g, p = pp.function(bp, "Impact", [("Index", pp.INT), ("Point", pp.VEC), ("Normal", pp.VEC), ("OnFace", pp.BOOL)])
+    i = p["Index"]
+    aset(g, "DSpent", i, True)
+    face = g.branch(p["OnFace"])
+    g.run(base + "HitTarget", P=p["Point"], From=aget(g, "DFrom", i))
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    other = g.fork(face, g.y + 300)
+    other.set("Splats", other.op("Add_IntInt", A=other.get("Splats"), B=1))
+    pp.link(other.exec, pp.inp(join, "execute"))
+    play(g, "SplatSound", p["Point"])
+    aset(g, "DPos", i, v.add(g, p["Point"], v.mul(g, p["Normal"], 3)))
+    aset(g, "DVel", i, v.mul(g, p["Normal"], 60))
+
+    # Step(Index, Dt): stepNerf (Unreal cm, z up) and what the dart meets on the way (Darts.update)
+    g, p = pp.function(bp, "Step", [("Index", pp.INT), ("Dt", pp.REAL)])
+    i, dt = p["Index"], p["Dt"]
+    g.branch(aget(g, "DFlying", i))
+    old = local_value(g, "Old", pp.VEC, aget(g, "DPos", i))
+    vel = local_value(g, "Vel", pp.VEC, aget(g, "DVel", i))
+    floor = local_value(g, "Floor", pp.REAL, v.f(g, "Add", A=aget(g, "DFloor", i), B=0.8))
+    remaining = local_value(g, "Left", pp.REAL, v.f(g, "Subtract", A=g.get("Range"), B=aget(g, "DTravel", i)))
+    grav = g.get("Gravity")
+    vx, vy, vz = v.brk(g, vel)
+    _, _, pz = v.brk(g, old)
+
+    def drop(h, t):  # vz t - g t^2 / 2
+        return v.f(h, "Subtract", A=v.f(h, "Multiply", A=vz, B=t), B=v.f(h, "Multiply", A=v.f(h, "Multiply", A=grav, B=0.5), B=v.f(h, "Multiply", A=t, B=t)))
+
+    landed = local_value(g, "Landed", pp.BOOL, g.op("LessEqual_DoubleDouble", A=v.f(g, "Add", A=pz, B=drop(g, dt)), B=floor))
+    root_ = g.op("Sqrt", A=v.f(g, "Add", A=v.f(g, "Multiply", A=vz, B=vz),
+                                 B=v.f(g, "Multiply", A=v.f(g, "Multiply", A=grav, B=2), B=g.op("FMax", A=0, B=v.f(g, "Subtract", A=pz, B=floor)))))
+    land_t = g.op("FClamp", Value=v.f(g, "Divide", A=v.f(g, "Add", A=vz, B=root_), B=grav), Min=0, Max=dt)
+    t = local_value(g, "T", pp.REAL, g.op("SelectFloat", A=land_t, B=dt, bPickA=landed))
+
+    def length(h, tt):
+        return h.op("VSize", A=v.vec(h, v.f(h, "Multiply", A=vx, B=tt), v.f(h, "Multiply", A=vy, B=tt), drop(h, tt)))
+
+    # beyond the range: the web bisects for the time whose arc length is the rest; within a frame the arc is straight to well
+    # under a millimetre, so the time is scaled down in proportion
+    over = g.op("Greater_DoubleDouble", A=length(g, t), B=remaining)
+    t2 = local_value(g, "T2", pp.REAL, g.op("SelectFloat", A=v.f(g, "Multiply", A=t, B=v.f(g, "Divide", A=remaining, B=g.op("FMax", A=length(g, t), B=1e-6))),
+                                            B=t, bPickA=over))
+    landed2 = local_value(g, "Landed2", pp.BOOL, g.op("BooleanAND", A=landed, B=g.op("Not_PreBool", A=over)))
+    dist = local_value(g, "Dist", pp.REAL, length(g, t2))
+    ox, oy, _ = v.brk(g, old)
+    nz = g.op("SelectFloat", A=floor, B=g.op("FMax", A=floor, B=v.f(g, "Add", A=pz, B=drop(g, t2))), bPickA=landed2)
+    new = local_value(g, "New", pp.VEC, v.vec(g, v.f(g, "Add", A=ox, B=v.f(g, "Multiply", A=vx, B=t2)),
+                                              v.f(g, "Add", A=oy, B=v.f(g, "Multiply", A=vy, B=t2)), nz))
+    aset(g, "DPos", i, new)
+    aset(g, "DVel", i, v.vec(g, vx, vy, v.f(g, "Subtract", A=vz, B=v.f(g, "Multiply", A=grav, B=t2))))
+    aset(g, "DTravel", i, v.f(g, "Add", A=aget(g, "DTravel", i), B=dist))
+    # what the dart meets between Old and New (only an unspent dart; Darts.impact)
+    fresh = g.branch(g.op("Not_PreBool", A=aget(g, "DSpent", i)))
+    n = g.get("FaceNormal")
+    a = v.dot(g, v.sub(g, old, g.get("FaceCentre")), n)
+    b = v.dot(g, v.sub(g, new, g.get("FaceCentre")), n)
+    crossing = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=a, B=0), B=g.op("LessEqual_DoubleDouble", A=b, B=0))
+    hit_p = local_value(g, "FaceHit", pp.VEC, v.add(g, old, v.mul(g, v.sub(g, new, old),
+                                                                  v.f(g, "Divide", A=a, B=g.op("FMax", A=v.f(g, "Subtract", A=a, B=b), B=1e-6)))))
+    on_face = g.op("BooleanAND", A=crossing, B=g.op("BooleanAND", A=g.op("Less_DoubleDouble",
+                                                                         A=g.op("VSize", A=v.sub(g, hit_p, g.get("FaceCentre"))), B=g.get("Radius")),
+                                                                     B=g.op("GreaterEqual_DoubleDouble", A=g.get("K"), B=0.999)))
+    missed = g.branch(on_face)
+    g.run(base + "Impact", Index=i, Point=hit_p, Normal=n, OnFace=True)
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    w = g.fork(missed, g.y + 400)
+    hit, point, normal = v.trace(w, old, new)
+    clear = w.branch(hit)
+    w.run(base + "Impact", Index=i, Point=point, Normal=normal, OnFace=False)
+    # every way on joins: the face, a surface, nothing met, a spent dart
+    for pin in (w.exec, clear, fresh):
+        pp.link(pin, pp.inp(after, "execute"))
+    # on the floor: it lies there; past the range: gone
+    pos = aget(g, "DPos", i)
+    _, _, now_z = v.brk(g, pos)
+    on_floor = g.branch(g.op("Greater_DoubleDouble", A=now_z, B=floor))
+    flying_on = g
+    far = flying_on.branch(flying_on.op("Less_DoubleDouble", A=aget(flying_on, "DTravel", i), B=v.f(flying_on, "Subtract", A=flying_on.get("Range"), B=0.01)))  # (the web's 1e-7 m; the scaled step ends within 0.01 cm)
+    flying_on.run(base + "PlaceDart", Index=i, Flat=False)
+    gone = flying_on.fork(far, flying_on.y + 300)
+    aset(gone, "DFlying", i, False)
+    gone.run(base + "Show", Index=i, Visible=False)
+    down = g.fork(on_floor, g.y + 600)
+    ox2, oy2, _ = v.brk(down, aget(down, "DPos", i))
+    aset(down, "DPos", i, v.vec(down, ox2, oy2, floor))
+    aset(down, "DFlying", i, False)
+    down.run(base + "PlaceDart", Index=i, Flat=True)
+
+
+def frame_graph(bp, base):
+    g, p = pp.function(bp, "Frame", [("Dt", pp.REAL)])
+    dt = p["Dt"]
+    # the blasters' level streams in after BeginPlay: look them up again until all are found
+    few = g.op("Less_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Blasters")),
+               B=g.pure(A + "Array_Length", TargetArray=g.get("BlasterTags")))
+    found = g.branch(g.op("Not_PreBool", A=few))
+    look = g.fork(found, g.y + 250)
+    look.run(base + "FindBlasters")
+    look.run(A + "Array_Append", TargetArray=look.get("Ignore"), SourceArray=look.get("Blasters"))
+    rejoin = g.named("Utilities|FlowControl|Sequence")
+    g.step(rejoin, exec_out="then_0")
+    pp.link(look.exec, pp.inp(rejoin, "execute"))
+    dart, i, done = g.loop(g.get("Darts"))
+    g.run(base + "Step", Index=i, Dt=dt)
+    g = g.fork(done, g.y + 300)
+    # the recoil (Blaster.tick)
+    g.set("Kick", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("Kick"), B=v.f(g, "Multiply", A=dt, B=g.get("RecoilDecay")))))
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    r = g.fork(pp.out(seq, "then_0"), g.y + 300)
+    r.branch(r.pure(K + "IsValid", Object=r.get("KickActor")))  # (a branch each: a Blueprint AND reads both sides)
+    r.branch(r.pure(K + "IsValid", Object=r.pure("Actor:GetAttachParentActor", target=r.get("KickActor"))))
+    root = r.pure("Actor:K2_GetRootComponent", target=r.get("KickActor"))
+    r.run("SceneComponent:K2_SetRelativeLocation", root, NewLocation=v.sub(r, r.get("KickBase"), v.vec(r, v.f(r, "Multiply", A=r.get("Kick"), B=r.get("RecoilBack")), 0, 0)),
+          bSweep=False, bTeleport=True)
+    rel = r.node_of("KismetMathLibrary:BreakRotator", InRot=r.get("RelativeRotation", "/Script/Engine.SceneComponent", root))
+    r.run("SceneComponent:K2_SetRelativeRotation", root, NewRotation=r.op("MakeRotator", Roll=pp.out(rel, "Roll"), Yaw=pp.out(rel, "Yaw"),
+          Pitch=v.f(r, "Add", A=r.get("KickPitch"), B=v.f(r, "Multiply", A=r.get("Kick"), B=r.get("RecoilPitch")))), bSweep=False, bTeleport=True)
+    # the target rises while a blaster is in the hand (Target.update)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    hand_ok = u.load_class(None, pp.class_path(HAND))
+    if hand_ok:
+        typed = pp.cast_component(g, hand, HAND)
+        show = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), typed), B=0),
+                    B=g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)))
+    else:
+        show = False
+    step = v.f(g, "Divide", A=g.op("SelectFloat", A=dt, B=v.f(g, "Multiply", A=dt, B=-1), bPickA=show), B=g.get("RiseSeconds"))
+    g.set("K", g.op("FClamp", Value=v.f(g, "Add", A=g.get("K"), B=step), Min=0, Max=1))
+    k = g.get("K")
+    e = v.f(g, "Multiply", A=v.f(g, "Multiply", A=k, B=k), B=v.f(g, "Subtract", A=3, B=v.f(g, "Multiply", A=2, B=k)))
+    root = g.get("TargetRoot")
+    at = g.pure("Actor:K2_GetActorLocation", target=root)
+    ax, ay, _ = v.brk(g, at)
+    g.run("Actor:K2_SetActorLocation", target=root, NewLocation=v.vec(g, ax, ay, v.f(g, "Subtract", A=g.get("Ground"),
+                                                                                       B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=1, B=e), B=g.get("Depth")))),
+          bSweep=False, bTeleport=True)
+    hidden = g.op("LessEqual_DoubleDouble", A=k, B=0.001)
+    g.run("Actor:SetActorHiddenInGame", target=root, bNewHidden=hidden)
+    part, _, done = g.loop(g.get("TargetParts"))
+    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=hidden)
+    g = g.fork(done, g.y + 300)
+    # the badge
+    g.set("BadgeT", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("BadgeT"), B=dt)))
+    g.branch(g.pure(K + "IsValid", Object=g.get("Badge")))
+    up = g.op("Greater_DoubleDouble", A=g.get("BadgeT"), B=0)
+    hide = g.branch(up)
+    g.run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="HitTestInvisible")
+    g.run(pp.class_path(BADGE) + ":ShowLine", g.get("Badge"), Text=g.get("BadgeText"))
+    g.fork(hide, g.y + 300).run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="Collapsed")
+
+    events = pp.events(bp)
+    pp.event(events, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
+    events.run(base + "FindBlasters")
+    events.run(base + "LoadScore")
+    events.run(base + "DrawBoard")
+    # the darts' state, one per dart actor
+    dart, _, done = events.loop(events.get("Darts"))
+    body = events
+    for name, value in (("DPos", body.op("MakeVector")), ("DVel", body.op("MakeVector")), ("DFrom", body.op("MakeVector"))):
+        body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=value)
+    for name in ("DFloor", "DTravel"):
+        body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=0.0)
+    for name in ("DFlying", "DSpent"):
+        body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=False)
+    events = events.fork(done, events.y + 300)
+    events.set("Ignore", events.get("Darts"))
+    events.run(A + "Array_Append", TargetArray=events.get("Ignore"), SourceArray=events.get("Tips"))
+    events.run(A + "Array_Add", TargetArray=events.get("Ignore"), NewItem=events.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
+    events.run(A + "Array_Append", TargetArray=events.get("Ignore"), SourceArray=events.get("Blasters"))
+    widget = events.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(BADGE))
+    pp.feed(widget, "OwningPlayer", events.pure("GameplayStatics:GetPlayerController", PlayerIndex=0))
+    events.step(widget)
+    events.set("Badge", pp.out(widget, "ReturnValue"))
+    events.run(UMG + "UserWidget:AddToViewport", events.get("Badge"), ZOrder=2)
+    events.run(UMG + "Widget:SetVisibility", events.get("Badge"), InVisibility="Collapsed")
+    tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 900)
+    events.run(base + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
+
+
+def make_controller(P, digest, sg_class, badge_class):
+    existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
+    if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest:
+        return existing.generated_class()
+    if existing:  # rebuild in place: the saved level holds an instance
+        names = [str(n) for n in BP.list_graph_names(existing)]
+        if "EventGraph" in names:
+            editor = pp.GRAPH.get_graph_editor_by_name(existing, "EventGraph")
+            editor.remove_nodes([n for n in editor.list_all_nodes() if n.get_class().get_name() != "K2Node_FunctionEntry"])
+        for name in names:
+            if name not in ("EventGraph", "UserConstructionScript"):
+                BP.remove_function_graph(existing, name)
+    bp = existing or BP.create_blueprint_asset_with_parent(ACTOR, u.Actor.static_class())
+    if not bp:
+        raise RuntimeError("Could not create " + ACTOR)
+    base = pp.class_path(ACTOR) + ":"
+    vars_ = variables(sg_class, badge_class)
+    pp.variables(bp, vars_)
+    for name in vars_:
+        BP.set_blueprint_variable_instance_editable(bp, name, True)
+    graphs(bp, base, sg_class, badge_class)
+    frame_graph(bp, base)
+    pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    tick = defaults.get_editor_property("primary_actor_tick")
+    tick.set_editor_property("start_with_tick_enabled", True)
+    defaults.set_editor_property("primary_actor_tick", tick)
+    ASSETS.set_metadata_tag(bp, FLAG, digest)
+    save(bp)
+    return bp.generated_class()
+
+
+# ---------- the level ----------
+
+def mesh_actor(actors, shape, centre, x, z, size, colour, label, tags, mat=None, collision="NoCollision", movable=True):
+    mesh = ASSETS.load_asset("/Engine/BasicShapes/" + {"box": "Cube", "cylinder": "Cylinder", "plane": "Plane"}[shape])
+    rotation = u.MathLibrary.make_rot_from_xz(u.Vector(*x), u.Vector(*z))
+    actor = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*centre), rotation)
+    actor.set_actor_label(label)
+    actor.tags = [u.Name(t) for t in tags]
+    comp = actor.static_mesh_component
+    if movable:
+        comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    comp.set_material(0, mat or material(colour))
+    comp.set_collision_profile_name(collision)
+    actor.set_actor_scale3d(u.Vector(size[0] / 100, size[1] / 100, size[2] / 100))
+    return actor
+
+
+def install(world, actors, P, cls, sounds_, face_mat):
+    for actor in actors.get_all_level_actors():
+        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller")) and not actors.destroy_actor(actor):
+            raise RuntimeError("Could not replace " + actor.get_actor_label())
+    T = P["target"]
+    ground_cm = T["ground"] * 100  # (src/surroundings.js groundY at the target, from the contract)
+    fr = Frame(T, ground_cm / 100)
+    root = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*fr.point(0, 0, 0)))
+    root.set_actor_label("Nerf target")
+    root.tags = [u.Name(TAG), u.Name("nerf:target")]
+    root.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    pieces = []
+    for i, (shape, c, axes, size, colour) in enumerate(parts(T)):
+        ax, ay, az = axes
+        x = fr.axis(*ax)
+        if shape == "cylinder":  # the Unreal cylinder's axis is its Z: the web part's local y (after its rotateX) is along z
+            z = fr.axis(*ay)
+            dims = [size[0] * 100, size[1] * 100, size[2] * 100]
+        else:  # boxes: Unreal X/Y/Z = the part's x / z / y (the export's (x, y, z) -> (x, z, y))
+            z = fr.axis(*ay)
+            dims = [size[0] * 100, size[2] * 100, size[1] * 100]
+        part = mesh_actor(actors, "box" if shape == "box" else "cylinder", fr.point(*c), x, z, dims, colour, f"Nerf target part {i}",
+                          [TAG, "nerf:target"], collision="BlockAllDynamic")
+        part.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        pieces.append(part)
+    # the ring face: a plane (its normal +Z) facing the group's local −z, just in front of the backing
+    normal = fr.axis(0, 0, -1)
+    face = mesh_actor(actors, "plane", fr.point(0, T["y"], -0.001), fr.axis(1, 0, 0), normal, [2 * T["r"] * 100, 2 * T["r"] * 100, 1],
+                      0xffffff, "Nerf target face", [TAG, "nerf:target"], mat=face_mat, collision="BlockAllDynamic")
+    face.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+    pieces.append(face)
+    # the score board's two lines (src/target.js draw: 30 px bold at 52/128, 24 px at 96/128 of the 0.5 x 0.25 m board)
+    lines = []
+    for i, (row, px) in enumerate(((52, 30), (96, 24))):
+        up = 0.25 * (0.5 - row / 128) + 0.25 * px / 128 * 0.35
+        text = actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*fr.point(-0.68, 0.8 + up, 0.05)),
+                                             u.MathLibrary.make_rot_from_xz(u.Vector(*normal), u.Vector(0, 0, 1)))
+        text.set_actor_label(f"Nerf target board line {i}")
+        text.tags = [u.Name(TAG), u.Name("nerf:target")]
+        comp = text.get_component_by_class(u.TextRenderComponent)
+        comp.set_mobility(u.ComponentMobility.MOVABLE)
+        comp.set_horizontal_alignment(u.HorizTextAligment.EHTA_CENTER)
+        comp.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_CENTER)
+        comp.set_world_size(25 * px / 128)
+        comp.set_text_render_color(u.Color(0xf3, 0xef, 0xe2, 255))
+        comp.set_text(u.Text(P["target"]["board"][i] + "0"))
+        text.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        lines.append(text)
+    # eight darts: a blue foam body (r 6.5 mm, 7 cm) and its orange tip (r 7 mm, 1.2 cm), hidden until fired
+    darts, tips = [], []
+    for i in range(P["nerf"]["dart"]["max"]):
+        body = mesh_actor(actors, "cylinder", [0, 0, -5000], [1, 0, 0], [0, 0, 1], [1.3, 1.3, 7], 0x1f6fff, f"Nerf dart {i}", [TAG])
+        tip = mesh_actor(actors, "cylinder", [0, 0, -5000], [1, 0, 0], [0, 0, 1], [1.4, 1.4, 1.2], 0xff8a1a, f"Nerf dart tip {i}", [TAG])
+        for a in (body, tip):
+            a.set_actor_hidden_in_game(True)
+            a.static_mesh_component.set_editor_property("cast_shadow", True)
+        darts.append(body)
+        tips.append(tip)
+    controller = actors.spawn_actor_from_class(cls, u.Vector(*fr.point(0, T["y"], 0)))
+    controller.set_actor_label("Nerf controller")
+    controller.tags = [u.Name("nerf:controller")]
+    N, D = P["nerf"], P["nerf"]["dart"]
+    height = T["y"] + T["r"] + 0.03  # the top of the backing: the highest part
+    master = json.loads(AUDIO_PARAMS.read_text(encoding="utf-8"))["masterGain"]
+    controller.set_editor_properties({
+        "Speed": D["speed"] * 100, "Gravity": D["gravity"] * 100, "Range": D["range"] * 100,
+        "Floors": [f * 100 for f in P["floors"]], "FloorSplit": (P["floors"][1] + 0.3) * 100, "Muzzle": N["muzzle"] * 100,
+        "Lift": N["lift"], "Cooldown": N["cooldown"], "RecoilDecay": N["recoil"]["decay"], "RecoilBack": N["recoil"]["back"] * 100,
+        "RecoilPitch": math.degrees(N["recoil"]["pitch"]), "Rings": T["rings"], "RangeUpTo": [r[0] * 100 for r in T["range"]],
+        "RangeBonus": [r[1] for r in T["range"]], "Radius": T["r"] * 100, "RiseSeconds": T["riseSeconds"],
+        "Depth": (height + 0.05) * 100, "Ground": ground_cm, "FaceCentre": u.Vector(*fr.point(0, T["y"], -0.001)),
+        "FaceNormal": u.Vector(*normal), "BoardWords": T["board"], "BadgeWords": T["badge"], "Volume": master,
+        "Darts": darts, "Tips": tips, "TargetRoot": root, "TargetParts": pieces + lines, "BoardLines": lines,
+        "BlasterTags": [u.Name("furn_nerf_blaster_%d" % i) for i in range(3)],
+        "ShotSound": sounds_["Shot"], "PlingBullSound": sounds_["PlingBull"], "PlingSound": sounds_["Pling"],
+        "SplatSound": sounds_["Splat"], "ClickSound": sounds_["Click"], "Attenuation": ASSETS.load_asset(ATTENUATION),
+        "K": 1.0, "LastFire": -10.0,
+    })
+    if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
+        raise RuntimeError("Could not save the Nerf target in the Interaction level")
+
+
+def validate(actors, P, cls):
+    live = actors.get_all_level_actors()
+    controllers = [a for a in live if a.actor_has_tag("nerf:controller")]
+    parts_ = [a for a in live if a.actor_has_tag(TAG)]
+    want = 1 + len(parts(P["target"])) + 1 + 2 + 2 * P["nerf"]["dart"]["max"]
+    if len(controllers) != 1 or controllers[0].get_class() != cls or len(parts_) != want:
+        raise RuntimeError(f"Expected one Nerf controller and {want} parts, found {len(controllers)}, {len(parts_)}")
+    measured = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+    tags = [i["id"] for i in measured["interaction"]["carry"]["items"] if i["id"].startswith("furn_nerf_blaster_")]
+    if len(tags) != 3:  # (the blasters themselves are in the l1007 zone's level, found by their ids at play)
+        raise RuntimeError(f"Expected the three exported blasters as carry items, found {len(tags)} (import the l1007 zone)")
+    u.log(f"LUNDEN_NERF_OK parts={len(parts_)} blasters={len(tags)}")
+
+
+def build(check):
+    P = params()
+    digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
+    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__)):
+        digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
+    digest = digest.hexdigest()
+    if check:
+        cls = u.load_class(None, pp.class_path(ACTOR))
+        if not cls or ASSETS.get_metadata_tag(ASSETS.load_asset(ACTOR), FLAG) != digest:
+            raise RuntimeError("BP_LundenNerf is missing or stale: run build_nerf.py")
+    else:
+        sg = savegame()
+        badge_class = u.load_class(None, pp.class_path(BADGE))
+        if not badge_class:
+            raise RuntimeError("Build the basketball (its badge widget) first")
+        cls = make_controller(P, digest, sg, badge_class)
+    world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
+    if not world or not cls:
+        raise RuntimeError("The kvarteret Interaction level and the Nerf controller are required")
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    if not check:
+        install(world, actors, P, cls, sounds(digest), face_material(P, digest))
+    validate(actors, P, cls)
+
+
+if __name__ == "__main__":
+    build("--check" in sys.argv[1:])
