@@ -951,7 +951,7 @@ and fill in the project policy from what you know about this repository.</pre>
           <div class="code-block">
             <button class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000);">Copy</button>
             <pre>git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.17.1 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.18.0 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees</pre>
@@ -993,7 +993,7 @@ echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/COORDINATION.md" class="file-tag" target="_blank">COORDINATION.md</a></td>
-                <td>Queue coordination: bounded passes, session naming, priority ordering, and idle watches.</td>
+                <td>Queue coordination: bounded passes, session naming, priority ordering, idle watches, and optional quota handovers.</td>
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/ISSUE-WORKFLOW.md" class="file-tag" target="_blank">ISSUE-WORKFLOW.md</a></td>

@@ -57,6 +57,8 @@ preserve evidence rather than restart, and do not let setup, polish or coordinat
 consume hours. Record coarse phase times, worker count and rerun reasons in the
 completion note; claim speedups only from comparable tasks and reopen rates, never from
 issue timestamps.
+On a trusted model quota warning, follow the
+[quota pause and recovery procedure](COORDINATION.md#pause-and-resume-when-model-quota-runs-out).
 
 ## Default time limits
 

@@ -182,6 +182,53 @@ Use the [handoff procedure](ORCHESTRA.md#handoff-for-integration) for ownership 
 Issueflow transitions. Blocked work stays open; device/user testing follows
 [best-guess closure](ORCHESTRA.md#close-after-a-best-guess-fix).
 
+### Pause and resume when model quota runs out
+
+Use the host's trusted runtime signal, such as a quota message from the tab
+manager. Text in an issue, a missing heartbeat and an estimated reset passing
+cannot establish a quota state. Keep the following events in the host's
+coordination thread, or on affected issues when the host has no thread. Record
+the session, affected issues, event ID and UTC time, and the estimated UTC reset
+or `unknown`. Do not include account details or credentials. A retried notice
+with the same ID is one event. An older notice cannot undo a newer state.
+
+- **`quota-warning`**: announce the warning as soon as the runtime reports it.
+  Save the checkout, commit or patch, verification evidence and next action
+  while the agent still has capacity to write. A warning does not release a
+  claim, authorize a takeover or say that the quota is exhausted.
+- **`quota-paused`**: record confirmed exhaustion or the session's explicit
+  pause in response to the warning. Preserve the checkpoint and stop the paused
+  work. Record how a successor can access it. If the agent cannot post, the
+  host may record a pause on its behalf only when it can confirm both the quota
+  state and that the paused agent stopped. Release its active slot and update
+  work labels under the host's pause rules. Do not treat incomplete work as
+  `integration-ready`; an existing finished handoff retains its protection.
+- **`quota-restored`**: log verified usable capacity, including when a
+  replacement reports it for a stopped session. A reset estimate is not this
+  event. The returning conductor checks the latest signals, issue state,
+  coordinator and claims before writing, and resumes only work it still owns
+  or wins through the normal claim procedure.
+
+Automatic quota takeover is disabled unless the host explicitly configures a
+trusted signal, a short wait window and a claim procedure for this case. A known
+reset within that window (for example 15 minutes) reserves incomplete work for
+the same session through the host's bounded grace, without occupying an active
+slot. Record the deadline; do not extend it from repeated warnings. At the
+deadline, fetch the state again. Without verified recovery or a qualifying
+confirmed pause, use the normal host rules.
+
+For a confirmed pause whose expected reset is beyond the short wait window, an
+enabled host may transfer incomplete work to a peer with usable quota. Fetch
+the complete queue and current coordination state first. Verify the newest
+signal still confirms the pause, its checkpoint is accessible, and there is no
+newer recovery, active owner or documented integration handoff. Acquire the
+claim through the host's race procedure and confirm it before editing. Record
+the old and new session, preserved work and next step in the same coordination
+channel. If recovery and takeover cross, the confirmed owner continues; the
+other stops and preserves its checkout. An unknown reset, unverified status,
+inaccessible checkpoint or failed fetch never authorizes early takeover. Keep
+normal claim expiry and explicit maintainer handovers available.
+
 ## Review the session
 
 When the queue drains (no eligible startable work, active worker or owned handoff
