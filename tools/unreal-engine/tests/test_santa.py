@@ -43,6 +43,7 @@ EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(700)
 SOFA = ((377, 905, 150), 90, -12)       # from the TV's side: the sofa, Santa and the coffee table
 TV = ((400, 1100, 150), -90, -6)        # from the sofa: the living-room TV
+GREET = ((377, 1010, 150), 90, -20)     # a step in front of him: within HOLD.reach of his pick box (SOFA is just beyond it)
 
 
 def ms(value):
@@ -71,6 +72,7 @@ def santa_test():
     bridge = Path(bridge)
     if not (bridge / "santa-2710-fixture").is_file():
         raise RuntimeError("Use a private bridge directory with the santa-2710-fixture marker")
+    quick = (bridge / "quick").is_file()
     packet = bridge / "world-time.csv"
     packet.unlink(missing_ok=True)
     cinema = bridge / "cinema"
@@ -181,11 +183,17 @@ def santa_test():
         pc.set_control_rotation(u.Rotator(yaw=math.degrees(math.atan2(d.y, d.x)), pitch=math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))), roll=0))
 
     def key(name):
+        """As test_river_fishing.press: held until the game sees it down (its frames are slower than the editor's)."""
         game, pc = state["game"], state["pc"]
+        bound = u.Key()
+        bound.import_text(name)
         u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", pc)
-        yield from frames(2)
+        while not pc.is_input_key_down(bound):
+            yield from wait(name + " down")
+        yield from seconds(.1)
         u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
-        yield from frames(2)
+        while pc.is_input_key_down(bound):
+            yield from wait(name + " up")
         yield from seconds(.3)
 
     def photo(label, where=None):
@@ -211,42 +219,52 @@ def santa_test():
         write(civil(VISITS["before"]["civil"]))
         yield from play()
         lounge = tv()
-        row = yield from visit("before")
-        check("before_tv_untouched", not row["tvOn"] and not row["locked"], **row)
-        yield from photo("unreal-before", SOFA)
+        if not quick:  # (a `quick` marker in the bridge: only the greeting and the gift, for working on them)
+            row = yield from visit("before")
+            check("before_tv_untouched", not row["tvOn"] and not row["locked"], **row)
+            yield from photo("unreal-before", SOFA)
 
-        # without the launcher: the programme cannot be loaded, the TV still his
-        row = yield from visit("arrives")
-        check("tv_locked_on", row["tvOn"] and row["locked"] and row["words"] == C["tv"]["words"]["unloadable"], **row)
-        lounge.call_method("Toggle")  # (E / the remote: the web refuses it)
-        yield from frames(4)
-        check("tv_refuses_off", lounge.get_editor_property("Powered") and get("Refusals") >= 1, refusals=get("Refusals"))
-        row = yield from visit("leaves")
-        check("tv_given_back", not row["tvOn"] and not row["locked"] and str(lounge.get_editor_property("Caption").get_editor_property("text")) == "", **row)
+            # without the launcher: the programme cannot be loaded, the TV still his
+            row = yield from visit("arrives")
+            check("tv_locked_on", row["tvOn"] and row["locked"] and row["words"] == C["tv"]["words"]["unloadable"], **row)
+            lounge.call_method("Toggle")  # (E / the remote: the web refuses it)
+            yield from frames(4)
+            check("tv_refuses_off", lounge.get_editor_property("Powered") and get("Refusals") >= 1, refusals=get("Refusals"))
+            row = yield from visit("leaves")
+            check("tv_given_back", not row["tvOn"] and not row["locked"] and str(lounge.get_editor_property("Caption").get_editor_property("text")) == "", **row)
 
-        # with the launcher's film check (controlled picture)
-        lounge.set_editor_property("Bridge", cinema.as_posix())
-        yield from visit("before")
-        row = yield from visit("sitting")
-        t0 = time.monotonic()
-        while get("TvWords") != f"{C['tv']['title']} (testbild)" and time.monotonic() - t0 < 20:
-            answer_films()
-            yield from wait("the film's answer")
-        dyn = lounge.get_editor_property("Dynamic")
-        check("programme_picture", get("TvWords") == f"{C['tv']['title']} (testbild)" and lounge.get_editor_property("FilmState") == 1
-              and dyn.get_scalar_parameter_value("HasThumb") == 1.0 and dyn.get_scalar_parameter_value("Film") == 1.0,
-              words=get("TvWords"), films=result.get("films"))
-        yield from photo("unreal-sitting", SOFA)
-        yield from photo("unreal-programme", TV)
+            # with the launcher's film check (controlled picture)
+            lounge.set_editor_property("Bridge", cinema.as_posix())
+            yield from visit("before")
+            row = yield from visit("sitting")
+            t0 = time.monotonic()
+            while get("TvWords") != f"{C['tv']['title']} (testbild)" and time.monotonic() - t0 < 20:
+                answer_films()
+                yield from wait("the film's answer")
+            dyn = lounge.get_editor_property("Dynamic")
+            check("programme_picture", get("TvWords") == f"{C['tv']['title']} (testbild)" and lounge.get_editor_property("FilmState") == 1
+                  and dyn.get_scalar_parameter_value("HasThumb") == 1.0 and dyn.get_scalar_parameter_value("Film") == 1.0,
+                  words=get("TvWords"), films=result.get("films"))
+            yield from photo("unreal-sitting", SOFA)
+            yield from photo("unreal-programme", TV)
+        else:
+            yield from visit("sitting")
 
         # the greeting, the laugh and the gift
-        view(SOFA)
+        view(GREET)
         look_at(get("SitCentre"))
-        yield from frames(4)
-        check("prompt_santa", get("LastLine") == "Hälsa på tomten · E", line=get("LastLine"))
+        yield from frames(10)
+        cam = state["pc"].player_camera_manager
+        eye = cam.get_camera_location()
+        check("prompt_santa", get("LastLine") == "Hälsa på tomten · E", line=get("LastLine"), reach=get("Reach"),
+              toCentre=round((get("SitCentre") - eye).length(), 1), eye=str(eye), view=str(cam.get_camera_rotation()),
+              aim=state["santa"].call_method("AimSanta"), box=state["santa"].call_method("AimBox", (get("SitCentre"), get("PickExtent"), get("PickYaw"))),
+              sight=state["santa"].call_method("ClearSight", (eye, get("SitCentre"))), allowed=state["santa"].call_method("InputAllowed", (False,)))
         yield from key("E")
         words = str(get("Speech").get_editor_property("text"))
+        moved = (state["pc"].player_camera_manager.get_camera_location() - eye).length()
         check("greeting_words", get("Greeted") == 1 and words in ("HO HO HO", "God jul") and not get("Speech").get_editor_property("hidden_in_game"), words=words)
+        check("greeting_not_a_seat", moved < 5 and get("SeatsMoved") > 0, moved=round(moved, 1), seatsTaken=get("SeatsMoved"))  # (E on him does not sit down on the sofa behind him)
         yield from photo("unreal-greeting")
         t0 = time.monotonic()
         while get("Given") < 1 and time.monotonic() - t0 < 20:
@@ -271,28 +289,32 @@ def santa_test():
         yield from frames(3)
         yield from key("LeftMouseButton")
         placed_at = anchor.get_actor_location()
-        check("placed", get("Held") == -1 and get("SlotPlaced")[slot] and placed_at.z < 20, at=str(placed_at))
+        check("placed", get("Held") == -1 and get("SlotPlaced")[slot] and placed_at.z < 60, at=str(placed_at))  # (the floor or the coffee table)
         look_at(placed_at + u.Vector(0, 0, 4))
         yield from frames(3)
         yield from key("E")
         check("taken_again", get("Held") == slot, held=get("Held"))
-        view(SOFA)
+        view(GREET)
         look_at(get("SitCentre"))
-        yield from frames(3)
+        yield from frames(10)
+        before = {"line": get("LastLine"), "aim": state["santa"].call_method("AimSanta"), "held": get("Held"),
+                  "eye": str(state["pc"].player_camera_manager.get_camera_location())}
         yield from key("E")
         yield from seconds(3.0)
-        check("busy_hands", get("Given") == 1 and get("Message") == C["gifts"]["words"]["busy"] and get("Greeted") == 2, message=get("Message"))
+        check("busy_hands", get("Given") == 1 and get("Message") == C["gifts"]["words"]["busy"] and get("Greeted") == 2, message=get("Message"), greeted=get("Greeted"), before=before)
         view(((330, 1000, 150), 90, -55))
         yield from frames(3)
         yield from key("LeftMouseButton")
         check("placed_again", get("Held") == -1 and get("Placed") == 2)
+        if quick:
+            return
 
         row = yield from visit("sleeping")
         check("asleep", row["state"] == 2 and not get("Zzz").get_editor_property("hidden_in_game"), zzz=str(get("Zzz").get_editor_property("text")))
         yield from photo("unreal-sleeping", SOFA)
         row = yield from visit("leaves")
         check("after_visit", not row["tvOn"] and not row["sitShown"] and not row["sleepShown"] and get("SlotPlaced")[slot]
-              and not anchor.get_editor_property("hidden"), **row)
+              and not anchor.get_editor_property("hidden") and get("SeatsMoved") == 0, seatsTaken=get("SeatsMoved"), **row)
         yield from photo("unreal-after", SOFA)
 
         # the game restarted: asleep (late join), and on Christmas Day

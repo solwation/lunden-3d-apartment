@@ -43,7 +43,7 @@ from build_drawings import ensure_asset
 from build_network_peers import local_value
 from build_pilot_doors import blueprint
 
-FOLDER = "/Game/Lunden/Generated/Santa"
+FOLDER = "/Game/Lunden/Generated/ChristmasEve"  # not Generated/Santa: on Windows that is the zone `santa` folder import_world.py clears
 PATH = FOLDER + "/BP_LundenSanta"
 WIDGET = FOLDER + "/WBP_LundenSantaPrompt"
 TEXT = FOLDER + "/M_LundenSantaText"
@@ -68,7 +68,7 @@ TINY = 1e-6
 MESSAGE_S = 3.0      # s a message stays under the crosshair (the web's badge; *guess*)
 SPEECH_UP = 30.0     # cm over the head where the greeting stands (the web's speech bubble over `head`; *guess*)
 RATE = 48000
-FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "ApplyState", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
+FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
              "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "ShowLine", "Say", "TickSanta")
 
 
@@ -324,9 +324,41 @@ def apply_state(bp):
     g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=True, bPropagateToChildren=False)
     actor, _, done = g.loop(g.get("SitActors"))
     g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=g.op("NotEqual_IntInt", A=g.get("State"), B=1))
+    g.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=ieq(g, g.get("State"), 1))
     s = g.fork(done, g.y + 300)
     actor, _, _ = s.loop(s.get("SleepActors"))
     s.run("Actor:SetActorHiddenInGame", actor, bNewHidden=s.op("NotEqual_IntInt", A=s.get("State"), B=2))
+    s.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=ieq(s, s.get("State"), 2))
+
+
+SEAT_AWAY = 100000.0  # cm a taken seat's aim point is moved down, out of BPC_LundenRest.PickSpot's reach (and back)
+
+
+def seat_tick(bp):
+    """SeatTick(): the sofa seat he sits or sleeps on is taken. The web's raycast meets him before the sofa he is a child
+    of, so E on him greets; here BPC_LundenRest.PickSpot reads E too (through the controller's UseDoor), so the seats whose
+    aim point lies in his pick box are moved out of its reach while he is there, and back when he leaves."""
+    g, _ = pp.function(bp, "SeatTick")
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    rest = inputs.typed_component(g, who, inputs.REST)
+    sleeping = ieq(g, g.get("State"), 2)
+    centre = local_value(g, "SeatCentre", pp.VEC, g.op("SelectVector", A=g.get("SleepCentre"), B=g.get("SitCentre"), bPickA=sleeping))
+    ex, ey, ez = split(g, g.get("PickExtent"))
+    radius = local_value(g, "SeatRadius", pp.REAL, g.op("FMax", A=ex, B=ey))
+    aim, i, _ = g.loop(g.get("SpotAim", inputs.REST, rest))
+    _, _, az = split(g, aim)
+    moved = num(g, az, "Less", -SEAT_AWAY / 2)
+    base = g.op("SelectVector", A=g.op("Add_VectorVector", A=aim, B=g.op("MakeVector", Z=SEAT_AWAY)), B=aim, bPickA=moved)
+    cx, cy, cz = split(g, centre)
+    bx, by, bz = split(g, base)
+    flat = g.op("VSize", A=g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=bx, B=cx), Y=g.op("Subtract_DoubleDouble", A=by, B=cy)))
+    inside = both(g, num(g, flat, "LessEqual", radius), num(g, g.op("Abs", A=g.op("Subtract_DoubleDouble", A=bz, B=cz)), "LessEqual", ez))
+    want = local_value(g, "SeatTaken", pp.BOOL, both(g, g.op("Greater_IntInt", A=g.get("State"), B=0), inside))
+    g.branch(g.op("NotEqual_BoolBool", A=want, B=moved))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("SpotAim", inputs.REST, rest), Index=i,
+          Item=g.op("SelectVector", A=g.op("Subtract_VectorVector", A=base, B=g.op("MakeVector", Z=SEAT_AWAY)), B=base, bPickA=want), bSizeToFit=False)
+    g.set("SeatsMoved", g.op("Add_IntInt", A=g.get("SeatsMoved"), B=g.op("SelectInt", A=1, B=-1, bPickA=want)))
 
 
 def aim_box(bp):
@@ -495,9 +527,9 @@ def hold_tick(bp, R):
     eye = g.pure("PlayerCameraManager:GetCameraLocation", cam)
     rot = g.pure("PlayerCameraManager:GetCameraRotation", cam)
     H = R["gift"]["held"]
-    at = g.op("Add_VectorVector", A=eye, B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.op("GetForwardVector", InRot=rot), B=H["forwardCm"]),
-                                                  B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.op("GetRightVector", InRot=rot), B=H["rightCm"]),
-                                                         B=g.op("Multiply_VectorFloat", A=g.op("GetUpVector", InRot=rot), B=H["upCm"]))))
+    # (the offset in the camera's frame, turned by its rotation: a literal on Multiply_VectorFloat's promotable B is lost)
+    local = g.op("MakeVector", X=float(H["forwardCm"]), Y=float(H["rightCm"]), Z=float(H["upCm"]))
+    at = g.op("Add_VectorVector", A=eye, B=g.op("GreaterGreater_VectorRotator", A=local, B=rot))
     tilt = R["gift"]["heldRotationDeg"]
     turn = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=0, Pitch=tilt[0], Yaw=-tilt[1]), B=rot)
     g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), held), NewLocation=at, NewRotation=turn, bSweep=False, bTeleport=True)
@@ -584,6 +616,7 @@ def tick(bp, C, R, laugh_s):
     g, p = pp.function(bp, "TickSanta", [("Dt", pp.REAL)])
     g.branch(pp.out(g.node_of(ME + "ReadClock"), "Ok"))
     g.run(ME + "ApplyState")
+    g.run(ME + "SeatTick")
     g.set("T", add(g, g.get("T"), p["Dt"]))
     g.run(ME + "TvTick")
     g.run(ME + "HoldTick")
@@ -685,17 +718,18 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
         "State": pp.INT, "StateNow": pp.INT, "T": pp.REAL, "CivilHour": pp.REAL, "CivilDate": pp.INT, "Changes": pp.INT,
         "Delivering": pp.BOOL, "Delivery": pp.REAL, "Laughed": pp.BOOL, "Greeted": pp.INT, "Laughs": pp.INT, "Given": pp.INT, "Opened": pp.INT,
         "Placed": pp.INT, "Free": pp.INT, "Best": pp.INT, "BestAlong": pp.REAL, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL,
-        "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
+        "SeatsMoved": pp.INT, "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
     }
     pp.variables(bp, kinds)
     for name in ("SitActors", "SleepActors", "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
                  "SlotPlaced", "SlotKind", "Greeted", "Laughs", "Given", "Opened", "Placed", "Delivering", "TvLocked", "TvWasOn", "TvStarts",
-                 "Refusals", "TvWords", "LastLine", "CivilHour", "CivilDate", "Changes", "Message"):
+                 "Refusals", "TvWords", "SeatsMoved", "LastLine", "CivilHour", "CivilDate", "Changes", "Message"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     inputs.input_allowed(bp)
     inputs.clear_sight(bp)
     read_clock(bp, C)
     apply_state(bp)
+    seat_tick(bp)
     aim_box(bp)
     aim_santa(bp)
     aim_gift(bp)
@@ -721,6 +755,10 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=inputs.controller(g))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Tv")))
     g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=g.get("Tv"))
+    # after the Sky (as BP_LundenNewYear): ApplyAnchor sets its Hour less this frame's advance, which its own tick adds back
+    sky = g.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=sky))
+    g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=sky)
     g.set("Ordered", True)
     play.run(ME + "TickSanta", Dt=pp.out(tick_event, "DeltaSeconds"))
     pp.compiled(bp)
@@ -753,7 +791,7 @@ def zone_meshes():
     return found
 
 
-def mesh_actor(actors, meshes, node, label, transform=None):
+def mesh_actor(actors, meshes, node, label, transform=None, blocks_view=False):
     mesh, materials, xf = meshes[node]
     a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector())
     a.set_actor_label(label)
@@ -764,6 +802,11 @@ def mesh_actor(actors, meshes, node, label, transform=None):
     for i, m in enumerate(materials):
         comp.set_material(i, m)
     comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    if blocks_view:  # Santa's body stops the view trace (not the walker): E on him is not a rest spot on the sofa behind him
+        comp.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+        comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+        comp.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+        a.set_actor_enable_collision(False)  # (ApplyState: only while the pose is shown)
     a.set_actor_transform(transform or xf, False, True)
     a.set_actor_hidden_in_game(True)
     return a
@@ -792,8 +835,8 @@ def build_level(cls, C, R, meshes, text_mat, kinds):
     for a in list(actors.get_all_level_actors()):
         if a.actor_has_tag(PART) or a.actor_has_tag(TAG):
             actors.destroy_actor(a)
-    sit = [mesh_actor(actors, meshes, n, f"Santa sitting {n}") for n in R["sitting"]["nodes"]]
-    sleep = [mesh_actor(actors, meshes, n, f"Santa sleeping {n}") for n in R["sleeping"]["nodes"]]
+    sit = [mesh_actor(actors, meshes, n, f"Santa sitting {n}", blocks_view=True) for n in R["sitting"]["nodes"]]
+    sleep = [mesh_actor(actors, meshes, n, f"Santa sleeping {n}", blocks_view=True) for n in R["sleeping"]["nodes"]]
     anchors, parts = [], []
     for s in range(SLOTS):
         anchor = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -5000))

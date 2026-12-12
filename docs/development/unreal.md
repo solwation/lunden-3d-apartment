@@ -1521,7 +1521,8 @@ The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inc
   date and hour (the test hooks).
 - **Not ported (G20).** The web recalculates coverage when the player rearranges furniture. Unreal uses the poses at export. The kitchen calendar's
   date choice, sub-levels streamed in after BeginPlay (all are `always` today), the tree's animated light string and the rest of G20
-  (Santa) are not ported; New Year and its fireworks are #2709 ([New Year on the TVs](#new-year-on-the-tvs-flutes-and-fireworks-2359-2709)).
+  are not ported; New Year and its fireworks are #2709 ([New Year on the TVs](#new-year-on-the-tvs-flutes-and-fireworks-2359-2709)),
+  Santa's Christmas Eve visit is #2710 ([Christmas Eve](#christmas-eve-santa-his-gifts-and-kalle-anka-2359-2710)).
 
 Both season assets are committed (#2380): `MPC_LundenVegetation` (the `Month` the crowns, lawns and river read) and
 `BPC_LundenSeasons`. `sync-import.ps1` runs `build_seasons.py` before the import, so a fresh checkout needs no manual
@@ -6769,6 +6770,41 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   Results: [#2709 verification](../verification/2709/README.md).
 - **Not ported (#2709):** the fireworks' sounds, the flutes as glasses to take and drink from (#1222), the mains /
   furniture-hidden gate and the New Year toast lines.
+
+### Christmas Eve: Santa, his gifts and Kalle Anka (#2359, #2710)
+
+The web's Christmas Eve guest (`src/santa.js`, `src/santaconfig.js`, `src/santagifts.js`, `src/santatv.js`) also runs from
+the game's civil date and hour, so Unreal reads them from the ordinary Sky clock (#2349's shared world time), as New Year does.
+
+- **Export:** `export-santa.js` writes the zone `santa` (the web's own Santa posed on the real sofa, sitting and asleep, and
+  the gift wrapped and as each opened toy) and `measurements.interaction.santa` (nodes, pick boxes, head, the hand's pose
+  for a gift, the living-room TV's media id).
+- **Contract:** `santa-contract.mjs` runs the web's own `santaState`, `santaTvPosition` and `santaTvDrift` and writes
+  `santa-contract.json`: the schedule (sitting 15–16, asleep 16–21 on 24 December), the greeting's words and length, the
+  laugh's synthesis, the gift pool and words, the programme's words and title, the civil times the test visits and a
+  quarter-hour timeline. `--check` fails when the transcribed web bodies change; `tests/santa-contract.test.mjs` checks it.
+- **Game:** `build_santa.py` (after `import_world.py --zones santa` and `build_lounge_tv.py`, on `Level_l1007_interaction`)
+  builds `BP_LundenSanta` in `Generated/ChristmasEve` (not `Generated/Santa`: on Windows that is the zone's own folder,
+  which `import_world.py` clears). Every frame it follows `santaState`:
+  - Away, sitting or asleep, with the web's two poses; "Zzzzz" rises over the sleeper. It ticks after the Sky (as New
+    Year does), so it reads the same civil hour the Sky shows.
+  - The sofa seat he sits or sleeps on is taken: `BPC_LundenRest`'s seats whose aim point lies in his pick box are moved
+    out of `PickSpot`'s reach while he is there. On the web his own raycast target comes before the sofa; here the
+    controller's E also reaches the rest, so without this E on him also sat you down behind him.
+  - E (pad X) on him with empty hands: "HO HO HO" or "God jul" over his head, his laugh (`SW_LundenSantaLaugh`, the web's
+    synthesis rendered to a wave) at the end, then a wrapped parcel in the hand. With busy hands he says the web's busy line.
+  - The gift has its own life, apart from the tree's decorative parcels: E opens it into a toy drawn once from the pool
+    ("Du fick …!"), the left button puts it down, E takes it up again, and it stays where it was put after the visit.
+  - While he is there the living-room TV is on and locked to Kalle Anka through the TV's own film path (the launcher's
+    CinemaBridge gives the clip's picture), with the web's words when it cannot be shown. Afterwards the TV gets its power
+    and programme back.
+- **Test:** `tests/test_santa.py` (PIE `-WithRhi`, the silent mixer) needs `-LundenPlayersBridge=` with a private directory
+  and its `santa-2710-fixture` marker. It visits the contract's civil times through world-time anchors, compares the state
+  with the web's, greets him, opens, puts down and takes up the gift, checks the TV lock and its release, and restarts the
+  game asleep and on 25 December. `tests/santa-web.cjs` takes the web's pictures.
+  Results: [#2710 verification](../verification/2710/README.md).
+- **Not ported (#2710):** the clip's moving picture and sound (the TV shows the clip's still), Santa's breathing, head turns,
+  sipping and blush, the gifts' save across restarts, and the hand's five places for a gift.
 
 ### The courtyard slide ride (#2358, #2708)
 
