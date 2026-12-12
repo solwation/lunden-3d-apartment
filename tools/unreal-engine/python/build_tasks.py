@@ -17,7 +17,8 @@ Builds under /Game/Lunden/Tasks/:
                      Active selected tasks are done the day's bonus once (addTaskDayBonus).
                    Watch(): every 0.2 s, a rest that begins on a bed's lie spot (BPC_LundenRest.Spot) completes
                      makeBed.rest, as src/bedcare.js emits bedRumpled.
-                   Describe(): the window's heading, bonus line and task list. Choose(Ids): today's set given from
+                   Describe(): the window's heading, bonus line and task list (#2699: the completed hidden fishing
+                     quest's card on top; QuestStep / QuestHas / QuestCard, fish_quest.py). Choose(Ids): today's set given from
                      outside before any goal (a test). ShiftDay(Days): moves the component's day (test only; 0 in play).
                    #2646, the day's chores shared with the other players in the room (#1976: src/choresync.js,
                      cloudflare/chores.js, main.js ghosts.onChores, TasksManager.completeGoal(task, goal, by)):
@@ -43,6 +44,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
+import fish_quest  # #2699
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from build_network_peers import split, string_eq
@@ -69,7 +71,7 @@ STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
            "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
-           "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared")
+           "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared") + fish_quest.METHODS
 SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
@@ -395,10 +397,14 @@ def component_functions(bp, save_class):
     g.fork(offline, 600).run(ME + "OfflineShared")
 
     # TasksManager.renderUI: heading, bonus line and the cards (title · +points, Utfört, goals, the hint)
+    # #2699: the hidden fishing quest (fish_quest.py), whose card Describe puts on top once it is completed
+    fish_quest.build(bp, ME, local, lset, lget, cat, found)
+
     g, _ = pp.function(bp, "Describe", outputs=[("Heading", pp.STRING), ("Bonus", pp.STRING), ("Body", pp.STRING)])
     local(g, "Record", ref)
     lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
     local(g, "Text", pp.STRING, "")
+    lset(g, "Text", g.pure(ME + "QuestCard", result="Text"))
     picked, i, done = g.loop(g.get("TaskIds"))  # renderUI walks the definitions, not the selection order
     after = g.fork(done, 2000)
     g.branch(has(g, field(g, "Selected", tasks(g)), picked))
@@ -478,7 +484,7 @@ def component_functions(bp, save_class):
     g.run(ME + "Start")
 
 
-def build_component(save_class, contract, beds):
+def build_component(save_class, contract, beds, quest):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"TaskIds": STRINGS, "TaskTitles": STRINGS, "TaskHints": STRINGS, "TaskHidden": pp.array(pp.BOOL),
                       "TaskFirst": pp.array(pp.INT), "TaskAgain": pp.array(pp.INT), "GoalKeys": STRINGS,
@@ -502,6 +508,7 @@ def build_component(save_class, contract, beds):
                        ("DayBonus", contract["dayBonus"]), ("RestTask", rest["task"]), ("RestGoal", rest["goal"]),
                        ("BedItems", beds), ("DayOffset", 0), ("LastSpot", -1)):
         defaults.set_editor_property(key, value)
+    fish_quest.defaults(defaults, quest)  # #2699
     return bp
 
 
@@ -614,8 +621,9 @@ def main(argv):
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     if contract["formatVersion"] != 1 or not contract["tasks"] or contract["active"] < 1:
         raise RuntimeError("Invalid tasks contract")
-    digest = hashlib.sha256(json.dumps({"beds": beds, "contract": contract}, sort_keys=True).encode())
-    for name in ("build_tasks.py", "bestiary_store.py"):
+    quest = fish_quest.contract()  # #2699
+    digest = hashlib.sha256(json.dumps({"beds": beds, "contract": contract, "quest": quest}, sort_keys=True).encode())
+    for name in ("build_tasks.py", "bestiary_store.py", "fish_quest.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
     paths = (SAVE, COMPONENT, WIDGET)
@@ -627,11 +635,11 @@ def main(argv):
     elif "--check" in argv:
         raise RuntimeError(f"Rebuild the tasks (stored {stored[:16]}, want {stamp[:16]})")
     else:
-        for p in (STATS, REST, ROOM):
+        for p in (STATS, REST, ROOM, fish_quest.STATS_SAVE):
             if not pp.ASSETS.does_asset_exist(p):
                 raise RuntimeError("Missing tasks dependency " + p)
         save_class = create_save()
-        bp = build_component(save_class, contract, beds)
+        bp = build_component(save_class, contract, beds, quest)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
         widget = build_widget(contract["panel"])

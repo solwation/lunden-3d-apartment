@@ -1,0 +1,241 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/fishquest.js": "a06c8f5dbb95d9160023cde3fa4c5b8679f0b4d9212889afbc628e23fdfb4534",
+    "tools/unreal-engine/fishquest-contract.mjs": "35dca3e9e6a61bc732e38b6d3a8da7921e323c00b83d867f3e401fa7c3c7b2c1"
+  },
+  "id": "fishQuest",
+  "title": "Fiskelycka",
+  "points": 150,
+  "steps": [
+    {
+      "id": "rod",
+      "label": "Hitta fiskespöet",
+      "optional": false
+    },
+    {
+      "id": "catch",
+      "label": "Fånga en fisk i Höje å",
+      "optional": false
+    },
+    {
+      "id": "cook",
+      "label": "Grilla eller stek fisken utan att bränna den",
+      "optional": false
+    },
+    {
+      "id": "eat",
+      "label": "Ät upp fisken",
+      "optional": true
+    }
+  ],
+  "texts": {
+    "badge": "Hemligt uppdrag klart: Fiskelycka! +150",
+    "card": "Hemligt uppdrag: Fiskelycka · +150",
+    "done": "Utfört",
+    "optional": " (frivilligt)"
+  },
+  "hooks": [
+    {
+      "step": "rod",
+      "file": "src/main.js",
+      "unreal": "UseFishing: the rod taken with E (Phase HOME -> ROD)"
+    },
+    {
+      "step": "catch",
+      "file": "src/main.js",
+      "unreal": "LandCatch: a struck bite lands the fish (rod, then catch)"
+    },
+    {
+      "step": "cook",
+      "file": "src/main.js",
+      "unreal": "TickKeep: a catch taken out of the pan cooked and not burnt"
+    },
+    {
+      "step": "cook",
+      "file": "src/fishing.js",
+      "unreal": "cooked: KeptCook >= CookDone; burnt: KeptCook >= CookBurn"
+    },
+    {
+      "step": "eat",
+      "file": "src/main.js",
+      "unreal": "EatCatch: the last bite of a cooked, not burnt catch"
+    }
+  ],
+  "fixtures": [
+    {
+      "order": [
+        "cook"
+      ],
+      "steps": [
+        false
+      ],
+      "s": [],
+      "done": false,
+      "paid": 0
+    },
+    {
+      "order": [
+        "catch"
+      ],
+      "steps": [
+        false
+      ],
+      "s": [],
+      "done": false,
+      "paid": 0
+    },
+    {
+      "order": [
+        "rod",
+        "cook"
+      ],
+      "steps": [
+        true,
+        false
+      ],
+      "s": [
+        "rod"
+      ],
+      "done": false,
+      "paid": 0
+    },
+    {
+      "order": [
+        "rod",
+        "catch",
+        "eat"
+      ],
+      "steps": [
+        true,
+        true,
+        false
+      ],
+      "s": [
+        "rod",
+        "catch"
+      ],
+      "done": false,
+      "paid": 0
+    },
+    {
+      "order": [
+        "rod",
+        "catch",
+        "cook"
+      ],
+      "steps": [
+        true,
+        true,
+        true
+      ],
+      "s": [
+        "rod",
+        "catch",
+        "cook"
+      ],
+      "done": true,
+      "paid": 1
+    },
+    {
+      "order": [
+        "rod",
+        "rod",
+        "catch",
+        "cook",
+        "cook",
+        "eat"
+      ],
+      "steps": [
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "s": [
+        "rod",
+        "catch",
+        "cook",
+        "eat"
+      ],
+      "done": true,
+      "paid": 1
+    },
+    {
+      "order": [
+        "catch",
+        "rod",
+        "catch",
+        "cook",
+        "eat"
+      ],
+      "steps": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "s": [
+        "rod",
+        "catch",
+        "cook",
+        "eat"
+      ],
+      "done": true,
+      "paid": 1
+    },
+    {
+      "order": [
+        "rod",
+        "catch",
+        "cook",
+        "eat",
+        "nonsense"
+      ],
+      "steps": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "s": [
+        "rod",
+        "catch",
+        "cook",
+        "eat"
+      ],
+      "done": true,
+      "paid": 1
+    },
+    {
+      "order": [
+        "rod",
+        "catch",
+        "cook",
+        "(restart)",
+        "rod",
+        "catch",
+        "cook",
+        "eat"
+      ],
+      "steps": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "s": [
+        "rod",
+        "catch",
+        "cook",
+        "eat"
+      ],
+      "done": true,
+      "paid": 1
+    }
+  ]
+}

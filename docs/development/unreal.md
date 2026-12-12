@@ -1718,6 +1718,14 @@ ports the day, the selection and the goal and reward rules for the active local 
   (with "· N tillgängliga" when fewer than three), "Alla uppdrag avklarade · +15" once the bonus is paid, and the
   selected tasks in definition order: "title · +points", "Utfört" when done, each goal as `[x]` or `[  ]`, and "Tips: …"
   while not done. Esc or Stäng closes it.
+- **Hidden quests (#2699).** The web's secret quests (`tasks.secretQuests`: today only the fishing quest, `src/fishquest.js`)
+  live in the statistics record (`stats.fishQuestSteps`). `fish_quest.py` keeps them in the same per-player statistics
+  slot: `SG_LundenStats.Counters` `fishQuest.<step>` = 1 and `fishQuest.t` = the completion day as YYYYMMDD (the web
+  keeps a time; only "> 0" is read), each written through `BPC_LundenStats.Bump`, which saves at once. `QuestStep(Step)`
+  is `FishQuest.step`: an unknown or reached step, or one whose earlier required steps are missing, changes nothing; the last
+  required step completes the quest once. `QuestCard()` puts the completed quest's card on top of `Describe`'s list:
+  "Hemligt uppdrag: Fiskelycka · +150      Utfört", each step as `[x]` / `[  ]` and "(frivilligt)" on the optional one.
+  Återställ hemmet keeps it, as `RESET_KEEP` keeps `lunden.stats`.
 - **Not yet (deviations).** No note in the cup cabinet (the list opens from the menu), so reading does not discover the
   hidden hall task and no pan or grill discovers the chicken: hidden tasks never join the selection. Hints are always on
   (no På/Av toggle). No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
@@ -6583,6 +6591,16 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   en gädda i ån.").
   The web keeps every catch; the issue asked for release. Unreal does not take a caught fish out of the river yet (the
   web does, for everybody, until its respawn: #2965), so a released fish just swims on.
+- **Hidden fishing quest (#2699).** The web's Fiskelycka (`src/fishquest.js`, #1754): nothing shows until it is done; the
+  rod taken (UseFishing), a catch landed (LandCatch), a catch taken out of the pan cooked and not burnt (TickKeep) complete
+  it, and the last bite of a cooked catch is the optional fourth step (EatCatch). The station's `FishStep`
+  (`river_fishing_quest.py`) calls `BPC_LundenTasks.QuestStep` (`fish_quest.py`, see
+  [Daily everyday tasks](#daily-everyday-tasks-2645)), which keeps the web's step order and pays once. On completion the
+  station says "Hemligt uppdrag klart: Fiskelycka! +150" and Vardagsuppdrag shows the card on top. The steps, texts,
+  reward, hooks and fixtures of the web's own `FishQuest.step` come from `fishquest-contract.json`
+  (`node tools/unreal-engine/fishquest-contract.mjs [--check]`). Deviations: no emoji, no chime, no score (the 150 points
+  are shown, not added: the Windows game has no score yet); there is no grill for fish in Unreal yet, so the pan is the
+  only way to cook. Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
 - **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
   hand (`riverfishfeed.js`), part of #2965. The shark (#1769) is not ported either.
 - **Contract.** `node tools/unreal-engine/fishing-contract.mjs [--check]` writes `fishing-contract.json` from the web code

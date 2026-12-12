@@ -3,6 +3,7 @@
 import math
 
 import pad_input
+import river_fishing_quest as quest  # #2699
 import player_parts as pp
 from river_fishing_input import (ACTOR, ME, add, and_, controller, eye, forward, game_time, horizontal,
                                  location, not_, pawn, scale, subtract, view, xyz, z)
@@ -107,6 +108,8 @@ def catch_fish(bp):
           A=g.pure("KismetStringLibrary:Concat_StrStr", A="Du fick en ", B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked")))),
           B=", "), B=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString",
           InInt=g.item(g.get("FishCm"), g.get("Hooked"))), B=" cm!")))
+    quest.step(g, "rod")  # #2699: main.js onCatch: the rod, then the catch
+    quest.step(g, "catch")
 
 
 def use_fishing(bp):
@@ -137,6 +140,7 @@ def use_fishing(bp):
     aim = g.node_of(ME + "AimedAt", Item=g.get("Rod"), Radius=27)
     g.branch(pp.out(aim, "Aimed"))
     phase(g, ROD)
+    quest.step(g, "rod")  # #2699: main.js onRod
 
 
 def hand_pose(g, side):

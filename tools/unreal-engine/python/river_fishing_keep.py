@@ -26,6 +26,7 @@ import unreal as u
 import player_parts as pp
 import pad_input
 import river_fishing_drop as drop
+import river_fishing_quest as quest  # #2699
 from river_fishing_input import ACTOR, HAND, ME, add, controller, game_time, location, pawn, typed_component
 
 ARRAY = "KismetArrayLibrary:"
@@ -293,7 +294,11 @@ def eat_catch(bp, words):
     left = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=item(g, "KeptBites", i), B=g.get("BiteCount"))), 650)
     put(g, "KeptPending", i, PENDING_EATEN)
     g.run(ME + "SaveKeep")
+    # #2699: main.js onEaten: the last bite of a cooked (not burnt) catch is the quest's optional step
+    tasted = g.fork(g.branch(quest.cooked_not_burnt(g, item(g, "KeptCook", g.get("KeepIndex")))), 900)
+    quest.step(g, "eat")
     g.ret(Used=True, Gone=True)
+    tasted.ret(Used=True, Gone=True)
     left.run(ME + "ApplyLook", Index=left.get("KeepIndex"))
     left.run(ME + "SaveKeep")
     left.ret(Used=True, Gone=False)
@@ -367,6 +372,9 @@ def tick_keep(bp):
     after.branch(after.pure(ME + "InHand", result="Yes", Index=m))
     put(after, "KeptPan", m, False)
     after.run(ME + "SaveKeep")
+    # #2699: src/fishing.js takenOff: out of the pan cooked and not burnt is the quest's cook
+    after.branch(quest.cooked_not_burnt(after, item(after, "KeptCook", m)))
+    quest.step(after, "cook")
 
 
 def key(g, index, field):

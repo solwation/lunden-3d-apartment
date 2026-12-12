@@ -18,6 +18,7 @@ import river_fishing_keep as keeping
 import river_fishing_species as species
 import river_fishing_ui as ui
 import river_fishing_wire as wire  # #2698
+import river_fishing_quest as quest  # #2699
 
 ASSETS = u.EditorAssetLibrary
 LEVELS = u.EditorLoadingAndSavingUtils
@@ -30,7 +31,7 @@ TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Line": "river-fishing:line"}
 KEPT_TAG = "river-fishing:kept"
 KEPT_DEPTH = 5000.0  # cm under the rod's home where the unused catches wait  # #2697: the kept catches (and `carry:<id>` on each one's grab box)
-METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
                                                  "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
@@ -103,7 +104,8 @@ def controller_class(spec):
                       "Misses": pp.INT, "Catches": pp.INT,
                       "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
                       "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES, **keeping.VARIABLES})
-    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE):
+    # (#2699: Hooked too, so a test can land a chosen fish through LandCatch, the struck bite's own function)
+    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, "Hooked"):
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
     pad_input.add_pad_active(bp)
     # (each function only calls ones made before it)
@@ -112,6 +114,7 @@ def controller_class(spec):
     inputs.cast_target(bp, spec)
     play.set_phase(bp)
     species.build(bp, spec, {"HOME": play.HOME, "BITE": play.BITE})
+    quest.build(bp)  # #2699 (after Say; before UseFishing, LandCatch and the kept catches)
     play.land_near_player(bp)
     keeping.build(bp, spec["kept"]["words"])
     play.build(bp, spec)
@@ -294,7 +297,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, wire.__file__, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, wire.__file__, quest.__file__, quest.CONTRACT, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

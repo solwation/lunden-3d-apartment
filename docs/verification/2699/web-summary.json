@@ -1,0 +1,62 @@
+{
+ "quest-before": {
+  "steps": [],
+  "done": false,
+  "badges": [],
+  "list": "Dagens uppdrag · 2026-12-12\n\nÅterställ köket · +30\n☐\nDiska eller kör diskmaskinen\n☐\nTorka av köksbänken\n☐\nBär ut en soppåse om det finns sopor\n💡 Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\nStäda efter mellanmålet · +10\n☐\nDammsug upp smulor eller damm från golvet\n💡 Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\nBädda efter vilan · +15\n☐\nVila i en säng\n☐\nBädda en säng efteråt\n💡 Tips: Lägg dig en stund, res dig och bädda täcket med E."
+ },
+ "caught": {
+  "steps": [
+   "rod",
+   "catch"
+  ],
+  "done": false,
+  "badges": []
+ },
+ "cooked": {
+  "steps": [
+   "rod",
+   "catch",
+   "cook"
+  ],
+  "done": true,
+  "badges": [
+   "🎣 Hemligt uppdrag klart: Fiskelycka! +150"
+  ]
+ },
+ "quest-card": {
+  "steps": [
+   "rod",
+   "catch",
+   "cook"
+  ],
+  "done": true,
+  "badges": [
+   "🎣 Hemligt uppdrag klart: Fiskelycka! +150"
+  ],
+  "list": "Dagens uppdrag · 2026-12-12\n\n🎣 Hemligt uppdrag: Fiskelycka · +150\n✓ Utfört\n☑\nHitta fiskespöet\n☑\nFånga en fisk i Höje å\n☑\nGrilla eller stek fisken utan att bränna den\n☐\nÄt upp fisken (frivilligt)\nÅterställ köket · +30\n☐\nDiska eller kör diskmaskinen\n☐\nTorka av köksbänken\n☐\nBär ut en soppåse om det finns sopor\n💡 Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\nStäda efter mellanmålet · +10\n☐\nDammsug upp smulor eller damm från golvet\n💡 Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\nBädda efter vilan · +15\n☐\nVila i en säng\n☐\nBädda en säng efteråt\n💡 Tips: Lägg dig en stund, res dig och bädda täcket med E."
+ },
+ "eaten": {
+  "steps": [
+   "rod",
+   "catch",
+   "cook",
+   "eat"
+  ],
+  "done": true,
+  "badges": [
+   "🎣 Hemligt uppdrag klart: Fiskelycka! +150"
+  ]
+ },
+ "quest-card-after-reload": {
+  "steps": [
+   "rod",
+   "catch",
+   "cook",
+   "eat"
+  ],
+  "done": true,
+  "badges": [],
+  "list": "Dagens uppdrag · 2026-12-12\n\n🎣 Hemligt uppdrag: Fiskelycka · +150\n✓ Utfört\n☑\nHitta fiskespöet\n☑\nFånga en fisk i Höje å\n☑\nGrilla eller stek fisken utan att bränna den\n☑\nÄt upp fisken (frivilligt)\nÅterställ köket · +30\n☐\nDiska eller kör diskmaskinen\n☐\nTorka av köksbänken\n☐\nBär ut en soppåse om det finns sopor\n💡 Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\nStäda efter mellanmålet · +10\n☐\nDammsug upp smulor eller damm från golvet\n💡 Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\nBädda efter vilan · +15\n☐\nVila i en säng\n☐\nBädda en säng efteråt\n💡 Tips: Lägg dig en stund, res dig och bädda täcket med E."
+ }
+}

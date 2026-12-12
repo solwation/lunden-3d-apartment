@@ -1,0 +1,185 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the controller has the tasks and the statistics",
+      "ok": true
+    },
+    {
+      "check": "a new profile: no quest record and no card",
+      "ok": true,
+      "counters": {}
+    },
+    {
+      "check": "as the web: ['cook'] counts nothing",
+      "ok": true,
+      "got": [
+        false
+      ],
+      "steps": []
+    },
+    {
+      "check": "as the web: ['catch'] counts nothing",
+      "ok": true,
+      "got": [
+        false
+      ],
+      "steps": []
+    },
+    {
+      "check": "E takes the rod: the step rod",
+      "ok": true,
+      "phase": 1,
+      "steps": [
+        "rod"
+      ]
+    },
+    {
+      "check": "still nothing shown",
+      "ok": true
+    },
+    {
+      "check": "a landed catch: the step catch, in the hand",
+      "ok": true,
+      "steps": [
+        "rod",
+        "catch"
+      ]
+    },
+    {
+      "check": "not completed: no card",
+      "ok": true,
+      "counters": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1
+      }
+    },
+    {
+      "check": "released into the river: the progress stays",
+      "ok": true,
+      "steps": [
+        "rod",
+        "catch"
+      ],
+      "notice": "Du släppte tillbaka en mört i ån."
+    },
+    {
+      "check": "the second catch is kept: stowed in a place",
+      "ok": true
+    },
+    {
+      "check": "after a restart half-way: rod and catch, nothing shown",
+      "ok": true,
+      "steps": [
+        "rod",
+        "catch"
+      ]
+    },
+    {
+      "check": "the pan is taken out of its drawer",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_0' (0x0000024759A8AF00) Class 'TargetPoint'>"
+    },
+    {
+      "check": "the pan on the hob, switched on",
+      "ok": true,
+      "held": "None",
+      "on": true
+    },
+    {
+      "check": "the catch taken out of its place",
+      "ok": true
+    },
+    {
+      "check": "E on the pan lays it in",
+      "ok": true
+    },
+    {
+      "check": "cooking is not the step: nothing yet",
+      "ok": true
+    },
+    {
+      "check": "taken out of the pan cooked, not burnt: the step cook completes the quest",
+      "ok": true,
+      "counters": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261212
+      },
+      "cook": 19.286490511149168
+    },
+    {
+      "check": "the badge, the web's words",
+      "ok": true,
+      "notice": "Hemligt uppdrag klart: Fiskelycka! +150"
+    },
+    {
+      "check": "the card on top of Vardagsuppdrag",
+      "ok": true,
+      "shown": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [  ]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [  ]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n"
+    },
+    {
+      "check": "eaten in four bites: the optional step eat",
+      "ok": true,
+      "counters": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261212,
+        "fishQuest.eat": 1
+      }
+    },
+    {
+      "check": "after a restart: the same record",
+      "ok": true,
+      "before": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261212,
+        "fishQuest.eat": 1
+      },
+      "after": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261212,
+        "fishQuest.eat": 1
+      }
+    },
+    {
+      "check": "no step counts twice",
+      "ok": true,
+      "again": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "the same card after the restart, eat ticked",
+      "ok": true,
+      "shown": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [x]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [  ]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n"
+    }
+  ],
+  "texts": {
+    "badge": "Hemligt uppdrag klart: Fiskelycka! +150",
+    "card": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [  ]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [  ]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n",
+    "cardAfterRestart": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [x]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [  ]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n"
+  },
+  "pictures": {
+    "unreal-quest-badge.png": [
+      1014,
+      550
+    ]
+  },
+  "counters": {
+    "fishQuest.rod": 1,
+    "fishQuest.catch": 1,
+    "fishQuest.cook": 1,
+    "fishQuest.t": 20261212,
+    "fishQuest.eat": 1
+  }
+}
