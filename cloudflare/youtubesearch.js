@@ -46,7 +46,7 @@ async function requestSearch(params, { key, fetcher, max }) {
   for (const item of data.items) {
     const id = item?.id?.videoId, title = item?.snippet?.title, channel = item?.snippet?.channelTitle, channelId = item?.snippet?.channelId;
     if (typeof id !== 'string' || !VIDEO.test(id) || typeof title !== 'string' || typeof channel !== 'string') continue;
-    items.push({ id, title: title.slice(0, 200), channel: channel.slice(0, 100), channelId: typeof channelId === 'string' && CHANNEL.test(channelId) ? channelId : '' });
+    items.push({ id, title: plainText(title, 200), channel: plainText(channel, 100), channelId: typeof channelId === 'string' && CHANNEL.test(channelId) ? channelId : '' });
     if (items.length === max) break;
   }
   return items;

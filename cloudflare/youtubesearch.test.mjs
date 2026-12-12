@@ -22,6 +22,14 @@ test('YouTube search sends a bounded video-only request and returns safe plain r
   assert.deepEqual(items, [{ id: 'M7lc1UVf-VE', title: '<b>Test</b>', channel: 'Kanal' }]);
 });
 
+test('#3006: titles and channels are decoded from YouTube\'s HTML entities once, before they are cut', async () => {
+  const search = async (title, channelTitle = 'Kanal') => (await searchYouTube('lunden', { key: 'k', fetcher: async () =>
+    Response.json({ items: [{ id: { videoId: 'M7lc1UVf-VE' }, snippet: { title, channelTitle } }] }) }))[0];
+  assert.deepEqual(await search('&quot;Minions&quot; &amp; It&#39;s', 'Bus &amp; Co'), { id: 'M7lc1UVf-VE', title: '"Minions" & It\'s', channel: 'Bus & Co' });
+  assert.equal((await search('&amp;quot;')).title, '&quot;', 'a title that spells out an entity is decoded once only');
+  assert.equal((await search('x'.repeat(199) + '&quot;')).title, 'x'.repeat(199) + '"', 'the cut never splits an entity');
+});
+
 test('invalid queries, missing key, upstream errors and malformed payload fail closed', async () => {
   for (const query of ['', 'x', 'q'.repeat(81), 'ok\nno']) await assert.rejects(searchYouTube(query, { key: 'k', fetcher: () => { throw Error('must not fetch'); } }));
   await assert.rejects(searchYouTube('valid', { key: '' }));
