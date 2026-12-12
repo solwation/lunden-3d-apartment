@@ -215,6 +215,8 @@ def build(bp, hand_cls, room_cls):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.item(g.get("Things"), k)))
     present = g.branch(g.op("Not_PreBool", A=g.item(g.get("Present"), k)))
     g.run(ME + "Apply", Fields=split(g, join(g, ["th\t", g.item(g.get("WireIds"), k), "\t1\thome\t0\t0"]), "\t"))
+    # #3091: the room has not told of this thing yet, so its first real row (the launcher's revisions start at 1) applies
+    put(g, "SeenRev", k, 0)
     after = g.named("Utilities|FlowControl|Sequence")
     g.step(after, exec_out="then_0")
     pp.link(present, pp.inp(after, "execute"))

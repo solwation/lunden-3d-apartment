@@ -4,7 +4,8 @@ The production BPC_LundenSharedThings gets the launcher's Shared rows (unreal/La
 xUnit test drives the same rows through a local Worker) from this script instead of the room component, with injected E
 presses for the hand. Checks: a welcome lays the remote where the room has it; our take and put are told with the room's
 ids; a thing another player holds is hidden and cannot be taken; one they put down lies there and can be taken; a refused
-take leaves our hand; home again; a second welcome (reconnect) keeps the room's place. Run: copy this file to
+take leaves our hand; home again; a second welcome (reconnect) keeps the room's place; after a later welcome with
+Joined flapping (#3091) another player's first take of the remote hides it. Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_shared_things
 Writes Saved/SharedThings2616/result.json; logs LUNDEN_SHARED_THINGS_TEST_OK.
@@ -202,6 +203,31 @@ def run():
         # 9. Another player sends the remote home: it is back on its spot.
         yield from step(f"th\te0\t10\thome\t0\t0", welcome=2)
         say("remote sent home by another", math.dist(loc(actor["e0"]), [homes["e0"].x, homes["e0"].y, homes["e0"].z]) < 0.2, at=loc(actor["e0"]))
+        # 10. #3091: through Sync from the room component, with Joined flapping as on a launcher reconnect. A later welcome
+        # without the remote's row lays it home; the room's first row for it (the launcher's revisions start at 1) is
+        # another player's take, and the remote must go.
+        room = comps["BPC_LundenSharedRoom_C"]
+        u.SystemLibrary.clear_timer(room, "RefreshShared")  # this script is the launcher's table now
+
+        def sync(packet, joined=True):  # the room component reads the launcher's table (ReceiveShared), then Sync runs
+            room.call_method("ReceiveShared", (packet if joined else "1\t\t-1\t-1\t7\t",))
+            if room.get_editor_property("Joined") != joined:
+                raise RuntimeError(f"The room component did not take the packet (Joined {not joined})")
+            share.call_method("Sync")
+            yield
+
+        header = "1\tX\t10\t10\t7\t"
+        for welcome in (3, 4):
+            yield from sync("", joined=False)
+            yield from sync(f"{header}\nthings\t{welcome}")
+            yield from sync("", joined=False)
+            yield from sync(f"{header}\nthings\t{welcome}")
+            yield from sync(f"{header}\nthings\t{welcome}\nth\te0\t1\theld\t0\t0")
+            say(f"remote taken by another after welcome {welcome}", not visible("e0") and share.get_editor_property("HeldByOther")[k["e0"]]
+                and str(share.get_editor_property("RoomMode")[k["e0"]]) == "held" and share.get_editor_property("Live"),
+                seen=share.get_editor_property("SeenRev")[k["e0"]])
+            yield from sync("", joined=False)
+            say(f"offline brings it home after welcome {welcome}", visible("e0") and not share.get_editor_property("HeldByOther")[k["e0"]])
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_SHARED_THINGS_TEST " + json.dumps(result))
