@@ -177,8 +177,11 @@ def build_look_material(mat_path, region_params, life):
     mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     mat.set_editor_property("used_with_skeletal_mesh", True)
 
+    # #3100: four UV sets at most. A skeletal mesh keeps MAX_TEXCOORDS = 4 and the GPU-skin vertex factory refuses a
+    # material reading a fifth, which left this material without shaders and hung the cook. avatar-parts.mjs packs
+    # UV0 = (region, bind z), UV1 = (red, green), UV2 = (blue, packed meta + mouth / 2), UV3 = (bind x, bind y).
     uvs = []
-    for idx in range(5):
+    for idx in range(4):
         tc = MATS.create_material_expression(mat, u.MaterialExpressionTextureCoordinate, -1200, idx * 70)
         tc.set_editor_property("coordinate_index", idx)
         uvs.append(tc)
@@ -214,12 +217,13 @@ def build_look_material(mat_path, region_params, life):
     TB = life["bind"]["torso"]
     FP = life["bind"]["faceParts"]
 
-    unpack_meta = """float m = floor(UV2.y + 0.5);
+    unpack_meta = """float m = floor(UV2.y + 0.001);
+float mouthW = saturate((UV2.y - m) * 2.0);
 float headRole = step(511.5, m);
 m -= headRole * 512.0;
 float bare = step(255.5, m);
 float facePart = m - bare * 256.0;
-float3 bindPos = float3(UV3.x, UV3.y, UV4.x);"""
+float3 bindPos = float3(UV3.x, UV3.y, UV0.y);"""
 
     snow_mask_code = f"""float wetSnow = 0.0;
 if (Snow > 0.001) {{
@@ -234,7 +238,7 @@ if (Snow > 0.001) {{
 int r = (int)round(UV0.x);
 float3 c = r == 0 ? Skin.rgb : r == 1 ? Top.rgb : r == 2 ? Pants.rgb : r == 3 ? Hair.rgb : r == 5 ? Shoes.rgb : r == 6 ? Lips.rgb
   : r == 7 ? Iris.rgb : r == 8 ? Beard.rgb : r == 9 ? Brow.rgb : r == 10 ? Leather.rgb : float3(UV1.xy, UV2.x);
-c = r == 4 ? float3(UV1.xy, UV2.x) : c * UV0.y;
+c = r == 4 ? float3(UV1.xy, UV2.x) : c * UV1.x;
 {snow_mask_code}
 if (ExertFlush > 0.001 && bare > 0.5) {{
   float exFlush = {_f(B['flushBody'])};
@@ -257,9 +261,9 @@ return c;"""
     c_node.set_editor_property("description", "LundenAvatarColor")
     c_node.set_editor_property("code", color_code)
     c_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
-    c_inputs = ["UV0", "UV1", "UV2", "UV3", "UV4", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush"]
+    c_inputs = ["UV0", "UV1", "UV2", "UV3", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush"]
     _custom_inputs(c_node, c_inputs)
-    for i in range(5):
+    for i in range(4):
         MATS.connect_material_expressions(uvs[i], "", c_node, f"UV{i}")
     MATS.connect_material_expressions(world_n, "", c_node, "WorldN")
     for n in region_params:
@@ -294,9 +298,9 @@ return rough;"""
     r_node.set_editor_property("description", "LundenAvatarRoughness")
     r_node.set_editor_property("code", rough_code)
     r_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
-    r_inputs = ["UV2", "UV3", "UV4", "WorldN", "Wet", "Snow", "ExertSheen"]
+    r_inputs = ["UV0", "UV2", "UV3", "WorldN", "Wet", "Snow", "ExertSheen"]
     _custom_inputs(r_node, r_inputs)
-    for i in (2, 3, 4):
+    for i in (0, 2, 3):
         MATS.connect_material_expressions(uvs[i], "", r_node, f"UV{i}")
     MATS.connect_material_expressions(world_n, "", r_node, "WorldN")
     for n in ("Wet", "Snow", "ExertSheen"):
@@ -354,7 +358,7 @@ if (headRole > 0.5 || facePart > 0.5) {{
     }}
   }}
   if (Mouth > 0.001) {{
-    p.y -= Mouth * UV4.y * {_f(life['mouth']['drop'])};
+    p.y -= Mouth * mouthW * {_f(life['mouth']['drop'])};
   }}
   if (ExprSmile + ExprSurprise + ExprGrimace > 0.0005 && (abs(facePart - {FP['head']}.0) < 0.5 || isEye || abs(facePart - {FP['nose']}.0) < 0.5 || abs(facePart - {FP['brow']}.0) < 0.5 || abs(facePart - {FP['cowlHide']}.0) < 0.5)) {{
     float3 q = p0 - {_f3(HB)};
@@ -374,7 +378,7 @@ if (headRole > 0.5 || facePart > 0.5) {{
     de.y += wb * (ExprSurprise * {_f(X['browUp'])} * arch - ExprGrimace * {_f(X['browDown'])} * (0.25 + 0.75 * inner));
     de.x -= wb * ExprGrimace * {_f(X['browIn'])} * inner * q.x;
     p += de;
-    p.y -= ExprSurprise * UV4.y * {_f(X['jaw'])};
+    p.y -= ExprSurprise * mouthW * {_f(X['jaw'])};
     if (isEye) {{
       float ey = eyeAnc.y + de.y;
       p.y = ey + (p.y - ey) * (1.0 - dot(exprV, {_f3(X['squint'])})) * (1.0 + ExprSurprise * {_f(X['widen'])});
@@ -399,11 +403,11 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     w_node.set_editor_property("description", "LundenAvatarWPO")
     w_node.set_editor_property("code", wpo_code)
     w_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
-    w_inputs = ["UV0", "UV2", "UV3", "UV4", "Blink", "GazeX", "GazeY", "Mouth",
+    w_inputs = ["UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
                 "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ"]
     _custom_inputs(w_node, w_inputs)
-    for i in (0, 2, 3, 4):
+    for i in (0, 2, 3):
         MATS.connect_material_expressions(uvs[i], "", w_node, f"UV{i}")
     for n in ("Blink", "GazeX", "GazeY", "Mouth", "ExprSmile", "ExprSurprise", "ExprGrimace",
               "BreathChest", "BreathBelly", "BreathShoulder"):

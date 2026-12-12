@@ -209,7 +209,7 @@ const jointOf = Object.fromEntries(skin.joints.map((n, j) => [rigJson.nodes[n].n
 const NAMES = ['hips', 'torso', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'thighL', 'kneeL', 'thighR', 'kneeR', 'footL', 'footR']; // src/olof.js NAMES (checked below)
 function glb(piece) {
   const geos = piece.parts.map((s) => partsSeen.get(s).geo), n = geos.reduce((t, g) => t + g.attributes.position.count, 0);
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4), uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), uv2 = new Float32Array(n * 2), uv3 = new Float32Array(n * 2), uv4 = new Float32Array(n * 2), jo = new Uint16Array(n * 4), we = new Float32Array(n * 4);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4), uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), uv2 = new Float32Array(n * 2), uv3 = new Float32Array(n * 2), jo = new Uint16Array(n * 4), we = new Float32Array(n * 4);
   // The two square rims can have different internal geometry signatures across V8 versions (#2368).
   // Keep the exported vertex order left-to-right regardless of how those signatures sort.
   const squareRims = geos[0].attributes.facePart.getX(0) === RIM_SQUARE;
@@ -225,11 +225,12 @@ function glb(piece) {
       const bare = at.bare.array[i] > 0.5 ? 1 : 0;
       const headRole = Math.round(at.suitRole.array[i]) === 2 ? 1 : 0;
       col.set([at.color.array[i * 3], at.color.array[i * 3 + 1], at.color.array[i * 3 + 2], 1], (o + i) * 4);
-      uv.set([r, at.color.array[i * 3]], (o + i) * 2); // UV0: the colour region and the shade (src/avatar.js REGION)
+      // #3100: four UV sets at most (a skeletal mesh keeps MAX_TEXCOORDS = 4); the shade is the colour's red (UV1.x).
+      uv.set([r, at.position.array[i * 3 + 2]], (o + i) * 2); // UV0: the colour region (src/avatar.js REGION), #2671 bind pos z
       uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where
-      uv2.set([at.color.array[i * 3 + 2], fp + 256 * bare + 512 * headRole], (o + i) * 2); // UV2.y: #2671 packed facePart + bare + headRole
+      // UV2.y: #2671 packed facePart + bare + headRole (an integer) plus half the talking jaw weight (0..1)
+      uv2.set([at.color.array[i * 3 + 2], fp + 256 * bare + 512 * headRole + 0.5 * Math.min(1, Math.max(0, at.mouth.array[i]))], (o + i) * 2);
       uv3.set([at.position.array[i * 3], at.position.array[i * 3 + 1]], (o + i) * 2); // UV3: #2671 bind pos (x, y) in web metres
-      uv4.set([at.position.array[i * 3 + 2], at.mouth.array[i]], (o + i) * 2); // UV4: #2671 bind pos z and talking jaw weight
     }
     o += k;
   }
@@ -249,7 +250,7 @@ function glb(piece) {
   };
   const attributes = { POSITION: add(pos, 'VEC3', 5126, { min, max }), NORMAL: add(nor, 'VEC3', 5126), COLOR_0: add(col, 'VEC4', 5126),
     TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126),
-    TEXCOORD_3: add(uv3, 'VEC2', 5126), TEXCOORD_4: add(uv4, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
+    TEXCOORD_3: add(uv3, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];

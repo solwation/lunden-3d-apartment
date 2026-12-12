@@ -3534,6 +3534,10 @@ bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
   socket basis vectors for iris gaze shift, lid/lash blinking, talking jaw drop, facial expressions (`smile`,
   `surprise`, `grimace`) and chest/belly/shoulder breathing. Cold outdoor exhales emit soft pooled translucent planes
   (`M_LundenBreathPuff`, 4 slots per avatar, created lazily).
+  **Four UV sets at most (#3100).** A skeletal mesh keeps `MAX_TEXCOORDS = 4` and the GPU-skin vertex factory
+  refuses a material that reads a fifth. A material that did so was left without shaders and hung the shipping cook.
+  `avatar-parts.mjs` therefore packs UV0 = (region, bind z), UV1 = (red, green; red is also the shade),
+  UV2 = (blue, the integer facePart/bare/headRole code plus half the talking jaw weight) and UV3 = (bind x, bind y).
 - **State and animation (`BPC_LundenLook`, `ABP_LundenLook`, `BP_LundenMirror`, `BP_LundenPeer`).** `BPC_LundenLook`
   ticks `StepLife(Delta)`: reading the shared sky weather (`BP_LundenSky` driven by `BP_LundenRealWeather`, #2608) and
   outdoor state (`BPC_LundenStepSurface.StepInfo`), updating wetness/snow and automatic jacket/coat (`OuterWorn`,
