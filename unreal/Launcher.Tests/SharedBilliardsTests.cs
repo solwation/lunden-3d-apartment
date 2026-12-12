@@ -260,7 +260,7 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal("turn", (await late.Next(e => e.GetProperty("ev").GetString() == "no", ct)).GetProperty("why").GetString());
             // 6. the game drops out mid-score (no frames for MissingGameMs) while the web player plays on, then comes back
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             int scoreBefore = web.Last.GetProperty("total").GetInt32();
             if (web.Last.GetProperty("turn").GetInt32() == 1)
             {

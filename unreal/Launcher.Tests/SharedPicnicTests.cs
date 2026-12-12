@@ -150,7 +150,7 @@ public sealed partial class PlayerBridgeTests
             await Game("take\t2");
             string welcomes = (await Rows()).First(r => r.StartsWith("things\t", StringComparison.Ordinal));
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             Volatile.Write(ref playing, true);
             for (long until = Environment.TickCount64 + 15000; (await Rows()).FirstOrDefault(r => r.StartsWith("things\t", StringComparison.Ordinal)) is not { } now || now == welcomes; await Task.Delay(100, ct))
                 Assert.True(Environment.TickCount64 < until, $"no new connection: {bridge.RoomHistory}");

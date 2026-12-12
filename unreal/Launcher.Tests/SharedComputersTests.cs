@@ -255,7 +255,7 @@ public sealed partial class PlayerBridgeTests
             // 8. the game drops out while the web switches Lime off, then comes back: the room's computer at once
             string welcomes = (await Rows()).First(r => r.StartsWith("things\t", StringComparison.Ordinal));
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             await web.Do(new { power = new object[] { "pc-lime", false } });
             await web.State("pc-lime", e => e.GetProperty("power").ValueKind == JsonValueKind.False, ct);
             Volatile.Write(ref playing, true);

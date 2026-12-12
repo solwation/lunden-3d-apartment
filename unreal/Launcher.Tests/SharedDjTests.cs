@@ -198,7 +198,7 @@ public sealed partial class PlayerBridgeTests
             // master up; the game comes back with a new connection and the room's booth as it stands, and controls it
             string welcomes = (await Rows()).First(r => r.StartsWith("things\t", StringComparison.Ordinal));
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             await web.Do(new { dj = new { c = "play", s = 0 } });
             await web.State(d => !d.GetProperty("on")[0].GetBoolean(), ct);
             await Task.Delay(450, ct);

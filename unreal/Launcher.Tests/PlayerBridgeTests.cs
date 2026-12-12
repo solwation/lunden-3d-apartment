@@ -79,6 +79,19 @@ public sealed partial class PlayerBridgeTests
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows)
 
+    /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
+    /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
+    /// the old connection, and there was no new one.</summary>
+    static async Task Dropped(PlayerBridge bridge, CancellationToken ct)
+    {
+        for (long until = Environment.TickCount64 + 15000; ; await Task.Delay(50, ct))
+        {
+            string history = bridge.RoomHistory;
+            if (history.LastIndexOf(" closed ", StringComparison.Ordinal) > history.LastIndexOf(" connect ", StringComparison.Ordinal)) return;
+            Assert.True(Environment.TickCount64 < until, $"the launcher did not leave the room: {history}");
+        }
+    }
+
     static async Task<string> Sync(PlayerBridge bridge, string body, string key = "Packet")
     {
         string input = Path.Combine(bridge.DirectoryPath, $"game-{Interlocked.Increment(ref nextPacket)}.csv");

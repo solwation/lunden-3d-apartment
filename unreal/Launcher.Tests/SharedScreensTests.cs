@@ -290,7 +290,7 @@ public sealed partial class PlayerBridgeTests
             // 5. reconnect: the game drops out while the web takes Lime for Meteoriter, then comes back and watches at once
             string welcomes = (await Rows()).First(r => r.StartsWith("things\t", StringComparison.Ordinal));
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             await web.Do(new { claim = "pc-lime" });
             await web.State("pc-lime", e => e.GetProperty("owns").GetBoolean(), ct);
             await web.Do(new { app = new object[] { "pc-lime", "meteors" } });

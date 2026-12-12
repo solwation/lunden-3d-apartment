@@ -119,7 +119,7 @@ public sealed partial class PlayerBridgeTests
             async Task<string[]> Shared() => (await Sync(bridge, Body(), "Shared")).Split('\n');
             string welcomes = (await Shared()).FirstOrDefault(r => r.StartsWith("things\t", StringComparison.Ordinal)) ?? "";
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             Volatile.Write(ref playing, true);
             for (long until = Environment.TickCount64 + 15000; (await Shared()).FirstOrDefault(r => r.StartsWith("things\t", StringComparison.Ordinal)) is not { } now || now == welcomes; await Task.Delay(100, ct))
                 Assert.True(Environment.TickCount64 < until, $"no new connection: {bridge.RoomHistory}");

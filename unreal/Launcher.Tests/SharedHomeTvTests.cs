@@ -301,7 +301,7 @@ public sealed partial class PlayerBridgeTests
             // 9. the game drops out (no frames for MissingGameMs) while the web changes the bedroom TV, then comes back
             string welcomes = (await Rows()).First(r => r.StartsWith("things\t", StringComparison.Ordinal));
             Volatile.Write(ref playing, false);
-            await Task.Delay(3600, ct);
+            await Dropped(bridge, ct);
             await web.Do(new { channel = "bedroom1" });
             var away = await web.State("bedroom1", e => e.GetProperty("owner").ValueKind == JsonValueKind.Null && e.GetProperty("channel").GetInt32() != bedroomChannel, ct);
             Volatile.Write(ref playing, true);
