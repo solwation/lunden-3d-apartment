@@ -12,6 +12,7 @@ on:
       - 'tools/unreal-engine/json-schema.mjs'
       - 'tools/unreal-engine/tests/release-test.ps1'
       - 'tools/unreal-engine/run-tests.ps1'
+      - 'tools/unreal-engine/run-python.ps1'
       - 'tools/unreal-engine/tests/editor-test.ps1'
       - 'unreal/Lunden/Lunden.uproject'
       - 'unreal/Lunden/ENGINE_VERSION'
@@ -39,6 +40,7 @@ jobs:
             /tools/unreal-engine/json-schema.mjs
             /tools/unreal-engine/tests/release-test.ps1
             /tools/unreal-engine/run-tests.ps1
+            /tools/unreal-engine/run-python.ps1
             /tools/unreal-engine/tests/editor-test.ps1
             /unreal/Lunden/Lunden.uproject
             /unreal/Lunden/ENGINE_VERSION
