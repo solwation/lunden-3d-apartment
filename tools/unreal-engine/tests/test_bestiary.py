@@ -46,6 +46,15 @@ def advance(world, seconds):
     yield from wait_for(lambda: u.GameplayStatics.get_time_seconds(world) >= until, seconds + 15, "PIE observation ticks")
 
 
+def settle(world, predicate, seconds):
+    """Up to `seconds` of game time until predicate() holds; its last value."""
+    until = u.GameplayStatics.get_time_seconds(world) + seconds
+    deadline = time.monotonic() + seconds + 15
+    while not predicate() and u.GameplayStatics.get_time_seconds(world) < until and time.monotonic() < deadline:
+        yield
+    return predicate()
+
+
 def button(widget, key):
     clicked = widget.get_editor_property(key).get_editor_property("on_clicked")
     if not clicked.is_bound():
@@ -130,7 +139,8 @@ def is_seen(panel):
 def has_photo(panel):
     """#2668: Kanel's card page shows its album."""
     button(panel, f"CardButton{kanel_card(panel)}")
-    shown = panel.get_editor_property("Thumb0").get_visibility() == VISIBLE
+    # (an undiscovered card collapses DetailKnown, the album's parent; Thumb0 itself keeps its own visibility)
+    shown = all(panel.get_editor_property(name).get_visibility() == VISIBLE for name in ("DetailKnown", "Thumb0"))
     button(panel, "DetailBack")
     return shown
 
@@ -181,16 +191,16 @@ def run():
             aim(pawn, pc, cat, away=True)
             sky.set_editor_property("Rain", 0.8)
             menu.call_method("Close")
-            yield from advance(world, 1.2)
-            assert cat.get_editor_property("hidden")
+            hidden = yield from settle(world, lambda: cat.get_editor_property("hidden"), 3.5)  # (UpdateWeather runs once a second)
+            assert hidden, f"Kanel not hidden in rain: sky Rain {sky.get_editor_property('Rain')}, cat {cat.get_name()}"
             aim(pawn, pc, cat)
             yield from advance(world, 1.7)
             assert not kanel_seen(profile), "Kanel should not be discovered while hidden in rain"
 
             aim(pawn, pc, cat, away=True)
             sky.set_editor_property("Rain", 0.0)
-            yield from advance(world, 1.9)
-            assert not cat.get_editor_property("hidden")
+            shown = yield from settle(world, lambda: not cat.get_editor_property("hidden"), 3.5)
+            assert shown, "Kanel did not come out again in dry weather"
             assert not kanel_seen(profile), "Looking away should not discover Kanel"
             aim(pawn, pc, cat)
             yield from advance(world, .1)
@@ -200,9 +210,20 @@ def run():
 
             def photo_saved():
                 samples.append(time.monotonic())
+                aim(pawn, pc, cat)  # (Kanel walks its patrol: keep looking at it, as a player would)
                 return kanel_seen(profile) and len(photo_bytes(profile)) >= 54 + 320 * 240 * 4
 
-            yield from wait_for(photo_saved, 14, "discovery and real world photo")
+            try:
+                # (the photo is encoded 2048 pixels a frame: 38 frames, which a slow or background editor stretches)
+                yield from wait_for(photo_saved, 45, "discovery and real world photo")
+            except RuntimeError:
+                stored = u.GameplayStatics.load_game_from_slot(book_slot(profile), 0)
+                book_state = {k: [str(v) for v in stored.get_editor_property(k)] for k in ("SeenIds", "PhotoIds", "PhotoSlots")} if stored else None
+                comps = [c for a in (pawn, pc) for c in a.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenBestiary_C"]
+                work = {k: str(comps[0].get_editor_property(k)) for k in ("Profile", "Queue", "NextPhoto", "PhotoPending", "PhotoOffset", "LastIds")} if comps else None
+                raise RuntimeError(f"No Kanel discovery and photo within 45 s: component {work}, now {u.GameplayStatics.get_time_seconds(world)}, "
+                                   f"active {active_call('GetPlayerId')}, book {book_state}, cat hidden "
+                                   f"{cat.get_editor_property('hidden')}, at {cat.get_actor_location()}, eye {pc.player_camera_manager.get_camera_location()}")
             result["lookToSavedPhotoMs"] = (time.monotonic() - aimed_at) * 1000
             photo = photo_bytes(profile)
             proof = inspect_photo(photo)
@@ -217,7 +238,9 @@ def run():
             assert profile == before["profileA"] and is_seen(panel), "A's discovery did not survive process restart"
             assert has_photo(panel)
             assert inspect_photo(photo_bytes(profile))["sha256"] == before["photo"]["sha256"]
+            button(panel, f"CardButton{kanel_card(panel)}")  # (the picture shows Kanel's page with its photo)
             result["viewportA"] = yield from capture(world, pc, "profile-a-reopen")
+            button(panel, "DetailBack")
             button(panel, "CloseButton")
             button(menu, "ExtPlayers")
             selector_class = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")
@@ -231,9 +254,11 @@ def run():
             new_menu = yield from wait_for(lambda: new_ui.get_editor_property("Menu"), 8, "B's menu")
             assert active_call("GetPlayerId") == before["profileB"]
             panel = yield from book(replaced, new_menu)
-            assert not is_seen(panel) and not has_photo(panel)
-            assert not kanel_seen(before["profileB"])
             result["viewportB"] = yield from capture(replaced, new_pc, "profile-b-empty")
+            b_state = {"cardSeen": is_seen(panel), "cardPhoto": has_photo(panel), "bookSeen": kanel_seen(before["profileB"]),
+                       "bookB": u.GameplayStatics.does_save_game_exist(book_slot(before["profileB"]), 0)}
+            result["profileBState"] = b_state
+            assert not any((b_state["cardSeen"], b_state["cardPhoto"], b_state["bookSeen"])), f"B's book is not its own: {b_state}"
             assert not active_call("RemovePlayer", before["profileB"])
             assert active_call("RemovePlayer", before["profileA"])
             assert not u.GameplayStatics.does_save_game_exist(book_slot(before["profileA"]), 0)

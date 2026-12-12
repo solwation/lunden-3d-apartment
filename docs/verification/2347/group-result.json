@@ -1,0 +1,45 @@
+{
+ "revision": "4f0e22a1",
+ "discover": {
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "phase": "discover",
+  "lookToSavedPhotoMs": 13812.999999994645,
+  "profileA": "8eddea1c-4d13-d615-0405-308af010cd54",
+  "profileB": "86e60595-4036-381a-25aa-6d9c6f0dda33",
+  "photo": {
+   "size": [
+    320,
+    240
+   ],
+   "bytes": 307254,
+   "sampledColours": 2092,
+   "sha256": "5c20bbe4640d64ebdbdd8121180fe494942fd11721c968e44b2e37bd17f42d4f"
+  },
+  "maxObservedFrameMs": 562.9999999946449,
+  "viewport": [
+   1286,
+   726
+  ]
+ },
+ "restart": {
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "phase": "restart",
+  "viewportA": [
+   1014,
+   550
+  ],
+  "viewportB": [
+   1286,
+   726
+  ],
+  "profileBState": {
+   "cardSeen": false,
+   "cardPhoto": false,
+   "bookSeen": false,
+   "bookB": false
+  },
+  "persistedA": true,
+  "independentB": true,
+  "removedA": true
+ }
+}
