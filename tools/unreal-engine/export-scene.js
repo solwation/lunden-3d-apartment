@@ -710,9 +710,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       fixedContents.set(cabinet.contents, `kitchen-stock-${kind}`);
     }
     const cabinetFronts = [...world.lids, ...world.doors, ...world.furnitureTargets];
+    const interior = ZONES.find(zone => zone.id === 'l1007').box;
+    const bounds = new THREE.Box3(), centre = new THREE.Vector3();
     for (const [index, front] of cabinetFronts.entries()) {
       const { contents } = front;
       if (!contents?.children.length || !contents.parent || contents.parent === front.object || fixedContents.has(contents)) continue;
+      contents.updateWorldMatrix(true, true);
+      if (!inBox(interior, bounds.setFromObject(contents).getCenter(centre))) continue;
       fixedContents.set(contents, `cabinet-stock-${index + 1}`);
     }
     let stockSeed = 2809;
