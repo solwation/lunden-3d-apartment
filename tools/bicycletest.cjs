@@ -71,7 +71,7 @@ async function setup(){await installMainGlobals(page);await page.goto(base);awai
  // Complete controlled collaborators for production keep.saveWorld: empty unrelated systems, real clock/world schema.
  window.saveWorld=Keep.saveWorld;window.hasRestoredBicycleHand=Keep.hasRestoredBicycleHand;
  window.keepApp={world,day,scene:new T.Scene(),car:{saveState:()=>null},lights:{rooms:new Map(),floorLamps:[]},sonos:{playing:false,channel:0,volume:.35},patio:{},holdables:[],cups:{cups:[]},jetpack:null,suit:null,life:null,rest,cat:{visible:false}};
- document.documentElement.classList.remove('resuming');for(const id of ['overlay','loading','rotate','arm'])document.getElementById(id).hidden=true;document.getElementById('hud').hidden=false;
+ document.documentElement.classList.remove('resuming');document.getElementById('splash').style.display='none';for(const id of ['overlay','loading','rotate','arm'])document.getElementById(id).hidden=true;document.getElementById('hud').hidden=false;
  (0,eval)(Object.entries(parts).filter(([k])=>k!=='registry').map(([,s])=>s).join('\n')+'\nwindow.fns={active,use,standUp,placeNow,keepSession,bicyclePickables,updateBicycleControls};');
  window.tick=dt=>{if(fns.active()){player.analog.x=touch.analog.x;player.analog.y=touch.analog.y;player.update(dt);}};
  const resumed=R.takeResume();window.resumed=resumed;if(resumed){player.spawn(resumed.x,resumed.z,resumed.yaw);player.pos.y=resumed.feetY;player.eyeY=resumed.feetY+C.PLAYER.eye;camera.position.y=player.eyeY;}
