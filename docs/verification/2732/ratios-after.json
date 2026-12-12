@@ -1,0 +1,47 @@
+{
+ "living-room-evening": {
+  "web": 0.16825947844889388,
+  "unreal": 0.1680027572514215,
+  "frame": 0.998
+ },
+ "stairs-evening": {
+  "web": 0.18482471324358135,
+  "unreal": 0.15843752298860347,
+  "frame": 0.857
+ },
+ "upper-floor-evening": {
+  "web": 0.17129994430539214,
+  "unreal": 0.1524532991740094,
+  "frame": 0.89,
+  "targetEndPanel": [
+   1.598,
+   1.642,
+   1.952
+  ],
+  "targetTop": [
+   0.907,
+   1.022,
+   1.366
+  ],
+  "sameMaterialAdjacentFlap": [
+   0.954,
+   1.029,
+   1.294
+  ],
+  "controlWall": [
+   0.782,
+   0.864,
+   0.972
+  ]
+ },
+ "living-room-dusk": {
+  "web": 0.10957635429052824,
+  "unreal": 0.1257716473153467,
+  "frame": 1.148
+ },
+ "start-night": {
+  "web": 0.005375121891256045,
+  "unreal": 0.004999851554800467,
+  "frame": 0.93
+ }
+}
