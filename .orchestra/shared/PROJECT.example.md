@@ -21,6 +21,10 @@ not executable code. Keep project details here, never in the shared instructions
   short name and label prefix: <name, default repository name; `orkester: `>.
 - Claims, race handling, expiry and handover: <rules; retain documented integration
   ownership for finished handoffs, distinct from an active implementation claim>.
+- [Quota pauses](COORDINATION.md#pause-and-resume-when-model-quota-runs-out):
+  <trusted runtime signal and coordination channel; short wait and maximum grace;
+  automatic transfer disabled by default; if enabled, claim procedure and required
+  access to the saved checkout and evidence>.
 - Integration queue and recovery: <where owner, branch/checkout, commit, evidence and
   next action are recorded; how the owner resumes a waiting handoff or PR>.
 - Capacity: <`auto (ceiling N)`: the conductor runs
