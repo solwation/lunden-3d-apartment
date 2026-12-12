@@ -5269,6 +5269,15 @@ Any failing step stops with exit 1 and its name; each Unreal step's log is under
 that has to save a versioned asset (for example `BP_LundenSky` when the lamps changed) needs its LFS lock and leaves
 the worktree changed; commit it before a release. `-ImportOnly`/`-Zones` run steps 1, 2 and 5 only and mark the sync
 stamp partial; they still run the seasons step.
+#3059: the builders of committed assets `BP_LundenCoffee` (`build_coffee.py`), `BP_LundenHob` (`build_hob.py`),
+`BP_LundenBasketball` and `WBP_LundenBasketBadge` (`build_basketball.py`) stamp them with the signature of their scripts
+and save only when it differs. Without the asset's LFS lock (the file read-only) a differing stamp does not stop the
+sync: `tracked_assets.keep_committed` logs `LUNDEN_STALE_TRACKED` with both stamps and the builder uses the committed
+asset unchanged, so an ordinary clone rebuilds its levels without locks and its worktree stays clean. Commit such an asset
+only when built from the committed scripts (its stamp then matches in every clone); a `LUNDEN_STALE_TRACKED` line in a
+sync means someone has to rebuild it with the lock. `build_lighting.py` is left as it is: its own bytes are part of
+the lighting signature (#3087), and CI's lighting freshness check keeps the committed `BP_LundenSky` current, so it saves
+nothing in a clone of `main`.
 
 #### Build PC preparation (#2377)
 

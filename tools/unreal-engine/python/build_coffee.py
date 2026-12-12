@@ -18,6 +18,7 @@ import coffee_audio
 import coffee_brew
 import coffee_save
 import player_parts as pp
+import tracked_assets  # #3059
 from build_pilot_doors import DOOR, attach
 
 
@@ -343,6 +344,8 @@ def build_blueprint(spec):
     signature = hashlib.sha256(code + json.dumps(dimensions).encode()).hexdigest()
     bp = assets.load_asset(PATH) if assets.does_asset_exist(PATH) else None
     if bp and assets.get_metadata_tag(bp, STAMP) == signature:
+        return bp.generated_class()
+    if bp and tracked_assets.keep_committed(PATH, assets.get_metadata_tag(bp, STAMP), signature, "coffee"):  # #3059
         return bp.generated_class()
     if bp:
         event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")

@@ -25,7 +25,9 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import basket_flight as flight
+import inspect
 import player_parts as pp
+import tracked_assets
 from build_clubhouse import LEVEL, PROJECT, material
 from build_drawings import ensure_asset, save
 from build_network_peers import local_value
@@ -42,8 +44,20 @@ K, S, A, UMG = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibra
 OBJECT = BP.get_object_reference_type(u.Actor.static_class())
 
 
+BADGE_FLAG = "Lunden.BasketBadge"
+
+
 def badge_widget():
-    """The web's badge (stats.js badge): one line near the top while a basket's text is up."""
+    """The web's badge (stats.js badge): one line near the top while a basket's text is up. #3059: stamped with the
+    signature of this function and player_parts.py, rebuilt and saved only when that changed (and, without the LFS lock,
+    kept as committed: tracked_assets.keep_committed), so an ordinary sync-import leaves the committed asset alone."""
+    signature = hashlib.sha256(inspect.getsource(badge_widget).replace("\r\n", "\n").encode()
+                               + Path(pp.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    old = ASSETS.load_asset(WIDGET) if ASSETS.does_asset_exist(WIDGET) else None
+    if old and ASSETS.get_metadata_tag(old, BADGE_FLAG) == signature:
+        return old.generated_class()
+    if old and tracked_assets.keep_committed(WIDGET, ASSETS.get_metadata_tag(old, BADGE_FLAG), signature, "basketball badge"):
+        return old.generated_class()
     bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
     lookup, add = u.EditorUtilityLibrary.find_source_widget_by_name, u.EditorUtilityLibrary.add_source_widget
     if not lookup(bp, "Line"):
@@ -77,6 +91,7 @@ def badge_widget():
     text = g.cast(block, ["CastToTextBlock"], u.TextBlock.static_class())
     g.run(UMG + "TextBlock:SetText", text, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Text"]))
     pp.compiled(bp)
+    ASSETS.set_metadata_tag(bp, BADGE_FLAG, signature)
     save(bp)
     return bp.generated_class()
 
@@ -227,6 +242,8 @@ def make_controller(contract, badge_class):
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
         return existing.generated_class()
+    if existing and tracked_assets.keep_committed(ACTOR, ASSETS.get_metadata_tag(existing, FLAG), digest.hexdigest(), "basketball"):
+        return existing.generated_class()  # #3059
     if existing:  # rebuild in place: the saved level holds an instance
         names = [str(n) for n in BP.list_graph_names(existing)]
         if "EventGraph" in names:
