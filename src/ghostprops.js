@@ -150,6 +150,9 @@ export function ghostScooter() {
 const ROD_LEN = 1.8, ROD_UP = 0.65; // #1753: the rod proxy's length (m) and elevation (rad) above level
 /** #1753: the rod proxy's tip in prop space. */
 export const ROD_PROXY_TIP = new THREE.Vector3(0, (ROD_LEN - 0.15) * Math.sin(ROD_UP), -(ROD_LEN - 0.15) * Math.cos(ROD_UP));
+/** #1963: the torch, its lens in colour `lens`. */
+const torch = (lens) => [[new THREE.CylinderGeometry(0.019, 0.019, 0.13, 6).rotateX(Math.PI / 2), 0x2a2d31, [0, 0.02, -0.1]], [new THREE.CylinderGeometry(0.03, 0.021, 0.045, 6).rotateX(-Math.PI / 2), 0x8a8f94, [0, 0.02, -0.185]],
+    [new THREE.CylinderGeometry(0.026, 0.026, 0.004, 6).rotateX(Math.PI / 2), lens, [0, 0.02, -0.21]]];
 const ITEM_PARTS = {
   cup: () => [[new THREE.CylinderGeometry(0.04, 0.034, 0.09, 8), 0xe9e6dc, [0, 0.02, -0.07]], [new THREE.BoxGeometry(0.012, 0.05, 0.03), 0xe9e6dc, [0.052, 0.02, -0.07]], [new THREE.CylinderGeometry(0.034, 0.034, 0.004, 8), 0x4a2c1a, [0, 0.062, -0.07]]],
   plate: () => [[new THREE.CylinderGeometry(0.12, 0.09, 0.016, 10), 0xf3f1ea, [0, 0, -0.14]], [new THREE.CylinderGeometry(0.06, 0.06, 0.012, 7), 0xd9a441, [0, 0.012, -0.14]]],
@@ -169,8 +172,8 @@ const ITEM_PARTS = {
   pear: () => [[new THREE.SphereGeometry(0.045, 6, 4), 0xb9c94a, [0, 0.02, -0.08]], [new THREE.SphereGeometry(0.03, 5, 3), 0xb9c94a, [0, 0.065, -0.08]], [new THREE.BoxGeometry(0.007, 0.03, 0.007), 0x5a3a1c, [0, 0.105, -0.08]]],
   // #1963: the tools that were one grey stick: a frying pan, a torch, a remote control; #1953's harpoon gun (barrel, yellow muzzle, grip, the spear)
   pan: () => [[new THREE.CylinderGeometry(0.115, 0.1, 0.035, 10), 0x2a2c30, [0, 0, -0.3]], [new THREE.BoxGeometry(0.022, 0.016, 0.2), 0x1b1c1f, [0, 0.008, -0.1]]],
-  flashlight: () => [[new THREE.CylinderGeometry(0.019, 0.019, 0.13, 6).rotateX(Math.PI / 2), 0x2a2d31, [0, 0.02, -0.1]], [new THREE.CylinderGeometry(0.03, 0.021, 0.045, 6).rotateX(-Math.PI / 2), 0x8a8f94, [0, 0.02, -0.185]],
-    [new THREE.CylinderGeometry(0.026, 0.026, 0.004, 6).rotateX(Math.PI / 2), 0xfff3c4, [0, 0.02, -0.21]]],
+  flashlight: () => torch(0xfff3c4),
+  flashlightoff: () => torch(0x33363a), // #3052: switched off, a dark lens (toys.js Flashlight's 0x333333)
   remote: () => [[new THREE.BoxGeometry(0.045, 0.018, 0.17), 0x1f2125, [0, 0.02, -0.1]], [new THREE.BoxGeometry(0.012, 0.004, 0.012), 0xc8202a, [0, 0.031, -0.165]]],
   harpoon: () => [[new THREE.CylinderGeometry(0.016, 0.016, 0.7, 6).rotateX(Math.PI / 2), 0x23262b, [0, 0.03, -0.3]], [new THREE.BoxGeometry(0.046, 0.042, 0.06), 0xe0b020, [0, 0.034, -0.65]],
     [new THREE.BoxGeometry(0.034, 0.11, 0.046), 0x15171a, [0, -0.03, 0.03]], [new THREE.CylinderGeometry(0.004, 0.004, 0.78, 5).rotateX(Math.PI / 2), 0xaab0b6, [0, 0.056, -0.4]]],

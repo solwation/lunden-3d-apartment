@@ -115,7 +115,7 @@ internal static class PeerHeld
     internal static readonly HashSet<string> Categories = new(StringComparer.Ordinal) {
         "cup", "plate", "food", "bottle", "book", "paper", "tool", "plant", "cue", "box", "nut", "binoculars", "spray", "gift", "bag",
         "rod", "fish", "sharkfin", "mussel", "chicken", "drumstick", "fries", "popcorn", "fishfinger", "banana", "orange", "pear",
-        "pan", "flashlight", "remote", "harpoon", "plush" };
+        "pan", "flashlight", "remote", "harpoon", "plush", "flashlightoff" }; // (#3052: the flashlight held but switched off)
 
     // #2715: a weapon travels as `h` (cloudflare/players.js COMBAT.weapons); the game shows a blaster for "nerf"
     internal const string Nerf = "nerf";

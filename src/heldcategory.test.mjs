@@ -74,6 +74,12 @@ test('#1769: a shark fin has its own category, and the Worker keeps it', () => {
   assert.equal(cleanHeldCategory('mussel'), 'mussel');
 });
 
+test('#3052: a held flashlight tells whether it is lit', () => {
+  assert.equal(heldCategory(make('Flashlight', { on: true })), 'flashlight');
+  assert.equal(heldCategory(make('Flashlight', { on: false })), 'flashlightoff');
+  assert.equal(cleanHeldCategory('flashlightoff'), 'flashlightoff');
+});
+
 test('#1963: the other players see what is carried: chicken, fries, popcorn, fish fingers, each fruit, pan, torch, remote, harpoon', () => {
   const t = { Chicken: 'chicken', ChickenPiece: 'drumstick', FriesBag: 'fries', FriesBunch: 'fries', PopcornTub: 'popcorn', FishFinger: 'fishfinger', Pan: 'pan', Flashlight: 'flashlight', Remote: 'remote', Harpoon: 'harpoon' };
   for (const [c, k] of Object.entries(t)) { assert.equal(heldCategory(make(c)), k, c); assert.ok(HELD_CATEGORIES.includes(k), k); }

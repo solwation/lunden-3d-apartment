@@ -6,7 +6,9 @@
 /** The whitelist: one simple proxy model per key (ghostprops.js ghostItem). */
 export const HELD_CATEGORIES = Object.freeze(['cup', 'plate', 'food', 'bottle', 'book', 'paper', 'tool', 'plant', 'cue', 'box', 'nut', 'binoculars', 'spray', 'gift', 'bag', 'rod', 'fish', 'sharkfin', 'mussel',
   // #1963: what was one generic 'food' / 'tool' / nothing: the other players see WHAT is carried
-  'chicken', 'drumstick', 'fries', 'popcorn', 'fishfinger', 'banana', 'orange', 'pear', 'pan', 'flashlight', 'remote', 'harpoon', 'plush']); // 'nut' (#1686): a squirrel nut; a crouched, still player holding one lures the squirrels for the shared leader. #1755: binoculars (#1706), spray can (#1707), Christmas gift, rubbish/laundry bag: no longer the generic box. #1753: the fishing rod and a caught fish. #1769: a shark fin. #2144: 'plush' = a soft toy carried in both arms (Pingping: handPose 'hug'); the Worker takes the whitelist from here, so deploy it before the client
+  'chicken', 'drumstick', 'fries', 'popcorn', 'fishfinger', 'banana', 'orange', 'pear', 'pan', 'flashlight', 'remote', 'harpoon', 'plush',
+  'flashlightoff']); // #3052: the flashlight held but switched off ('flashlight' is lit).
+// 'nut' (#1686): a squirrel nut; a crouched, still player holding one lures the squirrels for the shared leader. #1755: binoculars (#1706), spray can (#1707), Christmas gift, rubbish/laundry bag: no longer the generic box. #1753: the fishing rod and a caught fish. #1769: a shark fin. #2144: 'plush' = a soft toy carried in both arms (Pingping: handPose 'hug'); the Worker takes the whitelist from here, so deploy it before the client
 const SET = new Set(HELD_CATEGORIES);
 /** `hi` as it goes on the wire / into a Ghost: a whitelisted key, else '' (none). */
 export const cleanHeldCategory = (v) => (typeof v === 'string' && SET.has(v) ? v : '');
@@ -45,6 +47,7 @@ export function heldCategory(item) {
     const def = item.life?.items?.def?.(item.item);
     return byTags(def?.tags) || 'box';
   }
+  if (cls === 'Flashlight' && item.on === false) return 'flashlightoff'; // #3052: toys.js Flashlight.lit
   if (item.isBilliardCue) return 'cue'; // #1687: not the generic box
   if (item.isCup) return 'cup';
   if (item.isFishingRod) return 'rod'; // #1753

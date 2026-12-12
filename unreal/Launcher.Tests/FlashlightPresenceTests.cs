@@ -26,6 +26,10 @@ public sealed partial class PlayerBridgeTests
         var lamp = PresenceFrame.Read(HeldFrame("flashlight"))!;
         using (var m = JsonDocument.Parse(lamp.Message))
             Assert.Equal("flashlight", m.RootElement.GetProperty("hi").GetString());
+        var off = PresenceFrame.Read(HeldFrame("flashlightoff"))!; // #3052
+        using (var m = JsonDocument.Parse(off.Message))
+            Assert.Equal("flashlightoff", m.RootElement.GetProperty("hi").GetString());
+        Assert.True(off.ChangedFrom(lamp)); // the click is sent even when standing still
         Assert.True(lamp.ChangedFrom(plain)); // taking it out is sent even when standing still
         Assert.True(plain.ChangedFrom(lamp)); // and putting it away
         foreach (string bad in new[] { "Flashlight", "torch", "flashlight ", "x" })
@@ -33,6 +37,7 @@ public sealed partial class PlayerBridgeTests
 
         foreach (var (json, expected) in new[] {
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"hi":"flashlight"}""", "flashlight"),
+            ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"hi":"flashlightoff"}""", "flashlightoff"), // #3052: held but switched off
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"hi":"cup"}""", "cup"),
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0}""", ""), // Ghost.push: an empty hand when the state has none
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"hi":"lamp"}""", ""),
@@ -87,22 +92,22 @@ public sealed partial class PlayerBridgeTests
 
             // the web player: empty hand, the lamp in the hand, pocketed (an empty hand on the wire), in the hand again, put back
             await WebHeld(web.Id, "");
-            foreach (var (hold, want) in new[] { ("flashlight", "flashlight"), ("pocket", ""), ("flashlight", "flashlight"), ((string?)null, "") })
+            foreach (var (hold, want) in new[] { ("flashlight", "flashlight"), ("flashlightoff", "flashlightoff"), ("flashlight", "flashlight"), ("pocket", ""), ("flashlight", "flashlight"), ((string?)null, "") })
             {
                 await web.Do(new { hold });
                 await WebHeld(web.Id, want);
             }
-            log.Add("the web player as the game reads it (i rows): '' -> flashlight -> '' (pocket) -> flashlight -> '' (put back)");
+            log.Add("the web player as the game reads it (i rows): '' -> flashlight -> flashlightoff -> flashlight -> '' (pocket) -> flashlight -> '' (put back)");
 
             // the game player, read by the web's own Ghost.push rule
             var first = await Seen(web, "");
             ownId = first.GetProperty("seen").GetString()!;
-            foreach (string held in new[] { "flashlight", "", "flashlight" })
+            foreach (string held in new[] { "flashlight", "flashlightoff", "flashlight", "", "flashlight" })
             {
                 Game(held);
                 await Seen(web, held);
             }
-            log.Add($"the game as the web sees it ({ownId}): flashlight -> '' (pocket) -> flashlight");
+            log.Add($"the game as the web sees it ({ownId}): flashlight -> flashlightoff -> flashlight -> '' (pocket) -> flashlight");
 
             // a reconnect with the lamp in the hand: the web sees the new player holding it at once, and the game sees the web lamp
             await web.Do(new { hold = "flashlight" });

@@ -7015,6 +7015,9 @@ not ported yet.
   `FlashlightOn` or `FlashlightOwned` changes: E takes the lamp (it switches on), each left click or the pad's RT
   toggles it, putting it down switches it off. Pocketing changes neither and is silent, as on the web
   (`src/holdable.js` `detach` runs no hooks). The cooldown's ignored presses toggle nothing and click not.
+- **Switched off (#3052).** A lamp held but off is its own category, `hi: 'flashlightoff'` (`src/heldcategory.js`; the web's ghost
+  gets a dark lens). The room and the launcher pass it both ways (`PeerHeld.Categories`); the game does not send it yet,
+  and `ShowHeld` hides the lamp for it until its own dark lens is built.
 - **Presence.** The web shares only what is held: `hi: 'flashlight'` while the lamp is in the hand, nothing when
   pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). There is no on/off state on the wire,
   so every client draws a holder's lamp with its lit lens. The game sends a fifteenth frame row (`HeldState`:

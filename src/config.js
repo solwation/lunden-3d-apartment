@@ -8031,7 +8031,7 @@ export const AVATAR_GRIP = { ease: 14, split: 0.6, compact: 0.25, sink: 0.004, t
     flat: { fingers: [[0.08, 0.06], [0.06, 0.05], [0.05, 0.04], [0.04, 0.03]], thumb: [0.1, 0.05], point: [0.035, -0.035, 0.005] },
   },
   byCategory: { cup: 'cylinder', bottle: 'cylinder', plate: 'flat', book: 'flat', box: 'flat', gift: 'flat', paper: 'pinch', bag: 'cylinder', tool: 'cylinder', plant: 'cylinder', cue: 'cylinder', nut: 'pinch', binoculars: 'cylinder', spray: 'cylinder', rod: 'cylinder', fish: 'pinch', sharkfin: 'pinch', mussel: 'pinch',
-    food: 'pinch', chicken: 'flat', drumstick: 'cylinder', fries: 'cylinder', popcorn: 'cylinder', fishfinger: 'pinch', banana: 'pinch', orange: 'pinch', pear: 'pinch', pan: 'cylinder', flashlight: 'cylinder', remote: 'cylinder', harpoon: 'pistol', plush: 'flat' },
+    food: 'pinch', chicken: 'flat', drumstick: 'cylinder', fries: 'cylinder', popcorn: 'cylinder', fishfinger: 'pinch', banana: 'pinch', orange: 'pinch', pear: 'pinch', pan: 'cylinder', flashlight: 'cylinder', flashlightoff: 'cylinder', remote: 'cylinder', harpoon: 'pistol', plush: 'flat' },
   byWeapon: { nerf: 'pistol', rifle: 'pistol', wand: 'cylinder', saber: 'cylinder', bow: 'cylinder', ball: 'flat', web: 'cylinder' } };
 // #2106 the hands' finer detail (src/avatarhand.js), all *guess* tuned by eye in hand close-ups, not measured. Bind-pose metres in the
 // hand bone's frame; finger order little, ring, middle, index, thumb. `nail`: each nail's length as a `share` of the distance from the middle
@@ -11346,7 +11346,7 @@ export const WINDOW_SCHEDULE = {
 // the elbow pole's outward share, `item` where the middle of the proxy is moved to relative to its grip, in the root frame ([right, up, back]).
 export const AVATAR_CARRY = {
   byCategory: { box: 'heavy', gift: 'heavy', plant: 'heavy', plate: 'tray', book: 'tray', bag: 'hang', fish: 'hang', plush: 'hug', binoculars: 'eyes',
-    flashlight: 'aim', rod: 'aim', spray: 'aim', harpoon: 'aim', cue: 'aim',
+    flashlight: 'aim', flashlightoff: 'aim', rod: 'aim', spray: 'aim', harpoon: 'aim', cue: 'aim',
     cup: 'one', bottle: 'one', food: 'one', paper: 'one', tool: 'one', nut: 'one', sharkfin: 'one', mussel: 'one', chicken: 'one', drumstick: 'one', fries: 'one', popcorn: 'one',
     fishfinger: 'one', banana: 'one', orange: 'one', pear: 'one', pan: 'one', remote: 'one' },
   ease: 7, pitchLimit: 1.1, // 1/s the lean follows; the largest gaze pitch (rad) an aiming arm follows
