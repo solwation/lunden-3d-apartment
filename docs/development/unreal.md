@@ -7019,8 +7019,7 @@ not ported yet.
   gets a dark lens). The room and the launcher pass it both ways (`PeerHeld.Categories`); the game does not send it yet,
   and `ShowHeld` hides the lamp for it until its own dark lens is built.
 - **Presence.** The web shares only what is held: `hi: 'flashlight'` while the lamp is in the hand, nothing when
-  pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). There is no on/off state on the wire,
-  so every client draws a holder's lamp with its lit lens. The game sends a fifteenth frame row (`HeldState`:
+  pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). The game sends a fifteenth frame row (`HeldState`:
   `flashlight` or empty, after #2698's fishing row), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
   `hi: 'rod'` wins while fishing), and the game gets one `i` row per figure.
 - **The other player's lamp.** `BP_LundenPeer` (`peer_torch.py`) shows the web ghost's lamp (`src/ghostprops.js`:
