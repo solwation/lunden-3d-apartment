@@ -40,7 +40,7 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 OUT = PROJECT / "Saved/Santa2710"
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(700)
+u.AutomationScheduler.set_latent_command_timeout(1600)  # (the whole visit with two restarts; slow when other editors run)
 SOFA = ((377, 905, 150), 90, -12)       # from the TV's side: the sofa, Santa and the coffee table
 TV = ((400, 1100, 150), -90, -6)        # from the sofa: the living-room TV
 GREET = ((377, 1010, 150), 90, -20)     # a step in front of him: within HOLD.reach of his pick box (SOFA is just beyond it)
@@ -87,7 +87,7 @@ def santa_test():
     isolation = save_isolation.isolate()
     result = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "checks": {}, "visits": [], "shots": {}}
     failures = []
-    deadline = time.monotonic() + 660
+    deadline = time.monotonic() + 1500
     revision = 0
     state = {}
 
@@ -252,6 +252,7 @@ def santa_test():
 
         # the greeting, the laugh and the gift
         view(GREET)
+        yield from frames(3)  # (the camera follows the pawn a frame later; look_at aims from where it is)
         look_at(get("SitCentre"))
         yield from frames(10)
         cam = state["pc"].player_camera_manager
@@ -295,6 +296,7 @@ def santa_test():
         yield from key("E")
         check("taken_again", get("Held") == slot, held=get("Held"))
         view(GREET)
+        yield from frames(3)  # (the camera follows the pawn a frame later; look_at aims from where it is)
         look_at(get("SitCentre"))
         yield from frames(10)
         before = {"line": get("LastLine"), "aim": state["santa"].call_method("AimSanta"), "held": get("Held"),

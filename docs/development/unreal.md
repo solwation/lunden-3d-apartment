@@ -6788,9 +6788,9 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   which `import_world.py` clears). Every frame it follows `santaState`:
   - Away, sitting or asleep, with the web's two poses; "Zzzzz" rises over the sleeper. It ticks after the Sky (as New
     Year does), so it reads the same civil hour the Sky shows.
-  - The sofa seat he sits or sleeps on is taken: `BPC_LundenRest`'s seats whose aim point lies in his pick box are moved
-    out of `PickSpot`'s reach while he is there. On the web his own raycast target comes before the sofa; here the
-    controller's E also reaches the rest, so without this E on him also sat you down behind him.
+  - The sofa seat he sits or sleeps on is taken (the web's `Santa.reserves`): `BPC_LundenRest`'s seats whose aim point
+    lies in his pick box are moved out of `PickSpot`'s reach while he is there. The controller's E also reaches the rest,
+    so without this E on him also sat you down behind him.
   - E (pad X) on him with empty hands: "HO HO HO" or "God jul" over his head, his laugh (`SW_LundenSantaLaugh`, the web's
     synthesis rendered to a wave) at the end, then a wrapped parcel in the hand. With busy hands he says the web's busy line.
   - The gift has its own life, apart from the tree's decorative parcels: E opens it into a toy drawn once from the pool
@@ -6804,7 +6804,8 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   game asleep and on 25 December. `tests/santa-web.cjs` takes the web's pictures.
   Results: [#2710 verification](../verification/2710/README.md).
 - **Not ported (#2710):** the clip's moving picture and sound (the TV shows the clip's still), Santa's breathing, head turns,
-  sipping and blush, the gifts' save across restarts, and the hand's five places for a gift.
+  waving, sipping and blush, the gifts' save across restarts, the hand's five places for a gift, the whole sofa reserved
+  while he sleeps (only the seats under him are), and his staying away while the player sits in his seat.
 
 ### The courtyard slide ride (#2358, #2708)
 

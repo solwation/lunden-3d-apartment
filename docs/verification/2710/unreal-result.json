@@ -1,0 +1,393 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "visit_before": {
+   "ok": true,
+   "label": "before",
+   "civil": "2026-12-24T14:59:50",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "before_tv_untouched": {
+   "ok": true,
+   "label": "before",
+   "civil": "2026-12-24T14:59:50",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "visit_arrives": {
+   "ok": true,
+   "label": "arrives",
+   "civil": "2026-12-24T15:00:05",
+   "state": 1,
+   "web": "sitting",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": true,
+   "sleepShown": false
+  },
+  "tv_locked_on": {
+   "ok": true,
+   "label": "arrives",
+   "civil": "2026-12-24T15:00:05",
+   "state": 1,
+   "web": "sitting",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": true,
+   "sleepShown": false
+  },
+  "tv_refuses_off": {
+   "ok": true,
+   "refusals": 1
+  },
+  "visit_leaves": {
+   "ok": true,
+   "label": "leaves",
+   "civil": "2026-12-24T21:00:05",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka \u2013 Toy Tinkers (testbild)",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "tv_given_back": {
+   "ok": true,
+   "label": "leaves",
+   "civil": "2026-12-24T21:00:05",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "visit_sitting": {
+   "ok": true,
+   "label": "sitting",
+   "civil": "2026-12-24T15:30:00",
+   "state": 1,
+   "web": "sitting",
+   "tvOn": true,
+   "locked": true,
+   "words": "Laddar Kalle Anka\u2026",
+   "sitShown": true,
+   "sleepShown": false
+  },
+  "programme_picture": {
+   "ok": true,
+   "words": "Kalle Anka \u2013 Toy Tinkers (testbild)",
+   "films": [
+    "0A452AFC4AFE1F4F6F3FDDBF4B310FBE"
+   ]
+  },
+  "prompt_santa": {
+   "ok": true,
+   "line": "H\u00e4lsa p\u00e5 tomten \u00b7 E",
+   "reach": 220.0,
+   "toCentre": 159.3,
+   "eye": "<Struct 'Vector' (0x0000020C2A037DF0) {x: 377.000000, y: 1010.000000, z: 150.000000}>",
+   "view": "<Struct 'Rotator' (0x0000020C29CC69F0) {pitch: -24.875637, yaw: 90.000000, roll: 0.000000}>",
+   "aim": true,
+   "box": [
+    true,
+    112.43101665428767
+   ],
+   "sight": false,
+   "allowed": true
+  },
+  "greeting_words": {
+   "ok": true,
+   "words": "God jul"
+  },
+  "greeting_not_a_seat": {
+   "ok": true,
+   "moved": 0.0,
+   "seatsTaken": 1
+  },
+  "laugh_then_gift": {
+   "ok": true,
+   "laughs": 1,
+   "given": 1,
+   "held": 0
+  },
+  "gift_in_hand": {
+   "ok": true,
+   "distance": 43.04648650006165
+  },
+  "opened": {
+   "ok": true,
+   "message": "Du fick kristallen!",
+   "kind": 3
+  },
+  "placed": {
+   "ok": true,
+   "at": "<Struct 'Vector' (0x0000020C954A4920) {x: 313.875000, y: 1079.543572, z: 48.400000}>"
+  },
+  "taken_again": {
+   "ok": true,
+   "held": 0
+  },
+  "busy_hands": {
+   "ok": true,
+   "message": "L\u00e4gg ifr\u00e5n dig det du h\u00e5ller f\u00f6rst",
+   "greeted": 2,
+   "before": {
+    "line": "H\u00e4lsa p\u00e5 tomten \u00b7 E",
+    "aim": true,
+    "held": 0,
+    "eye": "<Struct 'Vector' (0x0000020C2A037E90) {x: 377.000000, y: 1010.000000, z: 150.000000}>"
+   }
+  },
+  "placed_again": {
+   "ok": true
+  },
+  "visit_sleeping": {
+   "ok": true,
+   "label": "sleeping",
+   "civil": "2026-12-24T18:00:00",
+   "state": 2,
+   "web": "sleeping",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": true
+  },
+  "asleep": {
+   "ok": true,
+   "zzz": "Zzzzz"
+  },
+  "after_visit": {
+   "ok": true,
+   "seatsTaken": 0,
+   "label": "leaves",
+   "civil": "2026-12-24T21:00:05",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka \u2013 Toy Tinkers (testbild)",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "restart_asleep": {
+   "ok": true,
+   "label": "sleeping",
+   "civil": "2026-12-24T18:00:00",
+   "state": 2,
+   "web": "sleeping",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": true
+  },
+  "visit_christmasDay": {
+   "ok": true,
+   "label": "christmasDay",
+   "civil": "2026-12-25T15:30:00",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "restart_outside": {
+   "ok": true,
+   "label": "christmasDay",
+   "civil": "2026-12-25T15:30:00",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "visit_dayBefore": {
+   "ok": true,
+   "label": "dayBefore",
+   "civil": "2026-12-23T15:30:00",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  "decor_apart": {
+   "ok": true,
+   "decor": 167,
+   "gifts": 102
+  }
+ },
+ "visits": [
+  {
+   "label": "before",
+   "civil": "2026-12-24T14:59:50",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  {
+   "label": "arrives",
+   "civil": "2026-12-24T15:00:05",
+   "state": 1,
+   "web": "sitting",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": true,
+   "sleepShown": false
+  },
+  {
+   "label": "leaves",
+   "civil": "2026-12-24T21:00:05",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  {
+   "label": "before",
+   "civil": "2026-12-24T14:59:50",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  {
+   "label": "sitting",
+   "civil": "2026-12-24T15:30:00",
+   "state": 1,
+   "web": "sitting",
+   "tvOn": true,
+   "locked": true,
+   "words": "Laddar Kalle Anka\u2026",
+   "sitShown": true,
+   "sleepShown": false
+  },
+  {
+   "label": "sleeping",
+   "civil": "2026-12-24T18:00:00",
+   "state": 2,
+   "web": "sleeping",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka \u2013 Toy Tinkers (testbild)",
+   "sitShown": false,
+   "sleepShown": true
+  },
+  {
+   "label": "leaves",
+   "civil": "2026-12-24T21:00:05",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "Kalle Anka \u2013 Toy Tinkers (testbild)",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  {
+   "label": "sleeping",
+   "civil": "2026-12-24T18:00:00",
+   "state": 2,
+   "web": "sleeping",
+   "tvOn": true,
+   "locked": true,
+   "words": "Kalle Anka kunde inte laddas. Kontrollera anslutningen.",
+   "sitShown": false,
+   "sleepShown": true
+  },
+  {
+   "label": "christmasDay",
+   "civil": "2026-12-25T15:30:00",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  },
+  {
+   "label": "dayBefore",
+   "civil": "2026-12-23T15:30:00",
+   "state": 0,
+   "web": "away",
+   "tvOn": false,
+   "locked": false,
+   "words": "",
+   "sitShown": false,
+   "sleepShown": false
+  }
+ ],
+ "shots": {
+  "unreal-before": [
+   1280,
+   720
+  ],
+  "unreal-sitting": [
+   1280,
+   720
+  ],
+  "unreal-programme": [
+   1280,
+   720
+  ],
+  "unreal-greeting": [
+   1280,
+   720
+  ],
+  "unreal-gift": [
+   1280,
+   720
+  ],
+  "unreal-opened": [
+   1280,
+   720
+  ],
+  "unreal-sleeping": [
+   1280,
+   720
+  ],
+  "unreal-after": [
+   1280,
+   720
+  ]
+ },
+ "films": [
+  "0A452AFC4AFE1F4F6F3FDDBF4B310FBE"
+ ]
+}

@@ -1,0 +1,142 @@
+{
+ "web-before": {
+  "civil": [
+   2026,
+   12,
+   24,
+   14,
+   59,
+   50
+  ],
+  "state": "away",
+  "visible": false,
+  "gifts": 0,
+  "gift": null,
+  "prompt": ""
+ },
+ "web-sitting": {
+  "civil": [
+   2026,
+   12,
+   24,
+   15,
+   30,
+   0
+  ],
+  "state": "sitting",
+  "visible": true,
+  "gifts": 0,
+  "gift": null,
+  "prompt": ""
+ },
+ "web-programme": {
+  "civil": [
+   2026,
+   12,
+   24,
+   15,
+   30,
+   0
+  ],
+  "state": "sitting",
+  "visible": true,
+  "gifts": 0,
+  "gift": null,
+  "prompt": ""
+ },
+ "web-greeting": {
+  "civil": [
+   2026,
+   12,
+   24,
+   15,
+   30,
+   0
+  ],
+  "state": "sitting",
+  "visible": true,
+  "gifts": 0,
+  "gift": null,
+  "prompt": ""
+ },
+ "web-gift": {
+  "civil": [
+   2026,
+   12,
+   24,
+   15,
+   30,
+   0
+  ],
+  "state": "sitting",
+  "visible": true,
+  "gifts": 1,
+  "gift": {
+   "kind": "crayons",
+   "opened": false,
+   "held": true,
+   "name": "julklappen"
+  },
+  "prompt": ""
+ },
+ "web-opened": {
+  "civil": [
+   2026,
+   12,
+   24,
+   15,
+   30,
+   0
+  ],
+  "state": "sitting",
+  "visible": true,
+  "gifts": 1,
+  "gift": {
+   "kind": "crayons",
+   "opened": true,
+   "held": true,
+   "name": "kritorna"
+  },
+  "prompt": ""
+ },
+ "web-sleeping": {
+  "civil": [
+   2026,
+   12,
+   24,
+   18,
+   0,
+   0
+  ],
+  "state": "sleeping",
+  "visible": true,
+  "gifts": 1,
+  "gift": {
+   "kind": "crayons",
+   "opened": true,
+   "held": true,
+   "name": "kritorna"
+  },
+  "prompt": ""
+ },
+ "web-after": {
+  "civil": [
+   2026,
+   12,
+   24,
+   21,
+   0,
+   5
+  ],
+  "state": "away",
+  "visible": false,
+  "gifts": 1,
+  "gift": {
+   "kind": "crayons",
+   "opened": true,
+   "held": true,
+   "name": "kritorna"
+  },
+  "prompt": ""
+ }
+}
