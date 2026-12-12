@@ -72,6 +72,7 @@ internal sealed class SharedRoom
     readonly SharedComputers computers = new(); // #2691: the computers' power, app, control and game picture (SharedComputers.cs)
     readonly SharedPicnic picnic = new(); // #2700: the roof picnic's glasses, bottle, food and seats (SharedPicnic.cs)
     readonly SharedDj dj = new(); // #2690: the clubhouse DJ booth's two decks (SharedDj.cs)
+    readonly SharedFish fish = new(); // #2698: caught fish in the room's drop journal (SharedFish.cs)
     // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
     // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
     // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or
@@ -137,6 +138,7 @@ internal sealed class SharedRoom
             case "pc" when SharedComputers.Offer(f) is { } pc: command = new(pc); break; // #2691
             case "scr": return computers.OfferFrame(f); // #2691: kept as the newest picture, sent by Next when due
             case "pk": return picnic.Offer(f, Add); // #2700: one waiting request, sent (and sent again) by Next
+            case "df": return fish.Offer(f); // #2698: the game's kept catches; Next asks the room for the difference
             case "dj" when SharedDj.Offer(f) is { } deck: command = new(deck); break; // #2690
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
@@ -202,6 +204,7 @@ internal sealed class SharedRoom
     internal Command? Next(string? own = null, Func<SharedComputers.Station, bool>? watched = null)
     {
         if (picnic.Next() is { } meal) return new(meal); // #2700
+        if (fish.Next() is { } drop) return new(drop); // #2698
         if (own is { Length: > 0 } && watched != null && (outgoing.Count == 0 || Blocked(outgoing.Peek()))
             && computers.NextFrame(own, watched) is { } frame) return new(frame);
         if (!outgoing.TryPeek(out var command) || Blocked(command)) return null;
@@ -226,7 +229,7 @@ internal sealed class SharedRoom
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
-        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset(); picnic.Reset(); dj.Reset();
+        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset(); picnic.Reset(); dj.Reset(); fish.Reset();
         pool = null; poolRefusal = null; poolAsked = -1;
     }
 
@@ -260,6 +263,7 @@ internal sealed class SharedRoom
         if (own.Length > 0) rows.AddRange(computers.Rows(own)); // #2691
         if (own.Length > 0) rows.AddRange(picnic.Rows(own)); // #2700
         if (own.Length > 0) rows.AddRange(dj.Rows()); // #2690
+        if (own.Length > 0) rows.AddRange(fish.Rows()); // #2698
         foreach (var (id, s) in things)
         {
             bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
@@ -501,6 +505,7 @@ internal sealed class SharedRoom
         if (kind is "w" or "cinema" or "scr") computers.Receive(kind, m, Add); // #2691
         if (kind is "w" or "pc") picnic.Receive(kind, m, Add); // #2700 (after the welcome's Reset)
         if (kind is "w" or "mus") dj.Receive(kind, m); // #2690 (after the welcome's Reset)
+        if (kind is "w" or "df") fish.Receive(kind, m, Add); // #2698 (after the welcome's Reset)
     }
 
     // src/thingsync.js cleanThingState: a broadcast, or our refused request with the room's state.

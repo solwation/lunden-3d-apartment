@@ -25,6 +25,7 @@ import unreal as u
 
 import player_parts as pp
 import pad_input
+import river_fishing_drop as drop
 from river_fishing_input import ACTOR, HAND, ME, add, controller, game_time, location, pawn, typed_component
 
 ARRAY = "KismetArrayLibrary:"
@@ -40,8 +41,9 @@ PAN_YAW = 78.5  # degrees: the web's yaw PI/2 - 0.2 in the pan
 MID = u.MaterialInstanceDynamic.static_class()
 FIELDS = ("used", "sp", "cm", "cook", "bites", "pan", "id")
 METHODS = ("FindHob", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "UseCatch", "EatCatch", "TickKeep",
-           "RestoreKeep", "SaveKeep")
+           "RestoreKeep", "SaveKeep") + drop.METHODS
 VARIABLES = {
+    **drop.VARIABLES,
     "Kept": pp.array(ACTOR), "KeptBoxes": pp.array(ACTOR), "KeptUsed": pp.array(pp.BOOL), "KeptSpecies": pp.array(pp.INT),
     "KeptCm": pp.array(pp.INT), "KeptCook": pp.array(pp.REAL), "KeptBites": pp.array(pp.INT), "KeptPan": pp.array(pp.BOOL),
     "KeptId": pp.array(pp.INT), "KeptPending": pp.array(pp.INT), "KeptMids": pp.array(pp.BP.get_object_reference_type(MID)),
@@ -187,6 +189,8 @@ def keep(bp):
     put(g, "KeptBites", i, 0)
     put(g, "KeptPan", i, False)
     put(g, "KeptPending", i, 0)
+    put(g, "KeptDrop", i, g.pure(ME + "NewDrop", result="Id"))  # #2698: the web's drop id (src/fishing.js CaughtFish dropId)
+    put(g, "KeptForeign", i, False)
     g.set("NextKeptId", g.op("Add_IntInt", A=g.get("NextKeptId"), B=1))
     put(g, "KeptId", i, g.get("NextKeptId"))
     g.run(ME + "ApplyLook", Index=i)
@@ -303,6 +307,8 @@ def tick_keep(bp):
     g.set("KeepFresh", g.op("BooleanAND", A=g.get("KeepFresh"), B=down))
     loading = g.fork(g.branch(g.get("KeepLoaded")), 250)
     loading.run(ME + "RestoreKeep")
+    g.run(ME + "ReadDrop")  # #2698: the room's fish (river_fishing_drop.py)
+    g.run(ME + "SendDrop")
     ready = g.node_of(ME + "PanReady")
     dt = g.pure("GameplayStatics:GetWorldDeltaSeconds")
     n, done = g.count(0, g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept")), B=1))
@@ -393,6 +399,11 @@ def restore_keep(bp):
     put(g, "KeptId", n, g.op("Round", A=values["id"]))
     put(g, "KeptPending", n, 0)
     put(g, "KeptTaken", n, -10.0)
+    put(g, "KeptForeign", n, False)
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("HandItems", SAVE, saved), Key=key(g, n, "drop"))
+    saved_drop = g.pure(TEXT + "Conv_NameToString", InName=pp.out(found, "Value"))
+    whole = g.op("EqualEqual_IntInt", A=g.pure(TEXT + "Len", S=saved_drop), B=32)
+    put(g, "KeptDrop", n, g.op("SelectString", A=saved_drop, B=g.pure(ME + "NewDrop", result="Id"), bPickA=whole))
     put(g, "KeptWasHeld", n, g.pure(ME + "InHand", result="Yes", Index=n))
     g.branch(used)
     g.run(ME + "ApplyLook", Index=n)
@@ -416,7 +427,9 @@ def save_keep(bp):
     g.run(MAP + "Map_Add", TargetMap=row, Key="fishing.kept.next", Value=g.op("Conv_IntToDouble", InInt=g.get("NextKeptId")))
     n, done = g.count(0, g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept")), B=1))
     numbers = {
-        "used": g.op("SelectFloat", A=1, B=0, bPickA=item(g, "KeptUsed", n)),
+        # (#2698: a room fish shown here is the room's, not saved: SharedFish keptFish leaves the foreign out)
+        "used": g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=item(g, "KeptUsed", n),
+                                                       B=g.op("Not_PreBool", A=item(g, "KeptForeign", n)))),
         "sp": g.op("Conv_IntToDouble", InInt=item(g, "KeptSpecies", n)),
         "cm": g.op("Conv_IntToDouble", InInt=item(g, "KeptCm", n)),
         "cook": item(g, "KeptCook", n),
@@ -426,6 +439,9 @@ def save_keep(bp):
     }
     for field, value in numbers.items():
         g.run(MAP + "Map_Add", TargetMap=row, Key=key(g, n, field), Value=value)
+    # #2698: the web's drop id beside the numbers (HandItems: string -> name)
+    g.run(MAP + "Map_Add", TargetMap=g.get("HandItems", SAVE, saved), Key=key(g, n, "drop"),
+          Value=g.pure(TEXT + "Conv_StringToName", InString=item(g, "KeptDrop", n)))
     g = g.fork(done, 900)
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
@@ -438,6 +454,7 @@ def build(bp, words):
     paint(bp)
     apply_look(bp)
     save_keep(bp)
+    drop.build(bp)  # #2698
     restore_keep(bp)
     keep(bp)
     use_catch(bp, words)

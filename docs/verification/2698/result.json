@@ -1,0 +1,91 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the landed catch has the web's drop id",
+      "ok": true,
+      "drop": "282494ed486e0439d6e8f98fc9b7b9f4"
+    },
+    {
+      "check": "put down on the bank",
+      "ok": true,
+      "notice": "",
+      "spot": 216.1486768092537,
+      "hit": 215.79910278320312,
+      "ahead": "<Struct 'Vector' (0x0000023371C1CA90) {x: 0.000000, y: -0.690000, z: -0.723810}>",
+      "fresh": false,
+      "taken": [
+        2.3399516344070435,
+        -10.0,
+        -10.0,
+        -10.0,
+        -10.0,
+        -10.0
+      ],
+      "now": 4.956886067986488
+    },
+    {
+      "check": "taken by another player: let go and hidden",
+      "ok": true
+    },
+    {
+      "check": "the web fish lies where its row says, with its species and length",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x00000232440C9500) {x: 3102.730000, y: 11809.400000, z: -599.899000}>"
+    },
+    {
+      "check": "E takes the web fish",
+      "ok": true
+    },
+    {
+      "check": "ours now: an identity of our own and saved",
+      "ok": true
+    },
+    {
+      "check": "after a restart the catch has the same drop id",
+      "ok": true,
+      "drops": [
+        "5f0c2a9e8b7d4c3fa1e2d3c4b5a69788",
+        "90f61be3478e4f29a6ab718ec7bda20f",
+        "fff666384b20c8795c6f81892301abe3",
+        "c333299e4f961d49a5bdbe8e16120152",
+        "f18ed1a942d655da06ec3f8ee18c7dd8",
+        "f42c32d84bdb34e0619a28a637eeda72"
+      ]
+    },
+    {
+      "check": "the let-go catch stays gone",
+      "ok": true,
+      "used": [
+        "5f0c2a9e8b7d4c3fa1e2d3c4b5a69788"
+      ]
+    }
+  ],
+  "reported": [
+    "1",
+    "282494ed486e0439d6e8f98fc9b7b9f4",
+    "0",
+    "0",
+    "mört",
+    "14",
+    "0.0",
+    "grill",
+    "0",
+    "3100.0",
+    "11560.0",
+    "-550.14427",
+    "0.0",
+    "0.0",
+    "0.0"
+  ],
+  "pictures": {
+    "unreal-web-fish-on-bank.png": [
+      1014,
+      550
+    ],
+    "unreal-web-fish-in-hand.png": [
+      1014,
+      550
+    ]
+  }
+}

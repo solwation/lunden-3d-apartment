@@ -290,7 +290,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

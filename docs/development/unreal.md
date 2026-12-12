@@ -6450,7 +6450,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 - **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
   their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
   same fish for all Windows players, not the web's places at the same instant) and has no caught fish: its river fishing
-  (#2355, #2696, see [River fishing](#river-fishing-2355-2696-2697)) lands the fish that bit but does not take it out of the river.
+  (#2355, #2696, see [River fishing](#river-fishing-2355-2696-2697-2698)) lands the fish that bit but does not take it out of the river.
 - **Test:** `tests/test_river_fish.py` (PIE in L_Lunden): all 18 fish with their species mesh and material; for each
   view in `site.riverFish.views` (a school or a big lone fish at its best loop moment from the nearest park path 3–25 m
   away, the first school also from the bank top, and the fish nearest the GC bridge from its footway) the first exported
@@ -6464,7 +6464,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   out of the river and its respawn, the winter cover without lily pads (all #2965); the web's flattened look (replaced, see
   above).
 
-### River fishing (#2355, #2696, #2697)
+### River fishing (#2355, #2696, #2697, #2698)
 
 The web's rod under the road bridge (`src/fishing.js`, `FISHING`) is `BP_LundenRiverFishing` on the always-streamed
 `Level_RiverFishing` (`build_river_fishing.py` with `river_fishing_input.py`, `river_fishing_play.py`,
@@ -6495,8 +6495,19 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   `cookRate('caughtFish', 'pan')` up to `burn`, tinted by `CaughtFish.paint` (white → golden → charred × skin / lum, and its
   roughness / metalness) on the glTF material's `BaseColorFactor` / `RoughnessFactor` / `MetallicFactor`. Taken out it
   stops. E with nowhere to put it: raw, "Fisken är rå – grilla eller stek den först"; cooked, a bite (four eat it).
-  Grills and the oven are not ported (#2873, #2872), so the pan is the only cooker; the web's 32-hex drop id is a serial
-  here (no shared drop journal) and every catch is held at the one pose of a 30 cm fish.
+  Grills and the oven are not ported (#2873, #2872), so the pan is the only cooker, and every catch is held at the one
+  pose of a 30 cm fish.
+- **Shared catches (#2698, #3038).** Every catch has the web's drop id (32 lowercase hex digits, `CaughtFish.dropId`;
+  saved in `HandItems` `fishing.kept.<n>.drop`) and goes through the room's drop journal (#1855: `cloudflare/sharedfish.js`,
+  `src/sharedfishclient.js`) like a web player's. The game reports its catches (`shared df s n …`, `river_fishing_drop.py`
+  SendDrop, at most 4 Hz and again every 2 s) and the launcher (`unreal/Launcher/SharedFish.cs`) asks the room for the
+  difference, one request at a time: a catch laid down is put, a lying room fish taken into the hand is taken, one held
+  across a reconnect is resumed with the launcher's key, a shared one that is eaten or gone is consumed. Its rows
+  (`dfo` every live row, `dfx` a catch that is no longer ours) are read by ReadDrop: a web player's fish lying nearby is
+  shown in a free catch (KeptForeign: the room's, not saved) and becomes the player's own when the room says it holds it;
+  a catch taken by somebody else is let go. Deviations: the drop key lives in the launcher's memory, so after a new
+  launcher a catch still held in the room is not resumed (the web keeps the key in keep.js); a room fish is shown only in
+  a free one of the six catches; a refused first put keeps the catch unshared for the run.
 - **Release (#2696, Unreal only).** Aimed at the water with nowhere to put it, E puts the fish back ("Du släppte tillbaka
   en gädda i ån.").
   The web keeps every catch; the issue asked for release. Unreal does not take a caught fish out of the river yet (the
@@ -6516,6 +6527,11 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   restarted on the same profile (same identity, place and pose), the pan onto the hob, raw refusal, into the pan, the
   cooking rate, the tint and surface against `fishing-contract.json` `keep`, the busy pan, out of the pan, four bites.
   Results: [#2697 verification](../verification/2697/README.md).
+  `tests/test_river_drop.py` (#2698, through the real receiver: the bridge's peers.csv and game-*.csv): the drop id, the
+  reports in the hand and lying, let go when taken by another player, a web fish shown and taken, the drop id after a
+  restart. `Launcher.Tests/SharedFishTests.cs` runs the launcher against the local Worker with a web player on the web's own
+  SharedFish (`tests/fish-web-client.mjs`): put, the web's take (owner switch), the web's put, the game's take, a
+  reconnect while holding (resume), consume. Results: [#2698 verification](../verification/2698/README.md).
 
 ### Flora, mussels and drift in Höje å (#2345, #2665)
 

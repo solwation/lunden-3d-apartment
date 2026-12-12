@@ -1,4 +1,5 @@
 [
+  {"id": 1904, "date": "2026-12-12", "platform": "unreal", "text": "I spelet delas fångade fiskar som du lägger ifrån dig med de andra spelarna, så att en webbspelare kan se och ta dem och du kan ta deras.", "issues": [2698, 3038]},
   {"id": 1903, "date": "2026-12-12", "platform": "unreal", "text": "I spelet syns nu andra spelare som cyklar eller kör elsparkcykel, också de som spelar i webbläsaren, och de ser dig på din.", "issues": [2704]},
   {"id": 1902, "date": "2026-12-12", "platform": "unreal", "text": "Rutschkanan på gården går nu att åka: gå till stegen, tryck E, så klättrar du upp och åker ner.", "issues": [2708]},
   {"id": 1901, "date": "2026-12-11", "platform": "unreal", "text": "Elsparkcyklarna på trottoarerna runt kvarteret går nu att köra: tryck E, gasa med W och bromsa med S.", "issues": [2703]},
