@@ -1,0 +1,605 @@
+{
+ "revision": "ae059742",
+ "signedWindows": {
+  "launcherPath": "/mnt/c/Users/olw/AppData/Local/Programs/Lunden/Lunden.exe",
+  "launcherSize": 73937216,
+  "launcherSha256": "5069f3c55b4f83003f22fd007242121a5b61aedf05643c8bb92d19c812e9c5f1",
+  "bundleVersion": "6.0",
+  "bundleFiles": 175,
+  "dllPath": "/mnt/c/Users/olw/AppData/Local/Temp/L2673-run/signed-dll/Lunden.dll",
+  "dllSize": 356352,
+  "dllSha256": "9b6f58e7468c1f997ecacd4a1ce1640a5626b2522def9eaeecd105a3ea174d38"
+ },
+ "threeClients": {
+  "startedAt": "2026-12-12T15:43:31.711Z",
+  "phases": {
+   "phase1_initialJoin": {
+    "q": 0,
+    "visitors": 3,
+    "welcomeTmSends": 0,
+    "convergence": {
+     "sampledIso": "2026-12-12T15:46:33.199Z",
+     "authoritative": {
+      "q": 0,
+      "p": 0,
+      "s": 0,
+      "projectedStamp": 1797093992773,
+      "civil": "2026-12-12 16:46:32.773"
+     },
+     "desktop": {
+      "q": 0,
+      "paused": false,
+      "stamp": 1797093992672,
+      "civil": "2026-12-12 16:46:32.672",
+      "errorVsWorkerMs": -144,
+      "panelTime": "16:46",
+      "panelInfo": "12 december · sol upp 08:29, ner 15:34",
+      "applyCount": 0,
+      "noticeCount": 0
+     },
+     "mobile": {
+      "q": 0,
+      "paused": false,
+      "stamp": 1797093992700,
+      "civil": "2026-12-12 16:46:32.700",
+      "errorVsWorkerMs": -67,
+      "panelTime": "16:46",
+      "panelInfo": "12 december · sol upp 08:29, ner 15:34",
+      "applyCount": 0,
+      "noticeCount": 0
+     },
+     "windows": {
+      "q": 0,
+      "paused": false,
+      "stamp": 1797093989025,
+      "receivedAt": 1797090389469,
+      "projectedStamp": 1797093992755,
+      "civil": "2026-12-12 16:46:32.755",
+      "errorVsWorkerMs": -234
+     }
+    }
+   },
+   "phase2_sharedPauseAndDuplicateCheck": {
+    "targetStamp": 1776297597000,
+    "targetCivil": "2026-04-15 23:59:57.000",
+    "pausedHoldMs": 1200,
+    "convergence": {
+     "sampledIso": "2026-12-12T15:46:35.172Z",
+     "authoritative": {
+      "q": 1,
+      "p": 1,
+      "s": 0,
+      "projectedStamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000"
+     },
+     "desktop": {
+      "q": 1,
+      "paused": true,
+      "stamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000",
+      "errorVsWorkerMs": 0,
+      "panelTime": "23:59",
+      "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+      "applyCount": 1,
+      "noticeCount": 0
+     },
+     "mobile": {
+      "q": 1,
+      "paused": true,
+      "stamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000",
+      "errorVsWorkerMs": 0,
+      "panelTime": "23:59",
+      "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+      "applyCount": 1,
+      "noticeCount": 1
+     },
+     "windows": {
+      "q": 1,
+      "paused": true,
+      "stamp": 1776297597000,
+      "receivedAt": 1797090393315,
+      "projectedStamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000",
+      "errorVsWorkerMs": 0
+     }
+    },
+    "applyDeltaOnEdit": {
+     "desktop": 1,
+     "mobile": 1
+    },
+    "duplicateTmTest": {
+     "injected": {
+      "t": "tm",
+      "i": "c7823085",
+      "v": 2,
+      "q": 1,
+      "stamp": 1776297597000,
+      "p": 1,
+      "s": 0
+     },
+     "targetCount": 3,
+     "extraApplies": {
+      "desktopSender": 1,
+      "mobilePeer": 0,
+      "windowsCsvChanged": false
+     },
+     "extraNotices": {
+      "desktop": 0,
+      "mobile": 0
+     },
+     "note": "Finding: src/timesync.js:28 checks `m.q === this.q && who && !m.why`, while src/ghosts.js:845 passes `who = null` when `m.i === this.me`, so a synthetic duplicate tm frame replayed to the original sender re-runs onApply (0 notices, 0 echo sends); non-sender Mobile and Signed Windows 0.2.17 both ignore it."
+    }
+   },
+   "phase3_disconnectReconnectSameRevision": {
+    "revision": 1,
+    "windows": {
+     "idBefore": "5ebd4d8f",
+     "idAfter": "5ebd4d8f",
+     "idUnchanged": true,
+     "receivedAtBefore": 1797090393315,
+     "receivedAtAfter": 1797090403131,
+     "reanchoredSameRevision": true,
+     "anchorRetainedWhileAway": true
+    },
+    "mobile": {
+     "idBefore": "93f418fc",
+     "idAfter": "93f418fc",
+     "idUnchanged": true,
+     "qAfter": 1,
+     "silentWelcomeNoticesAdded": 0
+    },
+    "awayClose4100Count": 4,
+    "leaveEventCount": 0,
+    "windowsJoinEventsTotal": 2,
+    "mobileJoinEventsTotal": 0,
+    "convergence": {
+     "sampledIso": "2026-12-12T15:46:51.262Z",
+     "authoritative": {
+      "q": 1,
+      "p": 1,
+      "s": 0,
+      "projectedStamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000"
+     },
+     "desktop": {
+      "q": 1,
+      "paused": true,
+      "stamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000",
+      "errorVsWorkerMs": 0,
+      "panelTime": "23:59",
+      "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+      "applyCount": 2,
+      "noticeCount": 0
+     },
+     "mobile": {
+      "q": 1,
+      "paused": true,
+      "stamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000",
+      "errorVsWorkerMs": 0,
+      "panelTime": "23:59",
+      "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+      "applyCount": 2,
+      "noticeCount": 1
+     },
+     "windows": {
+      "q": 1,
+      "paused": true,
+      "stamp": 1776297597000,
+      "receivedAt": 1797090403131,
+      "projectedStamp": 1776297597000,
+      "civil": "2026-04-15 23:59:57.000",
+      "errorVsWorkerMs": 0
+     }
+    }
+   },
+   "phase4_resumeAcrossMidnight": {
+    "revision": 2,
+    "midnightStamp": 1776297600000,
+    "midnightCivil": "2026-04-16 00:00:00.000",
+    "convergence": {
+     "sampledIso": "2026-12-12T15:47:00.162Z",
+     "authoritative": {
+      "q": 2,
+      "p": 0,
+      "s": 0,
+      "projectedStamp": 1776297603091,
+      "civil": "2026-04-16 00:00:03.091"
+     },
+     "desktop": {
+      "q": 2,
+      "paused": false,
+      "stamp": 1776297602933,
+      "civil": "2026-04-16 00:00:02.933",
+      "errorVsWorkerMs": -57,
+      "panelTime": "00:00",
+      "panelInfo": "16 april · sol upp 06:02, ner 20:12",
+      "applyCount": 3,
+      "noticeCount": 1
+     },
+     "mobile": {
+      "q": 2,
+      "paused": false,
+      "stamp": 1776297602893,
+      "civil": "2026-04-16 00:00:02.893",
+      "errorVsWorkerMs": -106,
+      "panelTime": "00:00",
+      "panelInfo": "16 april · sol upp 06:02, ner 20:12",
+      "applyCount": 3,
+      "noticeCount": 1
+     },
+     "windows": {
+      "q": 2,
+      "paused": false,
+      "stamp": 1776297597000,
+      "receivedAt": 1797090413996,
+      "projectedStamp": 1776297603004,
+      "civil": "2026-04-16 00:00:03.004",
+      "errorVsWorkerMs": -4
+     }
+    }
+   },
+   "phase5_daylightPaused": {
+    "revision": 4,
+    "convergence": {
+     "sampledIso": "2026-12-12T15:50:58.591Z",
+     "authoritative": {
+      "q": 4,
+      "p": 1,
+      "s": 0,
+      "projectedStamp": 1776346201097,
+      "civil": "2026-04-16 13:30:01.097"
+     },
+     "desktop": {
+      "q": 4,
+      "paused": true,
+      "stamp": 1776346201097,
+      "civil": "2026-04-16 13:30:01.097",
+      "errorVsWorkerMs": 0,
+      "panelTime": "13:30",
+      "panelInfo": "16 april · sol upp 06:02, ner 20:12 · pausad",
+      "applyCount": 6,
+      "noticeCount": 1
+     },
+     "mobile": {
+      "q": 4,
+      "paused": true,
+      "stamp": 1776346201097,
+      "civil": "2026-04-16 13:30:01.097",
+      "errorVsWorkerMs": 0,
+      "panelTime": "13:30",
+      "panelInfo": "16 april · sol upp 06:02, ner 20:12 · pausad",
+      "applyCount": 6,
+      "noticeCount": 3
+     },
+     "windows": {
+      "q": 4,
+      "paused": true,
+      "stamp": 1776346201097,
+      "receivedAt": 1797090656600,
+      "projectedStamp": 1776346201097,
+      "civil": "2026-04-16 13:30:01.097",
+      "errorVsWorkerMs": 0
+     }
+    }
+   }
+  },
+  "profiles": {
+   "desktop": {
+    "me": "c7823085",
+    "q": 0,
+    "coarse": false,
+    "touchPoints": 0,
+    "touchEnabled": false,
+    "viewport": {
+     "width": 1280,
+     "height": 720,
+     "dpr": 1
+    }
+   },
+   "mobile": {
+    "me": "93f418fc",
+    "q": 0,
+    "coarse": true,
+    "touchPoints": 1,
+    "touchEnabled": false,
+    "viewport": {
+     "width": 915,
+     "height": 412,
+     "dpr": 1
+    }
+   }
+  },
+  "initialIds": {
+   "windows": "5ebd4d8f",
+   "desktop": "c7823085",
+   "mobile": "93f418fc"
+  },
+  "summary": {
+   "passed": true,
+   "finalRevision": 4,
+   "totalClientTmSends": 4,
+   "expectedClientTmSends": 4,
+   "allIdentitiesUnchanged": true,
+   "pageErrors": {
+    "desktop": [],
+    "mobile": []
+   },
+   "desktopProbe": {
+    "applies": [
+     {
+      "at": 1797090393727,
+      "q": 1,
+      "stamp": 1776297597000,
+      "paused": true,
+      "spool": 0
+     },
+     {
+      "at": 1797090395389,
+      "q": 1,
+      "stamp": 1776297597000,
+      "paused": true,
+      "spool": 0
+     },
+     {
+      "at": 1797090414049,
+      "q": 2,
+      "stamp": 1776297597000,
+      "paused": false,
+      "spool": 0
+     },
+     {
+      "at": 1797090572869,
+      "q": 2,
+      "stamp": 1776297755853,
+      "paused": false,
+      "spool": 0
+     },
+     {
+      "at": 1797090655378,
+      "q": 3,
+      "stamp": 1776346200004,
+      "paused": false,
+      "spool": 0
+     },
+     {
+      "at": 1797090656669,
+      "q": 4,
+      "stamp": 1776346201097,
+      "paused": true,
+      "spool": 0
+     }
+    ],
+    "receives": [
+     {
+      "at": 1797090393727,
+      "q": 1,
+      "stamp": 1776297597000,
+      "p": 1,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090395389,
+      "q": 1,
+      "stamp": 1776297597000,
+      "p": 1,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090414062,
+      "q": 2,
+      "stamp": 1776297597000,
+      "p": 0,
+      "s": 0,
+      "who": "Mobil",
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090572869,
+      "q": 2,
+      "stamp": 1776297755853,
+      "p": 0,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090655379,
+      "q": 3,
+      "stamp": 1776346200004,
+      "p": 0,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090656669,
+      "q": 4,
+      "stamp": 1776346201097,
+      "p": 1,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     }
+    ],
+    "notices": [
+     {
+      "at": 1797090414062,
+      "text": "Mobil ställde klockan till 23:59"
+     }
+    ]
+   },
+   "mobileProbe": {
+    "applies": [
+     {
+      "at": 1797090393318,
+      "q": 1,
+      "stamp": 1776297597000,
+      "paused": true,
+      "spool": 0
+     },
+     {
+      "at": 1797090410175,
+      "q": 1,
+      "stamp": 1776297597000,
+      "paused": true,
+      "spool": 0
+     },
+     {
+      "at": 1797090414098,
+      "q": 2,
+      "stamp": 1776297597000,
+      "paused": false,
+      "spool": 0
+     },
+     {
+      "at": 1797090652015,
+      "q": 2,
+      "stamp": 1776297834613,
+      "paused": false,
+      "spool": 0
+     },
+     {
+      "at": 1797090655328,
+      "q": 3,
+      "stamp": 1776346200004,
+      "paused": false,
+      "spool": 0
+     },
+     {
+      "at": 1797090656601,
+      "q": 4,
+      "stamp": 1776346201097,
+      "paused": true,
+      "spool": 0
+     }
+    ],
+    "receives": [
+     {
+      "at": 1797090393319,
+      "q": 1,
+      "stamp": 1776297597000,
+      "p": 1,
+      "s": 0,
+      "who": "Dator",
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090395419,
+      "q": 1,
+      "stamp": 1776297597000,
+      "p": 1,
+      "s": 0,
+      "who": "Dator",
+      "why": null,
+      "applied": false
+     },
+     {
+      "at": 1797090410175,
+      "q": 1,
+      "stamp": 1776297597000,
+      "p": 1,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090414099,
+      "q": 2,
+      "stamp": 1776297597000,
+      "p": 0,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090652016,
+      "q": 2,
+      "stamp": 1776297834613,
+      "p": 0,
+      "s": 0,
+      "who": null,
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090655328,
+      "q": 3,
+      "stamp": 1776346200004,
+      "p": 0,
+      "s": 0,
+      "who": "Dator",
+      "why": null,
+      "applied": true
+     },
+     {
+      "at": 1797090656620,
+      "q": 4,
+      "stamp": 1776346201097,
+      "p": 1,
+      "s": 0,
+      "who": "Dator",
+      "why": null,
+      "applied": true
+     }
+    ],
+    "notices": [
+     {
+      "at": 1797090393318,
+      "text": "Dator ställde klockan till 23:59 den 15/4"
+     },
+     {
+      "at": 1797090655328,
+      "text": "Dator ställde klockan till 13:30"
+     },
+     {
+      "at": 1797090656602,
+      "text": "Dator ställde klockan till 13:30"
+     }
+    ]
+   }
+  },
+  "finishedAt": "2026-12-12T15:51:58.088Z"
+ },
+ "pie": {
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "civilMidnightMs": 1797120000000,
+  "stockRate": 1.0,
+  "pausedRelativeToMidnightMs": {
+   "min": -1,
+   "max": -1,
+   "frames": 12
+  },
+  "paused-before-midnight": [
+   1014,
+   550
+  ],
+  "runningAfterMidnight": {
+   "expectedMs": 1797120005609,
+   "observedMs": 1797120005154,
+   "errorMs": -455,
+   "frameMs": 335.0
+  },
+  "serverSetDaylightMs": 1797084000000,
+  "paused-in-daylight": [
+   1014,
+   550
+  ],
+  "fallbackAdvanceMs": 623
+ }
+}

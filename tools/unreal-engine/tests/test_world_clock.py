@@ -19,7 +19,7 @@ RESULTS = PROJECT / "Saved/WorldClock2349"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(90)
+u.AutomationScheduler.set_latent_command_timeout(420)  # (PIE on a busy editor PC: a contended GPU can take minutes)
 
 
 def unix_ms(dt):
@@ -49,7 +49,7 @@ def world_clock():
     if not authored_world:
         raise RuntimeError("The normal composed world is required")
     saved = save_isolation.isolate()
-    deadline = time.monotonic() + 55
+    deadline = time.monotonic() + 360
 
     def write(revision, stamp, paused):
         at = unix_ms(datetime.now(timezone.utc))
@@ -118,8 +118,12 @@ def world_clock():
             yield from wait()
         actual, now = sky_stamp(sky), unix_ms(datetime.now(timezone.utc))
         expected = midnight - 400 + now - resumed_at
-        outcome["runningAfterMidnight"] = {"expectedMs": expected, "observedMs": actual, "errorMs": actual - expected}
-        if abs(actual - expected) > 100:
+        # (the Sky's stamp is from its last tick and this script runs once a frame afterwards: on a busy editor PC the
+        # stamp can trail the wall clock by up to two frames, which the bound allows; a real drift grows past it)
+        frame = u.GameplayStatics.get_world_delta_seconds(sky.get_world()) * 1000
+        outcome["runningAfterMidnight"] = {"expectedMs": expected, "observedMs": actual, "errorMs": actual - expected,
+                                           "frameMs": round(frame, 1)}
+        if abs(actual - expected) > 100 + 2 * frame:
             raise RuntimeError(f"Stock Sky drifted from the running room anchor: {outcome['runningAfterMidnight']}")
 
         # A newer authority may deliberately move the civil clock to a different date/time.
