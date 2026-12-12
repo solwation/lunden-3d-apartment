@@ -1,0 +1,14 @@
+{
+  "web-plates-dirty": {
+    "plate": "dirty",
+    "glass": "dirty"
+  },
+  "web-glasses-dirty": {
+    "plate": "dirty",
+    "glass": "dirty"
+  },
+  "web-plates-washed": {
+    "plate": "clean",
+    "glass": "dirty"
+  }
+}

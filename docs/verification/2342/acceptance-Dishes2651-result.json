@@ -1,0 +1,35 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "every washable kitchen thing of the export is known",
+    "the saved dirty glass restores dirty, everything else clean",
+    "the dirty glass shows tinted, a clean one does not",
+    "Soil makes the plate dirty once",
+    "the dirty plate is saved at once",
+    "normal E takes the dirty plate",
+    "E with the plate turns the closed tap on, the plate stays in the hand",
+    "the scrub does not finish before its time",
+    "after LIFE.wash.seconds the plate is clean and untinted",
+    "clean is saved; the glass and the coffee value are kept",
+    "one wash counted",
+    "the wash registers washDish.wash and resetKitchen.dishes",
+    "E with the clean plate turns the tap off",
+    "E at the open cabinet puts the clean plate back",
+    "after a restart the plate is clean, the glass still dirty and tinted"
+  ],
+  "washable": [
+    "furn_life_plates_0",
+    "furn_life_plates_1",
+    "furn_life_plates_2",
+    "furn_life_glasses_0",
+    "furn_life_glasses_1",
+    "furn_life_glasses_2",
+    "furn_life_utensils_0",
+    "furn_life_utensils_1",
+    "furn_life_utensils_2"
+  ],
+  "goals": [
+    "washDish.wash",
+    "resetKitchen.dishes"
+  ]
+}

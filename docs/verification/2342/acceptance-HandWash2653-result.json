@@ -1,0 +1,42 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "normal E at a shut basin tap turns it on and washes nothing",
+    "normal E at the running basin tap with a free hand washes the hands and leaves the tap running",
+    "both hands rub in the view while washing",
+    "the wash takes the web's time",
+    "after the wash the hands are wet for the web's time and the statistics count handwash",
+    "the rubbing hands are hidden again",
+    "the wet look is on (src/hand.js setWet)",
+    "just washed, normal E shuts the tap (its only row) and starts no wash",
+    "wet hands dry by themselves",
+    "normal E on a towel with wet hands dries them against it, rubbing both hands",
+    "dried: the hands are dry, the wet look is off and the statistics count handdry",
+    "dry hands at a towel: nothing happens",
+    "a shower is not a hand-washing tap"
+  ],
+  "tap": "tap_blandaren_l0_x42_z468",
+  "towel": "furn_towelhooks_l0_x75_z516",
+  "poses": {
+    "unreal-wash": {
+      "cm": [
+        116.51690400554556,
+        471.3731426479187,
+        161.99999561309815
+      ],
+      "pitch": -35.31590805287154,
+      "yaw": 179.84343221226698,
+      "fov": 104.50486755371094
+    },
+    "unreal-dry": {
+      "cm": [
+        156.7535208761692,
+        515.9318797700107,
+        165.2499984741211
+      ],
+      "pitch": -22.926484591574027,
+      "yaw": 180.0,
+      "fov": 104.50486755371094
+    }
+  }
+}
