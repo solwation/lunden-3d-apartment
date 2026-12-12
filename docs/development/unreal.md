@@ -1122,7 +1122,9 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   cucumber, eggs, sausages, the butter in a door bin), the freezer (peas) and its drawers (ice cream, two pizza boxes)
   hold at the start of a visit as carry items `furn_life_<store>_<slot>` at their slots. The pantry packets and jars,
   the bowls above the plates and the fixed glasses (#2809) come from the web cabinet contents in `src/kitchenstuff.js`.
-  The exporter includes these meshes at their cabinet poses so opening a front reveals them. Each carry item has a
+  The exporter includes these meshes at their cabinet poses so opening a front reveals them. It also exports fixed
+  contents behind L1007's other kitchen, bathroom and laundry cabinet fronts and inside its furniture (#3103).
+  Contents attached to moving drawer pivots are outside this export. Each carry item has a
   `store` with the front's `interaction.storage` id, its home slot, size class and life type. `interaction.carry.stores` lists every slot of
   those eleven stores with its pose at the exported front state, its size class, the one type it takes (plates, glasses)
   and whether it rides with its front (the utensil drawer, the cold drawers, the fridge door's bins). The fridge's and

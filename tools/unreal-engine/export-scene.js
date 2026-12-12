@@ -700,19 +700,29 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (lightsInfo.group) scene.add(lightsInfo.group);
   for (const o of extra.objects) scene.add(o);
   scene.add(loose.root);
-  // #2809: the web hides this decoration while the cabinet fronts are closed. Export the same
-  // meshes at their world poses as stationary scenery, separately from the movable fronts.
+  // #2809, #3103: export the fixed contents hidden by the web's closed cabinet fronts.
+  // Contents attached to a moving pivot belong to the drawer instead and stay with it.
   if (wanted.includes('l1007')) {
-    let stockSeed = 2809;
+    const fixedContents = new Map();
     for (const kind of ['pantry', 'platesLife', 'glasses']) {
       const cabinet = world.lids.find((lid) => lid.stock === kind);
       if (!cabinet?.contents?.children.length) throw Error(`Missing fixed kitchen contents for ${kind}`);
-      cabinet.contents.visible = true;
-      for (const [index, mesh] of cabinet.contents.children.entries()) {
-        mesh.name = `kitchen-stock-${kind}-${index + 1}`;
+      fixedContents.set(cabinet.contents, `kitchen-stock-${kind}`);
+    }
+    const cabinetFronts = [...world.lids, ...world.doors, ...world.furnitureTargets];
+    for (const [index, front] of cabinetFronts.entries()) {
+      const { contents } = front;
+      if (!contents?.children.length || !contents.parent || contents.parent === front.object || fixedContents.has(contents)) continue;
+      fixedContents.set(contents, `cabinet-stock-${index + 1}`);
+    }
+    let stockSeed = 2809;
+    for (const [contents, name] of fixedContents) {
+      contents.visible = true;
+      for (const [index, mesh] of contents.children.entries()) {
+        mesh.name = `${name}-${index + 1}`;
         loose.ownRandom.set(mesh, stockSeed++);
       }
-      scene.attach(cabinet.contents);
+      scene.attach(contents);
     }
   }
   const visitLights = includeVisits ? await exportVisitLights(world) : null;
