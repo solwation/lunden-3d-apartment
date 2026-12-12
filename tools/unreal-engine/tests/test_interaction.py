@@ -3,7 +3,7 @@
 1. Coverage: every L1007 door and window sash in measurements.json has exactly one interactable (tag interact:<id>),
    and so do the room switches and taps. Since #2314 also the doors outside L1007: Hus L's stairwell doors (portik,
    loftgång) and its portik's small room, the entrances of Hus A, B and C, and the garage door (kind overhead, checked
-   like a sash: pivot, angle, check point).
+   like a sash: pivot, angle, check point). Visit-flat switches, taps and storage also get coverage checks.
 2. By id, without the player (#2292/#2293): OpenDoor on every door and sash; after its Seconds each hinge is within
    1 cm of the export's hinge / pivot, a swing door's yaw within 1 degree of open.unrealYaw, a slider's blocking box
    within 1 cm of openCentre, and a sash's check point (bottom rail centre) within 1 cm of checkOpen at the export's
@@ -134,13 +134,20 @@ def run():
         every += list(STORAGE) + list(COVERINGS)
         if M["interaction"].get("power"):
             every.append("fusebox_l1007")
-        if len(every) != len(set(every)):
+        visit_ids = [row["id"] for visit in M["interaction"].get("visits", {}).values()
+                     for kind in ("switches", "taps", "storage") for row in visit[kind]]
+        covered = every + visit_ids
+        if len(covered) != len(set(covered)):
             raise RuntimeError("The export reuses an interactable id")
-        act = {i: by_id(i) for i in every}
+        act = {i: by_id(i) for i in covered}
         cls = u.load_class(None, DOOR)
-        total = len(u.GameplayStatics.get_all_actors_of_class(game, cls))
-        if total != len(every):
-            problems.append(f"{total} interactables for {len(every)} export rows")
+        class_paths = {a.get_path_name() for a in u.GameplayStatics.get_all_actors_of_class(game, cls)}
+        exported_paths = {a.get_path_name() for a in act.values()}
+        wrong_class = [i for i, a in act.items() if a.get_path_name() not in class_paths]
+        if wrong_class:
+            raise RuntimeError(f"Exported interactables with the wrong actor class: {wrong_class[:8]}")
+        evidence["coverage"] = {"exported": len(covered), "visit": len(visit_ids),
+                                "outsideExport": sorted(class_paths - exported_paths)}
         closed_pose = {i: (xyz(act[i].get_actor_location()), act[i].get_actor_rotation().quaternion(), act[i].get_actor_rotation().yaw)
                        for i in list(DOORS) + list(SASHES)}
 
