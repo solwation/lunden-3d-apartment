@@ -15,9 +15,9 @@ ROW = json.loads((HERE.parents[2] / "docs/verification/2403/parasol-contract.jso
 sys.path.insert(0, str(HERE.parent / "python"))
 
 
-def load_helper(unreal):
+def load_helper(unreal, name="capture_parasol"):
     with patch.dict(sys.modules, {"unreal": unreal}):
-        spec = importlib.util.spec_from_file_location("capture_parasol_under_test", HERE / "capture_parasol.py")
+        spec = importlib.util.spec_from_file_location(f"{name}_under_test", HERE / f"{name}.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
     return module
@@ -135,6 +135,10 @@ class PipelineTest(unittest.TestCase):
         self.u.Rotator.side_effect = lambda **kwargs: kwargs
         self.seasons = Mock(loaded_levels=["complete-world-stub"])
         self.seasons.apply.side_effect = lambda date: self.event("season", list(date)) or []
+        seasons_class = load_helper(self.u, "capture_world").CaptureSeasons
+        frost_seasons = seasons_class.__new__(seasons_class)
+        frost_seasons.world, frost_seasons.calendar = self.world, self.collection
+        self.seasons.apply_frost.side_effect = frost_seasons.apply_frost
         self.parasol = Mock(initial={"controller": "initial readbacks"})
         self.parasol.snap.side_effect = lambda: self.event("parasol", self.properties["Month"]) or {"month": self.properties["Month"]}
         skylight.recapture_sky.side_effect = lambda: self.event("recapture", self.properties["Month"])
@@ -184,6 +188,32 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual([shot["parasol"]["month"] for shot in report["shots"]], [12, 6, 12])
         self.assertEqual(report["parasolInitial"], self.parasol.initial)
         self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_called_once_with(False)
+
+    def test_final_capture_sets_frost_per_shot_before_rendering(self):
+        scene = json.loads(self.scene.read_text())
+        initial = scene["shots"][0]
+        scene["shots"] = [{**initial, "name": name, **setting} for name, setting in
+                          [("full", {"frost": 1}), ("half", {"frost": 0.5}), ("clear", {"frost": 0}), ("plain", {})]]
+        self.scene.write_text(json.dumps(scene))
+        current_frost, captured = 1.0, []
+
+        def set_scalar(world, collection, name, value):
+            nonlocal current_frost
+            if name == "FrostCover":
+                self.assertIs(world, self.world)
+                self.assertIs(collection, self.collection)
+                current_frost = value
+
+        def render(*args, **kwargs):
+            captured.append(current_frost)
+            return self.render_view(*args, **kwargs)
+
+        self.u.MaterialLibrary.set_scalar_parameter_value.side_effect = set_scalar
+        self.render.side_effect = render
+        self.run_capture()
+        self.assertEqual(captured, [1.0, 0.5, 0.0, 0.0])
+        report = json.loads((self.root / "images/capture.json").read_text())
+        self.assertEqual([shot["frostCover"] for shot in report["shots"]], captured)
 
     def test_capture_failure_still_discards_only_its_loaded_world_and_never_logs_success(self):
         self.render.side_effect = RuntimeError("actual capture failure")

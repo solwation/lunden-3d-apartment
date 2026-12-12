@@ -131,8 +131,7 @@ class Streamer:
             snow = u.load_asset(SNOW_COLLECTION)
             u.MaterialLibrary.set_scalar_parameter_value(self.world, snow, "SnowCover", float(job["snow"]))
             u.MaterialLibrary.set_scalar_parameter_value(self.world, snow, "SnowLies", float(float(job["snow"]) >= SNOW_LIES))
-        if job["frost"] is not None:  # #2610: a shot's frost cover (the web's &frost=): what BP_LundenRealWeather writes in play
-            u.MaterialLibrary.set_scalar_parameter_value(self.world, u.load_asset(SNOW_COLLECTION), "FrostCover", float(job["frost"]))
+        frost = self.seasons.apply_frost(job["frost"])
         u.AutomationLibrary.finish_loading_before_screenshot()
         actor = spawn(u.SceneCapture2D, u.Vector(*cam["xyz"]), u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]))
         comp = actor.capture_component2d
@@ -154,7 +153,7 @@ class Streamer:
         comp.set_editor_property("post_process_blend_weight", 1.0)
         self.current = {"actor": actor, "rt": rt, "previous": None, "pairs": 0, "start": time.monotonic(),
                         "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "frost": job["frost"], "wet": job["wet"],
-                                "samples": []}}
+                                "frostCover": frost, "horizontalFov": comp.fov_angle, "samples": []}}
         self.ticks = 0
         return True
 

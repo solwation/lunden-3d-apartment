@@ -160,6 +160,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
         u.MaterialLibrary.set_scalar_parameter_value(world, weather_collection, "PowerAvailable", float(shot.get("power", 1)))
         apply_coverings(world, shot.get("coverings"), u.Vector(*cam["xyz"]))  # #2751: before UpdateSky reads RoomDim
         update_sky_for_capture(world, sky)
+        frost = seasons.apply_frost(shot.get("frost"))
         dark = sky.get_editor_property("DuskLight") < dusk_mid
         enabled = []
         for lamp in lamps:
@@ -195,7 +196,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
         if scene.get("settleFacade"):
             obs["facade"] = {key: u.MaterialLibrary.get_scalar_parameter_value(world, facade_collection, key)
                              for key in ("WallOn", "WallLevel")}
-        observed.append({**obs, "name": name, "camera": shot["camera"], "date": date, "hour": hour, "weather": weather,
+        observed.append({**obs, "name": name, "camera": shot["camera"], "date": date, "hour": hour, "weather": weather, "frostCover": frost,
                          "hiddenSeasonalActors": len(hidden), "lamps": shot["lamps"], "coverings": shot.get("coverings"),
                          "roomDim": u.MaterialLibrary.get_scalar_parameter_value(world, weather_collection, "RoomDim"), "power": shot.get("power", 1), "lampsLit": lit, "exposureBias": bias,
                          "sunElevation": sky.get_editor_property("SunElevation"), "sunLux": sun.intensity,

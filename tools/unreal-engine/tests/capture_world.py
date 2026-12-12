@@ -56,6 +56,12 @@ class CaptureSeasons:
         value, found = self.component.call_method("TagValue", (actor, prefix))
         return value if found else None
 
+    def apply_frost(self, value):
+        """Set the shot's frost cover, using the collection's default for an unspecified shot."""
+        frost = 0.0 if value is None else float(value)
+        u.MaterialLibrary.set_scalar_parameter_value(self.world, self.calendar, "FrostCover", frost)
+        return frost
+
     def apply(self, date, hour=None):
         """Use the game calendar and visibility rules in the static editor world."""
         if hour is not None:
