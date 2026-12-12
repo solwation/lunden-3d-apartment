@@ -223,6 +223,7 @@ WSL), write `<orchestra> #<issue>` into `slot-N/owner`, and remove the slot righ
 most three editors on the PC, and only with at least 6 GB of Windows memory free. An orchestra holds at most two while
 another orchestra is waiting for a slot (it marks this with `mkdir ~/.local/state/lunden-editor-slots/waiting-<orchestra>`
 and removes the marker once it has a slot); otherwise it may use the third (user, 2026-11-21: speed up the queue), but only with at least 10 GB free at the moment it starts, because each editor grows to about 5 GB after launch and three at once once left 0.3 GB free. Check free memory immediately before each launch, not only when taking the slot.
+Disk space too (#2794): `run-python.ps1`, `run-tests.ps1` and every `sync-import.ps1` step refuse to start below `LUNDEN_MIN_FREE_GB` (default 6 GB) free on the checkout's drive and fail with exit 7 when the log reports a full disk; then free space (old `%TEMP%` clones first) and restore the listed assets with git before running again.
 While no slot is free, do work that needs no editor. **Throughput (2026-11-21):** the editor is the bottleneck, so
 keep it busy and do everything else outside it. Each Unreal worker keeps one warm Windows checkout across issues:
 fast-forward it from `FETCH_HEAD`, re-export and run the incremental `sync-import.ps1` (about 4 minutes when unchanged)

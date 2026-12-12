@@ -4,12 +4,12 @@
 #
 # Exit codes used by all scripts (docs/development/unreal.md "Scripts"):
 #   0 ok | 1 command failed | 2 engine not found | 3 wrong engine version | 4 toolchain (VS/MSVC/SDK) missing
-#   5 project files invalid | 6 project on an unsupported path (WSL/UNC)
+#   5 project files invalid | 6 project on an unsupported path (WSL/UNC) | 7 disk full or too little free space (#2794)
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$script:UnrealExit = @{ Ok = 0; Failed = 1; EngineMissing = 2; EngineVersion = 3; Toolchain = 4; Project = 5; Path = 6 }
+$script:UnrealExit = @{ Ok = 0; Failed = 1; EngineMissing = 2; EngineVersion = 3; Toolchain = 4; Project = 5; Path = 6; DiskFull = 7 }
 
 # #2727: unattended runs never wait for a credential dialog or prompt. Git, Git LFS and Git Credential Manager started by
 # these scripts or their children (node, the editor's source control) fail at once instead of waiting for a person.
@@ -294,4 +294,74 @@ function Resolve-UnrealForRun([string]$EngineDir, [string]$What, [scriptblock]$D
 		exit $envr.Code
 	}
 	$envr
+}
+
+# #2794: a full C: made an editor step save truncated assets (BP_LundenRealWeather, a 400 KB umap) and carry on. Each Unreal
+# step checks the free space on the project's drive first and the step's log for disk-full errors afterwards.
+# Hard stop below LUNDEN_MIN_FREE_GB (default 6: this machine's C: runs the release and three workers with about 8.5 GB
+# free, so the issue's 15 GB would stop everyone; 6 GB is a *guess* at room for one step's saves and cache writes), a
+# warning below LUNDEN_WARN_FREE_GB (default 15, the issue's figure).
+$script:UnrealDiskFullPatterns = @(
+	'not enough space on the disk', 'There is not enough space', 'ERROR_DISK_FULL', 'ERROR_HANDLE_DISK_FULL',
+	'Insufficient Storage', 'No space left on device', 'disk is full', '0x80070070'
+)
+
+function Get-FreeSpaceGb([string]$Path) {
+	<# Free space for the current user on the drive of $Path, in GB (one decimal), or $null when it cannot be read. #>
+	try {
+		$rootPath = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetFullPath($Path))
+		$drive = New-Object System.IO.DriveInfo $rootPath
+		[Math]::Round($drive.AvailableFreeSpace / 1GB, 1)
+	} catch { $null }
+}
+
+function Get-FreeSpaceLimits {
+	$min = 6.0; $warn = 15.0
+	if ($env:LUNDEN_MIN_FREE_GB) { $min = [double]::Parse($env:LUNDEN_MIN_FREE_GB, [Globalization.CultureInfo]::InvariantCulture) }
+	if ($env:LUNDEN_WARN_FREE_GB) { $warn = [double]::Parse($env:LUNDEN_WARN_FREE_GB, [Globalization.CultureInfo]::InvariantCulture) }
+	[pscustomobject]@{ Min = $min; Warn = [Math]::Max($min, $warn) }
+}
+
+function Test-StepFreeSpace([string]$Step, [string]$Path) {
+	<# #2794: before an Unreal step. Returns $null when the step may run (printing a warning below the warning level),
+	   else the message to fail with: the step, the drive, its free space and the limit. #>
+	$limits = Get-FreeSpaceLimits
+	$free = Get-FreeSpaceGb $Path
+	$drive = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetFullPath($Path))
+	if ($null -eq $free) { Write-Host "WARNING: [$Step] could not read the free space on $drive; running anyway" -ForegroundColor Yellow; return $null }
+	if ($free -lt $limits.Min) {
+		return "only $free GB free on $drive, below the $($limits.Min) GB needed before step '$Step' (LUNDEN_MIN_FREE_GB); nothing was run. Free space first (old clones in %TEMP%, unreal/Lunden/Saved, DerivedDataCache)."
+	}
+	if ($free -lt $limits.Warn) { Write-Host "WARNING: [$Step] $free GB free on $drive (below $($limits.Warn) GB, LUNDEN_WARN_FREE_GB)" -ForegroundColor Yellow }
+	$null
+}
+
+function Find-DiskFullLines([string]$LogPath) {
+	<# #2794: the log lines of a step that say the disk was full (empty when none or no log). #>
+	if (-not $LogPath -or -not (Test-Path -LiteralPath $LogPath)) { return @() }
+	@(Select-String -LiteralPath $LogPath -SimpleMatch -Pattern $script:UnrealDiskFullPatterns | Select-Object -First 20 | ForEach-Object { $_.Line })
+}
+
+function Get-SavedAssets([string]$LogPath) {
+	<# #2794: the packages a step's log says it saved (LogSavePackage, "Saving package", the builders' own "saved" lines):
+	   after a disk-full error any of them may be truncated. #>
+	if (-not $LogPath -or -not (Test-Path -LiteralPath $LogPath)) { return @() }
+	$found = New-Object System.Collections.Generic.List[string]
+	foreach ($m in (Select-String -LiteralPath $LogPath -Pattern 'LogSavePackage|Saving package|[Ss]aved')) {
+		foreach ($a in [regex]::Matches($m.Line, '(/Game/[\w/.\-]+|[A-Za-z]:[\\/][^\s"'']+\.(uasset|umap))')) {
+			$v = $a.Value.TrimEnd('.', ',', ')')
+			if (-not $found.Contains($v)) { $found.Add($v) }
+		}
+	}
+	@($found | Select-Object -First 40)
+}
+
+function Write-DiskFullReport([string]$Step, [string]$LogPath, [string[]]$Lines) {
+	Write-Host "DISK FULL in step '$Step': the log reports a full disk; this step's saved assets may be truncated (log $LogPath)" -ForegroundColor Red
+	foreach ($l in $Lines) { Write-Host "  $l" -ForegroundColor Red }
+	$assets = @(Get-SavedAssets $LogPath)
+	if ($assets.Count) {
+		Write-Host 'Assets this step saved (check or restore them with git before going on):' -ForegroundColor Red
+		foreach ($a in $assets) { Write-Host "  $a" -ForegroundColor Red }
+	} else { Write-Host 'The log names no saved assets; check git status in unreal/Lunden for changed .uasset/.umap files.' -ForegroundColor Red }
 }

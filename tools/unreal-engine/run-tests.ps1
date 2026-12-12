@@ -5,7 +5,8 @@
   UnrealEditor-Cmd.exe <uproject> -ExecCmds="Automation RunTests <Filter>; Quit" -TestExit="Automation Test Queue Empty"
   -ReportExportPath=<Saved/Automation/<time>> -unattended -nullrhi ... and then reads the exported index.json.
   Runs the project tests under Content/Python with Epic's editor-only PythonAutomationTest plugin. Without a usable engine it
-  only prints the command. Logs and reports under unreal/Lunden/Saved.
+  only prints the command. Logs and reports under unreal/Lunden/Saved. #2794: exits 7 without starting the editor below
+  LUNDEN_MIN_FREE_GB free on the project's drive, and 7 when the log reports a full disk.
 .EXAMPLE
   powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1
   powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_fixture_material
@@ -42,9 +43,13 @@ $argsFor = { param($logPath)
 	$a }
 $envr = Resolve-UnrealForRun $EngineDir 'run-tests' -SkipToolchain { param($root) Format-UnrealCommand (Join-Path $root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') (& $argsFor $log) }
 
+$low = Test-StepFreeSpace "run-tests $Filter" $p.Dir
+if ($low) { Write-Host "ERROR: $low" -ForegroundColor Red; exit $UnrealExit.DiskFull }
 $log = New-UnrealLogPath 'run-tests'
 New-Item -ItemType Directory -Force -Path $report | Out-Null
 $code = Invoke-UnrealProcess $envr.Engine.EditorCmd (& $argsFor $log)
+$full = @(Find-DiskFullLines $log)
+if ($full.Count) { Write-DiskFullReport "run-tests $Filter" $log $full; exit $UnrealExit.DiskFull }
 $index = Join-Path $report 'index.json'
 if (-not (Test-Path -LiteralPath $index)) {
 	Write-Host "ERROR: no test report at $index (editor exit code $code); see $log" -ForegroundColor Red

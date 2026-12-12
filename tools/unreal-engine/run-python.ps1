@@ -3,7 +3,9 @@
   Lunden (#2243): run a Python script headless in the Unreal editor (no window, no GPU).
 .DESCRIPTION
   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<script> <args>" -unattended -nullrhi -nosplash ...
-  Fails (exit 1) when the editor exits non-zero or the log contains a Python error. Uses the prebuilt Epic editor. Without a usable engine it only prints the command. Log under unreal/Lunden/Saved/Logs.
+  Fails (exit 1) when the editor exits non-zero or the log contains a Python error. #2794: exits 7 without starting the
+  editor when the project's drive has less than LUNDEN_MIN_FREE_GB free (default 6), and 7 when the log reports a full
+  disk, listing the assets the step saved (they may be truncated). Uses the prebuilt Epic editor. Without a usable engine it only prints the command. Log under unreal/Lunden/Saved/Logs.
 .PARAMETER Summary
   Print selected lines from the editor log after exit instead of streaming the editor's console output.
 .EXAMPLE
@@ -34,8 +36,13 @@ $argsFor = { param($logPath)
 	"$(ConvertTo-UnrealArg $p.UProject) -run=pythonscript -script=$(ConvertTo-UnrealArg $inner) -unattended -nullrhi -nosplash -nosound -nop4$stdout -abslog=$(ConvertTo-UnrealArg $logPath)" }
 $envr = Resolve-UnrealForRun $EngineDir 'run-python' -SkipToolchain { param($root) Format-UnrealCommand (Join-Path $root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') (& $argsFor $log) }
 
+$step = "run-python $([System.IO.Path]::GetFileName($scriptPath))"
+$low = Test-StepFreeSpace $step $p.Dir
+if ($low) { Write-Host "ERROR: $low" -ForegroundColor Red; exit $UnrealExit.DiskFull }
 $log = New-UnrealLogPath 'run-python'
 $code = Invoke-UnrealProcess $envr.Engine.EditorCmd (& $argsFor $log)
+$full = @(Find-DiskFullLines $log)
+if ($full.Count) { Write-DiskFullReport $step $log $full; Write-Host "UnrealEditor-Cmd exit code $code; log $log"; exit $UnrealExit.DiskFull }
 # Verified on 5.8.4 (#2243): a raised exception or an unloadable script makes the commandlet exit -1, and any error in
 # the final log summary makes it exit 1. The log is still checked so a swallowed Python error also fails.
 $pyErrors = @()

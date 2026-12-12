@@ -17,7 +17,9 @@
   Every Unreal step runs through run-python.ps1 (UnrealEditor-Cmd -unattended -nullrhi -nosplash). Any failure stops
   with exit 1 and names the step; the log of each step is under unreal/Lunden/Saved/Logs. #2727: the script waits for
   each step's process (not for handles its editor's services inherit), stops a step that runs past -StepTimeoutMinutes
-  and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts.
+  and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts. #2794: no
+  step starts with less than LUNDEN_MIN_FREE_GB (default 6) free on the project's drive (a warning below
+  LUNDEN_WARN_FREE_GB, default 15), and a step whose log reports a full disk stops the sync, listing the assets it saved.
   A builder that writes a versioned asset (for example BP_LundenSky when the lamps changed) leaves the Git worktree
   changed: commit it with its LFS lock before a release; release.ps1 refuses a dirty worktree.
 .PARAMETER ExportFrom
@@ -140,6 +142,9 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     $line = "run-python.ps1 -Summary tools/unreal-engine/python/$script $($scriptArgs -join ' ')".TrimEnd()
     if ($DryRun) { Write-Host "DRY-RUN [$name] $line"; return }
     Write-Host "[$name] $line"
+    # #2794: never start a step on a nearly full drive (a full disk mid-step saved truncated assets)
+    $low = Test-StepFreeSpace $name $project.Dir
+    if ($low) { Fail $name $low }
     $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), '-Summary', "tools/unreal-engine/python/$script") + $scriptArgs
     if ($EngineDir) { $runArgs += @('-EngineDir', $EngineDir) }
     # #2727: wait for the wrapper process itself, never for a pipe or console handle that the editor's services
@@ -151,6 +156,9 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     Write-Host "[$name] finished in $(Format-Duration $run.Seconds) (exit $($run.Code))"
     if ($run.TimedOut) {
         Fail $name "run-python.ps1 $script did not finish within $limit minutes; stopped it and its editor (the shared zenserver and UnrealTraceServer keep running); see the log named above"
+    }
+    if ($run.Code -eq $UnrealExit.DiskFull) {
+        Fail $name "the disk was full or nearly full (run-python.ps1 $script exited $($run.Code)); the assets listed above may be truncated: restore them with git before running again"
     }
     if ($run.Code -ne 0) { Fail $name "run-python.ps1 $script exited $($run.Code); see the log named above" }
 }

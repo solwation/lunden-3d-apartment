@@ -456,7 +456,8 @@ default path. Logs go to `unreal/Lunden/Saved/Logs/<script>-<time>.log` and test
 | `run-tests.ps1` | `UnrealEditor-Cmd.exe <uproject> -ExecCmds="Automation RunTests <filter>; Quit" -TestExit="Automation Test Queue Empty" -ReportExportPath=… -nullrhi` | editor exit 0 and report `index.json` with ≥ 1 passed, 0 failed and 0 not run |
 
 Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong engine version, 4 toolchain
-(VS/MSVC/SDK/.NET targeting pack) missing, 5 project files invalid, 6 checkout on a WSL/UNC path.
+(VS/MSVC/SDK/.NET targeting pack) missing, 5 project files invalid, 6 checkout on a WSL/UNC path, 7 disk full or too
+little free space (#2794).
 When the environment is not usable the scripts run **nothing**: they print the problems and the exact command they
 would have run.
 
@@ -470,6 +471,16 @@ process, not for a pipe or console handle its editor's services inherit. A step 
 all of them with the total. The scripts set `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=Never`, so Git, Git LFS and Git
 Credential Manager fail at once instead of waiting for a hidden sign-in dialog; a fresh checkout's LFS download then needs
 credentials that need no prompt (a cached sign-in, or a token header). `tests/editor-test.ps1` checks the step runner.
+#2794: a full C: once let a step save a truncated `BP_LundenRealWeather`, `ST_LundenRealWeather` and a 400 KB
+`Level_kvarteret_interaction.umap` and carry on. `run-python.ps1`, `run-tests.ps1` and each `sync-import.ps1` step now
+check the free space on the project's drive first (`Test-StepFreeSpace` in `common.ps1`): below `LUNDEN_MIN_FREE_GB`
+(default 6) they run nothing and exit 7 naming the step and the free space, and below `LUNDEN_WARN_FREE_GB` (default 15)
+they warn. The default is 6, not the issue's 15, because this PC's C: runs the release and three workers with about
+8.5 GB free; 6 GB is a *guess* at one step's room. After the editor exits they scan its log for disk-full errors (`not
+enough space on the disk`, `ERROR_DISK_FULL`, Zen's `Insufficient Storage`, `No space left on device`, …), exit 7 and
+list the assets the log says the step saved (`LogSavePackage`, `Saving package`, the builders' `saved` lines), which may
+be truncated; `sync-import.ps1` then stops. `tests/editor-test.ps1` simulates both with a 1 000 000 GB limit and a fake
+editor that writes a disk-full line after saving an asset.
 
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when

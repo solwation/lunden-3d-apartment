@@ -7,6 +7,8 @@ $fixture = Join-Path $temp 'tools\unreal-engine'
 $engine = Join-Path $temp 'engine'
 $project = Join-Path $temp 'unreal\Lunden'
 $previous = $env:LUNDEN_TEST_EDITOR
+$previousMin = $env:LUNDEN_MIN_FREE_GB
+$previousWarn = $env:LUNDEN_WARN_FREE_GB
 try {
     . "$tools\common.ps1"
     New-Item -ItemType Directory -Path $temp | Out-Null
@@ -60,7 +62,7 @@ Start-Sleep 120
     Write-Host 'PASS: a step ends with its own process, a hung step is stopped with its children, Git never prompts.'
 
     New-Item -ItemType Directory -Path $fixture, $project, "$engine\Engine\Build", "$engine\Engine\Binaries\Win64" | Out-Null
-    Copy-Item "$tools\common.ps1", "$tools\run-tests.ps1" $fixture
+    Copy-Item "$tools\common.ps1", "$tools\run-tests.ps1", "$tools\run-python.ps1" $fixture
     Copy-Item "$tools\..\..\unreal\Lunden\ENGINE_VERSION", "$tools\..\..\unreal\Lunden\Lunden.uproject" $project
     $v = [version](Get-Content "$project\ENGINE_VERSION")
     @{ MajorVersion=$v.Major; MinorVersion=$v.Minor; PatchVersion=$v.Build; Changelist=1; BranchName='fixture' } |
@@ -68,6 +70,15 @@ Start-Sleep 120
     New-Item -ItemType File "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" | Out-Null
     Add-Content -LiteralPath "$fixture\common.ps1" -Value @'
 function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
+    if ($env:LUNDEN_TEST_EDITOR -eq 'must-not-run') { throw 'the editor was started despite too little free space' }
+    # #2794: a step whose log reports a full disk after saving an asset
+    if ($ArgLine -match '-abslog=(?:"([^"]+)"|(\S+))') { $logPath = if ($Matches[1]) { $Matches[1] } else { $Matches[2] } }
+    if ($env:LUNDEN_TEST_EDITOR -eq 'disk-full') {
+        Set-Content -LiteralPath $logPath -Value @(
+            'LogSavePackage: Moving output files for package: /Game/Lunden/Weather/BP_LundenRealWeather',
+            'LogFileManager: Error: WriteFile failed: There is not enough space on the disk.')
+    }
+    if ($ArgLine -like '*-run=pythonscript*') { return 0 }
     if ($ArgLine -notlike '*-EnablePlugins=PythonAutomationTest*' -or
         $ArgLine -notlike '*Automation RunTests Editor.Python.Lunden.; Quit*' -or
         $ArgLine -notmatch '-ReportExportPath="([^"]+)"') { throw "Unexpected editor command: $ArgLine" }
@@ -83,6 +94,7 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
     return 0
 }
 '@
+    $env:LUNDEN_MIN_FREE_GB = '0' # (these cases are about the report, not this machine's free space)
     foreach ($case in 'success', 'no-report', 'test-failure', 'not-run', 'editor-failure') {
         $env:LUNDEN_TEST_EDITOR = $case
         & $runner -NoProfile -NonInteractive -File "$fixture\run-tests.ps1" -EngineDir $engine
@@ -90,8 +102,43 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
         if ($LASTEXITCODE -ne $expected) { throw "Editor fixture '$case' returned $LASTEXITCODE, expected $expected" }
     }
     Write-Host 'PASS: editor success, missing report, failed or unrun test, and nonzero editor exit.'
+
+    # #2794: too little free space stops a step before the editor starts; a disk-full log fails it and names the assets
+    $env:LUNDEN_MIN_FREE_GB = '0'; $env:LUNDEN_WARN_FREE_GB = '0'
+    if (Test-StepFreeSpace 'probe' $temp) { throw 'a 0 GB limit refused the step' }
+    $env:LUNDEN_MIN_FREE_GB = '1000000'
+    $refused = Test-StepFreeSpace 'build_probe' $temp
+    if ($refused -notmatch "GB free on .* below the 1000000 GB needed before step 'build_probe'") { throw "low-space message: $refused" }
+    $diskLog = Join-Path $temp 'disk.log'
+    Set-Content -LiteralPath $diskLog -Value @('LogInit: ok', 'Error: There is not enough space on the disk.', 'ERROR_DISK_FULL',
+        'LogZen: Warning: 507 Insufficient Storage', 'cp: No space left on device',
+        'LogSavePackage: Moving output files for package: /Game/Lunden/Maps/Level_kvarteret_interaction',
+        'Saved C:\Lunden\unreal\Lunden\Content\Lunden\Weather\ST_LundenRealWeather.uasset')
+    $fullLines = @(Find-DiskFullLines $diskLog)
+    if ($fullLines.Count -ne 4) { throw "disk-full lines: $($fullLines.Count), expected 4" }
+    $saved = @(Get-SavedAssets $diskLog)
+    if ($saved -notcontains '/Game/Lunden/Maps/Level_kvarteret_interaction' -or -not ($saved | Where-Object { $_ -like '*ST_LundenRealWeather.uasset' })) { throw "saved assets: $($saved -join ', ')" }
+    $dummy = Join-Path $temp 'dummy_step.py'
+    Set-Content -LiteralPath $dummy -Value 'print("LUNDEN_DUMMY")'
+    $cases = @(
+        @{ Script = 'run-tests.ps1'; Args = @(); Editor = 'must-not-run'; Min = '1000000'; Code = 7; Says = 'below the 1000000 GB needed' },
+        @{ Script = 'run-python.ps1'; Args = @($dummy); Editor = 'must-not-run'; Min = '1000000'; Code = 7; Says = "before step 'run-python dummy_step.py'" },
+        @{ Script = 'run-python.ps1'; Args = @($dummy); Editor = 'success'; Min = '0'; Code = 0; Says = 'exit code 0' },
+        @{ Script = 'run-python.ps1'; Args = @($dummy); Editor = 'disk-full'; Min = '0'; Code = 7; Says = '/Game/Lunden/Weather/BP_LundenRealWeather' },
+        @{ Script = 'run-tests.ps1'; Args = @(); Editor = 'disk-full'; Min = '0'; Code = 7; Says = 'DISK FULL in step' })
+    foreach ($c in $cases) {
+        $env:LUNDEN_TEST_EDITOR = $c.Editor; $env:LUNDEN_MIN_FREE_GB = $c.Min
+        $scriptArgs = @($c.Args)
+        $text = & $runner -NoProfile -NonInteractive -File "$fixture\$($c.Script)" @scriptArgs -EngineDir $engine 2>&1 | Out-String
+        if ($LASTEXITCODE -ne $c.Code -or $text -notlike "*$($c.Says)*") {
+            throw "$($c.Script) '$($c.Editor)' with $($c.Min) GB: exit $LASTEXITCODE (expected $($c.Code)), output:`n$text"
+        }
+    }
+    Write-Host 'PASS: low free space stops run-python and run-tests before the editor; a disk-full log fails them and names the saved assets.'
 } finally {
     $env:LUNDEN_TEST_EDITOR = $previous
+    $env:LUNDEN_MIN_FREE_GB = $previousMin
+    $env:LUNDEN_WARN_FREE_GB = $previousWarn
     if (Test-Path $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
 # The last child may be an expected negative probe. Actions inherits its exit code otherwise.
