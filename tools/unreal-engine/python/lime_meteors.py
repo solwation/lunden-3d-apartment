@@ -296,6 +296,7 @@ def draw(bp, c, me, w, h, text, rectangle, color, top_list):
     T = c["texts"]
     g, p = pp.function(bp, "MDraw", [("Canvas", pp.BP.get_object_reference_type(pp.u.Canvas))])
     canvas = p["Canvas"]
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=canvas))  # #2724: no canvas, no drawing
     rectangle(g, canvas, 0, 0, w, h, color(0x05070F))
     scale = min(w / C["width"], h / C["height"])
     ox, oy = (w - C["width"] * scale) / 2, (h - C["height"] * scale) / 2

@@ -2497,7 +2497,7 @@ sky's brightness and the locked exposure.
   same rows folded on Python numbers, the sky's `WindSpeed`/`WindFromDeg`, real wind first and the hand-over) and, in
   PIE on `L_Lunden` (copied to `Content/Python`), `run-tests.ps1 -Filter Editor.Python.Lunden.test_wind_sim_live`: the
   running sky against `simulate` for its own clock, `MPC_LundenWeather` `WindX`/`WindY` and `BPC_LundenAudio.WindSpeed`
-  following it, an hour on, and the hand-over (under `-nullrhi` the run is marked failed only by #2724's `BP_LundenLime`).
+  following it, an hour on, and the hand-over (under `-nullrhi` #2724 removed `BP_LundenLime`'s canvas errors).
   Results: [#2612 verification](../verification/2612/README.md).
 - **Snow cover (#2609).** `src/snowcover.js` (#2176): a snow depth that builds with the real hourly snowfall and melts
   above 0 °C (degree-hours, more with rain on it), shown as `SnowCover` = depth / `SNOW_COVER.full`. The launcher
@@ -3732,6 +3732,9 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   room's answer changes the monitor (another app ends a running round). Another player's Klossar is drawn from their
   picture with Lime's own drawing; other apps show their card and who uses the computer. Without the room Lime is the
   local Klossar computer it was.
+- **No renderer (#2724).** Under `-nullrhi` the monitor's render target has no resource and
+  `BeginDrawCanvasToRenderTarget` gives no canvas: `DrawMonitor` then only closes the draw, and `MDraw` and `DrawRounds`
+  stop at an invalid canvas, so headless tests on `L_Lunden` log no `BP_LundenLime` errors.
 - **Not ported.** The home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
   computer, Ormstriden and Meteoriter/NES on Lime (their cards show; Meteoriter's picture is not decoded), the top lists.
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against

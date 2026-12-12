@@ -134,6 +134,7 @@ def draw_rounds(bp, c, me, text, rectangle, color):
                                           ("X", pp.REAL), ("Y", pp.REAL), ("W", pp.REAL), ("H", pp.REAL)])
     from build_stats import local, lget, lset
     canvas = p["Canvas"]
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=canvas))  # #2724: no canvas, no drawing
     g.run("Canvas:K2_DrawTexture", canvas, ScreenPosition=g.op("MakeVector2D", X=p["X"], Y=p["Y"]),
           ScreenSize=g.op("MakeVector2D", X=p["W"], Y=p["H"]), RenderColor="(R=0.003,G=0.006,B=0.013,A=0.82)")
     line = g.op("Divide_DoubleDouble", A=p["H"], B=11.6)

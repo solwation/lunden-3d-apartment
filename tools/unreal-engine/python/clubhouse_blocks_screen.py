@@ -122,6 +122,9 @@ def install(bp, spec, method):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("RenderTarget")))
     drawing = g.node_of(RENDER + "BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("RenderTarget"))
     canvas = pp.out(drawing, "Canvas")
+    # #2724: without a renderer (-nullrhi) the target has no resource and Begin gives no canvas: close the draw, nothing more
+    blank = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=canvas))
+    g.fork(blank, 500).run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     rectangle(g, canvas, 0, 0, w, h, color(0x0A1220))
     # #2691: switched off through the room: the dark monitor glass (COMPUTER_MEDIA.offColor, ComputerHub.syncPower)
     lit = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("Shared"), B=g.op("Not_PreBool", A=g.get("RoomPower")))))
