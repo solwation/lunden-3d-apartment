@@ -5704,6 +5704,16 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   paths. The patio pint glasses and Bestå crystal now share this rule. `import_world.py --check` checks the saved
   instances after reloading each zone. Use a game viewport for colour acceptance. On the fixed June scene
   the SceneCapture2D pass gave much darker glass than the game viewport at the same camera and material.
+- **Diffuse light on translucent glTF surfaces (#2810).** The game's ambient is a post process
+  (`M_LundenWindowDaylight`: the hemisphere cube x `WindowAmbientFill`, and in a flat the web's window light) on the
+  GBuffer's opaque pixels; the sky light is off. A translucent surface is not in the GBuffer, so in the shade it got
+  only the direct lights: the bread bag's print was black in the shut pantry. `translucent_light.py` adds the same
+  irradiance (no screen AO) x BaseColor x (1 - Metallic) to the emissive of `M_LundenGltfSurfaceForward`, read from
+  `MPC_LundenWeather` and the export's `site.windowDaylight` (`set_translucent_light`; the master's spec hash follows
+  it; set in code, not in `material-map.json`, whose hash is in every zone's import stamp). The translucent blend weighs it by the surface's opacity. It covers every instance on the common master: the
+  bread bag and its print, the textured curtains, the Snorlampan shade, the taps' water, the coffee jar, the
+  shower glass and the untextured glass. The portico pane (`M_LundenPorticoGlass`, not in `translucent_light.MASTERS`)
+  keeps its #2454 calibration. An existing master gets the term in place, so the imported instances keep their parent.
 - **Patio beer (#2440).** `instanceOverrides.entries` keeps the beer's own glTF properties and intentionally
   draws it opaque. The web material is 88% opaque. The two glasses stay translucent through the shared master.
   The importer applies the beer rule before the common master selection and the Nanite step. The export

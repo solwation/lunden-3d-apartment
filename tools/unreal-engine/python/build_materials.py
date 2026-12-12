@@ -27,7 +27,8 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
                          Built under /Game/Lunden/Generated/ by import_world.py itself (no versioned asset, no LFS lock);
   - "graph": "gltf-surface-forward"  (#2440/#2459) a copy of Interchange's glTF master `from` using Surface
                          ForwardShading. The importer assigns it to the standard lit alpha-blended glTF instances
-                         (material-map.json `gltfTranslucency`). Generated like the baked-light masters;
+                         (material-map.json `gltfTranslucency`). Generated like the baked-light masters; the common
+                         master's emissive adds the game's diffuse light (#2810, translucent_light.MASTERS);
   - "graph": "gltf-mirror-tint"  (#2490) a copy of Interchange's glTF master `from` for a tinted mirror's opaque tint
                          (`mirrorTint`: lit tint x alpha x the tint gain plus (1 - alpha) x the reflector colour x the reflected
                          room's level by MPC_LundenWeather.Daylight as emissive; Specular 0). Generated like the forward copies;
@@ -75,6 +76,7 @@ import wet_ground  # noqa: E402
 import screen_wall  # noqa: E402
 import site_glass  # noqa: E402
 import stair_daylight  # noqa: E402
+import translucent_light  # noqa: E402  #2810
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -333,8 +335,11 @@ def collection_reads(spec):
         return {river_material.WEATHER: ("Night",)}
     if spec.get("graph") == "glass":
         return {river_material.WEATHER: EVENING_READS}  # #2488
-    if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
-        return {river_material.WEATHER: ("Daylight",)}
+    if spec.get("graph") == GLTF_FORWARD and ("opacityScale" in spec or "translucentLight" in spec):
+        reads = ("Daylight",) if "opacityScale" in spec else ()
+        if "translucentLight" in spec:  # #2810: the game's diffuse light, as M_LundenWindowDaylight's
+            reads = tuple(dict.fromkeys(reads + tuple(translucent_light.COLLECTION.values())))
+        return {river_material.WEATHER: reads}
     if spec.get("graph") == GLTF_MIRROR_TINT:
         return {river_material.WEATHER: ("Daylight",)}
     if spec.get("graph") == BAKED:
@@ -386,6 +391,8 @@ def spec_hash(path, spec):
         parts.append(river_material.display_gain())  # #2435: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
         parts.append(gltf_opacity_hlsl(spec["opacityScale"]))
+    if spec.get("graph") == GLTF_FORWARD and "translucentLight" in spec:
+        parts.append(translucent_light.code(spec["translucentLight"]))  # #2810
     if spec.get("graph") == GLTF_MIRROR_TINT:
         parts.append(mirror_tint_hlsl(spec["mirrorTint"]))  # follows build_lighting.EXPOSURE_BIAS through the display gain
     reads = collection_reads(spec)
@@ -1020,6 +1027,14 @@ def build_gltf_vertex_color(path, spec, existing):
     is deleted first (only the importer's generated instances reference it; a changed spec changes the map hash, which
     re-imports them)."""
     folder, name = path.rsplit("/", 1)
+    if ("translucentLight" in spec and isinstance(existing, unreal.Material)
+            and gltf_forward_ok(existing, {k: v for k, v in spec.items() if k != "translucentLight"})):
+        # #2810: an otherwise current copy gets (or updates) its diffuse light in place, so the imported instances
+        # that already use it keep their parent (deleting a referenced master would leave them without one)
+        translucent_light.update(existing, spec["translucentLight"], eal.load_asset(river_material.WEATHER),
+                                 eal.load_asset(translucent_light.bwl.CUBE))
+        mel.recompile_material(existing)
+        return existing
     unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([spec["from"].rsplit("/", 1)[0]], True)
     source = eal.load_asset(spec["from"])
     if not isinstance(source, unreal.Material):
@@ -1064,6 +1079,12 @@ def build_gltf_forward(path, spec, existing):
     m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     if "opacityScale" in spec:
         scale_gltf_opacity(m, spec["opacityScale"])
+    if "translucentLight" in spec:  # #2810: the hemisphere and window light the post process gives opaque pixels
+        cube = eal.load_asset(translucent_light.bwl.CUBE)
+        weather = eal.load_asset(river_material.WEATHER)
+        if cube is None or weather is None:
+            raise RuntimeError(f"{path}: the translucent diffuse light needs T_LundenHemisphere and MPC_LundenWeather (build_lighting.py)")
+        translucent_light.build(m, spec["translucentLight"], weather, cube)
     mel.set_base_material_usage(m, NANITE, True)
     mel.recompile_material(m)
     return m
@@ -1106,6 +1127,8 @@ def scale_gltf_opacity(m, profile):
 def gltf_forward_ok(m, spec):
     if (not isinstance(m, unreal.Material) or m.get_editor_property("translucency_lighting_mode")
             != unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING):
+        return False
+    if "translucentLight" in spec and not translucent_light.wired(m, spec["translucentLight"]):
         return False
     profile = spec.get("opacityScale")
     if profile is None:
@@ -1789,6 +1812,16 @@ def prepare_generated_materials(table, check_only):
         build_entries(subset)
 
 
+def set_translucent_light(materials, measurements):
+    """#2810: the export's window light data for the common translucent glTF master (its spec hash follows it). Set here
+    rather than in material-map.json, whose hash is part of every zone's import stamp."""
+    data = measurements.get("site", {}).get("windowDaylight")
+    for path in translucent_light.MASTERS:
+        if data is None:
+            raise RuntimeError("Re-export the world: the translucent glTF master needs site.windowDaylight (#2810)")
+        materials[path]["translucentLight"] = data
+
+
 def set_ground_data(materials, measurements):
     """#2433: the leaf-litter and gravel numbers of the export for every entry with `litter` (its spec hash follows them)."""
     data = ground_litter.spec_data(measurements)
@@ -1807,6 +1840,7 @@ def main(argv):
         raise RuntimeError("Re-export the world to include the river surface measurements")
     set_river_data(table["materials"], surface)
     set_ground_data(table["materials"], measurements)
+    set_translucent_light(table["materials"], measurements)
     site_glass.set_source(table["materials"], measurements)
     snow_cover.ensure_collection("--check" in argv)  # #2609: SnowCover / SnowLies on the season collection
     frost_cover.ensure_collection("--check" in argv)  # #2610: FrostCover on the season collection

@@ -57,7 +57,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from prepare_nanite_materials import prepare_zone, static_mesh_editor
 from season_tags import season_tags
-from build_materials import prepare_generated_materials, prepare_landscape_materials
+from build_materials import prepare_generated_materials, prepare_landscape_materials, set_translucent_light
 import site_glass
 import import_courtyard_cat
 import garage_materials
@@ -1269,6 +1269,7 @@ def main(argv):
             unreal.log(f"LUNDEN_STAIR_DETAIL {stair_daylight.TEXTURE}: {what}")
     if any(entry["zone"] == "kvarteret" for entry in entries):
         site_glass.set_source(table["materials"], measurements)
+    set_translucent_light(table["materials"], measurements)  # #2810: every import builds or checks the common translucent master
     if entries:  # Generated material dependencies must exist before the zone rules load their instances.
         prepare_generated_materials(table, check_only)
         prepare_unlit_vertex_material(table, labels, check_only)

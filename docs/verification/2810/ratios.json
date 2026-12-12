@@ -1,0 +1,17 @@
+{
+ "curtains-living-day": {
+  "web": 0.5069,
+  "unreal": 0.5333,
+  "ratio": 1.052
+ },
+ "curtains-bedroom3-day": {
+  "web": 0.6739,
+  "unreal": 0.6756,
+  "ratio": 1.003
+ },
+ "living-room-day": {
+  "unrealBefore": 0.5271,
+  "unrealAfter": 0.5313,
+  "web": 0.5081
+ }
+}
