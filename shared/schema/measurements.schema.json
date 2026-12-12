@@ -135,7 +135,7 @@
               "source": { "enum": ["src/lights.js#FloorLamp.show", "src/visitlights.js#fittingMaterial"] }
             }
           },
-          "stairVisibility": { "description": "Lamp wash anchors within range of the stair and passage. An anchor outside both bounds retains only its weight in a multi-anchor lamp.",
+          "stairVisibility": { "description": "Every lamp wash anchor's plan visibility polygon (src/lampwash.js); since #2732 for every L1007 lamp, applied everywhere by the Unreal light function (the name stays from #2369, when it covered only the stair and passage). An anchor without rays keeps only its weight in a multi-anchor lamp.",
             "type": "array", "items": { "type": "object", "required": ["weight"], "properties": {
               "origin": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }, "level": { "enum": [0, 1] },
               "split": { "type": "number" }, "viewerSplit": { "type": "number" }, "canPool": { "type": "boolean" }, "weight": { "type": "number", "minimum": 0 },

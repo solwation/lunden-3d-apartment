@@ -1,7 +1,8 @@
 """Light functions from the web lamp-wash visibility profiles exported with the lamps.
 
-L1007's stair receivers (`stairVisibility`, the shared `stair.lightBounds`, 1 outside them) and the visit flats'
-lamps (#2634, `washVisibility`: the flat's own wash box, 0 outside it as the web's wash)."""
+L1007's lamps (`stairVisibility`: since #2732 everywhere, as the web's wash lights only what a lamp sees in the plan;
+before it applied only inside the stair's `stair.lightBounds`, so light went through the flat's other walls) and the
+visit flats' lamps (#2634, `washVisibility`: the flat's own wash box, 0 outside it as the web's wash)."""
 import hashlib
 import math
 
@@ -21,7 +22,7 @@ def mask_of(row, stair_bounds):
     if row.get("stairVisibility") and row.get("washVisibility"):
         raise ValueError(f"{row['id']}: a lamp has one visibility profile")
     if row.get("stairVisibility"):
-        return stair_bounds, row["stairVisibility"], 1.0
+        return [], row["stairVisibility"], 1.0  # (#2732: no box, the mask everywhere)
     if wash := row.get("washVisibility"):
         if wash.get("outside") != 0 or not wash.get("bounds"):
             raise ValueError(f"{row['id']}: a wash visibility profile needs its box and outside 0")
@@ -45,7 +46,9 @@ def shader(bounds, profiles, outside=1.0):
     float3 outside = max(float3({lo}) - P, P - float3({hi}));
     shaft = max(shaft, 1.0 - smoothstep(0.0, 0.05, max(outside.x, max(outside.y, outside.z))));
 }}""")
-    code.extend([f"if (shaft == 0.0) return {edge};", "float visible = 0.0;"])
+    if bounds:
+        code.append(f"if (shaft == 0.0) return {edge};")
+    code.append("float visible = 0.0;")
     total = sum(p["weight"] for p in profiles)
     if total <= 0:
         raise ValueError("A lamp visibility profile needs a positive anchor weight")
@@ -78,7 +81,7 @@ def shader(bounds, profiles, outside=1.0):
     bool direct = {str(profile["canPool"]).lower()} && seen[1] && ((C.z > {number(profile["viewerSplit"])}) == {str(bool(profile["level"])).lower()});
     visible += (direct || (onFloor && seen[0])) ? {weight} : 0.0;
 }}""")
-    code.append(f"return lerp({edge}, visible, shaft);")
+    code.append(f"return lerp({edge}, visible, shaft);" if bounds else "return visible;")
     return "\n".join(code)
 
 

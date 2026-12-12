@@ -2626,9 +2626,16 @@ existing Lighting output locks. Static capture comparisons must enable the actua
 off, which moves translucent curtains across this post-process stage (#2476). Linux diagnostic shadows and
 captures do not establish the full Windows rendering profile.
 
-The L1007 stair and its entrance-floor passage use the web lamp wash's 192 angular visibility samples and floor split
-on the existing point lights (#2369). The lights that reach these two regions have generated light functions under
-`/Game/Lunden/Generated/Lighting/StairLightFunctions`. The rest of each light's volume keeps full transmission.
+Every L1007 lamp uses the web lamp wash's 192 angular visibility samples and floor split on its point light (#2369 for
+the stair and its entrance-floor passage, #2732 for the whole flat). On the web a lamp lights only what it sees in the
+plan (`src/lampwash.js`, and `Lights.update` skips pool lights behind walls), so the export gives every wash anchor its
+polygon (`stairVisibility`, the name kept from #2369) and the generated light functions under
+`/Game/Lunden/Generated/Lighting/StairLightFunctions` apply it everywhere. Before #2732 the mask applied only inside the
+stair boxes (`stair.lightBounds`) and eight L1007 lamps had none (the visit flats' 24 got theirs in #2634), so the upper hall's and the WC's lamps lit the end of Tilly's
+desk through the walls (3.5 × the web). The lamps stay unshadowed: the web's plan rule decides what a lamp lights, and
+36 shadow-casting point lights would cost far beyond the one-caster budget. The patio's two string lights are outdoor
+points outside the wash and keep no mask. `CANDELA_PER_WEB` went from 2.8 to 2.9 with the masks
+([#2732 verification](../verification/2732/README.md)).
 `build_lighting.py` builds every mask before it spawns the lamps and assigns it as the lamp's last step (#2381):
 saving a material while lamps were alive killed their component handles, and each Blueprint property set on a lamp
 remakes its light. `BP_LundenLamp` sets the disabled brightness (1, full light where light functions are off) on its
@@ -2647,7 +2654,7 @@ own level and the lamp's plan visibility polygon (walls, closed doors, the flat'
 energy, these lamps keep source-linear candela after the locked base exposure (`visit_candela`, as the #2409 patio
 points) instead of `CANDELA_PER_WEB`. They keep Unreal's specular (the wash has none): a per-instance `specular_scale` 0 did
 not survive the level's reload, like the disabled brightness above. `test_visit_lamps_2634` shoots #2606's four player
-views at 20:00 with and without the room's lamps and at 14:00. L1007's lamps have no such row yet (#2732).
+views at 20:00 with and without the room's lamps and at 14:00. L1007's lamps have their `stairVisibility` mask everywhere since #2732.
 [Stair verification and capture gate](../verification/2369/README.md).
 
 ```text

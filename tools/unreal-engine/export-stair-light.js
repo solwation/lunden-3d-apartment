@@ -1,4 +1,5 @@
-// #2369. Preserve the sampled visibility polygons that the actual apartment lamp shaders use at the stairs.
+// #2369, #2732. Preserve the sampled visibility polygons that the actual apartment lamp shaders use (the stair boxes are
+// kept for the stair receivers; the lamps' masks apply everywhere since #2732).
 import { EXTRA_ROOMS, LEVELS, PLAYER, STAIR } from '../../src/config.js';
 import { stairRiser } from '../../src/stairs.js';
 
@@ -30,13 +31,10 @@ export function stairLampProfiles(world, lights) {
     [west, north, LEVELS[0].floor, east, south, LEVELS[1].floor + LEVELS[1].ceiling],
     [passage.x0, passage.z0, LEVELS[0].floor, passage.x1, passage.z1, LEVELS[0].ceiling],
   ];
+  // #2732: every lamp of the wash gets its plan visibility polygon, not only those within reach of the stair boxes: on
+  // the web a lamp lights only what it sees in the plan (src/lampwash.js, Lights.update), in the whole flat.
   const { wash } = lights, vis = wash.uniforms.uLampVis.value.image, profiles = new Map();
-  const distanceToInterval = (value, min, max) => Math.max(min - value, value - max, 0);
   wash.entries.forEach(({ lamp, k }, i) => {
-    const { x, z, y } = lamp.pos;
-    const inRange = bounds.some(([x0, z0, y0, x1, z1, y1]) => Math.hypot(
-      distanceToInterval(x, x0, x1), distanceToInterval(z, z0, z1), distanceToInterval(y, y0, y1)) < lamp.range);
-    if (!inRange) return;
     const index = (2 * wash.n + i) * 4;
     profiles.set(lamp, { origin: Array.from(wash.data.slice(index, index + 2)), level: lamp.level,
       split: wash.data[index + 3], viewerSplit: LEVELS[0].floor + PLAYER.levelSwitchHeight + PLAYER.eye, canPool: !lamp.shade, weight: k * lamp.intensity,

@@ -1,4 +1,5 @@
-"""Render the generated stair light functions against the exported web lamp-wash polygons. Requires DXC and VkRunner.
+"""Render the generated lamp light functions against the exported web lamp-wash polygons. Requires DXC and VkRunner.
+Since #2732 a lamp's mask applies everywhere (stair_lamp.mask_of gives no boxes), not only in the stair boxes.
 
     python3 tools/unreal-engine/tests/stair-lamp-shaders.py unreal/Lunden/Import/measurements.json
 """
@@ -23,9 +24,12 @@ PROBES = {"shaft-wall": [3.815, 6.704, 2.289], "tread": [4.510, 7.090, 0.812],
 
 
 def expected(boxes, row, point, eye):
-    distance = max(0, min(max(max(box[i]-point[i], point[i]-box[i+3]) for i in range(3)) for box in boxes))
-    t = min(1, distance / 0.05)
-    outside = t*t*(3-2*t)
+    if boxes:
+        distance = max(0, min(max(max(box[i]-point[i], point[i]-box[i+3]) for i in range(3)) for box in boxes))
+        t = min(1, distance / 0.05)
+        outside = t*t*(3-2*t)
+    else:
+        outside = 0  # (#2732: the mask everywhere)
     weights = 0
     total = 0
     for profile in row["stairVisibility"]:
@@ -50,7 +54,7 @@ def expected(boxes, row, point, eye):
 
 def run(folder, row, bounds, cases, dxc, runner):
     src, spv, dxil, test = (folder / ("lamp" + ext) for ext in (".hlsl",".spv",".dxil",".shader_test"))
-    function = "float fn(float3 WorldCm, float3 EyeCm) {\n" + stair_lamp.shader(bounds, row["stairVisibility"]) + "\n}\n"
+    function = "float fn(float3 WorldCm, float3 EyeCm) {\n" + stair_lamp.row_shader(row, bounds) + "\n}\n"
     src.write_text(function+"StructuredBuffer<float4> points : register(t0);\nfloat4 main(float4 p:SV_Position) : SV_Target {"
                    "uint i=2*(uint)p.x;return fn(points[i].xyz*100.0,points[i+1].xyz*100.0).xxxx;}")
     base = [dxc, "-T", "ps_6_0", "-E", "main", "-WX", str(src)]
@@ -84,7 +88,7 @@ def main():
         matches=[r for r in masks if r["level"]==level and (r.get("name")==name if name else r.get("room")==room)]
         if near is not None:
             matches.sort(key=lambda r: math.dist(near,r["position"]["web"]))
-        return expected(bounds,matches[0],PROBES[point],cameras["stairs"])
+        return expected(stair_lamp.mask_of(matches[0],bounds)[0],matches[0],PROBES[point],cameras["stairs"])
     assert transfer("Klk",0,"tread")==0 and transfer("Klk",0,"inner-wall")==1
     assert transfer("Vardagsrum",0,"shaft-wall")==0
     assert transfer(None,1,"shaft-wall",name="rottinglampan")==0
@@ -98,9 +102,7 @@ def main():
             for camera in ("stairs","living-room","upper-floor"):
                 eye=cameras[camera]
                 for tag, point in PROBES.items():
-                    value=expected(bounds,row,point,eye)
-                    if tag in ("living-room","upper-bedroom"):
-                        assert value==1, "The controls are outside the affected stair and passage surfaces"
+                    value=expected(stair_lamp.mask_of(row,bounds)[0],row,point,eye)
                     cases.append((point,eye,value))
             run(Path(directory),row,bounds,cases,args.dxc,args.runner)
             count+=len(cases)

@@ -92,6 +92,10 @@ STAMP = LEVEL_DIR / "build-stamp.json"
 # #2313 locked the exposure about 1.8 EV darker (EXPOSURE_BIAS) and took the web's night level out of the fill, so the lamps
 # carry the evening rooms again: 2.8, the middle of the 2.66 ... 2.98 that keeps the 22:00 living room and upper floor
 # within 0.8 ... 1.25 x the web's mean luminance (two-exposure trial, docs/verification/2313/), *guess*.
+# #2732: every L1007 lamp's plan visibility mask now applies everywhere (stair_lamp.py), so the light that went through the
+# flat's walls and carried part of the rooms' general level is gone; 2.9 is the middle of the 2.84 ... 2.95 that keeps
+# the five saved 22:00 views (living room, living room at dusk, stairs, upper floor, START at night) within 0.85 ... 1.15
+# x the web's full-frame luminance (two-candela trial 2.8 / 3.3, docs/verification/2732/), *guess*.
 # FOG_GREY: the height fog's own inscattering under overcast, x overcast x
 # (0.15 + 0.85 daylight). This matches START's rain sky at 14:00 (#2313, guess).
 FOG_GREY = 10.0
@@ -119,7 +123,7 @@ FILL_SPECULAR_SCALE = SUN_SPECULAR_SCALE
 # #2313/#2307 level; the moonlit ground gets the sun's new share against the fill too. *guess*
 SUN_LUX = 20.0
 CLEAR_FILL = 0.75
-CANDELA_PER_WEB = 2.8
+CANDELA_PER_WEB = 2.9
 LAMP_COLOUR = "#ffd59a"  # LIGHTING.floorLamp colour, where the export has none
 LAMP_RANGE = 5.0         # m, LIGHTING.floorLamp range, where the export has none
 # weather.js: `day.overcast = overcast x (kind === 'snow' ? 0.7 : 1)`, snow clouds are lighter
