@@ -3867,22 +3867,23 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   parked parts, home, yaw, rack and the way out of the rack (backwards as `mountBicycle` extracts, past the rack's own
   footprint by half the bike, its radius and 0.18 m) and its pick point. The storage cages' bikes are not in it.
   The exporter splits the courtyard and bike-room batches at the web's existing vertex ranges (#3032). Each bicycle
-  has independent parked nodes. Rack stands and other triangles remain stationary.
+  has independent parked nodes. The web and export use the same occupied slots: two in each of the two yard racks,
+  two in the courtyard rack and two in each of the five garage parking areas. Rack stands and other triangles remain stationary.
 - **Contract.** `bicycle-contract.mjs` (`--check`) hashes the web bodies the port follows (`mountBicycle`,
   `dismountBicycle`, `bikeStanding`, `bikeSupport`, `stowBicycleHand` / `restoreBicycleHand`, BICYCLE, the rideable
   rows, the garage bike's `restore`) and writes `bicycle-contract.json`: the mount reach and extraction, the wheel
   positions and `maxTilt` for the ground contact, the dismount distances and the words.
 - **Game.** `build_yard_bicycle.py` puts one `BP_LundenYardBicycle` per bike with parked parts of its own into
   `Level_kvarteret_interaction` (`bicycle:controller`, `bicycle:<id>`; the Hus L bike keeps #2357's `yard-bicycle:*`
-  tags), with copies of its imported parts. The current export has independent parts for the nine yard bikes, five
-  courtyard bikes and 44 bike-room bikes. Older exports may still share parts and the builder skips those bikes.
+  tags), with copies of its imported parts. The current export has independent parts for the four yard bikes, two
+  courtyard bikes and ten garage bikes. Older exports may still share parts and the builder skips those bikes.
   E with the view on a bike takes it out of its
   rack to the measured exit (only that bike's parts move); a held thing leaves the hand while riding and is back after
   the dismount (`HideHeld`, then `Take` of the same item); W/S, A/D ride as #2357; each step traces the ground under
   both wheels (`wheelRear` / `wheelFront`) and pitches the frame between them up to `maxTilt`; E puts the rider down at
   `BICYCLE.stand` either side where the ground is safe (between the courtyard ramp's walls it keeps the rider on the
   bike, as the web) and the bike stays where it was left until the level loads again.
-- **Not ported.** The courtyard rack's and the bike rooms' bikes (above), the storage cages' bikes (their cage doors and
+- **Not ported.** The storage cages' bikes (their cage doors and
   `restoreOnDismount`), turning wheels and pedals (the exported parked parts are whole meshes), jumps off crests
   (`bicycleTakeoff`), the "no safe place" line, the bell, other players' bikes.
 - **Verification.** `tests/bicycles-export.test.mjs` (the exit and pick against a rack, the contract current) and

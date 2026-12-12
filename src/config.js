@@ -619,7 +619,10 @@ export const SITE = {
     lawns: [[-65, -59.1, 1.2, 8.5], [-53, -50.1, 1.2, 8.5]],                         // x0, x1, z0, z1
     bikePlace: { x0: -59.1, x1: -53, z0: 1.2, z1: 8.5 },                              // lighter paving
     // racks along z at x, the bikes along x pointing `dir` (front wheel in the rack), `n` from z0 at `gap` m
-    racks: [{ x: -58.7, z0: 1.6, n: 9, gap: 0.75, dir: -1 }, { x: -53.4, z0: 1.6, n: 9, gap: 0.75, dir: 1 }],
+    racks: [
+      { x: -58.7, z0: 1.6, n: 9, gap: 0.75, dir: -1, parked: { 2: 0xe2e2dc, 7: 0x8a8f96 } },
+      { x: -53.4, z0: 1.6, n: 9, gap: 0.75, dir: 1, parked: { 2: 0x1d3c6e, 7: 0xb02a2a } },
+    ],
     // #436: low concrete edges where the car park's asphalt (`road`) meets grass (not along the paving, the drive's or the
     // street's granite curbs, the stair), and round the bike yard's lawns: `w` wide, `h` over the ground (≤ 5 cm: no step),
     // light grey concrete — sizes are guesses; visual only (no collision, the ground's height is unchanged)
@@ -1700,7 +1703,7 @@ export const COURTYARD = {
   // #1414: assisted ladder/slide durations, seated eye and clear landing distances are gameplay guesses.
   slide: { x: -27.3, z: 28.6, h: 1.0, len: 2.0, color: 0xd9452b,
     ride: { approach: .3, climb: 1.1, settle: .4, slide: .95, runout: .2, exit: .55, eye: .65, pitch: -.3, entryReach: 1.35, exitGap: .3, exitSide: .5, maxExitDrop: .3, clearanceStep: .12 } },
-  bikeRack: { x: -12.16, z0: 13.4, n: 5, gap: 0.7, colors: [0x2f5d8c, 0xc23b32, 0x2e2e30, 0x5e8f4a, 0xe8e4da] },
+  bikeRack: { x: -12.16, z0: 13.4, n: 5, gap: 0.7, parked: { 1: 0xc23b32, 3: 0x5e8f4a } },
   trees: [ // tree squares and single trees as drawn (#259)
     [-43.2, 20.5], [-39.6, 20.5], [-43.2, 24.1], [-39.6, 24.1], [-42.4, 27.9], [-39.7, 28.1], // the west lawn
     [-31.4, 21.0], [-31.4, 22.9], [-31.4, 27.8], [-11.4, 21.2], [-11.4, 23.9],                 // lawn strips by the playground / pergola
@@ -2891,13 +2894,23 @@ export const GARAGE = {
   // #523: racks only in the dedicated CYKEL rooms shown on p46; no inferred racks in car-parking areas.
   // Rack depth/spacing/bike occupancy are visual assumptions; the existing room-side rows follow the drawing
   // along their walls (the plan draws racks there): [x0, x1, z, facing ±1 (towards +z / −z)]
-  // #704: a rack's bikes and stalls are drawn in full (bikeGeometry(1), ~1 400 triangles a bike) within `bikeLodNear` m of the camera,
-  // beyond it as the coarse set (bikeGeometry(0), ~480): the racks' ~110 k triangles in the big hall's view were over budget. *guess*
+  // #704: draw bikes and stalls at full detail within `bikeLodNear` m, and use the coarse geometry farther away.
   bikeLodNear: 10, bikeLodFade: 4, // #1988: guessed 4 m dither zone centred on near + row radius
   rideableBikeRows: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-  bikes: [[-41.15,-36.2,.95,1], [-29.75,-25.1,11.6,-1], [-10.6, -5.8, 11.6, -1],
-    [-5.0, -0.2, 11.6, -1], [0.55, 5.3, 11.6, -1], [6.1, 10.8, 11.6, -1],  [-29.8, -25.1, 0.95, 1],[-29.8,-27.9,7,-1],[-26.6,-25.1,7,-1], [-24.2, -19.6, 7.0, -1],
-    [-16.0, -11.4, 0.95, 1]],
+  // #3032: the optional fifth value maps occupied slots to paint colours, two bikes per parking area.
+  bikes: [
+    [-41.15, -36.2, .95, 1, { 1: 0xb02a2a, 6: 0x3c7a4a }], // far west room
+    [-29.75, -25.1, 11.6, -1, { 0: 0x2a2a2a, 4: 0xd8a020 }], // west corridor
+    [-10.6, -5.8, 11.6, -1, { 2: 0x3c7a4a }], // east corridor
+    [-5.0, -0.2, 11.6, -1, { 0: 0xb02a2a }],
+    [0.55, 5.3, 11.6, -1],
+    [6.1, 10.8, 11.6, -1],
+    [-29.8, -25.1, 0.95, 1, { 2: 0x3c7a4a, 5: 0x8a8f96 }], // west room
+    [-29.8, -27.9, 7, -1],
+    [-26.6, -25.1, 7, -1],
+    [-24.2, -19.6, 7.0, -1],
+    [-16.0, -11.4, 0.95, 1, { 1: 0x1d3c6e, 5: 0x3c7a4a }], // east room
+  ],
   // DRAWING: the 15 extra rental förråd (LGHFÖRRÅD) in Hus L's north-east room, four bays between its partitions with a passage
   // through them (z 3.2 … 4.8); ASSUMPTION: two wire-mesh cages per bay each side of it, but one where the room's door
   // comes in, a door `door` m wide in each cage's front, opening into the passage up to `max` rad. `ours` (L1007).

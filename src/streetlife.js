@@ -263,8 +263,6 @@ export function buildStreetLife({ entrances = [] } = {}) {
     const cx = (x0 + x1) / 2, w = x1 - x0;
     edge.push(box(w, S.h, 0.08, cx, S.h / 2, S.z0 + 0.04), box(w, S.h, 0.08, cx, S.h / 2, S.z1 - 0.04));
     grass.push(grassUV(flat(x0, x1, S.z0 + 0.08, S.z1 - 0.08, S.h - 0.02)));
-    // Retain the original random sequence for the unrelated bike/yard models built later.
-    for(let x=x0+.3;x<x1-.2;x+=.45+R()*.25){R();R()}
   }
   group.add(new THREE.Mesh(merge(edge),new THREE.MeshStandardMaterial({color:0xbdb8ae,roughness:.85})),new THREE.Mesh(merge(grass),lawnMat));
   const frontHedge=boxwood({...S.hedge,parts:S.parts,z:(S.z0+S.z1)/2,
@@ -309,8 +307,7 @@ export function buildStreetLife({ entrances = [] } = {}) {
     group.add(cm);
   }
   // #529: bicycles only in the plan's yard racks (front wheel in the rack), never along entrances.
-  const bikes = [], bikeColors = [], bikeRecords = [], cols = [0x1d3c6e, 0xb02a2a, 0x2a2a2a, 0xe2e2dc, 0x3c7a4a, 0x8a8f96, 0xd8a020];
-  const put = (x, z, yaw, lean) => { bikes.push(new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, yaw, 0, 'YXZ')), new THREE.Vector3(1, 1, 1))); bikeColors.push(cols[Math.floor(R() * cols.length)]); };
+  const bikes = [], bikeColors = [], bikeRecords = [];
   const rack = [], rackSegments = [];
   for (const [ri, r] of L.racks.entries()) {
     const len = (r.n - 1) * r.gap + 0.5, cz = r.z0 + (r.n - 1) * r.gap / 2;
@@ -318,7 +315,14 @@ export function buildStreetLife({ entrances = [] } = {}) {
     for (let k = 0; k < r.n; k++) {
       const z = r.z0 + k * r.gap;
       rack.push(standGeometry().rotateY(r.dir > 0 ? 0 : Math.PI).translate(r.x - r.dir * 0.42, 0, z));
-      if (R() < 0.7) { put(r.x - r.dir * 0.42, z, r.dir > 0 ? 0 : Math.PI, 0); bikeRecords.push({ id: `yard-${ri}-${k}`, index: bikes.length - 1, rack: ri }); } // the front wheel (local +0.42) at the rack
+      const color = r.parked[k];
+      if (color === undefined) continue;
+      // The front wheel (local +0.42) sits at the rack.
+      const matrix = new THREE.Matrix4().makeRotationY(r.dir > 0 ? 0 : Math.PI);
+      matrix.setPosition(r.x - r.dir * 0.42, 0, z);
+      bikeRecords.push({ id: `yard-${ri}-${k}`, index: bikes.length, rack: ri });
+      bikes.push(matrix);
+      bikeColors.push(color);
     }
     // the rack and its bikes as one block to walk round
     const xa = Math.min(r.x, r.x - r.dir * 1.3), xb = Math.max(r.x, r.x - r.dir * 1.3), za = r.z0 - 0.3, zb = r.z0 + (r.n - 1) * r.gap + 0.3;

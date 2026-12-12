@@ -437,10 +437,12 @@ export function buildCourtyard() {
     const len = (B.n - 1) * B.gap;
     geos.metal.push(new THREE.CylinderGeometry(0.014, 0.014, len + 0.4, 8).rotateX(Math.PI / 2).translate(B.x, 0.03, B.z0 + len / 2)); // galvanized rail
     for (let k = 0; k < B.n; k++) {
-      const z = B.z0 + k * B.gap, col = B.colors[k % B.colors.length], yaw = 0, x = B.x - 0.42;
+      const z = B.z0 + k * B.gap, x = B.x - 0.42;
       geos.metal.push(stall.clone().translate(x, 0, z));
-      bicycles.push({ id: `courtyard-${k}`, index: k, position: new THREE.Vector3(x, 0, z), yaw });
-      const move = (g, hex) => bikes.push(tint(g.clone().rotateY(yaw).translate(x, 0, z), hex));
+      const col = B.parked[k];
+      if (col === undefined) continue;
+      bicycles.push({ id: `courtyard-${k}`, index: bicycles.length, position: new THREE.Vector3(x, 0, z), yaw: 0 });
+      const move = (g, hex) => bikes.push(tint(g.clone().translate(x, 0, z), hex));
       move(bikeFrame, col); move(bikeTyres, 0x141414); move(bikeMetal, 0xb4b9bd);
       bikeSpokes.push(tint(spokeGeo.clone().translate(x, 0, z), 0xb4b9bd));
     }

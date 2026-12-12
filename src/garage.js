@@ -342,14 +342,13 @@ export class Garage {
     });
     // bike racks with bikes (CYKELPARKERING, the bike rooms)
     const [frame, tyres, metal, spokes] = bikeGeometry(), [frameLo, tyresLo, metalLo] = bikeGeometry(0), stand = standGeometry(), standLo = standGeometry(0);
-    const Rb = rng(7), bikeCols = [0x1d3c6e, 0xb02a2a, 0x2a2a2a, 0xe2e2dc, 0x3c7a4a, 0x8a8f96, 0xd8a020];
     const bikeRows = new Map(); // (row, area) → the bikes and stalls of one rack row, as a near and a far mesh (#704)
     const rackOf = (row, x, z) => { const a = areaAt(x, z), k = row + '|' + a.name; if (!bikeRows.has(k)) bikeRows.set(k, { area: a, hi: [], lo: [] }); return bikeRows.get(k); };
     const bikeRecords = [];
     this.parkedRackSegments = [];
     const rideableRows = new Set(options.rideableRows ?? G.rideableBikeRows ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     this.rideableRows = rideableRows;
-    G.bikes.forEach(([x0, x1, z, f], row) => {
+    G.bikes.forEach(([x0, x1, z, f, parked], row) => {
       put('shell', bake(new THREE.CylinderGeometry(0.014, 0.014, x1 - x0, 8).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, F + 0.03, z), 0xb4b9bd), (x0 + x1) / 2, z + f * 0.5);
       const za = Math.min(z, z + f * 1.3), zb = Math.max(z, z + f * 1.3);
       const rowRack = [[x0, za, x1, za], [x1, za, x1, zb], [x1, zb, x0, zb], [x0, zb, x0, za]];
@@ -358,8 +357,8 @@ export class Garage {
       for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.62) {
         const rack = rackOf(row, x, z + f * 0.5), at = (g) => g.clone().rotateY(f * Math.PI / 2).translate(x, F, z + f * 0.42);
         rack.hi.push(bake(at(stand), 0xb4b9bd)); rack.lo.push(bake(at(standLo), 0xb4b9bd));
-        if (Rb() < 0.65) {
-          const col = bikeCols[Math.floor(Rb() * bikeCols.length)];
+        const col = parked?.[slot];
+        if (col !== undefined) {
           const startHi = rack.hi.reduce((sum, g) => sum + g.attributes.position.count, 0);
           const startLo = rack.lo.reduce((sum, g) => sum + g.attributes.position.count, 0);
           const startSpoke = bikeSpokes.reduce((sum, g) => sum + g.attributes.position.count, 0);
