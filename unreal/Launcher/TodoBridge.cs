@@ -227,7 +227,8 @@ internal sealed class TodoBridge : IAsyncDisposable
 
     async Task Publish(Item[] items, bool fresh, CancellationToken token)
     {
-        await WriteAtomic(Path.Combine(DirectoryPath, TableName), CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(Table(items, fresh))).ToArray(), token);
+        // #3083: the last good copy first, then the game's table, so a list the game has been shown is always the one an
+        // offline start shows, even when the launcher stops right after replacing the table
         if (fresh)
         {
             // the profile's last good copy; one launcher at a time writes it (the lease), a second one keeps its own table
@@ -239,6 +240,7 @@ internal sealed class TodoBridge : IAsyncDisposable
             }
             catch (IOException) { }
         }
+        await WriteAtomic(Path.Combine(DirectoryPath, TableName), CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(Table(items, fresh))).ToArray(), token);
     }
 
     async Task Run(bool offline, Uri endpoint, TimeSpan refreshEvery, CancellationToken token)

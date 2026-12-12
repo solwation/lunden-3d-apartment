@@ -9,6 +9,9 @@
 // #2698 also: { "seen": id, "fb": [x, y, z, bite] | null, "hi": category | null } for every other player's state, read as ghosts.js
 //   does (cleanState: four finite numbers); { "rate": { id: most states in a second } }, { "dupes": { id: n } } (identical states
 //   from one player within 2 s); our own state goes out five times a second (GHOSTS.sendEvery) with `fb` / `hi`.
+// #3084: like src/ghosts.js (sharedFish → outbox → sendShot), the df requests share that 5 Hz budget with the states: one
+//   message at most every 200 ms, a waiting request before the state. Sending them beside five states a second went over
+//   the room's PLAYERS.perSecond (6), which drops the excess silently (a lost take or put, then 'Väntar på kvitto').
 // stdout, one JSON per line: { "welcome": id }, and after every df message and every update tick { "ready", "rows", "fish",
 //   "said" }: the room's rows SharedFish holds and the fish the web player has (id, held, foreign, placed, p, species, cm).
 import fs from 'node:fs';
@@ -37,12 +40,19 @@ const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`, { headers: { Or
 const scene = new T.Scene(), camera = new T.PerspectiveCamera();
 const fishing = { fish: [], scene, camera, shared: null, onItem() {}, onMessage(t) { said = t; }, dropSpot: () => new T.Vector3(...p),
   takenOff() {}, eaten() {}, onCooked() {}, onBurnt() {} };
-const ghosts = { on: true, connected: false, me: '', sharedFish(m) { if (!this.connected) return false; ws.send(JSON.stringify(m)); return true; } };
+const outbox = [];
+let lastSent = -Infinity, stateDue = false;
+const ghosts = { on: true, connected: false, me: '', sharedFish(m) { if (!this.connected) return false; outbox.push(m); pump(); return true; } };
 const shared = new SharedFish({ fishing, ghosts, say: (t) => { said = t; } });
-const state = () => {
-  if (ghosts.connected) ws.send(JSON.stringify({ t: 's', p, r: 0, ...(rod ? { hi: 'rod' } : {}), ...(bob ? { fb: bob.map((v, i) => (i < 3 ? r2(v) : v)) } : {}) }));
-  camera.position.set(p[0], p[1] + 1.6, p[2]);
-};
+// one message per GHOSTS.sendEvery: a waiting df request first, else our state when one is due
+function pump() {
+  const t = performance.now();
+  if (!ghosts.connected || t - lastSent < 200 || !outbox.length && !stateDue) return;
+  if (outbox.length) ws.send(JSON.stringify(outbox.shift()));
+  else { stateDue = false; ws.send(JSON.stringify({ t: 's', p, r: 0, ...(rod ? { hi: 'rod' } : {}), ...(bob ? { fb: bob.map((v, i) => (i < 3 ? r2(v) : v)) } : {}) })); }
+  lastSent = t;
+}
+const state = () => { stateDue = true; camera.position.set(p[0], p[1] + 1.6, p[2]); pump(); };
 const report = (force = false) => {
   const o = { ready: shared.ready, rows: [...shared.rows.values()], said,
     fish: fishing.fish.map((f) => ({ id: f.dropId, held: !!f.held, foreign: !!f.dropState?.foreign, placed: !!f.placed, species: f.species, cm: f.cm,
@@ -74,6 +84,7 @@ ws.onmessage = (e) => {
 ws.onclose = () => { out({ closed: true }); process.exit(0); };
 setInterval(() => { if (ghosts.connected) { shared.update(); report(); } }, 250);
 setInterval(() => { if (ghosts.connected) state(); }, 200); // (GHOSTS.sendEvery)
+setInterval(pump, 20);
 const byId = (id) => fishing.fish.find((f) => f.dropId === id);
 for await (const line of readline.createInterface({ input: process.stdin })) {
   const c = JSON.parse(line);
