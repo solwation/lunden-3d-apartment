@@ -142,7 +142,7 @@ def run():
         network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(BRIDGE).replace(" ", "%20"),))
         frame = network.call_method("LocalFrame").split("\n")
         result["frames"]["empty_hand"] = frame
-        check("frame_has_fishing_row", len(frame) == 14 and frame[13] == "", rows=len(frame), fishing=frame[13:])
+        check("frame_has_fishing_row", len(frame) == 15 and frame[13] == "", rows=len(frame), fishing=frame[13:])
         base = frame[:11]
         base[2] = LOOK
 
@@ -275,7 +275,7 @@ def run():
             yield from press("E")
         frame = network.call_method("LocalFrame").split("\n")
         result["frames"]["rod"] = frame
-        check("own_rod_on_the_wire", station.get_editor_property("Phase") == ROD and len(frame) == 14 and frame[13] == "r",
+        check("own_rod_on_the_wire", station.get_editor_property("Phase") == ROD and len(frame) == 15 and frame[13] == "r",
               phase=station.get_editor_property("Phase"), fishing=frame[13:])
         # a click casts: on the water "r,x,y,z,0"
         yield from stand(stance)
@@ -287,7 +287,7 @@ def run():
         point = station.get_editor_property("WaterPoint")
         frame = network.call_method("LocalFrame").split("\n")
         result["frames"]["float"] = frame
-        sent = frame[13].split(",") if len(frame) == 14 else []
+        sent = frame[13].split(",") if len(frame) == 15 else []
         check("own_float_on_the_wire", len(sent) == 5 and sent[0] == "r" and sent[4] == "0"
               and all(abs(float(a) - b) < .01 for a, b in zip(sent[1:4], (point.x, point.y, point.z))), sent=sent, point=[point.x, point.y, point.z])
         # the packet the game writes to the bridge carries it: consumed as the launcher does (PlayerBridge deletes each
@@ -312,7 +312,7 @@ def run():
         station.call_method("SetPhase", (BITE,))
         yield from wait(0.2)  # (ShareFloat sets the row on the station's next tick)
         frame = network.call_method("LocalFrame").split("\n")
-        check("own_bite_on_the_wire", len(frame) == 14 and frame[13].endswith(",1"), fishing=frame[13:])
+        check("own_bite_on_the_wire", len(frame) == 15 and frame[13].endswith(",1"), fishing=frame[13:])
         station.call_method("SetPhase", (WAIT,))
         # E reels in: "r"; the rod put down: ""
         yield from press("E")

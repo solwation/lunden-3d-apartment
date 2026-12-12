@@ -1,0 +1,4 @@
+the web player as the game reads it (i rows): '' -> flashlight -> '' (pocket) -> flashlight -> '' (put back)
+the game as the web sees it (1fa715fd): flashlight -> '' (pocket) -> flashlight
+after the reconnect: holding the lamp again as 82d37089, and the web lamp back in the i rows
+the web player left: no i row

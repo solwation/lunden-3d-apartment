@@ -1,4 +1,12 @@
-"""Bind the actual carried L1007 flashlight lens and its local camera-aligned beam."""
+"""Bind the actual carried L1007 flashlight lens and its local camera-aligned beam.
+
+#2713: the switch's click (src/toys.js Flashlight: sfx.click on take, put and each use), src/audio.js sfx.click baked by
+lift_audio.py (the lift buttons' same click) into SW_LundenFlashlightClick in the Effects class, so the Ljudeffekter and
+Huvudvolym sliders set its level. The beam controller plays it once whenever the hand's FlashlightOn or FlashlightOwned
+changes (a use, the first lift that switches the lamp on, putting it down); pocketing changes neither, as on the web
+(src/holdable.js detach runs no hooks). Not while the hand is still restoring the saved home. The web's out(pos, 0.6) at
+the lamp in the hand is within the 1.2 m reference distance, so a 2D sound at the web's gain x master is the same level.
+"""
 
 from hashlib import sha256
 import json
@@ -9,12 +17,16 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_lighting as lighting
+import lift_audio
 import patio_glass_runtime as patio
 import player_parts as pp
 
 FOLDER = "/Game/Lunden/Generated/Flashlight"
 CONTROLLER = FOLDER + "/BP_LundenFlashlight"
 LIT_LENS = FOLDER + "/M_LundenFlashlightLens"
+CLICK = FOLDER + "/SW_LundenFlashlightClick"
+EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
+AUDIO_PARAMS = Path(__file__).resolve().parents[1] / "audio-params.json"
 HAND = pp.class_path("/Game/Lunden/Player/BPC_LundenHand")
 PLAYER_CONTROLLER = "/Game/Lunden/Player/BP_LundenPlayerController"
 ACTOR_TAG = "flashlight:l1007"
@@ -65,6 +77,33 @@ def lit_lens(profile, stamp, check):
     return material
 
 
+def click_sound(stamp, check):
+    """sfx.click as a mono wave in the Effects class (the web's out() gain baked in by lift_audio.bake)."""
+    sound = load(CLICK)
+    if sound and ASSETS.get_metadata_tag(sound, STAMP) == stamp:
+        return sound
+    if check:
+        raise RuntimeError("The flashlight click is stale")
+    effects = load(EFFECTS)
+    if not effects:
+        raise RuntimeError(f"Missing sound class {EFFECTS} (build_audio.py)")
+    staging = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "LundenFlashlightAudio"
+    staging.mkdir(parents=True, exist_ok=True)
+    wav = staging / "SW_LundenFlashlightClick.wav"
+    lift_audio.write(wav, lift_audio.bake("Click"))
+    task = u.AssetImportTask()
+    for field, value in {"filename": str(wav), "destination_path": FOLDER, "destination_name": CLICK.rsplit("/", 1)[1],
+                         "automated": True, "replace_existing": True}.items():
+        task.set_editor_property(field, value)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    sound = load(CLICK)
+    if not isinstance(sound, u.SoundWave):
+        raise RuntimeError(f"Could not import {wav}")
+    sound.set_editor_property("sound_class_object", effects)
+    save(sound, stamp)
+    return sound
+
+
 def state_graph(bp):
     g, inputs = pp.function(bp, "SetBeam", [("TurnOn", pp.BOOL)])
     state = inputs["TurnOn"]
@@ -88,6 +127,20 @@ def follow_graph(bp, profile):
     hand_component = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=HAND)
     hand = pp.cast_component(g, hand_component, HAND.split(".")[0])
     cast, = [node for node in g.g.list_all_nodes() if node.get_class().get_name() == "K2Node_DynamicCast"]
+    # #2713: one click per change of the hand's lamp state (see the module docstring)
+    on, owned = g.get("FlashlightOn", HAND, hand), g.get("FlashlightOwned", HAND, hand)
+    changed = g.op("BooleanOR", A=g.op("NotEqual_BoolBool", A=on, B=g.get("LastOn")),
+                   B=g.op("NotEqual_BoolBool", A=owned, B=g.get("LastOwned")))
+    onward = g.named("Utilities|FlowControl|Sequence")
+    g.step(onward, exec_out="then_1")
+    c = g.fork(pp.out(onward, "then_0"), 1200)
+    c.branch(changed)
+    c.set("LastOn", c.get("FlashlightOn", HAND, hand))
+    c.set("LastOwned", c.get("FlashlightOwned", HAND, hand))
+    c.branch(c.get("HomeReady", HAND, hand))
+    c.run("GameplayStatics:PlaySound2D", Sound=c.get("ClickSound"), VolumeMultiplier=c.get("ClickVolume"),
+          OwningActor=c.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
+    c.set("Clicks", c.op("Add_IntInt", A=c.get("Clicks"), B=1))
     held = g.pure(HAND + ":IsFlashlightHeld", target=hand, result="Active")
     powered = g.op("BooleanAND", A=held, B=g.get("FlashlightOn", HAND, hand))
     inactive = g.branch(powered)
@@ -110,7 +163,7 @@ def follow_graph(bp, profile):
         pp.link(skipped, pp.inp(disabled, "execute"))
 
 
-def controller(profile, stamp, check):
+def controller(profile, stamp, check, click):
     bp = load(CONTROLLER)
     if bp and ASSETS.get_metadata_tag(bp, STAMP) == stamp:
         return bp.generated_class()
@@ -134,12 +187,16 @@ def controller(profile, stamp, check):
     bindings = {"Lens": reference(u.StaticMeshComponent.static_class()), "LensSlot": pp.INT,
                 "OffMaterial": reference(u.MaterialInterface.static_class()),
                 "LitMaterial": reference(u.MaterialInterface.static_class())}
-    pp.variables(bp, {**bindings, "Emitting": pp.BOOL})
+    pp.variables(bp, {**bindings, "Emitting": pp.BOOL, "LastOn": pp.BOOL, "LastOwned": pp.BOOL, "Clicks": pp.INT,
+                      "ClickSound": reference(u.SoundBase.static_class()), "ClickVolume": pp.REAL})
     for name in bindings:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     state_graph(bp)
     follow_graph(bp, profile)
     pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    defaults.set_editor_property("ClickSound", click)
+    defaults.set_editor_property("ClickVolume", json.loads(AUDIO_PARAMS.read_text(encoding="utf-8"))["masterGain"])
     save(bp, stamp)
     return bp.generated_class()
 
@@ -172,9 +229,11 @@ def install(check):
     player = load(PLAYER_CONTROLLER)
     if not player or ASSETS.get_metadata_tag(player, "Lunden.FlashlightClick") != "1":
         raise RuntimeError("Build the normal player controller with the flashlight mouse binding")
-    stamp = sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(profile, sort_keys=True).encode()).hexdigest()
+    stamp = sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(profile, sort_keys=True).encode() +
+                   Path(lift_audio.__file__).read_bytes().replace(b"\r\n", b"\n") + AUDIO_PARAMS.read_bytes()).hexdigest()
     lit = lit_lens(profile, stamp, check)
-    cls = controller(profile, stamp, check)
+    click = click_sound(stamp, check)
+    cls = controller(profile, stamp, check, click)
     loader = u.EditorLoadingAndSavingUtils
     world = loader.load_map(patio.LEVEL)
     if not world:

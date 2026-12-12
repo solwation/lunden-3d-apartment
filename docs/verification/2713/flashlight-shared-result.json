@@ -1,0 +1,473 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "frame_has_held_row": {
+   "ok": true,
+   "held": false,
+   "on": false,
+   "beam": false,
+   "clicks": 0,
+   "row": [
+    ""
+   ]
+  },
+  "take_switches_on_with_one_click": {
+   "ok": true,
+   "before": {
+    "held": false,
+    "on": false,
+    "beam": false,
+    "clicks": 0,
+    "row": [
+     ""
+    ]
+   },
+   "held": true,
+   "on": true,
+   "beam": true,
+   "clicks": 1,
+   "row": [
+    "flashlight"
+   ]
+  },
+  "two_presses_two_clicks": {
+   "ok": true,
+   "held": true,
+   "on": true,
+   "beam": true,
+   "clicks": 3,
+   "row": [
+    "flashlight"
+   ],
+   "audio": {
+    "peak": 0.18115,
+    "onsets": [
+     0.075,
+     1.685,
+     2.515
+    ],
+    "seconds": 3.648,
+    "presses": [
+     0.4,
+     1.585
+    ],
+    "clickOnsets": [
+     1.685,
+     2.515
+    ],
+    "matched": true,
+    "peakAfterStart": 0.18115
+   }
+  },
+  "the_wire_carries_no_switch_state": {
+   "ok": true,
+   "held": true,
+   "on": true,
+   "beam": true,
+   "clicks": 3,
+   "row": [
+    "flashlight"
+   ]
+  },
+  "effects_slider_silences_the_click": {
+   "ok": true,
+   "held": true,
+   "on": true,
+   "beam": true,
+   "clicks": 5,
+   "row": [
+    "flashlight"
+   ],
+   "audio": {
+    "peak": 0.0,
+    "onsets": [],
+    "seconds": 2.24,
+    "presses": [
+     0.398,
+     1.557
+    ],
+    "clickOnsets": [],
+    "matched": false,
+    "peakAfterStart": 0.0
+   },
+   "loud": 0.18115
+  },
+  "pocket_no_click_empty_row": {
+   "ok": true,
+   "held": false,
+   "on": true,
+   "beam": false,
+   "clicks": 5,
+   "row": [
+    ""
+   ]
+  },
+  "out_of_the_pocket_no_click": {
+   "ok": true,
+   "held": true,
+   "on": true,
+   "beam": true,
+   "clicks": 5,
+   "row": [
+    "flashlight"
+   ]
+  },
+  "old_launcher_no_lamp": {
+   "ok": true,
+   "visible": {
+    "Torch": false,
+    "TorchBody": false,
+    "TorchHead": false,
+    "TorchLens": false,
+    "TorchBeam": false
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": 0.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "lamp_lens_and_beam_in_the_hand": {
+   "ok": true,
+   "visible": {
+    "Torch": true,
+    "TorchBody": true,
+    "TorchHead": true,
+    "TorchLens": true,
+    "TorchBeam": true
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "pocketed_no_lamp": {
+   "ok": true,
+   "visible": {
+    "Torch": false,
+    "TorchBody": false,
+    "TorchHead": false,
+    "TorchLens": false,
+    "TorchBeam": false
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "other_category_no_lamp": {
+   "ok": true,
+   "visible": {
+    "Torch": false,
+    "TorchBody": false,
+    "TorchHead": false,
+    "TorchLens": false,
+    "TorchBeam": false
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "beam_follows_the_look_pitch": {
+   "ok": true,
+   "visible": {
+    "Torch": true,
+    "TorchBody": true,
+    "TorchHead": true,
+    "TorchLens": true,
+    "TorchBeam": true
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": 10.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "reconnect_shows_the_lamp_at_once": {
+   "ok": true,
+   "gone": true,
+   "visible": {
+    "Torch": true,
+    "TorchBody": true,
+    "TorchHead": true,
+    "TorchLens": true,
+    "TorchBeam": true
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  }
+ },
+ "frames": {
+  "empty_hand": [
+   "1",
+   "",
+   "",
+   "125.48",
+   "66.49",
+   "2.149999",
+   "-178.656342",
+   "9.26603",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "",
+   "",
+   ""
+  ]
+ },
+ "samples": {
+  "old_launcher": {
+   "visible": {
+    "Torch": false,
+    "TorchBody": false,
+    "TorchHead": false,
+    "TorchLens": false,
+    "TorchBeam": false
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": 0.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "lamp": {
+   "visible": {
+    "Torch": true,
+    "TorchBody": true,
+    "TorchHead": true,
+    "TorchLens": true,
+    "TorchBeam": true
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "pocket": {
+   "visible": {
+    "Torch": false,
+    "TorchBody": false,
+    "TorchHead": false,
+    "TorchLens": false,
+    "TorchBeam": false
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "cup": {
+   "visible": {
+    "Torch": false,
+    "TorchBody": false,
+    "TorchHead": false,
+    "TorchLens": false,
+    "TorchBeam": false
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "look_up": {
+   "visible": {
+    "Torch": true,
+    "TorchBody": true,
+    "TorchHead": true,
+    "TorchLens": true,
+    "TorchBeam": true
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": 10.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  },
+  "reconnect": {
+   "visible": {
+    "Torch": true,
+    "TorchBody": true,
+    "TorchHead": true,
+    "TorchLens": true,
+    "TorchBeam": true
+   },
+   "at": [
+    218.5,
+    287.6,
+    100.2
+   ],
+   "pitch": -15.0,
+   "yawOff": 0.0,
+   "beam": {
+    "cd": 9.0,
+    "rangeCm": 1400.0,
+    "outer": 24.064228057861328,
+    "shadows": true
+   }
+  }
+ },
+ "audio": {
+  "click-effects-1": {
+   "peak": 0.18115,
+   "onsets": [
+    0.075,
+    1.685,
+    2.515
+   ],
+   "seconds": 3.648,
+   "presses": [
+    0.4,
+    1.585
+   ],
+   "clickOnsets": [
+    1.685,
+    2.515
+   ],
+   "matched": true,
+   "peakAfterStart": 0.18115
+  },
+  "paused": [
+   false,
+   false
+  ],
+  "click-effects-0": {
+   "peak": 0.0,
+   "onsets": [],
+   "seconds": 2.24,
+   "presses": [
+    0.398,
+    1.557
+   ],
+   "clickOnsets": [],
+   "matched": false,
+   "peakAfterStart": 0.0
+  }
+ },
+ "shots": {
+  "unreal-sees-web-lamp": [
+   1526,
+   910
+  ],
+  "unreal-sees-web-pocket": [
+   1526,
+   910
+  ]
+ },
+ "free": {
+  "cm": 482.60709001560815,
+  "yaw": 60.0
+ },
+ "spot": {
+  "eye": [
+   125.48000000000002,
+   66.49000000000001,
+   161.99999713897705
+  ],
+  "feet": [
+   255.48000000000005,
+   291.656604983954,
+   0.20000000298023224
+  ],
+  "face": 150.0
+ }
+}

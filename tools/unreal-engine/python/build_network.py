@@ -34,6 +34,7 @@ CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2656, build_indoor_cats.py
 # ticks only while it is ridden (Mount / EndRide) and turns with the ride's heading (yard_bicycle_ride.py TryRideStep), so
 # this tracked component needs no reference to the generated Blueprints.
 RIDES = (("bicycle:controller", "b"), ("scooter:controller", "s"))
+HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #2713: what the player holds (build_hand.py IsFlashlightHeld)
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SLOT = "/Game/Lunden/Save/SG_LundenSave.SG_LundenSave_C"
 TAG = "Lunden.SpecHash"
@@ -43,7 +44,7 @@ T = "KismetStringTableLibrary:"
 K = "KismetSystemLibrary:"
 ASSETS = u.EditorAssetLibrary
 FUNCTIONS = ("SafeAppearance", "LookScale", "RefreshProfile", "ConfigureBridge", "WritePacket", "ReadPeers",
-             "SetPresenceAway", "FormatFrame", "RideState", "LocalFrame", "SyncPresence") + network_events.FUNCTIONS
+             "SetPresenceAway", "HeldState", "FormatFrame", "RideState", "LocalFrame", "SyncPresence") + network_events.FUNCTIONS
 
 
 def join(g, fields, sep=""):
@@ -186,10 +187,24 @@ def exchange(bp):
 
 
 def player(bp):
+    # #2713: main.js `hi`: "flashlight" while the flashlight is in the hand (not pocketed: src/holdable.js detach leaves the
+    # hand empty), else empty. Other held things keep their local look until their own ports (the web's other categories).
+    g, _ = pp.function(bp, "HeldState", outputs=[("Held", pp.STRING)])
+    if u.load_class(None, pp.class_path(HAND)):
+        pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+        hand = component(g, pawn, HAND)
+        g.ret(Held=g.op("SelectString", A="flashlight", B="",
+                        bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active")))
+    else:
+        g.ret(Held="")
+
     shape = [("Feet", pp.VEC), ("BodyYaw", pp.REAL), ("Pitch", pp.REAL), ("Crouched", pp.BOOL),
              ("Pose", pp.INT), ("HeadYaw", pp.REAL), ("Ride", pp.STRING), ("Fishing", pp.STRING)]
     g, p = pp.function(bp, "FormatFrame", shape, [("Packet", pp.STRING)])
     xyz = g.node_of("KismetMathLibrary:BreakVector", InVec=p["Feet"])
+    # #2713: the fifteenth row, what is held (main.js: `hi: player.riding ? '' : heldCategory(heldItem())`)
+    held = g.op("SelectString", A="", B=g.pure(ME + "HeldState", result="Held"), bPickA=g.op("Not_PreBool", A=empty(g, p["Ride"])))
     fields = ["1", g.get("DisplayName"), g.get("Appearance")]
     for number in [pp.out(xyz, axis) for axis in ("X", "Y", "Z")] + [p["BodyYaw"], p["Pitch"]]:
         fields.append(g.pure(S + "Conv_DoubleToString", InDouble=number))
@@ -203,9 +218,9 @@ def player(bp):
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cat)
         # #2704: the thirteenth row, the ridden vehicle (unreal/Launcher/PlayerRoom.cs PeerRide)
         # #2698: the fourteenth row, the rod and the float (FishingWire, set by the river fishing station; PlayerRoom.cs PeerFloat)
-        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"], p["Fishing"]], "\n"))
+        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"], p["Fishing"], held], "\n"))
         g = g.fork(alone, 400)
-    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"]], "\n"))
+    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"], held], "\n"))
 
     # #2704: main.js `bk` / `sc`: "b,<yaw>" while this player rides a bicycle, "s,<yaw>" on an e-scooter (the ride's heading
     # as an Unreal yaw, degrees), else empty.

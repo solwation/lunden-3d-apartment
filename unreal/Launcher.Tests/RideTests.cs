@@ -82,12 +82,13 @@ public sealed partial class PlayerBridgeTests
             });
         }
 
-        internal static async Task<RideWebPlayer> Join(int port, string name, CancellationToken ct)
+        internal static async Task<RideWebPlayer> Join(int port, string name, CancellationToken ct,
+            string script = "tools/unreal-engine/tests/ride-web-client.mjs")
         {
             var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true,
                 StandardOutputEncoding = new UTF8Encoding(false), StandardInputEncoding = new UTF8Encoding(false) };
-            foreach (string a in new[] { "tools/unreal-engine/tests/ride-web-client.mjs", $"ws://127.0.0.1:{port}/players", name })
+            foreach (string a in new[] { script, $"ws://127.0.0.1:{port}/players", name })
                 start.ArgumentList.Add(a);
             var player = new RideWebPlayer(Process.Start(start)!);
             player.Id = (await player.Next(e => e.TryGetProperty("welcome", out _), ct)).GetProperty("welcome").GetString()!;

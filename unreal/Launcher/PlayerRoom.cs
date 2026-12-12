@@ -13,12 +13,14 @@ namespace Lunden.Launcher;
 // web's `bk` / `sc` (main.js state); a game from before #2704 sends eleven or twelve rows.
 // #2698: a fourteenth row (empty, "r" while holding the fishing rod, or "r,x,y,z,bite" with the float on the water in
 // Unreal cm) is the web's `hi: 'rod'` and `fb` [x, y, z, 0|1] (src/fishing.js wire); a game from before #2698 sends fewer.
-internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "")
+// #2713: a fifteenth row (empty, or a held-thing category such as "flashlight") is the web's `hi` (src/heldcategory.js) for
+// what is not the rod; a game from before #2713 sends fewer rows.
+internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "")
 {
     internal bool ChangedFrom(PresenceFrame? previous)
     {
         if (previous == null || Name != previous.Name || Look != previous.Look || Posture != previous.Posture || Cat != previous.Cat
-            || Fishing != previous.Fishing)
+            || Fishing != previous.Fishing || Held != previous.Held)
             return true;
         if (Ride != previous.Ride && (Ride.Length == 0 || previous.Ride.Length == 0 || Ride[0] != previous.Ride[0] ||
             PeerRide.Turn(PeerRide.Heading(Ride), PeerRide.Heading(previous.Ride)) > 0.03))
@@ -32,11 +34,13 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     internal static PresenceFrame? Read(string body)
     {
         string[] f = body.Split('\n');
-        if (f.Length is not (11 or 12 or 13 or 14) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        if (f.Length is not (11 or 12 or 13 or 14 or 15) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
         int[]? cat = f.Length >= 12 ? HeldCat.Read(f[11]) : null;
         if (f.Length >= 12 && f[11].Length != 0 && cat == null) return null;
         string ride = f.Length >= 13 ? f[12] : "";
-        string fishing = f.Length == 14 ? f[13] : "";
+        string fishing = f.Length >= 14 ? f[13] : "";
+        string held = f.Length == 15 ? f[14] : "";
+        if (held.Length != 0 && !PeerHeld.Categories.Contains(held)) return null;
         double[]? floatAt = null;
         if (fishing.Length != 0 && !PeerFloat.Read(fishing, out floatAt)) return null;
         double? rideYaw = ride.Length == 0 ? null : PeerRide.Read(ride);
@@ -66,6 +70,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
         // #2698: src/heldcategory.js 'rod' and the float (fishing.js wire: metres, two decimals, bite 0 / 1)
         if (fishing.Length != 0) state["hi"] = "rod";
+        else if (held.Length != 0) state["hi"] = held; // #2713: main.js `hi`
         if (floatAt != null) state["fb"] = new object[] { Math.Round(floatAt[0] / 100, 2) + 0.0, Math.Round(floatAt[2] / 100, 2) + 0.0, Math.Round(floatAt[1] / 100, 2) + 0.0, (int)floatAt[3] };
         int digits = look.TakeWhile(char.IsAsciiDigit).Count();
         if (digits > 0)
@@ -74,7 +79,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
             if (digits < look.Length) state["ax"] = look[digits..];
         }
         string json = JsonSerializer.Serialize(state);
-        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing) : null;
+        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held) : null;
     }
 }
 
@@ -99,6 +104,20 @@ internal static class HeldCat
         c[1].ValueKind == JsonValueKind.Number && c[1].TryGetInt32(out int coat) && coat is >= 0 and <= 99 &&
         c[2].ValueKind is JsonValueKind.True or JsonValueKind.False
             ? $"{breed}\t{coat}\t{(c[2].ValueKind == JsonValueKind.True ? 1 : 0)}" : None;
+}
+
+// #2713: what another player holds, the web's `hi` (src/heldcategory.js HELD_CATEGORIES, cleanHeldCategory; the room keeps
+// only these keys, cloudflare/players.js cleanState). Every state carries it, so a state without it means an empty hand, as in
+// src/ghosts.js Ghost.push. The game gets one "i" row per shown figure (id, the key or empty) and shows the flashlight.
+internal static class PeerHeld
+{
+    internal static readonly HashSet<string> Categories = new(StringComparer.Ordinal) {
+        "cup", "plate", "food", "bottle", "book", "paper", "tool", "plant", "cue", "box", "nut", "binoculars", "spray", "gift", "bag",
+        "rod", "fish", "sharkfin", "mussel", "chicken", "drumstick", "fries", "popcorn", "fishfinger", "banana", "orange", "pear",
+        "pan", "flashlight", "remote", "harpoon", "plush" };
+
+    internal static string Row(JsonElement row) =>
+        row.TryGetProperty("hi", out var f) && f.ValueKind == JsonValueKind.String && f.GetString() is { } key && Categories.Contains(key) ? key : "";
 }
 
 // #2698: another player's fishing (src/fishing.js updateRemote): `fb` [x, y, z, bite] while their float is on the water and
@@ -195,7 +214,7 @@ internal static class PeerBadge
 
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
-    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None)
+    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "")
 {
     internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
         PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
@@ -218,7 +237,7 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
         return new(name, appearance, [p[0] * 100, p[2] * 100, p[1] * 100], Math.IEEERemainder(-90 - r * 180 / Math.PI, 360), pitch,
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
             row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
-            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row), PeerFloat.Row(row));
+            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row), PeerFloat.Row(row), PeerHeld.Row(row));
     }
 }
 
@@ -342,6 +361,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // before #2698 skips.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\nfl\t").Append(id).Append('\t').Append(p.Float);
+            // #2713: one held-thing row per shown figure, three fields ("i", id, the web's `hi` key or empty), which a game
+            // from before #2713 skips.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\ni\t").Append(id).Append('\t').Append(p.Held);
             return result.ToString();
         }
     }

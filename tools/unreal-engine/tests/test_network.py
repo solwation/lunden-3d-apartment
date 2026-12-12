@@ -115,12 +115,12 @@ def network_test():
                 rot = [unreal["yawDeg"], unreal.get("pitchDeg", 0)]
                 head = unreal.get("headYawDeg", 0)
                 pose = 1 if head else 0
-                packet = net.call_method("FormatFrame", (u.Vector(*feet), *rot, False, pose, head, ""))
+                packet = net.call_method("FormatFrame", (u.Vector(*feet), *rot, False, pose, head, "", ""))  # (Ride, #2698 Fishing)
                 assert net.call_method("WritePacket", (packet,))
                 assert last_file().name == f"game-{seq}.csv"
                 fields = consume().split("\n")
-                assert len(fields) == 13 and fields[:3] == ["1", ENCODED_NAME, LOOK] and fields[12] == ""  # (#2704: the ride row)
-                check_values(fields[3:], [*feet, *rot, 0, pose, head])
+                assert len(fields) == 15 and fields[:3] == ["1", ENCODED_NAME, LOOK] and fields[12:] == ["", "", ""]  # (#2704 ride, #2698 rod, #2713 held rows)
+                check_values(fields[3:11], [*feet, *rot, 0, pose, head])
 
             assert collision.read_bytes() == b"prior map offer"
             collision.unlink()

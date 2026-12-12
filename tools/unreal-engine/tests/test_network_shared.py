@@ -110,7 +110,7 @@ def shared_room_test():
                     assert save.call_method("SetLookCode", (row["appearance"], game))
                     net.call_method("RefreshProfile")
                     fields = net.call_method("FormatFrame", (u.Vector(*row["feet"]), row["yaw"], row["pitch"],
-                                            row["crouch"], row["pose"], row["headYaw"], "")).split("\n")
+                                            row["crouch"], row["pose"], row["headYaw"], "", "")).split("\n")  # (Ride, #2698 Fishing)
                     assert fields[2] == row["appearance"] and fields[8:10] == [str(int(row["crouch"])), str(row["pose"])]
                     actual = [float(f) for f in [*fields[3:8], fields[10]]]
                     expected = [*row["feet"], row["yaw"], row["pitch"], row["headYaw"]]

@@ -6806,6 +6806,38 @@ not ported yet.
   turning wheels and crank (`poseBike`, `bikeshader.js`). The same goes for the scooter rider's planted feet
   (`poseScooter`) and the bell. A plain sit or stand pose stands in.
 
+### The flashlight's click and other players' lamps (#2356, #2713)
+
+- **Click.** `build_flashlight.py` bakes the web's `sfx.click` (`src/audio.js`, the lift buttons' same click through
+  `lift_audio.bake("Click")`) into `SW_LundenFlashlightClick` in the Effects class, so the Ljudeffekter and Huvudvolym
+  sliders set its level. `BP_LundenFlashlight` plays it once (2D, the web's gain x master) whenever the hand's
+  `FlashlightOn` or `FlashlightOwned` changes: E takes the lamp (it switches on), each left click or the pad's RT
+  toggles it, putting it down switches it off. Pocketing changes neither and is silent, as on the web
+  (`src/holdable.js` `detach` runs no hooks). The cooldown's ignored presses toggle nothing and click not.
+- **Presence.** The web shares only what is held: `hi: 'flashlight'` while the lamp is in the hand, nothing when
+  pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). There is no on/off state on the wire,
+  so every client draws a holder's lamp with its lit lens. The game sends a fifteenth frame row (`HeldState`:
+  `flashlight` or empty, after #2698's fishing row), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
+  `hi: 'rod'` wins while fishing), and the game gets one `i` row per figure.
+- **The other player's lamp.** `BP_LundenPeer` (`peer_torch.py`) shows the web ghost's lamp (`src/ghostprops.js`:
+  dark body, grey head, the pale lit lens, `M_LundenPeerTorch`) in the figure's right hand (the remote rod's hand
+  point) pointing with the body's yaw and the look pitch, and a real spot light with the local lamp's beam
+  (candelas, range, cone and tint from `measurements interaction.flashlight`). The web lights nothing from another
+  player's lamp; Unreal shows the cone its lit lens implies (Unreal may be better, #2952). The remote beam casts
+  shadows, so another player's lamp does not light neighbouring rooms through walls (the local lamp keeps the web's
+  shadowless beam).
+- **Tests.** `unreal/Launcher.Tests/FlashlightPresenceTests.cs` (the rows both ways, and live against
+  `cloudflare/dev.mjs` with `tools/unreal-engine/tests/flashlight-web-client.mjs`, which uses the web's own
+  `heldCategory` / `cleanHeldCategory`: hold, pocket, hold, put back, reconnect, leave);
+  `tools/unreal-engine/tests/test_flashlight_shared.py` (`-WithRhi -WithSound`: one click per press recorded from the
+  main submix, silence with the Ljudeffekter slider at 0, pocketing silent, the frame row, and the other player's lamp
+  through the real receiver: old launcher, lamp, pocket, other category, pitch, reconnect);
+  `tools/unreal-engine/tests/flashlight-web.cjs` (the web page seeing the same player). Results:
+  [#2713 verification](../verification/2713/README.md).
+- **Left for later.** The web's carry pose that lifts the forearm forward (`src/ghosts.js` `carryPose`): the Unreal
+  figure's arm hangs and the lamp points ahead from the hand. Other held categories (`hi`) are carried on the wire
+  both ways but shown only for the flashlight.
+
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 
 `export-bestiary.js` writes `interaction.bestiary` (version 3 since #2668): src/config.js `BESTIARY` (`observeEvery`, `seenDistance`,

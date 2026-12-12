@@ -1,0 +1,141 @@
+"""#2713: the flashlight in another player's hand (src/ghostprops.js flashlight, src/ghosts.js carryPose).
+
+The web shares only what is held, `hi` (src/heldcategory.js, main.js `hi: player.riding ? '' : heldCategory(heldItem())`):
+'flashlight' while the lamp is in the hand, nothing when it is pocketed or put back. There is no on/off state on the wire,
+so the web draws every holder's lamp with its pale lit lens (0xfff3c4). The launcher gives the game one "i" row per figure
+(unreal/Launcher/PlayerRoom.cs PeerHeld); BP_LundenPeer:
+
+  * ShowHeld(Key), from the receiver's ReadHeld: shows the lamp while Key is "flashlight": the web ghost's three parts (a
+    dark body 3.8 cm across and 13 cm long, a grey head 4.5 cm long, the lit lens 5.2 cm across) and a real spot light
+    with the local lamp's beam (measurements interaction.flashlight: candelas, range, cone, tint). Unreal may be better
+    than the web (docs/development/unreal.md): the web lights nothing from another player's lamp, Unreal shows the cone
+    the lit lens implies. The remote beam casts shadows, so another player's lamp does not light rooms through walls.
+  * TorchStep(), every tick after FishingStep: the lamp sits in the figure's right hand, the same hand point as the
+    remote fishing rod (peer_fishing.HAND_CM), and points where the player looks: the body's yaw and the look pitch
+    (carryPose tilts a torch with the gaze pitch).
+
+Left for later: the web's carry pose that lifts the forearm forward (src/ghosts.js carryPose); the Unreal figure's arm
+hangs and the lamp points ahead from the hand.
+"""
+
+import json
+from pathlib import Path
+
+import unreal as u
+
+import player_parts as pp
+from peer_fishing import HAND_CM
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+MEASUREMENTS = PROJECT / "Import/measurements.json"
+PEER = "/Game/Lunden/Network/BP_LundenPeer"
+MATERIAL = "/Game/Lunden/Network/M_LundenPeerTorch"
+VARIABLES = {"Holding": pp.STRING}
+FUNCTIONS = ("ShowHeld", "TorchStep")
+CYLINDER = "/Engine/BasicShapes/Cylinder"  # 100 cm across and tall, centred, along +Z
+# src/ghostprops.js flashlight: [radius, length, forward offset of the centre, colour, glow] in centimetres; the prop is
+# 2 cm above the hand and points along -z (Unreal: +X)
+PARTS = (("TorchBody", 1.9, 13.0, 10.0, 0x2a2d31, 0.0), ("TorchHead", 2.55, 4.5, 18.5, 0x8a8f94, 0.0),
+         ("TorchLens", 2.6, 0.4, 21.0, 0xfff3c4, 1.0))
+UP_CM = 2.0
+
+
+def spec():
+    """measurements interaction.flashlight (the local lamp's beam), or the web's TOYS.flashlight when the export lacks it."""
+    try:
+        return json.loads(MEASUREMENTS.read_text(encoding="utf-8"))["interaction"]["flashlight"]
+    except (OSError, KeyError, ValueError):
+        return {"intensityCd": 9, "rangeCm": 1400, "outerDeg": 24.06, "innerDeg": 13.24, "tint": 0xfff0d6}
+
+
+def linear(hex_value):
+    def channel(c):
+        c /= 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return u.LinearColor(channel(hex_value >> 16), channel((hex_value >> 8) & 255), channel(hex_value & 255), 1.0)
+
+
+def material():
+    """A lit colour with an optional glow, the parts set their own Color and Glow (tracked beside BP_LundenPeer)."""
+    assets, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
+    mat = assets.load_asset(MATERIAL) if assets.does_asset_exist(MATERIAL) else None
+    if mat is None:
+        folder, name = MATERIAL.rsplit("/", 1)
+        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    else:
+        mel.delete_all_material_expressions(mat)
+    color = mel.create_material_expression(mat, u.MaterialExpressionVectorParameter, -500, 0)
+    color.set_editor_property("parameter_name", "Color")
+    color.set_editor_property("default_value", u.LinearColor(0.02, 0.02, 0.02, 1))
+    glow = mel.create_material_expression(mat, u.MaterialExpressionScalarParameter, -500, 250)
+    glow.set_editor_property("parameter_name", "Glow")
+    glow.set_editor_property("default_value", 0.0)
+    times = mel.create_material_expression(mat, u.MaterialExpressionMultiply, -250, 200)
+    mel.connect_material_expressions(color, "", times, "A")
+    mel.connect_material_expressions(glow, "", times, "B")
+    rough = mel.create_material_expression(mat, u.MaterialExpressionConstant, -250, 400)
+    rough.set_editor_property("r", 0.4)
+    metal = mel.create_material_expression(mat, u.MaterialExpressionConstant, -250, 500)
+    metal.set_editor_property("r", 0.5)
+    mel.connect_material_property(color, "", u.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(times, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(metal, "", u.MaterialProperty.MP_METALLIC)
+    mel.recompile_material(mat)
+    if not assets.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + MATERIAL)
+    return mat
+
+
+def components(component, parent_of):
+    """The lamp under the figure's root: hidden, no collision; the parts and the beam are children of Torch."""
+    torch = component("Torch", u.SceneComponent)
+    torch.set_editor_property("visible", False)
+    torch.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+    torch.set_editor_property("relative_location", u.Vector(*HAND_CM))
+    mat, mesh = material(), u.EditorAssetLibrary.load_asset(CYLINDER)
+    for name, radius, length, ahead, _, _ in PARTS:
+        part = component(name, u.StaticMeshComponent, parent_of("Torch"))
+        part.set_editor_property("static_mesh", mesh)
+        part.set_material(0, mat)
+        part.set_editor_property("visible", False)
+        part.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        part.set_editor_property("cast_shadow", False)  # (it would shade its own beam)
+        part.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+        part.set_editor_property("relative_location", u.Vector(ahead, 0, UP_CM))
+        part.set_editor_property("relative_rotation", u.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))  # the cylinder's +Z ahead
+        part.set_editor_property("relative_scale3d", u.Vector(2 * radius / 100, 2 * radius / 100, length / 100))
+    data = spec()
+    beam = component("TorchBeam", u.SpotLightComponent, parent_of("Torch"))
+    beam.set_editor_properties({"mobility": u.ComponentMobility.MOVABLE, "intensity_units": u.LightUnits.CANDELAS,
+                                "intensity": float(data["intensityCd"]), "attenuation_radius": float(data["rangeCm"]),
+                                "inner_cone_angle": float(data["innerDeg"]), "outer_cone_angle": float(data["outerDeg"]),
+                                "cast_shadows": True, "use_inverse_squared_falloff": True,
+                                "light_color": u.Color(r=data["tint"] >> 16, g=(data["tint"] >> 8) & 255, b=data["tint"] & 255, a=255)})
+    beam.set_editor_property("relative_location", u.Vector(21.5, 0, UP_CM))
+    beam.set_visibility(False)
+
+
+def install(bp):
+    pp.variables(bp, VARIABLES)
+    g, p = pp.function(bp, "ShowHeld", [("Key", pp.STRING)])
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B=g.get("Holding"))))
+    g.set("Holding", p["Key"])
+    shown = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="flashlight")
+    for name, _, _, _, colour, glow in PARTS:
+        part = g.get(name)
+        c = linear(colour)
+        g.run("MeshComponent:SetVectorParameterValueOnMaterials", part, ParameterName="Color",
+              ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
+        g.run("MeshComponent:SetScalarParameterValueOnMaterials", part, ParameterName="Glow", ParameterValue=glow)
+    g.run("SceneComponent:SetVisibility", g.get("Torch"), bNewVisibility=shown, bPropagateToChildren=True)
+
+    g, _ = pp.function(bp, "TorchStep")
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Holding"), B="flashlight"))
+    figure = g.get("Figure")
+    figure_yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("SceneComponent:K2_GetComponentRotation", figure)), "Yaw")
+    aim = g.op("MakeRotator", Pitch=g.get("ViewPitch"), Yaw=figure_yaw)
+    hand = g.op("TransformLocation", T=g.pure("SceneComponent:K2_GetComponentToWorld", figure),
+                Location=g.op("MakeVector", X=HAND_CM[0], Y=HAND_CM[1], Z=HAND_CM[2]))
+    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Torch"), NewLocation=hand, NewRotation=aim,
+          bSweep=False, bTeleport=True)

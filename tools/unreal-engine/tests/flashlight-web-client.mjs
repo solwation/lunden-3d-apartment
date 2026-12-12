@@ -1,0 +1,38 @@
+// #2713: a web player with the flashlight for the launcher's FlashlightPresenceTests, through the web's own presence rules: its
+// state carries main.js's `hi: player.riding ? '' : heldCategory(heldItem())` (src/heldcategory.js; the web's held item is a
+// src/toys.js Flashlight, so the class name gives 'flashlight'), five states a second (GHOSTS.sendEvery); another player's
+// held thing is read exactly as src/ghosts.js Ghost.push does (`hi = cleanHeldCategory(hi)`, '' when the state has none).
+// The web shares no on/off state for the lamp: every holder's ghost lamp shows its lit lens (src/ghostprops.js flashlight).
+//   node tools/unreal-engine/tests/flashlight-web-client.mjs ws://127.0.0.1:PORT/players Name
+// stdin, one JSON per line: { "hold": "flashlight" | "pocket" | null } (pocket: put away, the hand is empty), { "leave": 1 }
+// stdout: { "welcome": id }, { "sent": { hi } } per own state, { "seen": id, "hi": key } for each other player's state.
+import readline from 'node:readline';
+import { heldCategory, cleanHeldCategory } from '../../../src/heldcategory.js';
+
+const [url, name = 'Webb'] = process.argv.slice(2);
+const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
+const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`, { headers: { Origin: 'https://solwation.github.io' } });
+class Flashlight {} // (src/toys.js Flashlight: heldCategory reads the class name)
+const lamp = new Flashlight();
+let id = '', hand = null; // what heldItem() returns: the lamp in the hand, or nothing (pocketed or put back)
+
+function send() {
+  if (ws.readyState !== 1) return;
+  const s = { t: 's', p: [-4.5, 0, 1.5], r: 0, look: [0, -0.2], hi: heldCategory(hand) };
+  ws.send(JSON.stringify(s));
+  out({ sent: { hi: s.hi } });
+}
+setInterval(send, 200);
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.t === 'w') { id = m.i; out({ welcome: id }); }
+  const rows = m.t === 's' ? [m] : m.t === 'w' && Array.isArray(m.ps) ? m.ps : m.t === 'ps' && Array.isArray(m.s) ? m.s : [];
+  for (const s of rows)
+    if (s.i && s.i !== id && Array.isArray(s.p)) out({ seen: s.i, hi: cleanHeldCategory(s.hi) });
+});
+ws.addEventListener('close', () => process.exit(0));
+readline.createInterface({ input: process.stdin }).on('line', (line) => {
+  const cmd = JSON.parse(line);
+  if ('hold' in cmd) { hand = cmd.hold === 'flashlight' ? lamp : null; send(); }
+  if (cmd.leave) ws.close();
+});
