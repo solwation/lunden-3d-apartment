@@ -1,4 +1,5 @@
 [
+  {"id": 1932, "date": "2026-12-12", "platform": "unreal", "text": "I spelet står skärbrädan nu lutad mot stänkskyddet mellan diskhon och spisen, på samma plats som på webben.", "issues": [2812]},
   {"id": 1931, "date": "2026-12-12", "platform": "unreal", "text": "I spelet ser dricksglasen ut som klart glas i stället för grått, och brödpåsen och andra genomskinliga saker är lika ljusa som på webben.", "issues": [2811]},
   {"id": 1930, "date": "2026-12-12", "text": "Det står nu två cyklar på varje plats vid Hus L, på innergården och i garagets cykelparkering.", "issues": [3032]},
   {"id": 1929, "date": "2026-12-12", "platform": "unreal", "text": "I spelet går det nu att cykla på cyklarna i gårdsstället och i garagets cykelrum.", "issues": [3032]},
