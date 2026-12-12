@@ -57,8 +57,10 @@ def land_near_player(bp):
     g.run("KismetArrayLibrary:Array_Add", TargetArray=ignored, NewItem=who)
     top = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=g.op("Add_DoubleDouble", A=foot, B=120)))
     bottom = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=g.op("Subtract_DoubleDouble", A=foot, B=200)))
+    # (simple collision, as the hand's own look: on the complex surface a catch could lie under the site's collision proxy,
+    # out of the hand's reach, #2697)
     trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=top, End=bottom, TraceChannel="TraceTypeQuery1",
-                      bTraceComplex=True, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+                      bTraceComplex=False, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
     impact = g.pure("GameplayStatics:BreakHitResult", result="ImpactPoint", Hit=pp.out(trace, "OutHit"))
     floor = g.op("SelectFloat", A=z(g, impact), B=foot, bPickA=pp.out(trace, "ReturnValue"))
     height = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=g.op("Add_DoubleDouble", A=floor, B=4)))
@@ -100,9 +102,11 @@ def catch_fish(bp):
     g, _ = pp.function(bp, "LandCatch")
     g.run(ME + "PutRod")
     g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
-    g.run(ME + "ShowCatch")  # #2696: the hooked fish's species and caught length
-    visible(g, "Catch", True)
-    phase(g, FISH)
+    g.run(ME + "Keep", Hooked=g.get("Hooked"))  # #2697: a kept catch with the hooked fish's identity, into the hand
+    g.run(ME + "Say", Words=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr",
+          A=g.pure("KismetStringLibrary:Concat_StrStr", A="Du fick en ", B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked")))),
+          B=", "), B=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString",
+          InInt=g.item(g.get("FishCm"), g.get("Hooked"))), B=" cm!")))
 
 
 def use_fishing(bp):
@@ -119,14 +123,7 @@ def use_fishing(bp):
     allowed = g.node_of(ME + "InputAllowed", CheckHandUse=True)
     g.branch(pp.out(allowed, "Allowed"))
 
-    dropped = g.fork(g.branch(at(g, FISH)), 360)
-    # #2696: aimed at the water the fish goes back into the river; elsewhere it is laid down (the web's put down)
-    water = g.node_of(ME + "CastTarget")
-    ground = g.fork(g.branch(pp.out(water, "Valid")), 300)
-    g.run(ME + "Release")
-    ground.run(ME + "LandNearPlayer", Item=ground.get("Catch"), Side=50)
-    phase(ground, HOME)
-    g = dropped
+    dropped = g  # #2697: a catch is the hand's (fishing_hand.py), no longer this station's
     idle_rod = g.fork(g.branch(at(g, BITE)), 580)
     g.run(ME + "LandCatch")
     g = idle_rod
@@ -137,13 +134,9 @@ def use_fishing(bp):
     g.run(ME + "TryCast")
     g = on_ground
     g.branch(at(g, HOME))
-    first = g.fork(g.branch(g.get("HasCatch")), 1420)
-    aim = g.node_of(ME + "AimedAt", Item=g.get("Catch"), Radius=20)
+    aim = g.node_of(ME + "AimedAt", Item=g.get("Rod"), Radius=27)
     g.branch(pp.out(aim, "Aimed"))
-    phase(g, FISH)
-    aim = first.node_of(ME + "AimedAt", Item=first.get("Rod"), Radius=27)
-    first.branch(pp.out(aim, "Aimed"))
-    phase(first, ROD)
+    phase(g, ROD)
 
 
 def hand_pose(g, side):
@@ -155,18 +148,13 @@ def hand_pose(g, side):
 
 def draw_rod(bp):
     g, _ = pp.function(bp, "DrawRod")
-    fish = g.fork(g.branch(g.op("InRange_FloatFloat", Value=g.op("Conv_IntToDouble", InInt=g.get("Phase")),
-                               Min=ROD, Max=BITE, InclusiveMin=True, InclusiveMax=True)), 360)
+    g.branch(g.op("InRange_FloatFloat", Value=g.op("Conv_IntToDouble", InInt=g.get("Phase")),
+                  Min=ROD, Max=BITE, InclusiveMin=True, InclusiveMax=True))
     rod_pose = hand_pose(g, 17)
     facing = add(g, forward(g), "0,0,0.65")
     rotate = g.op("MakeRotFromX", X=facing)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Rod"), NewLocation=rod_pose, NewRotation=rotate,
           bSweep=False, bTeleport=True)
-    fish.branch(at(fish, FISH))
-    pose = hand_pose(fish, 19)
-    rotate = fish.op("MakeRotFromX", X=forward(fish))
-    fish.run("Actor:K2_SetActorLocationAndRotation", fish.get("Catch"), NewLocation=pose, NewRotation=rotate,
-             bSweep=False, bTeleport=True)
 
 
 def draw_line(bp, spec):
@@ -224,8 +212,7 @@ def fishing_frame(bp, spec):
 
 
 def build(bp, spec):
-    """After SetPhase (set_phase) and the #2696 species functions, which these call."""
-    land_near_player(bp)
+    """After SetPhase, LandNearPlayer (land_near_player) and the #2696 / #2697 functions, which these call."""
     reel_and_place(bp)
     cast(bp, spec)
     catch_fish(bp)

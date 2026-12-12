@@ -10,6 +10,7 @@ import player_parts as pp
 SLOTS = 5
 LEVEL = "L_Lunden"
 INTERACTION_LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
+EXTRA_LEVELS = []  # other streamed levels that hold carry items (#2697: the river fishing's kept catches); build_hand.py fills it
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 UMG = "/Script/UMG."
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
@@ -193,6 +194,10 @@ def restore(bp, me, camera):
     streaming = g.pure("GameplayStatics:GetStreamingLevel", PackageName=INTERACTION_LEVEL)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=streaming))
     g.branch(g.pure("LevelStreaming:IsLevelVisible", target=streaming))
+    for level in EXTRA_LEVELS:
+        other = g.pure("GameplayStatics:GetStreamingLevel", PackageName=level)
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=other))
+        g.branch(g.pure("LevelStreaming:IsLevelVisible", target=other))
     g.run(me + ":CacheStores")  # #2814 (hand_stores.py): while every store front stands at its level-start state
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
     g.set("HomeProfile", g.get("PlayerId", SAVE, saved))

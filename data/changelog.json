@@ -1,4 +1,5 @@
 [
+  {"id": 1900, "date": "2026-12-12", "platform": "unreal", "text": "I spelet hamnar fisken du fångar i handen, så du kan bära den, lägga den i fickan, spara den, steka den i stekpannan och äta upp den.", "issues": [2697]},
   {"id": 1899, "date": "2026-12-12", "platform": "unreal", "text": "I spelet syns nu andra spelare simma och dyka i Höje å, också de som spelar i webbläsaren, och de står upp igen när de går i land.", "issues": [2707]},
   {"id": 1898, "date": "2026-12-11", "platform": "unreal", "text": "I spelet kan du nu dyka i Höje å med Ctrl: luftmätaren visar hur länge luften räcker, och under ytan blir vattnet grumligt grönt.", "issues": [2706]},
   {"id": 1897, "date": "2026-12-11", "platform": "unreal", "text": "Alla cyklar i cykelställen på gården vid Hus L går nu att cykla på, de följer backar och ramper, och det du håller i handen läggs undan medan du cyklar.", "issues": [2702]},

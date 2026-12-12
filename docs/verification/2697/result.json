@@ -1,0 +1,307 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the landed roach is a kept catch in the hand",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_7' (0x000002A24BB05A00) Class 'StaticMeshActor'>"
+    },
+    {
+      "check": "its identity is the river fish's: species and caught length",
+      "ok": true,
+      "identity": {
+        "used": true,
+        "species": 0,
+        "cm": 14,
+        "cook": 0.0,
+        "bites": 0,
+        "pan": false,
+        "id": 1
+      }
+    },
+    {
+      "check": "its own species model at its length, raw-white",
+      "ok": true,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "surface": [
+        0.45,
+        0.1
+      ]
+    },
+    {
+      "check": "selecting another place stows the roach (hidden, carried)",
+      "ok": true
+    },
+    {
+      "check": "its place takes it out again",
+      "ok": true
+    },
+    {
+      "check": "the perch is kept in another catch and the roach stays carried",
+      "ok": true,
+      "perch": 1
+    },
+    {
+      "check": "the perch is put down on the worktop",
+      "ok": true,
+      "at": [
+        515.0,
+        435.0,
+        93.1
+      ]
+    },
+    {
+      "check": "both catches come back with the same identity",
+      "ok": true,
+      "again": {
+        "roach": {
+          "used": true,
+          "species": 0,
+          "cm": 14,
+          "cook": 0.0,
+          "bites": 0,
+          "pan": false,
+          "id": 1
+        },
+        "perch": {
+          "used": true,
+          "species": 1,
+          "cm": 23,
+          "cook": 0.0,
+          "bites": 0,
+          "pan": false,
+          "id": 2
+        },
+        "perchAt": [
+          515.0,
+          435.0,
+          93.10000000000036
+        ]
+      }
+    },
+    {
+      "check": "the roach is in its place, the perch where it lay on the worktop",
+      "ok": true
+    },
+    {
+      "check": "the look comes back too",
+      "ok": true
+    },
+    {
+      "check": "the pan is taken out of its drawer",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_0' (0x000002A2275CD200) Class 'TargetPoint'>"
+    },
+    {
+      "check": "the pan stands on the hob",
+      "ok": true
+    },
+    {
+      "check": "the hob is switched on",
+      "ok": true
+    },
+    {
+      "check": "the roach is taken out of its place in the kitchen",
+      "ok": true
+    },
+    {
+      "check": "raw, a bite is refused",
+      "ok": true,
+      "notice": "Fisken är rå – grilla eller stek den först"
+    },
+    {
+      "check": "E on the pan lays the roach in it",
+      "ok": true,
+      "identity": {
+        "used": true,
+        "species": 0,
+        "cm": 14,
+        "cook": 0.35895662382245064,
+        "bites": 0,
+        "pan": true,
+        "id": 1
+      }
+    },
+    {
+      "check": "it rides with the pan",
+      "ok": true
+    },
+    {
+      "check": "it fries at cookRate('caughtFish', 'pan')",
+      "ok": true,
+      "perSecond": 1.3248033728450537
+    },
+    {
+      "check": "cooked, its tint and surface are CaughtFish.paint's",
+      "ok": true,
+      "cook": 18.17859448492527,
+      "tint": [
+        0.6356493830680847,
+        0.2620167136192322,
+        0.06359651684761047
+      ],
+      "want": [
+        0.6356493855756218,
+        0.2620167061778507,
+        0.06359652021361498
+      ],
+      "surface": [
+        0.7,
+        0.0
+      ]
+    },
+    {
+      "check": "the perch is taken from the worktop",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_13' (0x000002A24734C300) Class 'StaticMeshActor'>"
+    },
+    {
+      "check": "a second catch into the busy pan is refused",
+      "ok": true,
+      "notice": "Stekpannan är upptagen"
+    },
+    {
+      "check": "the perch goes back on the worktop",
+      "ok": true
+    },
+    {
+      "check": "taken out of the pan it stops cooking",
+      "ok": true
+    },
+    {
+      "check": "four bites eat it up, each shortening it",
+      "ok": true,
+      "lengths": [
+        0.10956521739130434,
+        0.0791304347826087,
+        0.04869565217391305,
+        0.04869565217391305
+      ]
+    }
+  ],
+  "pictures": {
+    "unreal-kept-roach-in-hand.png": [
+      1014,
+      550
+    ],
+    "unreal-kept-perch-on-worktop.png": [
+      1014,
+      550
+    ],
+    "unreal-roach-frying.png": [
+      1014,
+      550
+    ],
+    "unreal-roach-fried.png": [
+      1014,
+      550
+    ]
+  },
+  "beforeRestart": {
+    "roach": {
+      "used": true,
+      "species": 0,
+      "cm": 14,
+      "cook": 0.0,
+      "bites": 0,
+      "pan": false,
+      "id": 1
+    },
+    "perch": {
+      "used": true,
+      "species": 1,
+      "cm": 23,
+      "cook": 0.0,
+      "bites": 0,
+      "pan": false,
+      "id": 2
+    },
+    "perchAt": [
+      515.0,
+      435.0,
+      93.1
+    ]
+  },
+  "saved": {
+    "homes": [
+      "L_Lunden:river_fishing_kept_1"
+    ],
+    "inventory": {
+      "0": "river_fishing_kept_0"
+    },
+    "kitchen": {
+      "fishing.kept.next": 2.0,
+      "fishing.kept.0.used": 1.0,
+      "fishing.kept.0.sp": 0.0,
+      "fishing.kept.0.cm": 14.0,
+      "fishing.kept.0.cook": 0.0,
+      "fishing.kept.0.bites": 0.0,
+      "fishing.kept.0.pan": 0.0,
+      "fishing.kept.0.id": 1.0,
+      "fishing.kept.1.used": 1.0,
+      "fishing.kept.1.sp": 1.0,
+      "fishing.kept.1.cm": 23.0,
+      "fishing.kept.1.cook": 0.0,
+      "fishing.kept.1.bites": 0.0,
+      "fishing.kept.1.pan": 0.0,
+      "fishing.kept.1.id": 2.0,
+      "fishing.kept.2.used": 0.0,
+      "fishing.kept.2.sp": 0.0,
+      "fishing.kept.2.cm": 0.0,
+      "fishing.kept.2.cook": 0.0,
+      "fishing.kept.2.bites": 0.0,
+      "fishing.kept.2.pan": 0.0,
+      "fishing.kept.2.id": 0.0,
+      "fishing.kept.3.used": 0.0,
+      "fishing.kept.3.sp": 0.0,
+      "fishing.kept.3.cm": 0.0,
+      "fishing.kept.3.cook": 0.0,
+      "fishing.kept.3.bites": 0.0,
+      "fishing.kept.3.pan": 0.0,
+      "fishing.kept.3.id": 0.0,
+      "fishing.kept.4.used": 0.0,
+      "fishing.kept.4.sp": 0.0,
+      "fishing.kept.4.cm": 0.0,
+      "fishing.kept.4.cook": 0.0,
+      "fishing.kept.4.bites": 0.0,
+      "fishing.kept.4.pan": 0.0,
+      "fishing.kept.4.id": 0.0,
+      "fishing.kept.5.used": 0.0,
+      "fishing.kept.5.sp": 0.0,
+      "fishing.kept.5.cm": 0.0,
+      "fishing.kept.5.cook": 0.0,
+      "fishing.kept.5.bites": 0.0,
+      "fishing.kept.5.pan": 0.0,
+      "fishing.kept.5.id": 0.0
+    }
+  },
+  "afterRestart": {
+    "roach": {
+      "used": true,
+      "species": 0,
+      "cm": 14,
+      "cook": 0.0,
+      "bites": 0,
+      "pan": false,
+      "id": 1
+    },
+    "perch": {
+      "used": true,
+      "species": 1,
+      "cm": 23,
+      "cook": 0.0,
+      "bites": 0,
+      "pan": false,
+      "id": 2
+    },
+    "perchAt": [
+      515.0,
+      435.0,
+      93.10000000000036
+    ]
+  }
+}

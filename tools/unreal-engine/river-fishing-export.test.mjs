@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { FISHING, RIVER_FISH } from '../../src/config.js';
 import { catchCm, fishSpec, riverPoint, riverProject, waterAt } from '../../src/riverfishswim.js';
 import { unrealToWeb } from './coordinates.mjs';
-import { fishingMeasurements, fishingProps } from './export-river-fishing.js';
+import { fishingMeasurements, fishingProps, keptMeasurements } from './export-river-fishing.js';
 
 const rows = fishingMeasurements(() => -5);
 const contract = JSON.parse(fs.readFileSync(new URL('./fishing-contract.json', import.meta.url), 'utf8'));
@@ -62,4 +62,25 @@ test('the render-only fishing props: the rod, the float and one caught fish per 
 test('#2696: the contract is current', async () => {
   const { execFileSync } = await import('node:child_process');
   execFileSync(process.execPath, [new URL('./fishing-contract.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
+});
+
+test('#2697: the kept catches: the web keep count, the pan cooking and each species skin luminance as in the contract', async () => {
+  const kept = await keptMeasurements(), k = contract.keep;
+  assert.equal(kept.ids.length, FISHING.keep);
+  assert.deepEqual([kept.cook.done, kept.cook.burn, kept.cook.bites, kept.cook.panRate], [k.done, k.burn, k.bites, k.panRate]);
+  assert.deepEqual(kept.cook.goldenLinear, k.goldenLinear);
+  assert.deepEqual(kept.cook.charLinear, k.charLinear);
+  assert.deepEqual(kept.cook.lums, k.species.map((s) => s.lum));
+  assert.deepEqual([kept.words.raw, kept.words.busy, kept.words.hobOff], [k.rawWords, k.busyWords, k.hobOffWords]);
+  assert.ok(kept.held.location.every(Number.isFinite) && kept.held.hand?.parts?.hand, 'a held pose with the hand round the fish');
+  // the paint() formula from the exported numbers gives the contract's colours
+  for (const [i, s] of k.species.entries()) for (const look of s.looks) {
+    const f = kept.cook.skin / Math.max(0.15, kept.cook.lums[i]), c = look.cook, { done, burn } = kept.cook;
+    const g = kept.cook.goldenLinear, ch = kept.cook.charLinear;
+    const colour = c < done ? [0, 1, 2].map((n) => 1 + (g[n] * f - 1) * (c / done))
+      : [0, 1, 2].map((n) => (g[n] + (ch[n] - g[n]) * Math.min(1, (c - done) / (burn - done))) * f);
+    colour.forEach((v, n) => assert.ok(Math.abs(v - look.colour[n]) < 2e-3, `${s.name} at ${c}: ${colour} vs ${look.colour}`));
+    const surface = c > 0 ? [kept.cook.roughCooked, kept.cook.metalCooked] : [kept.cook.roughRaw, kept.cook.metalRaw];
+    assert.deepEqual(surface, [look.roughness, look.metalness], `${s.name} surface at ${c}`);
+  }
 });

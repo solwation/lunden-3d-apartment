@@ -14,6 +14,7 @@ from build_drawings import save
 from build_pilot_doors import blueprint
 import river_fishing_input as inputs
 import river_fishing_play as play
+import river_fishing_keep as keeping
 import river_fishing_species as species
 import river_fishing_ui as ui
 
@@ -25,8 +26,10 @@ LEVEL = FOLDER + "/Level_RiverFishing"
 DISK = PROJECT / "Content" / FOLDER.removeprefix("/Game/")
 STAMP = DISK / "fishing-stamp.json"
 TAG = "river-fishing:station"
-PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Catch": "river-fishing:catch", "Line": "river-fishing:line"}
-METHODS = inputs.METHODS + play.METHODS + species.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Line": "river-fishing:line"}
+KEPT_TAG = "river-fishing:kept"
+KEPT_DEPTH = 5000.0  # cm under the rod's home where the unused catches wait  # #2697: the kept catches (and `carry:<id>` on each one's grab box)
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
                                                  "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
@@ -34,7 +37,7 @@ METHODS = inputs.METHODS + play.METHODS + species.METHODS + ("RefreshFishingProm
 def leave_fishing(bp, spec):
     """Far from the rod lying about (the rod and a caught fish in the hand are never far): no prompt."""
     g, _ = pp.function(bp, "LeaveFishing")
-    g.run(ME + "SetFishingPrompt", Show=False)
+    g.run(ME + "SetFishingPrompt", Show=g.op("Greater_DoubleDouble", A=g.get("NoticeUntil"), B=inputs.game_time(g)))  # (a word still shows)
 
 
 def frame(bp, spec):
@@ -52,11 +55,10 @@ def frame(bp, spec):
     g.run(ME + "DrawRod")
     g.run(ME + "FishingFrame")
     g.run(ME + "UseFishing")
-    fish_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Catch")))
-    distance = g.op("SelectFloat", A=g.op("FMin", A=fish_dist, B=rod_dist), B=rod_dist, bPickA=g.get("HasCatch"))
-    nearby = g.op("LessEqual_DoubleDouble", A=distance, B=280)
+    nearby = g.op("LessEqual_DoubleDouble", A=rod_dist, B=280)
     active = inputs.not_(g, play.at(g, play.HOME))
-    g.run(ME + "SetFishingPrompt", Show=g.op("BooleanOR", A=nearby, B=active))
+    notice = g.op("Greater_DoubleDouble", A=g.get("NoticeUntil"), B=inputs.game_time(g))
+    g.run(ME + "SetFishingPrompt", Show=g.op("BooleanOR", A=g.op("BooleanOR", A=nearby, B=active), B=notice))
 
 
 def tick(bp, spec):
@@ -64,6 +66,7 @@ def tick(bp, spec):
     who = inputs.pawn(g)
     g.branch(inputs.valid(g, who))
     g.branch(g.pure("Pawn:IsLocallyControlled", who))
+    g.run(ME + "TickKeep")  # #2697: the kept catches (wherever the player is)
     # the web's rodWatch (#1781): the rod lying away from home, not in a hand, is back under the bridge after `respawn` s
     home = inputs.xyz(spec["homeCm"])
     now = inputs.game_time(g)
@@ -97,8 +100,8 @@ def controller_class(spec):
                       "LastPrompt": pp.STRING, "Phase": pp.INT, "UseLatched": pp.BOOL,
                       "Misses": pp.INT, "Catches": pp.INT,
                       "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
-                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES})
-    for role in (*PROP_TAGS, *species.EDITABLE):
+                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES, **keeping.VARIABLES})
+    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE):
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
     pad_input.add_pad_active(bp)
     # (each function only calls ones made before it)
@@ -107,6 +110,8 @@ def controller_class(spec):
     inputs.cast_target(bp, spec)
     play.set_phase(bp)
     species.build(bp, spec, {"HOME": play.HOME, "BITE": play.BITE})
+    play.land_near_player(bp)
+    keeping.build(bp, spec["kept"]["words"])
     play.build(bp, spec)
     ui.refresh(bp, spec)
     ui.build(bp)
@@ -141,7 +146,6 @@ def imported_props(spec):
         slots = mesh.static_materials
         if len(slots) != 1 or slots[0].material_interface.get_base_material().get_path_name() != colour_master:
             raise RuntimeError(f"The fishing {role} should retain its web vertex colours")
-    wanted["Catch"] = catches[0]
     wanted["Line"] = ASSETS.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
     return wanted, catches
 
@@ -161,6 +165,60 @@ def species_properties(spec, catches):
     }
 
 
+def kept_catches(spawner, spec, home, mesh):
+    """#2697: FISHING.keep catch actors, hidden and out of reach until a fish is kept in one, each with a grab box (a
+    visibility-only TriggerBox tagged carry:<id>, attached so it scales with the catch's length)."""
+    kept, boxes = [], []
+    # (their level-start pose is the hand's home for them: far under the bank, so no look ever aims at it; the web's catch has
+    # no home, and one sent there, eaten or released, waits hidden)
+    home = home - u.Vector(0, 0, KEPT_DEPTH)
+    for n, id_ in enumerate(spec["kept"]["ids"]):
+        fish = spawner.spawn_actor_from_class(u.StaticMeshActor, home, u.Rotator())
+        fish.set_actor_label(f"River fishing kept {n}")
+        fish.tags = [u.Name(KEPT_TAG), u.Name(f"{KEPT_TAG}:{n}")]
+        comp = fish.static_mesh_component
+        comp.set_static_mesh(mesh)
+        comp.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+        comp.set_collision_profile_name("NoCollision")
+        fish.set_actor_hidden_in_game(True)
+        box = spawner.spawn_actor_from_class(u.TriggerBox, home)
+        box.set_actor_label(f"River fishing kept {n} grab")
+        box.tags = [u.Name("carry:" + id_)]
+        shape = box.get_component_by_class(u.BoxComponent)
+        shape.set_mobility(u.ComponentMobility.MOVABLE)
+        shape.set_box_extent(u.Vector(*spec["kept"]["boxLocalCm"]))
+        shape.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+        shape.set_editor_property("generate_overlap_events", False)
+        shape.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+        shape.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+        box.attach_to_actor(fish, u.Name(), u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        box.set_actor_enable_collision(False)
+        kept.append(fish)
+        boxes.append(box)
+    return kept, boxes
+
+
+def keep_properties(spec, catches, kept, boxes):
+    """#2697: the catches, the web's cooking numbers and the material parameter the tint goes to."""
+    names = [str(n) for n in u.MaterialEditingLibrary.get_vector_parameter_names(catches[0].get_material(0))]
+    tint = next((n for n in names if "basecolor" in n.lower()), None)
+    if not tint:
+        raise RuntimeError(f"The catch material has no base colour parameter to tint ({names})")
+    scalars = [str(n) for n in u.MaterialEditingLibrary.get_scalar_parameter_names(catches[0].get_material(0))]
+    def only(word, other):
+        found = [n for n in scalars if word in n.lower() and other not in n.lower() and "texture" not in n.lower()]
+        return found[0] if len(found) == 1 else None
+    rough, metal = only("rough", "metal"), only("metal", "rough")
+    u.log(f"LUNDEN_RIVER_FISHING_CATCH_PARAMS {scalars} -> {rough}, {metal}")
+    if not rough or not metal:
+        raise RuntimeError(f"The catch material has no roughness / metallic parameter to set ({scalars})")
+    c = spec["kept"]["cook"]
+    return {"RoughParam": u.Name(rough), "MetalParam": u.Name(metal), "RoughRaw": float(c["roughRaw"]), "RoughCooked": float(c["roughCooked"]),
+            "MetalRaw": float(c["metalRaw"]), "MetalCooked": float(c["metalCooked"]),"Kept": kept, "KeptBoxes": boxes, "Lums": [float(v) for v in c["lums"]], "Golden": u.Vector(*c["goldenLinear"]),
+            "Char": u.Vector(*c["charLinear"]), "Skin": float(c["skin"]), "CookDone": float(c["done"]), "CookBurn": float(c["burn"]),
+            "PanRate": float(c["panRate"]), "BiteCount": int(c["bites"]), "TintParam": u.Name(tint)}
+
+
 def build_level(spec):
     meshes, catches = imported_props(spec)
     controller = controller_class(spec)
@@ -168,7 +226,8 @@ def build_level(spec):
     if ASSETS.does_asset_exist(LEVEL):
         world = LEVELS.load_map(LEVEL)
         for old in spawner.get_all_level_actors():
-            if any(old.actor_has_tag(tag) for tag in (TAG, *PROP_TAGS.values())) and not spawner.destroy_actor(old):
+            stale = (TAG, *PROP_TAGS.values(), "river-fishing:catch", KEPT_TAG, *("carry:" + i for i in spec["kept"]["ids"]))
+            if any(old.actor_has_tag(tag) for tag in stale) and not spawner.destroy_actor(old):
                 raise RuntimeError("Could not replace the previous generated fishing actors")
     else:
         world = LEVELS.new_blank_map(False)
@@ -188,7 +247,8 @@ def build_level(spec):
         prop.set_actor_enable_collision(False)
         prop.set_actor_hidden_in_game(True)
         props[role] = prop
-    actor.set_editor_properties({**props, **species_properties(spec, catches)})
+    kept, boxes = kept_catches(spawner, spec, home, catches[0])
+    actor.set_editor_properties({**props, **species_properties(spec, catches), **keep_properties(spec, catches, kept, boxes)})
     if not world or not LEVELS.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated river fishing level")
 
@@ -226,11 +286,11 @@ def main(argv):
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
     spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["riverFishing"]
-    if spec["version"] != 2:
+    if spec["version"] != 2 or "kept" not in spec:
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

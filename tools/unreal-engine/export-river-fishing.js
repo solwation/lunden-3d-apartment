@@ -1,9 +1,10 @@
-import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three';
 import { FISHING, RIVER_FISH, SITE } from '../../src/config.js';
 import { caughtFishGeometry } from '../../src/caughtfish.js';
 import { floatGeometry, rodGeometry, ROD_TIP } from '../../src/fishingmodel.js';
 import { catchCm, fishSpec, riverPoint, riverProject, swimIntervals, waterAt } from '../../src/riverfishswim.js';
-import { webToUnreal, webYawToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
+import { roundCm, webToUnreal, webYawToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
+import { handPose } from './export-hand.js';
 
 export const FISHING_ZONE = 'river-fishing-props';
 const NODES = { rod: 'river_fishing_rod', float: 'river_fishing_float' };
@@ -71,6 +72,36 @@ export function fishingMeasurements(ground) {
     respawnSeconds: respawn,
     drawDistanceCm: drawDist * 100,
     source: 'src/fishingmodel.js rodGeometry and floatGeometry; src/caughtfish.js caughtFishGeometry; src/riverfishswim.js riverPoint, waterAt, fishSpec and catchCm; src/fishing.js appetite; src/config.js FISHING, RIVER_FISH and SITE.river',
+  };
+}
+
+/** #2697: the caught fish the hand keeps (src/fishing.js CaughtFish, FISHING.keep of them): carry items with the web's held pose (at
+ *  KEPT_LENGTH: Unreal holds every catch at one pose), the cooking in the pan (FISHING.cook, cookrules caughtFish) and each
+ *  species' mean skin luminance for the golden / charred tint (CaughtFish.paint). Async: it builds a real CaughtFish. */
+export const KEPT_LENGTH = 0.3; // m: the catch length the shared held pose is taken at (-0.42 - L * 0.15 m ahead)
+export async function keptMeasurements() {
+  const [{ CaughtFish }, { cookRate }] = await Promise.all([import('../../src/fishing.js'), import('../../src/cookrules.js')]);
+  const scene = new Scene(), camera = new PerspectiveCamera(), host = { onMessage() {} };
+  const view = (v) => [-v.z, v.x, v.y];
+  const axes = (q) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z', [0, 1, 0]]]
+    .map(([k, e]) => [k, view(new Vector3(...e).applyQuaternion(q)).map(roundCm)]));
+  const fish = new CaughtFish(scene, camera, host, { species: 'abborre', cm: Math.round(KEPT_LENGTH * 100) }, new Vector3());
+  const q = new Quaternion().setFromEuler(fish.heldPose.rot);
+  const held = { location: view(fish.heldPose.pos).map((n) => roundCm(n * 100)), axes: axes(q),
+    hand: handPose(fish, fish.heldPose.pos.clone(), q, fish.model.scale) };
+  const lum = (name) => r4(new CaughtFish(scene, camera, host, { species: name, cm: FISHING.species[name].cm[0] }, new Vector3())
+    .mesh.geometry.userData.lum ?? FISHING.cook.skin);
+  const { done, burn, bites, golden, char, skin } = FISHING.cook;
+  const surface = (cook) => { fish.cook = cook; fish.paint(); return [r4(fish.mat.roughness), r4(fish.mat.metalness)]; };
+  const [[roughRaw, metalRaw], [roughCooked, metalCooked]] = [surface(0), surface(1)];
+  return {
+    ids: Array.from({ length: FISHING.keep }, (_, n) => `river_fishing_kept_${n}`), held,
+    grabHalfCm: [14, 14, 14], boxLocalCm: [60, 35, 35], // (the web's pick: a sphere of max(0.14, L / 2) m round the fish; the box scales with it)
+    cook: { done, burn, bites, panRate: cookRate('caughtFish', 'pan'), skin, goldenLinear: new Color(golden).toArray().map(r4),
+      charLinear: new Color(char).toArray().map(r4), lums: Object.keys(FISHING.species).map(lum),
+      roughRaw, metalRaw, roughCooked, metalCooked }, // (CaughtFish.paint: the surface once any cooking has begun)
+    words: { raw: 'Fisken är rå – grilla eller stek den först', busy: 'Stekpannan är upptagen', hobOff: 'Slå på plattan så steks fisken',
+      cooked: 'stekt', burnt: 'bränd' },
   };
 }
 

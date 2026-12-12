@@ -748,7 +748,7 @@
         "riverFishing": {
           "type": "object", "additionalProperties": false,
           "description": "#2355, #2696: the fishing props, the rod's home under the road bridge, the river's centre line for the cast, the bite rules, the species and every river fish's caught length.",
-          "required": ["version", "zone", "nodes", "homeCm", "homeYaw", "rodTipCm", "river", "castSpotCm", "cast", "bite", "species", "fish", "respawnSeconds", "drawDistanceCm", "source"],
+          "required": ["version", "zone", "nodes", "homeCm", "homeYaw", "rodTipCm", "river", "castSpotCm", "cast", "bite", "species", "fish", "respawnSeconds", "drawDistanceCm", "source", "kept"],
           "properties": {
             "version": { "const": 2 }, "zone": { "const": "river-fishing-props" },
             "nodes": { "type": "object", "additionalProperties": false, "required": ["rod", "float"],
@@ -778,7 +778,18 @@
               "properties": { "id": { "type": "integer", "minimum": 0 }, "species": { "type": "integer", "minimum": 0 },
                 "cm": { "type": "integer", "minimum": 1 } } } },
             "respawnSeconds": { "type": "number", "exclusiveMinimum": 0 },
-            "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 }, "source": { "type": "string" }
+            "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 }, "source": { "type": "string" },
+            "kept": { "type": "object", "additionalProperties": false, "description": "#2697: the caught fish the hand keeps, their cooking in the pan and its words.",
+              "required": ["ids", "held", "grabHalfCm", "boxLocalCm", "cook", "words"],
+              "properties": {
+                "ids": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^river_fishing_kept_[0-9]+$" } },
+                "held": { "type": "object" }, "grabHalfCm": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+                "boxLocalCm": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+                "cook": { "type": "object", "additionalProperties": false, "required": ["done", "burn", "bites", "panRate", "skin", "goldenLinear", "charLinear", "lums", "roughRaw", "metalRaw", "roughCooked", "metalCooked"],
+                  "properties": { "done": { "type": "number" }, "burn": { "type": "number" }, "bites": { "type": "integer" }, "panRate": { "type": "number" },
+                    "skin": { "type": "number" }, "goldenLinear": { "type": "array" }, "charLinear": { "type": "array" }, "lums": { "type": "array" },
+                    "roughRaw": { "type": "number" }, "metalRaw": { "type": "number" }, "roughCooked": { "type": "number" }, "metalCooked": { "type": "number" } } },
+                "words": { "type": "object", "additionalProperties": { "type": "string" } } } }
           }
         },
         "bestiary": {

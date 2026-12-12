@@ -1,0 +1,76 @@
+"""#2697: the caught fish the hand keeps (src/fishing.js CaughtFish, keep.js `fishing`).
+
+BP_LundenRiverFishing keeps FISHING.keep catches (`river_fishing_kept_<n>`: a mesh with a grab box tagged
+`carry:river_fishing_kept_<n>`, river_fishing_keep.py). They are ordinary carry items here: taken, carried in the five
+places (CaughtFish is in the web's POCKET), put down and saved with the hand. Two hooks in TryUse:
+- UseCatch(Hit, Held, HasHeld) before the hob's: the catch into the pan on the hob (main.js `fryCatch`, "Stekpannan är
+  upptagen"), or back into the river where the eye meets the water (#2696); Place says where the hand lets it go.
+- EatCatch(Held) when no place is aimed at, before the hob's EatHeld: a bite of a cooked catch (CaughtFish.onUse, four
+  bites), "Fisken är rå – grilla eller stek den först" while raw; the last bite eats it (the hand sends it home, hidden).
+Present only when build_river_fishing.py has built the controller.
+"""
+import unreal as u
+
+import player_parts as pp
+
+CONTROL = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing"
+LEVEL = "/Game/Lunden/Generated/RiverFishing/Level_RiverFishing"
+ICON = "\U0001F41F"  # inventoryhud.js isCaughtFish
+
+
+def present():
+    return pp.ASSETS.does_asset_exist(CONTROL)
+
+
+def items(m):
+    """The kept catches as carry items (interaction.riverFishing.kept)."""
+    kept = (m["interaction"].get("riverFishing") or {}).get("kept")
+    if not kept:
+        return []
+    held = kept["held"]
+    identity = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
+    return [{"id": id_, "held": {k: v for k, v in held.items() if k != "hand"}, "pocketable": True,
+             "grab": {"half": kept["grabHalfCm"]}, "icon": ICON, "hand": held.get("hand"),
+             "rest": {"lift": 0, "axes": identity}} for id_ in kept["ids"]]
+
+
+def _controller(h):
+    found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(CONTROL))
+    missing = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=found))
+    typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(CONTROL)))
+    return typed, missing
+
+
+def _rejoin(h, *pins):
+    onward = h.named("Utilities|FlowControl|Sequence")
+    h.step(onward, exec_out="then_0")
+    for pin in pins:
+        pp.link(pin, pp.inp(onward, "execute"))
+    return h
+
+
+def use(h, me, acted):
+    """In TryUse with a thing in the hand: UseCatch; a used answer ends the use, a place releases the catch there."""
+    typed, missing = _controller(h)
+    uses = h.run(pp.class_path(CONTROL) + ":UseCatch", target=typed, Hit=h.get("HitActor"),
+                 HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+    unused = h.branch(pp.out(uses, "Used"))
+    acted(h)
+    h = h.fork(unused, h.y + 250)
+    placing = h.branch(pp.out(uses, "Place"))
+    h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
+    acted(h)
+    h = h.fork(placing, h.y + 200)
+    return _rejoin(h, missing)
+
+
+def eat(n, me, acted, return_home):
+    """No place for the held thing: a bite of a kept catch. Returns the chain that goes on for anything else."""
+    typed, missing = _controller(n)
+    bite = n.run(pp.class_path(CONTROL) + ":EatCatch", target=typed, Held=n.get("HeldActor"))
+    none = n.branch(pp.out(bite, "Used"))
+    whole = n.branch(pp.out(bite, "Gone"))
+    return_home(n)
+    acted(n.fork(whole, n.y + 200))
+    n = n.fork(none, n.y + 300)
+    return _rejoin(n, missing)

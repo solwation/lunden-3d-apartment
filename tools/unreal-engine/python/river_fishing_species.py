@@ -7,9 +7,7 @@
 - Appetite(): the web's appetite(): every fish within the radius of the float that is not shy weighs its species' appetite
   x (1 - distance / radius); the sum x FISHING.wait.rate is the hazard per second, and a draw over the weights picks the fish.
 - TryBite(): once a frame while waiting, after `minSeconds`: a bite with probability 1 - exp(-rate x dt), as the web.
-- ShowCatch(): the caught fish's own species model at its caught length (catchCm of that fish), into the hand.
-- Release(): the fish in the hand back into the water where the eye's ray meets it (an Unreal addition the issue asks for:
-  the web keeps every catch; it does not change the river's fish, which Unreal does not take out yet, #2965).
+- The catch itself (its model, length, keeping, cooking and release) is river_fishing_keep.py's (#2697).
 """
 
 import unreal as u
@@ -136,32 +134,6 @@ def try_bite(bp, spec, phase_of_bite):
     g.run(ME + "SetPhase", Phase=phase_of_bite)
 
 
-def show_catch(bp):
-    g, _ = pp.function(bp, "ShowCatch")
-    g.set("CatchSpecies", g.item(g.get("FishSpecies"), g.get("Hooked")))
-    g.set("CatchCm", g.item(g.get("FishCm"), g.get("Hooked")))
-    g.set("HasCatch", True)
-    catch = g.get("Catch")
-    body = g.pure("Actor:GetComponentByClass", catch, ComponentClass="/Script/Engine.StaticMeshComponent")
-    body = g.cast(body, ["CastToStaticMeshComponent", "CastToActorComponent"], u.ActorComponent.static_class(),
-                  u.StaticMeshComponent.static_class())
-    g.run("StaticMeshComponent:SetStaticMesh", body, NewMesh=g.item(g.get("SpeciesMeshes"), g.get("CatchSpecies")))
-    size = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("CatchCm")), B=100)
-    g.run("Actor:SetActorScale3D", g.get("Catch"), NewScale3D=g.op("MakeVector", X=size, Y=size, Z=size))
-    words = join(g, ["Du fick en ", g.item(g.get("SpeciesWord"), g.get("CatchSpecies")), ", ",
-                     g.pure(TEXT + "Conv_IntToString", InInt=g.get("CatchCm")), " cm!"])
-    g.run(ME + "Say", Words=words)
-
-
-def release(bp, home):
-    g, _ = pp.function(bp, "Release")
-    g.set("HasCatch", False)
-    g.set("Released", g.op("Add_IntInt", A=g.get("Released"), B=1))
-    g.run("Actor:SetActorHiddenInGame", g.get("Catch"), bNewHidden=True)
-    g.run(ME + "Say", Words=join(g, ["Du släppte tillbaka en ", g.item(g.get("SpeciesWord"), g.get("CatchSpecies")), " i ån."]))
-    g.run(ME + "SetPhase", Phase=home)
-
-
 def say(bp):
     g, p = pp.function(bp, "Say", [("Words", pp.STRING)])
     g.set("Notice", p["Words"])
@@ -181,5 +153,4 @@ def build(bp, spec, phases):
     appetite(bp, spec)
     say(bp)
     try_bite(bp, spec, phases["BITE"])
-    show_catch(bp)
-    release(bp, phases["HOME"])
+    # (#2697: ShowCatch and Release went to river_fishing_keep.py: the catch is the hand's)

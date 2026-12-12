@@ -36,6 +36,7 @@ import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
+import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
@@ -138,7 +139,7 @@ def hob_refresh(g, hob, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False):
+          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -424,6 +425,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h.step(converge, exec_out="then_0")
         pp.link(same, pp.inp(converge, "execute"))
         pp.link(missing, pp.inp(converge, "execute"))
+    if fish:
+        h = fishing_hand.use(h, me, acted)  # #2697: a kept catch into the pan on the hob, or back into the river
     if hob:
         # #2642: the hob, the pan and the eggs (build_hob.py UseHob): a place on the hob, a put-back, a grab of another box
         found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB))
@@ -519,6 +522,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     d.run(me + ":Release", Location=d.get("PlaceLocation"), Rotation=d.get("PlaceRotation"), Returned=False)
     acted(d)
     n = h.fork(nothing, 2000)
+    if fish:
+        n = fishing_hand.eat(n, me, acted, return_home)  # #2697: a bite of a cooked catch
     if hob:
         # #2642: no place for the held thing: a bite of the fried egg (src/cooking.js eat, the held thing's own action)
         found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB))
@@ -606,6 +611,10 @@ def main(argv):
         hob = u.load_class(None, pp.class_path(HOB))
         if not hob:
             raise RuntimeError("Build the hob Blueprint before the hand (build_hob.py)")
+    fish = fishing_hand.present() and bool(fishing_hand.items(m))
+    if fish:
+        carry["items"].extend(fishing_hand.items(m))  # #2697: the kept catches
+        inventory.EXTRA_LEVELS.append(fishing_hand.LEVEL)  # (restored once their level is visible too)
     drinks = m["interaction"].get("drinks")
     if drinks:
         # #2641: the milk carton (a carry item whose home is its fridge shelf; it goes into a pocket, as the web's Milk)
@@ -647,6 +656,8 @@ def main(argv):
     peer = all(pp.ASSETS.does_asset_exist(p) for p in (peer_hand.PEER, peer_hand.SHARED))
     if peer:
         sources += (Path(peer_hand.__file__),)
+    if fish:
+        sources += (Path(fishing_hand.__file__),)
     basket = basket_hand.present()  # #2685
     if basket:
         sources += (Path(basket_hand.__file__),)
@@ -676,7 +687,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote)
+              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

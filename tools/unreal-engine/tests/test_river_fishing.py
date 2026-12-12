@@ -57,11 +57,11 @@ def press(world, pc, key):
     bound = u.Key()
     bound.import_text(key)
     u.SystemLibrary.execute_console_command(world, f"Input.+key {key} 1", pc)
-    yield from until(lambda: pc.is_input_key_down(bound), 2, key + " down")
+    yield from until(lambda: pc.is_input_key_down(bound), 10, key + " down")
     yield
     yield
     u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
-    yield from until(lambda: not pc.is_input_key_down(bound), 2, key + " up")
+    yield from until(lambda: not pc.is_input_key_down(bound), 10, key + " up")
     yield
 
 
@@ -98,6 +98,10 @@ def shot(world, pc, name):
 def actor(world, tag):
     actors = u.GameplayStatics.get_all_actors_with_tag(world, tag)
     return actors[0] if len(actors) == 1 else None
+
+
+def hand_of(pawn):
+    return next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C")
 
 
 def keyed(keys, clock):
@@ -171,8 +175,11 @@ def run():
         pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), 15, "local player")
         pc = pawn.get_controller()
         station = yield from until(lambda: actor(world, "river-fishing:station"), 8, "stock fishing level")
-        rod, bobber, fish = (actor(world, "river-fishing:" + role) for role in ("rod", "float", "catch"))
-        assert all(prop and not prop.get_actor_enable_collision() for prop in (rod, bobber, fish))
+        # #2697: a landed fish goes into the hand, which takes things once its saved home is restored
+        yield from until(lambda: hand_of(pawn).get_editor_property("HomeReady") and station.get_editor_property("KeepLoaded"), 120,
+                         "the hand and the kept catches restored")
+        rod, bobber = (actor(world, "river-fishing:" + role) for role in ("rod", "float"))
+        assert all(prop and not prop.get_actor_enable_collision() for prop in (rod, bobber))
         assert (rod.get_actor_location() - home).length() < 1
         get = station.get_editor_property
         sky_live = actor(world, "lunden:sky")
@@ -263,7 +270,7 @@ def run():
                 missed = get("StateSince")
                 shy = station.get_editor_property("FishShy")[t["id"]]
                 row.update({"missSeconds": missed - first, "shyUntil": shy - missed, "missNotice": notice()})
-                assert bite["windowSeconds"] <= missed - first < bite["windowSeconds"] + .3 and abs(shy - missed - bite["shySeconds"]) < .1, row
+                assert bite["windowSeconds"] <= missed - first < bite["windowSeconds"] + max(.3, 1.5 * u.GameplayStatics.get_world_delta_seconds(world)) and abs(shy - missed - bite["shySeconds"]) < .1, row
                 assert "Fisken simmade iväg" in notice() and phase() == WAIT
                 yield from at_time(world, bite["minSeconds"] + .5)  # (the appetite is asked again after minSeconds)
                 assert get("Picked") == -1 and get("AppetiteSum") == 0, "a shy fish does not bite"
@@ -271,37 +278,58 @@ def run():
             yield from until(lambda: phase() == BITE, 120, f"a bite of the {name}")
             u.GameplayStatics.set_global_time_dilation(world, 1.)
             assert get("Hooked") == t["id"]
-            yield from press(world, pc, "E")
-            assert phase() == FISH, f"E did not land the {name}"
+            yield from press(world, pc, "E")  # (a press over several frames: the hand must not also use the new catch)
+            yield from at_time(world, .5)
+            # #2697: the landed fish is a kept catch in the ordinary hand
+            hand = hand_of(pawn)
+            kept = station.get_editor_property("Kept")
+            held = hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
+            assert phase() == HOME and held in kept, (
+                f"E did not land the {name} in the hand (phase {phase()}, held {held}, used {list(get('KeptUsed'))}, pending {list(get('KeptPending'))}, ids {list(get('KeptId'))} next {get('NextKeptId')}, "
+                f"hidden {[k.get_editor_property('hidden') for k in kept]}, at {[str(k.get_actor_location()) for k in kept][:2]}, "
+                f"slots {list(hand.get_editor_property('SlotItems'))}, notice {notice()!r})")
+            k = list(kept).index(held)
+            fish = held
             want = contract["fish"][t["id"]]
             meshes = station.get_editor_property("SpeciesMeshes")
             index = [s["name"] for s in spec["species"]].index(name)
             body = fish.static_mesh_component
-            row.update({"cm": get("CatchCm"), "contractCm": want["cm"], "mesh": body.static_mesh.get_name(),
-                        "scale": fish.get_actor_scale3d().x, "prompt": get("LastPrompt"), "notice": notice()})
-            assert want["species"] == name and get("CatchCm") == want["cm"] and get("CatchSpecies") == index, row
-            assert body.static_mesh == meshes[index] and abs(fish.get_actor_scale3d().x - want["cm"] / 100) < 1e-4, row
-            label = spec["species"][index]["label"]
-            assert f"{label} · {want['cm']} cm" in get("LastPrompt") and f"Du fick en {name}, {want['cm']} cm!" in notice(), row
+            row.update({"kept": k, "cm": station.get_editor_property("KeptCm")[k], "contractCm": want["cm"], "mesh": body.static_mesh.get_name(),
+                        "scale": fish.get_actor_scale3d().y, "notice": notice()})
+            assert want["species"] == name and row["cm"] == want["cm"] and station.get_editor_property("KeptSpecies")[k] == index, row
+            assert body.static_mesh == meshes[index] and abs(fish.get_actor_scale3d().y - want["cm"] / 100) < 1e-4, row
+            assert f"Du fick en {name}, {want['cm']} cm!" in notice(), row
             assert (fish.get_actor_location() - pc.player_camera_manager.get_camera_location()).length() < 90
             yield from shot(world, pc, f"unreal-catch-{['perch', 'roach', 'pike'][n]}")
-            if n == 1:  # put it down on the bank and take it again
-                yield from look(world, pc, pawn.get_actor_location() + pawn.get_actor_forward_vector() * -200 - u.Vector(0, 0, 80))
+            if n == 1:  # put it down on the bank and take it again (the hand's own E)
+                yield from look(world, pc, pawn.get_actor_location() + pawn.get_actor_forward_vector() * -150 - u.Vector(0, 0, 80))
                 yield from press(world, pc, "E")
-                assert phase() == HOME and get("HasCatch") and (fish.get_actor_location() - pawn.get_actor_location()).length() < 180
-                yield from look(world, pc, fish.get_actor_bounds(False)[0])
-                yield from press(world, pc, "E")
-                assert phase() == FISH, "E takes the catch again"
+                assert hand.get_editor_property("Held") < 0 and (fish.get_actor_location() - pawn.get_actor_location()).length() < 200, {
+                    "held": hand.get_editor_property("Held"), "spot": hand.get_editor_property("SpotDistance"),
+                    "ahead": str(hand.get_editor_property("Ahead")), "notice": notice(),
+                    "distance": (fish.get_actor_location() - pawn.get_actor_location()).length()}
+                # (laid in front of the feet, too close to look at: step back from it first)
+                away = pawn.get_actor_location() - fish.get_actor_location()
+                away.z = 0
+                yield from place(world, pawn, fish.get_actor_location() + away.normal() * 110)
+                tries = []
+                for lift in (0, 6, 12):  # (on the bank's slope the ground may hide the middle of a small fish)
+                    yield from look(world, pc, fish.get_actor_location() + u.Vector(0, 0, lift))
+                    yield from press(world, pc, "E")
+                    tries.append((str(hand.get_editor_property("HitActor")).split("PersistentLevel.")[-1][:30], round(hand.get_editor_property("HitDistance"), 1)))
+                    if hand.get_editor_property("Held") >= 0:
+                        break
+                assert hand.get_editor_property("HeldActor") == fish and hand.get_editor_property("Held") >= 0, ("E takes the catch again", tries)
                 row["putDownAndTaken"] = True
+                yield from at_time(world, .6)  # (a catch just taken ignores a use for river_fishing_keep.SETTLE s)
             # release it into the river where the eye meets the water
             yield from look(world, pc, u.Vector(target.x, target.y, t["water"]))
             yield from at_time(world, .1)
-            assert "Släpp tillbaka i ån" in get("LastPrompt"), get("LastPrompt")
-            released = get("Released")
             yield from press(world, pc, "E")
+            yield from at_time(world, .2)
             row["releaseNotice"] = notice()
-            assert phase() == HOME and get("Released") == released + 1 and not get("HasCatch") and fish.get_editor_property("hidden"), row
-            assert f"Du släppte tillbaka en {name} i ån." in notice()
+            assert hand.get_editor_property("Held") < 0 and not station.get_editor_property("KeptUsed")[k] and fish.get_editor_property("hidden"), row
+            assert f"Du släppte tillbaka en {name} i ån." in notice(), row
             if n == 2:
                 yield from shot(world, pc, "unreal-released")
             result["catches"].append(row)

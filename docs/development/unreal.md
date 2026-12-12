@@ -6424,7 +6424,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 - **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
   their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
   same fish for all Windows players, not the web's places at the same instant) and has no caught fish: its river fishing
-  (#2355, #2696, see [River fishing](#river-fishing-2355-2696)) lands the fish that bit but does not take it out of the river.
+  (#2355, #2696, see [River fishing](#river-fishing-2355-2696-2697)) lands the fish that bit but does not take it out of the river.
 - **Test:** `tests/test_river_fish.py` (PIE in L_Lunden): all 18 fish with their species mesh and material; for each
   view in `site.riverFish.views` (a school or a big lone fish at its best loop moment from the nearest park path 3–25 m
   away, the first school also from the bank top, and the fish nearest the GC bridge from its footway) the first exported
@@ -6438,11 +6438,11 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   out of the river and its respawn, the winter cover without lily pads (all #2965); the web's flattened look (replaced, see
   above).
 
-### River fishing (#2355, #2696)
+### River fishing (#2355, #2696, #2697)
 
 The web's rod under the road bridge (`src/fishing.js`, `FISHING`) is `BP_LundenRiverFishing` on the always-streamed
 `Level_RiverFishing` (`build_river_fishing.py` with `river_fishing_input.py`, `river_fishing_play.py`,
-`river_fishing_species.py`, `river_fishing_ui.py`), from the zone `river-fishing-props` (`export-river-fishing.js`:
+`river_fishing_species.py`, `river_fishing_keep.py`, `river_fishing_ui.py`), from the zone `river-fishing-props` (`export-river-fishing.js`:
 the rod, the float and one caught-fish model per species at 1 m) and `interaction.riverFishing` in `measurements.json`.
 
 - **Rod.** E takes it under the bridge; in the hand it goes along the whole river. Laid down away from home it is drawn
@@ -6457,14 +6457,26 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   as the web's `appetite()`. A missed bite makes that fish shy for `shySeconds`; with no fish near the float the web's
   idle hint comes after `idleHint` s. Under the bridge no fish comes within the radius in the loop, so as on the web the
   angler has to walk along the river.
-- **Catch.** The hooked fish's species model at the length the web gives that fish (`catchCm(id, 0)`, the room's first
-  life), "Du fick en abborre, 23 cm!" and "Abborre · 23 cm" in the prompt. E lays it down, E takes it again.
-- **Release (#2696, Unreal only).** Aimed at the water, E puts the fish back ("Du släppte tillbaka en gädda i ån.").
+- **Catch (#2697).** The hooked fish becomes one of `FISHING.keep` (6) kept catches (`river-fishing:kept:<n>`, each with a
+  `carry:river_fishing_kept_<n>` grab box): its species model at the length the web gives that fish (`catchCm(id, 0)`,
+  the room's first life), "Du fick en abborre, 23 cm!", straight into the ordinary hand (`fishing_hand.py` hooks
+  `UseCatch` / `EatCatch` into `BPC_LundenHand`, 🐟 in the inventory). It is stowed, taken out, put down and taken like any
+  carried thing; with all six used the oldest one neither held nor stowed goes (`Fishing.addFish`). Species, length,
+  cooking, bites, pan and a serial identity are saved per profile in `KitchenValues` (`fishing.kept.<n>.<field>`), the
+  pose and place by the hand's own save; the hand restores once `Level_RiverFishing` is visible too.
+- **Cooking (#2697).** E with an unbitten catch on the pan standing on the hob lays it in ("Slå på plattan så steks fisken"
+  when off, "Stekpannan är upptagen" with the egg or another catch); it rides with the pan and cooks at
+  `cookRate('caughtFish', 'pan')` up to `burn`, tinted by `CaughtFish.paint` (white → golden → charred × skin / lum, and its
+  roughness / metalness) on the glTF material's `BaseColorFactor` / `RoughnessFactor` / `MetallicFactor`. Taken out it
+  stops. E with nowhere to put it: raw, "Fisken är rå – grilla eller stek den först"; cooked, a bite (four eat it).
+  Grills and the oven are not ported (#2873, #2872), so the pan is the only cooker; the web's 32-hex drop id is a serial
+  here (no shared drop journal) and every catch is held at the one pose of a 30 cm fish.
+- **Release (#2696, Unreal only).** Aimed at the water with nowhere to put it, E puts the fish back ("Du släppte tillbaka
+  en gädda i ån.").
   The web keeps every catch; the issue asked for release. Unreal does not take a caught fish out of the river yet (the
   web does, for everybody, until its respawn: #2965), so a released fish just swims on.
 - **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
-  hand (`riverfishfeed.js`), part of #2965. Cooking, eating, keeping several catches and saving them (#1754) and the shark
-  (#1769) are not ported either.
+  hand (`riverfishfeed.js`), part of #2965. The shark (#1769) is not ported either.
 - **Contract.** `node tools/unreal-engine/fishing-contract.mjs [--check]` writes `fishing-contract.json` from the web code
   (source hashes; the species; every fish's species and caught length; the river line; fixtures of the web's own
   `appetite()` on fish lists round a float and of the river frame). `node --test tools/unreal-engine/river-fishing-export.test.mjs`
@@ -6474,6 +6486,10 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   clock: the cast 3.5 m from the fish, the game's weight against the web formula, a missed bite and the shy fish, a struck
   bite, the species model and length against the contract, put down and taken again, released; the reach and the rod's
   return. `RateScale` (1 in the game) shortens the waits. Results: [#2696 verification](../verification/2696/README.md).
+  `tests/test_river_catch.py` (#2697): two kept catches, stowed and taken out (F1–F6), one put down on the worktop, PIE
+  restarted on the same profile (same identity, place and pose), the pan onto the hob, raw refusal, into the pan, the
+  cooking rate, the tint and surface against `fishing-contract.json` `keep`, the busy pan, out of the pan, four bites.
+  Results: [#2697 verification](../verification/2697/README.md).
 
 ### Flora, mussels and drift in Höje å (#2345, #2665)
 

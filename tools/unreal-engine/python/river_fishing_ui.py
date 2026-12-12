@@ -6,7 +6,7 @@ import pad_input
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from river_fishing_input import FOLDER, ME, controller, game_time, valid
-from river_fishing_play import BITE, FISH, FLIGHT, ROD, WAIT, at
+from river_fishing_play import BITE, FLIGHT, ROD, WAIT, at
 
 WIDGET = FOLDER + "/WBP_LundenRiverFishing"
 UMG = "/Script/UMG."
@@ -76,24 +76,11 @@ def refresh(bp, spec):
     board = g.get("Board")
     g.branch(valid(g, board))
     g.run(UMG + "Widget:SetVisibility", board, InVisibility="HitTestInvisible")
-    # #2696: the catch's own species and length ("Abborre · 23 cm", the web's "en abborre, 23 cm")
-    caught = g.pure(TEXT + "Concat_StrStr", A=g.item(g.get("SpeciesLabel"), g.get("CatchSpecies")),
-                    B=g.pure(TEXT + "Concat_StrStr", A=" · ", B=g.pure(TEXT + "Conv_IntToString", InInt=g.get("CatchCm"))))
-    caught = g.pure(TEXT + "Concat_StrStr", A=caught, B=" cm")
-
     def say(line):  # #2818: X for E while the pad was used last
         return pad_input.words(g, ME, line, line.replace("E ", "X ").replace(" med E", " med X"))
-
-    def with_catch(line):
-        return g.pure(TEXT + "Concat_StrStr", A=caught, B=line)
-    has_catch = g.get("HasCatch")
-    label = g.op("SelectString", A=with_catch(say(" · E Ta fångsten")), B=say("Fiske · E Ta spöet"), bPickA=has_catch)
-    wait = say("Fiske · Väntar på napp · E Veva in")
-    water = g.node_of(ME + "CastTarget")
-    holding = g.op("SelectString", A=with_catch(say(" · E Släpp tillbaka i ån")), B=with_catch(say(" · E Lägg ned")),
-                   bPickA=pp.out(water, "Valid"))
+    label = say("Fiske · E Ta spöet")
     for phase, line in ((ROD, say("Fiske · Sikta mot vattnet och kasta med E")), (FLIGHT, "Fiske · Kast"),
-                        (WAIT, wait), (BITE, say("Napp! · E Haka")), (FISH, holding)):
+                        (WAIT, say("Fiske · Väntar på napp · E Veva in")), (BITE, say("Napp! · E Haka"))):
         label = g.op("SelectString", A=line, B=label, bPickA=at(g, phase))
     notice = g.op("Greater_DoubleDouble", A=g.get("NoticeUntil"), B=game_time(g))
     label = g.op("SelectString", A=g.pure(TEXT + "Concat_StrStr", A=g.pure(TEXT + "Concat_StrStr", A=g.get("Notice"), B="\n"), B=label),

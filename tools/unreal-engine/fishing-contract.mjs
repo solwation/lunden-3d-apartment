@@ -17,11 +17,14 @@ globalThis.removeEventListener ??= () => {};
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }), addEventListener() {},
   body: { appendChild() {} }, getElementById: () => null, querySelector: () => null };
 const { FISHING: F, RIVER_FISH: RF, SITE } = await import('../../src/config.js');
-const { Fishing } = await import('../../src/fishing.js');
+const THREE = await import('three');
+const { Fishing, CaughtFish } = await import('../../src/fishing.js');
+const { cookRate } = await import('../../src/cookrules.js');
 const { riverProject, riverPoint, waterAt, catchCm, fishSpec } = await import('../../src/riverfishswim.js');
 
 const hash = (input) => createHash('sha256').update(input).digest('hex');
-export const SOURCES = ['src/config.js', 'src/fishing.js', 'src/riverfishswim.js', 'tools/unreal-engine/coordinates.mjs',
+export const SOURCES = ['src/config.js', 'src/fishing.js', 'src/riverfishswim.js', 'src/cookrules.js', 'src/caughtfish.js', 'src/keep.js',
+  'tools/unreal-engine/coordinates.mjs',
   'tools/unreal-engine/fishing-contract.mjs'];
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const ue = (x, y, z) => webToUnreal([x, y, z]).map(r4);
@@ -80,6 +83,43 @@ function fixtures(rows) {
   return { appetite: cases, frames, catches: rows.slice(0, 6).map((f) => ({ id: f.id, species: f.species, cm: f.cm })) };
 }
 
+/** #2697: keeping, cooking and eating a catch (src/fishing.js CaughtFish: paint, rename, setBites, onUse; Fishing.addFish's
+ *  keep rule and saveState's entry for keep.js), run on real CaughtFish objects. Colours are linear (three.js's working space),
+ *  as Unreal's material parameters take them. */
+function keeping() {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), said = [];
+  const host = { onMessage: (m) => said.push(m), eaten() {}, takenOff() {} };
+  const lin = (c) => c.toArray().map(r4);
+  const levels = [0, F.cook.done / 2, F.cook.done, (F.cook.done + F.cook.burn) / 2, F.cook.burn];
+  const species = Object.keys(F.species).map((name) => {
+    const fish = new CaughtFish(scene, camera, host, { species: name, cm: F.species[name].cm[0] }, new THREE.Vector3());
+    fish.by = 'pan';
+    const looks = levels.map((cook) => { fish.cook = cook; fish.paint();
+      return { cook, colour: lin(fish.mat.color), roughness: fish.mat.roughness, metalness: fish.mat.metalness, name: fish.name, state: fish.cookState }; });
+    return { name, lum: r4(fish.mesh.geometry.userData.lum ?? F.cook.skin), looks };
+  });
+  // the bites: the body shortens along its length; the last one eats it
+  const eater = new CaughtFish(scene, camera, host, { species: 'abborre', cm: 23, raw: false }, new THREE.Vector3());
+  eater.held = true;
+  const bites = [];
+  for (let n = 0; n < F.cook.bites; n++) { const before = eater.mesh.scale.z; eater.onUse(); bites.push({ bite: n + 1, lengthBefore: r4(before), lengthAfter: r4(eater.mesh.scale.z), gone: !!eater.broken }); }
+  const raw = new CaughtFish(scene, camera, host, { species: 'gädda', cm: 55 }, new THREE.Vector3());
+  raw.held = true; said.length = 0; raw.onUse();
+  const rawWords = said[0];
+  // saveState's entry for a fish frying in the pan, half done (keep.js `fishing`)
+  const pan = {}, fry = new CaughtFish(scene, camera, host, { species: 'mört', cm: 14 }, new THREE.Vector3());
+  fry.cook = 8.04; fry.by = 'pan'; fry.heat = { kind: 'pan', pan };
+  const saved = Fishing.prototype.saveState.call({ keptFish: () => [fry], keptFins: () => [], cookers: { grills: [], pan }, awaySince: null, dropReceipts: [] });
+  const entry = { ...saved.fish[0], id: '<32 hex>' };
+  return {
+    count: F.keep, done: F.cook.done, burn: F.cook.burn, bites: F.cook.bites, panRate: cookRate('caughtFish', 'pan'),
+    golden: F.cook.golden, char: F.cook.char, skin: F.cook.skin, cookedWord: { pan: 'stekt' }, burntWord: 'bränd',
+    rawWords, busyWords: 'Stekpannan är upptagen', hobOffWords: 'Slå på plattan så steks fisken',
+    heldPose: { pos: [0.06, -0.2, '-0.42 - L * 0.15'], rot: [0.25, 'PI/2 - 0.15', 0] }, species, biteSteps: bites, panEntry: entry,
+    goldenLinear: lin(new THREE.Color(F.cook.golden)), charLinear: lin(new THREE.Color(F.cook.char)),
+  };
+}
+
 export function contract() {
   const species = Object.entries(F.species).map(([name, s]) => ({ name, label: label(name), bite: s.bite, cm: s.cm, points: F.points[name] }));
   const fish = Array.from({ length: RF.count }, (_, id) => {
@@ -97,6 +137,7 @@ export function contract() {
     species,
     fish,
     river: river(),
+    keep: keeping(),
     fixtures: fixtures(fish),
   };
 }

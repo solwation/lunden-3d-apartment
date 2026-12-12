@@ -1581,8 +1581,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.football = footballMeasurements(world.football);
   }
   if (wanted.includes('omgivning')) {
-    const { fishingMeasurements, fishingProps } = await import('./export-river-fishing.js');
+    const { fishingMeasurements, fishingProps, keptMeasurements } = await import('./export-river-fishing.js');
     const rows = fishingMeasurements(renderedTerrainY);
+    rows.kept = await keptMeasurements(); // #2697
     const { root, triangles } = fishingProps(rows, FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: rows.zone, triangles, what: 'the web fishing rod, float and a caught fish of each species for river fishing (#2696)' });
     measurements.interaction.riverFishing = rows;
