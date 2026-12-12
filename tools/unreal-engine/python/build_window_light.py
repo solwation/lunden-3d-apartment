@@ -25,6 +25,8 @@ PARAMS = {
     'DayShare': 'Daylight', 'SkyStrength': 'WindowSkyStrength',
     'SunIntensity': 'WindowSunStrength', 'SunDirNative': 'SunDir',
     'AmbientFill': 'WindowAmbientFill',
+    # #2751: the coverings' current cover, four per vector in window_light.covering_ids order
+    **{f'Covers{i}': f'WindowCovers{i}' for i in range(window_light.COVER_SLOTS // 4)},
 }
 INPUTS = (*SCENES, 'WPos', 'Cam', 'Cube', *PARAMS)
 
@@ -101,7 +103,8 @@ if (DayShare < 1.0 && ShadingModel.r <= 1.5) {{
 def code(data):
     """Keep the replacement and the window correction in one diffuse pass."""
     colors = _colors(data)
-    return window_light.hlsl(data, include_visits=True) + r'''
+    covers = ', '.join(f'Covers{i // 4}.{"xyzw"[i % 4]}' for i in range(window_light.COVER_SLOTS))
+    return window_light.hlsl(data, include_visits=True, live=True) + r'''
 if (ShadingModel.r < 0.5) return Scene.rgb;
 float3 normal = normalize(N.rgb);
 uint width, height, mipCount;
@@ -112,6 +115,9 @@ float3 H = TextureCubeSampleLevel(Cube,CubeSampler,normal,diffuseMip).rgb*Ambien
 float3 baseDiffuse = H*ScreenAO.r;
 float3 irradiance = baseDiffuse*''' + _float(DIFFUSE_GAIN) + r''';
 WebWindowDaylight win;
+// #2751: each home window's pass from its blinds' and curtains' current cover (src/windowlight.js windowPass)
+float cov[''' + str(window_light.COVER_SLOTS) + '] = {' + covers + '''};
+''' + window_light.live_pass_hlsl(data) + r'''
 float3 p = float3(WPos.x,WPos.z,WPos.y)*0.01;
 float3 camera = float3(Cam.x,Cam.z,Cam.y)*0.01;
 // GBuffer default-lit ID is 1. Window visibility is already in its irradiance.
@@ -146,7 +152,7 @@ def _ids(mpc):
                 have[name] = (prop, match.group(1))
     wanted = {}
     for name in PARAMS.values():
-        kind = 'vector_parameters' if name == 'SunDir' else 'scalar_parameters'
+        kind = 'vector_parameters' if name == 'SunDir' or name.startswith('WindowCovers') else 'scalar_parameters'
         if name not in have or have[name][0] != kind:
             raise ValueError('Window daylight MPC missing/wrong parameter type: ' + name)
         wanted[name] = have[name][1]

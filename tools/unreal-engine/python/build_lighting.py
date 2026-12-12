@@ -556,7 +556,8 @@ LIGHT = """
 day = smooth(-0.08, 0.18, sunsinEl)
 oc = select(WeatherOvercast >= 0, WeatherOvercast * select(Snow > 0, SnowOvercast, 1), max(Rain, Snow * SnowOvercast))   # weather.js: day.overcast, snow clouds are lighter; #2608: the real hour's own cloud cover when given
 clear = day * (1 - oc)
-ambient = ((AmbientOvercast + (AmbientClear - AmbientOvercast) * clear) * day + NightAmbient * 0.5) * (1 - 0.25 * oc) + FlashLight * 0.4 * flash
+inDay = day * (1 - RoomDim)   # #2751: daycycle.js inDay, the share the visitor's room's blinds and curtains leave (Blinds.update)
+ambient = ((AmbientOvercast + (AmbientClear - AmbientOvercast) * clear) * inDay + NightAmbient * 0.5) * (1 - 0.25 * oc) + FlashLight * 0.4 * flash
 sunRel = SunOvercast + (SunClear - SunOvercast) * clear
 cut = 1 - SunCut * oc
 useMoon = sunsinEl < -0.02
@@ -564,10 +565,10 @@ sunLux = SunLux / SunClear * sunRel * smooth(-0.02, 0.12, sunsinEl) * cut
 moonLux = SunLux / SunClear * Moonlight * (MoonFloor + (1 - MoonFloor) * pow(illum, MoonExp)) * smooth(0.0, 0.2, moonsinEl) * cut
 sunOut = select(useMoon, 0, sunLux)
 moonOut = select(useMoon, moonLux, 0)
-fillLux = SunLux / SunClear * (FillOvercast + (FillClear - FillOvercast) * clear) * day
+fillLux = SunLux / SunClear * (FillOvercast + (FillClear - FillOvercast) * clear) * inDay
 fog = FogClear + (FogOvercast - FogClear) * oc
 skyLum = SkyLuminance + (SkyOvercast - SkyLuminance) * oc
-hemi = ((HemiOvercast + (HemiClear - HemiOvercast) * clear) * day + NightAmbient) * (1 - 0.3 * oc) + FlashLight * flash
+hemi = ((HemiOvercast + (HemiClear - HemiOvercast) * clear) * inDay + NightAmbient) * (1 - 0.3 * oc) + FlashLight * flash
 expo = (1 + (ExpRatio - 1) * clear) / ExpRatio
 fill = (ambient + HemiShare * hemi * (1 + (HemiNight - 1) * (1 - day))) * expo
 windowSky = (RawHemiOvercast + (RawHemiClear - RawHemiOvercast) * clear) * day * (1 - 0.3 * oc)
@@ -616,13 +617,21 @@ def build_mpc(spec):
                # Append: preserve all existing scalar packed indices as well as their GUIDs.
                "Month": 6.0,
                "WetPool": 0.0,  # #2611: the puddles (src/wetground.js pool), beside Wet (the film)
-               "Ripple": 0.0}  # #2799: the rain that rings the puddles (src/wetground.js uGroundWet.z, StepRipple)
+               "Ripple": 0.0,  # #2799: the rain that rings the puddles (src/wetground.js uGroundWet.z, StepRipple)
+               "RoomDim": 0.0}  # #2751: Blinds.update's eased daylight cut in the visitor's room (BP_LundenBlindLight)
     vectors = {"SunDir": u.LinearColor(0, 0, 1, 0), "MoonDir": u.LinearColor(0, 0, -1, 0), "MoonPh": u.LinearColor(0, 1, 1, 0)}
     for i, box in enumerate(spec["boxes"]):
         vectors[f"Box{i}Min"] = u.LinearColor(*box["min"], 1)
         vectors[f"Box{i}Max"] = u.LinearColor(*box["max"], 1)
     # Append only: existing vector packed indices/GUIDs remain unchanged.
     vectors[patio_tone.EXPECTED_PARAMETER] = u.LinearColor(0, 0, 0, 1)
+    # #2751: every L1007 blind's and curtain's cover (window_light.covering_ids), four per vector; the defaults are the
+    # export pose until BP_LundenBlindLight writes the live ones
+    snap = spec["windowDaylight"]["snapshot"]
+    covers = [b["cover"] for b in snap["blinds"]] + [c["cover"] for c in snap["curtains"]]
+    covers += [0.0] * (window_light.COVER_SLOTS - len(covers))
+    for i in range(window_light.COVER_SLOTS // 4):
+        vectors[f"WindowCovers{i}"] = u.LinearColor(*covers[4 * i:4 * i + 4])
     def entries(prop, kind, values):
         # #2381: keep each existing parameter struct (and so its GUID) by name; materials that read the collection
         # (M_LundenClouds, M_LundenFoliage, the facade) resolve their parameters by that GUID, so new structs on every
@@ -1260,7 +1269,12 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     connect(j2000, "ReturnValue", span, "B")
     days = G.call("KismetMathLibrary:GetTotalDays")
     connect(span, "ReturnValue", days, "A")
+    room_dim = G.call("KismetMaterialLibrary:GetScalarParameterValue")  # #2751, written by BP_LundenBlindLight
+    constant(room_dim, "Collection", mpc.get_path_name())
+    constant(room_dim, "ParameterName", "RoomDim")
+    chain.then(room_dim)  # an impure call: it must run in UpdateSky's chain before its value is read
     E = Expr(G, {**getters, "doy": (doy, "ReturnValue"), "days": (days, "ReturnValue"), "SnowOvercast": SNOW_OVERCAST,
+                 "RoomDim": (room_dim, "ReturnValue"),
                  "ClearThr": float(clouds["clearThr"]), "ThrA": float(clouds["thr"][0]), "ThrB": float(clouds["thr"][1]),
                  "Ramp": float(clouds["ramp"]), "CloudLo": float(CLOUD_RANGE[0]), "CloudHi": float(CLOUD_RANGE[1]),
                  "ExpRatio": float(light["exposureClear"] / light["exposureOvercast"]),
@@ -1656,8 +1670,12 @@ def main(argv):
     # #2408: M_LundenClouds reads CloudCoverage by GUID; one the collection no longer has rebuilds the copy
     clouds_unresolved = collection_ids.unresolved(ASSETS.load_asset(CLOUDS)) if ASSETS.does_asset_exist(CLOUDS) else []
     window_material = ASSETS.load_asset(build_window_light.PATH) if ASSETS.does_asset_exist(build_window_light.PATH) else None
-    window_ok = bool(window_material and ASSETS.does_asset_exist(MPC)
-                     and build_window_light.graph_matches(window_material, spec["windowDaylight"], ASSETS.load_asset(MPC))
+    def window_matches():
+        try:
+            return build_window_light.graph_matches(window_material, spec["windowDaylight"], ASSETS.load_asset(MPC))
+        except ValueError:  # a collection without the newest window parameters (#2751's WindowCovers) is rebuilt below
+            return False
+    window_ok = bool(window_material and ASSETS.does_asset_exist(MPC) and window_matches()
                      and ASSETS.does_asset_exist(SKY) and sky_lighting_matches(ASSETS.load_asset(SKY), window_material))
     tone_path = neutral_tonemap.MATERIAL
     tone = ASSETS.load_asset(tone_path) if ASSETS.does_asset_exist(tone_path) else None

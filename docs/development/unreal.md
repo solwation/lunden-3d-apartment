@@ -2810,6 +2810,22 @@ the cloth is #2751 and the draught (`src/curtainwind.js`) #2752. `tests/test_win
 covering at 0.5, real held and tapped E, sounds, saving and a restart; `capture-web-views.cjs` accepts a view's
 `coverings` positions for the paired web pictures (`tests/coverings-views.json`).
 
+**Light through the L1007 blinds and curtains (#2751).** `Blinds.update` is ported as one `BP_LundenBlindLight`
+(`blind_light.py`, built by `build_curtains.py` into the interaction level, tag `lunden:blind-light`). Every 0.05 s it
+reads each covering controller's `Cover` and finds the player's room with `world.roomAt(player.level, x, z)` from
+`interaction.windowCoveringLight` (`export-blind-light.js`: a 0.1 m raster of the rooms with coverings per level, each
+covering's room, width or glass width, `BLINDS.dim` or `daylightCut`). The room's goal (width-weighted blind cut, the
+curtains' share on top) is eased over `BLINDS.fade` into the weather collection's `RoomDim`; `UpdateSky` applies it as
+daycycle.js does (`inDay = day x (1 - RoomDim)` for the ambient, hemisphere and the fill light), so it is the real
+light that drops, not a post effect. The controller also writes every cover to `WindowCovers0..3` (16 slots, in
+`window_light.covering_ids` order), and `M_LundenWindowDaylight` computes each home window's pass from them
+(`window_light.live_pass_hlsl`, the web's `windowPass` and well rule; visit flats keep their export pass). The white
+blinds' fabric gets `BLINDS.glow` (daylight, sun on its facade, warm from a lit own-flat room lamp) and a blackout
+blind its faint lamp glow, through the curtains' native `EmissiveFactor` gains (*guess*, not measured on a blind).
+In an editor-world capture `UseEye`/`Eye` stand in for the camera manager; `capture_light.apply_coverings` takes a
+shot's `coverings` before `UpdateSky`. `tests/blind-light.py <measurements.json>` checks the pass against the web's
+`windowPass` for random covers.
+
 **Running water (#2332).** Each faucet or shower has a spatial sound source at its outlet. The same tap state
 that controls the visible stream fades the sound in and out over 0.25 seconds. `tap_audio.py` generates separate
 looping faucet and shower waves under `/Game/Lunden/Generated/TapAudio` using the web sound's filter settings.

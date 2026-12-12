@@ -146,6 +146,8 @@ def controller():
 
 def main():
     import unreal as u
+    import player_parts as pp
+    import blind_light
     import window_coverings
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     measurements = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8"))
@@ -157,6 +159,10 @@ def main():
     cls = controller()  # finish compiling/saving before obtaining any instance references
     covering_rows = measurements.get("interaction", {}).get("windowCoverings", [])
     covering_listener = window_coverings.controller() if covering_rows else None
+    blind_rows = measurements.get("interaction", {}).get("windowCoveringLight")
+    # #2751: Blinds.update's room daylight and white-blind glow (built before any instance reference, as above)
+    blind_cls = blind_light.controller(pp.class_path(VISIBILITY) + ":IsLampVisible", covering_listener) \
+        if blind_rows and covering_listener else None
     alternates = window_coverings.alternate_meshes(covering_rows)
     world = levels.load_map(LEVEL)
     if not world:
@@ -186,6 +192,8 @@ def main():
             if (list(actual) if isinstance(expected, list) else actual) != expected:
                 a.set_editor_property(name, expected)
                 changed = True
+    if blind_cls:
+        changed = blind_light.place(blind_rows, covering_rows, actors, blind_cls, measurements.get("lights", [])) or changed
     for old in existing.values():
         if not actors.destroy_actor(old):
             raise RuntimeError("Could not remove a retired curtain controller")

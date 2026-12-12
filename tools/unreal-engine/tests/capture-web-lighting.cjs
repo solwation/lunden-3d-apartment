@@ -42,6 +42,15 @@ async function capture(page, shot, view, out) {
     visitLights.setAll(all);
     if (patio.strings) { patio.strings.forced = all; patio.setStringLights(patio.strings, all); }
     if (shot.lamps === 'dusk') lights.dark = undefined; // the next updateAuto is a first reading: the dusk lamps at once
+    if (shot.coverings) { // #2751: blinds and curtains at a position 0 (open) ... 1 (drawn), the room's dim at once
+      const {blinds} = window.__app.world;
+      for (const [id, t] of Object.entries(shot.coverings)) {
+        const b = [...blinds.list, ...blinds.curtains].find((x) => x.id === id);
+        if (!b) throw Error(shot.name + ': no covering ' + id);
+        b.set(t);
+      }
+      blinds.started = false;
+    }
     step(0);
     step(0);
     // A teleport changes the four point-light slots. At dt=0 the old slots hold their fade; one render frame
@@ -97,6 +106,8 @@ async function capture(page, shot, view, out) {
       pool: lights.slots.filter(slot => slot.lamp).map(({lamp, f}) => ({position: lamp.pos.toArray(), level: lamp.level, share: f})),
       dark: lights.dark ?? null, smallLampsOn: lights.floorLamps.filter((f) => f.room.on).map((f) => f.name), forced: lights.forced,
       moon: {illum: day.moon.illum, elong: day.moon.elong, dir: day.moonDir.toArray()}, sun: day.sunDir.toArray()};
+    if (shot.coverings) state.coverings = {dim: day.dim, covers: Object.fromEntries([...window.__app.world.blinds.list,
+      ...window.__app.world.blinds.curtains].map((b) => [b.id, b.cover]))};
     if (shot.camera === 'living-room' || shot.camera === 'upper-floor') {
       state.curtains = window.__app.world.blinds.curtains.map(c => ({
         id: c.spec.materialId, lit: lights.roomLit(c.level, c.room), emission: c.mat.emissive.toArray(),

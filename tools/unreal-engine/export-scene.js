@@ -56,6 +56,7 @@ import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } fro
 import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-river.js';
 import { facadeLightingData } from './export-facade-lighting.js';
 import { windowDaylight } from './export-window-light.js';
+import { blindLight } from './export-blind-light.js';
 import { patioGlassData } from './export-patio-glass.js';
 import { silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
 import { changelogNoteMeasurements } from './export-changelog-note.js';
@@ -1368,6 +1369,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
+    measurements.interaction.windowCoveringLight = blindLight(world); // #2751
   }
   // These interaction meshes bypass exportMaterial to keep their exact texture and material settings.
   const nameInteractionMaterial = (material, key) => {

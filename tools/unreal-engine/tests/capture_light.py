@@ -40,6 +40,22 @@ def update_sky_for_capture(world, sky):
         facade.call_method("SettleFacade")
 
 
+def apply_coverings(world, coverings, eye):
+    """#2751: a shot's blinds and curtains ({web id: 0 open ... 1 drawn}) and the eye's room daylight cut at once (the
+    web's first Blinds.update frame); run before UpdateSky, which reads the weather collection's RoomDim."""
+    for web_id, t in (coverings or {}).items():
+        found = [a for a in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:window-covering:motion")
+                 if len(a.tags) == 2 and str(a.tags[1]) == "window-covering-" + web_id]
+        if len(found) != 1:
+            raise RuntimeError("No window covering controller for " + web_id)
+        found[0].call_method("SetPosition", (float(t),))
+    for light in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:blind-light"):
+        if eye is not None:
+            light.set_editor_property("Eye", eye, u.PropertyAccessChangeNotifyMode.NEVER)
+            light.set_editor_property("UseEye", True, u.PropertyAccessChangeNotifyMode.NEVER)
+        light.call_method("Update", (1000.0,))  # a step far past BLINDS.fade: the eased dim reaches its goal at once
+
+
 def settle_furnishing_lights(world, eye=None):
     # A commandlet has no actor tick. Refresh after room switches and seasonal visibility were applied.
     # `eye` (cm): the capture's camera, for the glazing's room state (#2488, build_window_mirror.py).
@@ -49,6 +65,8 @@ def settle_furnishing_lights(world, eye=None):
             mirror.call_method("ScanLamps")
     for curtain in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:curtain-light"):
         curtain.call_method("UpdateCurtainLight")
+    for blind in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:blind-light"):
+        blind.call_method("UpdateGlow")  # #2751: the white blinds' glow with the lamps just switched
     for cabinet in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:cabinet-washes"):
         cabinet.call_method("UpdateWashes")
     for rug in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:rug-floor-pool"):

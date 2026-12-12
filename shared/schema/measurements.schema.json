@@ -1167,6 +1167,18 @@
                 "rest": { "$ref": "#/$defs/pickBounds" }, "change": { "$ref": "#/$defs/pickBounds" },
                 "restPick": { "$ref": "#/$defs/pickBounds" }, "changePick": { "$ref": "#/$defs/pickBounds" } } } }
           } } },
+        "windowCoveringLight": { "type": "object", "description": "#2751: Blinds.update's room daylight cut and white-blind glow: BLINDS.dim/glow/fade, linear sRGB colours, each covering's room (index into rooms), weight (blind width, curtain glass width, m) and daylightCut, and world.roomAt as a raster of covering-room index + 1 (0 none), row k = plan z, column i = plan x, `cell` m. floor/levelSwitch/top are web metres (player.level).",
+          "required": ["dim", "glow", "fade", "colors", "floor", "levelSwitch", "top", "rooms", "blinds", "curtains", "raster"],
+          "properties": {
+            "dim": { "type": "object", "required": ["dark", "light"] }, "glow": { "type": "object", "required": ["day", "sun", "lamp", "dark"] },
+            "fade": { "type": "number", "exclusiveMinimum": 0 }, "colors": { "type": "object", "required": ["day", "warm"] },
+            "floor": { "type": "number" }, "levelSwitch": { "type": "number" }, "top": { "type": "number" },
+            "rooms": { "type": "array", "items": { "type": "object", "required": ["level", "room"] } },
+            "blinds": { "type": "array", "items": { "type": "object", "required": ["id", "covering", "level", "room", "dark", "out", "width"] } },
+            "curtains": { "type": "array", "items": { "type": "object", "required": ["id", "covering", "level", "room", "daylightCut", "glass"] } },
+            "raster": { "type": "object", "required": ["cell", "nx", "nz", "levels"],
+              "properties": { "levels": { "type": "array", "items": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } } }
+          } },
         "tapVisuals": { "type": "object", "description": "Water shader inputs from src/water.js. Tint is linear sRGB.", "additionalProperties": false,
           "required": ["streamScroll", "splashAmplitude", "splashRadiansPerSecond", "stream", "splash"],
           "properties": {

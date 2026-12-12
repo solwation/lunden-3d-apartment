@@ -1,0 +1,114 @@
+{
+ "plisse-000": {
+  "web": 0.5803,
+  "unreal": 0.6027,
+  "ratio": 1.039,
+  "roomDimUnreal": 0.0,
+  "coverings": {
+   "blind3": 0
+  }
+ },
+ "plisse-050": {
+  "web": 0.3406,
+  "unreal": 0.354,
+  "ratio": 1.039,
+  "roomDimUnreal": 0.42500001192092896,
+  "coverings": {
+   "blind3": 0.5
+  },
+  "relativeToOpen": {
+   "web": 0.587,
+   "unreal": 0.587
+  }
+ },
+ "plisse-100": {
+  "web": 0.0851,
+  "unreal": 0.0942,
+  "ratio": 1.107,
+  "roomDimUnreal": 0.8500000238418579,
+  "coverings": {
+   "blind3": 1
+  },
+  "relativeToOpen": {
+   "web": 0.147,
+   "unreal": 0.156
+  }
+ },
+ "gardin-000": {
+  "web": 0.4757,
+  "unreal": 0.5005,
+  "ratio": 1.052,
+  "roomDimUnreal": 0.0,
+  "coverings": {
+   "curtain0": 0
+  }
+ },
+ "gardin-050": {
+  "web": 0.3943,
+  "unreal": 0.4144,
+  "ratio": 1.051,
+  "roomDimUnreal": 0.17206642031669617,
+  "coverings": {
+   "curtain0": 0.5
+  },
+  "relativeToOpen": {
+   "web": 0.829,
+   "unreal": 0.828
+  }
+ },
+ "gardin-100": {
+  "web": 0.2464,
+  "unreal": 0.2601,
+  "ratio": 1.056,
+  "roomDimUnreal": 0.47534024715423584,
+  "coverings": {
+   "curtain0": 1
+  },
+  "relativeToOpen": {
+   "web": 0.518,
+   "unreal": 0.52
+  }
+ },
+ "living-room-day": {
+  "web": 0.5081,
+  "unreal": 0.5271,
+  "ratio": 1.037,
+  "roomDimUnreal": 0.0,
+  "coverings": null
+ },
+ "living-room-evening": {
+  "web": 0.1683,
+  "unreal": 0.1687,
+  "ratio": 1.003,
+  "roomDimUnreal": 0.0,
+  "coverings": null
+ },
+ "stairs-evening": {
+  "web": 0.1848,
+  "unreal": 0.1586,
+  "ratio": 0.858,
+  "roomDimUnreal": 0.0,
+  "coverings": null
+ },
+ "upper-floor-evening": {
+  "web": 0.1713,
+  "unreal": 0.1524,
+  "ratio": 0.89,
+  "roomDimUnreal": 0.0,
+  "coverings": null
+ },
+ "living-room-dusk": {
+  "web": 0.1096,
+  "unreal": 0.1265,
+  "ratio": 1.154,
+  "roomDimUnreal": 0.0,
+  "coverings": null
+ },
+ "start-night": {
+  "web": 0.0054,
+  "unreal": 0.005,
+  "ratio": 0.93,
+  "roomDimUnreal": 0.0,
+  "coverings": null
+ }
+}

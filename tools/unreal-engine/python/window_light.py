@@ -102,8 +102,11 @@ def validate(data):
     return data
 
 
-def hlsl(data, include_visits=False):
+def hlsl(data, include_visits=False, live=False):
     """Return a WebWindowDaylight struct definition, with no globals or instance.
+
+    live (#2751): the home sources' pass comes from the member live[], which the caller fills from the
+    current covers (live_pass_hlsl) before calling irradiance; visits keep their export-snapshot pass.
 
     irradiance returns only ADDED linear web sky/warm/sun irradiance. Call active()
     before applying base_factor()/tint() to an existing ambient contribution.
@@ -154,6 +157,8 @@ def hlsl(data, include_visits=False):
         "REACH": ", ".join(f(r) for s in sources for r in s["reach"]),
         "WARM": v(warm), "FLOOR": v(floor), "TINT": v(cfg["tint"]),
     }
+    replacements["LIVEMEMBER"] = f"    float live[{len(data['sources'])}];" if live else ""
+    replacements["LIVEPASS"] = f"            if (i < {len(data['sources'])}) a.w = live[i];" if live else ""
     for name in ("base", "near", "gain", "skyWarm", "wrap", "glassWrap", "bounceWrap", "sunWrap",
                  "sunMinHeight", "sunClip", "sunMaxArea", "sunBeyond"):
         replacements[name] = f(cfg[name])
@@ -162,6 +167,7 @@ def hlsl(data, include_visits=False):
 // src/windowlight.js WindowLight.update/windowLight and src/sunbounce.js.
 struct WebWindowDaylight
 {
+@@LIVEMEMBER@@
     float base_factor(float dayShare)
     {
         return 1.0 - (1.0 - @@base@@) * saturate(dayShare);
@@ -237,6 +243,7 @@ struct WebWindowDaylight
             int i = selected[slot];
             if (i < 0) continue;
             float4 a = centres[i], b = glass[i], c = bands[i];
+@@LIVEPASS@@
             float share = shares[i].x;
             if (a.w <= 0 || pWeb.y < c.z || pWeb.y > c.w) continue;
             float2 N = b.xy, T = float2(-N.y, N.x);
@@ -300,3 +307,83 @@ struct WebWindowDaylight
     if "@@" in template:
         raise RuntimeError("Unexpanded window daylight HLSL token")
     return template
+
+
+# #2751: the home sources' pass from the current covers (src/windowlight.js windowPass and WindowLight.update's well rule).
+COVER_SLOTS = 16  # four MPC vectors WindowCovers0..3; L1007 has fewer coverings
+
+
+def covering_ids(data):
+    """The cover order: the snapshot's blinds, then its curtains (world.blinds.list, world.blinds.curtains)."""
+    snap = data["snapshot"]
+    ids = [b["id"] for b in snap["blinds"]] + [c["id"] for c in snap["curtains"]]
+    if len(ids) > COVER_SLOTS:
+        raise ValueError("windowDaylight: more coverings than cover slots")
+    return ids
+
+
+def pass_terms(data):
+    """Per home source: None for a well, else (blind terms, curtain terms) as [(cover index, weight)] so that
+    pass = max(0, (1 - sum(w * cover)) * (1 - min(1, sum(w * cover))))."""
+    snap, dim = data["snapshot"], data["blindDimming"]
+    index = {i: n for n, i in enumerate(covering_ids(data))}
+    terms = []
+    for s in data["sources"]:
+        if s["kind"] == "well":
+            terms.append(None)
+            continue
+        glass = s["x1"] - s["x0"]
+        rows, w = [], 0.0
+        for b in snap["blinds"]:
+            if b["level"] != s["level"] or (b["out"] is not None and b["out"] != -s["nz"]) or b["x1"] <= s["x0"] or b["x0"] >= s["x1"]:
+                continue
+            ww = min(b["x1"], s["x1"]) - max(b["x0"], s["x0"])
+            w += ww
+            rows.append((index[b["id"]], ww * (dim["dark"] if b["dark"] else dim["light"])))
+        blind = [(i, k / max(w, glass)) for i, k in rows]
+        cloth = []
+        for c in snap["curtains"]:
+            g0, g1 = c["glass"]
+            if c["level"] != s["level"] or (c["facade"] and c["facade"] != s["facade"]) or g1 <= s["x0"] or g0 >= s["x1"]:
+                continue
+            cloth.append((index[c["id"]], c["daylightCut"] * (min(g1, s["x1"]) - max(g0, s["x0"])) / glass))
+        terms.append((blind, cloth))
+    return terms
+
+
+def live_passes(data, covers):
+    """Python twin of live_pass_hlsl, for tests: covers in covering_ids order."""
+    terms, out = pass_terms(data), []
+    for t in terms:
+        if t is None:
+            out.append(None)
+            continue
+        blind, cloth = t
+        out.append(max(0.0, (1 - sum(k * covers[i] for i, k in blind)) * (1 - min(1.0, sum(k * covers[i] for i, k in cloth)))))
+    lower = [p for p, s in zip(out, data["sources"]) if p is not None and s["level"] == 0]
+    well = data["config"]["well"] * (sum(lower) / len(lower) if lower else 0.0)
+    return [well if p is None else p for p in out]
+
+
+def live_pass_hlsl(data, instance="win", covers="cov"):
+    """HLSL statements filling instance.live[] from a float covers[COVER_SLOTS] array."""
+    def f(value):
+        result = format(float(value), ".17g")
+        return result if any(c in result for c in ".eE") else result + ".0"
+
+    def total(rows):
+        return " + ".join(f"{f(k)}*{covers}[{i}]" for i, k in rows) or "0.0"
+
+    lines, lower = [], []
+    for n, (t, s) in enumerate(zip(pass_terms(data), data["sources"])):
+        if t is None:
+            continue
+        blind, cloth = t
+        lines.append(f"{instance}.live[{n}] = max(0.0, (1.0 - ({total(blind)})) * (1.0 - min(1.0, {total(cloth)})));")
+        if s["level"] == 0:
+            lower.append(n)
+    mean = (" + ".join(f"{instance}.live[{n}]" for n in lower) + f") / {f(len(lower))}") if lower else None
+    for n, s in enumerate(data["sources"]):
+        if s["kind"] == "well":
+            lines.append(f"{instance}.live[{n}] = " + (f"{f(data['config']['well'])} * ({mean};" if mean else "0.0;"))
+    return "\n".join(lines)

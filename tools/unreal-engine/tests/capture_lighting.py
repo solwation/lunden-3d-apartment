@@ -30,7 +30,7 @@ from screenshot_level import render_view, spawn  # noqa: E402
 from png_export import export_png  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from capture_light import game_bias, settle_furnishing_lights, update_sky_for_capture  # noqa: E402
+from capture_light import apply_coverings, game_bias, settle_furnishing_lights, update_sky_for_capture  # noqa: E402
 from capture_world import CaptureSeasons  # noqa: E402
 from capture_parasol import CaptureParasol  # noqa: E402
 
@@ -158,6 +158,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
             sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
         # #2430: a shot's `power` 0 is a local power cut (MPC_LundenWeather.PowerAvailable, read by the facade and bollards)
         u.MaterialLibrary.set_scalar_parameter_value(world, weather_collection, "PowerAvailable", float(shot.get("power", 1)))
+        apply_coverings(world, shot.get("coverings"), u.Vector(*cam["xyz"]))  # #2751: before UpdateSky reads RoomDim
         update_sky_for_capture(world, sky)
         dark = sky.get_editor_property("DuskLight") < dusk_mid
         enabled = []
@@ -195,7 +196,8 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
             obs["facade"] = {key: u.MaterialLibrary.get_scalar_parameter_value(world, facade_collection, key)
                              for key in ("WallOn", "WallLevel")}
         observed.append({**obs, "name": name, "camera": shot["camera"], "date": date, "hour": hour, "weather": weather,
-                         "hiddenSeasonalActors": len(hidden), "lamps": shot["lamps"], "power": shot.get("power", 1), "lampsLit": lit, "exposureBias": bias,
+                         "hiddenSeasonalActors": len(hidden), "lamps": shot["lamps"], "coverings": shot.get("coverings"),
+                         "roomDim": u.MaterialLibrary.get_scalar_parameter_value(world, weather_collection, "RoomDim"), "power": shot.get("power", 1), "lampsLit": lit, "exposureBias": bias,
                          "sunElevation": sky.get_editor_property("SunElevation"), "sunLux": sun.intensity,
                          "daylight": sky.get_editor_property("Daylight"), "duskLight": sky.get_editor_property("DuskLight"),
                          "cloudOffset": [sky.get_editor_property(n) for n in ("CloudOffsetX", "CloudOffsetY")],
