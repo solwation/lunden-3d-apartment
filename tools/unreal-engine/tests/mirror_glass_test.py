@@ -5,18 +5,25 @@
 
 Without a folder (or LUNDEN_EXPORT) only the synthetic GLB is tested.
 """
+import ast
 import json
 import math
 import os
+import re
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools/unreal-engine/python"))
+sys.path.insert(0, str(ROOT / "tools/unreal-engine/tests"))
 import mirror_glass  # noqa: E402
+import png_crop  # noqa: E402
 
 HALL = json.loads((ROOT / "tools/unreal-engine/avatar-looks.json").read_text(encoding="utf-8"))["mirror"]["centre"]
 EXPORT = os.environ.get("LUNDEN_EXPORT")
@@ -64,6 +71,76 @@ class Rows(unittest.TestCase):
             self.rows([other])
         with self.assertRaises(RuntimeError):
             self.rows([self.hall, other[:5] + ([.2, .3, .2], [PLAIN])])
+
+
+SHIM = """
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+using std::min; using std::max; using std::sqrt;
+struct float3 { float r, g, b; float3(float x = 0) : r(x), g(x), b(x) {} float3(float x, float y, float z) : r(x), g(y), b(z) {} };
+#define OP(o) float3 operator o(float3 a, float3 b) { return float3(a.r o b.r, a.g o b.g, a.b o b.b); }
+OP(+) OP(-) OP(*) OP(/) OP(<=)
+float3& operator-=(float3& a, float3 b) { return a = a - b; }
+float3& operator*=(float3& a, float3 b) { return a = a * b; }
+float3 pow(float3 a, float e) { return float3(std::pow(a.r, e), std::pow(a.g, e), std::pow(a.b, e)); }
+float3 max(float3 a, float f) { return float3(max(a.r, f), max(a.g, f), max(a.b, f)); }
+float3 min(float3 a, float f) { return float3(min(a.r, f), min(a.g, f), min(a.b, f)); }
+float3 saturate(float3 a) { return min(max(a, 0.f), 1.f); }
+float3 lerp(float3 a, float3 b, float3 t) { return a + (b - a) * t; }
+"""
+
+
+def literal(module, name):
+    for node in ast.parse((ROOT / "tools/unreal-engine/python" / module).read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == name:
+            # HLSL's untyped literals are floats; C++'s are doubles
+            return re.sub(r"(?<![\w.])(\d+\.\d*)(?![\w.])", r"\1f", ast.literal_eval(node.value))
+    raise RuntimeError(f"{module} has no {name}")
+
+
+@unittest.skipUnless(shutil.which("g++"), "needs g++")
+class Picture(unittest.TestCase):
+    def test_shown_once(self):
+        """The player's tone mapping of the glass' light gives the capture's displayed colour again (the HLSL itself)."""
+        source = SHIM + "".join(f"float3 {name}(float3 {arg}) {{ {code} }}\n" for name, arg, code in (
+            ("neutral", "Exposed", literal("neutral_tonemap.py", "NEUTRAL_HLSL")), ("oetf", "Linear", literal("neutral_tonemap.py", "OETF_HLSL")),
+            ("scene", "Shown", literal("mirror_glass.py", "SCENE_HLSL")))) + """
+int main() {
+  float worst = 0;
+  const float steps[] = {0, .001, .01, .03, .05, .08, .12, .2, .4, .7, .76, .9, 1.3, 2, 4, 8};
+  for (float r : steps) for (float g : steps) for (float b : steps) {
+    float3 a = oetf(neutral(float3(r, g, b))), c = oetf(neutral(scene(a)));
+    worst = max(worst, max(std::fabs(a.r - c.r), max(std::fabs(a.g - c.g), std::fabs(a.b - c.b))));
+  }
+  printf("%f", worst);
+}"""
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "x.cpp").write_text(source)
+            subprocess.run(["g++", "-O1", "-o", f"{folder}/x", f"{folder}/x.cpp"], check=True)
+            self.assertLess(float(subprocess.run([f"{folder}/x"], check=True, capture_output=True, text=True).stdout), 1 / 255)
+
+
+class Crop(unittest.TestCase):
+    def test_every_filter(self):
+        width, height, n = 5, 10, 3
+        want = [bytes((x * 31 + y * 17 + c * 50) & 255 for x in range(width) for c in range(n)) for y in range(height)]
+        raw, above = b"", bytes(width * n)
+        for y, line in enumerate(want):
+            mode, coded = y % 5, bytearray()
+            for i, value in enumerate(line):
+                a, b, c = line[i - n] if i >= n else 0, above[i], above[i - n] if i >= n else 0
+                near = min((abs(a + b - c - v), k) for k, v in enumerate((a, b, c)))[1]
+                coded.append((value - (0, a, b, (a + b) // 2, (a, b, c)[near])[mode]) & 255)
+            raw, above = raw + bytes([mode]) + coded, line
+        chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))  # noqa: E731
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x.png"
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                             + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+            self.assertEqual([bytes(r) for r in png_crop.rows(path)[3]], want)
+            whole = sum(.2126 * r[i] + .7152 * r[i + 1] + .0722 * r[i + 2] for r in want for i in range(0, len(r), 3)) / 255 / width / height
+            self.assertAlmostEqual(png_crop.mean(path, width, height), whole, 6)
 
 
 @unittest.skipUnless(EXPORT, "no export folder given")

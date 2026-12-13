@@ -3420,13 +3420,23 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 - **The mirror** (`BP_LundenMirror`, sub-level `Level_LundenMirror`, placed by the builder at the web's hall NISSEDAL:
   `HALL_WALL.tall` through `avatar-looks.mjs` and `coordinates.mjs`, 1 mm in front of the imported glass). At BeginPlay
   a plane the size of the glass gets `M_LundenMirror` (unlit; the render target at the screen position, mirrored left to
-  right) and a `SceneCaptureComponent2D` (half the viewport, clip plane at the glass). Every frame, after the camera
+  right, taken back to scene light) and a `SceneCaptureComponent2D` (half the viewport, clip plane at the glass). Every frame, after the camera
   (`TG_PostUpdateWork`), the player's figure stands at the player's feet with the control yaw and walking speed, and the
   capture takes the player's camera reflected in the glass (the same view, converted to the capture's horizontal angle,
   #2620); it renders only while the glass was on
   screen in the last 0.25 s, plus 30 frames after another glass takes over or the eye jumps. **Cost:** one extra scene render at half resolution while the mirror is seen, and
   `r.AllowGlobalClipPlane=True` (#2291's own commented section in `DefaultEngine.ini`), which adds the clip-plane test
   to every base-pass vertex shader; without it the wall behind the glass would hide the reflection.
+- **The room's light in the mirror (#2904, #2948).** The glasses were black indoors because the ambient and window
+  light is a post-process material (`M_LundenWindowDaylight` on the sky's `Weather` component), not light in the scene;
+  the game uses no Lumen at any graphics level. A capture's default source (`SCS_SceneColorHDR`) is copied before
+  post-processing, and without a view state Unreal skips every post-process material. The capture therefore takes
+  `SCS_FinalColorLDR` with `bAlwaysPersistRenderingState` into an RGBA8 target, as `render_view` does: the displayed
+  picture, so the glass also shows the weather and the AO and lamp-pool layers. `M_LundenMirror` undoes the display
+  encoding and the Neutral curve (`mirror_glass.SCENE_HLSL`) and multiplies by `EyeAdaptationInverse`, so the player's own
+  exposure and tone mapping show it once. Colours beyond 99.5 % white are held there. A change of
+  `neutral_tonemap.py`'s curve must be made in `SCENE_HLSL` too; `tests/mirror_glass_test.py` compiles both and checks the
+  round trip to 1/255. The extra render now includes the post-process passes, at half resolution (cost not measured).
 - **The flat's other mirrors (#2904).** The web hides every `Reflector` but the one in use, so the export carries only
   the pale glints glass under it, and Unreal had a live picture in the hall alone. The same actor now serves them all
   with its one capture and one render target, as the web's shared target does. `mirror_glass.py` finds the glasses in
@@ -3438,8 +3448,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   render per frame. SKOGSGRÄNSEN keeps its tint (#2490). The visitable flats' mirrors are plain metal on the web too
   (`src/standardinterior.js`), and houses A, B and C have none in the export. Not carried: the web's dimmer picture in
   the lit mirrors and the fog after a shower. `tests/mirror_glass_test.py <export>` checks the table without Unreal;
-  `tests/test_mirrors.py` (`-WithRhi`) checks each glass in play and records why the hall glass was black in hidden PIE
-  (#2948). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
+  `tests/test_mirrors.py` (`-WithRhi`) checks each glass in play and fails unless its middle is 0.6–1.6 times as bright as the
+  player's own view of the room from the same eye (*guess*; a true copy is about 1). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
 - **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): face and head sliders, the
   gender's face form, body build, hair length and tucking under a hat, finger poses and ring bends, cloth, age,
   freckles, make-up other than lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.

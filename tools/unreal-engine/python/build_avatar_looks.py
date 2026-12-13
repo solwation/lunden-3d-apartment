@@ -42,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
 import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
 import avatar_social  # noqa: E402  #2672: the greeter's wave
+import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
@@ -1244,10 +1245,14 @@ def anim_pull_head():
 
 
 def build_mirror_material():
+    """Unlit: the capture's displayed picture at the screen position, taken back to scene light (mirror_glass.SCENE_HLSL and
+    the inverse exposure), so that the player's own exposure and tone mapping show it once, not twice (#2904)."""
     if ASSETS.does_asset_exist(MIRROR_MATERIAL):
-        ASSETS.delete_asset(MIRROR_MATERIAL)
-    folder, name = MIRROR_MATERIAL.rsplit("/", 1)
-    mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+        mat = ASSETS.load_asset(MIRROR_MATERIAL)
+        collection_ids.clear_graph(mat)
+    else:
+        folder, name = MIRROR_MATERIAL.rsplit("/", 1)
+        mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     screen = MATS.create_material_expression(mat, u.MaterialExpressionScreenPosition, -900, 0)
     flip = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -650, 0)
@@ -1261,8 +1266,22 @@ def build_mirror_material():
     tex.set_editor_property("parameter_name", "Reflection")
     tex.set_editor_property("texture", ASSETS.load_asset("/Engine/EngineResources/DefaultTexture"))
     MATS.connect_material_expressions(flip, "", tex, "UVs")
-    MATS.connect_material_property(tex, "RGB", u.MaterialProperty.MP_EMISSIVE_COLOR)
-    MATS.recompile_material(mat)
+    light = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -150, 0)
+    light.set_editor_property("code", mirror_glass.SCENE_HLSL)
+    light.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    light.set_editor_property("description", "Displayed colour to exposed linear light (the inverse of M_LundenNeutralTonemap)")
+    shown = u.CustomInput()
+    shown.set_editor_property("input_name", "Shown")
+    light.set_editor_property("inputs", [shown])
+    inverse = MATS.create_material_expression(mat, u.MaterialExpressionEyeAdaptationInverse, -150, 250)
+    scene = MATS.create_material_expression(mat, u.MaterialExpressionMultiply, 100, 0)
+    if not (MATS.connect_material_expressions(tex, "RGB", light, "Shown") and MATS.connect_material_expressions(light, "", scene, "A")
+            and MATS.connect_material_expressions(inverse, "", scene, "B")
+            and MATS.connect_material_property(scene, "", u.MaterialProperty.MP_EMISSIVE_COLOR)):
+        raise RuntimeError(MIRROR_MATERIAL + ": could not wire the picture")
+    errors = list(MATS.recompile_material(mat) or [])
+    if errors:
+        raise RuntimeError(f"{MIRROR_MATERIAL}: {errors}")
     mirror_on_nanite(mat)
     return mat
 
@@ -1589,7 +1608,8 @@ def build_mirror(looks):
     fn.exec_call("PrimitiveComponent:SetCastShadow", self_=glass, NewCastShadow=False)
     size = fn.f("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
     half = lambda c: fn.f(M + "Max", A=fn.f(M + "FTrunc", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "BreakVector2D", pin=c, InVec=size), B=0.5)), B=64)  # noqa: E731
-    rt = fn.exec_call("KismetRenderingLibrary:CreateRenderTarget2D", Width=half("X"), Height=half("Y"), Format="RTF_RGBA16f")
+    rt = fn.exec_call("KismetRenderingLibrary:CreateRenderTarget2D", Width=half("X"), Height=half("Y"), Format="RTF_RGBA8")
+    other_set(fn, out(rt), "TargetGamma", "/Script/Engine.TextureRenderTarget", 2.2)
     made = fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=glass, ElementIndex=0,
                         SourceMaterial=MIRROR_MATERIAL + ".M_LundenMirror", OptionalName="None")
     fn.exec_call("MaterialInstanceDynamic:SetTextureParameterValue", self_=out(made), ParameterName="Reflection",
@@ -1607,6 +1627,12 @@ def build_mirror(looks):
     other_set(fn, cap, "TextureTarget", sc, out(rt))
     other_set(fn, cap, "bCaptureEveryFrame", "/Script/Engine.SceneCaptureComponent", False)
     other_set(fn, cap, "bCaptureOnMovement", "/Script/Engine.SceneCaptureComponent", False)
+    # #2904/#2948: indoors the light is a post-process material (build_window_light.py M_LundenWindowDaylight, on the sky's
+    # Weather component; the game has no Lumen at any level). The default source, SceneColorHDR, is copied before any
+    # post-processing, and without a view state Unreal skips every post-process material: the room came out black.
+    # So the capture takes the displayed picture, as render_view and the report's and bestiary's cameras do.
+    other_set(fn, cap, "CaptureSource", "/Script/Engine.SceneCaptureComponent", "SCS_FinalColorLDR")
+    other_set(fn, cap, "bAlwaysPersistRenderingState", "/Script/Engine.SceneCaptureComponent", True)
     other_set(fn, cap, "bEnableClipPlane", sc, True)
     fn.set("Avatar", out(fn.exec_call(me + "SelfAvatar"), "Avatar"))
     fn.finish()
@@ -2000,6 +2026,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 Path(mirror_glass.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
                  json.dumps(rest_legs_up()).encode(), json.dumps(mirror_rows(json.loads(data_text))).encode(),
@@ -2025,7 +2052,7 @@ def main(argv):
     if "--mirror-only" in argv:
         if missing:
             raise RuntimeError(f"Build the existing avatar looks before updating the mirror: {missing}")
-        mirror_on_nanite(ASSETS.load_asset(MIRROR_MATERIAL))
+        build_mirror_material()
         build_mirror(data)
         ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
         for package in (MIRROR_MATERIAL, MIRROR, COMPONENT):

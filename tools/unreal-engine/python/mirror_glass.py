@@ -12,6 +12,25 @@ import struct
 # src/mirror.js mirrorMaterial and litMirrorMaterial (with and without the glints texture in the key)
 GLASS = re.compile(r"^std_ffffff_(r5_m10_e4a4a4a|r30_m10_e262626)_tex(_t[0-9a-f]+)?$")
 TINTED = re.compile(r"^std_ffffff_r15_m0_tex_t[0-9a-f]+$")  # SKOGSGRÄNSEN's tint over its glass: no live picture (#2490)
+# The displayed colour (sRGB, tone-mapped) back to exposed linear light: the inverse of neutral_tonemap.py's OETF_HLSL and
+# NEUTRAL_HLSL, with the same constants. White is held at .995 (12 x paper white): the curve only reaches 1 at infinity.
+SCENE_HLSL = """
+float3 v = saturate(Shown);
+float3 color = lerp(pow((v + 0.055) / 1.055, 2.4), v / 12.92, float3(v <= 0.04045));
+const float StartCompression = 0.8 - 0.04;
+const float Desaturation = 0.15;
+color = min(color, 0.995);
+float newPeak = max(color.r, max(color.g, color.b));
+if (newPeak > StartCompression)
+{
+    float d = 1. - StartCompression;
+    float peak = d * d / (1. - newPeak) - d + StartCompression;
+    float g = 1. - 1. / (Desaturation * (peak - newPeak) + 1.);
+    color = max((color - newPeak * g) / (1. - g), 0.) * (peak / newPeak);
+}
+float low = min(color.r, min(color.g, color.b));
+return color + (low < 0.04 ? sqrt(low / 6.25) - low : 0.04);
+"""
 OUT = 0.1  # cm the picture's plane lies in front of the glass face, as the hall's own plane
 
 
