@@ -1,4 +1,5 @@
 [
+  {"id": 1938, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet har skyltarna hela Å, Ä och Ö, så att det står NÖDUTGÅNG i klubbhuset.", "issues": [2990]},
   {"id": 1937, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet visar alla speglar i lägenheten rummet och dig själv, utom den kopparfärgade ovanför sekretären.", "issues": [2904, 2948]},
   {"id": 1936, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet är kylens stål och kranarnas krom ljusa i stället för nästan svarta.", "issues": [2863, 2902]},
   {"id": 1935, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet är det stekta äggets vita ljus igen i stället för mörk.", "group": "kitchen", "issues": [2905]},
