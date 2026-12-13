@@ -17,6 +17,7 @@ export async function exportHomeThings(world) {
     const [{ Wand, headband }, { AirFryer }, { Cloth }, { Chicken }, { buildFish }, { FriesBag }, { BeerShelf }] = await Promise.all(
       [import('../../src/toys.js'), import('../../src/airfryer.js'), import('../../src/cloth.js'), import('../../src/chicken.js'), // (literal paths: sources.mjs follows them)
         import('../../src/fishfingers.js'), import('../../src/fries.js'), import('../../src/beershelf.js')]);
+    Math.random = wateringRandom(SEED); // again: the modules load in any order and draw while they do
     const camera = new THREE.PerspectiveCamera(), fridges = world.lids.filter((l) => l.kind === 'fridge');
     const fridge = fridges.find((l) => !l.freezer), freezer = fridges.find((l) => l.freezer);
     if (!fridge || !freezer) throw Error('Missing L1007 fridge or freezer');
