@@ -1,4 +1,5 @@
 [
+  {"id": 1940, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet blir hästhagen vit när snön ligger.", "issues": [2963]},
   {"id": 1939, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet går persienner och gardiner hela vägen även om bilden hackar när du trycker.", "issues": [2850]},
   {"id": 1938, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet har skyltarna hela Å, Ä och Ö, så att det står NÖDUTGÅNG i klubbhuset.", "issues": [2990]},
   {"id": 1937, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet visar alla speglar i lägenheten rummet och dig själv, utom den kopparfärgade ovanför sekretären.", "issues": [2904, 2948]},
