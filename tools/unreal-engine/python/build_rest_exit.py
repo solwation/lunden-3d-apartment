@@ -151,9 +151,11 @@ def stand_up(bp):
 
 def defaults(bp, rows, spots):
     cdo = u.get_default_object(bp.generated_class())
-    items = list(cdo.get_editor_property("SpotItem"))
+    # A spot is its place. Its item is only the nearest exported mesh, and that id changes when the export splits or
+    # renames a neighbour (#3109: the courtyard swings' was a parked bicycle), so the ids are refreshed from the export.
+    items = [row["item"] for row in spots]
     eyes = list(cdo.get_editor_property("SpotEye"))
-    if len(eyes) != len(spots) or items != [row["item"] for row in spots]:
+    if len(eyes) != len(spots) or any((eye - u.Vector(*row["eye"]["unreal"])).length() > 0.05 for eye, row in zip(eyes, spots)):
         raise RuntimeError("The baked BPC_LundenRest does not match the current rest spot export")
     keep = [True] * len(spots)
     indices, positions, seen = [], [], set()
@@ -165,7 +167,7 @@ def defaults(bp, rows, spots):
         keep[i] = row["preserveEntry"]
         indices.extend([i] * len(row["candidates"]))
         positions.extend(u.Vector(*candidate) for candidate in row["candidates"])
-    return cdo, {"ExitKeepEntry": keep, "ExitCandidateSpots": indices, "ExitCandidates": positions}
+    return cdo, {"SpotItem": items, "ExitKeepEntry": keep, "ExitCandidateSpots": indices, "ExitCandidates": positions}
 
 
 def main(check):
