@@ -33,9 +33,11 @@ export const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color
 const textured = (map, extra = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, map, roughness: 0.5, ...extra });
 
 const T = FINISH;
+const worktopStone = tileTexture({ tw: 0.6, th: 0.6, color: T.counter, mottle: 0.05, grout: null, ppm: 300, seed: 7 });
+worktopStone.name = 'worktop-stone'; // #2813: the Unreal export keeps this canvas by name (kitchen and laundry share the mesh)
 const M = {
   front: std(T.kitchenFront, { roughness: 0.55 }),
-  counter: textured(tileTexture({ tw: 0.6, th: 0.6, color: T.counter, mottle: 0.05, grout: null, ppm: 300, seed: 7 }), { roughness: 0.55 }),
+  counter: textured(worktopStone, { roughness: 0.55 }),
   handle: std(T.handle, { roughness: 0.45, metalness: 0.3 }),
   steel: std(T.steel, { roughness: 0.32, metalness: 0.35 }),
   steelDark: std(0x8f9497, { roughness: 0.35, metalness: 0.35 }),

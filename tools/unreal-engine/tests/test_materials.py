@@ -27,7 +27,8 @@
      same material: a `mesh` selector that misses a sibling (Hus L's screen walls) would send it to the key's catch-all.
   9. (#2425) the A/B/C windows' soldier courses (src/surroundings.js openingTexture, map `site-opening-soldiers`) are in
      the export, every key drawing them carries that canvas as its GLB base colour texture, and no rule replaces it, so
-     they cannot fall back to Interchange's plain white instance (the wide white surround #2425 found).
+     they cannot fall back to Interchange's plain white instance (the wide white surround #2425 found). #2813: the same
+     for L1007's stone worktop (src/interior.js worktopStone, map `worktop-stone`), which rendered white.
  10. (#2448) a rule never makes a double-sided web surface single-sided: every mesh whose GLB material is `doubleSided`
      (the web's THREE.DoubleSide, the export's `_ds`), in every zone, reaches a two-sided material when a rule replaces
      Interchange's instance (which keeps the glTF flag), unless the rule says why one side is enough (`singleSided`).
@@ -91,7 +92,8 @@ GRASS_MAP = "shared-grass-detail"  # src/grass.js grassTexture's name; measureme
 # instance loses, and colour-map names that carry a class themselves (src/roofsurface.js roofMap, src/asphaltsurface.js)
 PATTERNED = ("brick", "roof", "asphalt", "paving")
 MAP_CLASS = {"roof-surface": "roof", "asphalt-aggregate-colour": "asphalt"}
-SOLDIER_MAP = "site-opening-soldiers"  # #2425: src/surroundings.js openingTexture's name
+# fixed surfaces whose canvas travels by name: #2425 src/surroundings.js openingTexture, #2813 src/interior.js worktopStone
+NAMED_CANVASES = {"soldier courses": "site-opening-soldiers", "stone worktop": "worktop-stone"}
 
 
 def hex_channels(text):
@@ -706,24 +708,22 @@ def main(argv):
                 elif reach and sum(len(w) for w in reach.values()) > 1:
                     shared += 1
         print(f"shared web canvases (#2416): {canvases} look(s), {shared} drawn on several meshes, each mesh on the same material")
-        # 9. #2425: the soldier courses keep their canvas (a plain white key drew a wide white band round every window)
-        soldier = sorted(k for k, v in export_materials.items()
-                         if v.get("map") == SOLDIER_MAP or any(l.get("map") == SOLDIER_MAP for l in v.get("looks", [])))
-        if not soldier:
-            errors.append(f"no export key draws the soldier courses (map {SOLDIER_MAP}): openingTexture lost its name?")
-        textured = set()
-        for name in sorted(os.listdir(export_dir)):
-            if name.endswith(".glb"):
-                for m in glb_json(os.path.join(export_dir, name)).get("materials", []):
-                    if m.get("name") in soldier and "baseColorTexture" in m.get("pbrMetallicRoughness", {}):
-                        textured.add(m["name"])
-        for key in soldier:
-            if key not in textured:
-                errors.append(f"soldier-course key {key} has no base colour texture in its GLB")
-            hit = next((r for rx, mx, r in rule_rx if rx.search(key)), None)
-            if hit:
-                errors.append(f"soldier-course key {key}: rule {hit['match']} replaces its canvas with {hit['material']}")
-        print(f"soldier courses (#2425): {', '.join(soldier) or 'none'}, each with its canvas in the GLB")
+        # 9. #2425, #2813: the soldier courses and the stone worktop keep their canvas (both were plain white without it)
+        textured = {m["name"] for name in sorted(os.listdir(export_dir)) if name.endswith(".glb")
+                    for m in glb_json(os.path.join(export_dir, name)).get("materials", [])
+                    if "baseColorTexture" in m.get("pbrMetallicRoughness", {})}
+        for label, map_name in NAMED_CANVASES.items():
+            keys = sorted(k for k, v in export_materials.items()
+                          if v.get("map") == map_name or any(l.get("map") == map_name for l in v.get("looks", [])))
+            if not keys:
+                errors.append(f"no export key draws the {label} (map {map_name}): the web texture lost its name?")
+            for key in keys:
+                if key not in textured:
+                    errors.append(f"{label} key {key} has no base colour texture in its GLB")
+                hit = next((r for rx, mx, r in rule_rx if rx.search(key)), None)
+                if hit:
+                    errors.append(f"{label} key {key}: rule {hit['match']} replaces its canvas with {hit['material']}")
+            print(f"{label}: {', '.join(keys) or 'none'}, each with its canvas in the GLB")
 
         # 11. #2435: the web's unlit labels stay unlit (a lit plate takes the wall's light and goes dark in a dark room)
         with open(mpath, encoding="utf-8") as f:

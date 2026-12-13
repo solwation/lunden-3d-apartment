@@ -6436,6 +6436,11 @@ and mipmapped), and the key stays on Interchange's textured instance. Hus L has 
 `tests/test_materials.py` fails when no key draws that canvas, a key lacks it in its GLB or a rule replaces it, and
 `check_site_details.py` checks the imported instance. Results: [#2425 verification](../verification/2425/README.md).
 
+**Stone worktop (#2813, #2903).** `std_ffffff_r55_m0_tex`, the worktop that the kitchen and the laundry share as one merged
+mesh, lost its canvas the same way and rendered white. `src/interior.js` names the canvas `worktop-stone` and the export
+keeps it (`std_ffffff_r55_m0_tex_worktop_stone`, 0.6 m repeat through KHR_texture_transform). A fixed fitting's canvas
+travels only when its texture has a name listed in `exportMaterial`; unnamed ones keep their plain base colour.
+
 `tests/check_site_details.py` (commandlet, `run-python.ps1`) reads these keys and the river keys from `Import/*.glb` and
 fails when any of them falls back to another material in the world levels: the rails, letters and hedges must keep
 Interchange's textured instance with the GLB's image size (rails masked and two-sided), the river keys their
