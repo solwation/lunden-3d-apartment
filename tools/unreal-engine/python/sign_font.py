@@ -14,7 +14,6 @@ import unreal as u
 PACKAGE, NAME = "/Game/Lunden/Generated/Fonts", "F_LundenSign"
 PATH = f"{PACKAGE}/{NAME}"
 TAG, VERSION = "Lunden.SignFont", "1"
-LETTERS = "ÅÄÖåäö"
 OPTIONS = {
     "font_name": "Roboto", "enable_bold": True, "height": 32.0,
     "use_distance_field_alpha": True, "distance_field_scale_factor": 16, "enable_antialiasing": False,
