@@ -50,6 +50,7 @@ function hobModels(world, ids, fridgeSlots, formatVersion, copyGeometry, nameMat
   function part(mesh, id) {
     const material = nameMaterial(mesh.material.clone(), id + '-material');
     if (material.opacity < 1 && !material.transparent) material.opacity = 1;
+    if (material.opacity >= 1) material.transparent = false; // #2905: the fried egg's white is solid; as glTF BLEND it renders dark in Unreal
     const node = new THREE.Mesh(copyGeometry(mesh.geometry, false), material);
     node.name = id;
     node.userData = { id, zone: HOB_ZONE, kind: 'interactive', ...(mesh.castShadow ? {} : { castShadow: false }) };

@@ -1400,6 +1400,9 @@ place and the tap. The oven (#2872), the grills (#2873) and the hob's remaining 
   looks along `EGG.seconds` / `EGG.burnAt` (raw, half, cooked, burnt). It also names the egg carton's stored thing, the
   kitchen tap and a box round the fridge's slots. The pan's drawer gets the front-only E box that the utensil drawer has
   (#2814), so the pan in the open drawer can be reached. The export runs on its own seeded random after the coffee zone.
+  A fully opaque part is exported as opaque even when the web's material is `transparent` (#2905: the cooked and burnt
+  egg's white; as glTF `BLEND` it rendered dark). `node tools/unreal-engine/tests/opaque-blend-export.mjs EXPORT_DIR`
+  checks every zone for such materials.
 - **`BP_LundenHob`** (`build_hob.py`, level `Generated/Kitchen/Level_l1007_hob`). E on the hob's glass switches it on and
   off, not in a power cut ("Strömmen är borta"). A power cut switches it off (`main.js` `power.onCut`). With the pan in the
   hand, E on the hob stands it on the front zone. With a raw egg, E on the pan or the hob cracks it into the pan, which

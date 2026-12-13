@@ -1,4 +1,5 @@
 [
+  {"id": 1935, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet är det stekta äggets vita ljus igen i stället för mörk.", "group": "kitchen", "issues": [2905]},
   {"id": 1934, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet finns trollstavarna, enhörningsdiademet, airfryern, disktrasan och mer mat i kylen och frysen på plats.", "issues": [2857, 2861, 2862, 2907]},
   {"id": 1933, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet är bänkskivorna i köket och tvättstugan grå sten i stället för vita.", "group": "kitchen", "issues": [2813, 2903]},
   {"id": 1932, "date": "2026-12-12", "platform": "unreal", "text": "I spelet står skärbrädan nu lutad mot stänkskyddet mellan diskhon och spisen, på samma plats som på webben.", "issues": [2812]},
