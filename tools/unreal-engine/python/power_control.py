@@ -7,6 +7,7 @@ from pathlib import Path
 import unreal as u
 
 import player_parts as pp
+import sign_font
 import power_audio
 from build_pilot_doors import interaction_target
 
@@ -346,6 +347,7 @@ def build(actors, door, listener, project, spec, cabinet, leds, add_target, add_
     feedback.set_actor_hidden_in_game(True)
     feedback.set_actor_enable_collision(False)
     text = feedback.get_component_by_class(u.TextRenderComponent)
+    sign_font.use(text)
     text.set_text_material(feedback_material(signature))
     text.set_editor_property("world_size", 3.5)
     text.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)

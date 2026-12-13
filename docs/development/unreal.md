@@ -2933,6 +2933,14 @@ stopping) within 0.7 dB on the first three harmonics, −3 dB on the fourth and 
 (silent live mixer, like `test_audio_render`) rides Hus L and A and checks the order and places of the sounds, the hum
 only while driving and a power cut; `tests/lift-audio-browser.cjs` renders the web's own functions offline and
 `tests/lift-audio-compare.py` compares them with the baked waves, the mixer takes and a model of the hum.
+While a lift is out of earshot, or without an audio device (`-nosound`), the spawn gives no component: `SoundHum` then
+leaves the hum alone and tries again the next frame (#2791).
+
+**Letters of 3D texts (#2990).** The engine's default TextRender font, `RobotoDistanceField`, has its glyph boxes cut just
+above the capitals: Å lost its ring and Ä and Ö most of their dots. `sign_font.py` makes `F_LundenSign` in
+`Generated/Fonts` from the engine's own `Roboto-Bold.ttf` (Windows only, through GDI; elsewhere the engine's font stays, with
+a warning in the log). A builder that spawns a TextRender calls `sign_font.use(component)`; a new one should too. The versioned
+name tags over other players (`build_network_peers.py`) and the Nerf score board (`build_nerf.py`) still use the engine's font.
 
 **Saved lifts (#2599).** As the web keeps each lift's `saveState` (stop, height, goal, open doors) in the home (`keep.js`
 part `lift`, `lunden.playerWorld`), `BP_LundenLift` keeps it in the active player's save: `lift.<house>.at`, `.height`

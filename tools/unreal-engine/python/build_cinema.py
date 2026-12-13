@@ -26,6 +26,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import sign_font
 import cinema_widget as widget
 from build_clubhouse import LEVEL, PROJECT
 from build_drawings import ensure_asset, save
@@ -762,6 +763,7 @@ def words(actors, label, role, centre, yaw_deg, out, up, size, colour, vertical)
     actor = mark(actors.spawn_actor_from_class(u.TextRenderActor, at, yaw(yaw_deg)), label, role)
     text = actor.get_component_by_class(u.TextRenderComponent)
     text.set_mobility(u.ComponentMobility.MOVABLE)
+    sign_font.use(text)
     text.set_text(u.Text(""))
     text.set_horizontal_alignment(u.HorizTextAligment.EHTA_CENTER)
     text.set_vertical_alignment(vertical)

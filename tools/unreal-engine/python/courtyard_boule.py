@@ -11,6 +11,7 @@ import boule_rules as rules
 import boule_shared as shared
 import pad_input
 import player_parts as pp
+import sign_font
 
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "boule-contract.json"
 CONTRACT = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
@@ -501,7 +502,7 @@ def build(folder, spawner, scoreboard):
         words = spawner.spawn_actor_from_class(u.TextRenderActor, at + normal * 1.0, u.Rotator(yaw=180, pitch=90 - tilt))
         words.set_actor_label("Boule button label " + label)
         words.tags = [u.Name(f"boule:button-label:{i}")]
-        label_text = words.get_component_by_class(u.TextRenderComponent)
+        label_text = sign_font.use(words.get_component_by_class(u.TextRenderComponent))
         label_text.set_editor_properties({"text": label, "world_size": 3.4, "text_render_color": u.Color(255, 255, 255, 255),
                                           "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                           "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})

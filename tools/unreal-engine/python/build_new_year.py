@@ -38,6 +38,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import patio_glass_runtime as patio
 import player_parts as pp
+import sign_font
 import river_material
 from build_network_peers import local_value
 from river_fish import custom, expr, primitive, mask, linear
@@ -696,6 +697,7 @@ def build_level(cls, C, tv_contract, assets):
             comp.set_editor_properties({"horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                         "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER,
                                         "world_size": 10.0, "text_render_color": u.Color(r=rgb[0], g=rgb[1], b=rgb[2], a=255)})
+            sign_font.use(comp)
             comp.set_editor_property("text", "")
             comp.set_text_material(assets["text"])
             comp.set_hidden_in_game(True)

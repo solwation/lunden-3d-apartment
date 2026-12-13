@@ -1,6 +1,6 @@
 """#2702: the other yard bicycles on the ordinary L_Lunden (-WithRhi), from the ordinary game camera.
 
-For three yard bikes other than #2357's (export-yard-bicycle.js bicyclesMeasurements, build_yard_bicycle.py):
+For three yard bikes other than #2357's and one in the garage (#3032; export-yard-bicycle.js bicyclesMeasurements, build_yard_bicycle.py):
 stand in the aisle behind
 it, aim at it and press E (the stock pick and use path); it leaves its rack backwards to its measured exit and only that
 bike's parts move; W rides it and both wheels keep contact with the ground under them (the frame pitched between them,
@@ -67,7 +67,9 @@ def chosen():
     second = next((b for b in others if b["rack"] != first["rack"]), others[1])
     third = next(b for b in others if b not in (first, second))
     # (the courtyard's ramp by Hus L's east gable, src/config.js COURTYARD ramp: x 11.6-13.5, z 11.5-24.5, 0.9 m)
-    return [("yard-a", first, False, None), ("yard-b", second, False, (1255.0, 1250.0, 2350.0)), ("yard-c", third, True, None)]
+    garage = max((b for b in bikes if b["area"] == "garage"), key=room)  # #3032: its own parts since the racks were thinned
+    return [("yard-a", first, False, None), ("yard-b", second, False, (1255.0, 1250.0, 2350.0)), ("yard-c", third, True, None),
+            ("garage-a", garage, False, None)]
 
 
 @u.AutomationScheduler.add_latent_command
@@ -288,6 +290,7 @@ def bicycles_test():
             # (main.js: "Här finns ingen säker plats att kliva av."), then the bike rolls on out of the ramp
             yield from input_key("E", .075)
             row["slope"]["dismountRefusedOnRamp"] = bool(get("Active"))
+            row["slope"]["riderAfterE"] = xyz(rider.get_actor_location())
             require(get("Active"), f"{area}: E between the ramp's walls must keep the rider on the bike")
             controller.set_control_rotation(u.Rotator(pitch=-12, yaw=-90))
             yield from input_key("W", 1.0, 4)

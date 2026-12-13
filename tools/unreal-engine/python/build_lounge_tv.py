@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
+import sign_font
 import tv_hand
 import tv_shared
 from build_network_peers import local_value
@@ -573,6 +574,7 @@ def caption_actor(actors, tv, screen, housing, root, tag):
     comp.set_editor_properties({"horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                 "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_TOP,
                                 "world_size": CAPTION["size"], "text_render_color": u.Color(240, 240, 240, 255)})
+    sign_font.use(comp)
     comp.set_editor_property("text", "")
     text.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
     return text

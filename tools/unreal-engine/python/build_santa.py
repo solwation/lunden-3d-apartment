@@ -38,6 +38,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import patio_glass_runtime as patio
 import player_parts as pp
+import sign_font
 import river_fishing_input as inputs
 from build_drawings import ensure_asset
 from build_network_peers import local_value
@@ -819,6 +820,7 @@ def text_actor(actors, label, words, size, colour, material):
     comp = t.text_render
     comp.set_editor_properties({"horizontal_alignment": u.HorizTextAligment.EHTA_CENTER, "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER,
                                 "world_size": size, "text_render_color": colour})
+    sign_font.use(comp)
     comp.set_editor_property("text", words)
     comp.set_text_material(material)
     comp.set_mobility(u.ComponentMobility.MOVABLE)

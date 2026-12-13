@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_network as net  # noqa: E402
 import pad_input  # noqa: E402
 import player_parts as pp  # noqa: E402
+import sign_font  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 from build_clubhouse import material, rgb_linear  # noqa: E402
 from build_network_peers import local_value, split, string_eq, STRINGS  # noqa: E402
@@ -552,7 +553,7 @@ def build_site(c, cls):
     line = actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(board["centre"][0], board["centre"][1], board["centre"][2] + 32))
     line.set_actor_label("Picnic line")
     line.tags = [u.Name(TAG), u.Name("picnic:line")]
-    text = line.text_render
+    text = sign_font.use(line.text_render)
     text.set_editor_properties({"world_size": 6.0, "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                 "text_render_color": u.Color(r=24, g=36, b=64, a=255)})
     text.set_mobility(u.ComponentMobility.MOVABLE)

@@ -22,6 +22,7 @@ import billiard_physics as physics
 import billiard_rules as rules
 import billiard_shared as share
 import player_parts as pp
+import sign_font
 from build_clubhouse import LEVEL, PROJECT, material
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
@@ -427,7 +428,7 @@ def text(actors, at, rotation, size, label, colour=(243, 240, 229)):
     component.set_editor_properties({"world_size": size, "text_render_color": u.Color(b=colour[2], g=colour[1], r=colour[0], a=255),
                                      "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                      "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
-    return component
+    return sign_font.use(component)
 
 
 def install(world, actors, contract, cls, door):

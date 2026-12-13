@@ -9,6 +9,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import sign_font
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
 
@@ -234,6 +235,7 @@ def signage(actors, spec):
         actor = mark(actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*row["at"]), yaw(angle)),
                      f"{row['text']} {i + 1}", "clubhouse:sign")
         text = actor.get_component_by_class(u.TextRenderComponent)
+        sign_font.use(text)
         text.set_text(u.Text(row["text"]))
         text.set_horizontal_alignment(u.HorizTextAligment.EHTA_CENTER)
         text.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_CENTER)

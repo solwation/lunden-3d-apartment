@@ -38,6 +38,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import sign_font
 import build_network as net  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 from build_clubhouse import LEVEL, PROJECT, material  # noqa: E402
@@ -652,6 +653,7 @@ def label(actors, at, size, words, colour, name):
     comp.set_editor_properties({"world_size": size, "text_render_color": u.Color(b=rgb[2], g=rgb[1], r=rgb[0], a=255),
                                 "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                 "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
+    sign_font.use(comp)
     comp.set_editor_property("text", words)
     comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     return comp

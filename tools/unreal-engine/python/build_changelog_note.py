@@ -9,6 +9,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import sign_font
 from build_drawings import ensure_asset, save
 from build_interaction import DOOR, LISTENER, attach, interactable, visibility_pick, yaw
 import changelog_note_widget as widget
@@ -125,6 +126,7 @@ def install(actors, spec, cls, fingerprint, door_id=None):
     title = mark(actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*position(spec, 1.6, 3.2)), yaw(-90)),
                  "Ändringar", "title")
     text = title.get_component_by_class(u.TextRenderComponent)
+    sign_font.use(text)
     text.set_text(u.Text("Ändringar"))
     text.set_horizontal_alignment(u.HorizTextAligment.EHTA_CENTER)
     text.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_CENTER)

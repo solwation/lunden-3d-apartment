@@ -581,6 +581,10 @@ def sound_functions(bp, me):
                        Location=f"(X=0.0,Y=0.0,Z={EAR - 10:.1f})", LocationType="KeepRelativeOffset",
                        bStopWhenAttachedToDestroyed=True, bAutoDestroy=True)
         g.set(var, voice)
+    # the spawn gives no component while the lift is out of earshot (or without an audio device): try again next frame
+    whirring = lambda h: h.pure("KismetSystemLibrary:IsValid", Object=h.get("Whirr"))
+    g.branch(g.op("BooleanAND", A=playing(g), B=whirring(g)))
+    for var in ("Hum", "Whirr"):
         g.run("AudioComponent:FadeIn", target=g.get(var), FadeInDuration=lift_audio.FADE_IN, FadeVolumeLevel=1.0,
               StartTime=0.0, FadeCurve="Linear")
     g.set("HumHz", lift_audio.HUM_HZ)
@@ -602,15 +606,17 @@ def sound_functions(bp, me):
             g.set(var, value)
     g.run("AudioComponent:SetPitchMultiplier", target=g.get("Hum"),
           NewPitchMultiplier=g.op("Divide_DoubleDouble", A=g.get("HumHz"), B=lift_audio.HUM_BAKED_HZ))
+    g.branch(whirring(g))
     g.run("AudioComponent:SetVolumeMultiplier", target=g.get("Whirr"),
           NewVolumeMultiplier=g.op("Divide_DoubleDouble", A=g.get("WhirrGain"), B=lift_audio.WHIRR_GAIN))
     g = g.fork(idle, 900)
     g.branch(playing(g))
-    for var in ("Hum", "Whirr"):
+    for var, sounding in (("Hum", None), ("Whirr", whirring)):
+        if sounding:
+            g.branch(sounding(g))
         g.run("AudioComponent:FadeOut", target=g.get(var), FadeOutDuration=lift_audio.FADE_OUT, FadeVolumeLevel=0.0,
               FadeCurve="Linear")
-    for var in ("Hum", "Whirr"):
-        g.step(g.g.add_set_member_variable_node(var))  # cleared: the faded voices destroy themselves
+        g.step(g.g.add_set_member_variable_node(var))  # cleared: the faded voice destroys itself
 
     # what the next frame compares with; the log keeps the last HEARD_MAX
     g, _ = pp.function(bp, "SoundKeep")
