@@ -306,7 +306,14 @@ def run():
             settle_storage = max(r["seconds"] for r in STORAGE.values()) + 0.25
             for opened in (True, False):
                 request = "OpenDoor" if opened else "CloseDoor"
-                for i in STORAGE:
+                guarded = [i for i, row in STORAGE.items() if row.get("blockedBy")]
+                if not opened:  # #2849: the fridge and the freezer do not shut while one of their drawers is out
+                    for i in guarded:
+                        n = count(act[i])
+                        act[i].call_method(request)
+                        if count(act[i]) != n or not act[i].get_editor_property("TargetOpen"):
+                            problems.append(f"{i}: shut with a drawer out")
+                for i in sorted(STORAGE, key=lambda i: i in guarded):  # the drawers before their door
                     act[i].call_method(request)
                     act[i].call_method(request)
                 yield from seconds(settle_storage)
