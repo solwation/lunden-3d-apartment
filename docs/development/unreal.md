@@ -2371,7 +2371,9 @@ sky's brightness and the locked exposure.
     Lunden world `BP_LundenSky` disables the ambient cubemap blend and captured SkyLight, and its unbound Weather
     component selects None for global illumination and reflections. `M_LundenWindowDaylight` samples the existing
     linear cube at its diffuse-convolution mip and applies the GBuffer diffuse colour and ambient occlusion.
-    A gain of 1.12 is a *guess* calibrated against the saved image comparisons. The existing default-lit window
+    The pass also gives metals the room's light (#2863): the specular colour above a dielectric's 4 % × the same
+    irradiance × Karis' environment BRDF fit, since the game has no reflections and a metal has almost no diffuse
+    colour. A gain of 1.12 is a *guess* calibrated against the saved image comparisons. The existing default-lit window
     correction stays in the same pass and the weather parameter carries the storm flash. This is a GBuffer
     approximation for special shading models. Direct sun specular uses 0.50. The [paired sun contribution
     measurements](../verification/2424/direct-sun-parity/) gave the initial 0.53, and the [bridge railing
