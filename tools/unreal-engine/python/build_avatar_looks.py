@@ -42,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
 import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
 import avatar_social  # noqa: E402  #2672: the greeter's wave
+import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
@@ -1262,7 +1263,115 @@ def build_mirror_material():
     MATS.connect_material_expressions(flip, "", tex, "UVs")
     MATS.connect_material_property(tex, "RGB", u.MaterialProperty.MP_EMISSIVE_COLOR)
     MATS.recompile_material(mat)
+    mirror_on_nanite(mat)
     return mat
+
+
+def mirror_on_nanite(mat):
+    """#2904: the imported glasses that wear M_LundenMirror may be Nanite meshes; a cooked game draws the default material
+    on those without the usage."""
+    usage = u.MaterialUsage.MATUSAGE_NANITE
+    if not MATS.has_material_usage(mat, usage):
+        MATS.set_base_material_usage(mat, usage, True)
+        MATS.recompile_material(mat)
+    if not MATS.has_material_usage(mat, usage):
+        raise RuntimeError("Could not set the Nanite usage of " + MIRROR_MATERIAL)
+
+
+# #2904: one capture and one render target serve every mirror, as the web's shared Reflector target (src/reflections.js
+# updateReflections): the best glass within MIRROR_REACH wears the live picture, the others keep their imported glass.
+MIRROR_REACH = 400.0  # cm: src/reflections.js MAX_DIST
+MIRROR_STOREY = 200.0  # cm between eye and glass centre: the web compares levels (*guess*: under a storey, over a standing eye)
+MIRROR_HOME = 3000.0  # cm from the hall mirror within which missing glasses are looked up (*guess*: the flat, its patio)
+MIRROR_BURST = 30  # frames captured whatever WasRecentlyRendered says, after a new glass or a jump (*guess*)
+MIRROR_PICK = ("ResolveGlasses", "ResolveWhenDue", "Consider", "PickMirror", "Activate")
+VALID = "/Script/Engine.KismetSystemLibrary:IsValid"
+
+
+def build_mirror_pick(bp):
+    """Index 0 is the hall's own plane (Glass), i + 1 the imported glass MirrorTags[i]; BestIndex -1: no mirror in use.
+    The imported glass keeps its shape and follows its door or moved furniture; only its material is swapped."""
+    me = MIRROR_CLASS + ":"
+    smc = u.StaticMeshComponent.static_class()
+
+    # ResolveGlasses(): the streamed actors' mesh components; a missing or unloaded one is looked up again
+    fn = Fn(bp, "ResolveGlasses", [])
+    loop = fn.macro("ForEachLoop", Array=fn.get("MirrorTags"))
+    index = out(loop, "Array Index")
+    fn.cur = out(loop, "LoopBody")
+    _, fn.cur = fn.branch(fn.f(VALID, Object=get_at(fn, fn.get("MirrorGlass"), index)))
+    found = out(fn.exec_call("GameplayStatics:GetAllActorsWithTag", Tag=out(loop, "Array Element")), "OutActors")
+    fn.cur, _ = fn.branch(fn.f(A + "Array_IsValidIndex", TargetArray=found, IndexToTest=0))
+    comp = cast(fn, fn.f("Actor:GetComponentByClass", self_=get_at(fn, found, 0), ComponentClass="/Script/Engine.StaticMeshComponent"), smc)
+    fn.exec_call(A + "Array_Set", TargetArray=fn.get("MirrorGlass"), Index=index, Item=comp, bSizeToFit=True)
+    BP.compile_blueprint(bp)
+
+    # ResolveWhenDue(Delta, Eye): once a second, at home
+    fn = Fn(bp, "ResolveWhenDue", [("Delta", REAL), ("Eye", VECTOR)])
+    fn.set("SinceResolve", fn.f(M + "Add_DoubleDouble", A=fn.get("SinceResolve"), B=fn.params["Delta"]))
+    near = fn.f(M + "Less_DoubleDouble", A=fn.f(M + "Vector_Distance", V1=fn.params["Eye"], V2=fn.f("Actor:K2_GetActorLocation")), B=MIRROR_HOME)
+    fn.cur, _ = fn.branch(fn.all(near, fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("SinceResolve"), B=1.0)))
+    fn.set("SinceResolve", 0.0)
+    fn.exec_call(me + "ResolveGlasses")
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # Consider(...): keep the glass when it is the best so far (in front of it, not facing away; near and head-on wins)
+    fn = Fn(bp, "Consider", [("Index", INT), ("Centre", VECTOR), ("Normal", VECTOR), ("Eye", VECTOR), ("Forward", VECTOR)])
+    away = fn.f(M + "Subtract_VectorVector", A=fn.params["Eye"], B=fn.params["Centre"])
+    distance = fn.f(M + "VSize", A=away)
+    facing = fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "Dot_VectorVector", A=away, B=fn.params["Forward"]),
+                  B=fn.f(M + "FMax", A=distance, B=1.0))  # -1 = looking straight at it
+    score = fn.f(M + "Multiply_DoubleDouble", A=distance, B=fn.f(M + "Add_DoubleDouble", A=facing, B=2.0))
+    storey = fn.f(M + "Abs", A=fn.f(M + "BreakVector", pin="Z", InVec=away))
+    less = lambda a, b: fn.f(M + "Less_DoubleDouble", A=a, B=b)  # noqa: E731
+    fn.cur, _ = fn.branch(fn.all(
+        less(distance, MIRROR_REACH), less(storey, MIRROR_STOREY), less(facing, 0.0), less(score, fn.get("BestScore")),
+        fn.f(M + "Greater_DoubleDouble", A=fn.f(M + "Dot_VectorVector", A=away, B=fn.params["Normal"]), B=0.0)))
+    fn.set("BestScore", score)
+    fn.set("BestIndex", fn.params["Index"])
+    fn.set("BestCentre", fn.params["Centre"])
+    fn.set("BestNormal", fn.params["Normal"])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # PickMirror(Eye, Forward): with none in reach the capture stays at the hall glass (not rendered)
+    fn = Fn(bp, "PickMirror", [("Eye", VECTOR), ("Forward", VECTOR)])
+    view = {"Eye": fn.params["Eye"], "Forward": fn.params["Forward"]}
+    fn.set("BestScore", 1e9)
+    fn.set("BestIndex", -1)
+    fn.set("BestCentre", fn.f("Actor:K2_GetActorLocation"))
+    fn.set("BestNormal", fn.f("Actor:GetActorForwardVector"))
+    fn.exec_call(me + "Consider", Index=0, Centre=fn.f("Actor:K2_GetActorLocation"), Normal=fn.f("Actor:GetActorForwardVector"), **view)
+    loop = fn.macro("ForEachLoop", Array=fn.get("MirrorGlass"))
+    index = out(loop, "Array Index")
+    fn.cur = out(loop, "LoopBody")
+    fn.cur, _ = fn.branch(fn.f(VALID, Object=out(loop, "Array Element")))
+    place = fn.f("SceneComponent:K2_GetComponentToWorld", self_=out(loop, "Array Element"))
+    fn.exec_call(me + "Consider", Index=fn.f(M + "Add_IntInt", A=index, B=1),
+                 Centre=fn.f(M + "TransformLocation", T=place, Location=get_at(fn, fn.get("MirrorFronts"), index)),
+                 Normal=fn.f(M + "TransformDirection", T=place, Direction=get_at(fn, fn.get("MirrorNormals"), index)), **view)
+    BP.compile_blueprint(bp)
+
+    # Activate(): hand the live picture to BestIndex, and the previous imported glass its own material back
+    fn = Fn(bp, "Activate", [])
+    fn.cur, _ = fn.branch(fn.f(M + "NotEqual_IntInt", A=fn.get("BestIndex"), B=fn.get("ActiveIndex")))
+    steps = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(steps))
+    fn.cur = out(steps, "Then_0")
+    fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.get("ActiveIndex"), B=0))
+    fn.cur, _ = fn.branch(fn.f(VALID, Object=fn.get("ActiveGlass")))
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.get("ActiveGlass"), ElementIndex=0, Material=fn.get("ActiveFallback"))
+    fn.cur = out(steps, "Then_1")
+    fn.set("ActiveIndex", fn.get("BestIndex"))
+    fn.set("Burst", MIRROR_BURST)
+    fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("Glass"), bNewVisibility=fn.f(M + "EqualEqual_IntInt", A=fn.get("BestIndex"), B=0))
+    fn.set("ActiveGlass", fn.get("Glass"))
+    fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.get("BestIndex"), B=0))
+    fn.set("ActiveGlass", get_at(fn, fn.get("MirrorGlass"), fn.f(M + "Subtract_IntInt", A=fn.get("BestIndex"), B=1)))
+    fn.set("ActiveFallback", fn.f("PrimitiveComponent:GetMaterial", self_=fn.get("ActiveGlass"), ElementIndex=0))
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.get("ActiveGlass"), ElementIndex=0, Material=fn.get("MirrorMid"))
+    compiled(bp, MIRROR_PICK)
 
 
 def build_mirror_motion(bp):
@@ -1436,19 +1545,29 @@ def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody")
-    remove_functions(bp, ("SelfAvatar", "Setup", "Update") + rest_functions)
+    remove_functions(bp, ("SelfAvatar", "Setup", "Update") + MIRROR_PICK + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
                    "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL, "SelfLastOuterWorn": BOOL,
                    "LongSitSpots": INTS,
-                   "Reflected": VECTOR})
+                   "Reflected": VECTOR,
+                   # #2904: the other glasses and the one in use (build_mirror_pick)
+                   "MirrorTags": BP.get_array_type(BP.get_basic_type_by_name("name")), "MirrorFronts": BP.get_array_type(VECTOR),
+                   "MirrorNormals": BP.get_array_type(VECTOR),
+                   "MirrorGlass": BP.get_array_type(BP.get_object_reference_type(u.StaticMeshComponent)),
+                   "MirrorMid": BP.get_object_reference_type(u.MaterialInstanceDynamic),
+                   "ActiveGlass": BP.get_object_reference_type(u.StaticMeshComponent),
+                   "ActiveFallback": BP.get_object_reference_type(u.MaterialInterface),
+                   "BestScore": REAL, "BestIndex": INT, "BestCentre": VECTOR, "BestNormal": VECTOR,
+                   "ActiveIndex": INT, "Burst": INT, "SinceResolve": REAL})
     BP.compile_blueprint(bp)
     self_avatar(bp)
     BP.compile_blueprint(bp)
     build_mirror_motion(bp)
     build_first_person_rest(bp, avatar_cls)
+    build_mirror_pick(bp)
     me = MIRROR_CLASS + ":"
 
     # Setup(): the glass (a plane facing the actor's +X), its render target and the capture with a clip plane at the glass
@@ -1475,6 +1594,11 @@ def build_mirror(looks):
                         SourceMaterial=MIRROR_MATERIAL + ".M_LundenMirror", OptionalName="None")
     fn.exec_call("MaterialInstanceDynamic:SetTextureParameterValue", self_=out(made), ParameterName="Reflection",
                  Value=out(rt))
+    fn.set("MirrorMid", out(made))
+    fn.set("ActiveGlass", glass)
+    fn.set("ActiveIndex", -2)  # (none yet: the first Update picks)
+    fn.set("SinceResolve", 1.0)
+    fn.exec_call(A + "Array_Resize", TargetArray=fn.get("MirrorGlass"), Size=fn.f(A + "Array_Length", TargetArray=fn.get("MirrorTags")))
     add2 = fn.exec_call("Actor:AddComponentByClass", Class="/Script/Engine.SceneCaptureComponent2D", bManualAttachment=False,
                         RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
     cap = cast(fn, out(add2, "ReturnValue"), u.SceneCaptureComponent2D.static_class())
@@ -1484,8 +1608,6 @@ def build_mirror(looks):
     other_set(fn, cap, "bCaptureEveryFrame", "/Script/Engine.SceneCaptureComponent", False)
     other_set(fn, cap, "bCaptureOnMovement", "/Script/Engine.SceneCaptureComponent", False)
     other_set(fn, cap, "bEnableClipPlane", sc, True)
-    other_set(fn, cap, "ClipPlaneBase", sc, fn.f("Actor:K2_GetActorLocation"))
-    other_set(fn, cap, "ClipPlaneNormal", sc, fn.f("Actor:GetActorForwardVector"))
     fn.set("Avatar", out(fn.exec_call(me + "SelfAvatar"), "Avatar"))
     fn.finish()
     BP.compile_blueprint(bp)
@@ -1530,11 +1652,20 @@ def build_mirror(looks):
     # #2671: forward player camera pitch to mirror avatar's head
     cam_pitch = fn.f(M + "NormalizeAxis", Angle=fn.f(M + "BreakRotator", pin="Pitch", InRot=rot))
     fn.exec_call(COMPONENT_CLASS + ":SetLookAngles", self_=other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), InYaw=0.0, InPitch=cam_pitch)
-    n = fn.f("Actor:GetActorForwardVector")
-    p0 = fn.f("Actor:K2_GetActorLocation")
+    # #2904: which glass is in use (the web's one active Reflector); the glasses stream in, so look for missing ones once a second
+    fn.exec_call(me + "ResolveWhenDue", Delta=fn.params["Delta"], Eye=loc)
+    fn.exec_call(me + "PickMirror", Eye=loc, Forward=fn.f(M + "GetForwardVector", InRot=rot))
+    fn.exec_call(me + "Activate")
+    n = fn.get("BestNormal")
+    p0 = fn.get("BestCentre")
+    cap_class = "/Script/Engine.SceneCaptureComponent2D"
+    other_set(fn, fn.get("Capture"), "ClipPlaneBase", cap_class, p0)
+    other_set(fn, fn.get("Capture"), "ClipPlaneNormal", cap_class, n)
     reflect = lambda v, point: fn.f(M + "Subtract_VectorVector", A=v, B=fn.f(M + "Multiply_VectorFloat", A=n, B=fn.f(  # noqa: E731
         M + "Multiply_DoubleDouble", A=fn.f(M + "Dot_VectorVector", A=fn.f(M + "Subtract_VectorVector", A=v, B=p0) if point else v, B=n), B=2.0)))
     where = reflect(loc, True)
+    jumped = fn.f(M + "Greater_DoubleDouble", A=fn.f(M + "Vector_Distance", V1=fn.get("Reflected"), V2=where), B=50.0)  # cm in one frame
+    fn.set("Burst", fn.f(M + "SelectInt", A=MIRROR_BURST, B=fn.f(M + "Max", A=fn.f(M + "Subtract_IntInt", A=fn.get("Burst"), B=1), B=0), bPickA=jumped))
     fn.set("Reflected", where)
     forward = reflect(fn.f(M + "GetForwardVector", InRot=rot), False)
     up = reflect(fn.f(M + "GetUpVector", InRot=rot), False)
@@ -1550,13 +1681,15 @@ def build_mirror(looks):
     half_tan = fn.f(M + "DegTan", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f("PlayerCameraManager:GetFOVAngle", self_=cam), B=0.5))
     horizontal = fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "DegAtan", A=fn.f(M + "Multiply_DoubleDouble", A=half_tan, B=aspect)), B=2.0)
     other_set(fn, fn.get("Capture"), "FOVAngle", "/Script/Engine.SceneCaptureComponent2D", horizontal)
-    seen, _ = fn.branch(fn.f("PrimitiveComponent:WasRecentlyRendered", self_=fn.get("Glass"), Tolerance=0.25))
-    fn.cur = seen  # only while the glass is on screen: one extra scene render
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=fn.get("BestIndex"), B=0))
+    seen, _ = fn.branch(fn.any(fn.f("PrimitiveComponent:WasRecentlyRendered", self_=fn.get("ActiveGlass"), Tolerance=0.25),
+                               fn.f(M + "Greater_IntInt", A=fn.get("Burst"), B=0)))
+    fn.cur = seen  # only while the glass in use is on screen (or just became the one in use): one extra scene render
     fn.exec_call("SceneCaptureComponent2D:CaptureScene", self_=fn.get("Capture"))
     fn.finish()
     BP.compile_blueprint(bp)
     events_graph(bp, [("ReceiveBeginPlay", me + "Setup", None), ("ReceiveTick", me + "Update", "DeltaSeconds")])
-    compiled(bp, ["SelfAvatar", "Setup", "Update", *rest_functions])
+    compiled(bp, ["SelfAvatar", "Setup", "Update", *MIRROR_PICK, *rest_functions])
     d = u.get_default_object(bp.generated_class())
     tick = d.get_editor_property("primary_actor_tick")
     tick.set_editor_property("tick_group", u.TickingGroup.TG_POST_UPDATE_WORK)  # after the camera has moved this frame
@@ -1564,6 +1697,11 @@ def build_mirror(looks):
     d.set_editor_property("LongSitSpots", [i for i, v in enumerate(rest_legs_up()) if v])
     d.set_editor_property("GlassWidth", float(m["width"]))
     d.set_editor_property("GlassHeight", float(m["height"]))
+    glasses = mirror_rows(looks)
+    d.set_editor_property("MirrorTags", [u.Name(r["id"]) for r in glasses])
+    d.set_editor_property("MirrorFronts", [u.Vector(*r["front"]) for r in glasses])
+    d.set_editor_property("MirrorNormals", [u.Vector(*r["normal"]) for r in glasses])
+    u.log(f"LUNDEN_MIRROR_GLASSES {len(glasses)}: " + ", ".join(r["id"] for r in glasses))
     return bp
 
 
@@ -1852,6 +1990,11 @@ def rest_legs_up():
     return [bool(v) for v in spawn.get("restLegsUp", {}).get("legsUp", [])]
 
 
+def mirror_rows(looks):
+    """#2904: the flat's mirror glasses besides the hall's, from the imported export."""
+    return mirror_glass.rows(PROJECT / "Import/l1007.glb", looks["mirror"]["centre"])
+
+
 def spec_hash(data_text, parts_text, life_text, social_text):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
@@ -1859,7 +2002,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
-                 json.dumps(rest_legs_up()).encode(),
+                 json.dumps(rest_legs_up()).encode(), json.dumps(mirror_rows(json.loads(data_text))).encode(),
                  u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()
@@ -1882,9 +2025,10 @@ def main(argv):
     if "--mirror-only" in argv:
         if missing:
             raise RuntimeError(f"Build the existing avatar looks before updating the mirror: {missing}")
+        mirror_on_nanite(ASSETS.load_asset(MIRROR_MATERIAL))
         build_mirror(data)
         ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
-        for package in (MIRROR, COMPONENT):
+        for package in (MIRROR_MATERIAL, MIRROR, COMPONENT):
             if not ASSETS.save_asset(package, only_if_is_dirty=False):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_MIRROR_BUILD_OK")

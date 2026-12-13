@@ -896,7 +896,7 @@ open the map (see [Parallel work](#parallel-work-levels-and-blueprints)).
 | `/Game/Lunden/Generated/Lighting/Level_lighting` | #2283 | `build_lighting.py` | `BP_LundenSky` (sun, moon, sky, fog, clouds, weather) and 36 `BP_LundenLamp`s tagged `lamp:<id>` ([Lighting](#lighting-sky-and-weather-2283)) |
 | `/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage` | #2281 | `build_vegetation.py` | the site's trees, shrubs, courtyard plantings and vines, river bank growth and entrance boxwood as foliage instances with wind; a copy of L1007's patio hedge |
 | `/Game/Lunden/Generated/Interaction/Level_lift_buttons` | #2285 | `build_interaction.py` | the four lifts' 49 car and call buttons as interactables (they call the lifts of #2329) |
-| `/Game/Lunden/Avatar/Looks/Level_LundenMirror` | #2291 | `build_avatar_looks.py` | the hall mirror `BP_LundenMirror` at the glass of `HALL_WALL.tall`: the player's own figure in the current look |
+| `/Game/Lunden/Avatar/Looks/Level_LundenMirror` | #2291 | `build_avatar_looks.py` | the hall mirror `BP_LundenMirror` at the glass of `HALL_WALL.tall`: the player's own figure in the current look; it also serves the flat's other mirrors (#2904) |
 
 `world-levels.json` format (version 1): `map`, `gameMode` (class path; #2284's `BP_LundenGameMode` since 2026-11-21), `playerStart` (always `measurements.json#/spawn/start`) and `levels`, an ordered list of
 `{package, owner, builder, streaming, what}`. `streaming` is `always` (`LevelStreamingAlwaysLoaded`) for now; add a
@@ -3424,9 +3424,22 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   (`TG_PostUpdateWork`), the player's figure stands at the player's feet with the control yaw and walking speed, and the
   capture takes the player's camera reflected in the glass (the same view, converted to the capture's horizontal angle,
   #2620); it renders only while the glass was on
-  screen in the last 0.25 s. **Cost:** one extra scene render at half resolution while the mirror is seen, and
+  screen in the last 0.25 s, plus 30 frames after another glass takes over or the eye jumps. **Cost:** one extra scene render at half resolution while the mirror is seen, and
   `r.AllowGlobalClipPlane=True` (#2291's own commented section in `DefaultEngine.ini`), which adds the clip-plane test
   to every base-pass vertex shader; without it the wall behind the glass would hide the reflection.
+- **The flat's other mirrors (#2904).** The web hides every `Reflector` but the one in use, so the export carries only
+  the pale glints glass under it, and Unreal had a live picture in the hall alone. The same actor now serves them all
+  with its one capture and one render target, as the web's shared target does. `mirror_glass.py` finds the glasses in
+  `Import/l1007.glb` by material key: the downstairs bathroom's oval, the bathroom cabinet upstairs, LINDBYN, the
+  upstairs NISSEDAL, the closet, the vanity and the pineapple. Each frame `PickMirror` takes the best glass in front of
+  the eye (within 4 m, the web's `MAX_DIST`; near and head-on wins; within 2 m in height, a *guess*, for the web's level
+  rule). `Activate` puts `M_LundenMirror` on that imported mesh, so the picture keeps the glass' shape and follows the
+  cabinet door and moved furniture, and gives the previous glass its own material back. Still at most one extra scene
+  render per frame. SKOGSGRÄNSEN keeps its tint (#2490). The visitable flats' mirrors are plain metal on the web too
+  (`src/standardinterior.js`), and houses A, B and C have none in the export. Not carried: the web's dimmer picture in
+  the lit mirrors and the fog after a shower. `tests/mirror_glass_test.py <export>` checks the table without Unreal;
+  `tests/test_mirrors.py` (`-WithRhi`) checks each glass in play and records why the hall glass was black in hidden PIE
+  (#2948). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
 - **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): face and head sliders, the
   gender's face form, body build, hair length and tucking under a hat, finger poses and ring bends, cloth, age,
   freckles, make-up other than lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.
