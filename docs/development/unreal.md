@@ -2575,10 +2575,13 @@ sky's brightness and the locked exposure.
   adds the two parameters (`snow_cover.ensure_collection`, Month's GUID kept). *Not ported (follow-ups):* the shelter
   texture (lower hold under crowns and along north facades, the ploughed kerb ridge, `src/snowground.js` desktop
   form), the narrow snow caps (`src/snowcap.js`: sills, copings, rails, benches; mostly on Interchange's own
-  instances), the backdrop houses' roofs and land and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt and the old seam roofs switch), the parked cars (`car` hold), the
+  instances), the backdrop houses' roofs, the far `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt and the old seam roofs switch), the parked cars (`car` hold), the
   web's simulated temperature without real data, and the web's continuous stepping between data refreshes (Unreal shows
   the spin-up value each hour; they differ only when snow older than 14 days still lies). The web's GPU hash noise and
   Unreal's agree in formula but not bit for bit, so the patches lie in other places at the same cover.
+  The south backdrop's land, with the pony paddock, follows the web's whole-material switch since #2963: an
+  `instanceOverrides` entry puts `mesh_south-land_*` in `fond` on the generated `gltf-season-snow` copy
+  `M_LundenGltfVertexColorSnow`, whose colour is `SEASON.snow.ground` while `SnowLies` is 1.
   Checks: `node tools/unreal-engine/tests/snow-cover-fixture.mjs` (the fixture months, the web's answers and
   `snow-params.json` are current), `dotnet test unreal/Launcher.Tests --filter SnowCover` (the table's cover against
   `Fixtures/snow-2609/expected.json`), `run-python.ps1 tools/unreal-engine/tests/snow_cover_check.py` (the Blueprint and

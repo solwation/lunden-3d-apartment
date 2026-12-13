@@ -37,6 +37,9 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
                          Roughness and its Metallic lerped to 0 by the frost amount: the parked cars' paint and glass and the
                          benches, whose instances import_world.py re-parents onto it (`instanceOverrides`). Generated like the
                          forward copies;
+  - "graph": "gltf-season-snow"  (#2963) a copy of a glTF master `from` whose BaseColor, vertex colour included, turns the
+                         web's snow colour `snow` (ground) while snow lies (MPC_LundenVegetation.SnowLies): the web's
+                         whole-material switch registerSnow without a ground class. Generated like the forward copies;
   - "graph": "gltf-unlit-label"  (#2435) a copy of Interchange's unlit glTF master `from` (M_Unlit) whose EmissiveColor is
                          multiplied by the display gain and (PowerCut + (1 - PowerCut) x PowerAvailable), PowerCut a scalar
                          parameter (default 1): the web's unlit signs and labels with their image (MeshBasicMaterial with a
@@ -322,6 +325,8 @@ def collection_reads(spec):
     frost = frost_cover.NAMES if spec.get("graph") in frost_cover.MASTERS else ()  # #2610
     if spec.get("graph") == GLTF_FROST:  # #2792
         return {CALENDAR: frost_cover.NAMES}
+    if spec.get("graph") == GLTF_SNOW:  # #2963
+        return {CALENDAR: (SNOW_LIES,)}
     if spec.get("graph") == "grass":
         return {CALENDAR: ("Month",) + snow_cover.NAMES + frost}
     if spec.get("graph") == "gravel":  # #2611: the wet step reads the weather collection too
@@ -385,6 +390,8 @@ def spec_hash(path, spec):
         parts.extend([unreal.SystemLibrary.get_engine_version(), screen_strand_hlsl(spec["screenStrand"])])
     if spec.get("graph") == GLTF_FROST:  # #2792: the frost step of the copy's kind
         parts.extend([unreal.SystemLibrary.get_engine_version(), gltf_frost_hlsl()])
+    if spec.get("graph") == GLTF_SNOW:
+        parts.extend([unreal.SystemLibrary.get_engine_version(), snow_cover.PARAMS[spec["snow"]]])
     if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT):  # a copy of an engine material: a new engine version rebuilds it
         parts.append(unreal.SystemLibrary.get_engine_version())
     if spec.get("graph") == GLTF_LABEL:
@@ -1004,6 +1011,8 @@ GLTF_FORWARD = "gltf-surface-forward"  # #2440: Interchange's master with Forwar
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: a mirror's opaque tint over the web's planar reflector, generated at import
 GLTF_STRAND = "gltf-screen-strand"  # #2630: thin strands (the goal nets) at least about a pixel wide, generated at import
 GLTF_FROST = "gltf-frost"  # #2792: Interchange's master (or its vertex-colour copy) with the frost step, generated at import
+SNOW_LIES = snow_cover.NAMES[1]
+GLTF_SNOW = "gltf-season-snow"  # #2963: a glTF master copy that turns all snow while snow lies, generated at import
 GLTF_LABEL = "gltf-unlit-label"  # #2435: Interchange's unlit master x display gain x power, also generated at import time
 POWER_CUT = "PowerCut"  # #2435: the share of an unlit label's colour a power cut leaves (the instance's scalar parameter)
 VC_OUTPUTS = {"BaseColor": unreal.MaterialProperty.MP_BASE_COLOR, "EmissiveColor": unreal.MaterialProperty.MP_EMISSIVE_COLOR}
@@ -1323,6 +1332,62 @@ def gltf_frost_ok(m, spec):
             and cover.get_editor_property("collection") == eal.load_asset(CALENDAR)
             and str(cover.get_editor_property("parameter_name")) == frost_cover.NAMES[0]
             and isinstance(mel.get_material_property_input_node(m, P.MP_METALLIC), unreal.MaterialExpressionLinearInterpolate))
+
+
+def build_gltf_snow(path, spec, existing):
+    """#2963: duplicate the glTF master `from` (parameter names kept, as build_gltf_frost); its BaseColor is lerped to the web's
+    snow colour by SnowLies (0 or 1)."""
+    P = unreal.MaterialProperty
+    folder, name = path.rsplit("/", 1)
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([spec["from"].rsplit("/", 1)[0]], True)
+    source, calendar = eal.load_asset(spec["from"]), eal.load_asset(CALENDAR)
+    if not isinstance(source, unreal.Material) or calendar is None:
+        raise RuntimeError(f"{path}: needs the source master {spec['from']} and {CALENDAR}")
+    if existing is not None and not eal.delete_asset(path):
+        raise RuntimeError(f"could not delete {path} to rebuild it")
+    m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
+    if m is None:
+        raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    colour, colour_out = mel.get_material_property_input_node(m, P.MP_BASE_COLOR), mel.get_material_property_input_node_output_name(m, P.MP_BASE_COLOR)
+    if colour is None:
+        raise RuntimeError(f"{path}: the source master has no BaseColor input")
+    rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, 600, 400)
+    for c in ("r", "g", "b"):
+        rgb.set_editor_property(c, True)
+    snow = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, 600, 500)
+    snow.set_editor_property("constant", unreal.LinearColor(*snow_cover.linear(snow_cover.PARAMS[spec["snow"]]), 1.0))
+    lies = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, 600, 600)
+    lies.set_editor_property("collection", calendar)
+    lies.set_editor_property("parameter_name", SNOW_LIES)
+    mix = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, 800, 450)
+    for link in ((colour, colour_out, rgb, ""), (rgb, "", mix, "A"), (snow, "", mix, "B"), (lies, "", mix, "Alpha")):
+        if not mel.connect_material_expressions(*link):
+            raise RuntimeError(f"{path}: could not wire the season snow ({link[3] or 'input'})")
+    if not mel.connect_material_property(mix, "", P.MP_BASE_COLOR):
+        raise RuntimeError(f"{path}: could not connect the season snow to BaseColor")
+    mel.set_base_material_usage(m, NANITE, True)
+    errors = list(mel.recompile_material(m) or [])
+    if errors:
+        raise RuntimeError(f"{path}: material compile failed: {errors}")
+    return m
+
+
+def gltf_snow_ok(m, spec):
+    """The saved copy: BaseColor lerped to the spec's current snow colour by the season collection's SnowLies."""
+    if not isinstance(m, unreal.Material):
+        return False
+    mix = mel.get_material_property_input_node(m, unreal.MaterialProperty.MP_BASE_COLOR)
+    if not isinstance(mix, unreal.MaterialExpressionLinearInterpolate):
+        return False
+    pins = dict(zip(mel.get_material_expression_input_names(mix), mel.get_inputs_for_material_expression(m, mix)))
+    snow, lies = pins.get("B"), pins.get("Alpha")
+    if not (isinstance(snow, unreal.MaterialExpressionConstant3Vector) and isinstance(lies, unreal.MaterialExpressionCollectionParameter)):
+        return False
+    c = snow.get_editor_property("constant")
+    want = snow_cover.linear(snow_cover.PARAMS[spec["snow"]])
+    return (all(abs(a - b) < 1e-4 for a, b in zip((c.r, c.g, c.b), want))
+            and lies.get_editor_property("collection") == eal.load_asset(CALENDAR)
+            and str(lies.get_editor_property("parameter_name")) == SNOW_LIES)
 
 
 def screen_strand_hlsl(profile):
@@ -1701,6 +1766,8 @@ def check(table):
             problems.append(f"{path}: incorrect mirror tint colour, emissive or specular wiring")
         if spec.get("graph") == GLTF_FROST and not gltf_frost_ok(asset, spec):
             problems.append(f"{path}: BaseColor / Roughness / Metallic not through the current frost step of {spec.get('frost')}")
+        if spec.get("graph") == GLTF_SNOW and not gltf_snow_ok(asset, spec):
+            problems.append(f"{path}: BaseColor not lerped to the snow colour by {SNOW_LIES}")
         if spec.get("graph") == GLTF_STRAND and not screen_strand_ok(asset, spec):
             problems.append(f"{path}: incorrect screen strand World Position Offset")
         if spec.get("graph") == GLTF_LABEL and not unlit_label_ok(asset):
@@ -1754,6 +1821,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") != GLTF_MIRROR_TINT or mirror_tint_ok(existing, spec))
                 and (spec.get("graph") != GLTF_STRAND or screen_strand_ok(existing, spec))
                 and (spec.get("graph") != GLTF_FROST or gltf_frost_ok(existing, spec))
+                and (spec.get("graph") != GLTF_SNOW or gltf_snow_ok(existing, spec))
                 and (spec.get("graph") != "glass" or glass_ok(existing))
                 and not (isinstance(existing, unreal.Material) and collection_ids.unresolved(existing))):
             unreal.log(f"LUNDEN_MATERIAL {path}: kept (spec {want})")
@@ -1764,6 +1832,7 @@ def build_entries(materials, force=False):
                  else build_gltf_forward if spec.get("graph") == GLTF_FORWARD
                  else build_gltf_mirror_tint if spec.get("graph") == GLTF_MIRROR_TINT
                  else build_gltf_frost if spec.get("graph") == GLTF_FROST
+                 else build_gltf_snow if spec.get("graph") == GLTF_SNOW
                  else build_gltf_screen_strand if spec.get("graph") == GLTF_STRAND else build_master)
         asset = build(path, spec, existing)
         stamp(asset, path, spec)
@@ -1801,7 +1870,7 @@ def prepare_generated_materials(table, check_only):
     These masters live under /Game/Lunden/Generated/ (Git-ignored). The importer makes them on
     each machine and keeps already current assets.
     """
-    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, GLTF_FROST, screen_wall.GRAPH)
+    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, GLTF_FROST, GLTF_SNOW, screen_wall.GRAPH)
     subset = {path: spec for path, spec in table["materials"].items()
               if spec.get("graph") in graphs or (spec.get("graph") == site_glass.GRAPH and "siteGlass" in spec)}
     if not subset:

@@ -27,5 +27,6 @@
  ],
  "color": "#eef3f7",
  "rough": 0.9,
- "roof": "#f4f7fa"
+ "roof": "#f4f7fa",
+ "ground": "#eef3f7"
 }

@@ -74,6 +74,7 @@ MASTER_PARAMS = {
 GLTF_VC = "gltf-vertex-color"  # #2321: build_materials.py's copy of an Interchange glTF master times the vertex colour
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: build_materials.py's copy for a tinted mirror's opaque tint
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: build_materials.py's copy of an Interchange master with ForwardShading
+GLTF_SNOW = "gltf-season-snow"  # #2963: build_materials.py's copy of a glTF master that turns all snow while snow lies
 GLTF_FROST = "gltf-frost"  # #2792: build_materials.py's copy of a glTF master with the hoar-frost step (python/frost_cover.py)
 GLTF_STRAND = "gltf-screen-strand"  # #2630: build_materials.py's copy of a glTF master that widens thin strands on screen
 FROST_KINDS = ("car", "glass", "wood")  # #2792: frost_cover.GLTF_KINDS
@@ -320,8 +321,8 @@ def instance_override_check(export_dir, table, rule_rx, errors):
             errors.append(f"instanceOverrides {e['match']}: blend {e['blend']!r} is not supported (only \"opaque\")")
         for src, dst in (e.get("masters") or {}).items():
             spec = mats.get(dst.split(".")[0])
-            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST, GLTF_STRAND) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
-                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT}, {GLTF_FROST} or {GLTF_STRAND} copy of {src}")
+            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST, GLTF_SNOW, GLTF_STRAND) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
+                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT}, {GLTF_FROST}, {GLTF_SNOW} or {GLTF_STRAND} copy of {src}")
         if e.get("mesh"):  # #2792: the entry changes a copy of the instance for the meshes it names; they must exist
             mx, named = re.compile(e["mesh"]), set()
             for name in sorted(os.listdir(export_dir)):
@@ -578,7 +579,7 @@ def main(argv):
                 errors.append(f"{path}: FilterJoint (#2497) is the non-brick joint filter and needs the web canvas TexelBlur")
             if unknown:
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
-        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, GLTF_STRAND, *MASTER_PARAMS):
+        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, GLTF_SNOW, GLTF_STRAND, *MASTER_PARAMS):
             errors.append(f"{path}: unknown graph {spec.get('graph')}")
         if spec.get("graph") == GLTF_STRAND:  # #2630: build_materials.py screen_strand_ok reads the same three numbers
             strand = spec.get("screenStrand")
@@ -591,6 +592,8 @@ def main(argv):
                                                 or not spec.get("from")):
             errors.append(f"{path}: a {GLTF_FROST} master is generated (under /Game/Lunden/Generated/) from a `from` master "
                           f"with a frost kind {FROST_KINDS}")
+        if spec.get("graph") == GLTF_SNOW and (not path.startswith("/Game/Lunden/Generated/") or spec.get("snow") != "ground" or not spec.get("from")):
+            errors.append(f"{path}: a {GLTF_SNOW} master is generated (under /Game/Lunden/Generated/) from a `from` master with snow \"ground\"")
         if "opacityScale" in spec:
             profile = spec["opacityScale"]
             if (spec.get("graph") != GLTF_FORWARD or not isinstance(profile, dict)
