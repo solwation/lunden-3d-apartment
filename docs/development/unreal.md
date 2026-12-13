@@ -3445,11 +3445,11 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   the eye (within 4 m, the web's `MAX_DIST`; near and head-on wins; within 2 m in height, a *guess*, for the web's level
   rule). `Activate` puts `M_LundenMirror` on that imported mesh, so the picture keeps the glass' shape and follows the
   cabinet door and moved furniture, and gives the previous glass its own material back. Still at most one extra scene
-  render per frame. SKOGSGRÄNSEN keeps its tint (#2490). The visitable flats' mirrors are plain metal on the web too
-  (`src/standardinterior.js`), and houses A, B and C have none in the export. Not carried: the web's dimmer picture in
+  render per frame. SKOGSGRÄNSEN keeps its tint without a picture (#2490, #3111). The visitable flats' mirrors are plain metal on the web too
+  (`src/standardinterior.js`, #3110), and houses A, B and C have none in the export. Not carried: the web's dimmer picture in
   the lit mirrors and the fog after a shower. `tests/mirror_glass_test.py <export>` checks the table without Unreal;
   `tests/test_mirrors.py` (`-WithRhi`) checks each glass in play and fails unless its middle is 0.6–1.6 times as bright as the
-  player's own view of the room from the same eye (*guess*; a true copy is about 1). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
+  player's whole own view of the room from the same eye (*guess*; a true copy is about 1). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
 - **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): face and head sliders, the
   gender's face form, body build, hair length and tucking under a hat, finger poses and ring bends, cloth, age,
   freckles, make-up other than lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.

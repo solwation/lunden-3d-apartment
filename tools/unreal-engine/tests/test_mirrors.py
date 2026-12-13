@@ -5,9 +5,9 @@ in the ordinary L_Lunden in PIE. Copy to unreal/Lunden/Content/Python/ and run w
 
 For each glass: the eye 90 cm in front, the glass picked, wearing M_LundenMirror, the capture at the reflected eye, its
 picture as bright as the room; looking away gives the glass its own material back. Row 0 is the hall mirror (#2948).
-Brightness is read from the displayed pictures: `glass` is the middle of the glass, `room` the middle of the player's own
-view from the same eye turned round, the player's figure hidden from both. Pictures (<row>.png, <row>-room.png) and
-result.json: Saved/Mirrors2904."""
+Brightness is read from the displayed pictures: `glass` is the middle of the glass, `room` the player's whole own view
+from the same eye turned round (its middle alone is a black coat in the hall), the player's figure hidden from both.
+Pictures (<row>.png, <row>-room.png) and result.json: Saved/Mirrors2904."""
 import json
 import math
 from pathlib import Path
@@ -117,7 +117,7 @@ def mirrors():
                     # px per cm on the glass: the player's 72 degrees vertically (#2620), the middle 60 % of the glass
                     scale = png_crop.rows(glass_png)[1] / 2 / math.tan(math.radians(36)) / AWAY * .3
                     half = (width * scale, min(height, 120) * scale)
-                    info["glass"], info["room"] = (round(png_crop.mean(p, *half), 4) for p in (glass_png, room_png))
+                    info["glass"], info["room"] = (round(png_crop.mean(p, *h), 4) for p, h in ((glass_png, half), (room_png, (1e4, 1e4))))
                     info["ratio"] = round(info["glass"] / max(info["room"], 1e-3), 3)
                 result["mirrors"].append(info)
                 u.log("LUNDEN_MIRROR " + json.dumps(info))
