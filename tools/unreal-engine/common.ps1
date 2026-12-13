@@ -347,6 +347,25 @@ function Find-DiskFullLines([string]$LogPath) {
 	@(Select-String -LiteralPath $LogPath -SimpleMatch -Pattern $script:UnrealDiskFullPatterns | Select-Object -First 20 | ForEach-Object { $_.Line })
 }
 
+function Find-TransientCompileAssets([string]$LogPath) {
+	<# #2867: while a builder recreates a Blueprint's functions, the Blueprints that call them log compile errors, and the
+	   commandlet then exits 1 although the build finished. Returns those callers' packages (/Game/...) when that is all that
+	   went wrong: the builder logged its LUNDEN_..._OK line, and every error is a Blueprint compile error before it.
+	   Empty otherwise (no OK line, any other error, or an error after the OK line), and the step then fails as before. #>
+	if (-not $LogPath -or -not (Test-Path -LiteralPath $LogPath)) { return @() }
+	$ok = @(Select-String -LiteralPath $LogPath -CaseSensitive -Pattern 'LogPython: LUNDEN_\w*OK\b' | Select-Object -Last 1)
+	if (-not $ok.Count) { return @() }
+	$found = New-Object System.Collections.Generic.List[string]
+	# (the editor's closing summary repeats every error as "LogInit: Display: ...")
+	foreach ($m in (Select-String -LiteralPath $LogPath -CaseSensitive -Pattern '^(\[[^\]]*\]\[[^\]]*\])?\w+: (Error|Fatal)\b|Fatal error|Traceback \(most recent call last\)')) {
+		$asset = [regex]::Match($m.Line, 'LogBlueprint: Error: \[AssetLog\] (?:.*?[\\/]Content[\\/]|/Game/)(?<path>[^:]+?)(?:\.\w+)?: \[Compiler\]')
+		if (-not $asset.Success -or $m.LineNumber -gt $ok[0].LineNumber) { return @() }
+		$package = '/Game/' + $asset.Groups['path'].Value.Replace('\', '/')
+		if (-not $found.Contains($package)) { $found.Add($package) }
+	}
+	@($found)
+}
+
 function Get-SavedAssets([string]$LogPath) {
 	<# #2794: the packages a step's log says it saved (LogSavePackage, "Saving package", the builders' own "saved" lines):
 	   after a disk-full error any of them may be truncated. #>

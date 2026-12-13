@@ -79,6 +79,25 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
             'LogSavePackage: Moving output files for package: /Game/Lunden/Weather/BP_LundenRealWeather',
             'LogFileManager: Error: WriteFile failed: There is not enough space on the disk.')
     }
+    # #2867: a finished build during which a caller of the rebuilt Blueprint failed to compile, and the check of that caller
+    if ($env:LUNDEN_TEST_EDITOR -like 'callers-*') {
+        if ($ArgLine -like '*check_blueprints.py*') {
+            if ($ArgLine -notlike '*check_blueprints.py /Game/Lunden/Player/BPC_LundenHand*') { throw "unexpected check: $ArgLine" }
+            Set-Content -LiteralPath $logPath -Value 'LogPython: LUNDEN_BLUEPRINTS_CHECKED 1'
+            return $(if ($env:LUNDEN_TEST_EDITOR -eq 'callers-broken') { 1 } else { 0 })
+        }
+        $at = '[2026.12.13-12.36.21:814][  0]'
+        $caller = $at + 'LogBlueprint: Error: [AssetLog] E:\x y\unreal\Lunden\Content\Lunden\Player\BPC_LundenHand.uasset: [Compiler] Could not find a function named "UseCatch".'
+        $ok = $at + 'LogPython: LUNDEN_DUMMY_OK 1234'
+        $summary = $at + 'LogInit: Display: LogBlueprint: Error: [AssetLog] the closing summary repeats it'
+        Set-Content -LiteralPath $logPath -Value $(switch ($env:LUNDEN_TEST_EDITOR) {
+            'callers-late' { @($ok, $caller, $summary) }
+            'callers-unfinished' { @($caller, $summary) }
+            'callers-other' { @($caller, ($at + 'LogSavePackage: Error: Could not save the package'), $ok, $summary) }
+            default { @($caller, $caller, $ok, $summary) }
+        })
+        return 1
+    }
     if ($ArgLine -like '*-run=pythonscript*') { return 0 }
     if ($ArgLine -notlike '*-EnablePlugins=PythonAutomationTest*' -or
         $ArgLine -notlike '*Automation RunTests Editor.Python.Lunden.; Quit*' -or
@@ -136,6 +155,18 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
         }
     }
     Write-Host 'PASS: low free space stops run-python and run-tests before the editor; a disk-full log fails them and names the saved assets.'
+
+    # #2867: errors in the callers of a rebuilt Blueprint are settled by compiling those callers in a fresh editor; anything else fails
+    New-Item -ItemType Directory -Force -Path "$fixture\python" | Out-Null
+    Copy-Item "$tools\python\check_blueprints.py" "$fixture\python"
+    foreach ($case in @(@('callers-recovered', 0, $true), @('callers-broken', 1, $true), @('callers-late', 1, $false), @('callers-unfinished', 1, $false), @('callers-other', 1, $false))) {
+        $env:LUNDEN_TEST_EDITOR = $case[0]; $env:LUNDEN_MIN_FREE_GB = '0'
+        $text = & $runner -NoProfile -NonInteractive -File "$fixture\run-python.ps1" $dummy -EngineDir $engine 2>&1 | Out-String
+        if ($LASTEXITCODE -ne $case[1] -or ($text -like '*checking the Blueprints*BPC_LundenHand*') -ne $case[2]) {
+            throw "run-python '$($case[0])': exit $LASTEXITCODE (expected $($case[1])), output:`n$text"
+        }
+    }
+    Write-Host 'PASS: a finished build passes when the callers that complained compile afterwards; broken callers and other errors fail it.'
 
     # #2795: Unreal assets left as Git LFS pointers (.lfsconfig excludes unreal/** until the checkout opts in) stop the engine
     $env:LUNDEN_SKIP_LFS_CHECK = $null

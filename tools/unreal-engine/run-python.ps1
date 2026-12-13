@@ -6,6 +6,8 @@
   Fails (exit 1) when the editor exits non-zero or the log contains a Python error. #2794: exits 7 without starting the
   editor when the project's drive has less than LUNDEN_MIN_FREE_GB free (default 6), and 7 when the log reports a full
   disk, listing the assets the step saved (they may be truncated). Uses the prebuilt Epic editor. Without a usable engine it only prints the command. Log under unreal/Lunden/Saved/Logs.
+  #2867: when the script finished and only other Blueprints' compile errors made the editor exit 1, those Blueprints are
+  compiled in a fresh editor (check_blueprints.py) and that run decides the exit code.
 .PARAMETER Summary
   Print selected lines from the editor log after exit instead of streaming the editor's console output.
 .EXAMPLE
@@ -56,5 +58,17 @@ if (Test-Path -LiteralPath $log) {
 }
 foreach ($e in $pyErrors) { Write-Host "PYTHON ERROR: $($e.Line)" -ForegroundColor Red }
 Write-Host "UnrealEditor-Cmd exit code $code; python errors $($pyErrors.Count); log $log"
+if ($code -eq 1 -and -not $pyErrors.Count -and [System.IO.Path]::GetFileName($scriptPath) -ne 'check_blueprints.py') {
+	# #2867: the build finished, and only the callers of the Blueprint it rebuilt complained meanwhile. Compile those
+	# callers as saved, in a fresh editor; that run decides.
+	$callers = @(Find-TransientCompileAssets $log)
+	if ($callers.Count) {
+		Write-Host "The build finished; checking the Blueprints that failed to compile while it ran: $($callers -join ', ')"
+		$check = @{ Script = (Join-Path $PSScriptRoot 'python\check_blueprints.py'); ScriptArgs = $callers; Summary = $true }
+		if ($EngineDir) { $check.EngineDir = $EngineDir }
+		& $PSCommandPath @check
+		exit $LASTEXITCODE
+	}
+}
 if ($code -ne 0 -or $pyErrors.Count) { exit $UnrealExit.Failed }
 exit $UnrealExit.Ok

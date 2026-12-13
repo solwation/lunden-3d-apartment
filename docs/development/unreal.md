@@ -495,7 +495,11 @@ for simultaneous imports.
 
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
-a Python script raises or cannot be loaded, and 255 when an Automation Test fails. `run-python.ps1` passes the script
+a Python script raises or cannot be loaded, and 255 when an Automation Test fails. A builder that recreates a Blueprint's
+functions makes the Blueprints calling them log compile errors meanwhile (#2867). When the builder logged its
+`LUNDEN_…_OK` line and only such errors came before it, `run-python.ps1` compiles those callers in a fresh editor
+(`python/check_blueprints.py`), and that run decides the exit code. Every other error still fails the step.
+`run-python.ps1` passes the script
 path with forward slashes, because with arguments the commandlet parses `-script` as a command line in which a
 backslash is an escape (`\tools` became `<TAB>ools`); paths with spaces are not supported in that form.
 `index.json` from the Automation report has the fields `succeeded`, `succeededWithWarnings`, `failed` and `notRun`.
