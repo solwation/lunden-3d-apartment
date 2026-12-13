@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import { KITCHEN } from '../../src/config.js';
+import { wateringRandom } from './export-watering.js';
+
+// #2857, #2861, #2862, #2907: L1007 things main.js builds next to the world, so the world's own export never sees them: the
+// star wands and the unicorn headband on Sovrum 3's east wall, the air fryer and the dishcloth in the kitchen, and the
+// food in the cold cabinets that is not part of the kitchen's life stores (export-stored-life.js): the chicken, the beers,
+// the fish fingers and the fries. The web's own classes at their home poses, as still furniture; taking and using
+// them belongs to their porting issues (#3063, #2847, #2901).
+const SEED = 2857;
+
+/** [{ object, id, type, name, source, seed }]: one exported node (with its parts) per thing, in world space. */
+export async function exportHomeThings(world) {
+  const sceneRandom = Math.random;
+  Math.random = wateringRandom(SEED);
+  try {
+    const [{ Wand, headband }, { AirFryer }, { Cloth }, { Chicken }, { buildFish }, { FriesBag }, { BeerShelf }] = await Promise.all(
+      [import('../../src/toys.js'), import('../../src/airfryer.js'), import('../../src/cloth.js'), import('../../src/chicken.js'), // (literal paths: sources.mjs follows them)
+        import('../../src/fishfingers.js'), import('../../src/fries.js'), import('../../src/beershelf.js')]);
+    const camera = new THREE.PerspectiveCamera(), fridges = world.lids.filter((l) => l.kind === 'fridge');
+    const fridge = fridges.find((l) => !l.freezer), freezer = fridges.find((l) => l.freezer);
+    if (!fridge || !freezer) throw Error('Missing L1007 fridge or freezer');
+    const things = [];
+    const add = (id, type, name, source, object) => things.push({ object, id, type, name, source, seed: SEED + things.length });
+    /** A Holdable at home: its model with the parts that stay on the wall (a wand's hook), without its invisible pick box. */
+    const atHome = (h) => {
+      const g = new THREE.Group();
+      h.model.updateWorldMatrix(true, false);
+      g.position.setFromMatrixPosition(h.model.matrixWorld); // the node's origin: the thing's own
+      g.updateMatrixWorld(true);
+      for (const p of h.holder.children.filter((c) => c.visible)) g.attach(p);
+      g.attach(h.model);
+      return g;
+    };
+    for (const i of [0, 1, 2]) add(`furn_wand_${i}`, 'wand', 'trollstaven', `src/toys.js#Wand; src/config.js#TOYS.wands (${i})`, atHome(new Wand(new THREE.Group(), camera, i, null)));
+    add('furn_unicorn_headband', 'headband', 'enhörningsdiademet', 'src/toys.js#headband; src/config.js#TOYS.wands.headband', headband());
+
+    const fryer = new AirFryer(KITCHEN.baseTop + KITCHEN.worktop);
+    fryer.object.traverse((o) => { if (o.material === fryer.glowMat) o.visible = false; }); // the vents' glow: only while it runs
+    add('furn_airfryer', 'airfryer', 'airfryern', 'src/airfryer.js; src/config.js#AIRFRYER', fryer.object);
+    add('furn_dishcloth', 'dishcloth', 'disktrasan', 'src/cloth.js', atHome(new Cloth(new THREE.Group(), camera, world)));
+
+    add('furn_fridge_chicken', 'chicken', 'kycklingen', 'src/chicken.js', atHome(new Chicken(new THREE.Group(), camera, fridge, null, null)));
+    add('furn_freezer_fishfingers', 'fishfingers', 'fiskpinnarna', 'src/fishfingers.js#FishPack', buildFish(new THREE.Group(), camera, { lids: [freezer] }).object);
+    add('furn_freezer_fries', 'fries', 'påsen med pommes frites', 'src/fries.js#FriesBag', atHome(new FriesBag(new THREE.Group(), camera, freezer)));
+    // The web refreshes its beers daily from the cloud; the export takes the repository's default shelf. The shelf hangs on a
+    // stand-in with the fridge's pose, so the real fridge keeps its own children.
+    const record = await (await fetch(new URL('../../data/beer-shelf-default.json', import.meta.url))).json();
+    // (decoded here: beershelfdata.js rejects a record dated after the export page's fixed clock)
+    const images = await Promise.all(record.beers.map(async (b) => { const im = new Image(); im.src = b.image; await im.decode(); return im; }));
+    const stand = new THREE.Group();
+    fridge.object.updateWorldMatrix(true, false);
+    fridge.object.matrixWorld.decompose(stand.position, stand.quaternion, stand.scale);
+    const shelf = new BeerShelf({ inside: fridge.inside, door: fridge.door, object: stand, t: 1 }, { record, images });
+    shelf.packages.forEach((p, i) => {
+      const g = new THREE.Group();
+      stand.updateMatrixWorld(true);
+      g.position.setFromMatrixPosition(p.object.matrixWorld);
+      g.updateMatrixWorld(true);
+      g.attach(p.object);
+      add(`furn_fridge_beer_${i}`, 'beer', p.beer.name, 'src/beershelf.js; data/beer-shelf-default.json', g);
+    });
+    return things;
+  } finally {
+    Math.random = sceneRandom;
+  }
+}

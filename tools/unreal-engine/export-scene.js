@@ -47,6 +47,7 @@ import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, RUG_MATERIAL_IDS, materialChoices } from '../../src/materialcatalog.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
 import { exportNerf, NERF_IDS } from './export-nerf.js';
+import { exportHomeThings } from './export-home-things.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
@@ -686,6 +687,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     }
     loose.ownRandom ??= new Map();
     for (const [i, s] of stored.entries()) loose.ownRandom.set(s.holdable.model, 2615 + i);
+    // #2857, #2861, #2862, #2907: the wands, the air fryer, the dishcloth and the cold food main.js builds next to the world
+    for (const t of await exportHomeThings(world)) {
+      loose.root.add(t.object);
+      loose.ownRandom.set(t.object, t.seed);
+      loose.of.set(t.object, { id: t.id, type: t.type, name: t.name, webId: null, source: t.source });
+    }
   }
   // main.js adds Hoop outside buildWorld. Keep the static court paint at the same world transform,
   // including its clearance above the car park. The scoring volumes and the hoop stay in the game.

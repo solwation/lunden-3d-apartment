@@ -18,6 +18,7 @@ export async function exportCoffee(world, machine, tap, formatVersion, copyGeome
   try {
     const { buildCoffeeJar } = await import('../../src/coffeejar.js');
     const { buildCups } = await import('../../src/cups.js');
+    Math.random = seeded(2341); // again: how much loading drew depends on which modules another exporter loaded first (#2857)
     return coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMaterial, buildCups, buildCoffeeJar);
   } finally {
     Math.random = previous;

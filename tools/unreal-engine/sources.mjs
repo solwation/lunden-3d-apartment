@@ -13,7 +13,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 /** Modules the export page imports (tools/unreal-engine/export-scene.js); their relative imports are followed. */
 export const ENTRY_MODULES = ['tools/unreal-engine/export-scene.js', 'src/lights.js'];
 /** Files read directly (fetch / fs) or that define the export format. */
-export const EXTRA_SOURCES = ['data/plan.json', 'data/elevation.json', 'tools/unreal-engine/export.html', 'tools/unreal-engine/export-world.mjs',
+export const EXTRA_SOURCES = ['data/plan.json', 'data/elevation.json', 'data/beer-shelf-default.json', 'tools/unreal-engine/export.html', 'tools/unreal-engine/export-world.mjs',
   'tools/unreal-engine/sources.mjs'];
 
 const IMPORT_RE = [

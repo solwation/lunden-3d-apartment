@@ -1,0 +1,24 @@
+// #2857, #2861, #2862, #2907: the things main.js builds next to the world are in an export of L1007, at their web home places.
+// node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+globalThis.window ??= globalThis;
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const { TOYS, LEVELS, AIRFRYER } = await import('../../../src/config.js');
+const dir = process.argv[2];
+assert.ok(dir, 'give the export directory');
+const items = new Map(JSON.parse(fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8')).furnishing.items.map((i) => [i.id, i]));
+const glb = fs.readFileSync(path.join(dir, 'l1007.glb')), doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
+const nodes = doc.nodes.map((n) => n.name);
+const W = TOYS.wands, cold = ['furn_fridge_chicken', 'furn_freezer_fishfingers', 'furn_freezer_fries', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)];
+const ids = ['furn_wand_0', 'furn_wand_1', 'furn_wand_2', 'furn_unicorn_headband', 'furn_airfryer', 'furn_dishcloth', ...cold];
+for (const id of ids) {
+  assert.ok(items.has(id), `${id} is missing from measurements.json`);
+  assert.ok(nodes.some((n) => n === id || n?.startsWith(`${id}__`)), `${id} is missing from l1007.glb`);
+}
+const at = (id) => items.get(id).web.position, near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.002, `${what}: ${a} != ${b}`);
+W.z.forEach((z, i) => { near(at(`furn_wand_${i}`)[2], z, `wand ${i} z`); near(at(`furn_wand_${i}`)[1], LEVELS[W.level].floor + W.y - 0.17, `wand ${i} y`); });
+near(at('furn_airfryer')[0], AIRFRYER.x, 'air fryer x'); near(at('furn_airfryer')[2], AIRFRYER.z, 'air fryer z');
+for (const id of [...cold, 'furn_dishcloth']) assert.ok(at(id)[0] > 3.3 && at(id)[1] > 0.1 && at(id)[1] < 2.1, `${id} stands in the kitchen: ${at(id)}`);
+console.log(`HOME_THINGS_EXPORT_OK ${ids.length} things`);

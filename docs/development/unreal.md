@@ -6441,6 +6441,13 @@ mesh, lost its canvas the same way and rendered white. `src/interior.js` names t
 keeps it (`std_ffffff_r55_m0_tex_worktop_stone`, 0.6 m repeat through KHR_texture_transform). A fixed fitting's canvas
 travels only when its texture has a name listed in `exportMaterial`; unnamed ones keep their plain base colour.
 
+**Things built next to the world (#2857, #2861, #2862, #2907).** `src/main.js` builds some L1007 things outside `World`, so
+the world's walk never sees them. `export-home-things.js` builds the web's own classes at their home poses and adds them to
+`l1007` as still furniture: `furn_wand_0..2` and `furn_unicorn_headband` (Sovrum 3), `furn_airfryer`, `furn_dishcloth`,
+`furn_fridge_chicken`, `furn_fridge_beer_0..3`, `furn_freezer_fishfingers` and `furn_freezer_fries`. The beers come from
+`data/beer-shelf-default.json` (the web refreshes its shelf daily from the cloud). Taking and using them belongs to the
+porting issues (#3063, #2847, #2901). Check an export with `node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR`.
+
 `tests/check_site_details.py` (commandlet, `run-python.ps1`) reads these keys and the river keys from `Import/*.glb` and
 fails when any of them falls back to another material in the world levels: the rails, letters and hedges must keep
 Interchange's textured instance with the GLB's image size (rails masked and two-sided), the river keys their
