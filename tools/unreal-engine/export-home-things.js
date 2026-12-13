@@ -38,6 +38,8 @@ export async function exportHomeThings(world) {
 
     const fryer = new AirFryer(KITCHEN.baseTop + KITCHEN.worktop);
     fryer.object.traverse((o) => { if (o.material === fryer.glowMat) o.visible = false; }); // the vents' glow: only while it runs
+    // its display is off at home: the mask that keeps the rest of the panel dark (emissiveMap) does not travel, so nor may the glow
+    fryer.object.traverse((o) => { if (o.material?.emissiveMap) { o.material = o.material.clone(); o.material.emissive.set(0); o.material.emissiveMap = null; } });
     add('furn_airfryer', 'airfryer', 'airfryern', 'src/airfryer.js; src/config.js#AIRFRYER', fryer.object);
     add('furn_dishcloth', 'dishcloth', 'disktrasan', 'src/cloth.js', atHome(new Cloth(new THREE.Group(), camera, world)));
 

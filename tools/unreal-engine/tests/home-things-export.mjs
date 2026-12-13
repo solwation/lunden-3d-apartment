@@ -21,4 +21,8 @@ const at = (id) => items.get(id).web.position, near = (a, b, what) => assert.ok(
 W.z.forEach((z, i) => { near(at(`furn_wand_${i}`)[2], z, `wand ${i} z`); near(at(`furn_wand_${i}`)[1], LEVELS[W.level].floor + W.y - 0.17, `wand ${i} y`); });
 near(at('furn_airfryer')[0], AIRFRYER.x, 'air fryer x'); near(at('furn_airfryer')[2], AIRFRYER.z, 'air fryer z');
 for (const id of [...cold, 'furn_dishcloth']) assert.ok(at(id)[0] > 3.3 && at(id)[1] > 0.1 && at(id)[1] < 2.1, `${id} stands in the kitchen: ${at(id)}`);
+// the air fryer is off: no part of it may glow (its display's emissive mask does not travel)
+for (const n of doc.nodes) if (n.name?.startsWith('furn_airfryer') && n.mesh != null) for (const p of doc.meshes[n.mesh].primitives) {
+  assert.ok(!(doc.materials[p.material]?.emissiveFactor ?? []).some((v) => v > 0), `${n.name} glows while the air fryer is off`);
+}
 console.log(`HOME_THINGS_EXPORT_OK ${ids.length} things`);
