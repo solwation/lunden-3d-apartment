@@ -119,8 +119,10 @@ def run():
 
         def hold(name, t):
             # the key held for `t` seconds (read as held); for X the UseDoor timer it kept setting is dropped after
+            # (#3004: at least two frames, or a short press at a low frame rate can pass unseen)
             key(name)
-            yield from seconds(t)
+            yield from frames(2)
+            yield from seconds(max(0, t - 2 * u.GameplayStatics.get_world_delta_seconds(game)))
             key(name, 0)
             if name == X:
                 yield from drop_use()
@@ -193,6 +195,7 @@ def run():
             yield from drop_use()
 
         yield from seconds(1.5)
+        started_frames, started_at = u.SystemLibrary.get_frame_count(), time.monotonic()
 
         # 1. the lounge TV ---------------------------------------------------------------------------------------------
         def tv_part():
@@ -497,6 +500,7 @@ def run():
                 problems.append(f"flashlight: {row}")
         yield from section("flashlight", flashlight_part)
 
+        result["fps"] = round((u.SystemLibrary.get_frame_count() - started_frames) / max(time.monotonic() - started_at, 1), 1) if "started_at" in locals() else None
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
         u.log("LUNDEN_GAMEPAD_FEATURES " + json.dumps(result, ensure_ascii=False, default=str))
