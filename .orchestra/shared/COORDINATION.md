@@ -192,6 +192,18 @@ the session, affected issues, event ID and UTC time, and the estimated UTC reset
 or `unknown`. Do not include account details or credentials. A retried notice
 with the same ID is one event. An older notice cannot undo a newer state.
 
+**A low quota is not a pause.** Keep selecting, implementing and delivering while the
+runtime still has usable quota; 15 % left is ordinary working capacity, not a reason to
+stop. As it shrinks, adapt the work instead: checkpoint more often, and near the end
+choose a smaller issue, a useful slice or pending integration over a large new one.
+Pause only when the quota is confirmed exhausted or so nearly so (about 3 % by default;
+a host may set another limit) that the next step could not be checkpointed.
+
+**Resume by yourself.** Before such a pause, when the runtime can schedule a wake-up,
+schedule one shortly after the expected reset, with the session ID and the next action,
+so the user need not start the session again. Name its time in the status, and say when
+it only works while the session stays open. Without a scheduler, say so.
+
 - **`quota-warning`**: announce the warning as soon as the runtime reports it.
   Save the checkout, commit or patch, verification evidence and next action
   while the agent still has capacity to write. A warning does not release a
