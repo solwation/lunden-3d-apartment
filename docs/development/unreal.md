@@ -1910,6 +1910,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   reaches them again through Kontroller. Tillbaka or Esc returns to the invoking menu and focuses Kontroller. The game
   stays paused until Spela or Fortsätt. `tests/test_help.py` (-WithRhi) checks the texts and rows, the first-time
   page, the way back to it, and plays every keyboard and mouse row; `tests/help-web.cjs` takes the web's pictures.
+  The widget with the keyboard's or the gamepad's focus has an amber frame (`FocusRing`, #2817): `UpdateFocusRing` (Tick)
+  finds it in build_ui.py's list and lays the frame round its cached geometry. A new focusable widget goes into that list.
 - **Settings** (saved at once through `BFL_LundenSave.SetSetting`, applied at once and again at every start by
   `BFL_LundenSettings`):
 

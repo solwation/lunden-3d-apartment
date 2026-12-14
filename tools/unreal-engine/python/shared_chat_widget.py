@@ -250,6 +250,7 @@ def mount(bp, row):
     g.step(new)
     child = pp.out(new, "ReturnValue")
     slot = g.pure(UI + "CanvasPanel:AddChildToCanvas", canvas, Content=child)
-    g.run(UI + "CanvasPanelSlot:SetPosition", slot, InPosition=g.op("MakeVector2D", X=16, Y=48))
+    # #2983: below the HUD's two rows, the frame rate (y 16) and "Spelare online" (y 38, build_ui.py), each about 22 px high
+    g.run(UI + "CanvasPanelSlot:SetPosition", slot, InPosition=g.op("MakeVector2D", X=16, Y=64))
     g.run(UI + "CanvasPanelSlot:SetAutoSize", slot, InbAutoSize=True)
     g.set("ChatWidget", child)

@@ -1,4 +1,6 @@
 [
+  {"id": 1942, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet syns det tydligt vilken knapp du står på i menyn när du spelar med handkontroll eller tangentbord.", "issues": [2817]},
+  {"id": 1941, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet täcker chattraden inte längre raden Spelare online.", "issues": [2983]},
   {"id": 1940, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet blir hästhagen vit när snön ligger.", "issues": [2963]},
   {"id": 1939, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet går persienner och gardiner hela vägen även om bilden hackar när du trycker.", "issues": [2850]},
   {"id": 1938, "date": "2026-12-13", "platform": "unreal", "text": "I en kommande version av spelet har skyltarna hela Å, Ä och Ö, så att det står NÖDUTGÅNG i klubbhuset.", "issues": [2990]},

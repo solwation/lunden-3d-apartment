@@ -120,6 +120,8 @@ BLUE = (0.039, 0.29, 0.79, 1.0)  # #3894e6 in linear colour
 SOFT = (0.75, 0.8, 0.84, 1.0)
 WHITE = (1.0, 1.0, 1.0, 1.0)
 RED = (0.75, 0.05, 0.04, 1.0)
+AMBER = (1.0, 0.36, 0.0, 1.0)  # the focus ring (#2817): stands out from the white card, the grey and the blue buttons (*guess*)
+RING = 4  # px, the focus ring's width; it lies outside the widget's own edge
 
 ASSETS = u.EditorAssetLibrary
 BP = u.BlueprintEditorLibrary
@@ -882,6 +884,44 @@ def round_brush(image, rgba, radius=None):
     image.set_editor_property("brush", brush)
 
 
+def focus_ring(wbp, tree, names):
+    """#2817: an amber frame round the widget with the keyboard's or the gamepad's focus (Slate's own mark is a thin dashed
+    line). UpdateFocusRing() runs on Tick while the menu is open and looks through `names`, the page's focusable widgets."""
+    ring = tree.add(u.Image, "FocusRing", "Root")
+    canvas_slot(ring, (0, 0, 0, 0), (0, 0), size=(1, 1))
+    round_brush(ring, (0, 0, 0, 0), 7)
+    brush = ring.get_editor_property("brush")
+    outline = brush.get_editor_property("outline_settings")
+    outline.set_editor_property("color", slate(AMBER))
+    outline.set_editor_property("width", RING)
+    brush.set_editor_property("outline_settings", outline)
+    ring.set_editor_property("brush", brush)
+    ring.set_visibility(u.SlateVisibility.COLLAPSED)
+
+    geometry = "/Script/UMG.SlateBlueprintLibrary:"
+    g, p, _ = function(wbp, "ShowFocusRing", [("Target", BP.get_object_reference_type(u.Widget.static_class()))])
+    shape = g.pure("/Script/UMG.Widget:GetCachedGeometry", target=p["Target"])
+    size = g.pure(geometry + "GetLocalSize", Geometry=shape)
+    corner = g.pure(geometry + "AbsoluteToLocal", Geometry=g.pure("/Script/UMG.Widget:GetCachedGeometry"),
+                    AbsoluteCoordinate=g.pure(geometry + "LocalToAbsolute", Geometry=shape))
+    slot = g.pure("/Script/UMG.WidgetLayoutLibrary:SlotAsCanvasSlot", Widget=g.get("FocusRing"))
+    edge = lambda px: g.pure("KismetMathLibrary:MakeVector2D", X=px, Y=px)  # noqa: E731
+    g.run("/Script/UMG.CanvasPanelSlot:SetPosition", target=slot,
+          InPosition=g.pure("KismetMathLibrary:Subtract_Vector2DVector2D", A=corner, B=edge(RING)))
+    g.run("/Script/UMG.CanvasPanelSlot:SetSize", target=slot,
+          InSize=g.pure("KismetMathLibrary:Add_Vector2DVector2D", A=size, B=edge(2 * RING)))
+    g.run("/Script/UMG.Widget:SetVisibility", target=g.get("FocusRing"), InVisibility="HitTestInvisible")
+
+    g, _, _ = function(wbp, "UpdateFocusRing")
+    g.branch(g.get("IsOpen"))
+    for i, name in enumerate(names):
+        other = g.branch(g.pure("/Script/UMG.Widget:HasKeyboardFocus", target=g.get(name)))
+        g.run(class_path(MENU) + ":ShowFocusRing", Target=g.get(name))
+        g = Graph(g.g, other)
+        g.x, g.y = 900, 450 * (i + 1)
+    g.run("/Script/UMG.Widget:SetVisibility", target=g.get("FocusRing"), InVisibility="Collapsed")
+
+
 def content_text(g, box_name):
     """The TextBlock inside the InvalidationBox variable `box_name` (exec cast in the chain)."""
     content = g.pure("/Script/UMG.ContentWidget:GetContent", target=g.get(box_name))
@@ -1630,6 +1670,10 @@ def menu(extensions, privacy, help_spec):
         feed(node, "Default", default)
         return out(node, "Value")
 
+    focus_ring(wbp, tree, ["BtnPlay", "BtnSettings", "BtnControls", *("Ext" + row["name"] for row in extensions["menuButtons"]), "BtnQuit",
+                           "BtnQuality", "BtnTarget", "BtnResolution", "BtnFps", "BtnMap", "SensSlider", "BtnInvert",
+                           *(f"VolumeSlider{i}" for i in range(len(extensions["volumes"]))), "BtnBack", "BtnPrivacyBack", "BtnControlsBack"])
+
     # RefreshLabels(): every settings line shows its current value
     g, _, _ = function(wbp, "RefreshLabels")
     level = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus(g))
@@ -1908,8 +1952,12 @@ def menu(extensions, privacy, help_spec):
     link(not_privacy, inp(no, "execute"))
     link(ckeys.exec, inp(no, "execute"))
 
-    # Construct: the buttons' and sliders' events
+    # Tick: the focus ring follows the focus, and the layout when a page or the window changes
     ev = events(wbp)
+    event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
+    ev.run(me + ":UpdateFocusRing")
+
+    # Construct: the buttons' and sliders' events
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     clicks = [("BtnPlay", me + ":Close", {}), ("BtnSettings", me + ":ShowSettings", {}), ("BtnQuit", me + ":Quit", {}),
               ("BtnQuality", me + ":CycleQuality", {}), ("BtnTarget", me + ":ToggleTarget", {}),

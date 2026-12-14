@@ -218,9 +218,50 @@ def capture():
         u.log(f"LUNDEN_UI_CAPTURE hud bearing {hud.get_editor_property('Bearing'):.2f}, frames counted "
               f"{hud.get_editor_property('Frames')}, fps {hud.get_editor_property('FpsValue')}")
         yield from shot("unreal-hud-compass")
+
+        # Python loses a Geometry's native members, so boxes come from the canvas slots and the desired sizes.
+        def rows_of(widgets):  # top and bottom in the HUD's own pixels
+            tops = [w.get_editor_property("slot").get_position().y for w in widgets]
+            return [(top, top + w.get_desired_size().y) for top, w in zip(tops, widgets)]
+
+        # #2983: the frame rate, the visitors and the room's chat line under each other without overlap
+        room = next(iter(pc.get_controlled_pawn().get_components_by_class(u.load_class(
+            None, "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C"))), None)
+        if room:
+            chat = room.get_editor_property("ChatWidget")
+
+            def keep_joined(steps):  # without a launcher the room leaves again within 0.2 s (RefreshShared)
+                for _ in steps:
+                    room.call_method("ReadRoomHeader", (["1", "capture", "10", "10", "", ""],))
+                    chat.call_method("UpdateChat")
+                    hud.call_method("SetVisitors", (3,))
+                    yield
+
+            yield from keep_joined(range(60))
+            yield from keep_joined(shot("unreal-hud-visitors-chat"))
+            rows = rows_of([hud.get_editor_property("Fps"), hud.get_editor_property("Visitors"), chat])
+            u.log(f"LUNDEN_UI_CAPTURE hud rows {rows}")
+            if any(below[0] < above[1] - 1 for above, below in zip(rows, rows[1:])) or any(bottom - top < 10 for top, bottom in rows):
+                raise RuntimeError(f"The frame rate, the visitors and the chat overlap or are missing: {rows}")
+            hud.call_method("SetVisitors", (0,))
+
+        def focused(name, picture):  # #2817: the ring frames the widget with the focus
+            widget = menu.get_editor_property(name)
+            widget.set_keyboard_focus()
+            for _ in range(3):  # laid out, then the ring moved there, then painted there
+                yield from frames(10)
+                yield from shot(picture)
+            ring = menu.get_editor_property("FocusRing")
+            place, want = ring.get_editor_property("slot"), widget.get_desired_size()
+            at, size = place.get_position(), place.get_size()
+            u.log(f"LUNDEN_UI_CAPTURE ring {name} at {at.x:.0f},{at.y:.0f} size {size.x:.0f}x{size.y:.0f}, widget {want.x:.0f}x{want.y:.0f}")
+            if ring.get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE or at.y <= 0 or size.x < 480 or not 0 <= size.y - want.y <= 12:
+                raise RuntimeError(f"The focus ring does not frame {name}")
+
         menu.call_method("Open", (True,))
         yield from frames(20)
         yield from shot("unreal-start-menu")
+        yield from focused("BtnSettings", "unreal-menu-focus-settings")
         menu.get_editor_property("BtnControls").get_editor_property("on_clicked").broadcast()
         yield from frames(20)
         if menu.get_editor_property("Pages").get_active_widget_index() != 3:
@@ -232,6 +273,8 @@ def capture():
         menu.call_method("ShowSettings")
         yield from frames(20)
         yield from shot("unreal-settings")
+        yield from focused("SensSlider", "unreal-settings-focus-slider")
+        yield from focused("BtnFps", "unreal-settings-focus-fps")
         menu.call_method("Close")
         yield from frames(10)
         menu.call_method("Open", (False,))
