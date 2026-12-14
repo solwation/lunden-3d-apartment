@@ -162,9 +162,9 @@ def incoming(bp):
     who = g.op("SelectString", A="Anonym", B=name, bPickA=net.empty(g, name))
     g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [who, ": ", decoded(g, g.item(fields, 4))]))
     # #2671: the speaker's figure talks (src/ghosts.js -> avatar.talk); a Sequence keeps the line trim below independent
-    seq = g.named("Utilities|FlowControl|Sequence")
-    g.step(seq, exec_out="then_1")
-    talk = g.fork(pp.out(seq, "then_0"), 300)
+    both = g.named("Utilities|FlowControl|Sequence")
+    g.step(both, exec_out="then_1")
+    talk = g.fork(pp.out(both, "then_0"), 300)
     peers = talk_peers(talk)
     talk.run(pp.class_path(net.PEERS) + ":TalkPeer", peers, Id=g.item(fields, 2), Text=decoded(talk, g.item(fields, 4)))
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("ChatLines")), B=30))
