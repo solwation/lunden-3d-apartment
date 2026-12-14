@@ -74,6 +74,9 @@ def _number(value):
 
 DATA_WIDTH = 256
 CELL = 0.5  # m, xz grid cell for wall-quad lookup
+EDGE_PIXELS = 1.5  # #2833: how far (pixels) outside an overlay's own edge a pixel still takes its value (*guess*)
+EDGE_MAX = 0.018  # m: at most this far; below the 2 cm the lookup cells reach round each quad (data_layout)
+SLACK_MAX = 0.006  # m: at most this much wider in depth on walls and floors, less than a skirting board or a rug is thick (*guess*)
 WALL_NEAR = (-0.008, 0.004)  # m, signed distance of the visible wall surface from the overlay plane (overlay 1 mm in front)
 
 
@@ -249,7 +252,10 @@ def data_layout(data):
 def post_code(data, layout, debug=False):
     """Custom node (after tonemapping): Scene, WPos and Cam (cm), N (world normal), SceneDepth, ClothDepth, AoData.
     Floor/ceiling overlays use the web's own depth test: the camera ray crosses the front of the overlay plane, inside
-    its rectangles, before reaching the visible surface. Wall pixels use the overlay plane +/- mm and a facing normal."""
+    its rectangles, before reaching the visible surface. Wall pixels use the overlay plane +/- mm and a facing normal.
+    The depth is the jittered sample's, so a pixel in a corner can lie up to a pixel outside every overlay; it stayed
+    unshaded and showed as a light dot (#2833). Within `edge` of an overlay's border the nearest border value holds, unless
+    the pixel lies inside another quad."""
     def f(v):
         return _number(v)
     gx0, gz0, nx, nz = layout['grid']
@@ -263,17 +269,21 @@ if(ClothDepth.r<SceneDepth.r-1.0) return Scene.rgb;
 float v=1.0;
 float3 cam=float3(Cam.x,Cam.z,Cam.y)*0.01;
 float3 ray=p-cam;
+float edge=min({f(EDGE_PIXELS)}*2.0*length(ray)/(View.ViewToClip[1][1]*View.ViewSizeAndInvSize.y),{f(EDGE_MAX)});
+float slack=min(edge,{f(SLACK_MAX)});
+float rim=abs(n.y)<0.3?0.0:edge;
 [loop] for(int i=0;i<{layout['planes']};++i){{
  int b={layout['plane_base']}+i*7;
  float4 k={L('b+1')};
  if(abs(ray.y)<1e-6 || k.y*(cam.y-k.x)<=0.0) continue;
  float t=(k.x-cam.y)/ray.y;
+ if(t>1.0 && rim>0.0 && n.y*k.y>0.3 && abs(p.y-k.x)<(k.y<0.0?edge:slack)) t=1.0;
  if(t<=0.0 || t>1.0) continue;
  float2 q=cam.xz+ray.xz*t;
  bool inside=false;
  [unroll] for(int r=0;r<4;++r){{
   float4 box={L('b+2+r')};
-  inside=inside || (q.x>=box.x && q.y>=box.y && q.x<=box.z && q.y<=box.w);
+  inside=inside || (box.z>box.x && q.x>=box.x-rim && q.y>=box.y-rim && q.x<=box.z+rim && q.y<=box.w+rim);
  }}
  if(!inside) continue;
  float4 m={L('b')};
@@ -306,6 +316,7 @@ if(abs(n.y)<0.3){{
   float4 hd={L(f"{layout['header_base']}+gz*{nx}+gx")};
   int first=(int)hd.x;
   int count=(int)hd.y;
+  float outer=1.0;
   [loop] for(int j=0;j<count;++j){{
    int li=first+j;
    float4 lt={L(f"{layout['index_base']}+(li>>2)")};
@@ -316,19 +327,21 @@ if(abs(n.y)<0.3){{
    float2 rel=p.xz-au.xy;
    float2 nn=float2(-au.w,au.z);
    float d=dot(rel,nn);
-   if(d<{f(WALL_NEAR[0])} || d>{f(WALL_NEAR[1])} || dot(n.xz,nn)<0.7) continue;
+   if(d<{f(WALL_NEAR[0])}-slack || d>{f(WALL_NEAR[1])}+slack || dot(n.xz,nn)<0.7) continue;
    float4 sy={L('b+1')};
    float s=dot(rel,au.zw);
-   if(s<sy.x || s>sy.y || p.y<sy.z || p.y>sy.w) continue;
-   float ts=(s-sy.x)/(sy.y-sy.x);
-   float ty=(p.y-sy.z)/(sy.w-sy.z);
+   if(s<sy.x-edge || s>sy.y+edge || p.y<sy.z-edge || p.y>sy.w+edge) continue;
+   float ts=saturate((s-sy.x)/(sy.y-sy.x));
+   float ty=saturate((p.y-sy.z)/(sy.w-sy.z));
    float4 cc={L('b+2')};
    float4 fc={L('b+3')};
    float4 dd=float4(lerp(fc.x,fc.y,ty),lerp(fc.z,fc.w,ty),lerp(cc.x,cc.y,ts),lerp(cc.z,cc.w,ts));
+   if((d<{f(WALL_NEAR[0])} || d>{f(WALL_NEAR[1])}) && min(min(dd.x,dd.y),min(dd.z,dd.w))>2.0*edge) continue;
    float4 w4=1.0-{strength}*exp(-max(dd,0.0)/{radius});
-   v*=w4.x*w4.y*w4.z*w4.w;
-   break;
+   outer=w4.x*w4.y*w4.z*w4.w;
+   if(s>=sy.x && s<=sy.y && p.y>=sy.z && p.y<=sy.w) break;
   }}
+  v*=outer;
  }}
 }}
 """ + ('return float3(v, abs(n.y), saturate(SceneDepth.r/2000.0));\n' if debug else 'return Scene.rgb*v;\n')
