@@ -12,7 +12,7 @@ Test och stabil uppgraderades var för sig från signerad Windows 0.2.18 (inneh�
 | --- | --- |
 | ![Startmenyn i Windows 0.2.19](menu.png) | ![Gården i Windows 0.2.19 efter Spela](game.png) |
 
-Bildfrekvensen i fönsterprovet är 12 FPS på ett Quadro P620, mot 13 FPS för 0.2.18 på samma plats.
+Fönsterprovet visar 12 FPS, men den siffran begränsas av VSync i det dolda provfönstret och är inte spelets hastighet. Utan VSync gav samma installation 50–52 FPS på Lägsta med ett Quadro P620 ([#2753](../2753/README.md)).
 
 ## Publicering
 
