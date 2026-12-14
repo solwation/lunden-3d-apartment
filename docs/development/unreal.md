@@ -3406,7 +3406,10 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   is newer. `Notice` writes the status to every receiver. `/möblera återställ` sends the selected piece's exported pose
   with its group (src/rearrange.js `restoreOriginal`).
 - **Bound so far (`PORTED`).** The wardrobe plant (#2339), the wine rack, the string shelf, the living-room painting,
-  the pineapple mirror, the TV bench and the TV on it (#2647). Not yet bound, because something would stay behind:
+  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools and the eight chairs (#2845).
+  `furniture_seats.py` keeps each of those pieces' places to sit in the piece's own frame; after every layout row `FollowSeats` writes them
+  to `BPC_LundenRest` (`SpotEye`, `SpotAim`, yaws) and `BPC_LundenNetwork` (`RootBases`), so E, the own figure and the others' view follow
+  ([pictures](../verification/2845/README.md)). Not yet bound, because something would stay behind:
   BESTÅ and the mirrors with night lights (their lamps and washes), lamps, seats and beds (rest anchors), the
   basketball holder, support placement of the TV/laptop/speakers, and the hand's put-down surfaces and stored things,
   which BPC_LundenHand reads as fixed world positions (a moved TV bench keeps its old put-down surface). Contact
