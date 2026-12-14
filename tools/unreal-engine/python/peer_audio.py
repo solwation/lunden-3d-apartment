@@ -180,11 +180,13 @@ def graphs(bp, me, P, peer_type, surface):
                         AttenuationSettings=g.get("PeerStepAttenuation"), Location=origin,
                         VolumeMultiplier=g.op("Multiply_DoubleDouble", A=level, B=pp.out(occ, "Gain")), bAutoDestroy=True)
     voice = pp.out(spawned, "ReturnValue")
+    silent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=voice))  # #2973: none without an audio device (-nosound)
     clear = g.branch(pp.out(occ, "Occluded"))
     g.run("AudioComponent:SetLowPassFilterEnabled", target=voice, InLowPassFilterEnabled=True)
     g.run("AudioComponent:SetLowPassFilterFrequency", target=voice, InLowPassFilterFrequency=pp.out(occ, "Hz"))
     g.ret(Voice=voice)
     g.fork(clear, 700).ret(Voice=voice)
+    g.fork(silent, 900).ret(Voice=voice)
 
     g, p = pp.function(bp, "TrackPeerStep", [("Peer", peer_type), ("Seconds", pp.REAL)])
     peer = p["Peer"]
