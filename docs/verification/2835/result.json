@@ -1,0 +1,301 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "source": "38c6c44a1bfe4edec62af5ce6f3000a9a3a91a9c",
+  "checks": [
+    {
+      "check": "audio routing: SW_LundenTurboMusic uses SC_LundenMusic, SM_LundenTurbo and loops",
+      "ok": true
+    },
+    {
+      "check": "rule: 14 sips (2.8 cups) do not trigger turbo",
+      "ok": true,
+      "active": false,
+      "total": 2.8000000000000003
+    },
+    {
+      "check": "rule: 15th sip (3.0 cups) starts turbo for 120 s",
+      "ok": true,
+      "active": true,
+      "left": 120.0
+    },
+    {
+      "check": "rule: sips older than 300 s window are pruned and do not trigger turbo",
+      "ok": true,
+      "active": false,
+      "kept": 2
+    },
+    {
+      "check": "rule: 3rd fresh cup within 300 s triggers turbo",
+      "ok": true,
+      "active": true,
+      "left": 120.0
+    },
+    {
+      "check": "rule: drinking while active extends duration and caps at 240 s",
+      "ok": true,
+      "extended": 150.0,
+      "capped": 240.0
+    },
+    {
+      "check": "rule: ease-in and ease-out match src/turbo.js",
+      "ok": true,
+      "worstIn": 0.0,
+      "worstOut": 0.0
+    },
+    {
+      "check": "rule: ending flag, 1.25x rate, expiry and fresh round",
+      "ok": true,
+      "endBefore": false,
+      "rateBefore": 1.0,
+      "endDuring": true,
+      "rateDuring": 1.25,
+      "endedActive": false,
+      "afterOne": false,
+      "restarted": true
+    },
+    {
+      "check": "SM_LundenTurbo is silent before turbo",
+      "ok": true,
+      "db": -210.31
+    },
+    {
+      "check": "cup cabinet opened with E",
+      "ok": true
+    },
+    {
+      "check": "cup 1 taken with E",
+      "ok": true
+    },
+    {
+      "check": "cup 1 drunk (5 sips = 1 cup): empty, turbo still inactive",
+      "ok": true,
+      "sips": 5,
+      "active": false
+    },
+    {
+      "check": "cup 2 drunk (10 sips = 2 cups): turbo still inactive and music silent",
+      "ok": true,
+      "sips": 10,
+      "db": -210.31
+    },
+    {
+      "check": "14 sips (2.8 cups) still inactive before final sip",
+      "ok": true
+    },
+    {
+      "check": "15th sip (3 cups) starts Kaffeturbo and music",
+      "ok": true,
+      "startedAt": 26.801,
+      "count": 1
+    },
+    {
+      "check": "SM_LundenTurbo plays audible Kaffeturbo music",
+      "ok": true,
+      "db": -32.4
+    },
+    {
+      "check": "turbo walk speed matches web (288 cm/s = 1.8x)",
+      "ok": true,
+      "got": 288.0,
+      "want": 288
+    },
+    {
+      "check": "turbo indoor sprint matches web (576 cm/s = 1.8x)",
+      "ok": true,
+      "got": 576.0,
+      "want": 576
+    },
+    {
+      "check": "turbo crouch speed matches web (144 cm/s = 1.8x)",
+      "ok": true,
+      "got": 144.0,
+      "want": 144
+    },
+    {
+      "check": "turbo outdoor sprint matches web (864 cm/s = 1.8x)",
+      "ok": true,
+      "got": 864.0,
+      "want": 864
+    },
+    {
+      "check": "turbo FOV widens as web (+6 deg vertical)",
+      "ok": true,
+      "got": 110.43,
+      "want": 110.43002
+    },
+    {
+      "check": "real PIE turbo duration matches web 120 s",
+      "ok": true,
+      "measured": 120.004,
+      "want": 120
+    },
+    {
+      "check": "ending phase speeds music up to 1.25x in final 5 s",
+      "ok": true,
+      "endingSeen": true,
+      "rate": 1.25
+    },
+    {
+      "check": "music stops automatically when turbo ends",
+      "ok": true
+    },
+    {
+      "check": "post-turbo walk speed returns to normal (160 cm/s)",
+      "ok": true,
+      "got": 160.0,
+      "want": 160
+    },
+    {
+      "check": "post-turbo sprint speed returns to normal (320 cm/s)",
+      "ok": true,
+      "got": 320.0,
+      "want": 320
+    },
+    {
+      "check": "post-turbo FOV returns to normal",
+      "ok": true,
+      "got": 104.5049,
+      "want": 104.504864
+    },
+    {
+      "check": "SM_LundenTurbo is silent again after turbo ends",
+      "ok": true,
+      "db": -210.31
+    },
+    {
+      "check": "new round: 1 fresh cup after expiry is not enough",
+      "ok": true
+    },
+    {
+      "check": "new round: 3 fresh cups start round 2",
+      "ok": true,
+      "count": 2
+    }
+  ],
+  "finalOutputGain": 0.0,
+  "recordings": {
+    "before_turbo": -210.31,
+    "after_two_cups": -210.31,
+    "during_turbo": -32.4,
+    "after_turbo": -210.31
+  },
+  "before": {
+    "walk": {
+      "avgCmS": 160.0,
+      "avgMS": 1.6,
+      "peakCmS": 160.0,
+      "maxWalkSpeed": 160.0,
+      "maxWalkSpeedCrouched": 80.0,
+      "distanceCm": 81.64,
+      "dt": 0.5103
+    },
+    "runIndoor": {
+      "avgCmS": 320.0,
+      "avgMS": 3.2,
+      "peakCmS": 320.0,
+      "maxWalkSpeed": 320.0,
+      "maxWalkSpeedCrouched": 80.0,
+      "distanceCm": 144.27,
+      "dt": 0.4508
+    },
+    "crouch": {
+      "avgCmS": 80.0,
+      "avgMS": 0.8,
+      "peakCmS": 80.0,
+      "maxWalkSpeed": 160.0,
+      "maxWalkSpeedCrouched": 80.0,
+      "distanceCm": 40.61,
+      "dt": 0.5076
+    },
+    "runOutdoor": {
+      "avgCmS": 480.0,
+      "avgMS": 4.8,
+      "peakCmS": 480.0,
+      "maxWalkSpeed": 480.0,
+      "maxWalkSpeedCrouched": 80.0,
+      "distanceCm": 240.19,
+      "dt": 0.5004
+    },
+    "fovHorizontal": 104.5049,
+    "musicDb": -210.31
+  },
+  "pictures": [
+    "01-before-turbo-holding-cup.png",
+    "02-turbo-pop-hud.png",
+    "03-turbo-active-hud.png"
+  ],
+  "during": {
+    "musicDb": -32.4,
+    "k": 1.0,
+    "speedFactor": 1.8,
+    "fovHorizontal": 110.43,
+    "walk": {
+      "avgCmS": 288.0,
+      "avgMS": 2.88,
+      "peakCmS": 288.0,
+      "maxWalkSpeed": 288.0,
+      "maxWalkSpeedCrouched": 144.0,
+      "distanceCm": 145.54,
+      "dt": 0.5053
+    },
+    "runIndoor": {
+      "avgCmS": 576.0,
+      "avgMS": 5.76,
+      "peakCmS": 576.0,
+      "maxWalkSpeed": 576.0,
+      "maxWalkSpeedCrouched": 144.0,
+      "distanceCm": 260.25,
+      "dt": 0.4518
+    },
+    "crouch": {
+      "avgCmS": 144.0,
+      "avgMS": 1.44,
+      "peakCmS": 144.0,
+      "maxWalkSpeed": 288.0,
+      "maxWalkSpeedCrouched": 144.0,
+      "distanceCm": 72.89,
+      "dt": 0.5061
+    },
+    "runOutdoor": {
+      "avgCmS": 864.0,
+      "avgMS": 8.64,
+      "peakCmS": 864.0,
+      "maxWalkSpeed": 864.0,
+      "maxWalkSpeedCrouched": 144.0,
+      "distanceCm": 434.12,
+      "dt": 0.5025
+    }
+  },
+  "duration": {
+    "startedAt": 26.801,
+    "endedAt": 146.806,
+    "measuredSeconds": 120.004,
+    "webSeconds": 120,
+    "endingSeen": true,
+    "endingMusicRate": 1.25
+  },
+  "after": {
+    "walk": {
+      "avgCmS": 160.0,
+      "avgMS": 1.6,
+      "peakCmS": 160.0,
+      "maxWalkSpeed": 160.0,
+      "maxWalkSpeedCrouched": 80.0,
+      "distanceCm": 81.47,
+      "dt": 0.5092
+    },
+    "runIndoor": {
+      "avgCmS": 320.0,
+      "avgMS": 3.2,
+      "peakCmS": 320.0,
+      "maxWalkSpeed": 320.0,
+      "maxWalkSpeedCrouched": 80.0,
+      "distanceCm": 160.03,
+      "dt": 0.5001
+    },
+    "fovHorizontal": 104.5049,
+    "musicDb": -210.31
+  },
+  "ok": true,
+  "problems": []
+}
