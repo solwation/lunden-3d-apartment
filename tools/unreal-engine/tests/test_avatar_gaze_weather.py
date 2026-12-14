@@ -318,12 +318,18 @@ def run_pie():
         # A chat line from the peer makes its figure talk (BPC_LundenSharedRoom row m -> TalkPeer), and it looks at us
         receiver.call_method("TalkPeer", ("other", "Hej! Tittar du på mig?"))
         setp(peer_look, "GazeRetargetT", 0.0)
-        for _ in range(25):
+        # The line lasts 1.7 s of game time (22 letters at AVATAR_MOUTH.rate), 10 slow frames or 100 quick ones, so the
+        # widest mouth while it talks counts and not the mouth after a set number of frames (#3106).
+        peer_mouth, peer_has_gaze = 0.0, False
+        for frame_no in range(600):
             yield
-        peer_has_gaze = bool(peer_look.get_editor_property("HasGazeTarget"))
-        peer_mouth = float(peer_look.get_editor_property("MouthValue"))
-        check("pie", "peer_gaze_and_talk", peer_has_gaze and peer_mouth > 0.05,
-              f"hasGaze={peer_has_gaze} mouth={peer_mouth:.3f} gazeYaw={peer_look.get_editor_property('GazeYaw'):.3f}")
+            peer_mouth = max(peer_mouth, float(peer_look.get_editor_property("MouthValue")))
+            peer_has_gaze = peer_has_gaze or bool(peer_look.get_editor_property("HasGazeTarget"))
+            if frame_no >= 24 and not peer_look.get_editor_property("Talking"):
+                break
+        peer_done = not peer_look.get_editor_property("Talking")
+        check("pie", "peer_gaze_and_talk", peer_has_gaze and peer_mouth > 0.4 and peer_done,
+              f"hasGaze={peer_has_gaze} widest={peer_mouth:.3f} done={peer_done} gazeYaw={peer_look.get_editor_property('GazeYaw'):.3f}")
 
         # Drive shared sky weather (BP_LundenSky): snowfall & -6 C, move outdoors (courtyard)
         skies = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SKY))
