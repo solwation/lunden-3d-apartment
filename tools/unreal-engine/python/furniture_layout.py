@@ -46,6 +46,7 @@ PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-strings
 FLOOR, WALL, CARRIED = 0, 1, 2
 SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
 WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall
+FOOTPRINT_MARGIN = 1.0  # cm off the footprint on each side, so a piece may stand against a wall (*guess*)
 
 
 def web_rules():
@@ -254,6 +255,13 @@ def local_box(model, parts):
     return u.Vector(*low), u.Vector(*high)
 
 
+def base_box(low, high, drop):
+    """#3121: the piece's own footprint in its local frame as (half size, offset from its origin): a shallow box over the
+    floor, `drop` under the origin. The model is an empty parent, so its actor bounds say nothing about the piece."""
+    half = [max((b - a) / 2 - FOOTPRINT_MARGIN, 4) for a, b in ((low.x, high.x), (low.y, high.y))]
+    return u.Vector(*half, 4), u.Vector((low.x + high.x) / 2, (low.y + high.y) / 2, 8 - drop)
+
+
 def lowest(parts):
     return min(origin.z - extent.z for actor in parts for mesh in actor.get_components_by_class(u.StaticMeshComponent)
                if mesh.static_mesh for origin, extent, _ in [u.SystemLibrary.get_component_bounds(mesh)])
@@ -285,17 +293,15 @@ def bind(actors, by_id, measurements):
         receiver.set_editor_property("FurnitureId", web_id)
         receiver.set_editor_property("FurnitureActor", model)
         root, copies = preview_parts(actors, model, originals, material)
-        centre, extent = model.get_actor_bounds(False, True)
         floor = floors[level]
         origin = model.get_actor_location()
         low, high = local_box(model, originals)
+        footprint, footprint_offset = base_box(low, high, origin.z - floor)
         props = {
             "FurnitureParts": originals, "PreviewRoot": root, "PreviewParts": copies,
             "FloorZ": floor, "FloorLift": origin.z - floor,
             "PlanMax": u.Vector(100 * plan["x"], 100 * plan["z"], 0),
-            "Footprint": u.Vector(max(extent.x, 4), max(extent.y, 4), 4),
-            "FootprintOffset": model.get_actor_rotation().quaternion().unrotate_vector(
-                u.Vector(centre.x - origin.x, centre.y - origin.y, floor - origin.z + 8)),
+            "Footprint": footprint, "FootprintOffset": footprint_offset,
             "Reach": 600.0,  # src/config.js REARRANGE.reach, converted to centimetres
             "Grid": carry["floorGrid"],
             "TurnStep": -carry["turn"],  # the exported Unreal basis reflects the web's positive Y rotation

@@ -1,4 +1,5 @@
 [
+  {"id": 1954, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet går det att ställa flyttade möbler på allt fritt golv, men inte längre genom väggar.", "issues": [3121]},
   {"id": 1953, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet svimmar du igen av höga fall när du spelar med andra.", "issues": [3054]},
   {"id": 1952, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet går det inte längre att gå utanför området och falla genom marken.", "issues": [2927]},
   {"id": 1951, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet drar E vid högtalarna inte längre i persiennen bakom dem.", "issues": [3018]},
