@@ -47,9 +47,10 @@ def run():
 
     def settle(seconds):
         now = lambda: u.GameplayStatics.get_time_seconds(session["game"])
-        until = now() + seconds
-        while now() < until:
+        until, frames = now() + seconds, 0
+        while now() < until or frames < 3:  # #3009: a slow frame is longer than the wait, and a key acts on the second frame
             yield from frame()
+            frames += 1
 
     def actor(tag):
         found, = u.GameplayStatics.get_all_actors_with_tag(session["game"], tag)

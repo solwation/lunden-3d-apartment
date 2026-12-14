@@ -21,6 +21,7 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 OUT = PROJECT / "Saved/RestExit2363"
 MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"]
 REST = u.load_class(None, "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C")
+BED_CARE = u.load_class(None, "/Game/Lunden/BedCare/BPC_LundenBedCare.BPC_LundenBedCare_C")
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 ACTORS = u.get_editor_subsystem(u.EditorActorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -170,6 +171,13 @@ def run():
 
             entry = yield from approach(row["spot"], sorted(points, key=lambda p: angle_delta(aim_angle(eye, p), spot["yaw"])),
                                         can_turn=heading_from if name == "sofa" else None)
+            if name == "blocked-bed":  # #2929: the bed is rumpled since it was lain in (#2652), so the first E makes it
+                care = pawn.get_component_by_class(BED_CARE)
+                assert len(care.get_editor_property("Rumpled")) == 1, "The bed was not rumpled"
+                yield from press_e()
+                assert rest.get_editor_property("Spot") == -1, "E lay down in a rumpled bed"
+                yield from settle(care.get_editor_property("Seconds") + 0.2)
+                assert not list(care.get_editor_property("Rumpled")), "E did not make the bed"
             yield from press_e()
             assert rest.get_editor_property("Spot") == row["spot"], (name, rest.get_editor_property("Spot"))
             if name == "sofa":
