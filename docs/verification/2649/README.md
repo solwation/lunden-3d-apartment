@@ -58,7 +58,7 @@ användarens egen installation, profil eller produktionens Worker:
   och HUD/kompass som `web.cjs` döljer.
 - **Ljusprickar vid golvsockel (finputs, #3095):** i `unreal-plant-0.2.19-restart.jpg` och `unreal-plant-0.2.19-placed.jpg`
   syns några enstaka ljusa enpixelprickar längs golvsockeln vid altandörrskarmen till vänster och nedre högra hörnet; ingen
-  funktionsskada, rapporteras som rad i samlingsärendet #3095.
+  funktionsskada, rapporterad i samlingsärendet #3095. Föremålet i nedre högra hörnet skiljer sig mellan klienterna och är noterat i #3096.
 - **Platskontrollens äldre begränsning i 0.2.19:** 0.2.19 byggdes från `82990422b4`, före rättningen i #3121 (`0ac28bade`/
   `70be85e10`); efter vridningen med `/möblera vrid` är förhandsvisningen giltig över fritt golv och `E` sparar utan fel.
 
@@ -116,7 +116,7 @@ hem. Användarens egen installation, profil och produktionens Worker användes i
 | Lokal start utan brygga (startappens `--offline`-väg, ingen `PlayerBridge`) | [Spelet startar lokalt, ingen chatt, originalmatta](unreal-offline.jpg) | inga anrop |
 
 Garderobsblomman gick **inte** att välja med E i 0.2.16 ([upplåst](unreal-plant-unlocked.jpg),
-[274 cm](unreal-plant-e-missed-far.jpg), [139 cm](unreal-plant-e-missed-near.jpg), [relälogg](relay-log.txt),
+[274 cm](https://github.com/solwation/lunden-3d-apartment/blob/3718561c6e92f0c72fc9930e1c476c2f986f8add/docs/verification/2649/unreal-plant-e-missed-far.jpg), [139 cm](https://github.com/solwation/lunden-3d-apartment/blob/3718561c6e92f0c72fc9930e1c476c2f986f8add/docs/verification/2649/unreal-plant-e-missed-near.jpg), [relälogg](relay-log.txt),
 [webbmätning](web-client.json), [sessionslogg](sessions-log.txt)); felet spårades i #2884 och är nu verifierat löst i
 0.2.19 ovan.
 

@@ -13,7 +13,7 @@ RUN=${RUN:-/mnt/c/Users/olw/AppData/Local/Temp/L2649-run}; W=$(wslpath -w "$RUN"
 ROOM=${ROOM:-ws://127.0.0.1:8650/players}; PROFILE=${PROFILE:-unreal-a}
 SLOTS=$HOME/.local/state/lunden-editor-slots; OWNER=${OWNER:-"packaged-furniture #2649"}
 ps=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
-dotnet="/mnt/c/Program Files/dotnet/dotnet.exe"
+dotnet=${DOTNET:-"/mnt/c/Program Files/dotnet/dotnet.exe"}
 mkdir -p "$RUN/shots/$name" "$RUN/probe"
 cp "$H/KeyShot.cs" "$H/key.ps1" "$RUN/probe/"; cp "$steps" "$RUN/probe/$name.steps"
 u="$RUN/users/$PROFILE"; mkdir -p "$u/Saved/Config/Windows" "$u/Saved/SaveGames"
@@ -24,27 +24,27 @@ python3 "$H/../packaged-gamepad/place_save.py" "$H/../packaged-gamepad/save/Lund
 disk=$(df -BG --output=avail /mnt/c | tail -1 | tr -dc 0-9); [ "$disk" -ge 15 ] || { echo "C: has ${disk} GB free"; exit 77; }
 if [ -z "${SLOT_HELD:-}" ]; then
   [ -z "$(ls -A "$SLOTS" 2>/dev/null)" ] || { echo "slot held: $(cat "$SLOTS"/*/owner)"; exit 75; }
-  free=$($ps -NoProfile -NonInteractive -Command '[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)' | tr -d '\r')
+  free=$($ps -NoProfile -NonInteractive -InputFormat None -Command '[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)' < /dev/null | tr -d '\r')
   echo "free ${free} GB"; [ "$free" -ge 8 ] || { echo "low memory"; exit 76; }
   mkdir "$SLOTS/slot-1" || exit 75; echo "$OWNER" > "$SLOTS/slot-1/owner"
 fi
 stop="$RUN/probe/$name.stop"; cmd="$RUN/probe/$name.cmd"; rm -f "$stop" "$cmd"
 cleanup() {
   touch "$stop"
-  $ps -NoProfile -NonInteractive -Command "Get-Process UnrealGame-Win64-Shipping -ErrorAction SilentlyContinue | ? { \$_.Path -like '*$(basename "$RUN")*' } | Stop-Process -Force" >/dev/null 2>&1 || true
+  $ps -NoProfile -NonInteractive -InputFormat None -Command "Get-Process UnrealGame-Win64-Shipping -ErrorAction SilentlyContinue | ? { \$_.Path -like '*$(basename "$RUN")*' } | Stop-Process -Force" < /dev/null >/dev/null 2>&1 || true
   wait 2>/dev/null || true
   # release only the slot this script took (its own owner line)
   [ -n "${SLOT_HELD:-}" ] || { [ "$(cat "$SLOTS/slot-1/owner" 2>/dev/null)" = "$OWNER" ] && rm -rf "$SLOTS/slot-1"; } || true
 }
 trap cleanup EXIT
-( cd "$RUN" && "$dotnet" 'bin\Lunden.Launcher.Tests.dll' start "$W\\install" "$W\\users\\$PROFILE" "$ROOM" "$W\\probe\\$name.cmd" "$W\\probe\\$name.stop" ) \
+( cd "$RUN" && "$dotnet" 'bin\Lunden.Launcher.Tests.dll' start "$W\\install" "$W\\users\\$PROFILE" "$ROOM" "$W\\probe\\$name.cmd" "$W\\probe\\$name.stop" < /dev/null ) \
   > "$RUN/shots/$name/launcher.log" 2>&1 &
 for i in $(seq 1 120); do [ -s "$cmd" ] && break; sleep 0.5; done
 [ -s "$cmd" ] || { cat "$RUN/shots/$name/launcher.log"; exit 1; }
 exe=$(sed -n 1p "$cmd" | tr -d '\r'); args=$(sed -n 2p "$cmd" | tr -d '\r'); sed -n 3p "$cmd" | tr -d '\r' > "$RUN/shots/$name/installed.txt"
 export WSLENV=${WSLENV:+$WSLENV:}LUNDEN_LAYOUT_CODE
-timeout 900 $ps -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$W\\probe\\key.ps1" -Exe "$exe" \
+timeout 900 $ps -NoProfile -NonInteractive -InputFormat None -ExecutionPolicy Bypass -File "$W\\probe\\key.ps1" -Exe "$exe" \
   -GameArgs "$args -LundenNoStartMenu ${EXTRA:-} -NoSound -windowed -ResX=1280 -ResY=720 -dx12" \
-  -Script "$W\\probe\\$name.steps" -Out "$W\\shots\\$name" | tr -d '\r' | tee "$RUN/shots/$name/keys.log"
+  -Script "$W\\probe\\$name.steps" -Out "$W\\shots\\$name" < /dev/null | tr -d '\r' | tee "$RUN/shots/$name/keys.log"
 touch "$stop"; wait
 cat "$RUN/shots/$name/launcher.log"
