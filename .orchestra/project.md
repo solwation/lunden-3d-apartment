@@ -364,6 +364,16 @@ user replies at each poll before removing the blocker. A chat answer is copied t
 issue. Never ask unattended orchestration choices in chat. Use ordinary judgement for
 implementation/coordination choices. Do not bypass a denied action via another agent.
 
+### Low model quota
+
+A low quota is no reason to pause (user, 2026-12-14). Keep taking and delivering work while
+quota is usable; 15 % of the five-hour quota is ordinary working capacity. Near the end,
+checkpoint more often and pick a smaller issue or slice. Pause only at about 3 % or at
+confirmed exhaustion. Before pausing, schedule the session's own wake-up shortly after the
+reset (Claude Code: a one-shot `CronCreate`, which lives only while the session is open)
+with the session ID and next action, and write its time in the #420 status. The shared
+core has the same rule after v0.18.0.
+
 ## Workspace and delivery
 
 Use a separate ext4 checkout/worktree per worker, never the shared `/mnt/c` directory.
