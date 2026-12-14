@@ -279,6 +279,8 @@ def build(bp, me, camera):
               RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
         g.run("PrimitiveComponent:SetCollisionEnabled", target=part, NewType="NoCollision")
         g.run("PrimitiveComponent:SetCastShadow", target=part, NewCastShadow=False)
+        # #2871: Nanite draws no translucent material (it fell back to the opaque default), so the ghost uses the plain mesh
+        g.run("StaticMeshComponent:SetForceDisableNanite", target=part, bInForceDisableNanite=True)
         g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=False, bPropagateToChildren=False)
         g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("GhostParts"), NewItem=part)
 
