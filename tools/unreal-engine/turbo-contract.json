@@ -1,0 +1,263 @@
+{
+ "formatVersion": 1,
+ "kind": "lunden-turbo-contract",
+ "generator": "tools/unreal-engine/export-turbo.mjs",
+ "owner": "#2835",
+ "sources": {
+  "src/config.js": "ce0de4160a91795399794e5c7b5c755c78791b99e92f044e3f36b3ed102338de",
+  "src/turbo.js": "be8d01592ed2c7451c5ad83b5a2ddfcd4e17ff64cc247fa4802f5024a12b38d6",
+  "src/cups.js": "12c3a05f5c3e78dfaa5c2d90b6c1c83bce2aa77b5a21e3a65c08cff02bafdd43",
+  "src/music.js": "257081db51de5369d761bd2725f1f833f554044fb2648ee2d9621f35d908e007",
+  "src/audio.js": "68c7835eba80198313cb294863548111903b96bdb65c3e094116e1aee1f8e9ae",
+  "index.html": "ee8cfff20b1e4e295a040fa1bef09ba2aaed35799df4d9d3aa8ac737f6088d33",
+  "tools/unreal-engine/audio-params.json": "fc20413e8b42a6857421dee1ce2e2faa3e0d21875052a1b88d6115160dbb4203",
+  "tools/unreal-engine/export-turbo.mjs": "36f2a405632a44a11395aef383ee00fa1bc78cd6e26c847d5617101098f9fce4"
+ },
+ "turbo": {
+  "cups": 3,
+  "window": 300,
+  "seconds": 120,
+  "max": 240,
+  "extend": 1,
+  "speed": 1.8,
+  "fov": 6,
+  "ending": 5,
+  "volume": 0.5,
+  "masterGain": 0.8,
+  "effectiveVolume": 0.4,
+  "endingRate": 1.25,
+  "easeInRate": 3,
+  "easeOutRate": 1.5,
+  "kFloor": 0.001,
+  "popSeconds": 1.8,
+  "edgeOpacity": 0.85,
+  "hueSeconds": 1.2,
+  "blinkSeconds": 0.35,
+  "label": "Kaffeturbo!"
+ },
+ "cup": {
+  "sip": 0.2,
+  "sipCooldown": 0.625,
+  "sipsPerCup": 5,
+  "sipsForTurbo": 15,
+  "potSharePerCup": 0.25
+ },
+ "player": {
+  "walk": 1.6,
+  "run": 3.2,
+  "runOutdoor": 4.8,
+  "crouchSpeed": 0.5,
+  "crouchWalk": 0.8,
+  "fov": 72,
+  "aspect": 1.777778,
+  "speedsMs": {
+   "normal": {
+    "walk": 1.6,
+    "run": 3.2,
+    "runOutdoor": 4.8,
+    "crouch": 0.8
+   },
+   "turbo": {
+    "walk": 2.88,
+    "run": 5.76,
+    "runOutdoor": 8.64,
+    "crouch": 1.44
+   }
+  },
+  "speedsCm": {
+   "normal": {
+    "walk": 160,
+    "run": 320,
+    "runOutdoor": 480,
+    "crouch": 80
+   },
+   "turbo": {
+    "walk": 288,
+    "run": 576,
+    "runOutdoor": 864,
+    "crouch": 144
+   }
+  },
+  "fovDeg": {
+   "normalVertical": 72,
+   "turboVertical": 78,
+   "normalHorizontal": 104.504864,
+   "turboHorizontal": 110.43002
+  }
+ },
+ "track": {
+  "channel": "game",
+  "index": 0,
+  "basename": "inertia",
+  "title": "Inertia",
+  "artist": "Josh Woodward",
+  "files": [
+   "music/inertia.ogg",
+   "music/inertia.mp3"
+  ]
+ },
+ "sounds": {
+  "gulp": {
+   "sha256": "6892951279a42239f598104e6a0801e7f47a8b39e3856c0eabb962a7ba8b05b4",
+   "lines": 5
+  }
+ },
+ "fixtures": {
+  "threshold": {
+   "sipAmount": 0.2,
+   "sipsBeforeStart": 14,
+   "startAtSip": 15,
+   "after14": {
+    "sip": 14,
+    "t": 14,
+    "active": false,
+    "left": 0,
+    "count": 0
+   },
+   "after15": {
+    "sip": 15,
+    "t": 15,
+    "active": true,
+    "left": 120,
+    "count": 1
+   }
+  },
+  "windowExpiry": {
+   "beforeExpiry": {
+    "t": 10,
+    "active": false,
+    "sips": 2
+   },
+   "afterTwoFresh": {
+    "t": 312,
+    "active": false,
+    "sips": 2,
+    "count": 0
+   },
+   "afterThirdFresh": {
+    "t": 313,
+    "active": true,
+    "left": 120,
+    "count": 1
+   }
+  },
+  "extendAndCap": {
+   "started": {
+    "t": 0,
+    "left": 120,
+    "count": 1
+   },
+   "afterOneMore": {
+    "t": 10,
+    "left": 150,
+    "count": 1
+   },
+   "capped": {
+    "t": 20,
+    "left": 240,
+    "count": 1
+   }
+  },
+  "ease": {
+   "easeIn": [
+    {
+     "step": 1,
+     "dt": 0.1,
+     "k": 0.3,
+     "speed": 1.24,
+     "fov": 73.8
+    },
+    {
+     "step": 5,
+     "dt": 0.1,
+     "k": 0.83193,
+     "speed": 1.665544,
+     "fov": 76.99158
+    },
+    {
+     "step": 10,
+     "dt": 0.1,
+     "k": 0.971752,
+     "speed": 1.777402,
+     "fov": 77.830515
+    },
+    {
+     "step": 15,
+     "dt": 0.1,
+     "k": 0.995252,
+     "speed": 1.796202,
+     "fov": 77.971515
+    }
+   ],
+   "easeOut": [
+    {
+     "step": 1,
+     "dt": 0.1,
+     "k": 0.845965,
+     "speed": 1.676772,
+     "active": false
+    },
+    {
+     "step": 5,
+     "dt": 0.1,
+     "k": 0.441599,
+     "speed": 1.353279,
+     "active": false
+    },
+    {
+     "step": 10,
+     "dt": 0.1,
+     "k": 0.19594,
+     "speed": 1.156752,
+     "active": false
+    },
+    {
+     "step": 20,
+     "dt": 0.1,
+     "k": 0.038576,
+     "speed": 1.03086,
+     "active": false
+    },
+    {
+     "step": 50,
+     "dt": 0.1,
+     "k": 0,
+     "speed": 1,
+     "active": false
+    }
+   ]
+  },
+  "endingAndRestart": {
+   "beforeEnding": {
+    "t": 114,
+    "active": true,
+    "left": 6,
+    "ending": false
+   },
+   "duringEnding": {
+    "t": 116,
+    "active": true,
+    "left": 4,
+    "ending": true,
+    "musicRate": 1.25
+   },
+   "ended": {
+    "t": 120.1,
+    "active": false,
+    "left": 0,
+    "count": 1
+   },
+   "oneCupAfter": {
+    "t": 125,
+    "active": false,
+    "count": 1
+   },
+   "restarted": {
+    "t": 126,
+    "active": true,
+    "left": 120,
+    "count": 2
+   }
+  }
+ }
+}

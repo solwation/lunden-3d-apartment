@@ -27,9 +27,11 @@ LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_coffee"
 STAMP = "Lunden.SpecHash"
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+TURBO_CONTRACT = REPO / "tools/unreal-engine/turbo-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
-FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee") + SOUND_FUNCTIONS + \
+FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee", "DrinkHeldCoffee") + SOUND_FUNCTIONS + \
     coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
@@ -37,7 +39,9 @@ REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBo
 VARIABLES = {**{name: ACTOR for name in REFS},
              "OriginalTag": pp.NAME, "OriginalPartsTag": pp.NAME, "TapTag": pp.NAME, "DoorYaw": pp.REAL,
              "CabinetOpen": pp.BOOL, "CupBoxes": pp.array(ACTOR), "CupLiquids": pp.array(ACTOR),
-             "CupHomes": pp.array(pp.VEC), "CupAmounts": pp.array(pp.REAL), "JugHome": pp.VEC, "ScoopHome": pp.VEC}
+             "CupHomes": pp.array(pp.VEC), "CupAmounts": pp.array(pp.REAL), "JugHome": pp.VEC, "ScoopHome": pp.VEC,
+             "SipAmount": pp.REAL, "SipSeconds": pp.REAL, "NextSip": pp.REAL,
+             "CoffeeSips": pp.INT, "CoffeeDrunkTotal": pp.REAL, "LastSipAmount": pp.REAL, "FoundCup": pp.INT}
 # #2643: the baked waves (coffee_audio.py), the brew's voice and the log the audio test reads (the last HEARD_MAX)
 SOUNDS = {"Click": "ClickSound", "Pour": "PourSound", "Scoop": "ScoopSound", "ScoopFill": "ScoopFillSound",
           "Brew": "BrewSound"}
@@ -335,12 +339,57 @@ def use_coffee(bp, tap_class):
     g.fork(done, 4150).ret(Used=False)
 
 
+def drink_held_coffee(bp):
+    """#2835: sip coffee from a held mug (src/cups.js Cup.use, CUPS.sip per click/RT).
+
+    Called by BP_LundenDrinks.DrinkHeld when the held actor is not a drinking glass, so left-click / RT
+    drinks without modifying BPC_LundenHand. Records CoffeeSips / CoffeeDrunkTotal for BP_LundenTurbo.
+    """
+    me = pp.class_path(PATH)
+    g, p = pp.function(bp, "DrinkHeldCoffee", [("Held", ACTOR)], [("Used", pp.BOOL), ("Drunk", pp.REAL)])
+    held = p["Held"]
+    g.set("FoundCup", -1)
+    invalid = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=held))
+    g.fork(invalid, 450).ret(Used=False, Drunk=0.0)
+    box, index, done = g.loop(g.get("CupBoxes"))
+    cup = g.pure("Actor:GetAttachParentActor", target=box)
+    g.branch(g.op("EqualEqual_ObjectObject", A=cup, B=held))
+    g.set("FoundCup", index)
+    g = g.fork(done, 700)
+    not_cup = g.branch(g.op("GreaterEqual_IntInt", A=g.get("FoundCup"), B=0))
+    g.fork(not_cup, 1000).ret(Used=False, Drunk=0.0)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    busy = g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextSip")))
+    g.fork(busy, 1250).ret(Used=True, Drunk=0.0)
+    fill = g.item(g.get("CupAmounts"), g.get("FoundCup"))
+    empty = g.branch(g.op("Greater_DoubleDouble", A=fill, B=0.01))
+    g.fork(empty, 1500).ret(Used=True, Drunk=0.0)
+    # Store the sip amount before changing CupAmounts (pure pins re-evaluate after Array_Set).
+    g.set("LastSipAmount", g.op("FMin", A=g.get("SipAmount"), B=g.item(g.get("CupAmounts"), g.get("FoundCup"))))
+    left = g.op("Subtract_DoubleDouble", A=g.item(g.get("CupAmounts"), g.get("FoundCup")), B=g.get("LastSipAmount"))
+    new_fill = g.op("SelectFloat", A=0.0, B=left, bPickA=g.op("LessEqual_DoubleDouble", A=left, B=0.01))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupAmounts"), Index=g.get("FoundCup"), Item=new_fill,
+          bSizeToFit=False)
+    cup_visual(g, g.get("FoundCup"), g.item(g.get("CupLiquids"), g.get("FoundCup")))
+    g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("SipSeconds")))
+    g.set("CoffeeSips", g.op("Add_IntInt", A=g.get("CoffeeSips"), B=1))
+    g.set("CoffeeDrunkTotal", g.op("Add_DoubleDouble", A=g.get("CoffeeDrunkTotal"), B=g.get("LastSipAmount")))
+    g.run(me + ":SaveCoffee")
+    g.ret(Used=True, Drunk=g.get("LastSipAmount"))
+
+
+def cup_sip_spec():
+    data = json.loads(TURBO_CONTRACT.read_text(encoding="utf-8"))
+    return float(data["cup"]["sip"]), float(data["cup"]["sipCooldown"])
+
+
 def build_blueprint(spec):
     assets, bp_lib = pp.ASSETS, pp.BP
+    sip_amount, sip_seconds = cup_sip_spec()
     sources = (Path(__file__), Path(coffee_audio.__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__),
                Path(pp.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
-    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"]]
+    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"], sip_amount, sip_seconds]
     signature = hashlib.sha256(code + json.dumps(dimensions).encode()).hexdigest()
     bp = assets.load_asset(PATH) if assets.does_asset_exist(PATH) else None
     if bp and assets.get_metadata_tag(bp, STAMP) == signature:
@@ -378,6 +427,7 @@ def build_blueprint(spec):
     restore_cup_visuals(bp)
     tap = u.load_class(None, DOOR)
     use_coffee(bp, tap)
+    drink_held_coffee(bp)
 
     me = pp.class_path(PATH)
     g = pp.events(bp)
@@ -399,6 +449,9 @@ def build_blueprint(spec):
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
     g.run(me + ":SaveCoffee")
     pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    for name, value in {"SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1}.items():
+        defaults.set_editor_property(name, value)
     assets.set_metadata_tag(bp, STAMP, signature)
     if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)
@@ -505,6 +558,7 @@ def build_level(cls, spec):
         cup_liquids.append(liquid)
         cup_homes.append(u.Vector(*row["position"]))
 
+    sip_amount, sip_seconds = cup_sip_spec()
     for key, value in {
         "OriginalTag": u.Name(spec["original"]), "OriginalPartsTag": u.Name("parent:" + spec["original"]),
         "TapTag": u.Name("tap-use:" + spec["tap"]),
@@ -515,6 +569,7 @@ def build_level(cls, spec):
         "Scoop": scoop, "ScoopBox": scoop_box, "Jug": jug, "ScoopHome": u.Vector(*spec["scoop"]["position"]),
         "JugHome": u.Vector(*spec["jug"]["position"]), "CupBoxes": cup_boxes, "CupLiquids": cup_liquids,
         "CupHomes": cup_homes, "CupAmounts": [0.0] * len(cup_boxes),
+        "SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1,
         "MachineSpot": u.Vector(*machine["position"]),
         **{prop: waves[effect] for effect, prop in SOUNDS.items()},
     }.items():

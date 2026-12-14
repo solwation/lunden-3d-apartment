@@ -39,6 +39,7 @@ LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 HAND = pp.class_path("/Game/Lunden/Player/BPC_LundenHand")
+COFFEE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenCoffee")  # #2835: coffee cup sips through DrinkHeldCoffee
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -224,7 +225,18 @@ def build_functions(bp, me):
     r = g.fork(drained, 1700)
     r.run(me + "Refuse", Text=r.get("DrainedText"))
     r.ret(Used=True)
-    merge(g, [unready, other], 1900).ret(Used=False)
+    # #2835: not a drinking glass -> delegate held coffee cups to BP_LundenCoffee.DrinkHeldCoffee
+    fallback = merge(g, [unready, other], 1900)
+    coffee_cls = u.load_class(None, COFFEE)
+    if coffee_cls:
+        found_coffee = fallback.pure(G + "GetActorOfClass", ActorClass=COFFEE)
+        no_coffee = fallback.branch(valid(fallback, found_coffee))
+        as_coffee = fallback.cast(found_coffee, ["CastToActor"], u.Actor.static_class(), coffee_cls)
+        coffee_sip = fallback.run(COFFEE + ":DrinkHeldCoffee", target=as_coffee, Held=p["Held"])
+        fallback.ret(Used=pp.out(coffee_sip, "Used"))
+        fallback.fork(no_coffee, 2200).ret(Used=False)
+    else:
+        fallback.ret(Used=False)
 
 
 def build_blueprint():

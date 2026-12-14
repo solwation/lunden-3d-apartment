@@ -1487,6 +1487,36 @@ copy tools\unreal-engine\tests\test_drinks.py unreal\Lunden\Content\Python\   (u
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
 ```
 
+### Coffee turbo / Kaffeturbo (#2835)
+
+Port of the web's "Kaffeturbo!" (`src/turbo.js`, `TURBO` and `CUPS.sip` in `src/config.js`, `MUSIC.game[0]`, #217):
+
+- **Contract.** `tools/unreal-engine/export-turbo.mjs` writes and `--check`s `tools/unreal-engine/turbo-contract.json`
+  directly from `src/turbo.js`, `src/config.js`, `src/cups.js`, `src/audio.js`, `index.html` and `audio-params.json`
+  (cup threshold `3`, window `300 s`, duration `120 s`, extension up to `240 s`, `1.8×` speed multiplier, `+6°` vertical
+  FOV, last `5 s` ending phase at `1.25×` music speed, `music/inertia.ogg` at `masterGain × 0.5 = 0.4`, plus deterministic
+  `Turbo` fixtures). Locked by `node --test tools/unreal-engine/tests/turbo-contract.test.mjs`.
+- **Coffee sipping.** `BP_LundenCoffee.DrinkHeldCoffee(Held)` (`build_coffee.py`) sips `CUPS.sip` (`0.2` cup, `0.625 s`
+  cooldown) from a held coffee mug, updates cup liquid visibility and save state, and increments `CoffeeDrunkTotal`.
+  `BP_LundenDrinks.DrinkHeld` (`build_drinks.py`) delegates non-glass held items to `BP_LundenCoffee.DrinkHeldCoffee`, so
+  left-click and gamepad RT drink coffee without modifying `BPC_LundenHand`.
+- **Runtime, HUD and audio.** `build_turbo.py` and `turbo_audio.py` generate everything under
+  `Content/Lunden/Generated/Turbo/` (`SM_LundenTurbo`, `SW_LundenTurboMusic` from `music/inertia.ogg` routed through
+  `SC_LundenMusic`, `SW_LundenCoffeeGulp` from `sfx.gulp` routed through `SC_LundenEffects`, `WBP_LundenTurbo` banner +
+  progress bar + animated rainbow edge, and `BP_LundenTurbo`) and place one `BP_LundenTurbo` actor (`lunden:turbo`) in
+  `Generated/Interaction/Level_l1007_interaction`. `BP_LundenTurbo` ticks after `BP_LundenPlayer` via
+  `AddTickPrerequisiteActor`, scales walk, indoor/outdoor sprint and crouch speeds and camera `DefaultFOV` while active,
+  and restores them when `K` eases back to `0` (untouched when idle).
+
+```text
+node --test tools/unreal-engine/tests/turbo-contract.test.mjs
+run-python.ps1 tools/unreal-engine/python/build_coffee.py        (lock BP_LundenCoffee)
+run-python.ps1 tools/unreal-engine/python/build_drinks.py        (lock BP_LundenDrinks)
+run-python.ps1 tools/unreal-engine/python/build_turbo.py         (after build_interaction.py, build_coffee.py, build_drinks.py)
+copy tools\unreal-engine\tests\test_turbo.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_turbo
+```
+
 ### Microwave (#2640)
 
 The first slice of the ready-meal chain of G13 (#2341): L1007's microwave as `src/microwave.js` runs it, with a plate on
@@ -3743,8 +3773,8 @@ game (`src/footballphysics.js advanceFootball`, `footballCommand`):
     goal, out, home), and a header along the view.
 
   `capture-football-air.cjs` takes the web's views of the same states. `test_gamepad_features.py` (pad E, kick, pass,
-  reset) still passes. `test_football.py` (#2351) runs with plain `-WithRhi` and isolated saves since #3003.
-  Results:
+  reset) still passes. `test_football.py` (#2351, run with a `FootballStage/measurements.json` and an empty
+  `SaveGames`) fails before the ball part with main's own assets too (the hand holds an item). Results:
   [docs/verification/2683/](../verification/2683/README.md).
 
 ## Campus football shared with the room (#2684)
