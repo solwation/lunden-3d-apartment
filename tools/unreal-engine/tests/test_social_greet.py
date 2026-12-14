@@ -161,12 +161,24 @@ def run():
             mouth = max(mouth, float(look.get_editor_property("MouthValue")))
             yield
         fig = look.get_editor_property("Figure")
-        hand_at, head_at = fig.get_socket_location("handR"), fig.get_socket_location("head")
-        target = fig.get_world_transform().transform_location(look.get_editor_property("HandRTarget"))
-        miss = (hand_at - target).length()
+
+        def wave_target():
+            return fig.get_world_transform().transform_location(look.get_editor_property("HandRTarget"))
+
+        # #3037: the target swings and the drawn bones are up to a frame behind it, some centimetres at a low frame rate:
+        # the hand is measured to the stretch the target moved since the previous frame, in five frames
+        samples = []
+        target = wave_target()
+        for _ in range(5):
+            before = target
+            yield
+            hand_at, head_at, target = fig.get_socket_location("handR"), fig.get_socket_location("head"), wave_target()
+            nearest = u.MathLibrary.find_closest_point_on_segment(hand_at, before, target)
+            samples.append(((hand_at - nearest).length(), (hand_at - target).length(), (target - before).length()))
+        miss = max(near for near, _, _ in samples)
         local = fig.get_world_transform().inverse_transform_location(hand_at)
         result["wave"] = {"hand": [hand_at.x, hand_at.y, hand_at.z], "head": [head_at.x, head_at.y, head_at.z],
-                          "target": [target.x, target.y, target.z], "missCm": round(miss, 2),
+                          "target": [target.x, target.y, target.z], "missCm": round(miss, 2), "samples": [[round(v, 2) for v in row] for row in samples],
                           "handComponent": [round(local.x, 2), round(local.y, 2), round(local.z, 2)],
                           "alpha": float(look.get_editor_property("WaveAlpha")), "smile": float(look.get_editor_property("ExprSmile")),
                           "mouth": mouth}
