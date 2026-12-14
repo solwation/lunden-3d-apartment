@@ -1720,10 +1720,17 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   at home while the room has it lying), and the restarted map opens the start menu, where the web hides the menu and
   says "Hemmet är återställt". Build after `build_save.py` and `build_shared_things.py`, before `build_ui.py`.
   `test_reset` checks two players in the editor and the menu in PIE.
+- **Doors, windows, fronts and lamps (#2840, `home_keep.py`).** `BP_LundenHomeKeep` stands once in `Level_l1007_interaction`
+  and knows the level's interactables of kind move and switch and L1007's lamps. Its first step with the lighting level
+  loaded restores the active player's save; afterwards it compares every 0.25 s and writes only what changed:
+  `home.open.<id>` and `home.lamp.lamp:<id>` (on + 2 × (Dusk + 1), so a lamp put out by hand stays out until the next dusk or
+  dawn, as keep.js `dark`). A restore sets the end pose at once and raises no event, so nothing sounds, is counted or is sent
+  to the shared room; online the room's doors win when its welcome arrives. Not kept: taps (as the web), the patio's strings
+  (they only follow the sky), the stairwell doors and the TV, computer and kitchen fan, which the web keeps. `test_home_keep` covers
+  restart, two players and the reset ([pictures](../verification/2840/README.md)).
 - **What the save covers (#2336).** Per player today: place, look, name, moved loose and stored things, the hand and
-  inventory (#2626, #2614, #2615), coffee, plants, curtains and lifts (`KitchenValues`), the bestiary
-  (`LundenBestiary-<id>` with its album photos `LundenBestiaryPhoto-<id>-<n>`, #2668) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. Doors,
-  windows, fronts and lamps are not saved yet (#2840); the web keeps them in `lunden.playerWorld`. A ported feature
+  inventory (#2626, #2614, #2615), coffee, plants, curtains, lifts and L1007's doors, windows, fronts, light switches and lamps (`KitchenValues`), the bestiary
+  (`LundenBestiary-<id>` with its album photos `LundenBestiaryPhoto-<id>-<n>`, #2668) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. A ported feature
   with player state (the fridge #2814, life #2341–#2342, quests, score and statistics #2343, photos #2347) saves it in
   the active player's slot, or in a `<Name>-<id>` slot added to `RESET_SLOTS` when a reset drops it. An installed
   Windows update with two players' homes is still to be tried (#2841).

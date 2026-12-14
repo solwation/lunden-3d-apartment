@@ -49,6 +49,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import furniture_layout
 import garage_control
+import home_keep
 import player_parts as pp
 import lift_control
 import power_control
@@ -1005,15 +1006,19 @@ def build_level(cls, m, listener):
             counts["sash"] += 1
     storage = build_storage(actors, cls, by_id, extra.get("storage", []), m["spawn"]["rest"]["spots"])
     counts["storage"] = len(storage)
+    cabinet = cabinet_pick = None
     if spec := extra.get("power"):
-        power_control.build(actors, cls, listener, PROJECT, spec, storage[spec["cabinet"]],
+        cabinet = storage[spec["cabinet"]]
+        power_control.build(actors, cls, listener, PROJECT, spec, cabinet,
                             by_id[spec["leds"]], interactable, visibility_pick)
+        cabinet_pick, = [a for a in actors.get_all_level_actors() if "fusebox-use" in map(str, a.tags)]
     switches = extra.get("switches", [])
     build_switches(actors, cls, by_id, switches)
     counts["switch"] = len(switches)
     build_taps(actors, cls, taps, water_meshes, water_materials, water_spec, levers)
     counts["tap"] = len(taps)
     furniture_layout.bind(actors, by_id, m)
+    home_keep.build(actors, m, cabinet, cabinet_pick)  # #2840: how the player left all of it
     if not levels.save_map(world, TARGET):
         raise RuntimeError("Could not save " + TARGET)
     u.log("LUNDEN_INTERACTION_LEVEL " + TARGET + " " + json.dumps(counts))
@@ -1182,7 +1187,7 @@ def main(argv):
         raise RuntimeError("measurements.json has no #2285 interaction data: export again (export-world.mjs)")
     # Drop the generated garage controller after its map and before rebuilding the class it calls.
     # Its old OpenDoor/CloseDoor call sites would otherwise be compiled while those events are being rebuilt.
-    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH, lift_control.PATH)
+    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH, lift_control.PATH, home_keep.PATH)
     for package in generated:
         if ASSETS.does_asset_exist(package) and not ASSETS.delete_asset(package):
             raise RuntimeError("Could not delete the previous " + package)
