@@ -18,7 +18,8 @@ mkdir -p "$RUN/shots/$name" "$RUN/probe"
 cp "$H/KeyShot.cs" "$H/key.ps1" "$RUN/probe/"; cp "$steps" "$RUN/probe/$name.steps"
 u="$RUN/users/$PROFILE"; mkdir -p "$u/Saved/Config/Windows" "$u/Saved/SaveGames"
 [ -f "$u/Saved/SaveGames/LundenPlayers.sav" ] || cp "$H/../packaged-gamepad/save/LundenPlayers.sav" "$u/Saved/SaveGames/"
-python3 "$H/../packaged-gamepad/place_save.py" "$H/../packaged-gamepad/save/LundenSave.sav" "$u/Saved/SaveGames/LundenSave.sav" "$@"
+# #2841: KEEP=1 plays the profile's own save files as they are (no place arguments)
+[ -n "${KEEP:-}" ] || python3 "$H/../packaged-gamepad/place_save.py" "$H/../packaged-gamepad/save/LundenSave.sav" "$u/Saved/SaveGames/LundenSave.sav" "$@"
 { echo "[ScalabilityGroups]"; for g in ViewDistance AntiAliasing Shadow GlobalIllumination Reflection PostProcess Texture Effects Foliage Shading Landscape; do echo "sg.${g}Quality=2"; done; echo "sg.ResolutionQuality=100"
   printf '[/Script/Engine.GameUserSettings]\nResolutionSizeX=1280\nResolutionSizeY=720\nFullscreenMode=2\nLastConfirmedFullscreenMode=2\nPreferredFullscreenMode=2\nVersion=5\n'; } > "$u/Saved/Config/Windows/GameUserSettings.ini"
 disk=$(df -BG --output=avail /mnt/c | tail -1 | tr -dc 0-9); [ "$disk" -ge 15 ] || { echo "C: has ${disk} GB free"; exit 77; }

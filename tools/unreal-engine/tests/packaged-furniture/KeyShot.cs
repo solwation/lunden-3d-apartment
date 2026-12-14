@@ -37,7 +37,7 @@ public static class KeyShot
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
 
     static readonly Dictionary<string, uint> Keys = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase) {
-        {"ENTER", 0x0D}, {"ESCAPE", 0x1B}, {"SPACE", 0x20}, {"LEFT", 0x25}, {"UP", 0x26}, {"RIGHT", 0x27}, {"DOWN", 0x28} };
+        {"TAB", 0x09}, {"ENTER", 0x0D}, {"ESCAPE", 0x1B}, {"SPACE", 0x20}, {"LEFT", 0x25}, {"UP", 0x26}, {"RIGHT", 0x27}, {"DOWN", 0x28} };
     static StringBuilder log; static Stopwatch clock;
 
     static string ObjName(IntPtr h) { var sb = new StringBuilder(256); int n; GetUserObjectInformation(h, 2, sb, 512, out n); return sb.ToString(); }

@@ -1732,8 +1732,9 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   inventory (#2626, #2614, #2615), coffee, plants, curtains, lifts and L1007's doors, windows, fronts, light switches and lamps (`KitchenValues`), the bestiary
   (`LundenBestiary-<id>` with its album photos `LundenBestiaryPhoto-<id>-<n>`, #2668) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. A ported feature
   with player state (the fridge #2814, life #2341–#2342, quests, score and statistics #2343, photos #2347) saves it in
-  the active player's slot, or in a `<Name>-<id>` slot added to `RESET_SLOTS` when a reset drops it. An installed
-  Windows update with two players' homes is still to be tried (#2841).
+  the active player's slot, or in a `<Name>-<id>` slot added to `RESET_SLOTS` when a reset drops it. The signed
+  update 0.2.18 → 0.2.19 kept two players' homes, hands and inventories, and a reset left the other player alone
+  ([#2841](../verification/2841/README.md)).
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset
