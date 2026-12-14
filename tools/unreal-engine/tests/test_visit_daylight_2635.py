@@ -37,6 +37,9 @@ VIEWS = {
     "l1201-living": ([-3751.8, 1057.0, 802.2], 105.0, -3.07),
     "l1201-hall": ([-4045.0, 259.0, 802.2], 64.0, -4.0),
     "l1007-control": ([250.0, 820.0, 162.0], 97.0, -4.0),
+    "l1007-up": ([250.0, 820.0, 162.0], 60.0, 22.0),  # #2833: the ceiling's edges, the hall and the skirting
+    "l1007-skirting": ([250.0, 820.0, 162.0], 150.0, -18.0),
+    "l1007-hall": ([250.0, 820.0, 162.0], -60.0, 4.0),
 }
 VARIANTS = [{"name": ""}] + json.loads(os.environ.get("LUNDEN_2635_VARIANTS") or "[]")
 WATCH = ("Daylight", "WindowSkyStrength", "WindowSunStrength", "WindowAmbientFill")

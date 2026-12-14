@@ -117,6 +117,23 @@ def decode_png(b64):
     return w, h, out
 
 
+def fill_walls(w, h, values, passes=2):
+    """The canvas is white in the cells under walls and cabinets. The blend at a wall's foot or top mixed that white in and
+    drew a light line along the edge (#2833), so white cells beside a shaded one take the mean of their shaded neighbours."""
+    for _ in range(passes):
+        out = list(values)
+        for i, v in enumerate(values):
+            if v < 1.0:
+                continue
+            x, y = i % w, i // w
+            near = [values[k*w + j] for k in range(max(0, y-1), min(h, y+2)) for j in range(max(0, x-1), min(w, x+2))]
+            near = [n for n in near if n < 0.95]
+            if near:
+                out[i] = sum(near) / len(near)
+        values = out
+    return values
+
+
 def wall_quads(wall):
     """buildWallAO writes each overlay quad as two consecutive triangles. Returns quads in the overlay's plane:
     a (xz at s=0), u (unit along the wall, oriented so the room-side normal is (-u.z, u.x)), s0, s1, ya, yb and the
@@ -198,7 +215,7 @@ def data_layout(data):
             if (w, h) != (plane['width'], plane['height']):
                 raise ValueError('Surface AO canvas size differs from its record')
             planes.append((plane, plane_rect(plane), w, h))
-            canvases.append(values)
+            canvases.append(fill_walls(w, h, values))
     quads = [q for unit in data['units'] for wall in unit['walls'] for q in wall_quads(wall)]
     xs = [v for q in quads for v in (q['a'][0] + q['u'][0]*q['s'][0], q['a'][0] + q['u'][0]*q['s'][1])]
     zs = [v for q in quads for v in (q['a'][1] + q['u'][1]*q['s'][0], q['a'][1] + q['u'][1]*q['s'][1])]
@@ -249,10 +266,43 @@ def data_layout(data):
             'canvas_base': canvas_base, 'grid': (gx0, gz0, nx, nz), 'max_cell': max(len(c) for c in cells)}
 
 
+# The depth and normal belong to the frame's jittered sample, the displayed colour to the pixel's centre, so along an
+# inside corner a wall pixel could take the ceiling's value and the other way round (#2833, thin dashes). The centre's ray
+# meets the nearest of the planes that the pixel and its four neighbours lie on, as long as those form an inside corner.
+CENTRE = """{
+ float zc=SceneDepth.r*0.01;
+ float3 right=View.ViewRight.xzy,up=View.ViewUp.xzy;
+ float2 proj=float2(View.ViewToClip[0][0],View.ViewToClip[1][1]);
+ float3 dir=(p-cam)/zc;
+ float3 mid=dir+right*(View.ViewToClip[2][0]/proj.x)+up*(View.ViewToClip[2][1]/proj.y);
+ float2 uv=GetDefaultSceneTextureUV(Parameters,1);
+ float pix=2.0*zc*View.ViewSizeAndInvSize.z/proj.x;
+ float facing=dot(mid,n);
+ float best=abs(facing)>0.001?dot(p-cam,n)/facing:zc;
+ float3 bn=n;
+ [unroll] for(int i=0;i<4;++i){
+  float2 o=i==0?float2(1,0):(i==1?float2(-1,0):(i==2?float2(0,1):float2(0,-1)));
+  float2 at=uv+o*View.BufferSizeAndInvSize.zw;
+  float z=SceneTextureLookup(at,1,false).r*0.01;
+  float3 m=normalize(SceneTextureLookup(at,8,false).xzy);
+  float3 q=cam+(dir+right*(o.x*2.0*View.ViewSizeAndInvSize.z/proj.x)-up*(o.y*2.0*View.ViewSizeAndInvSize.w/proj.y))*z;
+  if(dot(m,n)>0.9 || length(q-p)>0.03+20.0*pix || dot(p-q,m)<-0.002 || dot(q-p,n)<-0.002) continue;
+  float down=dot(mid,m);
+  if(down>-0.001) continue;
+  float t=dot(q-cam,m)/down;
+  if(t>0.0 && t<best){best=t; bn=m;}
+ }
+ if(abs(best-zc)<0.03+20.0*pix){p=cam+mid*best; n=bn;}
+}
+"""
+
+
 def post_code(data, layout, debug=False):
     """Custom node (after tonemapping): Scene, WPos and Cam (cm), N (world normal), SceneDepth, ClothDepth, AoData.
     Floor/ceiling overlays use the web's own depth test: the camera ray crosses the front of the overlay plane, inside
-    its rectangles, before reaching the visible surface. Wall pixels use the overlay plane +/- mm and a facing normal.
+    its rectangles, before reaching the visible surface. They shade only surfaces that face up or down: the top 7 mm of
+    a wall is also behind the ceiling's overlay, and taking both values drew dark dashes along the edge (#2833). Wall
+    pixels use the overlay plane +/- mm and a facing normal.
     The depth is the jittered sample's, so a pixel in a corner can lie up to a pixel outside every overlay; it stayed
     unshaded and showed as a light dot (#2833). Within `edge` of an overlay's border the nearest border value holds, unless
     the pixel lies inside another quad."""
@@ -268,16 +318,16 @@ float3 n=normalize(float3(N.x,N.z,N.y));
 if(ClothDepth.r<SceneDepth.r-1.0) return Scene.rgb;
 float v=1.0;
 float3 cam=float3(Cam.x,Cam.z,Cam.y)*0.01;
-float3 ray=p-cam;
+{CENTRE}float3 ray=p-cam;
 float edge=min({f(EDGE_PIXELS)}*2.0*length(ray)/(View.ViewToClip[1][1]*View.ViewSizeAndInvSize.y),{f(EDGE_MAX)});
 float slack=min(edge,{f(SLACK_MAX)});
-float rim=abs(n.y)<0.3?0.0:edge;
-[loop] for(int i=0;i<{layout['planes']};++i){{
+float rim=edge;
+if(abs(n.y)>=0.3) [loop] for(int i=0;i<{layout['planes']};++i){{
  int b={layout['plane_base']}+i*7;
  float4 k={L('b+1')};
  if(abs(ray.y)<1e-6 || k.y*(cam.y-k.x)<=0.0) continue;
  float t=(k.x-cam.y)/ray.y;
- if(t>1.0 && rim>0.0 && n.y*k.y>0.3 && abs(p.y-k.x)<(k.y<0.0?edge:slack)) t=1.0;
+ if(t>1.0 && n.y*k.y>0.3 && abs(p.y-k.x)<(k.y<0.0?edge:slack)) t=1.0;
  if(t<=0.0 || t>1.0) continue;
  float2 q=cam.xz+ray.xz*t;
  bool inside=false;

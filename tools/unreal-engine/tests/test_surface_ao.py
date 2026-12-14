@@ -30,6 +30,10 @@ def sample():
 
 
 class SurfaceAO(unittest.TestCase):
+    def test_fill_walls(self):  # #2833: a wall's white cells take the shade beside them, an open floor stays as it is
+        row = [0.99, 0.9, 0.7, 1.0, 1.0, 1.0, 1.0, 0.99]
+        self.assertEqual(surface_ao.fill_walls(8, 1, row), [0.99, 0.9, 0.7, 0.7, 0.7, 1.0, 1.0, 0.99])
+
     def test_source_multiplier_and_decode(self):
         data = surface_ao.validate(sample())
         self.assertAlmostEqual(surface_ao.multiplier(data, [0, 100, 100, 100]), .7)

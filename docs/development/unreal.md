@@ -3126,7 +3126,10 @@ the export and the pictures section of `notices.mjs`.
   overlay: floor/ceiling pixels whose GBuffer normal faces up/down and whose height is at or below a floor overlay
   (at or above a ceiling overlay, within 3 cm) sample that canvas bilinearly; wall pixels within −8…+4 mm of a quad's
   overlay plane with a facing normal get its interpolated floor/ceiling/corner terms; pixels with nearer cloth in
-  CustomDepth are skipped as in LivingWallAO. A first trial drawing the overlays as Modulate translucency was
+  CustomDepth are skipped as in LivingWallAO. Clean edges (#2833) need four things: the surface is taken at the pixel's
+  centre and not at the frame's jittered sample (`CENTRE`), a pixel just outside a quad takes its border value, walls
+  never take the floor's or ceiling's canvas, and `fill_walls` gives the canvas' white cells under walls the shade beside
+  them. To see `v` itself, set `DEBUG` in `build_surface_ao.py` (PowerShell keeps a `--debug` argument for itself). A first trial drawing the overlays as Modulate translucency was
   dropped: most interior light is composited after that pass. DXC rejects `int(x)` casts in multi-declarators and
   `a--1.0` from negative literals; `test_surface_ao.py [measurements.json]` guards both, the quads and the canvases.
   [Measurements and images](../verification/2489/surface-ao/README.md).

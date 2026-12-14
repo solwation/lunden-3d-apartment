@@ -33,6 +33,7 @@ ASSETS = u.EditorAssetLibrary
 MEL = u.MaterialEditingLibrary
 TOOLS = u.AssetToolsHelpers.get_asset_tools()
 NO_NOTIFY = u.PropertyAccessChangeNotifyMode.NEVER
+DEBUG = False  # True shows v (red), |normal up| (green) and the distance (blue) instead of the picture
 SETTINGS = {
     'material_domain': u.MaterialDomain.MD_POST_PROCESS,
     'blendable_location': u.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING,
@@ -196,9 +197,9 @@ def main(argv):
         return
     surface_ao.validate(data)
     layout = surface_ao.data_layout(data)
-    code = surface_ao.post_code(data, layout, debug='--debug' in argv)
+    code = surface_ao.post_code(data, layout, debug=DEBUG)
     stamp = hashlib.sha256(json.dumps(data, sort_keys=True).encode() + b''.join(
-        Path(p).read_bytes().replace(b'\r\n', b'\n') for p in (__file__, surface_ao.__file__))).hexdigest()
+        Path(p).read_bytes().replace(b'\r\n', b'\n') for p in (__file__, surface_ao.__file__)) + (b'debug' if DEBUG else b'')).hexdigest()
     tex = data_texture(layout, stamp, check)
     mat = material(code, tex, stamp, check)
     install(mat, check)
