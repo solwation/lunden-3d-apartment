@@ -304,6 +304,14 @@ public sealed partial class PlayerBridgeTests
                 Assert.Equal(new[] { "0", "0" }, running[4..]);
                 await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId &&
                     e.GetProperty("p")[0].GetDouble() == 2.1, ct);
+                // #2837: the game asks for noon; the room takes it and every client gets the same date's 12 o'clock.
+                long date = long.Parse(running[2], CultureInfo.InvariantCulture) / 86_400_000;
+                await Sync(bridge, "shared\ttm\t24"); // (no such hour: nothing is asked)
+                await Sync(bridge, "shared\ttm\t12");
+                var noon = await WaitFor(web, e => e.GetProperty("t").GetString() == "tm" && e.GetProperty("q").GetInt64() > pausedRevision + 1, ct);
+                Assert.Equal(nativeId, noon.GetProperty("i").GetString());
+                Assert.InRange(noon.GetProperty("stamp").GetInt64() - date * 86_400_000, 12 * 3_600_000, 12 * 3_600_000 + 5_000);
+                await WaitForClock(bridge, pausedRevision + 2, ct);
                 await web.CloseAsync(WebSocketCloseStatus.NormalClosure, "", ct);
                 await Until(() => Sync(bridge, Frame(x: 210)), r => Figures(r) == 1, ct);
                 await Until(() => Sync(bridge, Frame(x: 210), "Visitors"), r => r[0] == "1", ct);

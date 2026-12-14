@@ -80,6 +80,12 @@ door = actors.spawn_actor_from_class(cls("/Game/Lunden/Blueprints/PilotDoors/BP_
 door.set_editor_property("Id", actor_id)
 door.set_editor_property("Seconds", 0.3)
 door.tags = ["shared-door"]
+defaults = u.get_default_object(shared_class)
+lamp = actors.spawn_actor_from_class(cls("/Game/Lunden/Lighting/BP_LundenLamp"), u.Vector(500, 300, 100))
+lamp.tags = [list(defaults.get_editor_property("HomeLamps"))[0]]
+rocker = actors.spawn_actor_from_class(cls("/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"), u.Vector(500, -300, 100))
+rocker.set_editor_property("Kind", 1)
+rocker.tags = [list(defaults.get_editor_property("HomeSwitches"))[0], "shared-rocker"]
 saved = save_isolation.isolate()
 levels.editor_request_begin_play()
 
@@ -98,6 +104,8 @@ def shared_room_test():
                 raise RuntimeError("The production pawn did not activate its room listener")
             yield
         door, = u.GameplayStatics.get_all_actors_with_tag(game, "shared-door")
+        rocker, = u.GameplayStatics.get_all_actors_with_tag(game, "shared-rocker")
+        lamp, = u.GameplayStatics.get_all_actors_of_class(game, cls("/Game/Lunden/Lighting/BP_LundenLamp"))
         net = pawn.get_component_by_class(cls("/Game/Lunden/Network/BPC_LundenNetwork"))
         with tempfile.TemporaryDirectory(dir=PROJECT / "Saved") as root:
             src = Path(root) / "peers.csv"
@@ -153,6 +161,23 @@ def shared_room_test():
                 assert not widget.get_editor_property("Editing")
                 rows = [packet(file) for file in Path(root).glob("game-*.csv")]
                 assert rows.count("shared\tm\tHej %22%25") == 1 and "shared\tk\t0" in rows
+                # #2837: what the web runs at home stays here, also when it is mistyped; only the hour goes to the room
+                def sent():
+                    return [row for row in (packet(f) for f in Path(root).glob("game-*.csv")) if row.startswith("shared\tm\t")]
+                before = sent()
+                for line, answer, row in (("day", "Dagsljus.", "shared\ttm\t12"), (" /NIGHT ", "Natt.", "shared\ttm\t0"),
+                                          ("lights  on", "Hemmets lampor tända.", None), ("/lights off", "Hemmets lampor släckta.", None),
+                                          ("/handsfree", "Händerna är redan fria.", None), ("/", "Okänt kommando.", None),
+                                          ("/ett tva", "Okänt kommando.", None), ("/tysta Webb", "Det går inte i den här versionen än.", None)):
+                    assert shared.call_method("SendChat", (line,)), line
+                    assert shared.get_editor_property("ChatNotice") == answer, (line, shared.get_editor_property("ChatNotice"))
+                    if row:
+                        assert output(net) == row, (line, output(net))
+                assert sent() == before, "a command left as a chat line"
+                assert lamp.get_editor_property("IsOn") is False and rocker.get_editor_property("TargetOpen") is False
+                shared.call_method("SendChat", ("lights on",))
+                assert lamp.get_editor_property("IsOn") is True and rocker.get_editor_property("TargetOpen") is True
+                assert shared.call_method("SendChat", ("daylight is nice",)) and output(net) == "shared\tm\tdaylight is nice"
                 shared.call_method("SendTyping", (True,))
                 assert output(net) == "shared\tk\t1"
                 deaths = pawn.get_editor_property("Deaths")

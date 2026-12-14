@@ -99,6 +99,9 @@ internal sealed class SharedRoom(string? fishKeys = null)
         return Rough.Replace(string.Concat(text.EnumerateRunes().Take(140)).Trim(), "***");
     }
 
+    /// <summary>A ready message from the launcher itself, after those already waiting.</summary>
+    internal bool Send(string json) { if (outgoing.Count >= 32) return false; outgoing.Enqueue(new(json)); return true; }
+
     internal bool Offer(string packet)
     {
         string[] f = packet.Split('\t');

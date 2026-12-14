@@ -276,6 +276,11 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
         {
             if (ownId.Length == 0 || Active() is not { } now) return;
             if (packet.StartsWith("shared\tgame\t", StringComparison.Ordinal)) { games.Offer(packet.Split('\t'), now.Name, now.Look); return; } // #2695
+            if (packet.Split('\t') is ["shared", "tm", var asked] && int.TryParse(asked, NumberStyles.None, CultureInfo.InvariantCulture, out int hour))
+            { // #2837: the game sets the room's clock
+                if (hour < 24 && clock is { } present && shared.Send(present.Set(hour, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))) changed = Environment.TickCount64;
+                return;
+            }
             if (shared.Offer(packet)) changed = Environment.TickCount64;
         }
     }

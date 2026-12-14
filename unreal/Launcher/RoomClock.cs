@@ -27,5 +27,17 @@ internal readonly record struct RoomClock(long Revision, long Stamp, long Receiv
             item.ValueKind == JsonValueKind.Number && item.TryGetInt64(out value);
     }
 
+    /// <summary>#2837: the reading at `now` (src/worldtime.js timelineAt: DAY.spool 1.5 h a second).</summary>
+    internal long At(long now) => Stamp + Math.Max(0, now - ReceivedAt) * (Spool != 0 ? Spool * 5400 : Paused != 0 ? 0 : 1);
+
+    /// <summary>#2837: the web's src/timesync.js request for `hour` on the room's present date; the room answers everybody.</summary>
+    internal string Set(int hour, long now)
+    {
+        const long day = 86_400_000;
+        long stamp = At(now);
+        stamp = stamp - ((stamp % day) + day) % day + hour * 3_600_000L;
+        return JsonSerializer.Serialize(new { t = "tm", v = 2, k = "set", q = Revision, stamp, p = Paused, s = Spool });
+    }
+
     internal string Packet() => FormattableString.Invariant($"1\t{Revision}\t{Stamp}\t{ReceivedAt}\t{Paused}\t{Spool}");
 }

@@ -14,6 +14,7 @@ import build_network as net
 from build_network_peers import ref, local_value, string_eq, split, S, A, MAP, STRINGS
 from shared_door_ids import door_ids
 import shared_chat_widget as chat
+import shared_commands as commands  # #2837
 import shared_room_life as life
 import shared_greet as greet  # #2672
 import shared_social as social_menu  # #2672: the player menu, conversations and the hug
@@ -34,7 +35,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SendShared", "SendChat", "SendTyping", "LocalDoor", "ApplyDoorState", "ReadRoomHeader",
              "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity",
-             "ReadFurnitureNotice") + greet.FUNCTIONS + social_menu.FUNCTIONS
+             "ReadFurnitureNotice") + commands.FUNCTIONS + greet.FUNCTIONS + social_menu.FUNCTIONS
 
 
 def valid(g, obj):
@@ -59,7 +60,7 @@ def furniture_actor(g):
     return g.cast(found, ["CastToActor"], u.Actor.static_class(), ref(FURNITURE))
 
 
-def outgoing(bp, furniture):
+def outgoing(bp, furniture, with_hand):
     g, p = pp.function(bp, "SendShared", [("Command", pp.STRING)], [("Sent", pp.BOOL)])
     offline = g.branch(g.get("Joined"))
     g.fork(offline, 450).ret(Sent=False)
@@ -68,6 +69,7 @@ def outgoing(bp, furniture):
     g.fork(away, 700).ret(Sent=False)
     g.ret(Sent=g.pure(NET + ":WritePacket", transport, result="Written", Packet=p["Command"]))
 
+    commands.build(bp, ME, with_hand)
     g, p = pp.function(bp, "SendChat", [("Line", pp.STRING)], [("Sent", pp.BOOL)])
     text = g.pure(S + "TrimTrailing", SourceString=g.pure(S + "Trim", SourceString=p["Line"]))
     bare = string_eq(g, text, FURNITURE_COMMAND)
@@ -80,6 +82,9 @@ def outgoing(bp, furniture):
         g.run(FURNITURE_CLASS + ":FurnitureCommand", target, Argument=suffix)
     g.ret(Sent=True)
     g = g.fork(chat_line, 390)
+    said = g.branch(g.pure(ME + "RunLine", result="Local", Line=text))  # #2837: a line the web runs at home is never sent
+    g.ret(Sent=True)
+    g = g.fork(said, 780)
     line = net.replace(g, p["Line"], [("\r", " "), ("\n", " "), ("\t", " "), ("%", "%25"),
                                         ("\\", "%5C"), ("'", "%27"), ('"', "%22")])
     g.ret(Sent=g.pure(ME + "SendShared", result="Sent", Command=net.join(g, ["shared\tm\t", line])))
@@ -297,9 +302,11 @@ def main(argv):
     ext = json.loads((root / "tools/unreal-engine/ui-extensions.json").read_text(encoding="utf-8"))
     row, = [r for r in ext.get("hudWidgets", []) if r["owner"] == "#2293"]
     furniture = pp.ASSETS.does_asset_exist(FURNITURE)
+    with_hand = bool(u.load_class(None, pp.class_path(commands.HAND))) if pp.ASSETS.does_asset_exist(commands.HAND) else False
+    home = commands.defaults(json.loads(data.read_text(encoding="utf-8")))
     social_text = (root / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     social = json.loads(social_text)
-    spec = hashlib.sha256(bytes([furniture]) + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     paths = (SHARED, CHANGES, WELCOME, chat.WIDGET, social_menu.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)
@@ -318,8 +325,8 @@ def main(argv):
                           "ChatWidget": pp.BP.get_object_reference_type(u.UserWidget.static_class()), "TypingNames": pp.STRING,
                           "RoomLives": pp.INT, "RoomMaxLives": pp.INT, "LastEvent": I64,
                           "LastLifeEvent": I64, "Recoveries": pp.INT, "FallNumber": pp.INT, "LifeBeforeRecovery": pp.INT, "WasRevived": pp.BOOL,
-                          **greet.VARIABLES, **social_menu.VARIABLES})
-        outgoing(bp, furniture)
+                          **commands.VARIABLES, **greet.VARIABLES, **social_menu.VARIABLES})
+        outgoing(bp, furniture, with_hand)
         greet.build(bp, ME)
         choices = social_menu.build_widget()
         social_menu.build(bp, ME)
@@ -335,7 +342,7 @@ def main(argv):
         chat.mount(bp, row)
         lifecycle(bp, furniture)
         u.get_default_object(bp.generated_class()).set_editor_property("DoorIds", ids)
-        for name, value in {**greet.defaults(social), **social_menu.defaults(social)}.items():
+        for name, value in {**home, **greet.defaults(social), **social_menu.defaults(social)}.items():
             u.get_default_object(bp.generated_class()).set_editor_property(name, value)
         for asset in (bp, change, welcome, widget, choices):
             assets.set_metadata_tag(asset, TAG, spec)
