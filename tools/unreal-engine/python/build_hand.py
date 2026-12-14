@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
 import hand_arm  # noqa: E402
+import hand_look  # noqa: E402
+import hand_motion  # noqa: E402
 import hand_place  # noqa: E402
 import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
@@ -76,7 +78,7 @@ def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
 
 
-def defaults(bp, c, plan, icons, flashlight, meshes, ghost):
+def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, contract=None):
     d = u.get_default_object(bp.generated_class())
     items, n = c["items"], len(c["items"])
     fallback = icons[inventory.FALLBACK_ICON]
@@ -99,7 +101,7 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost):
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
-    hand_arm.defaults(d, items, meshes, rotator)
+    hand_arm.defaults(d, items, meshes, rotator, materials, contract)
     hand_stores.defaults(d, c, rotator)
     hand_place.defaults(d, c, ghost)
 
@@ -141,7 +143,8 @@ def hob_refresh(g, hob, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False):
+          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
+          materials=None, contract=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -161,6 +164,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     pp.link(pp.out(trace, "OutHit"), pp.inp(hit, "Hit"))
     g.set("HitDistance", g.op("SelectFloat", A=pp.out(hit, "Distance"), B=g.get("Reach"), bPickA=pp.out(trace, "ReturnValue")))
     g.set("HitActor", pp.out(hit, "HitActor"))
+    g.set("HitPoint", g.op("Add_VectorVector", A=g.get("Eye"), B=g.op("Multiply_VectorFloat", A=g.get("Ahead"), B=g.get("HitDistance"))))
     hand_place.look_extra(g, trace, hit)
 
     # FindSpot(): the nearest top under the view, else the floor (SpotDistance < 0: none)
@@ -310,7 +314,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
 
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
-    hand_arm.build(bp, me, camera)
+    hand_arm.build(bp, me, camera, contract)
     hand_place.build(bp, me, camera)
 
     # Release(Location, Rotation, Returned)
@@ -396,6 +400,16 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h.set("LastUse", h.pure("GameplayStatics:GetTimeSeconds"))
         answer(h, True)
 
+    def acted_reach(h):
+        # #2823: reaching out toward a used interactable with an empty hand (src/main.js hand.reach)
+        skip_r = h.branch(h.op("Less_IntInt", A=h.get("Held"), B=0))
+        h.run(me + ":StartReach", WorldPoint=h.get("HitPoint"))
+        m_ar = h.at(h.g.add_branch_node())
+        pp.feed(m_ar, "Condition", True)
+        h.step(m_ar, exec_out="then")
+        pp.link(skip_r, pp.inp(m_ar, "execute"))
+        acted(h)
+
     def return_home(h):
         held = h.get("Held")
         h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), held),
@@ -412,17 +426,17 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     if cat:
         h = cat_hand.try_use(h, acted, me)  # #2656: the indoor cat in the arms, or petted / taken up when aimed at
     if pony:
-        h = pony_hand.try_use(h, acted)  # #2659: pat the paddock pony under the view ray
+        h = pony_hand.try_use(h, acted_reach)  # #2659: pat the paddock pony under the view ray
     if peer:
         h = peer_hand.try_use(h, acted)  # #2672: greet another player's figure under the view ray
     if nerf:
-        h = nerf_hand.try_use(h, acted)  # #2714: E on the Nerf target clears its score
+        h = nerf_hand.try_use(h, acted_reach)  # #2714: E on the Nerf target clears its score
     if coffee:
         kitchen, missing = kitchen_actor(h, coffee)
         uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),
                      HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
         unused = h.branch(pp.out(uses, "Used"))
-        acted(h)
+        acted_reach(h)
         h = h.fork(unused, 950)
         usual = h.branch(pp.out(uses, "PutBack"))
         return_home(h)
@@ -444,7 +458,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         uses = h.run(pp.class_path(HOB) + ":UseHob", target=typed, Hit=h.get("HitActor"),
                      HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
         unused = h.branch(pp.out(uses, "Used"))
-        acted(h)
+        acted_reach(h)
         h = h.fork(unused, h.y + 250)
         placing = h.branch(pp.out(uses, "Place"))
         h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
@@ -468,7 +482,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         uses = h.run(pp.class_path(DRINKS) + ":UseDrinks", target=typed, Hit=h.get("HitActor"),
                      HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
         unused = h.branch(pp.out(uses, "Used"))
-        acted(h)
+        acted_reach(h)
         converge = h.named("Utilities|FlowControl|Sequence")
         h = h.fork(unused, h.y + 250)
         h.step(converge, exec_out="then_0")
@@ -481,7 +495,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         uses = h.run(pp.class_path(MICROWAVE) + ":UseMicrowave", target=typed, Hit=h.get("HitActor"),
                      HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
         unused = h.branch(pp.out(uses, "Used"))
-        acted(h)
+        acted_reach(h)
         h = h.fork(unused, h.y + 250)
         placing = h.branch(pp.out(uses, "Place"))
         h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
@@ -546,13 +560,30 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         acted(n.fork(whole, 2200))
         n = n.fork(none, 2300)
     answer(n, False)
-    answer(h.fork(empty, 2600), False)
+    # #2823: empty hand falling through to UseDoor/UseClick on a BP_LundenSwingDoor (door, cabinet, tap, switch, button) -> reach
+    ef = h.fork(empty, 2600)
+    door_cls = u.load_class(None, pp.class_path(hand_stores.DOOR)) if pp.ASSETS.does_asset_exist(hand_stores.DOOR) else None
+    if door_cls:
+        no_hit = ef.branch(ef.pure("KismetSystemLibrary:IsValid", Object=ef.get("HitActor")))
+        parent = ef.pure("Actor:GetAttachParentActor", target=ef.get("HitActor"))
+        cast_d = ef.at(ef.g.create_node_from_name("Utilities|Casting|CastToActor", u.Vector2D(), []))
+        if not ef.g.retarget_node_class(cast_d, u.Actor.static_class(), door_cls):
+            raise RuntimeError("Could not cast to BP_LundenSwingDoor for hand reach")
+        ef.step(cast_d)
+        pp.link(parent, pp.inp(cast_d, "Object"))
+        ef.run(me + ":StartReach", WorldPoint=ef.get("HitPoint"))
+        m_ef = ef.at(ef.g.add_branch_node())
+        pp.feed(m_ef, "Condition", True)
+        ef.step(m_ef, exec_out="then")
+        pp.link(no_hit, pp.inp(m_ef, "execute"))
+        pp.link(pp.out(cast_d, "CastFailed"), pp.inp(m_ef, "execute"))
+    answer(ef, False)
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
-    pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
+    tick_ev = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
     ev.run(me + ":UpdateInventoryHud")
-    ev.run(me + ":PoseHand")
+    ev.run(me + ":PoseHand", Delta=pp.out(tick_ev, "DeltaSeconds"))
     ev.run(me + ":UpdatePlacement")
     ev.run(me + ":PoseGhost")
     if flashlight:
@@ -584,7 +615,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         ev = peer_hand.menu_keys(ev)  # #2672: another player's choice menu takes the number keys and the wheel while it shows
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
-    defaults(bp, carry, plan, icons, flashlight, meshes, ghost)
+    defaults(bp, carry, plan, icons, flashlight, meshes, ghost, materials, contract)
     return bp
 
 
@@ -646,8 +677,9 @@ def main(argv):
         raise RuntimeError("measurements.json interaction.carry.hand is missing: re-export with this commit (#2619, export-hand.js)")
     if "outdoor" not in carry:
         raise RuntimeError("measurements.json interaction.carry.outdoor is missing: re-export with this commit (#2623)")
-    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__), Path(pad_input.__file__),
-               Path(hand_stores.__file__), Path(hand_place.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
+               Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
+               Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     handwash = pp.ASSETS.does_asset_exist(handwash_hand.COMPONENT)
@@ -697,9 +729,10 @@ def main(argv):
         hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
-        meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
+        meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf)
+              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
+              materials=materials, contract=contract)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

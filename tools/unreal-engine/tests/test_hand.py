@@ -75,7 +75,14 @@ def picture(game, name):
 
 def hand_parts(pawn):
     comp = next(x for x in pawn.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenHand_C")
-    return list(comp.get_editor_property("HandParts"))
+    out = list(comp.get_editor_property("HandParts"))
+    for prop in ("HandLeftParts", "HandExtraParts"):
+        if hasattr(comp, "get_editor_property"):
+            try:
+                out.extend(list(comp.get_editor_property(prop)))
+            except Exception:
+                pass
+    return out
 
 
 def hand_check(hand, n, item, shown):

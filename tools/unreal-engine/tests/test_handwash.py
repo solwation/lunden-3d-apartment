@@ -137,7 +137,8 @@ def run():
             one(world, "lunden:sky").call_method("UpdateSky")
 
         def keep_parts():
-            return list(wash.get_editor_property("RubParts")) + list(hand.get_editor_property("HandParts"))
+            return (list(wash.get_editor_property("RubParts")) + list(hand.get_editor_property("HandParts"))
+                    + list(hand.get_editor_property("HandLeftParts")) + list(hand.get_editor_property("HandExtraParts")))
 
         def counter(key):
             return int(dict(stats.call_method("LoadStats").get_editor_property("Counters")).get(key, 0))

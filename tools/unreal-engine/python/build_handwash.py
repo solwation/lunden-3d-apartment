@@ -251,91 +251,30 @@ def install(bp, hand_class):
     stats = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(STATS)), STATS)
     g.run(pp.class_path(STATS) + ":Bump", stats, Key=g.op("SelectString", A="handwash", B="handdry", bPickA=wash), Amount=1)
 
-    # ApplyWet(K): the wet look on the rubbing hands and on the hand that holds things (src/hand.js setWet)
+    # ApplyWet(K): #2823 delegates the wet skin look and water drops to BPC_LundenHand.SetWet (avatar skin + drops)
     g, p = pp.function(bp, "ApplyWet", [("K", pp.REAL)])
-    g.branch(is_valid(g, g.get("WetLook")))
-    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.get("WetLook"), ParameterName="Wet", Value=p["K"])
     g.set("WetShown", p["K"])
+    g.set("HeldWet", g.op("Greater_DoubleDouble", A=p["K"], B=.02))
     hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"),
                                        ComponentClass=pp.class_path(HAND)), HAND)
-    parts = g.get("HandParts", hc, hand)
-    g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=parts), B=0))
-    skin = g.item(parts, 0)
-    look = g.op("Greater_DoubleDouble", A=p["K"], B=.02)  # (src/hand.js: the drops show above 0.02)
-    g.branch(g.op("NotEqual_BoolBool", A=look, B=g.get("HeldWet")))
-    g.set("HeldWet", look)
-    dry = g.branch(look)
-    g.set("DrySkin", g.pure("PrimitiveComponent:GetMaterial", target=skin, ElementIndex=0))
-    g.run("PrimitiveComponent:SetMaterial", target=skin, ElementIndex=0, Material=g.get("WetLook"))
-    back = g.fork(dry, 500)
-    back.branch(is_valid(back, back.get("DrySkin")))
-    back.run("PrimitiveComponent:SetMaterial", target=skin, ElementIndex=0, Material=back.get("DrySkin"))
+    g.run(hc + ":SetWet", target=hand, K=p["K"])
 
-    # MakeRub(): two hand meshes on the player, attached to the camera manager as the held hand, hidden
+    # MakeRub(): #2823 alias BPC_LundenHand's right and left hands into RubParts (keeps test_handwash.py visibility checks)
     g, _ = pp.function(bp, "MakeRub")
     g.branch(g.op("Less_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("RubParts")), B=2))
-    cam = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
-    g.branch(is_valid(g, cam))
     hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"),
                                        ComponentClass=pp.class_path(HAND)), HAND)
-    g.set("WetLook", g.pure("KismetMaterialLibrary:CreateDynamicMaterialInstance", Parent=g.get("WetMaterial")))
-    root = g.pure("Actor:K2_GetRootComponent", target=cam)
-    owner = g.pure("ActorComponent:GetOwner")
-    for _ in range(2):
-        add = g.node_of("Actor:AddComponentByClass", target=owner, Class="/Script/Engine.StaticMeshComponent",
-                        bManualAttachment=True, RelativeTransform=g.op("MakeTransform", Scale="1,1,1"))
-        part = g.cast(pp.out(add, "ReturnValue"), ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
-        g.run("SceneComponent:SetMobility", target=part, NewMobility="Movable")
-        g.run("SceneComponent:K2_AttachToComponent", target=part, Parent=root, SocketName="None", LocationRule="SnapToTarget",
-              RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
-        g.run("PrimitiveComponent:SetCollisionEnabled", target=part, NewType="NoCollision")
-        g.run("PrimitiveComponent:SetCastShadow", target=part, NewCastShadow=False)
-        # (the hand's own mesh for that item's curl: build_hand.py remakes its meshes, so no reference is kept here)
-        g.run("StaticMeshComponent:SetStaticMesh", target=part, NewMesh=g.item(g.get("HandPartMeshes", hc, hand), g.get("RubItem3")))
-        g.run("PrimitiveComponent:SetMaterial", target=part, ElementIndex=0, Material=g.get("WetLook"))
-        g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=False, bPropagateToChildren=False)
-        g.run(A + "Array_Add", TargetArray=g.get("RubParts"), NewItem=part)
+    g.run(hc + ":MakeHand", target=hand)
+    rparts = g.get("HandParts", hc, hand)
+    lparts = g.get("HandLeftParts", hc, hand)
+    g.branch(g.op("BooleanAND",
+                  A=g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=rparts), B=0),
+                  B=g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=lparts), B=0)))
+    g.run(A + "Array_Add", TargetArray=g.get("RubParts"), NewItem=g.item(rparts, 0))
+    g.run(A + "Array_Add", TargetArray=g.get("RubParts"), NewItem=g.item(lparts, 0))
 
-    # PoseRub(): Hand.rub's pose in the camera's frame: towards the point, kept low in the view, circling; out and back
+    # PoseRub(): #2823 no-op; BPC_LundenHand.PoseHand poses both full arms, cuffs, accessories and water drops while Job > 0
     g, _ = pp.function(bp, "PoseRub")
-    g.branch(g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("RubParts")), B=2))
-    right_part, left_part = g.item(g.get("RubParts"), 0), g.item(g.get("RubParts"), 1)
-    idle = g.branch(g.op("Greater_IntInt", A=g.get("Job"), B=0))
-    g.run("SceneComponent:SetVisibility", target=right_part, bNewVisibility=True, bPropagateToChildren=False)
-    g.run("SceneComponent:SetVisibility", target=left_part, bNewVisibility=True, bPropagateToChildren=False)
-    cam = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
-    g.branch(is_valid(g, cam))
-    local = g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=cam), Location=g.get("RubAt"))
-    size = g.op("VSize", A=local)
-    at = g.op("Multiply_VectorFloat", A=local, B=g.op("SelectFloat", A=g.op("Divide_DoubleDouble", A=RUB["reach"], B=g.op("FMax", A=size, B=.01)),
-                                                       B=1.0, bPickA=g.op("Greater_DoubleDouble", A=size, B=RUB["reach"])))
-    parts = g.node_of("KismetMathLibrary:BreakVector", InVec=at)
-    ahead = g.op("FMax", A=pp.out(parts, "X"), B=RUB["ahead"])
-    up = g.op("FMin", A=RUB["above"], B=g.op("FMax", A=pp.out(parts, "Z"), B=g.op("Multiply_DoubleDouble", A=ahead, B=-RUB["below"])))
-    lim = g.op("Multiply_DoubleDouble", A=ahead, B=RUB["side"])
-    side = g.op("FClamp", Value=pp.out(parts, "Y"), Min=g.op("Multiply_DoubleDouble", A=lim, B=-1.0), Max=lim)
-    point = g.op("MakeVector", X=ahead, Y=side, Z=up)
-    t = g.op("Subtract_DoubleDouble", A=g.get("JobDuration"), B=g.get("JobLeft"))
-    ease = g.op("FMin", A=1.0, B=g.op("FMin", A=g.op("Divide_DoubleDouble", A=t, B=RUB["ease"]),
-                                      B=g.op("Divide_DoubleDouble", A=g.get("JobLeft"), B=RUB["ease"])))
-
-    def wave(amp_rate, fn):
-        amp, rate = amp_rate
-        return g.op("Multiply_DoubleDouble", A=g.op(fn, A=g.op("Multiply_DoubleDouble", A=t, B=rate)), B=amp)
-    # web wobble (x, y, z) = (sin 15t x 2.2, cos 11t x 0.8, sin 7.5t x 0.8) cm; Unreal's camera frame is (-z, x, y)
-    wx, wy, wz = (wave(RUB["wobble"][0], "Sin"), wave(RUB["wobble"][1], "Cos"), wave(RUB["wobble"][2], "Sin"))
-    wob = g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=wz, B=-1.0), Y=wx, Z=wy)
-    # (HandWash.wash and .dry both rub with both hands: Hand.rub(p, secs, true))
-    right = g.op("Add_VectorVector", A=g.op("Add_VectorVector", A=point, B=wob), B=g.op("MakeVector", X=0, Y=RUB["right"], Z=0))
-    left = g.op("Subtract_VectorVector", A=g.op("Add_VectorVector", A=point, B=g.op("MakeVector", X=0, Y=RUB["left"][0], Z=RUB["left"][1])), B=wob)
-    low = g.op("MakeVector", X=ahead, Y=side, Z=RUB["low"])
-    for part, spot, rot, scale in ((right_part, right, "RightRotation", "1,1,1"), (left_part, left, "LeftRotation", "1,-1,1")):
-        where = g.op("Add_VectorVector", A=g.op("VLerp", A=low, B=spot, Alpha=ease), B=g.get("RubOffset" if scale == "1,1,1" else "RubOffsetLeft"))
-        g.run("SceneComponent:K2_SetRelativeTransform", target=part, bSweep=False, bTeleport=True,
-              NewTransform=g.op("MakeTransform", Location=where, Rotation=g.get(rot), Scale=scale))
-    hide = g.fork(idle, 700)
-    hide.run("SceneComponent:SetVisibility", target=right_part, bNewVisibility=False, bPropagateToChildren=False)
-    hide.run("SceneComponent:SetVisibility", target=left_part, bNewVisibility=False, bPropagateToChildren=False)
 
     # Step(Delta): HandWash.update, then the look
     g, p = pp.function(bp, "Step", [("Delta", pp.REAL)])

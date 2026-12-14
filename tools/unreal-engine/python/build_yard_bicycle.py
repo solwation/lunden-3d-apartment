@@ -139,6 +139,9 @@ def mount_graph(bp, spec):
     g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading"), PITCH))
     g.set("Speed", 0)
     g.set("Active", True)
+    if TAG == "yard-bicycle:2357":
+        # #2823: show both hands gripping the bicycle handlebar (src/hand.js bikeArms; scooters stay hand-free)
+        g.run(hand_path + ":SetBike", g.get("Hand"), Bike=g.get("Bike"))
     g.run("Actor:SetActorTickEnabled", bEnabled=True)
     g.run(ME + "RideView")
 
@@ -159,6 +162,14 @@ def end_ride(bp):
     g.branch(ride.valid(g, owner))
     g.run("Controller:SetIgnoreMoveInput", owner, bNewMoveInput=False)
     g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading")))
+    if TAG == "yard-bicycle:2357":
+        # #2823: release the bicycle handlebar grip on dismount (even when no held item was stowed)
+        no_h = g.branch(ride.valid(g, g.get("Hand")))
+        g.run(pp.class_path(pp.HAND) + ":SetBike", g.get("Hand"))
+        m_sb = g.at(g.g.add_branch_node())
+        pp.feed(m_sb, "Condition", True)
+        g.step(m_sb, exec_out="then")
+        pp.link(no_h, pp.inp(m_sb, "execute"))
     # #2702: the held thing back in the hand after a safe dismount (restoreBicycleHand)
     g.branch(g.get("Stowed"))
     g.set("Stowed", False)
