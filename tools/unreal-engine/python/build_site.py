@@ -51,6 +51,7 @@ import boule_rules  # noqa: E402
 import boule_shared  # noqa: E402
 
 FOLDER = "/Game/Lunden/Generated/SiteWorld"
+EDGE_THICK, EDGE_BOTTOM, EDGE_TOP = 100.0, -5000.0, 50000.0  # cm: half thickness and height span (*guess*: over the jetpack)
 TARGET = FOLDER + "/Level_site_collision"
 ZONES = ("l1007-entre", "gard", "omgivning")
 TAGS = ["kind:collision", "derived:site-collision"]
@@ -85,10 +86,10 @@ def collision_rows(export_dir):
     return (ground["collision"], measurements["spawn"].get("rest", {}).get("outdoorBlockers", []),
             measurements["site"].get("riverDucks"), measurements["site"].get("riverSwim"),
             measurements["site"].get("paddockPonies"), measurements["site"].get("squirrels"), measurements["site"].get("riverFish"),
-            measurements["site"].get("riverHabitat"))
+            measurements["site"].get("riverHabitat"), measurements["vegetation"]["trunkCollision"]["walk"])
 
 
-def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=None, habitat=None):
+def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None):
     stamps = {}
     for zone in ZONES:
         path = content / f"Lunden/Generated/{zone}/import-stamp.json"
@@ -98,6 +99,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
         stamps[zone] = {"fingerprint": stamp["contentFingerprint"], "glb": stamp["export"]["sha256"]}
     listed = hashlib.sha256(json.dumps([collision, blockers], sort_keys=True).encode()).hexdigest()
     wanted = {"zones": stamps, "collision": listed, "builder": text_sha(__file__), "engine": u.SystemLibrary.get_engine_version()}
+    wanted["walkEdge"] = edge
     wanted["courtyardBoule"] = {Path(module.__file__).stem: text_sha(module.__file__)
                                 for module in (courtyard_boule, boule_physics, boule_rules, boule_shared, pad_input)}
     wanted["courtyardBoule"]["contract"] = text_sha(courtyard_boule.CONTRACT_FILE)
@@ -164,7 +166,18 @@ def collect(collision):
     return found
 
 
-def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None):
+def walk_edge(box):
+    """#2927: the web's outer wall (src/config.js WALK, web metres) as four unseen boxes (centre, extent in cm) that only
+    stop pawns. Without it the player walks off the drawn terrain, whose far surroundings have no ground collision."""
+    x0, x1, y0, y1 = (100.0 * box[k] for k in ("x0", "x1", "z0", "z1"))
+    t, cx, cy = EDGE_THICK, (x0 + x1) / 2, (y0 + y1) / 2
+    long_x, long_y = (x1 - x0) / 2 + 2 * t, (y1 - y0) / 2 + 2 * t
+    z, height = (EDGE_TOP + EDGE_BOTTOM) / 2, (EDGE_TOP - EDGE_BOTTOM) / 2
+    return {"west": ((x0 - t, cy, z), (t, long_y, height)), "east": ((x1 + t, cy, z), (t, long_y, height)),
+            "north": ((cx, y0 - t, z), (long_x, t, height)), "south": ((cx, y1 + t, z), (long_x, t, height))}
+
+
+def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     clear_zone("SiteWorld")
@@ -211,6 +224,16 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
             actor.set_actor_scale3d(u.Vector(*(v / 50 for v in box["extentCm"])))
             actor.set_actor_hidden_in_game(True)
             actor.tags = [u.Name(t) for t in ("kind:collision", "derived:outdoor-rest-collision", "source:" + box["id"])]
+    for side, (centre, extent) in walk_edge(edge).items():
+        actor = spawner.spawn_actor_from_class(u.TriggerBox, u.Vector(*centre))
+        actor.set_actor_label("Walk edge " + side)
+        comp = actor.get_component_by_class(u.BoxComponent)
+        comp.set_box_extent(u.Vector(*extent))
+        comp.set_collision_profile_name("InvisibleWall")  # static; Visibility and Camera pass
+        comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+        comp.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN, u.CollisionResponseType.ECR_BLOCK)
+        comp.set_editor_property("generate_overlap_events", False)
+        actor.tags = [u.Name(t) for t in ("kind:collision", "derived:walk-edge", "walk-edge:" + side)]
     river_ducks.build(ducks, FOLDER, spawner)
     paddock_ponies.build(ponies, FOLDER, spawner)
     squirrels.build(animals, FOLDER, spawner)
@@ -229,8 +252,8 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
 def main(argv):
     args = [a for a in argv if a and a != "--force"]
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
-    collision, blockers, ducks, swim, ponies, animals, fish, habitat = collision_rows(export_dir)
-    wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat)
+    collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge = collision_rows(export_dir)
+    wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge)
     if "--force" not in argv and unchanged(wanted):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
@@ -239,7 +262,7 @@ def main(argv):
                       if extras.get("name") == "boule-scoreboard"]
         if len(scoreboard) != 1:
             raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
-        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat)
+        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")

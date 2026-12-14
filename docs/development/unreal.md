@@ -898,6 +898,10 @@ open the map (see [Parallel work](#parallel-work-levels-and-blueprints)).
 | `/Game/Lunden/Generated/Interaction/Level_lift_buttons` | #2285 | `build_interaction.py` | the four lifts' 49 car and call buttons as interactables (they call the lifts of #2329) |
 | `/Game/Lunden/Avatar/Looks/Level_LundenMirror` | #2291 | `build_avatar_looks.py` | the hall mirror `BP_LundenMirror` at the glass of `HALL_WALL.tall`: the player's own figure in the current look; it also serves the flat's other mirrors (#2904) |
 
+The same level holds the web's outer wall (`src/config.js` WALK, #2927): four unseen boxes tagged `derived:walk-edge` that
+only stop pawns. Outside them the drawn land (`edge-land`) has no ground collision, so the player would fall through the
+world; the outdoor cats walk there on their baked heights. `tests/test_walk_edge.py` checks all four sides.
+
 `world-levels.json` format (version 1): `map`, `gameMode` (class path; #2284's `BP_LundenGameMode` since 2026-11-21), `playerStart` (always `measurements.json#/spawn/start`) and `levels`, an ordered list of
 `{package, owner, builder, streaming, what}`. `streaming` is `always` (`LevelStreamingAlwaysLoaded`) for now; add a
 value to `compose_world.py` when a zone needs distance streaming. To add a zone: build its sub-level with your own
