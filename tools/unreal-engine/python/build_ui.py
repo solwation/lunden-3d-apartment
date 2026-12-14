@@ -88,6 +88,10 @@ SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave"
 GAMEPAD = "/Game/Lunden/Player/BPC_LundenGamepad"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+PEER = "/Game/Lunden/Network/BP_LundenPeer"
+CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"
+CAT_LIFT, CAT_RADIUS = 18.0, 24.0  # cm: build_indoor_cats.py AIM_LIFT, AIM_RADIUS
 PAD_TAG = "Lunden.Pad"  # #2816: build_gamepad.py PAD_TAG, on the pawn's gamepad component while the pad was used last
 SPEC_TAG = "Lunden.SpecHash"
 BLUEPRINTS = (LIBRARY, HUD, MENU, COMPONENT)
@@ -930,8 +934,11 @@ def rest_prompt(wbp):
     """#2829: RestPrompt() -> Words, the web's prompt at a seat, a sofa or a bed (src/main.js): what E does there, how to get
     up while resting, else empty. A rumpled bed is made instead of lain in (BPC_LundenBedCare.TryMake)."""
     array = "KismetArrayLibrary:"
-    g, _, result = function(wbp, "RestPrompt", outputs=[("Words", STRING), ("Resting", BOOL)])
+    g, params, result = function(wbp, "RestPrompt", [("Aimed", BP.get_object_reference_type(u.Actor.static_class())), ("Distance", REAL)],
+                                 [("Words", STRING), ("Resting", BOOL)])
     misses = []
+    none = g.g.add_return_node()
+    g.at(none, 5200, 1500)
 
     def need(ok):
         misses.append(g.branch(ok))
@@ -946,7 +953,7 @@ def rest_prompt(wbp):
         return cast_out(cast)
 
     def own(owner_path, name, target):
-        node = g.at(g.g.add_get_member_variable_node(name, class_path(owner_path)))
+        node = g.at(g.g.add_get_member_variable_node(name, owner_path if owner_path.startswith("/Script/") else class_path(owner_path)))
         link(target, inp(node, "self"))
         return out(node, name)
 
@@ -967,6 +974,59 @@ def rest_prompt(wbp):
 
     g = Graph(g.g, standing)
     g.x, g.y = 2600, 600
+    # #3117: E goes to the hand first (build_hand.py TryUse), so the seat comes after a thing in the hand (put down), a
+    # figure in view (greeted: its own menu says so), a thing to take up and the cat
+    hand = part(pawn, HAND)
+    need(g.pure("KismetMathLibrary:Less_IntInt", A=own(HAND, "Held", hand), B=0))
+    use = g.g.add_return_node()
+    g.at(use, 2600, 1500)
+    feed(use, "Words", pad_text(g, "E · Använd", "X · Använd"))
+    feed(use, "Resting", False)
+
+    def merge(ways):
+        node = g.at(g.g.add_branch_node())
+        feed(node, "Condition", True)
+        for way in ways:
+            link(way, inp(node, "execute"))
+        joined = Graph(g.g, out(node, "then"))
+        joined.x, joined.y = g.x, g.y
+        return joined
+
+    aimed = params["Aimed"]
+    clear = [g.branch(g.pure("KismetSystemLibrary:IsValid", Object=aimed))]
+    other = g.branch(g.pure("KismetMathLibrary:ClassIsChildOf", TestClass=g.pure("GameplayStatics:GetObjectClass", Object=aimed),
+                            ParentClass=class_path(PEER)))
+    link(g.exec, inp(none, "execute"))
+    g = merge([other])
+    tags = own("/Script/Engine.Actor", "Tags", aimed)
+    clear.append(g.branch(at_least(g.pure(array + "Array_Length", TargetArray=tags), 1)))
+    clear.append(g.branch(g.pure("KismetStringLibrary:StartsWith", InPrefix="carry:", SearchCase="IgnoreCase",
+                                 SourceString=g.pure("KismetStringLibrary:Conv_NameToString", InName=item(tags, 0)))))
+    link(g.exec, inp(use, "execute"))
+    g = merge(clear)
+    if u.load_class(None, class_path(CAT)):  # build_indoor_cats.py UseCat's aim
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=class_path(CAT))
+        away = [g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))]
+        cast = g.cast("CastToActor", u.Actor.static_class(), u.load_class(None, class_path(CAT)))
+        g.step(cast)
+        link(found, inp(cast, "Object"))
+        away.append(out(cast, "CastFailed"))
+        cat = cast_out(cast)
+        away.append(g.branch(own(CAT, "Visible", cat)))
+        away.append(g.branch(at_least(own(CAT, "Figure", cat), 0)))
+        camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+        eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+        ahead = g.pure("KismetMathLibrary:GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+        middle = g.pure("KismetMathLibrary:Add_VectorVector", B=g.pure("KismetMathLibrary:MakeVector", X="0.0", Y="0.0", Z=str(CAT_LIFT)),
+                        A=g.pure("Actor:K2_GetActorLocation", target=item(own(CAT, "FigureActors", cat), own(CAT, "Figure", cat))))
+        along = g.pure("KismetMathLibrary:Dot_VectorVector", B=ahead, A=g.pure("KismetMathLibrary:Subtract_VectorVector", A=middle, B=eye))
+        near = g.pure("KismetMathLibrary:Add_VectorVector", A=eye, B=g.pure("KismetMathLibrary:Multiply_VectorFloat", A=ahead, B=along))
+        away.append(g.branch(g.pure("KismetMathLibrary:InRange_FloatFloat", Value=along, Min="0.0", InclusiveMin=True, InclusiveMax=True,
+                                    Max=g.pure("KismetMathLibrary:Add_DoubleDouble", A=params["Distance"], B=str(CAT_RADIUS)))))
+        away.append(g.branch(g.pure("KismetMathLibrary:LessEqual_DoubleDouble", B=str(CAT_RADIUS),
+                                    A=g.pure("KismetMathLibrary:Vector_Distance", V1=middle, V2=near))))
+        link(g.exec, inp(use, "execute"))
+        g = merge(away)
     picked = g.run(class_path(REST) + ":PickSpot", target=rest)
     index = out(picked, "Index")
     need(at_least(index, 0))
@@ -997,8 +1057,6 @@ def rest_prompt(wbp):
         link(way, inp(seat, "execute"))
     feed(seat, "Words", concat(g, key, item(g.get("RestWords"), index)))
     feed(seat, "Resting", False)
-    none = g.g.add_return_node()
-    g.at(none, g.x, 1500)
     for miss in misses:
         link(miss, inp(none, "execute"))
     feed(none, "Words", "")
@@ -1576,7 +1634,10 @@ def hud(values, maps):
     # #2829: no door there: a seat, a sofa or a bed, or the way up
     r = Graph(g.g, no_hit)
     r.x, r.y = 2150, 440
-    rest_call = r.run(me + ":RestPrompt")
+    hit, = [node for node in g.g.list_all_nodes()
+            if any(str(pin.get_pin_name()) == "HitActor" for pin in BP.list_output_pins(node))]
+    near = r.pure("KismetMathLibrary:SelectFloat", A=out(hit, "Distance"), B="220.0", bPickA=out(hit, "bBlockingHit"))
+    rest_call = r.run(me + ":RestPrompt", Aimed=out(hit, "HitActor"), Distance=near)
     link(out(checked, "CastFailed"), inp(rest_call, "execute"))
     empty = r.branch(r.pure("KismetStringLibrary:NotEqual_StrStr", A=out(rest_call, "Words"), B=""))
     link(empty, inp(hide_call, "execute"))

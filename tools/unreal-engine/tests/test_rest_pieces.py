@@ -40,6 +40,7 @@ LANDING = u.load_class(None, "/Game/Lunden/Player/BPC_LundenLanding.BPC_LundenLa
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 HUD_UI = u.load_class(None, "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C")
 GAMEPAD = u.load_class(None, "/Game/Lunden/Player/BPC_LundenGamepad.BPC_LundenGamepad_C")
+HAND = u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C")
 BED_CARE = u.load_class(None, "/Game/Lunden/BedCare/BPC_LundenBedCare.BPC_LundenBedCare_C")
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 # The web's entries (tools/restpieces2363browser.cjs result.json, web metres x 100 = Unreal cm; web z = Unreal y)
@@ -211,6 +212,27 @@ def run():
                 expect(name + " afterwards", "bädda " + list(care.get_editor_property("UnitNames"))[unit] if rumpled
                        else f'{spot["verb"]} {spot["name"]}')
                 results["rumpled"] = rumpled
+        # #3117: a thing in view goes before the seat behind it, as E does
+        aim = u.Vector(*spots[results["cases"][0]["spot"]]["aim"]["unreal"])
+        entry = u.Vector(*results["cases"][0]["entryCm"])
+        pawn.set_actor_location(entry, False, True)
+        yield from settle(0.6)
+        eye = pawn.get_actor_eyes_view_point()[0]
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, aim))
+        box, = u.GameplayStatics.get_all_actors_with_tag(game, "carry:furn_fruit_6")
+        thing = box.get_attach_parent_actor()
+        home = thing.get_actor_location()
+        thing.set_actor_location(home + eye + (aim - eye) * 0.6 - box.get_actor_location(), False, True)
+        yield from settle(0.3)
+        prompts["thing on the armchair"] = [prompt(), prompt("pad")]
+        assert prompts["thing on the armchair"] == ["E · Använd", "X · Använd"], prompts
+        hand = pawn.get_component_by_class(HAND)
+        yield from press_e(0.5)
+        assert hand.get_editor_property("Held") >= 0 and rest.get_editor_property("Spot") == -1, "E did not take the thing"
+        assert prompt() is None, ("holding it", prompt())
+        hand.call_method("Release", (home, thing.get_actor_rotation(), True))
+        yield from settle(0.3)
+        expect("armchair again", f'{spots[results["cases"][0]["spot"]]["verb"]} {spots[results["cases"][0]["spot"]]["name"]}')
         pc.set_control_rotation(u.Rotator(roll=0, pitch=60, yaw=0))
         yield from settle(0.3)
         assert prompt() is None, ("looking at the ceiling", prompt())

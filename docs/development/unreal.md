@@ -2029,7 +2029,9 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   and shows the web's words, "Tryck E för att sätta dig i soffan", "bädda" at a rumpled bed (`BPC_LundenBedCare`), and
   "Tryck E för att resa dig" while resting; a door in view then adds "Mellanslag – res dig". The words come from the
   export's `spawn.rest.spots` when `build_ui.py` runs, so a changed spot needs a rebuilt HUD. `test_rest_pieces.py`
-  (-WithRhi) checks them for the keyboard and the pad. The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
+  (-WithRhi) checks them for the keyboard and the pad. E goes to the hand before the seat (#3117): with a
+  thing to take up or the indoor cat in view the prompt is "E · Använd", and with a thing in the hand or another player in
+  view (who has a menu) there is none. The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
   `rest-cover:` plate over each closed drawer under a rest spot (#2977: the bed's two and the daybed's one); without it
   E at the bed's edge opened the drawer through the mattress. `test_avatar_lie.py` sits there with one press.
 - **Remaining G08 work:** inventory bar (#2337), presence (#2349)
