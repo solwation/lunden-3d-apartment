@@ -20,6 +20,7 @@ SCENES = {
     'Scene': 'PPI_POST_PROCESS_INPUT0', 'N': 'PPI_WORLD_NORMAL',
     'Diffuse': 'PPI_DIFFUSE_COLOR', 'MaterialAO': 'PPI_MATERIAL_AO',
     'ScreenAO': 'PPI_AMBIENT_OCCLUSION', 'ShadingModel': 'PPI_SHADING_MODEL_ID',
+    'Specular': 'PPI_SPECULAR_COLOR', 'Roughness': 'PPI_ROUGHNESS',  # #2863
 }
 PARAMS = {
     'DayShare': 'Daylight', 'SkyStrength': 'WindowSkyStrength',
@@ -66,6 +67,21 @@ DIFFUSE_GAIN = 1.12  # guess
 # gain of 1.58. WINDOW_GAIN 1.575 equals the web's clear-day exposure with the window term (1.5 x 1.05), which the
 # window light passes through on the web, *guess*: an overcast day (exposure 1.0) is not measured.
 WINDOW_GAIN = 1.575  # guess
+
+
+# #2863, #2902, #2924: the game has no reflections (build_lighting.py Weather) and this pass lit the diffuse colour only,
+# so a metal, which has almost none, stayed dark in a lit room: steel dark grey, copper brown, chrome black. A metal's
+# reflection of an evenly lit room is its specular colour x the same light x the environment BRDF (Karis' fit for UE
+# mobile). Only what exceeds a dielectric's 4 % counts, so painted, wooden and textile surfaces keep their calibration.
+# More realistic than the web, where only the copper things have an environment map (#2952).
+DIELECTRIC_F0 = 0.04
+METAL_HLSL = '''
+float3 metalF0 = max(Specular.rgb-''' + _float(DIELECTRIC_F0) + ''',0.0);
+float metalNoV = saturate(dot(normal,normalize(Cam.xyz-WPos.xyz)));
+float4 metalR = saturate(Roughness.r)*float4(-1.0,-0.0275,-0.572,0.022)+float4(1.0,0.0425,1.04,-0.04);
+float metalA = min(metalR.x*metalR.x,exp2(-9.28*metalNoV))*metalR.x+metalR.y;
+float3 metal = metalF0*(-1.04*metalA+metalR.z);
+'''
 
 
 def stair_diffuse(data):
@@ -133,7 +149,7 @@ if (ShadingModel.r <= 1.5 && windowSources.y > 0) {
     float3 kept = H*win.base_factor(DayShare)*win.tint(DayShare)*lerp(''' + _float(DIFFUSE_GAIN) + r'''*ScreenAO.r,1.0,saturate(DayShare));
     irradiance = kept+windowLight*''' + _float(WINDOW_GAIN / math.pi) + r''';
 }
-return Scene.rgb + Diffuse.rgb*MaterialAO.r*irradiance*View.OneOverPreExposure;
+''' + METAL_HLSL + r'''return Scene.rgb + (Diffuse.rgb+metal)*MaterialAO.r*irradiance*View.OneOverPreExposure;
 '''
 
 

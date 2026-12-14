@@ -1,4 +1,5 @@
 [
+  {"id": 1944, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet är kylens stål och kranarnas krom ljusa i stället för nästan svarta.", "issues": [2863, 2902]},
   {"id": 1943, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet är de ljusa prickarna i rummens hörn borta.", "issues": [2833]},
   {"id": 1942, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet syns det tydligt vilken knapp du står på i menyn när du spelar med handkontroll eller tangentbord.", "issues": [2817]},
   {"id": 1941, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet täcker chattraden inte längre raden Spelare online.", "issues": [2983]},
