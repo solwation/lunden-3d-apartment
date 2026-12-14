@@ -345,6 +345,9 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
     unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
     n = g.fork(unrelated, 650)
+    # #3118: HeldActor still names the last thing after it is put down, so an empty hand never reaches the things' clicks
+    empty = n.branch(n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0))
+    n.fork(empty, 1100).ret(Used=False)
     if basket:
         n = basket_hand.click(n, me)  # #2685: the basketball in the hand is shot
     if nerf:
