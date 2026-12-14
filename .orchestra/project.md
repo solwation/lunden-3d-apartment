@@ -372,7 +372,7 @@ checkpoint more often and pick a smaller issue or slice. Pause only at about 3 %
 confirmed exhaustion. Before pausing, schedule the session's own wake-up shortly after the
 reset (Claude Code: a one-shot `CronCreate`, which lives only while the session is open)
 with the session ID and next action, and write its time in the #420 status. The shared
-core has the same rule after v0.18.0.
+core has the same rule since v0.18.1.
 
 ## Workspace and delivery
 
@@ -503,7 +503,16 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.18.0**, commit **e55c9e2c683fd58717602747c681d299e0c62c1d**. Imported with
+Shared release: **v0.18.1**, commit **7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a --squash`
+in [original #3123](https://github.com/solwation/lunden-3d-apartment/issues/3123), paired with
+[public #370](https://github.com/solwation/kvarteret-lunden/issues/370).
+The [reviewed v0.18.0..v0.18.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/e55c9e2c683fd58717602747c681d299e0c62c1d...7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a)
+keeps a session working on a low quota and has it schedule its own resume before a quota pause
+([rule](shared/COORDINATION.md#pause-and-resume-when-model-quota-runs-out), upstream #99).
+The Issueflow snapshot remains byte-identical. The stable release and tag were checked on 2026-12-14.
+
+Previous shared release: **v0.18.0**, commit **e55c9e2c683fd58717602747c681d299e0c62c1d**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git e55c9e2c683fd58717602747c681d299e0c62c1d --squash`
 in [original #3102](https://github.com/solwation/lunden-3d-apartment/issues/3102), paired with
 [public #368](https://github.com/solwation/kvarteret-lunden/issues/368).
