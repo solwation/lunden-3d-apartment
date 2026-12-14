@@ -4018,13 +4018,14 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
 
   One voice per speaker at the speaker's actor plays the channel's recording. All three start together, and with
   `PlayWhenSilent` a far, quiet one is not culled. Every tenth of a second each voice eases (0.15 s) to the gain times
-  its room factor. E on a speaker plays and opens the panel: walking stops and the rest picks no seat while a speaker is
+  its room factor. A speaker is aimed at when the view ray meets its box (`sonos-speaker:<i>` in `Level_Sonos`, the web's
+  sizes in the contract), which also keeps the same E from the blind behind it (#3018). E on a speaker plays and opens the panel: walking stops and the rest picks no seat while a speaker is
   aimed at or the panel is open. A D change channel, W S the volume, Space plays or pauses, and E closes (the music
   plays on). The pad uses the left stick, A and X. A recording that ends gives the channel's next one. Playing, channel
   and volume are kept per profile in the save's number map.
 - **Not ported.** The speakers' status light, ducking (Kaffeturbo, laptop clips, the car, the vacuum, Nest), the
   statistics counter `songs`, the car radio, a visited flat's and the roof's muffling, and the load-failure status.
-  On the lamp speaker, E also reaches the lamp's own interaction.
+  The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
   mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
   - every volume gain and every room factor of the five rooms equal the web's;

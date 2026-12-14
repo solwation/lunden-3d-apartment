@@ -1,14 +1,14 @@
 {
  "formatVersion": 1,
  "sources": {
-  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/config.js": "ce0de4160a91795399794e5c7b5c755c78791b99e92f044e3f36b3ed102338de",
   "src/sonos.js": "a772756073f0b4fea98da9aa202133ccc9d63a5d59415394ab1f56f5ace1bde2",
   "src/music.js": "257081db51de5369d761bd2725f1f833f554044fb2648ee2d9621f35d908e007",
   "src/keep.js": "b34912eb232efdf85257fd37c8a9fc8f3bc2e7e06a90a582e2beba2fb344274d",
   "music/CREDITS.md": "5667599c53b782ee7a7f7abe7ab8377aabdd4db96c7768c03a582ef09757c2fe",
   "data/plan.json": "5b0b4a73b71dde6c3d2e00ed8de92c512ee01a8402eaa67a788d3eb4ce620de9",
   "tools/unreal-engine/audio-params.json": "fc20413e8b42a6857421dee1ce2e2faa3e0d21875052a1b88d6115160dbb4203",
-  "tools/unreal-engine/sonos-contract.mjs": "2ab4ade3e26128ba3bd1a90216061798283eb2ece1b0a87566214770907250da"
+  "tools/unreal-engine/sonos-contract.mjs": "2870335019bce9bcd933e6c105ea76cdc8623bee13a830a58832b2288081cfdc"
  },
  "transcribed": {
   "throughSlab": "72c6158791ec50de259cd6d5fffaf68d672b54ea57fff8b12aeb2785f81e551a",
@@ -235,17 +235,32 @@
   {
    "webId": "f-symfonisk-1-4.5665000000000004-0.33-0-0",
    "level": 1,
-   "kind": "speaker"
+   "kind": "speaker",
+   "size": [
+    0.15,
+    0.31,
+    0.1
+   ]
   },
   {
    "webId": "f-symfonisk-0-4.48-0.33-0-0",
    "level": 0,
-   "kind": "speaker"
+   "kind": "speaker",
+   "size": [
+    0.15,
+    0.31,
+    0.1
+   ]
   },
   {
    "webId": "f-symfonisk-0-4.55-12.3-0-0",
    "level": 0,
-   "kind": "lamp"
+   "kind": "lamp",
+   "size": [
+    0.22,
+    0.465,
+    0.22
+   ]
   }
  ],
  "size": {

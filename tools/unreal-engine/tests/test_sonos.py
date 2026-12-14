@@ -32,6 +32,7 @@ import save_isolation  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+HUD = "/Game/Lunden/UI/WBP_LundenHud.WBP_LundenHud_C"
 SUBMIX = "/Game/Lunden/Generated/Sonos/SM_LundenSonos"
 OUT = PROJECT / "Saved/Sonos2689"
 C = json.loads((PROJECT.parents[1] / "tools/unreal-engine/sonos-contract.json").read_text(encoding="utf-8"))
@@ -190,8 +191,15 @@ def run():
         line = str(sonos.get_editor_property("Line"))
         check(line.startswith(C["texts"]["play"] + " · E"), f"aim line: {line!r}")
         yield from shot(world, pc, "aim")
+        # #3018: the speaker's E is its own: no use prompt beside its line, and the blind behind it stays (also at its glass)
+        hud = next(w for w in u.ObjectIterator(u.load_class(None, HUD)) if w.get_world() == world and w.is_in_viewport())
+        check(not hud.get_editor_property("UsePromptVisible"), "a second prompt shows at the speaker")
+        doors = [a for a in u.GameplayStatics.get_all_actors_of_class(world, u.Actor) if a.get_class().get_name() == "BP_LundenSwingDoor_C"]
+        moved = lambda: [d.get_editor_property("ChangeCount") for d in doors]  # noqa: E731
+        still = moved()
         yield from press(world, pc, "E")
         yield from until(lambda: sonos.get_editor_property("Playing") and sonos.get_editor_property("Open"), 3, "E plays")
+        check(moved() == still, "E at the speaker also moved a blind or a door")
         voices = sonos.get_editor_property("Voices")
         check(len(voices) == 3 and all(v.get_editor_property("sound").get_name() == "SW_morning_blue" for v in voices),
               "E should play Morning Blue in all three speakers")

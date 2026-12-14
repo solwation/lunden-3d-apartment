@@ -8,7 +8,7 @@
 //   node tools/unreal-engine/sonos-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { EXTRA_WALLS, FURNITURE, LEVELS, OPTIONS, SONOS as S, STAIR } from '../../src/config.js';
+import { EXTRA_WALLS, FURNITURE, LEVELS, OPTIONS, SONOS as S, STAIR, SYMFONISK } from '../../src/config.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -55,8 +55,15 @@ const gainOf = (volume) => S.gain * (volume / S.steps) ** 1.5; // Sonos.gain whi
 const volumes = Array.from({ length: S.steps + 1 }, (_, v) => ({ volume: v, gain: gainOf(v) }));
 
 // the speakers: FURNITURE items whose interact kind is 'speaker' (src/furniture.js: every SYMFONISK, the lamp too)
+// `size`: its box along x, y (up) and z over its foot (src/furniture.js symfonisk), which the view has to meet (#3018)
+const L = SYMFONISK.lamp, B = SYMFONISK.speaker;
+const sizeOf = (f) => {
+  if ((f.rot ?? 0) % 180) throw new Error(`${f.kind} at ${f.x}, ${f.z}: turned speakers need a turned box`);
+  if (f.kind === 'lamp') return [2 * L.outerR, +(L.baseH + L.stem + L.outerH).toFixed(4), 2 * L.outerR];
+  return f.lying ? [B.h, B.w, B.d] : [B.w, B.h, B.d];
+};
 const speakers = FURNITURE.filter((f) => f.type === 'symfonisk').map((f) => ({
-  webId: `f-symfonisk-${f.level}-${f.x}-${f.z}-0-0`, level: f.level, kind: f.kind,
+  webId: `f-symfonisk-${f.level}-${f.x}-${f.z}-0-0`, level: f.level, kind: f.kind, size: sizeOf(f),
 }));
 const lift = 0.15; // ensureBus: the panner 0.15 m above the speaker's object
 

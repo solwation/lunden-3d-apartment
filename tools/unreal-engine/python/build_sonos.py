@@ -35,6 +35,7 @@ import pad_input  # noqa: E402
 import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 from build_drawings import ensure_asset, save  # noqa: E402
+from build_interaction import visibility_pick  # noqa: E402
 from build_pilot_doors import blueprint  # noqa: E402
 from build_stats import local, lget, lset  # noqa: E402
 
@@ -55,6 +56,7 @@ SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 ARR = "KismetArrayLibrary:"
 TAG = "lunden:sonos"
+BODY = "sonos-speaker:"  # + the speaker's index: the box the view ray meets
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 CONTRACT = REPO / "tools/unreal-engine/sonos-contract.json"
@@ -64,7 +66,7 @@ SETTLE = .25  # s between opening and closing the panel (a key read twice; as bu
 ROOM_STEP = .1  # s between room updates (the web eases each speaker's gain over 0.15 s, Sonos.update)
 EASE = .15  # s: AdjustVolume's fade, the web's setTargetAtTime(k, t, 0.15)
 REACH = 220.0  # cm: HOLD.reach, how far the view picks a speaker (main.js raycaster.far)
-AIM_RADIUS = 25.0  # cm round the speaker's sound point (*guess*: the SYMFONISK is 0.2-0.4 m)
+AIM_MARGIN = 1.5  # cm round the speaker's own box (*guess*), so its edge is easy to aim at
 EYE = 162.0  # cm: the standing eye over the feet (src/config.js PLAYER), for the listener's level
 METHODS = ("Edge", "GuardRest", "InputAllowed", "ClearSight", "Gain", "ListenerLevel", "ThroughSlab", "BehindWall", "FindSpeakers",
            "AimSpeaker", "StopVoices", "StartTrack", "ApplyGains", "UpdateRooms", "Play", "Pause", "Toggle", "Next",
@@ -431,19 +433,23 @@ def restore_graph(bp):
 def panel_graphs(bp, c, texts):
     g, _ = pp.function(bp, "AimSpeaker", [], [("Index", pp.INT)])
     g.set("BestIndex", -1)
-    g.set("BestMiss", AIM_RADIUS)
-    eye, ray = inputs.eye(g), inputs.forward(g)
-    point, index, done = g.loop(g.get("SpeakerAt"))
-    rel = g.op("Subtract_VectorVector", A=point, B=eye)
-    along = g.op("Dot_VectorVector", A=rel, B=ray)
-    miss = g.op("VSize", A=g.op("Subtract_VectorVector", A=rel, B=g.op("Multiply_VectorFloat", A=ray, B=along)))
-    ok = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=along, Min=0, Max=REACH, InclusiveMin=False, InclusiveMax=True),
-              B=num(g, miss, "Less", g.get("BestMiss")))
-    g.branch(ok)
-    short = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ray, B=g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=along, B=AIM_RADIUS))))
-    g.branch(pp.out(g.node_of(ME + "ClearSight", From=eye, To=short), "Clear"))
+    if not g.g.add_local_variable("Ignore", pp.array(inputs.ACTOR), ""):
+        raise RuntimeError("Could not add the speaker trace ignore list")
+    ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignore")), "Ignore")
+    g.run(ARR + "Array_Add", TargetArray=ignored, NewItem=inputs.pawn(g))
+    # #3018: the speaker the view ray meets, as the web's raycast. Its box (build_level) also stops the use ray, so one E
+    # does not work the blind behind the speaker as well.
+    eye = inputs.eye(g)
+    end = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorVector", A=inputs.forward(g),
+                                                        B=g.op("MakeVector", X=REACH, Y=REACH, Z=REACH)))
+    trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=eye, End=end, TraceChannel="TraceTypeQuery1",
+                      bTraceComplex=False, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+    hit = g.call("GameplayStatics:BreakHitResult")
+    pp.link(pp.out(trace, "OutHit"), pp.inp(hit, "Hit"))
+    tag, index, done = g.loop(g.get("SpeakerTags"))
+    g.branch(inputs.valid(g, pp.out(hit, "HitActor")))
+    g.branch(g.pure("Actor:ActorHasTag", target=pp.out(hit, "HitActor"), Tag=tag))
     g.set("BestIndex", index)
-    g.set("BestMiss", miss)
     tail = g.fork(done, 900)
     tail.ret(Index=tail.get("BestIndex"))
 
@@ -615,6 +621,7 @@ def build_blueprint(c, waves, measurements, board):
         "ChannelNames": [ch["name"] for ch in c["channels"]], "ChannelFirst": first, "ChannelCount": counts,
         "SpeakerIds": [s["id"] for s in speakers], "SpeakerLevel": [s["level"] for s in speakers],
         "SpeakerAt": [u.Vector(*s["unreal"]["location"]) + u.Vector(0, 0, lift) for s in speakers],
+        "SpeakerTags": [u.Name(f"{BODY}{i}") for i in range(len(speakers))],
         "K": [1.0] * len(speakers), "Levels": [0.0] * len(speakers),
         "Faces": faces, "FaceHole": holes, "WallA": wall_a, "WallB": wall_b,
         "Volume": int(c["start"]), "Channel": 0, "SwitchedAt": -1e9, "Aimed": -1, "Held": [False] * len(EDGES), "SavedPick": -1.0,
@@ -628,18 +635,17 @@ def build_blueprint(c, waves, measurements, board):
              "Playing": pp.BOOL, "Channel": pp.INT, "Volume": pp.INT, "TrackNo": pp.INT, "Wave": pp.INT, "Level": pp.INT,
              "Plays": pp.INT, "Open": pp.BOOL, "Restored": pp.BOOL, "Ordered": pp.BOOL, "Aimed": pp.INT,
              "SwitchedAt": pp.REAL, "TrackStarted": pp.REAL, "NextRoom": pp.REAL, "SavedJump": pp.REAL,
-             "BestIndex": pp.INT, "BestMiss": pp.REAL, "Line": pp.STRING, "Held": pp.array(pp.BOOL), "RoomUpdates": pp.INT, "Starts": pp.INT, "SavedPick": pp.REAL,
+             "BestIndex": pp.INT, "SpeakerTags": pp.array(pp.NAME), "Line": pp.STRING, "Held": pp.array(pp.BOOL), "RoomUpdates": pp.INT, "Starts": pp.INT, "SavedPick": pp.REAL,
              "Board": pp.BP.get_object_reference_type(board)}
     pp.variables(bp, kinds)
     for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
-                 "SpeakerAt", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted"):
+                 "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
     texts = dict(c["texts"])
     texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"
     pad_input.add_pad_active(bp)
     edge_graph(bp)
     inputs.input_allowed(bp)
-    inputs.clear_sight(bp)
     room_graphs(bp, c)
     save_graph(bp)
     music_graphs(bp, c)
@@ -671,19 +677,23 @@ def build_blueprint(c, waves, measurements, board):
     return bp.generated_class()
 
 
-def build_level(cls):
+def build_level(cls, boxes):
     maps = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     if pp.ASSETS.does_asset_exist(LEVEL):
         world = maps.load_map(LEVEL)
         for old in actors.get_all_level_actors():
-            if old.actor_has_tag(TAG) and not actors.destroy_actor(old):
+            if (old.actor_has_tag(TAG) or old.actor_has_tag(BODY)) and not actors.destroy_actor(old):
                 raise RuntimeError("Could not replace the previous Sonos actor")
     else:
         world = maps.new_blank_map(False)
     sonos = actors.spawn_actor_from_class(cls, u.Vector(450, 600, 150))
     sonos.set_actor_label("L1007 SYMFONISK music")
     sonos.tags = [u.Name(TAG)]
+    for i, (foot, (w, h, d)) in enumerate(boxes):
+        body = visibility_pick(actors, None, f"SYMFONISK {i}", f"{BODY}{i}", (foot + u.Vector(0, 0, 50 * h)).to_tuple(),
+                               [50 * side + AIM_MARGIN for side in (w, d, h)], None)
+        body.tags = [u.Name(f"{BODY}{i}"), u.Name(BODY)]
     if not world or not maps.save_map(world, LEVEL):
         raise RuntimeError(f"Could not save {LEVEL}")
 
@@ -720,7 +730,7 @@ def main(argv):
         attenuation(contract)
         board = make_panel()
         cls = build_blueprint(contract, waves, measurements, board)
-        build_level(cls)
+        build_level(cls, [(u.Vector(*items[s["webId"]]["unreal"]["location"]), s["size"]) for s in contract["speakers"]])
         STAMP.write_text(json.dumps({"signature": signature, "files": packages()}, indent=1) + "\n", encoding="utf-8")
     u.log(f"LUNDEN_SONOS_OK {signature[:16]}")
 
