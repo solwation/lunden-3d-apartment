@@ -1,4 +1,5 @@
 [
+  {"id": 1956, "date": "2026-12-14", "platform": "unreal", "group": "avatars", "text": "I en kommande version av spelet sträcker sig handen mot det du använder, klappar katten och håller i cykelstyret, med din avatars hudfärg, ärmar och smycken.", "issues": [2823]},
   {"id": 1955, "date": "2026-12-14", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet får du Kaffeturbo med högre fart och glad musik när du dricker flera koppar kaffe på kort tid.", "issues": [2835]},
   {"id": 1954, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet går det att ställa flyttade möbler på allt fritt golv, men inte längre genom väggar.", "issues": [3121]},
   {"id": 1953, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet svimmar du igen av höga fall när du spelar med andra.", "issues": [3054]},
