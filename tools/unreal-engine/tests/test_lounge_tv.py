@@ -40,9 +40,9 @@ def run():
                 raise RuntimeError("The TV PIE test timed out")
             yield
 
-    def press(key):
+    def press(key, hold=3):
         u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
-        yield from frames(3)
+        yield from frames(hold)
         u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
         yield from frames(8)
 
@@ -171,7 +171,7 @@ def run():
                     break
         check("reachable stock fruit", bool(found))
         active = hand.get_editor_property("ActiveSlot")
-        yield from press("E")
+        yield from press("E", hold=1)  # #3015: a held console key is a new press every frame; on slow frames the next E put it back
         check("ordinary E picks up the stock item", hand.get_editor_property("Held") >= 0)
         yield from press("F2")
         check("stock empty slot leaves the item pocketed", hand.get_editor_property("Held") < 0

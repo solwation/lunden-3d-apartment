@@ -682,7 +682,8 @@ def box(actors, parent, label, tag, centre, extent, rotation=None):
     comp.set_box_extent(u.Vector(*extent))
     comp.set_collision_profile_name("BlockAllDynamic")
     comp.set_editor_property("generate_overlap_events", False)
-    attach(b, parent)
+    if parent:
+        attach(b, parent)
     return b
 
 
@@ -741,7 +742,18 @@ def interactable(actors, cls, row_id, kind, location, rotation, **props):
     return a
 
 
-def build_storage(actors, cls, by_id, rows):
+COVER = 0.5  # cm: half the thickness of the plate above a covered drawer
+
+
+def covers(pick, spot):
+    """#2977: a rest spot lies over the closed drawer: its mattress hides the drawer from above (at most 80 cm up)."""
+    (x, y, z), (hx, hy, hz), aim = pick["centre"]["unreal"], pick["halfCm"], spot["aim"]["unreal"]
+    local = u.MathLibrary.inverse_transform_location(
+        u.Transform(u.Vector(x, y, z), u.Quat(*pick["rotation"]).rotator(), u.Vector(1, 1, 1)), u.Vector(aim[0], aim[1], z))
+    return abs(local.x) <= hx and abs(local.y) <= hy and 0 <= aim[2] - (z + hz) < 80
+
+
+def build_storage(actors, cls, by_id, rows, spots=()):
     pivots = {}
     sounds = storage_audio.build(PROJECT) if rows else {}
     for row in rows:
@@ -772,6 +784,13 @@ def build_storage(actors, cls, by_id, rows):
         pick = row["pick"]
         visibility_pick(actors, pivot, ident + " use", "storage-use:" + ident, pick["centre"]["unreal"],
                         pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
+        # #2977: furniture has no collision for the view ray, so E at a bed's edge opened the drawer through the mattress;
+        # a plate over the closed drawer stops the ray as the web's mattress does (the pulled-out part stays free)
+        if row["mode"] == "drawer" and any(covers(pick, spot) for spot in spots):
+            (x, y, z), (hx, hy, hz) = pick["centre"]["unreal"], pick["halfCm"]
+            visibility_pick(actors, original_parent, ident + " mattress", "rest-cover:" + ident,
+                            [x, y, z + hz + COVER], [hx, hy, COVER], u.Quat(*pick["rotation"]).rotator())
+            u.log(f"LUNDEN_REST_COVER {ident}")
     for row in rows:  # #2849: the fridge's and freezer's doors know their drawers
         if row.get("blockedBy"):
             missing = [b for b in row["blockedBy"] if b not in pivots]
@@ -983,7 +1002,7 @@ def build_level(cls, m, listener):
             extent = (width / 2 - 5, LEAF_HALF, half_h) if w["facade"] in ("north", "south") else (LEAF_HALF, width / 2 - 5, half_h)
             box(actors, hinge, s["id"] + " collision", "sash:" + s["id"], [(p + c) / 2 for p, c in zip(pivot, check)], extent)
             counts["sash"] += 1
-    storage = build_storage(actors, cls, by_id, extra.get("storage", []))
+    storage = build_storage(actors, cls, by_id, extra.get("storage", []), m["spawn"]["rest"]["spots"])
     counts["storage"] = len(storage)
     if spec := extra.get("power"):
         power_control.build(actors, cls, listener, PROJECT, spec, storage[spec["cabinet"]],
