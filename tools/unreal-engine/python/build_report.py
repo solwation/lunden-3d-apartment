@@ -140,6 +140,12 @@ def tree(bp):
     button("LogoutButton", "ReportActions", "Logga ut")
     button("ReportClose", "ReportActions", "Stäng")
 
+    offline = add(u.InvalidationBox, "OfflineBox", "Body")  # #3125: without the launcher neither box shows: a way out
+    offline.set_editor_property("can_cache", False)
+    offline.set_visibility(u.SlateVisibility.COLLAPSED)
+    add(u.HorizontalBox, "OfflineActions", "OfflineBox")
+    button("OfflineClose", "OfflineActions", "Stäng")
+
 
 def text_of(g, key):
     cls = "EditableTextBox" if key == "Code" else "MultiLineEditableTextBox"
@@ -180,6 +186,7 @@ def functions(bp, network):
     online = g.op("Not_PreBool", A=empty(g, g.pure(ME + "Bridge", result="Path")))
     g.run(ME + "SetShown", Target=g.get("ReportBox"), On=g.op("BooleanAND", A=g.get("SignedIn"), B=online))
     g.run(ME + "SetShown", Target=g.get("LoginBox"), On=g.op("BooleanAND", A=g.op("Not_PreBool", A=g.get("SignedIn")), B=online))
+    g.run(ME + "SetShown", Target=g.get("OfflineBox"), On=g.op("Not_PreBool", A=online))
 
     # SendRequest(Packet, Code, Name, Text): one string-table request file and the reply it waits for (20 s)
     g, p = pp.function(bp, "SendRequest", [("Packet", pp.STRING), ("Code", pp.STRING), ("Name", pp.STRING),
@@ -221,10 +228,13 @@ def functions(bp, network):
         other = g.fork(g.branch(string_eq(g, head, word)), g.y + 300)
         g.set("SignedIn", signed)
         g.run(ME + "Show", Words=words)
+        if signed:  # (the box with the focus has closed)
+            g.run(UMG + "Widget:SetKeyboardFocus", g.get("ReportText"))
         g = other
     other = g.fork(g.branch(string_eq(g, head, "out")), g.y + 300)
     g.set("SignedIn", False)
     g.run(ME + "Show", Words=g.op("SelectString", A=WORDS["expired"], B=WORDS["out"], bPickA=sending))
+    g.run(UMG + "Widget:SetKeyboardFocus", g.get("Code"))
     g = other
     other = g.fork(g.branch(string_eq(g, head, "sent")), g.y + 300)
     clear(g, "ReportText")
@@ -263,6 +273,7 @@ def functions(bp, network):
     g.set("NeedsState", False)
     offline = g.fork(g.branch(g.op("Not_PreBool", A=empty(g, g.pure(ME + "Bridge", result="Path")))), 400)
     offline.run(ME + "Show", Words=WORDS["offline"])
+    offline.run(UMG + "Widget:SetKeyboardFocus", offline.get("OfflineClose"))
     g.run(ME + "Show", Words=WORDS["wait"])
     g.run(ME + "SendRequest", Packet="state", Code="", Name="", Text="")
 
@@ -357,7 +368,7 @@ def events(bp):
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventConstruct", "Construct", 0)
     for key, method in (("LoginButton", "Login"), ("LoginClose", "CloseReport"), ("SendButton", "Submit"),
-                        ("LogoutButton", "Logout"), ("ReportClose", "CloseReport")):
+                        ("LogoutButton", "Logout"), ("ReportClose", "CloseReport"), ("OfflineClose", "CloseReport")):
         widget = g.get(key)
         choice = next(str(c) for c in g.g.list_available_nodes([widget]) if str(c).endswith("|AssignOnClicked"))
         before = {n.get_name() for n in g.g.list_all_nodes()}

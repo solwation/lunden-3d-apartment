@@ -923,6 +923,7 @@ def focus_ring(wbp, tree, names):
     g.run("/Script/UMG.CanvasPanelSlot:SetSize", target=slot,
           InSize=g.pure("KismetMathLibrary:Add_Vector2DVector2D", A=size, B=edge(2 * (RING + RING_GAP))))
     g.run("/Script/UMG.Widget:SetVisibility", target=g.get("FocusRing"), InVisibility="HitTestInvisible")
+    g.set("LastFocus", p["Target"])  # #3125: where the keys go back to when a view opened from here closes
 
     g, _, _ = function(wbp, "UpdateFocusRing")
     g.branch(g.get("IsOpen"))
@@ -1697,11 +1698,15 @@ def menu(extensions, privacy, help_spec):
     look.privacy_page(privacy)
     look.controls_page(help_spec["page"], help_spec["rows"])
     root.set_visibility(u.SlateVisibility.VISIBLE)
+    # #3125: Enter in the name field keeps the focus there (Slate's default drops it, and the keys were dead until a click)
+    u.EditorUtilityLibrary.find_source_widget_by_name(wbp, "NameBox").set_editor_property("clear_keyboard_focus_on_commit", False)
+    # Byt spelare stands right of everything below it: Down found nothing there
+    u.EditorUtilityLibrary.find_source_widget_by_name(wbp, "ExtPlayers").set_navigation_rule(u.UINavigation.DOWN, u.UINavigationRule.EXPLICIT, "ExtLook")
 
     hud_bp = ASSETS.load_asset(HUD)
     style = BP.get_struct_type(u.ButtonStyle.static_struct())
     variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL,
-                    "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
+                    "LastFocus": BP.get_object_reference_type(u.Widget.static_class()), "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
                     "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
@@ -2067,12 +2072,17 @@ def menu(extensions, privacy, help_spec):
     g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=g.pure("/Script/UMG.Widget:IsInViewport", target=g.get("Extension"))))
     g.step(g.g.add_set_member_variable_node("Extension"))  # (none)
     g.run("/Script/UMG.Widget:SetVisibility", target=g.get("Front"), InVisibility="SelfHitTestInvisible")
+    by_keys = g.pure("KismetMathLibrary:BooleanAND", A=g.get("KeyNav"), B=g.pure("KismetSystemLibrary:IsValid", Object=g.get("LastFocus")))
+    by_mouse = g.branch(by_keys)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("LastFocus"))  # #3125: the button the view was opened from
+    g = Graph(g.g, by_mouse)
+    g.x, g.y = 900, 900
     in_settings = g.pure("KismetMathLibrary:EqualEqual_IntInt", B=1, A=g.pure(
         "/Script/UMG.WidgetSwitcher:GetActiveWidgetIndex", target=g.get("Pages")))
     on_page = g.branch(in_settings)
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnBack"))
     side = Graph(g.g, on_page)
-    side.x, side.y = g.x, 500
+    side.x, side.y = g.x, 1400
     side.run("/Script/UMG.Widget:SetKeyboardFocus", target=side.get("BtnPlay"))
 
     # OnKeyDown: Escape (pad: B or Start) = Back(); every other key goes on to the focused widget's default handling

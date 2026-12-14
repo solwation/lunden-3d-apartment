@@ -1986,6 +1986,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   The widget with the keyboard's or the gamepad's focus has an amber frame (`FocusRing`, #2817; #3122: the web's `:focus-visible`, so not after a mouse click, `KeyNav`):
   `UpdateFocusRing` (Tick) finds it in build_ui.py's list and lays the frame round its cached geometry. A new focusable widget goes into that list.
   Keys and the pad stay in an open dialog (navigation rule Stop, #3122).
+  **Keys in the views (#3125).** `build_menu_views.py` gives every view the menu opens (not Djurbok, which has its own) the same keys:
+  its first control takes the focus, arrows and Tab stop at its edge, and Esc or the pad's B closes it. `RestoreCard` then puts the focus back on
+  the button it was opened from (`LastFocus`, set by the focus ring). Text fields keep the focus on Enter
+  (`ClearKeyboardFocusOnCommit` off): Slate's default drops it, which left the paused game without keys. A new view goes into that script's
+  `VIEWS`, `CLOSE` and, unless it focuses a button itself, `FIRST`. `test_menu_keys` opens them all ([pictures and the played keys](../verification/3125/README.md)).
 - **Settings** (saved at once through `BFL_LundenSave.SetSetting`, applied at once and again at every start by
   `BFL_LundenSettings`):
 
