@@ -11,6 +11,9 @@ spots 4 and 27) from the web's entries and checks the Unreal answers:
 - BPC_LundenLanding (#2719) heard nothing, counted no landing kind and no hurt, the lives did not change and the eye is
   back at the standing BaseEyeHeight afterwards.
 
+- the HUD names what E does (#2829): the web's words at the seat, at the rumpled bed and while resting, for the keyboard
+  and for the gamepad.
+
 Three viewport captures per seat: before E, resting and standing. Copy to Content/Python and run
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_rest_pieces (no sound is played by a rest, so -NoSound is fine).
 Writes Saved/RestPieces2363/result.json; logs LUNDEN_REST_PIECES_OK.
@@ -35,6 +38,9 @@ MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="
 REST = u.load_class(None, "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C")
 LANDING = u.load_class(None, "/Game/Lunden/Player/BPC_LundenLanding.BPC_LundenLanding_C")
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+HUD_UI = u.load_class(None, "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C")
+GAMEPAD = u.load_class(None, "/Game/Lunden/Player/BPC_LundenGamepad.BPC_LundenGamepad_C")
+BED_CARE = u.load_class(None, "/Game/Lunden/BedCare/BPC_LundenBedCare.BPC_LundenBedCare_C")
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 # The web's entries (tools/restpieces2363browser.cjs result.json, web metres x 100 = Unreal cm; web z = Unreal y)
 CASES = (("armchair", "furn_armchair_", "sit", (197.91, 865.99)),
@@ -62,7 +68,8 @@ def trace_result(hit):
 @u.AutomationScheduler.add_latent_command
 def run():
     OUT.mkdir(parents=True, exist_ok=True)
-    results = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "cases": []}
+    prompts = {}
+    results = {"map": MAP, "prompts": prompts, "engine": u.SystemLibrary.get_engine_version(), "cases": []}
     saves = save_isolation.isolate()
     deadline = time.monotonic() + 220
 
@@ -113,6 +120,27 @@ def run():
             yield from settle(0.2)
             viewport_capture.verify(path, expected)
 
+        hud = pc.get_component_by_class(HUD_UI).get_editor_property("Hud")
+        pad = pawn.get_component_by_class(GAMEPAD)
+        care = pawn.get_component_by_class(BED_CARE)
+
+        def wear(tags):  # (a notified change reruns the pawn's construction and replaces its components)
+            pad.set_editor_property("component_tags", tags, u.PropertyAccessChangeNotifyMode.NEVER)
+
+        def prompt(device="keyboard"):
+            tags = [t for t in pad.get_editor_property("component_tags") if str(t) != "Lunden.Pad"]
+            wear(tags + ([u.Name("Lunden.Pad")] if device == "pad" else []))
+            hud.call_method("UpdateUsePrompt", (0.1,))
+            words = str(hud.get_editor_property("UsePromptLabel").get_content().get_text())
+            wear(tags)
+            return words if hud.get_editor_property("UsePromptVisible") else None
+
+        def expect(where, words):
+            got = [prompt(), prompt("pad")]
+            want = ["Tryck E för att " + words, "Tryck X för att " + words]
+            assert got == want, (where, got, want)
+            prompts[where] = got
+
         def landing_log():
             return {"heard": len(landing.get_editor_property("Heard")), "kind": landing.get_editor_property("LastKind"),
                     "drop": landing.get_editor_property("LastDrop"), "hurts": landing.get_editor_property("HurtCount"),
@@ -141,10 +169,12 @@ def run():
             chosen = rest.call_method("PickSpot")
             chosen = chosen[0] if isinstance(chosen, tuple) else chosen
             assert chosen == index, (name, "PickSpot", chosen, index)
+            expect(name, f'{spot["verb"]} {spot["name"]}')
             yield from capture(f"unreal-{name}-before")
             before = landing_log()
             yield from press_e(MEASURE["rest"]["move"] + 0.3)
             assert rest.get_editor_property("Spot") == index, (name, rest.get_editor_property("Spot"))
+            expect(name + " resting", "resa dig")
             resting_view = pawn.get_actor_eyes_view_point()
             yield from capture(f"unreal-{name}-{'lying' if kind == 'lie' else 'seated'}")
             during = landing_log()
@@ -173,7 +203,18 @@ def run():
                 "restingEyeCm": resting_view[0].to_tuple(), "restingPitch": resting_view[1].pitch,
                 "standingEyeHeight": standing_eye, "eyeHeightAfter": eye_now,
                 "landingBefore": before, "landingResting": during, "landingAfter": after})
-        u.log("LUNDEN_REST_PIECES_OK")
+            unit = list(care.get_editor_property("SpotUnit"))[index]
+            if unit >= 0:  # the bed is rumpled after lying in it: E makes it
+                pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pawn.get_actor_eyes_view_point()[0], aim))
+                yield from settle(0.3)
+                rumpled = list(care.get_editor_property("UnitIds"))[unit] in list(care.get_editor_property("Rumpled"))
+                expect(name + " afterwards", "bädda " + list(care.get_editor_property("UnitNames"))[unit] if rumpled
+                       else f'{spot["verb"]} {spot["name"]}')
+                results["rumpled"] = rumpled
+        pc.set_control_rotation(u.Rotator(roll=0, pitch=60, yaw=0))
+        yield from settle(0.3)
+        assert prompt() is None, ("looking at the ceiling", prompt())
+        u.log("LUNDEN_REST_PIECES_OK " + json.dumps(prompts, ensure_ascii=False))
     finally:
         LEVELS.editor_request_end_play()
         yield from save_isolation.restore_after_play(saves, EDITOR)

@@ -1,4 +1,5 @@
 [
+  {"id": 1945, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet visas vad E gör vid soffor, stolar och sängar, och hur du reser dig.", "issues": [2829]},
   {"id": 1944, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet är kylens stål och kranarnas krom ljusa i stället för nästan svarta.", "issues": [2863, 2902]},
   {"id": 1943, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet är de prickiga linjerna i rummens hörn och längs taken borta.", "issues": [2833]},
   {"id": 1942, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet syns det tydligt vilken knapp du står på i menyn när du spelar med handkontroll eller tangentbord.", "issues": [2817]},

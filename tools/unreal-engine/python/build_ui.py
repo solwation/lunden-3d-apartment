@@ -86,6 +86,8 @@ PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave"
 GAMEPAD = "/Game/Lunden/Player/BPC_LundenGamepad"
+REST = "/Game/Lunden/Player/BPC_LundenRest"
+BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
 PAD_TAG = "Lunden.Pad"  # #2816: build_gamepad.py PAD_TAG, on the pawn's gamepad component while the pad was used last
 SPEC_TAG = "Lunden.SpecHash"
 BLUEPRINTS = (LIBRARY, HUD, MENU, COMPONENT)
@@ -433,7 +435,9 @@ def export_values(measurements):
     if not rasters or len(rasters) != 2:
         raise RuntimeError("measurements.json lacks the two minimap rasters: re-export")
     size = plan["size"]
-    return {"planNorth": float(site["planNorthDeg"]), "lookDegrees": math.degrees(player["mouseSens"]),
+    # #2829: what E does at each of BPC_LundenRest's spots, the web's `${verb} ${name}` (src/main.js, src/rest.js)
+    rest_words = [f'{spot["verb"]} {spot["name"]}' for spot in measurements["spawn"]["rest"]["spots"]]
+    return {"restWords": rest_words, "planNorth": float(site["planNorthDeg"]), "lookDegrees": math.degrees(player["mouseSens"]),
             "mapRasters": rasters, "mapSize": [100.0 * size["x"], 100.0 * size["z"]],
             "mapFloorNames": [level["name"] for level in plan["levels"]],
             "mapUpperFloor": plan["levels"][1]["unreal"]["floorZ"], "mapTop": plan["unitTop"] * 100.0}
@@ -922,6 +926,85 @@ def focus_ring(wbp, tree, names):
     g.run("/Script/UMG.Widget:SetVisibility", target=g.get("FocusRing"), InVisibility="Collapsed")
 
 
+def rest_prompt(wbp):
+    """#2829: RestPrompt() -> Words, the web's prompt at a seat, a sofa or a bed (src/main.js): what E does there, how to get
+    up while resting, else empty. A rumpled bed is made instead of lain in (BPC_LundenBedCare.TryMake)."""
+    array = "KismetArrayLibrary:"
+    g, _, result = function(wbp, "RestPrompt", outputs=[("Words", STRING), ("Resting", BOOL)])
+    misses = []
+
+    def need(ok):
+        misses.append(g.branch(ok))
+
+    def part(pawn, path):
+        found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=class_path(path))
+        need(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        cast = g.cast("CastToActorComponent", u.ActorComponent.static_class(), u.load_class(None, class_path(path)))
+        g.step(cast)
+        link(found, inp(cast, "Object"))
+        misses.append(out(cast, "CastFailed"))
+        return cast_out(cast)
+
+    def own(owner_path, name, target):
+        node = g.at(g.g.add_get_member_variable_node(name, class_path(owner_path)))
+        link(target, inp(node, "self"))
+        return out(node, name)
+
+    def item(values, index):
+        return g.pure(array + "Array_Get", result="Item", TargetArray=values, Index=index)
+
+    def at_least(value, low):
+        return g.pure("KismetMathLibrary:GreaterEqual_IntInt", A=value, B=low)
+
+    pc = g.pure("/Script/UMG.Widget:GetOwningPlayer")
+    need(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    pawn = g.pure("Controller:K2_GetPawn", target=pc)
+    need(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    rest = part(pawn, REST)
+    key = pad_text(g, "Tryck E för att ", "Tryck X för att ")
+    standing = g.branch(at_least(own(REST, "Spot", rest), 0))
+    g.ret(result, Words=concat(g, key, "resa dig"), Resting=True)
+
+    g = Graph(g.g, standing)
+    g.x, g.y = 2600, 600
+    picked = g.run(class_path(REST) + ":PickSpot", target=rest)
+    index = out(picked, "Index")
+    need(at_least(index, 0))
+    need(g.pure("KismetMathLibrary:Less_IntInt", A=index, B=g.pure(array + "Array_Length", TargetArray=g.get("RestWords"))))
+    plain = []
+    if u.load_class(None, class_path(BED_CARE)):
+        care = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=class_path(BED_CARE))
+        plain.append(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=care)))
+        cast = g.cast("CastToActorComponent", u.ActorComponent.static_class(), u.load_class(None, class_path(BED_CARE)))
+        g.step(cast)
+        link(care, inp(cast, "Object"))
+        plain.append(out(cast, "CastFailed"))
+        part_of = cast_out(cast)
+        units = own(BED_CARE, "SpotUnit", part_of)
+        plain.append(g.branch(g.pure("KismetMathLibrary:Less_IntInt", A=index, B=g.pure(array + "Array_Length", TargetArray=units))))
+        unit = item(units, index)
+        plain.append(g.branch(at_least(unit, 0)))
+        rumpled = g.pure(array + "Array_Contains", TargetArray=own(BED_CARE, "Rumpled", part_of),
+                         ItemToFind=item(own(BED_CARE, "UnitIds", part_of), unit))
+        plain.append(g.branch(rumpled))
+        make = g.g.add_return_node()
+        g.ret(make, Words=concat(g, key, "bädda ", item(own(BED_CARE, "UnitNames", part_of), unit)), Resting=False)
+    seat = g.g.add_return_node()
+    if not plain:
+        plain.append(g.exec)
+    g.at(seat, g.x, 1100)
+    for way in plain:
+        link(way, inp(seat, "execute"))
+    feed(seat, "Words", concat(g, key, item(g.get("RestWords"), index)))
+    feed(seat, "Resting", False)
+    none = g.g.add_return_node()
+    g.at(none, g.x, 1500)
+    for miss in misses:
+        link(miss, inp(none, "execute"))
+    feed(none, "Words", "")
+    feed(none, "Resting", False)
+
+
 def content_text(g, box_name):
     """The TextBlock inside the InvalidationBox variable `box_name` (exec cast in the chain)."""
     content = g.pure("/Script/UMG.ContentWidget:GetContent", target=g.get(box_name))
@@ -1402,7 +1485,9 @@ def hud(values, maps):
     aim_dot.set_editor_property("brush", brush)
     aim_dot.set_visibility(u.SlateVisibility.HIT_TEST_INVISIBLE)
     variables(wbp, {"ShowMap": BOOL, "MapElapsed": REAL, "UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
-                    "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL, "VisitorsElapsed": REAL, "VisitorsCount": INT})
+                    "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL, "VisitorsElapsed": REAL, "VisitorsCount": INT,
+                    "RestWords": BP.get_array_type(STRING)})
+    rest_prompt(wbp)
     me = class_path(HUD)
     lib = class_path(LIBRARY)
     auto_quality(wbp)
@@ -1475,19 +1560,28 @@ def hud(values, maps):
     checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player)
     g.exec = out(checked, "then")
     g.x = 2150
+    rest_at = g.run(me + ":RestPrompt")  # (#2829: while resting the prompt at a door also says how to get up)
     # #2849: a door that refuses to shut (an open fridge or freezer with a drawer out) shows the web's reason instead
     aimed = cast_out(checked)
     reason = g.at(g.g.add_get_member_variable_node("BlockedText", DOOR))
     link(aimed, inp(reason, "self"))
-    words = select_string(g, g.pure(DOOR + ":Blocked", target=aimed, result="IsBlocked"), out(reason, "BlockedText"),
-                          pad_text(g, "E · Använd", "X · Använd"))  # #2816: the pad's X is the use key
+    use = pad_text(g, "E · Använd", "X · Använd")  # #2816: the pad's X is the use key
+    use = select_string(g, out(rest_at, "Resting"), concat(g, use, pad_text(g, " · Mellanslag – res dig", " · A – res dig")), use)
+    words = select_string(g, g.pure(DOOR + ":Blocked", target=aimed, result="IsBlocked"), out(reason, "BlockedText"), use)
     set_label(g, "UsePromptLabel", words)
     g.run(me + ":SetUsePrompt", Show=True)
     hide = Graph(g.g, unavailable)
-    hide.x, hide.y = 2150, 440
+    hide.x, hide.y = 3600, 900
     hide_call = hide.run(me + ":SetUsePrompt", Show=False)
-    for miss in (no_hit, out(checked, "CastFailed")):
-        link(miss, inp(hide_call, "execute"))
+    # #2829: no door there: a seat, a sofa or a bed, or the way up
+    r = Graph(g.g, no_hit)
+    r.x, r.y = 2150, 440
+    rest_call = r.run(me + ":RestPrompt")
+    link(out(checked, "CastFailed"), inp(rest_call, "execute"))
+    empty = r.branch(r.pure("KismetStringLibrary:NotEqual_StrStr", A=out(rest_call, "Words"), B=""))
+    link(empty, inp(hide_call, "execute"))
+    set_label(r, "UsePromptLabel", out(rest_call, "Words"))
+    r.run(me + ":SetUsePrompt", Show=True)
 
     minimap_update(wbp, values)
     g, p, _ = function(wbp, "SetMapVisible", [("Show", BOOL)])
@@ -1513,6 +1607,7 @@ def hud(values, maps):
     compiled(wbp)
     default = u.get_default_object(wbp.generated_class())
     default.set_editor_property("PlanNorth", values["planNorth"])
+    default.set_editor_property("RestWords", values["restWords"])
     default.set_editor_property("ShowFps", True)
     default.set_editor_property("FpsEvery", FPS_EVERY)
     default.set_editor_property("LetterRadius", float(LETTER_RADIUS))

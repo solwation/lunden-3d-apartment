@@ -2025,6 +2025,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   change marks the inventory row dirty so it redraws. `test_gamepad_features`' flashlight section covers both
   (`LUNDEN_GAMEPAD_FEATURES=flashlight` runs it alone). Still on the keyboard: furniture editing's typed chat
   commands; selecting and placing furniture already goes through the controller's `UseDoor`, so X does it.
+  The use prompt also names a seat, a sofa or a bed (#2829): `RestPrompt` in `WBP_LundenHud` asks `BPC_LundenRest.PickSpot`
+  and shows the web's words, "Tryck E för att sätta dig i soffan", "bädda" at a rumpled bed (`BPC_LundenBedCare`), and
+  "Tryck E för att resa dig" while resting; a door in view then adds "Mellanslag – res dig". The words come from the
+  export's `spawn.rest.spots` when `build_ui.py` runs, so a changed spot needs a rebuilt HUD. `test_rest_pieces.py`
+  (-WithRhi) checks them for the keyboard and the pad.
 - **Remaining G08 work:** inventory bar (#2337), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.
