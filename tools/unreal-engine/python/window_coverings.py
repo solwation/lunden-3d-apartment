@@ -16,6 +16,7 @@ import wave
 
 import unreal as u
 import player_parts as pp
+import room_audio
 
 ZONE = "/Game/Lunden/Generated/l1007-window-coverings/Level_l1007-window-coverings"
 LISTENER = "/Game/Lunden/Interaction/BP_LundenInteractionListener"
@@ -209,7 +210,7 @@ def controller():
     g.branch(g.op("LessEqual_DoubleDouble", A=g.get("SoundTimer"), B=0))
     g.set("SoundTimer", g.get("RunnerSeconds"))
     g.set("Sounds", g.op("Add_IntInt", A=g.get("Sounds"), B=1))
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("Runner"), Location=g.get("SoundLocation"))
+    g.run(room_audio.PLAY, Sound=g.get("Runner"), Location=g.get("SoundLocation"))
 
     g, _ = pp.function(bp, "Stop")
     g.set("Moving", False)

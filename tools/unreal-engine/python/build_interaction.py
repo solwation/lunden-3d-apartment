@@ -52,6 +52,7 @@ import garage_control
 import player_parts as pp
 import lift_control
 import power_control
+import room_audio
 import tap_audio
 import storage_audio
 import tap_visuals
@@ -545,7 +546,7 @@ def build_class(listener):
     connect(gr.get("TargetOpen"), "TargetOpen", storage_sound, "Condition")
     location = gr.call("Actor:K2_GetActorLocation")
     for pin, name in (("then", "OpenSound"), ("else", "CloseSound")):
-        play = gr.call("GameplayStatics:PlaySoundAtLocation")
+        play = gr.call(room_audio.PLAY)
         connect(storage_sound, pin, play, "execute")
         connect(gr.get(name), name, play, "Sound")
         connect(location, "ReturnValue", play, "Location")

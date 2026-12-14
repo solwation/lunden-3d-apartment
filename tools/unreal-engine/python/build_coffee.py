@@ -18,6 +18,7 @@ import coffee_audio
 import coffee_brew
 import coffee_save
 import player_parts as pp
+import room_audio
 import tracked_assets  # #3059
 from build_pilot_doors import DOOR, attach
 
@@ -155,7 +156,7 @@ def sound_functions(bp):
 
     # Sound(Sound, Label, At): play and log
     g, p = pp.function(bp, "Sound", [("Sound", sound_type), ("Label", pp.STRING), ("At", pp.VEC)])
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=p["Sound"], Location=p["At"])
+    g.run(room_audio.PLAY, Sound=p["Sound"], Location=p["At"])
     g.run(me + ":LogSound", Label=p["Label"], At=p["At"])
 
     # SoundIf(Play, Sound, Label, At): the same when Play (keeps the callers' chains straight)

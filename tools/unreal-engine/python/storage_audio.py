@@ -84,6 +84,11 @@ def build(project):
         settings.set_editor_property("distance_algorithm", u.AttenuationDistanceModel.INVERSE)
         settings.set_editor_property("attenuation_shape_extents", u.Vector(120, 0, 0))
         settings.set_editor_property("falloff_distance", 5000.0)
+        # #2839: the whole effect goes to the room after its distance loss (src/audio.js out() -> reverb.input), as the
+        # remote steps' (#2633); walls and doors are room_audio.py's
+        settings.set_editor_property("enable_reverb_send", True)
+        settings.set_editor_property("reverb_send_method", u.ReverbSendMethod.MANUAL)
+        settings.set_editor_property("manual_reverb_send_level", 1.0)
         attenuation.set_editor_property("attenuation", settings)
         save(assets, attenuation)
 

@@ -1,4 +1,5 @@
 [
+  {"id": 1958, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet låter skåp, lådor, hissen och gardinerna dovare när de hörs genom väggar och dörrar.", "issues": [2839]},
   {"id": 1957, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet skickas rader som börjar med / inte längre till de andra som chatt.", "issues": [2837]},
   {"id": 1956, "date": "2026-12-14", "platform": "unreal", "group": "avatars", "text": "I en kommande version av spelet sträcker sig handen mot det du använder, klappar katten och håller i cykelstyret, med din avatars hudfärg, ärmar och smycken.", "issues": [2823]},
   {"id": 1955, "date": "2026-12-14", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet får du Kaffeturbo med högre fart och glad musik när du dricker flera koppar kaffe på kort tid.", "issues": [2835]},

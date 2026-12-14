@@ -2174,6 +2174,15 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   it within a room; the web's same-storey room/wall-segment test and its asymmetric storey test (a listener below a
   source hears it unoccluded) are replaced by the trace. `LastPeerStepParts`, `LastPeerStepOcclusionGain` and
   `LastPeerStepOcclusionHz` record the last estimate for tests.
+- **Positioned one-shots** (#2839, `room_audio.py`). Cupboards, drawers, doors, the lift, the power cabinet, the curtain
+  runners, the coffee machine and the ponies' whinny call `BFL_LundenAudio.PlayRoomSound(Sound, Location)` in place of
+  `PlaySoundAtLocation`. Use it for every new positioned one-shot. It finds the player's `BPC_LundenAudio`, whose `SoundOcclusion`
+  gives `occlusionFor`'s parts, and starts the sound with their gain and low-pass; without a player component it plays
+  the plain sound. Inside L1007 the web's own data decide: the room raster (`room-sound.json`), the wall segments
+  (`sonos-contract.json`) and the doorways, where a door is shut when its leaf stands in the opening. Outside the home
+  it uses the step sensor's classes, as the remote steps do (*approximation*). `ATT_LundenStorage` sends to the room at a manual
+  1.0. After a change to walls, doors, rooms or storage, run `tests/room-sound-browser.cjs` again (`--check` compares), then
+  `build_audio.py --component-only`. [Comparison with the web](../verification/2839/README.md).
 - **Hail and thunder** (#2402, `weather_audio.py`). Hail is weather.js's rain sound for the kind `hail`: the same
   rain path of `MS_LundenAmbience`, `hail.loud` (1.6) times louder and low-passed at `hail.cutoff` (9 kHz) outdoors;
   indoors it keeps the rain's 0.3 and 900 Hz. Thunder is `MS_LundenThunder`, one one-shot MetaSound of `sfx.thunder`:
@@ -2230,9 +2239,7 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
 - **Remaining audio work** includes the simulated temperature for the cold snow step without real weather (#2609 follow-up), landing sounds (#2293), music, radios,
-  animals, the playroom zone (with the playroom's port, #2352), occlusion and the web's full room send for the other
-  positioned effects (only remote steps use #2633's estimate and a manual send of 1.0; the rest keep the engine's
-  default 0.3–0.95 send, #2839) and the lift hum's room send (dry on the web, #2790). The positioned window voices
+  animals, the playroom zone (with the playroom's port, #2352), occlusion for the Nerf sounds (they keep their own attenuation) and the lift hum's room send (dry on the web, #2790). The positioned window voices
   use the wind model through each open sash.
 
 ```text

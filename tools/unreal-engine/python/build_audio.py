@@ -44,6 +44,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
 import peer_audio
+import room_audio  # #2839
 import window_audio
 import weather_audio  # noqa: E402  #2402: thunder and the strike clock
 import player_parts as pp  # noqa: E402  graph helpers shared with the player (#2300)
@@ -86,7 +87,7 @@ def asset_paths(P):
     return ([f"{DIR}/{n}" for n in CLASSES] + [f"{DIR}/MS_LundenStep_{p}" for p in step_names(P)]
             + [DIR + "/MS_LundenWind", DIR + "/MS_LundenAmbience", window_audio.SOUND, window_audio.ATTENUATION,
                weather_audio.SOUND, peer_audio.ATTENUATION]
-            + [f"{DIR}/RE_Lunden{z.capitalize()}" for z in ZONES] + [COMPONENT])
+            + [f"{DIR}/RE_Lunden{z.capitalize()}" for z in ZONES] + [COMPONENT, room_audio.LIBRARY])
 
 
 def save(asset):
@@ -659,13 +660,15 @@ def component_variables(bp, sound_type, reverb_type):
 
 
 def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att, ways):
-    bp = pp.fresh_component(COMPONENT, FUNCTIONS + window_audio.FUNCTIONS + weather_audio.FUNCTIONS + peer_audio.FUNCTIONS)
+    bp = pp.fresh_component(COMPONENT, FUNCTIONS + window_audio.FUNCTIONS + weather_audio.FUNCTIONS + peer_audio.FUNCTIONS
+                           + room_audio.FUNCTIONS)
     sound_type = BP.get_object_reference_type(u.SoundBase.static_class())
     reverb_type = BP.get_object_reference_type(u.ReverbEffect.static_class())
     component_variables(bp, sound_type, reverb_type)
     window_audio.variables(bp, pp, sound_type)
     weather_audio.variables(bp, pp, sound_type)
     peer_type = peer_audio.variables(bp)
+    room_audio.variables(bp)
     me = pp.class_path(COMPONENT)
     step_cls = pp.class_path(STEP_SURFACE)
     sky_cls = pp.class_path(SKY)
@@ -907,6 +910,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
             g.run("AudioComponent:SetFloatParameter", target=g.get(audio), InName=param, InFloat=g.get(var))
 
     peer_audio.graphs(bp, me, P, peer_type, STEP_SURFACE)
+    room_audio.graphs(bp, me, P["peerSteps"]["occlusion"], STEP_SURFACE)
 
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -935,6 +939,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     defaults(bp, P, trees, sounds, wind, bed, reverbs)
     window_audio.defaults(u.get_default_object(bp.generated_class()), sashes, ASSETS.load_asset)
     peer_audio.defaults(u.get_default_object(bp.generated_class()), ways)
+    room_audio.defaults(u.get_default_object(bp.generated_class()), room_audio.home())
     weather_audio.defaults(u.get_default_object(bp.generated_class()), P, ASSETS.load_asset)
     d = u.get_default_object(bp.generated_class())
     d.set_editor_property("PeerStepAttenuation", peer_step_att)
@@ -998,6 +1003,8 @@ def spec_hash(P, trees, sashes, ways):
     h.update(Path(weather_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))
     h.update(json.dumps(sashes).encode())
     h.update(json.dumps(ways).encode())
+    h.update(Path(room_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))  # #2839
+    h.update(json.dumps(room_audio.home()).encode())
     return h.hexdigest()
 
 
@@ -1056,7 +1063,7 @@ def main(argv):
         raise RuntimeError(f"build_audio: missing player, lighting or network prerequisites: {missing}")
     if "--component-only" in flags:
         missing = [path for path in asset_paths(P)
-                   if path not in (COMPONENT, peer_audio.ATTENUATION) and not ASSETS.does_asset_exist(path)]
+                   if path not in (COMPONENT, peer_audio.ATTENUATION, room_audio.LIBRARY) and not ASSETS.does_asset_exist(path)]
         if missing:
             raise RuntimeError(f"build_audio --component-only: rebuild the missing audio dependencies first: {missing}")
         sounds = {name: ASSETS.load_asset(f"{DIR}/MS_LundenStep_{name}") for name in step_names(P)}
@@ -1074,6 +1081,7 @@ def main(argv):
     bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att, ways)
     ASSETS.set_metadata_tag(bp, SPEC_TAG, want)
     save(bp)
+    save(room_audio.build_library())  # after the component it calls
     STAMP.write_text(json.dumps({"spec": want, "about": "build_audio.py input hash (#2287, #2335)"}, indent=1) + "\n", encoding="utf-8")
     u.log(f"LUNDEN_AUDIO built BPC_LundenAudio with {len(sounds)} step sounds, {len(reverbs)} reverbs and {len(trees)} trees")
     u.log("LUNDEN_AUDIO_OK")

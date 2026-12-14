@@ -33,6 +33,7 @@ import hashlib
 from pathlib import Path
 
 import lift_audio
+import room_audio
 
 PATH = "/Game/Lunden/Generated/Interaction/BP_LundenLift"
 EVENT = "OnInteractableChanged"
@@ -516,7 +517,7 @@ def save_functions(bp, me):
 
 def play(g, sound, label, location):
     """#2598: one positional one-shot (the storage attenuation and the Effects class come with the wave), logged."""
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get(sound), Location=location)
+    g.run(room_audio.PLAY, Sound=g.get(sound), Location=location)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Heard"), NewItem=label)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("HeardAt"), NewItem=location)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("HeardTime"), NewItem=g.pure("GameplayStatics:GetTimeSeconds"))

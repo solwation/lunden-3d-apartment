@@ -9,6 +9,7 @@ import unreal as u
 import player_parts as pp
 import sign_font
 import power_audio
+import room_audio
 from build_pilot_doors import interaction_target
 
 DIR = "/Game/Lunden/Generated/Interaction/Power"
@@ -33,7 +34,7 @@ def supply(g, value):
 
 
 def sound(g, wave):
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=wave.get_path_name(),
+    g.run(room_audio.PLAY, Sound=wave.get_path_name(),
           Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Spark")))
 
 

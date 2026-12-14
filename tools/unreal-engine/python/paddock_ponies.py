@@ -30,6 +30,7 @@ import unreal as u
 
 import player_parts as pp
 import pony_audio
+import room_audio
 import snow_cover
 
 PREFIX = "paddock-pony-"
@@ -391,7 +392,7 @@ def pet(bp):
     towards = op(g, "Normal", A=op(g, "MakeVector", X=fx, Y=fy, Z=0.0))
     head = op(g, "Add_VectorVector", A=op(g, "Add_VectorVector", A=loc, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=g.get("HeadUp"))),
               B=op(g, "Multiply_VectorFloat", A=towards, B=g.get("HeadAhead")))
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("Whinny"), Location=head)
+    g.run(room_audio.PLAY, Sound=g.get("Whinny"), Location=head)
     g.run(ME + "Burst", At=head)
     r = g.fork(renewed, 500)
     r.set("PetT", r.get("PetSeconds"))

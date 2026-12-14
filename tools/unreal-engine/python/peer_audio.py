@@ -255,6 +255,23 @@ def graphs(bp, me, P, peer_type, surface):
         g.run(MAP + "Map_Remove", TargetMap=g.get(field), Key=peer)
 
 
+def losses(g, O, flags):
+    """soundocclusion.js: the parts' losses add up to `maxDb`, the lowest cut-off wins (not below `minHz`).
+    Returns the pins (occluded, gain, cut-off, the parts' names)."""
+    db, hz, names, any_part = 0.0, NO_FILTER_HZ, "", False
+    for name in ("floor", "wall", "door", "openDoor", "facade"):  # soundocclusion.js pushes floor first, then one of the rest
+        on = flags[name]
+        db = g.op("Add_DoubleDouble", A=db, B=g.op("SelectFloat", A=float(O[name]["db"]), B=0.0, bPickA=on))
+        hz = g.op("FMin", A=hz, B=g.op("SelectFloat", A=float(O[name]["hz"]), B=NO_FILTER_HZ, bPickA=on))
+        names = g.pure("KismetStringLibrary:Concat_StrStr", A=names,
+                       B=g.pure("KismetMathLibrary:SelectString", A=name + " ", B="", bPickA=on))
+        any_part = on if any_part is False else g.op("BooleanOR", A=any_part, B=on)
+    db = g.op("FMin", A=db, B=float(O["maxDb"]))
+    gain = g.op("MultiplyMultiply_FloatFloat", Base=10.0, Exp=g.op("Divide_DoubleDouble", A=db, B=-20.0))
+    hz = g.op("SelectFloat", A=g.op("FMax", A=hz, B=float(O["minHz"])), B=NO_FILTER_HZ, bPickA=any_part)
+    return any_part, gain, hz, g.pure("KismetStringLibrary:TrimTrailing", SourceString=names)
+
+
 def occlusion_graphs(bp, me, O):
     """#2633: src/soundocclusion.js occlusionFor for a remote step. Unreal has no acoustic cells, so the sightline decides
     what lies between: a closed door leaf hit on the way = `door`; a clear line through a doorway = `openDoor`; any other
@@ -335,16 +352,5 @@ def occlusion_graphs(bp, me, O):
     facade = AND(AND(mixed, NOT(floor)), g.op("BooleanOR", A=other, B=AND(NOT(hit), NOT(pp.out(doorway, "Crosses")))))
     wall = AND(AND(NOT(mixed), eye_in), AND(NOT(floor), other))
     flags = {"floor": floor, "door": door, "openDoor": clear_way, "wall": wall, "facade": facade}
-    db, hz, names, any_part = 0.0, NO_FILTER_HZ, "", False
-    for name in ("floor", "wall", "door", "openDoor", "facade"):  # soundocclusion.js pushes floor first, then one of the rest
-        on = flags[name]
-        db = g.op("Add_DoubleDouble", A=db, B=g.op("SelectFloat", A=float(O[name]["db"]), B=0.0, bPickA=on))
-        hz = g.op("FMin", A=hz, B=g.op("SelectFloat", A=float(O[name]["hz"]), B=NO_FILTER_HZ, bPickA=on))
-        names = g.pure("KismetStringLibrary:Concat_StrStr", A=names,
-                       B=g.pure("KismetMathLibrary:SelectString", A=name + " ", B="", bPickA=on))
-        any_part = on if any_part is False else g.op("BooleanOR", A=any_part, B=on)
-    db = g.op("FMin", A=db, B=float(O["maxDb"]))
-    gain = g.op("MultiplyMultiply_FloatFloat", Base=10.0, Exp=g.op("Divide_DoubleDouble", A=db, B=-20.0))
-    g.ret(Occluded=any_part, Gain=gain, Hz=g.op("SelectFloat", A=g.op("FMax", A=hz, B=float(O["minHz"])), B=NO_FILTER_HZ,
-                                                bPickA=any_part),
-          Parts=g.pure("KismetStringLibrary:TrimTrailing", SourceString=names))
+    occluded, gain, hz, names = losses(g, O, flags)
+    g.ret(Occluded=occluded, Gain=gain, Hz=hz, Parts=names)
