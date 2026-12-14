@@ -1770,11 +1770,6 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   interactable already has, counts nothing. A door state applied from the shared room (`BPC_LundenSharedRoom.ApplyingDoors`)
   is another player's use and is not counted, as the web's door sync never calls `useDoor`. `test_stats` cannot exercise that filter (Python can neither set the flag nor call a setter), so it is built
   but untested.
-- **Lines that stay at home (#2837).** `shared_commands.py` gives `BPC_LundenSharedRoom` `RunLine`, which `SendChat` asks before
-  it sends: what the web runs at home (`src/cheats.js isCommand`), and every line that starts with `/`, is answered as the
-  chat's notice and never reaches the other players. An hour for the clock goes to the room as `shared tm <hour>`; the launcher
-  (`RoomClock.Set`) asks for it on the room's present date, as `src/timesync.js`. Lines whose feature Unreal lacks say so.
-  `test_network_shared` writes such lines in PIE; `RoomClockTests` and the local Worker test check the request and its answer.
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
@@ -3678,6 +3673,11 @@ source), `HUG.phrase` / `KISS.phrase` and `PLAYERS.greetPhrases`, with reference
 player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and reasons, `HOLD.reach`), the conversation
 (`CONVERSATION`, `conversationwire.js` kinds, labels and lines) and the hug (`HUG`, samples of `hugAmount`).
 
+- **Lines that stay at home (#2837).** `shared_commands.py` gives `BPC_LundenSharedRoom` `RunLine`, which `SendChat` asks before
+  it sends: what the web runs at home (`src/cheats.js isCommand`), and every line that starts with `/`, is answered as the
+  chat's notice and never reaches the other players. An hour for the clock goes to the room as `shared tm <hour>`; the launcher
+  (`RoomClock.Set`) asks for it on the room's present date, as `src/timesync.js`. Lines whose feature Unreal lacks say so.
+  `test_network_shared` writes such lines in PIE; `RoomClockTests` and the local Worker test check the request and its answer.
 - **The player menu** (`shared_social.py` on `BPC_LundenSharedRoom`, `WBP_LundenPlayerChoices`). While the view rests on
   another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
   crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,
