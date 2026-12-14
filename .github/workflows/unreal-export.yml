@@ -88,6 +88,9 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION" "three@$THREE_VERSION"
           npx playwright install chromium
+      - name: Install the Korean font for the posters' canvas text (#3115)
+        if: steps.existing.outputs.found != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
       - name: Export
         id: export
         if: steps.existing.outputs.found != 'true'

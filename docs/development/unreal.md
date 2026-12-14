@@ -5296,6 +5296,8 @@ Web changes reach the Unreal import without anyone running the export and import
 
 **Export in GitHub Actions** (`.github/workflows/unreal-export.yml`, Linux). Every push to `main` checks the versioned
 Lighting against its export. A manual run (`workflow_dispatch`, `force`) can also re-export the scene.
+Canvas text is baked into the textures with the exporting machine's fonts: the workflow installs `fonts-noto-cjk`, and
+`export-world.mjs` stops in CI (warns locally) when Korean syllables come out as identical empty boxes (#3115).
 
 1. the tool tests (`tools/unreal-engine/tests/export-ci.test.mjs`, `check-import.test.mjs`);
 2. the export key: `node tools/unreal-engine/export-ci.mjs key` = the source hash of `sources.mjs`. An unexpired artifact

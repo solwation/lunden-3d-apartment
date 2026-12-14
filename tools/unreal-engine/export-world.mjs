@@ -104,6 +104,22 @@ async function main() {
       Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     }, RANDOM_SEED);
     await page.goto(`${base}/tools/unreal-engine/export.html`);
+    // #3115: canvas text is baked into the textures with this machine's fonts. Without a Korean font every syllable becomes
+    // the same empty box, so two different syllables with equal pixels mean the posters (src/furniture.js HANGUL) are wrong.
+    const korean = await page.evaluate(() => {
+      const [a, b] = ['문', '꿈'].map((text) => {
+        const g = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }).getContext('2d');
+        g.font = 'bold 40px sans-serif';
+        g.fillText(text, 8, 48);
+        return g.getImageData(0, 0, 64, 64).data.join();
+      });
+      return a !== b;
+    });
+    if (!korean) {
+      const message = 'No Korean font: the posters would get empty boxes (Ubuntu: sudo apt-get install fonts-noto-cjk)';
+      if (process.env.CI) throw new Error(message);
+      console.warn(`WARNING: ${message}`);
+    }
     result = await page.evaluate(async ({ zones, commit }) => {
       const m = await import('/tools/unreal-engine/export-scene.js');
       return m.exportWorld({ zones, commit });
