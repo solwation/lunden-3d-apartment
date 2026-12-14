@@ -1,0 +1,30 @@
+# #2884: unlock with LUNDEN_SYNTHETIC_CODE, select the wardrobe plant with E and preview it turned; nothing is saved.
+# run.sh plant-select plant-select.steps 147 1055 95.85 -45.6 142.3
+wait 45000
+shot 01-start
+key ENTER
+wait 1000
+type /möblera $LUNDEN_LAYOUT_CODE
+wait 300
+key ENTER
+wait 3000
+shot 02-unlocked
+key E
+wait 1500
+shot 03-selected
+key S 150
+wait 1000
+shot 04-step-back
+key S 350
+wait 1000
+shot 05-further
+key ENTER
+wait 1000
+type /möblera vrid
+wait 300
+key ENTER
+wait 1500
+shot 06-turned
+key W 350
+wait 1200
+shot 07-forward

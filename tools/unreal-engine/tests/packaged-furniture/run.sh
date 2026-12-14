@@ -31,7 +31,7 @@ fi
 stop="$RUN/probe/$name.stop"; cmd="$RUN/probe/$name.cmd"; rm -f "$stop" "$cmd"
 cleanup() {
   touch "$stop"
-  $ps -NoProfile -NonInteractive -Command "Get-Process UnrealGame-Win64-Shipping -ErrorAction SilentlyContinue | ? { \$_.Path -like '*L2649-run*' } | Stop-Process -Force" >/dev/null 2>&1 || true
+  $ps -NoProfile -NonInteractive -Command "Get-Process UnrealGame-Win64-Shipping -ErrorAction SilentlyContinue | ? { \$_.Path -like '*$(basename "$RUN")*' } | Stop-Process -Force" >/dev/null 2>&1 || true
   wait 2>/dev/null || true
   # release only the slot this script took (its own owner line)
   [ -n "${SLOT_HELD:-}" ] || { [ "$(cat "$SLOTS/slot-1/owner" 2>/dev/null)" = "$OWNER" ] && rm -rf "$SLOTS/slot-1"; } || true

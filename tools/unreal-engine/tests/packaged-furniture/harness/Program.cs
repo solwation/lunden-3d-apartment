@@ -62,6 +62,12 @@ using (store.Lock()) {
 Directory.CreateDirectory(userData);
 var info = GameProcess.StartInfo(store.GameFile(active, ""), entry, userData);
 PlayerBridge? bridge = room == "offline" ? null : PlayerBridge.Open(userData, new Uri(room));
+// #2884: LUNDEN_SYNTHETIC_CODE unlocks the game's editing mode without the real code, through the bridge's own test hook.
+// The local Worker still refuses every write with it, so this only shows selecting and previewing.
+if (bridge != null && Environment.GetEnvironmentVariable("LUNDEN_SYNTHETIC_CODE") is { Length: > 0 } synthetic)
+    typeof(PlayerBridge).GetField("layout", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+        .SetValue(bridge, new FurnitureLayoutBridge(bridge.DirectoryPath, default, endpoint: new Uri("http://" + new Uri(room).Authority + "/furniture"),
+            codeCheck: code => code == synthetic ? new FurnitureCredential(1, "synthetic") : null));
 if (bridge != null) info.ArgumentList.Add(bridge.GameArgument);
 File.WriteAllLines(commandFile, [info.FileName, string.Join(" ", info.ArgumentList.Select(a => a.Contains(' ') ? "\"" + a + "\"" : a)),
     $"{active.AppVersion} content {active.ContentVersion} manifest {active.ManifestHash.ToLowerInvariant()}"]);
