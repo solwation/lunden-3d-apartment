@@ -1,0 +1,30 @@
+=== plant-edit (147 1055 95.85 -45.6 142.3) ===
+002,23 pid 25988
+004,49 window
+049,67 shot 01-shared-start
+049,80 key ENTER 120 ms
+051,12 type (28 characters with a variable)
+051,56 key ENTER 120 ms
+054,71 shot 02-unlocked
+054,83 key E 120 ms
+056,50 shot 03-selected
+057,02 key S 500 ms
+058,36 key ENTER 120 ms
+059,63 type /möblera vrid
+060,06 key ENTER 120 ms
+061,70 shot 04-preview-turned
+061,84 key E 120 ms
+066,98 shot 05-placed
+071,11 shot 06-placed-later
+071.52 killed
+verified 0.2.19/21; bridge C:\Users\Olof\AppData\Local\Temp\L2649-run\users\unreal-a\Multiplayer\0ce25fc447534a98b4c1deaf0666ab13
+bridge closed
+
+=== plant-restart (223 995 95.85 -33 142.07, same -UserDir unreal-a) ===
+000,02 pid 3768
+001,88 window
+046,98 shot 01-restart-plant
+052,07 shot 02-restart-later
+052.40 killed
+verified 0.2.19/21; bridge C:\Users\Olof\AppData\Local\Temp\L2649-run\users\unreal-a\Multiplayer\0bdcba51b5d34b00b8cd5e69351906f2
+bridge closed

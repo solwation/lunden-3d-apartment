@@ -1,10 +1,76 @@
-# Delad möblering i den signerade Windowsversionen 0.2.16 (#2649)
+# Delad möblering i den signerade Windowsversionen (#2649)
+
+Verifieringen utfördes i två signerade stabila Windows-utgåvor, båda installerade i isolerade temp-mappar utan att röra
+användarens egen installation, profil eller produktionens Worker:
+
+- **0.2.19** (innehåll 21, startapp 0.2.6, källa `82990422b4`, efter att #2884 stängts): garderobsblommans upplåsning,
+  E-val, flytt/vridning, sparning (`PUT 200`), läsning i separat nystartad webbklient (`cfea92f4e`) samt omstart med
+  oförändrad `-UserDir`.
+- **0.2.16** (innehåll 18, startapp 0.2.4, källa `9f7c7c4a`): runda sovrumsmattans tygval (`Sand`), omstart, 409-konflikt
+  mot gammal basrevision, återläsning av accepterat läge (`Blågrå`) samt lokal start utan anslutning (`--offline`).
+
+---
+
+## Garderobsblomman i den signerade 0.2.19 (kvarvarande acceptans efter #2884)
+
+### Installation, startapp och källrevision (0.2.19)
+
+- `harness install` hämtade det signerade manifestet `app-v0.2.19/lunden-manifest.json`. Startappens egen `UpdateStore`
+  installerade det i `C:\Users\Olof\AppData\Local\Temp\L2649-run\install` (23 filer, 760 041 357 byte), verifierade
+  installationen och bekräftade den. Manifestets SHA-256 är `f5d02c40…98b7a` (`published` `2026-12-14T12:00:51+00:00`).
+  [Kvitto](install-0.2.19.json)
+- Startappen `Lunden.exe` 0.2.6 hämtades från samma manifest. SHA-256 är `561ea2ee…67ca09`. Den är Authenticode-verifierad
+  mot startappens inbyggda utgivare (`SignerIdentity.Compiled`).
+- `Lunden.dll` (`bd3d9ba0…e3e4e`) lästes ut skrivskyddat ur den signerade `Lunden.exe` 0.2.6. Varje session verifierade
+  installationen med `VerifyInstalled`, byggde kommandoraden med `GameProcess.StartInfo` och öppnade `PlayerBridge.Open`
+  mot `ws://127.0.0.1:8650/players` (`proxy.mjs` → `cloudflare/dev.mjs` på `127.0.0.1:8649`).
+- Källa: installationens `Lunden-Windows.pak` (`125b54f8…a4c475`), `Lunden-Windows.utoc` (`c8796d0e…c1bf18`) och
+  `UnrealGame-Win64-Shipping.exe` (`e083ad2f…b3df62`) matchar det signerade `app-v0.2.19`-manifestet (källcommit
+  `82990422b4ddf2c52153f3357316e6107936e93b`). `utoc` innehåller `BP_LundenFurnitureLayout.uasset`,
+  `ST_LundenFurnitureLayout.uasset` och `FurnitureTextile`.
+
+### Resultat (0.2.19)
+
+| Steg | Unreal 0.2.19 | Worker / separat webbklient (`cfea92f4e`) |
+| --- | --- | --- |
+| Startläge (delad rev. 0) | Originalplats `[37, 1140, 0]` cm, yaw `180°` | [Webb före](web-plant-before.jpg), `revision: 0` |
+| `/möblera <kod>`, E på garderobsblomman (139 cm, −45,6°) | [Vald med E](unreal-plant-0.2.19-selected.jpg) (”Sikta på en ny plats. E placerar garderobsblomman.”) | – |
+| Backa (`S 500 ms`), `/möblera vrid` (+45°) | [Förhandsvisning vriden](unreal-plant-0.2.19-preview.jpg) | – |
+| E (placera och spara) | [Placerad](unreal-plant-0.2.19-placed.jpg) | `PUT 200`, `revision: 1`, `pos: [0.8, 0, 11]` m, `quat: [0, -0.92388, 0, 0.382683]` ([relälogg](relay-log-0.2.19.txt), [Worker-svar](worker-after-plant.json)) |
+| Separat nystartad webbklient (`web.cjs`, samma ögonpunkt `[223, 995, 0]`, −33°, 142,07°) | – | [Webb efter](web-plant-after.jpg), `revision: 1`, `plantWorldCm: [80, 1100, 0]`, `plantYawDeg: -135.00°` ([mätning](web-plant-after.json)) |
+| Unreal 0.2.19 omstartad (samma `-UserDir` `unreal-a`, samma ögonpunkt `[223, 995, 95.85]`, −33°, 142,07°) | [Sparad pose kvar efter omstart](unreal-plant-0.2.19-restart.jpg) | Workern oförändrad på `revision: 1` |
+
+### Posejämförelse Unreal 0.2.19 ↔ Webb (`cfea92f4e`)
+
+- **Utgångsläge:** `f-zzplant-0-0.37-11.4-0-0` vid `[37, 1140, 0]` cm (`[0.37, 0, 11.4]` m), yaw `180°`.
+- **Sparat av signerade 0.2.19 (`PUT 200`, rev. 1):** `pos: [0.8, 0, 11]` m = `[80, 1100, 0]` cm (+43 cm öst, −40 cm norr,
+  förflyttning 58,7 cm), `quat: [0, -0.92388, 0, 0.382683]` (yaw `−135,00°`, dvs. vriden +45° från 180°).
+- **Läst av separat nystartad webbklient:** `plantWorldCm: [80, 1100, 0]`, `plantYawDeg: -135.0001°` (exakt överensstämmelse:
+  `0,00 cm` och `< 0,0001°`).
+- **Omstartad signerad 0.2.19 (`-UserDir` `unreal-a`):** samma position och vridning framför vitrinskåpet vid identisk
+  kamerapunkt (`[223, 995, 95.85]`, −33°, 142,07°). Sessionernas tangent- och brygglogg finns i
+  [sessions-log-0.2.19.txt](sessions-log-0.2.19.txt).
+
+### Visuell granskning (hela bilden, 0.2.19 vs. webb)
+
+- **Klocka / ljus (avsiktlig provskillnad + #2952):** Unreal 0.2.19 använder verklig klocka (kväll i december med varm
+  inomhusbelysning och mörk uteplats), medan `web.cjs` tar dagsbild (15 juni kl. 14). Unreal-bilden visar även fönsterlist
+  och HUD/kompass som `web.cjs` döljer.
+- **Ljusprickar vid golvsockel (finputs, #3095):** i `unreal-plant-0.2.19-restart.jpg` och `unreal-plant-0.2.19-placed.jpg`
+  syns några enstaka ljusa enpixelprickar längs golvsockeln vid altandörrskarmen till vänster och nedre högra hörnet; ingen
+  funktionsskada, rapporteras som rad i samlingsärendet #3095.
+- **Platskontrollens äldre begränsning i 0.2.19:** 0.2.19 byggdes från `82990422b4`, före rättningen i #3121 (`0ac28bade`/
+  `70be85e10`); efter vridningen med `/möblera vrid` är förhandsvisningen giltig över fritt golv och `E` sparar utan fel.
+
+---
+
+## Matta, 409-konflikt och frånkopplad start i den signerade 0.2.16
 
 Den signerade stabila utgåvan 0.2.16 (innehåll 18, startapp 0.2.4, källa `9f7c7c4a`) installerades i en isolerad mapp
 på OLW-B-W11 och spelades med vanlig tangentbordsinmatning mot en lokal Worker. En separat webbklient läste samma
 hem. Användarens egen installation, profil och produktionens Worker användes inte.
 
-## Installation, startapp och källrevision
+### Installation, startapp och källrevision (0.2.16)
 
 - `harness install` hämtade det signerade manifestet `app-v0.2.16/lunden-manifest.json`. Startappens egen
   `UpdateStore` installerade det i `L2649-run\install` (23 filer, 638 662 705 byte), verifierade installationen och
@@ -20,7 +86,7 @@ hem. Användarens egen installation, profil och produktionens Worker användes i
   `ST_LundenFurnitureLayout` och `FurnitureTextile`. Båda delarna ingår alltså: startappens isolerade transport och
   spelets E-flöde från 89eec1c9. #2648:s övriga fem mattor (17045f69) kom efter 0.2.16 och behövs inte här.
 
-## Uppställning
+### Uppställning
 
 - `cloudflare/dev.mjs` (port 8649, endast loopback, minnes-KV) och `proxy.mjs` (8650). Reläet skickar trafiken vidare
   oförändrad. På begäran svarar det Unrealklienten med den senast vidarebefordrade layouten, så att klienten inte ser
@@ -30,11 +96,11 @@ hem. Användarens egen installation, profil och produktionens Worker användes i
   `WM_KEYDOWN`/`WM_KEYUP`-meddelanden och chattext som `WM_CHAR`, alltså Enter, chattkommandon och E. Sparfilens
   plats och blick sätts före varje start. Profilen `-UserDir` behålls mellan starterna. Klockan är verklig tid,
   så Unrealbilderna är kvällsbilder.
-- Webb: `web.cjs` öppnar sajten med `&cloud=http://localhost:8649` i ny Chromium varje gång. Webbens egen
-  `Rearrange`-synk läser layouten och inget tillstånd matas in. Bilderna tas från Unrealsessionernas ögonpunkt
-  med 72° synfält (dag, 15 juni kl. 14).
+- Webb: `web.cjs` öppnar sajten med `&cloud=http://localhost:8649` (eller `http://127.0.0.1:8649`) i ny Chromium varje
+  gång. Webbens egen `Rearrange`-synk läser layouten och inget tillstånd matas in. Bilderna tas från Unrealsessionernas
+  ögonpunkt med 72° synfält (dag, 15 juni kl. 14).
 
-## Resultat
+### Resultat (0.2.16)
 
 | Steg | Unreal 0.2.16 | Worker / webb |
 | --- | --- | --- |
@@ -49,17 +115,10 @@ hem. Användarens egen installation, profil och produktionens Worker användes i
 | Webben startad igen | – | [Webb: Blågrå](web-rug-read-back.jpg), `revision 2` |
 | Lokal start utan brygga (startappens `--offline`-väg, ingen `PlayerBridge`) | [Spelet startar lokalt, ingen chatt, originalmatta](unreal-offline.jpg) | inga anrop |
 
-Garderobsblomman fick **inte** flyttas med vanlig inmatning i 0.2.16. Upplåsningen lyckades ([bild](unreal-plant-unlocked.jpg)).
-E med siktet mitt på krukan gav ”Sikta på växten för att välja den.” på båda avstånden: 274 cm vid −33°
-([bild](unreal-plant-e-missed-far.jpg)) och 139 cm vid −45,6° ([bild](unreal-plant-e-missed-near.jpg)). Ingen
-flyttbegäran nådde Workern ([reläets logg](relay-log.txt)). Samma val lyckades i editorns spelkarta i #2339
-(`test_furniture_layout.py`). Valet gör en komplex synlighetsspårning mot möbeldelarna
-(`furniture_preview.py` `Aim`). Mattans tygval använder den enkla rumskollisionen och fungerar. Misstanken är därför
-att växtdelarnas komplexa kollision saknas eller inte träffas i den kokade Shippingversionen. Det är inte bevisat.
-
-Webbens [utgångsbild av växten](web-plant-before.jpg) visar krukan på originalplatsen. Webbklientens mätvärden för alla
-tre läsningar finns i [web-client.json](web-client.json) (växten stod kvar på `[37, 1140, 0]` cm). Varje Unrealsessions
-tangentlogg finns i [sessions-log.txt](sessions-log.txt).
+Garderobsblomman gick **inte** att välja med E i 0.2.16 ([upplåst](unreal-plant-unlocked.jpg),
+[274 cm](unreal-plant-e-missed-far.jpg), [139 cm](unreal-plant-e-missed-near.jpg), [relälogg](relay-log.txt),
+[webbmätning](web-client.json), [sessionslogg](sessions-log.txt)); felet spårades i #2884 och är nu verifierat löst i
+0.2.19 ovan.
 
 ## Verktyg
 
