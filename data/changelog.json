@@ -1,4 +1,5 @@
 [
+  {"id": 1960, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet kan du läsa de senaste ändringarna direkt på fryslappen.", "issues": [3072]},
   {"id": 1959, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet ser start- och pausmenyn ut som på webben.", "issues": [3122]},
   {"id": 1958, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet låter skåp, lådor, hissen och gardinerna dovare när de hörs genom väggar och dörrar.", "issues": [2839]},
   {"id": 1957, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet skickas rader som börjar med / inte längre till de andra som chatt.", "issues": [2837]},

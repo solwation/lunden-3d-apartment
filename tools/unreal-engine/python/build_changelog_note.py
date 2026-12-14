@@ -2,8 +2,11 @@
 
 import hashlib
 import json
+import math
 from pathlib import Path
+import re
 import sys
+import textwrap
 
 import unreal as u
 
@@ -117,27 +120,61 @@ def ride(actors, door_id, pieces):
         attach(piece, door[0])
 
 
-def install(actors, spec, cls, fingerprint, door_id=None):
+def paper_rows(rows, labels):
+    """#3072: the rows the web's noteTexture writes on the paper (src/changelog.js): a topic with several entries once, under
+    its summary, then wrapped lines until the paper is full. 12 lines = the 420 px canvas from y 114 in steps of 26; 30
+    characters a line is measured in the pair under docs/verification/3072/, since the web wraps by its own font's width."""
+    members, lines, seen = {}, [], set()
+    for row in rows:
+        members.setdefault(row.get("group"), []).append(row)
+    for row in rows:
+        group, text = row.get("group"), " ".join(row["text"].split())
+        if group in labels and (len(members[group]) > 1 or labels[group][1]):
+            if group in seen:
+                continue
+            seen.add(group)
+            issues = sorted({n for entry in members[group] for n in entry.get("issues", [])
+                             if type(n) is int and n > 0})
+            text = labels[group][0]
+            if issues:
+                text += " (" + ", ".join(f"#{n}" for n in issues) + ")"
+        lines += [("• " if i == 0 else "   ") + part for i, part in enumerate(textwrap.wrap(text, 30))]
+        if len(lines) >= 12:
+            break
+    return "\n".join(lines[:12])
+
+
+def writing(actors, spec, role, words, px, size):
+    """Left-aligned text on the tilted paper from `px` on the web's 300 x 420 canvas (its top left corner)."""
+    cm, angle = spec["widthCm"] / 300, math.radians(spec["angleDeg"])
+    dx, dz = (150 - px[0]) * cm, (210 - px[1]) * cm  # (the reader looks south: the paper's left edge is +x)
+    x, y, z = position(spec, 1.0)
+    spot = u.Vector(x + dx * math.cos(angle) - dz * math.sin(angle), y, z + dx * math.sin(angle) + dz * math.cos(angle))
+    actor = mark(actors.spawn_actor_from_class(u.TextRenderActor, spot, u.Rotator(roll=-spec["angleDeg"], yaw=-90)), words.split("\n")[0], role)
+    text = actor.get_component_by_class(u.TextRenderComponent)
+    sign_font.use(text)
+    text.set_text(u.Text(words))
+    text.set_horizontal_alignment(u.HorizTextAligment.EHTA_LEFT)
+    text.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_TOP)
+    text.set_world_size(size)
+    text.set_text_render_color(u.Color(35, 50, 74, 255))  # (#23324a)
+    return actor
+
+
+def install(actors, spec, cls, fingerprint, words, door_id=None):
     width = spec["widthCm"]
     paper = mesh(actors, "Fryslapp", "paper", "Cube", paper_material(PAPER, (.92, .87, .64)),
          position(spec, .55), (width / 100, .003, width * .014), u.Rotator(pitch=-spec["angleDeg"]))
     magnet = mesh(actors, "Fryslappens magnet", "magnet", "Cylinder", paper_material(MAGNET, (.62, .05, .035)),
          position(spec, 1.4, width * .62), (.032, .032, .012), u.Rotator(roll=90))
-    title = mark(actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*position(spec, 1.6, 3.2)), yaw(-90)),
-                 "Ändringar", "title")
-    text = title.get_component_by_class(u.TextRenderComponent)
-    sign_font.use(text)
-    text.set_text(u.Text("Ändringar"))
-    text.set_horizontal_alignment(u.HorizTextAligment.EHTA_CENTER)
-    text.set_vertical_alignment(u.VerticalTextAligment.EVRTA_TEXT_CENTER)
-    text.set_world_size(2.4)
-    text.set_text_render_color(u.Color(35, 44, 66, 255))
+    title = writing(actors, spec, "title", "Ändringar", (22, 38), 2.1)
+    written = writing(actors, spec, "rows", words, (18, 98), 1.15)
     door = u.load_class(None, pp.class_path(DOOR))
     target = mark(interactable(actors, door, USE, 3, position(spec, 1.8), yaw(0), TargetOpen=False, Seconds=.1),
                   "Läs fryslappen", "use")
     mark(visibility_pick(actors, target, "Läs fryslappen", TAG + ":surface", position(spec, 2.0),
                          (width / 2 + .75, .9, width * .7 + .75), yaw(0)), "Läs fryslappen", "pick")
-    ride(actors, door_id, (paper, magnet, title, target))
+    ride(actors, door_id, (paper, magnet, title, written, target))
     listener = mark(actors.spawn_actor_from_class(cls, u.Vector(*position(spec, 0))), "Fryslappens läspanel", "listener")
     listener.tags = [*listener.tags, u.Name(fingerprint)]
 
@@ -150,7 +187,13 @@ def main(check):
     if not rows:
         raise RuntimeError("The shipped note needs an installed copy of the changelog")
     fallback = "\n\n".join(row["date"] + "\n" + " ".join(row["text"].split()) for row in rows)
-    signature = hashlib.sha256(json.dumps(spec, sort_keys=True).encode() + fallback.encode("utf-8"))
+    source = (PROJECT.parents[1] / "src/changelog.js").read_text(encoding="utf-8")
+    labels = {group: (label, bool(always)) for group, label, always in
+              re.findall(r"\['([a-z-]+)', \{ text: '([^']+)'(, always: true)? \}", source)}
+    if len(labels) < 5:
+        raise RuntimeError("The topic labels in src/changelog.js have another form")
+    words = paper_rows(rows, labels)
+    signature = hashlib.sha256(json.dumps(spec, sort_keys=True).encode() + fallback.encode("utf-8") + words.encode("utf-8"))
     for module in (Path(__file__), Path(widget.__file__)):
         signature.update(module.read_bytes().replace(b"\r\n", b"\n"))
     fingerprint = signature.hexdigest()
@@ -165,7 +208,7 @@ def main(check):
         raise RuntimeError("Build the normal L1007 interaction level before adding the freezer note")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     existing = [actor for actor in actors.get_all_level_actors() if actor.actor_has_tag(TAG)]
-    roles = ("paper", "magnet", "title", "use", "pick", "listener")
+    roles = ("paper", "magnet", "title", "rows", "use", "pick", "listener")
     exact = len(existing) == len(roles) and all(sum(actor.actor_has_tag(TAG + ":" + role) for actor in existing) == 1 for role in roles)
     exact = exact and any(actor.actor_has_tag(fingerprint) and actor.get_class() == cls for actor in existing)
     if not exact:
@@ -174,7 +217,7 @@ def main(check):
         for actor in existing:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not remove the previous note actor")
-        install(actors, spec, cls, fingerprint, door_id)
+        install(actors, spec, cls, fingerprint, words, door_id)
         world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
         if not LOADER.save_map(world, LEVEL):
             raise RuntimeError("Could not save the generated L1007 interaction level")
