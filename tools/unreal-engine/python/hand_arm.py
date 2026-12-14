@@ -261,8 +261,9 @@ def _append_geometry(desc, group, data, curl=None):
         corners.append(corner)
     t = data["triangles"]
     for i in range(0, len(t), 3):
-        # (the export keeps three's corner order; in Unreal's mirrored frame a front face is wound the other way)
-        desc.create_triangle(group, [corners[t[i]], corners[t[i + 2]], corners[t[i + 1]]])
+        # (three's corner order, as build_bedcare.py: the camera frame's axis swap mirrors, and Unreal's front faces wind
+        # the other way than three's, so the two cancel. Swapping two corners showed the hand's inside, #2823)
+        desc.create_triangle(group, [corners[t[i]], corners[t[i + 1]], corners[t[i + 2]]])
     return len(corners), len(t) // 3
 
 

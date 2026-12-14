@@ -274,7 +274,9 @@ def run():
                             and not lparts[0].is_visible()
                             and r_loc[0] > 40.0 and r_loc[2] > -45.0)
                 if RHI and reach_ok:
-                    result["views"]["reach"] = picture(game, pawn, hand, "unreal-reach")
+                    at = hand.get_editor_property("HitPoint")
+                    result["views"]["reach"] = {**picture(game, pawn, hand, "unreal-reach"), "reachT": round(rt, 3),
+                                                "point": [round(v, 2) for v in (at.x, at.y, at.z)]}
                 break
         say("reach animation plays on E for tap/door with spread hand", reach_ok,
             mode=hand.get_editor_property("ActiveHandMode"),
@@ -305,6 +307,7 @@ def run():
             mode=hand.get_editor_property("ActiveHandMode"), reachT=round(hand.get_editor_property("ReachT"), 3),
             wasOpen=was_open, open=door.get_editor_property("TargetOpen"))
         yield from seconds(0.6)
+        yield from stand(tap_pt.x + dx, tap_pt.y + dy, 1.4, tap_pt)  # back at the tap for the wash
 
         # --- 3. Wash hands (both full arms + cuffs + avatar look + water drops) ---
         if not tap.get_editor_property("TargetOpen"):

@@ -1112,13 +1112,23 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   palm for `handPose: 'palm'` (the basketball) and the curl (`handCurl`, `HAND.boxCurl`, `HAND.palmCurl`). It writes the
   meshes once (`interaction.carry.hand`: the hand relaxed and closed, the cuff and the sleeve) and per item `hand` (curl and
   the poses of hand, cuff and sleeve in the camera's frame). The coffee jug, scoop and cups carry the same `held.hand`.
-  `build_hand.py` builds one hand mesh per curl in `Player/Hand/` (the web's morph mix), the skin and sleeve materials
-  (`HAND.skin` x the vertex shade with the skin's emissive at the display gain, `HAND.sleeve`). `MakeHand()` adds three
-  StaticMeshComponents to the player, attached to the camera manager like the held thing, without collision or shadows;
-  `PoseHand()` (every tick) shows the active item's meshes at its poses and hides them while the hand is empty. A held thing
-  keeps its pose in the view, so the arm does too. *Not ported:* the reach towards a used thing, petting, washing, the hug
-  (Pingping and Miele are not in Unreal), the suit, the bicycle and the avatar's own skin, sleeve, ring and watch (#1215:
-  the defaults are used). `test_hand` and `test_storage` check the meshes and poses while held and that they go with the thing.
+  `build_hand.py` builds one hand mesh per curl in `Player/Hand/` (the web's morph mix), with the triangles in three's
+  corner order (#2823: two swapped corners showed the hand's inside until then). `MakeHand()` adds the hand, cuff and
+  sleeve components to the player, attached to the camera manager like the held thing, without collision or shadows.
+- **The hand's motions and the avatar's look on it (#2823, `hand_motion.py`, `hand_look.py`).** `hand-contract.mjs`
+  (`--check`) reads `src/hand.js` and `src/config.js` and writes `hand-contract.json`: the motion constants, the skin,
+  sleeve and metal colours, each ring's transform per pose and look fixtures. The extra meshes (the spread hand, the bare
+  arm, water drops, rings, bracelets and watches) are generated into `Saved/hand-meshes.json` and checked by hash.
+  `PoseHand(Delta)` runs every tick and shows the first that applies (`ActiveHandMode`): 1 both hands on the bicycle's
+  grips (`SetBike` from `build_yard_bicycle.py`; scooters stay without hands, as the web), 2 both arms round the carried
+  indoor cat, 3 the held thing at its exported pose, 4 the palm stroking the petted cat, 5 both hands rubbing under the
+  tap or on the towel (`BPC_LundenHandWash` keeps the job and the wetness, `SetWet` the darker, glossier skin and the
+  drops), 6 the reach: E with a free hand on a tap, door, cabinet, switch or appliance sends the hand out and back in
+  `HAND.reachTime` (`StartReach`). `SyncLook` reads the saved look code: skin tone, top colour, short or long sleeves,
+  ring, metal, bracelet and watch. *Not ported:* the Spider-Man suit's hands and arms (#3042). `test_hand_motions`
+  (`-WithRhi`) presses E through every motion and takes the pictures that
+  `docs/verification/2823/web-shots.cjs` repeats on the web; `test_hand`, `test_handwash` and `test_storage` check the held
+  and washing poses.
 - **`WBP_LundenInventory`** (`hand_inventory.py`, #2614). The HUD shows all five places when an item is carried.
   F1, F2, F3, F4 and F6 select a place, and the wheel cycles through occupied places. The project input
   config removes Unreal's F1–F4 debug view modes so selection also leaves the editor's play view lit.

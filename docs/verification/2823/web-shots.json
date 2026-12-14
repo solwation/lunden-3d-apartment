@@ -1,0 +1,117 @@
+{
+ "look-dark-red-ring": {
+  "right": [
+   30.28,
+   21.23,
+   -22.2
+  ],
+  "left": null,
+  "held": "fjärrkontrollen",
+  "visible": true,
+  "ring": 9,
+  "look": "412340100u90i9z28"
+ },
+ "look-bare-watch-bracelet": {
+  "right": [
+   30.28,
+   21.23,
+   -22.2
+  ],
+  "left": null,
+  "held": "fjärrkontrollen",
+  "visible": true,
+  "ring": 4,
+  "look": "032340000i4z189"
+ },
+ "reach": {
+  "at": [
+   0.42180000000000006,
+   1.115,
+   4.67915
+  ],
+  "right": [
+   57.07,
+   13.95,
+   -19.93
+  ],
+  "left": null,
+  "held": null,
+  "visible": true,
+  "ring": 9,
+  "look": "412340100u90i9z28"
+ },
+ "wash": {
+  "ok": true,
+  "right": [
+   40.16,
+   6.96,
+   -9.89
+  ],
+  "left": [
+   41.88,
+   -5.04,
+   -11.41
+  ],
+  "held": null,
+  "visible": true,
+  "ring": 9,
+  "look": "412340100u90i9z28"
+ },
+ "pet": {
+  "cat": "huskatt svartvit",
+  "right": [
+   130.6,
+   2.85,
+   4.65
+  ],
+  "left": null,
+  "held": null,
+  "visible": true,
+  "ring": 9,
+  "look": "412340100u90i9z28"
+ },
+ "hug": {
+  "cat": "huskatt svartvit",
+  "right": [
+   50.55,
+   14.44,
+   -29.52
+  ],
+  "left": [
+   50.55,
+   -14.44,
+   -29.52
+  ],
+  "held": "katten",
+  "visible": true,
+  "ring": 9,
+  "look": "412340100u90i9z28"
+ },
+ "bike": {
+  "mounted": true,
+  "ownEyeCm": [
+   -5644,
+   310,
+   125
+  ],
+  "bikeCm": [
+   -5658,
+   310,
+   0
+  ],
+  "right": [
+   76.43,
+   25.19,
+   -24.17
+  ],
+  "left": [
+   76.43,
+   -25.19,
+   -24.17
+  ],
+  "held": null,
+  "visible": true,
+  "ring": 9,
+  "look": "412340100u90i9z28"
+ }
+}

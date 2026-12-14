@@ -1,0 +1,210 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "steps": [
+    {
+      "step": "rig components created",
+      "ok": true,
+      "right": 3,
+      "left": 3,
+      "extra": 8
+    },
+    {
+      "step": "remote taken for look test",
+      "ok": true
+    },
+    {
+      "step": "look1 dark skin + red long sleeve + right gold ring applied via SyncLook",
+      "ok": true,
+      "skin": [
+        0.0723,
+        0.0331,
+        0.0222
+      ],
+      "sleeve": [
+        0.1022,
+        0.0144,
+        0.0222
+      ],
+      "ringMesh": "SM_LundenHandRing_3"
+    },
+    {
+      "step": "look2 bare arm (no cuff) + right silver bracelet + right sport watch",
+      "ok": true,
+      "armMesh": "SM_LundenHandBareArm",
+      "bracMesh": "SM_LundenHandBracelet_2",
+      "watchMesh": "SM_LundenHandWatch_3"
+    },
+    {
+      "step": "remote returned home",
+      "ok": true
+    },
+    {
+      "step": "reach animation plays on E for tap/door with spread hand",
+      "ok": true,
+      "mode": 6,
+      "reachT": 0.335,
+      "mesh": "SM_LundenHand_spread",
+      "rLoc": [
+        57.05,
+        13.96,
+        -19.95
+      ]
+    },
+    {
+      "step": "reach hides again after 0.4 s",
+      "ok": true
+    },
+    {
+      "step": "reach plays on E for the front door, which still opens",
+      "ok": true,
+      "mode": 6,
+      "reachT": 0.315,
+      "wasOpen": false,
+      "open": true
+    },
+    {
+      "step": "wash shows both full arms + cuffs + right ring + left watch + wet drops",
+      "ok": true,
+      "mode": 5,
+      "wet": 0.589,
+      "drops": [
+        true,
+        true
+      ]
+    },
+    {
+      "step": "after wash hands stay wet and hidden while empty",
+      "ok": true
+    },
+    {
+      "step": "indoor cat controller found",
+      "ok": true
+    },
+    {
+      "step": "petting indoor cat shows palm-down right hand stroking cat (curl 0.15)",
+      "ok": true,
+      "mode": 4,
+      "petT": 4.1,
+      "mesh": "SM_LundenHand_015",
+      "rLoc": [
+        132.52,
+        3.85,
+        8.63
+      ]
+    },
+    {
+      "step": "carrying indoor cat shows two-arm hug (curl 0.45) with right ring + left watch",
+      "ok": true,
+      "mode": 2,
+      "rMesh": "SM_LundenHand_045",
+      "lMesh": "SM_LundenHand_045"
+    },
+    {
+      "step": "putting cat down hides hug arms",
+      "ok": true
+    },
+    {
+      "step": "yard bicycle controller found",
+      "ok": true
+    },
+    {
+      "step": "riding bicycle shows both hands gripping handlebars (curl 1.00)",
+      "ok": true,
+      "mode": 1,
+      "active": true,
+      "rLoc": [
+        58.9,
+        25.19,
+        -35.84
+      ],
+      "lLoc": [
+        58.9,
+        -25.19,
+        -35.84
+      ]
+    },
+    {
+      "step": "dismounting bicycle clears grip and hides arms",
+      "ok": true
+    }
+  ],
+  "views": {
+    "look-dark-red-ring": {
+      "unreal": [
+        398.0,
+        985.0,
+        162.0
+      ],
+      "yaw": 90.0,
+      "pitch": -52.55,
+      "fov": 104.5
+    },
+    "look-bare-watch-bracelet": {
+      "unreal": [
+        398.0,
+        985.0,
+        162.0
+      ],
+      "yaw": 90.0,
+      "pitch": -52.55,
+      "fov": 104.5
+    },
+    "reach": {
+      "unreal": [
+        116.52,
+        471.37,
+        162.0
+      ],
+      "yaw": 179.84,
+      "pitch": -35.32,
+      "fov": 104.5,
+      "reachT": 0.335,
+      "point": [
+        32.18,
+        471.6,
+        102.25
+      ]
+    },
+    "wash": {
+      "unreal": [
+        116.52,
+        471.37,
+        162.0
+      ],
+      "yaw": 179.84,
+      "pitch": -35.32,
+      "fov": 104.5
+    },
+    "pet": {
+      "unreal": [
+        340.0,
+        895.0,
+        162.0
+      ],
+      "yaw": 90.0,
+      "pitch": -64.78,
+      "fov": 104.5
+    },
+    "hug": {
+      "unreal": [
+        340.0,
+        895.0,
+        162.0
+      ],
+      "yaw": 90.0,
+      "pitch": -64.78,
+      "fov": 104.5
+    },
+    "bike": {
+      "unreal": [
+        -5637.0,
+        310.0,
+        163.95
+      ],
+      "yaw": -180.0,
+      "pitch": -38.0,
+      "fov": 104.5
+    }
+  },
+  "problems": []
+}
