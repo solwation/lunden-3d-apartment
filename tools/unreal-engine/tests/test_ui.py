@@ -229,7 +229,12 @@ def ui_test():
                     else:
                         found.extend(rows_in(child))
                 return found
-            actual = [[label(row.get_child_at(0)), str(row.get_child_at(1).get_text())] for row in rows_in(page)]
+            def words_in(widget):  # (#3122: each key is a sign of its own)
+                if isinstance(widget, u.TextBlock):
+                    return [str(widget.get_text())]
+                inner = widget.get_all_children() if hasattr(widget, "get_all_children") else [widget.get_content()]
+                return [w for child in inner for w in words_in(child)]
+            actual = [[" ".join(words_in(row.get_child_at(0))), str(row.get_child_at(1).get_text())] for row in rows_in(page)]
             help_rows = json.loads((REPO / "tools/unreal-engine/help-contract.json").read_text(encoding="utf-8"))["rows"]
             expected = [[r["keys"], r["action"][0].upper() + r["action"][1:]] for r in help_rows]
             if actual != expected:
@@ -246,9 +251,17 @@ def ui_test():
 
         def labels():
             m = state["menu"]
-            names = ["BtnQualityLabel", "BtnTargetLabel", "BtnResolutionLabel", "BtnFpsLabel", "BtnMapLabel", "SensLabel", "BtnInvertLabel"] + \
+            names = ["QualityNote", "BtnResolutionLabel", "BtnFpsLabel", "BtnMapLabel", "SensLabel", "BtnInvertLabel"] + \
                 [f"VolumeLabel{i}" for i in range(len(EXTENSIONS["volumes"]))]
             return {n: label(m.get_editor_property(n)) for n in names}
+
+        def chosen():
+            """#3122: the marked buttons of the two .seg rows (their style is the menu's SegmentOn)."""
+            m = state["menu"]
+            fill = lambda style: style.get_editor_property("normal").get_editor_property("tint_color").export_text()  # noqa: E731
+            on = fill(m.get_editor_property("SegmentOn"))
+            return [n for n in [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60"]
+                    if fill(m.get_editor_property(n).get_editor_property("widget_style")) == on]
 
         def auto_regulator():
             """#2525: Auto's regulator with synthetic frame times, in one Python step (no real frame in between)."""
@@ -268,7 +281,7 @@ def ui_test():
                         "steps": hud.get_editor_property("AutoSteps"), "target": setting("graphics.fps")}
 
             while setting("graphics.mode") != "auto":
-                click("BtnQuality")
+                click("BtnQuality0")
             menu.call_method("Close")
             yield from frames(2)
             rows = {}
@@ -276,22 +289,22 @@ def ui_test():
             hud.call_method("AutoStep", (2,))
             rows["start60"] = feed(0.1, 0.0167)
             rows["slow30msAt60"] = feed(3.0, 0.030)  # 33 fps at the 60 FPS target: two over windows -> one step down
-            menu.call_method("ToggleTarget")
+            menu.call_method("ChooseTarget", (30,))
             live()
             rows["mid25msAt30"] = feed(10.0, 0.025)  # 40 fps is headroom at 30: five windows -> trial up, kept
-            menu.call_method("ToggleTarget")
+            menu.call_method("ChooseTarget", (60,))
             live()
             rows["mid25msAt60"] = feed(3.0, 0.025)  # the same 40 fps is over at 60: one step down
             rows["fast10msAt60"] = feed(22.0, 0.010)  # after the 20 s block, headroom starts a trial up
             rows["trialFails"] = feed(2.5, 0.030)  # slow trial windows: back down, and a 60 s backoff
             stall_steps = hud.get_editor_property("AutoSteps")
             rows["stalls"] = feed(3.0, 0.5)  # single long frames are stalls, never a step
-            menu.call_method("CycleQuality")  # Auto -> Lägsta (manual)
+            menu.call_method("ChooseQuality", (1,))  # Auto -> Lägsta (manual)
             hud.call_method("SetAutoLive", (True,))
             rows["manualSlow"] = feed(3.0, 0.050)
             rows["manualOn"] = hud.get_editor_property("AutoOn")
-            menu.call_method("CycleQuality")  # Lägsta -> Låg
-            menu.call_method("ToggleTarget")  # 60 -> 30, kept for the restart
+            menu.call_method("ChooseQuality", (2,))  # Lägsta -> Låg
+            menu.call_method("ChooseTarget", (30,))  # 60 -> 30, kept for the restart
             result["autoRegulator"] = rows
             u.log("LUNDEN_UI_TEST autoRegulator " + json.dumps(rows))
             want = [("start60", 2, None), ("slow30msAt60", 1, "1"), ("mid25msAt30", 2, "2"), ("mid25msAt60", 1, "1"),
@@ -645,6 +658,28 @@ def ui_test():
         yield from frames(2)
         if menu_state()["page"] != 0 or not paused():
             raise RuntimeError("Closing privacy must return to the paused start menu")
+        click("BtnSettings")  # #3122: from the settings dialog both notices go back to it
+        for opened_by, page, closed_by in (("ExtPrivacy", 2, "BtnPrivacyBack"), ("BtnControls", 3, "BtnControlsBack")):
+            click(opened_by)
+            yield from frames(2)
+            there = menu_state()["page"]
+            click(closed_by)
+            yield from frames(2)
+            if there != page or menu_state()["page"] != 1:
+                raise RuntimeError(f"{opened_by} must open over the settings and return to them: {there}, {menu_state()}")
+        click("BtnBack")
+        more = [str(menu.get_editor_property("MoreList").get_visibility())]
+        click("BtnMore")
+        more.append(str(menu.get_editor_property("MoreList").get_visibility()))
+        click("BtnMore")
+        more.append(str(menu.get_editor_property("MoreList").get_visibility()))
+        if ["COLLAPSED" in v.upper() for v in more] != [True, False, True]:
+            raise RuntimeError(f"Fler val must be closed on the start screen, open and close: {more}")
+        menu.call_method("ShowBoards", ("", "1. Åva  ·  26\n2. Bosse  ·  21", ""))
+        board = [[label(menu.get_editor_property(f"Board{part}{i}")) for part in ("Name", "Value")] for i in range(2)]
+        hidden = "COLLAPSED" in str(menu.get_editor_property("BoardRow2").get_visibility()).upper()
+        if board != [["1. Åva", "26"], ["2. Bosse", "21"]] or not hidden:
+            raise RuntimeError(f"The start page's top list: {board}, third row hidden {hidden}")
         before_play_controls = yield from controls(False)
         click("BtnSettings")
         yield from frames(2)
@@ -668,7 +703,7 @@ def ui_test():
         yield from press_escape()
         esc_closed = menu_state()
         bound = {n: menu.get_editor_property(n).get_editor_property("on_clicked").is_bound()
-                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnQuality", "BtnTarget", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "BtnBack")}
+                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "BtnBack")}
         result["menu"] = {"open": opened, "privacy": privacy_state, "privacyTextBlocks": len(words), "settings": on_settings, "back": back_main, "play": played, "savedName": saved_name,
                           "escOpens": esc_open, "escFromSettings": esc_back, "escCloses": esc_closed, "clickBound": bound}
         u.log(f"LUNDEN_UI_TEST menu {json.dumps(result['menu'], ensure_ascii=False)}")
@@ -696,32 +731,30 @@ def ui_test():
         yield from frames(2)
         gus = u.GameUserSettings.get_game_user_settings()
         before = gus.get_overall_scalability_level()
-        first_labels = labels()
+        first_labels, first_marks = labels(), chosen()
         first_mode = (setting("graphics.mode"), setting("graphics.quality"), setting("graphics.fps"))
-        click("BtnQuality")
+        click("BtnQuality1")
         yield from frames(2)
         after_click = gus.get_overall_scalability_level()
         after_mode = (setting("graphics.mode"), setting("graphics.quality"))
-        while gus.get_overall_scalability_level() != 1:  # settle on Låg, which is not the editor's default
-            click("BtnQuality")
-        cycle = []
-        for _ in range(6):  # Låg -> Medel, Hög, Ultra, Auto, Lägsta, Låg
-            click("BtnQuality")
-            cycle.append([setting("graphics.mode"), setting("graphics.quality"), gus.get_overall_scalability_level(),
-                          labels()["BtnQualityLabel"]])
-        result["graphicsChoice"] = {"start": first_mode, "startLabels": {k: first_labels[k] for k in ("BtnQualityLabel", "BtnTargetLabel")},
-                                    "firstClick": [*after_mode, after_click], "cycle": cycle}
+        choices = []
+        for i in (2, 3, 4, 5, 0, 1, 2):  # Låg, Medel, Hög, Ultra, Auto, Lägsta, Låg
+            click(f"BtnQuality{i}")
+            choices.append([setting("graphics.mode"), setting("graphics.quality"), gus.get_overall_scalability_level(), labels()["QualityNote"], chosen()])
+        result["graphicsChoice"] = {"start": first_mode, "startNote": first_labels["QualityNote"], "startMarks": first_marks,
+                                    "firstClick": [*after_mode, after_click], "choices": choices}
         u.log("LUNDEN_UI_TEST graphicsChoice " + json.dumps(result["graphicsChoice"], ensure_ascii=False))
         problems = []
-        if first_mode != ("missing", "missing", "missing") or not first_labels["BtnQualityLabel"].startswith("Grafiknivå: Auto (just nu ") \
-                or first_labels["BtnTargetLabel"] != "Bildmål: 60 FPS":
-            problems.append(f"a new save must start in Auto at 60 FPS: {first_mode}, {first_labels}")
+        if first_mode != ("missing", "missing", "missing") or not first_labels["QualityNote"].startswith("Auto: just nu ") \
+                or first_marks != ["BtnQuality0", "BtnTarget60"]:
+            problems.append(f"a new save must start in Auto at 60 FPS: {first_mode}, {first_labels}, {first_marks}")
         if after_mode != ("manual", "0") or after_click != 0:
             problems.append(f"Auto -> Lägsta: {after_mode}, level {after_click}")
-        if [c[:2] for c in cycle] != [["manual", "2"], ["manual", "3"], ["manual", "4"], ["auto", "4"], ["manual", "0"], ["manual", "1"]] \
-                or [c[2] for c in cycle[:3] + cycle[4:]] != [2, 3, 4, 0, 1] or not cycle[3][3].startswith("Grafiknivå: Auto") \
-                or cycle[2][3] != "Grafiknivå: Ultra":
-            problems.append(f"the graphics choice did not cycle Auto, Lägsta ... Ultra: {cycle}")
+        if [c[:2] for c in choices] != [["manual", "1"], ["manual", "2"], ["manual", "3"], ["manual", "4"], ["auto", "4"], ["manual", "0"], ["manual", "1"]] \
+                or [c[2] for c in choices[:4] + choices[5:]] != [1, 2, 3, 4, 0, 1] or not choices[4][3].startswith("Auto: just nu ") \
+                or choices[3][3] != "Fast nivå: Ultra. Auto ändrar den inte." \
+                or [c[4] for c in choices] != [[f"BtnQuality{i}", "BtnTarget60"] for i in (2, 3, 4, 5, 0, 1, 2)]:
+            problems.append(f"the graphics choice does not follow the buttons: {choices}")
         if problems:
             raise RuntimeError("Graphics choice: " + "; ".join(problems))
         yield from auto_regulator()

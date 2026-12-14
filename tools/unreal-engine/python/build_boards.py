@@ -17,7 +17,17 @@ UMG = "/Script/UMG."
 SYS = "KismetSystemLibrary:"
 TABLE = "KismetStringTableLibrary:"
 METHODS = ("ShowBoards", "RequestBoards", "PollBoards", "CloseBoards")
+TABLE_ASSET = FOLDER + "/ST_LundenBoards"
+VARIABLES = {"TableAsset": pp.BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
+             "PendingResponse": pp.STRING, "NextPoll": pp.REAL, "Deadline": pp.REAL}
 INK = u.LinearColor(.05, .09, .12, 1)
+
+
+def use_table(bp):
+    table = pp.ASSETS.load_asset(TABLE_ASSET)
+    defaults = u.get_default_object(bp.generated_class())
+    defaults.set_editor_property("TableAsset", table)
+    defaults.set_editor_property("TableId", u.StringTableLibrary.get_table_id(table))
 
 
 def tree(bp):
@@ -87,27 +97,38 @@ def write_label(g, key, words):
     g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
 
 
-def unavailable(g):
-    g.set("PendingResponse", "")
-    g.run(ME + "ShowBoards", Status="Topplistor kunde inte hämtas.", Tasks="", Medals="")
+WORDS = {"failed": "Topplistor kunde inte hämtas.", "offline": "Topplistor är inte tillgängliga offline.",
+         "waiting": "Hämtar topplistor …"}
 
 
 def functions(bp):
     g, p = pp.function(bp, "ShowBoards", [(key, pp.STRING) for key in ("Status", "Tasks", "Medals")])
     for key in ("Status", "Tasks", "Medals"):
         write_label(g, key, p[key])
+    bridge_functions(bp, ME, WORDS)
+
+    g, _ = pp.function(bp, "CloseBoards")
+    g.run(UMG + "Widget:RemoveFromParent")
+
+
+def bridge_functions(bp, me, words):
+    """RequestBoards and PollBoards over the launcher's bridge; the widget `me` has ShowBoards(Status, Tasks, Medals) and
+    the VARIABLES. Also the start menu's top list (#3122, build_ui.py), with its own words."""
+    def unavailable(g):
+        g.set("PendingResponse", "")
+        g.run(me + "ShowBoards", Status=words["failed"], Tasks="", Medals="")
 
     g, _ = pp.function(bp, "RequestBoards")
     g.branch(empty(g, g.get("PendingResponse")))
     parsed = g.node_of(SYS + "ParseParamValue", InString=g.pure(SYS + "GetCommandLine"), InParam="-LundenBoardsBridge=")
     offline = g.fork(g.branch(pp.out(parsed, "ReturnValue")), 500)
-    offline.run(ME + "ShowBoards", Status="Topplistor är inte tillgängliga offline.", Tasks="", Medals="")
+    offline.run(me + "ShowBoards", Status=words["offline"], Tasks="", Medals="")
     path = replace(g, pp.out(parsed, "OutValue"), [("%29", ")"), ("%2C", ","), ("%20", " "), ("%25", "%")])
     guid = g.pure("KismetGuidLibrary:NewGuid")
     key = local_value(g, "RequestId", pp.STRING, g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=guid))
     request = join(g, [path, "/boards-", key, ".csv"])
     result = join(g, [path, "/result-", key, ".csv"])
-    g.run(ME + "ShowBoards", Status="Hämtar topplistor …", Tasks="", Medals="")
+    g.run(me + "ShowBoards", Status=words["waiting"], Tasks="", Medals="")
     table = g.get("TableId")
     csv = 'Key,SourceString\n"Packet","snapshot"\n'
     unavailable(g.fork(g.branch(g.pure(TABLE + "ImportTableFromCSVString", TableId=table, CSVString=csv)), 900))
@@ -134,10 +155,7 @@ def functions(bp):
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=parts)
     unavailable(g.fork(g.branch(g.op("EqualEqual_IntInt", A=count, B=3)), 1200))
     unavailable(g.fork(g.branch(string_eq(g, g.item(parts, 0), "ok")), 1500))
-    g.run(ME + "ShowBoards", Status="", Tasks=g.item(parts, 1), Medals=g.item(parts, 2))
-
-    g, _ = pp.function(bp, "CloseBoards")
-    g.run(UMG + "Widget:RemoveFromParent")
+    g.run(me + "ShowBoards", Status="", Tasks=g.item(parts, 1), Medals=g.item(parts, 2))
 
 
 def events(bp):
@@ -181,16 +199,13 @@ def main():
         for method in ("OnPreviewKeyDown", *reversed(METHODS)):
             if pp.BP.find_graph(bp, method):
                 pp.BP.remove_function_graph(bp, method)
-    pp.variables(bp, {"TableAsset": pp.BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
-                      "PendingResponse": pp.STRING, "NextPoll": pp.REAL, "Deadline": pp.REAL})
+    pp.variables(bp, VARIABLES)
     functions(bp)
     events(bp)
     pp.compiled(bp)
-    table = ensure_asset(FOLDER + "/ST_LundenBoards", u.StringTable, u.StringTableFactory())
+    table = ensure_asset(TABLE_ASSET, u.StringTable, u.StringTableFactory())
     save(table)
-    defaults = u.get_default_object(bp.generated_class())
-    defaults.set_editor_property("TableAsset", table)
-    defaults.set_editor_property("TableId", u.StringTableLibrary.get_table_id(table))
+    use_table(bp)
     save(bp)
     u.log("LUNDEN_BOARDS_WIDGET_OK")
 

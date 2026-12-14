@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "owner": "#2286",
-  "about": "What tools/unreal-engine/python/build_ui.py adds to the menu (/Game/Lunden/UI/). Other issues add their own rows here instead of opening the UI Blueprints, then rebuild the UI. menuButtons: a button on the start/pause menu's main page (between Inställningar and Avsluta) that opens the built-in `page` (Privacy) or `widget` (a UserWidget class path ending in _C) over the open menu with the menu's player as owner; the widget removes itself (RemoveFromParent) when it is done and the menu keeps the mouse and keyboard. name: a unique identifier (the button is Ext<name>); label: the Swedish button text. volumes: one slider on the settings page per row, saved as `key` (0..1, default 1) in the save slot; when soundClass names a SoundClass the volume is applied to it (and its children) through the SoundMix /Game/Lunden/UI/SM_LundenVolumes, at game start and on every change; null keeps the slider and the saved value until the class exists. owner: the issue that owns the row and its asset; what: one line. docs/development/unreal.md#menu-settings-and-compass-2286",
+  "about": "What tools/unreal-engine/python/build_ui.py adds to the menu (/Game/Lunden/UI/). Other issues add their own rows here instead of opening the UI Blueprints, then rebuild the UI. menuButtons: a button in the start/pause menu or its settings that opens the built-in `page` (Privacy) or `widget` (a UserWidget class path ending in _C) over the open menu with the menu's player as owner; the widget removes itself (RemoveFromParent) when it is done and the menu keeps the mouse and keyboard. name: a unique identifier (the button is Ext<name>); label: the Swedish button text. place (#3122): `start` beside Spela, `player` in the player's badge, `more` (default) in the list under Fler val, `settings` at the end of the settings dialog; the two lists also show desc (one line under the label) and icon (menu_look.py ICONS). volumes: one slider on the settings page per row, saved as `key` (0..1, default 1) in the save slot; when soundClass names a SoundClass the volume is applied to it (and its children) through the SoundMix /Game/Lunden/UI/SM_LundenVolumes, at game start and on every change; null keeps the slider and the saved value until the class exists. owner: the issue that owns the row and its asset; what: one line. docs/development/unreal.md#menu-settings-and-compass-2286",
   "hudWidgets": [
     {
       "name": "SharedChat",
@@ -14,6 +14,7 @@
     {
       "name": "Look",
       "label": "Utseende",
+      "place": "start",
       "widget": "/Game/Lunden/Avatar/Looks/WBP_LundenLookMenu.WBP_LundenLookMenu_C",
       "owner": "#2291",
       "what": "the look menu: type or paste a look code (a web code works), step through sample looks, apply it to the player's figure (seen in the hall mirror) and save it"
@@ -21,6 +22,7 @@
     {
       "name": "Players",
       "label": "Byt spelare",
+      "place": "player",
       "widget": "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C",
       "owner": "#2624",
       "what": "the players on this computer: switch (restarts the map as that player), make a new one, remove another one (build_players.py)"
@@ -28,6 +30,9 @@
     {
       "name": "Boards",
       "label": "Topplistor",
+      "place": "more",
+      "icon": "boards",
+      "desc": "Se de bästa resultaten och topplistan",
       "widget": "/Game/Lunden/UI/Boards/WBP_LundenBoards.WBP_LundenBoards_C",
       "owner": "#2343",
       "what": "the shared rankings for completed everyday tasks and total medals (build_boards.py)"
@@ -35,6 +40,9 @@
     {
       "name": "Stats",
       "label": "Statistik",
+      "place": "more",
+      "icon": "stats",
+      "desc": "Din statistik och medaljer med nivåer",
       "widget": "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C",
       "owner": "#2644",
       "what": "the active player's own statistics and medal levels from the web's counters and tiers (build_stats.py)"
@@ -42,6 +50,9 @@
     {
       "name": "Tasks",
       "label": "Vardagsuppdrag",
+      "place": "more",
+      "icon": "tasks",
+      "desc": "Dagens tre uppdrag och belöningar",
       "widget": "/Game/Lunden/Tasks/WBP_LundenTasks.WBP_LundenTasks_C",
       "owner": "#2645",
       "what": "today's three everyday tasks of the active player with their goals, rewards and the whole-set bonus (build_tasks.py)"
@@ -49,6 +60,9 @@
     {
       "name": "Bestiary",
       "label": "Djurbok",
+      "place": "more",
+      "icon": "bestiary",
+      "desc": "Djuren du har sett och fotograferat",
       "widget": "/Game/Lunden/Bestiary/WBP_LundenBestiary.WBP_LundenBestiary_C",
       "owner": "#2347",
       "what": "the active local player's observed creatures and world photos (build_bestiary.py)"
@@ -56,6 +70,9 @@
     {
       "name": "ResetHome",
       "label": "Återställ hemmet",
+      "place": "settings",
+      "icon": "reset",
+      "desc": "Återställ dörrar, möbler och prylar till ursprungsläget",
       "widget": "/Game/Lunden/Save/WBP_LundenReset.WBP_LundenReset_C",
       "owner": "#2625",
       "what": "asks first, then empties only the active player's home (place, moved things, inventory, kitchen, plants and curtains), keeps name, look, bestiary and the other players, sends shared things home and restarts the map (build_reset.py)"
@@ -63,6 +80,9 @@
     {
       "name": "Report",
       "label": "Felanmälan",
+      "place": "settings",
+      "icon": "report",
+      "desc": "Berätta om något som inte fungerar",
       "widget": "/Game/Lunden/UI/Report/WBP_LundenReport.WBP_LundenReport_C",
       "owner": "#2712",
       "what": "the authorised manual report: the admin code, the report text and an optional screenshot of the game view to the separate report receiver through the launcher (build_report.py)"
@@ -70,6 +90,9 @@
     {
       "name": "Privacy",
       "label": "Integritet och cookies",
+      "place": "settings",
+      "icon": "privacy",
+      "desc": "Vad spelet sparar och skickar",
       "page": "Privacy",
       "owner": "#2375",
       "what": "the built-in read-only privacy page before Play, with the shared room disclosure and Windows storage and crash information"

@@ -268,7 +268,7 @@ The initial reconciliation covered the closing or latest comments for #2243–#2
 | Swim, dive, climb, glide | G06/G19 | O | — | #2358 |
 | Doors, windows, light switches and taps in L1007 | G07 | D | #2285 `608edc25`, `84650a1d`; #2312 `27c6f83a` | |
 | Cupboards, drawers, curtains and blinds, running water, drains, switch movement | G07/G11 | D+O | [73 storage controls and 13 switch rockers](../verification/2332/README.md), [13 window coverings](../verification/2332/gardiner.md), [six spatial water sources](../verification/2332/water-audio-result.json), [both showers with 36 separate jets](../verification/2332/dusch.md), [four moving mixer handles](../verification/2332/blandare.md), [six splash rings, four translucent streams and static drains](../verification/2332/vatten.md), [matched window and storage views](../verification/2332/inredning.md), [stepless curtains and blinds with E, runner sound and saved position](../verification/2529/README.md) (#2529). | Light through the cloth #2751, curtain draught #2752, storage sounds #2530 and the electrical cabinet #2531. Appliance and contents behaviour remains in #2341/#2342. |
-| Start and pause menu, settings, compass, frame rate, quit | G08 | D | #2286 `c1a1140f` | |
+| Start and pause menu, settings, compass, frame rate, quit | G08 | D | #2286 `c1a1140f`; the web's look #3122 | |
 | Minimap, measuring, use prompts and in-game player count | G08 | D | #2333, [Windows checks](../verification/2333/README.md) | |
 | Auto graphics level and 30/60 FPS target | G08 | D | #2525, [checks](../verification/2525/README.md) | |
 | Gamepad | G08 | D | #2334 | pad navigation in the menus not tested with a physical pad |

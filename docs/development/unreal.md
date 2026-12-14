@@ -288,6 +288,10 @@ tools/unreal-engine/avatar-looks.html, capture-avatar-looks.cjs  the web side of
 tools/unreal-engine/tests/test_avatar_looks.py  editor test: code round trip, malformed codes, pieces/colours/scale/height = web
 tools/unreal-engine/tests/capture_avatar_looks.py  PIE pictures of looks, front on (GPU, -RenderOffScreen)
 tools/unreal-engine/python/build_ui.py        the menu, settings, compass and frame rate /Game/Lunden/UI/ (#2286)
+tools/unreal-engine/python/menu_look.py       the web menu's look in UMG: fonts, colours, boxes, pages (#3122)
+tools/unreal-engine/python/build_menu_fonts.py   the menu's fonts from ui-art/fonts (the whole editor: it needs Slate, #3122)
+tools/unreal-engine/python/build_menu_views.py   the same look for the views the menu opens (#3122)
+tools/unreal-engine/ui-art/                   the menu's fonts, icons and pictures; menu-art.cjs draws the pictures from the web's files (#3122)
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
 tools/unreal-engine/tests/test_ui.py          PIE test: compass = web for 9 yaws, menu, Esc, every setting, restart
 tools/unreal-engine/tests/compass-rule.test.mjs  test_ui's compass rows against the web's src/compass.js (Node)
@@ -305,6 +309,8 @@ tools/unreal-engine/tests/test_audio.py       PIE test: formulas = web's answers
 tools/unreal-engine/tests/test_audio_render.py  silent render to WAV (needs an audio device, final gain 0; not via run-tests.ps1)
 tools/unreal-engine/tests/audio-render-compare.py  the WAVs against the web's synthesis (steps, rain, hail, window, thunder): level, length, centroid
 unreal/Lunden/Content/Lunden/Audio/           sound classes, MS_Lunden* MetaSounds, RE_Lunden* reverbs, BPC_LundenAudio (LFS; build_audio.py)
+tools/unreal-engine/tests/capture_menu.py     pictures of every menu page and view, in PIE (1280x720) or in the game (other sizes, #3122)
+tools/unreal-engine/tests/menu-web.cjs        the same pages of the web's menu, with measurements (#3122)
 tools/unreal-engine/tests/capture_ui.py       PIE screenshots of the HUD, start/settings/pause menu (GPU, -RenderOffScreen)
 unreal/Lunden/Content/Lunden/UI/              BFL_LundenSettings, WBP_LundenHud, WBP_LundenMenu, BPC_LundenUI, SM_LundenVolumes,
                                    Input/IA_LundenMenu, IA_LundenMeasure*, IMC_LundenUI, IMC_LundenMeasure, IMC_LundenInvertY (LFS, built by build_ui.py)
@@ -1936,14 +1942,29 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   settings. **Start menu and automation:** `StartMenuWanted()` is false when the command line contains `-run=`
   (run-python), `Automation RunTests` (run-tests) or `-LundenNoStartMenu`, so other areas' PIE tests and captures are
   not paused behind a start menu; the packaged game and a plain PIE session get it.
+- **The web's look (#3122, replaces #2716's compact card).** The menu looks like the web's start and pause menu:
+  the picture of the entrance under the veil, the text column with "Välkommen till Lunden." / "Pausmeny", the player's
+  row, the two start buttons, "Inställningar & kontroller", "Fler val" (closed at the start, open in the pause), the top
+  list, the foot links and the QR code; settings, controls and privacy are the web's white dialogs over the dimmed page
+  (`Pages` index 1, 3 and 2; 0 is none of them). `python/menu_look.py` holds every size and colour as the web's CSS
+  values. `FitStage` scales the stage so that a CSS pixel is a screen pixel in windows under 1080 px high and grows
+  above that; the title follows `clamp(44px, 5.6vw, 76px)`, and the page and the dialogs scroll when a window is
+  lower than they are. `ui-art/menu-art.cjs` (Windows Chrome) draws the pictures from the web's files, and `build_ui.py`
+  fails when the web's picture or the styles it drew from have changed (`art.json`). **Fonts:** Segoe UI and Georgia may not be shipped, so
+  Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them; run `build_menu_fonts.py` in the whole
+  editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate, minimap,
+  mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is a neutral
+  portrait; icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has.
+  **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
+  card, buttons and inputs. Run it after a builder that has made its widget anew.
 - **Menu** (`WBP_LundenMenu`). `Open(Start)` shows the web's introduction (#2716: kicker, "Välkommen till Lunden.",
-  the description and the highlights line, as `#overlay` at a first visit) / Spela, or its pause texts ("Pausmeny") /
+  the description and the highlights, as `#overlay` at a first visit) / Spela, or its pause texts ("Pausmeny") /
   Fortsätt, the name field
-  (from `BFL_LundenSave.GetPlayerName`), Inställningar, the `menuButtons` rows and Avsluta; it pauses the game, sets
+  (from `BFL_LundenSave.GetPlayerName`), Inställningar & kontroller, the `menuButtons` rows and Avsluta; it pauses the game, sets
   UI-only input with keyboard focus on the first button and shows the mouse cursor. `Close()` saves the trimmed name
   when it changed and gives control back. Keyboard: Tab/arrows move the focus, Enter/Space press, Esc (`OnKeyDown`)
   goes back one step (settings → main page → play), as the web's Esc starts the game from the start screen.
-  **Kontroller** (#2716) in both menus is the web's control help (`#instructions`) adapted to the Windows bindings, from
+  **Kontroller** (#2716, in the settings as on the web) is the web's control help (`#instructions`) adapted to the Windows bindings, from
   `tools/unreal-engine/help-contract.json`: `node tools/unreal-engine/help-contract.mjs [--check]` reads the web's
   start/pause texts (`src/main.js` `showMenu`, `#overlay`) and its keyboard rows, ties each Windows row (keyboard and
   mouse, then Handkontroll) to the web row it adapts and to the build lines that bind its keys (it fails when one of
@@ -1951,11 +1972,12 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   weapons/throwing, M, F, Tab) with the reason. The list scrolls (Page Up/Down, arrows, the D-pad, the wheel).
   **First time:** `OpenStart()` opens the start menu and, while the setting `help.seen.<player id>` is not `true`,
   shows Kontroller on top once and stores it, so each new profile meets the controls once and an existing profile
-  reaches them again through Kontroller. Tillbaka or Esc returns to the invoking menu and focuses Kontroller. The game
+  reaches them again through "Visa instruktioner". × or Esc returns to where it was opened from. The game
   stays paused until Spela or Fortsätt. `tests/test_help.py` (-WithRhi) checks the texts and rows, the first-time
   page, the way back to it, and plays every keyboard and mouse row; `tests/help-web.cjs` takes the web's pictures.
-  The widget with the keyboard's or the gamepad's focus has an amber frame (`FocusRing`, #2817): `UpdateFocusRing` (Tick)
-  finds it in build_ui.py's list and lays the frame round its cached geometry. A new focusable widget goes into that list.
+  The widget with the keyboard's or the gamepad's focus has an amber frame (`FocusRing`, #2817; #3122: the web's `:focus-visible`, so not after a mouse click, `KeyNav`):
+  `UpdateFocusRing` (Tick) finds it in build_ui.py's list and lays the frame round its cached geometry. A new focusable widget goes into that list.
+  Keys and the pad stay in an open dialog (navigation rule Stop, #3122).
 - **Settings** (saved at once through `BFL_LundenSave.SetSetting`, applied at once and again at every start by
   `BFL_LundenSettings`):
 
@@ -1972,8 +1994,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   | one key per `volumes` row | 0–1 (default 1) | a SoundMix override in `SM_LundenVolumes` for the row's sound class and its children |
 
   The game also keeps Unreal's own `GameUserSettings.ini`, but the save slot is the source: every start re-applies it.
-- **Auto graphics and frame target (#2525).** Grafiknivå cycles Auto, Lägsta, Låg, Medel, Hög, Ultra (the web's radio
-  row in `src/qualitysetting.js`) and shows "Auto (just nu Hög)" in Auto; Bildmål toggles 60/30 FPS. Auto uses the
+- **Auto graphics and frame target (#2525).** Grafik is the web's row of buttons Auto, Lägsta, Låg, Medel, Hög, Ultra (`ChooseQuality`,
+  `src/qualitysetting.js`) with "Auto: just nu Hög. …" under it; Bildmål is 30 or 60 FPS (`ChooseTarget`). Auto uses the
   engine's own overall scalability levels and stays within Lägsta–Hög (Ultra is a manual choice, as #1512).
   `WBP_LundenHud.UpdateAutoQuality` runs on the HUD tick while Auto is on and the game is not paused (the menu pauses):
   it ports `src/quality.js` with `QUALITY.auto`'s numbers (`AUTO` in `build_ui.py`): 1 s windows after a 0.6 s
@@ -1991,10 +2013,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   (sin, −cos)(cardinal − bearing) × 24 px, as the web's rose. Event Tick updates it (Slate does not tick widgets under
   `-nullrhi`, so `test_ui` calls `UpdateCompass` itself; the GPU capture shows Tick running).
 - **Extension list** `tools/unreal-engine/ui-extensions.json` (`formatVersion` 1, decided here). `menuButtons`
-  `{name, label, widget, owner, what}`: a button `Ext<name>` on the main page, between Inställningar and Avsluta, that
+  `{name, label, desc, icon, place, widget, owner, what}`: a button `Ext<name>` that
   creates `widget` (a UserWidget class) with the menu's player as owner at Z 20 over the open menu; the widget removes
-  itself when done and the menu keeps the input. The menu's card is invisible (opacity 0) while the
-  widget is in the viewport (`Extension`, `RestoreCard` on Tick, #2971). #2291 adds its appearance button here. The `Privacy` row uses
+  itself when done and the menu keeps the input. `place` (#3122): `start` beside Spela, `player` in the player's row,
+  `more` (default) under Fler val, `settings` in the settings' last section; `icon` is a picture in `ui-art/icons`.
+  The page and its dialogs (`Front`) are hidden while the widget is in the viewport (`Extension`, `RestoreCard` on Tick, #2971). #2291 adds its appearance button here. The `Privacy` row uses
   `page: Privacy` in place of `widget`. It opens a scrollable page in the start/pause widget, with Page Up, Page Down
   and Back. The UI builder reads the shared room description directly from the static web dialog in `index.html`
   (`data-privacy="shared"`) and appends its Windows-only template. The rendered text contributes to the build stamp.

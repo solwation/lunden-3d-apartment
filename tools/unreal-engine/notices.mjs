@@ -54,6 +54,29 @@ ${read('data/fonts/README.md')}
 ${read('data/fonts/Kalam-OFL.txt')}
 \`\`\`
 
+## Menu fonts: Selawik and Gelasio (SIL Open Font License 1.1)
+
+The start and pause menu (#3122) is set in Selawik (https://github.com/microsoft/Selawik) and Gelasio
+(https://github.com/SorkinType/Gelasio), unchanged.
+
+\`\`\`text
+${read('tools/unreal-engine/ui-art/fonts/Selawik-OFL.txt')}
+\`\`\`
+
+\`\`\`text
+${read('tools/unreal-engine/ui-art/fonts/Gelasio-OFL.txt')}
+\`\`\`
+
+## Menu icons: Noto Emoji (SIL Open Font License 1.1)
+
+The small pictures on the menu's buttons are from Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged.
+Copyright 2013 Google LLC. Licensed under the repository's LICENSE file, below; its README names the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0) for the image files.
+
+\`\`\`text
+${read('tools/unreal-engine/ui-art/icons/LICENSE.txt')}
+\`\`\`
+
 ## Terrain: Copernicus DEM GLO-30
 
 The ground levels (\`data/elevation.json\`, ${elevation.source}) are used under the Copernicus DEM licence:

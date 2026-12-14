@@ -1,0 +1,17 @@
+{
+  "about": "Written by menu-art.cjs (#3122)",
+  "size": [
+    1600,
+    900
+  ],
+  "sources": {
+    "icons/welcome-lunden.webp": "151221dc923518824016aa422c6883f685d3d27aa9076af36dee2bc28aa066a2",
+    "icons/qr-site.svg": "a136c7091d54f67560fa10db5da6d02631c609242960c6edc54c2c9a5f99cc10"
+  },
+  "rules": {
+    ".welcome": ".welcome { color: #293e34; background: #eeeee3 url('icons/welcome-lunden.webp') right bottom / auto 100% no-repeat !important; overflow-y: auto; overscroll-behavior: contain; }",
+    ".welcome::before": ".welcome::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg,#f2f0e5 0%,#f2f0e5f2 30%,#f2f0e5a0 58%,#f2f0e520); pointer-events: none; }",
+    ".card": ".card { background: var(--panel); padding: 28px 32px; border-radius: 10px; max-width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }",
+    ".welcome-board": ".welcome-board { background: #faf9f0ed; border: 1px solid #ffffffb0; padding: 24px; border-radius: 16px 3px 16px 3px; box-shadow: 0 18px 54px #263b2820; min-width: 0; }"
+  }
+}

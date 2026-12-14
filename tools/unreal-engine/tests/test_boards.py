@@ -71,6 +71,12 @@ def run():
             panel, = row
             return panel
 
+        # #3122: the start and pause page has the first list itself, as the web's "Lundens topplista"
+        front = lambda: ([[read(menu, f"Board{part}{i}") for part in ("Name", "Value")] for i in range(2)]  # noqa: E731
+                         if MODE == "online" else read(menu, "BoardStatus"))
+        listed = [["1. Åva", "26"], ["2. Bosse", "21"]] if MODE == "online" else "Topplistan är avstängd för det här besöket."
+        yield from wait_for(lambda: front() == listed, 10, f"the menu's own top list (now {front()!r})")
+
         panel = yield from open_panel()
         expected = ("", "1. Åva  ·  26\n2. Bosse  ·  21", "1. Bosse  ·  3\n2. Åva  ·  1") if MODE == "online" else (
             "Topplistor är inte tillgängliga offline.", "", "")

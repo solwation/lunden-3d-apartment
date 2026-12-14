@@ -106,7 +106,7 @@ for (let i = 0; i < cells.length; i++) {
 }
 const notPorted = Object.entries(NOT_PORTED).map(([i, why]) => ({ web: Number(i), why }));
 
-const page = { title: 'Kontroller', intro: 'Så styr du Lunden i Windows. Sidan finns kvar under Kontroller i menyn.',
+const page = { title: 'Kontroller', intro: 'Så styr du Lunden i Windows. Sidan finns kvar under Inställningar & kontroller i menyn.',
   sections: { keyboard: 'Tangentbord och mus', pad: 'Handkontroll' } };
 const sources = Object.fromEntries(['index.html', 'src/main.js', 'tools/unreal-engine/help-contract.mjs'].map((p) => [p, hash(read(p))]));
 const contract = { formatVersion: 1, sources: { 'tools/unreal-engine/help-contract.mjs': sources['tools/unreal-engine/help-contract.mjs'] },

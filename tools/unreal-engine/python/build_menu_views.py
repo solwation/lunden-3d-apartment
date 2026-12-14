@@ -1,0 +1,144 @@
+"""#3122: the views the menu opens (Topplistor, Statistik, Vardagsuppdrag, Djurbok, Utseende, Byt spelare, Återställ hemmet,
+Felanmälan) in the menu's own look (menu_look.py): its typefaces, the white card with round corners over the dimmed page,
+the web's buttons, inputs and thin scroll bars. Each view is built by its own script, which owns its widgets, words and
+graphs; this one only gives the existing widgets their colours, fonts and brushes, so nothing it does changes a binding.
+
+    run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force]
+
+Run it after build_menu_fonts.py and after a builder that has made its widget anew (a kept widget keeps its look). --check
+fails for a view that has not been given today's look. Logs LUNDEN_MENU_VIEWS_OK.
+"""
+import hashlib
+import sys
+from pathlib import Path
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import menu_look as look  # noqa: E402
+import player_parts as pp  # noqa: E402
+
+TAG = "Lunden.MenuLook"
+PAPER = {"Tasks": "#fffdf0", "Bestiary": "#fffcf0"}  # the web's own papers (src/tasks.js, src/catbinder.js); else white
+VIEWS = {
+    "Boards": "/Game/Lunden/UI/Boards/WBP_LundenBoards",
+    "Stats": "/Game/Lunden/Stats/WBP_LundenStats",
+    "Tasks": "/Game/Lunden/Tasks/WBP_LundenTasks",
+    "Bestiary": "/Game/Lunden/Bestiary/WBP_LundenBestiary",
+    "Look": "/Game/Lunden/Avatar/Looks/WBP_LundenLookMenu",
+    "Players": "/Game/Lunden/Save/WBP_LundenPlayers",
+    "Reset": "/Game/Lunden/Save/WBP_LundenReset",
+    "Report": "/Game/Lunden/UI/Report/WBP_LundenReport",
+}
+MAIN = ("BtnApply", "BtnNew", "BtnYes", "LoginButton", "SendButton")  # .card .go: what the view is opened to do
+SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(look.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
+
+
+def widgets(top):
+    """`top` and everything in it."""
+    yield top
+    if isinstance(top, u.PanelWidget):
+        for child in top.get_all_children():
+            yield from widgets(child)
+
+
+def colours(main):
+    if main:
+        return look.button_style(look.box_brush(look.ACCENT, 11), look.box_brush(look.css("#0e5f7f"), 11), look.box_brush(look.css("#0b4c66"), 11))
+    edge = look.css("#b0c6d3")
+    return look.button_style(look.box_brush(look.css("#f0f4f7"), 11, look.css("#c8d6df"), 1.5), look.box_brush(look.css("#e2ecf2"), 11, edge, 1.5),
+                             look.box_brush(look.css("#d4e3eb"), 11, edge, 1.5))
+
+
+def font(fonts, old, bold):
+    """The same size in the menu's typeface."""
+    info = u.SlateFontInfo()
+    info.set_editor_property("font_object", fonts["bold" if bold else "regular"])
+    info.set_editor_property("typeface_font_name", "Default")
+    info.set_editor_property("size", old.get_editor_property("size"))
+    return info
+
+
+def dress(name, bp, fonts):
+    find = lambda key: u.EditorUtilityLibrary.find_source_widget_by_name(bp, key)  # noqa: E731
+    white_words = set()
+    for widget in list(widgets(find("Root"))):
+        key = widget.get_name()
+        if isinstance(widget, u.Image) and key in ("Dim", "Shade"):
+            widget.set_editor_property("brush", look.box_brush(look.css("#14232d", 0.7)))  # #settings-dialog's veil
+            widget.set_editor_property("color_and_opacity", look.WHITE)
+        elif isinstance(widget, u.Button):
+            if key.startswith("CardButton"):
+                continue  # the animal cards have their own paper
+            picture = key.startswith("Thumb")
+            main = key in MAIN
+            widget.set_editor_property("widget_style", colours(main))
+            widget.set_editor_property("background_color", look.WHITE)
+            widget.set_cursor(u.MouseCursor.HAND)
+            for child in widget.get_all_children():
+                child.get_editor_property("slot").set_padding(u.Margin(*((4,) * 4 if picture else (18, 9, 18, 10))))
+                if main:
+                    white_words.add(child.get_name())
+        elif isinstance(widget, u.Border) and key == "Card":
+            widget.set_editor_property("background", look.box_brush(look.css(PAPER.get(name, "#ffffff")), 15))
+            widget.set_editor_property("brush_color", look.WHITE)
+            widget.set_editor_property("padding", u.Margin(36, 32, 36, 32))
+        elif isinstance(widget, u.ScrollBox):
+            look.scroll_look(widget)
+        elif isinstance(widget, (u.EditableTextBox, u.MultiLineEditableTextBox)):
+            style = widget.get_editor_property("widget_style").get_editor_property("text_style").get_editor_property("font")
+            style.set_editor_property("size", 15)
+            look.typing_look(widget, font(fonts, style, False))
+        elif isinstance(widget, u.TextBlock):
+            old = widget.get_editor_property("font")
+            bold = str(old.get_editor_property("typeface_font_name")) == "Bold" or old.get_editor_property("font_object") == fonts["bold"]
+            if name == "Look":
+                old.set_editor_property("size", 16 if key == "Title" else 15)
+                bold = key == "Title"
+            if name == "Boards" and key.endswith("Title") and key != "Title":
+                old.set_editor_property("size", 15)  # (two headings side by side in fixed columns)
+            widget.set_editor_property("font", font(fonts, old, bold or key in white_words))
+            widget.set_editor_property("color_and_opacity", look.slate(look.WHITE if key in white_words else look.INK))
+    if name == "Look":
+        look_card(bp, find)
+
+
+def look_card(bp, find):
+    """Utseende has no card of its own: one behind its column (both are centred)."""
+    card = find("Paper") or u.EditorUtilityLibrary.add_source_widget(bp, u.Image, "Paper", "Root")
+    card.set_editor_property("brush", look.box_brush(look.WHITE, 15))
+    card.set_visibility(u.SlateVisibility.HIT_TEST_INVISIBLE)
+    slot = card.get_editor_property("slot")
+    slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
+    slot.set_alignment(u.Vector2D(.5, .5))
+    slot.set_size(u.Vector2D(740, 510))
+    find("Panel").get_editor_property("slot").set_z_order(1)
+    find("Title").get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 14))
+
+
+def main(argv):
+    fonts = None
+    for name, path in VIEWS.items():
+        bp = pp.ASSETS.load_asset(path)
+        if not bp:
+            raise RuntimeError(path + " is missing: run its builder first")
+        stored = pp.ASSETS.get_metadata_tag(bp, TAG)
+        if "--check" in argv:
+            if stored != SPEC:
+                raise RuntimeError(f"{path} has not been given this look: run build_menu_views.py (stored {stored[:16]}, want {SPEC[:16]})")
+            continue
+        if stored == SPEC and "--force" not in argv:
+            u.log(f"LUNDEN_MENU_VIEWS {name}: unchanged, nothing saved")
+            continue
+        fonts = fonts or {face: look.font_asset(face, look.FACES[face]) for face in ("regular", "bold")}
+        dress(name, bp, fonts)
+        pp.compiled(bp)
+        pp.ASSETS.set_metadata_tag(bp, TAG, SPEC)
+        if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+            raise RuntimeError("Could not save " + path)
+        u.log(f"LUNDEN_MENU_VIEWS {name}: {path}")
+    u.log("LUNDEN_MENU_VIEWS_OK")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

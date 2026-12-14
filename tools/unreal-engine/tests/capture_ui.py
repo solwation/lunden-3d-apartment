@@ -247,6 +247,7 @@ def capture():
 
         def focused(name, picture):  # #2817: the ring frames the widget with the focus
             widget = menu.get_editor_property(name)
+            menu.call_method("UseKeys", (True,))
             widget.set_keyboard_focus()
             for _ in range(3):  # laid out, then the ring moved there, then painted there
                 yield from frames(10)
@@ -255,7 +256,7 @@ def capture():
             place, want = ring.get_editor_property("slot"), widget.get_desired_size()
             at, size = place.get_position(), place.get_size()
             u.log(f"LUNDEN_UI_CAPTURE ring {name} at {at.x:.0f},{at.y:.0f} size {size.x:.0f}x{size.y:.0f}, widget {want.x:.0f}x{want.y:.0f}")
-            if ring.get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE or at.y <= 0 or size.x < 480 or not 0 <= size.y - want.y <= 12:
+            if ring.get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE or at.y <= 0 or size.x < 180 or not 0 <= size.y - want.y <= 14:
                 raise RuntimeError(f"The focus ring does not frame {name}")
 
         menu.call_method("Open", (True,))

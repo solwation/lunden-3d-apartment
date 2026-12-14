@@ -355,8 +355,9 @@ def run():
                 path.append(focused(names))
             return path
 
-        main_names = ["BtnPlay", "NameBox", "BtnSettings", "BtnControls", "BtnQuit"]
-        settings_names = ["BtnQuality", "BtnTarget", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "SensSlider", "BtnBack"]
+        main_names = ["BtnPlay", "NameBox", "BtnSettings", "BtnMore", "BtnQuit"]
+        settings_names = [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert",
+                          "SensSlider", "BtnBack"]
         main_names = [n for n in main_names if w(n)]
         nav["userFocusOnOpen"] = bool(w("BtnPlay").has_keyboard_focus())
         pad.set_focus(w("BtnPlay"))
@@ -368,8 +369,17 @@ def run():
         press("Gamepad_FaceButton_Bottom")
         yield from frames(3)
         nav["pageAfterA"] = pages.get_active_widget_index()
-        nav["settingsFocus"] = bool(w("BtnQuality").has_keyboard_focus())
-        pad.set_focus(w("BtnQuality"))
+        nav["settingsFocus"] = bool(w("BtnQuality0").has_keyboard_focus())
+        nav["leftDialog"] = []  # #3122: the arrows and Tab stay in the open dialog, not on the page under it
+        for start, step, times in (("BtnQuality0", "Gamepad_DPad_Left", 3), ("BtnBack", "Gamepad_DPad_Up", 3), ("BtnBack", "Gamepad_DPad_Right", 3),
+                                   ("BtnBack", "Tab", 30)):
+            pad.set_focus(w(start))
+            yield from frames(2)
+            for _ in range(times):
+                press(step)
+                yield from frames(1)
+                nav["leftDialog"] += [[start, step, n] for n in focused(main_names)]
+        pad.set_focus(w("BtnQuality0"))
         yield from frames(2)
         nav["toFps"] = yield from walk(settings_names, "BtnFps")
         fps0 = bool(hud.get_editor_property("ShowFps"))
@@ -408,7 +418,7 @@ def run():
         nav["pausedAfterStart"] = u.GameplayStatics.is_game_paused(game)
         result["menu"] = nav
         if not (nav["startOpens"] and nav["userFocusOnOpen"] and nav["virtualOnPlay"] == ["BtnPlay"] and nav["reachedSettings"]
-                and nav["pageAfterA"] == 1 and nav["settingsFocus"] and nav["fpsToggled"] and nav["sliderStep"] > 0
+                and nav["pageAfterA"] == 1 and not nav["leftDialog"] and nav["settingsFocus"] and nav["fpsToggled"] and nav["sliderStep"] > 0
                 and nav["pageAfterB"] == 0 and nav["mainFocusAfterB"] and not nav["openAfterStart"] and not nav["pausedAfterStart"]):
             problems.append(f"menu: {nav}")
         u.log("LUNDEN_GAMEPAD_PLAY menu " + json.dumps(nav))

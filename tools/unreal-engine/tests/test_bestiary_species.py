@@ -313,12 +313,12 @@ def run():
         scroll.scroll_to_end()
         result["viewBookAEnd"] = yield from capture(world, pc, "profile-a-book-end")
         need(abs(scroll.get_scroll_offset() - scroll.get_scroll_offset_of_end()) < 1, "The last cards stay below the book's edge")
-        menu_card = menu.get_editor_property("Pages").get_parent().get_parent()
-        need(menu_card.get_render_opacity() == 0, "The menu shows behind the book")
+        menu_front = menu.get_editor_property("Front")  # (#3122: the page and its dialogs; the picture stays)
+        need(menu_front.get_visibility() == u.SlateVisibility.HIDDEN, "The menu shows behind the book")
         button(panel, "CloseButton")
         for _ in range(3):
             yield
-        need(menu_card.get_render_opacity() == 1, "The menu did not come back after the book")
+        need(menu_front.get_visibility() != u.SlateVisibility.HIDDEN, "The menu did not come back after the book")
 
         # Profile B: its own, empty collection; A's save is untouched.
         profile_b = active_call("CreatePlayer", "Djurbok art B")

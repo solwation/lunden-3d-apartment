@@ -15,9 +15,9 @@ Assets (one owner, #2286):
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
                          PlanNorth is the export's site.planNorthDeg. The minimap starts from hud.map; K toggles the
                          current view without changing the saved setting, like the web's in-memory map pin.
-  UI/WBP_LundenMenu      Start and pause menu (Spela / Fortsätt, name, Inställningar, extension buttons, Avsluta) and
-                         the settings page (graphics level or Auto, frame target, resolution, frame rate, mouse speed, inverted mouse,
-                         one slider per volume row). Open(Start) pauses the game and gives the menu the mouse and
+  UI/WBP_LundenMenu      Start and pause menu with the web's look (#3122, menu_look.py: the widgets; here: the graphs), and
+                         its dialogs: settings (graphics level or Auto, frame target, resolution, frame rate, mouse speed,
+                         inverted mouse, one slider per volume row), privacy and controls. Open(Start) pauses the game and gives the menu the mouse and
                          keyboard; Close() saves the name and gives control back. Esc (OnKeyDown) goes back one step.
   UI/BPC_LundenUI        ActorComponent on BP_LundenPlayerController (player-extensions.json row UI): creates both
                          widgets, applies the saved settings, opens the start menu (not under automation, see
@@ -35,13 +35,13 @@ Settings keys in the save slot (strings, BFL_LundenSave.SetSetting writes at onc
   default 1), mouse.invertY true/false, and one key per ui-extensions.json `volumes` row (0..1, default 1).
 
 Extension lists (tools/unreal-engine/ui-extensions.json, format owned by #2286): `menuButtons` rows add a button to the
-main menu page that opens their widget class over the menu (#2291 appearance); `volumes` rows add a slider and, when the
+menu (`place`: start, player, more or settings) that opens their widget class over it (#2291 appearance); `volumes` rows add a slider and, when the
 row names a soundClass, a SoundMix override for it (#2287 audio). A changed list rebuilds the UI.
 
-Build build_network.py before this UI so the pawn supplies OnlineVisitors.
+Build build_network.py before this UI so the pawn supplies OnlineVisitors, and build_menu_fonts.py (whole editor) for the fonts.
 Run (Windows checkout; lock every UI/*.uasset that exists first: git lfs lock unreal/Lunden/Content/Lunden/UI/...):
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_ui.py [<measurements.json>] [--force | --check]
-A run whose inputs (this script, ui-extensions.json, the privacy text, the export values) match UI/build-stamp.json (and Lunden.SpecHash on
+A run whose inputs (this script, menu_look.py and ui-art/, ui-extensions.json, the privacy text, the export values) match UI/build-stamp.json (and Lunden.SpecHash on
 BPC_LundenUI) saves nothing; --check fails when an asset is missing or was built from other inputs. A widget tree cannot
 be cleared from Python and an asset deleted in a session cannot be created again in it, so a rebuild takes two runs: the
 first removes the four Blueprint files and logs LUNDEN_UI_RUN_AGAIN, the second builds them from nothing. Input assets
@@ -59,6 +59,8 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
+import build_boards  # noqa: E402
+import menu_look  # noqa: E402
 from build_pilot_doors import DOOR, interaction_target  # noqa: E402
 from privacy_content import windows_privacy  # noqa: E402
 
@@ -110,7 +112,6 @@ IGNORE_OVER = 0.25  # s: a longer frame is a stall (loading, a pause), not a fra
 PROMPT_EVERY = 0.1  # seconds between interaction traces while playing
 FPS_EVERY = 0.5  # seconds per frame-rate window: src/config.js HUD_FPS.everyMs
 SENSITIVITY = (0.25, 3.0, 0.05)  # mouse speed factor slider min, max, step (assumption: the web has no such setting)
-CONTROLS_HEIGHT = 330  # px of the Kontroller list before it scrolls (#2716; the card fits a 720 px high window)
 INVERT_PRIORITY = 1  # above IMC_LundenPlayer (0): the higher context consumes MouseY for IA_LundenLookY
 UI_PRIORITY = 2
 MEASURE_PRIORITY = 3
@@ -118,16 +119,13 @@ MEASURE_REACH_CM = 10000.0  # src/measure.js, Raycaster.far in metres
 WATCH_SECONDS = 0.25  # how often BPC_LundenUI checks for a new pawn to give the mouse settings to
 SUPPRESS = ("-run=", "Automation RunTests", "-LundenNoStartMenu")  # command lines that get no start menu (see below)
 
-# Colours of the web menu (index.html #overlay, #settings-dialog): dark text on a white card over rgba(20,35,45,.7)
+# Colours of the HUD (the menu's are in menu_look.py)
 INK = (0.012, 0.03, 0.045, 1.0)
-CARD = (0.97, 0.97, 0.97, 1.0)
-DIM = (0.007, 0.017, 0.026, 0.7)
-BLUE = (0.039, 0.29, 0.79, 1.0)  # #3894e6 in linear colour
-SOFT = (0.75, 0.8, 0.84, 1.0)
 WHITE = (1.0, 1.0, 1.0, 1.0)
 RED = (0.75, 0.05, 0.04, 1.0)
-AMBER = (1.0, 0.36, 0.0, 1.0)  # the focus ring (#2817): stands out from the white card, the grey and the blue buttons (*guess*)
-RING = 4  # px, the focus ring's width; it lies outside the widget's own edge
+RING, RING_GAP = 3, 3  # px, the focus ring (#2817) as the web's .welcome :focus-visible: outline 3px solid #ac7840, a gap to the widget
+LINKS = {"BtnMusic": "https://solwation.github.io/lunden-3d-apartment/music/", "BtnWeather": "https://open-meteo.com/"}  # .welcome-foot
+# WBP_LundenMenu.Pages: 0 the start / pause page itself, 1 settings, 2 privacy, 3 controls
 
 ASSETS = u.EditorAssetLibrary
 BP = u.BlueprintEditorLibrary
@@ -420,6 +418,9 @@ def load_extensions(path):
             raise RuntimeError(f"{path}: menu row needs one widget class or the built-in Privacy page: {row}")
         if missing or not row["name"].isidentifier() or row["name"] in names:
             raise RuntimeError(f"{path}: bad menuButtons row {row} (missing {sorted(missing)}, or a repeated/invalid name)")
+        if row.get("place", "more") not in ("start", "player", "more", "settings") or (
+                row.get("place", "more") in ("more", "settings") and (row.get("icon") not in menu_look.ICONS or not row.get("desc"))):
+            raise RuntimeError(f"{path}: menu row needs a known place, and in a list an icon and a description: {row}")
         names.add(row["name"])
     keys = set()
     for row in data["volumes"]:
@@ -830,6 +831,15 @@ class Tree:
             raise RuntimeError(f"Could not add {name} to {self.wbp.get_name()}")
         return widget
 
+    def find(self, name):
+        widget = WIDGETS.find_source_widget_by_name(self.wbp, name)
+        if not widget:
+            raise RuntimeError(f"{self.wbp.get_name()} has no widget {name}")
+        return widget
+
+    def stretch(self, widget):
+        canvas_slot(widget, (0, 0, 1, 1), (0, 0))
+
     def label(self, name, parent, words, size=14, color=INK, bold=False, wrap=False, center=False, box=False):
         """A TextBlock; with box=True inside an InvalidationBox `name` (the text block is `name`Text)."""
         if box:
@@ -848,14 +858,6 @@ class Tree:
         if center:
             block.set_editor_property("justification", u.TextJustify.CENTER)
         return holder if box else block
-
-    def button(self, name, parent, words, primary=False):
-        button = self.add(u.Button, name, parent)
-        button.set_editor_property("background_color", linear(BLUE if primary else SOFT))
-        self.label(name + "Label", name, words, size=16, color=WHITE if primary else INK, bold=primary, box=True)
-        slot = button.get_editor_property("slot")
-        slot.set_padding(u.Margin(0, 4, 0, 4))
-        return button
 
 
 def canvas_slot(widget, anchor, alignment, position=(0, 0), size=None):
@@ -893,14 +895,15 @@ def round_brush(image, rgba, radius=None):
 
 
 def focus_ring(wbp, tree, names):
-    """#2817: an amber frame round the widget with the keyboard's or the gamepad's focus (Slate's own mark is a thin dashed
-    line). UpdateFocusRing() runs on Tick while the menu is open and looks through `names`, the page's focusable widgets."""
-    ring = tree.add(u.Image, "FocusRing", "Root")
+    """#2817: a frame round the widget with the keyboard's or the gamepad's focus (Slate's own mark is a thin dashed line), in
+    the web's :focus-visible colour (#3122) and, as there, only once a key or the pad has been used (KeyNav). UpdateFocusRing()
+    runs on Tick while the menu is open and looks through `names`, the page's focusable widgets."""
+    ring = tree.add(u.Image, "FocusRing", "RingPanel")
     canvas_slot(ring, (0, 0, 0, 0), (0, 0), size=(1, 1))
-    round_brush(ring, (0, 0, 0, 0), 7)
+    round_brush(ring, (0, 0, 0, 0), 9)
     brush = ring.get_editor_property("brush")
     outline = brush.get_editor_property("outline_settings")
-    outline.set_editor_property("color", slate(AMBER))
+    outline.set_editor_property("color", menu_look.slate(menu_look.css("#ac7840")))
     outline.set_editor_property("width", RING)
     brush.set_editor_property("outline_settings", outline)
     ring.set_editor_property("brush", brush)
@@ -910,18 +913,23 @@ def focus_ring(wbp, tree, names):
     g, p, _ = function(wbp, "ShowFocusRing", [("Target", BP.get_object_reference_type(u.Widget.static_class()))])
     shape = g.pure("/Script/UMG.Widget:GetCachedGeometry", target=p["Target"])
     size = g.pure(geometry + "GetLocalSize", Geometry=shape)
-    corner = g.pure(geometry + "AbsoluteToLocal", Geometry=g.pure("/Script/UMG.Widget:GetCachedGeometry"),
+    corner = g.pure(geometry + "AbsoluteToLocal",  # (Veil fills the scaled stage: the ring's own space)
+                    Geometry=g.pure("/Script/UMG.Widget:GetCachedGeometry", target=g.get("Veil")),
                     AbsoluteCoordinate=g.pure(geometry + "LocalToAbsolute", Geometry=shape))
     slot = g.pure("/Script/UMG.WidgetLayoutLibrary:SlotAsCanvasSlot", Widget=g.get("FocusRing"))
     edge = lambda px: g.pure("KismetMathLibrary:MakeVector2D", X=px, Y=px)  # noqa: E731
     g.run("/Script/UMG.CanvasPanelSlot:SetPosition", target=slot,
-          InPosition=g.pure("KismetMathLibrary:Subtract_Vector2DVector2D", A=corner, B=edge(RING)))
+          InPosition=g.pure("KismetMathLibrary:Subtract_Vector2DVector2D", A=corner, B=edge(RING + RING_GAP)))
     g.run("/Script/UMG.CanvasPanelSlot:SetSize", target=slot,
-          InSize=g.pure("KismetMathLibrary:Add_Vector2DVector2D", A=size, B=edge(2 * RING)))
+          InSize=g.pure("KismetMathLibrary:Add_Vector2DVector2D", A=size, B=edge(2 * (RING + RING_GAP))))
     g.run("/Script/UMG.Widget:SetVisibility", target=g.get("FocusRing"), InVisibility="HitTestInvisible")
 
     g, _, _ = function(wbp, "UpdateFocusRing")
     g.branch(g.get("IsOpen"))
+    by_mouse = g.branch(g.get("KeyNav"))
+    off = Graph(g.g, by_mouse)
+    off.x, off.y = 900, -450
+    off.run("/Script/UMG.Widget:SetVisibility", target=off.get("FocusRing"), InVisibility="Collapsed")
     for i, name in enumerate(names):
         other = g.branch(g.pure("/Script/UMG.Widget:HasKeyboardFocus", target=g.get(name)))
         g.run(class_path(MENU) + ":ShowFocusRing", Target=g.get(name))
@@ -1677,124 +1685,24 @@ def hud(values, maps):
 
 # WBP_LundenMenu -----------------------------------------------------------------------------------------------------
 
-def add_privacy_page(tree, privacy):
-    tree.add(u.VerticalBox, "PrivacyPage", "Pages")
-    tree.label("PrivacyTitle", "PrivacyPage", "Integritet och cookies", size=24, bold=True)
-    area = tree.add(u.SizeBox, "PrivacySize", "PrivacyPage")
-    area.set_height_override(280)
-    holder = tree.add(u.InvalidationBox, "PrivacyScrollHolder", "PrivacySize")
-    holder.set_editor_property("can_cache", False)
-    tree.add(u.ScrollBox, "PrivacyScroll", "PrivacyScrollHolder")
-    for i, (tag, words) in enumerate(privacy):
-        heading = tag == "h2"
-        block = tree.label(f"PrivacyLine{i}", "PrivacyScroll", ("• " if tag == "li" else "") + words,
-                           size=15 if heading else 13, bold=heading, wrap=True)
-        pad(block, 4, 8 if heading else 2, 12, 3)
-    tree.button("BtnPrivacyBack", "PrivacyPage", "Tillbaka", primary=True)
-
-
-def add_controls_page(tree, help_spec):
-    """#2716: the web's control help (#instructions) adapted to the Windows bindings, from tools/unreal-engine/help-contract.json
-    (each row names the build lines that bind its keys). A scroll box: Page Up / Page Down, the arrow keys and the pad's
-    D-pad scroll it, the wheel too."""
-    page = help_spec["page"]
-    tree.add(u.VerticalBox, "ControlsPage", "Pages")
-    pad(tree.label("ControlsTitle", "ControlsPage", page["title"], size=24, bold=True), 0, 0, 0, 4)
-    pad(tree.label("ControlsIntro", "ControlsPage", page["intro"], size=13, wrap=True), 0, 0, 0, 8)
-    area = tree.add(u.SizeBox, "ControlsSize", "ControlsPage")
-    area.set_height_override(CONTROLS_HEIGHT)
-    holder = tree.add(u.InvalidationBox, "ControlsScrollHolder", "ControlsSize")
-    holder.set_editor_property("can_cache", False)
-    tree.add(u.ScrollBox, "ControlsScroll", "ControlsScrollHolder")
-    section = None
-    for i, row in enumerate(help_spec["rows"]):
-        if row["section"] != section:
-            section = row["section"]
-            pad(tree.label(f"ControlsSection{i}", "ControlsScroll", page["sections"][section], size=12, color=BLUE, bold=True), 0, 8, 0, 2)
-        name = f"Control{i}"
-        tree.add(u.HorizontalBox, name, "ControlsScroll")
-        key_box = tree.add(u.SizeBox, name + "KeyBox", name)
-        key_box.set_width_override(170)
-        pad(tree.label(name + "Keys", name + "KeyBox", row["keys"], size=14, bold=True, wrap=True), 0, 2, 10, 2)
-        action = tree.label(name + "Action", name, row["action"][0].upper() + row["action"][1:], size=14, wrap=True)
-        pad(action, 0, 2, 8, 2)
-        action.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
-    pad(tree.button("BtnControlsBack", "ControlsPage", "Tillbaka", primary=True), 0, 12, 0, 0)
-
-
 def menu(extensions, privacy, help_spec):
     wbp = widget_blueprint(MENU)
     tree = Tree(wbp)
     root = tree.add(u.CanvasPanel, "Root", None)
-    dim = tree.add(u.Image, "Dim", "Root")
-    canvas_slot(dim, (0, 0, 1, 1), (0, 0))
-    dim.set_editor_property("color_and_opacity", linear(DIM))
-    card = tree.add(u.Border, "Card", "Root")
-    canvas_slot(card, (0.5, 0.5, 0.5, 0.5), (0.5, 0.5))
-    card.set_editor_property("brush_color", linear(CARD))
-    card.set_editor_property("padding", u.Margin(28, 24, 28, 24))
-    width = tree.add(u.SizeBox, "CardWidth", "Card")
-    width.set_width_override(480)
-    pages = tree.add(u.WidgetSwitcher, "Pages", "CardWidth")
-
-    main = tree.add(u.VerticalBox, "MainPage", "Pages")
-    intro = help_spec["intro"]  # #2716: the web's start / pause texts (src/main.js showMenu) and highlights
-    tree.label("Kicker", "MainPage", intro["start"]["kicker"], size=11, color=BLUE, bold=True, box=True)
-    pad(tree.label("Title", "MainPage", intro["start"]["title"], size=28, bold=True, box=True), 0, 6, 0, 6)
-    desc = tree.label("Desc", "MainPage", intro["start"]["desc"], size=14, wrap=True, box=True)
-    pad(desc, 0, 0, 0, 8)
-    pad(tree.label("Highlights", "MainPage", " · ".join(intro["highlights"]), size=12, color=BLUE, bold=True), 0, 0, 0, 14)
-    tree.label("NameLabel", "MainPage", "Ditt namn", size=12, bold=True)
-    name = tree.add(u.EditableTextBox, "NameBox", "MainPage")
-    name.set_editor_property("hint_text", u.Text("Anonym"))
-    pad(name, 0, 4, 0, 12)
-    tree.button("BtnPlay", "MainPage", "Spela", primary=True)
-    tree.button("BtnSettings", "MainPage", "Inställningar")
-    tree.button("BtnControls", "MainPage", "Kontroller")
-    for row in extensions["menuButtons"]:
-        tree.button("Ext" + row["name"], "MainPage", row["label"])
-    tree.button("BtnQuit", "MainPage", "Avsluta")
-
-    settings = tree.add(u.VerticalBox, "SettingsPage", "Pages")
-    tree.label("SettingsKicker", "SettingsPage", "SPELETS INSTÄLLNINGAR", size=11, color=BLUE, bold=True)
-    pad(tree.label("SettingsTitle", "SettingsPage", "Inställningar", size=28, bold=True), 0, 6, 0, 10)
-
-    def section(name, words):
-        pad(tree.label(name, "SettingsPage", words, size=12, color=BLUE, bold=True), 0, 10, 0, 2)
-
-    def slider(name, low, high, step):
-        widget = tree.add(u.Slider, name, "SettingsPage")
-        widget.set_editor_property("min_value", low)
-        widget.set_editor_property("max_value", high)
-        widget.set_editor_property("step_size", step)
-        widget.set_editor_property("value", high)
-        widget.set_editor_property("slider_bar_color", linear((0.35, 0.42, 0.48, 1.0)))  # the default bar is white
-        widget.set_editor_property("slider_handle_color", linear(BLUE))
-        pad(widget, 0, 2, 0, 6)
-        return widget
-
-    section("GraphicsTitle", "Grafik")
-    tree.button("BtnQuality", "SettingsPage", "Grafiknivå")
-    tree.button("BtnTarget", "SettingsPage", "Bildmål")
-    tree.button("BtnResolution", "SettingsPage", "Upplösning")
-    tree.button("BtnFps", "SettingsPage", "Visa bildfrekvens")
-    tree.button("BtnMap", "SettingsPage", "Visa minikarta")
-    section("MouseTitle", "Mus")
-    tree.label("SensLabel", "SettingsPage", "Musens känslighet", size=14, box=True)
-    slider("SensSlider", *SENSITIVITY)
-    tree.button("BtnInvert", "SettingsPage", "Invertera musens höjdled")
-    section("SoundTitle", "Ljud")
-    for i, row in enumerate(extensions["volumes"]):
-        tree.label(f"VolumeLabel{i}", "SettingsPage", row["label"], size=14, box=True)
-        slider(f"VolumeSlider{i}", 0.0, 1.0, 0.05)
-    pad(tree.button("BtnBack", "SettingsPage", "Tillbaka", primary=True), 0, 16, 0, 0)
-    add_privacy_page(tree, privacy)
-    add_controls_page(tree, help_spec)
+    look = menu_look.Look(tree, *menu_look.assets())  # #3122: the web menu's layout, colours, letters and pictures
+    look.stage("Root")
+    look.main_page(help_spec["intro"], extensions["menuButtons"])  # #2716: the web's texts (src/main.js showMenu)
+    look.dialogs()
+    look.settings_page(extensions["menuButtons"], extensions["volumes"], SENSITIVITY, QUALITY_NAMES, FPS_TARGETS)
+    look.privacy_page(privacy)
+    look.controls_page(help_spec["page"], help_spec["rows"])
     root.set_visibility(u.SlateVisibility.VISIBLE)
 
     hud_bp = ASSETS.load_asset(HUD)
-    variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL,
-                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class())})
+    style = BP.get_struct_type(u.ButtonStyle.static_struct())
+    variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL,
+                    "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
+                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
     save_lib = class_path(SAVE_LIBRARY)
@@ -1827,9 +1735,90 @@ def menu(extensions, privacy, help_spec):
         feed(node, "Default", default)
         return out(node, "Value")
 
-    focus_ring(wbp, tree, ["BtnPlay", "BtnSettings", "BtnControls", *("Ext" + row["name"] for row in extensions["menuButtons"]), "BtnQuit",
-                           "BtnQuality", "BtnTarget", "BtnResolution", "BtnFps", "BtnMap", "SensSlider", "BtnInvert",
-                           *(f"VolumeSlider{i}" for i in range(len(extensions["volumes"]))), "BtnBack", "BtnPrivacyBack", "BtnControlsBack"])
+    quality_buttons = [f"BtnQuality{i}" for i in range(len(QUALITY_NAMES) + 1)]  # 0 Auto, then the levels
+    target_buttons = [f"BtnTarget{fps}" for fps in FPS_TARGETS]
+    focus_ring(wbp, tree, ["BtnPlay", "BtnSettings", "BtnMore", *("Ext" + row["name"] for row in extensions["menuButtons"]), "BtnQuit", "NameBox",
+                           "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, "BtnResolution", "BtnFps", "BtnMap", "SensSlider", "BtnInvert",
+                           *(f"VolumeSlider{i}" for i in range(len(extensions["volumes"]))), "BtnControls", "BtnBack", "BtnPrivacyBack", "BtnControlsBack"])
+    button_ref = BP.get_object_reference_type(u.Button.static_class())
+
+    def cast_to(g, widget, kind):
+        cast = g.cast("CastTo" + kind, None)
+        g.step(cast)
+        link(widget, inp(cast, "Object"))
+        return cast_out(cast)
+
+    def parent_of(g, widget):
+        return g.pure("/Script/UMG.Widget:GetParent", target=widget)
+
+    # FitStage(): one CSS pixel is one screen pixel in windows under 1080 px high (the project's UI scale shrinks there) and
+    # follows the UI scale above that; the page is at least as high as the window, at most 1080 wide, and the title's size is
+    # the web's clamp(44px, 5.6vw, 76px)
+    g, _, _ = function(wbp, "FitStage")
+    maths = "KismetMathLibrary:"
+    screen = g.call("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
+    dpi = g.pure(maths + "FMax", A=g.pure("/Script/UMG.WidgetLayoutLibrary:GetViewportScale"), B="0.1")
+    pixel = g.pure(maths + "FMax", A=dpi, B="1.0")
+    size = g.call(maths + "BreakVector2D")
+    feed(size, "InVec", out(screen, "ReturnValue"))
+    g.branch(g.pure(maths + "Greater_DoubleDouble", A=out(size, "Y"), B="1.0"))
+    wide, high = (g.pure(maths + "Divide_DoubleDouble", A=out(size, axis), B=pixel) for axis in "XY")
+    front = g.pure("/Script/UMG.Widget:GetParent", target=g.get("Veil"))
+    g.run("/Script/UMG.ScaleBox:SetUserSpecifiedScale", target=cast_to(g, parent_of(g, front), "ScaleBox"),
+          InUserSpecifiedScale=g.pure(maths + "Divide_DoubleDouble", A=pixel, B=dpi))
+    width_box = parent_of(g, g.get("PageHolder"))
+    g.run("/Script/UMG.SizeBox:SetWidthOverride", target=cast_to(g, width_box, "SizeBox"),
+          InWidthOverride=g.pure(maths + "FMin", A=g.pure(maths + "Subtract_DoubleDouble", A=wide, B="64.0"), B=str(float(menu_look.PAGE_WIDTH))))
+    g.run("/Script/UMG.SizeBox:SetMinDesiredHeight", target=cast_to(g, parent_of(g, parent_of(g, width_box)), "SizeBox"),
+          InMinDesiredHeight=g.pure(maths + "Subtract_DoubleDouble", A=high, B="2.0"))  # (rounding: no bar for a page that fits)
+    title = g.pure(maths + "FClamp", Value=g.pure(maths + "Multiply_DoubleDouble", A=wide, B=str(menu_look.TITLE_VW)),
+                   Min=str(float(menu_look.TITLE_MIN)), Max=str(float(menu_look.TITLE_PX)))
+    g.run("/Script/UMG.ScaleBox:SetUserSpecifiedScale", target=cast_to(g, parent_of(g, g.get("Title")), "ScaleBox"),
+          InUserSpecifiedScale=g.pure(maths + "Divide_DoubleDouble", A=title, B=str(float(menu_look.TITLE_PX))))
+
+    # UpdateName(): "Anonym" while the name is empty and not being typed
+    g, _, _ = function(wbp, "UpdateName")
+    typed = g.pure("KismetTextLibrary:Conv_TextToString", InText=g.pure("/Script/UMG.EditableTextBox:GetText", target=g.get("NameBox")))
+    visibility(g, g.get("NameHint"), g.pure(maths + "BooleanAND", A=g.pure("KismetStringLibrary:IsEmpty", InString=typed),
+               B=g.pure(maths + "Not_PreBool", A=g.pure("/Script/UMG.Widget:HasKeyboardFocus", target=g.get("NameBox")))), shown="HitTestInvisible")
+
+    # SetMore(Open): the "Fler val" list, open in the pause menu and closed on the start screen as on the web
+    g, p, _ = function(wbp, "SetMore", [("Open", BOOL)])
+    g.set("MoreOpen", p["Open"])
+    visibility(g, g.get("MoreList"), p["Open"])
+    visibility(g, g.get("MoreDown"), p["Open"], shown="HitTestInvisible")
+    visibility(g, g.get("MoreRight"), g.pure(maths + "Not_PreBool", A=p["Open"]), shown="HitTestInvisible")
+    g, _, _ = function(wbp, "ToggleMore")
+    g.run(me + ":SetMore", Open=g.pure(maths + "Not_PreBool", A=g.get("MoreOpen")))
+
+    # MarkSegment(Button, On): the chosen one of a .seg row
+    g, p, _ = function(wbp, "MarkSegment", [("Button", button_ref), ("On", BOOL)])
+    off = g.branch(p["On"])
+    g.run("/Script/UMG.Button:SetStyle", target=p["Button"], InStyle=g.get("SegmentOn"))
+    side = Graph(g.g, off)
+    side.x, side.y = 600, 500
+    side.run("/Script/UMG.Button:SetStyle", target=p["Button"], InStyle=side.get("SegmentOff"))
+
+    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns
+    g, p, _ = function(wbp, "ShowBoards", [(name, STRING) for name in ("Status", "Tasks", "Medals")])
+    some = g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Tasks"]))
+    set_label(g, "BoardStatus", select_string(g, some, "Flest klara vardagsuppdrag", p["Status"]))
+    lines = g.pure("KismetStringLibrary:ParseIntoArray", SourceString=p["Tasks"], Delimiter="\n", CullEmptyStrings=True)
+    count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=lines)
+    for i in range(menu_look.BOARD_ROWS):
+        there = g.pure(maths + "Greater_IntInt", A=count, B=i)
+        visibility(g, g.get(f"BoardRow{i}"), there)
+        item = g.call("KismetArrayLibrary:Array_Get")
+        feed(item, "TargetArray", lines)
+        feed(item, "Index", i)
+        parts = g.call("KismetStringLibrary:Split")
+        feed(parts, "SourceString", out(item, "Item"))
+        feed(parts, "InStr", "  ·  ")
+        split = out(parts, "ReturnValue")
+        set_label(g, f"BoardName{i}", select_string(g, split, out(parts, "LeftS"), out(item, "Item")))
+        set_label(g, f"BoardValue{i}", select_string(g, split, out(parts, "RightS"), ""))
+    build_boards.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …", "failed": "Topplistan kunde inte hämtas.",
+                                                  "offline": "Topplistan är avstängd för det här besöket."})  # (src/leaderboard.js)
 
     # RefreshLabels(): every settings line shows its current value
     g, _, _ = function(wbp, "RefreshLabels")
@@ -1837,10 +1826,18 @@ def menu(extensions, privacy, help_spec):
     quality = g.call(lib + ":QualityName")
     feed(quality, "Level", level)
     auto = g.pure(lib + ":AutoGraphics", result="Auto")  # #2525: "Auto (just nu Hög)" or the manual level
-    set_label(g, "BtnQualityLabel", concat(g, "Grafiknivå: ", select_string(
-        g, auto, concat(g, "Auto (just nu ", out(quality, "Name"), ")"), out(quality, "Name"))))
-    target = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.pure(lib + ":TargetFps", result="Fps"))
-    set_label(g, "BtnTargetLabel", concat(g, "Bildmål: ", target, " FPS"))
+    name = out(quality, "Name")
+    set_label(g, "QualityNote", select_string(  # (src/qualitysetting.js)
+        g, auto, concat(g, "Auto: just nu ", name, ". Bildmålet styr hur mycket Auto belastar enheten, det är inget löfte."),
+        concat(g, "Fast nivå: ", name, ". Auto ändrar den inte.")))
+    g.run(me + ":MarkSegment", Button=g.get("BtnQuality0"), On=auto)
+    for i in range(len(QUALITY_NAMES)):
+        chosen = g.pure("KismetMathLibrary:BooleanAND", A=g.pure("KismetMathLibrary:Not_PreBool", A=auto),
+                        B=g.pure("KismetMathLibrary:EqualEqual_IntInt", A=level, B=i))
+        g.run(me + ":MarkSegment", Button=g.get(f"BtnQuality{i + 1}"), On=chosen)
+    target = g.pure(lib + ":TargetFps", result="Fps")
+    for fps in FPS_TARGETS:
+        g.run(me + ":MarkSegment", Button=g.get(f"BtnTarget{fps}"), On=g.pure("KismetMathLibrary:EqualEqual_IntInt", A=target, B=fps))
     res = g.call(lib + ":ResolutionText")
     feed(res, "Resolution", g.pure("GameUserSettings:GetScreenResolution", target=gus(g)))
     set_label(g, "BtnResolutionLabel", concat(g, "Upplösning: ", out(res, "Text")))
@@ -1856,6 +1853,9 @@ def menu(extensions, privacy, help_spec):
         set_label(g, f"VolumeLabel{i}", concat(g, row["label"] + ": ", g.pure("KismetStringLibrary:Conv_IntToString", InInt=percent), " %"))
         g.run("/Script/UMG.Slider:SetValue", target=g.get(f"VolumeSlider{i}"), InValue=level)
 
+    def scroll_box(g, name):
+        return cast_to(g, g.pure("/Script/UMG.ContentWidget:GetContent", target=g.get(name + "Holder")), "ScrollBox")
+
     # Open(Start): the start menu (Välkommen / Spela) or the pause menu (Paus / Fortsätt); pauses the game and gives the
     # menu the mouse and keyboard, with keyboard focus on the first button
     g, p, _ = function(wbp, "Open", [("Start", BOOL)])
@@ -1867,7 +1867,12 @@ def menu(extensions, privacy, help_spec):
     g.step(current_name)
     g.run("/Script/UMG.EditableTextBox:SetText", target=g.get("NameBox"), InText=text(g, out(current_name, "PlayerName")))
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=0)
+    g.run(me + ":SetMore", Open=g.pure("KismetMathLibrary:Not_PreBool", A=p["Start"]))
+    g.run("/Script/UMG.ScrollBox:ScrollToStart", target=scroll_box(g, "MainScroll"))
+    g.set("KeyNav", g.pure(hud_class + ":PadActive", target=g.get("Hud"), result="Pad"))
+    g.run(me + ":FitStage")
     g.run(me + ":RefreshLabels")
+    g.run(me + ":RequestBoards")
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Visible")
     g.run("GameplayStatics:SetGamePaused", bPaused=True)
     g.run(hud_class + ":SetAimDotVisible", target=g.get("Hud"), Show=False)
@@ -1900,21 +1905,33 @@ def menu(extensions, privacy, help_spec):
 
     g, _, _ = function(wbp, "ShowSettings")
     g.run(me + ":RefreshLabels")
+    g.run("/Script/UMG.ScrollBox:ScrollToStart", target=scroll_box(g, "SettingsScroll"))
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=1)
-    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnQuality"))
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnQuality0"))
 
     g, _, _ = function(wbp, "ShowMain")
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=0)
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnSettings"))
 
     def privacy_scroll(g):
-        content = g.pure("/Script/UMG.ContentWidget:GetContent", target=g.get("PrivacyScrollHolder"))
-        cast = g.cast("CastToScrollBox", None)
-        g.step(cast)
-        link(content, inp(cast, "Object"))
-        return cast_out(cast)
+        return scroll_box(g, "PrivacyScroll")
+
+    # A dialog opened from the settings goes back there, one opened over the page goes back to the page
+    g, _, _ = function(wbp, "KeepReturn")
+    page = g.pure("/Script/UMG.WidgetSwitcher:GetActiveWidgetIndex", target=g.get("Pages"))
+    g.branch(g.pure("KismetMathLibrary:LessEqual_IntInt", A=page, B=1))
+    g.set("ReturnPage", page)
+
+    g, p, _ = function(wbp, "ReturnTo", [("Button", button_ref)])
+    to_page = g.branch(g.pure("KismetMathLibrary:EqualEqual_IntInt", A=g.get("ReturnPage"), B=1))
+    g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=1)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=p["Button"])
+    side = Graph(g.g, to_page)
+    side.x, side.y = 600, 500
+    side.run(me + ":ShowMain")
 
     g, _, _ = function(wbp, "ShowPrivacy")
+    g.run(me + ":KeepReturn")
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=2)
     g.run("/Script/UMG.ScrollBox:ScrollToStart", target=privacy_scroll(g))
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnPrivacyBack"))
@@ -1928,17 +1945,11 @@ def menu(extensions, privacy, help_spec):
           NewScrollOffset=g.pure("KismetMathLibrary:FClamp", Value=shifted, Min=0.0, Max=end))
 
     g, _, _ = function(wbp, "ClosePrivacy")
-    g.run(me + ":ShowMain")
     privacy_button = next((row for row in extensions["menuButtons"] if row.get("page") == "Privacy"), None)
-    if privacy_button:
-        g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("Ext" + privacy_button["name"]))
+    g.run(me + ":ReturnTo", Button=g.get("Ext" + privacy_button["name"] if privacy_button else "BtnBack"))
 
     def controls_scroll(g):
-        content = g.pure("/Script/UMG.ContentWidget:GetContent", target=g.get("ControlsScrollHolder"))
-        cast = g.cast("CastToScrollBox", None)
-        g.step(cast)
-        link(content, inp(cast, "Object"))
-        return cast_out(cast)
+        return scroll_box(g, "ControlsScroll")
 
     g, p, _ = function(wbp, "ScrollControls", [("Delta", REAL)])
     scroll = controls_scroll(g)
@@ -1949,13 +1960,13 @@ def menu(extensions, privacy, help_spec):
                                  Min=0.0, Max=end))
 
     g, _, _ = function(wbp, "ShowControls")
+    g.run(me + ":KeepReturn")
     g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=3)
     g.run("/Script/UMG.ScrollBox:ScrollToStart", target=controls_scroll(g))
     g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnControlsBack"))
 
     g, _, _ = function(wbp, "CloseControls")
-    g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=0)
-    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnControls"))
+    g.run(me + ":ReturnTo", Button=g.get("BtnControls"))
 
     # #2716 OpenStart(): the start menu, and for a profile that has not seen it yet the Kontroller page on top of it once
     # (help.seen.<player id> in the save's settings; the web shows its help behind "Inställningar & kontroller")
@@ -1982,32 +1993,24 @@ def menu(extensions, privacy, help_spec):
     h.x, h.y = g.x, 400
     h.run(me + ":Close")
 
-    # CycleQuality(): Auto, Lägsta, Låg, Medel, Hög, Ultra, Auto ... (#2525; the web's radio row in the same order).
+    # ChooseQuality(Choice): 0 Auto, 1.. Lägsta, Låg, Medel, Hög, Ultra (#2525; the web's radio row in the same order).
     # Auto keeps its own last level (graphics.auto); a manual choice keeps graphics.quality and Auto never moves it.
-    g, _, _ = function(wbp, "CycleQuality")
-    level = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus(g))
-    was_manual = g.branch(g.pure(lib + ":AutoGraphics", result="Auto"))
-    store(g, "graphics.mode", "manual")
-    store(g, "graphics.quality", "0")
+    g, p, _ = function(wbp, "ChooseQuality", [("Choice", INT)])
+    manual = g.branch(g.pure("KismetMathLibrary:EqualEqual_IntInt", A=p["Choice"], B=0))
+    store(g, "graphics.mode", "auto")
     apply = g.run(lib + ":ApplyGraphics")
     g.run(hud_class + ":ResetAuto", target=g.get("Hud"))
     g.run(me + ":RefreshLabels")
-    m = Graph(g.g, was_manual)
+    m = Graph(g.g, manual)
     m.x, m.y = 300, 500
-    step_up = m.branch(m.pure("KismetMathLibrary:GreaterEqual_IntInt", A=level, B=len(QUALITY_NAMES) - 1))
-    store(m, "graphics.mode", "auto")
+    store(m, "graphics.mode", "manual")
+    store(m, "graphics.quality", m.pure("KismetStringLibrary:Conv_IntToString",
+                                         InInt=m.pure("KismetMathLibrary:Subtract_IntInt", A=p["Choice"], B=1)))
     link(m.exec, inp(apply, "execute"))
-    n = Graph(g.g, step_up)
-    n.x, n.y = 600, 900
-    store(n, "graphics.mode", "manual")
-    store(n, "graphics.quality", n.pure("KismetStringLibrary:Conv_IntToString",
-                                         InInt=n.pure("KismetMathLibrary:Add_IntInt", A=level, B=1)))
-    link(n.exec, inp(apply, "execute"))
 
-    # ToggleTarget(): the saved 60/30 FPS target; Auto starts measuring again against the new budget
-    g, _, _ = function(wbp, "ToggleTarget")
-    sixty = g.pure("KismetMathLibrary:EqualEqual_IntInt", A=g.pure(lib + ":TargetFps", result="Fps"), B=FPS_TARGETS[0])
-    store(g, "graphics.fps", select_string(g, sixty, str(FPS_TARGETS[1]), str(FPS_TARGETS[0])))
+    # ChooseTarget(Fps): the saved 60/30 FPS target; Auto starts measuring again against the new budget
+    g, p, _ = function(wbp, "ChooseTarget", [("Fps", INT)])
+    store(g, "graphics.fps", g.pure("KismetStringLibrary:Conv_IntToString", InInt=p["Fps"]))
     g.run(hud_class + ":ResetAuto", target=g.get("Hud"))
     g.run(me + ":RefreshLabels")
 
@@ -2047,10 +2050,6 @@ def menu(extensions, privacy, help_spec):
     g, _, _ = function(wbp, "Quit")
     g.run("KismetSystemLibrary:QuitGame", SpecificPlayer=owner(g), QuitPreference="Quit", bIgnorePlatformRestrictions=False)
 
-    def card_widget(g):  # Pages sits in CardWidth in Card (neither is a Blueprint variable)
-        width = g.pure("/Script/UMG.Widget:GetParent", target=g.get("Pages"))
-        return g.pure("/Script/UMG.Widget:GetParent", target=width)
-
     # OpenExtension(Widget): a menuButtons row's widget over the menu (it removes itself when done; the menu stays)
     g, p, _ = function(wbp, "OpenExtension", [("Widget", BP.get_class_reference_type(u.UserWidget.static_class()))])
     made = g.named("UserInterface|CreateWidget")
@@ -2059,15 +2058,22 @@ def menu(extensions, privacy, help_spec):
     link(owner(g), inp(made, "OwningPlayer"))
     g.run("/Script/UMG.UserWidget:AddToViewport", target=out(made, "ReturnValue"), ZOrder=20)
     g.set("Extension", out(made, "ReturnValue"))
-    g.run("/Script/UMG.Widget:SetRenderOpacity", target=card_widget(g), InOpacity=0.0)
+    g.run("/Script/UMG.Widget:SetVisibility", target=g.get("Front"), InVisibility="Hidden")
 
-    # RestoreCard(): #2971: the menu's card is invisible under an extension (smaller ones showed it around their edges)
-    # and back when the extension has removed itself; opacity, so the card keeps its layout
+    # RestoreCard(): #2971: the menu's page and dialogs are invisible under an extension (smaller ones showed them around
+    # their edges; the picture stays) and back when the extension has removed itself; hidden, so they keep their layout
     g, _, _ = function(wbp, "RestoreCard")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Extension")))
     g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=g.pure("/Script/UMG.Widget:IsInViewport", target=g.get("Extension"))))
     g.step(g.g.add_set_member_variable_node("Extension"))  # (none)
-    g.run("/Script/UMG.Widget:SetRenderOpacity", target=card_widget(g), InOpacity=1.0)
+    g.run("/Script/UMG.Widget:SetVisibility", target=g.get("Front"), InVisibility="SelfHitTestInvisible")
+    in_settings = g.pure("KismetMathLibrary:EqualEqual_IntInt", B=1, A=g.pure(
+        "/Script/UMG.WidgetSwitcher:GetActiveWidgetIndex", target=g.get("Pages")))
+    on_page = g.branch(in_settings)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnBack"))
+    side = Graph(g.g, on_page)
+    side.x, side.y = g.x, 500
+    side.run("/Script/UMG.Widget:SetKeyboardFocus", target=side.get("BtnPlay"))
 
     # OnKeyDown: Escape (pad: B or Start) = Back(); every other key goes on to the focused widget's default handling
     graph = BP.add_function_override(wbp, "OnKeyDown")
@@ -2123,16 +2129,34 @@ def menu(extensions, privacy, help_spec):
     link(not_privacy, inp(no, "execute"))
     link(ckeys.exec, inp(no, "execute"))
 
+    # OnPreviewKeyDown / OnPreviewMouseButtonDown: the focus ring shows for keys and the pad, not for the mouse
+    for override, by_keys in (("OnPreviewKeyDown", True), ("OnPreviewMouseButtonDown", False)):
+        editor = GRAPH.get_graph_editor(BP.add_function_override(wbp, override))
+        entry = next(n for n in editor.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
+        editor.remove_nodes([n for n in editor.list_all_nodes() if n != entry])
+        g = Graph(editor, out(entry, "then"))
+        g.set("KeyNav", by_keys)
+        g.ret(editor.add_return_node(), ReturnValue=g.pure("/Script/UMG.WidgetBlueprintLibrary:Unhandled"))
+
+    g, p, _ = function(wbp, "UseKeys", [("On", BOOL)])  # (the pad's player and the tests: the ring without a key press)
+    g.set("KeyNav", p["On"])
+
     # Tick: the focus ring follows the focus, and the layout when a page or the window changes
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
+    ev.branch(ev.get("IsOpen"))
+    ev.run(me + ":FitStage")
+    ev.run(me + ":UpdateName")
     ev.run(me + ":UpdateFocusRing")
     ev.run(me + ":RestoreCard")
+    ev.run(me + ":PollBoards")
 
     # Construct: the buttons' and sliders' events
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     clicks = [("BtnPlay", me + ":Close", {}), ("BtnSettings", me + ":ShowSettings", {}), ("BtnQuit", me + ":Quit", {}),
-              ("BtnQuality", me + ":CycleQuality", {}), ("BtnTarget", me + ":ToggleTarget", {}),
+              *((name, me + ":ChooseQuality", {"Choice": i}) for i, name in enumerate(quality_buttons)),
+              *((f"BtnTarget{fps}", me + ":ChooseTarget", {"Fps": fps}) for fps in FPS_TARGETS), ("BtnMore", me + ":ToggleMore", {}),
+              *((name, "KismetSystemLibrary:LaunchURL", {"URL": url}) for name, url in LINKS.items()),
               ("BtnResolution", me + ":CycleResolution", {}),
               ("BtnFps", me + ":ToggleFps", {}), ("BtnMap", me + ":ToggleMap", {}),
               ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
@@ -2173,6 +2197,10 @@ def menu(extensions, privacy, help_spec):
         y += 300
         BP.compile_blueprint(wbp)  # so the next Assign sees this event's name and picks a new one
     compiled(wbp)
+    default = u.get_default_object(wbp.generated_class())
+    for name, value_ in zip(("SegmentOn", "SegmentOff"), menu_look.segment_styles(), strict=True):
+        default.set_editor_property(name, value_)
+    build_boards.use_table(wbp)
     return wbp
 
 
@@ -2328,6 +2356,7 @@ def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     args = [a for a in argv if not a.startswith("--")]
     measurements = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
+    menu_look.check_sources(REPO)
     values = export_values(measurements)
     extensions = load_extensions(REPO / "tools/unreal-engine/ui-extensions.json")
     privacy = windows_privacy((REPO / "index.html").read_text(encoding="utf-8"))
@@ -2336,7 +2365,9 @@ def main(argv):
         raise RuntimeError("Invalid help contract: run node tools/unreal-engine/help-contract.mjs")
     spec = hashlib.sha256(json.dumps({"values": values, "extensions": extensions, "privacy": privacy, "help": help_spec,
                                       "script": Path(__file__).read_text(encoding="utf-8"),
-                                      "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8")
+                                      "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8"),
+                                      "boards": Path(build_boards.__file__).read_text(encoding="utf-8"),
+                                      "look": {f.name: hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in menu_look.files()}
                                       }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""
     input_paths = (IA_MENU, IA_MAP, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE, IMC_UI, IMC_MEASURE, IMC_INVERT)

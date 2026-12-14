@@ -114,7 +114,13 @@ def run():
 
     def shown_rows():
         page = menu().get_editor_property("Pages").get_active_widget()
-        return [[str(r.get_child_at(0).get_content().get_text()), str(r.get_child_at(1).get_text())] for r in rows_in(page)]
+        return [[" ".join(words_in(r.get_child_at(0))), str(r.get_child_at(1).get_text())] for r in rows_in(page)]
+
+    def words_in(widget):  # (#3122: each key is a sign of its own)
+        if isinstance(widget, u.TextBlock):
+            return [str(widget.get_text())]
+        inner = widget.get_all_children() if hasattr(widget, "get_all_children") else [widget.get_content()]
+        return [w for child in inner for w in words_in(child)]
 
     def key(name, down):
         u.SystemLibrary.execute_console_command(state["game"], f"Input.+key {name} 1" if down else f"Input.-key {name}", state["pc"])
@@ -161,8 +167,7 @@ def run():
         rows = shown_rows()
         result["rows"] = rows
         check("the controls are the contract's Windows rows, in order", rows == expected, shown=rows)
-        page_texts = [str(t.get_text()) for t in menu().get_editor_property("Pages").get_active_widget().get_all_children()[:2]
-                      if isinstance(t, u.TextBlock)]
+        page_texts = [text("ControlsTitle"), text("ControlsIntro")]
         check("its title and intro", page_texts == [HELP["page"]["title"], HELP["page"]["intro"]], texts=page_texts)
         yield from picture("unreal-help-new-profile")
         scroll = menu().get_editor_property("ControlsScrollHolder").get_content()
@@ -175,10 +180,9 @@ def run():
         click("BtnControlsBack")
         yield from frames(3)
         s = menu_state()
-        main_texts = [str(t.get_text()) for t in menu().get_editor_property("Pages").get_child_at(0).get_all_children() if isinstance(t, u.TextBlock)]
-        highlights = next((t for t in main_texts if "·" in t), None)
+        highlights = [text(f"Highlight{i}") for i in range(len(HELP["intro"]["highlights"]))]
         check("Tillbaka: the web's introduction", s["page"] == 0 and s["kicker"] == intro["kicker"] and s["title"] == intro["title"]
-              and s["desc"] == intro["desc"] and highlights == " · ".join(HELP["intro"]["highlights"]), state=s, highlights=highlights)
+              and s["desc"] == intro["desc"] and highlights == HELP["intro"]["highlights"], state=s, highlights=highlights)
         yield from picture("unreal-intro-start")
         click("BtnPlay")
         yield from frames(3)

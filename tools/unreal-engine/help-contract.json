@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "sources": {
-    "tools/unreal-engine/help-contract.mjs": "081252a848f51ad88170a9685d9fe3d6de0ec7cccc535eb434ac5a892610c71a"
+    "tools/unreal-engine/help-contract.mjs": "5c8afd15ee5f61482160539e2d75dd24725b184aeaf1b8306da53166a3389ccd"
   },
   "intro": {
     "start": {
@@ -94,7 +94,7 @@
   ],
   "page": {
     "title": "Kontroller",
-    "intro": "Så styr du Lunden i Windows. Sidan finns kvar under Kontroller i menyn.",
+    "intro": "Så styr du Lunden i Windows. Sidan finns kvar under Inställningar & kontroller i menyn.",
     "sections": {
       "keyboard": "Tangentbord och mus",
       "pad": "Handkontroll"
