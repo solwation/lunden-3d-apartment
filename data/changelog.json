@@ -1,4 +1,5 @@
 [
+  {"id": 1950, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet visar Djurboken hela korten, och menyn syns inte längre bakom den.", "issues": [2971]},
   {"id": 1949, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet fungerar vänsterklicket även efter att du lagt tillbaka TV-fjärren.", "issues": [3118]},
   {"id": 1948, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet har affischerna sin koreanska text i stället för tomma rutor.", "issues": [3115]},
   {"id": 1947, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet ser du också när E kan ta upp en sak eller klappa katten.", "issues": [3117]},

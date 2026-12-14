@@ -1949,7 +1949,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
 - **Extension list** `tools/unreal-engine/ui-extensions.json` (`formatVersion` 1, decided here). `menuButtons`
   `{name, label, widget, owner, what}`: a button `Ext<name>` on the main page, between Inställningar and Avsluta, that
   creates `widget` (a UserWidget class) with the menu's player as owner at Z 20 over the open menu; the widget removes
-  itself when done and the menu keeps the input. #2291 adds its appearance button here. The `Privacy` row uses
+  itself when done and the menu keeps the input. The menu's card is invisible (opacity 0) while the
+  widget is in the viewport (`Extension`, `RestoreCard` on Tick, #2971). #2291 adds its appearance button here. The `Privacy` row uses
   `page: Privacy` in place of `widget`. It opens a scrollable page in the start/pause widget, with Page Up, Page Down
   and Back. The UI builder reads the shared room description directly from the static web dialog in `index.html`
   (`data-privacy="shared"`) and appends its Windows-only template. The rendered text contributes to the build stamp.

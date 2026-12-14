@@ -1793,7 +1793,8 @@ def menu(extensions, privacy, help_spec):
     root.set_visibility(u.SlateVisibility.VISIBLE)
 
     hud_bp = ASSETS.load_asset(HUD)
-    variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL})
+    variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL,
+                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class())})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
     save_lib = class_path(SAVE_LIBRARY)
@@ -2046,6 +2047,10 @@ def menu(extensions, privacy, help_spec):
     g, _, _ = function(wbp, "Quit")
     g.run("KismetSystemLibrary:QuitGame", SpecificPlayer=owner(g), QuitPreference="Quit", bIgnorePlatformRestrictions=False)
 
+    def card_widget(g):  # Pages sits in CardWidth in Card (neither is a Blueprint variable)
+        width = g.pure("/Script/UMG.Widget:GetParent", target=g.get("Pages"))
+        return g.pure("/Script/UMG.Widget:GetParent", target=width)
+
     # OpenExtension(Widget): a menuButtons row's widget over the menu (it removes itself when done; the menu stays)
     g, p, _ = function(wbp, "OpenExtension", [("Widget", BP.get_class_reference_type(u.UserWidget.static_class()))])
     made = g.named("UserInterface|CreateWidget")
@@ -2053,6 +2058,16 @@ def menu(extensions, privacy, help_spec):
     link(p["Widget"], inp(made, "Class"))
     link(owner(g), inp(made, "OwningPlayer"))
     g.run("/Script/UMG.UserWidget:AddToViewport", target=out(made, "ReturnValue"), ZOrder=20)
+    g.set("Extension", out(made, "ReturnValue"))
+    g.run("/Script/UMG.Widget:SetRenderOpacity", target=card_widget(g), InOpacity=0.0)
+
+    # RestoreCard(): #2971: the menu's card is invisible under an extension (smaller ones showed it around their edges)
+    # and back when the extension has removed itself; opacity, so the card keeps its layout
+    g, _, _ = function(wbp, "RestoreCard")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Extension")))
+    g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=g.pure("/Script/UMG.Widget:IsInViewport", target=g.get("Extension"))))
+    g.step(g.g.add_set_member_variable_node("Extension"))  # (none)
+    g.run("/Script/UMG.Widget:SetRenderOpacity", target=card_widget(g), InOpacity=1.0)
 
     # OnKeyDown: Escape (pad: B or Start) = Back(); every other key goes on to the focused widget's default handling
     graph = BP.add_function_override(wbp, "OnKeyDown")
@@ -2112,6 +2127,7 @@ def menu(extensions, privacy, help_spec):
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
     ev.run(me + ":UpdateFocusRing")
+    ev.run(me + ":RestoreCard")
 
     # Construct: the buttons' and sliders' events
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)

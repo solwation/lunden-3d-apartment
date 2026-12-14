@@ -16,6 +16,7 @@ UMG = "/Script/UMG."
 ARRAY = "KismetArrayLibrary:"
 INK = u.LinearColor(.10, .145, .105, 1)
 CARD_WIDTH = 300  # three cards a row in CARDS_WIDTH, as the web's dex grid shows several tiles a row (Unreal layout)
+CARD_TEXT = CARD_WIDTH - 2 * 12 - 2  # inside the card's padding
 CARDS_WIDTH, CARDS_HEIGHT = 960, 470
 LABELS = (("size", "Storlek"), ("weight", "Vikt"), ("where", "Plats"), ("when", "När"), ("likes", "Tycker om"))
 WIDGET_REF = pp.BP.get_object_reference_type(u.Widget.static_class())
@@ -83,7 +84,15 @@ def tree(bp, entry, photo, cards, album):
         # #2668: the card opens its page (src/catbinder.js dex-tile button)
         press = add(u.Button, f"CardButton{n}", f"CardSize{n}")
         press.set_background_color(u.LinearColor(.93, .895, .80, 1))
+        style = press.get_editor_property("widget_style")  # #2971: no grey rim: the card fills its button
+        for side in ("normal_padding", "pressed_padding"):
+            style.set_editor_property(side, u.Margin(0, 0, 0, 0))
+        press.set_editor_property("widget_style", style)
         frame = add(u.Border, f"Card{n}", f"CardButton{n}")
+        slot = frame.get_editor_property("slot")
+        slot.set_padding(u.Margin(0, 0, 0, 0))
+        slot.set_horizontal_alignment(u.HorizontalAlignment.H_ALIGN_FILL)
+        slot.set_vertical_alignment(u.VerticalAlignment.V_ALIGN_FILL)
         frame.set_brush_color(u.LinearColor(.93, .895, .80, 1))
         frame.set_padding(u.Margin(12, 9, 12, 10))
         add(u.VerticalBox, f"CardBody{n}", f"Card{n}")
@@ -94,7 +103,8 @@ def tree(bp, entry, photo, cards, album):
             padding(holder(f"{key}Box{n}", f"CardBody{n}"), bottom=4 if key in ("CardSeen", "CardUnseen") else 0)
             block = text(f"{key}{n}", f"{key}Box{n}", words, size, bold)
             if key == "CardInfo":
-                block.set_editor_property("auto_wrap_text", True)
+                # #2971: a fixed width, so the card asks for the wrapped height (auto wrap asked for too little: cut cards)
+                block.set_editor_property("wrap_text_at", CARD_TEXT)
 
     def button(key, parent, words):
         add(u.Button, key, parent)
@@ -240,7 +250,10 @@ def build_widget(save_class, entry, photo, cards, album):
         old = pp.ASSETS.load_asset(WIDGET)
         find = u.EditorUtilityLibrary.find_source_widget_by_name
         if (not find(old, "DetailHolder") or find(old, f"CardSize{len(cards)}") or not find(old, f"CardSize{len(cards) - 1}")
-                or find(old, f"Thumb{album['maxPhotos']}") or not find(old, f"Thumb{album['maxPhotos'] - 1}")) \
+                or find(old, f"Thumb{album['maxPhotos']}") or not find(old, f"Thumb{album['maxPhotos'] - 1}")
+                # #2971: a button made before its card filled it keeps the old padding
+                or find(old, "Card0").get_editor_property("slot").get_editor_property("horizontal_alignment")
+                != u.HorizontalAlignment.H_ALIGN_FILL) \
                 and not pp.ASSETS.delete_asset(WIDGET):
             raise RuntimeError("Could not replace the bestiary widget")
     bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
