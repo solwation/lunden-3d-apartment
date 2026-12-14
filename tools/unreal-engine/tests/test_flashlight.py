@@ -75,10 +75,15 @@ def run():
 
     def press(key):
         game, pc = session["game"], session["pc"]
-        u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
-        yield from frame()
-        u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
-        yield from settle(0.35)
+        for _ in range(3):  # now and then the console's key never reaches the controller: press E again if it counted no use
+            uses = pc.get_editor_property("HandUses")
+            u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
+            yield from frame()
+            u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
+            yield from settle(0.35)
+            if key != "E" or pc.get_editor_property("HandUses") != uses:
+                return
+            u.log_warning("LUNDEN_FLASHLIGHT the E press was lost")
 
     def aim(target):
         eye = session["camera"].get_camera_location()
