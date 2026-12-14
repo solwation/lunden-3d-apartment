@@ -509,7 +509,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     if dishes:
         h = dishes_hand.try_use(h, acted)  # #2651: a washable thing at a wash tap, before the stores and the put-down
     if handwash:
-        h = handwash_hand.try_use(h, acted)  # #2653: a free hand washes at a running basin tap or dries on a towel
+        h = handwash_hand.try_use(h, acted_reach)  # #2653: a free hand opens, washes at or shuts a basin tap, or dries on a towel (#2823: the rub ends the reach, as Hand.rub does)
     # #2814: a stored thing (src/stores.js) goes into the free slot of any store nearest the view, before TryTake (a plate
     # aimed at its stack is not swapped for the one under it); at a shut front E opens it and the thing stays in the
     # hand, as the web's store target only exists while open; the press still counts as a use, so its repeats within

@@ -96,6 +96,11 @@ def _inv_dir(g, cam_t, cam_loc, world_dir):
     return g.op("InverseTransformLocation", T=cam_t, Location=g.op("Add_VectorVector", A=cam_loc, B=world_dir))
 
 
+def _vmul(g, vec, scalar):
+    """Scale a vector by a float pin or literal (avoids UE5 promotable Multiply_VectorFloat literal-zero quirk)."""
+    return g.op("Multiply_VectorVector", A=vec, B=g.op("MakeVector", X=scalar, Y=scalar, Z=scalar))
+
+
 def _set_side_transforms(g, part_arr_pin, mirrored_pin, hand_mesh_pin,
                          hand_loc, hand_x, hand_z,
                          cuff_loc, arm_loc, arm_x, arm_z, arm_scale_y):
@@ -217,7 +222,7 @@ def build(bp, me, camera, contract):
     d = _local(g, "DeltaV", pp.VEC, g.op("Subtract_VectorVector", A=local_p, B=rest_v))
     dlen = _local(g, "DeltaLen", pp.REAL, g.op("VSize", A=d))
     clamped = g.op("SelectVector",
-                   A=g.op("Multiply_VectorFloat", A=_get(g, "DeltaV"), B=g.op("Divide_DoubleDouble", A=reach_cm, B=g.op("FMax", A=dlen, B=0.001))),
+                   A=_vmul(g, _get(g, "DeltaV"), g.op("Divide_DoubleDouble", A=reach_cm, B=g.op("FMax", A=dlen, B=0.001))),
                    B=_get(g, "DeltaV"),
                    bPickA=g.op("Greater_DoubleDouble", A=_get(g, "DeltaLen"), B=reach_cm))
     g.set("ReachTo", g.op("Add_VectorVector", A=rest_v, B=clamped))
@@ -296,7 +301,7 @@ def build(bp, me, camera, contract):
     x0 = _local(g, "X0", pp.VEC, g.op("Normal", A=g.op("Cross_VectorVector", A=y_axis, B=up_v)))
     z0 = _local(g, "Z0", pp.VEC, g.op("Cross_VectorVector", A=x0, B=_get(g, "YAxis")))
     is_pet = g.op("EqualEqual_IntInt", A=p["Mode"], B=2)
-    x_axis = _local(g, "XAxis", pp.VEC, g.op("SelectVector", A=g.op("Multiply_VectorFloat", A=z0, B=-1.0), B=_get(g, "X0"), bPickA=is_pet))
+    x_axis = _local(g, "XAxis", pp.VEC, g.op("SelectVector", A=_vmul(g, z0, -1.0), B=_get(g, "X0"), bPickA=is_pet))
     z_axis = _local(g, "ZAxis", pp.VEC, g.op("SelectVector", A=_get(g, "X0"), B=_get(g, "Z0"), bPickA=is_pet))
 
     is_grip = g.op("EqualEqual_IntInt", A=p["Mode"], B=0)
@@ -305,12 +310,10 @@ def build(bp, me, camera, contract):
     cy = g.op("SelectFloat", A=c_grip[1], B=g.op("SelectFloat", A=c_reach[1], B=c_palm[1], bPickA=is_reach), bPickA=is_grip)
     cz = g.op("SelectFloat", A=c_grip[2], B=g.op("SelectFloat", A=c_reach[2], B=c_palm[2], bPickA=is_reach), bPickA=is_grip)
     off = g.op("Add_VectorVector",
-               A=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=x_axis, B=cx),
-                      B=g.op("Multiply_VectorFloat", A=_get(g, "YAxis"), B=cy)),
-               B=g.op("Multiply_VectorFloat", A=z_axis, B=cz))
+               A=g.op("Add_VectorVector", A=_vmul(g, x_axis, cx), B=_vmul(g, _get(g, "YAxis"), cy)),
+               B=_vmul(g, z_axis, cz))
     hand_loc = _local(g, "HandLoc", pp.VEC, g.op("Subtract_VectorVector", A=_get(g, "AtWork"), B=off))
-    cuff_loc = _local(g, "CuffLoc", pp.VEC, g.op("Subtract_VectorVector", A=hand_loc,
-                                                 B=g.op("Multiply_VectorFloat", A=_get(g, "YAxis"), B=cuff_cm)))
+    cuff_loc = _local(g, "CuffLoc", pp.VEC, g.op("Subtract_VectorVector", A=hand_loc, B=_vmul(g, _get(g, "YAxis"), cuff_cm)))
     arm_vec = _local(g, "ArmVec", pp.VEC, g.op("Subtract_VectorVector", A=cuff_loc, B=shoulder))
     arm_len = g.op("VSize", A=arm_vec)
     arm_y = _local(g, "ArmY", pp.VEC, g.op("Normal", A=_get(g, "ArmVec")))
@@ -343,28 +346,26 @@ def build(bp, me, camera, contract):
     bz = _local(g, "BZ", pp.VEC, g.op("GetUpVector", InRot=p["BikeRot"]))
     world_at = g.op("Add_VectorVector", A=p["BikeLoc"],
                     B=g.op("Add_VectorVector",
-                           A=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=bx, B=bike_g[0]),
-                                  B=g.op("Multiply_VectorFloat", A=by, B=g.op("Multiply_DoubleDouble", A=sign, B=bike_g[1]))),
-                           B=g.op("Multiply_VectorFloat", A=bz, B=bike_g[2])))
+                           A=g.op("Add_VectorVector", A=_vmul(g, bx, bike_g[0]),
+                                  B=_vmul(g, by, g.op("Multiply_DoubleDouble", A=sign, B=bike_g[1]))),
+                           B=_vmul(g, bz, bike_g[2])))
     at_raw = g.op("InverseTransformLocation", T=p["CamT"], Location=world_at)
     fwd_raw = _inv_dir(g, p["CamT"], p["CamLoc"], _get(g, "BX"))
     in_raw = _inv_dir(g, p["CamT"], p["CamLoc"],
-                      g.op("Multiply_VectorFloat", A=_get(g, "BY"), B=g.op("Multiply_DoubleDouble", A=_get(g, "Sign"), B=-1.0)))
+                      _vmul(g, _get(g, "BY"), g.op("Multiply_DoubleDouble", A=_get(g, "Sign"), B=-1.0)))
 
     at = _local(g, "AtB", pp.VEC, g.op("SelectVector", A=_mirror_vec(g, at_raw), B=at_raw, bPickA=p["Mirrored"]))
     fwd = _local(g, "FwdB", pp.VEC, g.op("SelectVector", A=_mirror_vec(g, fwd_raw), B=fwd_raw, bPickA=p["Mirrored"]))
     z_axis = _local(g, "ZB", pp.VEC, g.op("Normal", A=g.op("SelectVector", A=_mirror_vec(g, in_raw), B=in_raw, bPickA=p["Mirrored"])))
     y_axis = _local(g, "YB", pp.VEC, g.op("Normal", A=g.op("Subtract_VectorVector", A=fwd,
-                                                           B=g.op("Multiply_VectorFloat", A=z_axis, B=g.op("Dot_VectorVector", A=_get(g, "FwdB"), B=_get(g, "ZB"))))))
+                                                           B=_vmul(g, z_axis, g.op("Dot_VectorVector", A=_get(g, "FwdB"), B=_get(g, "ZB"))))))
     x_axis = _local(g, "XB", pp.VEC, g.op("Normal", A=g.op("Cross_VectorVector", A=y_axis, B=_get(g, "ZB"))))
 
     off = g.op("Add_VectorVector",
-               A=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=x_axis, B=c_grip[0]),
-                      B=g.op("Multiply_VectorFloat", A=_get(g, "YB"), B=c_grip[1])),
-               B=g.op("Multiply_VectorFloat", A=_get(g, "ZB"), B=c_grip[2]))
+               A=g.op("Add_VectorVector", A=_vmul(g, x_axis, c_grip[0]), B=_vmul(g, _get(g, "YB"), c_grip[1])),
+               B=_vmul(g, _get(g, "ZB"), c_grip[2]))
     hand_loc = _local(g, "HLoc", pp.VEC, g.op("Subtract_VectorVector", A=at, B=off))
-    cuff_loc = _local(g, "CLoc", pp.VEC, g.op("Subtract_VectorVector", A=hand_loc,
-                                              B=g.op("Multiply_VectorFloat", A=_get(g, "YB"), B=cuff_cm)))
+    cuff_loc = _local(g, "CLoc", pp.VEC, g.op("Subtract_VectorVector", A=hand_loc, B=_vmul(g, _get(g, "YB"), cuff_cm)))
     shoulder = g.op("MakeVector", X=K["shoulder"][0], Y=K["shoulder"][1], Z=K["shoulder"][2])
     up_v = g.op("MakeVector", X=0.0, Y=0.0, Z=1.0)
     arm_vec = _local(g, "AVec", pp.VEC, g.op("Subtract_VectorVector", A=cuff_loc, B=shoulder))
@@ -529,9 +530,9 @@ def build(bp, me, camera, contract):
         g.set("ActiveHandMode", 5)
         rub_local = _local(g, "RubL", pp.VEC, g.op("InverseTransformLocation", T=_get(g, "CamT"), Location=g.get("RubAt", wash_cp, wash)))
         rlen = g.op("VSize", A=rub_local)
-        at_c = _local(g, "RubClamp", pp.VEC, g.op("Multiply_VectorFloat", A=_get(g, "RubL"),
-                                                  B=g.op("SelectFloat", A=g.op("Divide_DoubleDouble", A=float(rub_k["reachCm"]), B=g.op("FMax", A=rlen, B=0.01)),
-                                                         B=1.0, bPickA=g.op("Greater_DoubleDouble", A=rlen, B=float(rub_k["reachCm"])))))
+        at_c = _local(g, "RubClamp", pp.VEC, _vmul(g, _get(g, "RubL"),
+                                                  g.op("SelectFloat", A=g.op("Divide_DoubleDouble", A=float(rub_k["reachCm"]), B=g.op("FMax", A=rlen, B=0.01)),
+                                                       B=1.0, bPickA=g.op("Greater_DoubleDouble", A=rlen, B=float(rub_k["reachCm"])))))
         ax, ay, az = _split(g, at_c)
         ahead = _local(g, "RubAhead", pp.REAL, g.op("FMax", A=ax, B=float(rub_k["aheadMinCm"])))
         up_r = g.op("FMin", A=float(rub_k["aboveMaxCm"]),

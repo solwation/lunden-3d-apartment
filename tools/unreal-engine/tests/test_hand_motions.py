@@ -15,6 +15,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
+sys.path.insert(0, str(TOOLS / "python"))
 import player_view  # noqa: E402
 import save_isolation  # noqa: E402
 from png_export import export_png  # noqa: E402
@@ -185,7 +186,7 @@ def run():
         look_by_name = {f["name"]: f for f in CONTRACT["fixtures"]["looks"]}
         # Custom look 1: dark skin (9), red long sleeves (10), gold right ring (9, metal 0), left classic watch (1)
         lk1 = look_by_name["dark-red-long-gold-right-ring-left-watch"]
-        u.get_default_object(save_lib).call_method("SetLookCode", (lk1["code"],))
+        u.get_default_object(save_lib).call_method("SetLookCode", (lk1["code"], game))
         yield from seconds(0.15)
         skin_mid = hand.get_editor_property("SkinMID")
         sleeve_mid = hand.get_editor_property("SleeveMID")
@@ -216,7 +217,7 @@ def run():
 
         # Custom look 2: light skin (0), short sleeves (bare arm, no cuff), silver metal (1), right bracelet (5) + right sport watch (6)
         lk2 = look_by_name["light-short-silver-left-ring-right-bracelet-watch"]
-        u.get_default_object(save_lib).call_method("SetLookCode", (lk2["code"],))
+        u.get_default_object(save_lib).call_method("SetLookCode", (lk2["code"], game))
         yield from seconds(0.15)
         metal_col2 = metal_mid.get_vector_parameter_value("MetalColor")
         want_metal2 = CONTRACT["colours"]["palettes"]["metal"][1]["linear"]
@@ -236,7 +237,7 @@ def run():
             result["views"]["look-bare-watch-bracelet"] = picture(game, pawn, hand, "unreal-look-bare-watch-bracelet")
 
         # Switch back to look 1 for the motion views (high contrast dark skin + red sleeve + gold right ring + left watch)
-        u.get_default_object(save_lib).call_method("SetLookCode", (lk1["code"],))
+        u.get_default_object(save_lib).call_method("SetLookCode", (lk1["code"], game))
         yield from seconds(0.15)
 
         # Put remote back home
@@ -244,7 +245,7 @@ def run():
         yield from press(0.3)
         say("remote returned home", hand.get_editor_property("Held") == -1 and hand.get_editor_property("ActiveHandMode") == 0)
 
-        # --- 2. Reach motion (E on a door/cabinet/tap with empty hand) ---
+        # --- 2. Reach motion (E on a shut tap / BP_LundenSwingDoor with empty hand) ---
         tap_row = next(row for row in M["interaction"]["taps"] if row["id"] == "tap_blandaren_l0_x42_z468")
         tap = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + tap_row["id"])[0]
         tap_pt = u.Vector(*tap_row["pick"]["unreal"])
@@ -252,52 +253,60 @@ def run():
             yield from stand(tap_pt.x + dx, tap_pt.y + dy, 1.4, tap_pt)
             hand.call_method("Look")
             hit = hand.get_editor_property("HitActor")
-            if hit and hit.get_attach_parent_actor() == tap:
+            if hit and hit.get_attach_parent_actor() == tap and hand.get_editor_property("HitDistance") > 60.0:
                 break
         if tap.get_editor_property("TargetOpen"):
             tap.call_method("CloseDoor")
             yield from seconds(0.4)
-        # Press E on shut tap -> opens tap AND starts hand.reach (ActiveHandMode == 6)
-        # Note: HandWash.TryUse handles the shut tap directly, so also verify StartReach on a real door!
-        door_row = next(d for d in M["doors"] if d["zone"] == "l1007" and d["kind"] == "swing")
-        door_actor = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + door_row["id"])[0] if u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + door_row["id"]) else None
-        # Trigger reach directly via E on a nearby kitchen/hall door or swing door
-        all_doors = u.GameplayStatics.get_all_actors_of_class(
-            game, u.load_class(None, "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.BP_LundenSwingDoor_C"))
-        swing = next((d for d in all_doors if d.get_editor_property("Kind") == 0 and d.get_actor_location().z < 200), None)
+        # Press E on shut tap -> opens tap AND triggers StartReach(HitPoint) with spread open hand (ActiveHandMode == 6)
+        key("E", 1)
+        yield
+        key("E", 0)
         reach_ok = False
-        if swing:
-            sp = swing.get_actor_location()
-            for dx, dy in ((95, 0), (-95, 0), (0, 95), (0, -95), (70, 70), (-70, -70)):
-                yield from stand(sp.x + dx, sp.y + dy, 1.4, u.Vector(sp.x, sp.y, sp.z + 100))
-                hand.call_method("Look")
-                hit = hand.get_editor_property("HitActor")
-                if hit and hit.get_attach_parent_actor() == swing:
-                    key("E", 1)
-                    yield
-                    key("E", 0)
-                    # Advance ~0.18 s to mid-reach (sin(pi * 0.45) ~ 0.99, fingers spread)
-                    yield from seconds(0.18)
-                    reach_ok = (hand.get_editor_property("ActiveHandMode") == 6
-                                and rparts[0].is_visible()
-                                and rparts[0].static_mesh.get_name() == "SM_LundenHand_spread"
-                                and not lparts[0].is_visible())
-                    if RHI and reach_ok:
-                        result["views"]["reach"] = picture(game, pawn, hand, "unreal-reach")
-                    break
-        say("reach animation plays on E for swing door with spread hand", reach_ok,
+        r_loc = [0.0, 0.0, 0.0]
+        for _ in range(40):
+            yield
+            rt = hand.get_editor_property("ReachT")
+            if hand.get_editor_property("ActiveHandMode") == 6 and 0.30 <= rt < 0.70:
+                r_loc = [round(v, 2) for v in rparts[0].get_editor_property("relative_location").to_tuple()]
+                reach_ok = (rparts[0].is_visible()
+                            and rparts[0].static_mesh.get_name() == "SM_LundenHand_spread"
+                            and not lparts[0].is_visible()
+                            and r_loc[0] > 40.0 and r_loc[2] > -45.0)
+                if RHI and reach_ok:
+                    result["views"]["reach"] = picture(game, pawn, hand, "unreal-reach")
+                break
+        say("reach animation plays on E for tap/door with spread hand", reach_ok,
             mode=hand.get_editor_property("ActiveHandMode"),
-            mesh=rparts[0].static_mesh.get_name() if rparts[0].static_mesh else None)
-        yield from seconds(0.4)
+            reachT=round(hand.get_editor_property("ReachT"), 3),
+            mesh=rparts[0].static_mesh.get_name() if rparts[0].static_mesh else None,
+            rLoc=r_loc)
+        yield from seconds(0.5)
         say("reach hides again after 0.4 s", hand.get_editor_property("ActiveHandMode") == 0 and not rparts[0].is_visible())
 
-        # --- 3. Wash hands (both full arms + cuffs + avatar look + water drops) ---
-        for dx, dy in ((90, 0), (0, -95), (0, 95), (60, 40), (60, -40), (-60, 40), (-60, -40), (45, 0)):
-            yield from stand(tap_pt.x + dx, tap_pt.y + dy, 1.4, tap_pt)
-            hand.call_method("Look")
-            hit = hand.get_editor_property("HitActor")
-            if hit and hit.get_attach_parent_actor() == tap:
+        # The front door goes through the hand's fall-through to UseDoor, not through another component's TryUse
+        door_row = next(d for d in M["doors"] if d["id"] == "door_l0_x80_z0")
+        door = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + door_row["id"])[0]
+        hinge = door_row["hinge"]["unreal"]
+        mid = u.Vector(hinge[0] + door_row["width"] * 50, hinge[1], 110)
+        yield from stand(mid.x, mid.y + 95, hinge[2] + 1.4, mid)
+        was_open = door.get_editor_property("TargetOpen")
+        key("E", 1)
+        yield
+        key("E", 0)
+        door_reach = False
+        for _ in range(40):
+            yield
+            if hand.get_editor_property("ActiveHandMode") == 6 and 0.30 <= hand.get_editor_property("ReachT") < 0.70:
+                door_reach = rparts[0].is_visible() and not lparts[0].is_visible()
                 break
+        say("reach plays on E for the front door, which still opens",
+            door_reach and door.get_editor_property("TargetOpen") != was_open,
+            mode=hand.get_editor_property("ActiveHandMode"), reachT=round(hand.get_editor_property("ReachT"), 3),
+            wasOpen=was_open, open=door.get_editor_property("TargetOpen"))
+        yield from seconds(0.6)
+
+        # --- 3. Wash hands (both full arms + cuffs + avatar look + water drops) ---
         if not tap.get_editor_property("TargetOpen"):
             yield from press(0.4)
         yield from press(0.85)
@@ -333,7 +342,7 @@ def run():
             fig.set_actor_hidden_in_game(False)
             cat.set_editor_properties({"Visible": True, "Carried": False, "Leaving": False, "Released": False,
                                        "PetT": 0.0, "Figure": 0, "Rest": 0})
-            yield from stand(340, 880, 1.4, u.Vector(cat_pos.x, cat_pos.y, 24.0))
+            yield from stand(340, 895, 1.4, u.Vector(cat_pos.x, cat_pos.y, 24.0))
             yield from press(0.4)
             say("petting indoor cat shows palm-down right hand stroking cat (curl 0.15)",
                 hand.get_editor_property("ActiveHandMode") == 4
@@ -343,7 +352,8 @@ def run():
                 and rparts[0].static_mesh.get_name() == "SM_LundenHand_015",
                 mode=hand.get_editor_property("ActiveHandMode"),
                 petT=round(cat.get_editor_property("PetT"), 2),
-                mesh=rparts[0].static_mesh.get_name() if rparts[0].static_mesh else None)
+                mesh=rparts[0].static_mesh.get_name() if rparts[0].static_mesh else None,
+                rLoc=[round(v, 2) for v in rparts[0].get_editor_property("relative_location").to_tuple()])
             if RHI:
                 result["views"]["pet"] = picture(game, pawn, hand, "unreal-pet")
 
@@ -380,7 +390,15 @@ def run():
             movement.stop_movement_immediately()
             yield from seconds(0.4)
             bike_ctl.call_method("Mount")
-            yield from seconds(0.35)
+            yield from seconds(0.25)
+            # Tilt camera toward the handlebars (-38 deg) so both gripping hands, cuffs, bar and courtyard are framed
+            cur_rot = pc.get_control_rotation()
+            pc.set_control_rotation(u.Rotator(0.0, -38.0, cur_rot.yaw))
+            # Step explicit ticks so PlayerCameraManager AND BPC_LundenHand.EventTick both sync to -38 deg
+            for _ in range(10):
+                yield
+            r_bloc = [round(v, 2) for v in rparts[0].get_editor_property("relative_location").to_tuple()]
+            l_bloc = [round(v, 2) for v in lparts[0].get_editor_property("relative_location").to_tuple()]
             say("riding bicycle shows both hands gripping handlebars (curl 1.00)",
                 bike_ctl.get_editor_property("Active") is True
                 and hand.get_editor_property("ActiveHandMode") == 1
@@ -389,11 +407,13 @@ def run():
                 and rparts[0].static_mesh.get_name() == "SM_LundenHand_100"
                 and lparts[0].static_mesh.get_name() == "SM_LundenHand_100"
                 and r_ring.is_visible()
-                and l_watch.is_visible(),
+                and l_watch.is_visible()
+                and r_bloc[0] > 50.0 and -50.0 < r_bloc[2] < -20.0
+                and abs(r_bloc[1] - 25.0) < 6.0 and abs(l_bloc[1] + 25.0) < 6.0,
                 mode=hand.get_editor_property("ActiveHandMode"),
                 active=bike_ctl.get_editor_property("Active"),
-                rLoc=[round(v, 2) for v in rparts[0].get_editor_property("relative_location").to_tuple()],
-                lLoc=[round(v, 2) for v in lparts[0].get_editor_property("relative_location").to_tuple()])
+                rLoc=r_bloc,
+                lLoc=l_bloc)
             if RHI:
                 result["views"]["bike"] = picture(game, pawn, hand, "unreal-bike")
             bike_ctl.call_method("Dismount")

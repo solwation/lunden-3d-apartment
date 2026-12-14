@@ -127,11 +127,14 @@ def build(bp, me):
     _local(g, "Stop", pp.BOOL, False)
     k, finished = g.count(0, 2)
     g.branch(g.op("Not_PreBool", A=_get_local(g, "Stop")))
-    ch = g.pure(S + "GetSubstring", SourceString=p["Ext"],
-                StartIndex=g.op("Add_IntInt", A=g.op("Add_IntInt", A=_get_local(g, "Idx"), B=1), B=k), Length=1)
-    d = _local(g, "Digit", pp.INT, g.pure(S + "FindSubstring", SearchIn="0123456789", Substring=ch,
+    ch = _local(g, "Ch", pp.STRING, g.pure(S + "GetSubstring", SourceString=p["Ext"],
+                StartIndex=g.op("Add_IntInt", A=g.op("Add_IntInt", A=_get_local(g, "Idx"), B=1), B=k), Length=1))
+    d = _local(g, "Digit", pp.INT, g.pure(S + "FindSubstring", SearchIn="0123456789", Substring=_get_local(g, "Ch"),
                                           bUseCase=True, bSearchFromEnd=False, StartPosition=0))
-    not_digit = g.branch(g.op("GreaterEqual_IntInt", A=d, B=0))
+    # UE5 FindSubstring("0123456789", "") returns 0, so require Len(Ch) == 1 before accepting Digit >= 0.
+    not_digit = g.branch(g.op("BooleanAND",
+                              A=g.op("EqualEqual_IntInt", A=g.pure(S + "Len", S=_get_local(g, "Ch")), B=1),
+                              B=g.op("GreaterEqual_IntInt", A=d, B=0)))
     _set_local(g, "Acc", g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=_get_local(g, "Acc"), B=10), B=_get_local(g, "Digit")))
     _set_local(g, "Seen", True)
     _set_local(g.fork(not_digit, 650), "Stop", True)
