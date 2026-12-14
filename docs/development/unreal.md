@@ -3743,8 +3743,8 @@ game (`src/footballphysics.js advanceFootball`, `footballCommand`):
     goal, out, home), and a header along the view.
 
   `capture-football-air.cjs` takes the web's views of the same states. `test_gamepad_features.py` (pad E, kick, pass,
-  reset) still passes. `test_football.py` (#2351, run with a `FootballStage/measurements.json` and an empty
-  `SaveGames`) fails before the ball part with main's own assets too (the hand holds an item). Results:
+  reset) still passes. `test_football.py` (#2351) runs with plain `-WithRhi` and isolated saves since #3003.
+  Results:
   [docs/verification/2683/](../verification/2683/README.md).
 
 ## Campus football shared with the room (#2684)

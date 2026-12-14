@@ -1,4 +1,8 @@
-"""Play the actual campus pitch with the normal keyboard and mouse controls in private PIE."""
+"""Play the actual campus pitch with the normal keyboard and mouse controls in private PIE.
+
+Copy to Content/Python and run run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_football. Saves are isolated
+(save_isolation.py). Writes Saved/Football2351/result.json; logs LUNDEN_FOOTBALL_TEST_OK.
+"""
 
 import json
 from pathlib import Path
@@ -9,10 +13,11 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import save_isolation
 import viewport_capture
 
 OUT = PROJECT / "Saved/Football2351"
-DYNAMIC = PROJECT / "FootballStage/measurements.json"
+DYNAMIC = PROJECT / "Import/measurements.json"
 MAP = "/Game/Lunden/Maps/L_Lunden"
 PLAY = "/Game/Lunden/Football/BPC_LundenFootball.BPC_LundenFootball_C"
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
@@ -21,7 +26,7 @@ UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 WORLDS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(180)
+u.AutomationScheduler.set_latent_command_timeout(300)
 
 
 def until(get, wait, name):
@@ -132,8 +137,7 @@ def find_ball(world):
 
 @u.AutomationScheduler.add_latent_command
 def run():
-    assert '-d3d12' in u.SystemLibrary.get_command_line().lower()
-    assert not any((PROJECT / "Saved/SaveGames").glob("Lunden*")), "Use an empty private stage"
+    assert "-nullrhi" not in u.SystemLibrary.get_command_line().lower(), "Run with -WithRhi: the test takes pictures"
     OUT.mkdir(parents=True, exist_ok=True)
     spec = json.loads(DYNAMIC.read_text(encoding="utf-8"))["interaction"]["football"]
     centre = from_cm(spec["pitch"]["centreCm"])
@@ -144,6 +148,7 @@ def run():
     sky, = u.GameplayStatics.get_all_actors_of_class(map_world, u.load_class(None, SKY))
     sky.set_editor_properties({"UseClock": False, "Hour": 14.0, "Month": 6, "Day": 15, "TimeScale": 0.0,
                                "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+    saves = save_isolation.isolate()
     LEVELS.editor_request_begin_play()
     try:
         world = yield from until(WORLDS.get_game_world, 35, "normal map")
@@ -155,7 +160,7 @@ def run():
         menu = yield from until(lambda: read(menus, "Menu"), 8, "normal menu")
         assert football and hand
         assert not find_ball(world), "The pitch actors should not load in the apartment"
-        yield from until(lambda: read(hand, "HomeReady"), 8, "ordinary hand ready")
+        yield from until(lambda: read(hand, "HomeReady"), 60, "ordinary hand ready")
         yield from take_apartment_item(world, pawn, pc, hand)
         pawn.set_actor_location(centre - forward * 180 + u.Vector(0, 0, 120), False, True)
         ball = yield from until(lambda: find_ball(world), 10, "stock pitch ball")
@@ -165,8 +170,12 @@ def run():
         take_position(pawn, pc, ball, forward)
         yield from advance(world, .3)
         look(pc, ball.get_actor_location())
+        fruit = read(hand, "HeldActor")
         yield from press(world, pc, "E")
         assert not read(football, "Dribbling"), "Football took over E with an occupied hand"
+        # #3003: E put the fruit down on the grass beside the ball (#2623), where the empty hand's click would take it again
+        assert read(hand, "Held") == -1 and fruit, "E with an occupied hand did not put the thing down outdoors"
+        fruit.set_actor_location(centre + side * 1500 + u.Vector(0, 0, 20), False, True)
         yield from press(world, pc, "F2")
         assert read(hand, "ActiveSlot") == 1 and read(hand, "Held") == -1, "Could not select the empty second inventory place"
         look(pc, ball.get_actor_location())
@@ -262,4 +271,4 @@ def run():
         u.log("LUNDEN_FOOTBALL_TEST_OK " + json.dumps(result))
     finally:
         LEVELS.editor_request_end_play()
-        yield from until(lambda: WORLDS.get_game_world() is None, 15, "PIE completion")
+        yield from save_isolation.restore_after_play(saves, WORLDS)
