@@ -1,5 +1,11 @@
 # #2845: movable furniture whose dependants follow
 
+## The basketball holder (2026-12-15)
+
+The chest stage moves 39 pieces, adding the wall holder: the basketball in it (on none of the hand's tops, the smallest bound
+piece holding it) moves 12 × 12 cm with it and returns. A first build divided a vector by 2.0 that the graph read as (2, 0, 0)
+("Divide by zero" in the log); the box test is now per axis. `test_basketball` ran out of its 480 s latent timeout before any step (#3127; no layout row runs in it).
+
 ## Wall TVs, the laptop and the speakers (2026-12-15)
 
 The chest stage now moves 38 pieces, adding the two bedroom wall TVs (floor anchor at their height, as the web's `usesSupport`

@@ -41,8 +41,8 @@ REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2339's plant, #2647's wall pieces without lamps (winerack, string shelf, painting, pineapple mirror) and the TV bench
 # with the TV on it, #2845's seats, beds, tables, lamps, chests of drawers, the display cabinet, the wardrobe and the vanity with their mirrors,
-# desks, plants, hooks, racks, the smart speakers, the bedrooms' wall TVs, the laptop and the SYMFONISK speakers (their places to sit and lie, tops, the things on them and lights follow, furniture_seats.py). The basketball holder and the support-placed pieces' own
-# placement are not bound yet: their dependants would stay behind.
+# desks, plants, hooks, racks, the smart speakers, the bedrooms' wall TVs, the laptop, the SYMFONISK speakers and the basketball holder (their places to sit and lie, tops, the things on and in
+# them and lights follow, furniture_seats.py). The rugs are not bound yet: the pieces standing on them would keep their lift.
 PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-stringshelf-0-2.15-1.06-0-0",
           "f-painting-0-5.5-11.35-0-0", "f-pineapple-1-0.202-3.645-0-0", "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0",
           "f-armchair-0-0.78-8.38-0-0", "f-ottoman-0-1.33-8.93-0-0", "f-skansnasChair-0-2.995-1.035-0-0", "f-skansnasChair-0-2.995-1.785-0-0",
@@ -64,7 +64,7 @@ PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-strings
           "f-hookrail-1-1.506-4.57-0-0", "f-hookrail-1-3.797-4.51-0-0", "f-hookrail-1-3.849-8.15-0-0", "f-towelhooks-0-0.75-5.140000000000001-0-0",
           "f-towelhooks-0-0.78-4.845-0-0", "f-towelhooks-1-0.395-7.048-0-0", "f-cleaning-0-4.5-6.15-0-0", "f-tv-1-2.61-1.75-0-0",
           "f-tv-1-2.752-2.55-0-0", "f-laptop-1-2.3680000000000003-11.739999999999998-0-0", "f-symfonisk-0-4.48-0.33-0-0",
-          "f-symfonisk-0-4.55-12.3-0-0", "f-symfonisk-1-4.5665000000000004-0.33-0-0")
+          "f-symfonisk-0-4.55-12.3-0-0", "f-symfonisk-1-4.5665000000000004-0.33-0-0", "f-basketholder-1-0.2-0-0")
 FLOOR, WALL, CARRIED = 0, 1, 2
 SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
 WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall
@@ -319,6 +319,7 @@ def bind(actors, by_id, measurements):
             model = by_id[row["id"]]
             boxes.append((row["id"], model, *local_box(model, [model, *model.get_attached_actors(recursively_include_attached_actors=True)])))
     owners = seats.top_owners(boxes, measurements)
+    item_owners = seats.item_owners(boxes, measurements, by_id)
     for web_id in PORTED:
         row = furniture.get(web_id)
         if not row or row["zone"] != "l1007" or row["id"] not in by_id:
@@ -354,7 +355,7 @@ def bind(actors, by_id, measurements):
             "SupportMax": u.Vector(high.x, high.y, high.z + SUPPORT_GAP) if anchor == FLOOR else u.Vector(-1, -1, -1),
             "BaseDrop": origin.z - lowest(originals),
             "PieceName": rules["names"].get(kind, row["name"] or "möbeln"),
-            **seats.props(row, model, measurements, low, high, by_id, owners),
+            **seats.props(row, model, measurements, low, high, by_id, owners, item_owners),
         }
         for key, value in props.items():
             receiver.set_editor_property(key, value)

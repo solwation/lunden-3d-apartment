@@ -319,7 +319,7 @@ def run():
             for a, was in decor.items():
                 assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
             chest_ids = ("nordkisa", "worklamp", "malm", "alex", "nordli", "smastad", "huego", "besta", "klk", "vanity", "tillydesk", "gamingdesk",
-                         "secretary", "nesthub", "nestmini", "photoframe", "palm", "coatrack", "shoerack", "hookrail", "towelhooks", "cleaning", "tv-1", "laptop", "symfonisk")
+                         "secretary", "nesthub", "nestmini", "photoframe", "palm", "coatrack", "shoerack", "hookrail", "towelhooks", "cleaning", "tv-1", "laptop", "symfonisk", "basketholder")
             chests = [r for r in receivers if any("-%s-" % k in r.get_editor_property("FurnitureId") for k in chest_ids)]
             lamped = [r for r in receivers if len(r.get_editor_property("LampTags")) and r not in chests]
             assert len(lamped) >= 8, [r.get_editor_property("FurnitureId") for r in lamped]
@@ -363,7 +363,7 @@ def run():
                     assert light.get_editor_property("light_function_material") == mask, back
                     assert not light.get_editor_property("cast_shadows"), back
             picture("lamp-home", u.Vector(300, 760, 170), lamp_homes[floor_lamp][0] + u.Vector(60, -40, 60))
-            assert len(chests) == 38, [r.get_editor_property("FurnitureId") for r in chests]
+            assert len(chests) == 39, [r.get_editor_property("FurnitureId") for r in chests]
             chest_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
                            for r in chests}
             lit = {str(t): lamp.get_actor_location() for r in chests for t, lamp, _ in lights(r)}
@@ -401,6 +401,13 @@ def run():
             assert not counts["f-worklamp-1-5.3-1.38-0-0"].get("top") and counts["f-nordkisa-1-5.319999999999999-1.38-0-0"].get("top") == 1, counts
             moved_on_chests = [t for t, was in things_before.items() if (thing(t).get_actor_location() - was - nudge).length() < .5]
             result["things on chests"] = moved_on_chests
+            holder = next(r for r in chests if "basketholder" in r.get_editor_property("FurnitureId"))
+            result["holder"] = {"home items": [str(tags[i]) for i in holder.get_editor_property("HomeItems")],
+                                "ball before": str(things_before.get("furn_basketball_l1_x33_z1108")),
+                                "ball now": str(thing("furn_basketball_l1_x33_z1108").get_actor_location()),
+                                "held": hand.get_editor_property("Held"), "slots": list(hand.get_editor_property("SlotItems"))}
+            (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+            assert "furn_basketball_l1_x33_z1108" in moved_on_chests, moved_on_chests  # (the ball in its moved wall holder)
             assert all((thing(t).get_actor_location() - was).length() < .5 or t in moved_on_chests for t, was in things_before.items())
             besta = next(r for r in chests if "besta" in r.get_editor_property("FurnitureId"))
             picture("cabinet", u.Vector(260, 1000, 170), chest_homes[besta][0] + nudge + u.Vector(0, 0, 120))
