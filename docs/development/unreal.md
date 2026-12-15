@@ -165,6 +165,9 @@ tools/unreal-engine/tests/test_nerf_shared.py PIE over the real bridge: the weap
                                    with `to`, a miss, no foe unarmed, its dart, our hit, our hurt; Saved/NerfShared2715
 tools/unreal-engine/tests/nerf-shared-web.cjs the web side: the real page sees the Unreal player armed, its dart, our receipt and hurt
 tools/unreal-engine/tests/nerf-web-client.mjs a web player for unreal/Launcher.Tests/NerfSharedTests.cs (local cloudflare/dev.mjs)
+tools/unreal-engine/python/drawing_panel.py   (#2854) WBP_LundenDrawPanel for BPC_LundenDrawings' drawing mode: the nine crayons,
+                                   Sudda allt, Ta teckningen, Klar; a click sets `Action` (the component reads it)
+tools/drawingpaper2854browser.cjs             a fresh browser reads the desk paper test_drawings left on a loopback Worker
 tools/unreal-engine/python/build_graffiti.py  (#2992) BP_LundenGraffiti on the Interaction level: the shared spray paint from the
                                    launcher's graffiti.csv as one instanced component, AddSpot for the painter; SharedGraffiti.cs
 tools/unreal-engine/tests/test_graffiti.py    PIE: graffiti.csv drawn, AddSpot's `shared gf` packet, no doubles, expiry; Saved/Graffiti2992
@@ -1345,21 +1348,22 @@ soft landing, the suit and swimming (not ported).
 
 Results: [docs/verification/2719/](../verification/2719/README.md).
 
-### Shared drawings (#2340, #2637, #2638)
+### Shared drawings (#2340, #2637, #2638, #2854)
 
 `BPC_LundenDrawings` (controller, row `Drawings`, `python/build_drawings.py`) shows the shared wall drawings from the
 launcher's drawing bridge (`unreal/Launcher/DrawingBridge.cs`, a private folder of numbered request and response
 string tables; the launcher talks to the web's Worker `/drawings` and `/paper`). Since #2637 the player can also tape
 drawings up (`python/drawing_hand.py`). The component polls E and the pad's X itself and calls `TryUse()`:
 
-- hand empty (`BPC_LundenHand.Held < 0`), aiming at the Sovrum 3 desk: a sheet goes into the view and a blank sheet
-  lies on the desk. The desk's drawing mode is not ported yet, so the sheet holds a synthetic crayon picture drawn
-  into an 840 × 594 render target (`DRAWING.px`), in the next of `DRAWING.colors`;
+- hand empty (`BPC_LundenHand.Held < 0`), aiming at the Sovrum 3 desk: the drawing mode (#2854, below). Its
+  "Ta teckningen" (T) puts the drawn sheet into the view and leaves a fresh sheet on the desk;
 - holding a sheet, aiming at a valid wall: it is up at once (local first, `LocalUpdated` keeps an older snapshot from
   moving it back) and the bridge sends `PUT /drawings/<id>`. A new sheet goes with its PNG (`drawing-input-<n>.png`,
   the web's 300 KiB limit is checked by the launcher), a moved one without an image;
 - hand empty, aiming at a taped drawing: it comes down into the view and keeps its id;
-- holding a drawing taken down, aiming at the desk: it is thrown away for everyone (`DELETE /drawings/<id>`).
+- holding a sheet, aiming at the desk: it lies on the desk again and is saved as the shared paper
+  (`HeldDrawing.putBack`). A drawing taken down is first thrown away for everyone (`DELETE /drawings/<id>`), or, when
+  the desk already holds a drawing, goes back up where it was (`Rehang`, nothing sent).
 
 The spot check follows `Posters.spot()` and `flat()`: an upright surface (|normal z| ≤ 0.08) within `HOLD.reach`,
 not a door, window sash or switch interactable, whose nine probes over the sheet all meet the same component 3 cm in
@@ -1384,13 +1388,38 @@ is no wall), the top bunk's underside takes a drawing with its top towards the v
 thirty-first is refused with the web's text and a drawing carries its level. The launcher's `DrawingBridge` keeps a
 change the Worker cannot take now (no network, 429, 5xx) and sends it again (2 s, doubling to 60 s, while the launcher
 runs), later changes waiting behind it, reads answered meanwhile (src/cloud.js local first). Not ported yet: keeping
-clear of the changelog note on the freezer door (`overNote`), drawing with the crayons at the desk and the shared desk
-sheet (`/paper`, #2854). A move sends a new `time`, so web clients redraw
+clear of the changelog note on the freezer door (`overNote`). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
 Two graph pitfalls found here: a number literal set on a promotable operator's pin (vector × float, double + double)
 is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt`; and a
 pure node is evaluated again at every use, so a value that a later step changes (`HeldImage`, a `Map_Find` before
 `Map_Remove`) is kept in a variable first.
+
+The desk's drawing mode (#2854, `src/drawing.js`, main.js `beginDraw`) lives in the same component. `BeginDraw` blends
+the view in 0.5 s (cubic, the web's smoothstep) to a `CameraActor` `DRAWING.eye` (30 cm) over the sheet looking
+straight down with north up, at the player's own field of view; look and move input are ignored and the mouse is free.
+`WBP_LundenDrawPanel` (`python/drawing_panel.py`, index.html `#draw-panel`) shows the nine crayons and "Sudda allt",
+"Ta teckningen (T)" and "Klar (E)". The mode runs with UI-only input like the game's other panels, so no other component
+sees its keys (with game input, E would also have seated the player on the desk chair): the panel takes E, Esc and the
+pad's X (done), T (take) and 1–9 (a crayon) in `OnPreviewKeyDown`, and its full-view root takes the left mouse button
+(`MouseDown`). A click or key only sets the panel's `Action`, which `DrawTick` reads each frame. The left mouse button draws:
+`PixelAt` deprojects the pointer onto the sheet's plane (20 canvas px per cm), and `Stroke` is `Drawing.stroke`: every
+1.5 px four dabs scattered over `DRAWING.width`, each a 2.25–6.75 px disc (`T_LundenCrayonDab`, imported from a PNG the
+builder writes) at alpha 0.18–0.40 in the chosen crayon, drawn translucent into the desk's 840 × 594 render target
+`Desk`, which the desk sheet shows. The render target is sRGB, so the dabs blend in linear light where the web canvas
+blends in sRGB; overlapping dabs come out a little lighter. Esc ends the mode, as the web's `endDraw('Escape')`. The pad cannot draw (the web has no pad drawing either); its X ends the mode.
+
+Leaving the mode (and "Sudda allt", and a sheet put back) saves the desk like `Drawing.save`: a changed sheet goes as
+the web's `PUT /paper` with `updated` = now, kept in `PaperT`. `Send` writes the picture with
+`ImageWriteBlueprintLibrary.ExportToDisk` as a JPEG (quality 85 for the paper, 90 for a new taped drawing, as the web's
+`toDataURL('image/jpeg', q)`), blocking (`bAsync` off) so the file is there before the request, which keeps every sheet
+within the Worker's 300 KiB; the launcher's `DrawingBridge` takes `drawing-input-<n>.jpg` (or an older game's `.png`)
+and tells the format from its first bytes. The launcher's snapshot ends with a `paper` row (`DrawingSnapshot.PaperRow`:
+`GET /paper` written to `drawing-paper-<updated>.<ext>`), and `ApplyPaper` puts a sheet newer than `PaperT` on the desk
+while the mode is off and the hand is empty (`src/cloud.js` `pullPaper`); `IsBlank` samples it on a 12 px grid. A
+skipped paper is read again after the mode ends or the sheet leaves the hand (`LastSnapshot` is cleared). Not ported:
+the crayon's scratch sound (`sfx.crayon`) and keeping the desk sheet in the game without the launcher (the web's
+localStorage copy); without a bridge the desk starts blank each time.
 
 `test_drawings` runs through `DrawingCloudTests` with a fresh loopback `cloudflare/dev.mjs`. Its player phase stands
 in Sovrum 3, takes the sheet, finds valid wall spots, tapes, takes down and moves the drawing, and throws a second one
@@ -1401,6 +1430,11 @@ synthetic drawing on each door through the Worker, checks that each follows its 
 again, has the player tape a sheet on the fridge door (the Worker gets `surface` `fridge` and a door-frame `pos`),
 and finds all of them on their doors after a PIE restart. `tools/drawingdoors2638browser.cjs` photographs the same
 drawings in a fresh browser from the native pictures' pose, doors shut and open, and compares their world places.
+Every sheet the player takes is drawn in the drawing mode first (`take_sheet`). Its desk phase (#2854), after the
+restart: a web sheet `PUT` on the Worker reaches the desk; E opens the mode (view, panel, cursor); the panel's crayon 1
+and "Sudda allt"; a picture; "Klar" sends a JPEG 840 × 594 within 300 KiB; T and E at the desk put it back as the
+paper again. `tools/drawingpaper2854browser.cjs` then reads that paper in a fresh browser (`pullPaper`) and
+photographs the web's drawing mode over it.
 
 ### Outdoor seats (#2604)
 
@@ -4129,7 +4163,7 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
 - **No renderer (#2724).** Under `-nullrhi` the monitor's render target has no resource and
   `BeginDrawCanvasToRenderTarget` gives no canvas: `DrawMonitor` then only closes the draw, and `MDraw` and `DrawRounds`
   stop at an invalid canvas, so headless tests on `L_Lunden` log no `BP_LundenLime` errors. The other two canvas draws
-  have the same guard: `BPC_LundenDrawings.Paint` (`drawing_hand.py`; the tape still counts) and the lift indicator's
+  have the same guard: `BPC_LundenDrawings`' desk canvases (`drawing_hand.py` `canvas_on`) and the lift indicator's
   `Show` (`lift_control.py`).
 - **Not ported.** The home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
   computer, Ormstriden and Meteoriter/NES on Lime (their cards show; Meteoriter's picture is not decoded), the top lists.

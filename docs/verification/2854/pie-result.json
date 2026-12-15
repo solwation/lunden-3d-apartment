@@ -1,0 +1,119 @@
+{
+ "desk": {
+  "webPaper": {
+   "updated": 1797364806046,
+   "band": [
+    67,
+    160,
+    71
+   ],
+   "plain": [
+    251,
+    250,
+    245
+   ],
+   "blank": false
+  },
+  "restSpotAtDesk": 22,
+  "mode": {
+   "viewTarget": true,
+   "eyeCm": [
+    193.0,
+    85.5,
+    431.2
+   ],
+   "panel": true,
+   "cursor": true
+  },
+  "pointer": {
+   "a": {
+    "screen": [
+     721.5,
+     246.0
+    ],
+    "pixelAt": "(True, <Struct 'Vector2D' (0x000001E17E3B7060) {x: 760.783208, y: 249.976205}>)"
+   },
+   "b": {
+    "screen": [
+     740.6,
+     391.2
+    ],
+    "pixelAt": "(True, <Struct 'Vector2D' (0x000001E17E3A93A0) {x: 790.651122, y: 479.736377}>)"
+   },
+   "strokes": 1,
+   "inkA": [
+    167,
+    200,
+    165
+   ],
+   "inkB": [
+    115,
+    175,
+    115
+   ],
+   "drew": true
+  },
+  "panelShot": true,
+  "sent": {
+   "updated": 1797364822736,
+   "type": "data:image/jpeg;base64",
+   "bytes": 34071,
+   "size": [
+    840,
+    594
+   ]
+  },
+  "putBack": {
+   "updated": 1797364823369,
+   "puts": 1,
+   "red": [
+    221,
+    106,
+    104
+   ]
+  },
+  "strokes": 1
+ },
+ "player": {
+  "validSpots": 20,
+  "rejectedProbe": 52,
+  "created": {
+   "id": "ue-aa6864d74eacbce48c0956975fb46517",
+   "revision": 1,
+   "pos": [
+    2.6037,
+    4.87,
+    2
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "imageBytes": 35383,
+   "imageSize": [
+    840,
+    594
+   ],
+   "level": 1
+  },
+  "moved": {
+   "revision": 2,
+   "pos": [
+    0.205,
+    4.87,
+    2.749401
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ]
+  },
+  "removed": {
+   "id": "ue-1d921a42448c02405e3f568b713db2f7",
+   "puts": 3,
+   "deletes": 1
+  }
+ }
+}

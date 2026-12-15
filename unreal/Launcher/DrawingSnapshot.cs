@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Text.Json;
 
 namespace Lunden.Launcher;
 
@@ -46,6 +47,10 @@ internal sealed class DrawingSnapshot(string directory, DrawingCloud service)
     readonly Dictionary<string, CachedImage> images = new(StringComparer.Ordinal);
     readonly Dictionary<string, DrawingPlacement> rejected = new(StringComparer.Ordinal);
     int fetchOffset;
+    // #2854: the shared desk sheet (GET /paper) as the snapshot's last row, "paper", its image file and `updated`.
+    // The game puts it on the desk when it is newer than the sheet it drew itself (src/cloud.js pullPaper).
+    string? paperName;
+    long paperUpdated;
 
     internal async Task<string> Poll(CancellationToken ct)
     {
@@ -92,7 +97,44 @@ internal sealed class DrawingSnapshot(string directory, DrawingCloud service)
             lines.Add(DrawingPose.ToWire(current ? row : saved.Placement, saved.Name)!);
             if (current) images[row.Id] = saved with { Placement = row };
         }
+        if (await PaperRow(ct) is { } paper) lines.Add(paper);
         return string.Join('\n', lines);
+    }
+
+    async Task<string?> PaperRow(CancellationToken ct)
+    {
+        try
+        {
+            var paper = await service.ReadPaper(ct);
+            if (paper is not { } value)
+            {
+                ForgetPaper();
+                return null;
+            }
+            if (value.Updated != paperUpdated || paperName == null || !File.Exists(Path.Combine(directory, paperName)))
+            {
+                if (!value.Image.FitsViewer()) return Row();
+                string name = $"drawing-paper-{value.Updated}" + (value.Image.MediaType == "image/png" ? ".png" : ".jpg");
+                string filename = Path.Combine(directory, name);
+                await File.WriteAllBytesAsync(filename + ".tmp", value.Image.Bytes, ct);
+                File.Move(filename + ".tmp", filename, true);
+                if (paperName != name) ForgetPaper();
+                (paperName, paperUpdated) = (name, value.Updated);
+            }
+        }
+        catch (Exception failure) when (failure is InvalidDataException or HttpRequestException or JsonException) { }
+        return Row();
+
+        string? Row() => paperName == null ? null :
+            "paper\t" + paperName + "\t" + paperUpdated.ToString(CultureInfo.InvariantCulture);
+    }
+
+    void ForgetPaper()
+    {
+        if (paperName == null) return;
+        try { File.Delete(Path.Combine(directory, paperName)); }
+        catch (IOException) { /* Unreal may still be opening it. Session cleanup owns it. */ }
+        (paperName, paperUpdated) = (null, 0);
     }
 
     static bool SameImage(DrawingPlacement previous, DrawingPlacement current) =>

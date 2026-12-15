@@ -15,6 +15,9 @@ public sealed class DrawingCloudTests
     // A one-pixel PNG. Every write goes to the isolated local Worker with a fresh in-memory store.
     const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0psAAAAASUVORK5CYII=";
 
+    // #2854: the game's sheet as the web sends it (a canvas toDataURL('image/jpeg', 0.85), here 2 x 1 pixels).
+    const string Jpeg = "/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAABAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgj/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCRAD1DP//Z";
+
     const string ReplacementPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMwClgAAAHaASOtMiGfAAAAAElFTkSuQmCC";
 
     static string WorkerRoot()
@@ -25,10 +28,10 @@ public sealed class DrawingCloudTests
     }
 
     static async Task<string> GameCommand(DrawingBridge bridge, long number, string packet, CancellationToken ct,
-        byte[]? image = null)
+        byte[]? image = null, string extension = ".png")
     {
         if (image != null)
-            await File.WriteAllBytesAsync(Path.Combine(bridge.DirectoryPath, $"drawing-input-{number}.png"), image, ct);
+            await File.WriteAllBytesAsync(Path.Combine(bridge.DirectoryPath, $"drawing-input-{number}{extension}"), image, ct);
         string request = Path.Combine(bridge.DirectoryPath, $"drawing-request-{number}.csv");
         string response = Path.Combine(bridge.DirectoryPath, $"drawing-response-{number}.csv");
         await File.WriteAllTextAsync(request, PresencePacket.Write(packet), Encoding.Unicode, ct);
@@ -220,6 +223,10 @@ public sealed class DrawingCloudTests
                     string snapshot = await GameCommand(resumed, 3, "snapshot", ct);
                     var rows = snapshot.Split('\n');
                     Assert.Equal("ok", rows[0]);
+                    // #2854: the shared desk sheet is the last row, its image beside the drawings'
+                    var paperRow = rows[^1].Split('\t');
+                    Assert.Equal(new[] { "paper", $"drawing-paper-{now + 20}.png", (now + 20).ToString(CultureInfo.InvariantCulture) }, paperRow);
+                    Assert.Equal(secondImage.Bytes, await File.ReadAllBytesAsync(Path.Combine(resumed.DirectoryPath, paperRow[1]), ct));
                     var pose = rows[1].Split('\t');
                     Assert.Equal(15, pose.Length);
                     Assert.Equal("wall", pose[13]);
@@ -232,10 +239,20 @@ public sealed class DrawingCloudTests
                     using (var replaced = await browser.GetAsync("paper", ct))
                         Assert.Equal(image.Encode(), (await replaced.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("image").GetString());
 
-                    Assert.Equal("ok", await GameCommand(resumed, 5, "delete\tsynthetic-file-drawing", ct));
+                    // #2854: the game's own sheet is a JPEG (drawing-input-<n>.jpg), sent as the web's
+                    byte[] jpeg = Convert.FromBase64String(Jpeg);
+                    Assert.StartsWith("ok\t", await GameCommand(resumed, 5, $"put-paper\t{now + 50}", ct, jpeg, ".jpg"));
+                    using (var drawn = await browser.GetAsync("paper", ct))
+                        Assert.Equal("data:image/jpeg;base64," + Jpeg, (await drawn.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("image").GetString());
+                    Assert.False(File.Exists(Path.Combine(resumed.DirectoryPath, "drawing-input-5.jpg")));
+
+                    Assert.Equal("ok", await GameCommand(resumed, 6, "delete\tsynthetic-file-drawing", ct));
                     using var removed = await browser.GetAsync("drawings/synthetic-file-drawing", ct);
                     Assert.Equal(HttpStatusCode.NotFound, removed.StatusCode);
-                    Assert.Equal("ok", await GameCommand(resumed, 6, "snapshot", ct));
+                    string paperOnly = await GameCommand(resumed, 7, "snapshot", ct);
+                    Assert.Equal($"ok\npaper\tdrawing-paper-{now + 50}.jpg\t{now + 50}", paperOnly);
+                    Assert.Equal(jpeg, await File.ReadAllBytesAsync(Path.Combine(resumed.DirectoryPath, $"drawing-paper-{now + 50}.jpg"), ct));
+                    Assert.False(File.Exists(Path.Combine(resumed.DirectoryPath, $"drawing-paper-{now + 20}.png")));
                 }
             }
             finally { syntheticProfile.Delete(recursive: true); }

@@ -1,7 +1,10 @@
 """Build the stock-Blueprint viewer for shared drawings (#2340)."""
 import json
 from pathlib import Path
+import struct
 import sys
+import tempfile
+import zlib
 
 import unreal as u
 
@@ -10,11 +13,13 @@ import player_parts as pp
 from build_network import join, replace
 from build_network_peers import local_value, split
 import drawing_hand
+import drawing_panel
 
 ROOT = "/Game/Lunden/Drawings"
 VIEWER = ROOT + "/BPC_LundenDrawings"
 DRAWING = ROOT + "/BP_LundenDrawing"
 MATERIAL = ROOT + "/M_LundenDrawing"
+DAB = ROOT + "/T_LundenCrayonDab"
 ASSETS = u.EditorAssetLibrary
 TOOLS = u.AssetToolsHelpers.get_asset_tools()
 S = "KismetStringLibrary:"
@@ -138,6 +143,41 @@ def custom(asset, x, y, code, output, names):
     return node
 
 
+def dab_texture():
+    """#2854: one crayon dab, the web's filled canvas arc: a white disc, its edge antialiased over a pixel (64 px)."""
+    size = 64
+
+    def alpha(x, y):
+        r = ((x + .5 - size / 2) ** 2 + (y + .5 - size / 2) ** 2) ** .5
+        return round(255 * max(0.0, min(1.0, size / 2 - r)))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    rows = b"".join(b"\x00" + b"".join(bytes((255, 255, 255, alpha(x, y))) for x in range(size)) for y in range(size))
+    data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    folder = Path(tempfile.mkdtemp(prefix="lunden-dab-"))
+    source = folder / (DAB.rsplit("/", 1)[1] + ".png")
+    source.write_bytes(data)
+    task = u.AssetImportTask()
+    for name, value in {"filename": str(source), "destination_path": ROOT, "automated": True, "replace_existing": True,
+                        "save": False}.items():
+        task.set_editor_property(name, value)
+    TOOLS.import_asset_tasks([task])
+    texture = ASSETS.load_asset(DAB)
+    if not texture:
+        raise RuntimeError("Could not import " + DAB)
+    texture.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_EDITOR_ICON)
+    texture.set_editor_property("mip_gen_settings", u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    texture.set_editor_property("lod_group", u.TextureGroup.TEXTUREGROUP_UI)
+    texture.set_editor_property("srgb", True)
+    save(texture)
+    source.unlink()
+    folder.rmdir()
+    return texture
+
+
 def material():
     asset = ensure_asset(MATERIAL, u.Material, u.MaterialFactoryNew())
     edit = u.MaterialEditingLibrary
@@ -205,7 +245,7 @@ def figure(drawing_material):
     paper.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     paper.set_material(0, drawing_material)
     pp.compiled(bp)
-    pp.variables(bp, {"SourceImage": pp.STRING})
+    pp.variables(bp, {"SourceImage": pp.STRING, "TapeSeed": pp.REAL})
 
     def number(g, value):  # a promotable operator drops a literal on its pin (docs: Blueprint pitfalls)
         return g.pure(S + "Conv_StringToDouble", InString=repr(float(value)))
@@ -213,6 +253,8 @@ def figure(drawing_material):
     # #2638: SetTaped(Taped, Seed): taped up, the plane is the web's poster canvas (paper, margin and four strips of
     # tape seeded by the record's time); in the hand or on the desk only the sheet.
     g, p = pp.function(bp, "SetTaped", [("Taped", pp.BOOL), ("Seed", pp.REAL)])
+    # #2854: the taped seed is kept, so a drawing taken down and put back at a busy desk goes up again unchanged
+    g.set("TapeSeed", g.op("SelectFloat", A=p["Seed"], B=g.get("TapeSeed"), bPickA=p["Taped"]))
     paper = g.get("Paper")
     size = [g.op("SelectFloat", A=number(g, TAPED_CM[i] / 100), B=number(g, SHEET_CM[i] / 100), bPickA=p["Taped"]) for i in (0, 1)]
     g.run("SceneComponent:SetRelativeScale3D", target=paper, NewScale3D=g.op("MakeVector", X=size[0], Y=size[1], Z=1.0))
@@ -400,6 +442,9 @@ def install_viewer(bp, drawing_class):
     g.run("Actor:K2_DestroyActor", actor)
     g.run(M + "Map_Remove", TargetMap=g.get("Drawings"), Key=key)
 
+
+def install_snapshot(bp):
+    """ApplySnapshot(Packet), built after drawing_hand (it calls ApplyPaper, #2854)."""
     g, p = pp.function(bp, "ApplySnapshot", [("Packet", pp.STRING)])
     lines = local_value(g, "Lines", STRINGS, split(g, p["Packet"], "\n"))
     header = g.item(lines, 0)
@@ -411,7 +456,9 @@ def install_viewer(bp, drawing_class):
     g.run(A + "Array_Clear", TargetArray=g.get("Seen"))
     row, index, done = g.loop(lines)
     g.branch(g.op("Greater_IntInt", A=index, B=0))
-    g.run(VIEW + "ApplyRow", Fields=split(g, row, "\t"))
+    fields = split(g, row, "\t")
+    g.run(VIEW + "ApplyRow", Fields=fields)
+    g.run(VIEW + "ApplyPaper", Fields=fields)  # #2854: the snapshot's last row is the shared desk paper
     after = g.fork(done, 850)
     after.run(VIEW + "RemoveMissing")
     after.set("LastSnapshot", p["Packet"])
@@ -421,6 +468,8 @@ def main(args=()):
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     tags = door_tags(m)
     drawing_class = figure(material())
+    dab = dab_texture()
+    panel_class = drawing_panel.build(drawing_hand.CRAYONS)
     bp = pp.fresh_component(VIEWER, FUNCTIONS)
     drawing_type = pp.BP.get_object_reference_type(drawing_class)
     table_type = pp.BP.get_object_reference_type(u.Object.static_class())
@@ -428,13 +477,14 @@ def main(args=()):
                       "Sequence": pp.INT, "DelayTicks": pp.INT, "WaitTicks": pp.INT, "Seen": STRINGS,
                       "Drawings": pp.BP.get_map_type(pp.STRING, drawing_type),
                       "RequestTableAsset": table_type, "ResponseTableAsset": table_type,
-                      "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type)})
+                      "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type, panel_class)})
     for name in ("WallA", "WallB", "WallGap", "MaxPosted", "CeilingKeys", "LevelFloors"):  # #2855 (tests vary them)
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     install_doors(bp, tags)
     install_viewer(bp, drawing_class)
+    drawing_hand.build(bp, VIEW, DRAWING, tags, drawing_panel.WIDGET)
+    install_snapshot(bp)
     install_exchange(bp)
-    drawing_hand.build(bp, VIEW, DRAWING, tags)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(VIEW + "Configure", CommandLine=g.pure(K + "GetCommandLine"))
@@ -448,6 +498,10 @@ def main(args=()):
     pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 1100)
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure(K + "IsValid", Object=pc))
+    # #2854: the desk's drawing mode takes the input while it is on
+    playing = g.branch(g.get("Drawing"))
+    g.run(VIEW + "DrawTick")
+    g = g.fork(playing, 1500)
     pressed = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="E"),
                    B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Left"))
     g.branch(drawing_hand.both(g, pressed, g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
@@ -471,6 +525,7 @@ def main(args=()):
     defaults.set_editor_property("MaxPosted", int(rules["maxPosted"]))
     defaults.set_editor_property("CeilingKeys", list(rules["ceilingKeys"]))
     defaults.set_editor_property("LevelFloors", [float(l["unreal"]["floorZ"]) for l in m["plan"]["levels"]])
+    defaults.set_editor_property("Dab", dab)  # #2854
     save(bp)
     u.log("LUNDEN_DRAWINGS_VIEWER_OK")
 

@@ -3,12 +3,18 @@
 Built into BPC_LundenDrawings by build_drawings.py (the viewer already knows every taped drawing). TryUse() is the
 player's use (E or pad X, polled by the component's tick like the web's single use key):
 
-- hand free, aiming at the Sovrum 3 desk: the sheet goes into the view (a synthetic crayon picture in a render target;
-  the desk's drawing mode is not ported yet) and a fresh sheet lies on the desk;
+- hand free, aiming at the Sovrum 3 desk: the desk's drawing mode (#2854, src/drawing.js and main.js beginDraw): the
+  view hangs over the sheet looking straight down, the mouse is free and draws crayon dabs into the desk's render
+  target, 1-9 or the panel pick a crayon, "Sudda allt" clears, T or "Ta teckningen" ends with the sheet in the view
+  (a fresh sheet stays on the desk), E or "Klar" ends. Leaving the mode sends the sheet as the shared desk paper (the
+  web's PUT /paper, a JPEG as toDataURL('image/jpeg', 0.85)); a newer shared paper from the launcher's snapshot is put
+  on the desk while the mode is off and the hand is empty (src/cloud.js pullPaper);
 - holding a sheet, aiming at a valid wall: it is taped up there at once (local first) and sent to the launcher's
   drawing bridge as the web's PUT /drawings/<id> (a new sheet with its PNG, a moved one without an image);
 - hand free, aiming at a taped drawing: it comes down into the view (src/posters.js take down keeps its id);
-- holding a drawing taken down, aiming at the desk: it is removed from the shared world (DELETE /drawings/<id>).
+- holding a sheet, aiming at the desk: it lies on the desk again and becomes the shared paper (HeldDrawing.putBack).
+  A drawing taken down is removed from the shared world first (DELETE /drawings/<id>), or, when the desk already holds
+  a drawing, goes back up where it was.
 
 #2638: the fridge's and the freezer's doors count as surfaces too (src/posters.js spot: the door first). A drawing
 taped there is attached to the door's pivot, so it swings with the door, and is sent with `surface` fridge/freezer and
@@ -40,6 +46,10 @@ DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"
 DESK = (193.0, 85.5, 325.0 + 76.0 + 0.2)  # DRAWING.x, DRAWING.z, LEVELS[1].floor + 0.76 + 0.002
 SHEET = (42.0, 29.7)  # DRAWING.w, DRAWING.h
 PIXELS = (840, 594)  # DRAWING.px and px * h / w
+EYE = 30.0  # DRAWING.eye: the drawing view hangs 0.3 m over the sheet, looking straight down with north up
+PX_PER_CM = PIXELS[0] / SHEET[0]  # 20 canvas pixels per centimetre (also px * h / w over h)
+EDGE = "#eeede9"  # Drawing.clear(): strokeRect rgba(0,0,0,0.05) over the paper colour
+JPEG_PAPER, JPEG_TAKEN = 85, 90  # cloud.js PUT /paper toDataURL('image/jpeg', 0.85); Drawing.take() 0.9
 REACH = 220.0  # HOLD.reach
 LIFT, STEP = 0.3, 0.06  # DRAWING.lift, DRAWING.step
 TILT = 0.0698  # DRAWING.tilt: 4 degrees, in radians
@@ -50,14 +60,13 @@ CRAYON_WIDTH = 9  # DRAWING.width
 PAPER = "#fbfaf5"  # Drawing.clear()
 # Our picks (assumptions): how far across the view ray the desk sheet or a taped drawing still counts as aimed at.
 DESK_RADIUS, AIM_RADIUS = 25.0, 18.0
-# A synthetic picture (canvas pixels): a house, its roof, a door and a sun with rays.
-STROKES = [((180, 520), (180, 300)), ((180, 300), (460, 300)), ((460, 300), (460, 520)), ((140, 520), (720, 520)),
-           ((150, 310), (320, 170)), ((320, 170), (490, 310)), ((290, 520), (290, 420)), ((290, 420), (350, 420)),
-           ((350, 420), (350, 520)), ((640, 110), (700, 110)), ((670, 80), (670, 140)), ((628, 70), (712, 150)),
-           ((628, 150), (712, 70))]
+BLANK_STEP = 12  # Drawing.isBlank() samples every 4th pixel; a 12 px grid keeps the Blueprint loop short (our pick)
+BLANK_LINEAR = 0.18  # its 24 (of 765) sRGB steps off the paper colour, as a linear sum near white (our conversion)
 
-FUNCTIONS = ("Paint", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send", "TakeSheet",
-             "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt")
+FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send",
+             "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
+             "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "BeginDraw", "EndDraw",
+             "TakeDrawing", "DrawTick", "ApplyPaper", "Rehang")
 FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
 
 
@@ -75,11 +84,23 @@ def escaped(text):
     return text.replace('"', '""')
 
 
-def variables(drawing_type):
+V2 = pp.BP.get_struct_type(u.Vector2D.static_struct())
+
+
+def variables(drawing_type, panel_class):
     rt = pp.BP.get_object_reference_type(u.TextureRenderTarget2D.static_class())
     colour = pp.BP.get_struct_type(u.LinearColor.static_struct())
     prim = pp.BP.get_object_reference_type(u.PrimitiveComponent.static_class())
-    return {"Sheet": rt, "Blank": rt, "Crayons": pp.array(colour), "Paper": colour, "DeskSheet": drawing_type,
+    actor = pp.BP.get_object_reference_type(u.Actor.static_class())
+    drawn = {  # #2854: the desk's drawing mode and the shared paper
+        "Desk": rt, "Dab": pp.BP.get_object_reference_type(u.Texture2D.static_class()), "Drawing": pp.BOOL,
+        "DeskBlank": pp.BOOL, "DeskDirty": pp.BOOL, "Colour": colour, "ColourIndex": pp.INT, "Last": V2, "HasLast": pp.BOOL,
+        "Down": pp.BOOL, "Pixel": V2, "PixelHit": pp.BOOL, "PaperT": pp.REAL, "DabSize": pp.REAL, "Inked": pp.BOOL,
+        "DrawCamera": pp.BP.get_object_reference_type(u.CameraActor.static_class()),
+        "DrawPanel": pp.BP.get_object_reference_type(panel_class), "PanelAction": pp.INT, "Strokes": pp.INT,
+        "PaperPuts": pp.INT, "PaperGets": pp.INT, "OriginPos": pp.VEC, "OriginRight": pp.VEC, "OriginNormal": pp.VEC,
+        "OriginDoor": actor, "OriginSeed": pp.REAL}
+    return {**drawn, "Sheet": rt, "Crayons": pp.array(colour), "Paper": colour, "DeskSheet": drawing_type,
             "HeldFigure": drawing_type, "Holding": pp.BOOL, "HeldId": pp.STRING, "HeldImage": pp.STRING,
             "LocalUpdated": pp.BP.get_map_type(pp.STRING, pp.REAL), "Removed": pp.array(pp.STRING),
             "Eye": pp.VEC, "Ahead": pp.VEC, "HitDistance": pp.REAL, "HitComponent": prim, "HitActor": pp.BP.get_object_reference_type(u.Actor.static_class()), "Normal": pp.VEC, "Right": pp.VEC, "Spot": pp.VEC,
@@ -144,62 +165,33 @@ def typed_literals(original):
     return op
 
 
-def build(bp, me, drawing_path, door_tags):
+def build(bp, me, drawing_path, door_tags, panel_path):
     original = pp.Graph.op
     pp.Graph.op = typed_literals(original)
     try:
-        _build(bp, me, drawing_path, door_tags)
+        _build(bp, me, drawing_path, door_tags, panel_path)
     finally:
         pp.Graph.op = original
 
 
-def _build(bp, me, drawing_path, door_tags):
+def merge(g, *execs):
+    """A pass-through Branch that g's own chain and every one of `execs` continue into."""
+    node = g.g.add_branch_node()
+    pp.feed(node, "Condition", True)
+    g.step(node)
+    for e in execs:
+        pp.link(e, pp.inp(node, "execute"))
+    return node
+
+
+def _build(bp, me, drawing_path, door_tags, panel_path):
     image = pp.class_path(drawing_path) + ":"
+    panel = pp.class_path(panel_path) + ":"
     hand_class = u.load_class(None, pp.class_path(HAND)) if pp.ASSETS.does_asset_exist(HAND) else None
     door_class = u.load_class(None, pp.class_path(DOOR))
 
     def camera(g):
         return g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
-
-    # Paint(): a fresh sheet in Sheet, the next crayon's synthetic picture; the Blank desk sheet once.
-    g, _ = pp.function(bp, "Paint")
-    # The colours are set in the graph: the controller's component template does not take new class defaults.
-    g.set("Paper", literal(linear(PAPER)))
-    filled = g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Crayons")), B=0))
-    for c in CRAYONS:
-        g.run(A + "Array_Add", TargetArray=g.get("Crayons"), NewItem=literal(linear(c)))
-    joined = g.g.add_branch_node()
-    pp.feed(joined, "Condition", True)
-    pp.link(g.exec, pp.inp(joined, "execute"))
-    pp.link(filled, pp.inp(joined, "execute"))
-    g.exec = pp.out(joined, "then")
-    made = g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Sheet"))))
-    for name in ("Sheet", "Blank"):
-        target = g.pure(R + "CreateRenderTarget2D", Width=PIXELS[0], Height=PIXELS[1], Format="RTF_RGBA8_SRGB")
-        g.set(name, target)
-    g.run(R + "ClearRenderTarget2D", TextureRenderTarget=g.get("Blank"), ClearColor=g.get("Paper"))
-    joined = g.g.add_branch_node()  # both ways on: the targets exist now
-    pp.feed(joined, "Condition", True)
-    pp.link(g.exec, pp.inp(joined, "execute"))
-    pp.link(made, pp.inp(joined, "execute"))
-    g.exec = pp.out(joined, "then")
-    g.run(R + "ClearRenderTarget2D", TextureRenderTarget=g.get("Sheet"), ClearColor=g.get("Paper"))
-    begin = g.node_of(R + "BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("Sheet"))
-    canvas = pp.out(begin, "Canvas")
-    # #2724: without a renderer (-nullrhi) the sheet has no resource and Begin gives no canvas: no strokes, just the end
-    blank = g.branch(g.pure(K + "IsValid", Object=canvas))
-    crayons = g.get("Crayons")
-    colour = g.item(crayons, g.op("Percent_IntInt", A=g.get("Tapes"), B=len(CRAYONS)))
-    for (ax, ay), (bx, by) in STROKES:
-        g.run("Canvas:K2_DrawLine", target=canvas, ScreenPositionA=g.op("MakeVector2D", X=ax, Y=ay),
-              ScreenPositionB=g.op("MakeVector2D", X=bx, Y=by), Thickness=CRAYON_WIDTH, RenderColor=colour)
-    joined = g.g.add_branch_node()  # both ways on: the draw is closed and the tape counted either way
-    pp.feed(joined, "Condition", True)
-    pp.link(g.exec, pp.inp(joined, "execute"))
-    pp.link(blank, pp.inp(joined, "execute"))
-    g.exec = pp.out(joined, "then")
-    g.run(R + "EndDrawCanvasToRenderTarget", Context=pp.out(begin, "Context"))
-    g.set("Tapes", g.op("Add_IntInt", A=g.get("Tapes"), B=1))
 
     # Now(): Stamp = milliseconds since 1970 as text (the web's Date.now()).
     g, _ = pp.function(bp, "Now")
@@ -408,26 +400,174 @@ def _build(bp, me, drawing_path, door_tags):
             flat = probe if flat is None else g.op("BooleanAND", A=flat, B=probe)
     g.ret(Valid=flat)
 
-    # Send(Packet, WithImage): one request to the launcher's drawing bridge, its PNG (Sheet) first. Fire and forget:
-    # the bridge answers in a response file that is not read (the local picture is already up).
-    g, p = pp.function(bp, "Send", [("Packet", pp.STRING), ("WithImage", pp.BOOL)])
+    # Send(Packet, Image, Quality): one request to the launcher's drawing bridge, its picture first: Image (a render
+    # target, none for a request without one) as drawing-input-<n>.jpg, written before the request (bAsync off), as
+    # the web sends its canvas (toDataURL('image/jpeg', q)): within the Worker's 300 KiB however full the sheet is.
+    # Fire and forget: the bridge answers in a response file that is not read (the local picture is already up).
+    g, p = pp.function(bp, "Send", [("Packet", pp.STRING), ("Image", pp.BP.get_object_reference_type(u.TextureRenderTarget2D.static_class())),
+                                     ("Quality", pp.INT)])
     g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("BridgePath"))))
     g.set("WriteNumber", g.get("Sequence"))
     g.set("Sequence", g.op("Add_IntInt", A=g.get("Sequence"), B=1))
     n = g.pure(S + "Conv_IntToString", InInt=g.get("WriteNumber"))
-    plain = g.branch(p["WithImage"])
-    g.run(R + "ExportRenderTarget", TextureRenderTarget=g.get("Sheet"), FilePath=g.get("BridgePath"),
-          FileName=join(g, ["drawing-input-", n, ".png"]))
-    joined = g.g.add_branch_node()
-    pp.feed(joined, "Condition", True)
-    pp.link(g.exec, pp.inp(joined, "execute"))
-    pp.link(plain, pp.inp(joined, "execute"))
-    g.exec = pp.out(joined, "then")
+    plain = g.branch(g.pure(K + "IsValid", Object=p["Image"]))
+    options = g.named("Utilities|Struct|MakeImageWriteOptions")
+    pp.feed(options, "Format", "JPG")
+    pp.feed(options, "CompressionQuality", p["Quality"])
+    pp.feed(options, "bOverwriteFile", True)
+    pp.feed(options, "bAsync", False)
+    g.run("/Script/ImageWriteQueue.ImageWriteBlueprintLibrary:ExportToDisk", Texture=p["Image"],
+          Filename=join(g, [g.get("BridgePath"), "/drawing-input-", n, ".jpg"]), Options=pp.out(options, "ImageWriteOptions"))
+    merge(g, plain)
     table = g.get("RequestTableId")
     csv = join(g, ['Key,SourceString\n"Packet","', p["Packet"], '"\n'])
     g.branch(g.pure("KismetStringTableLibrary:ImportTableFromCSVString", TableId=table, CSVString=csv))
     g.branch(g.pure("KismetStringTableLibrary:ExportTableToCSVFile", TableId=table,
                     Filename=join(g, [g.get("BridgePath"), "/drawing-request-", n, ".csv"])))
+
+    # SavePaper(): Drawing.save(): a changed desk sheet goes to the shared world as the web's PUT /paper; PaperT is
+    # its time, so an older shared paper in a later snapshot does not put the previous sheet back (cloud.js PAPER_T).
+    g, _ = pp.function(bp, "SavePaper")
+    g.branch(g.get("DeskDirty"))
+    g.set("DeskDirty", False)
+    g.run(me + "Now")
+    g.set("PaperT", g.pure(S + "Conv_StringToDouble", InString=g.get("Stamp")))
+    g.run(me + "Send", Packet=join(g, [escaped("put-paper\t"), g.get("Stamp")]), Image=g.get("Desk"), Quality=JPEG_PAPER)
+    g.set("PaperPuts", g.op("Add_IntInt", A=g.get("PaperPuts"), B=1))
+
+    def canvas_on(h, target):
+        """Begin drawing into `target`; continues only with a canvas (none without a renderer, #2724). Returns
+        (canvas, end): call end(h) once to close the draw on both ways."""
+        begin = h.node_of(R + "BeginDrawCanvasToRenderTarget", TextureRenderTarget=target)
+        skip = h.branch(h.pure(K + "IsValid", Object=pp.out(begin, "Canvas")))
+
+        def end(k):
+            merge(k, skip)
+            k.run(R + "EndDrawCanvasToRenderTarget", Context=pp.out(begin, "Context"))
+        return pp.out(begin, "Canvas"), end
+
+    def whole(h, canvas, texture, blend="BLEND_Opaque"):
+        h.run("Canvas:K2_DrawTexture", target=canvas, RenderTexture=texture, ScreenPosition=h.op("MakeVector2D", X=0, Y=0),
+              ScreenSize=h.op("MakeVector2D", X=PIXELS[0], Y=PIXELS[1]), CoordinatePosition=h.op("MakeVector2D", X=0, Y=0),
+              CoordinateSize=h.op("MakeVector2D", X=1, Y=1), RenderColor=literal(u.LinearColor(1, 1, 1, 1)), BlendMode=blend)
+
+    # ClearDesk(Save): Drawing.clear(): the paper colour and its faint edge; Save sends it as the shared paper.
+    g, p = pp.function(bp, "ClearDesk", [("Save", pp.BOOL)])
+    g.run(R + "ClearRenderTarget2D", TextureRenderTarget=g.get("Desk"), ClearColor=g.get("Paper"))
+    canvas, end = canvas_on(g, g.get("Desk"))
+    g.run("Canvas:K2_DrawBox", target=canvas, ScreenPosition=g.op("MakeVector2D", X=1, Y=1),
+          ScreenSize=g.op("MakeVector2D", X=PIXELS[0] - 2, Y=PIXELS[1] - 2), Thickness=2, RenderColor=literal(linear(EDGE)))
+    end(g)
+    g.set("DeskBlank", True)
+    g.set("DeskDirty", True)
+    g.branch(p["Save"])
+    g.run(me + "SavePaper")
+
+    # Prepare(): the crayons, the paper colour and the two canvases: Desk (the desk's sheet, drawn on in the drawing mode)
+    # and Sheet (the one taken into the hand, copied from the desk).
+    g, _ = pp.function(bp, "Prepare")
+    # The colours are set in the graph: the controller's component template does not take new class defaults.
+    g.set("Paper", literal(linear(PAPER)))
+    filled = g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Crayons")), B=0))
+    for c in CRAYONS:
+        g.run(A + "Array_Add", TargetArray=g.get("Crayons"), NewItem=literal(linear(c)))
+    merge(g, filled)
+    g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Sheet"))))
+    for name in ("Sheet", "Desk"):
+        target = g.pure(R + "CreateRenderTarget2D", Width=PIXELS[0], Height=PIXELS[1], Format="RTF_RGBA8_SRGB")
+        g.set(name, target)
+    g.run(R + "ClearRenderTarget2D", TextureRenderTarget=g.get("Sheet"), ClearColor=g.get("Paper"))
+    g.run(me + "ClearDesk", Save=False)
+    g.set("DeskDirty", False)
+    g.set("ColourIndex", 4)  # main.js pickColor(4): the blue crayon
+    g.set("Colour", g.item(g.get("Crayons"), 4))
+
+    # DeskFrom(Texture): a picture over the whole desk sheet (Drawing.restore: drawImage scaled to the canvas).
+    g, p = pp.function(bp, "DeskFrom", [("Texture", pp.BP.get_object_reference_type(u.Texture.static_class()))])
+    canvas, end = canvas_on(g, g.get("Desk"))
+    whole(g, canvas, p["Texture"])
+    end(g)
+
+    # CopyToSheet(): the desk's drawing onto the sheet that goes into the hand (Drawing.take).
+    g, _ = pp.function(bp, "CopyToSheet")
+    canvas, end = canvas_on(g, g.get("Sheet"))
+    whole(g, canvas, g.get("Desk"))
+    end(g)
+
+    # IsBlank() -> Blank: Drawing.isBlank(): every sampled pixel still the paper colour, give or take.
+    g, _ = pp.function(bp, "IsBlank", [], [("Blank", pp.BOOL)])
+    g.set("Inked", False)
+    read = g.node_of(R + "ReadRenderTarget", TextureRenderTarget=g.get("Desk"), bNormalize=False)
+    samples = pp.out(read, "OutSamples")
+    unread = g.branch(pp.out(read, "ReturnValue"))
+    g.fork(unread, 300).ret(Blank=False)
+    paper = g.node_of("KismetMathLibrary:BreakColor", InColor=g.get("Paper"))
+    row, rows_done = g.count(0, (PIXELS[1] - 8) // BLANK_STEP)
+    column, _ = g.count(0, (PIXELS[0] - 8) // BLANK_STEP)
+    y = g.op("Add_IntInt", A=4, B=g.op("Multiply_IntInt", A=row, B=BLANK_STEP))
+    x = g.op("Add_IntInt", A=4, B=g.op("Multiply_IntInt", A=column, B=BLANK_STEP))
+    sample = g.op("Conv_ColorToLinearColor", InColor=g.item(samples, g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=y, B=PIXELS[0]), B=x)))
+    seen = g.node_of("KismetMathLibrary:BreakColor", InColor=sample)
+    off = None
+    for c in "RGB":
+        d = g.op("Abs", A=g.op("Subtract_DoubleDouble", A=pp.out(seen, c), B=pp.out(paper, c)))
+        off = d if off is None else g.op("Add_DoubleDouble", A=off, B=d)
+    g.branch(g.op("Greater_DoubleDouble", A=off, B=BLANK_LINEAR))
+    g.set("Inked", True)
+    g.fork(rows_done, 900).ret(Blank=g.op("Not_PreBool", A=g.get("Inked")))
+
+    # PixelAt() -> Hit, P: the desk canvas pixel under the mouse pointer (Drawing.pixelAt), through the drawing view.
+    g, _ = pp.function(bp, "PixelAt", [], [("Hit", pp.BOOL), ("P", V2)])
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    mouse = g.node_of("PlayerController:GetMousePosition", target=pc)
+    ray = g.node_of("PlayerController:DeprojectScreenPositionToWorld", target=pc, ScreenX=pp.out(mouse, "LocationX"),
+                    ScreenY=pp.out(mouse, "LocationY"))
+    ox, oy, oz = xyz(g, pp.out(ray, "WorldLocation"))
+    dx, dy, dz = xyz(g, pp.out(ray, "WorldDirection"))
+    down = g.op("Less_DoubleDouble", A=dz, B=-0.01)
+    t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=DESK[2], B=oz), B=g.op("SelectFloat", A=dz, B=-1.0, bPickA=down))
+    px = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=ox, B=g.op("Multiply_DoubleDouble", A=dx, B=t)),
+                                             B=DESK[0] - SHEET[0] / 2), B=PX_PER_CM)
+    py = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=oy, B=g.op("Multiply_DoubleDouble", A=dy, B=t)),
+                                             B=DESK[1] - SHEET[1] / 2), B=PX_PER_CM)
+    on = both(g, pp.out(mouse, "ReturnValue"), pp.out(ray, "ReturnValue"), down,
+              g.op("InRange_FloatFloat", Value=px, Min=0, Max=PIXELS[0], InclusiveMin=True, InclusiveMax=True),
+              g.op("InRange_FloatFloat", Value=py, Min=0, Max=PIXELS[1], InclusiveMin=True, InclusiveMax=True))
+    g.ret(Hit=on, P=g.op("MakeVector2D", X=px, Y=py))
+
+    # Stroke(A, B): Drawing.stroke(): a crayon dab line, every 1.5 px four scattered semi-transparent dabs.
+    g, p = pp.function(bp, "Stroke", [("A", V2), ("B", V2)])
+    a = g.node_of("KismetMathLibrary:BreakVector2D", InVec=p["A"])
+    b = g.node_of("KismetMathLibrary:BreakVector2D", InVec=p["B"])
+    ax, ay = pp.out(a, "X"), pp.out(a, "Y")
+    sx, sy = g.op("Subtract_DoubleDouble", A=pp.out(b, "X"), B=ax), g.op("Subtract_DoubleDouble", A=pp.out(b, "Y"), B=ay)
+    length = g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=sx, B=sx), B=g.op("Multiply_DoubleDouble", A=sy, B=sy)))
+    steps = local_value(g, "Steps", pp.INT, g.op("Max", A=1, B=g.op("FCeil", A=g.op("Divide_DoubleDouble", A=length, B=1.5))))
+    canvas, end = canvas_on(g, g.get("Desk"))
+    colour = g.node_of("KismetMathLibrary:BreakColor", InColor=g.get("Colour"))
+    i, steps_done = g.count(0, steps)
+    f = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=i), B=g.op("Conv_IntToDouble", InInt=steps))
+    x = g.op("Add_DoubleDouble", A=ax, B=g.op("Multiply_DoubleDouble", A=sx, B=f))
+    y = g.op("Add_DoubleDouble", A=ay, B=g.op("Multiply_DoubleDouble", A=sy, B=f))
+    g.count(0, 3)
+
+    def spread(h):
+        return h.op("Multiply_DoubleDouble", A=h.op("Subtract_DoubleDouble", A=h.op("RandomFloat"), B=0.5), B=CRAYON_WIDTH)
+    # a pure random is drawn again at each use: the dab's size is kept for both its corner and its extent
+    g.set("DabSize", g.op("Multiply_DoubleDouble", A=CRAYON_WIDTH, B=g.op("Add_DoubleDouble", A=0.25, B=g.op("Multiply_DoubleDouble", A=g.op("RandomFloat"), B=0.5))))
+    half = g.op("Multiply_DoubleDouble", A=g.get("DabSize"), B=0.5)
+    corner = g.op("MakeVector2D", X=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=x, B=spread(g)), B=half),
+                  Y=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=y, B=spread(g)), B=half))
+    alpha = g.op("Add_DoubleDouble", A=0.18, B=g.op("Multiply_DoubleDouble", A=g.op("RandomFloat"), B=0.22))
+    tint = g.op("MakeColor", R=pp.out(colour, "R"), G=pp.out(colour, "G"), B=pp.out(colour, "B"), A=alpha)
+    g.run("Canvas:K2_DrawTexture", target=canvas, RenderTexture=g.get("Dab"), ScreenPosition=corner,
+          ScreenSize=g.op("MakeVector2D", X=g.get("DabSize"), Y=g.get("DabSize")),
+          CoordinatePosition=g.op("MakeVector2D", X=0, Y=0), CoordinateSize=g.op("MakeVector2D", X=1, Y=1),
+          RenderColor=tint, BlendMode="BLEND_Translucent")
+    g = g.fork(steps_done, 900)
+    end(g)
+    g.set("DeskBlank", False)
+    g.set("DeskDirty", True)
 
     def hold(h, figure):
         h.run("Actor:K2_AttachToActor", target=figure, ParentActor=camera(h), LocationRule="SnapToTarget",
@@ -451,9 +591,12 @@ def _build(bp, me, drawing_path, door_tags):
         h.step(node)
         return pp.out(node, "ReturnValue")
 
-    # TakeSheet(): the desk's sheet into the view with a new id; a fresh blank sheet stays on the desk.
+    # TakeSheet(): the desk's drawing into the view with a new id (Drawing.take); a fresh sheet stays on the desk, sent
+    # as the shared paper at the next save, as on the web.
     g, _ = pp.function(bp, "TakeSheet")
-    g.run(me + "Paint")
+    g.run(me + "Prepare")
+    g.run(me + "CopyToSheet")
+    g.run(me + "ClearDesk", Save=False)
     figure = spawn(g)
     g.run(image + "ShowTexture", target=figure, Texture=g.get("Sheet"))
     guid = g.pure(S + "ToLower", SourceString=g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=g.pure("KismetGuidLibrary:NewGuid")))
@@ -513,10 +656,15 @@ def _build(bp, me, drawing_path, door_tags):
                       web_triple(g, g.get("WirePos"), 0.01), escaped(',"normal":'), web_triple(g, g.get("WireNormal"), 1.0),
                       escaped(',"rot":'), number(g, g.get("Rot")), escaped(',"time":'), stamp, escaped(',"updated":'), stamp,
                       g.op("SelectString", A=join(g, [escaped(',"up":'), web_triple(g, g.get("Top"), 1.0)]), B="", bPickA=g.get("Ceiling")), "}"])
-    g.run(me + "Send", Packet=packet, WithImage=fresh)
+    old = g.branch(fresh)
+    g.run(me + "Send", Packet=packet, Image=g.get("Sheet"), Quality=JPEG_TAKEN)  # a new sheet goes with its picture
+    h = g.fork(old, g.y + 300)
+    h.run(me + "Send", Packet=packet, Quality=JPEG_TAKEN)  # a moved one without
+    merge(g, h.exec)
     g.set("PutCount", g.op("Add_IntInt", A=g.get("PutCount"), B=1))
     g.set("Holding", False)
     g.set("HeldFigure", None)
+    g.set("LastSnapshot", "")  # a shared paper skipped while the sheet was held is read again
 
     # TakeDown(): the aimed taped drawing into the view; it keeps its id and image (a move sends no new image).
     g, _ = pp.function(bp, "TakeDown")
@@ -526,20 +674,57 @@ def _build(bp, me, drawing_path, door_tags):
     g.branch(g.pure(K + "IsValid", Object=figure))
     g.set("HeldId", g.get("Aimed"))
     g.set("HeldImage", g.get("SourceImage", pp.class_path(drawing_path), figure))
+    # #2854: where it was, should it be put back at a desk that already holds a drawing (HeldDrawing.putBack rehang)
+    g.set("OriginPos", g.pure("Actor:K2_GetActorLocation", target=figure))
+    g.set("OriginRight", g.pure("Actor:GetActorForwardVector", target=figure))
+    g.set("OriginNormal", g.pure("Actor:GetActorUpVector", target=figure))
+    g.set("OriginDoor", g.pure("Actor:GetAttachParentActor", target=figure))
+    g.set("OriginSeed", g.get("TapeSeed", pp.class_path(drawing_path), figure))
     g.run(M + "Map_Remove", TargetMap=g.get("Drawings"), Key=g.get("Aimed"))
     hold(g, figure)
 
-    # PutBack(): at the desk. A drawing taken down from a wall is thrown away for everyone (DELETE); a fresh sheet
-    # just lies down again.
+    # Rehang(): the drawing in the hand goes back up where it was taken down (no change for the Worker).
+    g, _ = pp.function(bp, "Rehang")
+    figure = g.get("HeldFigure")
+    g.run("Actor:K2_DetachFromActor", target=figure, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:SetActorScale3D", target=figure, NewScale3D="1,1,1")
+    g.run(image + "SetDrawing", target=figure, ImagePath=g.get("HeldImage"), Location=g.get("OriginPos"),
+          Right=g.get("OriginRight"), Normal=g.get("OriginNormal"), Seed=g.get("OriginSeed"))
+    loose = g.branch(g.pure(K + "IsValid", Object=g.get("OriginDoor")))
+    g.run("Actor:K2_AttachToActor", target=figure, ParentActor=g.get("OriginDoor"), LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    merge(g, loose)
+    g.run(M + "Map_Add", TargetMap=g.get("Drawings"), Key=g.get("HeldId"), Value=figure)
+    g.set("Holding", False)
+    g.set("HeldFigure", None)
+
+    # PutBack(): at the desk (HeldDrawing.putBack). A drawing taken down goes back up where it was when the desk already
+    # holds a drawing; otherwise it is thrown away for everyone (DELETE) and, like a fresh sheet, lies on the desk again
+    # as the shared paper (Drawing.restore, saved).
     g, _ = pp.function(bp, "PutBack")
+    taken = g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("HeldImage")))
+    free = g.branch(g.op("BooleanAND", A=taken, B=g.op("Not_PreBool", A=g.get("DeskBlank"))))
+    g.run(me + "Rehang")
+    g.set("LastSnapshot", "")
+    g = g.fork(free, 400)
+    fresh = g.branch(taken)
+    g.run(M + "Map_Remove", TargetMap=g.get("LocalUpdated"), Key=g.get("HeldId"))
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Removed"), NewItem=g.get("HeldId"))
+    g.run(me + "Send", Packet=join(g, [escaped("delete\t"), g.get("HeldId")]), Quality=JPEG_TAKEN)
+    g.set("DeleteCount", g.op("Add_IntInt", A=g.get("DeleteCount"), B=1))
+    picture = g.pure(R + "ImportFileAsTexture2D", Filename=g.get("HeldImage"))
+    unread = g.branch(g.pure(K + "IsValid", Object=picture))
+    g.run(me + "DeskFrom", Texture=picture)
+    h = g.fork(fresh, 800)
+    h.run(me + "DeskFrom", Texture=h.get("Sheet"))
+    merge(g, unread, h.exec)
     g.run("Actor:K2_DestroyActor", target=g.get("HeldFigure"))
     g.set("Holding", False)
     g.set("HeldFigure", None)
-    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("HeldImage"))))
-    g.run(M + "Map_Remove", TargetMap=g.get("LocalUpdated"), Key=g.get("HeldId"))
-    g.run(A + "Array_AddUnique", TargetArray=g.get("Removed"), NewItem=g.get("HeldId"))
-    g.run(me + "Send", Packet=join(g, [escaped("delete\t"), g.get("HeldId")]), WithImage=False)
-    g.set("DeleteCount", g.op("Add_IntInt", A=g.get("DeleteCount"), B=1))
+    g.set("DeskBlank", False)
+    g.set("DeskDirty", True)
+    g.run(me + "SavePaper")
+    g.set("LastSnapshot", "")
 
     # HandFree() -> Free: the hand (#2613) holds nothing.
     g, _ = pp.function(bp, "HandFree", [], [("Free", pp.BOOL)])
@@ -557,6 +742,171 @@ def _build(bp, me, drawing_path, door_tags):
         g.ret(Free=g.op("Less_IntInt", A=g.get("Held", pp.class_path(HAND), pp.cast_out(node)), B=0))
     else:
         g.ret(Free=True)
+
+    PC = "/Script/Engine.PlayerController"
+
+    def controller(h):
+        return h.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+
+    def select(h):
+        """The panel shows the chosen crayon and whether the sheet can be taken (main.js pickColor, takeBtn.disabled)."""
+        missing = h.branch(h.pure(K + "IsValid", Object=h.get("DrawPanel")))
+        h.run(panel + "Select", target=h.get("DrawPanel"), Index=h.get("ColourIndex"), Blank=h.get("DeskBlank"))
+        merge(h, missing)
+
+    # PickColour(Index): main.js pickColor.
+    g, p = pp.function(bp, "PickColour", [("Index", pp.INT)])
+    g.set("ColourIndex", p["Index"])
+    g.set("Colour", g.item(g.get("Crayons"), p["Index"]))
+    select(g)
+
+    # BeginDraw(): main.js beginDraw: the view eases over the sheet in 0.5 s (Drawing.update's smoothstep; a cubic view
+    # blend here), looking straight down with north up; the mouse is free, walking and looking stop, the panel shows.
+    g, _ = pp.function(bp, "BeginDraw")
+    g.run(me + "Prepare")
+    g.set("Drawing", True)
+    g.set("Down", False)
+    g.set("HasLast", False)
+    pc = controller(g)
+    fov = local_value(g, "Fov", pp.REAL, g.pure("PlayerCameraManager:GetFOVAngle", target=camera(g)))
+    made = g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("DrawCamera"))))
+    action = next(str(node) for node in g.g.list_available_nodes([])
+                  if str(node).replace(" ", "").lower().endswith("spawnactorfromclass"))
+    node = g.named(action)
+    pp.feed(node, "Class", "/Script/Engine.CameraActor")
+    pp.feed(node, "SpawnTransform", g.op("MakeTransform", Scale="1,1,1"))
+    pp.feed(node, "CollisionHandlingOverride", "AlwaysSpawn")
+    g.step(node)
+    g.set("DrawCamera", pp.out(node, "ReturnValue"))
+    merge(g, made)
+    view = g.get("DrawCamera")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=view, NewLocation=vec(g, (DESK[0], DESK[1], DESK[2] + EYE)),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=-89.9, Yaw=-90), bSweep=False, bTeleport=True)
+    # the player's own field of view (#2620: kept vertical, so the web's 72 degrees)
+    g.run("CameraComponent:SetFieldOfView", target=g.get("CameraComponent", "/Script/Engine.CameraActor", view), InFieldOfView=fov)
+    g.run("PlayerController:SetViewTargetWithBlend", target=pc, NewViewTarget=view, BlendTime=0.5, BlendFunc="VTBlend_Cubic")
+    g.run("Controller:SetIgnoreLookInput", target=pc, bNewLookInput=True)
+    g.run("Controller:SetIgnoreMoveInput", target=pc, bNewMoveInput=True)
+    made = g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("DrawPanel"))))
+    widget = g.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(panel_path))
+    pp.feed(widget, "OwningPlayer", pc)
+    g.step(widget)
+    g.set("DrawPanel", pp.out(widget, "ReturnValue"))
+    merge(g, made)
+    g.branch(g.pure(K + "IsValid", Object=g.get("DrawPanel")))
+    g.run("/Script/UMG.UserWidget:AddToViewport", target=g.get("DrawPanel"), ZOrder=6)
+    g.set("Action", 0, pp.class_path(panel_path), g.get("DrawPanel"))
+    g.set("MouseDown", False, pp.class_path(panel_path), g.get("DrawPanel"))
+    select(g)
+    # UI-only, as the game's other panels: the panel takes the keys and the mouse button, nothing else sees them
+    done = g.get("Done", pp.class_path(panel_path), g.get("DrawPanel"))
+    g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=pc, InWidgetToFocus=done,
+          InMouseLockMode="DoNotLock", bFlushInput=True)
+    g.set("bShowMouseCursor", True, PC, pc)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=done)
+
+    # EndDraw(): main.js endDraw / Drawing.end: back to the player's view, the sheet saved (sent when it changed).
+    g, _ = pp.function(bp, "EndDraw")
+    g.branch(g.get("Drawing"))
+    g.set("Drawing", False)
+    g.set("Down", False)
+    g.set("HasLast", False)
+    pc = controller(g)
+    g.run("PlayerController:SetViewTargetWithBlend", target=pc, NewViewTarget=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0),
+          BlendTime=0.0)
+    g.run("Controller:SetIgnoreLookInput", target=pc, bNewLookInput=False)
+    g.run("Controller:SetIgnoreMoveInput", target=pc, bNewMoveInput=False)
+    shown = g.branch(g.pure(K + "IsValid", Object=g.get("DrawPanel")))
+    g.run("/Script/UMG.Widget:RemoveFromParent", target=g.get("DrawPanel"))
+    merge(g, shown)
+    g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_GameOnly", PlayerController=pc, bFlushInput=True)
+    g.set("bShowMouseCursor", False, PC, pc)
+    g.run(me + "SavePaper")
+    g.set("LastSnapshot", "")  # a shared paper skipped while drawing is read again
+
+    # TakeDrawing(): main.js takeDrawing (T, "Ta teckningen"): not a blank sheet; out of the mode with it in the hand.
+    g, _ = pp.function(bp, "TakeDrawing")
+    g.branch(g.op("Not_PreBool", A=g.get("DeskBlank")))
+    g.run(me + "EndDraw")
+    g.run(me + "TakeSheet")
+
+    # DrawTick(): the drawing mode's input each frame, all through the panel (drawing_panel.py): its buttons and keys
+    # (E, Esc or pad X done, T take, 1-9 a crayon) and the left mouse button drawing (main.js pointerdown / pointermove
+    # / pointerup).
+    g, _ = pp.function(bp, "DrawTick")
+    pc = controller(g)
+    # the pause menu (Esc) took the mouse away: the drawing ends, as main.js endDraw('Escape')
+    kept = g.branch(g.get("bShowMouseCursor", PC, pc))
+    g.fork(kept, 300).run(me + "EndDraw")
+    g.set("PanelAction", 0)
+    shown = g.branch(g.pure(K + "IsValid", Object=g.get("DrawPanel")))
+    g.set("PanelAction", g.get("Action", pp.class_path(panel_path), g.get("DrawPanel")))
+    g.set("Action", 0, pp.class_path(panel_path), g.get("DrawPanel"))
+    merge(g, shown)
+
+    def asked(h, action):
+        return h.op("EqualEqual_IntInt", A=h.get("PanelAction"), B=action)
+
+    other = g.branch(g.op("Not_PreBool", A=asked(g, 12)))
+    g.fork(other, 500).run(me + "EndDraw")
+    other = g.branch(g.op("Not_PreBool", A=asked(g, 11)))
+    g.fork(other, 650).run(me + "TakeDrawing")
+    wipe = g.branch(asked(g, 10))
+    g.run(me + "ClearDesk", Save=True)
+    select(g)
+    merge(g, wipe)
+    for k in range(len(CRAYONS)):
+        skip = g.branch(asked(g, k + 1))
+        g.run(me + "PickColour", Index=k)
+        merge(g, skip)
+    g.branch(g.pure(K + "IsValid", Object=g.get("DrawPanel")))
+    held = g.branch(g.get("MouseDown", pp.class_path(panel_path), g.get("DrawPanel")))
+    up = g.fork(held, 900)
+    up.set("Down", False)
+    up.set("HasLast", False)
+    at = g.node_of(me + "PixelAt")
+    g.set("PixelHit", pp.out(at, "Hit"))
+    g.set("Pixel", pp.out(at, "P"))
+    started = g.branch(g.get("Down"))
+    # still down: a line from the last point (pointermove); off the sheet the line breaks (pixelAt null)
+    skip = g.branch(g.op("BooleanAND", A=g.get("PixelHit"), B=g.get("HasLast")))
+    g.run(me + "Stroke", A=g.get("Last"), B=g.get("Pixel"))
+    merge(g, skip)
+    g.set("Last", g.get("Pixel"))
+    g.set("HasLast", g.get("PixelHit"))
+    first = g.fork(started, 1100)
+    # just pressed: one dab where it went down (pointerdown), the panel's "Ta teckningen" enabled
+    first.set("Down", True)
+    first.set("Strokes", first.op("Add_IntInt", A=first.get("Strokes"), B=1))
+    miss = first.branch(first.get("PixelHit"))
+    first.run(me + "Stroke", A=first.get("Pixel"), B=first.get("Pixel"))
+    first.set("Last", first.get("Pixel"))
+    select(first)
+    merge(first, miss)
+    first.set("HasLast", first.get("PixelHit"))
+
+    # ApplyPaper(Fields): the snapshot's "paper" row (the launcher's GET /paper): a newer shared desk sheet is put on
+    # the desk unless the mode is on or a sheet is in the hand (src/cloud.js pullPaper, Drawing.restore quiet).
+    g, p = pp.function(bp, "ApplyPaper", [("Fields", pp.array(pp.STRING))])
+    fields = p["Fields"]
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=3))
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(fields, 0), B="paper"))
+    name = g.item(fields, 1)
+    g.branch(g.pure(S + "StartsWith", SourceString=name, InPrefix="drawing-paper-"))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanOR", A=g.pure(S + "Contains", SearchIn=name, Substring="/"),
+                                         B=g.pure(S + "Contains", SearchIn=name, Substring="\\"))))
+    updated = g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 2))
+    g.branch(g.op("Greater_DoubleDouble", A=updated, B=g.get("PaperT")))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanOR", A=g.get("Drawing"), B=g.get("Holding"))))
+    g.run(me + "Prepare")
+    picture = g.pure(R + "ImportFileAsTexture2D", Filename=join(g, [g.get("BridgePath"), "/", name]))
+    g.branch(g.pure(K + "IsValid", Object=picture))
+    g.run(me + "DeskFrom", Texture=picture)
+    g.set("PaperT", updated)
+    g.set("DeskBlank", g.pure(me + "IsBlank", result="Blank"))
+    g.set("DeskDirty", False)
+    g.set("PaperGets", g.op("Add_IntInt", A=g.get("PaperGets"), B=1))
 
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
@@ -578,7 +928,7 @@ def _build(bp, me, drawing_path, door_tags):
     e.ret(Used=True)
     f = e.fork(none, 1100)
     away = f.branch(f.pure(me + "AimedDesk", result="Aims"))
-    f.run(me + "TakeSheet")
+    f.run(me + "BeginDraw")  # #2854: "rita på" the desk sheet
     f.ret(Used=True)
     f.fork(away, 1300).ret(Used=False)
     e.fork(free, 1500).ret(Used=False)
@@ -587,7 +937,7 @@ def _build(bp, me, drawing_path, door_tags):
 def desk_sheet(g, drawing_path):
     """On begin play: the blank sheet on the desk (lying face up)."""
     image = pp.class_path(drawing_path) + ":"
-    g.run(pp.class_path("/Game/Lunden/Drawings/BPC_LundenDrawings") + ":Paint")
+    g.run(pp.class_path("/Game/Lunden/Drawings/BPC_LundenDrawings") + ":Prepare")
     action = next(str(node) for node in g.g.list_available_nodes([])
                   if str(node).replace(" ", "").lower().endswith("spawnactorfromclass"))
     node = g.named(action)
@@ -597,7 +947,7 @@ def desk_sheet(g, drawing_path):
     g.step(node)
     figure = pp.out(node, "ReturnValue")
     g.set("DeskSheet", figure)
-    g.run(image + "ShowTexture", target=figure, Texture=g.get("Blank"))
+    g.run(image + "ShowTexture", target=figure, Texture=g.get("Desk"))  # #2854: the desk's own canvas
     g.run("Actor:K2_SetActorLocationAndRotation", target=figure, NewLocation=vec(g, DESK),
           NewRotation=g.op("MakeRotFromXZ", X=g.op("MakeVector", X=1, Y=0, Z=0), Z=g.op("MakeVector", X=0, Y=0, Z=1)),
           bSweep=False, bTeleport=True)

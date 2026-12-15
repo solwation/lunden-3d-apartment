@@ -138,9 +138,9 @@ internal sealed class DrawingBridge : IAsyncDisposable
             await SharedFile.WriteAtomic(response, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(reply))).ToArray(), ct); // #3093
         }
         pendingReplies.Remove(number);
-        string image = Path.Combine(DirectoryPath, "drawing-input-" + numberText + ".png");
         File.Delete(request.FullName);
-        File.Delete(image);
+        foreach (string extension in new[] { ".png", ".jpg" })
+            File.Delete(Path.Combine(DirectoryPath, "drawing-input-" + numberText + extension));
     }
 
     static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
@@ -185,7 +185,7 @@ internal sealed class DrawingBridge : IAsyncDisposable
                 case "put":
                     var placement = JsonSerializer.Deserialize<DrawingPlacement>(argument, Json);
                     if (placement == null) return "bad-request";
-                    string input = Path.Combine(DirectoryPath, "drawing-input-" + number + ".png");
+                    string input = InputImage(number);
                     var payload = File.Exists(input) ? await ReadImage(input, requestToken) : null;
                     return Ok(await service.Put(placement, payload, requestToken));
                 case "delete":
@@ -196,8 +196,7 @@ internal sealed class DrawingBridge : IAsyncDisposable
                     return paper is { } value && value.Image.FitsViewer() ?
                         Ok(new { image = SaveImage(value.Image, number), value.Updated }) : "missing";
                 case "put-paper" when long.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out long updated):
-                    string paperInput = Path.Combine(DirectoryPath, "drawing-input-" + number + ".png");
-                    return Ok(new { updated = await service.PutPaper(await ReadImage(paperInput, requestToken), updated, requestToken) });
+                    return Ok(new { updated = await service.PutPaper(await ReadImage(InputImage(number), requestToken), updated, requestToken) });
                 default:
                     return "bad-request";
             }
@@ -220,12 +219,21 @@ internal sealed class DrawingBridge : IAsyncDisposable
 
     static string Ok<T>(T value) => "ok\t" + JsonSerializer.Serialize(value, Json);
 
+    // #2854: the game writes its sheet as a JPEG (drawing-input-<n>.jpg, as the web's toDataURL('image/jpeg')), which
+    // keeps it within the Worker's 300 KiB; an older game's PNG (drawing-input-<n>.png) is still taken.
+    string InputImage(string number)
+    {
+        string jpeg = Path.Combine(DirectoryPath, "drawing-input-" + number + ".jpg");
+        return File.Exists(jpeg) ? jpeg : Path.Combine(DirectoryPath, "drawing-input-" + number + ".png");
+    }
+
     static async Task<DrawingImage> ReadImage(string file, CancellationToken ct)
     {
         if (new FileInfo(file).Length is < 4 or > DrawingImage.MaxBytes) throw new InvalidDataException("Invalid drawing input size.");
         byte[] bytes = await SharedFile.ReadAllBytes(file, ct); // #3093
         if (bytes.Length is < 4 or > DrawingImage.MaxBytes) throw new InvalidDataException("Invalid drawing input size.");
-        return new DrawingImage("image/png", bytes);
+        var image = new DrawingImage(bytes is [255, 216, 255, ..] ? "image/jpeg" : "image/png", bytes);
+        return image.FitsViewer() ? image : throw new InvalidDataException("Invalid drawing input image.");
     }
 
     string SaveImage(DrawingImage image, string number)

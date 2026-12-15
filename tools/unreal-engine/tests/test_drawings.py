@@ -150,6 +150,45 @@ def use(viewer):
     return bool(result[0] if isinstance(result, tuple) else result)
 
 
+# #2854: a crayon picture (desk canvas pixels): a house, its roof, a door and a sun with rays
+HOUSE = [((180, 520), (180, 300)), ((180, 300), (460, 300)), ((460, 300), (460, 520)), ((140, 520), (720, 520)),
+         ((150, 310), (320, 170)), ((320, 170), (490, 310)), ((290, 520), (290, 420)), ((290, 420), (350, 420)),
+         ((350, 420), (350, 520)), ((640, 110), (700, 110)), ((670, 80), (670, 140)), ((628, 70), (712, 150)),
+         ((628, 150), (712, 70))]
+
+
+def scribble(viewer, strokes=HOUSE):
+    for a, b in strokes:
+        viewer.call_method("Stroke", (u.Vector2D(*a), u.Vector2D(*b)))
+
+
+def take_sheet(viewer, label):
+    """E at the desk starts the drawing mode (#2854); a picture is drawn and T takes it into the view."""
+    if not use(viewer) or not viewer.get_editor_property("Drawing"):
+        raise RuntimeError(label + ": E at the desk did not start the drawing mode")
+    yield from frames(3)
+    viewer.call_method("ClearDesk", (False,))  # "Sudda allt": the earlier tests' paper is not part of this picture
+    scribble(viewer)
+    viewer.call_method("TakeDrawing")
+    if viewer.get_editor_property("Drawing") or not viewer.get_editor_property("Holding"):
+        raise RuntimeError(label + ": T did not take the drawing into the view")
+    if not viewer.get_editor_property("DeskBlank"):
+        raise RuntimeError(label + ": no fresh sheet was left on the desk")
+    yield from frames(4)  # the view is back at the player's eyes from the next frame
+
+
+def jpeg_size(data):
+    """(width, height) from a JPEG's SOF segment."""
+    at = 2
+    while at + 9 < len(data) and data[at] == 0xFF:
+        marker, size = data[at + 1], struct.unpack(">H", data[at + 2:at + 4])[0]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            height, width = struct.unpack(">HH", data[at + 5:at + 9])
+            return width, height
+        at += 2 + size
+    return None
+
+
 def player_phase(world, viewer, capture_file):
     """Take the desk sheet, tape it up, take it down and move it, then throw a second one away (#2637)."""
     out = {}
@@ -157,8 +196,7 @@ def player_phase(world, viewer, capture_file):
     yield from frames()
     aim_at(world, DESK)
     yield from frames()
-    if not use(viewer) or not viewer.get_editor_property("Holding"):
-        raise RuntimeError("E at the desk did not take the sheet")
+    yield from take_sheet(viewer, "first sheet")
     first = viewer.get_editor_property("HeldId")
     spots, looks = [], []
     for complex_trace, pitch in ((True, 0), (True, -8), (True, 8)):
@@ -195,9 +233,9 @@ def player_phase(world, viewer, capture_file):
                                                        "puts": viewer.get_editor_property("PutCount")}))
         raise
     kind, data = image_bytes(first)
-    if kind != "image/png" or not data or data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise RuntimeError(f"The taped sheet's image is not a PNG ({kind})")
-    width, height = struct.unpack(">II", data[16:24])
+    if kind != "image/jpeg" or not data or data[:3] != b"\xff\xd8\xff":  # #2854: as the web's toDataURL('image/jpeg')
+        raise RuntimeError(f"The taped sheet's image is not a JPEG ({kind})")
+    width, height = jpeg_size(data)
     out["created"] = {"id": first, "revision": row["revision"], "pos": row["pos"], "normal": row["normal"],
                       "imageBytes": len(data), "imageSize": [width, height], "level": row.get("level")}
     if row.get("level") != 1:  # #2855: Sovrum 3 is on the upper floor (src/posters.js rec.level)
@@ -235,8 +273,7 @@ def player_phase(world, viewer, capture_file):
     # remove: a second sheet, taped up, taken down and put back at the desk is thrown away for everyone
     aim_at(world, DESK)
     yield from frames(3)
-    if not use(viewer):
-        raise RuntimeError("E at the desk did not take a second sheet")
+    yield from take_sheet(viewer, "second sheet")
     second = viewer.get_editor_property("HeldId")
     aim(world, a[0], a[1])
     yield from frames(3)
@@ -250,6 +287,8 @@ def player_phase(world, viewer, capture_file):
     yield from frames(3)
     if not use(viewer) or viewer.get_editor_property("Holding"):
         raise RuntimeError("E at the desk did not throw the second sheet away")
+    if viewer.get_editor_property("DeskBlank"):  # #2854: it lies on the (blank) desk again (HeldDrawing.putBack)
+        raise RuntimeError("The second sheet did not lie down on the desk")
     yield from wait_for(lambda: second not in listed() and image_bytes(second)[1] is None, 20, "the removal on the Worker")
     out["removed"] = {"id": second, "puts": viewer.get_editor_property("PutCount"), "deletes": viewer.get_editor_property("DeleteCount")}
     keep = os.environ.get("LUNDEN_DRAWINGS_TEST_KEEP")
@@ -322,8 +361,7 @@ def rules_phase(world, viewer):
     camera = u.GameplayStatics.get_player_camera_manager(world, 0)
     aim_at(world, DESK)
     yield from frames()
-    if not use(viewer) or not viewer.get_editor_property("Holding"):
-        raise RuntimeError("E at the desk did not take a sheet for the rules")
+    yield from take_sheet(viewer, "rules sheet")
 
     def spot():
         answer = viewer.call_method("FindSpot")
@@ -416,8 +454,7 @@ def door_phase(world, viewer, capture_file):
     # the player: a sheet from the desk onto the fridge door, sent in the door's frame
     aim_at(world, DESK)
     yield from frames(3)
-    if not use(viewer):
-        raise RuntimeError("E at the desk did not take a sheet for the fridge")
+    yield from take_sheet(viewer, "fridge sheet")
     sheet = viewer.get_editor_property("HeldId")
     fridge = door_of(viewer, "fridge")
     spot = fridge.get_actor_transform().transform_location(unreal_local([0.297, 0.85, -0.055]))
@@ -453,6 +490,173 @@ def restored_doors(world, viewer):
     yield from wait_for(lambda: all(door_figure(world, door_of(viewer, s)) for s in DOORS), 40, "the door drawings after restart")
     yield from frames(10)
     return door_poses(world, viewer)
+
+
+# #2854: the desk's drawing mode and the shared desk paper -------------------------------------------------------
+GREEN = (0x43, 0xA0, 0x47)  # DRAWING.colors[3]
+SMILE = [((300, 200), (300, 260)), ((540, 200), (540, 260)), ((240, 380), (330, 450)), ((330, 450), (510, 450)),
+         ((510, 450), (600, 380))]
+
+
+def paper_png(width=840, height=594):
+    """A web desk sheet: the paper colour with a green band across its upper third (a PNG data URL)."""
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+    paper, band = bytes((0xFB, 0xFA, 0xF5)) * width, bytes(GREEN) * width
+    rows = b"".join(b"\x00" + (band if 150 <= y < 250 else paper) for y in range(height))
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    data += chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+
+
+def paper():
+    try:
+        with urlopen(URL + "paper", timeout=4) as response:
+            return json.load(response)
+    except Exception:
+        return None
+
+
+def desk_pixel(world, viewer, x, y):
+    c = u.RenderingLibrary.read_render_target_pixel(world, viewer.get_editor_property("Desk"), x, y)
+    return (c.r, c.g, c.b)
+
+
+def near(colour, want, slack=40):
+    return sum(abs(a - b) for a, b in zip(colour, want)) <= slack
+
+
+def desk_phase(world, viewer, capture_file):
+    """A web sheet arrives on the desk; the drawing mode draws, clears with the panel, sends the paper on leaving, and
+    a sheet taken and put back becomes the paper again."""
+    out = {}
+    controller = u.GameplayStatics.get_player_controller(world, 0)
+    yield from wait_for(lambda: viewer.get_editor_property("PaperGets") >= 1, 30, "the shared paper on a fresh start")
+    # the web's newer sheet replaces the desk's (pullPaper) while the mode is off and the hand empty
+    gets = viewer.get_editor_property("PaperGets")
+    updated = int(time.time() * 1000)
+    request = Request(URL + "paper", data=json.dumps({"image": paper_png(), "updated": updated}).encode(), method="PUT",
+                      headers={"Content-Type": "application/json"})
+    urlopen(request, timeout=4).close()
+    yield from wait_for(lambda: viewer.get_editor_property("PaperGets") > gets, 30, "the web's desk sheet")
+    yield from frames(3)
+    band, plain = desk_pixel(world, viewer, 420, 200), desk_pixel(world, viewer, 420, 400)
+    out["webPaper"] = {"updated": updated, "band": band, "plain": plain, "blank": viewer.get_editor_property("DeskBlank")}
+    if not near(band, GREEN) or not near(plain, (0xFB, 0xFA, 0xF5)) or viewer.get_editor_property("DeskBlank"):
+        raise RuntimeError("The web's desk sheet is not on the desk: " + json.dumps(out["webPaper"]))
+    # the drawing mode: the view over the sheet, the panel, the mouse free
+    aim(world, -90, 0)
+    yield from frames()
+    aim_at(world, DESK)
+    yield from frames()
+    # does the seat logic also take E at the desk (a second use of the same press, #2637's path)? recorded
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    rest = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"))
+    if rest:
+        spot = rest.call_method("PickSpot")
+        out["restSpotAtDesk"] = spot[0] if isinstance(spot, tuple) else spot
+    if not use(viewer) or not viewer.get_editor_property("Drawing"):
+        raise RuntimeError("E at the desk did not start the drawing mode")
+    yield from seconds(1.0)
+    cam = viewer.get_editor_property("DrawCamera")
+    view = u.GameplayStatics.get_player_camera_manager(world, 0).get_camera_location()
+    panel = viewer.get_editor_property("DrawPanel")
+    out["mode"] = {"viewTarget": controller.get_view_target() == cam, "eyeCm": [round(view.x, 1), round(view.y, 1), round(view.z, 1)],
+                   "panel": bool(panel and panel.is_in_viewport()), "cursor": controller.get_editor_property("show_mouse_cursor")}
+    if not all((out["mode"]["viewTarget"], out["mode"]["panel"], out["mode"]["cursor"])) or abs(view.z - (DESK.z + 30)) > 1:
+        raise RuntimeError("The drawing mode's view or panel is wrong: " + json.dumps(out["mode"]))
+    # the pointer: a drag with the left button (the panel's MouseDown) from canvas pixel A to B draws a green line
+    # there (Drawing.pixelAt through the drawing view); off-screen the editor may not move the pointer, so recorded
+    viewer.call_method("ClearDesk", (False,))
+    viewer.call_method("PickColour", (3,))
+    strokes = viewer.get_editor_property("Strokes")
+    pointer = {}
+    for name, (cx, cy) in (("a", (760, 250)), ("b", (790, 480))):
+        where = u.Vector(DESK.x - 21 + cx / 20, DESK.y - 14.85 + cy / 20, DESK.z)
+        screen = controller.project_world_location_to_screen(where, False)
+        screen = screen[1] if isinstance(screen, tuple) else screen
+        if not screen:
+            break
+        controller.set_mouse_location(int(round(screen.x)), int(round(screen.y)))
+        yield from frames(2)
+        hit = viewer.call_method("PixelAt")
+        pointer[name] = {"screen": [round(screen.x, 1), round(screen.y, 1)], "pixelAt": str(hit)}
+        panel.set_editor_property("MouseDown", True)
+        yield from frames(2)
+    panel.set_editor_property("MouseDown", False)
+    yield from frames(2)
+    pointer["strokes"] = viewer.get_editor_property("Strokes") - strokes
+    pointer["inkA"], pointer["inkB"] = desk_pixel(world, viewer, 760, 250), desk_pixel(world, viewer, 790, 480)
+    pointer["drew"] = not near(pointer["inkA"], (0xFB, 0xFA, 0xF5)) and not near(pointer["inkB"], (0xFB, 0xFA, 0xF5))
+    out["pointer"] = pointer
+    # the panel's crayon 1 (red), a smile, then "Sudda allt" from the panel: a blank sheet
+    panel.set_editor_property("Action", 1)
+    yield from frames(2)
+    if viewer.get_editor_property("ColourIndex") != 0:
+        raise RuntimeError("The panel's first crayon was not chosen")
+    scribble(viewer, SMILE)
+    if not near(desk_pixel(world, viewer, 300, 230), (0xD8, 0x31, 0x2E), 260):
+        raise RuntimeError("The crayon left no red at its stroke: " + str(desk_pixel(world, viewer, 300, 230)))
+    panel.set_editor_property("Action", 10)
+    yield from frames(2)
+    if not viewer.get_editor_property("DeskBlank") or not near(desk_pixel(world, viewer, 300, 230), (0xFB, 0xFA, 0xF5)):
+        raise RuntimeError("Sudda allt did not clear the sheet")
+    # the picture: the house in blue (key 5's crayon), the smile in red; leaving with "Klar" sends the paper
+    viewer.call_method("PickColour", (4,))
+    scribble(viewer)
+    viewer.call_method("PickColour", (0,))
+    scribble(viewer, SMILE)
+    if capture_file:
+        capture(world, cam.get_actor_rotation(), cam.get_actor_location(), Path(capture_file).with_name("native-drawing-mode.png"),
+                keep=True, size=(1280, 720))
+        # the whole game view with the panel (a scene capture has no UI); best effort in an off-screen editor
+        shots = PROJECT / "Saved" / "Screenshots"
+        before = set(shots.rglob("*.png")) if shots.is_dir() else set()
+        u.SystemLibrary.execute_console_command(world, "shot showui")
+        try:
+            found = yield from wait_for(lambda: shots.is_dir() and sorted(set(shots.rglob("*.png")) - before), 10, "the UI screenshot")
+            Path(capture_file).with_name("native-drawing-panel.png").write_bytes(found[-1].read_bytes())
+            out["panelShot"] = True
+        except RuntimeError:
+            out["panelShot"] = False
+    puts = viewer.get_editor_property("PaperPuts")
+    panel.set_editor_property("Action", 12)
+    yield from frames(2)
+    if viewer.get_editor_property("Drawing") or controller.get_view_target() == cam or controller.get_editor_property("show_mouse_cursor"):
+        raise RuntimeError("Klar did not end the drawing mode")
+    if viewer.get_editor_property("PaperPuts") != puts + 1:
+        raise RuntimeError("Leaving the drawing mode did not send the paper")
+    sent = viewer.get_editor_property("PaperT")
+    row = yield from wait_for(lambda: (paper() or {}).get("updated") == int(sent) and paper(), 20, "the native paper on the Worker")
+    head, body = row["image"].split(",", 1)
+    data = base64.b64decode(body)
+    out["sent"] = {"updated": row["updated"], "type": head, "bytes": len(data), "size": jpeg_size(data)}
+    if head != "data:image/jpeg;base64" or jpeg_size(data) != (840, 594) or len(data) > 300 * 1024:
+        raise RuntimeError("The native paper is not the web's JPEG sheet: " + json.dumps(out["sent"]))
+    if capture_file:
+        Path(capture_file).with_name("native-paper.jpg").write_bytes(data)
+    # the sheet into the hand again (T)
+    yield from frames(3)
+    if not use(viewer) or not viewer.get_editor_property("Drawing"):
+        raise RuntimeError("E at the desk did not start the drawing mode again")
+    viewer.call_method("TakeDrawing")
+    if not viewer.get_editor_property("Holding") or not viewer.get_editor_property("DeskBlank"):
+        raise RuntimeError("T did not take the drawing off the desk")
+    # put back at the desk: it lies there again and is the shared paper (HeldDrawing.putBack, Drawing.restore)
+    puts = viewer.get_editor_property("PaperPuts")
+    if not use(viewer) or viewer.get_editor_property("Holding") or viewer.get_editor_property("DeskBlank"):
+        raise RuntimeError("E at the desk did not put the sheet back")
+    final = viewer.get_editor_property("PaperT")
+    row = yield from wait_for(lambda: (paper() or {}).get("updated") == int(final) and paper(), 20, "the put-back paper")
+    out["putBack"] = {"updated": row["updated"], "puts": viewer.get_editor_property("PaperPuts") - puts,
+                      "red": desk_pixel(world, viewer, 300, 230)}
+    out["strokes"] = viewer.get_editor_property("Strokes")
+    keep = os.environ.get("LUNDEN_DRAWINGS_TEST_KEEP")
+    if keep:
+        kept = json.loads(Path(keep).read_text(encoding="utf-8"))
+        kept["paper"] = {"updated": row["updated"], "red": [300, 230], "blue": [180, 400]}
+        Path(keep).write_text(json.dumps(kept), encoding="utf-8")
+    return out
 
 
 u.AutomationScheduler.set_latent_command_timeout(720)
@@ -532,6 +736,7 @@ def run():
         yield from wait_for(lambda: not editor.get_game_world(), 30, "the PIE exit after the doors")
         world = yield from begin()
         evidence["doors"]["restarted"] = yield from restored_doors(world, controller_viewer(world, viewer_class))
+        evidence["desk"] = yield from desk_phase(world, controller_viewer(world, viewer_class), capture_file)
         keep = os.environ.get("LUNDEN_DRAWINGS_TEST_KEEP")
         if keep:
             kept = json.loads(Path(keep).read_text(encoding="utf-8"))
