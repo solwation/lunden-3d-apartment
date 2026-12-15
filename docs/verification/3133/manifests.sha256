@@ -1,0 +1,6 @@
+204c069f07afec3ed99472a85c4d7e550baa7947527175b69023b2fa905cd360  draft-test/lunden-manifest-test.json
+22e6e065b7d65e12dc3acfd4b37cb6acc5190b8390ab3db285aea321ce8ac9a9  draft-stable/lunden-manifest.json
+a36ddda4f879366e64d7f24156f121053a395085f680483d1c7de222019738fe  carried/lunden-manifest-linux-x64-test.json
+30b991bbce9d291e1eb567c325e3e42c414ef0745f79ca14b690d4f424231274  carried/lunden-manifest-linux-x64-test.json.sig
+0444c05038eac88a8acd10ce8eb8cb289bf1f8d9fa1d433b3076f1e4a6c9ac51  carried/lunden-manifest-linux-x64.json
+23568c78aa28487a4775660f2958adeb47f7ae64ac58463b5b2f3a4627388562  carried/lunden-manifest-linux-x64.json.sig
