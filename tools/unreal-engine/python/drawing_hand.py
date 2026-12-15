@@ -16,7 +16,11 @@ its `pos` and `normal` in the door's frame, as the web's tape() writes them.
 
 The spot check follows Posters.spot()/flat(): an upright surface (|normal z| <= 0.08) in HOLD.reach whose nine
 probes over the sheet all meet the same component at the same depth (no door leaf, window, edge or switch under it).
-The web's wall-outline test (D.wallGap) and the bunk-ceiling case are not ported: see docs/development/unreal.md.
+#2855: also the web's other rules. A "wall" spot must lie within DRAWING.wallGap of a wall outline of its level
+(Posters.onWall; a flat cabinet side is no wall), the underside of the top bunk (posterCeiling, #199) takes a drawing
+with its top towards the viewer, at most DRAWING.maxPosted are up ("Det får inte plats fler teckningar – släng en
+först"), and the drawing's level is the one it is on. A change the Worker cannot take now is sent again by the
+launcher's DrawingBridge (local first, src/cloud.js).
 """
 import unreal as u
 
@@ -53,7 +57,8 @@ STROKES = [((180, 520), (180, 300)), ((180, 300), (460, 300)), ((460, 300), (460
            ((628, 150), (712, 70))]
 
 FUNCTIONS = ("Paint", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send", "TakeSheet",
-             "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse")
+             "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt")
+FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
 
 
 def linear(hex_colour):
@@ -81,7 +86,11 @@ def variables(drawing_type):
             "Aimed": pp.STRING, "AimedAlong": pp.REAL, "Tapes": pp.INT, "PutCount": pp.INT, "DeleteCount": pp.INT,
             "WriteNumber": pp.INT, "Stamp": pp.STRING, "Rot": pp.REAL, "Far": pp.VEC, "Traced": pp.BOOL, "Fresh": pp.BOOL,
             "Surface": pp.STRING, "SpotDoor": pp.BP.get_object_reference_type(u.Actor.static_class()),
-            "WirePos": pp.VEC, "WireNormal": pp.VEC}
+            "WirePos": pp.VEC, "WireNormal": pp.VEC,
+            # #2855 (build_drawings.py sets them from measurements.json interaction.drawings and plan.levels)
+            "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC), "WallGap": pp.REAL, "MaxPosted": pp.INT,
+            "CeilingKeys": pp.array(pp.STRING), "LevelFloors": pp.array(pp.REAL), "Ceiling": pp.BOOL, "Top": pp.VEC,
+            "SpotLevel": pp.INT, "Full": pp.BOOL, "Refusal": pp.STRING, "Near": pp.BOOL}
 
 
 def clear(g, name):
@@ -277,14 +286,62 @@ def _build(bp, me, drawing_path, door_tags):
     g.ret(Inside=g.op("IsPointInBoxWithTransform", Point=g.get("Spot"), BoxWorldTransform=g.pure("SceneComponent:K2_GetComponentToWorld", target=box),
                       BoxExtent=extent))
 
+    # LevelAt(Z) -> Level: the storey whose floor is the highest at or below Z (20 cm slack: a skirting, the bunk)
+    g, p = pp.function(bp, "LevelAt", [("Z", pp.REAL)], [("Level", pp.INT)])
+    g.set("SpotLevel", 0)
+    floor, k, done = g.loop(g.get("LevelFloors"))
+    g.branch(g.op("LessEqual_DoubleDouble", A=floor, B=g.op("Add_DoubleDouble", A=p["Z"], B=20.0)))
+    g.set("SpotLevel", k)
+    g.fork(done, 400).ret(Level=g.get("SpotLevel"))
+
+    # OnWall() -> Yes: Spot (facing Normal) lies within WallGap of a wall outline of SpotLevel that faces that way
+    g, _ = pp.function(bp, "OnWall", [], [("Yes", pp.BOOL)])
+    g.set("Near", False)
+    a, k, done = g.loop(g.get("WallA"))
+    b = g.item(g.get("WallB"), k)
+    ax_, ay_, level = xyz(g, a)
+    bx, by, _ = xyz(g, b)
+    px, py, _ = xyz(g, g.get("Spot"))
+    nx2, ny2, _ = xyz(g, g.get("Normal"))
+    dx, dy = g.op("Subtract_DoubleDouble", A=bx, B=ax_), g.op("Subtract_DoubleDouble", A=by, B=ay_)
+    length = g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=dx, B=dx), B=g.op("Multiply_DoubleDouble", A=dy, B=dy)))
+    facing = g.op("Abs", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=dx, B=nx2), B=g.op("Multiply_DoubleDouble", A=dy, B=ny2)))
+    g.branch(both(g, g.op("EqualEqual_IntInt", A=g.op("Round", A=level), B=g.get("SpotLevel")),
+                  g.op("Greater_DoubleDouble", A=length, B=0.01),
+                  g.op("LessEqual_DoubleDouble", A=facing, B=g.op("Multiply_DoubleDouble", A=length, B=0.1))))
+    t = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=px, B=ax_), B=dx),
+                                                                     B=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=py, B=ay_), B=dy)),
+                                     B=g.op("Multiply_DoubleDouble", A=length, B=length)), Min=0.0, Max=1.0)
+    ex = g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=ax_, B=g.op("Multiply_DoubleDouble", A=dx, B=t)), B=px)
+    ey = g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=ay_, B=g.op("Multiply_DoubleDouble", A=dy, B=t)), B=py)
+    g.branch(g.op("Less_DoubleDouble", A=g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=ex, B=ex),
+                                                                B=g.op("Multiply_DoubleDouble", A=ey, B=ey))), B=g.get("WallGap")))
+    g.set("Near", True)
+    g.fork(done, 1400).ret(Yes=g.get("Near"))
+
     # FindSpot() -> Valid: Look() hit an upright, flat surface that is not a door, window or switch.
     g, _ = pp.function(bp, "FindSpot", [], [("Valid", pp.BOOL)])
     g.run(me + "Look")
+    g.set("Refusal", "")
+    # src/posters.js full: at most DRAWING.maxPosted up at once (main.js shows the blocked text)
+    g.set("Full", g.op("GreaterEqual_IntInt", A=g.pure(M + "Map_Length", TargetMap=g.get("Drawings")), B=g.get("MaxPosted")))
+    room = g.branch(g.op("Not_PreBool", A=g.get("Full")))
+    r = g.fork(room, 300)
+    r.set("Refusal", FULL_TEXT)
+    r.ret(Valid=False)
+    missed = g.branch(g.pure(K + "IsValid", Object=g.get("HitComponent")))
+    g.fork(missed, 350).ret(Valid=False)
     nx, ny, nz = xyz(g, g.get("Normal"))
+    # #2855: the top bunk's underside (#199): facing straight down, its material the export's posterCeiling key
+    material = g.pure("KismetSystemLibrary:GetObjectName", Object=g.pure("PrimitiveComponent:GetMaterial", target=g.get("HitComponent"),
+                                                                         ElementIndex=0))
+    g.set("Ceiling", both(g, g.op("Less_DoubleDouble", A=nz, B=-0.9),
+                          g.pure(A + "Array_Contains", TargetArray=g.get("CeilingKeys"), ItemToFind=material)))
     hit_ok = both(g, g.pure(K + "IsValid", Object=g.get("HitComponent")), g.op("Less_DoubleDouble", A=g.get("HitDistance"), B=REACH),
-                  g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=nz), B=0.08))
+                  g.op("BooleanOR", A=g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=nz), B=0.08), B=g.get("Ceiling")))
     no = g.branch(hit_ok)
     g.fork(no, 400).ret(Valid=False)
+    g.run(me + "LevelAt", Z=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("Spot")), "Z"))  # sets SpotLevel
     actor = g.get("HitActor")
     parent = g.pure("Actor:GetAttachParentActor", target=actor)
     itself = g.op("ClassIsChildOf", TestClass=g.pure("GameplayStatics:GetObjectClass", Object=actor), ParentClass=door_class)
@@ -328,13 +385,25 @@ def _build(bp, me, drawing_path, door_tags):
     g.exec = pp.out(resume, "then")
     # a double-sided face hit from behind can report the far side's normal: it always faces the viewer
     facing = g.op("SelectFloat", A=-1.0, B=1.0, bPickA=g.op("Greater_DoubleDouble", A=g.op("Dot_VectorVector", A=g.get("Normal"), B=g.get("Ahead")), B=0))
-    g.set("Normal", g.op("Multiply_VectorFloat", A=g.op("Normal", A=g.op("MakeVector", X=nx, Y=ny, Z=0), Tolerance=0.0001), B=facing))
-    g.set("Right", g.op("Cross_VectorVector", A=g.get("Normal"), B=g.op("MakeVector", X=0, Y=0, Z=1)))
+    ax, ay, _ = xyz(g, g.get("Ahead"))
+    # on the bunk's underside the picture's top points along the screen's up, flattened: towards the viewer (posterQuat)
+    g.set("Top", g.op("SelectVector", A=g.op("Normal", A=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=ax, B=-1.0),
+                                                                Y=g.op("Multiply_DoubleDouble", A=ay, B=-1.0), Z=0), Tolerance=0.0001),
+                      B=g.op("MakeVector", X=0, Y=0, Z=1), bPickA=g.get("Ceiling")))
+    g.set("Normal", g.op("SelectVector", A=g.op("MakeVector", X=0, Y=0, Z=-1),
+                         B=g.op("Multiply_VectorFloat", A=g.op("Normal", A=g.op("MakeVector", X=nx, Y=ny, Z=0), Tolerance=0.0001), B=facing),
+                         bPickA=g.get("Ceiling")))
+    g.set("Right", g.op("Cross_VectorVector", A=g.get("Normal"), B=g.get("Top")))
+    # a wall must be one of the level's wall outlines (Posters.onWall); a door, the ceiling and the fridge are their own
+    walled = g.branch(g.op("BooleanOR", A=g.op("BooleanOR", A=g.get("Ceiling"), B=g.op("Not_PreBool", A=g.pure(S + "EqualEqual_StrStr", A=g.get("Surface"), B="wall"))),
+                                                B=g.pure(me + "OnWall", result="Yes")))
+    g.fork(walled, 1700).ret(Valid=False)
+    up = g.op("Cross_VectorVector", A=g.get("Right"), B=g.get("Normal"))
     flat = None
     for su in (-1, 0, 1):
         for sv in (-1, 0, 1):
             offset = g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.get("Right"), B=su * SHEET[0] * 0.52),
-                          B=g.op("MakeVector", X=0, Y=0, Z=sv * SHEET[1] * 0.52))
+                          B=g.op("Multiply_VectorFloat", A=up, B=sv * SHEET[1] * 0.52))
             probe = pp.out(g.run(me + "Probe", Offset=offset), "Flat")
             flat = probe if flat is None else g.op("BooleanAND", A=flat, B=probe)
     g.ret(Valid=flat)
@@ -440,9 +509,10 @@ def _build(bp, me, drawing_path, door_tags):
           Value=g.pure(S + "Conv_StringToDouble", InString=g.get("Stamp")))
     stamp = g.get("Stamp")
     packet = join(g, [escaped("put\t{" + '"id":"'), g.get("HeldId"), escaped('","surface":"'), g.get("Surface"),
-                      escaped('","level":0,"pos":'),
+                      escaped('","level":'), g.pure(S + "Conv_IntToString", InInt=g.get("SpotLevel")), escaped(',"pos":'),
                       web_triple(g, g.get("WirePos"), 0.01), escaped(',"normal":'), web_triple(g, g.get("WireNormal"), 1.0),
-                      escaped(',"rot":'), number(g, g.get("Rot")), escaped(',"time":'), stamp, escaped(',"updated":'), stamp, "}"])
+                      escaped(',"rot":'), number(g, g.get("Rot")), escaped(',"time":'), stamp, escaped(',"updated":'), stamp,
+                      g.op("SelectString", A=join(g, [escaped(',"up":'), web_triple(g, g.get("Top"), 1.0)]), B="", bPickA=g.get("Ceiling")), "}"])
     g.run(me + "Send", Packet=packet, WithImage=fresh)
     g.set("PutCount", g.op("Add_IntInt", A=g.get("PutCount"), B=1))
     g.set("Holding", False)

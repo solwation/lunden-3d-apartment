@@ -24,6 +24,12 @@ internal sealed class DrawingBridge : IAsyncDisposable
     readonly CancellationTokenSource stop = new();
     readonly Task exchange;
     readonly Dictionary<long, string> pendingReplies = new();
+    // #2855: local first, as src/cloud.js: a change (put, delete, put-paper) the Worker could not take now (no network, 429,
+    // 5xx) keeps its request and image and is sent again after RetryFirst, doubling up to RetryMost, while the launcher
+    // runs. Later changes wait behind it, so the Worker sees them in the game's order; reads (snapshot, list, image,
+    // paper) are answered meanwhile.
+    internal static TimeSpan RetryFirst = TimeSpan.FromSeconds(2), RetryMost = TimeSpan.FromSeconds(60);
+    readonly Dictionary<long, (DateTime At, TimeSpan Wait)> retries = new();
     internal string DirectoryPath { get; }
 
     internal string GameArgument => "-LundenDrawingsBridge=" + DirectoryPath.Replace("%", "%25")
@@ -66,11 +72,18 @@ internal sealed class DrawingBridge : IAsyncDisposable
         {
             try
             {
+                foreach (long gone in retries.Keys.Where(n => !File.Exists(Path.Combine(DirectoryPath,
+                    RequestPrefix + n.ToString(CultureInfo.InvariantCulture) + ".csv"))).ToList())
+                    retries.Remove(gone);
                 foreach (var request in new DirectoryInfo(DirectoryPath).EnumerateFiles(RequestPrefix + "*.csv")
                     .Select(file => (File: file, Number: RequestNumber(file.Name))).Where(row => row.Number > 0)
                     .OrderBy(row => row.Number))
                 {
-                    if (DateTime.UtcNow - request.File.LastWriteTimeUtc > TimeSpan.FromMinutes(1))
+                    bool waiting = retries.TryGetValue(request.Number, out var retry);
+                    if (waiting && DateTime.UtcNow < retry.At || !waiting && retries.Count > 0 && retries.Keys.Min() < request.Number &&
+                        IsChange(request.File))
+                        continue; // its turn has not come (a change waits behind an earlier one that is retried)
+                    if (!waiting && DateTime.UtcNow - request.File.LastWriteTimeUtc > TimeSpan.FromMinutes(1))
                     {
                         File.Delete(request.File.FullName);
                         pendingReplies.Remove(request.Number);
@@ -111,6 +124,13 @@ internal sealed class DrawingBridge : IAsyncDisposable
                 if (packet == null && DateTime.UtcNow - request.LastWriteTimeUtc < TimeSpan.FromSeconds(2))
                     return; // the game may still be exporting
                 reply = await Reply(packet, numberText, ct);
+                if (reply == "retry" && IsChange(packet))
+                {
+                    var wait = retries.TryGetValue(number, out var earlier) ? Min(earlier.Wait * 2, RetryMost) : RetryFirst;
+                    retries[number] = (DateTime.UtcNow + wait, wait);
+                    return; // the request and its image stay for the next try
+                }
+                retries.Remove(number);
                 pendingReplies.Add(number, reply);
             }
             // Keep the accepted reply in memory until its acknowledgement is fully written.
@@ -121,6 +141,27 @@ internal sealed class DrawingBridge : IAsyncDisposable
         string image = Path.Combine(DirectoryPath, "drawing-input-" + numberText + ".png");
         File.Delete(request.FullName);
         File.Delete(image);
+    }
+
+    static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
+
+    static bool IsChange(string? packet)
+    {
+        string verb = (packet ?? "").Split('\t', 2)[0];
+        return verb is "put" or "delete" or "put-paper";
+    }
+
+    static bool IsChange(FileInfo request)
+    {
+        try
+        {
+            using var input = new MemoryStream(File.ReadAllBytes(request.FullName));
+            return IsChange(PresencePacket.Read(input));
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or MalformedLineException)
+        {
+            return true; // not readable yet: keep the order
+        }
     }
 
     async Task<string> Reply(string? packet, string number, CancellationToken ct)

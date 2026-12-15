@@ -199,7 +199,9 @@ def player_phase(world, viewer, capture_file):
         raise RuntimeError(f"The taped sheet's image is not a PNG ({kind})")
     width, height = struct.unpack(">II", data[16:24])
     out["created"] = {"id": first, "revision": row["revision"], "pos": row["pos"], "normal": row["normal"],
-                      "imageBytes": len(data), "imageSize": [width, height]}
+                      "imageBytes": len(data), "imageSize": [width, height], "level": row.get("level")}
+    if row.get("level") != 1:  # #2855: Sovrum 3 is on the upper floor (src/posters.js rec.level)
+        raise RuntimeError(f"The taped sheet's level is {row.get('level')}, not 1")
     if (width, height) != (840, 594) or len(data) > 300 * 1024:
         raise RuntimeError(f"The sheet is {width}x{height}, {len(data)} bytes")
     if capture_file:
@@ -306,6 +308,73 @@ def door_poses(world, viewer):
         if poses[surface]["offFrameCm"] > 0.5:
             raise RuntimeError(f"{surface}: the drawing is not on its door frame: {poses[surface]}")
     return poses
+
+
+def rules_phase(world, viewer):
+    """#2855: the top bunk's underside takes a drawing (top towards the viewer), a wall needs a wall outline and the
+    thirtieth drawing is the last one."""
+    out = {}
+
+    def quiet(obj, name, value):  # no edit notification: it would re-register the component in PIE
+        obj.set_editor_property(name, value, u.PropertyAccessChangeNotifyMode.NEVER)
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    controller = u.GameplayStatics.get_player_controller(world, 0)
+    camera = u.GameplayStatics.get_player_camera_manager(world, 0)
+    aim_at(world, DESK)
+    yield from frames()
+    if not use(viewer) or not viewer.get_editor_property("Holding"):
+        raise RuntimeError("E at the desk did not take a sheet for the rules")
+
+    def spot():
+        answer = viewer.call_method("FindSpot")
+        return bool(answer[0] if isinstance(answer, tuple) else answer)
+
+    # under Sovrum 3's top bunk (src/config.js FURNITURE bunk x 0.7, z 1.52, MYDAL.base[1] 1.1): eye 0.75 m over the
+    # floor on the room side, looking up at the base's underside (1.08 m) 15 cm in from the middle
+    offset = camera.get_camera_location() - pawn.get_actor_location()
+    pawn.set_actor_enable_collision(False)
+    pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_NONE)
+    eye, target = u.Vector(145, 152, 325 + 75), u.Vector(55, 152, 325 + 108)
+    pawn.set_actor_location(eye - offset, False, True)
+    controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, target))
+    yield from frames(4)
+    ok = spot()
+    out["ceiling"] = {"valid": ok, "ceiling": viewer.get_editor_property("Ceiling"), "normal": str(viewer.get_editor_property("Normal")),
+                      "top": str(viewer.get_editor_property("Top")), "hit": viewer.get_editor_property("HitComponent").get_path_name()
+                      if viewer.get_editor_property("HitComponent") else None}
+    top = viewer.get_editor_property("Top")
+    if not ok or not viewer.get_editor_property("Ceiling") or viewer.get_editor_property("Normal").z > -0.99 or top.x < 0.9:
+        raise RuntimeError("The top bunk's underside does not take a drawing: " + json.dumps(out["ceiling"]))
+    pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+    pawn.set_actor_enable_collision(True)
+    # a wall with its outline taken away is no wall (Posters.onWall): the same view with no wall outlines
+    aim_at(world, DESK)
+    yield from frames()
+    walls = [u.Vector(v.x, v.y, v.z) for v in viewer.get_editor_property("WallA")]  # (copies: the array is emptied below)
+    for yaw in range(0, 360, 15):
+        aim(world, yaw, 0)
+        yield from frames(2)
+        if spot() and viewer.get_editor_property("Surface") == "wall":
+            quiet(viewer, "WallA", [])
+            out["withoutOutline"] = spot()
+            quiet(viewer, "WallA", walls)
+            out["withOutline"] = spot()
+            out["wallYaw"] = yaw
+            break
+    if out.get("withoutOutline") is not False or out.get("withOutline") is not True:
+        raise RuntimeError("The wall outline test did not decide the spot: " + json.dumps(out))
+    # full: with the limit at the number up, a valid wall is refused with the web's text
+    up = len(viewer.get_editor_property("Drawings"))
+    limit = viewer.get_editor_property("MaxPosted")
+    quiet(viewer, "MaxPosted", up)
+    out["full"] = {"valid": spot(), "refusal": viewer.get_editor_property("Refusal"), "limit": limit}
+    quiet(viewer, "MaxPosted", limit)
+    if out["full"]["valid"] or "släng en först" not in out["full"]["refusal"] or limit != 30:
+        raise RuntimeError("A full wall was not refused: " + json.dumps(out["full"], ensure_ascii=False))
+    aim_at(world, DESK)
+    yield from frames()
+    use(viewer)  # the sheet back on the desk
+    return out
 
 
 def door_phase(world, viewer, capture_file):
@@ -457,6 +526,7 @@ def run():
         yield from wait_for(lambda: not visible(world, drawing_class), 30, "removal in the native client")
         evidence.update({"registeredByProductionPlayer": True, "workerRevision": accepted["revision"], "removed": True})
         evidence["player"] = yield from player_phase(world, controller_viewer(world, viewer_class), capture_file)
+        evidence["rules"] = yield from rules_phase(world, controller_viewer(world, viewer_class))
         evidence["doors"] = yield from door_phase(world, controller_viewer(world, viewer_class), capture_file)
         levels.editor_request_end_play()
         yield from wait_for(lambda: not editor.get_game_world(), 30, "the PIE exit after the doors")

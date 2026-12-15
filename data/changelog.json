@@ -1,4 +1,5 @@
 [
+  {"id": 1976, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet följer teckningar webbens regler: bara på riktiga väggar, under övre kojen och högst 30 stycken.", "issues": [2855]},
   {"id": 1975, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet låter kylens dörrar som kylskåp och piper när de står öppna för länge.", "issues": [2848], "group": "kitchen"},
   {"id": 1974, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går kycklingen, ölen och fiskpinnarna att ta ur kylen och frysen.", "issues": [2847], "group": "kitchen"},
   {"id": 1973, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet hamnar möblerna rätt i höjd när en matta flyttas under dem.", "issues": [2845]},

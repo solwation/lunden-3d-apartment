@@ -248,6 +248,75 @@ public sealed class DrawingCloudTests
     }
 
     [Fact]
+    public async Task ChangesWaitAndAreSentAgainInOrderWhileTheWorkerIsAway()
+    {
+        // #2855: local first (src/cloud.js). With no Worker a put and a delete stay queued and are sent again; a read is
+        // answered meanwhile; once the Worker is up both arrive, the delete after the put.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var endpoint = new Uri($"http://127.0.0.1:{port}/");
+        var (first, most) = (DrawingBridge.RetryFirst, DrawingBridge.RetryMost);
+        DrawingBridge.RetryFirst = TimeSpan.FromMilliseconds(200);
+        DrawingBridge.RetryMost = TimeSpan.FromSeconds(1);
+        var profile = Directory.CreateTempSubdirectory("lunden-drawings-retry-");
+        Process? worker = null;
+        try
+        {
+            await using var bridge = DrawingBridge.Open(profile.FullName, endpoint);
+            async Task Send(long number, string packet, byte[]? image = null)
+            {
+                if (image != null)
+                    await File.WriteAllBytesAsync(Path.Combine(bridge.DirectoryPath, $"drawing-input-{number}.png"), image, ct);
+                await File.WriteAllTextAsync(Path.Combine(bridge.DirectoryPath, $"drawing-request-{number}.csv"),
+                    PresencePacket.Write(packet), Encoding.Unicode, ct);
+            }
+            string Response(long number) => Path.Combine(bridge.DirectoryPath, $"drawing-response-{number}.csv");
+            async Task<string> Answer(long number)
+            {
+                while (!File.Exists(Response(number))) await Task.Delay(25, ct);
+                using var input = new FileStream(Response(number), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                return PresencePacket.Read(input)!;
+            }
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var placement = new DrawingPlacement("synthetic-queued", "wall", 1, [1.5, 2, 3.25], [0, -1, 0], .125, now, now, null);
+            await Send(1, "put\t" + JsonSerializer.Serialize(placement, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+                Convert.FromBase64String(Png));
+            await Send(2, "delete\tsynthetic-queued");
+            await Send(3, "list");
+            Assert.Equal("retry", await Answer(3)); // a read is answered at once, not held behind the queue
+            await Task.Delay(1500, ct);
+            Assert.False(File.Exists(Response(1)));
+            Assert.False(File.Exists(Response(2)));
+            Assert.True(File.Exists(Path.Combine(bridge.DirectoryPath, "drawing-input-1.png")), "the queued put keeps its image");
+
+            var start = new ProcessStartInfo("node") { WorkingDirectory = WorkerRoot(), UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true };
+            start.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
+            start.ArgumentList.Add("cloudflare/dev.mjs");
+            start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+            worker = Process.Start(start)!;
+            Assert.Contains($"localhost:{port}", await worker.StandardOutput.ReadLineAsync(ct));
+            Assert.StartsWith("ok\t", await Answer(1));
+            Assert.Equal("ok", await Answer(2));
+            Assert.True(File.GetLastWriteTimeUtc(Response(1)) <= File.GetLastWriteTimeUtc(Response(2)));
+            using var browser = new HttpClient { BaseAddress = endpoint };
+            using var gone = await browser.GetAsync("drawings/synthetic-queued", ct);
+            Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode); // the delete came after the put
+        }
+        finally
+        {
+            (DrawingBridge.RetryFirst, DrawingBridge.RetryMost) = (first, most);
+            if (worker is { HasExited: false }) { worker.Kill(entireProcessTree: true); await worker.WaitForExitAsync(); }
+            worker?.Dispose();
+            profile.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task RejectsUnsafeAddressesAndOversizeImagesBeforeAnyWrite()
     {
         using var http = new HttpClient();

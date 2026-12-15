@@ -429,6 +429,8 @@ def main(args=()):
                       "Drawings": pp.BP.get_map_type(pp.STRING, drawing_type),
                       "RequestTableAsset": table_type, "ResponseTableAsset": table_type,
                       "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type)})
+    for name in ("WallA", "WallB", "WallGap", "MaxPosted", "CeilingKeys", "LevelFloors"):  # #2855 (tests vary them)
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     install_doors(bp, tags)
     install_viewer(bp, drawing_class)
     install_exchange(bp)
@@ -458,6 +460,17 @@ def main(args=()):
         save(table)
         defaults.set_editor_property(name + "TableAsset", table)
         defaults.set_editor_property(name + "TableId", u.StringTableLibrary.get_table_id(table))
+    # #2855: the poster rules the geometry does not carry (export-scene.js interaction.drawings, plan.levels)
+    rules = m["interaction"].get("drawings")
+    if not rules:
+        raise RuntimeError("measurements.json has no interaction.drawings: re-export with #2855 or later")
+    ends = [(seg, level) for level, segs in enumerate(rules["walls"]) for seg in segs]
+    defaults.set_editor_property("WallA", [u.Vector(s[0], s[1], level) for s, level in ends])
+    defaults.set_editor_property("WallB", [u.Vector(s[2], s[3], level) for s, level in ends])
+    defaults.set_editor_property("WallGap", float(rules["wallGap"]))
+    defaults.set_editor_property("MaxPosted", int(rules["maxPosted"]))
+    defaults.set_editor_property("CeilingKeys", list(rules["ceilingKeys"]))
+    defaults.set_editor_property("LevelFloors", [float(l["unreal"]["floorZ"]) for l in m["plan"]["levels"]])
     save(bp)
     u.log("LUNDEN_DRAWINGS_VIEWER_OK")
 

@@ -184,6 +184,6 @@
   { "match": "^std_ffffff_r55_m0_tex_worktop_stone$", "reason": "#2813, #2903: the stone worktop in the kitchen and the laundry; keep Interchange's textured instance with the canvas from the GLB" },
   { "match": "_tex", "reason": "textured fittings that are not building or ground surfaces (door name plate, picture prints): the web's canvas texture does not travel, the Interchange instance keeps its base colour; furnishing looks are #2289" },
   { "match": "_vc", "reason": "vertex-coloured fittings (door handles, vents, frames, plant pots, plants): the imported instance keeps colour, roughness and metalness on a master that multiplies the vertex colour in (`vertexColor`, #2321); fittings, not surfaces" },
-  { "match": "^(std|phys)_[0-9a-f]{6}_r\\d+_m\\d+(_ds)?$", "reason": "plain opaque PBR fitting (kitchen and bathroom fronts, steel, sanitary ware, radiators, sills, appliances): the key's colour, roughness and metalness are the whole web material, which Interchange's instance reproduces" }
+  { "match": "^(std|phys)_[0-9a-f]{6}_r\\d+_m\\d+(_ds)?(_posterceiling)?$", "reason": "plain opaque PBR fitting (kitchen and bathroom fronts, steel, sanitary ware, radiators, sills, appliances; #2855: the top bunk's base, _posterceiling): the key's colour, roughness and metalness are the whole web material, which Interchange's instance reproduces" }
  ]
 }

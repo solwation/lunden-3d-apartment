@@ -1373,9 +1373,15 @@ the web. A taped drawing is the web's poster canvas (`paintPoster`): `M_LundenDr
 and the four strips of tape from the web's seeded generator (Park-Miller seeded by `time`, so the strips match the
 web's) on a plane `TW × TH` = 652 × 476 px at `PPM` = 600 / `DRAWING.w`, blending in sRGB as the canvas does; the
 strips' overhang (alpha 0.62) is dithered (masked material). In the hand and on the desk only the sheet shows
-(`SetTaped`). Not ported yet: the web's wall-outline test (`DRAWING.wallGap`, so a flat cupboard side counts as a
-wall), the top bunk's ceiling, keeping clear of the changelog note on the freezer door (`overNote`), drawing with the
-crayons at the desk, the shared desk sheet (`/paper`), the 30-drawing limit and retries of a failed request. A move sends a new `time`, so web clients redraw
+(`SetTaped`). #2855 ported the rest of `Posters.spot`: the export's `interaction.drawings` carries each level's wall
+outlines, `DRAWING.wallGap`, `maxPosted` and the top bunk base's own material key (`_posterceiling`: it looks like white
+wood). A wall spot must lie within `wallGap` of an outline of its level facing that way (`OnWall`; a flat cupboard side
+is no wall), the top bunk's underside takes a drawing with its top towards the viewer (`up` in the record), the
+thirty-first is refused with the web's text and a drawing carries its level. The launcher's `DrawingBridge` keeps a
+change the Worker cannot take now (no network, 429, 5xx) and sends it again (2 s, doubling to 60 s, while the launcher
+runs), later changes waiting behind it, reads answered meanwhile (src/cloud.js local first). Not ported yet: keeping
+clear of the changelog note on the freezer door (`overNote`), drawing with the crayons at the desk and the shared desk
+sheet (`/paper`, #2854). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
 Two graph pitfalls found here: a number literal set on a promotable operator's pin (vector × float, double + double)
 is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt`; and a
