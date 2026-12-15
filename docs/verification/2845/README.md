@@ -1,5 +1,16 @@
 # #2845: movable furniture whose dependants follow
 
+## The tables (2026-12-15)
+
+The same test adds the coffee table (turned a quarter), the side table and the dining table, moved 30 × 20 cm: the hand's tops on
+them stand turned and moved (0.2 cm), the eleven things on them (the remote, the book, nine pieces of fruit) and the fruit bowl
+follow, every other thing of the hand stays, and the authored layout returns all of them. Also passed: `test_hand`, `test_place`,
+`test_furniture_rearrange` (with the TV bench, whose top now follows too).
+
+| Picture | State |
+|---|---|
+| [tables.jpg](tables.jpg) | the coffee table moved and turned with the bowl, the fruit, the book and the remote on it |
+
 ## The sofa and the beds (2026-12-15)
 
 The same test, now over 16 pieces. Besides the places to sit and lie, each piece's points to stand up on (sofa 40, double bed 113),
