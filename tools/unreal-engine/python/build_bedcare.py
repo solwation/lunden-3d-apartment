@@ -160,6 +160,8 @@ def install_state(bp):
     g.run("SceneComponent:SetMobility", target=part, NewMobility="Movable")
     g.run("SceneComponent:K2_SetWorldTransform", target=part, NewTransform=g.op("MakeTransform", Scale="1,1,1"),
           bSweep=False, bTeleport=True)
+    g.run("SceneComponent:K2_AttachToComponent", target=part, Parent=original, SocketName="None", LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)  # (#2845: follows a moved bed)
     g.run("StaticMeshComponent:SetStaticMesh", target=part, NewMesh=g.item(g.get("PieceMeshes"), j))
     g.run("PrimitiveComponent:SetCollisionEnabled", target=part, NewType="NoCollision")
     g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=False, bPropagateToChildren=False)
@@ -179,12 +181,15 @@ def install_state(bp):
     # Restore(): 4 Hz until the beds and the profile are there
     g, _ = pp.function(bp, "Restore")
     g.branch(g.pure(ME + "FindNodes", result="Found"))
+    # #2845: the overlays are made in world cm, so before the shared layout (3 s, BP_LundenFurnitureLayout) can move a bed
+    made = g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("OverParts")), B=0))
+    g.run(ME + "MakeParts")
+    g = g.fork(made, 300)
     loaded = profile(g)
     g.branch(is_valid(g, loaded))
     g.set("Profile", g.get("PlayerId", DATA, loaded))
     g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
     g.run(K + "K2_ClearTimer", FunctionName="Restore")
-    g.run(ME + "MakeParts")
     values = g.get(SAVE_MAP, DATA, loaded)
     ident, _, done = g.loop(g.get("UnitIds"))
     mark = g.node_of(MAP + "Map_Find", TargetMap=values, Key=key(g, ident))

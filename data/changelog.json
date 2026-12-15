@@ -1,4 +1,5 @@
 [
+  {"id": 1964, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går soffan och sängarna att flytta, och du kan sitta och sova där de står.", "issues": [2845]},
   {"id": 1963, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går fåtöljen, pallarna och stolarna att flytta, och du kan sätta dig där de står.", "issues": [2845]},
   {"id": 1962, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går det att byta spelare och använda menyns alla fönster med tangentbord och handkontroll.", "issues": [3125]},
   {"id": 1961, "date": "2026-12-14", "platform": "unreal", "text": "I en kommande version av spelet står dörrar, fönster, skåp och lampor kvar som du lämnade dem när du startar om.", "issues": [2840]},

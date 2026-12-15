@@ -1,8 +1,9 @@
-"""#2845: a moved chair, stool or armchair takes its place to sit along (furniture_seats.py), on the composed L_Lunden.
+"""#2845: a moved chair, sofa or bed takes its places to sit and lie along (furniture_seats.py), on the composed L_Lunden.
 
 A shared layout from an isolated bridge moves every bound seat 40 cm and turns it a quarter. Each spot's eye, aim, yaw and
-shared body root must stand as before in the piece's own frame. Then the player walks to the moved armchair, sits with E at its new
-place (and not where it stood), and the layout's way back restores the authored spots. Copy to Content/Python and run
+shared body root must stand as before in the piece's own frame, and so must the floor points to stand up on, the indoor cat's
+places on the piece, the soft tops for a carried cat, the bed drawers and a rumpled duvet (its overlay). Then the player walks to the moved armchair, sits with E at its new
+place (and not where it stood), gets up, lies down in the moved bed, and the layout's way back restores the authored spots. Copy to Content/Python and run
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_seats. Writes Saved/Seats2845; logs LUNDEN_FURNITURE_SEATS_OK.
 """
 import csv
@@ -72,7 +73,7 @@ def run():
             path = folder.as_posix().replace("%", "%25").replace(" ", "%20").replace(",", "%2C").replace(")", "%29")
             network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + path,))
             seats = [r for r in receivers if len(r.get_editor_property("SeatIndex"))]
-            assert len(seats) == 11, [r.get_editor_property("FurnitureId") for r in seats]
+            assert len(seats) == 16, [r.get_editor_property("FurnitureId") for r in seats]
 
             def layout(revision, poses):
                 rows = ["\\t".join([r.get_editor_property("FurnitureId"), str(revision), *map(str, (at.x, at.y, at.z, q.x, q.y, q.z, q.w))])
@@ -86,6 +87,47 @@ def run():
             def spots(r):
                 return [(i, rest.get_editor_property("SpotEye")[i], rest.get_editor_property("SpotAim")[i], rest.get_editor_property("SpotYaw")[i],
                          rest.get_editor_property("SpotStartYaw")[i], network.get_editor_property("RootBases")[i]) for i in r.get_editor_property("SeatIndex")]
+
+            cat, = u.GameplayStatics.get_all_actors_with_tag(game, "indoor-cat")
+            cats = M["interaction"]["indoorCats"]
+            exits = [at for row in M["spawn"]["restExit"]["rows"] for at in row["candidates"]]
+            bedcare = parts["BPC_LundenBedCare_C"]
+
+            def others(r, turn, shift, home):
+                """The same for what belongs to the piece: exits, the cat's places, soft tops, rumpled duvets."""
+                c, n = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+                def at(p):
+                    x, y, z = p[0] - home.x, p[1] - home.y, p[2] - home.z
+                    return u.Vector(home.x + shift.x + c * x - n * y, home.y + shift.y + n * x + c * y, home.z + z)
+
+                bad, count = [], {}
+
+                def check(name, i, got, want, limit=.15):
+                    count[name] = count.get(name, 0) + 1
+                    if (got - want).length() > limit:
+                        bad.append((name, i, str(got), str(want)))
+
+                for j in r.get_editor_property("ExitIndex"):
+                    check("exit", j, rest.get_editor_property("ExitCandidates")[j], at(exits[j]))
+                for i in r.get_editor_property("CatIndex"):
+                    check("cat", i, cat.get_editor_property("SpotCm")[i], at(cats["spots"]["cm"][i]))
+                    assert abs((cat.get_editor_property("SpotYaw")[i] - cats["spots"]["yaw"][i] - turn + 180) % 360 - 180) < .01
+                for i in r.get_editor_property("SoftIndex"):
+                    box, a, b = cats["carry"]["soft"][i], cat.get_editor_property("SoftMin")[i], cat.get_editor_property("SoftMax")[i]
+                    p, q = at(box["min"]), at(box["max"])
+                    check("soft", i, a, u.Vector(min(p.x, q.x), min(p.y, q.y), p.z))
+                    check("soft", i, b, u.Vector(max(p.x, q.x), max(p.y, q.y), q.z))
+                mine = {str(a.get_path_name()) for a in r.get_editor_property("FurnitureParts")}
+                for part in bedcare.get_editor_property("OverParts"):
+                    if str(part.get_owner().get_path_name()) in mine:
+                        check("duvet", part.get_name(), part.get_world_location(), at((0, 0, 0)), .5)
+                for a in r.get_editor_property("FurnitureParts"):
+                    for tag in a.tags:
+                        row = next((x for x in M["interaction"]["storage"] if x["id"] == str(tag)), None)
+                        if row:
+                            check("drawer", row["id"], a.get_actor_location(), at(row["closed"]["unreal"]), .3)
+                return bad, count
 
             def wrong(r, turn, shift, home):
                 """Every spot against the exported one, turned `turn` degrees round the piece's home and shifted."""
@@ -106,6 +148,15 @@ def run():
             models = {r: r.get_editor_property("FurnitureActor") for r in seats}
             homes = {r: (a.get_actor_location(), a.get_actor_rotation()) for r, a in models.items()}
             assert not any(wrong(r, 0, u.Vector(), homes[r][0]) for r in seats)
+            for _ in range(600):
+                if len(bedcare.get_editor_property("OverParts")):
+                    break
+                yield from tick()
+            result["others"] = {}
+            for r in seats:
+                bad, count = others(r, 0, u.Vector(), homes[r][0])
+                assert not bad, bad
+                result["others"][r.get_editor_property("FurnitureId")] = count
             shift = u.Vector(40, 0, 0)
             turned = lambda rot, by: u.Rotator(pitch=rot.pitch, yaw=rot.yaw + by, roll=rot.roll).quaternion()  # noqa: E731
 
@@ -148,18 +199,51 @@ def run():
             yield from layout(21, {r: (homes[r][0] + shift * (2 if r == chair else 1), turned(homes[r][1], 90)) for r in seats})
             bad = {r.get_editor_property("FurnitureId"): b for r in seats if (b := wrong(r, 90, shift * (2 if r == chair else 1), homes[r][0]))}
             assert not bad, bad
+            for r in seats:
+                bad, _ = others(r, 90, shift * (2 if r == chair else 1), homes[r][0])
+                assert not bad, bad
             picture("moved", above, old_eye + u.Vector(40, 0, -60))
             new_eye, new_aim = rest.get_editor_property("SpotEye")[spot], rest.get_editor_property("SpotAim")[spot]
             facing = math.radians(rest.get_editor_property("SpotYaw")[spot])  # (from the front: the back and arms stop the view ray)
-            yield from use(new_aim, u.Vector(new_aim.x + 100 * math.cos(facing), new_aim.y + 100 * math.sin(facing), 0))
+            result["tries"] = []
+            for side in (0, 30, -30, 60):  # (the indoor cat may lie in the chair and take the view ray: another angle)
+                turn = facing + math.radians(side)
+                yield from use(new_aim, u.Vector(new_aim.x + 100 * math.cos(turn), new_aim.y + 100 * math.sin(turn), 0))
+                result["tries"].append((side, rest.get_editor_property("Spot")))
+                if rest.get_editor_property("Spot") >= 0:
+                    break
             result["sat"] = {"spot": rest.get_editor_property("Spot"), "eye": str(camera.get_camera_location()), "want": str(new_eye)}
             assert rest.get_editor_property("Spot") == spot and (camera.get_camera_location() - new_eye).length() < 6, result["sat"]
             picture("seated", above, old_eye + u.Vector(40, 0, -60))
             yield from press_e()
             assert rest.get_editor_property("Spot") < 0
-            yield from layout(22, {r: (homes[r][0], homes[r][1].quaternion()) for r in seats})
+            # the sofa and the double bed as someone would move them: half a metre, and the duvet rumpled by lying down in it
+            named = {r.get_editor_property("FurnitureId"): r for r in seats}
+            sofa, bed = named["f-sofa-0-4.09-11.615-0-0"], named["f-bed-1-4.35-2.55-0-0"]
+            away = {sofa: u.Vector(-20, -60, 0), bed: u.Vector(-50, 0, 0)}
+            yield from layout(22, {r: (homes[r][0] + v, homes[r][1].quaternion()) for r, v in away.items()})
+            for r, v in away.items():
+                assert not wrong(r, 0, v, homes[r][0]) and not others(r, 0, v, homes[r][0])[0]
+            picture("sofa", u.Vector(300, 830, 165), u.Vector(400, 1120, 40))
+            bedside = u.Vector(445, 392, 490)  # (over the stand-up points south of the bed)
+            picture("bed", bedside, homes[bed][0] + u.Vector(-20, 0, 60))
+            lie = next(i for i in bed.get_editor_property("SeatIndex") if SPOTS[i]["kind"] == "lie")
+            rest.call_method("BeginRest", (lie,))
+            yield from seconds(2.5)
+            assert rest.get_editor_property("Spot") == lie and (camera.get_camera_location() - rest.get_editor_property("SpotEye")[lie]).length() < 8
+            overlays = [p for p in bedcare.get_editor_property("OverParts") if p.is_visible()]
+            assert overlays, "lying down did not rumple the duvet"
+            assert all((p.get_world_location() - away[bed]).length() < .5 for p in overlays)
+            rest.call_method("StandUp")
+            yield from seconds(1.5)
+            result["stood up"] = str(pawn.get_actor_location())
+            assert rest.get_editor_property("Spot") < 0
+            picture("bed-rumpled", bedside, homes[bed][0] + u.Vector(-20, 0, 60))
+            yield from layout(23, {r: (homes[r][0], homes[r][1].quaternion()) for r in seats})
             bad = {r.get_editor_property("FurnitureId"): b for r in seats if (b := wrong(r, 0, u.Vector(), homes[r][0]))}
             assert not bad, bad
+            for r in seats:
+                assert not others(r, 0, u.Vector(), homes[r][0])[0]
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))
     finally:
