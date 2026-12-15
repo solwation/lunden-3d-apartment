@@ -1,5 +1,15 @@
 # #2845: movable furniture whose dependants follow
 
+## Chests of drawers, nightstands and their lamps (2026-12-15)
+
+The test adds ten pieces (two nightstands, two night lamps, two MALM, ALEX, NORDLI, SMÅSTAD, Hue Go), moved 12 × 12 cm: their 26
+drawers, five lights, six tops and seven warm cat places follow and return; no other thing moves. The first run gave the
+nightstands' tops to the night lamps standing on them (the smallest box); a top is now never at its owner's foot.
+
+| Picture | State |
+|---|---|
+| [chest.jpg](chest.jpg) | the MALM by the bunk bed moved, the Death Star lamp and the cactus on it |
+
 ## Lamps (2026-12-15)
 
 The test adds eight lamp pieces (floor lamp, tube lamp, rattan lamp, four wall lamps, Christmas tree), moved 60 × 40 cm (wall lamps
