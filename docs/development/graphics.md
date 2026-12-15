@@ -883,10 +883,12 @@ src/screenspill.js     coloured spill from screens and neon (#2199, `LIGHTING.sc
                        hexagon clusters, the GAME ON sign) that clubhousematerials.js adds to its lamp term inside SPEL only (`uClubGlowP/C`, `CLUB_GLOW.k` scales them).
                        `tools/screenspill2199test.mjs`, `tools/screenspill2199browser.cjs`, [before/after](../verification/2199/README.md).
 src/mirror.js          the one mirror material (gradient + glints; hall and bathroom mirrors); the lit mirrors (Badrum LED, Hollywood, Klk) use `litMirrorMaterial` + `litEmissive` + `litReflect` (LIGHTING.mirror, #339)
-src/reflections.js     mirror images: a Reflector per mirror, only the nearest one in view (< 4 m) renders; `dim` scales a lit mirror's image (#339)
+src/reflections.js     mirror images: a Reflector per mirror, only the nearest one in view renders; `dim` scales a lit mirror's image (#339)
                        #3138: the active mirror's pass renders only its glass's rectangle on screen (`mirrorRect`; the virtual camera's projection is
                        cropped to it) at the canvas's pixel density, into a corner of the shared target whose side is QUALITY.mirror's per-level cap;
                        a mirror counts as in view when any part of its glass is on screen within MIRROR_VIEW.maxDist (6 m)
+                       #3110: the visited flats' bathroom mirrors (L1004, L1201; standardinterior.js `mirrorImage`) share it; added
+                       with the flat's group, they match only that flat and its current level (main.js)
                        Our own avatar in the mirrors (#691): `setMirrorExtra({ before, after })` runs around each reflector pass (not on a held frame), ghosts.js
                        puts our solid avatar (src/avatar.js, id `me:<name>`) where we stand, looking where we look, with the weapon in hand, walking
                        by the ground speed of the last frames, poses it only then, and hides it again; the main camera never sees it. Same pass, same
@@ -913,7 +915,7 @@ src/huego.js           the Philips Hue Go on Sovrum 1's window board (#409, #428
                        action menu (#367, an ActionSet; FloorLamp `options`) = Tänd/Släck + Byt färg (scenes), the colour kept by keep.js
 src/screens.js         TV programmes drawn on a canvas (PROGRAMS: space, underwater, superheroes, unicorn …), channel
                        snow, the Ambilight colour per programme; `Screen` is shared by the TVs in furniture.js
-tools/mirrortest.html  headless test: in front of every mirror its Reflector is the active one, on the glass (#139); our own avatar is drawn once inside the active mirror's pass, hidden again after it and not at all when no mirror reflects (#691)
+tools/mirrortest.html  headless test: in front of every mirror its Reflector is the active one, on the glass (#139); our own avatar is drawn once inside the active mirror's pass, hidden again after it and not at all when no mirror reflects (#691); the visited flats' mirrors too, matched to the current flat and level (#3110)
 tools/mirrorsharp3138.cjs  (#3138) the real app 1 m in front of a mirror per quality level: the looked-at mirror is active on the first frame
                        after switching, the rendered rectangle / pixels, the mirror pass's draw calls and SwiftShader time, one image per level
                        (`PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/mirrorsharp3138.cjs BASE OUT [mirror] [levels] [dpr]`; `EXTRA_QS=&lowmem` for the phone path)

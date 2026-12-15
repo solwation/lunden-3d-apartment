@@ -4,6 +4,7 @@ import { STANDARD as S, KITCHEN as K, LAUNDRY_SINK, INTERACTION_OUTLINE } from '
 import { Batch, std, frame, slabWithHole, sinkBowl, mixer, glassPanel, showerSet, tileWalls, skirting, doorwayTiles, shell, openFront, floorDrain, showerDrainAt, laundryDrainAt } from './interior.js';
 import { tileMaterial } from './tilesurface.js';
 import { mirrorTarget } from './customizer.js';
+import { addReflector } from './reflections.js';
 
 // Peab's standard finish for a visitable flat (#574, STANDARD in config): the fixed kitchen, laundry and wet rooms of the
 // floor plan — built where the plan's cabinet and fixture rectangles are, merged into one mesh per material. The kitchen's
@@ -379,6 +380,18 @@ function mirrorPick(open, x0, x1, z0, z1, y0, y1, level) {
   open.list.push(mirrorTarget(pick, 'spegeln', level));
 }
 
+/** #3110: the mirror image over a visited flat's bathroom mirror, the same shared reflector as L1007's (reflections.js: one
+ * active mirror at a time, none drawn while it is not the one looked at). The glass's face lies in the plane x = `x` and
+ * faces +x (`s` 1, a west wall) or -x (`s` -1, an east wall); `z0`…`z1` × `y0`…`y1` its glass. `unit`: picked by the
+ * flat's group and current level. */
+function mirrorImage(open, x, s, z0, z1, y0, y1, level) {
+  const holder = new THREE.Group();
+  holder.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2);
+  holder.rotation.y = s * Math.PI / 2; // local +z → world +x / -x
+  open.group.add(holder);
+  addReflector(holder, new THREE.PlaneGeometry(z1 - z0, y1 - y0), { level, unit: open.group, name: 'besök-badrum' });
+}
+
 /** A wet room laid out from its plan (#573): the vanity on whichever wall its sink touches, the shower's glass on its
  * open sides and a slide-bar shower set on the wall across from the opening, washer / dryer where drawn. */
 function wetRoom(B, floor, room, y0, handled, open, taps) {
@@ -397,6 +410,7 @@ function wetRoom(B, floor, room, y0, handled, open, taps) {
     B.box(r.x0 - 0.005, r.x1 + 0.005, r.z0, r.z1, y0 + 0.76, y0 + 0.86, M.porcelain);
     taps.push({ ...mixer(B, wx + s * 0.06, cz, y0 + 0.86, [s, 0], M.chrome, { h: 0.14, r: 0.05, tube: 0.009 }), name: 'blandaren' });
     B.box(Math.min(wx, wx + s * 0.007), Math.max(wx, wx + s * 0.007), cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, M.mirror);
+    mirrorImage(open, wx + s * 0.007, s, cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, room.level);
     mirrorPick(open, Math.min(wx, wx + s * 0.02), Math.max(wx, wx + s * 0.02), cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, room.level);
     rects.push(r);
   }
@@ -441,6 +455,7 @@ function bathroom(B, floor, room, y0, handled, open, taps) {
     B.box(r.x0 + 0.12, r.x1 - 0.05, cz - w / 2 + 0.06, cz + w / 2 - 0.06, y0 + 0.86, y0 + 0.862, M.chrome); // the bowl's rim
     taps.push({ ...mixer(B, r.x0 + 0.06, cz, y0 + 0.86, [1, 0], M.chrome, { h: 0.14, r: 0.05, tube: 0.009 }), name: 'blandaren' });
     B.box(room.x0 + 0.005, room.x0 + 0.012, cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, M.mirror);
+    mirrorImage(open, room.x0 + 0.012, 1, cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, room.level);
     mirrorPick(open, room.x0 + 0.005, room.x0 + 0.025, cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, room.level);
     rects.push(r);
   }

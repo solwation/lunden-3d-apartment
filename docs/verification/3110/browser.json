@@ -1,0 +1,78 @@
+[
+  {
+    "id": "L1004",
+    "level": 0,
+    "actual": "L1004",
+    "floor": 0,
+    "active": [
+      2
+    ],
+    "passes": 1,
+    "avatar": 1,
+    "px": [
+      320,
+      471
+    ],
+    "shared": true,
+    "dist": 0.7034912934784616,
+    "away": [],
+    "awayPasses": 0
+  },
+  {
+    "id": "L1004",
+    "level": 1,
+    "actual": "L1004",
+    "floor": 1,
+    "active": [
+      3
+    ],
+    "passes": 1,
+    "avatar": 1,
+    "px": [
+      256,
+      471
+    ],
+    "shared": true,
+    "dist": 0.7034912934784615,
+    "away": [],
+    "awayPasses": 0
+  },
+  {
+    "id": "L1201",
+    "level": 0,
+    "actual": "L1201",
+    "floor": 0,
+    "active": [
+      4
+    ],
+    "passes": 1,
+    "avatar": 1,
+    "px": [
+      320,
+      471
+    ],
+    "shared": true,
+    "dist": 0.7034912934784652,
+    "away": [],
+    "awayPasses": 0
+  },
+  {
+    "id": "L1201",
+    "level": 1,
+    "actual": "L1201",
+    "floor": 1,
+    "active": [
+      5
+    ],
+    "passes": 1,
+    "avatar": 1,
+    "px": [
+      275,
+      471
+    ],
+    "shared": true,
+    "dist": 0.7034912934784652,
+    "away": [],
+    "awayPasses": 0
+  }
+]

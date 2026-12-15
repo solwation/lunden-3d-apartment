@@ -4355,7 +4355,9 @@ function frame(raw) {
   // one mirror image at a time, none at the lower quality levels. Heavy passes are spread over frames (#592): the
   // mirror keeps last frame's image in a frame that redraws the shadow map, and at level 2 draws every other frame.
   const mirrorSkip = renderer.shadowMap.needsUpdate || ++mirrorFrame % QUALITY.mirrorEvery[quality.level] !== 0;
-  const mirror = viewDue && updateReflections(camera, player.aloft ? -1 : Math.max(0, player.level), QUALITY.mirror[quality.level] > 0 && !warm.blocksView, mirrorSkip);
+  const mirrorUnit = player.unit;
+  const mirrorLevel = mirrorUnit ? mirrorUnit.levelAt(player.pos.y) : player.aloft ? -1 : Math.max(0, player.level);
+  const mirror = viewDue && updateReflections(camera, mirrorLevel, QUALITY.mirror[quality.level] > 0 && !warm.blocksView, mirrorSkip, mirrorUnit?.object);
   updateListener(camera);
   setAcousticWorld(world); updateOcclusion(); // #2181: the world for the estimates; running loops re-estimate every OCCLUSION.loopEvery s
   if ((roomZoneClock += dt) > 0.25) { roomZoneClock = 0; setRoomZone(reverbZone(world, player.pos)); } // #2153: room acoustics follow the listener

@@ -11,7 +11,7 @@
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const f = document.createElement('iframe');
-f.width = 900; f.height = 600; f.src = '../index.html';
+f.width = 900; f.height = 600; f.src = '../index.html?shot&cloud='; // Skip the welcome screen without disabling reflections (#3142).
 document.body.append(f);
 f.onload = async () => {
   const w = f.contentWindow, d = f.contentDocument;
@@ -29,22 +29,34 @@ f.onload = async () => {
   reflectors().forEach((m, i) => {
     const p = m.r.getWorldPosition(new V()), n = new V(0, 0, 1).transformDirection(m.r.matrixWorld);
     const eye = p.clone().addScaledVector(n, 0.8);
-    const floor = m.level === 1 ? 3.25 : 0;
+    const unit = m.unit ? world.unitAt(eye.x, eye.z, p.y - 1.5) : null; // #3110: a visited flat's mirror, picked by its own level
+    const floor = unit ? unit.levels[m.level].floor : m.level === 1 ? 3.25 : 0;
     player.spawn(eye.x, eye.z, 0); player.pos.y = floor; player.eyeY = floor + 1.62;
     for (let k = 0; k < 3; k++) step(1 / 60);
     camera.position.set(eye.x, p.y, eye.z);
     camera.lookAt(p);
     camera.updateMatrixWorld(true);
-    updateReflections(camera, m.level, true); // what the render loop does every frame
+    updateReflections(camera, unit ? player.unitLevel : m.level, true, false, player.unit?.object); // what the render loop does every frame
     const active = reflectors().filter((x) => x.r.visible);
     // nothing between the eye and the glass (the reflector must be on the mirror's face, not inside its cabinet)
     m.r.visible = false;
     ray.set(camera.position.clone(), p.clone().sub(camera.position).normalize());
     ray.far = camera.position.distanceTo(p) - 0.003;
-    const blocker = ray.intersectObject(world.object, true).find((h) => h.object.visible && h.object.isMesh && !h.object.material.transparent);
-    pass &= check(active.length === 1 && active[0] === m, `mirror ${i} (level ${m.level}, ${p.toArray().map((v) => v.toFixed(2))}): active ${active.length === 1 && active[0] === m}`);
+    const blocker = ray.intersectObject(world.object, true).find((h) => h.object.visible && h.object.isMesh && !h.object.material.transparent && h.object.material.visible !== false);
+    pass &= check(active.length === 1 && active[0] === m, `mirror ${i} (${unit ? `${unit.id} ` : ''}level ${m.level}, ${p.toArray().map((v) => v.toFixed(2))}): active ${active.length === 1 && active[0] === m}`);
     pass &= check(!blocker, `mirror ${i}: nothing in front of the glass${blocker ? ` (hit at ${blocker.distance.toFixed(3)} m)` : ''}`);
   });
+  // #3110: both floors in both flats. Looking from the same coordinates on our own level must not select the glass.
+  for (const id of ['L1004', 'L1201']) {
+    const own = reflectors().filter((m) => m.unit?.name === `lägenhet ${id}`);
+    pass &= check([0, 1].every((level) => own.some((m) => m.level === level)), `${id}: a mirror on each floor`);
+    for (const m of own) {
+      const p = m.r.getWorldPosition(new V()), n = new V(0, 0, 1).transformDirection(m.r.matrixWorld);
+      camera.position.copy(p).addScaledVector(n, 0.8); camera.lookAt(p);
+      updateReflections(camera, m.level, true);
+      pass &= check(!m.r.visible, `${id}: floor ${m.level} mirror off outside the flat`);
+    }
+  }
   // the upstairs hall's NISSEDAL (#332): a level-1 mirror of its own, on the west wall right of the WC door
   const up = reflectors().find((m) => m.name === 'nissedal-uppe');
   pass &= check(!!up && up.level === 1 && Math.abs(up.r.getWorldPosition(new V()).x - 1.57) < 0.05, 'the upstairs NISSEDAL has a level-1 reflector on the hall\'s west wall');

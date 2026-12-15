@@ -47,7 +47,7 @@ export function mirrorTarget() {
 // Something drawn only in the mirror (#691: our own avatar, ghosts.js): { before(), after() } around each reflector pass.
 let extra = null;
 export const setMirrorExtra = (e) => { extra = e; };
-/** Every mirror's { r: reflector, level } (tests). */
+/** Every mirror's { r: reflector, level, unit } (tests). */
 export const reflectors = () => mirrors;
 
 // three's Reflector (r170) with its render target swapped for the shared one: same camera maths and shader, the
@@ -114,7 +114,7 @@ function mirrorRect(r, camera, out, virtual = false) {
 }
 
 /** Put a reflector over a mirror. `geometry` lies in the parent's local frame facing +z. */
-export function addReflector(parent, geometry, { level = 0, offset = 0.0015, color = 0xc6ccd0, name = '', dim = 1, mist = false } = {}) {
+export function addReflector(parent, geometry, { level = 0, unit = null, offset = 0.0015, color = 0xc6ccd0, name = '', dim = 1, mist = false } = {}) {
   const r = new SharedReflector(geometry, { color, clipBias: 0.003 });
   if (SCREEN_OUTPUT_MIRROR) { // #1561: the image is already tone-mapped and sRGB-encoded: decode it, tint, encode once
     const m = r.material;
@@ -131,7 +131,7 @@ export function addReflector(parent, geometry, { level = 0, offset = 0.0015, col
   r.position.z = offset;
   r.visible = false;
   parent.add(r);
-  mirrors.push({ r, level, name });
+  mirrors.push({ r, level, unit, name });
   return r;
 }
 
@@ -141,14 +141,14 @@ const p = new THREE.Vector3(), n = new THREE.Vector3(), toCam = new THREE.Vector
 let lastActive = null;
 /** Pick the one mirror to reflect this frame (or none). `skip`: if it is the same mirror as last frame, show last
  * frame's image instead of drawing the room again (#592: the quality level's cadence, and never in the same frame as a
- * shadow-map redraw); a mirror that has just become active always draws. */
-export function updateReflections(camera, level, allowed, skip = false) {
+ * shadow-map redraw); a mirror that has just become active always draws. `unit` is the visited flat's group, null elsewhere (#3110). */
+export function updateReflections(camera, level, allowed, skip = false, unit = null) {
   let best = null, bestScore = Infinity;
   if (allowed) {
     camera.updateMatrixWorld(); // (its inverse for mirrorRect: the loop moved it this frame)
     camera.getWorldDirection(fwd);
     for (const m of mirrors) {
-      if (m.level !== level || !shownParents(m.r.parent)) continue; // e.g. the hall mirror hidden by F
+      if (m.unit !== unit || m.level !== level || !shownParents(m.r.parent)) continue; // e.g. the hall mirror hidden by F
       m.r.getWorldPosition(p);
       n.set(0, 0, 1).transformDirection(m.r.matrixWorld);
       toCam.subVectors(camera.position, p);
