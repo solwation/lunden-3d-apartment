@@ -1,0 +1,190 @@
+{
+  "source": "6c8d75bb2f1dc3510c813b113773867b73e72dc4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "fresh pot cannot start",
+      "ok": true
+    },
+    {
+      "check": "empty brewer refuses to start via normal input",
+      "ok": true
+    },
+    {
+      "check": "jug taken from hot plate",
+      "ok": true
+    },
+    {
+      "check": "running kitchen tap fills the held jug",
+      "ok": true
+    },
+    {
+      "check": "normal input shuts the tap with the full jug still in hand",
+      "ok": true
+    },
+    {
+      "check": "jug water transfers to tank",
+      "ok": true
+    },
+    {
+      "check": "jug returned to hot plate",
+      "ok": true
+    },
+    {
+      "check": "wooden scoop taken full from jar",
+      "ok": true
+    },
+    {
+      "check": "filter gets one scoop",
+      "ok": true
+    },
+    {
+      "check": "the scoop lets a puff of coffee dust fall into the filter",
+      "ok": true,
+      "age": 0.5807617842656327
+    },
+    {
+      "check": "jar refills the held empty scoop",
+      "ok": true
+    },
+    {
+      "check": "full scoop hangs back and empties into the jar",
+      "ok": true
+    },
+    {
+      "check": "the dust puff is over after 0.7 s",
+      "ok": true
+    },
+    {
+      "check": "no steam over empty cups",
+      "ok": true
+    },
+    {
+      "check": "brewing has partly drained and filled",
+      "ok": true,
+      "elapsed": 4.413606993854046,
+      "water": 0.7403760591850561,
+      "coffee": 0.12757379959026974
+    },
+    {
+      "check": "mains loss leaves the timer and both levels at their current values",
+      "ok": true
+    },
+    {
+      "check": "the active pot and all quantities were written to the profile",
+      "ok": true,
+      "beforeStop": {
+        "elapsed": 4.506856694817543,
+        "water": 0.7348907826577915,
+        "coffee": 0.13379044632116954
+      },
+      "saved": {
+        "elapsed": 4.506856694817543,
+        "water": 0.7348907826577915,
+        "coffee": 0.13379044632116954
+      }
+    },
+    {
+      "check": "restart continues the same partially brewed pot",
+      "ok": true,
+      "startupSeconds": 0.800000011920929,
+      "advancedSeconds": 0.800000011920929,
+      "elapsed": 5.306856706738472,
+      "water": 0.6878319584271487,
+      "coffee": 0.18712378044923147
+    },
+    {
+      "check": "brew automatically finishes",
+      "ok": true
+    },
+    {
+      "check": "cup cupboard opens",
+      "ok": true
+    },
+    {
+      "check": "cup taken from cupboard",
+      "ok": true
+    },
+    {
+      "check": "cup put on worktop",
+      "ok": true
+    },
+    {
+      "check": "brewed jug can be taken",
+      "ok": true
+    },
+    {
+      "check": "mug and jug agree on the serving amount",
+      "ok": true
+    },
+    {
+      "check": "freshly poured coffee steams at full strength",
+      "ok": true,
+      "level": 0.9983287887182085
+    },
+    {
+      "check": "the steam weakens as the coffee cools over CUP_STEAM.seconds",
+      "ok": true,
+      "level": 0.9983287887182085,
+      "cooled": 0.9897004258353261,
+      "seconds": 2.0708070918917656
+    },
+    {
+      "check": "serving and cup placement survive another restart",
+      "ok": true
+    },
+    {
+      "check": "the restored cup steams again (as the web's restored contents)",
+      "ok": true
+    },
+    {
+      "check": "the steaming cup is in the hand",
+      "ok": true
+    },
+    {
+      "check": "the steam leans back when the cup moves",
+      "ok": true,
+      "lean": [
+        4.968130186772857,
+        -0.008238391411891016,
+        0.0
+      ],
+      "moved": [
+        -84.59578798434086,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "lastAim": {
+    "target": [
+      520.0,
+      171.75,
+      97.6
+    ],
+    "handHit": "L1007 collision col_l0_x565_z635_y150"
+  },
+  "puffAtPicture": 0.18030889332294464,
+  "pictures": {
+    "dust-puff.png": [
+      1280,
+      720
+    ],
+    "brewing-before-restart.png": [
+      1280,
+      720
+    ],
+    "served-coffee.png": [
+      1280,
+      720
+    ],
+    "steam-close.png": [
+      1280,
+      720
+    ],
+    "steam-in-hand.png": [
+      1280,
+      720
+    ]
+  }
+}
