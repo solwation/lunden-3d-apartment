@@ -8,7 +8,8 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 const { TOYS, LEVELS, AIRFRYER } = await import('../../../src/config.js');
 const dir = process.argv[2];
 assert.ok(dir, 'give the export directory');
-const items = new Map(JSON.parse(fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8')).furnishing.items.map((i) => [i.id, i]));
+const measurements = JSON.parse(fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8'));
+const items = new Map(measurements.furnishing.items.map((i) => [i.id, i]));
 const glb = fs.readFileSync(path.join(dir, 'l1007.glb')), doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
 const nodes = doc.nodes.map((n) => n.name);
 const W = TOYS.wands, cold = ['furn_fridge_chicken', 'furn_freezer_fishfingers', 'furn_freezer_fries', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)];
@@ -24,5 +25,11 @@ for (const id of [...cold, 'furn_dishcloth']) assert.ok(at(id)[0] > 3.3 && at(id
 // the air fryer is off: no part of it may glow (its display's emissive mask does not travel)
 for (const n of doc.nodes) if (n.name?.startsWith('furn_airfryer') && n.mesh != null) for (const p of doc.meshes[n.mesh].primitives) {
   assert.ok(!(doc.materials[p.material]?.emissiveFactor ?? []).some((v) => v > 0), `${n.name} glows while the air fryer is off`);
+}
+// #2847: the chicken and the beers are taken like the remote (carry items with a held pose and a grab box)
+const carried = new Map(measurements.interaction.carry.items.map((i) => [i.id, i]));
+for (const id of ['furn_fridge_chicken', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)]) {
+  const c = carried.get(id);
+  assert.ok(c?.held && c.grab?.half?.every((v) => v > 1), `${id} is not a carry item`);
 }
 console.log(`HOME_THINGS_EXPORT_OK ${ids.length} things`);

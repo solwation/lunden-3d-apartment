@@ -6,10 +6,11 @@ import { wateringRandom } from './export-watering.js';
 // star wands and the unicorn headband on Sovrum 3's east wall, the air fryer and the dishcloth in the kitchen, and the
 // food in the cold cabinets that is not part of the kitchen's life stores (export-stored-life.js): the chicken, the beers,
 // the fish fingers and the fries. The web's own classes at their home poses, as still furniture; taking and using
-// them belongs to their porting issues (#3063, #2847, #2901).
+// them belongs to their porting issues (#3063, #2847, #2901). #2847: the chicken and the beers are the web's Holdables
+// (src/chicken.js, src/beercan.js): their models are the nodes and `holdable` hands them to the carry export.
 const SEED = 2857;
 
-/** [{ object, id, type, name, source, seed }]: one exported node (with its parts) per thing, in world space. */
+/** [{ object, id, type, name, source, seed, holdable? }]: one exported node (with its parts) per thing, in world space. */
 export async function exportHomeThings(world) {
   const sceneRandom = Math.random;
   Math.random = wateringRandom(SEED);
@@ -22,7 +23,7 @@ export async function exportHomeThings(world) {
     const fridge = fridges.find((l) => !l.freezer), freezer = fridges.find((l) => l.freezer);
     if (!fridge || !freezer) throw Error('Missing L1007 fridge or freezer');
     const things = [];
-    const add = (id, type, name, source, object) => things.push({ object, id, type, name, source, seed: SEED + things.length });
+    const add = (id, type, name, source, object, holdable) => things.push({ object, id, type, name, source, seed: SEED + things.length, ...(holdable && { holdable }) });
     /** A Holdable at home: its model with the parts that stay on the wall (a wand's hook), without its invisible pick box. */
     const atHome = (h) => {
       const g = new THREE.Group();
@@ -43,7 +44,9 @@ export async function exportHomeThings(world) {
     add('furn_airfryer', 'airfryer', 'airfryern', 'src/airfryer.js; src/config.js#AIRFRYER', fryer.object);
     add('furn_dishcloth', 'dishcloth', 'disktrasan', 'src/cloth.js', atHome(new Cloth(new THREE.Group(), camera, world)));
 
-    add('furn_fridge_chicken', 'chicken', 'kycklingen', 'src/chicken.js', atHome(new Chicken(new THREE.Group(), camera, fridge, null, null)));
+    const chicken = new Chicken(new THREE.Group(), camera, fridge, null, null);
+    chicken.model.updateWorldMatrix(true, true);
+    add('furn_fridge_chicken', 'chicken', 'kycklingen', 'src/chicken.js', chicken.model, chicken);
     add('furn_freezer_fishfingers', 'fishfingers', 'fiskpinnarna', 'src/fishfingers.js#FishPack', buildFish(new THREE.Group(), camera, { lids: [freezer] }).object);
     add('furn_freezer_fries', 'fries', 'påsen med pommes frites', 'src/fries.js#FriesBag', atHome(new FriesBag(new THREE.Group(), camera, freezer)));
     // The web refreshes its beers daily from the cloud; the export takes the repository's default shelf. The shelf hangs on a
@@ -55,13 +58,12 @@ export async function exportHomeThings(world) {
     fridge.object.updateWorldMatrix(true, false);
     fridge.object.matrixWorld.decompose(stand.position, stand.quaternion, stand.scale);
     const shelf = new BeerShelf({ inside: fridge.inside, door: fridge.door, object: stand, t: 1 }, { record, images });
+    const { BeerCan } = await import('../../src/beercan.js');
+    Math.random = wateringRandom(SEED + 100); // (the cans' own draws stay off the sequence above)
     shelf.packages.forEach((p, i) => {
-      const g = new THREE.Group();
+      const can = new BeerCan(new THREE.Group(), camera, shelf, p, i); // main.js beerCans: the package's object is its model
       stand.updateMatrixWorld(true);
-      g.position.setFromMatrixPosition(p.object.matrixWorld);
-      g.updateMatrixWorld(true);
-      g.attach(p.object);
-      add(`furn_fridge_beer_${i}`, 'beer', p.beer.name, 'src/beershelf.js; data/beer-shelf-default.json', g);
+      add(`furn_fridge_beer_${i}`, 'beer', p.beer.name, 'src/beershelf.js; src/beercan.js; data/beer-shelf-default.json', p.object, can);
     });
     return things;
   } finally {

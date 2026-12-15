@@ -689,7 +689,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     for (const [i, s] of stored.entries()) loose.ownRandom.set(s.holdable.model, 2615 + i);
     // #2857, #2861, #2862, #2907: the wands, the air fryer, the dishcloth and the cold food main.js builds next to the world
     for (const t of await exportHomeThings(world)) {
-      loose.root.add(t.object);
+      t.object.updateWorldMatrix(true, true);
+      loose.root.attach(t.object); // (#2847: a beer's model hangs in its shelf, at the fridge's pose)
+      if (t.holdable) loose.holdables.push(t.holdable); // #2847: taken, put down and back like the remote
       loose.ownRandom.set(t.object, t.seed);
       loose.of.set(t.object, { id: t.id, type: t.type, name: t.name, webId: null, source: t.source });
     }
