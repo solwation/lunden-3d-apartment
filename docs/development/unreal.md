@@ -3406,16 +3406,18 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   is newer. `Notice` writes the status to every receiver. `/möblera återställ` sends the selected piece's exported pose
   with its group (src/rearrange.js `restoreOriginal`).
 - **Bound so far (`PORTED`).** The wardrobe plant (#2339), the wine rack, the string shelf, the living-room painting,
-  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds and the daybed (#2845).
+  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table and the dining table (#2845).
   `furniture_seats.py` keeps each of those pieces' places to sit in the piece's own frame; after every layout row `FollowSeats` writes them
   to `BPC_LundenRest` (`SpotEye`, `SpotAim`, yaws) and `BPC_LundenNetwork` (`RootBases`) and the points to stand up on to `ExitCandidates`; `FollowCat` moves the indoor cat's
   seat and bed places (`SpotCm`, `SpotYaw`) and the soft tops a carried cat may go down on (`SoftMin`/`SoftMax`, axis-aligned:
   exact at quarter turns, the largest box of the same shape inside the turned top otherwise). A rumpled duvet's overlay
-  (`build_bedcare.py`) is attached to its duvet before the layout can move a bed. So E, the own figure, getting up, the cat and the others' view follow
+  (`build_bedcare.py`) is attached to its duvet before the layout can move a bed. `FollowTops` moves the hand's put-down tops on
+  the piece (`TopMin`/`TopMax`, fitted like the soft tops), the hand's things lying on them where the piece stood (`LastFrame`;
+  not held, not in a slot) and fixed decoration listed at build time (`Decor`: the fruit bowl); a moved thing is saved as
+  placed (`RememberHome`), so a restart, which replays the layout from the export pose, finds it there. So E, the own figure, getting up, the cat and the others' view follow
   ([pictures](../verification/2845/README.md)). Not yet bound, because something would stay behind:
   BESTÅ and the mirrors with night lights (their lamps and washes), lamps, the
-  basketball holder, support placement of the TV/laptop/speakers, and the hand's put-down surfaces and stored things,
-  which BPC_LundenHand reads as fixed world positions (a moved TV bench keeps its old put-down surface). Contact
+  basketball holder, support placement of the TV/laptop/speakers, and the pieces with stored things inside. Contact
   shadows and baked AO stay at the export pose. The rest is #2845.
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
   cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the

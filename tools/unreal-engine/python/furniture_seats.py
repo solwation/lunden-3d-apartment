@@ -7,11 +7,22 @@ A clubhouse's later spots are appended after these, so the indices hold.
 
 The same step moves what else belongs to the piece: the floor points to stand up on (ExitCandidates, build_rest_exit.py), the
 indoor cat's places on it and the soft tops where a carried cat may be put down (build_indoor_cats.py). A soft top is an
-axis-aligned box: exact at quarter turns, else the largest box of its shape inside the turned one."""
+axis-aligned box: exact at quarter turns, else the largest box of its shape inside the turned one.
+
+FollowTops moves the hand's put-down tops on the piece (BPC_LundenHand TopMin/TopMax, the same boxes) and the carried things
+lying on them (src/furnituregroups.js looseOn, src/rearrange.js carry): every thing of the hand that is neither held nor in
+a slot and stands on one of the piece's tops where the piece stood (LastFrame) keeps its place on it. Its new pose is
+saved as a placed thing (RememberHome), so a restart, which replays the layout from the export pose, finds it there. Fixed
+decoration on a top that the web carries along but Unreal imports as a level actor of its own (the fruit bowl, src/fruit.js
+FruitBowl.carryable) is listed at build time (Decor) and moves with the piece."""
 import unreal as u
 
 import player_parts as pp
 
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+BP_ACTOR = u.BlueprintEditorLibrary.get_object_reference_type(u.Actor.static_class())
+TRANSFORM = u.BlueprintEditorLibrary.get_struct_type(u.Transform.static_struct())
+THING_ABOVE = 30.0  # cm over a top a thing may stand (a fruit in the bowl on the coffee table; assumption)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"
@@ -20,11 +31,13 @@ ON_PIECE = (1, 2)  # export-indoor-cats.js spots.on: a seat, a bed (3 = a warm t
 ARRAY = "KismetArrayLibrary:"
 VECTORS = {"SeatEye": "SpotEye", "SeatAim": "SpotAim"}
 TURNS = {"SeatYaw": "SpotYaw", "SeatStartYaw": "SpotStartYaw"}
-INSTANCE_FIELDS = ("SeatIndex", *VECTORS, *TURNS, "SeatRoot", "ExitIndex", "ExitAt", "CatIndex", "CatAt", "CatYaw", "SoftIndex", "SoftAt", "SoftHalf")
-VARIABLES = {**{n: pp.array(pp.INT) for n in ("SeatIndex", "ExitIndex", "CatIndex", "SoftIndex")},
-             **{n: pp.array(pp.VEC) for n in (*VECTORS, "SeatRoot", "ExitAt", "CatAt", "SoftAt", "SoftHalf")},
+INSTANCE_FIELDS = ("SeatIndex", *VECTORS, *TURNS, "SeatRoot", "ExitIndex", "ExitAt", "CatIndex", "CatAt", "CatYaw", "SoftIndex", "SoftAt", "SoftHalf", "TopIndex", "TopAt",
+                   "TopHalf", "TopSpan", "LastFrame", "Decor")
+VARIABLES = {**{n: pp.array(pp.INT) for n in ("SeatIndex", "ExitIndex", "CatIndex", "SoftIndex", "TopIndex")},
+             **{n: pp.array(pp.VEC) for n in (*VECTORS, "SeatRoot", "ExitAt", "CatAt", "SoftAt", "SoftHalf", "TopAt", "TopHalf", "TopSpan")},
+             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR),
              **{n: pp.array(pp.REAL) for n in (*TURNS, "CatYaw")}}
-FUNCTIONS = ("FollowSeats", "FollowCat")
+FUNCTIONS = ("FollowSeats", "FollowCat", "FollowTops")
 
 
 def build(bp):
@@ -62,9 +75,18 @@ def build(bp):
     write(cat, CAT, "SpotYaw", g.op("Add_DoubleDouble", A=g.item(g.get("CatYaw"), n), B=yaw), g, spot)
     g = g.fork(done, 700)
     spot, n, _ = g.loop(g.get("SoftIndex"))
+    centre, half = fitted(g, frame, yaw, g.item(g.get("SoftAt"), n), g.item(g.get("SoftHalf"), n))
+    write(cat, CAT, "SoftMin", g.op("Subtract_VectorVector", A=centre, B=half), g, spot)
+    write(cat, CAT, "SoftMax", g.op("Add_VectorVector", A=centre, B=half), g, spot)
+
+    tops(bp, write)
+
+
+def fitted(g, frame, yaw, at, half_at_home):
+    """A box's centre and half size where the piece stands (see the module's note)."""
     home = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.get("HomeRotation")), "Yaw")
     turn = g.op("Subtract_DoubleDouble", A=yaw, B=home)
-    size = g.node_of("KismetMathLibrary:BreakVector", InVec=g.item(g.get("SoftHalf"), n))
+    size = g.node_of("KismetMathLibrary:BreakVector", InVec=half_at_home)
     mul, div, add = ("%s_DoubleDouble" % op for op in ("Multiply", "Divide", "Add"))
     c, s = (g.pure("KismetMathLibrary:Abs", A=g.pure("KismetMathLibrary:" + f, A=turn)) for f in ("DegCos", "DegSin"))
     straight = g.op("GreaterEqual_DoubleDouble", A=c, B=s)
@@ -74,12 +96,69 @@ def build(bp):
     fit = lambda x, y: g.op(div, A=x, B=g.op(add, A=g.op(mul, A=x, B=more), B=g.op(mul, A=y, B=less)))  # noqa: E731
     scale = g.op("FMin", A=fit(a, b), B=fit(b, a))
     half = g.op("MakeVector", X=g.op(mul, A=a, B=scale), Y=g.op(mul, A=b, B=scale), Z=0)
-    centre = g.op("TransformLocation", T=frame, Location=g.item(g.get("SoftAt"), n))
-    write(cat, CAT, "SoftMin", g.op("Subtract_VectorVector", A=centre, B=half), g, spot)
-    write(cat, CAT, "SoftMax", g.op("Add_VectorVector", A=centre, B=half), g, spot)
+    return g.op("TransformLocation", T=frame, Location=at), half
 
 
-def props(row, model, measurements, low, high):
+def tops(bp, write):
+    g, _ = pp.function(bp, "FollowTops")
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
+    H = pp.class_path(HAND)
+    # (the hand restores the saved things first: until then try again shortly, the layout row is not offered twice)
+    ready = g.branch(g.get("HomeReady", H, hand))
+    g.fork(ready, 900).run("KismetSystemLibrary:K2_SetTimer", FunctionName="FollowTops", Time=0.5, bLooping=False)
+    piece = g.get("FurnitureActor")
+    frame = g.pure("Actor:GetTransform", target=piece)
+    yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", target=piece)), "Yaw")
+    bare = g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("TopAt")), B=0))
+    g.fork(bare, 1100).set("LastFrame", frame)
+    item, index, done = g.loop(g.get("ItemTags", H, hand))
+    loose = g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=g.get("Held", H, hand), B=index),
+                 B=g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=g.get("SlotItems", H, hand), ItemToFind=index)))
+    g.branch(loose)
+    tag = g.pure("KismetStringLibrary:Conv_StringToName", InString=g.pure("KismetStringLibrary:Concat_StrStr", A="carry:",
+                 B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item)))
+    boxes = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=boxes), B=0))
+    thing = g.pure("Actor:GetAttachParentActor", target=g.item(boxes, 0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    was = g.pure("Actor:GetTransform", target=thing)
+    rel = g.op("MakeRelativeTransform", A=was, RelativeTo=g.get("LastFrame"))
+    p = g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(g.node_of("KismetMathLibrary:BreakTransform", InTransform=rel), "Location"))
+    top, t, _ = g.loop(g.get("TopAt"))
+    c = g.node_of("KismetMathLibrary:BreakVector", InVec=top)
+    h = g.node_of("KismetMathLibrary:BreakVector", InVec=g.item(g.get("TopSpan"), t))
+    near = lambda axis: g.op("LessEqual_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=g.op(  # noqa: E731
+        "Subtract_DoubleDouble", A=pp.out(p, axis), B=pp.out(c, axis))), B=pp.out(h, axis))
+    lift = g.op("Subtract_DoubleDouble", A=pp.out(p, "Z"), B=pp.out(c, "Z"))
+    on = g.op("BooleanAND", A=g.op("BooleanAND", A=near("X"), B=near("Y")),
+              B=g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=lift, B=-2.0), B=g.op("LessEqual_DoubleDouble", A=lift, B=THING_ABOVE)))
+    g.branch(on)
+    now = g.op("ComposeTransforms", A=rel, B=frame)
+    g.run("Actor:K2_SetActorTransform", target=thing, NewTransform=now, bSweep=False, bTeleport=True)
+    g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
+    g.branch(g.item(g.get("HomeKnown", H, hand), index))
+    moved = lambda v: g.op("TransformLocation", T=frame, Location=g.op("InverseTransformLocation", T=g.get("LastFrame"), Location=v))  # noqa: E731
+    write(hand, HAND, "HomeLocation", moved(g.item(g.get("HomeLocation", H, hand), index)), g, index)
+    turned = g.op("ComposeRotators", A=g.item(g.get("HomeRotation", H, hand), index),
+                  B=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Subtract_DoubleDouble", A=yaw, B=pp.out(
+                      g.node_of("KismetMathLibrary:BreakRotator", InRot=g.op("TransformRotation", T=g.get("LastFrame"), Rotation="0,0,0")), "Yaw"))))
+    write(hand, HAND, "HomeRotation", turned, g, index)
+    g = g.fork(done, 1500)
+    decor, _, after = g.loop(g.get("Decor"))
+    g.run("Actor:K2_SetActorTransform", target=decor, bSweep=False, bTeleport=True, NewTransform=g.op(
+        "ComposeTransforms", A=g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=decor), RelativeTo=g.get("LastFrame")), B=frame))
+    g = g.fork(after, 1650)
+    spot, n, last = g.loop(g.get("TopIndex"))
+    centre, half = fitted(g, frame, yaw, g.item(g.get("TopAt"), n), g.item(g.get("TopHalf"), n))
+    write(hand, HAND, "TopMin", g.op("Subtract_VectorVector", A=centre, B=half), g, spot)
+    write(hand, HAND, "TopMax", g.op("Add_VectorVector", A=centre, B=half), g, spot)
+    g = g.fork(last, 1800)
+    g.set("LastFrame", frame)
+
+
+def props(row, model, measurements, low, high, by_id=None):
     """The piece's spots in its own frame at the exported place."""
     home, turn = model.get_actor_transform(), model.get_actor_rotation().yaw
     local = lambda cm: u.MathLibrary.inverse_transform_location(home, u.Vector(*cm))  # noqa: E731
@@ -98,7 +177,33 @@ def props(row, model, measurements, low, high):
     soft = [(i, [(a + b) / 2 for a, b in zip(box["min"], box["max"])], box) for i, box in enumerate(cats["carry"]["soft"])]
     soft = [(i, at, u.Vector((box["max"][0] - box["min"][0]) / 2, (box["max"][1] - box["min"][1]) / 2, 0))
             for i, at, box in soft if spots and on(at)]
-    return {"ExitIndex": [j for j, _ in exits], "ExitAt": [local(at) for _, at in exits],
+    surfaces = measurements["interaction"]["carry"]["surfaces"]
+    top_rows = [(i, [(a + b) / 2 for a, b in zip(s["min"]["unreal"], s["max"]["unreal"])], s) for i, s in enumerate(surfaces)]
+    top_rows = [(i, at, u.Vector((s["max"]["unreal"][0] - s["min"]["unreal"][0]) / 2, (s["max"]["unreal"][1] - s["min"]["unreal"][1]) / 2, 0))
+                for i, at, s in top_rows if on(at)]
+    carried = {c["id"] for c in measurements["interaction"]["carry"]["items"]}
+
+    def under(actor, parent):  # (a part attached to the piece moves already)
+        while actor:
+            if actor == parent:
+                return True
+            actor = actor.get_attach_parent_actor()
+        return False
+
+    def on_top(at):
+        p = local(at)
+        return any(abs(p.x - local(c).x) <= h.x + 1 and abs(p.y - local(c).y) <= h.y + 1 and -2 <= at[2] - c[2] <= THING_ABOVE
+                   for _, c, h in top_rows)  # (the export's tops are square to the plan, so the world box is the local one)
+    decor = [by_id[r["id"]] for r in measurements["furnishing"]["items"] if r["kind"] == "furniture" and not r.get("webId")
+             and r["id"] not in carried and r["id"] in (by_id or {}) and r["zone"] == row["zone"] and on_top(r["unreal"]["location"])
+             and not under(by_id[r["id"]], model)]
+    for actor in decor:
+        for component in actor.get_components_by_class(u.SceneComponent):
+            component.set_mobility(u.ComponentMobility.MOVABLE)
+    quarter = round(turn / 90) % 2 == 1  # (the export's pieces stand square to the plan)
+    return {"TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
+            "TopSpan": [u.Vector(h.y, h.x, 0) if quarter else h for _, _, h in top_rows], "LastFrame": home, "Decor": decor,
+            "ExitIndex": [j for j, _ in exits], "ExitAt": [local(at) for _, at in exits],
             "CatIndex": sits, "CatAt": [local(places["cm"][i]) for i in sits], "CatYaw": [places["yaw"][i] - turn for i in sits],
             "SoftIndex": [i for i, _, _ in soft], "SoftAt": [local(at) for _, at, _ in soft], "SoftHalf": [h for _, _, h in soft],
             "SeatIndex": [i for i, _ in spots], "SeatEye": [local(s["eye"]["unreal"]) for _, s in spots],

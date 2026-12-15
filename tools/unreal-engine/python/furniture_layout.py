@@ -40,7 +40,7 @@ FUNCTIONS = ("ApplyLayoutRow", "SyncFurnitureLayout") + edits.FUNCTIONS + previe
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2339's plant, #2647's wall pieces without lamps (winerack, string shelf, painting, pineapple mirror) and the TV bench
-# with the TV on it, #2845's seats and beds (their places to sit and lie follow, furniture_seats.py). Pieces with lamps
+# with the TV on it, #2845's seats, beds and tables (their places to sit and lie, tops and the things on them follow, furniture_seats.py). Pieces with lamps
 # (BESTÅ, mirrors with night lights, lamps), the basketball holder and the support-placed pieces' own
 # placement are not bound yet: their dependants would stay behind.
 PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-stringshelf-0-2.15-1.06-0-0",
@@ -50,7 +50,8 @@ PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-strings
           "f-ragrund-1-2.9200000000000004-0.9199999999999999-0-0", "f-gamingchair-1-3.72-11.450000000000001-0-0",
           "f-vanitystool-1-1.9520000000000002-11.55-0-0", "f-batmanchair-1-1.38-9.2-0-0",
           "f-sofa-0-4.09-11.615-0-0", "f-bed-1-4.35-2.55-0-0", "f-bunk-1-0.7-1.52-0-0", "f-bunk-1-5.05-11.1-0-0",
-          "f-daybed-1-0.66-11.078700000000001-0-0")
+          "f-daybed-1-0.66-11.078700000000001-0-0", "f-coffeetable-0-3.64-10.559999999999999-0-0", "f-randerstable-0-1.52-8.12-0-0",
+          "f-skansnasTable-0-3.5-1.41-0-0")
 FLOOR, WALL, CARRIED = 0, 1, 2
 SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
 WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall
@@ -112,6 +113,7 @@ def build_graphs(bp):
     g.branch(pp.out(change, "ReturnValue"))
     g.set("PieceRevision", revision)
     g.run(ME + "FollowCat")  # #2845
+    g.run(ME + "FollowTops")
     g.run(ME + "FollowSeats")
 
     g, _ = pp.function(bp, "SyncFurnitureLayout")
@@ -324,7 +326,7 @@ def bind(actors, by_id, measurements):
             "SupportMax": u.Vector(high.x, high.y, high.z + SUPPORT_GAP) if anchor == FLOOR else u.Vector(-1, -1, -1),
             "BaseDrop": origin.z - lowest(originals),
             "PieceName": rules["names"].get(kind, row["name"] or "möbeln"),
-            **seats.props(row, model, measurements, low, high),
+            **seats.props(row, model, measurements, low, high, by_id),
         }
         for key, value in props.items():
             receiver.set_editor_property(key, value)

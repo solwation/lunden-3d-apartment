@@ -3,7 +3,9 @@
 A shared layout from an isolated bridge moves every bound seat 40 cm and turns it a quarter. Each spot's eye, aim, yaw and
 shared body root must stand as before in the piece's own frame, and so must the floor points to stand up on, the indoor cat's
 places on the piece, the soft tops for a carried cat, the bed drawers and a rumpled duvet (its overlay). Then the player walks to the moved armchair, sits with E at its new
-place (and not where it stood), gets up, lies down in the moved bed, and the layout's way back restores the authored spots. Copy to Content/Python and run
+place (and not where it stood), gets up, lies down in the moved bed, and the layout's way back restores the authored spots.
+Then the tables (#2845, FollowTops): the coffee table, the side table and the dining table are moved and turned; the hand's tops on
+them and the things lying there (the remote, the book, the fruit) follow, a thing elsewhere stays, and the way back returns them. Copy to Content/Python and run
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_seats. Writes Saved/Seats2845; logs LUNDEN_FURNITURE_SEATS_OK.
 """
 import csv
@@ -244,6 +246,67 @@ def run():
             assert not bad, bad
             for r in seats:
                 assert not others(r, 0, u.Vector(), homes[r][0])[0]
+            hand = parts["BPC_LundenHand_C"]
+            while not hand.get_editor_property("HomeReady"):
+                yield from tick()
+            tables = [r for r in receivers if len(r.get_editor_property("TopIndex")) and r not in seats]
+            surfaces = M["interaction"]["carry"]["surfaces"]
+            tags = list(hand.get_editor_property("ItemTags"))
+
+            def thing(tag):
+                box, = u.GameplayStatics.get_all_actors_with_tag(game, "carry:" + str(tag))
+                return box.get_attach_parent_actor()
+
+            start = {str(t): thing(t).get_actor_transform() for t in tags}
+            decor = {a: a.get_actor_location() for r in tables for a in r.get_editor_property("Decor")}
+            assert any(a.get_actor_label().startswith("furn_fruitbowl") or "fruitbowl" in str(a.tags) for a in decor), [a.get_actor_label() for a in decor]
+            table_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(),
+                               r.get_editor_property("FurnitureActor").get_actor_rotation()) for r in tables}
+            plan = {r: (u.Vector(30, 20, 0), 90 if "coffeetable" in r.get_editor_property("FurnitureId") else 0) for r in tables}
+            yield from layout(31, {r: (table_homes[r][0] + v, turned(table_homes[r][1], t)) for r, (v, t) in plan.items()})
+            yield from seconds(1.2)
+            moved_things, tops_ok = {}, []
+            for r, (v, t) in plan.items():
+                home = table_homes[r][0]
+                c, n = math.cos(math.radians(t)), math.sin(math.radians(t))
+                for i in r.get_editor_property("TopIndex"):
+                    lo, hi = surfaces[i]["min"]["unreal"], surfaces[i]["max"]["unreal"]
+                    cx, cy = (lo[0] + hi[0]) / 2 - home.x, (lo[1] + hi[1]) / 2 - home.y
+                    want = u.Vector(home.x + v.x + c * cx - n * cy, home.y + v.y + n * cx + c * cy, lo[2])
+                    got = (hand.get_editor_property("TopMin")[i] + hand.get_editor_property("TopMax")[i]) * .5
+                    tops_ok.append((got - want).length() < .2)
+                    span = hand.get_editor_property("TopMax")[i] - hand.get_editor_property("TopMin")[i]
+                    want_span = (abs(c) * (hi[0] - lo[0]) + abs(n) * (hi[1] - lo[1]), abs(n) * (hi[0] - lo[0]) + abs(c) * (hi[1] - lo[1]))
+                    tops_ok.append(abs(span.x - want_span[0]) < .2 and abs(span.y - want_span[1]) < .2)
+                for tag, was in start.items():
+                    at = was.translation
+                    on = any(abs(at.x - (surfaces[i]["min"]["unreal"][0] + surfaces[i]["max"]["unreal"][0]) / 2) <= (surfaces[i]["max"]["unreal"][0] - surfaces[i]["min"]["unreal"][0]) / 2
+                             and abs(at.y - (surfaces[i]["min"]["unreal"][1] + surfaces[i]["max"]["unreal"][1]) / 2) <= (surfaces[i]["max"]["unreal"][1] - surfaces[i]["min"]["unreal"][1]) / 2
+                             and -2 <= at.z - surfaces[i]["min"]["unreal"][2] <= 30 for i in r.get_editor_property("TopIndex"))
+                    if on:
+                        x, y = at.x - home.x, at.y - home.y
+                        moved_things[tag] = u.Vector(home.x + v.x + c * x - n * y, home.y + v.y + n * x + c * y, at.z)
+            assert all(tops_ok), tops_ok
+            assert len(moved_things) >= 3, list(moved_things)
+            for tag, was in start.items():
+                got = thing(tag).get_actor_location()
+                want = moved_things.get(tag, was.translation)
+                assert (got - want).length() < .5, (tag, str(got), str(want))
+            for r, (v, t) in plan.items():
+                home, c, n = table_homes[r][0], math.cos(math.radians(t)), math.sin(math.radians(t))
+                for a in r.get_editor_property("Decor"):
+                    x, y = decor[a].x - home.x, decor[a].y - home.y
+                    want = u.Vector(home.x + v.x + c * x - n * y, home.y + v.y + n * x + c * y, decor[a].z)
+                    assert (a.get_actor_location() - want).length() < .5, (a.get_actor_label(), str(a.get_actor_location()), str(want))
+            result["things on tables"] = sorted(moved_things)
+            result["decor on tables"] = sorted(a.get_actor_label() for a in decor)
+            picture("tables", u.Vector(250, 900, 175), u.Vector(390, 1080, 50))
+            yield from layout(32, {r: (table_homes[r][0], table_homes[r][1].quaternion()) for r in tables})
+            yield from seconds(1.2)
+            for tag, was in start.items():
+                assert (thing(tag).get_actor_location() - was.translation).length() < .5, tag
+            for a, was in decor.items():
+                assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))
     finally:
