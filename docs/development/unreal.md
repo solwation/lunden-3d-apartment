@@ -3111,8 +3111,24 @@ with the web's new `sfx.brew`'s 1.5 s ramp as a fade-in; switching off or a powe
 finished pot lets it play out (`update()` drops it without `stop()`). Each sound is logged in `Heard`/`HeardAt`/`HeardTime`
 (last 200). `test_coffee_audio` (silent live mixer) checks the order and places, records the brew with a power pause and
 the restored pot from the main submix; `tests/coffee-audio-browser.cjs` renders the web's own functions offline with the
-same timeline ([docs/verification/2643/](../verification/2643/README.md)). The cup's steam and the scoop's dust puff are
-not ported yet (#2875).
+same timeline ([docs/verification/2643/](../verification/2643/README.md)).
+
+**Steam and coffee dust (#2875).** `coffee_steam.py` (called by `build_coffee.py`) ports `src/cups.js` `Steam`/`updateSteam`
+(`CUP_STEAM`, #216) and `src/coffee.js`'s puff (#334). Each cup carries a `SM_LundenCupSteam` (three ribbons of ten
+sub-millimetre quads, `/Game/Lunden/Generated/Kitchen/CoffeeEffects`) at its base; `M_LundenCupSteam` builds
+the swaying, camera-turned wisps in its world position offset from the custom primitive data that
+`BP_LundenCoffee.TickCoffeeEffects` writes each frame: the strength (heat x (0.45 + 0.55 x fill); fresh coffee heats, it
+cools over `CUP_STEAM.seconds`), the lean (-`drift` x the cup's velocity, at most 6 cm), the cup's seed and the coffee's
+surface over the base (`Cup.show`'s height for the fill). `ObjectPositionWS` is the bounds' centre, so both meshes keep
+symmetric bounds extensions around their pivot. A scoop into the
+filter calls `StartPuff`: `SM_LundenCoffeePuff`'s 24 grains (`M_LundenCoffeePuff`) fall from 2 cm over the basket's rim for
+0.7 s. Both are lit translucency (#2952) with part of the web's unlit colour as emission scaled by
+`river_material.display_gain()` (`STEAM_GLOW` 0.6, *guess*; `PUFF_GLOW` 1), so the steam reads in the evening kitchen. Their
+actors use the `NoCollision` profile (the hand's trace once hit the puff). The rest geometry is tiny, so the placement ghost of a carried cup shows nothing of it. Milk in coffee cups
+is not ported (#2641), so the web's milk term does not apply. `TRANSCRIBED` holds the SHA-256 of the six web bodies;
+`python3 tools/unreal-engine/python/coffee_steam.py` fails when they change. `test_coffee` checks the puff, no steam over
+empty cups, full steam over fresh coffee, the cooling rate, the restored cup's steam and the lean while walking with it
+([docs/verification/2875/](../verification/2875/README.md)).
 
 **Level.** `/Game/Lunden/Generated/Interaction/Level_l1007_interaction` is a copy of the importer's `Level_l1007`
 where each door leaf and sash hangs on its interactable at the hinge/pivot with a blocking box (closed doors block

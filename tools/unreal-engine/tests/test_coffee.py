@@ -1,4 +1,4 @@
-"""Use ordinary input to brew L1007 coffee, restart PIE, and serve it.
+"""Use ordinary input to brew L1007 coffee, restart PIE, and serve it; #2875: the dust puff and the cup's steam.
 
 Copy to Content/Python and run run-tests.ps1 -WithRhi with filter
 Editor.Python.Lunden.test_coffee on the composed map. The test owns a temporary
@@ -27,7 +27,7 @@ world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
 if not world:
     raise RuntimeError("Compose L_Lunden with the kitchen before testing coffee")
 capture_enabled = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
-u.AutomationScheduler.set_latent_command_timeout(240)
+u.AutomationScheduler.set_latent_command_timeout(300)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -36,7 +36,7 @@ def run():
     out = project / "Saved" / "Coffee2341"
     out.mkdir(parents=True, exist_ok=True)
     original = save_isolation.isolate()
-    deadline = time.monotonic() + 180
+    deadline = time.monotonic() + 260
     state = {}
 
     def wait():
@@ -109,6 +109,43 @@ def run():
     def pressed(tag):
         yield from use(actor(tag).get_actor_location())
 
+    def key(name, seconds_down):
+        pc, game = state["pc"], state["game"]
+        u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", pc)
+        yield from seconds(seconds_down)
+        u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
+
+    def pressed_slow(tag, file, frames, fov):
+        """E at `tag`, then the game slowed almost to a stop `frames` frames later for a picture (#2875: the 0.7 s puff)."""
+        yield from stand(actor(tag).get_actor_location())
+        pc, game = state["pc"], state["game"]
+        u.SystemLibrary.execute_console_command(game, f"fov {fov}", pc)
+        yield from seconds(0.2)
+        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+        for _ in range(frames):
+            yield
+        u.SystemLibrary.execute_console_command(game, "slomo 0.01", pc)
+        result["puffAtPicture"] = brew("PuffAge")
+        yield
+        yield from picture(file)
+        u.SystemLibrary.execute_console_command(game, "fov 0", pc)
+        u.SystemLibrary.execute_console_command(game, "slomo 1", pc)
+        yield from seconds(0.35)
+
+    def zoomed(file, fov):
+        """The same view through a narrower lens (#2875: the 13 cm wisps)."""
+        pc, game = state["pc"], state["game"]
+        u.SystemLibrary.execute_console_command(game, f"fov {fov}", pc)
+        yield from seconds(0.2)
+        yield from picture(file)
+        u.SystemLibrary.execute_console_command(game, "fov 0", pc)
+        yield from seconds(0.2)
+
+    def steam_of(index):
+        return brew("CupSteams")[index]
+
     def held():
         hand = state["hand"]
         return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
@@ -144,12 +181,17 @@ def run():
         check("jug returned to hot plate", held() is None)
         yield from pressed("coffee:jar")
         check("wooden scoop taken full from jar", held() == brew("Scoop") and brew("ScoopFull"))
-        yield from pressed("coffee:maker")
+        yield from pressed_slow("coffee:maker", "dust-puff", 6, 30)
         check("filter gets one scoop", brew("Grounds") == 1 and not brew("ScoopFull"))
+        check("the scoop lets a puff of coffee dust fall into the filter", brew("Puffs") == 1 and
+              0 <= brew("PuffAge") < 0.7 and brew("PuffMesh").is_visible(), age=brew("PuffAge"))
         yield from pressed("coffee:jar")
         check("jar refills the held empty scoop", held() == brew("Scoop") and brew("ScoopFull"))
         yield from pressed("coffee:jar")
         check("full scoop hangs back and empties into the jar", held() is None and not brew("ScoopFull"))
+        check("the dust puff is over after 0.7 s", brew("PuffAge") < 0 and not brew("PuffMesh").is_visible())
+        check("no steam over empty cups", all(level == 0 for level in brew("CupSteamLevel")) and
+              not any(c.is_visible() for c in brew("CupSteams")))
         yield from pressed("coffee:switch")
         yield from seconds(4)
         running = brew_levels()
@@ -199,13 +241,36 @@ def run():
         yield from pressed("carry:" + cup_id)
         check("mug and jug agree on the serving amount", abs(brew("JugCoffee") - 0.75) < 0.001 and
               abs(brew("CupAmounts")[0] - 1) < 0.001)
+        level = brew("CupSteamLevel")[0]
+        check("freshly poured coffee steams at full strength", level > 0.98 and steam_of(0).is_visible(), level=level)
+        game = state["game"]
+        start = u.GameplayStatics.get_time_seconds(game)
+        yield from seconds(2)
+        cooled = brew("CupSteamLevel")[0]
+        spent = u.GameplayStatics.get_time_seconds(game) - start
+        check("the steam weakens as the coffee cools over CUP_STEAM.seconds",
+              abs((level - cooled) - spent / 240) < 0.003, level=level, cooled=cooled, seconds=spent)
         yield from picture("served-coffee")
+        yield from zoomed("steam-close", 30)
         yield from stop()
         yield from play()
         restored_cup = actor("carry:" + cup_id).get_attach_parent_actor()
         check("serving and cup placement survive another restart", abs(brew("CupAmounts")[0] - 1) < 0.001 and
               abs(brew("JugCoffee") - 0.75) < 0.001 and
               (restored_cup.get_actor_location() - cup_location).length() < 1)
+        yield from seconds(0.2)
+        check("the restored cup steams again (as the web's restored contents)", brew("CupSteamLevel")[0] > 0.9)
+        if held() is not None:  # the jug came back in the hand with the save
+            yield from use(u.Vector(*spec["jug"]["position"]))
+        yield from pressed("carry:" + cup_id)
+        check("the steaming cup is in the hand", held() == restored_cup)
+        before = state["pawn"].get_actor_location()
+        yield from key("S", 0.6)
+        moved = state["pawn"].get_actor_location() - before
+        lean = brew("CupLean")[0]
+        check("the steam leans back when the cup moves", lean.length() > 2 and lean.length() <= 6.01 and
+              (lean.x * moved.x + lean.y * moved.y) < 0, lean=[lean.x, lean.y, lean.z], moved=[moved.x, moved.y, moved.z])
+        yield from picture("steam-in-hand")
         u.log("LUNDEN_COFFEE_PIE_OK")
     finally:
         try:

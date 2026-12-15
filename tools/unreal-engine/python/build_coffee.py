@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coffee_audio
 import coffee_brew
 import coffee_save
+import coffee_steam
 import player_parts as pp
 import room_audio
 import tracked_assets  # #3059
@@ -33,7 +34,7 @@ TURBO_CONTRACT = REPO / "tools/unreal-engine/turbo-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
 FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee", "DrinkHeldCoffee") + SOUND_FUNCTIONS + \
-    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS
+    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
         "JugCoffeeMesh", "TankWaterMesh", "FilterGrounds", "SwitchOff", "SwitchOn")
@@ -248,6 +249,7 @@ def machine_use(g, hit, jug, scoop, me):
     add.fork(no_grounds, 900).ret(Used=False)
     added = add.pure(me + ":AddGrounds", result="Changed")
     sound(add, me, "Scoop", "scoop", location(add, add.get("FilterGrounds")), added)  # Moccamaster.addScoop
+    add.run(me + ":StartPuff", Play=added)  # #2875: and its puff of coffee dust
     add.run(me + ":SaveCoffee")
     add.run(me + ":UpdateCoffee")
     add.ret(Used=added)
@@ -388,9 +390,9 @@ def build_blueprint(spec):
     assets, bp_lib = pp.ASSETS, pp.BP
     sip_amount, sip_seconds = cup_sip_spec()
     sources = (Path(__file__), Path(coffee_audio.__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__),
-               Path(pp.__file__))
+               Path(coffee_steam.__file__), Path(pp.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
-    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"], sip_amount, sip_seconds]
+    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"], sip_amount, sip_seconds, coffee_steam.spec()]
     signature = hashlib.sha256(code + json.dumps(dimensions).encode()).hexdigest()
     bp = assets.load_asset(PATH) if assets.does_asset_exist(PATH) else None
     if bp and assets.get_metadata_tag(bp, STAMP) == signature:
@@ -411,7 +413,7 @@ def build_blueprint(spec):
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = {**VARIABLES, **AUDIO}
+    variables = {**VARIABLES, **AUDIO, **coffee_steam.variables(pp)}
     for mesh in ("JugCoffeeMesh", "JugWaterMesh", "TankWaterMesh"):
         variables[mesh + "AtFull"] = pp.VEC
         for axis in "XYZ":
@@ -426,6 +428,7 @@ def build_blueprint(spec):
     update_visuals(bp, spec)
     refresh_moved(bp)
     restore_cup_visuals(bp)
+    coffee_steam.build(bp, pp)  # #2875 (before use_coffee, which calls StartPuff)
     tap = u.load_class(None, DOOR)
     use_coffee(bp, tap)
     drink_held_coffee(bp)
@@ -440,6 +443,7 @@ def build_blueprint(spec):
     tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     supply = powered(g)
     g.run(me + ":SoundBrew", Powered=supply)
+    g.run(me + ":TickCoffeeEffects", Delta=pp.out(tick, "DeltaSeconds"))  # #2875: steam and the puff
     g.branch(g.get("Brewing"))
     g.run(me + ":TickBrew", Delta=pp.out(tick, "DeltaSeconds"), Powered=powered(g),
           JugAtHome=at_home(g, g.get("Jug"), g.get("JugHome")))
@@ -451,7 +455,8 @@ def build_blueprint(spec):
     g.run(me + ":SaveCoffee")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
-    for name, value in {"SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1}.items():
+    for name, value in {"SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1,
+                        "PuffAge": -1.0}.items():
         defaults.set_editor_property(name, value)
     assets.set_metadata_tag(bp, STAMP, signature)
     if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -548,16 +553,23 @@ def build_level(cls, spec):
     for actor, prop, id_ in ((scoop, "ScoopGrounds", spec["scoop"]["grounds"]),
                              (brewer, "FilterGrounds", machine["filter"]["grounds"])):
         component(actor, prop, id_).set_actor_hidden_in_game(True)
-    cup_boxes, cup_liquids, cup_homes = [], [], []
+    cup_boxes, cup_liquids, cup_homes, cup_steams = [], [], [], []
     waves = coffee_audio.build(PROJECT, float(spec["brewSeconds"]))
+    steam_mesh, puff_mesh = coffee_steam.build_assets()  # #2875
     for row in spec["cups"]:
         cup, grab = tool(row)
         liquid = by_id[row["liquid"]]
         attach(liquid, cup)
+        # the steam rides with the cup from its base; the shader lifts it to the coffee's surface
+        cup_steams.append(coffee_steam.place(actors, steam_mesh, row["id"] + " steam", coffee_steam.cup_base(row), cup, attach))
         liquid.set_actor_hidden_in_game(True)
         cup_boxes.append(grab)
         cup_liquids.append(liquid)
         cup_homes.append(u.Vector(*row["position"]))
+    # the dust falls from 2 cm over the basket's rim: 4.5 cm over the full filter's grounds (Moccamaster.showLevels)
+    grounds = kitchen.get_editor_property("FilterGrounds")
+    puff = coffee_steam.place(actors, puff_mesh, "Coffee dust puff",
+                              coffee_steam.top_of(grounds, coffee_steam.STEAM["basket"]), brewer, attach)
 
     sip_amount, sip_seconds = cup_sip_spec()
     for key, value in {
@@ -572,6 +584,9 @@ def build_level(cls, spec):
         "CupHomes": cup_homes, "CupAmounts": [0.0] * len(cup_boxes),
         "SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1,
         "MachineSpot": u.Vector(*machine["position"]),
+        "CupSteams": cup_steams, "CupHeat": [0.0] * len(cup_steams), "CupWas": [0.0] * len(cup_steams),
+        "CupSteamLevel": [0.0] * len(cup_steams), "CupLean": [u.Vector()] * len(cup_steams),
+        "CupLast": [c.get_world_location() for c in cup_steams], "PuffMesh": puff, "PuffAge": -1.0, "Puffs": 0,
         **{prop: waves[effect] for effect, prop in SOUNDS.items()},
     }.items():
         kitchen.set_editor_property(key, value)
