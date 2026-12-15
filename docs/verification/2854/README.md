@@ -47,3 +47,5 @@ bro (`/paper` i `cloudflare/worker.js`).
   ljusare. Panelens rutor är fyrkantiga och små i 1280 × 720 och E-uppmaningen syns under ritläget (rad i #3097).
 - Inte portat: kritans skrapljud (`sfx.crayon`) och ett lokalt sparat skrivbordsark utan launcher.
 - Handkontrollen kan inte rita (inte heller på webben); X avslutar.
+
+Slutkommentar: https://github.com/solwation/lunden-3d-apartment/issues/2854#issuecomment-7748135161
