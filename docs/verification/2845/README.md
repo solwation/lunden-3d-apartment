@@ -1,5 +1,14 @@
 # #2845: movable furniture whose dependants follow
 
+## The display cabinet, the wardrobe and the vanity (2026-12-15)
+
+The same stage now moves fifteen pieces, adding BESTÅ, the KLK wardrobe and its mirror, the vanity and its mirror: the cabinet's
+own light and five washes follow and return (the washes are built static, so they are made movable first), and so do the spots in it and the mirrors' lights.
+
+| Picture | State |
+|---|---|
+| [cabinet.jpg](cabinet.jpg) | the display cabinet moved 12 × 12 cm with its washes |
+
 ## Chests of drawers, nightstands and their lamps (2026-12-15)
 
 The test adds ten pieces (two nightstands, two night lamps, two MALM, ALEX, NORDLI, SMÅSTAD, Hue Go), moved 12 × 12 cm: their 26
