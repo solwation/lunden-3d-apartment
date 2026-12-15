@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+import coffee_milk  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenDrinks"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_drinks"
@@ -50,7 +51,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "GlassIds": pp.array(pp.STRING), "GlassBoxes": pp.array(ACTOR), "Glasses": pp.array(ACTOR),
              "LiquidRoots": pp.array(ACTOR), "Levels": pp.array(ACTOR), "GlassMl": pp.array(pp.REAL), "MilkMl": pp.REAL,
              "MilkFull": pp.REAL, "GlassCap": pp.REAL, "PourMl": pp.REAL, "SipMl": pp.REAL, "SipSeconds": pp.REAL,
-             "Steps": pp.INT, "EmptyText": pp.STRING, "FullText": pp.STRING, "DrainedText": pp.STRING,
+             "Steps": pp.INT, "EmptyText": pp.STRING, "FullText": pp.STRING, "CupFullText": pp.STRING, "DrainedText": pp.STRING,
              "LastRefusal": pp.STRING, "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSip": pp.REAL, "Sips": pp.INT,
              "Pours": pp.INT, "Found": pp.INT, "Got": pp.REAL, "Shown": pp.INT}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld")
@@ -195,7 +196,31 @@ def build_functions(bp, me):
     r = g.fork(full, 1700)
     r.run(me + "Refuse", Text=r.get("FullText"))
     r.ret(Used=True)
-    merge(g, [unready, other], 1900).ret(Used=False)
+    g.fork(unready, 1900).ret(Used=False)
+    # #2913: not a drinking glass: a coffee cup that stands out takes milk (BP_LundenCoffee.PourMilk, cups.js pourFrom);
+    # the carton loses what went in
+    c = g.fork(other, 2100)
+    coffee_cls = u.load_class(None, COFFEE)
+    if not coffee_cls:
+        raise RuntimeError("Build the coffee first (build_coffee.py): the milk pours into its cups")
+    found_coffee = c.pure(G + "GetActorOfClass", ActorClass=COFFEE)
+    no_coffee = c.branch(valid(c, found_coffee))
+    as_coffee = c.cast(found_coffee, ["CastToActor"], u.Actor.static_class(), coffee_cls)
+    poured = c.run(COFFEE + ":PourMilk", target=as_coffee, Hit=p["Hit"], MilkMl=c.get("MilkMl"))
+    not_cup = c.branch(c.op("GreaterEqual_IntInt", A=pp.out(poured, "Cup"), B=0))
+    refused = c.branch(c.op("Greater_DoubleDouble", A=pp.out(poured, "Poured"), B=0))
+    c.set("MilkMl", c.op("FMax", A=0, B=c.op("Subtract_DoubleDouble", A=c.get("MilkMl"), B=pp.out(poured, "Poured"))))
+    c.set("Pours", c.op("Add_IntInt", A=c.get("Pours"), B=1))
+    c.run(me + "SaveDrinks")
+    c.ret(Used=True)
+    r = c.fork(refused, 2400)
+    cup_full = r.branch(pp.out(poured, "Full"))
+    r.run(me + "Refuse", Text=r.get("CupFullText"))  # Cup.blockedText
+    r.ret(Used=True)
+    r = r.fork(cup_full, 2550)
+    r.run(me + "Refuse", Text=r.get("EmptyText"))
+    r.ret(Used=True)
+    merge(c, [not_cup, no_coffee], 2700).ret(Used=False)
 
     # DrinkHeld(Held) -> Used: a sip from the glass in the hand (dishes.js drink); a milk sip makes the glass dirty
     g, p = pp.function(bp, "DrinkHeld", [("Held", ACTOR)], [("Used", pp.BOOL)])
@@ -240,7 +265,7 @@ def build_functions(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -336,6 +361,7 @@ def build_level(cls, spec):
         "GlassCap": float(spec["glass"]["ml"]), "PourMl": float(spec["pourMl"]), "SipMl": float(spec["sipMl"]),
         "SipSeconds": float(spec["sipSeconds"]), "Steps": int(spec["steps"]), "EmptyText": spec["texts"]["empty"],
         "FullText": spec["texts"]["full"], "DrainedText": spec["texts"]["drained"],
+        "CupFullText": coffee_milk.config()["fullText"],
     }
     for name, value in values.items():
         drinks.set_editor_property(name, value)

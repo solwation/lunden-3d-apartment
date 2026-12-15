@@ -12,7 +12,8 @@ has one mesh of tiny quads (SM_LundenCupSteam) attached to it whose custom primi
 frame (strength, lean, seed); the brewer has one puff mesh (SM_LundenCoffeePuff) whose data is the puff's age and seed.
 Steam and dust are lit translucency (#2952: they take the kitchen's light) with part of the web's unlit colour as emission
 (STEAM_GLOW, *guess*; PUFF_GLOW), scaled by river_material.display_gain() so an emission renders as bright as on the web.
-Milk in a coffee cup (the web's milk term) is not ported to Unreal (#2641), so the coffee's share is always whole.
+Milk in a coffee cup (#2913, coffee_milk.py: CupMilk, the milk part of CupAmounts) cools the coffee by CUP_STEAM.milk x
+its share and weakens the steam by the coffee's share, as the web's milk term.
 The rest geometry is sub-millimetre: the carried thing's placement ghost (hand_place.py) copies attached meshes without
 their material, and so shows nothing of them.
 
@@ -337,6 +338,7 @@ def top_of(actor, over):
 def variables(pp):
     comp = pp.BP.get_object_reference_type(_unreal().StaticMeshComponent)
     return {"CupSteams": pp.array(comp), "CupHeat": pp.array(pp.REAL), "CupWas": pp.array(pp.REAL),
+            "CupMilkWas": pp.array(pp.REAL),
             "CupSteamLevel": pp.array(pp.REAL), "CupLean": pp.array(pp.VEC), "CupLast": pp.array(pp.VEC),
             "PuffMesh": comp, "PuffAge": pp.REAL, "Puffs": pp.INT}
 
@@ -360,21 +362,34 @@ def build(bp, pp):
     dt = args["Delta"]
     steam, i, done = g.loop(g.get("CupSteams"))
     amount = local(g, "SteamAmount", pp.REAL, g.item(g.get("CupAmounts"), i))
+    # #2913: the milk part of the fill (coffee_milk.py); the coffee is the rest. CupWas follows the coffee (coffeeWas).
+    milk = local(g, "SteamMilk", pp.REAL, g.op("FClamp", Value=g.item(g.get("CupMilk"), i), Min=0, Max=amount))
+    coffee = local(g, "SteamCoffee", pp.REAL, g.op("Subtract_DoubleDouble", A=amount, B=milk))
     was = local(g, "SteamWas", pp.REAL, g.item(g.get("CupWas"), i))
+    milk_was = local(g, "SteamMilkWas", pp.REAL, g.item(g.get("CupMilkWas"), i))
     heat = local(g, "SteamHeat", pp.REAL, g.item(g.get("CupHeat"), i))
-    # fresh coffee in: hot again; then it cools over CUP_STEAM.seconds; under 0.02 of coffee: cold (no milk in Unreal)
+    # fresh coffee in: hot again; milk in: cooler by CUP_STEAM.milk x its share; then it cools over CUP_STEAM.seconds;
+    # under 0.02 of coffee: cold
     gained = g.op("FMin", A=1, B=g.op("Add_DoubleDouble", A=heat, B=g.op("Multiply_DoubleDouble", B=2, A=g.op(
-        "Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=amount, B=was), B=g.op("FMax", A=0.05, B=amount)))))
-    rose = g.op("Greater_DoubleDouble", A=amount, B=g.op("Add_DoubleDouble", A=was, B=0.005))
-    cooled = g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.op("SelectFloat", A=gained, B=heat, bPickA=rose),
+        "Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=coffee, B=was), B=g.op("FMax", A=0.05, B=amount)))))
+    rose = g.op("Greater_DoubleDouble", A=coffee, B=g.op("Add_DoubleDouble", A=was, B=0.005))
+    warm = local(g, "SteamWarm", pp.REAL, g.op("SelectFloat", A=gained, B=heat, bPickA=rose))
+    chilled = g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=warm, B=g.op("Multiply_DoubleDouble", A=s["milk"], B=g.op(
+        "Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=milk, B=milk_was), B=g.op("FMax", A=0.001, B=amount)))))
+    milked = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=milk, B=g.op("Add_DoubleDouble", A=milk_was, B=0.005)),
+                  B=g.op("Greater_DoubleDouble", A=amount, B=0))
+    cooled = g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.op("SelectFloat", A=chilled, B=warm, bPickA=milked),
                                       B=g.op("Divide_DoubleDouble", A=dt, B=s["seconds"])))
     hot = local(g, "SteamHot", pp.REAL, g.op("SelectFloat", A=0, B=cooled,
-                                              bPickA=g.op("Less_DoubleDouble", A=amount, B=0.02)))
-    level = g.op("Multiply_DoubleDouble", A=hot, B=g.op("Add_DoubleDouble", A=0.45, B=g.op(
-        "Multiply_DoubleDouble", A=0.55, B=g.op("FMin", A=1, B=amount))))
+                                              bPickA=g.op("Less_DoubleDouble", A=coffee, B=0.02)))
+    # steamLevel: heat x min(1, coffee's share x 1.15) x (0.45 + 0.55 x fill)
+    share = g.op("FMin", A=1, B=g.op("Multiply_DoubleDouble", A=1.15, B=g.op(
+        "Divide_DoubleDouble", A=coffee, B=g.op("FMax", A=0.001, B=amount))))
+    level = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=hot, B=share), B=g.op(
+        "Add_DoubleDouble", A=0.45, B=g.op("Multiply_DoubleDouble", A=0.55, B=g.op("FMin", A=1, B=amount))))
     k = local(g, "SteamK", pp.REAL, g.op("SelectFloat", A=0, B=level,
                                           bPickA=g.op("LessEqual_DoubleDouble", A=level, B=s["low"])))
-    for name, item in (("CupHeat", hot), ("CupWas", amount), ("CupSteamLevel", k)):
+    for name, item in (("CupHeat", hot), ("CupWas", coffee), ("CupMilkWas", milk), ("CupSteamLevel", k)):
         g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(name), Index=i, Item=item, bSizeToFit=False)
     # the drift (from how the cup moves): -drift x the velocity, level, at most `lean` cm, eased at leanRate per s
     at = local(g, "SteamAt", pp.VEC, g.pure("SceneComponent:K2_GetComponentLocation", target=steam))

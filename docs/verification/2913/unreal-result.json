@@ -1,0 +1,517 @@
+{
+  "source": "6c8d75bb2f1dc3510c813b113773867b73e72dc4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh profile: no milk in the cups and a full carton",
+      "ok": true
+    },
+    {
+      "check": "the cup cupboard opens",
+      "ok": true
+    },
+    {
+      "check": "cup 1 is taken from the cupboard",
+      "ok": true
+    },
+    {
+      "check": "cup 1 is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "cup 2 is taken from the cupboard",
+      "ok": true
+    },
+    {
+      "check": "cup 2 is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "the coffee is hot",
+      "ok": true,
+      "fill": 0.6,
+      "milk": 0.0,
+      "heat": 0.9987478737408916,
+      "steam": 0.7790233415178954
+    },
+    {
+      "check": "the carton is taken from the open fridge",
+      "ok": true
+    },
+    {
+      "check": "E on the coffee pours a splash of milk",
+      "ok": true,
+      "carton": 970.0,
+      "fill": 0.75,
+      "milk": 0.15000000000000002,
+      "heat": 0.4740906269444772,
+      "steam": 0.37619091248044256
+    },
+    {
+      "check": "the coffee turns caf\u00e9 au lait (Contents.color)",
+      "ok": true,
+      "want": [
+        0.10609370124554512,
+        0.058589130528868334,
+        0.027404996295939527
+      ],
+      "have": [
+        0.10609400272369385,
+        0.05858900025486946,
+        0.02740499936044216
+      ]
+    },
+    {
+      "check": "the milk cools the coffee and weakens its steam",
+      "ok": true,
+      "want": 0.4810531161259858,
+      "level": 0.37619091248044256,
+      "fill": 0.75,
+      "milk": 0.15000000000000002,
+      "heat": 0.4740906269444772,
+      "steam": 0.37619091248044256
+    },
+    {
+      "check": "E on the empty cup pours a cup of milk",
+      "ok": true,
+      "carton": 810.0,
+      "fill": 0.8,
+      "milk": 0.8,
+      "heat": 0.0,
+      "steam": 0.0
+    },
+    {
+      "check": "a cup of milk is milk white and does not steam",
+      "ok": true,
+      "want": [
+        0.9301108583738498,
+        0.913098651791473,
+        0.8631572134510892
+      ],
+      "have": [
+        0.9301109910011292,
+        0.9130989909172058,
+        0.8631569743156433
+      ]
+    },
+    {
+      "check": "splashes fill the cup of milk to the brim only",
+      "ok": true,
+      "fill": 1.0,
+      "milk": 1.0,
+      "heat": 0.0,
+      "steam": 0.0
+    },
+    {
+      "check": "a full cup is refused",
+      "ok": true
+    },
+    {
+      "check": "the last of the carton pours what is left",
+      "ok": true,
+      "fill": 0.8,
+      "milk": 0.2,
+      "heat": 0.28536116743149836,
+      "steam": 0.21905036614960396
+    },
+    {
+      "check": "an empty carton is refused",
+      "ok": true
+    },
+    {
+      "check": "the cups' fill and milk and the carton are in the profile",
+      "ok": true,
+      "saved": {
+        "l1007.coffee.cup.0": 0.8,
+        "l1007.coffee.milk.0": 0.2,
+        "l1007.coffee.cup.1": 1.0,
+        "l1007.coffee.milk.1": 1.0,
+        "l1007.coffee.cup.2": 0.0,
+        "l1007.coffee.milk.2": 0.0,
+        "l1007.drinks.milk": 0.0
+      }
+    },
+    {
+      "check": "after a restart the milk is back in both cups",
+      "ok": true,
+      "back": {
+        "0": {
+          "fill": 0.8,
+          "milk": 0.2,
+          "heat": 0.3683727607751886,
+          "steam": 0.28277214049005417
+        },
+        "1": {
+          "fill": 1.0,
+          "milk": 1.0,
+          "heat": 0.0,
+          "steam": 0.0
+        }
+      }
+    },
+    {
+      "check": "the restored cups keep their colours",
+      "ok": true,
+      "coffee": {
+        "want": [
+          0.13664703172185702,
+          0.0765471366502994,
+          0.03560131486909762
+        ],
+        "have": [
+          0.13664700090885162,
+          0.07654699683189392,
+          0.03560100123286247
+        ]
+      },
+      "milk": {
+        "want": [
+          0.9301108583738495,
+          0.913098651791473,
+          0.8631572134510892
+        ],
+        "have": [
+          0.9301109910011292,
+          0.9130989909172058,
+          0.8631569743156433
+        ]
+      }
+    },
+    {
+      "check": "the restored caf\u00e9 au lait steams, cooled by its milk; the milk does not",
+      "ok": true,
+      "back": {
+        "0": {
+          "fill": 0.8,
+          "milk": 0.2,
+          "heat": 0.3683727607751886,
+          "steam": 0.28277214049005417
+        },
+        "1": {
+          "fill": 1.0,
+          "milk": 1.0,
+          "heat": 0.0,
+          "steam": 0.0
+        }
+      }
+    },
+    {
+      "check": "the carton is put back",
+      "ok": true
+    },
+    {
+      "check": "the caf\u00e9 au lait is taken",
+      "ok": true
+    },
+    {
+      "check": "a sip drinks milk and coffee in proportion, and counts only the coffee",
+      "ok": true,
+      "drunk": 0.15000000000000002,
+      "fill": 0.6000000000000001,
+      "milk": 0.15000000000000002,
+      "heat": 0.34246232664833465,
+      "steam": 0.2303915302526671
+    }
+  ],
+  "aims": [
+    {
+      "target": [
+        519.92,
+        132.92,
+        185.0
+      ],
+      "handHit": "Coffee cupboard grip",
+      "pawn": [
+        430.0,
+        132.92000000000007,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        537.37,
+        121.92,
+        151.1
+      ],
+      "handHit": "col_l0_x565_z635_y150",
+      "pawn": [
+        430.0,
+        121.92,
+        94.64999713897706
+      ],
+      "held": 45
+    },
+    {
+      "target": [
+        516.28,
+        434.45,
+        93.7
+      ],
+      "handHit": "int_ladan_l0_x521_z446 use",
+      "pawn": [
+        430.0,
+        434.45,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        537.37,
+        132.92,
+        151.1
+      ],
+      "handHit": "col_l0_x565_z635_y150",
+      "pawn": [
+        430.0,
+        132.92000000000002,
+        94.64999713897706
+      ],
+      "held": 46
+    },
+    {
+      "target": [
+        516.28,
+        412.45,
+        93.7
+      ],
+      "handHit": "int_ladan_l0_x521_z446 use",
+      "pawn": [
+        430.0,
+        412.45,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        374.63,
+        487.19,
+        93.5
+      ],
+      "handHit": "int_kylskapet_l0_x375_z513__15 use",
+      "pawn": [
+        362.63,
+        407.67999999999995,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        362.63,
+        517.68,
+        133.15
+      ],
+      "handHit": "col_l0_x450_z553_y150",
+      "pawn": [
+        362.63,
+        407.67999999999995,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        436.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-1 grab",
+      "pawn": [
+        430.0,
+        436.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        411.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-2 grab",
+      "pawn": [
+        430.0,
+        411.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        411.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-2 grab",
+      "pawn": [
+        430.0,
+        411.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        411.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-2 grab",
+      "pawn": [
+        430.0,
+        411.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        411.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-2 grab",
+      "pawn": [
+        430.0,
+        411.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        436.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-1 grab",
+      "pawn": [
+        430.0,
+        436.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        515.0,
+        436.75,
+        97.6
+      ],
+      "handHit": "coffee-cup-1 grab",
+      "pawn": [
+        430.0,
+        436.75,
+        94.64999713897706
+      ],
+      "held": 58
+    },
+    {
+      "target": [
+        362.63,
+        517.68,
+        121.3
+      ],
+      "handHit": "L1007 collision col_l0_x450_z553_y150",
+      "pawn": [
+        362.63,
+        407.67999999999995,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        515.0,
+        436.75,
+        97.6
+      ],
+      "handHit": "int_ladan_l0_x521_z446 use",
+      "pawn": [
+        430.0,
+        436.75,
+        94.64999713897706
+      ],
+      "held": 45
+    }
+  ],
+  "pours": [
+    {
+      "cup": 0,
+      "fill": 0.75,
+      "milk": 0.15000000000000002,
+      "heat": 0.4740906269444772,
+      "steam": 0.37619091248044256,
+      "carton": 970.0,
+      "refusal": ""
+    },
+    {
+      "cup": 1,
+      "fill": 0.8,
+      "milk": 0.8,
+      "heat": 0.0,
+      "steam": 0.0,
+      "carton": 810.0,
+      "refusal": ""
+    },
+    {
+      "cup": 1,
+      "fill": 0.9500000000000001,
+      "milk": 0.9500000000000001,
+      "heat": 0.0,
+      "steam": 0.0,
+      "carton": 780.0,
+      "refusal": ""
+    },
+    {
+      "cup": 1,
+      "fill": 1.0,
+      "milk": 1.0,
+      "heat": 0.0,
+      "steam": 0.0,
+      "carton": 770.0,
+      "refusal": ""
+    },
+    {
+      "cup": 1,
+      "fill": 1.0,
+      "milk": 1.0,
+      "heat": 0.0,
+      "steam": 0.0,
+      "carton": 770.0,
+      "refusal": "Koppen \u00e4r full"
+    },
+    {
+      "cup": 0,
+      "fill": 0.8,
+      "milk": 0.2,
+      "heat": 0.28536116743149836,
+      "steam": 0.21905036614960396,
+      "carton": 0.0,
+      "refusal": ""
+    },
+    {
+      "cup": 0,
+      "fill": 0.8,
+      "milk": 0.2,
+      "heat": 0.28057966118988864,
+      "steam": 0.2153799624208883,
+      "carton": 0.0,
+      "refusal": "Mj\u00f6lken \u00e4r slut"
+    }
+  ],
+  "pictures": {
+    "milk-in-cups.png": [
+      1280,
+      720
+    ],
+    "milk-after-restart.png": [
+      1280,
+      720
+    ]
+  }
+}

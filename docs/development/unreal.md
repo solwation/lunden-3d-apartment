@@ -1533,7 +1533,7 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
   and `l1007.drinks.<glass id>` (ml of milk; missing = empty). Återställ hemmet clears them. The hand's save keeps the
   carton's and the glass's places, `l1007.dishes.<glass id>` their dirt.
 - **Not ported** (child issues of #2641): the empty carton into the bin and its return when the fridge is next opened,
-  milk into coffee cups, tap water into the glass and pouring out at the tap, washing a glass that still holds milk (the
+  tap water into the glass and pouring out at the tap, washing a glass that still holds milk (the
   web empties it first), the pour and sip animations and sounds, the "Drick" hint, the beer cans and other fridge drinks.
 
 ```text
@@ -1542,6 +1542,38 @@ run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_Lunde
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
 copy tools\unreal-engine\tests\test_drinks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
+```
+
+### Milk in coffee cups (#2913)
+
+The carton in the hand also pours into a coffee cup, as `src/cups.js` `pourFrom` does. `coffee_milk.py` (called by
+`build_coffee.py`; plain `python3 tools/unreal-engine/python/coffee_milk.py` fails when its transcribed web bodies change)
+reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.color` and `Cup.blockedText` from the web.
+
+- **Pour.** `BP_LundenDrinks.UseDrinks` hands a hit that is not a drinking glass to `BP_LundenCoffee.PourMilk(Hit, MilkMl)`:
+  a cup that stands out (not at its cupboard home) gets `pourAmount('cup', 'milk', fill)`: `empty` (0.8, a cup of milk)
+  into an empty cup, else a splash of `add` (0.15), never over full and at most what is left in the carton (ml / `cupMl`).
+  The carton loses `got x cupMl` ml; the pour sound plays at the cup. Refusals: "Koppen är full", "Mjölken är slut". The
+  pour lands at once (the web's runs over `DRINKS.secs`), and a full cup does not run over (#288 is not ported).
+- **Contents.** Each cup keeps `CupAmounts` (the fill) and `CupMilk` (the milk part of it; coffee is the rest). A sip
+  (`DrinkHeldCoffee`) takes every part in proportion and adds only its coffee share to `CoffeeDrunkTotal` (Kaffeturbo, as
+  `Cup.use`). `ShowCup(Index)` shows the coffee disc at `Cup.show`'s height for the fill (it was always at the brim before)
+  and its colour: a dynamic instance of the disc's own material gets `BaseColorFactor` from `MilkColours`, 41 linear
+  colours baked with `Contents.color`'s formula (sRGB mix weighted by amount x `tint`, milk as `withCoffee` with coffee in)
+  over the milk's share, interpolated; a cup of only milk gets `DRINKS.milk.color`.
+- **Heat and steam.** `TickCoffeeEffects` follows the web's milk term: milk in cools the coffee by `CUP_STEAM.milk` x its
+  share of the fill, and the steam is weaker by the coffee's share (`steamLevel`). Unreal's instant pour makes the term
+  fire; the web's per-frame threshold misses a 1 s splash at 60 fps (#3132). The heat is not saved, so a restored cup
+  heats again and its milk cools it again (close to where it was).
+- **Save.** `KitchenValues` keeps `l1007.coffee.milk.<i>` beside `l1007.coffee.cup.<i>` (missing = no milk).
+- **Not ported:** shared cups (#2775; their contents `d` will carry the milk), whisky in coffee (#169), the overflow
+  splash on a full cup.
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_coffee.py        (lock BP_LundenCoffee)
+run-python.ps1 tools/unreal-engine/python/build_drinks.py        (lock BP_LundenDrinks; after build_coffee.py)
+copy tools\unreal-engine\tests\test_coffee_milk.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_coffee_milk
 ```
 
 ### Coffee turbo / Kaffeturbo (#2835)
@@ -3124,8 +3156,8 @@ symmetric bounds extensions around their pivot. A scoop into the
 filter calls `StartPuff`: `SM_LundenCoffeePuff`'s 24 grains (`M_LundenCoffeePuff`) fall from 2 cm over the basket's rim for
 0.7 s. Both are lit translucency (#2952) with part of the web's unlit colour as emission scaled by
 `river_material.display_gain()` (`STEAM_GLOW` 0.6, *guess*; `PUFF_GLOW` 1), so the steam reads in the evening kitchen. Their
-actors use the `NoCollision` profile (the hand's trace once hit the puff). The rest geometry is tiny, so the placement ghost of a carried cup shows nothing of it. Milk in coffee cups
-is not ported (#2641), so the web's milk term does not apply. `TRANSCRIBED` holds the SHA-256 of the six web bodies;
+actors use the `NoCollision` profile (the hand's trace once hit the puff). The rest geometry is tiny, so the placement ghost of a carried cup shows nothing of it. Milk in a cup cools
+the coffee and weakens its steam as the web's milk term ([Milk in coffee cups](#milk-in-coffee-cups-2913)). `TRANSCRIBED` holds the SHA-256 of the six web bodies;
 `python3 tools/unreal-engine/python/coffee_steam.py` fails when they change. `test_coffee` checks the puff, no steam over
 empty cups, full steam over fresh coffee, the cooling rate, the restored cup's steam and the lean while walking with it
 ([docs/verification/2875/](../verification/2875/README.md)).

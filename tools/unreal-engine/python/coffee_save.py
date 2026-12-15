@@ -21,8 +21,9 @@ def key(name):
     return "l1007.coffee." + name
 
 
-def cup_key(g, index):
-    return g.pure(KL + "Concat_StrStr", A=key("cup."), B=g.pure(KL + "Conv_IntToString", InInt=index))
+def cup_key(g, index, part="cup."):
+    """l1007.coffee.cup.<i>: the cup's fill; l1007.coffee.milk.<i> (#2913): the milk part of it (missing = none)."""
+    return g.pure(KL + "Concat_StrStr", A=key(part), B=g.pure(KL + "Conv_IntToString", InInt=index))
 
 
 def find(g, row, name):
@@ -59,6 +60,8 @@ def restore(bp):
     index, done = g.count(index_start, g.op("Subtract_IntInt", A=count, B=1))
     amount = find(g, row, cup_key(g, index))
     g.run("KismetArrayLibrary:Array_Set", TargetArray=cups, Index=index, Item=amount, bSizeToFit=False)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupMilk"), Index=index,
+          Item=g.op("FClamp", Value=find(g, row, cup_key(g, index, "milk.")), Min=0, Max=amount), bSizeToFit=False)
     g.exec = done
     g.set("CoffeeLoaded", True)
 
@@ -73,6 +76,7 @@ def save(bp):
         g.run(MAP + "Map_Add", TargetMap=row, Key=key(name), Value=value_to_save(g, g.get(name), kind))
     amount, index, done = g.loop(g.get("CupAmounts"))
     g.run(MAP + "Map_Add", TargetMap=row, Key=cup_key(g, index), Value=amount)
+    g.run(MAP + "Map_Add", TargetMap=row, Key=cup_key(g, index, "milk."), Value=g.item(g.get("CupMilk"), index))
     g.exec = done
     g.run(LIBRARY + ":WriteSave", Save=saved)
 

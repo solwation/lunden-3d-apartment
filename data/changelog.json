@@ -1,4 +1,5 @@
 [
+  {"id": 1980, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går det att hälla mjölk i kaffekoppen: kaffet ljusnar, svalnar lite och ångar mindre.", "issues": [2913], "group": "kitchen"},
   {"id": 1979, "date": "2026-12-15", "platform": "unreal", "text": "Startprogrammet stoppar inte längre uppdateringen när Windows har signerat om DirectML-katalogen.", "issues": [3131]},
   {"id": 1978, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet ångar nyhällt kaffe i koppen, och kaffedamm faller ner i filtret när du häller i en skopa.", "issues": [2875], "group": "kitchen"},
   {"id": 1977, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet syns sprejfärgen som andra spelare målat på webben, och den finns kvar i tre dygn.", "issues": [2992]},

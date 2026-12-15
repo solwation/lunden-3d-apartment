@@ -16,6 +16,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coffee_audio
 import coffee_brew
+import coffee_milk
 import coffee_save
 import coffee_steam
 import player_parts as pp
@@ -34,7 +35,7 @@ TURBO_CONTRACT = REPO / "tools/unreal-engine/turbo-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
 FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee", "DrinkHeldCoffee") + SOUND_FUNCTIONS + \
-    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS
+    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS + coffee_milk.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
         "JugCoffeeMesh", "TankWaterMesh", "FilterGrounds", "SwitchOff", "SwitchOn")
@@ -205,9 +206,9 @@ def sound(g, me, name, label, at, play=None):
         g.run(me + ":SoundIf", Play=play, Sound=g.get(SOUNDS[name]), Label=label, At=at)
 
 
-def cup_visual(g, index, liquid):
-    amount = g.item(g.get("CupAmounts"), index)
-    hide_when(g, liquid, g.op("LessEqual_DoubleDouble", A=amount, B=0.01))
+def cup_visual(g, index, liquid=None):
+    """#2913: coffee_milk.py ShowCup shows the cup's coffee disc (hidden when empty, its level, the colour of the mix)."""
+    g.run(pp.class_path(PATH) + ":ShowCup", Index=index)
 
 
 def refresh_moved(bp):
@@ -232,7 +233,12 @@ def refresh_moved(bp):
 
 def restore_cup_visuals(bp):
     g, _ = pp.function(bp, "RestoreCupVisuals")
+    # #2913: one dynamic instance of each coffee disc's own material, for the colour of the mix
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("CupLooks"))
     cup, index, _ = g.loop(g.get("CupLiquids"))
+    mesh = g.pure("Actor:GetComponentByClass", target=cup, ComponentClass="/Script/Engine.StaticMeshComponent")
+    look = g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=mesh, ElementIndex=0)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("CupLooks"), NewItem=look)
     cup_visual(g, index, cup)
 
 
@@ -369,14 +375,24 @@ def drink_held_coffee(bp):
     g.fork(empty, 1500).ret(Used=True, Drunk=0.0)
     # Store the sip amount before changing CupAmounts (pure pins re-evaluate after Array_Set).
     g.set("LastSipAmount", g.op("FMin", A=g.get("SipAmount"), B=g.item(g.get("CupAmounts"), g.get("FoundCup"))))
-    left = g.op("Subtract_DoubleDouble", A=g.item(g.get("CupAmounts"), g.get("FoundCup")), B=g.get("LastSipAmount"))
-    new_fill = g.op("SelectFloat", A=0.0, B=left, bPickA=g.op("LessEqual_DoubleDouble", A=left, B=0.01))
+    was = coffee_steam.local_value(pp, g, "SipFill", pp.REAL, g.item(g.get("CupAmounts"), g.get("FoundCup")))
+    milk = coffee_steam.local_value(pp, g, "SipMilk", pp.REAL, g.op(
+        "FClamp", Value=g.item(g.get("CupMilk"), g.get("FoundCup")), Min=0, Max=was))
+    left = g.op("Subtract_DoubleDouble", A=was, B=g.get("LastSipAmount"))
+    new_fill = coffee_steam.local_value(pp, g, "SipLeft", pp.REAL, g.op(
+        "SelectFloat", A=0.0, B=left, bPickA=g.op("LessEqual_DoubleDouble", A=left, B=0.01)))
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupAmounts"), Index=g.get("FoundCup"), Item=new_fill,
           bSizeToFit=False)
+    # #2913: Contents.sip drinks every part in proportion; only the coffee share counts as coffee (Cup.use, Kaffeturbo)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupMilk"), Index=g.get("FoundCup"), Item=g.op(
+        "Multiply_DoubleDouble", A=milk, B=g.op("Divide_DoubleDouble", A=new_fill, B=g.op("FMax", A=was, B=0.001))),
+        bSizeToFit=False)
     cup_visual(g, g.get("FoundCup"), g.item(g.get("CupLiquids"), g.get("FoundCup")))
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("SipSeconds")))
     g.set("CoffeeSips", g.op("Add_IntInt", A=g.get("CoffeeSips"), B=1))
-    g.set("CoffeeDrunkTotal", g.op("Add_DoubleDouble", A=g.get("CoffeeDrunkTotal"), B=g.get("LastSipAmount")))
+    coffee = g.op("Multiply_DoubleDouble", A=g.get("LastSipAmount"), B=g.op("Divide_DoubleDouble", A=g.op(
+        "Subtract_DoubleDouble", A=was, B=milk), B=g.op("FMax", A=was, B=0.001)))
+    g.set("CoffeeDrunkTotal", g.op("Add_DoubleDouble", A=g.get("CoffeeDrunkTotal"), B=coffee))
     g.run(me + ":SaveCoffee")
     g.ret(Used=True, Drunk=g.get("LastSipAmount"))
 
@@ -390,9 +406,10 @@ def build_blueprint(spec):
     assets, bp_lib = pp.ASSETS, pp.BP
     sip_amount, sip_seconds = cup_sip_spec()
     sources = (Path(__file__), Path(coffee_audio.__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__),
-               Path(coffee_steam.__file__), Path(pp.__file__))
+               Path(coffee_steam.__file__), Path(coffee_milk.__file__), Path(pp.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
-    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"], sip_amount, sip_seconds, coffee_steam.spec()]
+    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"], sip_amount, sip_seconds, coffee_steam.spec(),
+                  coffee_milk.spec()]
     signature = hashlib.sha256(code + json.dumps(dimensions).encode()).hexdigest()
     bp = assets.load_asset(PATH) if assets.does_asset_exist(PATH) else None
     if bp and assets.get_metadata_tag(bp, STAMP) == signature:
@@ -413,7 +430,7 @@ def build_blueprint(spec):
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = {**VARIABLES, **AUDIO, **coffee_steam.variables(pp)}
+    variables = {**VARIABLES, **AUDIO, **coffee_steam.variables(pp), **coffee_milk.variables(pp, u)}
     for mesh in ("JugCoffeeMesh", "JugWaterMesh", "TankWaterMesh"):
         variables[mesh + "AtFull"] = pp.VEC
         for axis in "XYZ":
@@ -422,6 +439,8 @@ def build_blueprint(spec):
     sound_functions(bp)
     coffee_brew.build(bp)
     coffee_save.build(bp)
+    coffee_milk.build(bp, pp, u, lambda g, name, kind, source: coffee_steam.local_value(pp, g, name, kind, source),
+                      pp.class_path(PATH))  # #2913 (before the cup functions, which call ShowCup)
     for name in (*variables, *coffee_brew.CONFIG):
         bp_lib.set_blueprint_variable_instance_editable(bp, name, True)
     find_fixtures(bp)
@@ -553,13 +572,14 @@ def build_level(cls, spec):
     for actor, prop, id_ in ((scoop, "ScoopGrounds", spec["scoop"]["grounds"]),
                              (brewer, "FilterGrounds", machine["filter"]["grounds"])):
         component(actor, prop, id_).set_actor_hidden_in_game(True)
-    cup_boxes, cup_liquids, cup_homes, cup_steams = [], [], [], []
+    cup_boxes, cup_liquids, cup_homes, cup_steams, cup_discs = [], [], [], [], []
     waves = coffee_audio.build(PROJECT, float(spec["brewSeconds"]))
     steam_mesh, puff_mesh = coffee_steam.build_assets()  # #2875
     for row in spec["cups"]:
         cup, grab = tool(row)
         liquid = by_id[row["liquid"]]
         attach(liquid, cup)
+        cup_discs.append(liquid.root_component.get_editor_property("relative_location"))  # #2913: the disc at fill 1
         # the steam rides with the cup from its base; the shader lifts it to the coffee's surface
         cup_steams.append(coffee_steam.place(actors, steam_mesh, row["id"] + " steam", coffee_steam.cup_base(row), cup, attach))
         liquid.set_actor_hidden_in_game(True)
@@ -587,6 +607,8 @@ def build_level(cls, spec):
         "CupSteams": cup_steams, "CupHeat": [0.0] * len(cup_steams), "CupWas": [0.0] * len(cup_steams),
         "CupSteamLevel": [0.0] * len(cup_steams), "CupLean": [u.Vector()] * len(cup_steams),
         "CupLast": [c.get_world_location() for c in cup_steams], "PuffMesh": puff, "PuffAge": -1.0, "Puffs": 0,
+        "CupMilk": [0.0] * len(cup_boxes), "CupMilkWas": [0.0] * len(cup_boxes), "CupLiquidAtFull": cup_discs,
+        **coffee_milk.defaults(u, coffee_steam.spec()["steam"]["surfaceSpan"]),
         **{prop: waves[effect] for effect, prop in SOUNDS.items()},
     }.items():
         kitchen.set_editor_property(key, value)
