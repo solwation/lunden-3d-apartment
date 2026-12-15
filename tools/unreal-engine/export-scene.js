@@ -1548,7 +1548,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const cartonSlot = fridgeStore.slots[cartonAt.slot].position;
     const fridgeSlots = world.lifeStores.filter((s) => s.id === 'fridge' || s.id === 'fridgeDrawer').flatMap((s) => s.slots.map((k) => k.position));
     const { HOB_ZONE, exportHob } = await import('./export-hob.js');
-    const hobExport = await exportHob(world, { hob: hobId, drawer: drawerId, carton: cartonAt.id, cartonPosition: cartonSlot.toArray(), tap: tap.id },
+    const hobExport = await exportHob(world, { hob: hobId, drawer: drawerId, carton: cartonAt.id, cartonPosition: cartonSlot.toArray(), tap: tap.id, fishPack: 'furn_freezer_fishfingers' },
       fridgeSlots, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root: hobExport.root, zone: HOB_ZONE, triangles: hobExport.triangles, what: 'L1007 hob glow, frying pan and eggs' });
     measurements.interaction.hob = hobExport.rows;

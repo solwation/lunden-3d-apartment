@@ -32,4 +32,7 @@ for (const id of ['furn_fridge_chicken', ...[0, 1, 2, 3].map((i) => `furn_fridge
   const c = carried.get(id);
   assert.ok(c?.held && c.grab?.half?.every((v) => v > 1), `${id} is not a carry item`);
 }
+const fish = measurements.interaction.hob?.fish; // #2847: one fish finger waits in the pack, with its held pose and pack box
+assert.ok(fish?.parts?.length && fish.held?.hand && fish.count === 15 && fish.pack === 'furn_freezer_fishfingers' && fish.packPick.halfCm.every((v) => v > 1),
+  `the fish finger row is incomplete: ${JSON.stringify(fish)?.slice(0, 300)}`);
 console.log(`HOME_THINGS_EXPORT_OK ${ids.length} things`);

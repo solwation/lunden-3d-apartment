@@ -5,12 +5,12 @@
 // dirty smear, a raw egg for the hand and the fried egg in four looks along EGG.seconds / EGG.burnAt.
 import * as THREE from 'three';
 import { seeded } from '../../src/birdflock.js';
-import { EGG, KITCHEN, LIFE } from '../../src/config.js';
+import { EGG, FISH, KITCHEN, LIFE } from '../../src/config.js';
 import { roundCm, webToUnrealRounded } from './coordinates.mjs';
 import { handPose } from './export-hand.js';
 
 export const HOB_ZONE = 'l1007-hob';
-const PAN_ID = 'kitchen-pan', RAW_EGG_ID = 'kitchen-raw-egg', EGG_ID = 'kitchen-egg';
+const PAN_ID = 'kitchen-pan', RAW_EGG_ID = 'kitchen-raw-egg', EGG_ID = 'kitchen-egg', FISH_ID = 'kitchen-fish-finger';
 const PAN_SIZE = 9; // a size class above every kitchen store slot (src/items.js SIZES), so the pan fits its drawer only
 
 /** hob: world.hob; drawer: world.panDrawer; drawerId / cartonId / hobId: their exported node ids; fridgeSlots: the fridge
@@ -19,14 +19,15 @@ export async function exportHob(world, ids, fridgeSlots, formatVersion, copyGeom
   const previous = Math.random;
   Math.random = seeded(2642);
   try {
-    const [{ Pan }, { Life }, eggs] = await Promise.all([import('../../src/pan.js'), import('../../src/life.js'), import('../../src/eggmodels.js')]);
-    return hobModels(world, ids, fridgeSlots, formatVersion, copyGeometry, nameMaterial, Pan, Life, eggs);
+    const [{ Pan }, { Life }, eggs, { FishPack, FishFinger }] = await Promise.all([import('../../src/pan.js'), import('../../src/life.js'),
+      import('../../src/eggmodels.js'), import('../../src/fishfingers.js')]);
+    return hobModels(world, ids, fridgeSlots, formatVersion, copyGeometry, nameMaterial, Pan, Life, { ...eggs, FishPack, FishFinger });
   } finally {
     Math.random = previous;
   }
 }
 
-function hobModels(world, ids, fridgeSlots, formatVersion, copyGeometry, nameMaterial, Pan, Life, { rawEgg, friedEgg }) {
+function hobModels(world, ids, fridgeSlots, formatVersion, copyGeometry, nameMaterial, Pan, Life, { rawEgg, friedEgg, FishPack, FishFinger }) {
   const hob = world.hob, drawer = world.panDrawer;
   if (!hob || !drawer) throw Error('Missing L1007 hob or pan drawer');
   const scene = new THREE.Group(), camera = new THREE.PerspectiveCamera();
@@ -139,16 +140,37 @@ function hobModels(world, ids, fridgeSlots, formatVersion, copyGeometry, nameMat
   pan.model.removeFromParent(); // (Pan.goHome hung it on the drawer: the drawer was already written)
   pan.holder.removeFromParent();
 
+  // #2847: one fish finger (src/fishfingers.js FishFinger, frozen) waiting hidden in the pack at its freezer home; E on the
+  // pack takes it into the hand and puts it back (FishPack press / putIn). The pack itself is exported with the home things.
+  const freezer = world.lids.find((l) => l.kind === 'fridge' && l.freezer);
+  if (!freezer) throw Error('Missing L1007 freezer');
+  const pack = new FishPack(scene, camera, freezer);
+  const finger = new FishFinger(pack);
+  pack.object.updateWorldMatrix(true, true);
+  const packBox = new THREE.Box3().setFromObject(pack.object);
+  const middle = packBox.getCenter(new THREE.Vector3());
+  finger.model.visible = true;
+  finger.poseAt(finger.model, middle.clone().setY(packBox.min.y + 0.01), pack.object.rotation.y);
+  finger.cap.visible = false; // (the bitten end shows only after a bite: src/fishfingers.js setBites)
+  finger.pose(0);
+  const fingerHeld = { pos: finger.model.position.clone(), rot: finger.model.rotation.clone() };
+  finger.poseAt(finger.model, middle.clone().setY(packBox.min.y + 0.01), pack.object.rotation.y);
+  const fishRow = { id: FISH_ID, ...model(finger.model, FISH_ID, [finger.cap]), count: FISH.n, pack: ids.fishPack,
+    held: heldPose({ ...finger, model: finger.model, heldPose: fingerHeld, grip: finger.grip, handCurl: finger.handCurl }),
+    packPick: { centre: at(middle), halfCm: webToUnrealRounded(packBox.getSize(new THREE.Vector3()).multiplyScalar(0.5).toArray()).map(Math.abs) } };
+  pack.object.removeFromParent();
+  for (const sp of finger.puffs) sp.removeFromParent();
+
   const fridge = new THREE.Box3();
   for (const p of fridgeSlots) fridge.expandByPoint(p);
   fridge.expandByScalar(0.12);
   return {
     root, triangles, rows: {
-      zone: HOB_ZONE, carton: ids.carton, tap: ids.tap, hob: hobRow, pan: panRow, rawEgg: rawRow, egg: eggRow,
+      zone: HOB_ZONE, carton: ids.carton, tap: ids.tap, hob: hobRow, pan: panRow, rawEgg: rawRow, egg: eggRow, fish: fishRow,
       fridge: { min: at(fridge.min), max: at(fridge.max) },
       eggs: { count: EGG.count, crackSeconds: EGG.crack, seconds: EGG.seconds, burnAt: EGG.burnAt, bites: 4 },
       washFirst: LIFE.rules.washFirst,
-      source: 'src/hob.js, src/pan.js, src/eggs.js, src/eggmodels.js, src/cooking.js (dispense, eat), src/dishes.js (wash), src/keep.js (on.hob), src/config.js EGG, KITCHEN.hob, PAN',
+      source: 'src/hob.js, src/pan.js, src/eggs.js, src/eggmodels.js, src/cooking.js (dispense, eat), src/fishfingers.js (FishPack press / putIn, FishFinger), src/dishes.js (wash), src/keep.js (on.hob), src/config.js EGG, KITCHEN.hob, PAN',
     },
   };
 }
