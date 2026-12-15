@@ -445,6 +445,18 @@ def run():
             yield from layout(54, {living: (chest_homes[living][0], chest_homes[living][1].quaternion())})
             yield from seconds(1.0)
             assert abs(hand.get_editor_property("RugYaw")[k] - rugs_m[k]["yaw"]) < .01
+            # groups (src/furnituregroups.js groupFor): a rug carries nothing; the nightstand its lamp; the TV bench its TV
+            groups = {}
+            for r in receivers:
+                r.call_method("GatherMembers")
+                members = sorted(m.get_editor_property("FurnitureId") for m in r.get_editor_property("Members"))
+                if members:
+                    groups[r.get_editor_property("FurnitureId")] = members
+            result["groups"] = groups
+            assert not any("-rug-" in k for k in groups), groups
+            assert groups.get("f-nordkisa-1-5.319999999999999-1.38-0-0") == ["f-worklamp-1-5.3-1.38-0-0"], groups
+            assert "f-tv-0-4.25-8-0-0" in groups.get("f-byas-0-4.25-8.01-0-0", []), groups
+            assert "f-laptop-1-2.3680000000000003-11.739999999999998-0-0" in sum(groups.values(), []), groups  # (on a desk's top)
             result["lamps"] = sorted(str(t) for r in lamped for t, _, _ in lights(r))
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))

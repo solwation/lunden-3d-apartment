@@ -3422,7 +3422,9 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   basketball in its wall holder; the web's `furnitureHome` is the thing's scene parent, not exported) belongs to the smallest
   bound piece holding it (`item_owners`) and follows while it is still inside. A rug moves the hand's rug place
   (`RugCentre`, and `RugYaw` the other way: `FindSpot` turns the offset by it). The light pools on rugs and floors belong to
-  the fixed ceiling lamps and lie in world space, so they need nothing. Actors built after the interaction level follow by tag (`DecorTags`: the display
+  the fixed ceiling lamps and lie in world space, so they need nothing. Groups follow `groupFor`: `GatherMembers` walks the
+  growing group (what stands on what stands on the piece), a rug carries nothing, and a piece's support is its highest own
+  top (the gaming desk's, not its screen) when it has one. Actors built after the interaction level follow by tag (`DecorTags`: the display
   cabinet's own light and its five washes, `build_cabinet_washes.py`). The mirrors' live picture reads the glass where it is
   (`BP_LundenMirror` `PickMirror`), so it needs nothing. `FollowLamps` moves the
   piece's `BP_LundenLamp` actors (lighting level, `lamp:<id>`); away from the export pose a lamp's light drops its plan mask

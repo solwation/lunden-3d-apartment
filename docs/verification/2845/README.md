@@ -1,5 +1,10 @@
 # #2845: movable furniture whose dependants follow
 
+## Groups (2026-12-15)
+
+`GatherMembers` on every receiver: the TV bench carries its TV, each nightstand its night lamp, the vanity the laptop; no rug
+carries anything (before, a moved rug would have taken the sofa and the coffee table along). `test_furniture_rearrange` passed.
+
 ## The rugs (2026-12-15)
 
 The chest stage moves 45 pieces, adding the six rugs: the hand's rug places move with them. The living-room rug turned 30°:

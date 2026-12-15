@@ -283,22 +283,32 @@ def use(bp):
     g.ret(Busy=False)
 
     # src/furnituregroups.js onTop: a piece whose base rests on this piece's top, within supportGap, moves with it.
+    # #2845: and what stands on those, in turn (groupFor walks the growing group; the loop reads the length each pass)
     g, _ = pp.function(bp, "GatherMembers")
     g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Members"))
     g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=0))
-    carrier = g.pure("Actor:GetTransform", target=g.get("FurnitureActor"))
-    other, _, _ = g.loop(g.get("Receivers"))
-    model = remote(g, other, "FurnitureActor")
-    g.branch(both(g, g.pure(K + "IsValid", Object=model),
-                  g.op("NotEqual_IntInt", A=remote(g, other, "Anchor"), B=1),
-                  negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, other, "FurnitureId"), B=g.get("FurnitureId")))))
-    base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=model),
-                B=g.op("MakeVector", X=0, Y=0, Z=remote(g, other, "BaseDrop")))
-    lx, ly, lz = vector(g, g.op("InverseTransformLocation", T=carrier, Location=base))
-    nx, ny, nz = vector(g, g.get("SupportMin"))
-    xx, xy, xz = vector(g, g.get("SupportMax"))
-    g.branch(both(g, inside(g, lx, nx, xx), inside(g, ly, ny, xy), inside(g, lz, nz, xz)))
-    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Members"), NewItem=other)
+
+    def gather(g, carrier_actor, low, high):
+        carrier = g.pure("Actor:GetTransform", target=carrier_actor)
+        other, _, done = g.loop(g.get("Receivers"))
+        model = remote(g, other, "FurnitureActor")
+        g.branch(both(g, g.pure(K + "IsValid", Object=model),
+                      g.op("NotEqual_IntInt", A=remote(g, other, "Anchor"), B=1),
+                      negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, other, "FurnitureId"), B=g.get("FurnitureId"))),
+                      negate(g, g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("Members"), ItemToFind=other))))
+        base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=model),
+                    B=g.op("MakeVector", X=0, Y=0, Z=remote(g, other, "BaseDrop")))
+        lx, ly, lz = vector(g, g.op("InverseTransformLocation", T=carrier, Location=base))
+        nx, ny, nz = vector(g, low)
+        xx, xy, xz = vector(g, high)
+        g.branch(both(g, inside(g, lx, nx, xx), inside(g, ly, ny, xy), inside(g, lz, nz, xz)))
+        g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Members"), NewItem=other)
+        return done
+
+    done = gather(g, g.get("FurnitureActor"), g.get("SupportMin"), g.get("SupportMax"))
+    g = g.fork(done, 700)
+    member, _, _ = g.loop(g.get("Members"))
+    gather(g, remote(g, member, "FurnitureActor"), remote(g, member, "SupportMin"), remote(g, member, "SupportMax"))
 
     g, _ = pp.function(bp, "BeginPiece")
     carried = g.branch(g.op("NotEqual_IntInt", A=g.get("Anchor"), B=2))

@@ -17,7 +17,7 @@ FUNCTIONS = ("PieceState", "SetStatus", "SetEditing", "SendEdit", "PollEdit", "A
 # What one receiver reads from another (a member variable node of the Blueprint's own class has no target pin).
 STATE = (("FurnitureActor", "actor"), ("PreviewRoot", "actor"), ("FurnitureParts", "actors"), ("Anchor", "int"),
          ("FurnitureId", "string"), ("BaseDrop", "real"), ("PieceRevision", "int64"), ("FabricPreview", "string"),
-         ("FabricActor", "actor"), ("Previewing", "bool"))
+         ("FabricActor", "actor"), ("Previewing", "bool"), ("SupportMin", "vec"), ("SupportMax", "vec"))  # (#2845: groups in turn)
 VARIABLES = {
     "EditToken": pp.STRING, "EditStart": pp.REAL, "Editing": pp.BOOL,
     "StatusText": pp.STRING, "StatusAt": pp.REAL,
@@ -41,7 +41,7 @@ def remote(g, target, name):
 def build_access(bp):
     import unreal as u
     kinds = {"actor": pp.BP.get_object_reference_type(u.Actor.static_class()), "int": pp.INT, "string": pp.STRING,
-             "real": pp.REAL, "int64": pp.BP.get_basic_type_by_name("int64"), "bool": pp.BOOL}
+             "real": pp.REAL, "int64": pp.BP.get_basic_type_by_name("int64"), "bool": pp.BOOL, "vec": pp.VEC}
     kinds["actors"] = pp.array(kinds["actor"])
     # Output names must differ from the member variables they return. Not pure: a pure call to the Blueprint's own
     # function has no target pin (verified on 5.8.4), so it could only read itself.

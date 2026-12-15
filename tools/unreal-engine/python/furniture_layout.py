@@ -354,12 +354,18 @@ def bind(actors, by_id, measurements):
             "Floors": floors, "Ceilings": ceilings, "WallGap": WALL_GAP,
             "HomeLocation": origin, "HomeRotation": model.get_actor_rotation(),
             # The carrier's top within supportGap (src/furnituregroups.js onTop); wall pieces carry nothing.
-            "SupportMin": u.Vector(low.x, low.y, high.z - SUPPORT_GAP) if anchor == FLOOR else u.Vector(1, 1, 1),
-            "SupportMax": u.Vector(high.x, high.y, high.z + SUPPORT_GAP) if anchor == FLOOR else u.Vector(-1, -1, -1),
+            # (a rug carries nothing: src/furnituregroups.js supports() is empty for it, the pieces on it keep their place)
+            "SupportMin": u.Vector(low.x, low.y, high.z - SUPPORT_GAP) if anchor == FLOOR and kind != "rug" else u.Vector(1, 1, 1),
+            "SupportMax": u.Vector(high.x, high.y, high.z + SUPPORT_GAP) if anchor == FLOOR and kind != "rug" else u.Vector(-1, -1, -1),
             "BaseDrop": origin.z - lowest(originals),
             "PieceName": rules["names"].get(kind, row["name"] or "möbeln"),
             **seats.props(row, model, measurements, low, high, by_id, owners, item_owners),
         }
+        if props["TopAt"] and anchor == FLOOR and kind != "rug":
+            # #2845: the support is its highest own top (src/furnituregroups.js supports: the piece's surfaces), not its highest
+            # point (the gaming desk's screen, a dresser's lamp)
+            top = max(at.z for at in props["TopAt"])
+            props["SupportMin"], props["SupportMax"] = u.Vector(low.x, low.y, top - SUPPORT_GAP), u.Vector(high.x, high.y, top + SUPPORT_GAP)
         for key, value in props.items():
             receiver.set_editor_property(key, value)
         receivers.append(receiver)
