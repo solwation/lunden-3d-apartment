@@ -1492,7 +1492,10 @@ beer and the fish fingers (above) in PIE.
 - **Alarm.** `BP_LundenHob.TickFridges` (the kitchen's actor, which already knows the mains) counts how long each main door
   stands open with the mains on; past `FRIDGE_ALARM.after` s (read from `src/config.js`) it beeps every `every` s at the
   top of the door; shut or a power cut starts the count again (src/fridge.js update, #288, #612).
-- **Not yet ported:** the red LED's flash, the score's deductions (Unreal has no home score yet) and the steel's light
+- **LED.** Each door's LED (its part with the web's dark `ledMat`, `bas_3a0c0c_…`) gets a dynamic material at start;
+  while the alarm rings it is red (`0xff2a2a`) in the first half of each beep period, as `src/fridge.js` sets it (both
+  colours read from there), else dark.
+- **Not yet ported:** the score's deductions (Unreal has no home score yet) and the steel's light
   look: the web's brushed steel (metalness 0.45 on a darkened map) is lit by its room probe, Unreal's by Lumen's weak
   indoor reflections, so it reads darker; metallic 0 measures lighter, 1 darker (2026-12-15, `Saved/Steel2848`).
 

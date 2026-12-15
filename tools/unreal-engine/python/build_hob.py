@@ -35,6 +35,7 @@ MAP = "/Script/Engine.BlueprintMapLibrary:"
 KL = "KismetStringLibrary:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
+COLOR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 ON_HOB = 5.0  # cm: src/pan.js onHob (0.05 m from the zone)
 IN_PAN = 6.0
 SLOT_AIM = 20.0  # cm round the pan's slot in its open drawer across the view ray (*guess*; hand_stores.py STORE_RADIUS + the pan)  # cm: an egg let go this close to the pan's anchor lies in the pan
@@ -48,7 +49,19 @@ def fridge_alarm_config():
     found = re.search(r"export const FRIDGE_ALARM = \{ after: ([0-9.]+), every: ([0-9.]+) \}", text)
     if not found:
         raise RuntimeError("src/config.js FRIDGE_ALARM changed shape: update build_hob.py fridge_alarm_config")
-    return {"after": float(found.group(1)), "every": float(found.group(2))}
+    fridge = (PROJECT.parents[1] / "src/fridge.js").read_text(encoding="utf-8")
+    led = re.search(r"this\.ledMat\.color\.setHex\(ring && this\.beepT > AL\.every / 2 \? 0x([0-9a-f]{6}) : 0x([0-9a-f]{6})\)", fridge)
+    if not led:
+        raise RuntimeError("src/fridge.js's LED changed shape: update build_hob.py fridge_alarm_config")
+    return {"after": float(found.group(1)), "every": float(found.group(2)), "led": [led.group(1), led.group(2)]}
+
+
+def linear(hex_):
+    """An sRGB hex colour as the linear colour a glTF BaseColorFactor holds."""
+    def channel(v):
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return u.LinearColor(*(channel(int(hex_[i:i + 2], 16)) for i in (0, 2, 4)), 1.0)
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
          "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL}
 # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down). #2847: FishTaken counts the fish fingers
@@ -63,7 +76,9 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              # #2848: the fridge's and freezer's door alarm (src/fridge.js update, FRIDGE_ALARM)
              "FridgeTags": pp.array(pp.NAME), "FridgeDoors": pp.array(ACTOR), "FridgeOpenFor": pp.array(pp.REAL),
              "FridgeBeepT": pp.array(pp.REAL), "FridgeRinging": pp.array(pp.BOOL), "AlarmAfter": pp.REAL, "AlarmEvery": pp.REAL,
-             "FridgeBeep": pp.BP.get_object_reference_type(u.SoundBase), "Beeps": pp.INT}
+             "FridgeBeep": pp.BP.get_object_reference_type(u.SoundBase), "Beeps": pp.INT,
+             "FridgeLeds": pp.array(pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())),
+             "FridgeLedDoors": pp.array(ACTOR), "LedKey": pp.STRING, "LedOn": COLOR, "LedOff": COLOR}
 FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges")
 
@@ -98,6 +113,17 @@ def find_fixtures(bp):
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeOpenFor"), NewItem=0.0)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeBeepT"), NewItem=0.0)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeRinging"), NewItem=False)
+    # its alarm LED: the door's part with the web's dark LED material (src/fridge.js ledMat), given a material of its own
+    door = g.item(found, 0)
+    part, _, _ = g.loop(g.pure("Actor:GetAttachedActors", target=door, result="OutActors", bResetArray=True,
+                               bRecursivelyIncludeAttachedActors=True))
+    mesh = g.cast(part, ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
+    component = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", mesh)
+    material = g.pure("PrimitiveComponent:GetMaterial", target=component, ElementIndex=0)
+    g.branch(g.pure(KL + "Contains", SearchIn=g.pure("KismetSystemLibrary:GetObjectName", Object=material), Substring=g.get("LedKey")))
+    made = g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=component, ElementIndex=0)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeLeds"), NewItem=made)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeLedDoors"), NewItem=door)
     g.exec = done
     # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
     g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
@@ -241,7 +267,15 @@ def fridge_alarm(bp, me, door_class):
     FRIDGE_ALARM.after it beeps twice every FRIDGE_ALARM.every s at the top of the door (sfx.fridgeBeep). Shut, or no mains,
     the count starts again. The LED and the score's deduction are not ported (unreal.md)."""
     g, p = pp.function(bp, "TickFridges", [("Delta", pp.REAL)])
-    door, i, _ = g.loop(g.get("FridgeDoors"))
+    door, i, doors_done = g.loop(g.get("FridgeDoors"))
+    leds = g.fork(doors_done, 1400)
+    # the LED: red in the first half of each beep period while it rings (fridge.js: ring && beepT > every / 2)
+    led, k, _ = leds.loop(leds.get("FridgeLeds"))
+    j = leds.pure("KismetArrayLibrary:Array_Find", TargetArray=leds.get("FridgeDoors"), ItemToFind=leds.item(leds.get("FridgeLedDoors"), k))
+    lit = both(leds, leds.item(leds.get("FridgeRinging"), j),
+               leds.op("Greater_DoubleDouble", A=leds.item(leds.get("FridgeBeepT"), j), B=leds.op("Multiply_DoubleDouble", A=leds.get("AlarmEvery"), B=0.5)))
+    leds.run("MaterialInstanceDynamic:SetVectorParameterValue", target=led, ParameterName="BaseColorFactor",
+             Value=leds.op("SelectColor", A=leds.get("LedOn"), B=leds.get("LedOff"), bPickA=lit))
     typed = g.cast(door, ["CastToActor"], u.Actor.static_class(), door_class)
     open_ = g.op("BooleanAND", A=g.get("TargetOpen", door_class.get_path_name(), typed), B=g.pure(me + ":Powered", result="Yes"))
     counted = g.op("SelectFloat", A=g.op("Add_DoubleDouble", A=g.item(g.get("FridgeOpenFor"), i), B=p["Delta"]), B=0.0, bPickA=open_)
@@ -647,6 +681,7 @@ def build_level(cls, spec, tap):
         "PanHomeWorld": u.Vector(*pan_row["location"]),
         "FridgeTags": [u.Name("interact:" + d) for d in spec["fridgeDoors"]], "AlarmAfter": float(spec["alarm"]["after"]),
         "AlarmEvery": float(spec["alarm"]["every"]), "FridgeBeep": storage_audio.build(PROJECT)["FridgeBeep"],
+        "LedKey": "bas_" + spec["alarm"]["led"][1] + "_", "LedOn": linear(spec["alarm"]["led"][0]), "LedOff": linear(spec["alarm"]["led"][1]),
     }
     for name, value in values.items():
         hob.set_editor_property(name, value)

@@ -204,14 +204,30 @@ def run():
         check("only the fridge stands open", fridge.get_editor_property("TargetOpen") and not freezer.get_editor_property("TargetOpen"))
         hob.set_editor_property("AlarmAfter", 1.0)
         beeps = hob.get_editor_property("Beeps")
-        yield from seconds(1.2 + 2 * every)
+        leds = list(hob.get_editor_property("FridgeLeds"))
+        check("both doors have their alarm LED", len(leds) == 2, leds=len(leds))
+        led = leds[[d.get_name() for d in hob.get_editor_property("FridgeLedDoors")].index(fridge.get_name())]
+        reds = []
+
+        def red(mid):
+            for name in ("k2_get_vector_parameter_value", "get_vector_parameter_value"):
+                if hasattr(mid, name):
+                    return getattr(mid, name)("BaseColorFactor").r
+            return u.MaterialEditingLibrary.get_material_instance_vector_parameter_value(mid, "BaseColorFactor").r
+        end = u.GameplayStatics.get_time_seconds(state["game"]) + 1.2 + 2 * every
+        while u.GameplayStatics.get_time_seconds(state["game"]) < end:
+            reds.append(red(led))
+            yield from wait()
         rang = hob.get_editor_property("Beeps") - beeps
+        check("the LED flashes red while it rings (fridge.js ledMat)", max(reds) > 0.9 and min(reds) < 0.1,
+              high=max(reds), low=min(reds))
         check("the open door's alarm beeps every FRIDGE_ALARM.every s", 2 <= rang <= 3 and any(hob.get_editor_property("FridgeRinging")),
               beeps=rang)
         yield from use(actor("storage-use:" + FRIDGE).get_actor_location(), (home.x, home.y - 110))
         yield from seconds(1.0)
         beeps = hob.get_editor_property("Beeps")
         yield from seconds(0.8 + every)
+        check("shut, the LED is dark", red(led) < 0.1)
         check("shut, it is quiet", hob.get_editor_property("Beeps") == beeps and not any(hob.get_editor_property("FridgeRinging")),
               open=[d.get_editor_property("TargetOpen") for d in (fridge, freezer)])
         hob.set_editor_property("AlarmAfter", after)
