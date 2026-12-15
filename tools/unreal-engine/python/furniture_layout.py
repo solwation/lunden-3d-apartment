@@ -40,8 +40,8 @@ FUNCTIONS = ("ApplyLayoutRow", "SyncFurnitureLayout") + edits.FUNCTIONS + previe
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2339's plant, #2647's wall pieces without lamps (winerack, string shelf, painting, pineapple mirror) and the TV bench
-# with the TV on it, #2845's seats, beds, tables and lamps (their places to sit and lie, tops, the things on them and lights follow, furniture_seats.py). Pieces with lamps
-# (BESTÅ, mirrors with night lights, lamps), the basketball holder and the support-placed pieces' own
+# with the TV on it, #2845's seats, beds, tables, lamps and chests of drawers (their places to sit and lie, tops, the things on them and lights follow, furniture_seats.py). Pieces with lamps
+# (BESTÅ, mirrors with night lights), the desks with screens, the basketball holder and the support-placed pieces' own
 # placement are not bound yet: their dependants would stay behind.
 PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-stringshelf-0-2.15-1.06-0-0",
           "f-painting-0-5.5-11.35-0-0", "f-pineapple-1-0.202-3.645-0-0", "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0",
@@ -53,7 +53,10 @@ PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-strings
           "f-daybed-1-0.66-11.078700000000001-0-0", "f-coffeetable-0-3.64-10.559999999999999-0-0", "f-randerstable-0-1.52-8.12-0-0",
           "f-skansnasTable-0-3.5-1.41-0-0", "f-floorlamp-0-0.36-8.86-0-0", "f-tubelamp-0-5.391-7.964-0-0", "f-dani-1-3.655-6.885-0-0",
           "f-walllamp-1-0.2-0.94-0-0", "f-walllamp-1-0.2-0.94-1-0", "f-walllamp-1-5.55-11.76-0-0",
-          "f-walllamp-1-5.55-11.76-1-0", "f-xmastree-0-0.82-8.45-0-0")
+          "f-walllamp-1-5.55-11.76-1-0", "f-xmastree-0-0.82-8.45-0-0", "f-nordkisa-1-5.319999999999999-1.38-0-0",
+          "f-nordkisa-1-5.319999999999999-3.7199999999999998-0-0", "f-worklamp-1-5.3-1.38-0-0", "f-worklamp-1-5.3-3.7199999999999998-0-0",
+          "f-malm-1-0.7-2.83-0-0", "f-malm-1-5.05-9.79-0-0", "f-alex-1-1.9299999999999997-0.835-0-0",
+          "f-nordli-1-4.5009999999999994-5.245-0-0", "f-smastad-1-0.6060000000000001-8.093-0-0", "f-huego-1-3.1370000000000005-0.33-0-0")
 FLOOR, WALL, CARRIED = 0, 1, 2
 SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
 WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall
@@ -294,6 +297,13 @@ def bind(actors, by_id, measurements):
     floors = [level["unreal"]["floorZ"] for level in storeys]
     ceilings = [level["unreal"]["ceilingZ"] - level["unreal"]["floorZ"] for level in storeys]
     receivers = []
+    boxes = []
+    for web_id in PORTED:
+        row = furniture.get(web_id)
+        if row and row["id"] in by_id:
+            model = by_id[row["id"]]
+            boxes.append((row["id"], model, *local_box(model, [model, *model.get_attached_actors(recursively_include_attached_actors=True)])))
+    owners = seats.top_owners(boxes, measurements)
     for web_id in PORTED:
         row = furniture.get(web_id)
         if not row or row["zone"] != "l1007" or row["id"] not in by_id:
@@ -329,7 +339,7 @@ def bind(actors, by_id, measurements):
             "SupportMax": u.Vector(high.x, high.y, high.z + SUPPORT_GAP) if anchor == FLOOR else u.Vector(-1, -1, -1),
             "BaseDrop": origin.z - lowest(originals),
             "PieceName": rules["names"].get(kind, row["name"] or "möbeln"),
-            **seats.props(row, model, measurements, low, high, by_id),
+            **seats.props(row, model, measurements, low, high, by_id, owners),
         }
         for key, value in props.items():
             receiver.set_editor_property(key, value)

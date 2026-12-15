@@ -28,13 +28,13 @@ BP_ACTOR = u.BlueprintEditorLibrary.get_object_reference_type(u.Actor.static_cla
 MATERIAL = u.BlueprintEditorLibrary.get_object_reference_type(u.MaterialInterface.static_class())
 LAMP = "/Game/Lunden/Lighting/BP_LundenLamp"
 TRANSFORM = u.BlueprintEditorLibrary.get_struct_type(u.Transform.static_struct())
-OWN_TOP = 15.0  # cm under the piece's highest point a top of its own may lie (so the Christmas tree does not own the side table's)
 THING_ABOVE = 30.0  # cm over a top a thing may stand (a fruit in the bowl on the coffee table; assumption)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"
 CAT_TAG = "indoor-cat"
-ON_PIECE = (1, 2)  # export-indoor-cats.js spots.on: a seat, a bed (3 = a warm top: a table, a chest)
+ON_PIECE = (1, 2)  # export-indoor-cats.js spots.on: a seat, a bed
+WARM = 3  # a warm top (a table, a chest): follows the piece that owns that top
 ARRAY = "KismetArrayLibrary:"
 VECTORS = {"SeatEye": "SpotEye", "SeatAim": "SpotAim"}
 TURNS = {"SeatYaw": "SpotYaw", "SeatStartYaw": "SpotStartYaw"}
@@ -207,7 +207,26 @@ def tops(bp, write):
     g.set("LastFrame", frame)
 
 
-def props(row, model, measurements, low, high, by_id=None):
+def top_owners(pieces, measurements):
+    """Each hand top's owner among the bound pieces [(row id, model, low, high)]: the smallest one whose box holds its centre
+    (the Christmas tree's wide box holds the side table's top; a dresser's highest point is the lamp on it), and not at that
+    piece's foot (a night lamp's box starts on the nightstand's top)."""
+    owners = {}
+    for i, s in enumerate(measurements["interaction"]["carry"]["surfaces"]):
+        at = u.Vector(*[(a + b) / 2 for a, b in zip(s["min"]["unreal"], s["max"]["unreal"])])
+        best = None
+        for ident, model, low, high in pieces:
+            p = u.MathLibrary.inverse_transform_location(model.get_actor_transform(), at)
+            if low.x - 2 < p.x < high.x + 2 and low.y - 2 < p.y < high.y + 2 and low.z + 5 < p.z < high.z + 2:  # (not at its foot)
+                area = (high.x - low.x) * (high.y - low.y)
+                if not best or area < best[0]:
+                    best = (area, ident)
+        if best:
+            owners[i] = best[1]
+    return owners
+
+
+def props(row, model, measurements, low, high, by_id=None, owners=None):
     """The piece's spots in its own frame at the exported place."""
     home, turn = model.get_actor_transform(), model.get_actor_rotation().yaw
     local = lambda cm: u.MathLibrary.inverse_transform_location(home, u.Vector(*cm))  # noqa: E731
@@ -222,14 +241,18 @@ def props(row, model, measurements, low, high, by_id=None):
         return low.x - margin < p.x < high.x + margin and low.y - margin < p.y < high.y + margin and low.z < p.z < high.z + margin
 
     places = cats["spots"]
-    sits = [i for i, kind in enumerate(places["on"]) if spots and kind in ON_PIECE and on(places["cm"][i])]
+    sits = [i for i, kind in enumerate(places["on"]) if spots and kind in ON_PIECE and on(places["cm"][i])]  # (warm tops: below)
     soft = [(i, [(a + b) / 2 for a, b in zip(box["min"], box["max"])], box) for i, box in enumerate(cats["carry"]["soft"])]
     soft = [(i, at, u.Vector((box["max"][0] - box["min"][0]) / 2, (box["max"][1] - box["min"][1]) / 2, 0))
             for i, at, box in soft if spots and on(at)]
     surfaces = measurements["interaction"]["carry"]["surfaces"]
     top_rows = [(i, [(a + b) / 2 for a, b in zip(s["min"]["unreal"], s["max"]["unreal"])], s) for i, s in enumerate(surfaces)]
     top_rows = [(i, at, u.Vector((s["max"]["unreal"][0] - s["min"]["unreal"][0]) / 2, (s["max"]["unreal"][1] - s["min"]["unreal"][1]) / 2, 0))
-                for i, at, s in top_rows if on(at) and abs(local(at).z - high.z) <= OWN_TOP]
+                for i, at, s in top_rows if (owners or {}).get(i) == row["id"]]
+    warm = [i for i, kind in enumerate(places["on"]) if kind == WARM and any(
+        abs(places["cm"][i][0] - c[0]) <= h.x + 2 and abs(places["cm"][i][1] - c[1]) <= h.y + 2 and abs(places["cm"][i][2] - c[2]) <= 3
+        for _, c, h in top_rows)]
+    sits += [i for i in warm if i not in sits]
     carried = {c["id"] for c in measurements["interaction"]["carry"]["items"]}
 
     def under(actor, parent):  # (a part attached to the piece moves already)

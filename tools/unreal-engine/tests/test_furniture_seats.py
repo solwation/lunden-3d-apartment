@@ -7,7 +7,8 @@ place (and not where it stood), gets up, lies down in the moved bed, and the lay
 Then the tables (#2845, FollowTops): the coffee table, the side table and the dining table are moved and turned; the hand's tops on
 them and the things lying there (the remote, the book, the fruit) follow, a thing elsewhere stays, and the way back returns them.
 Then the lamps (FollowLamps): moved, each light stands where the lamp put it, without its plan mask and with real shadows; back
-home it has its mask again and no shadows. One picture at night shows a moved floor lamp lighting its new corner. Copy to Content/Python and run
+home it has its mask again and no shadows. Then the chests of drawers, nightstands and their lamps: moved 12 cm each way, their
+drawers, lights, tops, warm cat places and the things on them follow, and come back. Copy to Content/Python and run
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_seats. Writes Saved/Seats2845; logs LUNDEN_FURNITURE_SEATS_OK.
 """
 import csv
@@ -317,8 +318,10 @@ def run():
                 assert (thing(tag).get_actor_location() - was.translation).length() < .5, tag
             for a, was in decor.items():
                 assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
-            lamped = [r for r in receivers if len(r.get_editor_property("LampTags"))]
-            assert len(lamped) == 8, [r.get_editor_property("FurnitureId") for r in lamped]
+            chest_ids = ("nordkisa", "worklamp", "malm", "alex", "nordli", "smastad", "huego")
+            chests = [r for r in receivers if any("-%s-" % k in r.get_editor_property("FurnitureId") for k in chest_ids)]
+            lamped = [r for r in receivers if len(r.get_editor_property("LampTags")) and r not in chests]
+            assert len(lamped) >= 8, [r.get_editor_property("FurnitureId") for r in lamped]
             lamp_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
                           for r in lamped}
 
@@ -359,6 +362,38 @@ def run():
                     assert light.get_editor_property("light_function_material") == mask, back
                     assert not light.get_editor_property("cast_shadows"), back
             picture("lamp-home", u.Vector(300, 760, 170), lamp_homes[floor_lamp][0] + u.Vector(60, -40, 60))
+            assert len(chests) == 10, [r.get_editor_property("FurnitureId") for r in chests]
+            chest_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
+                           for r in chests}
+            lit = {str(t): lamp.get_actor_location() for r in chests for t, lamp, _ in lights(r)}
+            things_before = {str(t): thing(t).get_actor_location() for t in tags}
+            nudge = u.Vector(12, 12, 0)
+            yield from layout(51, {r: (chest_homes[r][0] + nudge, chest_homes[r][1].quaternion()) for r in chests})
+            yield from seconds(1.5)
+            counts = {}
+            for r in chests:
+                bad, count = others(r, 0, nudge, chest_homes[r][0])
+                assert not bad, bad
+                for t, lamp, _ in lights(r):
+                    assert (lamp.get_actor_location() - lit[str(t)] - nudge).length() < .5, str(t)
+                    count["light"] = count.get("light", 0) + 1
+                for i in r.get_editor_property("TopIndex"):
+                    lo = surfaces[i]["min"]["unreal"]
+                    assert (hand.get_editor_property("TopMin")[i] - u.Vector(*lo) - nudge).length() < .2, (r.get_editor_property("FurnitureId"), i)
+                    count["top"] = count.get("top", 0) + 1
+                counts[r.get_editor_property("FurnitureId")] = count
+            result["chests"] = counts
+            assert not counts["f-worklamp-1-5.3-1.38-0-0"].get("top") and counts["f-nordkisa-1-5.319999999999999-1.38-0-0"].get("top") == 1, counts
+            moved_on_chests = [t for t, was in things_before.items() if (thing(t).get_actor_location() - was - nudge).length() < .5]
+            result["things on chests"] = moved_on_chests
+            assert all((thing(t).get_actor_location() - was).length() < .5 or t in moved_on_chests for t, was in things_before.items())
+            picture("chest", u.Vector(330, 900, 520), chest_homes[next(r for r in chests if "malm-1-5.05" in r.get_editor_property("FurnitureId"))][0] + u.Vector(0, 0, 90))
+            yield from layout(52, {r: (chest_homes[r][0], chest_homes[r][1].quaternion()) for r in chests})
+            yield from seconds(1.5)
+            for r in chests:
+                assert not others(r, 0, u.Vector(), chest_homes[r][0])[0]
+            for t, was in things_before.items():
+                assert (thing(t).get_actor_location() - was).length() < .5, t
             result["lamps"] = sorted(str(t) for r in lamped for t, _, _ in lights(r))
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))

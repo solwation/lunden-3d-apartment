@@ -3406,7 +3406,7 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   is newer. `Notice` writes the status to every receiver. `/möblera återställ` sends the selected piece's exported pose
   with its group (src/rearrange.js `restoreOriginal`).
 - **Bound so far (`PORTED`).** The wardrobe plant (#2339), the wine rack, the string shelf, the living-room painting,
-  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table, the dining table, the floor lamp, the tube lamp, the rattan lamp, the four wall lamps and the Christmas tree (#2845).
+  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table, the dining table, the floor lamp, the tube lamp, the rattan lamp, the four wall lamps, the Christmas tree, the nightstands and night lamps, the chests of drawers, the ALEX desk drawers and the Hue Go (#2845).
   `furniture_seats.py` keeps each of those pieces' places to sit in the piece's own frame; after every layout row `FollowSeats` writes them
   to `BPC_LundenRest` (`SpotEye`, `SpotAim`, yaws) and `BPC_LundenNetwork` (`RootBases`) and the points to stand up on to `ExitCandidates`; `FollowCat` moves the indoor cat's
   seat and bed places (`SpotCm`, `SpotYaw`) and the soft tops a carried cat may go down on (`SoftMin`/`SoftMax`, axis-aligned:
@@ -3415,13 +3415,14 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   the piece (`TopMin`/`TopMax`, fitted like the soft tops), the hand's things lying on them where the piece stood (`LastFrame`;
   not held, not in a slot) and fixed decoration listed at build time (`Decor`: the fruit bowl); a moved thing is saved as
   placed (`RememberHome`), so a restart, which replays the layout from the export pose, finds it there. A top belongs to the
-  piece whose highest point it lies within 15 cm of (the tree's wide box holds the side table's top). `FollowLamps` moves the
+  smallest bound piece whose box holds it, not at that piece's foot (`top_owners`: the tree's wide box holds the side table's
+  top, a dresser's highest point is its lamp, a night lamp's box starts on the nightstand's top); the cat's warm places
+  follow the piece owning their top. `FollowLamps` moves the
   piece's `BP_LundenLamp` actors (lighting level, `lamp:<id>`); away from the export pose a lamp's light drops its plan mask
   (#2732, baked for that place) and casts real shadows instead, an intended difference from the web's wash (#2952); back home
   it gets its mask again and no shadows. So E, the own figure, getting up, the cat and the others' view follow
   ([pictures](../verification/2845/README.md)). Not yet bound, because something would stay behind:
-  BESTÅ and the mirrors with night lights (their lamps and washes), the lamps on other furniture (night lamps, Hue Go,
-  the speaker lamp, the dressers' lamps), the
+  BESTÅ and the mirrors with night lights (their lamps and washes), the speaker lamp, the desks with screens, the
   basketball holder, support placement of the TV/laptop/speakers, and the pieces with stored things inside. Contact
   shadows and baked AO stay at the export pose. The rest is #2845.
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
