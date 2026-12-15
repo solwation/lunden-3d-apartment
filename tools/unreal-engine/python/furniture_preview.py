@@ -15,13 +15,15 @@ import player_parts as pp
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 COLLISION = "TraceTypeQuery1"  # Visibility, like Hand.Look
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
+RUG_SLACK = 2.0  # cm, src/rugs.js rugSupport margin 0.02 m (a rug laid up to a wall carries the headboard against it)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "FloorSpot", "WallSpot",
-             "RefreshPreview", "Busy", "GatherMembers", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
+             "RefreshPreview", "Busy", "GatherMembers", "RugLift", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
              "TryFurniture")
 VARIABLES = {
     "PreviewRoot": ACTOR, "FurnitureParts": pp.array(ACTOR), "PreviewParts": pp.array(ACTOR),
-    "Previewing": pp.BOOL, "ValidSpot": pp.BOOL, "FloorZ": pp.REAL, "FloorLift": pp.REAL,
+    "Previewing": pp.BOOL, "ValidSpot": pp.BOOL, "FloorZ": pp.REAL, "FloorLift": pp.REAL, "FloorRest": pp.REAL, "OnRugs": pp.BOOL,
+    "RugBest": pp.REAL, "RugAll": pp.BOOL,
     "PlanMax": pp.VEC, "Footprint": pp.VEC, "FootprintOffset": pp.VEC, "AimActors": pp.array(ACTOR),
     "Reach": pp.REAL, "Grid": pp.REAL, "TurnStep": pp.REAL, "Turn": pp.REAL,
     "BaseRevision": pp.BP.get_basic_type_by_name("int64"), "BaseRotation": pp.ROT,
@@ -35,7 +37,7 @@ VARIABLES = {
 # deliberate second press, longer than a few frames).
 USE_REPEAT = 0.25
 INSTANCE_FIELDS = ("Anchor", "Level", "CrossLevels", "Floors", "Ceilings", "HomeLocation", "HomeRotation", "SupportMin",
-                   "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub")
+                   "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub", "FloorRest", "OnRugs")
 WALL_TAGS = ("kind:wall", "kind:collision", "kind:structure")  # import_world.py tags; furniture is kind:furniture/part
 
 
@@ -178,10 +180,12 @@ def floor_spot(bp):
                             inside(g, sx, 20, g.op("Subtract_DoubleDouble", A=mx, B=20)),
                             inside(g, sy, -200, g.op("Add_DoubleDouble", A=my, B=500))))
     g.fork(allowed, 680).ret(Valid=False)
-    at = local_value(g, "NewLocation", pp.VEC, g.op("MakeVector", X=sx, Y=sy,
-                     Z=g.op("Add_DoubleDouble", A=floor, B=g.get("FloorLift"))))
     turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.get("Turn"))
     angle = local_value(g, "NewRotation", pp.ROT, g.op("ComposeRotators", A=g.get("BaseRotation"), B=turn))
+    # #2845: src/rearrange.js floor branch: floor + floorRest + rugFor (a rug's own lift is none)
+    rug = g.run(ME + "RugLift", At=g.op("MakeVector", X=sx, Y=sy, Z=floor), Angle=angle)
+    at = local_value(g, "NewLocation", pp.VEC, g.op("MakeVector", X=sx, Y=sy, Z=g.op("Add_DoubleDouble", A=floor, B=g.op(
+        "Add_DoubleDouble", A=g.get("FloorRest"), B=pp.out(rug, "Lift")))))
     box_centre = g.op("Add_VectorVector", A=at, B=g.op("GreaterGreater_VectorRotator", A=g.get("FootprintOffset"), B=angle))
     # A shallow box at the base prevents a preview crossing a wall on the snap grid.
     # Trace upward a fraction of a centimetre so the sweep also catches an initial overlap.
@@ -192,6 +196,45 @@ def floor_spot(bp):
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"),
           NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)
     g.ret(Valid=True)
+
+
+def rug_lift(bp):
+    """RugLift(At, Angle) -> Lift: src/rugs.js rugSupport over the piece's footprint corners (rearrange.js rugFor): the highest
+    rug on this storey that holds all four corners (2 cm slack) lifts it to its top; the hand's rug places (which follow a
+    moved rug, furniture_seats.py) give each rug's centre (its top), half size, yaw (the hand's sense) and roundness."""
+    g, p = pp.function(bp, "RugLift", [("At", pp.VEC), ("Angle", pp.ROT)], [("Lift", pp.REAL)])
+    g.set("RugBest", 0.0)
+    none = g.branch(g.get("OnRugs"))
+    g.fork(none, 300).ret(Lift=0.0)
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
+    H = pp.class_path(HAND)
+    centre, k, done = g.loop(g.get("RugCentre", H, hand))
+    cx, cy, cz = vector(g, centre)
+    rise = g.op("Subtract_DoubleDouble", A=cz, B=g.get("FloorZ"))
+    g.branch(both(g, inside(g, rise, -1, 10), g.op("Greater_DoubleDouble", A=rise, B=g.get("RugBest"))))
+    hx, hy, _ = vector(g, g.item(g.get("RugHalf", H, hand), k))
+    yaw = g.item(g.get("RugYaw", H, hand), k)
+    c, s_ = g.op("DegCos", A=yaw), g.op("DegSin", A=yaw)
+    round_one = g.item(g.get("RugRound", H, hand), k)
+    g.set("RugAll", True)
+    fx, fy, _ = vector(g, g.get("Footprint"))
+    corners = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+    for i, (a, b) in enumerate(corners):
+        local = g.op("Add_VectorVector", A=g.get("FootprintOffset"), B=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=fx, B=a),
+                                                                       Y=g.op("Multiply_DoubleDouble", A=fy, B=b), Z=0))
+        px, py, _ = vector(g, g.op("Add_VectorVector", A=p["At"], B=g.op("GreaterGreater_VectorRotator", A=local, B=p["Angle"])))
+        dx, dy = g.op("Subtract_DoubleDouble", A=px, B=cx), g.op("Subtract_DoubleDouble", A=py, B=cy)
+        rx = g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=c, B=dx), B=g.op("Multiply_DoubleDouble", A=s_, B=dy))
+        ry = g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=s_, B=dx), B=g.op("Multiply_DoubleDouble", A=c, B=dy))
+        square = both(g, g.op("Less_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=rx), B=g.op("Add_DoubleDouble", A=hx, B=RUG_SLACK)),
+                      g.op("Less_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=ry), B=g.op("Add_DoubleDouble", A=hy, B=RUG_SLACK)))
+        ring = g.op("Less_DoubleDouble", A=g.op("VSizeXY", A=g.op("MakeVector", X=dx, Y=dy, Z=0)), B=g.op("Add_DoubleDouble", A=hx, B=RUG_SLACK))
+        g.set("RugAll", g.op("BooleanAND", A=g.get("RugAll"), B=g.op("BooleanOR", A=g.op("BooleanAND", A=round_one, B=ring),
+                                                          B=g.op("BooleanAND", A=g.op("Not_PreBool", A=round_one), B=square))))
+    g.branch(g.get("RugAll"))
+    g.set("RugBest", rise)
+    g.fork(done, 1300).ret(Lift=g.get("RugBest"))
 
 
 def wall_spot(bp):

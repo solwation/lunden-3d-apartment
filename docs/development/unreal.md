@@ -3424,17 +3424,18 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   (`RugCentre`, and `RugYaw` the other way: `FindSpot` turns the offset by it). The light pools on rugs and floors belong to
   the fixed ceiling lamps and lie in world space, so they need nothing. Groups follow `groupFor`: `GatherMembers` walks the
   growing group (what stands on what stands on the piece), a rug carries nothing, and a piece's support is its highest own
-  top (the gaming desk's, not its screen) when it has one. Actors built after the interaction level follow by tag (`DecorTags`: the display
+  top (the gaming desk's, not its screen) when it has one. A floor piece placed in Unreal stands at `FloorRest` (its rest over
+  the floor without the rug under it at export) plus `RugLift` at the new place (`src/rearrange.js` `rugFor`/`rugSupport`: the
+  highest rug on the storey holding all four footprint corners, 2 cm slack); a rug itself gets none. Actors built after the interaction level follow by tag (`DecorTags`: the display
   cabinet's own light and its five washes, `build_cabinet_washes.py`). The mirrors' live picture reads the glass where it is
   (`BP_LundenMirror` `PickMirror`), so it needs nothing. `FollowLamps` moves the
   piece's `BP_LundenLamp` actors (lighting level, `lamp:<id>`); away from the export pose a lamp's light drops its plan mask
   (#2732, baked for that place) and casts real shadows instead, an intended difference from the web's wash (#2952); back home
   it gets its mask again and no shadows. So E, the own figure, getting up, the cat and the others' view follow
-  ([pictures](../verification/2845/README.md)). Not yet bound, because something would stay behind:
-  BESTÅ and the mirrors with night lights (their lamps and washes), the
-  lift of pieces standing on a rug when the rug is moved in Unreal (the web reconciles it when it moves one, and the replayed
-  poses carry it). Contact
-  shadows and baked AO stay at the export pose. The rest is #2845.
+  ([pictures](../verification/2845/README.md)). Not yet done: moving a rug in Unreal does not lift or drop the
+  pieces standing on it or put there (the web reconciles them when it moves one, `reconcileRugSupport`, and the replayed poses
+  carry that). Shadows and ambient occlusion follow by themselves: the project has no baked lighting (Lumen only) and the
+  web's contact shadows are not exported.
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
   cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the
   painting and a wall for the bench, ignores an older snapshot, replays the saved poses after a second game start,

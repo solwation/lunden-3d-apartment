@@ -457,6 +457,17 @@ def run():
             assert groups.get("f-nordkisa-1-5.319999999999999-1.38-0-0") == ["f-worklamp-1-5.3-1.38-0-0"], groups
             assert "f-tv-0-4.25-8-0-0" in groups.get("f-byas-0-4.25-8.01-0-0", []), groups
             assert "f-laptop-1-2.3680000000000003-11.739999999999998-0-0" in sum(groups.values(), []), groups  # (on a desk's top)
+            # rugs under pieces (src/rearrange.js floorRest + rugFor): the coffee table stands on the living-room rug
+            table = next(r for r in receivers if r.get_editor_property("FurnitureId").startswith("f-coffeetable"))
+            lift, rest = table.get_editor_property("FloorLift"), table.get_editor_property("FloorRest")
+            spot = table.get_editor_property("FurnitureActor").get_actor_location()
+            angle = table.get_editor_property("FurnitureActor").get_actor_rotation()
+            on = table.call_method("RugLift", (u.Vector(spot.x, spot.y, 0), angle))
+            off = table.call_method("RugLift", (u.Vector(spot.x - 260, spot.y, 0), angle))
+            result["rug under the coffee table"] = {"lift": lift, "rest": rest, "on": on, "off": off}
+            assert abs(lift - rest - 1.4) < .05 and abs(on - 1.4) < .05 and off == 0, result["rug under the coffee table"]
+            rug_r = next(r for r in receivers if r.get_editor_property("FurnitureId") == "f-rug-0-3.9-10.6-0-0")
+            assert not rug_r.get_editor_property("OnRugs") and rug_r.call_method("RugLift", (u.Vector(390, 1060, 0), angle)) == 0
             result["lamps"] = sorted(str(t) for r in lamped for t, _, _ in lights(r))
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))

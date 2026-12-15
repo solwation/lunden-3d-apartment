@@ -1,5 +1,10 @@
 # #2845: movable furniture whose dependants follow
 
+## Rugs under pieces (2026-12-15)
+
+The coffee table stands on the living-room rug: its `FloorRest` is its export lift less 1.4 cm, `RugLift` gives 1.4 cm where it
+stands and 0 2.6 m away off the rug; the rug itself gets no lift. `test_furniture_rearrange` and `test_furniture_layout` passed.
+
 ## Groups (2026-12-15)
 
 `GatherMembers` on every receiver: the TV bench carries its TV, each nightstand its night lamp, the vanity the laptop; no rug

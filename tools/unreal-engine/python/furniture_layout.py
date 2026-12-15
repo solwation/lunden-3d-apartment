@@ -6,6 +6,7 @@ and `NAMES`), so the same rules drive both versions. PORTED lists the pieces who
 things, hand surfaces) are known to follow or not to exist; the rest stay where the export put them (#2647 follow-up)."""
 
 import hashlib
+import math
 from pathlib import Path
 import re
 import sys
@@ -94,6 +95,27 @@ def web_rules():
             "names": dict(re.findall(r"(\w+): '([^']+)'", names.group(1))), "mounted": mounted}
 
 
+def rug_under(model, half, offset, measurements, level, floor, slack=2.0):
+    """The same as BP RugLift at the export pose (furniture_preview.rug_lift), from the export's rugs."""
+    best = 0.0
+    corners = [model.get_actor_transform().transform_location(u.Vector(offset.x + a * half.x, offset.y + b * half.y, 0))
+               for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    for rug in measurements["interaction"]["carry"]["rugs"]:
+        cx, cy, cz = rug["centre"]["unreal"]
+        rise = cz - floor
+        if rug["level"] != level or not -1 <= rise <= 10 or rise <= best:
+            continue
+        c, s = math.cos(math.radians(rug["yaw"])), math.sin(math.radians(rug["yaw"]))
+        def on(p):
+            dx, dy = p.x - cx, p.y - cy
+            if rug["round"]:
+                return math.hypot(dx, dy) < rug["half"][0] + slack
+            return abs(c * dx - s * dy) < rug["half"][0] + slack and abs(s * dx + c * dy) < rug["half"][1] + slack
+        if all(on(p) for p in corners):
+            best = rise
+    return best
+
+
 def anchor_of(web_id, rules):
     kind = web_id.split("-")[1]
     if kind in rules["wall"] or "-mirror-" in web_id:
@@ -162,6 +184,7 @@ def build_graphs(bp):
     edits.build_request(bp)
     preview.visibility(bp)
     preview.aim(bp)
+    preview.rug_lift(bp)
     preview.floor_spot(bp)
     preview.wall_spot(bp)
     preview.destination(bp)
@@ -361,6 +384,11 @@ def bind(actors, by_id, measurements):
             "PieceName": rules["names"].get(kind, row["name"] or "möbeln"),
             **seats.props(row, model, measurements, low, high, by_id, owners, item_owners),
         }
+        # #2845: the base's own rest over the floor without the rug it stands on (src/rearrange.js floorRest), so a move adds
+        # the rug at its new place (RugLift) instead of carrying this one along
+        props["OnRugs"] = anchor == FLOOR and kind != "rug"
+        props["FloorRest"] = props["FloorLift"] - (rug_under(model, footprint, footprint_offset, measurements, level, floor)
+                                                   if props["OnRugs"] else 0.0)
         if props["TopAt"] and anchor == FLOOR and kind != "rug":
             # #2845: the support is its highest own top (src/furnituregroups.js supports: the piece's surfaces), not its highest
             # point (the gaming desk's screen, a dresser's lamp)
