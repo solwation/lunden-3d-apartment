@@ -1154,7 +1154,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids)], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids)], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {
@@ -1579,6 +1579,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const plates = (loose.stored ?? []).filter((s) => s.type === 'plate').map((s) => s.id);
     const { microwaveRows } = await import('./export-microwave.js');
     measurements.interaction.microwave = microwaveRows(microDoor, interactionNodes.get(microDoor?.door), plates);
+    // #2872: the oven (export-oven.js; rows only: its door is a storage row above, the tray and the chicken home things,
+    // the fish finger the hob zone's)
+    const ovenDoor = world.lids.find((l) => l.kind === 'appliance' && l.name === 'ugnen' && l.rack);
+    const [{ ovenRows }, { homeThings, OVEN_TRAY_ID }] = await Promise.all([import('./export-oven.js'), import('./export-home-things.js')]);
+    measurements.interaction.oven = ovenRows(ovenDoor, interactionNodes.get(ovenDoor?.door), homeThings.ovenTray, homeThings.chicken,
+      { tray: OVEN_TRAY_ID, chicken: 'furn_fridge_chicken', fish: measurements.interaction.hob.fish.id });
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));

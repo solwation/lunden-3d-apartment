@@ -1,0 +1,461 @@
+{
+  "source": "93f81f52e39029583e83fb501afc21e8fee7ba46",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the tray starts on its rack and the lamp is dark",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000002C07EAF8B50) {x: 522.919989, y: 78.240001, z: 112.300003}>"
+    },
+    {
+      "check": "the chicken's skin and plate were found",
+      "ok": true,
+      "skins": 6,
+      "plates": 1
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.05,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the open oven's lamp glows",
+      "ok": true
+    },
+    {
+      "check": "E on the tray in the open oven takes it out",
+      "ok": true,
+      "hit": {
+        "target": [
+          514.9199886322021,
+          78.24000120162964,
+          113.30000257492065
+        ],
+        "handHit": "Oven cavity"
+      }
+    },
+    {
+      "check": "the tray is put down on the floor",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000002C07EAF9320) {x: 440.000000, y: 300.000000, z: 0.100000}>",
+      "hit": {
+        "target": [
+          440.0,
+          300.0,
+          1.4
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      },
+      "valid": false,
+      "spot": "<Struct 'Vector' (0x000002C21F8A18E0) {x: 440.000000, y: 300.000000, z: 0.100000}>",
+      "held": "None",
+      "oven": ""
+    },
+    {
+      "check": "the chicken is taken from the fridge",
+      "ok": true,
+      "hit": {
+        "target": [
+          374.6299982070923,
+          516.080004119873,
+          91.30000042915344
+        ],
+        "handHit": "L1007 collision col_l0_x450_z553_y150"
+      }
+    },
+    {
+      "check": "food into the open oven without the tray is refused",
+      "ok": true,
+      "refusal": "Lägg maten på ugnsplåten",
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      }
+    },
+    {
+      "check": "E on the tray lays the chicken on it",
+      "ok": true,
+      "say": "Sätt in plåten i ugnen så steks kycklingen.",
+      "hit": {
+        "target": [
+          440.0,
+          308.0,
+          1.0999999999999943
+        ],
+        "handHit": "furn_oven_tray grab"
+      },
+      "off": 5.662137425588298e-15
+    },
+    {
+      "check": "on the tray the bird lies without its plate",
+      "ok": true
+    },
+    {
+      "check": "the tray is taken with the chicken on it",
+      "ok": true,
+      "hit": {
+        "target": [
+          426.0,
+          283.0,
+          1.5999999999999943
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      },
+      "held": "furn_oven_tray",
+      "tray": "BP_LundenCameraManager0",
+      "chicken": "furn_oven_tray",
+      "slot": 43,
+      "heldActor": "furn_oven_tray"
+    },
+    {
+      "check": "E into the open oven slides the tray back with the chicken riding",
+      "ok": true,
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      },
+      "at": "<Struct 'Vector' (0x000002C07EAF9410) {x: 522.919989, y: 78.240001, z: 112.300003}>"
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true,
+      "hit": {
+        "target": [
+          465.21457309080955,
+          78.24,
+          78.85994394840418
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the shut oven roasts the chicken and its lamp glows",
+      "ok": true
+    },
+    {
+      "check": "the chicken cooks",
+      "ok": true,
+      "cook": 3.1576723121106625
+    },
+    {
+      "check": "a power cut stops the oven and darkens the lamp",
+      "ok": true
+    },
+    {
+      "check": "no cooking without power",
+      "ok": true,
+      "cook": 3.1576723121106625
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.05,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "an open door stops the cooking",
+      "ok": true
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true,
+      "hit": {
+        "target": [
+          465.21457309080955,
+          78.24,
+          78.85994394840418
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the chicken is roasted golden",
+      "ok": true,
+      "raw": [
+        0.7231,
+        0.4564,
+        0.2747
+      ],
+      "golden": [
+        0.2648,
+        0.067,
+        0.0114
+      ]
+    },
+    {
+      "check": "the chicken's cooking and place on the tray were written to the profile",
+      "ok": true,
+      "saved": {
+        "ChickenCook": 10.704321227967739,
+        "ChickenOnTray": 1.0
+      }
+    },
+    {
+      "check": "after a restart the tray is in the oven with the roasted chicken on it",
+      "ok": true,
+      "cook": 11.504321239888668,
+      "off": 0.0,
+      "at": "<Struct 'Vector' (0x000002C07EAF9730) {x: 522.919989, y: 78.240001, z: 112.300003}>"
+    },
+    {
+      "check": "the restored chicken is golden",
+      "ok": true,
+      "colour": [
+        0.2542,
+        0.0644,
+        0.0109
+      ],
+      "golden": [
+        0.2648,
+        0.067,
+        0.0114
+      ]
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.05,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "E on the chicken takes it off the tray",
+      "ok": true,
+      "hit": {
+        "target": [
+          522.9199886322021,
+          78.24000120162964,
+          118.70000257492066
+        ],
+        "handHit": "Oven cavity"
+      }
+    },
+    {
+      "check": "the chicken is put down on the floor",
+      "ok": true
+    },
+    {
+      "check": "a fish finger is taken from the freezer",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          428.6,
+          512.68,
+          135.65
+        ],
+        "handHit": "Fish pack use"
+      }
+    },
+    {
+      "check": "the fish finger goes onto the tray in the open oven",
+      "ok": true,
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      },
+      "held": "None",
+      "onTray": true,
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_oven_tray' (0x000002C026364100) Class 'Actor'>",
+      "off": 0.0,
+      "refusal": "",
+      "out": true,
+      "at": "<Struct 'Vector' (0x000002C07EAF9910) {x: 518.419989, y: 70.240001, z: 112.900003}>"
+    },
+    {
+      "check": "the chicken is taken again",
+      "ok": true,
+      "hit": {
+        "target": [
+          438.6,
+          220.0,
+          14.099999999999994
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      },
+      "at": "<Struct 'Vector' (0x000002C07EAF9910) {x: 438.600000, y: 220.000000, z: 8.100000}>"
+    },
+    {
+      "check": "the chicken onto the tray with a fish finger is refused",
+      "ok": true,
+      "refusal": "Det ligger redan fiskpinnar på ugnsplåten"
+    },
+    {
+      "check": "the chicken is put down again",
+      "ok": true
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true,
+      "hit": {
+        "target": [
+          465.21457309080955,
+          78.24,
+          78.85994394840418
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the fish finger bakes golden",
+      "ok": true,
+      "crumbs": [
+        0.6939,
+        0.3231,
+        0.0685
+      ]
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.05,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "E on the fish finger takes it off the tray",
+      "ok": true,
+      "hit": {
+        "target": [
+          522.9243975128512,
+          70.2392037494068,
+          115.60000257492067
+        ],
+        "handHit": "Oven cavity"
+      },
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_3' (0x000002C2319A4100) Class 'TargetPoint'>",
+      "onTray": false
+    },
+    {
+      "check": "a baked fish finger does not go back into its pack",
+      "ok": true,
+      "refusal": "Den är stekt nu – ät upp den!"
+    },
+    {
+      "check": "E with no place in view takes a bite",
+      "ok": true
+    },
+    {
+      "check": "the third bite eats it up",
+      "ok": true,
+      "out": false,
+      "bitten": 0
+    }
+  ],
+  "chickenParts": [
+    [
+      "furn_fridge_chicken grab",
+      null
+    ],
+    [
+      "furn_fridge_chicken__11",
+      "MID_std_ddb48f_r40_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__10",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__9",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__8",
+      "MID_std_e9c7a6_r35_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__7",
+      "MID_std_ddb48f_r40_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__6",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__5",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__4",
+      "MID_std_e9c7a6_r35_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__3",
+      "MID_std_ddb48f_r40_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__2",
+      "MID_std_e9c7a6_r35_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__1",
+      "std_ffffff_r15_m0"
+    ]
+  ],
+  "keys": [
+    "_e9c7a6_",
+    "_ddb48f_",
+    "_ffffff_"
+  ],
+  "lastAim": {
+    "target": [
+      428.6,
+      512.68,
+      135.65
+    ],
+    "handHit": "Fish pack use"
+  },
+  "pictures": {
+    "chicken-on-tray-open-oven.png": [
+      1014,
+      550
+    ],
+    "chicken-roasted-after-restart.png": [
+      1014,
+      550
+    ],
+    "fish-finger-baked.png": [
+      1014,
+      550
+    ]
+  }
+}

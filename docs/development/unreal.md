@@ -1425,7 +1425,7 @@ press E at a courtyard bench, a swing, both shelters and a football bench, and c
 ### Hob, frying pan and egg (#2642)
 
 The first cooking chain of G13 (#2341): the induction hob, the frying pan and one egg, from the fridge to the plate's
-place and the tap. The oven (#2872), the grills (#2873) and the hob's remaining parts (#2874) are follow-ups.
+place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the grills (#2873) and the hob's remaining parts (#2874) are follow-ups.
 
 - **Export.** `export-hob.js` writes the zone `l1007-hob` and `measurements.json` `interaction.hob`: the hob's glow ring
   and "9" (opacity 0, so missing from the static kitchen), its glass box and front zone, the pan built by the web's own
@@ -1644,6 +1644,52 @@ tools/browsertest.sh node tools/unreal-engine/tests/microwave-web.cjs http://loc
 ```
 
 Results: [docs/verification/2640/](../verification/2640/README.md).
+
+### Oven and oven tray (#2872)
+
+The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `src/ovens.js`, `src/oventray.js`,
+`src/chicken.js` and `src/fishfingers.js` run it, with the chicken and the fish finger on the tray.
+
+- **Export.** The drop-down door (`src/ovens.js` ApplianceDoor `ugnen`, hinged at its bottom edge, up to 88°) is a
+  storage row like the microwave's (`export-interaction-motion.js` `applianceTargets`), so E opens and shuts it. The tray
+  (`src/oventray.js` OvenTray) is a carry item built with the home things (`export-home-things.js`, `furn_oven_tray`, at
+  home on the upper rack). `export-oven.js` writes `measurements.json` `interaction.oven` (rows only, no zone): the
+  cavity box, the lamp's box and glow, where the chicken and a fish finger lie in the tray's frame, `CHICKEN` and
+  `FISH.fry` numbers with their oven rates from `src/cookrules.js`, the chicken's raw and golden skin colours and the
+  web's texts.
+- **`BP_LundenOven`** (`build_oven.py`, level `Generated/Kitchen/Level_l1007_oven`, made from a blank map). E on the tray
+  in the open oven takes it out (the hand's own take). With the tray in the hand, E into the open oven slides it back
+  onto the rack. With the chicken or the fish finger in the hand, E on the tray (put down or in the open oven) lays it
+  there. Aimed into the open oven without the tray, it says "Lägg maten på ugnsplåten". One kind of food at a time
+  ("Det ligger redan kycklingen / fiskpinnar på ugnsplåten"), and an egg gets the cooking rule's "Ägg steker man i
+  stekpannan". What lies on the tray is attached to it and rides along. It cooks while the tray is on the rack, the
+  door has shut for its whole swing and the mains are on (`OvenTray.cooking`), at the food's oven rate. The chicken's
+  skin goes from raw to golden to darker (`Chicken.paint`, dynamic materials on its skin parts, found by their material
+  key), and the fish finger goes from pale to golden to dark (`FishFinger.paint`). On the tray the chicken lies without its plate. A power cut or an open door stops it. The lamp (an unlit cube over the dark lamp housing) glows while the door is open or the chicken roasts, never in a cut.
+- **Fish finger.** E with it in the hand and no place in view takes a bite (`FISH.bites`, shortening it from the far
+  end). The last bite eats it, and it goes back to wait hidden in its pack (`BP_LundenHob.FishOut`). A baked one does
+  not go back into the pack ("Den är stekt nu – ät upp den!").
+- **Hand.** `UseOven` runs in `BPC_LundenHand.TryUse` before the hob's use (place, put back, grab another box). An
+  empty hand aimed within 5 cm of the fish finger or 12 cm of the chicken on the tray takes the food rather than the tray
+  (the tray's grab box holds the thin fish finger's; on the web the ray meets the food's own mesh first). `RefreshMovedOven`
+  follows each take and release: taken, food is off the tray; let go at its spot, it lies on it. `EatOven` runs after
+  the hob's `EatHeld`.
+- **Save.** `KitchenValues` keeps `l1007.oven.ChickenCook`, `ChickenOnTray`, `FishCook`, `FishOnTray` and `FishBitten`.
+  The hand's save keeps the tray's place. The tick puts food that lies on the tray back on its spot after a restart,
+  wherever the hand restored it.
+- **Not ported:** fries and sausages on the tray (Unreal has neither as cooking food yet), the caught fish, breaking
+  off and eating the chicken (#2641's group), the oven door's own sound (it has the cupboard's), the lamp's glow through the shut window and the kitchen towel on the handle.
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)
+run-python.ps1 tools/unreal-engine/python/build_oven.py          (after build_hob.py; before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
+run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_oven.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_oven
+```
+
+Results: [docs/verification/2872/](../verification/2872/README.md).
 
 Results: [docs/verification/2641/](../verification/2641/README.md).
 
@@ -7078,7 +7124,7 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   `cookRate('caughtFish', 'pan')` up to `burn`, tinted by `CaughtFish.paint` (white → golden → charred × skin / lum, and its
   roughness / metalness) on the glTF material's `BaseColorFactor` / `RoughnessFactor` / `MetallicFactor`. Taken out it
   stops. E with nowhere to put it: raw, "Fisken är rå – grilla eller stek den först"; cooked, a bite (four eat it).
-  Grills and the oven are not ported (#2873, #2872), so the pan is the only cooker, and every catch is held at the one
+  The grills are not ported and the oven tray takes no catch yet (#2873, #2872), so the pan is the only cooker for it, and every catch is held at the one
   pose of a 30 cm fish.
 - **Shared catches (#2698, #3038).** Every catch has the web's drop id (32 lowercase hex digits, `CaughtFish.dropId`;
   saved in `HandItems` `fishing.kept.<n>.drop`) and goes through the room's drop journal (#1855: `cloudflare/sharedfish.js`,

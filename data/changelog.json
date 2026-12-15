@@ -1,4 +1,5 @@
 [
+  {"id": 1981, "date": "2026-12-15", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går ugnsplåten att ta ut, och kycklingen och fiskpinnarna steks på den i ugnen.", "issues": [2872]},
   {"id": 1980, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går det att hälla mjölk i kaffekoppen: kaffet ljusnar, svalnar lite och ångar mindre.", "issues": [2913], "group": "kitchen"},
   {"id": 1979, "date": "2026-12-15", "platform": "unreal", "text": "Startprogrammet stoppar inte längre uppdateringen när Windows har signerat om DirectML-katalogen.", "issues": [3131]},
   {"id": 1978, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet ångar nyhällt kaffe i koppen, och kaffedamm faller ner i filtret när du häller i en skopa.", "issues": [2875], "group": "kitchen"},

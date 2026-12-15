@@ -48,6 +48,7 @@ COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2642, build_hob.py
 DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2641, build_drinks.py
 MICROWAVE = "/Game/Lunden/Kitchen/BP_LundenMicrowave"  # #2640, build_microwave.py
+OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #2872, build_oven.py
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
@@ -142,8 +143,17 @@ def hob_refresh(g, hob, thing):
     return absent
 
 
+def oven_refresh(g, oven, thing):
+    """#2872: the oven's food follows what the hand took or let go of (RefreshMovedOven: on or off the tray)."""
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN))
+    absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), oven)
+    g.run(pp.class_path(OVEN) + ":RefreshMovedOven", target=typed, Thing=thing)
+    return absent
+
+
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
+          microwave=None, oven=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
           materials=None, contract=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
@@ -311,6 +321,12 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         g.step(tail, exec_out="then_0")
         h = g.fork(pp.out(tail, "then_1"), g.y + 300)
         hob_refresh(h, hob, thing)
+    if oven:
+        thing = p["Thing"]
+        tail = g.named("Utilities|FlowControl|Sequence")
+        g.step(tail, exec_out="then_0")
+        h = g.fork(pp.out(tail, "then_1"), g.y + 600)
+        oven_refresh(h, oven, thing)
 
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
@@ -342,6 +358,11 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         g.step(tail, exec_out="then_0")
         h = g.fork(pp.out(tail, "then_1"), g.y + 300)
         hob_refresh(h, hob, h.get("HeldActor"))
+    if oven:
+        tail = g.named("Utilities|FlowControl|Sequence")
+        g.step(tail, exec_out="then_0")
+        h = g.fork(pp.out(tail, "then_1"), g.y + 600)
+        oven_refresh(h, oven, h.get("HeldActor"))
 
     hand_stores.build_put(bp, me)
 
@@ -450,6 +471,31 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(missing, pp.inp(converge, "execute"))
     if fish:
         h = fishing_hand.use(h, me, acted)  # #2697: a kept catch into the pan on the hob, or back into the river
+    if oven:
+        # #2872: the oven (build_oven.py UseOven), before the hob's: the tray back into the open oven, food onto the tray, a
+        # fried fish finger kept out of its pack, the cooking rule's refusals
+        found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN))
+        missing = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), oven)
+        uses = h.run(pp.class_path(OVEN) + ":UseOven", target=typed, Hit=h.get("HitActor"),
+                     HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+        unused = h.branch(pp.out(uses, "Used"))
+        acted_reach(h)
+        h = h.fork(unused, h.y + 250)
+        placing = h.branch(pp.out(uses, "Place"))
+        h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
+        acted(h)
+        h = h.fork(placing, h.y + 200)
+        usual = h.branch(pp.out(uses, "PutBack"))
+        return_home(h)
+        h = h.fork(usual, h.y + 200)
+        grab = pp.out(uses, "GrabOverride")
+        same = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=grab))
+        h.set("HitActor", grab)  # food on the tray rather than the tray
+        converge = h.named("Utilities|FlowControl|Sequence")
+        h.step(converge, exec_out="then_0")
+        pp.link(same, pp.inp(converge, "execute"))
+        pp.link(missing, pp.inp(converge, "execute"))
     if hob:
         # #2642: the hob, the pan and the eggs (build_hob.py UseHob): a place on the hob, a put-back, a grab of another box
         found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB))
@@ -559,6 +605,18 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         return_home(n)
         acted(n.fork(whole, 2200))
         n = n.fork(none, 2300)
+    if oven:
+        # #2872: a bite of the fish finger (build_oven.py EatOven; the last bite sends it home to its pack, hidden)
+        found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN))
+        missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
+        answer(n.fork(missing, 2400), False)
+        typed = n.cast(found, ["CastToActor"], u.Actor.static_class(), oven)
+        bite = n.run(pp.class_path(OVEN) + ":EatOven", target=typed, Held=n.get("HeldActor"))
+        none = n.branch(pp.out(bite, "Used"))
+        whole = n.branch(pp.out(bite, "Gone"))
+        return_home(n)
+        acted(n.fork(whole, 2500))
+        n = n.fork(none, 2600)
     answer(n, False)
     # #2823: empty hand falling through to UseDoor/UseClick on a BP_LundenSwingDoor (door, cabinet, tap, switch, button) -> reach
     ef = h.fork(empty, 2600)
@@ -671,6 +729,11 @@ def main(argv):
         microwave = u.load_class(None, pp.class_path(MICROWAVE))  # #2640
         if not microwave:
             raise RuntimeError("Build the microwave Blueprint before the hand (build_microwave.py)")
+    oven = None
+    if m["interaction"].get("oven"):
+        oven = u.load_class(None, pp.class_path(OVEN))  # #2872
+        if not oven:
+            raise RuntimeError("Build the oven Blueprint before the hand (build_oven.py)")
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     watering = bool(m["interaction"].get("watering"))
@@ -732,7 +795,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
+              drinks=drinks, microwave=microwave, oven=oven, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
               materials=materials, contract=contract)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

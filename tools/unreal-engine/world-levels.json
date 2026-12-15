@@ -49,6 +49,13 @@
       "what": "L1007's microwave: its panel, time button, display and a plate on the turntable"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_oven",
+      "owner": "#2872",
+      "builder": "build_oven.py",
+      "streaming": "always",
+      "what": "L1007's oven: the tray slid in and out, its lamp, and the chicken and a fish finger cooked on the tray"
+    },
+    {
       "package": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
       "owner": "#2289",
       "builder": "import_world.py --zones l1007-uteplats",

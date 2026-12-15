@@ -9,6 +9,9 @@ import { wateringRandom } from './export-watering.js';
 // them belongs to their porting issues (#3063, #2847, #2901). #2847: the chicken and the beers are the web's Holdables
 // (src/chicken.js, src/beercan.js): their models are the nodes and `holdable` hands them to the carry export.
 const SEED = 2857;
+export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
+/** #2872: the OvenTray and the Chicken the last export built (export-oven.js reads the tray's spot and the bird's skins). */
+export const homeThings = { ovenTray: null, chicken: null };
 
 /** [{ object, id, type, name, source, seed, holdable? }]: one exported node (with its parts) per thing, in world space. */
 export async function exportHomeThings(world) {
@@ -47,6 +50,7 @@ export async function exportHomeThings(world) {
     const chicken = new Chicken(new THREE.Group(), camera, fridge, null, null);
     chicken.model.updateWorldMatrix(true, true);
     add('furn_fridge_chicken', 'chicken', 'kycklingen', 'src/chicken.js', chicken.model, chicken);
+    homeThings.chicken = chicken; // #2872: its skins' colours (export-oven.js)
     add('furn_freezer_fishfingers', 'fishfingers', 'fiskpinnarna', 'src/fishfingers.js#FishPack', buildFish(new THREE.Group(), camera, { lids: [freezer] }).object);
     add('furn_freezer_fries', 'fries', 'påsen med pommes frites', 'src/fries.js#FriesBag', atHome(new FriesBag(new THREE.Group(), camera, freezer)));
     // The web refreshes its beers daily from the cloud; the export takes the repository's default shelf. The shelf hangs on a
@@ -65,6 +69,16 @@ export async function exportHomeThings(world) {
       stand.updateMatrixWorld(true);
       add(`furn_fridge_beer_${i}`, 'beer', p.beer.name, 'src/beershelf.js; src/beercan.js; data/beer-shelf-default.json', p.object, can);
     });
+    // #2872: the oven tray (src/oventray.js OvenTray, #1887) at home on the oven's upper rack: a Holdable, so it is carried,
+    // put down and slid back like the chicken. Last, on its own seed: the things above keep their random sequence.
+    const oven = world.lids.find((l) => l.kind === 'appliance' && l.name === 'ugnen' && l.rack);
+    if (!oven) throw Error('Missing L1007 oven');
+    Math.random = wateringRandom(SEED + 200);
+    const { OvenTray } = await import('../../src/oventray.js');
+    const tray = new OvenTray(new THREE.Group(), camera, oven);
+    tray.model.updateWorldMatrix(true, true);
+    add(OVEN_TRAY_ID, 'oventray', 'ugnsplåten', 'src/oventray.js; src/config.js#OVEN_TRAY', tray.model, tray);
+    homeThings.ovenTray = tray;
     return things;
   } finally {
     Math.random = sceneRandom;

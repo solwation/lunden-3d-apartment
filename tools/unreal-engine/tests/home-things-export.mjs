@@ -35,4 +35,9 @@ for (const id of ['furn_fridge_chicken', ...[0, 1, 2, 3].map((i) => `furn_fridge
 const fish = measurements.interaction.hob?.fish; // #2847: one fish finger waits in the pack, with its held pose and pack box
 assert.ok(fish?.parts?.length && fish.held?.hand && fish.count === 15 && fish.pack === 'furn_freezer_fishfingers' && fish.packPick.halfCm.every((v) => v > 1),
   `the fish finger row is incomplete: ${JSON.stringify(fish)?.slice(0, 300)}`);
+// #2872: the oven tray is a carry item at home on the oven's rack, and the oven's rows name it, the door and the chicken
+const tray = carried.get('furn_oven_tray'), oven = measurements.interaction.oven;
+assert.ok(tray?.held && tray.grab?.half?.[0] > 10 && !tray.pocketable, `the oven tray is not a carry item: ${JSON.stringify(tray)?.slice(0, 200)}`);
+assert.ok(oven?.tray === 'furn_oven_tray' && oven.chicken?.skins?.length === 2 && oven.fish?.rate > 0
+  && measurements.interaction.storage.some((r) => r.id === oven.door), `the oven rows are incomplete: ${JSON.stringify(oven)?.slice(0, 300)}`);
 console.log(`HOME_THINGS_EXPORT_OK ${ids.length} things`);
