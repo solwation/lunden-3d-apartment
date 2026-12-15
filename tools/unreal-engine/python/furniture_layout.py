@@ -40,7 +40,8 @@ FUNCTIONS = ("ApplyLayoutRow", "SyncFurnitureLayout") + edits.FUNCTIONS + previe
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2339's plant, #2647's wall pieces without lamps (winerack, string shelf, painting, pineapple mirror) and the TV bench
-# with the TV on it, #2845's seats, beds, tables, lamps, chests of drawers, the display cabinet, the wardrobe and the vanity with their mirrors (their places to sit and lie, tops, the things on them and lights follow, furniture_seats.py). The desks with screens, the basketball holder and the support-placed pieces' own
+# with the TV on it, #2845's seats, beds, tables, lamps, chests of drawers, the display cabinet, the wardrobe and the vanity with their mirrors,
+# desks, plants, hooks, racks and the smart speakers (their places to sit and lie, tops, the things on them and lights follow, furniture_seats.py). The bedrooms' wall TVs, the laptop and the speakers (support placement), the basketball holder and the support-placed pieces' own
 # placement are not bound yet: their dependants would stay behind.
 PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-stringshelf-0-2.15-1.06-0-0",
           "f-painting-0-5.5-11.35-0-0", "f-pineapple-1-0.202-3.645-0-0", "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0",
@@ -57,7 +58,11 @@ PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-strings
           "f-malm-1-0.7-2.83-0-0", "f-malm-1-5.05-9.79-0-0", "f-alex-1-1.9299999999999997-0.835-0-0",
           "f-nordli-1-4.5009999999999994-5.245-0-0", "f-smastad-1-0.6060000000000001-8.093-0-0", "f-huego-1-3.1370000000000005-0.33-0-0",
           "f-besta-0-0.202-10.55-0-0", "f-klk-1-4.725-4.88-0-0", "f-klk-1-4.725-4.88-0-mirror-0", "f-vanity-1-2.3880000000000003-11.45-0-0",
-          "f-vanity-1-2.3880000000000003-11.45-0-mirror-0")
+          "f-vanity-1-2.3880000000000003-11.45-0-mirror-0", "f-tillydesk-1-2.292-9.43-0-0", "f-gamingdesk-1-3.1-11.450000000000001-0-0",
+          "f-secretary-0-5.5-9.35-0-0", "f-nesthub-0-3.82-0.35-0-0", "f-nestmini-0-0.2018-11.6-0-0", "f-nestmini-1-1.5418-6.014-0-0",
+          "f-photoframe-1-3.5-0.43-0-0", "f-palm-0-0.47-11.96-0-0", "f-coatrack-0-0.34-1.315-0-0", "f-shoerack-0-0.36-1.315-0-0",
+          "f-hookrail-1-1.506-4.57-0-0", "f-hookrail-1-3.797-4.51-0-0", "f-hookrail-1-3.849-8.15-0-0", "f-towelhooks-0-0.75-5.140000000000001-0-0",
+          "f-towelhooks-0-0.78-4.845-0-0", "f-towelhooks-1-0.395-7.048-0-0", "f-cleaning-0-4.5-6.15-0-0")
 FLOOR, WALL, CARRIED = 0, 1, 2
 SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
 WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall

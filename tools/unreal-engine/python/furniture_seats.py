@@ -5,7 +5,8 @@ The player's BPC_LundenRest and BPC_LundenNetwork keep the spots as world coordi
 FollowSeats writes them back from where the piece stands, so E finds the seat there and the others see you sit on it.
 A clubhouse's later spots are appended after these, so the indices hold.
 
-The same step moves what else belongs to the piece: the floor points to stand up on (ExitCandidates, build_rest_exit.py), the
+The same step moves what else belongs to the piece: the floor points to stand up on (ExitCandidates, build_rest_exit.py), a
+plant's watering box on it (BPC_LundenWatering PlantCentres, build_watering.py: the wardrobe plant's too, #2339), the
 indoor cat's places on it and the soft tops where a carried cat may be put down (build_indoor_cats.py). A soft top is an
 axis-aligned box: exact at quarter turns, else the largest box of its shape inside the turned one.
 
@@ -31,6 +32,7 @@ LAMP = "/Game/Lunden/Lighting/BP_LundenLamp"
 TRANSFORM = u.BlueprintEditorLibrary.get_struct_type(u.Transform.static_struct())
 CABINET_WASHES = 5  # build_cabinet_washes.py: three door washes and two glass compartments
 THING_ABOVE = 30.0  # cm over a top a thing may stand (a fruit in the bowl on the coffee table; assumption)
+WATERING = "/Game/Lunden/Watering/BPC_LundenWatering"  # build_watering.py: the plants' pick boxes (PlantCentres)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"
@@ -41,10 +43,10 @@ ARRAY = "KismetArrayLibrary:"
 VECTORS = {"SeatEye": "SpotEye", "SeatAim": "SpotAim"}
 TURNS = {"SeatYaw": "SpotYaw", "SeatStartYaw": "SpotStartYaw"}
 INSTANCE_FIELDS = ("SeatIndex", *VECTORS, *TURNS, "SeatRoot", "ExitIndex", "ExitAt", "CatIndex", "CatAt", "CatYaw", "SoftIndex", "SoftAt", "SoftHalf", "TopIndex", "TopAt",
-                   "TopHalf", "TopSpan", "LastFrame", "Decor", "DecorTags", "LampTags", "LampAt")
+                   "TopHalf", "TopSpan", "LastFrame", "Decor", "DecorTags", "LampTags", "LampAt", "PlantIndex", "PlantAt")
 VARIABLES = {**{n: pp.array(pp.INT) for n in ("SeatIndex", "ExitIndex", "CatIndex", "SoftIndex", "TopIndex")},
              **{n: pp.array(pp.VEC) for n in (*VECTORS, "SeatRoot", "ExitAt", "CatAt", "SoftAt", "SoftHalf", "TopAt", "TopHalf", "TopSpan")},
-             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR), "DecorTags": pp.array(pp.NAME), "LampTags": pp.array(pp.NAME), "LampAt": pp.array(pp.VEC),
+             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR), "DecorTags": pp.array(pp.NAME), "PlantIndex": pp.array(pp.INT), "PlantAt": pp.array(pp.VEC), "LampTags": pp.array(pp.NAME), "LampAt": pp.array(pp.VEC),
              "LampMasks": pp.array(MATERIAL), "LampsFound": pp.BOOL,
              **{n: pp.array(pp.REAL) for n in (*TURNS, "CatYaw")}}
 FUNCTIONS = ("FollowSeats", "FollowCat", "FollowTops", "FollowLamps")
@@ -70,8 +72,13 @@ def build(bp):
         write(rest, REST, theirs, g.op("Add_DoubleDouble", A=g.item(g.get(mine), n), B=yaw))
     write(network, NETWORK, "RootBases", g.op("TransformLocation", T=frame, Location=g.item(g.get("SeatRoot"), n)))
     g = g.fork(done, 900)
-    spot, n, _ = g.loop(g.get("ExitIndex"))
+    spot, n, done = g.loop(g.get("ExitIndex"))
     write(rest, REST, "ExitCandidates", g.op("TransformLocation", T=frame, Location=g.item(g.get("ExitAt"), n)), g, spot)
+    g = g.fork(done, 1050)
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("PlantIndex")), B=0))
+    water = part(WATERING)
+    spot, n, _ = g.loop(g.get("PlantIndex"))
+    write(water, WATERING, "PlantCentres", g.op("TransformLocation", T=frame, Location=g.item(g.get("PlantAt"), n)), g, spot)
 
     g, _ = pp.function(bp, "FollowCat")
     found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=CAT_TAG)
@@ -285,7 +292,9 @@ def props(row, model, measurements, low, high, by_id=None, owners=None):
     pieces = {r["id"] for r in measurements["furnishing"]["items"]}  # (the upper wall lamp's light is its own piece's, not _2 of the lower)
     lights = [l for l in measurements.get("lights", []) if l["id"] == row["id"] or (l["id"].startswith(row["id"] + "_") and l["id"] not in pieces)]
     washes = [u.Name(row["id"] + ":cabinet-light")] + [u.Name(f"{row['id']}:wash:{i}") for i in range(CABINET_WASHES)]
-    return {"DecorTags": washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else [], "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
+    plants = [(i, p) for i, p in enumerate(measurements["interaction"].get("watering", {}).get("plants", []))
+              if p["id"] == "furniture:" + (row.get("webId") or "") or any(s["actorId"].startswith(row["id"] + "__") for s in p["soil"])]
+    return {"PlantIndex": [i for i, _ in plants], "PlantAt": [local(p["centreCm"]) for _, p in plants], "DecorTags": washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else [], "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
             "TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
             "TopSpan": [u.Vector(h.y, h.x, 0) if quarter else h for _, _, h in top_rows], "LastFrame": home, "Decor": decor,
             "ExitIndex": [j for j, _ in exits], "ExitAt": [local(at) for _, at in exits],

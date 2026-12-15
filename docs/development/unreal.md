@@ -3406,9 +3406,10 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   is newer. `Notice` writes the status to every receiver. `/möblera återställ` sends the selected piece's exported pose
   with its group (src/rearrange.js `restoreOriginal`).
 - **Bound so far (`PORTED`).** The wardrobe plant (#2339), the wine rack, the string shelf, the living-room painting,
-  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table, the dining table, the floor lamp, the tube lamp, the rattan lamp, the four wall lamps, the Christmas tree, the nightstands and night lamps, the chests of drawers, the ALEX desk drawers, the Hue Go, the display cabinet, the wardrobe and the vanity with their mirrors (#2845).
+  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table, the dining table, the floor lamp, the tube lamp, the rattan lamp, the four wall lamps, the Christmas tree, the nightstands and night lamps, the chests of drawers, the ALEX desk drawers, the Hue Go, the display cabinet, the wardrobe and the vanity with their mirrors, the desks, the secretary, the palm, the hooks and racks, the cleaning cupboard and the smart speakers (#2845).
   `furniture_seats.py` keeps each of those pieces' places to sit in the piece's own frame; after every layout row `FollowSeats` writes them
-  to `BPC_LundenRest` (`SpotEye`, `SpotAim`, yaws) and `BPC_LundenNetwork` (`RootBases`) and the points to stand up on to `ExitCandidates`; `FollowCat` moves the indoor cat's
+  to `BPC_LundenRest` (`SpotEye`, `SpotAim`, yaws) and `BPC_LundenNetwork` (`RootBases`), the points to stand up on to `ExitCandidates` and a plant's watering box on the piece to
+  `BPC_LundenWatering` `PlantCentres` (the wardrobe plant's had stayed behind since #2339); `FollowCat` moves the indoor cat's
   seat and bed places (`SpotCm`, `SpotYaw`) and the soft tops a carried cat may go down on (`SoftMin`/`SoftMax`, axis-aligned:
   exact at quarter turns, the largest box of the same shape inside the turned top otherwise). A rumpled duvet's overlay
   (`build_bedcare.py`) is attached to its duvet before the layout can move a bed. `FollowTops` moves the hand's put-down tops on

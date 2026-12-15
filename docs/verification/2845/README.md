@@ -1,5 +1,12 @@
 # #2845: movable furniture whose dependants follow
 
+## Desks, plants, hooks and speakers (2026-12-15)
+
+The chest stage now moves 32 pieces, adding the two desks, the secretary, the palm, the three hook rails, three towel hooks, the
+coat and shoe racks, the cleaning cupboard, the Nest Hub, two Nest Minis and the photo frame. The watering boxes of five plants
+(the palm, the yucca on the secretary, the cacti on both MALM) follow and return; `test_watering` and `test_furniture_layout`
+(the wardrobe plant, whose box now follows too) passed. No new picture: [chest.jpg](chest.jpg) shows a cactus on a moved MALM.
+
 ## The display cabinet, the wardrobe and the vanity (2026-12-15)
 
 The same stage now moves fifteen pieces, adding BESTÅ, the KLK wardrobe and its mirror, the vanity and its mirror: the cabinet's
