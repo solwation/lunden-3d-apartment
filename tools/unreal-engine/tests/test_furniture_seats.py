@@ -319,7 +319,7 @@ def run():
             for a, was in decor.items():
                 assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
             chest_ids = ("nordkisa", "worklamp", "malm", "alex", "nordli", "smastad", "huego", "besta", "klk", "vanity", "tillydesk", "gamingdesk",
-                         "secretary", "nesthub", "nestmini", "photoframe", "palm", "coatrack", "shoerack", "hookrail", "towelhooks", "cleaning")
+                         "secretary", "nesthub", "nestmini", "photoframe", "palm", "coatrack", "shoerack", "hookrail", "towelhooks", "cleaning", "tv-1", "laptop", "symfonisk")
             chests = [r for r in receivers if any("-%s-" % k in r.get_editor_property("FurnitureId") for k in chest_ids)]
             lamped = [r for r in receivers if len(r.get_editor_property("LampTags")) and r not in chests]
             assert len(lamped) >= 8, [r.get_editor_property("FurnitureId") for r in lamped]
@@ -363,7 +363,7 @@ def run():
                     assert light.get_editor_property("light_function_material") == mask, back
                     assert not light.get_editor_property("cast_shadows"), back
             picture("lamp-home", u.Vector(300, 760, 170), lamp_homes[floor_lamp][0] + u.Vector(60, -40, 60))
-            assert len(chests) == 32, [r.get_editor_property("FurnitureId") for r in chests]
+            assert len(chests) == 38, [r.get_editor_property("FurnitureId") for r in chests]
             chest_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
                            for r in chests}
             lit = {str(t): lamp.get_actor_location() for r in chests for t, lamp, _ in lights(r)}
@@ -395,6 +395,9 @@ def run():
                     assert (water.get_editor_property("PlantCentres")[i] - want).length() < .5, (r.get_editor_property("FurnitureId"), i)
                     counts.setdefault(r.get_editor_property("FurnitureId"), {})["plant"] = 1
             result["chests"] = counts
+            anchors = {r.get_editor_property("FurnitureId"): r.get_editor_property("Anchor") for r in chests
+                       if "-tv-" in r.get_editor_property("FurnitureId") or "laptop" in r.get_editor_property("FurnitureId")}
+            assert all(v == (0 if "-tv-" in k else 2) for k, v in anchors.items()), anchors  # (a wall TV moves as a floor piece, as on the web)
             assert not counts["f-worklamp-1-5.3-1.38-0-0"].get("top") and counts["f-nordkisa-1-5.319999999999999-1.38-0-0"].get("top") == 1, counts
             moved_on_chests = [t for t, was in things_before.items() if (thing(t).get_actor_location() - was - nudge).length() < .5]
             result["things on chests"] = moved_on_chests

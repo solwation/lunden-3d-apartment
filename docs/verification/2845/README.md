@@ -1,5 +1,11 @@
 # #2845: movable furniture whose dependants follow
 
+## Wall TVs, the laptop and the speakers (2026-12-15)
+
+The chest stage now moves 38 pieces, adding the two bedroom wall TVs (floor anchor at their height, as the web's `usesSupport`
+leaves a wall TV out), the laptop and the three SYMFONISK (support anchor); the speaker lamp's light follows.
+`test_furniture_rearrange` passed; `test_home_tvs` failed once at taking the remote with E and passed on the rerun (#3126).
+
 ## Desks, plants, hooks and speakers (2026-12-15)
 
 The chest stage now moves 32 pieces, adding the two desks, the secretary, the palm, the three hook rails, three towel hooks, the
