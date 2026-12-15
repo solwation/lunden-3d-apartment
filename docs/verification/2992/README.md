@@ -31,3 +31,5 @@ inte på dem.
    ![Spelets egen fläck](unreal-own-spot.png)
 3. Efter 72 h har launcherns lager släppt fläckarna och spelet ritar inga.
    ![Utgångna fläckar](unreal-expired.png)
+
+Slutkommentar: https://github.com/solwation/lunden-3d-apartment/issues/2992#issuecomment-7743580159
