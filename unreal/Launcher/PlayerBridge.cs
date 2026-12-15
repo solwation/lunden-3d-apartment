@@ -50,6 +50,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
 {
     const string NoticeFile = "room-notices.csv";
     const string ClockFile = "world-time.csv";
+    const string GraffitiFile = "graffiti.csv"; // #2992: the shared spray paint (SharedGraffiti.Packet)
     static readonly Uri Players = new("wss://lunden-l1007.olw.workers.dev/players");
     readonly PlayerRoom room;
     readonly CancellationTokenSource stop = new();
@@ -94,7 +95,8 @@ internal sealed class PlayerBridge : IAsyncDisposable
         string output = Path.Combine(DirectoryPath, "peers.csv");
         string clockFile = Path.Combine(DirectoryPath, ClockFile);
         string noticeFile = Path.Combine(DirectoryPath, NoticeFile);
-        string? lastOutput = null, lastClock = null, lastNotice = null;
+        string graffitiFile = Path.Combine(DirectoryPath, GraffitiFile);
+        string? lastOutput = null, lastClock = null, lastNotice = null, lastGraffiti = null;
         var ct = stop.Token;
         while (!ct.IsCancellationRequested)
         {
@@ -163,6 +165,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
                 // Keep the last authority on disk through transport gaps and local pauses.
                 lastClock = await PublishTable(clockFile, room.ClockPacket(), lastClock, ct);
                 lastNotice = await PublishTable(noticeFile, room.NoticePacket(), lastNotice, ct);
+                lastGraffiti = await PublishTable(graffitiFile, room.GraffitiPacket(), lastGraffiti, ct);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or MalformedLineException)
             {
@@ -195,7 +198,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
             await layout.Close();
             foreach (string file in Directory.EnumerateFiles(DirectoryPath, "game-*.csv"))
                 if (PacketNumber(Path.GetFileName(file)) > 0) File.Delete(file);
-            foreach (string file in new[] { "peers.csv", "peers.csv.tmp", ClockFile, ClockFile + ".tmp", NoticeFile, NoticeFile + ".tmp" })
+            foreach (string file in new[] { "peers.csv", "peers.csv.tmp", ClockFile, ClockFile + ".tmp", NoticeFile, NoticeFile + ".tmp", GraffitiFile, GraffitiFile + ".tmp" })
                 File.Delete(Path.Combine(DirectoryPath, file));
             Directory.Delete(DirectoryPath);
         }

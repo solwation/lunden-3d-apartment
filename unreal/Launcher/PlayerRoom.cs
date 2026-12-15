@@ -254,7 +254,9 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     readonly Queue<string> events = new();
     long eventNumber;
     // #2698: the drop journal's keys for our caught fish, kept in the launcher's user data (as keep.js keeps them)
-    readonly SharedRoom shared = new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(capFile))!, "shared-fish-keys.json"));
+    // #2992: and the shared spray paint's store (graffiti.json, the web's localStorage record) beside it
+    readonly SharedRoom shared = new(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(capFile))!, "shared-fish-keys.json"),
+        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(capFile))!, "graffiti.json"));
     // #2695: the computer games' shared top lists (/games, SharedGames.cs), next to the room
     readonly SharedGames games = new(endpoint, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(capFile))!, "game-boards-key.txt"));
     readonly RoomNotices notices = new();
@@ -270,6 +272,8 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     }
 
     internal string? ClockPacket() { lock (gate) return clock?.Packet(); }
+    // #2992: every spray spot the game draws, connected or not (PlayerBridge graffiti.csv)
+    internal string GraffitiPacket() { lock (gate) return shared.Graffiti.Packet(); }
     internal void OfferShared(string packet)
     {
         lock (gate)
@@ -593,6 +597,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
         stop.Cancel();
         if (pump != null) await pump;
         await games.DisposeAsync();
+        lock (gate) shared.Graffiti.Flush(); // #2992 (as the web's pagehide save)
         stop.Dispose();
     }
 }
