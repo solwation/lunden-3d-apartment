@@ -125,9 +125,10 @@ void RejectCatalog(string file, string expected)
     throw new Exception($"Unexpected catalog acceptance for {file}");
 }
 
-var otherPin = (catalogPin[0] == '0' ? "1" : "0") + catalogPin[1..];
-RejectCatalog("catalog-member.dll", otherPin);
-Console.WriteLine("PASS catalog with unapproved publisher rejected");
+// #3131: Microsoft re-signs installed catalogs. A Windows component catalog under a pinned Microsoft root
+// is accepted whatever its leaf; the inventory's older DirectML leaf stands for a pin that no longer matches.
+CatalogSignature.Verify("catalog-member.dll", "27FF1E764E0C7F97F14A9264024BCECE3124CE9E38836F2BFBAEA755292CBC38");
+Console.WriteLine("PASS re-signed Windows component catalog accepted without its exact leaf");
 RejectCatalog(typeof(CatalogSignature).Assembly.Location, catalogPin);
 Console.WriteLine("PASS PE absent from installed catalogs rejected");
 

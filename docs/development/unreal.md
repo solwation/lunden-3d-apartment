@@ -4990,10 +4990,39 @@ images by case-sensitive archive path, full-file SHA-256, signing method and lea
 SHA-256. Each must appear in `app.files`. A stock update checks all 14 before activation, even
 when reusing staged or already installed bytes. Thirteen use embedded publisher signatures.
 Microsoft's `DirectML.dll` requires a trusted catalog installed on the target Windows machine, the
-bound file member and the pinned catalog signer. A missing, untrusted or different catalog
-prevents activation and preserves the prior installation. Every offline launch rechecks the signed
+bound file member and a Windows component signer for that catalog (below). A missing, untrusted or
+non-Windows catalog prevents activation and preserves the prior installation. Every offline launch rechecks the signed
 manifest, inventory and actual installed bytes. The launcher's publisher pin continues to apply
 to project-owned images in `Lunden/` through the stable publisher identity. An unknown engine executable or DLL rejects the stock update.
+
+**Catalog signer policy (#3131).** Microsoft re-signs installed Windows catalogs when Windows or
+Defender updates them. On 2026-12-15 `wd_mpextdeps.cat`, which lists `DirectML.dll`, moved from the
+reviewed leaf `Microsoft Windows Publisher` (SHA-256 `27FF1E76…2CBC38`, the inventory's `fingerprint`)
+to `Microsoft Windows` (`4378D84D…835D041`) under Windows Production PCA 2023; the DLL's bytes were
+unchanged, and the exact-leaf check stopped every Windows update. `CatalogSignature.CheckSigner` now
+accepts the chain WinVerifyTrust validated for the catalog when either its leaf equals the inventory
+fingerprint, or the chain is linked subject-to-issuer, ends in a self-issued root whose SHA-256 is a
+compiled Microsoft root (Microsoft Root Certificate Authority 2010 `DF545BF9…6F3C163E`, which anchors
+Windows Production PCA 2011 and 2023, or 2011 `847DF6A7…07ED7C61`) and the leaf carries the Windows
+System Component Verification usage `1.3.6.1.4.1.311.10.3.6`. That usage is issued only for Windows'
+own components, so an ordinary Microsoft product signature (for example `dotnet.exe`, Code Signing
+PCA 2024 under the 2011 root) and any chain under another root are still rejected. Security still rests
+on the full-file SHA-256 in the compiled inventory and the signed manifest; the catalog only proves
+that Windows itself vouches for those bytes, and only catalogs installed in the system catalog
+database are enumerated. A new Microsoft root would need a new launcher. Tests:
+`CatalogSignatureTests` (the real re-signed chain in `Fixtures/windows-catalog-chains.pem` accepted
+with the old pin, the exact-pin path, a Microsoft product leaf without the usage, a self-made
+"Microsoft" root with the usage, another publisher's chain and a broken chain rejected) and
+`Test-Authenticode.ps1` on Windows (an installed catalog member accepted without its exact leaf; absent
+and altered members rejected). The real `27FF…` leaf no longer occurs in any catalog on SOLWATION-W11,
+so the exact-pin path is tested with a generated leaf.
+
+**Delivering a launcher fix to installed launchers.** `Program.Main` compares the signed manifest's
+`app.minLauncher` with its own version and self-updates *before* `UpdateStore.Apply` runs
+`StockRuntime.Validate` and the per-file vendor checks, and offline play (`VerifyInstalled`) does not
+repeat the catalog check. A trust-policy fix in the launcher therefore reaches existing installs with a
+new signed `vM.m.p` launcher and a stable manifest whose `launcher` is that release and whose
+`app.minLauncher` is raised to it; no new installer is needed.
 
 For an engine update, validate the replacement vendor bytes and signatures independently, review
 the inventory and deliver it in a signed launcher first. Raise the manifest's `app.minLauncher`
