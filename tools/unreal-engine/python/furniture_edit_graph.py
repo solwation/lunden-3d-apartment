@@ -17,7 +17,8 @@ FUNCTIONS = ("PieceState", "SetStatus", "SetEditing", "SendEdit", "PollEdit", "A
 # What one receiver reads from another (a member variable node of the Blueprint's own class has no target pin).
 STATE = (("FurnitureActor", "actor"), ("PreviewRoot", "actor"), ("FurnitureParts", "actors"), ("Anchor", "int"),
          ("FurnitureId", "string"), ("BaseDrop", "real"), ("PieceRevision", "int64"), ("FabricPreview", "string"),
-         ("FabricActor", "actor"), ("Previewing", "bool"), ("SupportMin", "vec"), ("SupportMax", "vec"))  # (#2845: groups in turn)
+         ("FabricActor", "actor"), ("Previewing", "bool"), ("SupportMin", "vec"), ("SupportMax", "vec"),
+         ("FloorZ", "real"), ("FloorRest", "real"), ("OnRugs", "bool"))  # (#2845: groups in turn)
 VARIABLES = {
     "EditToken": pp.STRING, "EditStart": pp.REAL, "Editing": pp.BOOL,
     "StatusText": pp.STRING, "StatusAt": pp.REAL,

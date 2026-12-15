@@ -185,6 +185,7 @@ def build_graphs(bp):
     preview.visibility(bp)
     preview.aim(bp)
     preview.rug_lift(bp)
+    preview.rug_rows(bp)
     preview.floor_spot(bp)
     preview.wall_spot(bp)
     preview.destination(bp)

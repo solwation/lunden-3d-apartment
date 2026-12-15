@@ -3432,9 +3432,9 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   piece's `BP_LundenLamp` actors (lighting level, `lamp:<id>`); away from the export pose a lamp's light drops its plan mask
   (#2732, baked for that place) and casts real shadows instead, an intended difference from the web's wash (#2952); back home
   it gets its mask again and no shadows. So E, the own figure, getting up, the cat and the others' view follow
-  ([pictures](../verification/2845/README.md)). Not yet done: moving a rug in Unreal does not lift or drop the
-  pieces standing on it or put there (the web reconciles them when it moves one, `reconcileRugSupport`, and the replayed poses
-  carry that). Shadows and ambient occlusion follow by themselves: the project has no baked lighting (Lumen only) and the
+  ([pictures](../verification/2845/README.md)). A rug placed in Unreal sends, in the same write, a row for every other
+  floor piece whose rug lift changes and for what stands on it (`AddRugRows`, `src/rearrange.js` `reconcileRugSupport`; one
+  level of the group; loose things on the floor are not reconciled). Shadows and ambient occlusion follow by themselves: the project has no baked lighting (Lumen only) and the
   web's contact shadows are not exported.
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
   cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the

@@ -1,5 +1,14 @@
 # #2845: movable furniture whose dependants follow
 
+## A moved rug lifts and drops pieces (2026-12-15)
+
+The living-room rug's preview 3 m north: `AddRugRows` gives the coffee table (now off the rug) a row 1.4 cm lower, the TV bench
+(now on it) 1.4 cm higher and the TV on the bench with it; the hand's rug place is put back after the question.
+`test_furniture_rearrange` passed.
+
+All 79 movable L1007 pieces are bound. Not done for any group: pictures beside the web, choosing, previewing, turning, cancelling
+and saving each new group by hand (the shared graphs are exercised with the painting and the TV bench in `test_furniture_rearrange`).
+
 ## Rugs under pieces (2026-12-15)
 
 The coffee table stands on the living-room rug: its `FloorRest` is its export lift less 1.4 cm, `RugLift` gives 1.4 cm where it

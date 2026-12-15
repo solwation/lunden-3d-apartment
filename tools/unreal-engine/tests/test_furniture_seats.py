@@ -468,6 +468,22 @@ def run():
             assert abs(lift - rest - 1.4) < .05 and abs(on - 1.4) < .05 and off == 0, result["rug under the coffee table"]
             rug_r = next(r for r in receivers if r.get_editor_property("FurnitureId") == "f-rug-0-3.9-10.6-0-0")
             assert not rug_r.get_editor_property("OnRugs") and rug_r.call_method("RugLift", (u.Vector(390, 1060, 0), angle)) == 0
+            # reconcileRugSupport: the rug's preview 3 m north; the coffee table, on the floor now, gets a row 1.4 cm lower
+            ghost = rug_r.get_editor_property("PreviewRoot")
+            was_ghost = ghost.get_actor_transform()
+            rug_k = rug_r.get_editor_property("RugIndex")[0]
+            centre_before = hand.get_editor_property("RugCentre")[rug_k]
+            ghost.set_actor_location(rug_r.get_editor_property("FurnitureActor").get_actor_location() + u.Vector(0, -300, 0), False, True)
+            rug_r.call_method("AddRugRows")
+            rows = [str(x).split("\t") for x in rug_r.get_editor_property("RugRows")]
+            ghost.set_actor_transform(was_ghost, False, True)
+            result["rug rows"] = rows
+            row = next((r for r in rows if r[0].startswith("f-coffeetable")), None)
+            assert row and abs(float(row[4]) - (spot.z - 1.4)) < .05, rows
+            bench = next((r for r in rows if r[0].startswith("f-byas")), None)
+            tv = next((r for r in rows if r[0] == "f-tv-0-4.25-8-0-0"), None)
+            assert bench and tv, rows  # (the bench, now on the rug, rises with its TV)
+            assert (hand.get_editor_property("RugCentre")[rug_k] - centre_before).length() < .01, "the hand's rug place was not put back"
             result["lamps"] = sorted(str(t) for r in lamped for t, _, _ in lights(r))
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))

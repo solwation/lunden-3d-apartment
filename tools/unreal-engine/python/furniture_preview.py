@@ -18,12 +18,12 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 RUG_SLACK = 2.0  # cm, src/rugs.js rugSupport margin 0.02 m (a rug laid up to a wall carries the headboard against it)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "FloorSpot", "WallSpot",
-             "RefreshPreview", "Busy", "GatherMembers", "RugLift", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
+             "RefreshPreview", "Busy", "GatherMembers", "RugLift", "AddRugRows", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
              "TryFurniture")
 VARIABLES = {
     "PreviewRoot": ACTOR, "FurnitureParts": pp.array(ACTOR), "PreviewParts": pp.array(ACTOR),
     "Previewing": pp.BOOL, "ValidSpot": pp.BOOL, "FloorZ": pp.REAL, "FloorLift": pp.REAL, "FloorRest": pp.REAL, "OnRugs": pp.BOOL,
-    "RugBest": pp.REAL, "RugAll": pp.BOOL,
+    "RugBest": pp.REAL, "RugAll": pp.BOOL, "RugRows": pp.array(pp.STRING), "RugOld": pp.array(pp.REAL),
     "PlanMax": pp.VEC, "Footprint": pp.VEC, "FootprintOffset": pp.VEC, "AimActors": pp.array(ACTOR),
     "Reach": pp.REAL, "Grid": pp.REAL, "TurnStep": pp.REAL, "Turn": pp.REAL,
     "BaseRevision": pp.BP.get_basic_type_by_name("int64"), "BaseRotation": pp.ROT,
@@ -237,6 +237,79 @@ def rug_lift(bp):
     g.fork(done, 1300).ret(Lift=g.get("RugBest"))
 
 
+def rug_rows(bp):
+    """AddRugRows: src/rearrange.js reconcileRugSupport for a rug placed here: every other floor piece standing on the floor
+    (at its FloorRest plus the rugs' lift where it stands) gets a row at its rest plus the lift with the rug at its preview
+    place, when that differs. The hand's rug places are set to the preview for the question and back after it (the layout
+    replay moves them for real, furniture_seats.py). Loose things on the floor are not reconciled here."""
+    g, _ = pp.function(bp, "AddRugRows")
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("RugRows"))
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("RugOld"))
+    g.branch(both(g, g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=0), negate(g, g.get("OnRugs")),
+                  g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("RugIndex")), B=0)))
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
+    H = pp.class_path(HAND)
+
+    def lift_of(c, other):
+        model = remote(c, other, "FurnitureActor")
+        return pp.out(c.run(ME + "RugLift", target=other, At=c.pure("Actor:K2_GetActorLocation", target=model),
+                            Angle=c.pure("Actor:K2_GetActorRotation", target=model)), "Lift")
+
+    def place_rugs(c, actor):
+        frame = c.pure("Actor:GetTransform", target=actor)
+        yaw = pp.out(c.node_of("KismetMathLibrary:BreakRotator", InRot=c.pure("Actor:K2_GetActorRotation", target=actor)), "Yaw")
+        home = pp.out(c.node_of("KismetMathLibrary:BreakRotator", InRot=c.get("HomeRotation")), "Yaw")
+        spot, n, done = c.loop(c.get("RugIndex"))
+        for name, value in (("RugCentre", c.op("TransformLocation", T=frame, Location=c.item(c.get("RugAt"), n))),
+                            ("RugYaw", c.op("Subtract_DoubleDouble", A=c.item(c.get("RugYawHome"), n), B=c.op("Subtract_DoubleDouble", A=yaw, B=home)))):
+            c.run("KismetArrayLibrary:Array_Set", TargetArray=c.get(name, H, hand), Index=spot, Item=value, bSizeToFit=False)
+        return done
+
+    other, _, done = g.loop(g.get("Receivers"))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("RugOld"), NewItem=lift_of(g, other))
+    g = g.fork(done, 400)
+    g = g.fork(place_rugs(g, g.get("PreviewRoot")), 700)
+    other, i, done = g.loop(g.get("Receivers"))
+    model = remote(g, other, "FurnitureActor")
+    old = g.item(g.get("RugOld"), i)
+    _, _, z = vector(g, g.pure("Actor:K2_GetActorLocation", target=model))
+    rest = g.op("Add_DoubleDouble", A=remote(g, other, "FloorZ"), B=remote(g, other, "FloorRest"))
+    standing = g.op("Less_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=g.op("Subtract_DoubleDouble", A=z, B=g.op(
+        "Add_DoubleDouble", A=rest, B=old))), B=1.0)
+    g.branch(both(g, remote(g, other, "OnRugs"), g.op("EqualEqual_IntInt", A=remote(g, other, "Anchor"), B=0), standing,
+                  negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, other, "FurnitureId"), B=g.get("FurnitureId")))))
+    new = lift_of(g, other)
+    rise = g.op("Subtract_DoubleDouble", A=new, B=old)
+    g.branch(g.op("Greater_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=rise), B=0.01))
+
+    def row(c, piece, revision, actor):
+        x, y, z = vector(c, c.pure("Actor:K2_GetActorLocation", target=actor))
+        quat = c.call("KismetMathLibrary:BreakQuat")
+        pp.feed(quat, "InQuat", c.op("Conv_RotatorToQuaternion", InRot=c.pure("Actor:K2_GetActorRotation", target=actor)))
+        numbers = [x, y, c.op("Add_DoubleDouble", A=z, B=rise)] + [pp.out(quat, axis) for axis in "XYZW"]
+        fields = [piece, c.pure(S + "Conv_Int64ToString", InInt=revision)]
+        fields += [c.pure(S + "Conv_DoubleToString", InDouble=number) for number in numbers]
+        c.run("KismetArrayLibrary:Array_Add", TargetArray=c.get("RugRows"), NewItem=network.join(c, fields, "\t"))
+
+    row(g, remote(g, other, "FurnitureId"), remote(g, other, "PieceRevision"), model)
+    # and what stands on it, by the same height (reconcileRugSupport moves groupFor(p); one level here, as GatherMembers' rule)
+    carrier = g.pure("Actor:GetTransform", target=model)
+    member, _, _ = g.loop(g.get("Receivers"))
+    piece = remote(g, member, "FurnitureActor")
+    g.branch(both(g, g.pure(K + "IsValid", Object=piece), g.op("NotEqual_IntInt", A=remote(g, member, "Anchor"), B=1),
+                  negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, member, "FurnitureId"), B=remote(g, other, "FurnitureId")))))
+    base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=piece),
+                B=g.op("MakeVector", X=0, Y=0, Z=remote(g, member, "BaseDrop")))
+    lx, ly, lz = vector(g, g.op("InverseTransformLocation", T=carrier, Location=base))
+    nx, ny, nz = vector(g, remote(g, other, "SupportMin"))
+    xx, xy, xz = vector(g, remote(g, other, "SupportMax"))
+    g.branch(both(g, inside(g, lx, nx, xx), inside(g, ly, ny, xy), inside(g, lz, nz, xz)))
+    row(g, remote(g, member, "FurnitureId"), remote(g, member, "PieceRevision"), piece)
+    g = g.fork(done, 1200)
+    place_rugs(g, g.get("FurnitureActor"))
+
+
 def wall_spot(bp):
     """src/rearrange.js update, picture branch: on a wall (horizontal normal), facing out of it, turned about the
     normal by R, inside one storey with 2 cm to spare; a piece that cannot change storey stays on its own."""
@@ -400,6 +473,10 @@ def use(bp):
     member, _, done = g.loop(g.get("Members"))
     pose_fields(g, remote(g, member, "FurnitureId"), remote(g, member, "PieceRevision"),
                 remote(g, member, "PreviewRoot"))
+    g = g.fork(done, 1150)
+    g.run(ME + "AddRugRows")  # #2845: a moved rug lifts or drops the pieces standing on it (reconcileRugSupport)
+    row, _, done = g.loop(g.get("RugRows"))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=rows, NewItem=row)
     send = g.fork(done, 1300)
     # One operation for the whole group: the launcher sends every row as one `moves` write (src/rearrange.js confirm).
     send.run(ME + "SendEdit", Verb="move", Argument=send.pure(S + "JoinStringArray", SourceArray=rows, Separator="\t"))
