@@ -1,5 +1,21 @@
 # #2845: movable furniture whose dependants follow
 
+## Lamps (2026-12-15)
+
+The test adds eight lamp pieces (floor lamp, tube lamp, rattan lamp, four wall lamps, Christmas tree), moved 60 × 40 cm (wall lamps
+40 cm along the wall): each light stands where the lamp put it (0.5 cm), has no plan mask and casts shadows; no thing of the hand
+moves with a lamp; back home each light has the mask it had (the tree's has none out of season) and no shadows. The first run found
+the tree owning the side table's top by its wide box and carrying the book along; a top now belongs only to a piece whose highest
+point it lies within 15 cm of.
+
+| Picture | State |
+|---|---|
+| [lamp-moved.jpg](lamp-moved.jpg) | the floor lamp moved in front of the armchair (daylight: the test's hour change does not reach the running sky) |
+| [lamp-home.jpg](lamp-home.jpg) | back in its corner, the book still on the side table |
+
+E did not seat the player in the moved armchair in one run of eight (all four angles); the test then asks the seat search
+itself (`PickSpot`), which found the moved seat, and records it as `E blocked`.
+
 ## The tables (2026-12-15)
 
 The same test adds the coffee table (turned a quarter), the side table and the dining table, moved 30 × 20 cm: the hand's tops on
