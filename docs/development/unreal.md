@@ -1454,6 +1454,13 @@ place and the tap. The oven (#2872), the grills (#2873) and the hob's remaining 
 - **Save.** `KitchenValues` keeps `l1007.hob.HobOn`, `EggState` (0 none, 1 in the pan, 2 out), `Cook`, `Bitten`, `Dirty`,
   `EggsTaken` and `RawOut`. The web keeps the hob on (`keep.js` `on.hob`), the pan's place and cleanliness and the egg
   with its cooking. The hand's own save keeps the pan's and the eggs' places.
+- **The fish fingers (#2847).** `export-hob.js` adds `interaction.hob.fish`: one frozen fish finger built by the web's
+  own `FishFinger` in its `FishPack` at the freezer's top shelf, hidden there, its held pose and hand, `FISH.n` and the
+  pack's box. With the freezer open, E with an empty hand on the pack takes the finger (`FishTaken` counts up, "Paketet är
+  tomt" after `FISH.n`); E on the pack with the finger in the hand puts it back (`press` / `putIn`). It is a carry item that
+  can be put down like the raw egg. Unreal has only the one finger: while it is out, the pack says "Lägg tillbaka
+  fiskpinnen du har tagit först", where the web hands out another (an intended simplification until frying and eating
+  them come with #2640). The save keeps `l1007.hob.FishTaken` and `FishOut`.
 - **Not ported** (#2874): sounds, the visible refusal line, the carton's lid and egg count, the crack and bite timings,
   the glow's fade, serving on a plate or bread, other food in the pan and F.
 
@@ -1467,6 +1474,15 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_hob
 ```
 
 Results: [docs/verification/2642/](../verification/2642/README.md).
+
+### The chicken and the beers in the fridge (#2847)
+
+`export-home-things.js` builds the chicken (`src/chicken.js`) and the four beers of the default shelf (`src/beercan.js`
+on `src/beershelf.js`, `data/beer-shelf-default.json`) with the web's own `Holdable` classes, so the export's carry data
+(`interaction.carry.items`) gives them their held pose, hand, rest and grab box like the remote. With the fridge open, E
+takes them, puts them down on a top or the floor and back with E at their home on the shelf. Breaking off, browning and
+eating the chicken and drinking a beer are not ported (#2640, #2641). `test_cold_food.py` checks the chicken, the first
+beer and the fish fingers (above) in PIE.
 
 ### Milk from the fridge, poured and drunk (#2641)
 

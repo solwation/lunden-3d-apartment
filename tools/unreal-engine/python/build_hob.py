@@ -39,12 +39,14 @@ IN_PAN = 6.0
 SLOT_AIM = 20.0  # cm round the pan's slot in its open drawer across the view ray (*guess*; hand_stores.py STORE_RADIUS + the pan)  # cm: an egg let go this close to the pan's anchor lies in the pan
 LOOKS = ("EggRaw", "EggHalf", "EggCooked", "EggBurnt")
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
-         "RawOut": pp.BOOL}  # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down)
+         "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL}
+# EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down). #2847: FishTaken counts the fish fingers
+# out of the pack (src/fishfingers.js FishPack left = FISH.n − FishTaken), FishOut: the one finger is out of it.
 REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBox", "Egg", "EggBox", "TapBox", "Carton",
-        "CartonBox", "Drawer")
-VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts",)}, **STATE,
+        "CartonBox", "Drawer", "Fish", "FishBox", "PackBox")
+VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts", "FishParts")}, **STATE,
              "PanOnHobLocation": pp.VEC, "PanOnHobRotation": pp.ROT, "AnchorLocal": pp.VEC, "FridgeMin": pp.VEC,
-             "FridgeMax": pp.VEC, "EggSeconds": pp.REAL, "BurnAt": pp.REAL, "Bites": pp.INT, "EggCount": pp.INT,
+             "FridgeMax": pp.VEC, "EggSeconds": pp.REAL, "BurnAt": pp.REAL, "Bites": pp.INT, "EggCount": pp.INT, "FishCount": pp.INT,
              "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "PanHomeWorld": pp.VEC, "PanSlotLocal": pp.VEC, "SlotRel": pp.VEC, "LastRefusal": pp.STRING,
              "Profile": pp.STRING, "NextSave": pp.REAL, "HobLoaded": pp.BOOL, "Placed": pp.BOOL}
 FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
@@ -162,7 +164,7 @@ def update(bp, me):
     # the pan's and eggs' TargetPoint roots and E boxes: the hand's SetCarryHidden(False) shows a root and everything
     # attached to it (the egg's box rides on the pan), and a shown TriggerBox draws its icon and outline; only the attached
     # parts carry what shows (#2906). Hiding leaves the boxes' collision alone.
-    for root in ("Pan", "Egg", "RawEgg", "PanBox", "EggBox", "RawEggBox", "HobBox"):
+    for root in ("Pan", "Egg", "RawEgg", "PanBox", "EggBox", "RawEggBox", "HobBox", "Fish", "FishBox", "PackBox"):
         hidden(g, g.get(root), True)
     # the raw egg exists only while it is out of the carton; its box only while it lies somewhere (the hand switches it
     # off while held; a restart restores a put-down egg without a Release)
@@ -172,6 +174,13 @@ def update(bp, me):
     lying = both(g, g.get("RawOut"),
                  g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("RawEgg")), B=camera(g)))
     g.run("Actor:SetActorEnableCollision", target=g.get("RawEggBox"), bNewActorEnableCollision=lying)
+    # #2847: the fish finger likewise, out of the pack only
+    part, _, done = g.loop(g.get("FishParts"))
+    hidden(g, part, g.op("Not_PreBool", A=g.get("FishOut")))
+    g.exec = done
+    lying = both(g, g.get("FishOut"),
+                 g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Fish")), B=camera(g)))
+    g.run("Actor:SetActorEnableCollision", target=g.get("FishBox"), bNewActorEnableCollision=lying)
     # the egg: none = parked hidden on the pan; in the pan = on its anchor (E on the pan takes it, UseHob)
     parent = g.pure("Actor:GetAttachParentActor", target=g.get("Egg"))
     park = g.branch(both(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=0),
@@ -347,6 +356,28 @@ def use(bp, me, tap_class):
     refuse(g.fork(out, y + 300), "Stek ägget du har tagit först")
     y += 500
     g = g.fork(f, y)
+    # 6b. #2847: the fish finger in the hand, aimed at its pack: back in (src/fishfingers.js press → putIn); the hand lets it go
+    #     home, where it waits hidden in the pack
+    i = g.branch(both(g, holding(g, "Fish"), same(g, hit, g.get("PackBox"))))
+    g.set("FishOut", False)
+    g.set("FishTaken", g.op("Max", A=0, B=g.op("Subtract_IntInt", A=g.get("FishTaken"), B=1)))
+    g.run(me + ":SaveHob")
+    g.ret(Used=False, PutBack=True)
+    g = g.fork(i, y)
+    y += 300
+    # 6c. an empty hand on the pack: one fish finger into the hand (press: `left` counts down; the web makes another finger
+    #     while one is out, Unreal has the one: the deviation is documented in unreal.md)
+    j = g.branch(both(g, g.op("Not_PreBool", A=has), same(g, hit, g.get("PackBox"))))
+    out = g.branch(g.op("Not_PreBool", A=g.get("FishOut")))
+    empty = g.branch(g.op("Less_IntInt", A=g.get("FishTaken"), B=g.get("FishCount")))
+    g.set("FishTaken", g.op("Add_IntInt", A=g.get("FishTaken"), B=1))
+    g.set("FishOut", True)
+    g.run(me + ":SaveHob")
+    g.ret(Used=False, GrabOverride=g.get("FishBox"))
+    refuse(g.fork(empty, y + 150), "Paketet är tomt")
+    refuse(g.fork(out, y + 300), "Lägg tillbaka fiskpinnen du har tagit först")
+    y += 500
+    g = g.fork(j, y)
     # 7. the hob itself: E switches it on and off (src/hob.js), not in a power cut (main.js POWERED)
     h = g.branch(same(g, hit, g.get("HobBox")))
     dark = g.branch(g.op("BooleanOR", A=g.get("HobOn"), B=g.pure(me + ":Powered", result="Yes")))
@@ -548,10 +579,18 @@ def build_level(cls, spec, tap):
              for look, name in zip(LOOKS, ("raw", "half", "cooked", "burnt"))}
     egg_box = grab(egg, egg_row["id"], egg_row["pick"])
     egg_box.set_actor_enable_collision(False)
+    fish_row = spec["fish"]  # #2847
+    fish = root(fish_row["id"], fish_row)
+    fish_parts = parts(fish, fish_row["parts"], hide=True)
+    fish_box = grab(fish, fish_row["id"], fish_row["pick"])
+    fish_box.set_actor_enable_collision(False)
+    pack = fish_row["packPick"]
+    pack_box = visibility_pick(actors, hob, "Fish pack use", "fish-pack:use", pack["centre"], [max(2.0, a) for a in pack["halfCm"]])
     on = pan_row["onHob"]
     values = {
         "HobBox": hob_box, "Glow": glow, "Digit": digit, "Pan": pan, "PanBox": pan_box, "Smear": smear, "RawEgg": raw,
-        "RawEggBox": raw_box, "RawParts": raw_parts, "Egg": egg, "EggBox": egg_box, **looks,
+        "RawEggBox": raw_box, "RawParts": raw_parts, "Fish": fish, "FishBox": fish_box, "FishParts": fish_parts,
+        "PackBox": pack_box, "FishCount": int(fish_row["count"]), "Egg": egg, "EggBox": egg_box, **looks,
         "PanOnHobLocation": u.Vector(*on["location"]), "PanOnHobRotation": rotator(on["axes"]),
         "AnchorLocal": u.Vector(*pan_row["anchorCm"]), "FridgeMin": u.Vector(*spec["fridge"]["min"]),
         "FridgeMax": u.Vector(*spec["fridge"]["max"]), "EggSeconds": float(spec["eggs"]["seconds"]),

@@ -643,7 +643,8 @@ def main(argv):
         carry.setdefault("stores", []).append({"id": "panDrawer", "name": "lådan under hällen", "front": pan["drawer"], "slots": [
             {"location": {"unreal": pan["location"]}, "axes": pan["axes"], "size": pan["size"], "accepts": "pan", "rides": True}]})
         for tool, icon, store in ((pan, inventory.FALLBACK_ICON, {"id": "panDrawer", "front": pan["drawer"], "slot": 0, "size": pan["size"], "type": "pan"}),
-                                  (hob["rawEgg"], "\U0001F95A", None), (hob["egg"], "\U0001F95A", None)):
+                                  (hob["rawEgg"], "\U0001F95A", None), (hob["egg"], "\U0001F95A", None),
+                                  *(((hob["fish"], inventory.FALLBACK_ICON, None),) if "fish" in hob else ())):  # #2847
             carry["items"].append({"id": tool["id"], "held": {k: v for k, v in tool["held"].items() if k != "hand"}, "pocketable": False,  # (UpdateHob shows the pan's and the eggs' parts by state, so none goes into a pocket)
                                   
                                    "grab": {"half": tool["pick"]["halfCm"]}, "icon": icon, "hand": tool["held"].get("hand"),
