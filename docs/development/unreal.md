@@ -165,6 +165,10 @@ tools/unreal-engine/tests/test_nerf_shared.py PIE over the real bridge: the weap
                                    with `to`, a miss, no foe unarmed, its dart, our hit, our hurt; Saved/NerfShared2715
 tools/unreal-engine/tests/nerf-shared-web.cjs the web side: the real page sees the Unreal player armed, its dart, our receipt and hurt
 tools/unreal-engine/tests/nerf-web-client.mjs a web player for unreal/Launcher.Tests/NerfSharedTests.cs (local cloudflare/dev.mjs)
+tools/unreal-engine/python/build_graffiti.py  (#2992) BP_LundenGraffiti on the Interaction level: the shared spray paint from the
+                                   launcher's graffiti.csv as one instanced component, AddSpot for the painter; SharedGraffiti.cs
+tools/unreal-engine/tests/test_graffiti.py    PIE: graffiti.csv drawn, AddSpot's `shared gf` packet, no doubles, expiry; Saved/Graffiti2992
+tools/unreal-engine/tests/graffiti-web-client.mjs a web player on GraffitiSync for unreal/Launcher.Tests/SharedGraffitiTests.cs
 tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
                                    Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
                                    frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
@@ -4148,6 +4152,35 @@ announced to everybody. In Unreal:
   room, take / put at the aimed point / pour / sip / bite, the wine level, a refusal, another player's glass, the
   lanterns at night. Results: [docs/verification/2700/](../verification/2700/README.md).
 
+## Spray paint shared with the room (#2992)
+
+The web's spray paint (#1707 `src/graffiti.js`, #1724 `src/graffitisync.js`, `src/graffitiwire.js`, `cloudflare/graffiti.js`)
+is gossip: the room keeps the union of its players' spots in memory only, and every client keeps the union it has seen in
+its own store for SPRAY.hours (72 h) from when each spot was painted, at most SPRAY.max (1200; the oldest go). A spot is
+the wire record `[x, y, z, nx, ny, nz, can, size cm, t s]` in web metres. In Unreal:
+
+- **Launcher.** `unreal/Launcher/SharedGraffiti.cs` (one-liners in `SharedRoom`, `PlayerRoom`, `PlayerBridge`) is the
+  web's GraffitiSync: after each welcome it waits for the room's `{ t: 'gf', w: 1, s }` snapshot, merges it and every
+  relayed `{ t: 'gf', s }`, answers `{ t: 'gf', k: 'ask' }` with everything again, and sends only what the room lacks in
+  blocks of SPRAY.share.block (120), newest first, at most every SPRAY.share.every (1.2 s) and within the room's 8192
+  characters. The store is `graffiti.json` in the launcher's user data in the web's localStorage record (`{ v: 1, s }`),
+  written at most every 2 s and on close, so the paint lasts a new game and a new launcher. The game paints with
+  `shared gf { x y z nx ny nz can cm } × n` (Unreal cm and axes, n ≤ 32; a spot within SPRAY.gap of the last one of the
+  same can is skipped, as `Graffiti.add`). The bridge writes every spot to `graffiti.csv` (only on a change):
+  `gf count`, then `x y z nx ny nz can cm` per spot. Removal is the web's: expiry and the cap (the web has no eraser).
+- **Game.** `build_graffiti.py` mounts `BP_LundenGraffiti` (tag `graffiti`) in `Level_kvarteret_interaction`: one
+  InstancedStaticMeshComponent `Spots` (one draw call, as the web's InstancedMesh) with `M_LundenGraffiti`, translucent
+  and lit as a surface, the web's spot texture drawn from the UVs and the can's colour (SPRAY.cans, linearised by the
+  builder from `src/config.js`) in per-instance custom data. `ReadGraffiti` (every 0.25 s) rebuilds the instances when
+  `graffiti.csv` changes. `AddSpot(Location, Normal, Can, Size)` is the painter's entry: the spot shows at once, 4 mm off
+  the surface, and goes to the launcher. The spray cans themselves (the grey electrical cabinet, aim and spray) are #3078.
+- **Verification.** `Launcher.Tests/SharedGraffitiTests.cs`: the record, limits and axes; nothing sent before the room's
+  snapshot and only what it lacks; and a live run against a local Worker with web players on the web's own
+  `GraffitiSync` (`tests/graffiti-web-client.mjs`): the web's spots reach the game in Unreal cm, the game's spot reaches
+  the web, a reconnect sends and relays nothing twice, a new launcher keeps the paint, and a later web player gets all of
+  it. `tests/test_graffiti.py` (`-WithRhi`, `-LundenPlayersBridge=<dir>` with `graffiti-2992-fixture`) feeds
+  `graffiti.csv` and reads the game's `shared gf` packet. Results: [docs/verification/2992/](../verification/2992/README.md).
+
 ## SYMFONISK music and room levels (#2689)
 
 The web plays six channels of licensed recordings in L1007's three SYMFONISK speakers (`src/sonos.js` Sonos, `src/music.js`,
@@ -7361,7 +7394,7 @@ not ported yet.
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Not ported |
-| Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Not ported (shared: #2715) |
+| Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cans not ported (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Not ported |
 | Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); other weapons and the shark later |
 
