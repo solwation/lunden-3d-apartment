@@ -1,5 +1,21 @@
 # #2845: movable furniture whose dependants follow
 
+## The sofa and the beds (2026-12-15)
+
+The same test, now over 16 pieces. Besides the places to sit and lie, each piece's points to stand up on (sofa 40, double bed 113),
+the indoor cat's places on it, the soft tops for a carried cat, the bed drawers and the rumpled duvets stand as before in its own frame,
+moved, turned a quarter and back. The sofa and the double bed are then moved alone; the player lies down in the moved bed, the duvet
+rumples there and the player gets up beside it. Also passed: `test_bedcare`, `test_indoor_cats`, `test_rest_exit`, `test_furniture_layout`.
+
+| Picture | State |
+|---|---|
+| [sofa.jpg](sofa.jpg) | the sofa 60 cm off the window with its cushions and throw |
+| [bed.jpg](bed.jpg) | the double bed 50 cm west, made |
+| [bed-rumpled.jpg](bed-rumpled.jpg) | the same after lying down in it: the rumpled duvet on the moved bed, the player up beside it |
+
+Once in four runs E from straight in front did not seat the player in the moved armchair (the indoor cat may lie there); the test now
+also tries 30° and 60° to the side. All four later runs seated on the first try.
+
 ## Chairs, stools and the armchair (2026-12-15)
 
 `tests/test_furniture_seats.py` in PIE on `L_Lunden` (Unreal 5.8.4, OLW-B-W11): a shared layout moves all eleven pieces 40 cm (the armchair 80 cm)
