@@ -40,3 +40,5 @@ avskrivna från; `python3 tools/unreal-engine/python/coffee_steam.py` är oför�
 Till vänster står koppen med mjölk (0,8, sedan full efter omstart), till höger kaffet med en skvätt mjölk. Det ångar
 svagt. Mjölkkartongen hålls i handen. Café au lait-färgen är mörk, eftersom webbens formel väger 0,6 kaffe mot 0,15 mjölk
 × tint 2,5.
+
+Slutkommentar: [#2913](https://github.com/solwation/lunden-3d-apartment/issues/2913#issuecomment-7746236448).
