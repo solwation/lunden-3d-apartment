@@ -1484,6 +1484,18 @@ takes them, puts them down on a top or the floor and back with E at their home o
 eating the chicken and drinking a beer are not ported (#2640, #2641). `test_cold_food.py` checks the chicken, the first
 beer and the fish fingers (above) in PIE.
 
+### The fridge's doors and alarm (#2848)
+
+- **Sounds.** `storage_audio.py` bakes `src/audio.js` `fridge` (the seal letting go on opening, a soft thud 0.55 s into
+  closing) and `fridgeBeep` (two 0.12 s square beeps at 1650 Hz) with the web's numbers; `build_interaction.py` gives the
+  two main doors (`kylskåpet`, `frysen`, as `build_stats.py` tells them) the fridge pair instead of the cupboard's.
+- **Alarm.** `BP_LundenHob.TickFridges` (the kitchen's actor, which already knows the mains) counts how long each main door
+  stands open with the mains on; past `FRIDGE_ALARM.after` s (read from `src/config.js`) it beeps every `every` s at the
+  top of the door; shut or a power cut starts the count again (src/fridge.js update, #288, #612).
+- **Not yet ported:** the red LED's flash, the score's deductions (Unreal has no home score yet) and the steel's light
+  look: the web's brushed steel (metalness 0.45 on a darkened map) is lit by its room probe, Unreal's by Lumen's weak
+  indoor reflections, so it reads darker; metallic 0 measures lighter, 1 darker (2026-12-15, `Saved/Steel2848`).
+
 ### Milk from the fridge, poured and drunk (#2641)
 
 The first cold drink of G13 (#2341): the milk carton in L1007's fridge, poured into a drinking glass from the glass

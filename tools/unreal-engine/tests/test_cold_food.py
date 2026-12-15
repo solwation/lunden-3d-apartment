@@ -5,6 +5,8 @@
 2. The same for the first beer on the top shelf (src/beercan.js, the web's "ställa tillbaka … i kylskåpet").
 3. The freezer opened; E on the fish finger pack takes one finger (FishTaken 1), a second E with it in the hand puts it back
    (src/fishfingers.js press / putIn); a finger put down on the worktop makes the pack refuse another.
+4. #2848: the fridge's and freezer's doors sound like src/audio.js fridge; the door alarm (FRIDGE_ALARM from src/config.js,
+   its wait shortened here to 1 s) beeps every `every` s while the door stands open and stops when it is shut.
 Copy to Content/Python and run with filter Editor.Python.Lunden.test_cold_food (-RenderOffScreen for the pictures).
 The test owns a temporary save profile and puts the previous local save files back even on failure.
 """
@@ -185,6 +187,34 @@ def run():
         yield from use(pack, front)
         check("while one finger is out the pack refuses another", held() is None
               and hob.get_editor_property("LastRefusal") == "Lägg tillbaka fiskpinnen du har tagit först")
+        # 4. the doors' sounds and the alarm
+        import re
+        config = (project.parents[1] / "src/config.js").read_text(encoding="utf-8")
+        after, every = (float(v) for v in re.search(r"FRIDGE_ALARM = \{ after: ([0-9.]+), every: ([0-9.]+) \}", config).groups())
+        check("the alarm keeps the web's FRIDGE_ALARM", hob.get_editor_property("AlarmAfter") == after
+              and hob.get_editor_property("AlarmEvery") == every, after=hob.get_editor_property("AlarmAfter"))
+        for door in (fridge, freezer):
+            sounds = [door.get_editor_property(k).get_name() for k in ("OpenSound", "CloseSound")]
+            check("a fridge door sounds like the web's fridge", sounds == ["SW_LundenFridgeOpen", "SW_LundenFridgeClose"], sounds=sounds)
+        if freezer.get_editor_property("TargetOpen"):
+            yield from use(actor("storage-use:" + FREEZER).get_actor_location(), front)
+        if not fridge.get_editor_property("TargetOpen"):
+            yield from use(actor("storage-use:" + FRIDGE).get_actor_location(), (home.x, home.y - 110))
+        yield from seconds(0.9)
+        check("only the fridge stands open", fridge.get_editor_property("TargetOpen") and not freezer.get_editor_property("TargetOpen"))
+        hob.set_editor_property("AlarmAfter", 1.0)
+        beeps = hob.get_editor_property("Beeps")
+        yield from seconds(1.2 + 2 * every)
+        rang = hob.get_editor_property("Beeps") - beeps
+        check("the open door's alarm beeps every FRIDGE_ALARM.every s", 2 <= rang <= 3 and any(hob.get_editor_property("FridgeRinging")),
+              beeps=rang)
+        yield from use(actor("storage-use:" + FRIDGE).get_actor_location(), (home.x, home.y - 110))
+        yield from seconds(1.0)
+        beeps = hob.get_editor_property("Beeps")
+        yield from seconds(0.8 + every)
+        check("shut, it is quiet", hob.get_editor_property("Beeps") == beeps and not any(hob.get_editor_property("FridgeRinging")),
+              open=[d.get_editor_property("TargetOpen") for d in (fridge, freezer)])
+        hob.set_editor_property("AlarmAfter", after)
         u.log("LUNDEN_COLD_FOOD_OK " + json.dumps(result["checks"], ensure_ascii=False))
     finally:
         try:

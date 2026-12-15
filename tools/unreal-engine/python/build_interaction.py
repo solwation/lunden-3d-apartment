@@ -755,6 +755,18 @@ def covers(pick, spot):
     return abs(local.x) <= hx and abs(local.y) <= hy and 0 <= aim[2] - (z + hz) < 80
 
 
+FRIDGE_DOORS = ("kylskåpet", "frysen")  # src/fridge.js kind 'fridge' (the main doors; build_stats.py tells them by name too)
+
+
+def sound_of(row, opening):
+    """#2848: the fridge's and freezer's doors sound like src/audio.js fridge, drawers like a drawer, the rest a cupboard."""
+    if row["mode"] == "drawer":
+        return "Drawer"
+    if row["name"] in FRIDGE_DOORS:
+        return "FridgeOpen" if opening else "FridgeClose"
+    return "CupboardOpen" if opening else "CupboardClose"
+
+
 def build_storage(actors, cls, by_id, rows, spots=()):
     pivots = {}
     sounds = storage_audio.build(PROJECT) if rows else {}
@@ -776,8 +788,7 @@ def build_storage(actors, cls, by_id, rows, spots=()):
         pivot = interactable(actors, cls, ident, KIND_MOVE, [current.x, current.y, current.z], leaf.get_actor_rotation(),
                              ClosedLocation=closed, OpenLocation=opened, ClosedRotation=closed_rotation,
                              OpenRotation=open_rotation, TargetOpen=row["initiallyOpen"], Seconds=row["seconds"],
-                             OpenSound=sounds["Drawer" if row["mode"] == "drawer" else "CupboardOpen"],
-                             CloseSound=sounds["Drawer" if row["mode"] == "drawer" else "CupboardClose"])
+                             OpenSound=sounds[sound_of(row, True)], CloseSound=sounds[sound_of(row, False)])
         pivots[ident] = pivot
         if original_parent:
             attach(pivot, original_parent)

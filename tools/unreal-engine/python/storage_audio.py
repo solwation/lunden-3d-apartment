@@ -1,4 +1,7 @@
-"""Bake the Openable slide/cupboard effects from src/audio.js into mono one-shots."""
+"""Bake the Openable slide/cupboard effects from src/audio.js into mono one-shots.
+
+#2848: also the fridge's own door (sfx.fridge: the seal letting go when it opens, a soft thud 0.55 s into closing) and the
+door alarm's two short square beeps (sfx.fridgeBeep), with the web's numbers."""
 import hashlib
 import math
 from pathlib import Path
@@ -15,7 +18,7 @@ SPEC = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdi
 
 def bake(effect):
     """The source uses attack/exp decay and filtered white noise over short sweeps."""
-    samples = [0.0] * round(SAMPLE_RATE * 0.43)
+    samples = [0.0] * round(SAMPLE_RATE * 0.8)
     rng = random.Random(2530)
 
     def envelope(t, duration, gain, attack=0):
@@ -45,12 +48,15 @@ def bake(effect):
             x2, x1, y2, y1 = x1, source, y1, filtered
             samples[offset + index] += filtered * envelope(t, duration, gain)
 
-    def tone(start, duration, from_hz, to_hz, gain):
+    def tone(start, duration, from_hz, to_hz, gain, square=False):
         phase = 0.0
         offset = round(SAMPLE_RATE * start)
         for index in range(round(SAMPLE_RATE * duration)):
             t = index / SAMPLE_RATE
-            samples[offset + index] += math.sin(phase) * envelope(t, duration, gain)
+            wave_ = math.sin(phase)
+            if square:
+                wave_ = 1.0 if wave_ >= 0 else -1.0
+            samples[offset + index] += wave_ * envelope(t, duration, gain)
             phase += math.tau * from_hz * (to_hz / from_hz) ** (t / duration) / SAMPLE_RATE
 
     if effect == "Drawer":
@@ -58,6 +64,16 @@ def bake(effect):
         noise(0.19, 0.06, 1800, 0.25, kind="highpass")
         tone(0.19, 0.08, 160, 90, 0.25)
         duration, gain = 0.32, 1
+    elif effect in ("FridgeOpen", "FridgeClose"):
+        opening = effect == "FridgeOpen"
+        start = 0 if opening else 0.55  # src/audio.js fridge: the thud lands as the door meets the cabinet
+        noise(start, 0.12 if opening else 0.08, 900 if opening else 500, 0.35, kind="lowpass")
+        tone(start, 0.1, 140 if opening else 90, 60, 0.2)
+        duration, gain = start + 0.13, 0.9  # out(pos, 0.9)
+    elif effect == "FridgeBeep":
+        for k in range(2):  # src/audio.js fridgeBeep: two 0.12 s square beeps 0.18 s apart at 1650 Hz
+            tone(k * 0.18, 0.12, 1650, 1650, 0.05, square=True)
+        duration, gain = 0.31, 0.6  # out(pos, 0.6)
     else:
         opening = effect == "CupboardOpen"
         noise(0, 0.12, 1400 if opening else 900, 0.06, attack=0.03, quality=0.8)
@@ -98,7 +114,7 @@ def build(project):
     staging = project / "Saved" / "LundenStorageAudio"
     staging.mkdir(parents=True, exist_ok=True)
     sounds = {}
-    for effect in ("Drawer", "CupboardOpen", "CupboardClose"):
+    for effect in ("Drawer", "CupboardOpen", "CupboardClose", "FridgeOpen", "FridgeClose", "FridgeBeep"):
         name = "SW_Lunden" + effect
         asset_path = FOLDER + "/" + name
         asset = assets.load_asset(asset_path) if assets.does_asset_exist(asset_path) else None

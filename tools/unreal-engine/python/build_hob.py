@@ -21,6 +21,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import tracked_assets  # noqa: E402  #3059
+import storage_audio  # noqa: E402  #2848
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -38,6 +39,16 @@ ON_HOB = 5.0  # cm: src/pan.js onHob (0.05 m from the zone)
 IN_PAN = 6.0
 SLOT_AIM = 20.0  # cm round the pan's slot in its open drawer across the view ray (*guess*; hand_stores.py STORE_RADIUS + the pan)  # cm: an egg let go this close to the pan's anchor lies in the pan
 LOOKS = ("EggRaw", "EggHalf", "EggCooked", "EggBurnt")
+
+
+def fridge_alarm_config():
+    """src/config.js FRIDGE_ALARM (#288), read from the web's source: {after, every} in seconds."""
+    import re
+    text = (PROJECT.parents[1] / "src/config.js").read_text(encoding="utf-8")
+    found = re.search(r"export const FRIDGE_ALARM = \{ after: ([0-9.]+), every: ([0-9.]+) \}", text)
+    if not found:
+        raise RuntimeError("src/config.js FRIDGE_ALARM changed shape: update build_hob.py fridge_alarm_config")
+    return {"after": float(found.group(1)), "every": float(found.group(2))}
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
          "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL}
 # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down). #2847: FishTaken counts the fish fingers
@@ -48,9 +59,13 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "PanOnHobLocation": pp.VEC, "PanOnHobRotation": pp.ROT, "AnchorLocal": pp.VEC, "FridgeMin": pp.VEC,
              "FridgeMax": pp.VEC, "EggSeconds": pp.REAL, "BurnAt": pp.REAL, "Bites": pp.INT, "EggCount": pp.INT, "FishCount": pp.INT,
              "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "PanHomeWorld": pp.VEC, "PanSlotLocal": pp.VEC, "SlotRel": pp.VEC, "LastRefusal": pp.STRING,
-             "Profile": pp.STRING, "NextSave": pp.REAL, "HobLoaded": pp.BOOL, "Placed": pp.BOOL}
+             "Profile": pp.STRING, "NextSave": pp.REAL, "HobLoaded": pp.BOOL, "Placed": pp.BOOL,
+             # #2848: the fridge's and freezer's door alarm (src/fridge.js update, FRIDGE_ALARM)
+             "FridgeTags": pp.array(pp.NAME), "FridgeDoors": pp.array(ACTOR), "FridgeOpenFor": pp.array(pp.REAL),
+             "FridgeBeepT": pp.array(pp.REAL), "FridgeRinging": pp.array(pp.BOOL), "AlarmAfter": pp.REAL, "AlarmEvery": pp.REAL,
+             "FridgeBeep": pp.BP.get_object_reference_type(u.SoundBase), "Beeps": pp.INT}
 FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
-             "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob")
+             "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges")
 
 
 def key(name):
@@ -75,6 +90,15 @@ def find_fixtures(bp):
         g.set(var, g.item(found, 0))
         join(g, g.exec, skip)
     g.set("Carton", g.pure("Actor:GetAttachParentActor", target=g.get("CartonBox")))
+    # #2848: the fridge's and freezer's doors (their storage pivots), each with its alarm clock
+    tag, _, done = g.loop(g.get("FridgeTags"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeDoors"), NewItem=g.item(found, 0))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeOpenFor"), NewItem=0.0)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeBeepT"), NewItem=0.0)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeRinging"), NewItem=False)
+    g.exec = done
     # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
     g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
                                 Location=g.get("PanHomeWorld")))
@@ -210,6 +234,27 @@ def update(bp, me):
         part, _, done = g.loop(g.get(look))
         hidden(g, part, g.op("Not_PreBool", A=g.op("BooleanAND", A=show, B=condition)))
         g.exec = done
+
+
+def fridge_alarm(bp, me, door_class):
+    """TickFridges(Delta): src/fridge.js update's door alarm. A door open (and the mains on: #612) counts its seconds; past
+    FRIDGE_ALARM.after it beeps twice every FRIDGE_ALARM.every s at the top of the door (sfx.fridgeBeep). Shut, or no mains,
+    the count starts again. The LED and the score's deduction are not ported (unreal.md)."""
+    g, p = pp.function(bp, "TickFridges", [("Delta", pp.REAL)])
+    door, i, _ = g.loop(g.get("FridgeDoors"))
+    typed = g.cast(door, ["CastToActor"], u.Actor.static_class(), door_class)
+    open_ = g.op("BooleanAND", A=g.get("TargetOpen", door_class.get_path_name(), typed), B=g.pure(me + ":Powered", result="Yes"))
+    counted = g.op("SelectFloat", A=g.op("Add_DoubleDouble", A=g.item(g.get("FridgeOpenFor"), i), B=p["Delta"]), B=0.0, bPickA=open_)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FridgeOpenFor"), Index=i, Item=counted, bSizeToFit=False)
+    ring = g.op("Greater_DoubleDouble", A=g.item(g.get("FridgeOpenFor"), i), B=g.get("AlarmAfter"))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FridgeRinging"), Index=i, Item=ring, bSizeToFit=False)
+    left = g.op("SelectFloat", A=g.op("Subtract_DoubleDouble", A=g.item(g.get("FridgeBeepT"), i), B=p["Delta"]), B=0.0, bPickA=ring)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FridgeBeepT"), Index=i, Item=left, bSizeToFit=False)
+    g.branch(both(g, g.item(g.get("FridgeRinging"), i), g.op("LessEqual_DoubleDouble", A=g.item(g.get("FridgeBeepT"), i), B=0.0)))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FridgeBeepT"), Index=i, Item=g.get("AlarmEvery"), bSizeToFit=False)
+    g.set("Beeps", g.op("Add_IntInt", A=g.get("Beeps"), B=1))
+    top = g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=door), B=g.op("MakeVector", X=0, Y=0, Z=170))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("FridgeBeep"), Location=top)
 
 
 def tick(bp, me):
@@ -489,6 +534,7 @@ def build_blueprint(spec):
     save_functions(bp, me)
     update(bp, me)
     tick(bp, me)
+    fridge_alarm(bp, me, u.load_class(None, DOOR))
     refresh(bp, me)
     use(bp, me, u.load_class(None, DOOR))
     eat(bp, me)
@@ -498,6 +544,7 @@ def build_blueprint(spec):
     g.run(me + ":RestoreHob")
     tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     g.run(me + ":TickHob", Delta=pp.out(tick_event, "DeltaSeconds"))
+    g.run(me + ":TickFridges", Delta=pp.out(tick_event, "DeltaSeconds"))
     g.run(me + ":UpdateHob")
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
     g.run(me + ":SaveHob")
@@ -598,6 +645,8 @@ def build_level(cls, spec, tap):
         "WashFirst": bool(spec["washFirst"]), "TapTag": u.Name("tap-use:" + tap), "CartonTag": u.Name("carry:" + spec["carton"]),
         "DrawerTag": u.Name("interact:" + pan_row["drawer"]), "DrawerUseTag": u.Name("storage-use:" + pan_row["drawer"]),
         "PanHomeWorld": u.Vector(*pan_row["location"]),
+        "FridgeTags": [u.Name("interact:" + d) for d in spec["fridgeDoors"]], "AlarmAfter": float(spec["alarm"]["after"]),
+        "AlarmEvery": float(spec["alarm"]["every"]), "FridgeBeep": storage_audio.build(PROJECT)["FridgeBeep"],
     }
     for name, value in values.items():
         hob.set_editor_property(name, value)
@@ -610,6 +659,9 @@ def main(argv):
     measurements = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
     interaction = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]
     spec = interaction["hob"]
+    # #2848: the fridge's and freezer's main doors (storage rows) and src/config.js FRIDGE_ALARM
+    spec = {**spec, "fridgeDoors": [r["id"] for r in interaction["storage"] if r["name"] in ("kylskåpet", "frysen")],
+            "alarm": fridge_alarm_config()}
     cls = build_blueprint(spec)
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
