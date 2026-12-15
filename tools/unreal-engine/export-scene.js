@@ -456,6 +456,7 @@ function materialInfo(m) {
   if (m.vertexColors) key += '_vc';
   if (textured) key += '_tex';
   if (m.side === THREE.DoubleSide) key += '_ds';
+  if (m.userData?.posterCeiling) key += '_posterceiling'; // #2855: the top bunk's base looks like white wood but takes drawings
   return { key, info: { type, color: '#' + color, roughness: r4(rough), metalness: r4(metal), opacity: transparent ? r4(m.opacity) : 1,
     emissive: emissive ? hex(m.emissive) : null,
     // #2460: source intensity in both the descriptor and GLB; import converts to the locked native exposure
