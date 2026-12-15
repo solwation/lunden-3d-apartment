@@ -1,5 +1,11 @@
 # #2845: movable furniture whose dependants follow
 
+## The rugs (2026-12-15)
+
+The chest stage moves 45 pieces, adding the six rugs: the hand's rug places move with them. The living-room rug turned 30°:
+its corner (8 cm in from both edges) is on the rug for the hand's rule with the new `RugYaw` and off it with the old one, so the
+turn is applied in the hand's sense. `test_place` passed.
+
 ## The basketball holder (2026-12-15)
 
 The chest stage moves 39 pieces, adding the wall holder: the basketball in it (on none of the hand's tops, the smallest bound

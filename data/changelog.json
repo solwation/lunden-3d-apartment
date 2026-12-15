@@ -1,4 +1,5 @@
 [
+  {"id": 1972, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går mattorna att flytta, och saker du lägger på dem hamnar ovanpå.", "issues": [2845]},
   {"id": 1971, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går basketbollshållaren att flytta med bollen i.", "issues": [2845]},
   {"id": 1970, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går sovrummens TV-apparater, datorn och högtalarna att flytta.", "issues": [2845]},
   {"id": 1969, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går skrivborden, palmen, krokarna och de smarta högtalarna att flytta, och växterna går att vattna där de står.", "issues": [2845]},

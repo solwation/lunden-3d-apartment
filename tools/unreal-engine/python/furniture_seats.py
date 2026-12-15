@@ -11,7 +11,7 @@ indoor cat's places on it and the soft tops where a carried cat may be put down 
 axis-aligned box: exact at quarter turns, else the largest box of its shape inside the turned one.
 
 FollowTops moves the hand's put-down tops on the piece (BPC_LundenHand TopMin/TopMax, the same boxes), the carried things
-whose export home is inside the piece while they still are (HomeItems: the basketball in its wall holder) and the others lying on them (src/furnituregroups.js looseOn, src/rearrange.js carry): every thing of the hand that is neither held nor in
+whose export home is inside the piece while they still are, a rug's place for the hand (RugCentre, RugYaw) (HomeItems: the basketball in its wall holder) and the others lying on them (src/furnituregroups.js looseOn, src/rearrange.js carry): every thing of the hand that is neither held nor in
 a slot and stands on one of the piece's tops where the piece stood (LastFrame) keeps its place on it. Its new pose is
 saved as a placed thing (RememberHome), so a restart, which replays the layout from the export pose, finds it there. Fixed
 decoration on a top that the web carries along but Unreal imports as a level actor of its own (the fruit bowl, src/fruit.js
@@ -43,10 +43,11 @@ ARRAY = "KismetArrayLibrary:"
 VECTORS = {"SeatEye": "SpotEye", "SeatAim": "SpotAim"}
 TURNS = {"SeatYaw": "SpotYaw", "SeatStartYaw": "SpotStartYaw"}
 INSTANCE_FIELDS = ("SeatIndex", *VECTORS, *TURNS, "SeatRoot", "ExitIndex", "ExitAt", "CatIndex", "CatAt", "CatYaw", "SoftIndex", "SoftAt", "SoftHalf", "TopIndex", "TopAt",
-                   "TopHalf", "TopSpan", "LastFrame", "Decor", "DecorTags", "LampTags", "LampAt", "PlantIndex", "PlantAt", "HomeItems", "BoxLow", "BoxHigh")
+                   "TopHalf", "TopSpan", "LastFrame", "Decor", "DecorTags", "LampTags", "LampAt", "PlantIndex", "PlantAt", "HomeItems", "BoxLow", "BoxHigh", "RugIndex", "RugAt", "RugYawHome")
 VARIABLES = {**{n: pp.array(pp.INT) for n in ("SeatIndex", "ExitIndex", "CatIndex", "SoftIndex", "TopIndex")},
              **{n: pp.array(pp.VEC) for n in (*VECTORS, "SeatRoot", "ExitAt", "CatAt", "SoftAt", "SoftHalf", "TopAt", "TopHalf", "TopSpan")},
-             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR), "DecorTags": pp.array(pp.NAME), "PlantIndex": pp.array(pp.INT), "PlantAt": pp.array(pp.VEC), "HomeItems": pp.array(pp.INT), "BoxLow": pp.VEC, "BoxHigh": pp.VEC, "LampTags": pp.array(pp.NAME), "LampAt": pp.array(pp.VEC),
+             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR), "DecorTags": pp.array(pp.NAME), "PlantIndex": pp.array(pp.INT), "PlantAt": pp.array(pp.VEC), "HomeItems": pp.array(pp.INT), "BoxLow": pp.VEC, "BoxHigh": pp.VEC,
+             "RugIndex": pp.array(pp.INT), "RugAt": pp.array(pp.VEC), "RugYawHome": pp.array(pp.REAL), "LampTags": pp.array(pp.NAME), "LampAt": pp.array(pp.VEC),
              "LampMasks": pp.array(MATERIAL), "LampsFound": pp.BOOL,
              **{n: pp.array(pp.REAL) for n in (*TURNS, "CatYaw")}}
 FUNCTIONS = ("FollowSeats", "FollowCat", "FollowTops", "FollowLamps")
@@ -180,8 +181,9 @@ def tops(bp, write):
     g.run("Actor:K2_SetActorTransform", target=decor, bSweep=False, bTeleport=True, NewTransform=g.op(
         "ComposeTransforms", A=g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=decor), RelativeTo=g.get("LastFrame")), B=frame))
     g = g.fork(after, 1800)
-    any_items = g.op("Greater_IntInt", A=g.op("Add_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("TopAt")),
-                                             B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("HomeItems"))), B=0)
+    any_items = g.op("Greater_IntInt", A=g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("TopAt")),
+                                             B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("HomeItems"))),
+                                             B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("RugIndex"))), B=0)
     bare = g.branch(any_items)
     g.fork(bare, 1100).set("LastFrame", frame)
 
@@ -236,6 +238,13 @@ def tops(bp, write):
     g.branch(on)
     carry(g, index, thing, rel)
     g = g.fork(done, 1500)
+    # a rug's place for the hand (BPC_LundenHand RugCentre / RugYaw, build_hand.py FindSpot: the yaw turns the offset the other way)
+    spot, n, after = g.loop(g.get("RugIndex"))
+    write(hand, HAND, "RugCentre", g.op("TransformLocation", T=frame, Location=g.item(g.get("RugAt"), n)), g, spot)
+    home_yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.get("HomeRotation")), "Yaw")
+    write(hand, HAND, "RugYaw", g.op("Subtract_DoubleDouble", A=g.item(g.get("RugYawHome"), n),
+                                     B=g.op("Subtract_DoubleDouble", A=yaw, B=home_yaw)), g, spot)
+    g = g.fork(after, 1650)
     spot, n, last = g.loop(g.get("TopIndex"))
     centre, half = fitted(g, frame, yaw, g.item(g.get("TopAt"), n), g.item(g.get("TopHalf"), n))
     write(hand, HAND, "TopMin", g.op("Subtract_VectorVector", A=centre, B=half), g, spot)
@@ -339,7 +348,11 @@ def props(row, model, measurements, low, high, by_id=None, owners=None, item_own
     plants = [(i, p) for i, p in enumerate(measurements["interaction"].get("watering", {}).get("plants", []))
               if p["id"] == "furniture:" + (row.get("webId") or "") or any(s["actorId"].startswith(row["id"] + "__") for s in p["soil"])]
     inside = [i for i, owner in (item_owners or {}).items() if owner == row["id"]]
-    return {"HomeItems": inside, "BoxLow": low, "BoxHigh": high, "PlantIndex": [i for i, _ in plants], "PlantAt": [local(p["centreCm"]) for _, p in plants], "DecorTags": washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else [], "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
+    at = model.get_actor_location()
+    rugs = [(i, r) for i, r in enumerate(measurements["interaction"]["carry"]["rugs"]) if row["webId"].split("-")[1] == "rug"
+            and abs(r["centre"]["unreal"][0] - at.x) < 2 and abs(r["centre"]["unreal"][1] - at.y) < 2 and abs(r["centre"]["unreal"][2] - at.z) < 10]
+    return {"RugIndex": [i for i, _ in rugs], "RugAt": [local(r["centre"]["unreal"]) for _, r in rugs],
+            "RugYawHome": [float(r["yaw"]) for _, r in rugs], "HomeItems": inside, "BoxLow": low, "BoxHigh": high, "PlantIndex": [i for i, _ in plants], "PlantAt": [local(p["centreCm"]) for _, p in plants], "DecorTags": washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else [], "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
             "TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
             "TopSpan": [u.Vector(h.y, h.x, 0) if quarter else h for _, _, h in top_rows], "LastFrame": home, "Decor": decor,
             "ExitIndex": [j for j, _ in exits], "ExitAt": [local(at) for _, at in exits],

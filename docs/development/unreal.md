@@ -3406,7 +3406,7 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   is newer. `Notice` writes the status to every receiver. `/möblera återställ` sends the selected piece's exported pose
   with its group (src/rearrange.js `restoreOriginal`).
 - **Bound so far (`PORTED`).** The wardrobe plant (#2339), the wine rack, the string shelf, the living-room painting,
-  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table, the dining table, the floor lamp, the tube lamp, the rattan lamp, the four wall lamps, the Christmas tree, the nightstands and night lamps, the chests of drawers, the ALEX desk drawers, the Hue Go, the display cabinet, the wardrobe and the vanity with their mirrors, the desks, the secretary, the palm, the hooks and racks, the cleaning cupboard, the smart speakers, the bedrooms' wall TVs, the laptop, the SYMFONISK speakers and the basketball holder (#2845). A wall-mounted TV moves as a floor piece at its height, as on the web (`usesSupport` leaves it out; `web_rules` reads `mount: 'wall'` from src/config.js); its screen, Ambilight lights and caption are attached to it (`build_lounge_tv.py`).
+  the pineapple mirror, the TV bench and the TV on it (#2647); the armchair, the two stools, the eight chairs, the sofa, the double bed, the bunk beds, the daybed, the coffee table, the side table, the dining table, the floor lamp, the tube lamp, the rattan lamp, the four wall lamps, the Christmas tree, the nightstands and night lamps, the chests of drawers, the ALEX desk drawers, the Hue Go, the display cabinet, the wardrobe and the vanity with their mirrors, the desks, the secretary, the palm, the hooks and racks, the cleaning cupboard, the smart speakers, the bedrooms' wall TVs, the laptop, the SYMFONISK speakers, the basketball holder and the six rugs (#2845). A wall-mounted TV moves as a floor piece at its height, as on the web (`usesSupport` leaves it out; `web_rules` reads `mount: 'wall'` from src/config.js); its screen, Ambilight lights and caption are attached to it (`build_lounge_tv.py`).
   `furniture_seats.py` keeps each of those pieces' places to sit in the piece's own frame; after every layout row `FollowSeats` writes them
   to `BPC_LundenRest` (`SpotEye`, `SpotAim`, yaws) and `BPC_LundenNetwork` (`RootBases`), the points to stand up on to `ExitCandidates` and a plant's watering box on the piece to
   `BPC_LundenWatering` `PlantCentres` (the wardrobe plant's had stayed behind since #2339); `FollowCat` moves the indoor cat's
@@ -3420,7 +3420,9 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   top, a dresser's highest point is its lamp, a night lamp's box starts on the nightstand's top); the cat's warm places
   follow the piece owning their top. A thing of the hand whose export home is inside a piece but on none of the tops (the
   basketball in its wall holder; the web's `furnitureHome` is the thing's scene parent, not exported) belongs to the smallest
-  bound piece holding it (`item_owners`) and follows while it is still inside. Actors built after the interaction level follow by tag (`DecorTags`: the display
+  bound piece holding it (`item_owners`) and follows while it is still inside. A rug moves the hand's rug place
+  (`RugCentre`, and `RugYaw` the other way: `FindSpot` turns the offset by it). The light pools on rugs and floors belong to
+  the fixed ceiling lamps and lie in world space, so they need nothing. Actors built after the interaction level follow by tag (`DecorTags`: the display
   cabinet's own light and its five washes, `build_cabinet_washes.py`). The mirrors' live picture reads the glass where it is
   (`BP_LundenMirror` `PickMirror`), so it needs nothing. `FollowLamps` moves the
   piece's `BP_LundenLamp` actors (lighting level, `lamp:<id>`); away from the export pose a lamp's light drops its plan mask
@@ -3428,7 +3430,8 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   it gets its mask again and no shadows. So E, the own figure, getting up, the cat and the others' view follow
   ([pictures](../verification/2845/README.md)). Not yet bound, because something would stay behind:
   BESTÅ and the mirrors with night lights (their lamps and washes), the
-  rugs (the pieces standing on one keep their lift). Contact
+  lift of pieces standing on a rug when the rug is moved in Unreal (the web reconciles it when it moves one, and the replayed
+  poses carry it). Contact
   shadows and baked AO stay at the export pose. The rest is #2845.
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
   cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the

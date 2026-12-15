@@ -319,7 +319,7 @@ def run():
             for a, was in decor.items():
                 assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
             chest_ids = ("nordkisa", "worklamp", "malm", "alex", "nordli", "smastad", "huego", "besta", "klk", "vanity", "tillydesk", "gamingdesk",
-                         "secretary", "nesthub", "nestmini", "photoframe", "palm", "coatrack", "shoerack", "hookrail", "towelhooks", "cleaning", "tv-1", "laptop", "symfonisk", "basketholder")
+                         "secretary", "nesthub", "nestmini", "photoframe", "palm", "coatrack", "shoerack", "hookrail", "towelhooks", "cleaning", "tv-1", "laptop", "symfonisk", "basketholder", "rug")
             chests = [r for r in receivers if any("-%s-" % k in r.get_editor_property("FurnitureId") for k in chest_ids)]
             lamped = [r for r in receivers if len(r.get_editor_property("LampTags")) and r not in chests]
             assert len(lamped) >= 8, [r.get_editor_property("FurnitureId") for r in lamped]
@@ -363,7 +363,7 @@ def run():
                     assert light.get_editor_property("light_function_material") == mask, back
                     assert not light.get_editor_property("cast_shadows"), back
             picture("lamp-home", u.Vector(300, 760, 170), lamp_homes[floor_lamp][0] + u.Vector(60, -40, 60))
-            assert len(chests) == 39, [r.get_editor_property("FurnitureId") for r in chests]
+            assert len(chests) == 45, [r.get_editor_property("FurnitureId") for r in chests]
             chest_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
                            for r in chests}
             lit = {str(t): lamp.get_actor_location() for r in chests for t, lamp, _ in lights(r)}
@@ -394,6 +394,11 @@ def run():
                     want = u.Vector(*M["interaction"]["watering"]["plants"][i]["centreCm"]) + nudge
                     assert (water.get_editor_property("PlantCentres")[i] - want).length() < .5, (r.get_editor_property("FurnitureId"), i)
                     counts.setdefault(r.get_editor_property("FurnitureId"), {})["plant"] = 1
+            rugs_m = M["interaction"]["carry"]["rugs"]
+            for r in chests:
+                for i in r.get_editor_property("RugIndex"):
+                    assert (hand.get_editor_property("RugCentre")[i] - u.Vector(*rugs_m[i]["centre"]["unreal"]) - nudge).length() < .2, i
+                    counts.setdefault(r.get_editor_property("FurnitureId"), {})["rug"] = 1
             result["chests"] = counts
             anchors = {r.get_editor_property("FurnitureId"): r.get_editor_property("Anchor") for r in chests
                        if "-tv-" in r.get_editor_property("FurnitureId") or "laptop" in r.get_editor_property("FurnitureId")}
@@ -420,6 +425,26 @@ def run():
                 assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
             for t, was in things_before.items():
                 assert (thing(t).get_actor_location() - was).length() < .5, t
+            # a turned rug: a spot near its far end along its own length is still on it for the hand (build_hand.py FindSpot's rule)
+            living = next(r for r in chests if r.get_editor_property("FurnitureId") == "f-rug-0-3.9-10.6-0-0")
+            k = living.get_editor_property("RugIndex")[0]
+            yield from layout(53, {living: (chest_homes[living][0], turned(chest_homes[living][1], 30))})
+            yield from seconds(1.0)
+            model = living.get_editor_property("FurnitureActor")
+            home_tf = u.Transform(chest_homes[living][0], chest_homes[living][1], u.Vector(1, 1, 1))
+            end = u.Vector(*rugs_m[k]["centre"]["unreal"]) + u.Vector(rugs_m[k]["half"][0] - 8, rugs_m[k]["half"][1] - 8, 0)  # (a corner)
+            far = model.get_actor_transform().transform_location(home_tf.inverse_transform_location(end))
+            centre, turn = hand.get_editor_property("RugCentre")[k], hand.get_editor_property("RugYaw")[k]
+            dx, dy = far.x - centre.x, far.y - centre.y
+            def on_rug(turn):
+                c, sn = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+                return abs(c * dx - sn * dy) < rugs_m[k]["half"][0] and abs(sn * dx + c * dy) < rugs_m[k]["half"][1]
+
+            result["turned rug"] = {"yaw": turn, "far": str(far), "on": on_rug(turn), "on with the old yaw": on_rug(rugs_m[k]["yaw"])}
+            assert on_rug(turn) and not on_rug(rugs_m[k]["yaw"]), result["turned rug"]  # (the corner leaves the unturned box)
+            yield from layout(54, {living: (chest_homes[living][0], chest_homes[living][1].quaternion())})
+            yield from seconds(1.0)
+            assert abs(hand.get_editor_property("RugYaw")[k] - rugs_m[k]["yaw"]) < .01
             result["lamps"] = sorted(str(t) for r in lamped for t, _, _ in lights(r))
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))
