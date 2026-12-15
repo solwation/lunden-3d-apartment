@@ -1,0 +1,39 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "01-web-spots": [
+      1280,
+      720
+    ],
+    "02-own-spot": [
+      1280,
+      720
+    ],
+    "03-expired": [
+      1280,
+      720
+    ]
+  },
+  "surface": {
+    "point": [
+      287.5,
+      -1006.9,
+      1.2
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "webSpots": 23,
+  "drawCalls": "one InstancedStaticMeshComponent",
+  "instances": 23,
+  "sent": {
+    "returned": true,
+    "packet": "shared\tgf\t272.5\t-966.935925\t1.6\t0.0\t0.0\t1.0\t2\t30"
+  },
+  "afterEcho": 24,
+  "afterExpiry": 0
+}
