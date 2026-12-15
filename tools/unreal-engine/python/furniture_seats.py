@@ -14,14 +14,21 @@ lying on them (src/furnituregroups.js looseOn, src/rearrange.js carry): every th
 a slot and stands on one of the piece's tops where the piece stood (LastFrame) keeps its place on it. Its new pose is
 saved as a placed thing (RememberHome), so a restart, which replays the layout from the export pose, finds it there. Fixed
 decoration on a top that the web carries along but Unreal imports as a level actor of its own (the fruit bowl, src/fruit.js
-FruitBowl.carryable) is listed at build time (Decor) and moves with the piece."""
+FruitBowl.carryable) is listed at build time (Decor) and moves with the piece.
+
+FollowLamps moves the piece's BP_LundenLamp actors (the lighting level's lamp:<id>, src/rearrange.js placePiece: lamp.pos).
+Their light function (stair_lamp.py, #2732) is the plan's visibility from the exported place, so away from it a lamp's light
+casts real shadows instead (the walls stop it; #2952: Unreal may be better than the web's wash), and back home it is masked again."""
 import unreal as u
 
 import player_parts as pp
 
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 BP_ACTOR = u.BlueprintEditorLibrary.get_object_reference_type(u.Actor.static_class())
+MATERIAL = u.BlueprintEditorLibrary.get_object_reference_type(u.MaterialInterface.static_class())
+LAMP = "/Game/Lunden/Lighting/BP_LundenLamp"
 TRANSFORM = u.BlueprintEditorLibrary.get_struct_type(u.Transform.static_struct())
+OWN_TOP = 15.0  # cm under the piece's highest point a top of its own may lie (so the Christmas tree does not own the side table's)
 THING_ABOVE = 30.0  # cm over a top a thing may stand (a fruit in the bowl on the coffee table; assumption)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
@@ -32,12 +39,13 @@ ARRAY = "KismetArrayLibrary:"
 VECTORS = {"SeatEye": "SpotEye", "SeatAim": "SpotAim"}
 TURNS = {"SeatYaw": "SpotYaw", "SeatStartYaw": "SpotStartYaw"}
 INSTANCE_FIELDS = ("SeatIndex", *VECTORS, *TURNS, "SeatRoot", "ExitIndex", "ExitAt", "CatIndex", "CatAt", "CatYaw", "SoftIndex", "SoftAt", "SoftHalf", "TopIndex", "TopAt",
-                   "TopHalf", "TopSpan", "LastFrame", "Decor")
+                   "TopHalf", "TopSpan", "LastFrame", "Decor", "LampTags", "LampAt")
 VARIABLES = {**{n: pp.array(pp.INT) for n in ("SeatIndex", "ExitIndex", "CatIndex", "SoftIndex", "TopIndex")},
              **{n: pp.array(pp.VEC) for n in (*VECTORS, "SeatRoot", "ExitAt", "CatAt", "SoftAt", "SoftHalf", "TopAt", "TopHalf", "TopSpan")},
-             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR),
+             "LastFrame": TRANSFORM, "Decor": pp.array(BP_ACTOR), "LampTags": pp.array(pp.NAME), "LampAt": pp.array(pp.VEC),
+             "LampMasks": pp.array(MATERIAL), "LampsFound": pp.BOOL,
              **{n: pp.array(pp.REAL) for n in (*TURNS, "CatYaw")}}
-FUNCTIONS = ("FollowSeats", "FollowCat", "FollowTops")
+FUNCTIONS = ("FollowSeats", "FollowCat", "FollowTops", "FollowLamps")
 
 
 def build(bp):
@@ -80,6 +88,47 @@ def build(bp):
     write(cat, CAT, "SoftMax", g.op("Add_VectorVector", A=centre, B=half), g, spot)
 
     tops(bp, write)
+    lamps(bp)
+
+
+def lamps(bp):
+    g, _ = pp.function(bp, "FollowLamps")
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("LampTags")), B=0))
+    # (the lighting level streams in on its own: until every lamp is there, try again shortly)
+    found = g.branch(g.op("Not_PreBool", A=g.get("LampsFound")))  # (first: find them and keep their masks)
+    g.set("LampsFound", True)
+    tag, i, done = g.loop(g.get("LampTags"))
+    there = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=there), B=0))
+    g.set("LampsFound", False)
+    g = g.fork(done, 700)
+    absent = g.branch(g.get("LampsFound"))
+    g.fork(absent, 850).run("KismetSystemLibrary:K2_SetTimer", FunctionName="FollowLamps", Time=0.5, bLooping=False)
+    g.run(ARRAY + "Array_Clear", TargetArray=g.get("LampMasks"))
+    tag, i, done = g.loop(g.get("LampTags"))
+    there = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    light = g.pure("Actor:GetComponentByClass", target=g.item(there, 0), ComponentClass="/Script/Engine.PointLightComponent")
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("LampMasks"), NewItem=g.get("LightFunctionMaterial", "/Script/Engine.LightComponent",
+                                                                             g.cast(light, ["CastToActor"], u.Actor.static_class(), u.PointLightComponent.static_class())))
+    g.fork(done, 1000).run("KismetSystemLibrary:K2_SetTimer", FunctionName="FollowLamps", Time=0.01, bLooping=False)  # (now placed)
+    g = g.fork(found, 1100)
+    piece = g.get("FurnitureActor")
+    frame = g.pure("Actor:GetTransform", target=piece)
+    away = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=piece),
+                                                                  V2=g.get("HomeLocation")), B=0.5),
+                B=g.op("Not_PreBool", A=g.op("EqualEqual_RotatorRotator", A=g.pure("Actor:K2_GetActorRotation", target=piece),
+                                             B=g.get("HomeRotation"), ErrorTolerance=0.01)))
+    tag, i, _ = g.loop(g.get("LampTags"))
+    lamp = g.item(g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag), 0)
+    g.run("Actor:K2_SetActorLocation", target=lamp, NewLocation=g.op("TransformLocation", T=frame, Location=g.item(g.get("LampAt"), i)),
+          bSweep=False, bTeleport=True)
+    light = g.cast(g.pure("Actor:GetComponentByClass", target=lamp, ComponentClass="/Script/Engine.PointLightComponent"),
+                   ["CastToActor"], u.Actor.static_class(), u.PointLightComponent.static_class())
+    g.run("LightComponentBase:SetCastShadows", target=light, bNewValue=away)
+    home = g.branch(away)
+    g.run("LightComponent:SetLightFunctionMaterial", target=light)  # (none)
+    h = g.fork(home, 1300)
+    h.run("LightComponent:SetLightFunctionMaterial", target=light, NewLightFunctionMaterial=h.item(h.get("LampMasks"), i))
 
 
 def fitted(g, frame, yaw, at, half_at_home):
@@ -180,7 +229,7 @@ def props(row, model, measurements, low, high, by_id=None):
     surfaces = measurements["interaction"]["carry"]["surfaces"]
     top_rows = [(i, [(a + b) / 2 for a, b in zip(s["min"]["unreal"], s["max"]["unreal"])], s) for i, s in enumerate(surfaces)]
     top_rows = [(i, at, u.Vector((s["max"]["unreal"][0] - s["min"]["unreal"][0]) / 2, (s["max"]["unreal"][1] - s["min"]["unreal"][1]) / 2, 0))
-                for i, at, s in top_rows if on(at)]
+                for i, at, s in top_rows if on(at) and abs(local(at).z - high.z) <= OWN_TOP]
     carried = {c["id"] for c in measurements["interaction"]["carry"]["items"]}
 
     def under(actor, parent):  # (a part attached to the piece moves already)
@@ -201,7 +250,10 @@ def props(row, model, measurements, low, high, by_id=None):
         for component in actor.get_components_by_class(u.SceneComponent):
             component.set_mobility(u.ComponentMobility.MOVABLE)
     quarter = round(turn / 90) % 2 == 1  # (the export's pieces stand square to the plan)
-    return {"TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
+    pieces = {r["id"] for r in measurements["furnishing"]["items"]}  # (the upper wall lamp's light is its own piece's, not _2 of the lower)
+    lights = [l for l in measurements.get("lights", []) if l["id"] == row["id"] or (l["id"].startswith(row["id"] + "_") and l["id"] not in pieces)]
+    return {"LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
+            "TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
             "TopSpan": [u.Vector(h.y, h.x, 0) if quarter else h for _, _, h in top_rows], "LastFrame": home, "Decor": decor,
             "ExitIndex": [j for j, _ in exits], "ExitAt": [local(at) for _, at in exits],
             "CatIndex": sits, "CatAt": [local(places["cm"][i]) for i in sits], "CatYaw": [places["yaw"][i] - turn for i in sits],

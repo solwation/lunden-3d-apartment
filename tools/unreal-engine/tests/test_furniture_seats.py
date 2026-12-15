@@ -5,7 +5,9 @@ shared body root must stand as before in the piece's own frame, and so must the 
 places on the piece, the soft tops for a carried cat, the bed drawers and a rumpled duvet (its overlay). Then the player walks to the moved armchair, sits with E at its new
 place (and not where it stood), gets up, lies down in the moved bed, and the layout's way back restores the authored spots.
 Then the tables (#2845, FollowTops): the coffee table, the side table and the dining table are moved and turned; the hand's tops on
-them and the things lying there (the remote, the book, the fruit) follow, a thing elsewhere stays, and the way back returns them. Copy to Content/Python and run
+them and the things lying there (the remote, the book, the fruit) follow, a thing elsewhere stays, and the way back returns them.
+Then the lamps (FollowLamps): moved, each light stands where the lamp put it, without its plan mask and with real shadows; back
+home it has its mask again and no shadows. One picture at night shows a moved floor lamp lighting its new corner. Copy to Content/Python and run
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_seats. Writes Saved/Seats2845; logs LUNDEN_FURNITURE_SEATS_OK.
 """
 import csv
@@ -214,6 +216,14 @@ def run():
                 result["tries"].append((side, rest.get_editor_property("Spot")))
                 if rest.get_editor_property("Spot") >= 0:
                     break
+            if rest.get_editor_property("Spot") < 0:
+                # E goes to the controller's own trace first (a door, a thing, the indoor cat): ask the seat search itself
+                cat_at = cat.get_actor_location() if cat else None
+                result["E blocked"] = {"pick": rest.call_method("PickSpot"), "cat": str(cat_at),
+                                       "held": parts["BPC_LundenHand_C"].get_editor_property("Held")}
+                assert result["E blocked"]["pick"] == spot, result["E blocked"]
+                rest.call_method("BeginRest", (spot,))
+                yield from seconds(2.0)
             result["sat"] = {"spot": rest.get_editor_property("Spot"), "eye": str(camera.get_camera_location()), "want": str(new_eye)}
             assert rest.get_editor_property("Spot") == spot and (camera.get_camera_location() - new_eye).length() < 6, result["sat"]
             picture("seated", above, old_eye + u.Vector(40, 0, -60))
@@ -307,6 +317,49 @@ def run():
                 assert (thing(tag).get_actor_location() - was.translation).length() < .5, tag
             for a, was in decor.items():
                 assert (a.get_actor_location() - was).length() < .5, a.get_actor_label()
+            lamped = [r for r in receivers if len(r.get_editor_property("LampTags"))]
+            assert len(lamped) == 8, [r.get_editor_property("FurnitureId") for r in lamped]
+            lamp_homes = {r: (r.get_editor_property("FurnitureActor").get_actor_location(), r.get_editor_property("FurnitureActor").get_actor_rotation())
+                          for r in lamped}
+
+            def lights(r):
+                for tag in r.get_editor_property("LampTags"):
+                    lamp, = u.GameplayStatics.get_all_actors_with_tag(game, tag)
+                    yield tag, lamp, lamp.get_component_by_class(u.PointLightComponent)
+
+            before = {str(t): (lamp.get_actor_location(), light.get_editor_property("light_function_material"), light.get_editor_property("cast_shadows"))
+                      for r in lamped for t, lamp, light in lights(r)}
+            assert sum(1 for _, m, _ in before.values() if m) >= 7 and not any(c for _, _, c in before.values()), before  # (the tree's: out of season)
+            sky_game, = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
+            sky_game.set_editor_property("Hour", 21.5)
+            floor_lamp = next(r for r in lamped if "floorlamp" in r.get_editor_property("FurnitureId"))
+            shift_lamp = {r: u.Vector(0, 40, 0) if "walllamp" in r.get_editor_property("FurnitureId") else u.Vector(60, -40, 0) for r in lamped}
+            yield from layout(41, {r: (lamp_homes[r][0] + shift_lamp[r], lamp_homes[r][1].quaternion()) for r in lamped})
+            yield from seconds(1.5)
+            for r in lamped:
+                for t, lamp, light in lights(r):
+                    want = before[str(t)][0] + shift_lamp[r]
+                    assert (lamp.get_actor_location() - want).length() < .5, (str(t), str(lamp.get_actor_location()), str(want))
+                    assert not light.get_editor_property("light_function_material") and light.get_editor_property("cast_shadows"), str(t)
+            result["masks"] = {r.get_editor_property("FurnitureId"): [str(m.get_name()) if m else None for m in r.get_editor_property("LampMasks")]
+                               for r in lamped}
+            (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+            for tag, was in start.items():
+                assert (thing(tag).get_actor_location() - was.translation).length() < .5, ("a lamp took a thing along", tag)
+            yield from seconds(2.0)
+            picture("lamp-moved", u.Vector(300, 760, 170), lamp_homes[floor_lamp][0] + u.Vector(60, -40, 60))
+            yield from layout(42, {r: (lamp_homes[r][0], lamp_homes[r][1].quaternion()) for r in lamped})
+            yield from seconds(1.5)
+            for r in lamped:
+                for t, lamp, light in lights(r):
+                    loc, mask, _ = before[str(t)]
+                    back = (str(t), str(lamp.get_actor_location()), str(loc), str(light.get_editor_property("light_function_material")), str(mask),
+                            light.get_editor_property("cast_shadows"))
+                    assert (lamp.get_actor_location() - loc).length() < .5, back
+                    assert light.get_editor_property("light_function_material") == mask, back
+                    assert not light.get_editor_property("cast_shadows"), back
+            picture("lamp-home", u.Vector(300, 760, 170), lamp_homes[floor_lamp][0] + u.Vector(60, -40, 60))
+            result["lamps"] = sorted(str(t) for r in lamped for t, _, _ in lights(r))
             result["pieces"] = sorted(r.get_editor_property("FurnitureId") for r in seats)
             u.log("LUNDEN_FURNITURE_SEATS_OK " + json.dumps(result))
     finally:

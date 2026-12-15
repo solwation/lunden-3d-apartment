@@ -1,4 +1,5 @@
 [
+  {"id": 1966, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går lamporna och julgranen att flytta, och ljuset följer med.", "issues": [2845]},
   {"id": 1965, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går borden att flytta, och det som står på dem följer med.", "issues": [2845]},
   {"id": 1964, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går soffan och sängarna att flytta, och du kan sitta och sova där de står.", "issues": [2845]},
   {"id": 1963, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går fåtöljen, pallarna och stolarna att flytta, och du kan sätta dig där de står.", "issues": [2845]},
