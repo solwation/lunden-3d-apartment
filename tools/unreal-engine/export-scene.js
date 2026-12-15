@@ -1412,6 +1412,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
     atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, taps: measurements.interaction.taps });
   if (loose.flashlight) measurements.interaction.flashlight = flashlightRow(loose.flashlight, lightsInfo.materialKeys);
+  // #2855: the poster rules src/posters.js spot() keeps that are not in the geometry: each level's wall outlines (onWall,
+  // DRAWING.wallGap; Unreal x = web x, y = web z, in cm), the material keys of a surface whose underside takes a drawing
+  // (posterCeiling: the top bunk's base, #199) and DRAWING.maxPosted
+  if (wanted.includes('l1007')) {
+    const ceilingKeys = new Set();
+    for (const [m, keys] of lightsInfo.materialKeys ?? []) if (m.userData?.posterCeiling) for (const k of keys) ceilingKeys.add(k);
+    if (!ceilingKeys.size) throw Error('No posterCeiling material (the top bunk\'s base) in the L1007 export');
+    measurements.interaction.drawings = {
+      wallGap: r4(100 * C.DRAWING.wallGap), maxPosted: C.DRAWING.maxPosted, ceilingKeys: [...ceilingKeys].sort(),
+      walls: world.levels.map((l) => (l.wallSegments ?? []).map(([ax, az, bx, bz]) => [ax, az, bx, bz].map((v) => r4(100 * v)))),
+      source: 'src/posters.js spot/onWall (DRAWING.wallGap, maxPosted), src/furniture.js bunkBase posterCeiling, src/world.js wallSegments',
+    };
+  }
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
