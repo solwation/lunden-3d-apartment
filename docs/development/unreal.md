@@ -2221,7 +2221,8 @@ spots and the vacuum's suction. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/
   own dust rule (a reachable floor spot within `dust.wall` of a wall, `player.isFree` with `LIFE_MESS.margin`) sampled on
   a 20 cm grid, at most eight per room and level, each with its room.
 - **Spots.** `BP_LundenMess` keeps `Kinds`, `Locs`, `Amts`, `Rots`, `Rooms` and `Surfs` (0 floor, 1 worktop, 2 table) and
-  draws each spot as a plane of its kind's pool (48 crumbs, 32 dust; hidden while unused), a fuller one bigger (`redraw`).
+  draws each spot as a plane of its kind's pool (48 crumbs, 32 dust; hidden while unused), a fuller one bigger (`redraw`;
+  a floor spot 2 cm over the floor height, `FLOOR_LIFT_CM`, the imported floor finish is 1.7 cm thick).
   `AddMess(Kind, Location, Amount, Room, Surf)` is `add`: a spot of the kind within `mergeCm` on the same height grows,
   else a new one, else (the kind full) the nearest one grows. It is the hook for the eating flows (bites, the board, the
   bread bag), which are not ported yet. `Dust()` is `dust`: every `dust.every` s of play (`DustTick`) one bit at a random

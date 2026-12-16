@@ -194,13 +194,13 @@ def run():
         d = [s["at"] for s in late if s["at"][2] < FLOOR + 100][-1]
         try:  # (diagnostic: the imported floor's top under the spot, cm)
             hit = u.SystemLibrary.line_trace_single(world, u.Vector(d[0], d[1], d[2] + 60), u.Vector(d[0], d[1], d[2] - 20),
-                                                    u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn], u.DrawDebugTrace.NONE, True)
+                                                    u.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [pawn], u.DrawDebugTrace.NONE, True)
             report["floorUnderDust"] = [str(v) for v in hit.to_tuple()[:6]] if hit else None
         except Exception as error:  # noqa: BLE001
             report["floorUnderDust"] = repr(error)
         if RHI:
             d = [s["at"] for s in late if s["at"][2] < FLOOR + 100][-1]  # (the entry level: no rug over it)
-            photo(world, u.Vector(d[0] + 30, d[1] + 30, d[2] + 140), u.Vector(*d), "dust-floor")
+            photo(world, u.Vector(d[0] + 5, d[1] + 5, d[2] + 120), u.Vector(*d), "dust-floor")
         check("dust lies on a floor", all(abs(s["at"][2] - FLOOR) < 1 or s["at"][2] > FLOOR + 200 for s in late), late=late)
         # 3. crumbs through the hook: on the kitchen worktop (the surface nearest the sink's area) and on the floor
         tops = [(s["min"]["unreal"], s["max"]["unreal"]) for s in SURFACES]

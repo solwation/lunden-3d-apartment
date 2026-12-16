@@ -47,7 +47,7 @@ K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.mess."
-FLOOR_LIFT_CM = 1.5  # a floor spot is drawn this far over the level's floor height (the imported floor finish; our pick)
+FLOOR_LIFT_CM = 2.0  # a floor spot is drawn this far over the level's floor height: the imported floor finish is 1.7 cm (#2900 PIE trace)
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),

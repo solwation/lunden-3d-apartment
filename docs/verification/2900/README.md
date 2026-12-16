@@ -2,8 +2,8 @@
 
 - `unreal-crumbs-worktop.png` / `web-crumbs-worktop.png`: two crumbs added 8 cm apart on the kitchen worktop beside the
   sink, merged into one spot of amount 0.5 (eye 60 cm west, 60 cm south and 70 cm above it).
-- `unreal-dust-floor.png` / `web-dust-floor.png`: a dust spot thrown by the real Tick on the entry level (eye 30 cm east and
-  south, 1.4 m above it). The web picture puts the same spots (from `unreal-result.json`) into the web's `Mess`.
+- `unreal-dust-floor.png` / `web-dust-floor.png`: a dust spot thrown by the real Tick on the entry level (eye 5 cm east and
+  south, 1.2 m above it). The web picture puts the same spots (from `unreal-result.json`) into the web's `Mess`.
 - `unreal-vacuum-before.png` / `unreal-vacuum-after.png`: the running vacuum in the hand, its head on the floor, before and
   after walking with W over a floor crumb spot 70 cm ahead (seen from the side, 1.1 m away and 0.9 m up). No web picture:
   the web's held vacuum is drawn in the player's own view only.
