@@ -239,6 +239,11 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   delivered, close the issue even if no root cause is proven, instead of keeping it open or `blocked` while waiting
   for new reports. State in the closing comment what was done and that nothing is proven; a later crash report
   becomes a new issue linking back.
+  **General rule (user, 2026-12-16):** close what we believe is fixed. Never keep an issue open, blocked or
+  waiting for a manual inspection, a packaged-build/release check, a physical-input check or the user's own test once
+  the fix is delivered and the checks an agent can run pass; say in the closing comment what was not tested.
+  The user opens a new issue if it does not work. Remaining *work* (unported parts, unpushed checkpoints) still keeps
+  an issue open; a remaining *check* does not.
 - **Risk-based verification (user, 2026-10-21):** choose 2–3 sufficient checks before work; stop when they pass.
   Docs-only changes need diff/link/contradiction review, no browser or triangle counts. Local behaviour needs a
   relevant component and affected route/view; wider profiles need concrete global risk. Reuse source-bound green
