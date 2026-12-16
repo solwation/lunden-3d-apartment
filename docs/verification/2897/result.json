@@ -1,0 +1,99 @@
+{
+  "source": "14951d9bbd5905ef7e35c7c98be170bc1db89f42",
+  "hatch": "furn_mailbox_hatch__2",
+  "checks": [
+    {
+      "check": "a fresh profile: the hatch is shut",
+      "ok": true
+    },
+    {
+      "check": "the shut hatch is aimed at, not the binoculars behind it",
+      "ok": true,
+      "aimed": "None"
+    },
+    {
+      "check": "E folds the hatch down",
+      "ok": true
+    },
+    {
+      "check": "E takes the binoculars",
+      "ok": true,
+      "aimed": "None"
+    },
+    {
+      "check": "right mouse raises the binoculars at the middle step",
+      "ok": true,
+      "fov": 31.451501846313477,
+      "normal": 104.50486755371094
+    },
+    {
+      "check": "the wheel up steps to the next magnification",
+      "ok": true,
+      "fov": 15.929571151733398
+    },
+    {
+      "check": "the wheel down steps down to the smallest",
+      "ok": true,
+      "fov": 60.02446746826172
+    },
+    {
+      "check": "right mouse lowers them: the ordinary view and look speed",
+      "ok": true,
+      "fov": 104.50486755371094,
+      "normal": 104.50486755371094
+    },
+    {
+      "check": "after a restart the hatch is still open",
+      "ok": true
+    },
+    {
+      "check": "after a restart the binoculars are still carried",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_binoculars' (0x000002729812F500) Class 'Actor'>"
+    },
+    {
+      "check": "E at their place puts the binoculars back in the box",
+      "ok": true,
+      "at": [
+        3950.0,
+        -13260.000610351562,
+        824.4673728942871
+      ],
+      "home": [
+        3950.0,
+        -13260.000610351562,
+        824.4673728942871
+      ]
+    },
+    {
+      "check": "E shuts the hatch again",
+      "ok": true
+    },
+    {
+      "check": "after a second restart the hatch is still shut",
+      "ok": true
+    }
+  ],
+  "pictures": {
+    "hatch-shut.png": [
+      1014,
+      550
+    ],
+    "hatch-open.png": [
+      1014,
+      550
+    ],
+    "binoculars-held.png": [
+      1014,
+      550
+    ],
+    "binoculars-4x.png": [
+      1014,
+      550
+    ],
+    "binoculars-8x.png": [
+      1014,
+      550
+    ]
+  }
+}
