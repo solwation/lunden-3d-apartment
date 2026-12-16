@@ -88,7 +88,11 @@ def fur_step(master, fur):
     lie = node(u.MaterialExpressionVectorParameter, 1, parameter_name="FurDir", default_value=u.LinearColor(-1, 0, -0.55, 0))
     world = node(u.MaterialExpressionTransform, 2, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                  transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-    pins = {"C": (colour, out), "P": (node(u.MaterialExpressionPreSkinnedPosition, 3), ""), "D": (lie, ""),
+    # the pre-skinned position exists only in the vertex shader: interpolated to the pixel shader
+    bind = node(u.MaterialExpressionVertexInterpolator, 3)
+    if not edit.connect_material_expressions(node(u.MaterialExpressionPreSkinnedPosition, 3), "", bind, "VS"):
+        raise RuntimeError("Could not interpolate the pre-skinned position")
+    pins = {"C": (colour, out), "P": (bind, "PS"), "D": (lie, ""),
             "N": (node(u.MaterialExpressionVertexNormalWS, 4), ""), "V": (node(u.MaterialExpressionCameraVectorWS, 5), ""),
             "S": (node(u.MaterialExpressionCollectionParameter, 6, collection=weather, parameter_name="SunDir"), ""),
             "M": (node(u.MaterialExpressionCollectionParameter, 7, collection=weather, parameter_name="MoonDir"), ""),
