@@ -1182,8 +1182,7 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   `Apply` refuse to shut, and the HUD's use prompt shows "Skjut in lådorna först" instead of "E · Använd" while such a
   door is aimed at. `test_storage` presses E on both doors with a drawer out and again with it in. Unlike the web, a
   drawer still sliding in no longer blocks (its `TargetOpen` is already false). *Not yet:* a drawer opens only with its
-  door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds, light and door alarm, the dishwasher's racks, the bins under the
-  sink, the cutting board's place and the web's `cleanOnly` rule.
+  door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds, light and door alarm, the dishwasher's racks, the cutting board's place and the web's `cleanOnly` rule.
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
@@ -2169,6 +2168,42 @@ tools/browsertest.sh node tools/unreal-engine/tests/tasks-web.cjs http://localho
 copy tools\unreal-engine\tests\test_chores.py unreal\Lunden\Content\Python\   (#2646, untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_chores -WithRhi
 dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Chore   (+ LUNDEN_TEST_UE_EDITOR, LUNDEN_TEST_CHORES_LIVE=1: live)
+```
+
+## Rubbish: the bins under the sink, the tied bag and the drop-off (#2898)
+
+The web sorts rubbish into three bins under the sink (`src/waste.js`, `src/cooking.js` `throwAway`, `src/stores.js`
+`sinkBins` / `binsFood` / `binsPack`), ties a full bin's bag and carries it to the portik's drop-off. `build_waste.py`
+ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen/Waste/`,
+`Generated/Kitchen/Level_l1007_waste`, `export-waste.js`, `python/waste_hand.py` and `tests/test_waste.py`.
+
+- **Export (rows only).** `measurements.json` `interaction.waste`: per sort (food / Matavfall, package / Förpackningar,
+  rest / Restavfall, the order of every array) the bin's base, axes and size (the bodies are the sink cabinet's own boxes,
+  already exported), ITEMS `label`, `capacity`, `fullText`, the bag and heap colours (`lifemodels.js`), the tied bag's held
+  pose and hand (`ITEMS.rubbishBag.held`, rooted at the bag's body), the drop-off containers (`LIFE_WASTE.dropoff`,
+  `buildDropoff`), `LIFE.rules.strictSorting`, the volumes and the refusal texts.
+- **Actor.** `BP_LundenWaste` draws each bin's bag rim and heap (engine shapes, the heap rising with the amount as
+  `lifemodels.js` `bin`), a pick box at each bin's opening, three bags (one per sort, carry items `waste-bag-<sort>`,
+  hidden while empty) and the three containers (body, coloured lid, collision, pick box).
+- **Hand.** `waste_hand.py` calls `UseWaste(Hit, Held, HasHeld)` in `BPC_LundenHand.TryUse` after the drinks. Waste into a
+  bin: a held thing is waste while it has the actor tag `waste:food`, `waste:package` or `waste:rest` (the hook for the
+  empty milk carton, #2912, and later waste); refusals "Det där ska inte slängas", "Sätt i en ny påse först",
+  "Det där → Förpackningar" (strict sorting) and the bin's `fullText`; `Gone` sends the thing home. A free hand at a bin
+  with something in it ties the bag: the bag of that sort takes the amount and parts (moved), the hand takes it
+  (`TryTake`), the bin is left without a bag; at a bin without a bag E puts a new one in. At a container: only a bag
+  ("Bara soppåsar här"), its own category while sorting is strict ("Förpackningspåsen → Förpackningar"), then the bag is
+  emptied, sent home and hidden, and `RubbishOut` counts once; a free hand gets "Här lämnar du soppåsarna".
+- **Save.** `KitchenValues` keep `l1007.waste.<sort>.amount`, `.nobag`, `.bag`, `.part.<kind>` and `.bagpart.<kind>`
+  (missing = 0). The hand's save keeps a bag's place.
+- **Not yet (deviations).** One bag per sort can be out at a time ("Bär ut den förra påsen först"; the web makes a new
+  bag each time); the bags do not go into a pocket; no lid animation or sounds; no labels on the bins; no wrong-bin text
+  with the thing's own name ("Det där" instead); `resetKitchen.rubbish` (`CompleteGoal`) and the room's shared state
+  (`src/lifeshare.js`) are not ported; no real waste in the game yet besides the hook (#2912's carton).
+
+```text
+node tools/unreal-engine/export-world.mjs (interaction.waste)
+run-python.ps1 tools/unreal-engine/python/build_waste.py [--force | --check]   then build_hand.py and compose_world.py
+run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_waste
 ```
 
 ## Washing up by hand (#2651)

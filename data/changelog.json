@@ -1,4 +1,5 @@
 [
+  {"id": 2000, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går soporna att sortera i de tre kärlen under diskbänken, och påsen kan knytas ihop och bäras ut till behållarna i portiken.", "issues": [2898]},
   {"id": 1999, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet lutar vattenkannan när du vattnar, vattnet rinner synligt ner i krukan och det låter, och kannan går att ställa tillbaka på sin plats.", "issues": [2894]},
   {"id": 1998, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet går den gula brevlådans lucka att öppna, och kikaren i den kan tas med.", "issues": [2897]},
   {"id": 1997, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet står krukorna i fönstren, och när du vattnar dem mörknar jorden och bladen piggnar till.", "issues": [2893]},

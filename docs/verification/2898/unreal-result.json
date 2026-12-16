@@ -1,0 +1,35 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "every bin starts empty with its bag, no bag out",
+    "the bags are hidden until tied",
+    "the sink cabinet's doors open",
+    "normal E takes the cheese",
+    "strict sorting refuses a package at Matavfall, it stays in the hand",
+    "E at F\u00f6rpackningar throws it in: amount +2, one package part, the hand free",
+    "the throw is saved at once",
+    "E with a free hand ties the bag: in the hand with the amount and parts, the bin empty without a bag",
+    "the tied bag shows",
+    "the bag is no waste for a bin",
+    "the bag is put down",
+    "E at the bin without a bag puts a new one in",
+    "after a restart the bins and the bag are as they were",
+    "the bag is out where it was put down",
+    "the coffee value survives the waste's writes",
+    "E takes the bag again",
+    "the food container refuses the package bag",
+    "the package container takes it: emptied once, the hand free, the bag hidden",
+    "the emptied bag is saved"
+  ],
+  "doors": 4,
+  "putDown": [
+    [
+      "int_diskmaskinen_l0_x495_z140 use",
+      65
+    ],
+    [
+      "L1007 collision col_l0_x288_z635_ym10",
+      -1
+    ]
+  ]
+}

@@ -90,6 +90,16 @@ def photo(world, where, target, name):
     export_png(u.RenderingLibrary.export_render_target, world, rt, OUT, name, 960, 600)
 
 
+def hidden(actor):
+    """AActor::bHidden (SetActorHiddenInGame)."""
+    for name in ("hidden", "bHidden"):
+        try:
+            return bool(actor.get_editor_property(name))
+        except Exception:
+            continue
+    return bool(actor.is_hidden_ed())
+
+
 def vec(values):
     return u.Vector(*values)
 
@@ -202,7 +212,7 @@ def run():
         s = state(waste)
         check("every bin starts empty with its bag, no bag out", s["Amount"] == [0, 0, 0] and s["NoBag"] == [False] * 3
               and s["BagAmount"] == [0, 0, 0])
-        check("the bags are hidden until tied", all(b.is_hidden() for b in waste.get_editor_property("Bags")))
+        check("the bags are hidden until tied", all(hidden(b) for b in waste.get_editor_property("Bags")))
         report["doors"] = open_sink(world)
         check("the sink cabinet's doors open", report["doors"] >= 1)
         yield from seconds(world, 1.2)
@@ -247,7 +257,7 @@ def run():
               hand.get_editor_property("HeldActor") == bag and s["BagAmount"][PACKAGE] == 2
               and s["BagParts"][PACKAGE * 3 + PACKAGE] == 1 and s["Amount"][PACKAGE] == 0
               and s["Parts"][PACKAGE * 3 + PACKAGE] == 0 and s["NoBag"][PACKAGE], state=s)
-        check("the tied bag shows", not bag.is_hidden())
+        check("the tied bag shows", not hidden(bag))
         if RHI:
             eye = pc.player_camera_manager.get_camera_location()
             photo(world, eye + u.Vector(0, 0, 5) - front_of(bins[1]) * 25, bag.get_actor_location(), "bag-in-hand")
@@ -255,12 +265,22 @@ def run():
         yield from press(world, pc)
         check("the bag is no waste for a bin", hand.get_editor_property("HeldActor") == bag
               and waste.get_editor_property("LastRefusal") == SPEC["texts"]["notWaste"])
-        # put the bag down on the kitchen floor in front of the sink
-        down = vec(bins[1]["base"]) + front_of(bins[1]) * 80 + u.Vector(-front_of(bins[1]).y, front_of(bins[1]).x, 0) * 45
-        down.z = floor
-        yield from look(world, pawn, pc, (down.x + front_of(bins[1]).x * 90, down.y + front_of(bins[1]).y * 90), floor, down)
-        yield from press(world, pc)
-        check("the bag is put down", hand.get_editor_property("Held") < 0 and not bag.is_hidden())
+        # put the bag down on the kitchen floor in front of the sink (a few spots: the first the hand accepts)
+        f = front_of(bins[1])
+        tries = []
+        for out, across in ((80, 45), (80, -45), (100, 0), (70, 70), (70, -70), (120, 30)):
+            down = vec(bins[1]["base"]) + f * out + u.Vector(-f.y, f.x, 0) * across
+            down.z = floor
+            yield from look(world, pawn, pc, (down.x + f.x * 80, down.y + f.y * 80), floor, down)
+            hand.call_method("Look")
+            hit = hand.get_editor_property("HitActor")
+            yield from press(world, pc)
+            tries.append((hit.get_actor_label() if hit else None, hand.get_editor_property("Held")))
+            if hand.get_editor_property("Held") < 0:
+                break
+        report["putDown"] = tries
+        check("the bag is put down", hand.get_editor_property("Held") < 0 and not hidden(bag), tries=tries,
+              refusal=waste.get_editor_property("LastRefusal"))
         placed = bag.get_actor_location()
         yield from at_bin(world, pawn, pc, hand, waste, PACKAGE)
         yield from press(world, pc)
@@ -274,7 +294,7 @@ def run():
         check("after a restart the bins and the bag are as they were",
               s["Amount"] == [0, 0, 0] and s["NoBag"] == [False] * 3 and s["BagAmount"] == [0, 2, 0]
               and s["BagParts"][PACKAGE * 3 + PACKAGE] == 1, state=s)
-        check("the bag is out where it was put down", not bag.is_hidden() and bag.get_actor_location().distance(placed) < 5,
+        check("the bag is out where it was put down", not hidden(bag) and bag.get_actor_location().distance(placed) < 5,
               at=str(bag.get_actor_location()), placed=str(placed))
         check("the coffee value survives the waste's writes", abs(saved_values().get(COFFEE_WATER, 0) - .25) < .001)
         bag_grab = one(world, "carry:waste-bag-package")
@@ -308,7 +328,7 @@ def run():
         s = state(waste)
         check("the package container takes it: emptied once, the hand free, the bag hidden",
               s["BagAmount"] == [0, 0, 0] and waste.get_editor_property("RubbishOut") == 1
-              and hand.get_editor_property("Held") < 0 and bag.is_hidden(), state=s)
+              and hand.get_editor_property("Held") < 0 and hidden(bag), state=s)
         check("the emptied bag is saved", saved_values().get("l1007.waste.package.bag") == 0)
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_WASTE_TEST " + json.dumps(report))
