@@ -32,7 +32,7 @@ const [site, out] = process.argv.slice(2);
       let target, back = 1.2;
       const n = lower.normal;
       if (setup === 'rack') target = anchor('dwLower', 0);
-      else { lower.toggle(); run(0.8); door.toggle(); run(1.2); D.start(); run(1.2); target = D.where().setY(D.spot.position.y + 0.45); back = 0.9; }
+      else { for (const o of [lower, door]) { o.isOpen = false; o.t = 0; o.pose(0); } run(0.2); D.start(); run(1.2); target = D.where().setY(D.spot.position.y + 0.45); back = 0.9; }
       const eye = [target.x + n.x * back, 1.6, target.z + n.z * back];
       player.spawn(eye[0], eye[2], 0); step(0); step(0);
       const look = () => { camera.position.set(...eye); camera.lookAt(target); };

@@ -1,0 +1,75 @@
+{
+  "rack": {
+    "eye": [
+      3.6737,
+      1.6,
+      1.1899000000000002
+    ],
+    "target": [
+      4.8737,
+      0.28700000000000003,
+      1.1899000000000002
+    ],
+    "programme": null,
+    "plates": [
+      {
+        "id": "plate#1",
+        "clean": "dirty",
+        "place": {
+          "at": "slot",
+          "store": "dwLower",
+          "slot": 0
+        }
+      },
+      {
+        "id": "plate#2",
+        "clean": "dirty",
+        "place": {
+          "at": "slot",
+          "store": "dwLower",
+          "slot": 1
+        }
+      }
+    ]
+  },
+  "running": {
+    "eye": [
+      3.9812,
+      1.6,
+      1.3998
+    ],
+    "target": [
+      4.8812,
+      0.453,
+      1.3998
+    ],
+    "programme": {
+      "s": "running",
+      "left": 58.8,
+      "ids": [
+        "plate#1",
+        "plate#2"
+      ]
+    },
+    "plates": [
+      {
+        "id": "plate#1",
+        "clean": "dirty",
+        "place": {
+          "at": "slot",
+          "store": "dwLower",
+          "slot": 0
+        }
+      },
+      {
+        "id": "plate#2",
+        "clean": "dirty",
+        "place": {
+          "at": "slot",
+          "store": "dwLower",
+          "slot": 1
+        }
+      }
+    ]
+  }
+}

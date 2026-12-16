@@ -136,7 +136,7 @@ def fixtures(bp, me):
     g, _ = pp.function(bp, "FindFixtures")
     g.set("Door", first_tagged(g, g.get("DoorTag")))
     for part in ("Panel", "Led"):
-        g.run("Actor:K2_AttachToActor", target=g.get(part), ParentActor=g.get("Door"), SocketName="None", LocationRule="KeepWorld",
+        g.run("Actor:K2_AttachToActor", target=g.get(part), ParentActor=g.get("Door"), LocationRule="KeepWorld",
               RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     tag, k, done = g.loop(g.get("RackTags"))
     put(g, "Racks", k, first_tagged(g, tag))
@@ -540,11 +540,11 @@ def build_level(cls, spec, signature):
     normal = spec["normal"]
     axis = max(range(3), key=lambda k: abs(normal[k]))
     centre, half = list(panel["centre"]), [max(1.0, h) for h in panel["halfCm"]]
-    # the box reaches PROUD cm out of the door's own use box (the door is shut at the level start), so the view trace meets
-    # the panel before the door
+    # the box reaches PROUD cm out of both faces of the door's own use box (the door is shut at the level start), so the view
+    # trace meets the panel before the door, also from above while the door is down (its outer face then looks at the floor)
     sign = 1 if normal[axis] > 0 else -1
     (door_centre, door_half) = spec["doorFace"]
-    back, front = centre[axis] - sign * half[axis], door_centre[axis] + sign * (door_half[axis] + PROUD)
+    back, front = (door_centre[axis] + k * sign * (door_half[axis] + PROUD) for k in (-1, 1))
     centre[axis], half[axis] = (back + front) / 2, abs(front - back) / 2
     pick = visibility_pick(actors, actor, "Dishwasher panel", "dishwasher:panel", centre, half)
     light = light_material(signature)
