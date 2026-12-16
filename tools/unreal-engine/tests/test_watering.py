@@ -69,7 +69,7 @@ def press(world, pc, key="E"):
     yield from seconds(world, .3)
 
 
-def photo(world, where, angle, name):
+def photo(world, where, angle, name, hide=(), fov=48.0, keep=None):
     view = one(world, "test:2342-camera")
     view.set_actor_location_and_rotation(where, angle, False, True)
     comp = view.capture_component2d
@@ -78,7 +78,13 @@ def photo(world, where, angle, name):
     pawn = u.GameplayStatics.get_player_character(world, 0)
     comp.set_editor_properties({"texture_target": target, "always_persist_rendering_state": True,
                                 "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
-                                "hidden_actors": [view, pawn], "fov_angle": 48.0})
+                                "hidden_actors": [view, pawn, *hide], "fov_angle": fov})
+    comp.clear_hidden_components()
+    if keep is not None:  # (#2894: the pawn's other parts hidden, `keep` (the stream, a pawn component) shown)
+        comp.set_editor_property("hidden_actors", [a for a in comp.get_editor_property("hidden_actors") if a != pawn])
+        for part in pawn.get_components_by_class(u.PrimitiveComponent):
+            if part != keep:
+                comp.hide_component(part)
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(24):
         comp.capture_scene()
@@ -219,6 +225,40 @@ def run():
                          time.monotonic() + 20, "The pour did not finish")
         yield from seconds(world, .1)
 
+    def press_until(done, label, tries=3):
+        # an E press that a loaded editor drops is pressed again (state, not a fixed delay, decides)
+        for _ in range(tries):
+            yield from press(world, pc)
+            try:
+                yield from until(done, time.monotonic() + 2, label)
+                return
+            except RuntimeError:
+                u.log_warning(f"LUNDEN_2894_RETRY {label}: held={hand.get_editor_property('HeldActor')} "
+                              f"pouring={care.get_editor_property('Pouring')} ml={care.get_editor_property('WaterMl')} "
+                              f"hit={hand.get_editor_property('HitActor')} held={hand.get_editor_property('Held')}")
+        raise RuntimeError(label)
+
+    def pour_photo(care, can, plant, name):
+        # mid-pour, over the player's shoulder, without the player's body and arm (the zamioculcas stands in a corner
+        # behind a bar cabinet, so the picture is taken at the palm; docs/verification/2894/web-shots.cjs: the same pose)
+        yield from until(lambda: care.get_editor_property("Pouring") and .3 <= care.get_editor_property("PourK") <= .75,
+                         time.monotonic() + 10, "The pour did not reach its middle")
+        spout, soil_at = care.get_editor_property("SpoutAt"), u.Vector(*plant["soil"][0]["centreCm"])
+        manager = pc.player_camera_manager
+        view_at, ahead = manager.get_camera_location(), manager.get_actor_forward_vector()
+        flat = u.Vector(ahead.x, ahead.y, 0).normal()
+        middle = (spout + soil_at) * .5
+        eye = view_at - flat * 45 + u.Vector(0, 0, 25) + u.Vector(-flat.y, flat.x, 0) * 20
+        view_rot = manager.get_camera_rotation()
+        u.log(f"LUNDEN_2894_VIEW eye {eye.x:.2f} {eye.y:.2f} {eye.z:.2f} at {middle.x:.2f} {middle.y:.2f} {middle.z:.2f} "
+              f"player {view_at.x:.2f} {view_at.y:.2f} {view_at.z:.2f} pitch {view_rot.pitch:.3f} yaw {view_rot.yaw:.3f} "
+              f"k={care.get_editor_property('PourK'):.2f}")
+        body = [a for owner in (pawn, manager) for a in owner.get_attached_actors(True) if a != can]
+        body += [a for a in u.GameplayStatics.get_all_actors_of_class(world, u.Actor)
+                 if a.get_owner() == pawn or "avatar" in a.get_class().get_name().lower()]
+        photo(world, eye, u.MathLibrary.find_look_at_rotation(eye, middle), name, (manager, *body), 70.0,
+              care.get_editor_property("Stream"))
+
     def step(care, rows):
         care.call_method("StepShared", ("1\tme0000\t-1\t-1\t1\t\n" + "\n".join(rows),))
 
@@ -237,8 +277,7 @@ def run():
               and all(dry_soil_matches(world, row) and leaves_show(world, row, False) for row in sills))
         check("the normal coffee actor loads its earlier profile value", abs(coffee.get_editor_property("Water") - .25) < .001)
         yield from fixture_aim(grab.get_actor_location(), lambda hit: hit == grab)
-        yield from press(world, pc)
-        yield from until(lambda: hand.get_editor_property("HeldActor") == can, time.monotonic() + 5, "E did not take the can")
+        yield from press_until(lambda: hand.get_editor_property("HeldActor") == can, "E did not take the can")
         check("normal E takes the exported watering can", hand.get_editor_property("HeldActor") == can and can.get_attach_parent_actor() == pc.player_camera_manager)
         tap_row = next(row for row in MEASURE["taps"] if "kök" in row["name"] and row["id"] in SPEC["taps"])
         tap = one(world, "interact:" + tap_row["id"])
@@ -272,6 +311,10 @@ def run():
                          time.monotonic() + 10, "The pour did not reach its middle")
         stream = care.get_editor_property("Stream")
         spout, soil_at = care.get_editor_property("SpoutAt"), u.Vector(*plant["soil"][0]["centreCm"])
+        u.log(f"LUNDEN_2894_POUR k={care.get_editor_property('PourK'):.2f} visible={stream and stream.is_visible()} "
+              f"at={stream and stream.get_world_location()} scale={stream and stream.get_world_scale()} spout={spout} "
+              f"streamAt={care.get_editor_property('StreamAt')} rel={stream and stream.get_editor_property('relative_location')} "
+              f"soil={soil_at} level={level_z:.1f} now={spout_z(care, can):.1f}")
         check("the pour shows the stream from the can's spout to the plant's soil", stream and stream.is_visible()
               and (stream.get_world_location() - (spout + soil_at) * .5).length() < 1
               and abs(stream.get_world_scale().z * 100 - (soil_at - spout).length()) < 1)
@@ -281,12 +324,6 @@ def run():
         check("the pour sound plays at the can", care.get_editor_property("Pours") == pours + 1
               and care.get_editor_property("PourSound").get_path_name().startswith(POUR_WAVE)
               and (not SOUND or (voice and voice.is_playing())))
-        if RHI:
-            ahead = pc.player_camera_manager.get_actor_forward_vector()
-            side = u.Vector(-ahead.y, ahead.x, 0).normal()
-            middle = (spout + soil_at) * .5
-            eye = middle + side * 55 + u.Vector(0, 0, 15) - ahead * 20
-            photo(world, eye, u.MathLibrary.find_look_at_rotation(eye, middle), "pour-mid")
         yield from poured(care, pours)
         check("after the pour the stream is hidden and the can upright again",
               not stream.is_visible() and abs(spout_z(care, can) - level_z) < .5)
@@ -348,7 +385,9 @@ def run():
         # Normal E waters the palm: told to the room with the kept window pot
         yield from fixture_aim(u.Vector(*by_id(palm)["centreCm"]), aims_at(ids.index(palm)))
         pours = care.get_editor_property("Pours")
-        yield from press(world, pc)
+        yield from press_until(lambda: care.get_editor_property("Pours") > pours, "E did not start the pour")
+        if RHI:
+            yield from pour_photo(care, one(world, SPEC["can"]), by_id(palm), "pour-mid")
         yield from poured(care, pours)
         check("normal E waters the palm with the next dose", source_values(care) == (expected[0] - SPEC["doseMl"], [yucca, palm]))
         step(care, ["wat\t1\t2\t1\t" + yucca + "\t" + sill])
@@ -364,7 +403,7 @@ def run():
             sill_view = (eye, u.MathLibrary.find_look_at_rotation(eye, centre))
             photo(world, *sill_view, "sill-dry")
         pours = care.get_editor_property("Pours")
-        yield from press(world, pc)
+        yield from press_until(lambda: care.get_editor_property("Pours") > pours, "E did not start the pour")
         yield from poured(care, pours)
         check("normal E waters a window-board pot with the next dose",
               source_values(care) == (expected[0] - 2 * SPEC["doseMl"], [yucca, palm, sill_pot]))
@@ -404,13 +443,14 @@ def run():
                 soil_photo(world, by_id(ident), f"shared-restart-{ids.index(ident)}-{ident.split(':')[1]}")
         # #2894: the can's stand: normal E at its home puts it back there (src/watering.js rack, `wateringCanRack`)
         can, grab = one(world, SPEC["can"]), one(world, "carry:" + SPEC["can"])
-        if hand.get_editor_property("HeldActor") != can:
+        if hand.get_editor_property("Held") < 0 or hand.get_editor_property("HeldActor") != can:
             yield from fixture_aim(grab.get_actor_location(), lambda hit: hit == grab)
-            yield from press(world, pc)
-            yield from until(lambda: hand.get_editor_property("HeldActor") == can, time.monotonic() + 5, "E did not take the can")
-        yield from fixture_aim(can_home, lambda _hit: hand.call_method("AimsHome"))
-        yield from press(world, pc)
-        yield from until(lambda: hand.get_editor_property("HeldActor") != can, time.monotonic() + 5, "E did not put the can back")
+            yield from press_until(lambda: hand.get_editor_property("HeldActor") == can, "E did not take the can")
+        # (aimed at the home, not at another thing's carry box, which E would take instead)
+        yield from fixture_aim(can_home, lambda hit: hand.call_method("AimsHome")
+                               and not (hit and any(str(t).startswith("carry:") for t in hit.tags)))
+        u.log(f"LUNDEN_2894_STAND hit={hand.get_editor_property('HitActor')} home={can_home}")
+        yield from press_until(lambda: hand.get_editor_property("Held") < 0, "E did not put the can back")
         check("normal E at the stand puts the can back at its home", can.get_attach_parent_actor() != pc.player_camera_manager
               and (can.get_actor_location() - can_home).length() < 1 and care.get_editor_property("WaterMl") == shared_ml)
         if RHI:

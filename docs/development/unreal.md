@@ -1216,12 +1216,22 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   following the room's rule. The web does not send such a list yet (#2887). As on the web, a new welcome's word replaces
   ours and is saved. A room without a word is told ours, and each later change of ours is told at most every
   `LIFE_SYNC.partEvery`. Ids with no Windows planting are kept and told back unchanged, so a Windows player never dries
-  another game's plants. Offline the profile decides. *Not ported (follow-ups):* lifting the window pots (#185), the can's rack (`wateringCanRack`) and the visible pour (stream, tilt, sound).
+  another game's plants. Offline the profile decides. Since #2894 the pour is visible as `waterPlant`'s `animate`: for `pourSeconds` the held
+  can rolls `WATERING.tilt x sin(pi k)` about the view's axis (`StartPour`, `PourTick` every 1/60 s, `EndPour` from
+  `Finish`), a stream of `streamRadius` in the web's colour and opacity (`M_LundenWateringStream`, unlit and translucent
+  as the web's `MeshBasicMaterial`, on the engine cylinder) runs from the spout (`src/wateringmodels.js` `spoutEnd`) to
+  the plant's first soil centre while 0 < k < 1, and `sfx.pour` plays at the can (the coffee's baked
+  `SW_LundenCoffeePour`, the same function and 1.2 s; build after `build_coffee.py`). `build_watering.py` reads the tilt,
+  radius, can size and the stream's look from `src/config.js` and `src/watering.js`. The can's stand (the web's
+  `wateringCanRack`, an invisible place) is the can's exported home on the kitchen counter, where the hand's normal E
+  puts it back (`AimsHome`). *Not ported (follow-ups):* lifting the window pots (#185) and the rack's own prompt name
+  ("kannans plats").
   Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Water` runs the wire unit test and a local
   Worker (`cloudflare/dev.mjs`) with a web player from `tests/watering-web-client.mjs`, using the web's own `LifeParts`.
   It covers late connection and reconnection. `tests/test_watering.py` (PIE) covers the normal E watering, the
-  injected rows and a restart, and (#2893) normal E on a window pot. [Verification](../verification/2650/README.md),
-  [window pots](../verification/2893/README.md).
+  injected rows and a restart, (#2893) normal E on a window pot and (#2894) the tilt, the stream, the pour sound
+  and putting the can back on its stand; its E presses and pours wait on state, not on fixed delays. [Verification](../verification/2650/README.md),
+  [window pots](../verification/2893/README.md), [pour and stand](../verification/2894/README.md).
 - **`BPC_LundenHandWash`** (character, row `HandWash`, `build_handwash.py`, #2342, #2653). Washing and drying the hands as
   `src/handwash.js` (#437). With a free hand at a running basin tap (the export's taps without the showers), E washes: both
   hands rub in the stream for `HANDWASH.wash` s (two of the hand's own meshes, the curl nearest `Hand.rub`'s 0.3, posed as

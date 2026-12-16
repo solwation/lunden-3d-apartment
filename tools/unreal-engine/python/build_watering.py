@@ -162,12 +162,13 @@ def install_pour(bp):
     d = g.op("Subtract_VectorVector", A=soil, B=spout)
     stream = g.get("Stream")
     g.branch(is_valid(g, stream))
-    g.run("SceneComponent:K2_SetWorldLocationAndRotation", target=stream, bSweep=False, bTeleport=True,
-          NewLocation=g.op("Multiply_VectorFloat", A=g.op("Add_VectorVector", A=soil, B=spout), B=.5),
-          NewRotation=g.op("MakeRotFromZ", Z=d))
     width = g.op("Divide_DoubleDouble", A=g.get("StreamRadiusCm"), B=50)
-    g.run("SceneComponent:SetWorldScale3D", target=stream,
-          NewScale=g.op("MakeVector", X=width, Y=width, Z=g.op("Divide_DoubleDouble", A=g.op("VSize", A=d), B=100)))
+    # (VLerp: the promotable Multiply_VectorFloat turns a literal .5 into a zero vector)
+    middle = g.op("VLerp", A=spout, B=soil, Alpha=.5)
+    g.set("StreamAt", middle)
+    g.run("SceneComponent:K2_SetWorldTransform", target=stream, bSweep=False, bTeleport=True,
+          NewTransform=g.op("MakeTransform", Location=g.get("StreamAt"), Rotation=g.op("MakeRotFromZ", Z=d),
+                            Scale=g.op("MakeVector", X=width, Y=width, Z=g.op("Divide_DoubleDouble", A=g.op("VSize", A=d), B=100))))
     g.run("SceneComponent:SetVisibility", target=stream, bPropagateToChildren=False,
           bNewVisibility=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=k, B=0), B=g.op("Less_DoubleDouble", A=k, B=1)))
 
@@ -516,7 +517,7 @@ def build(spec, pour, stamp):
                       "Stream": pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class()),
                       "PourSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
                       "PourVoice": pp.BP.get_object_reference_type(u.AudioComponent.static_class()),
-                      "Pouring": pp.BOOL, "PourStart": pp.REAL, "PourK": pp.REAL, "PourBase": pp.ROT, "SpoutAt": pp.VEC,
+                      "Pouring": pp.BOOL, "PourStart": pp.REAL, "PourK": pp.REAL, "PourBase": pp.ROT, "SpoutAt": pp.VEC, "StreamAt": pp.VEC,
                       "Pours": pp.INT})
     install_pour(bp)
     install_state(bp)
