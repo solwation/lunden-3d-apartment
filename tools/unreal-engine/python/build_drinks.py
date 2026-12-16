@@ -16,8 +16,8 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  film, so the glass becomes dirty (BPC_LundenDishes.Soil, #2651).
   UpdateDrinks() every frame: each glass shows the milk level nearest its amount, hidden while the glass is (a pocket).
   TickMilk() every frame (#2912, src/milk.js wasteKind / discard / idle): the empty carton carries the actor tag
-                 waste:package, so BP_LundenWaste takes it into Förpackningar; a thrown carton (BP_LundenWaste tags it
-                 waste:thrown, the hand sends it home) is away: hidden and out of reach, full again, until the fridge
+                 waste:package, so BP_LundenWaste takes it into Förpackningar; a thrown carton (BP_LundenWaste's Throws / LastThrown;
+                 the hand sends it home) is away: hidden and out of reach, full again, until the fridge
                  door is next opened after being shut, when it stands on its shelf.
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
 null), l1007.drinks.away (1 while thrown away; missing = 0) and l1007.drinks.<glass id> (ml of milk; missing = empty). Återställ hemmet clears KitchenValues: a full carton and
@@ -60,11 +60,12 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "Pours": pp.INT, "Found": pp.INT, "Got": pp.REAL, "Shown": pp.INT,
              # #2912: the thrown-away carton and the fridge door that brings it back
              "FridgeTag": pp.NAME, "Fridge": ACTOR, "Away": pp.BOOL, "FridgeWas": pp.BOOL, "Discards": pp.INT,
-             "Restocks": pp.INT}
+             "Restocks": pp.INT, "SeenThrows": pp.INT}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
              "FridgeOpen", "ShowCarton", "TickMilk")
-PACKAGE, THROWN = "waste:package", "waste:thrown"  # build_waste.py's waste hook and its mark on a thrown thing
-TAGS = "/Script/Engine.Actor"
+PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
+WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
+TAGS = "/Script/Engine.TargetPoint"
 
 
 def merge(g, pins, y):
@@ -209,10 +210,21 @@ def build_functions(bp, me):
     # TickMilk(): the empty carton is package waste; thrown, it is away until the fridge is opened again (src/milk.js)
     g, _ = pp.function(bp, "TickMilk")
     g.branch(both(g, g.get("Loaded"), valid(g, g.get("Carton"))))
-    tags = lambda h: h.get("Tags", TAGS, h.get("Carton"))  # noqa: E731
-    # thrown into a bin (Milk.discard): a full carton again, away (out of sight and reach) until the fridge opens
-    kept = g.branch(g.pure("Actor:ActorHasTag", g.get("Carton"), Tag=THROWN))
-    g.run(A + "Array_RemoveItem", TargetArray=tags(g), Item=THROWN)
+    # the carton's root is a TargetPoint: its Tags as another actor's member (an Actor owner would read this actor's own)
+    point = g.cast(g.get("Carton"), ["CastToActor"], u.Actor.static_class(), u.TargetPoint.static_class())
+    tags = lambda h: h.get("Tags", TAGS, point)  # noqa: E731
+    # thrown into a bin (Milk.discard; BP_LundenWaste.LastThrown): a full carton again, away (out of sight and reach)
+    # until the fridge opens
+    waste_cls = u.load_class(None, WASTE)
+    if not waste_cls:
+        raise RuntimeError("Build the waste first (build_waste.py): the empty carton is thrown into its bins")
+    found = g.pure(G + "GetActorOfClass", ActorClass=WASTE)
+    no_waste = g.branch(valid(g, found))
+    bins = g.cast(found, ["CastToActor"], u.Actor.static_class(), waste_cls)
+    # a new throw since the last look (its Throws count), and it was the carton
+    seen = g.branch(g.op("NotEqual_IntInt", A=g.get("Throws", WASTE, bins), B=g.get("SeenThrows")))
+    g.set("SeenThrows", g.get("Throws", WASTE, bins))
+    kept = g.branch(g.op("EqualEqual_ObjectObject", A=g.get("LastThrown", WASTE, bins), B=g.get("Carton")))
     g.run(A + "Array_RemoveItem", TargetArray=tags(g), Item=PACKAGE)
     g.set("Away", True)
     g.set("MilkMl", g.get("MilkFull"))
@@ -220,7 +232,7 @@ def build_functions(bp, me):
     g.set("Discards", g.op("Add_IntInt", A=g.get("Discards"), B=1))
     g.run(me + "ShowCarton")
     g.run(me + "SaveDrinks")
-    g = merge(g, [g.exec, kept], 400)
+    g = merge(g, [g.exec, kept, seen, no_waste], 400)
     # Milk.wasteKind: 'package' once empty (ml <= 0.5), else none
     full = g.branch(both(g, g.op("LessEqual_DoubleDouble", A=g.get("MilkMl"), B=0.5), g.op("Not_PreBool", A=g.get("Away"))))
     g.run(A + "Array_AddUnique", TargetArray=tags(g), NewItem=PACKAGE)

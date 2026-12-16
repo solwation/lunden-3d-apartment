@@ -269,7 +269,7 @@ def run():
               held() is None and after[PACKAGE] > before[PACKAGE] and after[FOOD] == before[FOOD], amount=after)
         check("the thrown carton is away: hidden, out of reach, full again, no longer tagged",
               d("Away") and d("Discards") == 1 and d("MilkMl") == FULL and all(hidden(p) for p in parts)
-              and not box.get_actor_enable_collision() and not ({"waste:package", "waste:thrown"} & set(tags(carton))),
+              and not box.get_actor_enable_collision() and "waste:package" not in tags(carton),
               tags=tags(carton), parts=len(parts))
         check("still away while the fridge stays open", d("Away") and bool(door(fridge).get_editor_property("TargetOpen")))
         fridge_photo("fridge-without-carton")
