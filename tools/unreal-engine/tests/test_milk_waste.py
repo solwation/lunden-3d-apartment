@@ -241,7 +241,7 @@ def run():
         yield from use(one(s["world"], "carry:" + DRINKS["carton"]["id"]).get_actor_location(), stand)
         check("the carton is taken from the open fridge", held() == carton)
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
-        yield from seconds(s["world"], .1)
+        yield from seconds(s["world"], 1.0)  # #2915: the pour runs LIFE.drink.pour s; the milk leaves at its end
         check("the last 30 ml pour into the glass and the carton is package waste",
               d("MilkMl") == 0 and "waste:package" in tags(carton) and held() == carton, milk=d("MilkMl"), tags=tags(carton))
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))

@@ -8,6 +8,9 @@
 4. Restart: the carton's milk, the glass's milk and its dirt come back from the profile; the glass stands where it was.
 5. Negative cases: the last of the carton pours what is left, then "Mjölken är slut"; the glass drunk empty says
    "Dricksglaset är tomt" and a click with it does not put it down.
+#2915: the hint line ("Tryck E för att hälla mjölk i dricksglaset" with the carton aimed at a glass, "Klicka för att
+dricka" with the glass in the hand, the refusals); mid-pour the carton tipped, the level part-way and the pour sound
+started; mid-sip the glass raised and tipped, the gulp played. Pictures mid-pour and mid-sip.
 Copy to Content/Python and run with filter Editor.Python.Lunden.test_drinks (-RenderOffScreen for the pictures).
 The test owns a temporary save profile and puts the previous local save files back even on failure.
 """
@@ -147,6 +150,25 @@ def run():
         result.setdefault("clicks", []).append({"sips": [before[0], drinks("Sips")], "refusal": drinks("LastRefusal")})
         yield from seconds(spec["sipSeconds"] + 0.1)
 
+    def poured():
+        """#2915: the pour runs LIFE.drink.pour s; wait on its end (state, not a fixed delay)."""
+        while drinks("PourIndex") >= 0:
+            yield from wait()
+        yield from seconds(0.4)  # (the carton eases back)
+
+    def tipped(thing):
+        """Degrees between the thing's up axis and its held pose's (#2915: the carton's tilt, the glass at the mouth)."""
+        hand = state["hand"]
+        base = list(hand.get_editor_property("HeldRotation"))[hand.get_editor_property("Held")]
+        rel = thing.root_component.get_editor_property("relative_rotation")
+        dot = max(-1.0, min(1.0, u.MathLibrary.dot_product(base.get_up_vector(), rel.get_up_vector())))
+        return u.MathLibrary.radians_to_degrees(u.MathLibrary.acos(dot))
+
+    def raised(thing):
+        hand = state["hand"]
+        base = list(hand.get_editor_property("HeldLocation"))[hand.get_editor_property("Held")]
+        return (thing.root_component.get_editor_property("relative_location") - base).length()
+
     def held():
         hand = state["hand"]
         return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
@@ -172,6 +194,14 @@ def run():
         yield from seconds(0.4)
         eye = pc.player_camera_manager.get_camera_location()
         result["view"] = {"eye": [eye.x, eye.y, eye.z], "pitch": -30, "yaw": 0, "webAt": [eye.x / 100, eye.y / 100, -90, -30, 0]}
+
+    def frozen(file):
+        """#2915: a picture mid-movement: game time slowed while the capture runs, so the pose holds."""
+        u.GameplayStatics.set_global_time_dilation(state["game"], 0.0001)
+        try:
+            yield from picture(file)
+        finally:
+            u.GameplayStatics.set_global_time_dilation(state["game"], 1.0)
 
     def web_pair(file, glass):
         at = glass.get_actor_location()
@@ -212,15 +242,31 @@ def run():
         check("the empty glass is put down on the worktop", held() is None)
         yield from use(carton_box.get_actor_location(), (home.x, home.y - 110))
         check("the carton is taken from the open fridge", held() == carton)
+        yield from stand(glass_box.get_actor_location(), (430, WORKTOP.y))
+        yield from seconds(0.3)
+        check("#2915: the carton aimed at the glass: the hint names the pour",
+              drinks("HintWords") == "Tryck E för att hälla mjölk i dricksglaset", hint=drinks("HintWords"))
+        sounds = drinks("PourSounds")
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
+        mid = {"glass": glass_ml(), "milk": drinks("MilkMl"), "tilt": tipped(carton), "hint": drinks("HintWords"),
+               "sounds": drinks("PourSounds") - sounds}
+        result["midPour"] = mid
+        check("#2915: mid-pour the carton is tipped, the level part-way, the pour sound started and the hint shows the job",
+              mid["tilt"] > 30 and 0 < mid["glass"] < spec["pourMl"] and mid["milk"] == spec["milk"]["ml"] and mid["sounds"] == 1
+              and mid["hint"].startswith("Hälla mjölk i dricksglaset … "), **mid)
+        yield from frozen("mid-pour")
+        yield from poured()
+        check("#2915: after the pour the carton is upright again", tipped(carton) < 3, tilt=tipped(carton))
         check("E on the glass with the carton pours LIFE.drink.pourMl",
               glass_ml() == spec["pourMl"] and drinks("MilkMl") == spec["milk"]["ml"] - spec["pourMl"] and held() == carton,
               glass=glass_ml(), milk=drinks("MilkMl"), refusal=drinks("LastRefusal"))
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
+        yield from poured()
         check("the second pour fills to the brim only", glass_ml() == spec["glass"]["ml"]
               and drinks("MilkMl") == spec["milk"]["ml"] - spec["glass"]["ml"], glass=glass_ml(), milk=drinks("MilkMl"))
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
         check("a full glass is refused", drinks("LastRefusal") == spec["texts"]["full"] and glass_ml() == spec["glass"]["ml"])
+        check("#2915: the refusal is shown on the hint line", drinks("HintWords") == spec["texts"]["full"], hint=drinks("HintWords"))
         check("the full glass shows its top level", shown() == [spec["steps"]], shown=shown())
         yield from look_at_worktop()
         yield from picture("milk-poured")
@@ -232,7 +278,19 @@ def run():
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
         check("the full glass is taken", held() == glass)
         check("the glass starts clean", dirt() == 0)
-        yield from click()
+        check("#2915: the glass in the hand: the hint names drinking", drinks("HintWords") == "Klicka för att dricka",
+              hint=drinks("HintWords"))
+        gulps = drinks("Gulps")
+        state["drinks"].set_editor_property("LastRefusal", "")
+        yield from press("LeftMouseButton")
+        mid = {"raised": raised(glass), "tipped": tipped(glass), "hint": drinks("HintWords"), "gulps": drinks("Gulps") - gulps}
+        result["midSip"] = mid
+        check("#2915: mid-sip the glass is at the mouth and tipped, the gulp played, the hint shows the job",
+              mid["raised"] > 15 and mid["tipped"] > 40 and mid["gulps"] == 1 and mid["hint"].startswith("Dricka … "), **mid)
+        yield from frozen("mid-sip")
+        yield from seconds(spec["sipSeconds"])
+        check("#2915: after the sip the glass is back in its held pose", raised(glass) < 1 and tipped(glass) < 3,
+              raised=raised(glass), tipped=tipped(glass))
         sip = spec["glass"]["ml"] - spec["sipMl"]
         check("a click takes a sip of milk", glass_ml() == sip and drinks("Sips") == 1 and held() == glass, glass=glass_ml())
         check("the milk's film makes the glass dirty", dirt() == 2)
@@ -268,6 +326,7 @@ def run():
         check("the carton is taken again", held() == carton)
         glass_box = actor("carry:" + GLASS)
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
+        yield from poured()
         check("the last 30 ml pour in", glass_ml() == left + 30 and drinks("MilkMl") == 0, glass=glass_ml(), milk=drinks("MilkMl"))
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
         check("the empty carton is refused", drinks("LastRefusal") == spec["texts"]["empty"] and glass_ml() == left + 30)
@@ -280,6 +339,7 @@ def run():
         check("sips drink the glass empty", glass_ml() == 0 and shown() == [], glass=glass_ml())
         yield from click()
         check("an empty glass refuses a sip and stays in the hand", drinks("LastRefusal") == spec["texts"]["drained"] and held() == glass)
+        check("#2915: the refusal is shown on the hint line", drinks("HintWords") == spec["texts"]["drained"], hint=drinks("HintWords"))
         u.log("LUNDEN_DRINKS_PIE_OK")
     finally:
         try:
