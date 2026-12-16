@@ -40,7 +40,11 @@ float3 ax = abs(d.x) < 0.9 ? float3(1, 0, 0) : float3(0, 1, 0);
 float3 a = normalize(cross(d, ax)), b = cross(d, a);
 float3 p = P * 0.01;
 float3 q = float3(dot(p, a), dot(p, b), dot(p, d) * Along) * Freq;
+#if PIXELSHADER
 float w = fwidth(q.x) + fwidth(q.y);
+#else
+float w = 0.0;  // (no screen derivatives outside a pixel shader, e.g. ray-tracing hits)
+#endif
 float s = (cf.n(q) * 2.0 - 1.0) * Streak * Strands * (1.0 - smoothstep(Fade0, Fade1, w));
 float3 c = C * (1.0 + s);
 float3 t = Tail > 0.5 ? T : W;
