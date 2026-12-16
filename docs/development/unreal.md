@@ -2107,8 +2107,10 @@ ports the day, the selection and the goal and reward rules for the active local 
   (`BPC_LundenBedCare.Finish`, #2652, the web's `bedMade`), so "Bädda efter vilan" is done with ordinary input alone.
   Since #2651 a wash at the kitchen tap completes `washDish.wash` and `resetKitchen.dishes`
   ([washing up](#washing-up-by-hand-2651)). Since #2899 the hall's jacket and shoes complete `tidyHall.hallJacket` and
-  `tidyHall.hallShoes` ([the hall](#the-halls-jacket-and-shoes-2899)). All other goals wait for their flows: the sandwich,
-  the dishwasher, wiping, the rubbish, vacuuming and the grilled chicken.
+  `tidyHall.hallShoes` ([the hall](#the-halls-jacket-and-shoes-2899)). Since #2900 the running vacuum completes
+  `snackClean.crumbs` and since #2901 a wipe on a kitchen worktop completes `resetKitchen.wipe`
+  ([crumbs and the dishcloth](#crumbs-dust-and-the-stick-vacuum-2900)). All other goals wait for their flows: the sandwich,
+  the dishwasher, the rubbish and the grilled chicken.
   To add a task later, its ported flow calls `CompleteGoal` with the web's task and goal ids
   and moves its goal from `waiting` to `signals` in the contract.
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
@@ -2231,10 +2233,10 @@ run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_waste
 
 ## Crumbs, dust and the stick vacuum (#2900)
 
-The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`) and
-sucks the floor's up with the stick vacuum from the Klk under the stair (`src/vacuum.js`). `build_mess.py` ports the
-spots and the vacuum's suction. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/Game/Lunden/Kitchen/Mess/`,
-`Generated/Kitchen/Level_l1007_mess`, `export-mess.js`, `python/mess_hand.py` and `tests/test_mess.py`.
+The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`),
+sucks the floor's up with the stick vacuum from the Klk under the stair (`src/vacuum.js`) and wipes the tops with the
+dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suction and (#2901) the dishcloth. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/Game/Lunden/Kitchen/Mess/`,
+`Generated/Kitchen/Level_l1007_mess`, `export-mess.js`, `python/mess_hand.py`, `tests/test_mess.py` and `tests/test_cloth.py`.
 
 - **Export.** The vacuum is a loose carry thing of the l1007 zone (`furn_vacuum_l1007`, the web's own `Vacuum` at its dock,
   `exportVacuum`), so its model, held pose and hand come with the other carry items. `measurements.json`
@@ -2254,20 +2256,34 @@ spots and the vacuum's suction. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/
   down). While it runs and is held, `VacuumTick` takes every floor spot within the radius of the head (the vacuum's
   transform × `HeadLocal`, 30 cm in height), raises `Vacuumed` and calls `BPC_LundenTasks.CompleteGoal("snackClean",
   "crumbs")` (the web's `vacuumed` event); letting go of it stops the motor.
+- **Dishcloth (#2901).** `furn_dishcloth` (`export-home-things.js`, the web's own `Cloth`) is a carry thing: E takes it
+  from the sink's rim and puts it down or back. `interaction.mess.cloth` has its id, `maxWipes` (5), the wipe radius
+  (35 cm), the wash taps (`LIFE.wash.taps`) and the kitchen worktops (main.js `life.worktopAt`: `world.cupSurfaces` with
+  `userData.worktop`, ±1 cm, the top ±3 cm). A click or the pad's RT with the cloth in the hand is its use ("Torka";
+  `ToggleHeld` → `ClothClick`): aimed at a wash tap, a closed tap is turned on and a running one rinses the cloth
+  (`Wipes` 0, `Rinsed`; the web's `rinseCloth`); otherwise the hand's `FindSpot` top under the view is wiped
+  (`Cloth.wipe`): a clean cloth takes every worktop or table spot within the radius (`TakeAt(…, Tops)`), counts `Wipes`,
+  `WipeCount` and `Wiped`, and on a kitchen worktop calls `CompleteGoal("resetKitchen", "wipe")` (src/tasks.js `wipe`);
+  a cloth with `MaxWipes` wipes wipes nothing until rinsed.
 - **Save.** `KitchenValues` keep `l1007.mess.n` and `l1007.mess.<i>.k/.x/.y/.z/.a/.o/.r/.s` (kind, place, amount, turn,
-  room, surface); written at once after every change, reading the profile right before writing. The hand's save keeps
-  the vacuum's place.
+  room, surface) and `l1007.cloth.wipes`; written at once after every change, reading the profile right before writing.
+  The hand's save keeps the vacuum's and the cloth's places.
 - **Not yet (deviations).** No smears (no butter flow yet), no crumbs from eating (no eating flow; the hook is there), no
   motor sound, slurp particles, charging LED, cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
   dustCapacity`) or emptying; the Klk door does not have to be open to take or dock it; no wall check between the head
   and a spot (the web's `crosses`); no "Rent i köket!" badge or `cleanRoom` statistics; spots are not shared with other
-  players (`src/messshare.js`, #1990); the dust timer counts real play seconds. `tasks-contract.mjs` does not list
-  `snackClean.crumbs` among its `signals` yet (that rebuilds `BPC_LundenTasks`).
+  players (`src/messshare.js`, #1990); the dust timer counts real play seconds. The dishcloth (#2901): E on a top puts
+  it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
+  instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
+  ("Disktrasan är smutsig …", "Disktrasan sköljd"), no `resetKitchen.rubbish` after a wipe (the rubbish goal is not
+  ported).
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.mess, the vacuum in the l1007 zone)
 run-python.ps1 tools/unreal-engine/python/build_mess.py [--force | --check]   then build_hand.py and compose_world.py
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_mess
+run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_cloth   (#2901: take, rinse at the tap, wipe the worktop, the goal, restart)
+node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR   (#2901: the dishcloth is a carry item)
 ```
 
 ## Washing up by hand (#2651)
@@ -7309,7 +7325,7 @@ the world's walk never sees them. `export-home-things.js` builds the web's own c
 `l1007` as still furniture: `furn_wand_0..2` and `furn_unicorn_headband` (Sovrum 3), `furn_airfryer`, `furn_dishcloth`,
 `furn_fridge_chicken`, `furn_fridge_beer_0..3`, `furn_freezer_fishfingers` and `furn_freezer_fries`. The beers come from
 `data/beer-shelf-default.json` (the web refreshes its shelf daily from the cloud). Taking and using them belongs to the
-porting issues (#3063, #2847, #2901). Check an export with `node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR`.
+porting issues (#3063, #2847; the dishcloth is a carry thing since #2901). Check an export with `node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR`.
 
 `tests/check_site_details.py` (commandlet, `run-python.ps1`) reads these keys and the river keys from `Import/*.glb` and
 fails when any of them falls back to another material in the world levels: the rails, letters and hedges must keep
