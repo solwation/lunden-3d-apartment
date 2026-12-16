@@ -49,6 +49,7 @@ import tv_hand  # noqa: E402
 import waste_hand  # noqa: E402  #2898
 import hall_hand  # noqa: E402  #2899
 import mess_hand  # noqa: E402  #2900
+import sandwich_hand  # noqa: E402  #2916
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -378,6 +379,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
     unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
     n = g.fork(unrelated, 650)
+    if sandwich_hand.present():
+        n = sandwich_hand.click(n)  # #2916: the sandwich's tools and food, and the empty hand's take / bite
     # #3118: HeldActor still names the last thing after it is put down, so an empty hand never reaches the things' clicks
     empty = n.branch(n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0))
     n.fork(empty, 1100).ret(Used=False)
@@ -810,6 +813,8 @@ def main(argv):
     sources += (Path(binoculars_hand.__file__),)  # #2897
     if mess_hand.present():  # #2900
         sources += (Path(mess_hand.__file__),)
+    if sandwich_hand.present():  # #2916
+        sources += (Path(sandwich_hand.__file__),)
     if waste_hand.present():  # #2898
         sources += (Path(waste_hand.__file__),)
     if grill_hand.present():  # #2873

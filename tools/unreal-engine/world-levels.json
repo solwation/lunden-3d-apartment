@@ -63,6 +63,13 @@
       "what": "L1007's crumbs and dust spots and the stick vacuum's suction"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_sandwich",
+      "owner": "#2916",
+      "builder": "build_sandwich.py",
+      "streaming": "always",
+      "what": "L1007's sandwich: a slice of bread from the bag with butter, cheese and cucumber, eaten in bites"
+    },
+    {
       "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_oven",
       "owner": "#2872",
       "builder": "build_oven.py",

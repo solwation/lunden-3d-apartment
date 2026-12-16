@@ -1,0 +1,59 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/cooking.js": "d341d6c597313306e22223cce5a81491f80e7cb1be61be4b15df8e04fcaa456d",
+    "tools/unreal-engine/sandwich-contract.mjs": "44b8b6cf114072c41ec89f44762b1cc1bafaa3adcdaef0bb99727139a2337f68"
+  },
+  "types": {
+    "bag": "breadBag",
+    "butter": "butter",
+    "cheese": "cheese",
+    "cucumber": "cucumber",
+    "knife": "knife",
+    "butterKnife": "butterKnife",
+    "slicer": "cheeseSlicer",
+    "board": "board"
+  },
+  "bag": {
+    "slices": 12
+  },
+  "butter": {
+    "g": 500,
+    "dab": 8
+  },
+  "cheese": {
+    "g": 500,
+    "slice": 12
+  },
+  "cucumber": {
+    "g": 300,
+    "cut": 10,
+    "end": 10
+  },
+  "bites": 4,
+  "maxLayers": 6,
+  "dirty": 2,
+  "texts": {
+    "bagEmpty": "Brödpåsen är tom",
+    "butterEmpty": "Smöret är slut",
+    "cheeseEmpty": "Osten är slut",
+    "cucumberEnd": "Bara gurkänden är kvar – släng den",
+    "loaded": "Det är redan smör på smörkniven",
+    "unloaded": "Ta smör på smörkniven först",
+    "buttered": "Det är redan smör på brödskivan",
+    "under": "Smöret ska ligga under pålägget",
+    "full": "Mackan rymmer inte mer",
+    "noBread": "Ta en brödskiva först",
+    "one": "Det ligger redan en brödskiva på skärbrädan"
+  },
+  "goals": {
+    "prep": {
+      "task": "makeSandwich",
+      "goal": "prep"
+    },
+    "eat": {
+      "task": "makeSandwich",
+      "goal": "eat"
+    }
+  }
+}

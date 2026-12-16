@@ -51,7 +51,12 @@ const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if
 // #2901: src/cloth.js wipe emits 'wipe' with the point; a point on a kitchen worktop (life.worktopAt) completes the goal.
 // BP_LundenMess.ClothClick (build_mess.py) tests the same worktop boxes (interaction.mess.cloth.worktops)
 { task: 'resetKitchen', goal: 'wipe', event: 'wipe', line: "if (kind === 'wipe' && data.point && this.life.worktopAt([data.point.x, data.point.y, data.point.z])) {",
-  unreal: 'BP_LundenMess.ClothClick: a click with the clean dishcloth wipes a kitchen worktop' }];
+  unreal: 'BP_LundenMess.ClothClick: a click with the clean dishcloth wipes a kitchen worktop' },
+// #2916: src/cooking.js spread / addTopping emit 'prepared' and eat emits 'bite' / 'ate' for a breadSlice with parts.
+{ task: 'makeSandwich', goal: 'prep', event: 'prepared', line: "if (sandwich && ['prepared', 'bite', 'ate'].includes(kind)) {",
+  unreal: 'BP_LundenSandwich: butter spread or a topping laid on the slice of bread' },
+{ task: 'makeSandwich', goal: 'eat', event: 'ate', line: "if (kind === 'ate') this.completeGoal('makeSandwich', 'eat');",
+  unreal: 'BP_LundenSandwich.Bite: the last bite of a slice with something on it' }];
 for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
 if (!read('src/bedcare.js').includes("life.emit('bedMade',{id:u.id})")) throw new Error('src/bedcare.js makeBed no longer emits bedMade');
