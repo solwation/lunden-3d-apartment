@@ -245,9 +245,14 @@ def run():
         yield from use(carton_box.get_actor_location(), (home.x, home.y - 110))
         check("the carton is taken from the open fridge", held() == carton)
         yield from stand(glass_box.get_actor_location(), (430, WORKTOP.y))
-        yield from seconds(0.3)
+        for _ in range(10):
+            if drinks("HintWords") == "Tryck E för att hälla mjölk i dricksglaset":
+                break
+            yield from seconds(0.1)
+        hit = state["hand"].get_editor_property("HitActor")
         check("#2915: the carton aimed at the glass: the hint names the pour",
-              drinks("HintWords") == "Tryck E för att hälla mjölk i dricksglaset", hint=drinks("HintWords"))
+              drinks("HintWords") == "Tryck E för att hälla mjölk i dricksglaset", hint=drinks("HintWords"),
+              aimed=hit.get_actor_label() if hit else None)
         sounds = drinks("PourSounds")
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
         mid = {"glass": glass_ml(), "milk": drinks("MilkMl"), "tilt": tipped(carton), "hint": drinks("HintWords"),
