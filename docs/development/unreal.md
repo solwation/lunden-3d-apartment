@@ -1982,8 +1982,11 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 
 - **Contract.** `node tools/unreal-engine/stats-contract.mjs` writes `stats-contract.json` from the web: all 40 medals with
   counter, name, unit, secret flag and the counter value of each of the ten levels (`thresholdOf`, checked against
-  `levelOf`), the ported stat rows (labels from `statRows`, without the emoji) and the short Swedish months. `--check`
-  fails when `src/medalcatalog.js`, the rows or the counting lines in `src/main.js` changed.
+  `levelOf`), the ported stat rows (labels from `statRows` without the emoji, in the web's order, with `format`
+  `count` or `time`, `optional` when the web shows the row only above zero, and the steps' `sub` counter `metres`), the
+  movement rules (#2876: `teleport`, `strideWalk`, `strideRun`, `levelSwitch`, `aloftMargin`) and the short Swedish
+  months. `--check` fails when `src/medalcatalog.js`, `src/stats.js` or the counting lines in `src/main.js` and
+  `src/player.js` changed.
 - **Counting.** `BPC_LundenStats` (controller row `Stats`) spawns `BP_LundenStatsListener`, a child of
   `BP_LundenInteractionListener` (#2312). On a real change to open it raises the counter in `CounterOf`, which the builder
   writes from `measurements.json` with the web's rules: a door that opens counts in `doors` (`useDoor`; the visited
@@ -1993,6 +1996,18 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   interactable already has, counts nothing. A door state applied from the shared room (`BPC_LundenSharedRoom.ApplyingDoors`)
   is another player's use and is not counted, as the web's door sync never calls `useDoor`. `test_stats` cannot exercise that filter (Python can neither set the flag nor call a setter), so it is built
   but untested.
+- **Walking, stairs, time and rest (#2876).** The component's Tick runs `Track(Delta)` for the local controller. `Locate`
+  takes the pawn's feet (`BPC_LundenStepSurface.FeetLocation`) and the flat distance since the last tick. `Walk` is the
+  web's `footsteps()`: on the ground (`IsMovingOnGround`) and at most `teleport` (0.5 m) in one tick, the metres grow and
+  every `strideWalk` (0.62 m; `strideRun` 0.95 m when the pawn is faster than halfway between walking and running, an
+  *assumption* for `player.sprinting`) is a step. `Home` is `src/main.js` `lvl`: inside the flat's plan box and below
+  `unitTop - aloftMargin` the level is Övre plan from `levelSwitch` (1.6 m) over Entréplan's floor, else -1; a change
+  between the flat's two levels counts `stairs`, and the time in the flat counts `seconds` (the menu pauses the game,
+  as the web's `active()` stops the clock). `Watch` counts `lay` when `BPC_LundenRest.Spot` turns to a lie spot and
+  `sat` for a seat, but nothing on a playground swing (the export's `outdoor.type` `swing`; their names are in
+  `SwingSeats`). Steps, whole metres and whole seconds are written by `Flush()` every 2 s, as the web saves every 2 s.
+  The rows show "Steg   N  ·  M m", "Trappturer", "Tid i lägenheten" in `fmtTime` ("m:ss", "h h m min"), "Satt ner",
+  "Lagt sig", and "Tvättat händerna" (`handwash`, #2653) and "Vardagsuppdrag klara" (`tasks`, #2645) once above zero.
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
@@ -2001,8 +2016,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only `doors`, `taps`, `lights`, `fridge` and `cabinets` are counted; the web's other rows
-  (steps, time, sitting, cats, food …) are not shown until their events are ported. No emoji (the UI font has none), no
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (cats, food, weather, rooms, falls …)
+  are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost when the
+  game quits; the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
+  playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
   progress bar, no spinning medal or bonus points (the Windows game has no score yet), no server restore of medal
   levels and no upload to the shared boards. A removed player's stats slot is left on disk.
 
