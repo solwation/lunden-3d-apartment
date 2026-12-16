@@ -106,34 +106,6 @@ def build_functions(bp, me, spec):
         g = g.fork(other, 300 * (k + 1))
     merge(g, [g.exec, none], 1200).ret(WasteKind=-1)
 
-    # Setup(): a looping timer until the active profile is known; the saved bins and bags come back
-    g, _ = pp.function(bp, "Setup")
-    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
-    g.branch(valid(g, saved))
-    g.set("Profile", g.get("PlayerId", SAVE, saved))
-    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
-    g.run(K + "K2_ClearTimer", FunctionName="Setup")
-    values = g.get("KitchenValues", SAVE, saved)
-
-    def found(key):
-        return pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + key), "Value")
-
-    for k, sort in enumerate(SORTS):
-        put(g, "Amount", k, g.op("FMax", A=found(sort + ".amount"), B=0))
-        put(g, "NoBag", k, g.op("Greater_DoubleDouble", A=found(sort + ".nobag"), B=0.5))
-        put(g, "BagAmount", k, g.op("FMax", A=found(sort + ".bag"), B=0))
-        for j, kind in enumerate(SORTS):
-            put(g, "Parts", k * 3 + j, g.op("FMax", A=found(f"{sort}.part.{kind}"), B=0))
-            put(g, "BagParts", k * 3 + j, g.op("FMax", A=found(f"{sort}.bagpart.{kind}"), B=0))
-        # a tied bag that was out when the game stopped is out again (the hand's save puts it where it was)
-        out = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BagAmount", k), B=0))
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=False)
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=False)
-        g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=True)
-        g = merge(g, [g.exec, out], 200 * (k + 1))
-    g.set("Loaded", True)
-    g.run(me + "ShowBins")
-
     # SaveWaste(): read the profile right before writing, so its other keys survive
     g, _ = pp.function(bp, "SaveWaste")
     g.branch(g.get("Loaded"))
@@ -169,6 +141,34 @@ def build_functions(bp, me, spec):
         g.run("Actor:K2_SetActorLocation", target=heap, NewLocation=g.op(
             "MakeVector", X=bx, Y=by, Z=g.op("Add_DoubleDouble", A=bz + 0.01 * h, B=g.op("Multiply_DoubleDouble", A=tall, B=0.5))),
             bSweep=False, bTeleport=True)
+
+    # Setup(): a looping timer until the active profile is known; the saved bins and bags come back
+    g, _ = pp.function(bp, "Setup")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(valid(g, saved))
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
+    g.run(K + "K2_ClearTimer", FunctionName="Setup")
+    values = g.get("KitchenValues", SAVE, saved)
+
+    def found(key):
+        return pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + key), "Value")
+
+    for k, sort in enumerate(SORTS):
+        put(g, "Amount", k, g.op("FMax", A=found(sort + ".amount"), B=0))
+        put(g, "NoBag", k, g.op("Greater_DoubleDouble", A=found(sort + ".nobag"), B=0.5))
+        put(g, "BagAmount", k, g.op("FMax", A=found(sort + ".bag"), B=0))
+        for j, kind in enumerate(SORTS):
+            put(g, "Parts", k * 3 + j, g.op("FMax", A=found(f"{sort}.part.{kind}"), B=0))
+            put(g, "BagParts", k * 3 + j, g.op("FMax", A=found(f"{sort}.bagpart.{kind}"), B=0))
+        # a tied bag that was out when the game stopped is out again (the hand's save puts it where it was)
+        out = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BagAmount", k), B=0))
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=False)
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=False)
+        g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=True)
+        g = merge(g, [g.exec, out], 200 * (k + 1))
+    g.set("Loaded", True)
+    g.run(me + "ShowBins")
 
     # HideSpentBags(): a bag with nothing in it (not tied yet, or emptied at the drop-off) is hidden and cannot be grabbed
     g, _ = pp.function(bp, "HideSpentBags")
