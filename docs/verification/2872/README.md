@@ -33,3 +33,27 @@ From x 3.9 m on the oven's line, eye height, 21 June 14:00, the door open.
 ![The roasted chicken after a restart](chicken-roasted-after-restart.png)
 
 ![The baked fish finger on the tray](fish-finger-baked.png)
+
+## Second slice: the doors' own sounds
+
+The oven's drop-down door now sounds like `src/audio.js` `ovenDoor` instead of a cupboard: a faint sawtooth creak while
+it swings (340 → 220 Hz opening, 260 → 380 Hz shutting) and a low thud 0.38 s in, as it lands. The microwave's door got
+`microDoor` the same way: a latch click as it opens, a clack 0.42 s into shutting. `storage_audio.py` bakes them,
+`build_interaction.py` `sound_of` gives them to the doors named `ugnen` and `mikron`.
+
+Checks:
+
+- `node tools/unreal-engine/check-export.mjs --dir <export>`: current (no export source changed).
+- `build_interaction.py` (1 min 41 s; the sounds are generated assets; the swing door and the listener it
+  resaves differed only in their package header and were not committed),
+  then `build_oven.py --check` and `build_hand.py --check`: all exit 0.
+- `test_oven` (PIE, `-WithRhi`, 2 min 38 s) with two new checks that the oven's and the microwave's doors carry
+  `SW_LundenOvenOpen` / `SW_LundenOvenClose` and `SW_LundenMicroOpen` / `SW_LundenMicroClose`: 42 of 42 pass, see
+  [result-door-sounds.json](result-door-sounds.json). The first slice's 40 checks pass unchanged.
+
+The baked sounds (`storage_audio.bake`, drawn with a small throwaway script), on a dB scale (72 dB), each row to its own peak, 0.1 s ticks over 0.8 s: the oven opening and shutting
+(orange), the microwave opening and shutting (blue), and the cupboard's shutting they replace (grey).
+
+![The baked door sounds](door-sounds-baked.png)
+
+Not checked by ear: the test reads which sounds the doors carry, not what a listener hears in PIE.
