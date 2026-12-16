@@ -24,6 +24,7 @@ Build before build_hand.py.
 """
 
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -342,11 +343,19 @@ def spot_material(kind):
     """A flat spot's look, made once: crumbs speckled crust-brown and pale bits (masked), dust a soft grey bunny
     (translucent); both fade out to a round edge (src/mess.js TEXTURES, drawn here from engine nodes)."""
     path = f"{FOLDER}/M_LundenMess{kind.title()}"
-    if pp.ASSETS.does_asset_exist(path):
-        pp.ASSETS.delete_asset(path)  # (generated with the level: a changed look is made afresh)
-    folder, asset = path.rsplit("/", 1)
-    material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
+    signature = hashlib.sha256((inspect.getsource(spot_material) + kind).replace("\r\n", "\n").encode()).hexdigest()
     edit = u.MaterialEditingLibrary
+    if pp.ASSETS.does_asset_exist(path):
+        # reuse the committed asset (#3147): deleting it and creating it again fails on a second run (CanCreateAsset)
+        material = pp.ASSETS.load_asset(path)
+        if pp.ASSETS.get_metadata_tag(material, STAMP) == signature and "--force" not in sys.argv:
+            return material
+        edit.delete_all_material_expressions(material)
+    else:
+        folder, asset = path.rsplit("/", 1)
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
+    if not material:
+        raise RuntimeError("Could not make " + path)
     material.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED if kind == "crumb" else u.BlendMode.BLEND_TRANSLUCENT)
     material.set_editor_property("two_sided", True)
 
@@ -400,7 +409,9 @@ def spot_material(kind):
         grey = node(u.MaterialExpressionConstant3Vector, -320, -200, constant=u.LinearColor(0.07, 0.066, 0.06, 1))
         edit.connect_material_property(grey, "", u.MaterialProperty.MP_BASE_COLOR)
     edit.recompile_material(material)
-    pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False)
+    pp.ASSETS.set_metadata_tag(material, STAMP, signature)
+    if not pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
     return material
 
 
