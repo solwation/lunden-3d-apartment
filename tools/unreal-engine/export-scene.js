@@ -49,6 +49,7 @@ import { MATERIAL_LIBRARY } from '../../src/config.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
 import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
+import { exportMailbox, binocularsRow, MAILBOX_ID, BINOCULARS_ID } from './export-mailbox.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportSillPots, exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
@@ -701,6 +702,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       loose.ownRandom.set(t.object, t.seed);
       loose.of.set(t.object, { id: t.id, type: t.type, name: t.name, webId: null, source: t.source });
     }
+    // #2897: the yellow letterbox's hatch and the binoculars in it (src/mailbox.js; loose things of the l1007 zone, as the snowman)
+    const mailbox = await exportMailbox(new THREE.PerspectiveCamera());
+    loose.root.add(mailbox.root);
+    loose.of.set(mailbox.group, { id: MAILBOX_ID, type: 'mailbox-hatch', name: mailbox.lid.name, webId: null, source: 'src/mailbox.js#buildMailbox; src/config.js#MAILBOX', zone: 'l1007' });
+    loose.holdables.push(mailbox.binoculars);
+    loose.of.set(mailbox.binoculars.model, { id: BINOCULARS_ID, type: 'binoculars', name: mailbox.binoculars.name, webId: null, source: 'src/binoculars.js#Binoculars; src/config.js#BINOCULARS', zone: 'l1007' });
+    loose.mailbox = mailbox;
   }
   // #2893: the window boards' pots, one node per pot instead of the web's merged meshes, so each can be watered
   if (wanted.includes('l1007') && world.sillPlants?.userData.pots) {
@@ -1173,7 +1181,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids)], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {
@@ -1434,6 +1442,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
     atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, leafIds: wateringLeafIds, sillPots: loose.sillPots, taps: measurements.interaction.taps });
   if (loose.flashlight) measurements.interaction.flashlight = flashlightRow(loose.flashlight, lightsInfo.materialKeys);
+  if (loose.mailbox) measurements.interaction.binoculars = binocularsRow(); // #2897
   // #2855: the poster rules src/posters.js spot() keeps that are not in the geometry: each level's wall outlines (onWall,
   // DRAWING.wallGap; Unreal x = web x, y = web z, in cm), the material keys of a surface whose underside takes a drawing
   // (posterCeiling: the top bunk's base, #199) and DRAWING.maxPosted
