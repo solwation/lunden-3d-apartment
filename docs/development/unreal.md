@@ -2163,12 +2163,19 @@ ports the day, the selection and the goal and reward rules for the active local 
   `SyncShared` (0.2 s) reads them from `BPC_LundenSharedRoom`: a new `ch` value (or the first after a restart) is a new
   connection, so `Hello` says `hi` and re-sends today's own goals, as the web's welcome does; each new `cg` row of today
   goes to `CompleteShared`, rows of another day are skipped. Offline nothing is sent: the next welcome re-sends.
-  The room keeps the helpers in memory only, as on the web. *Not ported:* the badges "<namn> hjälpte till med ett
-  uppdrag" and "… blev klart av de andra – inga poäng den här gången" (the Windows game has no badge line yet); a task
-  done by others shows "+0 · Utfört" in the window, as the web's card does.
+  The room keeps the helpers in memory only, as on the web. A task done by others shows "+0 · Utfört" in the window, as
+  the web's card does.
+- **Badges of the room's word (#2919).** As main.js does, `CompleteShared` with another player's new goal shows
+  "<namn> hjälpte till med ett uppdrag" ("En annan spelare" without a name), and a task the others finished alone first shows
+  "\"<titel>\" blev klart av de andra – inga poäng den här gången" (`tasks.onDoneByOthers`); repeats and our own goals
+  show nothing. `Notice(Words)` puts the line on the web's badge (`WBP_LundenBasketBadge`, built by `build_basketball.py`,
+  which therefore runs first) for `stats.js`'s 2.6 s in real time, at most four lines (the same text restarts its time), and
+  keeps it in `Said` for the tests; `ShowBadge()` drops the lines whose time is up (looked at every 0.2 s, *assumption*).
+  The texts, time and line count are in `tasks-contract.json` `shared` (checked against `src/main.js` and `src/stats.js`).
+  *Deviation:* the lines stand in one warm box under each other (the basketball badge's look), not as separate pills.
   Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Chore` (wire unit test; a local Worker with a web
   player from `tests/chores-web-client.mjs`, which runs the web's own `choresync.js`, `completeGoal` and `onChores` read
-  from their source), `tests/test_chores.py` (PIE: injected rows, a real rest and E) and the opt-in live test
+  from their source), `tests/test_chores.py` (PIE: injected rows, a real rest and E, and #2919's badges) and the opt-in live test
   `WindowsGameAndWebShareTheChoresLive` (`LUNDEN_TEST_UE_EDITOR` + `LUNDEN_TEST_CHORES_LIVE=1`: the real game in PIE,
   `tests/test_chores_live.py`, and the web player in one local Worker). [Verification](../verification/2646/README.md).
 

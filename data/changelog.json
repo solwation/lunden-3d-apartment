@@ -1,4 +1,5 @@
 [
+  {"id": 2007, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet syns en notis när någon annan hjälpt till med ett delat vardagsuppdrag eller gjort klart det åt dig.", "issues": [2919]},
   {"id": 2006, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet slängs den tomma mjölkkartongen i förpackningskärlet, och nästa gång kylen öppnas står en ny full kartong där.", "issues": [2912]},
   {"id": 2005, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet hänger kökshandduken på ugnsluckan, handtvätten hörs och handduken gungar till när du torkar händerna.", "issues": [2908]},
   {"id": 2004, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet syns smutsen och mjölkhinnan på disken, disken skrubbas med ljud under kranen och skåpen tar inte emot smutsig disk.", "issues": [2910]},

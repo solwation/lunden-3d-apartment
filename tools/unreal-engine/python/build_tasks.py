@@ -171,6 +171,7 @@ def create_save():
 def component_functions(bp, save_class):
     sg = save_class.get_path_name()
     ref = pp.BP.get_object_reference_type(save_class)
+    badge_functions(bp)  # #2919 (first: Register and CompleteShared call Notice)
 
     def field(g, name, saved):
         return g.get(name, sg, saved)
@@ -371,16 +372,14 @@ def component_functions(bp, save_class):
     # CompleteShared: the room's word on a goal (main.js ghosts.onChores: by true when it was ours, else the helper's name)
     g, p = pp.function(bp, "CompleteShared", [("Task", pp.STRING), ("Goal", pp.STRING), ("Mine", pp.BOOL), ("Name", pp.STRING)],
                        [("Changed", pp.BOOL)])
-    local(g, "Changed", pp.BOOL, "false")
-    lset(g, "Changed", g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=p["Mine"], Name=p["Name"], Tell=False))
+    local(g, "Took", pp.BOOL, "false")
+    lset(g, "Took", g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=p["Mine"], Name=p["Name"], Tell=False))
     # (#2919, main.js: `if (tasks.completeGoal(…) && !r.mine) badge(`${r.name || 'En annan spelare'} hjälpte till med ett uppdrag`)`)
-    quiet = g.branch(g.op("BooleanAND", A=lget(g, "Changed"), B=g.op("Not_PreBool", A=p["Mine"])))
+    quiet = g.branch(g.op("BooleanAND", A=lget(g, "Took"), B=g.op("Not_PreBool", A=p["Mine"])))
     name = g.op("SelectString", A=g.get("Anyone"), B=p["Name"], bPickA=g.pure(S + "IsEmpty", InString=p["Name"]))
     g.run(ME + "Notice", Words=cat(g, name, g.get("Helped")))
     g.ret(Changed=True)
-    g.fork(quiet, g.y + 300).ret(Changed=lget(g, "Changed"))
-
-    badge_functions(bp)
+    g.fork(quiet, g.y + 300).ret(Changed=lget(g, "Took"))
 
     # main.js ghosts.onChores on a welcome: who we are, then the goals our own hands completed today
     g, _ = pp.function(bp, "Hello")
@@ -530,26 +529,7 @@ def component_functions(bp, save_class):
 
 def badge_functions(bp):
     """#2919: stats.js badge(text, false): a line for BadgeSeconds, the same text again restarts it, at most BadgeMax."""
-    now = lambda g: g.pure(GAME + "GetTimeSeconds")
-    g, p = pp.function(bp, "Notice", [("Words", pp.STRING)])
-    g.run(A + "Array_Add", TargetArray=g.get("Said"), NewItem=p["Words"])
-    local(g, "At", pp.INT, "-1")  # (kept: a pure Find would be asked again after the first removal)
-    lset(g, "At", g.pure(A + "Array_Find", TargetArray=g.get("BadgeLines"), ItemToFind=p["Words"]))
-    at = lget(g, "At")
-    fresh = g.branch(g.op("GreaterEqual_IntInt", A=at, B=0))
-    g.run(A + "Array_Remove", TargetArray=g.get("BadgeLines"), IndexToRemove=at)
-    g.run(A + "Array_Remove", TargetArray=g.get("BadgeUntil"), IndexToRemove=at)
-    join = g.named("Utilities|FlowControl|Sequence")
-    g.step(join, exec_out="then_0")
-    pp.link(fresh, pp.inp(join, "execute"))
-    g.run(A + "Array_Add", TargetArray=g.get("BadgeLines"), NewItem=p["Words"])
-    g.run(A + "Array_Add", TargetArray=g.get("BadgeUntil"), NewItem=g.op("Add_DoubleDouble", A=now(g), B=g.get("BadgeSeconds")))
-    full = g.fork(g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("BadgeLines")), B=g.get("BadgeMax"))), g.y + 400)
-    g.run(A + "Array_Remove", TargetArray=g.get("BadgeLines"), IndexToRemove=0)
-    g.run(A + "Array_Remove", TargetArray=g.get("BadgeUntil"), IndexToRemove=0)
-    g.run(ME + "ShowBadge")
-    full.run(ME + "ShowBadge")
-
+    now = lambda g: g.pure(GAME + "GetRealTimeSeconds")  # (the web's setTimeout runs on while the menu pauses the game)
     g, _ = pp.function(bp, "ShowBadge")
     local(g, "Lines", STRINGS)
     local(g, "Until", pp.array(pp.REAL))
@@ -581,6 +561,25 @@ def badge_functions(bp):
     empty.set("BadgeText", "")
     empty.run(UMG + "Widget:SetVisibility", empty.get("Badge"), InVisibility="Collapsed")
 
+
+    g, p = pp.function(bp, "Notice", [("Words", pp.STRING)])
+    g.run(A + "Array_Add", TargetArray=g.get("Said"), NewItem=p["Words"])
+    local(g, "At", pp.INT, "-1")  # (kept: a pure Find would be asked again after the first removal)
+    lset(g, "At", g.pure(A + "Array_Find", TargetArray=g.get("BadgeLines"), ItemToFind=p["Words"]))
+    at = lget(g, "At")
+    fresh = g.branch(g.op("GreaterEqual_IntInt", A=at, B=0))
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeLines"), IndexToRemove=at)
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeUntil"), IndexToRemove=at)
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(fresh, pp.inp(join, "execute"))
+    g.run(A + "Array_Add", TargetArray=g.get("BadgeLines"), NewItem=p["Words"])
+    g.run(A + "Array_Add", TargetArray=g.get("BadgeUntil"), NewItem=g.op("Add_DoubleDouble", A=now(g), B=g.get("BadgeSeconds")))
+    full = g.fork(g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("BadgeLines")), B=g.get("BadgeMax"))), g.y + 400)
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeLines"), IndexToRemove=0)
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeUntil"), IndexToRemove=0)
+    g.run(ME + "ShowBadge")
+    full.run(ME + "ShowBadge")
 
 def note_functions(g, bp, sg, ref, field, tasks):
     """#2888: reading the list, a hidden task's discovery, the tips toggle and the note's lines."""
