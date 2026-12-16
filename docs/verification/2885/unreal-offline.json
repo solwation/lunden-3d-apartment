@@ -1,0 +1,59 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "plant": "f-zzplant-0-0.37-11.4-0-0",
+  "rug": "f-rug-1-1.65-2.25-0-0",
+  "checks": [
+    {
+      "check": "the game starts without a bridge",
+      "ok": true
+    },
+    {
+      "check": "the isolated bridge opens",
+      "ok": true
+    },
+    {
+      "check": "the bridge's layout and Sand are shown",
+      "ok": true
+    },
+    {
+      "check": "the game starts without a bridge",
+      "ok": true
+    },
+    {
+      "check": "seen at the export pose first",
+      "ok": true
+    },
+    {
+      "check": "the offline start shows the cached plant, rug and Sand",
+      "ok": true,
+      "choice": "rug-sand",
+      "material": "/Game/Lunden/Generated/Interaction/FurnitureTextile/Surface_ee0f9baf8d02/MI_rug_sand.MI_rug_sand"
+    },
+    {
+      "check": "the isolated bridge opens",
+      "ok": true
+    },
+    {
+      "check": "a newer answer replaces the cached plant and textile",
+      "ok": true
+    },
+    {
+      "check": "the game starts without a bridge",
+      "ok": true
+    },
+    {
+      "check": "the next offline start shows the newer answer",
+      "ok": true
+    }
+  ],
+  "viewportImages": {
+    "rugOffline": [
+      1014,
+      550
+    ],
+    "plantOffline": [
+      1014,
+      550
+    ]
+  }
+}

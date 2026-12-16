@@ -4,7 +4,7 @@ Like the web (src/rearrange.js keeps lunden.furniture.layout: written with every
 the first /furniture answer, replaced by the next answer), the hub keeps the launcher's last accepted furniture.csv and
 furniture-materials.csv packets in the save's shared settings (furniture_layout.py RestoreLayoutCache/CacheFabricPacket,
 furniture_fabric_graph.py RestoreFabricCache). Three game starts on one isolated save:
-  1. with a bridge: revision 12 moves the plant and the round rug, the rug's textile becomes Sand (surface revision 3);
+  1. with a bridge: revision 12 moves the plant and turns the round rug, the rug's textile becomes Sand (surface revision 3);
   2. without a bridge: the cached plant/rug poses and Sand return; then a bridge answers with revision 13 (plant home)
      and textile revision 4 (original), which replace them;
   3. without a bridge again: the replaced cache shows revision 13 and the original textile.
@@ -167,7 +167,10 @@ def test():
             turn = model("plant").get_actor_rotation()
             plant_moved = (plant_home[0] + u.Vector(50, -50, 0),
                            u.Rotator(pitch=turn.pitch, yaw=turn.yaw + 45, roll=turn.roll).quaternion())
-            rug_moved = (rug_home[0] + u.Vector(-40, 30, 0), rug_home[1])
+            # the rug turns in place: a shifted rug would leave the dresser's rug lift behind (the web's
+            # reconcileRugSupport rows are not part of this synthetic snapshot)
+            rug_turn = model("rug").get_actor_rotation()
+            rug_moved = (rug_home[0], u.Rotator(pitch=rug_turn.pitch, yaw=rug_turn.yaw + 30, roll=rug_turn.roll).quaternion())
             connect(first)
             snapshot(first, 12, {PLANT: (12, *plant_moved), RUG: (12, *rug_moved)})
             textile(first, "rug-sand", 3)
@@ -196,7 +199,7 @@ def test():
                 pawn, controller = state["pawn"], state["pawn"].get_controller()
                 centre, _ = mesh.get_owner().get_actor_bounds(False)
                 half = pawn.capsule_component.get_scaled_capsule_half_height()
-                stand = centre + u.Vector(150, 170, 0)
+                stand = centre + u.Vector(70, 95, 0)  # as test_furniture_layout.py
                 pawn.set_actor_location(u.Vector(stand.x, stand.y, centre.z + half + 4), False, True)
                 pawn.character_movement.stop_movement_immediately()
                 yield from wait_frames(0.7)
