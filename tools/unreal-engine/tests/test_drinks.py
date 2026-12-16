@@ -285,6 +285,10 @@ def run():
         gulps = drinks("Gulps")
         state["drinks"].set_editor_property("LastRefusal", "")
         yield from press("LeftMouseButton")
+        while drinks("SipIndex") < 0 and drinks("Sips") == 0:  # (the click lands when the hand takes it)
+            yield from wait()
+        start = u.GameplayStatics.get_time_seconds(state["game"])
+        yield from seconds(max(0.0, drinks("SipStart") + spec["sipSeconds"] * 0.55 - start))
         mid = {"raised": raised(glass), "tipped": tipped(glass), "hint": drinks("HintWords"), "gulps": drinks("Gulps") - gulps}
         result["midSip"] = mid
         check("#2915: mid-sip the glass is at the mouth and tipped, the gulp played, the hint shows the job",
