@@ -8,9 +8,16 @@ room's word as a `wat welcomes rev has [id ...]` row of the Shared table (unreal
 game's `shared\tlx\twatering\t<ids>`. As on the web, the room's word replaces ours when we join (and is saved), a
 room without one is told ours, and every later change of ours is told. Ids this game has no planting for are kept and
 told back unchanged, so a Windows player never dries them.
+
+#2894: the visible pour (src/watering.js waterPlant animate): for `pourSeconds` the held can rolls by
+`WATERING.tilt * sin(pi k)` about the view's axis, a thin stream (`streamRadius`, the web's colour and opacity, unlit as
+its MeshBasicMaterial) runs from the spout to the plant's soil while 0 < k < 1, and sfx.pour plays at the can (the
+coffee's baked SW_LundenCoffeePour: the same function and 1.2 s). The can's stand (`wateringCanRack`) is its exported
+home, where the hand's normal E puts it back (build_hand.py AimsHome).
 """
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -44,7 +51,11 @@ G = "GameplayStatics:"
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 COLOUR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("Restore", "ApplySoils", "Commit", "Finish", "AimPlant", "TryUse",
+WEB = PROJECT.parents[1]
+STREAM_SHAPE = "/Engine/BasicShapes/Cylinder.Cylinder"  # 100 cm high, 50 cm radius, centred
+STREAM_MATERIAL = ROOT + "/M_LundenWateringStream"
+POUR_WAVE = "/Game/Lunden/Generated/Kitchen/CoffeeAudio/SW_LundenCoffeePour"  # coffee_audio.py: sfx.pour(pos, 1.2)
+FUNCTIONS = ("MakeStream", "StartPour", "PourTick", "EndPour", "Restore", "ApplySoils", "Commit", "Finish", "AimPlant", "TryUse",
              "WireIds", "Signature", "StoreProfile", "Tell", "SetManual", "LoadShared", "StepShared", "OfflineShared", "SyncShared")
 
 
@@ -64,6 +75,129 @@ def read_spec(path):
     if not spec["taps"] or set(spec["taps"]) != basin_taps:
         raise RuntimeError("The export must distinguish normal basin taps from showers")
     return spec
+
+
+def web_pour():
+    """WATERING.tilt, streamRadius and can (src/config.js); the stream's colour and opacity (src/watering.js); the spout
+    where src/wateringmodels.js puts `spoutEnd` (r + spout, 0.85 h), in the exported can's frame (web x, y, z -> x, z, y)."""
+    config = (WEB / "src/config.js").read_text(encoding="utf-8")
+    block = re.search(r"export const WATERING = \{(.*?)\n\};", config, re.S).group(1)
+    can = re.search(r"\bcan: \{([^}]*)\}", block).group(1)
+
+    def num(name, text):
+        return float(re.search(r"\b" + name + r": *([\d.]+)", text).group(1))
+    model = (WEB / "src/wateringmodels.js").read_text(encoding="utf-8")
+    if "spoutEnd.position.set(C.r+C.spout,C.h*.85,0)" not in model:
+        raise RuntimeError("src/wateringmodels.js moved the spout's end: update web_pour")
+    look = re.search(r"CylinderGeometry\(P\.streamRadius.*?color:0x([0-9a-fA-F]{6}),transparent:true,opacity:([\d.]+)",
+                     (WEB / "src/watering.js").read_text(encoding="utf-8"))
+    r, h, spout = num("r", can), num("h", can), num("spout", can)
+    return {"tiltDegrees": num("tilt", block) * 180 / 3.141592653589793, "streamRadiusCm": num("streamRadius", block) * 100,
+            "spoutCm": [round((r + spout) * 100, 3), 0, round(h * .85 * 100, 3)],
+            "colour": look.group(1).lower(), "opacity": float(look.group(2))}
+
+
+def srgb_to_linear(c):
+    return c * 0.0773993808 if c < 0.04045 else (c * 0.9478672986 + 0.0521327014) ** 2.4
+
+
+def stream_material(pour, stamp):
+    """Unlit, translucent, the web's colour and opacity (MeshBasicMaterial)."""
+    mel = u.MaterialEditingLibrary
+    if pp.ASSETS.does_asset_exist(STREAM_MATERIAL):
+        mat = pp.ASSETS.load_asset(STREAM_MATERIAL)
+        if pp.ASSETS.get_metadata_tag(mat, SPEC_TAG) == stamp:
+            return mat
+        mel.delete_all_material_expressions(mat)
+    else:
+        mat = u.AssetToolsHelpers.get_asset_tools().create_asset("M_LundenWateringStream", ROOT, u.Material, u.MaterialFactoryNew())
+    mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    rgb = [srgb_to_linear(int(pour["colour"][i:i + 2], 16) / 255) for i in (0, 2, 4)]
+    colour = mel.create_material_expression(mat, u.MaterialExpressionConstant3Vector, -400, 0)
+    colour.set_editor_property("constant", u.LinearColor(*rgb, 1))
+    opacity = mel.create_material_expression(mat, u.MaterialExpressionConstant, -400, 200)
+    opacity.set_editor_property("r", pour["opacity"])
+    if not (mel.connect_material_property(colour, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+            and mel.connect_material_property(opacity, "", u.MaterialProperty.MP_OPACITY)):
+        raise RuntimeError("Could not wire the watering stream material")
+    if errors := list(mel.recompile_material(mat)):
+        raise RuntimeError(f"{STREAM_MATERIAL} failed to compile: {errors}")
+    pp.ASSETS.set_metadata_tag(mat, SPEC_TAG, stamp)
+    if not pp.ASSETS.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + STREAM_MATERIAL)
+    return mat
+
+
+def install_pour(bp):
+    """#2894: the stream, the can's tilt and the pour sound of src/watering.js waterPlant's animate."""
+    # MakeStream(): the stream's mesh, not attached (its transform is the world's), no collision, no shadow, hidden
+    g, _ = pp.function(bp, "MakeStream")
+    owner = g.pure("ActorComponent:GetOwner")
+    add = g.node_of("Actor:AddComponentByClass", target=owner, Class="/Script/Engine.StaticMeshComponent",
+                    bManualAttachment=True, RelativeTransform=g.op("MakeTransform", Scale="1,1,1"))
+    part = g.cast(pp.out(add, "ReturnValue"), ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
+    g.set("Stream", part)
+    g.run("SceneComponent:SetMobility", target=part, NewMobility="Movable")
+    g.run("StaticMeshComponent:SetStaticMesh", target=part, NewMesh=g.get("StreamShape"))
+    g.run("PrimitiveComponent:SetMaterial", target=part, ElementIndex=0, Material=g.get("StreamMaterial"))
+    g.run("PrimitiveComponent:SetCollisionEnabled", target=part, NewType="NoCollision")
+    g.run("PrimitiveComponent:SetCastShadow", target=part, NewCastShadow=False)
+    g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=False, bPropagateToChildren=False)
+
+    # PourTick(): k of the pour; the can rolls tilt * sin(pi k), the stream runs spout -> soil while 0 < k < 1
+    g, _ = pp.function(bp, "PourTick")
+    g.branch(g.get("Pouring"))
+    can = g.get("JobCan")
+    g.branch(is_valid(g, can))
+    elapsed = g.op("Subtract_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("PourStart"))
+    g.set("PourK", g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=elapsed, B=g.get("PourSeconds")), Min=0, Max=1))
+    k = g.get("PourK")
+    roll = g.op("Multiply_DoubleDouble", A=g.get("TiltDegrees"), B=g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=3.141592653589793)))
+    g.run("Actor:K2_SetActorRelativeRotation", target=can, bSweep=False, bTeleport=True,
+          NewRelativeRotation=g.op("ComposeRotators", A=g.get("PourBase"), B=g.op("MakeRotator", Roll=roll)))
+    g.set("SpoutAt", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=can), Location=g.get("SpoutLocal")))
+    spout = g.get("SpoutAt")
+    soil = g.item(g.get("SoilPoints"), g.op("Max", A=g.get("JobPlant"), B=0))
+    d = g.op("Subtract_VectorVector", A=soil, B=spout)
+    stream = g.get("Stream")
+    g.branch(is_valid(g, stream))
+    g.run("SceneComponent:K2_SetWorldLocationAndRotation", target=stream, bSweep=False, bTeleport=True,
+          NewLocation=g.op("Multiply_VectorFloat", A=g.op("Add_VectorVector", A=soil, B=spout), B=.5),
+          NewRotation=g.op("MakeRotFromZ", Z=d))
+    width = g.op("Divide_DoubleDouble", A=g.get("StreamRadiusCm"), B=50)
+    g.run("SceneComponent:SetWorldScale3D", target=stream,
+          NewScale=g.op("MakeVector", X=width, Y=width, Z=g.op("Divide_DoubleDouble", A=g.op("VSize", A=d), B=100)))
+    g.run("SceneComponent:SetVisibility", target=stream, bPropagateToChildren=False,
+          bNewVisibility=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=k, B=0), B=g.op("Less_DoubleDouble", A=k, B=1)))
+
+    # StartPour(): from the can's pose in the hand now; the pour sound at the can
+    g, _ = pp.function(bp, "StartPour")
+    can = g.get("JobCan")
+    g.branch(is_valid(g, can))
+    rel = g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=can),
+               RelativeTo=g.pure("Actor:GetTransform", target=g.pure("Actor:GetAttachParentActor", target=can)))
+    g.set("PourBase", pp.out(g.node_of("KismetMathLibrary:BreakTransform", InTransform=rel), "Rotation"))
+    g.set("PourStart", g.pure(G + "GetTimeSeconds"))
+    g.set("PourK", 0.0)
+    g.set("Pouring", True)
+    g.set("Pours", g.op("Add_IntInt", A=g.get("Pours"), B=1))
+    g.set("PourVoice", g.pure(G + "SpawnSoundAtLocation", Sound=g.get("PourSound"),
+                              Location=g.pure("Actor:K2_GetActorLocation", target=can)))
+    g.run(ME + "PourTick")
+    g.run(K + "K2_SetTimer", FunctionName="PourTick", Time=1 / 60, bLooping=True)
+
+    # EndPour(): the stream hidden, the can back in its pose (the web's stop)
+    g, _ = pp.function(bp, "EndPour")
+    g.run(K + "K2_ClearTimer", FunctionName="PourTick")
+    g.branch(g.get("Pouring"))
+    g.set("Pouring", False)
+    stream = g.get("Stream")
+    g.branch(is_valid(g, stream))
+    g.run("SceneComponent:SetVisibility", target=stream, bNewVisibility=False, bPropagateToChildren=False)
+    can = g.get("JobCan")
+    g.branch(is_valid(g, can))
+    g.run("Actor:K2_SetActorRelativeRotation", target=can, NewRelativeRotation=g.get("PourBase"), bSweep=False, bTeleport=True)
 
 
 def save(asset):
@@ -160,6 +294,7 @@ def install_state(bp):
 
 def install_jobs(bp):
     g, _ = pp.function(bp, "Finish")
+    g.run(ME + "EndPour")  # #2894
     can = g.get("JobCan")
     g.branch(is_valid(g, can))
     held = g.pure("Actor:GetAttachParentActor", target=can)
@@ -244,6 +379,7 @@ def install_jobs(bp):
     plants.set("JobCan", p["Can"])
     plants.set("JobPlant", plant)
     plants.run(K + "K2_SetTimer", FunctionName="Finish", Time=plants.get("PourSeconds"), bLooping=False)
+    plants.run(ME + "StartPour")  # #2894
     plants.ret(Used=True)
 
 
@@ -353,7 +489,7 @@ def install_shared(bp):
     g.fork(offline, 600).run(ME + "OfflineShared")
 
 
-def build(spec):
+def build(spec, pour, stamp):
     profile_class = u.load_class(None, DATA)
     if not profile_class or SAVE_MAP not in {str(n) for n in pp.BP.list_member_variable_names(pp.ASSETS.load_asset(DATA.split(".")[0]))}:
         raise RuntimeError("The production profile must provide the kitchen and watering state map first")
@@ -372,7 +508,17 @@ def build(spec):
                       "DryColours": pp.array(COLOUR), "DryRoughness": pp.array(pp.REAL), "ShownWet": pp.array(pp.NAME),
                       "ForeignIds": STRINGS, "Room": pp.BP.get_object_reference_type(room_class), "RoomSeen": pp.STRING,
                       "Live": pp.BOOL, "SeenRev": pp.INT, "LastSig": pp.STRING, "SentAt": pp.REAL, "SentShared": STRINGS,
-                      "SharedLoads": pp.INT, "Manual": pp.BOOL})
+                      "SharedLoads": pp.INT, "Manual": pp.BOOL,
+                      # #2894: the visible pour
+                      "SoilPoints": pp.array(pp.VEC), "SpoutLocal": pp.VEC, "TiltDegrees": pp.REAL, "StreamRadiusCm": pp.REAL,
+                      "StreamShape": pp.BP.get_object_reference_type(u.StaticMesh.static_class()),
+                      "StreamMaterial": pp.BP.get_object_reference_type(u.MaterialInterface.static_class()),
+                      "Stream": pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class()),
+                      "PourSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+                      "PourVoice": pp.BP.get_object_reference_type(u.AudioComponent.static_class()),
+                      "Pouring": pp.BOOL, "PourStart": pp.REAL, "PourK": pp.REAL, "PourBase": pp.ROT, "SpoutAt": pp.VEC,
+                      "Pours": pp.INT})
+    install_pour(bp)
     install_state(bp)
     install_jobs(bp)
     install_shared(bp)
@@ -380,6 +526,7 @@ def build(spec):
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Restore", Time=.25, bLooping=True)
     g.run(K + "K2_SetTimer", FunctionName="SyncShared", Time=.2, bLooping=True)
+    g.run(ME + "MakeStream")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     plants = spec["plants"]
@@ -399,6 +546,10 @@ def build(spec):
         "LeafTags": [u.Name(leaf["actorId"]) for _, leaf in leaves], "LeafPlant": [i for i, _ in leaves],
         "LeafWet": [bool(leaf["wet"]) for _, leaf in leaves],
         "JobPlant": -1, "SentAt": -1e9, "LastSig": UNSENT,
+        "SoilPoints": [u.Vector(*p["soil"][0]["centreCm"]) for p in plants], "SpoutLocal": u.Vector(*pour["spoutCm"]),
+        "TiltDegrees": pour["tiltDegrees"], "StreamRadiusCm": pour["streamRadiusCm"],
+        "StreamShape": u.load_asset(STREAM_SHAPE), "StreamMaterial": stream_material(pour, stamp),
+        "PourSound": u.load_asset(POUR_WAVE),
     }.items():
         defaults.set_editor_property(name, value)
     return bp
@@ -408,14 +559,18 @@ def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     measurements = Path(args[0]) if args else PROJECT / "Import/measurements.json"
     spec = read_spec(measurements)
-    stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(spec, sort_keys=True).encode()).hexdigest()
+    pour = web_pour()
+    stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+                           + json.dumps([spec, pour], sort_keys=True).encode()).hexdigest()
     asset = pp.ASSETS.load_asset(COMPONENT) if pp.ASSETS.does_asset_exist(COMPONENT) else None
     if asset and pp.ASSETS.get_metadata_tag(asset, SPEC_TAG) == stamp and "--force" not in argv:
         pp.compiled(asset)
     elif "--check" in argv:
         raise RuntimeError("Rebuild the watering assets from the current export")
     else:
-        asset = build(spec)
+        if not u.load_asset(POUR_WAVE):
+            raise RuntimeError("Bake the coffee's sounds (build_coffee.py) first: the pour plays SW_LundenCoffeePour")
+        asset = build(spec, pour, stamp)
         pp.ASSETS.set_metadata_tag(asset, SPEC_TAG, stamp)
         save(asset)
     u.log(f"LUNDEN_WATERING_OK plants={len(spec['plants'])} spec={stamp[:16]}")

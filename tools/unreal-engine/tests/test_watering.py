@@ -1,7 +1,9 @@
 """Exercise the normal L1007 watering controls and profile save in private PIE (#2342), and the plants shared with
 the web's players (#2650): the room's `wat` rows (unreal/Launcher/SharedRoom.cs; the launcher's own xUnit test drives the
 same rows through a local Worker and the web's LifeParts) are fed to the production component's StepShared. Since #2893
-a window-board pot is watered with normal E: wet soil, its perked-up (wet) leaves shown and the dry ones hidden, saved."""
+a window-board pot is watered with normal E: wet soil, its perked-up (wet) leaves shown and the dry ones hidden, saved.
+Since #2894 the pour is visible (the can tilts, the stream runs to the soil, the pour sound plays) and normal E at the
+can's stand (its home) puts it back there. The pour steps wait on the component's state, not on fixed delays."""
 import json
 from pathlib import Path
 import sys
@@ -29,6 +31,8 @@ SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 CAN_VOLUME = "l1007.watering.can.ml"
 PLANT_WET = "l1007.watering.plant."
 COFFEE_WATER = "l1007.coffee.Water"
+POUR_WAVE = "/Game/Lunden/Generated/Kitchen/CoffeeAudio/SW_LundenCoffeePour"
+SOUND = "-nosound" not in u.SystemLibrary.get_command_line().lower()
 
 
 def one(world, tag):
@@ -100,6 +104,7 @@ def run():
         capture = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
         capture.tags = [u.Name("test:2342-camera")]
         capture.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
+    can_home = one(source_world, SPEC["can"]).get_actor_location()  # #2894: the stand (src/watering.js rack)
     isolation = save_isolation.isolate()
     checked = []
 
@@ -205,6 +210,15 @@ def run():
         eye = soil + (u.Vector(40, -30, 45) if plant["id"].endswith(":stringhyllan") else u.Vector(22, -16, 50))
         photo(world, eye, u.MathLibrary.find_look_at_rotation(eye, soil), name)
 
+    def spout_z(care, can):
+        return can.get_actor_transform().transform_location(care.get_editor_property("SpoutLocal")).z
+
+    def poured(care, before):
+        # #2894: wait on the component's state (the pour started and ended), not a fixed delay
+        yield from until(lambda: care.get_editor_property("Pours") > before and not care.get_editor_property("Pouring"),
+                         time.monotonic() + 20, "The pour did not finish")
+        yield from seconds(world, .1)
+
     def step(care, rows):
         care.call_method("StepShared", ("1\tme0000\t-1\t-1\t1\t\n" + "\n".join(rows),))
 
@@ -224,6 +238,7 @@ def run():
         check("the normal coffee actor loads its earlier profile value", abs(coffee.get_editor_property("Water") - .25) < .001)
         yield from fixture_aim(grab.get_actor_location(), lambda hit: hit == grab)
         yield from press(world, pc)
+        yield from until(lambda: hand.get_editor_property("HeldActor") == can, time.monotonic() + 5, "E did not take the can")
         check("normal E takes the exported watering can", hand.get_editor_property("HeldActor") == can and can.get_attach_parent_actor() == pc.player_camera_manager)
         tap_row = next(row for row in MEASURE["taps"] if "kök" in row["name"] and row["id"] in SPEC["taps"])
         tap = one(world, "interact:" + tap_row["id"])
@@ -248,9 +263,33 @@ def run():
         if RHI:
             photo(world, shot_eye, shot_angle, "soil-before")
         yield from fixture_aim(centre, aims_at_first_plant)
+        level_z = spout_z(care, can)
+        pours = care.get_editor_property("Pours")
         yield from press(world, pc)
         check("watering does not commit before its duration", source_values(care)[0] == SPEC["capacityMl"])
-        yield from seconds(world, SPEC["pourSeconds"] + .3)
+        # #2894: mid-pour: the can tilted, the stream from the spout to the soil, the pour sound
+        yield from until(lambda: care.get_editor_property("Pouring") and .3 <= care.get_editor_property("PourK") <= .75,
+                         time.monotonic() + 10, "The pour did not reach its middle")
+        stream = care.get_editor_property("Stream")
+        spout, soil_at = care.get_editor_property("SpoutAt"), u.Vector(*plant["soil"][0]["centreCm"])
+        check("the pour shows the stream from the can's spout to the plant's soil", stream and stream.is_visible()
+              and (stream.get_world_location() - (spout + soil_at) * .5).length() < 1
+              and abs(stream.get_world_scale().z * 100 - (soil_at - spout).length()) < 1)
+        tilt = level_z - spout_z(care, can)
+        check("the can tilts its spout down while pouring", tilt > 3)
+        voice = care.get_editor_property("PourVoice")
+        check("the pour sound plays at the can", care.get_editor_property("Pours") == pours + 1
+              and care.get_editor_property("PourSound").get_path_name().startswith(POUR_WAVE)
+              and (not SOUND or (voice and voice.is_playing())))
+        if RHI:
+            ahead = pc.player_camera_manager.get_actor_forward_vector()
+            side = u.Vector(-ahead.y, ahead.x, 0).normal()
+            middle = (spout + soil_at) * .5
+            eye = middle + side * 55 + u.Vector(0, 0, 15) - ahead * 20
+            photo(world, eye, u.MathLibrary.find_look_at_rotation(eye, middle), "pour-mid")
+        yield from poured(care, pours)
+        check("after the pour the stream is hidden and the can upright again",
+              not stream.is_visible() and abs(spout_z(care, can) - level_z) < .5)
         expected = (SPEC["capacityMl"] - SPEC["doseMl"], [plant["id"]])
         check("normal E waters exactly one plant and consumes one dose", source_values(care) == expected)
         check("the watered plant shows the configured wet soil material", wet_soil_matches(world, plant))
@@ -308,8 +347,9 @@ def run():
         check("an unchanged room word is neither loaded again nor answered", len(care.get_editor_property("SentShared")) == sent)
         # Normal E waters the palm: told to the room with the kept window pot
         yield from fixture_aim(u.Vector(*by_id(palm)["centreCm"]), aims_at(ids.index(palm)))
+        pours = care.get_editor_property("Pours")
         yield from press(world, pc)
-        yield from seconds(world, SPEC["pourSeconds"] + .6)
+        yield from poured(care, pours)
         check("normal E waters the palm with the next dose", source_values(care) == (expected[0] - SPEC["doseMl"], [yucca, palm]))
         step(care, ["wat\t1\t2\t1\t" + yucca + "\t" + sill])
         check("our watering is told to the room as the web's whole list",
@@ -323,8 +363,9 @@ def run():
             eye = centre + u.Vector(0, -70 if centre.y > 600 else 70, 80)
             sill_view = (eye, u.MathLibrary.find_look_at_rotation(eye, centre))
             photo(world, *sill_view, "sill-dry")
+        pours = care.get_editor_property("Pours")
         yield from press(world, pc)
-        yield from seconds(world, SPEC["pourSeconds"] + .6)
+        yield from poured(care, pours)
         check("normal E waters a window-board pot with the next dose",
               source_values(care) == (expected[0] - 2 * SPEC["doseMl"], [yucca, palm, sill_pot]))
         check("the watered window pot shows wet soil and its perked-up leaves, the dry ones hidden",
@@ -361,6 +402,20 @@ def run():
         if RHI:
             for ident in (kaktus, zamia):
                 soil_photo(world, by_id(ident), f"shared-restart-{ids.index(ident)}-{ident.split(':')[1]}")
+        # #2894: the can's stand: normal E at its home puts it back there (src/watering.js rack, `wateringCanRack`)
+        can, grab = one(world, SPEC["can"]), one(world, "carry:" + SPEC["can"])
+        if hand.get_editor_property("HeldActor") != can:
+            yield from fixture_aim(grab.get_actor_location(), lambda hit: hit == grab)
+            yield from press(world, pc)
+            yield from until(lambda: hand.get_editor_property("HeldActor") == can, time.monotonic() + 5, "E did not take the can")
+        yield from fixture_aim(can_home, lambda _hit: hand.call_method("AimsHome"))
+        yield from press(world, pc)
+        yield from until(lambda: hand.get_editor_property("HeldActor") != can, time.monotonic() + 5, "E did not put the can back")
+        check("normal E at the stand puts the can back at its home", can.get_attach_parent_actor() != pc.player_camera_manager
+              and (can.get_actor_location() - can_home).length() < 1 and care.get_editor_property("WaterMl") == shared_ml)
+        if RHI:
+            eye = can_home + u.Vector(60, -45, 40)
+            photo(world, eye, u.MathLibrary.find_look_at_rotation(eye, can_home), "stand")
         report = {"engine": u.SystemLibrary.get_engine_version(), "checks": checked, "plant": expected[1][0], "waterMl": expected[0],
                   "sill": sill_pot, "shared": {"plants": ids, "afterRestart": [zamia, kaktus], "waterMl": shared_ml}}
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
