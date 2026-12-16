@@ -66,7 +66,7 @@ def candela_per_web():
     raise RuntimeError("build_lighting.py has no CANDELA_PER_WEB")
 
 
-FUNCTIONS = ("FindFixtures", "SetOn", "UseGrill", "TickGrill", "Flames", "RestoreGrill", "SaveGrill")
+FUNCTIONS = ("FindFixtures", "SetOn", "UseGrill", "TickGrill", "PoseFlames", "RestoreGrill", "SaveGrill")
 
 # src/grill.js flameTexture: a tongue (round at the bottom, pointed at the top) filled with a radial gradient from
 # (32, 92) on a 64 x 128 canvas, additive. The plane's local X is up (+50 cm the tip), Y across.
@@ -200,10 +200,10 @@ def both_(g, *conditions):
 
 
 def flames(bp, me):
-    """Flames(): src/grill.js update's flames: circling the kettle's middle at 0.6 rad/s, h = (0.35 + 0.35 (0.5 + 0.5
+    """PoseFlames(): src/grill.js update's flames: circling the kettle's middle at 0.6 rad/s, h = (0.35 + 0.35 (0.5 + 0.5
     sin(f t + ph))) GRILL.height k standing on the coals, 0.22 + 0.08 sin(9 t + ph) m wide, opacity k (0.65 + 0.35
     sin(13 t + ph)), facing the camera (the web's sprites)."""
-    g, _ = pp.function(bp, "Flames")
+    g, _ = pp.function(bp, "PoseFlames")
     t, k = g.get("T"), g.get("K")
     show = g.op("Greater_DoubleDouble", A=k, B=0.01)
     eye = g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
@@ -307,10 +307,21 @@ def tick(bp, me):
     for index, value in ((0, red), (1, g.op("Multiply_DoubleDouble", A=k, B=top_y(g, tint))), (2, g.op("Multiply_DoubleDouble", A=k, B=top_z(g, tint)))):
         g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=coals, DataIndex=index, Value=value)
     hidden(g, g.get("Coals"), g.op("LessEqual_DoubleDouble", A=k, B=0.001))
-    g.run(me + ":Flames")
+    g.run(me + ":PoseFlames")
 
 
-def save_functions(bp, me):
+def save_grill(bp, me):
+    g, _ = pp.function(bp, "SaveGrill")
+    g.branch(both_(g, g.get("Loaded"), g.get("Saved")))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure(KL + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    # src/keep.js grill.save: { burn: Math.round(grill.burn) } while it burns, nothing when out
+    burn = g.op("SelectFloat", A=g.op("Conv_IntToDouble", InInt=g.op("Round", A=g.get("Burn"))), B=0, bPickA=g.get("On"))
+    g.run(MAP + "Map_Add", TargetMap=g.get("KitchenValues", SAVE, saved), Key=key("Burn"), Value=burn)
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+
+def restore_grill(bp, me):
     g, _ = pp.function(bp, "RestoreGrill")
     g.set("Loaded", True)
     g.branch(g.get("Saved"))
@@ -323,15 +334,6 @@ def save_functions(bp, me):
     g.run(me + ":SetOn", Lit=True)
     g.set("Burn", left)
     g.run(me + ":SaveGrill")
-
-    g, _ = pp.function(bp, "SaveGrill")
-    g.branch(both_(g, g.get("Loaded"), g.get("Saved")))
-    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
-    g.branch(g.pure(KL + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
-    # src/keep.js grill.save: { burn: Math.round(grill.burn) } while it burns, nothing when out
-    burn = g.op("SelectFloat", A=g.op("Conv_IntToDouble", InInt=g.op("Round", A=g.get("Burn"))), B=0, bPickA=g.get("On"))
-    g.run(MAP + "Map_Add", TargetMap=g.get("KitchenValues", SAVE, saved), Key=key("Burn"), Value=burn)
-    g.run(LIBRARY + ":WriteSave", Save=saved)
 
 
 def build_blueprint():
@@ -361,8 +363,9 @@ def build_blueprint():
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
     find_fixtures(bp, me)
-    save_functions(bp, me)
+    save_grill(bp, me)
     set_on(bp, me)
+    restore_grill(bp, me)
     use(bp, me)
     flames(bp, me)
     tick(bp, me)
