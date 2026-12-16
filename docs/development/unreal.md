@@ -1204,19 +1204,23 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   basin tap and E on a plant pours one dose (`src/watering.js`). The plants are `measurements.json`
   `interaction.watering.plants` (`export-watering.js`), with the web's ids: the living-room palm and zamioculcas
   (`furniture:<id>`), and the pot plants that furniture carries (`thing:<name>:<place>`: the secretary's yucca, the
-  string shelf's pot and the two dressers' pots). The watered list is saved per profile (`KitchenValues`
+  string shelf's pot and the two dressers' pots), and since #2893 the window boards' pots (`sill:<sill>:<k>`). The web
+  merges those into a few meshes (`src/sillplants.js`); the export gives each pot a node of its own (`furn_sillpot_<sill>_<k>`,
+  `export-watering.js` `exportSillPots`) with its leaves and flowers twice, dry and wet as `src/watering.js` `tintPot`
+  shapes them (dry: lower by `WATERING.dryLift`, darker by `dryLeaf`). The plant's `leaves` rows name them and the
+  component shows the variant that matches the plant (`SetActorHiddenInGame`). The watered list is saved per profile (`KitchenValues`
   `l1007.watering.plant.<id>`) and shared as the web's `LifeParts` `watering` part (`src/lifeshare.js`). The launcher's
   `SharedRoom` writes the room's word as `wat <welcomes> <rev> <has> [id …]` and sends the game's
   `shared\tlx\twatering\t<ids>` as `{t:'lx', k:'watering', d}`. `d` is ASCII-only JSON: non-ASCII ids are `\u` escapes,
   following the room's rule. The web does not send such a list yet (#2887). As on the web, a new welcome's word replaces
   ours and is saved. A room without a word is told ours, and each later change of ours is told at most every
   `LIFE_SYNC.partEvery`. Ids with no Windows planting are kept and told back unchanged, so a Windows player never dries
-  the web's window-board pots. Offline the profile decides. *Not ported (follow-ups):* the window boards' pots (not
-  exported), the leaves perking up, the can's rack (`wateringCanRack`) and the visible pour (stream, tilt, sound).
+  another game's plants. Offline the profile decides. *Not ported (follow-ups):* lifting the window pots (#185), the can's rack (`wateringCanRack`) and the visible pour (stream, tilt, sound).
   Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Water` runs the wire unit test and a local
   Worker (`cloudflare/dev.mjs`) with a web player from `tests/watering-web-client.mjs`, using the web's own `LifeParts`.
   It covers late connection and reconnection. `tests/test_watering.py` (PIE) covers the normal E watering, the
-  injected rows and a restart. [Verification](../verification/2650/README.md).
+  injected rows and a restart, and (#2893) normal E on a window pot. [Verification](../verification/2650/README.md),
+  [window pots](../verification/2893/README.md).
 - **`BPC_LundenHandWash`** (character, row `HandWash`, `build_handwash.py`, #2342, #2653). Washing and drying the hands as
   `src/handwash.js` (#437). With a free hand at a running basin tap (the export's taps without the showers), E washes: both
   hands rub in the stream for `HANDWASH.wash` s (two of the hand's own meshes, the curl nearest `Hand.rub`'s 0.3, posed as

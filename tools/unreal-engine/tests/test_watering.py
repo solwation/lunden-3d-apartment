@@ -318,9 +318,10 @@ def run():
         pot = by_id(sill_pot)
         yield from fixture_aim(u.Vector(*pot["centreCm"]), aims_at(ids.index(sill_pot)))
         if RHI:
-            eye = pc.player_camera_manager.get_camera_location()
-            eye = eye + (u.Vector(*pot["centreCm"]) - eye) * .55
-            sill_view = (eye, u.MathLibrary.find_look_at_rotation(eye, u.Vector(*pot["centreCm"])))
+            # from the room, above the board (docs/verification/2893/web-shots.cjs: the same camera)
+            centre = u.Vector(*pot["centreCm"])
+            eye = centre + u.Vector(0, -110 if centre.y > 600 else 110, 60)
+            sill_view = (eye, u.MathLibrary.find_look_at_rotation(eye, centre))
             photo(world, *sill_view, "sill-dry")
         yield from press(world, pc)
         yield from seconds(world, SPEC["pourSeconds"] + .6)
