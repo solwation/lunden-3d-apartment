@@ -398,6 +398,8 @@ def spec_hash(path, spec):
         parts.append(river_material.display_gain())  # #2435: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
         parts.append(gltf_opacity_hlsl(spec["opacityScale"]))
+    if spec.get("graph") == GLTF_FORWARD and "crystalEdge" in spec:
+        parts.append(crystal_edge_hlsl(spec["crystalEdge"]))  # #3146
     if spec.get("graph") == GLTF_FORWARD and "translucentLight" in spec:
         parts.append(translucent_light.code(spec["translucentLight"]))  # #2810
     if spec.get("graph") == GLTF_MIRROR_TINT:
@@ -1088,6 +1090,8 @@ def build_gltf_forward(path, spec, existing):
     m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     if "opacityScale" in spec:
         scale_gltf_opacity(m, spec["opacityScale"])
+    if "crystalEdge" in spec:  # #3146: before the diffuse light, which then reads the shaded colour
+        crystal_edge(m, spec["crystalEdge"])
     if "translucentLight" in spec:  # #2810: the hemisphere and window light the post process gives opaque pixels
         cube = eal.load_asset(translucent_light.bwl.CUBE)
         weather = eal.load_asset(river_material.WEATHER)
@@ -1133,9 +1137,61 @@ def scale_gltf_opacity(m, profile):
         raise RuntimeError(f"{m.get_path_name()}: could not connect daylight-scaled glTF opacity")
 
 
+CRYSTAL_EDGE = ("Crystal edge opacity", "Crystal edge colour")
+
+
+def crystal_edge_hlsl(edge):
+    """#3146: thin clear glass (the web's crystal glasses, opacity 0.23-0.25 over a near-white colour) seen where its
+    surface turns away from the eye. The web draws each glass double-sided at that opacity, so its lit colour, a little
+    darker than the lit cabinet behind it, piles up into grey outlines where the walls are seen edge-on. Unreal lights
+    the same colour like the white back wall (#2811) and the glass all but vanished. Here a Fresnel-like weight
+    F = (1 - |N.V|)^exponent raises the opacity towards `opacity` and dims the colour towards `shade` x the colour, as
+    real glass shows its rim and silhouette (reflection and refraction of the darker room)."""
+    weight = f'pow(1.0 - saturate(abs(dot(normalize(Parameters.WorldNormal), normalize(Parameters.CameraVector)))), {edge["exponent"]:g})'
+    return {"opacity": f'return lerp(Imported, {edge["opacity"]:g}, {weight});',
+            "colour": f'return Imported * lerp(1.0, {edge["shade"]:g}, {weight});'}
+
+
+def crystal_edge(m, edge):
+    """#3146: rewire the copy's Opacity and BaseColor through crystal_edge_hlsl."""
+    code = crystal_edge_hlsl(edge)
+    P = unreal.MaterialProperty
+    for (prop, key, kind), description in zip(((P.MP_OPACITY, "opacity", unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+                                               (P.MP_BASE_COLOR, "colour", unreal.CustomMaterialOutputType.CMOT_FLOAT3)),
+                                              CRYSTAL_EDGE):
+        source = mel.get_material_property_input_node(m, prop)
+        output = mel.get_material_property_input_node_output_name(m, prop)
+        if source is None:
+            raise RuntimeError(f"{m.get_path_name()}: the crystal edge needs the glTF {key}")
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCustom,
+                                              source.get_editor_property("material_expression_editor_x") + 350,
+                                              source.get_editor_property("material_expression_editor_y") + 120)
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", "Imported")
+        node.set_editor_property("inputs", [pin])
+        node.set_editor_property("output_type", kind)
+        node.set_editor_property("description", description)
+        node.set_editor_property("code", code[key])
+        if not (mel.connect_material_expressions(source, output, node, "Imported") and mel.connect_material_property(node, "", prop)):
+            raise RuntimeError(f"{m.get_path_name()}: could not connect the crystal edge {key}")
+
+
+def crystal_edge_ok(m, edge):
+    code = crystal_edge_hlsl(edge)
+    P = unreal.MaterialProperty
+    for prop, key, description in ((P.MP_OPACITY, "opacity", CRYSTAL_EDGE[0]), (P.MP_BASE_COLOR, "colour", CRYSTAL_EDGE[1])):
+        node = mel.get_material_property_input_node(m, prop)
+        if (not isinstance(node, unreal.MaterialExpressionCustom) or node.get_editor_property("description") != description
+                or node.get_editor_property("code") != code[key]):
+            return False
+    return True
+
+
 def gltf_forward_ok(m, spec):
     if (not isinstance(m, unreal.Material) or m.get_editor_property("translucency_lighting_mode")
             != unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING):
+        return False
+    if "crystalEdge" in spec and not crystal_edge_ok(m, spec["crystalEdge"]):
         return False
     if "translucentLight" in spec and not translucent_light.wired(m, spec["translucentLight"]):
         return False

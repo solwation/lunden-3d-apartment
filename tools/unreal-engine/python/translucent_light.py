@@ -20,7 +20,8 @@ import window_light
 
 # the masters that get the term: the common one (material-map.json `gltfTranslucency`). M_LundenPorticoGlass keeps its
 # #2454 opacity calibration (against the web's portico views) without it.
-MASTERS = ("/Game/Lunden/Generated/ImportMaterials/M_LundenGltfSurfaceForward",)
+MASTERS = ("/Game/Lunden/Generated/ImportMaterials/M_LundenGltfSurfaceForward",
+           "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal")  # #3146: the crystal glasses' copy
 COLLECTION = bwl.PARAMS  # custom input name -> MPC_LundenWeather parameter (vectors: SunDir, WindowCovers*)
 INPUTS = ("N", "WPos", "Cam", "Cube", "BaseColorIn", "MetallicIn", *COLLECTION)
 DESCRIPTION = "LundenTranslucentDiffuse"
