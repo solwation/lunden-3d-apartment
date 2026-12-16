@@ -1,7 +1,7 @@
 // #2908 (after #2653): the web's hand washing, drying and the kitchen towel on the oven door from the same eye as test_handwash.py's Unreal pictures (its result.json `poses`:
 // the camera in Unreal cm and degrees). Unreal (x, y, z) cm = web (x, z, y) m x 100; Unreal yaw Y looks along web (cos Y, sin Y)
 // in (x, z), i.e. the web's camera yaw atan2(-cos Y, -sin Y); the pitch is the same angle.
-//   python3 -m http.server 8873 &   (repository root)
+//   python3 -m http.server 8908 &   (repository root)
 //   tools/browsertest.sh node docs/verification/2908/web-shots.cjs <result.json> <out dir>
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +14,7 @@ fs.mkdirSync(outDir, { recursive: true });
 (async () => {
   const browser = await kit.launch();
   try {
-    const { page } = await kit.open(browser, 'http://localhost:8873/?shot&time=13&snow=0&rain=0');
+    const { page } = await kit.open(browser, 'http://localhost:8908/?shot&time=13&snow=0&rain=0');
     await kit.skipNameDialog(page);
     for (const [name, pose] of Object.entries(poses)) {
       const kind = name.endsWith('wash') ? 'wash' : name.endsWith('kitchen-towel') ? 'look' : 'dry';

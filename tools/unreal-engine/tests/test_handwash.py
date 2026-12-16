@@ -249,10 +249,16 @@ def run():
                     return True
                 a = a.get_attach_parent_actor()
             return False
-        check("the kitchen towel hangs on the oven door (parts of the door's node)",
-              all(under_door(m) and m.get_actor_bounds(False)[1].z > 5 for m in k_meshes))
+        u.log(f"LUNDEN_HANDWASH_DEBUG kitchen {[(under_door(m), m.get_actor_bounds(False)[1].z) for m in k_meshes]}")
+        check("the kitchen towel hangs on the oven door (parts of the door's node, the cloth ~42 cm long)",
+              all(under_door(m) for m in k_meshes) and max(m.get_actor_bounds(False)[1].z for m in k_meshes) > 15)
         k_origin, _ = k_meshes[0].get_actor_bounds(False)
-        wash.set_editor_property("Wet", WET_FOR)  # (wet hands without a second wash)
+        # wet hands again: a second wash at the tap (normal E: on, wash), then the kitchen towel
+        yield from aim(u.Vector(*tap_row["pick"]["unreal"]), lambda hit: hit and hit.get_attach_parent_actor() == tap)
+        yield from press(world, pc)
+        yield from press(world, pc, after=.9)
+        yield from seconds(world, WASH_S + .3)
+        check("wet again after a second wash", wash.get_editor_property("Wet") > WET_FOR - 5)
         yield from aim(k_origin, at_towel)
         if RHI:
             photo(world, pc, "unreal-kitchen-towel")

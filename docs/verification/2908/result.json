@@ -1,0 +1,71 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "normal E at a shut basin tap turns it on and washes nothing",
+    "normal E at the running basin tap with a free hand washes the hands and leaves the tap running",
+    "both hands rub in the view while washing",
+    "the wash plays its sound (sfx.handwash) at the hands",
+    "the wash takes the web's time",
+    "after the wash the hands are wet for the web's time and the statistics count handwash",
+    "the rubbing hands are hidden again",
+    "the wet look is on (src/hand.js setWet)",
+    "just washed, normal E shuts the tap (its only row) and starts no wash",
+    "wet hands dry by themselves",
+    "normal E on a towel with wet hands dries them against it, rubbing both hands",
+    "the drying plays its sound (sfx.towelRub)",
+    "the towel dried on swings (HandWash.addTowel)",
+    "dried: the hands are dry, the wet look is off and the statistics count handdry",
+    "dry hands at a towel: nothing happens",
+    "the swing settles back at the towel's rest",
+    "the kitchen towel hangs on the oven door (parts of the door's node, the cloth ~42 cm long)",
+    "wet again after a second wash",
+    "normal E on the kitchen towel with wet hands dries them and swings it",
+    "dried on the kitchen towel: counted as handdry",
+    "a shower is not a hand-washing tap"
+  ],
+  "tap": "tap_blandaren_l0_x42_z468",
+  "towel": "furn_towelhooks_l0_x75_z516",
+  "kitchenTowel": {
+    "door": "int_ugnen_l0_x494_z78",
+    "name": "k\u00f6kshandduken",
+    "meshes": [
+      "int_ugnen_l0_x494_z78__6",
+      "int_ugnen_l0_x494_z78__7",
+      "int_ugnen_l0_x494_z78__8",
+      "int_ugnen_l0_x494_z78__9"
+    ],
+    "source": "src/handwash.js#kitchenTowel; src/config.js#HANDWASH"
+  },
+  "poses": {
+    "unreal-wash": {
+      "cm": [
+        116.51690400554556,
+        471.3731426479187,
+        161.99999561309815
+      ],
+      "pitch": -35.31590805287154,
+      "yaw": 179.84343221226698,
+      "fov": 104.50486755371094
+    },
+    "unreal-dry": {
+      "cm": [
+        156.7535208761692,
+        515.9318797700107,
+        165.2499984741211
+      ],
+      "pitch": -22.926484591574027,
+      "yaw": 180.0,
+      "fov": 104.50486755371094
+    },
+    "unreal-kitchen-towel": {
+      "cm": [
+        432.5705664604902,
+        132.97309356927872,
+        161.99999561309815
+      ],
+      "pitch": -36.75994538975447,
+      "yaw": -33.690067525979785,
+      "fov": 104.50486755371094
+    }
+  }
+}
