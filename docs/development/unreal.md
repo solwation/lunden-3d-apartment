@@ -2068,7 +2068,25 @@ ports the day, the selection and the goal and reward rules for the active local 
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
   (with "· N tillgängliga" when fewer than three), "Alla uppdrag avklarade · +15" once the bonus is paid, and the
   selected tasks in definition order: "title · +points", "Utfört" when done, each goal as `[x]` or `[  ]`, and "Tips: …"
-  while not done. Esc or Stäng closes it.
+  while not done and the tips are on. Esc, E or Stäng closes it. Showing it reads the list (`Read`, below).
+- **The note in the cup cabinet (#2888).** `BP_LundenTaskNote` (built by `build_tasks.py`, an interaction listener) carries
+  `WBP_LundenTaskCard` as a world-space widget, the web's `build3DCard` canvas: "DAGENS UPPDRAG", the day (or "Alla uppdrag
+  avklarade · +N"), each selected task as "title · +points" ("   Utfört" when done) with its goals as `[x]` / `[  ]`. It
+  redraws when `BPC_LundenTasks.Revision` (raised by every `Store`) changed, looked at every 0.5 s (*assumption*).
+  `build_task_note.py` (sync-import, after `build_coffee.py`; `--check`) puts it, a use target and a Visibility pick box
+  into the generated coffee level, attached to "Coffee cupboard door" so they swing with it: `TASK_NOTE.inset` off the
+  door's inner face, `height` of the door's height above its foot, `across` of its width from the hinge, rolled `tilt`
+  (all from `tasks-contract.json` `note`). Shut, the door's grip box stands in front of the note, so E opens the cabinet
+  (the web's blocked "Öppna skåpet"); open, E on the note opens `WBP_LundenTasks` with `FromNote`: over the running game,
+  with the cursor and the keys (`SetInputMode_UIOnlyEx`), and closing gives the game back. A held E's key repeats do not
+  close it. Because `build_coffee.py` keeps the coffee level's hash in its stamp, `build_task_note.py` writes the new hash
+  there after placing the note, so the next sync does not copy the level afresh.
+- **Tips På/Av (#2888).** The row "Tips:" and a button På (blue) / Av (`ToggleHints` → `SetHints`, `HintsOn`): the web's
+  `lunden.taskHints`, per player, kept in the record (`HintsOff`; a record from before has the tips on).
+- **Hidden tasks (#2888).** `Read()` is `TasksManager.read`: the hidden tasks without a discovery event (today the hall,
+  `tidyHall`) join the known ones (`Shown`, kept across days). `Discover(Id)` is `discover(id)` for a task with its own
+  event (the chicken, `chickenPanRefused` / a chicken placed on the grill), for the flow that ports it. Today's set never
+  changes; a later day's selection (and `Choose`) takes the visible and the known tasks.
 - **Hidden quests (#2699).** The web's secret quests (`tasks.secretQuests`: today only the fishing quest, `src/fishquest.js`)
   live in the statistics record (`stats.fishQuestSteps`). `fish_quest.py` keeps them in the same per-player statistics
   slot: `SG_LundenStats.Counters` `fishQuest.<step>` = 1 and `fishQuest.t` = the completion day as YYYYMMDD (the web
@@ -2077,9 +2095,10 @@ ports the day, the selection and the goal and reward rules for the active local 
   required step completes the quest once. `QuestCard()` puts the completed quest's card on top of `Describe`'s list:
   "Hemligt uppdrag: Fiskelycka · +150      Utfört", each step as `[x]` / `[  ]` and "(frivilligt)" on the optional one.
   Återställ hemmet keeps it, as `RESET_KEEP` keeps `lunden.stats`.
-- **Not yet (deviations).** No note in the cup cabinet (the list opens from the menu), so reading does not discover the
-  hidden hall task and no pan or grill discovers the chicken: hidden tasks never join the selection. Hints are always on
-  (no På/Av toggle). No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
+- **Not yet (deviations).** No pan or grill calls `Discover("grillChicken")` yet, and neither the hall's jacket and shoes
+  nor the chicken flow is ported, so a chosen hall or chicken task cannot be finished yet; the web's `available` check
+  (the hall already tidy) is not ported. The note has no paper sound when read (`sfx.paper`) and is drawn unlit in the
+  ordinary UI font, not the web's handwriting. No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
   (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"
   in Statistik. The game's day rolls over at the next `LoadTasks` (the window, a goal or a restart), not at midnight
   while it stands still. `Choose(Ids)` (today's set from outside, accepted only before the day's first goal) lets the
@@ -2112,6 +2131,8 @@ ports the day, the selection and the goal and reward rules for the active local 
 node tools/unreal-engine/tasks-contract.mjs [--check]
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_tasks.py [--force | --check]
 then build_player.py and build_ui.py (twice), which add the Tasks rows
+(#2888: an older WBP_LundenTasks without the tips button must be deleted first; the builder says so)
+run-python.ps1 tools/unreal-engine/python/build_task_note.py [--check]   (the note in the coffee level; sync-import runs it)
 copy tools\unreal-engine\tests\test_tasks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks -WithRhi
 tools/browsertest.sh node tools/unreal-engine/tests/tasks-web.cjs http://localhost:PORT OUT   (the web half)

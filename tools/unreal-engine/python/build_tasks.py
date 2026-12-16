@@ -39,7 +39,7 @@ Builds under /Game/Lunden/Tasks/:
                    Read(): reading the list makes the hidden tasks without a discovery event (tidyHall) known (Shown, kept
                      across days), so a later day's selection may pick them; today's set never changes.
                    Discover(Id): a hidden task's own discovery (grillChicken: chickenPanRefused / chickenPlaced on the
-                     grill), for the flow that ports it. Card(): the note's lines. Revision: raised by every Store, so the
+                     grill), for the flow that ports it. NoteCard(): the note's lines. Revision: raised by every Store, so the
                      note redraws only when the record changed.
   BP_LundenTaskNote / WBP_LundenTaskCard  the note's actor (an interaction listener; E on its use target opens the window
                    with FromNote) and its paper, placed on the cup cabinet door by build_task_note.py.
@@ -84,7 +84,7 @@ COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
            "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
            "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared", "Read", "Discover", "HintsOn",
-           "SetHints", "Card") + fish_quest.METHODS
+           "SetHints", "NoteCard") + fish_quest.METHODS
 SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
@@ -550,7 +550,7 @@ def note_functions(g, bp, sg, ref, field, tasks):
     g.run(ME + "Store", Tasks=tasks(g))
 
     # build3DCard's drawCard: the day (or the bonus line), then each task (title · +points, Utfört) and its goals
-    g, _ = pp.function(bp, "Card", outputs=[("Top", pp.STRING), ("Body", pp.STRING)])
+    g, _ = pp.function(bp, "NoteCard", outputs=[("Top", pp.STRING), ("Body", pp.STRING)])
     local(g, "Record", ref)
     lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
     local(g, "Text", pp.STRING, "")
@@ -881,8 +881,8 @@ def build_note(card, note):
     tasks = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT)), COMPONENT)
     revision = g.get("Revision", pp.class_path(COMPONENT), tasks)
     g.branch(g.op("NotEqual_IntInt", A=revision, B=g.get("Seen")))
-    lines = g.node_of(ME + "Card", tasks)
-    g.set("Seen", g.get("Revision", pp.class_path(COMPONENT), tasks))  # (Card may have started the day: its new revision)
+    lines = g.node_of(ME + "NoteCard", tasks)
+    g.set("Seen", g.get("Revision", pp.class_path(COMPONENT), tasks))  # (NoteCard may have started the day: its new revision)
     shown = g.pure(UMG + "WidgetComponent:GetUserWidgetObject", target=g.get("Paper"))
     view = g.cast(shown, ["CastToUserWidget"], u.UserWidget.static_class(), card_cls)
     g.run(cp + ":Show", view, Top=pp.out(lines, "Top"), Body=pp.out(lines, "Body"))
