@@ -78,10 +78,11 @@ export async function exportStoredLife(world) {
     }
     const laundry = await exportLaundry(world, life, keep, things, stores);
     exportDishwasher(world, life, stores); // #2892 (after the laundry, so the earlier stores keep their slot order)
+    const hall = await exportHallCare(world, life, keep, things, stores); // #2899 (last: the earlier stores keep their slot order)
     const added = [];
     world.object.traverse((o) => { if (!before.has(o)) added.push(o); });
     for (const o of added) o.removeFromParent();
-    return { things, stores, laundry };
+    return { things, stores, laundry, hall };
   } finally {
     Math.random = sceneRandom;
   }
@@ -154,4 +155,44 @@ function exportDishwasher(world, life, stores) {
         size: SIZES[slot.size ?? 'm'], accepts, rides };
     }) });
   }
+}
+
+/** #2899: the web's HallCare (src/hallcare.js) on the export's Life: the shell jacket and the sneakers on the hall floor
+ *  (`hallFloorjacket`, `hallFloorshoes`, their home slots), the hat shelf's hook, the shoe rack and the hall wardrobe's rod
+ *  as stores that each take one type. The floor stock is armed here so the two things exist; Unreal hides them until the
+ *  task "Städa i hallen" is known (the web's `tasksShown`). Returns { jacket, shoes, body, tidy, hang } for the rows. */
+export const HALL_STORES = ['hallFloorjacket', 'hallFloorshoes', 'hallCoatRack', 'hallShoeRack', 'hallWardrobeHook'];
+const HALL_SOURCE = 'src/hallcare.js#HallCare; src/config.js#HALL_CARE';
+async function exportHallCare(world, life, keep, things, stores) {
+  const [{ HallCare }, { HALL_CARE }] = await Promise.all([import('../../src/hallcare.js'), import('../../src/config.js')]);
+  const loose = world.looseItems?.length, updates = (world.hallWardrobes ?? []).map((w) => w.doors.map((d) => d.update));
+  const hall = new HallCare(life, world);
+  if (world.looseItems) world.looseItems.length = loose;
+  (world.hallWardrobes ?? []).forEach((w, i) => w.doors.forEach((d, k) => { d.update = updates[i][k]; }));
+  for (const id of HALL_STORES) {
+    const spec = life.items.store(id);
+    if (!spec) throw Error(`Missing hall store ${id}`);
+    stores.push({ id, name: spec.name, front: null, slots: spec.slots.map((slot, k) => {
+      const anchor = life.anchors.get(id)(k);
+      anchor.updateWorldMatrix(true, false);
+      return { position: anchor.getWorldPosition(new THREE.Vector3()), quaternion: anchor.getWorldQuaternion(new THREE.Quaternion()),
+        size: SIZES[slot.size ?? 'm'], accepts: slot.accepts[0], rides: false };
+    }) });
+  }
+  hall.armed = true; // (the web's tasksShown with 'tidyHall': the floor stock is laid out once)
+  const out = { tidy: HALL_CARE.tidy, hang: ['hallCoatRack', 'hallWardrobeHook'], source: HALL_SOURCE };
+  for (const store of ['hallFloorjacket', 'hallFloorshoes']) {
+    const [item] = life.restock(store);
+    if (!item) throw Error(`Expected a thing on ${store}`);
+    const view = life.views.get(item.id), spec = life.items.store(store), id = `furn_life_${store}_0`;
+    view.model.updateWorldMatrix(true, true);
+    keep.attach(view.model);
+    if (item.type === 'hallJacket') { out.jacket = id; out.body = view.model.children[0]; } else out.shoes = id;
+    things.push({ id, type: item.type, store, slot: 0, source: HALL_SOURCE,
+      holdable: { model: view.model, name: life.items.name(item), heldPose: view.heldPose, rest: view.rest,
+        carryIcon: inventoryIcon(view), carryPocketable: !life.items.has(item, 'fixed') && !item.lock,
+        store: { id: store, name: spec.name, shutText: spec.shutText, front: null, slot: 0, size: life.items.size(item), type: item.type } } });
+  }
+  if (!out.jacket || !out.shoes || !out.body) throw Error('Expected the hall jacket and shoes');
+  return out;
 }

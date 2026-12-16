@@ -681,7 +681,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // Life, stores and restock as main.js, on a scene of its own; each model then moves to the loose root at its slot's
     // world pose and everything the stores hung on the world (anchors, pick boxes) is taken off again. `world.lifeStores`
     // keeps every slot for interaction.carry.stores.
-    const { things: stored, stores: lifeStores, laundry } = await exportStoredLife(world);
+    const { things: stored, stores: lifeStores, laundry, hall } = await exportStoredLife(world);
+    loose.hall = hall; // #2899: the hall's jacket and shoes (export-stored-life.js exportHallCare)
     world.lifeStores = lifeStores;
     loose.stored = stored; // (#2642: the egg carton's id and slot for export-hob.js)
     loose.laundry = laundry; // #2891: the laundry basket (a fixed thing here) and the machines for export-laundry.js
@@ -1195,6 +1196,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const control of visitLights?.switches ?? []) interactionNodes.set(control.rocker, null);
   for (const target of storage) interactionNodes.set(target.object, null);
   for (const { control } of lightsInfo.switches ?? []) interactionNodes.set(control.rocker, null);
+  if (loose.hall) interactionNodes.set(loose.hall.body, null); // #2899: the jacket's body, turned upright on a hook
   const coverings = wanted.includes('l1007') ? [...world.blinds.list, ...world.blinds.curtains] : [];
   for (const covering of coverings) for (const part of windowCoveringParts(covering)) interactionNodes.set(part, null);
   const fuseCabinet = wanted.includes('l1007') ? world.lids.find((lid) => lid.fuse) : null;
@@ -1621,6 +1623,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // #2891: the laundry's machines (their doors are storage rows above), panels, stores and garments (export-laundry.js; rows only)
     const { laundryRows } = await import('./export-laundry.js');
     measurements.interaction.laundry = laundryRows(loose.laundry, (o) => interactionNodes.get(o));
+    // #2899: the hall's jacket and shoes (src/hallcare.js): their ids, the jacket body's node (lies flat, hangs upright),
+    // the tidy stores (HALL_CARE.tidy: store → the task goal) and the hall task (src/tasks.js tidyHall)
+    const hallBody = interactionNodes.get(loose.hall.body);
+    if (!hallBody) throw Error('Missing the exported body of the hall jacket');
+    measurements.interaction.hallCare = { jacket: loose.hall.jacket, shoes: loose.hall.shoes, body: hallBody,
+      flat: { rotation: [r4(loose.hall.body.rotation.x), 0, 0], lift: r4(100 * loose.hall.body.position.y) },
+      tidy: loose.hall.tidy, hang: loose.hall.hang, task: 'tidyHall', source: loose.hall.source };
     // #2892: the dishwasher's door and racks (storage rows above), its panel, LED, floor spot and programme (export-dishwasher.js)
     const { dishwasherRows } = await import('./export-dishwasher.js');
     measurements.interaction.dishwasher = dishwasherRows(world.lids, (o) => interactionNodes.get(o));
