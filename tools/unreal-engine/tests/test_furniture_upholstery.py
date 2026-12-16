@@ -6,7 +6,10 @@ Checks, with stock E and the ordinary /möblera chat command:
 - the accepted state of several surfaces is replayed on the right surface only; furniture poses stay;
 - an older surface revision never replaces a newer one;
 - a preview on the aimed sofa surface is local, cancel restores the accepted choice, E sends that surface's id, name,
-  choice and own base revision; a second surface on the double bed's linen saves likewise.
+  choice and own base revision; a second surface on the double bed's linen saves likewise;
+- every exported curtain is bound with the `gardin` catalogue on all its panels; the living room's curtain, aimed at
+  through its pick box, previews, cancels and saves a choice (the curtain light controller wraps the shown material in a
+  dynamic instance, so materials compare by their parent).
 Viewport images go to Saved/Furniture2860 with the results JSON.
 """
 
@@ -31,6 +34,7 @@ SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 SOFA = "f-sofa-0-4.09-11.615-0-0"            # level 0, the living room's corner sofa
 ARMCHAIR = "f-armchair-0-0.78-8.38-0-0"      # level 0
 BED = "f-bed-1-4.35-2.55-0-0"                # level 1, the double bed (IDANÄS) and its linen
+CURTAIN = "f-curtain-living-room"            # level 0, the living room's south window (src/config.js CURTAINS)
 RESULTS = PROJECT / "Saved/Furniture2860"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -41,7 +45,7 @@ if not world:
 if RHI:
     sky, = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, SKY))
     sky.set_editor_properties({"UseClock": False, "Hour": 14.0, "TimeScale": 0.0, "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
-u.AutomationScheduler.set_latent_command_timeout(300)
+u.AutomationScheduler.set_latent_command_timeout(420)
 
 
 def write_table(folder, filename, packet):
@@ -94,10 +98,11 @@ def test():
     if not RHI:
         raise RuntimeError("The upholstery trial aims the stock camera and needs a renderer (-RenderOffScreen -D3D12)")
     isolated_saves = save_isolation.isolate()
-    deadline = time.monotonic() + 260
+    deadline = time.monotonic() + 380
     RESULTS.mkdir(parents=True, exist_ok=True)
     measured = json.loads(MEASUREMENTS.read_text(encoding="utf-8"))
     exported = measured["interaction"]["furnitureMaterials"]["upholstery"]
+    curtains = measured["interaction"]["furnitureMaterials"]["curtains"]
     floors = [row["unreal"][2] for row in measured["interaction"]["carry"]["floors"]]
     cameras = {}
 
@@ -144,16 +149,29 @@ def test():
             if sorted(bound) != sorted(wanted):
                 raise RuntimeError(f"Bound upholstery {sorted(set(wanted) - set(bound))[:8]} missing, "
                                    f"{sorted(set(bound) - set(wanted))[:8]} extra")
+            hung = [key for key, catalogue in zip(keys, catalogues) if catalogue == "gardin"]
+            if sorted(hung) != sorted((row["id"], row["surface"]) for row in curtains["surfaces"]):
+                raise RuntimeError(f"Bound curtains {sorted(hung)} differ from the export")
             slot_meshes, slot_elements = list(prop("FabricSlotMeshes")), list(prop("FabricSlotElements"))
             slot_of, slot_keys = list(prop("FabricSlotOf")), list(prop("FabricSlotKeys"))
             catalogue = prop("FabricMaterials")
             slots = {key: [j for j, owner in enumerate(slot_of) if owner == i] for i, key in enumerate(keys)}
-            originals = {j: slot_meshes[j].get_material(slot_elements[j]) for j in range(len(slot_of))}
+
+            def base(material):
+                # the curtain light controller (build_curtains.py) shows a dynamic instance of the chosen material
+                return material.get_editor_property("parent") if isinstance(material, u.MaterialInstanceDynamic) else material
+
+            originals = {j: base(slot_meshes[j].get_material(slot_elements[j])) for j in range(len(slot_of))}
             choice_ids = [c["id"] for c in exported["choices"] if c["id"] != "original"]
-            missing = [(slot_keys[j], c) for j in range(len(slot_of)) if catalogues[slot_of[j]] == "klädsel"
-                       for c in choice_ids if slot_keys[j] + "/" + c not in catalogue]
+            offered = {"klädsel": choice_ids, "gardin": [c["id"] for c in curtains["choices"] if c["id"] != "original"]}
+            missing = [(slot_keys[j], c) for j in range(len(slot_of)) for c in offered.get(catalogues[slot_of[j]], [])
+                       if slot_keys[j] + "/" + c not in catalogue]
             if missing:
                 raise RuntimeError(f"Upholstery slots lack choices: {missing[:6]}")
+            for row in curtains["surfaces"]:
+                panels = len(slots[(row["id"], row["surface"])])
+                if panels < sum(len(s["nodes"]) for s in row["slots"]):
+                    raise RuntimeError(f"{row['id']} binds {panels} panels")
             for key in wanted:
                 exported_slots = sum(len(s["nodes"]) for row in exported["surfaces"]
                                      if (row["id"], row["surface"]) == key for s in row["slots"])
@@ -167,7 +185,7 @@ def test():
                 wrong = {}
                 for key, choice in state.items():
                     for j in slots[key]:
-                        if slot_meshes[j].get_material(slot_elements[j]) != material(j, choice):
+                        if base(slot_meshes[j].get_material(slot_elements[j])) != material(j, choice):
                             wrong[f"{key}#{j}"] = (slot_meshes[j].get_material(slot_elements[j]).get_name(),
                                                    material(j, choice).get_name())
                 if wrong:
@@ -188,7 +206,7 @@ def test():
             room, = [component for component in pawn.get_components_by_class(u.ActorComponent)
                      if component.get_class().get_name() == "BPC_LundenSharedRoom_C"]
             before = poses(game)
-            accepted = {key: "original" for key in bound}
+            accepted = {key: "original" for key in bound + hung}
             duvet = (BED, "linen-duvet")
 
             # 1. Replay: the sofa's textile and the duvet change, the rest stay original.
@@ -289,6 +307,23 @@ def test():
             yield from wait_frames(game, 0.6)
             shots["bedSaved"] = yield from shot(game, controller, "bed-saved")
 
+            # 5. The living room's curtain: aimed through its pick box, Blågrå ränder previews on every panel, cancel
+            # restores it, Salviagrön is saved with the curtain's own base revision.
+            hanging = yield from aim_at((CURTAIN, "textile"), "Blågrå ränder", 0,
+                                        [u.Vector(0, -220, -120), u.Vector(-120, -200, -120), u.Vector(120, -200, -120)])
+            expect({**accepted, hanging: "curtain-stripe"}, "The curtain preview missed a panel or changed another surface")
+            yield from wait_frames(game, 0.6)
+            shots["curtainPreview"] = yield from shot(game, controller, "curtain-preview")
+            yield from chat("/möblera avbryt")
+            expect(accepted, "Cancel did not restore the curtain")
+            yield from chat("/möblera tyg Salviagrön")
+            if (prop("FabricId"), prop("FabricSurface")) != hanging or prop("FabricPreview") != "curtain-sage":
+                raise RuntimeError(f"The curtain preview missed: {prop('FabricId')} {prop('FabricPreview')}")
+            curtain_base = revision(hanging)
+            yield from confirm(hanging, "curtain-sage", curtain_base, curtain_base + 2)
+            yield from wait_frames(game, 0.8)
+            shots["curtainSaved"] = yield from shot(game, controller, "curtain-saved")
+
             expect(accepted, "The final shared state differs")
             after = poses(game)
             moved = sorted(key for key in before if after.get(key) != before[key])
@@ -301,7 +336,8 @@ def test():
                 "choices": len(choice_ids),
                 "accepted": {"/".join(k): c for k, c in accepted.items() if c != "original"},
                 "staleIgnored": {"surface": SOFA + "/textile", "kept": 5, "ignored": 4},
-                "selected": {"sofa": "/".join(sofa), "bed": "/".join(bed)},
+                "selected": {"sofa": "/".join(sofa), "bed": "/".join(bed), "curtain": "/".join(hanging)},
+                "curtains": len(hung), "curtainSlots": sum(len(slots[key]) for key in hung),
                 "posesUnchanged": len(before),
                 "requests": [row[3:] for row in requests(folder, "material")],
                 "viewportImages": shots,

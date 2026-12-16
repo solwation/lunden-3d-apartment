@@ -4728,7 +4728,7 @@ The web's material library (#991) offers each L1007 rug's textile from `MATERIAL
 The web's `klädsel` catalogue (`UPHOLSTERY_MATERIAL_CHOICES`, 15 choices) dresses every `upholsterySurface` in
 `src/upholstery.js`: the upholstered seats, the sofa's and armchair's cushions and throws, the bed and bunk linen, the
 daybed's linen, the speaker fabric, the Dani lamp's shade and the hanging towels. Unreal offers it on every such
-surface in the L1007 zone (53 surfaces in the export of 2026-12-16).
+surface in the L1007 zone (53 surfaces in the export of 2026-12-16), and the `gardin` catalogue on the curtains.
 
 - **Export.** `export-scene.js` `upholsteryOwners` finds each surface's own material clones before the GLBs are written
   (two plain choices; the materials that follow both belong to the surface; plain colours make no textures, so the seeded
@@ -4746,12 +4746,24 @@ surface in the L1007 zone (53 surfaces in the export of 2026-12-16).
   so `Blågrå` means the rug or the upholstery choice depending on what is aimed at. `/möblera tyg <namn>` aims with the
   furniture ray first (the part actor it hits names the surface) and falls back to the rugs' floor box. `SyncFabric`
   finds a row by id and surface (`FabricRow`), so the sofa's six surfaces keep their own revisions.
-- **Not yet.** The patio zone's surfaces (Verona's fixed cushions, the decorative cushions, the parasol, the fleece throw),
-  the curtains (`gardin`) and the long pile stay with #2860. With `replaceDetails` the web also drops a cushion's vertex
+- **Curtains.** The `gardin` catalogue (`CURTAIN_MATERIAL_CHOICES`) dresses all six L1007 curtains. `curtainMaterialRows`
+  writes `furnitureMaterials.curtains`: every choice as the web's canvas (`fabricMap`; plain choices are canvases too) and
+  per curtain its cloth key and nodes (from `furnishing.curtains`) and the repeat `spec.tile / MATERIAL_LIBRARY.curtainTile`
+  on the print's uv. `curtain_variations` makes one instance per choice under the cloth's imported material with the
+  canvas on both `BaseColorTexture` and `EmissiveTexture` (the web's `map = emissiveMap`). Because the moving alternate
+  panels and the pick boxes exist only after `window_coverings.build`, `build_curtains.py` appends the curtains to the hub
+  (`bind_curtains`, after dropping earlier `gardin` rows) with every panel as a slot and the pick boxes in
+  `FabricAimActors`/`FabricAimOf`, which `FabricAt` checks after the part slots (the cloth has no collision). The curtain
+  light controller re-applies its emissive whenever the shown material changes (`Shown`), so a new choice glows like the
+  old one.
+- **Not yet.** The patio zone's surfaces (Verona's fixed cushions, the decorative cushions, the parasol, the fleece throw)
+  live in `Level_l1007-uteplats`, which the L1007 receiver cannot reference; they need their own receiver or a runtime
+  lookup. The long pile stays with #2860. With `replaceDetails` the web also drops a cushion's vertex
   colours under a pattern; Unreal's textured branch still multiplies them.
 - **Tests.** `tools/unreal-engine/tests/test_furniture_upholstery.py` (RHI, isolated bridge folder) checks that every
   exported surface is bound with all slots and choices, replays three surfaces, ignores an older revision, previews,
-  cancels and saves on the sofa and saves the double bed's duvet, and checks that no furnishing moved.
+  cancels and saves on the sofa, saves the double bed's duvet, checks that every curtain is bound on all its panels,
+  previews, cancels and saves the living room's curtain through its pick box, and checks that no furnishing moved.
   `tools/fabric2860browser.cjs` photographs the web from the Unreal cameras. Results:
   [docs/verification/2860/](../verification/2860/README.md).
 

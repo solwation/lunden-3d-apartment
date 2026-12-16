@@ -1,12 +1,12 @@
 // #2860: the web's view of the same upholstery choices the Unreal test saved (tools/unreal-engine/tests/test_furniture_upholstery.py).
 // Reads the Unreal upholstery.json (cameras in Unreal centimetres, the surfaces the aim selected) and applies the same
 // choices through the web's own Rearrange.apply, then photographs each view from the same eye and direction.
-//   tools/browsertest.sh node tools/fabric2860browser.cjs http://localhost:8648 <upholstery.json> <out dir>
+//   tools/browsertest.sh node tools/fabric2860browser.cjs http://localhost:8648 <upholstery.json> <out dir> [view prefix]
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
-const [BASE = 'http://localhost:8648', RESULT, OUT = '/tmp/fabric2860'] = process.argv.slice(2);
+const [BASE = 'http://localhost:8648', RESULT, OUT = '/tmp/fabric2860', ONLY = ''] = process.argv.slice(2);
 const result = JSON.parse(fs.readFileSync(RESULT, 'utf8'));
 fs.mkdirSync(OUT, { recursive: true });
 const SOFA = 'f-sofa-0-4.09-11.615-0-0/textile', ARMCHAIR = 'f-armchair-0-0.78-8.38-0-0/textile', DUVET = 'f-bed-1-4.35-2.55-0-0/linen-duvet';
@@ -18,6 +18,12 @@ const views = {
   'sofa-saved': { ...start, [sofa]: 'upholstery-stripe' },
   'bed-saved': { ...start, [sofa]: 'upholstery-stripe', [bed]: 'upholstery-charcoal' },
 };
+if (result.selected.curtain) { // the curtains' gardin catalogue (later part of #2860)
+  const saved = { ...start, [sofa]: 'upholstery-stripe', [bed]: 'upholstery-charcoal' };
+  views['curtain-preview'] = { ...saved, [result.selected.curtain]: 'curtain-stripe' };
+  views['curtain-saved'] = { ...saved, [result.selected.curtain]: 'curtain-sage' };
+}
+for (const name of Object.keys(views)) if (!name.startsWith(ONLY)) delete views[name];
 
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH,
@@ -56,7 +62,7 @@ const views = {
       app.testMode.draw();
       const out = {};
       for (const key of Object.keys(choices)) {
-        const [id, surface] = key.split('/'), piece = R.pieces.find(p => p.id === id);
+        const [id, surface] = key.split('/'), piece = [...R.pieces, ...(R.materialPieces ?? [])].find(p => p.id === id);
         out[key] = piece?.object.userData.materialSurfaces?.find(s => s.id === surface)?.choice ?? null;
       }
       return out;
