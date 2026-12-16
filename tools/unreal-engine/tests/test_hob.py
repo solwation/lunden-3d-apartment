@@ -1,5 +1,7 @@
 """Use ordinary E presses to fry an egg on L1007's hob, restart PIE, then eat it and wash the pan (#2642).
 
+#2874: the hob's sounds (click, hum, sizzle, chew), the glow's fade and the crack's and the bite's timings.
+
 Copy to Content/Python and run run-tests.ps1 [-WithRhi] with filter Editor.Python.Lunden.test_hob on the composed map.
 The test owns a temporary save profile and puts the previous local save files back even on failure.
 """
@@ -170,6 +172,20 @@ def run():
               held() is None and (pan.get_actor_location() - hob("PanOnHobLocation")).length() < 1)
         yield from use(glass())
         check("E on the glass beside the pan switches the hob on", hob("HobOn"), refusal=hob("LastRefusal"))
+        # #2874: the glow fades in over about a second (src/hob.js update), the switch clicks and the hum starts
+        fading = hob("GlowK")
+        check("the glow fades in rather than switching on at once", 0.05 < fading < 0.95 and not hob("Glow").get_editor_property("hidden"),
+              glow=fading)
+        names = {k: (hob(k).get_name() if hob(k) else None) for k in ("ClickSound", "HumSound", "SizzleSound", "ChewSound")}
+        check("the hob carries the web's click, hum, sizzle and chew", names == {
+            "ClickSound": "SW_LundenHobClick", "HumSound": "SW_LundenHobHum", "SizzleSound": "SW_LundenHobSizzle",
+            "ChewSound": "SW_LundenHobChew"} and hob("HumSound").get_editor_property("looping"), names=names)
+        hum = hob("Hum")
+        check("switching on clicks and starts the hum", hob("Clicks") == 1 and hob("HumOn")
+              and (hum is None or hum.is_playing()), clicks=hob("Clicks"), hum=str(hum))
+        result["humVoice"] = hum is not None
+        yield from seconds(0.8)
+        check("the glow is fully on after a second", hob("GlowK") > 0.999, glow=hob("GlowK"))
         # the egg: out of the fridge in its carton, put down on the worktop, one egg out of it
         carton_box = actor("carry:" + spec["carton"])
         fridge_door = None
@@ -194,6 +210,11 @@ def run():
         check("E on the carton out of the fridge gives one raw egg", held() == hob("RawEgg") and hob("RawOut") and hob("EggsTaken") == 1)
         # wrong choice: crack with the pan off the hob is refused (the pan is on the hob now, so check busy/dirty later)
         yield from use(hob("PanBox").get_actor_location())
+        # #2874: the crack takes EGG.crack s (0.65) with the egg still in the hand, then a click at the pan
+        check("the crack takes its time with the egg in the hand", held() == hob("RawEgg") and hob("EggState") == 0
+              and hob("Action") == 1, t=hob("ActionT"))
+        yield from seconds(spec["eggs"]["crackSeconds"] - 0.25)
+        check("the crack clicks at the pan", hob("Clicks") == 2, clicks=hob("Clicks"))
         check("the raw egg is cracked into the pan on the hob", held() is None and hob("EggState") == 1 and not hob("RawOut")
               and hob("Dirty") and hob("Cook") < 1)
         yield from look_at_hob()
@@ -201,12 +222,15 @@ def run():
             yield from wait()
         cooking = hob("Cook")
         check("the egg cooks on the lit hob", 0 < cooking < spec["eggs"]["seconds"], cook=cooking)
+        check("it sizzles every 0.8 s while it fries", hob("Sizzles") >= int(cooking / 0.8), sizzles=hob("Sizzles"), cook=cooking)
         yield from picture("egg-frying-before-restart")
         game = state["game"]
         u.MaterialLibrary.set_scalar_parameter_value(game, weather, "PowerAvailable", 0)
         yield from seconds(0.5)
         paused = hob("Cook")
         check("a power cut switches the hob off and the egg stops cooking", not hob("HobOn"), cook=paused)
+        check("the glow fades out and the hum stops", hob("GlowK") < 0.6 and not hob("HumOn") and hob("Hum") is None,
+              glow=hob("GlowK"))
         yield from seconds(0.6)
         check("the egg does not cook without power", abs(hob("Cook") - paused) < 0.01)
         yield from use(glass())
@@ -247,7 +271,11 @@ def run():
         pc.set_control_rotation(u.Rotator(0, 80, 0))
         yield from seconds(0.3)
         yield from press()
-        check("E with no place in view takes a bite", hob("Bitten") == 1 and held() == egg)
+        # #2874: the bite takes LIFE.eat.seconds (0.5) and comes off half-way with the chew
+        check("the bite is under way and has come off half-way with a chew", hob("Action") == 2 and hob("Bitten") == 1
+              and hob("Chews") == 1, t=hob("ActionT"))
+        yield from seconds(0.25)
+        check("E with no place in view takes a bite", hob("Bitten") == 1 and held() == egg and hob("Action") == 0)
         yield from use(worktop + u.Vector(0, -15, 0), 430)
         check("the half-eaten egg is put down", held() is None and hob("EggState") == 2)
         yield from look_at_hob()
@@ -267,6 +295,7 @@ def run():
         yield from seconds(0.3)
         for _ in range(3):
             yield from press()
+            yield from seconds(0.25)
         check("the last bite eats it up", hob("EggState") == 0 and held() is None
               and all(part.get_editor_property("hidden") for look in ("EggRaw", "EggHalf", "EggCooked", "EggBurnt") for part in hob(look)))
         # the dirty pan: not back into its drawer, washed at the running tap, then back

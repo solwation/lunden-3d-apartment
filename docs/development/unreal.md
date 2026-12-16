@@ -1506,8 +1506,22 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   can be put down like the raw egg. Unreal has only the one finger: while it is out, the pack says "Lägg tillbaka
   fiskpinnen du har tagit först", where the web hands out another (an intended simplification until frying and eating
   them come with #2640). The save keeps `l1007.hob.FishTaken` and `FishOut`.
-- **Not ported** (#2874): sounds, the visible refusal line, the carton's lid and egg count, the crack and bite timings,
-  the glow's fade, serving on a plate or bread, other food in the pan and F.
+- **Sounds, glow and timings (#2874).** `hob_audio.py` bakes `src/audio.js` `click` (out 0.6), `sizzle` (0.9), `chew`
+  (k 1, out 0.8; played at `VolumeMultiplier` 0.7 as `src/cooking.js` eat's `sfx.chew(where, 0.7)`) and `hobHum` (out 0.4, a
+  seamless 2 s loop of the 1180 Hz sine and the 3000 Hz band-passed noise) as `SW_LundenHob*` (Effects class, the storage
+  attenuation; one fixed seeded draw of the web's random noise and crackles). `TickSound` clicks at the glow when the hob
+  turns on or off (also by a power cut or a restored save), starts the hum with its 0.8 s fade-in and fades it out over
+  0.3 s, and moves `GlowK` towards on / off at 1.2 per second (`src/hob.js` update); `UpdateHob` scales the glow's own
+  dynamic material's `BaseColorFactor` by it (the web's additive opacity) and hides it at 0. The "9" still switches at
+  once, as on the web. The egg in the pan sizzles every 0.8 s while it fries. The crack and the bite are timed
+  (`TickAction`): E starts them (`Action` 1 / 2) and the hand stays busy (`UseHob` answers Used); the raw egg bobs twice over
+  `EGG.crack` (0.65 s, `interaction.hob.eggs.crackSeconds`), then `CrackEgg` asks the hand to send it home (`HandHome`:
+  the hand's `Release` at its home, as `return_home`), lays the egg in the pan and clicks. The fried egg goes to the mouth
+  and back over `LIFE.eat.seconds` (0.5 s, read from `src/config.js`); `BiteEgg` takes the bite half-way with the chew,
+  and the last bite sends it home at once. Letting go of the thing stops the action. `test_hob` checks the counts
+  (`Clicks`, `Sizzles`, `Chews`), the hum's voice, `GlowK` and the timings.
+- **Not ported** (#2874): the visible refusal line, the carton's lid and egg count, serving on a plate or bread, other
+  food in the pan and F.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the pan drawer's front box)

@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import tracked_assets  # noqa: E402  #3059
 import storage_audio  # noqa: E402  #2848
+import hob_audio  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -40,6 +41,10 @@ ON_HOB = 5.0  # cm: src/pan.js onHob (0.05 m from the zone)
 IN_PAN = 6.0
 SLOT_AIM = 20.0  # cm round the pan's slot in its open drawer across the view ray (*guess*; hand_stores.py STORE_RADIUS + the pan)  # cm: an egg let go this close to the pan's anchor lies in the pan
 LOOKS = ("EggRaw", "EggHalf", "EggCooked", "EggBurnt")
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+GLOW_RATE = 1.2  # per second: src/hob.js update, the glow comes and goes over a second
+CRACK, EAT = 1, 2  # Action: src/eggs.js crackEgg (EGG.crack s), src/cooking.js eat (LIFE.eat.seconds, the bite half-way)
+SOUND = pp.BP.get_object_reference_type(u.SoundBase)
 
 
 def fridge_alarm_config():
@@ -54,6 +59,16 @@ def fridge_alarm_config():
     if not led:
         raise RuntimeError("src/fridge.js's LED changed shape: update build_hob.py fridge_alarm_config")
     return {"after": float(found.group(1)), "every": float(found.group(2)), "led": [led.group(1), led.group(2)]}
+
+
+def eat_seconds():
+    """src/config.js LIFE.eat.seconds (#377): a bite, to the mouth and back."""
+    import re
+    text = (PROJECT.parents[1] / "src/config.js").read_text(encoding="utf-8")
+    found = re.search(r"\n  eat: \{ seconds: ([0-9.]+) \}", text)
+    if not found:
+        raise RuntimeError("src/config.js LIFE.eat changed shape: update build_hob.py eat_seconds")
+    return float(found.group(1))
 
 
 def linear(hex_):
@@ -78,9 +93,19 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "FridgeBeepT": pp.array(pp.REAL), "FridgeRinging": pp.array(pp.BOOL), "AlarmAfter": pp.REAL, "AlarmEvery": pp.REAL,
              "FridgeBeep": pp.BP.get_object_reference_type(u.SoundBase), "Beeps": pp.INT,
              "FridgeLeds": pp.array(pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())),
-             "FridgeLedDoors": pp.array(ACTOR), "LedKey": pp.STRING, "LedOn": COLOR, "LedOff": COLOR}
+             "FridgeLedDoors": pp.array(ACTOR), "LedKey": pp.STRING, "LedOn": COLOR, "LedOff": COLOR,
+             # #2874: the hob's sounds (hob_audio.py), the glow's fade and the timed crack and bite
+             "ClickSound": SOUND, "SizzleSound": SOUND, "ChewSound": SOUND, "HumSound": SOUND,
+             "Hum": pp.BP.get_object_reference_type(u.AudioComponent), "HumOn": pp.BOOL, "SizzleT": pp.REAL,
+             "Clicks": pp.INT, "Sizzles": pp.INT, "Chews": pp.INT, "HumFadeIn": pp.REAL, "HumFadeOut": pp.REAL,
+             "SizzleEvery": pp.REAL, "ChewK": pp.REAL,
+             "GlowK": pp.REAL, "GlowColor": COLOR,
+             "GlowMat": pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
+             "Action": pp.INT, "ActionT": pp.REAL, "ActionBase": pp.VEC, "Bit": pp.BOOL, "CrackSeconds": pp.REAL,
+             "EatSeconds": pp.REAL}
 FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
-             "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges")
+             "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges",
+             "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound")
 
 
 def key(name):
@@ -128,6 +153,12 @@ def find_fixtures(bp):
     # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
     g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
                                 Location=g.get("PanHomeWorld")))
+    # #2874: the glow ring's own material, its colour scaled by GlowK as it fades (src/hob.js glowMat.opacity, additive)
+    glow = g.cast(g.get("Glow"), ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
+    component = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", glow)
+    g.set("GlowMat", g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=component, ElementIndex=0))
+    g.set("GlowColor", g.pure("MaterialInstanceDynamic:K2_GetVectorParameterValue", target=g.get("GlowMat"),
+                              ParameterName="BaseColorFactor"))
 
 
 def pure_bool(bp, name, body):
@@ -167,6 +198,12 @@ def either(g, *conditions):
     return first
 
 
+def relative(g, thing):
+    """Where a held thing sits in its parent's (the camera's) frame: the hand's HeldLocation, attached SnapToTarget."""
+    frame = g.pure("Actor:GetTransform", target=g.pure("Actor:GetAttachParentActor", target=thing))
+    return g.op("InverseTransformLocation", T=frame, Location=g.pure("Actor:K2_GetActorLocation", target=thing))
+
+
 def hidden(g, actor, hide):
     g.run("Actor:SetActorHiddenInGame", target=actor, bNewHidden=hide)
 
@@ -199,16 +236,130 @@ def helpers(bp, me):
     g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
     g.run(me + ":EggIntoPan")
 
+    # HandHome(): the hand lets its held thing go home (build_hand.py return_home: Release at HomeLocation[Held], Returned)
+    g, _ = pp.function(bp, "HandHome")
+    found = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0),
+                   ComponentClass=pp.class_path(HAND))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    hand = pp.cast_component(g, found, HAND)
+    held = g.get("Held", pp.class_path(HAND), hand)
+    g.branch(g.op("GreaterEqual_IntInt", A=held, B=0))
+    g.run(pp.class_path(HAND) + ":Release", target=hand, Location=g.item(g.get("HomeLocation", pp.class_path(HAND), hand), held),
+          Rotation=g.item(g.get("HomeRotation", pp.class_path(HAND), hand), held), Returned=True)
+
     # Refuse(Text): the web's blocked action (its prompt text; Unreal has no refusal line yet, so it is kept for tests)
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run("KismetSystemLibrary:PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
 
 
+def timed(bp, me):
+    """#2874: the crack and the bite take their time, the hum and the glow come and go (src/hob.js, src/eggs.js, life.js)."""
+    # BiteEgg(): src/cooking.js eat's commit, half-way through the bite: a bite off with sfx.chew(where, 0.7); the last one
+    # eats it up and the egg leaves the hand (it waits parked on the pan's anchor)
+    g, _ = pp.function(bp, "BiteEgg")
+    g.set("Bit", True)
+    g.set("Bitten", g.op("Add_IntInt", A=g.get("Bitten"), B=1))
+    g.set("Chews", g.op("Add_IntInt", A=g.get("Chews"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ChewSound"),
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Egg")), VolumeMultiplier=g.get("ChewK"))
+    left = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bitten")),
+                                                     B=g.op("Conv_IntToDouble", InInt=g.get("Bites"))))
+    k = g.op("Sqrt", A=g.op("FMax", A=0.1, B=left))  # src/eggmodels.js: scale sqrt(max(.1, amount))
+    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=k, Y=k, Z=k))
+    some = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bitten"), B=g.get("Bites")))
+    g.set("Action", 0)
+    g.set("EggState", 0)
+    g.run("Actor:K2_SetActorRelativeLocation", target=g.get("Egg"), NewRelativeLocation=g.get("ActionBase"), bSweep=False,
+          bTeleport=True)
+    g.run(me + ":HandHome")  # the hand's Release calls RefreshMovedHob, which parks the eaten egg
+    g.run(me + ":SaveHob")
+    g.fork(some, 500).run(me + ":SaveHob")
+
+    # CrackEgg(): src/eggs.js crackEgg's commit after EGG.crack s: the raw egg leaves the hand (home, hidden) and the
+    # fried egg lies in the pan, which gets dirty; sfx.click at the pan
+    g, _ = pp.function(bp, "CrackEgg")
+    g.set("Action", 0)
+    g.run("Actor:K2_SetActorRelativeLocation", target=g.get("RawEgg"), NewRelativeLocation=g.get("ActionBase"), bSweep=False,
+          bTeleport=True)
+    g.run(me + ":HandHome")
+    g.set("RawOut", False)
+    g.set("EggState", 1)
+    g.set("Cook", 0)
+    g.set("Bitten", 0)
+    g.set("Dirty", True)
+    g.set("SizzleT", 0)
+    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
+    g.run(me + ":EggIntoPan")
+    g.set("Clicks", g.op("Add_IntInt", A=g.get("Clicks"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClickSound"), Location=anchor_world(g))
+    g.run(me + ":SaveHob")
+
+    # TickAction(Delta): a running crack (EGG.crack s: the egg bobs twice, src/eggs.js animate) or bite (LIFE.eat.seconds: to
+    # the mouth and back, src/cooking.js animate; the bite comes off half-way). Let go of the thing, and it stops (the web's
+    # timed action stops when the thing leaves the hand).
+    g, p = pp.function(bp, "TickAction", [("Delta", pp.REAL)])
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Action"), B=0))
+    g.set("ActionT", g.op("Add_DoubleDouble", A=g.get("ActionT"), B=p["Delta"]))
+    cracking = g.op("EqualEqual_IntInt", A=g.get("Action"), B=CRACK)
+    thing = g.op("SelectObject", A=g.get("RawEgg"), B=g.get("Egg"), bSelectA=cracking)
+    held = g.branch(same(g, g.pure("Actor:GetAttachParentActor", target=thing), camera(g)))
+    seconds = g.op("SelectFloat", A=g.get("CrackSeconds"), B=g.get("EatSeconds"), bPickA=cracking)
+    k = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.get("ActionT"), B=seconds), Min=0, Max=1)
+    bob = g.op("Multiply_DoubleDouble", A=3.5, B=g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=12.566370614359172)))
+    a = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=3.141592653589793))
+    # three.js camera space (x right, y up, z back) -> the camera's Unreal frame (X ahead, Y right, Z up): -0.12, .13, .2 m
+    mouth = g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=a, B=-20), Y=g.op("Multiply_DoubleDouble", A=a, B=-12),
+                 Z=g.op("Multiply_DoubleDouble", A=a, B=13))
+    offset = g.op("SelectVector", A=g.op("MakeVector", X=0, Y=0, Z=bob), B=mouth, bPickA=cracking)
+    g.run("Actor:K2_SetActorRelativeLocation", target=thing, NewRelativeLocation=g.op("Add_VectorVector", A=g.get("ActionBase"), B=offset),
+          bSweep=False, bTeleport=True)
+    half = g.branch(both(g, g.op("Not_PreBool", A=cracking), g.op("Not_PreBool", A=g.get("Bit")),
+                         g.op("GreaterEqual_DoubleDouble", A=k, B=0.5)))
+    g.run(me + ":BiteEgg")
+    join(g, g.exec, half)
+    g.branch(both(g, g.op("NotEqual_IntInt", A=g.get("Action"), B=0), g.op("GreaterEqual_DoubleDouble", A=k, B=1)))
+    done = g.branch(cracking)
+    g.run(me + ":CrackEgg")
+    e = g.fork(done, 400)
+    e.set("Action", 0)
+    e.run("Actor:K2_SetActorRelativeLocation", target=e.get("Egg"), NewRelativeLocation=e.get("ActionBase"), bSweep=False,
+          bTeleport=True)
+    g.fork(held, 700).set("Action", 0)
+
+    # TickSound(Delta): the glow fades towards on / off at GLOW_RATE (src/hob.js update); a change of on / off clicks and
+    # starts the hum with its 0.8 s fade-in, or fades it out over 0.3 s (src/hob.js set, sfx.hobHum, its stop()).
+    g, p = pp.function(bp, "TickSound", [("Delta", pp.REAL)])
+    goal = g.op("SelectFloat", A=1, B=0, bPickA=g.get("HobOn"))
+    step = g.op("Multiply_DoubleDouble", A=p["Delta"], B=GLOW_RATE)
+    g.set("GlowK", g.op("Add_DoubleDouble", A=g.get("GlowK"), B=g.op(
+        "FClamp", Value=g.op("Subtract_DoubleDouble", A=goal, B=g.get("GlowK")), Min=g.op("Multiply_DoubleDouble", A=step, B=-1), Max=step)))
+    g.branch(g.op("NotEqual_BoolBool", A=g.get("HobOn"), B=g.get("HumOn")))
+    g.set("HumOn", g.get("HobOn"))
+    zone = g.pure("Actor:K2_GetActorLocation", target=g.get("Glow"))
+    g.set("Clicks", g.op("Add_IntInt", A=g.get("Clicks"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClickSound"), Location=zone)
+    off = g.branch(g.get("HumOn"))
+    g.set("Hum", g.pure("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("HumSound"), Location=zone, bAutoDestroy=True))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hum")))  # none without an audio device (-nosound)
+    g.run("AudioComponent:FadeIn", target=g.get("Hum"), FadeInDuration=g.get("HumFadeIn"), FadeVolumeLevel=1.0,
+          StartTime=0.0, FadeCurve="Linear")
+    o = g.fork(off, 500)
+    o.branch(o.pure("KismetSystemLibrary:IsValid", Object=o.get("Hum")))
+    o.run("AudioComponent:FadeOut", target=o.get("Hum"), FadeOutDuration=o.get("HumFadeOut"), FadeVolumeLevel=0.0,
+          FadeCurve="Linear")
+    o.step(o.g.add_set_member_variable_node("Hum"))  # cleared: the faded voice destroys itself
+
+
 def update(bp, me):
     """UpdateHob(): every frame, what shows follows the state (the hand's carry code shows every part of a thing it shows)."""
     g, _ = pp.function(bp, "UpdateHob")
-    hidden(g, g.get("Glow"), g.op("Not_PreBool", A=g.get("HobOn")))
+    # #2874: the glow fades (TickSound's GlowK); its colour scaled as the web's additive opacity. The "9" switches at once.
+    hidden(g, g.get("Glow"), g.op("LessEqual_DoubleDouble", A=g.get("GlowK"), B=0.001))
+    lit = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("GlowMat")))
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("GlowMat"), ParameterName="BaseColorFactor",
+          Value=g.op("Multiply_LinearColorFloat", A=g.get("GlowColor"), B=g.get("GlowK")))
+    join(g, g.exec, lit)
     hidden(g, g.get("Digit"), g.op("Not_PreBool", A=g.get("HobOn")))
     hidden(g, g.get("Smear"), g.op("Not_PreBool", A=g.get("Dirty")))
     # the pan's and eggs' TargetPoint roots and E boxes: the hand's SetCarryHidden(False) shows a root and everything
@@ -298,12 +449,20 @@ def tick(bp, me):
     g.set("HobOn", False)
     g.run(me + ":SaveHob")
     join(g, g.exec, lost)
+    g.run(me + ":TickAction", Delta=p["Delta"])
+    g.run(me + ":TickSound", Delta=p["Delta"])
     h = g
     # src/eggs.js update: the egg in the pan cooks only on the lit hob, up to EGG.burnAt + EGG.seconds
     h.branch(both(h, h.op("EqualEqual_IntInt", A=h.get("EggState"), B=1), h.get("HobOn"), h.pure(me + ":PanOnHob", result="Yes")))
     limit = h.op("Add_DoubleDouble", A=h.get("BurnAt"), B=h.get("EggSeconds"))
     h.set("Cook", h.op("FMin", A=limit, B=h.op("Add_DoubleDouble", A=h.get("Cook"), B=p["Delta"])))
     h.run(me + ":CheckpointHob")
+    # #2874: sfx.sizzle at the pan every 0.8 s while it fries (src/eggs.js update)
+    h.set("SizzleT", h.op("Subtract_DoubleDouble", A=h.get("SizzleT"), B=p["Delta"]))
+    h.branch(h.op("LessEqual_DoubleDouble", A=h.get("SizzleT"), B=0))
+    h.set("SizzleT", h.get("SizzleEvery"))
+    h.set("Sizzles", h.op("Add_IntInt", A=h.get("Sizzles"), B=1))
+    h.run("GameplayStatics:PlaySoundAtLocation", Sound=h.get("SizzleSound"), Location=h.pure(me + ":AnchorWorld", result="Location"))
 
 
 def refresh(bp, me):
@@ -333,6 +492,9 @@ def use(bp, me, tap_class):
                        [("Used", pp.BOOL), ("GrabOverride", ACTOR), ("PutBack", pp.BOOL), ("Place", pp.BOOL),
                         ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT)])
     hit, held, has = p["Hit"], p["Held"], p["HasHeld"]
+    # #2874: a crack or a bite under way keeps the hand busy (the web's timed action)
+    idle = g.branch(g.op("EqualEqual_IntInt", A=g.get("Action"), B=0))
+    g.fork(idle, 150).ret(Used=True)
     landed = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hit))
     g.fork(landed, 300).ret(Used=False)
 
@@ -395,15 +557,11 @@ def use(bp, me, tap_class):
     not_on = g.branch(g.pure(me + ":PanOnHob", result="Yes"))
     busy = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1)))
     dirty = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("WashFirst"), B=g.get("Dirty"))))
-    g.set("RawOut", False)
-    g.set("EggState", 1)
-    g.set("Cook", 0)
-    g.set("Bitten", 0)
-    g.set("Dirty", True)
-    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
-    g.run(me + ":EggIntoPan")
-    g.run(me + ":SaveHob")
-    g.ret(Used=False, PutBack=True)  # the hand lets the egg go home, where it waits hidden
+    # #2874: the crack takes EGG.crack s with the egg in the hand (TickAction); CrackEgg then sends it home, hidden
+    g.set("Action", CRACK)
+    g.set("ActionT", 0)
+    g.set("ActionBase", relative(g, held))
+    g.ret(Used=True)
     refuse(g.fork(dirty, y + 150), "Diska stekpannan först")
     refuse(g.fork(busy, y + 300), "Stekpannan är upptagen")
     refuse(g.fork(not_on, y + 450), "Ställ stekpannan på hällen först")
@@ -471,19 +629,15 @@ def eat(bp, me):
     """EatHeld(Held) -> Used, Gone: a bite of the fried egg in the hand (src/cooking.js eat; the last bite eats it up)."""
     g, p = pp.function(bp, "EatHeld", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL)])
     other = g.branch(same(g, p["Held"], g.get("Egg")))
+    busy = g.branch(g.op("EqualEqual_IntInt", A=g.get("Action"), B=0))
     raw = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Cook"), B=g.get("EggSeconds")))
-    g.set("Bitten", g.op("Add_IntInt", A=g.get("Bitten"), B=1))
-    left = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bitten")),
-                                                     B=g.op("Conv_IntToDouble", InInt=g.get("Bites"))))
-    k = g.op("Sqrt", A=g.op("FMax", A=0.1, B=left))  # src/eggmodels.js: scale sqrt(max(.1, amount))
-    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=k, Y=k, Z=k))
-    left_over = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bitten"), B=g.get("Bites")))
-    g.set("EggState", 0)
-    g.run(me + ":SaveHob")
-    g.ret(Used=True, Gone=True)
-    r = g.fork(left_over, 500)
-    r.run(me + ":SaveHob")
-    r.ret(Used=True)
+    # #2874: the bite takes LIFE.eat.seconds (TickAction); it comes off half-way (BiteEgg), the last one sends the egg away
+    g.set("Action", EAT)
+    g.set("ActionT", 0)
+    g.set("Bit", False)
+    g.set("ActionBase", relative(g, p["Held"]))
+    g.ret(Used=True)
+    g.fork(busy, 650).ret(Used=True)
     q = g.fork(raw, 800)
     q.run(me + ":Refuse", Text="Stek ägget först")
     q.ret(Used=True)
@@ -566,6 +720,7 @@ def build_blueprint(spec):
     find_fixtures(bp)
     helpers(bp, me)
     save_functions(bp, me)
+    timed(bp, me)
     update(bp, me)
     tick(bp, me)
     fridge_alarm(bp, me, u.load_class(None, DOOR))
@@ -668,6 +823,8 @@ def build_level(cls, spec, tap):
     pack = fish_row["packPick"]
     pack_box = visibility_pick(actors, hob, "Fish pack use", "fish-pack:use", pack["centre"], [max(2.0, a) for a in pack["halfCm"]])
     on = pan_row["onHob"]
+    baked = hob_audio.build(PROJECT)
+    sounds = {k + "Sound": baked[k] for k in ("Click", "Sizzle", "Chew", "Hum")}
     values = {
         "HobBox": hob_box, "Glow": glow, "Digit": digit, "Pan": pan, "PanBox": pan_box, "Smear": smear, "RawEgg": raw,
         "RawEggBox": raw_box, "RawParts": raw_parts, "Fish": fish, "FishBox": fish_box, "FishParts": fish_parts,
@@ -681,6 +838,9 @@ def build_level(cls, spec, tap):
         "PanHomeWorld": u.Vector(*pan_row["location"]),
         "FridgeTags": [u.Name("interact:" + d) for d in spec["fridgeDoors"]], "AlarmAfter": float(spec["alarm"]["after"]),
         "AlarmEvery": float(spec["alarm"]["every"]), "FridgeBeep": storage_audio.build(PROJECT)["FridgeBeep"],
+        **sounds, "HumFadeIn": hob_audio.HUM_FADE_IN, "HumFadeOut": hob_audio.HUM_FADE_OUT,
+        "SizzleEvery": hob_audio.SIZZLE_EVERY, "ChewK": hob_audio.CHEW_K, "CrackSeconds": float(spec["eggs"]["crackSeconds"]),
+        "EatSeconds": float(spec["eatSeconds"]),
         "LedKey": "bas_" + spec["alarm"]["led"][1] + "_", "LedOn": linear(spec["alarm"]["led"][0]), "LedOff": linear(spec["alarm"]["led"][1]),
     }
     for name, value in values.items():
@@ -696,7 +856,7 @@ def main(argv):
     spec = interaction["hob"]
     # #2848: the fridge's and freezer's main doors (storage rows) and src/config.js FRIDGE_ALARM
     spec = {**spec, "fridgeDoors": [r["id"] for r in interaction["storage"] if r["name"] in ("kylskåpet", "frysen")],
-            "alarm": fridge_alarm_config()}
+            "alarm": fridge_alarm_config(), "eatSeconds": eat_seconds()}
     cls = build_blueprint(spec)
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
@@ -704,7 +864,7 @@ def main(argv):
     stamp = level.with_name("build-stamp-hob.json")
     inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
               "blueprint": pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), STAMP),
-              "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+              "engine": u.SystemLibrary.get_engine_version(), "recipe": spec, "audio": hob_audio.SPEC}
     if "--check" in argv:
         old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
         if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():
