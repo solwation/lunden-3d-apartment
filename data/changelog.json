@@ -1,4 +1,5 @@
 [
+  {"id": 2012, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går det att göra en smörgås med bröd, smör, ost och gurka på skärbrädan och äta upp den i tuggor.", "issues": [2916]},
   {"id": 2011, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet tippar mjölkkartongen och det porlar när du häller, glaset lyfts till munnen med en klunk när du dricker, och en tipsrad visar vad du kan göra.", "issues": [2915]},
   {"id": 2010, "date": "2026-12-16", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet har katterna päls med stråtussar och en mjuk glans i ljuset, och sphynxen nästan ingen.", "issues": [2921]},
   {"id": 2009, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går dricksglaset att fylla med kranvatten vid köksblandaren och tömma vid kranen, och vatten och mjölk blandas inte.", "issues": [2914]},

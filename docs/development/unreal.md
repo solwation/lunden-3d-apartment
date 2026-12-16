@@ -2140,7 +2140,8 @@ ports the day, the selection and the goal and reward rules for the active local 
   ([washing up](#washing-up-by-hand-2651)). Since #2899 the hall's jacket and shoes complete `tidyHall.hallJacket` and
   `tidyHall.hallShoes` ([the hall](#the-halls-jacket-and-shoes-2899)). Since #2900 the running vacuum completes
   `snackClean.crumbs` and since #2901 a wipe on a kitchen worktop completes `resetKitchen.wipe`
-  ([crumbs and the dishcloth](#crumbs-dust-and-the-stick-vacuum-2900)). All other goals wait for their flows: the sandwich,
+  ([crumbs and the dishcloth](#crumbs-dust-and-the-stick-vacuum-2900)). Since #2916 the sandwich completes
+  `makeSandwich.prep` and `makeSandwich.eat` ([the sandwich](#the-sandwich-2916)). All other goals wait for their flows:
   the dishwasher, the rubbish and the grilled chicken.
   To add a task later, its ported flow calls `CompleteGoal` with the web's task and goal ids
   and moves its goal from `waiting` to `signals` in the contract.
@@ -2262,6 +2263,42 @@ run-python.ps1 tools/unreal-engine/python/build_waste.py [--force | --check]   t
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_waste
 ```
 
+## The sandwich (#2916)
+
+The web makes a sandwich on a plate or the cutting board (`src/cooking.js`: `dispense`, `dab`, `spread`, `slice`, `cut`,
+`addTopping`, `eat`; `ITEMS`/`LIFE` in `src/config.js`) and ticks `makeSandwich` (`src/tasks.js`). `build_sandwich.py`
+ports one slice of bread at a time for the active local player. It owns `/Game/Lunden/Kitchen/BP_LundenSandwich`,
+`Generated/Kitchen/Level_l1007_sandwich`, `tools/unreal-engine/sandwich-contract.mjs` and its JSON, `python/sandwich_hand.py`
+and `tests/test_sandwich.py`.
+
+- **Contract.** `sandwich-contract.json` has the item types the port uses (found in `measurements.json` by their `store.type`;
+  the board is `furn_life_boardRack_0`), the bag's slices, the butter's and cheese's grams, the dab (8 g), the cheese slice
+  (12 g), the cucumber cut and end (10 g / 10 g), four bites, six layers and the web's refusal texts. `--check` fails when
+  `src/cooking.js` changes the lines it follows.
+- **Input.** `sandwich_hand.py` asks `Click(Held, HasHeld, Hit)` from `BPC_LundenHand.TryFlashlightClick` (a click or the pad's
+  RT, the web's use), before the empty-hand check. The bread bag at the board lays a slice of bread on the board; the butter
+  knife at the butter takes a dab and at the slice spreads it; the cheese slicer at the cheese and the kitchen knife at the
+  cucumber lay one slice each straight on the bread; the empty hand takes the sandwich (it rides in front of the camera) and
+  then bites it, four bites. Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb at the feet
+  through `BP_LundenMess.AddMess` (Room -1), the slice from the bag one beside the board. The first layer and every bite
+  complete `makeSandwich.prep`, the last bite of a slice with something on it `makeSandwich.eat`.
+- **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
+  colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
+  bitten.
+- **Save.** `KitchenValues` keep `l1007.sandwich.bag/.butter/.cheese/.cucumber` (what is left; missing = full),
+  `.exists/.bites/.b/.c/.u` and `.load`. After a restart the sandwich lies on the board.
+- **Not yet (deviations).** One slice at a time and only on the cutting board (no plate, no second slice); the slice is not
+  taken into the hand first; cheese and cucumber slices go straight onto the bread (no slices lying on the board, no
+  "Lägg osten på skärbrädan först", no three-slice cut); the food need not lie on the board or a worktop; no bite, chew
+  or chop sounds or animations, no points or `sandwiches` statistic, no end-of-cucumber waste, no smear on the board.
+
+```text
+node tools/unreal-engine/sandwich-contract.mjs [--check]
+node tools/unreal-engine/tasks-contract.mjs [--check]   (then build_tasks.py: makeSandwich prep / eat are signals)
+run-python.ps1 tools/unreal-engine/python/build_sandwich.py [--force | --check]   then build_hand.py and compose_world.py
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
+```
+
 ## Crumbs, dust and the stick vacuum (#2900)
 
 The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`),
@@ -2279,8 +2316,8 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   draws each spot as a plane of its kind's pool (48 crumbs, 32 dust; hidden while unused), a fuller one bigger (`redraw`;
   a floor spot 2 cm over the floor height, `FLOOR_LIFT_CM`, the imported floor finish is 1.7 cm thick).
   `AddMess(Kind, Location, Amount, Room, Surf)` is `add`: a spot of the kind within `mergeCm` on the same height grows,
-  else a new one, else (the kind full) the nearest one grows. It is the hook for the eating flows (bites, the board, the
-  bread bag), which are not ported yet. `Dust()` is `dust`: every `dust.every` s of play (`DustTick`) one bit at a random
+  else a new one, else (the kind full) the nearest one grows. It is the hook for the eating flows; since #2916 the sandwich's bites and the
+  bread bag drop crumbs through it. `Dust()` is `dust`: every `dust.every` s of play (`DustTick`) one bit at a random
   candidate; a room with `dust.perRoom` spots grows one of them instead.
 - **Vacuum.** E takes it from the dock and puts it down or back like any carry thing. A click or the pad's RT with it in
   the hand starts or stops the motor (`mess_hand.py` → `ToggleHeld`, in `TryFlashlightClick`, so the click never puts it
