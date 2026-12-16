@@ -5,7 +5,7 @@
 // could reach (src/mess.js dust: player.js isFree with LIFE_MESS.margin, within LIFE_MESS.dust.wall of a wall segment);
 // Unreal has no plan walls or isFree, so the web's own rule is sampled here on a grid and Unreal picks one at random.
 import * as THREE from 'three';
-import { LIFE_MESS, LEVELS, CLEANING } from '../../src/config.js';
+import { LIFE_MESS, LEVELS, CLEANING, LIFE } from '../../src/config.js';
 import { webToUnrealRounded, roundCm } from './coordinates.mjs';
 import { wateringRandom } from './export-watering.js';
 
@@ -14,6 +14,9 @@ export const MESS_KINDS = ['crumb', 'dust']; // the order of Unreal's per-kind a
 const STEP = 0.2; // m: the dust grid's spacing (our pick: about a spot's width)
 const PER_ROOM = 8; // candidates kept per room and level (spread along the room's walls; our pick)
 const VACUUM_RADIUS = 0.35; // src/vacuum.js: the floor head takes spots within 0.35 m
+export const CLOTH_ID = 'furn_dishcloth'; // #2901: the dishcloth (export-home-things.js, a carry thing)
+const CLOTH_RADIUS = 0.35; // src/cloth.js wipe: mess.take within 0.35 m of the point
+const CLOTH_MAX_WIPES = 5; // src/cloth.js maxWipes: dirty after five wipes, rinsed clean at the running tap
 
 /** The stick vacuum at its dock (src/vacuum.js Vacuum), on its own seeded random. */
 export async function exportVacuum() {
@@ -67,7 +70,16 @@ export function messRows(world, player) {
     candidates,
     // src/vacuum.js buildVacuumModel: the floor head 3.5 cm up and 15 cm out of the dock's front (−z), in the model's frame
     vacuum: { id: VACUUM_ID, headCm: swap([0, 0.035, -0.15]), radiusCm: roundCm(VACUUM_RADIUS * 100), capacity: V.dustCapacity },
+    // #2901: the dishcloth (src/cloth.js, src/dishes.js rinseCloth / wipeWorktop). `worktops`: main.js life.worktopAt's tops
+    // (world.cupSurfaces with userData.worktop, ±1 cm, the top's height ±3 cm): a wipe there is src/tasks.js's
+    // resetKitchen.wipe. `taps`: LIFE.wash.taps (dishes.js isWashTap), where the cloth is rinsed.
+    cloth: { id: CLOTH_ID, radiusCm: roundCm(CLOTH_RADIUS * 100), maxWipes: CLOTH_MAX_WIPES, taps: LIFE.wash.taps,
+      worktops: (world.cupSurfaces ?? []).filter((m) => m.userData.worktop).map((m) => {
+        const b = new THREE.Box3().setFromObject(m), y = m.userData.surface;
+        return { min: webToUnrealRounded([b.min.x - 0.01, y - 0.03, b.min.z - 0.01]), max: webToUnrealRounded([b.max.x + 0.01, y + 0.03, b.max.z + 0.01]) };
+      }),
+      texts: { use: 'Torka', dirty: 'Disktrasan är smutsig – skölj den vid kranen först', soiled: 'Disktrasan blev smutsig', rinsed: 'Disktrasan sköljd' } },
     texts: { start: 'Starta', stop: 'Stäng av', full: 'Dammbehållaren är full' },
-    source: 'src/mess.js (Mess.add / take / dust / save), src/vacuum.js (Vacuum.update), src/config.js LIFE_MESS, CLEANING.vacuum',
+    source: 'src/mess.js (Mess.add / take / dust / save), src/vacuum.js (Vacuum.update), src/cloth.js (Cloth.wipe / rinse), src/config.js LIFE_MESS, CLEANING.vacuum, LIFE.wash',
   };
 }

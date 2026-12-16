@@ -1,4 +1,5 @@
-"""Build L1007's crumbs and dust and the stick vacuum's suction (#2900; src/mess.js, src/vacuum.js).
+"""Build L1007's crumbs and dust, the stick vacuum's suction (#2900; src/mess.js, src/vacuum.js) and the dishcloth's wipe
+(#2901; src/cloth.js, src/dishes.js rinseCloth / wipeWorktop).
 
     run-python.ps1 tools/unreal-engine/python/build_mess.py [<measurements.json>] [--force | --check]
 
@@ -10,16 +11,23 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
   AddMess(Kind, Location, Amount, Room, Surf) -> Spot
                  src/mess.js add: a spot of the kind within MergeCm on the same height (3 cm) grows, else a new one, else
                  (the kind full) the nearest one grows. Surf 0 floor, 1 worktop, 2 table. The hook for the eating flows.
-  TakeAt(Location, Radius) -> Amount
-                 src/vacuum.js: every floor spot within Radius (horizontally, 30 cm in height) is taken whole.
+  TakeAt(Location, Radius, Tops) -> Amount
+                 src/vacuum.js: every floor spot (Tops: every worktop or table spot) within Radius (horizontally, 30 cm in
+                 height) is taken whole.
   Dust()         src/mess.js dust: one bit in a random candidate's room; a room with dust.perRoom spots grows one of them.
   ToggleHeld(Held, HasHeld) -> Used
                  BPC_LundenHand.TryFlashlightClick (a click / the pad's RT, mess_hand.py): the vacuum in the hand starts or
-                 stops (the web's use(): "Starta" / "Stäng av").
+                 stops (the web's use(): "Starta" / "Stäng av"); the dishcloth in the hand goes to ClothClick.
+  ClothClick() -> Used
+                 #2901, the dishcloth's use ("Torka"): aimed at a wash tap (LIFE.wash.taps) a closed tap is turned on and a
+                 running one rinses the cloth (Wipes 0, src/dishes.js rinseCloth); aimed at a top (the hand's FindSpot) the
+                 clean cloth wipes there (Cloth.wipe: Wipes + 1, TakeAt within the cloth's radius, Wiped, WipeCount) and a
+                 wipe on a kitchen worktop (main.js life.worktopAt) completes resetKitchen.wipe; a dirty cloth (MaxWipes)
+                 wipes nothing until rinsed.
   Tick           dust every dust.every s of play; while running and held, the head (the vacuum's transform x HeadLocal)
                  sucks up spots, raises Vacuumed and completes snackClean.crumbs (src/tasks.js 'vacuumed').
 Save: the active player's KitchenValues keep l1007.mess.n and l1007.mess.<i>.k / .x / .y / .z / .a / .o / .r / .s (kind,
-place, amount, turn, room, surface). Återställ hemmet clears KitchenValues. The hand's own save keeps the vacuum's place.
+place, amount, turn, room, surface) and l1007.cloth.wipes (#2901). Återställ hemmet clears KitchenValues. The hand's own save keeps the vacuum's place.
 Build before build_hand.py.
 """
 
@@ -43,6 +51,8 @@ SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
 HAND = pp.class_path(HAND_PATH)
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
+TAP = pp.class_path("/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor")  # #2901: the kitchen tap (build_dishes.py)
+CLOTH_KEY = "l1007.cloth.wipes"
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -58,8 +68,12 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "Vacuum": ACTOR, "HeadLocal": pp.VEC, "Head": pp.VEC, "RadiusCm": pp.REAL, "Running": pp.BOOL,
              "Vacuumed": pp.REAL, "Takes": pp.INT, "Profile": pp.STRING, "Loaded": pp.BOOL, "Revision": pp.INT,
              "Near": pp.INT, "NearD": pp.REAL, "Any": pp.INT, "KindN": pp.INT, "Got": pp.REAL, "N": pp.INT, "At": pp.INT,
-             "Pick": pp.INT, "FloorLiftCm": pp.REAL}
-FUNCTIONS = ("Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ToggleHeld", "Setup")
+             "Pick": pp.INT, "FloorLiftCm": pp.REAL,
+             # #2901: the dishcloth
+             "ClothId": pp.NAME, "Cloth": ACTOR, "Wipes": pp.INT, "MaxWipes": pp.INT, "ClothRadiusCm": pp.REAL,
+             "WorktopMin": pp.array(pp.VEC), "WorktopMax": pp.array(pp.VEC), "WashTaps": pp.array(pp.STRING),
+             "Wiped": pp.REAL, "WipeCount": pp.INT, "Rinsed": pp.INT, "OnWorktop": pp.BOOL, "WipePoint": pp.VEC}
+FUNCTIONS = ("Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup")
 
 
 def merge(g, pins, y):
@@ -136,6 +150,7 @@ def build_functions(bp, me):
     g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
     values = g.get("KitchenValues", SAVE, saved)
     g.run(MAP + "Map_Add", TargetMap=values, Key=KEY + "n", Value=g.op("Conv_IntToDouble", InInt=length(g, "Locs")))
+    g.run(MAP + "Map_Add", TargetMap=values, Key=CLOTH_KEY, Value=g.op("Conv_IntToDouble", InInt=g.get("Wipes")))
     loc, i, done = g.loop(g.get("Locs"))
     parts = g.node_of("KismetMathLibrary:BreakVector", InVec=loc)
     for field, value in (("k", g.op("Conv_IntToDouble", InInt=at(g, "Kinds", i))), ("x", pp.out(parts, "X")),
@@ -186,13 +201,13 @@ def build_functions(bp, me):
     g.fork(bad, 1200).ret(Spot=-1)
 
     # TakeAt(Location, Radius) -> Amount: floor spots near the head, taken whole (src/vacuum.js, Mess.take without a rate)
-    g, p = pp.function(bp, "TakeAt", [("Location", pp.VEC), ("Radius", pp.REAL)], [("Amount", pp.REAL)])
+    g, p = pp.function(bp, "TakeAt", [("Location", pp.VEC), ("Radius", pp.REAL), ("Tops", pp.BOOL)], [("Amount", pp.REAL)])
     g.set("Got", 0.0)
     g.set("N", length(g, "Locs"))
     j, done = g.count(0, g.op("Subtract_IntInt", A=g.get("N"), B=1))
     g.set("At", g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.get("N"), B=1), B=j))
     loc = at(g, "Locs", g.get("At"))
-    g.branch(both(g, g.op("EqualEqual_IntInt", A=at(g, "Surfs", g.get("At")), B=0),
+    g.branch(both(g, g.op("EqualEqual_BoolBool", A=g.op("Greater_IntInt", A=at(g, "Surfs", g.get("At")), B=0), B=p["Tops"]),
                   g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, loc), B=vz(g, p["Location"]))), B=30.0),
                   g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=loc, B=p["Location"])),
                        B=p["Radius"])))
@@ -243,7 +258,7 @@ def build_functions(bp, me):
                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=g.get("Vacuum")))
     off2 = g.branch(holds)
     g.set("Head", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Vacuum")), Location=g.get("HeadLocal")))
-    got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm")), "Amount")
+    got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False), "Amount")
     g.branch(g.op("Greater_DoubleDouble", A=got, B=0))
     g.set("Vacuumed", g.op("Add_DoubleDouble", A=g.get("Vacuumed"), B=got))
     g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
@@ -253,12 +268,63 @@ def build_functions(bp, me):
     g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
     merge(g, [off, off2], 600).set("Running", False)
 
-    # ToggleHeld(Held, HasHeld) -> Used: the vacuum in the hand starts or stops (src/vacuum.js use)
+    # ClothClick() -> Used: the dishcloth in the hand rinses at the running wash tap or wipes the aimed top (#2901)
+    g, _ = pp.function(bp, "ClothClick", outputs=[("Used", pp.BOOL)])
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    nohand = g.branch(valid(g, hand))
+    typed = pp.cast_component(g, hand, HAND_PATH)
+    g.run(HAND + ":Look", target=typed)
+    hit = g.get("HitActor", HAND, typed)
+    missed = g.branch(valid(g, hit))
+    cast = g.at(g.g.create_node_from_name("Utilities|Casting|CastToActor", u.Vector2D(), []))
+    if not g.g.retarget_node_class(cast, u.Actor.static_class(), u.load_class(None, TAP)):
+        raise RuntimeError("Could not cast to the kitchen tap")
+    g.step(cast)
+    pp.link(g.pure("Actor:GetAttachParentActor", target=hit), pp.inp(cast, "Object"))
+    tap = pp.cast_out(cast)
+    elsewhere = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("WashTaps"), ItemToFind=g.get("Id", TAP, tap)))
+    closed = g.branch(g.get("TargetOpen", TAP, tap))
+    g.set("Wipes", 0)  # src/cloth.js rinse
+    g.set("Rinsed", g.op("Add_IntInt", A=g.get("Rinsed"), B=1))
+    g.run(me + "SaveMess")
+    g.ret(Used=True)
+    on = g.fork(closed, 300)
+    on.run(TAP + ":OpenDoor", target=tap)  # (the web refuses: "Sätt på kranen först"; here the click turns it on, as the dishes do)
+    on.ret(Used=True)
+    w = merge(g, [missed, pp.out(cast, "CastFailed"), elsewhere], 600)
+    w.run(HAND + ":FindSpot", target=typed)
+    nowhere = w.branch(w.op("GreaterEqual_IntInt", A=w.get("SpotTop", HAND, typed), B=0))
+    dirty = w.branch(w.op("Less_IntInt", A=w.get("Wipes"), B=w.get("MaxWipes")))
+    w.set("WipePoint", w.get("Spot", HAND, typed))
+    w.set("Wipes", w.op("Add_IntInt", A=w.get("Wipes"), B=1))
+    w.set("WipeCount", w.op("Add_IntInt", A=w.get("WipeCount"), B=1))
+    got = pp.out(w.run(me + "TakeAt", Location=w.get("WipePoint"), Radius=w.get("ClothRadiusCm"), Tops=True), "Amount")
+    w.set("Wiped", w.op("Add_DoubleDouble", A=w.get("Wiped"), B=got))
+    w.run(me + "SaveMess")
+    w.set("OnWorktop", False)
+    lo, i, done = w.loop(w.get("WorktopMin"))
+    hi = at(w, "WorktopMax", i)
+    w.branch(w.op("IsPointInBox", Point=w.get("WipePoint"), BoxOrigin=w.op("Multiply_VectorFloat", A=w.op("Add_VectorVector", A=lo, B=hi), B=.5),
+                  BoxExtent=w.op("Multiply_VectorFloat", A=w.op("Subtract_VectorVector", A=hi, B=lo), B=.5)))
+    w.set("OnWorktop", True)
+    w = w.fork(done, 900)
+    plain = w.branch(w.get("OnWorktop"))
+    tasks = w.pure("Actor:GetComponentByClass", target=w.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
+    notasks = w.branch(valid(w, tasks))
+    task_typed = pp.cast_component(w, tasks, TASKS.rsplit(".", 1)[0])
+    w.run(TASKS + ":CompleteGoal", target=task_typed, Task="resetKitchen", Goal="wipe")  # src/tasks.js 'wipe' on a worktop
+    merge(w, [w.exec, plain, notasks, nowhere, dirty], 1200).ret(Used=True)
+    g.fork(nohand, 1400).ret(Used=False)
+
+    # ToggleHeld(Held, HasHeld) -> Used: the vacuum in the hand starts or stops (src/vacuum.js use); the cloth wipes (#2901)
     g, p = pp.function(bp, "ToggleHeld", [("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
     other = g.branch(both(g, p["HasHeld"], valid(g, g.get("Vacuum")), g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Vacuum"))))
     g.set("Running", g.op("Not_PreBool", A=g.get("Running")))
     g.ret(Used=True)
-    g.fork(other, 300).ret(Used=False)
+    n = g.fork(other, 300)
+    rag = n.branch(both(n, p["HasHeld"], valid(n, n.get("Cloth")), n.op("EqualEqual_ObjectObject", A=p["Held"], B=n.get("Cloth"))))
+    n.ret(Used=pp.out(n.run(me + "ClothClick"), "Used"))
+    n.fork(rag, 600).ret(Used=False)
 
     # Setup(): a looping timer until the active profile is known; the saved spots come back
     g, _ = pp.function(bp, "Setup")
@@ -271,7 +337,12 @@ def build_functions(bp, me):
     lone = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=found), B=0))
     g.set("Vacuum", g.item(found, 0))
     g = merge(g, [g.exec, lone], 200)
+    rags = g.pure(G + "GetAllActorsWithTag", Tag=g.get("ClothId"), result="OutActors")
+    norag = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=rags), B=0))
+    g.set("Cloth", g.item(rags, 0))
+    g = merge(g, [g.exec, norag], 250)
     values = g.get("KitchenValues", SAVE, saved)
+    g.set("Wipes", g.op("Round", A=pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=CLOTH_KEY), "Value")))
 
     def read(index, field):
         return pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=key(g, index, field)), "Value")
@@ -445,13 +516,16 @@ def build_level(cls, spec):
             comp.set_editor_property("cast_shadow", False)
             obj.set_actor_hidden_in_game(True)
             pool.append(obj)
-    v = spec["vacuum"]
+    v, c = spec["vacuum"], spec["cloth"]
     values = {
         "Pool": pool, "PoolStart": starts, "Max": [int(n) for n in spec["max"]], "SizeCm": [float(n) for n in spec["sizeCm"]],
         "Candidates": [u.Vector(*c["at"]) for c in spec["candidates"]], "CandidateRooms": [int(c["room"]) for c in spec["candidates"]],
         "MergeCm": float(spec["mergeCm"]), "DustEvery": float(spec["dust"]["every"]), "DustPerRoom": int(spec["dust"]["perRoom"]),
         "DustAmount": float(spec["dust"]["amount"]), "VacuumId": u.Name(v["id"]), "HeadLocal": u.Vector(*v["headCm"]),
         "RadiusCm": float(v["radiusCm"]), "FloorLiftCm": FLOOR_LIFT_CM, "Used": [0] * len(spec["kinds"]),
+        "ClothId": u.Name(c["id"]), "MaxWipes": int(c["maxWipes"]), "ClothRadiusCm": float(c["radiusCm"]),
+        "WorktopMin": [u.Vector(*t["min"]) for t in c["worktops"]], "WorktopMax": [u.Vector(*t["max"]) for t in c["worktops"]],
+        "WashTaps": spec["washTapIds"],
     }
     for name, value in values.items():
         mess.set_editor_property(name, value)
@@ -460,9 +534,16 @@ def build_level(cls, spec):
 
 
 def read_spec(path):
-    spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["mess"]
+    interaction = json.loads(path.read_text(encoding="utf-8"))["interaction"]
+    spec = interaction["mess"]
     if spec["kinds"] != ["crumb", "dust"]:
         raise RuntimeError("interaction.mess must list the kinds crumb, dust")
+    cloth = spec.get("cloth")
+    if not cloth or not cloth["worktops"]:
+        raise RuntimeError("interaction.mess.cloth (#2901) is missing or has no worktops: export again")
+    spec["washTapIds"] = [t["id"] for t in interaction["taps"] if t["name"] in cloth["taps"] and not t["shower"]]
+    if not spec["washTapIds"]:
+        raise RuntimeError(f"The export has no wash tap {cloth['taps']}")
     return spec
 
 

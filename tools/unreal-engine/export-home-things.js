@@ -7,7 +7,7 @@ import { wateringRandom } from './export-watering.js';
 // food in the cold cabinets that is not part of the kitchen's life stores (export-stored-life.js): the chicken, the beers,
 // the fish fingers and the fries. The web's own classes at their home poses, as still furniture; taking and using
 // them belongs to their porting issues (#3063, #2847, #2901). #2847: the chicken and the beers are the web's Holdables
-// (src/chicken.js, src/beercan.js): their models are the nodes and `holdable` hands them to the carry export.
+// (src/chicken.js, src/beercan.js): their models are the nodes and `holdable` hands them to the carry export (#2901: the dishcloth too).
 const SEED = 2857;
 export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
 /** #2872: the OvenTray and the Chicken the last export built (export-oven.js reads the tray's spot and the bird's skins). */
@@ -45,7 +45,10 @@ export async function exportHomeThings(world) {
     // its display is off at home: the mask that keeps the rest of the panel dark (emissiveMap) does not travel, so nor may the glow
     fryer.object.traverse((o) => { if (o.material?.emissiveMap) { o.material = o.material.clone(); o.material.emissive.set(0); o.material.emissiveMap = null; } });
     add('furn_airfryer', 'airfryer', 'airfryern', 'src/airfryer.js; src/config.js#AIRFRYER', fryer.object);
-    add('furn_dishcloth', 'dishcloth', 'disktrasan', 'src/cloth.js', atHome(new Cloth(new THREE.Group(), camera, world)));
+    // #2901: the dishcloth is the web's Holdable (src/cloth.js): taken, put down and back like the chicken; wiping is BP_LundenMess's
+    const cloth = new Cloth(new THREE.Group(), camera, world);
+    cloth.model.updateWorldMatrix(true, true);
+    add('furn_dishcloth', 'dishcloth', 'disktrasan', 'src/cloth.js', cloth.model, cloth);
 
     const chicken = new Chicken(new THREE.Group(), camera, fridge, null, null);
     chicken.model.updateWorldMatrix(true, true);

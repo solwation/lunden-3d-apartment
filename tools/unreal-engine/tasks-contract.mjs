@@ -44,7 +44,14 @@ const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if
 // HallWatch (hall_hand.py) calls CompleteGoal with the thing's type as the goal
 ...['hallJacket', 'hallShoes'].map((goal) => ({ task: 'tidyHall', goal, event: 'hallTidied',
   line: "if (kind === 'hallTidied' && this.isShown('tidyHall')) this.completeGoal('tidyHall', data.item?.type);",
-  unreal: `BPC_LundenHand.HallWatch: E puts the ${goal === 'hallJacket' ? 'jacket on the hook or the wardrobe rod' : 'shoes on the shoe rack'}` }))];
+  unreal: `BPC_LundenHand.HallWatch: E puts the ${goal === 'hallJacket' ? 'jacket on the hook or the wardrobe rod' : 'shoes on the shoe rack'}` })),
+// #2900: src/vacuum.js emits 'vacuumed' when the running vacuum takes floor spots; BP_LundenMess.VacuumTick (build_mess.py)
+{ task: 'snackClean', goal: 'crumbs', event: 'vacuumed', line: "if (kind === 'vacuumed' && data.amount > 0) this.completeGoal('snackClean', 'crumbs');",
+  unreal: 'BP_LundenMess.VacuumTick: the running vacuum in the hand sucks up floor spots' },
+// #2901: src/cloth.js wipe emits 'wipe' with the point; a point on a kitchen worktop (life.worktopAt) completes the goal.
+// BP_LundenMess.ClothClick (build_mess.py) tests the same worktop boxes (interaction.mess.cloth.worktops)
+{ task: 'resetKitchen', goal: 'wipe', event: 'wipe', line: "if (kind === 'wipe' && data.point && this.life.worktopAt([data.point.x, data.point.y, data.point.z])) {",
+  unreal: 'BP_LundenMess.ClothClick: a click with the clean dishcloth wipes a kitchen worktop' }];
 for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
 if (!read('src/bedcare.js').includes("life.emit('bedMade',{id:u.id})")) throw new Error('src/bedcare.js makeBed no longer emits bedMade');

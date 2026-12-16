@@ -28,7 +28,7 @@ for (const n of doc.nodes) if (n.name?.startsWith('furn_airfryer') && n.mesh != 
 }
 // #2847: the chicken and the beers are taken like the remote (carry items with a held pose and a grab box)
 const carried = new Map(measurements.interaction.carry.items.map((i) => [i.id, i]));
-for (const id of ['furn_fridge_chicken', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)]) {
+for (const id of ['furn_fridge_chicken', 'furn_dishcloth', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)]) { // (#2901: the dishcloth)
   const c = carried.get(id);
   assert.ok(c?.held && c.grab?.half?.every((v) => v > 1), `${id} is not a carry item`);
 }
