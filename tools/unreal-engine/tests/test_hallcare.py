@@ -159,26 +159,23 @@ def run():
                 return
         check(f"E puts the held thing into {store}", False)
 
-    def picture(file, at, facing, back=150.0, lift=0.0):
+    def picture(file):
+        """The web counterpart's camera (?at=1.4,0.5,152,-25,0: eye 140, 50 cm, Unreal yaw 118, pitch -25)."""
         if not capture_enabled:
             return
-        yield from stand(at, facing, back)
-        pawn, pc, move = state["pawn"], state["pc"], state["pawn"].character_movement
-        if lift:
-            move.set_editor_property("gravity_scale", 0.0, u.PropertyAccessChangeNotifyMode.NEVER)
-            pawn.set_actor_location(pawn.get_actor_location() + u.Vector(0, 0, lift), False, True)
-            move.stop_movement_immediately()
-            yield from seconds(0.2)
-        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), at))
+        pawn, pc = state["pawn"], state["pc"]
+        height = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(140, 50, max(f for f in FLOORS if f <= 1) + height + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
         yield from seconds(0.4)
+        pc.set_control_rotation(u.Rotator(pitch=-25.0, yaw=118.0, roll=0.0))
+        yield from seconds(0.6)
         target = out / (file + ".png")
         target.unlink(missing_ok=True)
         size = viewport_capture.request(state["game"], target, state["pc"])
         while not target.is_file():
             yield from wait()
         result.setdefault("pictures", {})[target.name] = viewport_capture.verify(target, size)
-        if lift:
-            move.set_editor_property("gravity_scale", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
 
     jacket, shoes = spec["jacket"], spec["shoes"]
     try:
@@ -197,7 +194,7 @@ def run():
         yield from seconds(0.6)
         check("reading the list lays them out", hv("HallArmed") and not thing(jacket).get_editor_property("hidden")
               and not thing(shoes).get_editor_property("hidden") and box(jacket).get_actor_enable_collision(), rec=record())
-        yield from picture("hall-floor", (floor_j + floor_s) * 0.5, u.Vector(0, -1, 0), 170.0, 40.0)
+        yield from picture("hall-floor")
         # 3. the jacket onto the hook
         yield from take(jacket)
         yield from put("hallCoatRack", 60.0, 0.0)
@@ -214,8 +211,7 @@ def run():
               and (thing(shoes).get_actor_location() - spot("hallShoeRack")).length() < REST_CM
               and "tidyHall.hallShoes" in rec["goals"] and "tidyHall" in rec["done"] and rec["hallTidy"],
               at=str(thing(shoes).get_actor_location()), rec=rec)
-        yield from picture("hall-tidy", spot("hallCoatRack") * 0.5 + spot("hallShoeRack") * 0.5,
-                           u.Vector(*STORES["hallShoeRack"]["slots"][0]["axes"]["y"]), 170.0, 30.0)
+        yield from picture("hall-tidy")
         # 5. restart
         yield from stop()
         yield from play()
