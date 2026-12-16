@@ -1,0 +1,196 @@
+{
+  "source": "17442443416b24282d37143dbfecbec900c978a0",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh profile: the glasses empty, no water",
+      "ok": true,
+      "taps": [
+        "tap_koksblandaren_l0_x531_z208",
+        "tap_blandaren_l0_x42_z468",
+        "tap_blandaren_l0_x40_z555",
+        "tap_blandaren_l1_x40_z655"
+      ],
+      "fill": 1.6
+    },
+    {
+      "check": "int_skapet_l0_x520_z225 is open",
+      "ok": true
+    },
+    {
+      "check": "a drinking glass is taken from the cabinet",
+      "ok": true
+    },
+    {
+      "check": "at the shut tap E turns it on, the empty glass stays in the hand",
+      "ok": true
+    },
+    {
+      "check": "E at the running tap starts filling",
+      "ok": true
+    },
+    {
+      "check": "the level rises while it fills",
+      "ok": true,
+      "ml": 132.0668135304004
+    },
+    {
+      "check": "the glass is full of water at LIFE.drink.fill s",
+      "ok": true,
+      "ml": 250.0,
+      "shown": [
+        10
+      ]
+    },
+    {
+      "check": "E with a full glass of water pours it out",
+      "ok": true
+    },
+    {
+      "check": "E fills it again",
+      "ok": true
+    },
+    {
+      "check": "the glass starts clean",
+      "ok": true
+    },
+    {
+      "check": "a click takes a sip of water",
+      "ok": true,
+      "ml": 210.0
+    },
+    {
+      "check": "a sip of water makes the glass used, not dirty",
+      "ok": true,
+      "dirt": 1
+    },
+    {
+      "check": "E at the running tap tops the water up to the brim",
+      "ok": true
+    },
+    {
+      "check": "the glass of water is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "int_kylskapet_l0_x375_z513__15 is open",
+      "ok": true
+    },
+    {
+      "check": "the carton is taken",
+      "ok": true
+    },
+    {
+      "check": "the carton refuses a glass of water: H\u00e4ll ut vattnet f\u00f6rst",
+      "ok": true,
+      "refusal": "H\u00e4ll ut vattnet f\u00f6rst"
+    },
+    {
+      "check": "the carton goes back on its shelf",
+      "ok": true
+    },
+    {
+      "check": "the water and the used glass are in the profile",
+      "ok": true,
+      "saved": {
+        "l1007.drinks.furn_life_glasses_0": 250.0,
+        "l1007.drinks.furn_life_glasses_0.water": 1.0,
+        "l1007.dishes.furn_life_glasses_0": 1.0
+      }
+    },
+    {
+      "check": "after a restart the water is back, in its material, and the glass is used",
+      "ok": true,
+      "ml": 250.0,
+      "shown": [
+        10
+      ]
+    },
+    {
+      "check": "the glass of water is taken from the worktop",
+      "ok": true
+    },
+    {
+      "check": "the tap runs",
+      "ok": true
+    },
+    {
+      "check": "E with the full used glass at the running tap pours it out, no wash yet",
+      "ok": true
+    },
+    {
+      "check": "E again washes the empty glass clean",
+      "ok": true
+    },
+    {
+      "check": "the clean glass is put down",
+      "ok": true
+    },
+    {
+      "check": "int_kylskapet_l0_x375_z513__15 is open",
+      "ok": true
+    },
+    {
+      "check": "milk pours into the empty glass",
+      "ok": true,
+      "ml": 200.0
+    },
+    {
+      "check": "the glass of milk is taken",
+      "ok": true
+    },
+    {
+      "check": "FillWater refuses milk in the glass: H\u00e4ll ut mj\u00f6lken f\u00f6rst",
+      "ok": true,
+      "refusal": "H\u00e4ll ut mj\u00f6lken f\u00f6rst"
+    },
+    {
+      "check": "E at the tap pours the milk out (the web's first allowed row)",
+      "ok": true
+    }
+  ],
+  "half": 132.0668135304004,
+  "pictures": {
+    "unreal-water-at-tap": {
+      "eye": [
+        448.14689540090194,
+        207.97,
+        136.01412723688892
+      ],
+      "target": [
+        480.14689540090194,
+        219.97,
+        127.01412723688892
+      ]
+    },
+    "unreal-water-glass": {
+      "eye": [
+        483.0,
+        423.0,
+        107.1
+      ],
+      "target": [
+        515.0,
+        435.0,
+        98.1
+      ]
+    }
+  },
+  "web": {
+    "glass": [
+      515.0,
+      435.0,
+      93.1
+    ],
+    "eye": [
+      483.0,
+      423.0,
+      107.1
+    ],
+    "target": [
+      515.0,
+      435.0,
+      98.1
+    ]
+  }
+}

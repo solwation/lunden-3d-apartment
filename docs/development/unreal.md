@@ -1608,11 +1608,26 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
   parts hidden and its grab box without collision (`ShowCarton`) while the hand has sent it home. It stands on its shelf
   again the next time the fridge door (`FridgeTag`, the door's `TargetOpen`) is opened after being shut (`Restocks`).
 - **Save.** `KitchenValues` keeps `l1007.drinks.milk` (ml left in the carton; missing = full, as the web's `keepState`),
-  `l1007.drinks.away` (1 while thrown away; missing = 0, as the web's `away`) and `l1007.drinks.<glass id>` (ml of milk;
-  missing = empty). Återställ hemmet clears them. The hand's save keeps the carton's and the glass's places,
+  `l1007.drinks.away` (1 while thrown away; missing = 0, as the web's `away`), `l1007.drinks.<glass id>` (ml in the
+  glass; missing = empty) and `l1007.drinks.<glass id>.water` (1 while that is tap water, #2914; missing = milk). Återställ hemmet clears them. The hand's save keeps the carton's and the glass's places,
   `l1007.dishes.<glass id>` their dirt.
-- **Not ported** (child issues of #2641): tap water into the glass and pouring out at the tap, washing a glass that still holds milk (the
-  web empties it first), the pour and sip animations and sounds, the "Drick" hint, the beer cans and other fridge drinks.
+- **Tap water (#2914).** With a drinking glass in the hand aimed at a basin tap (`measurements.json` `interaction.taps`,
+  every tap but the showers, as `dishes.js` `isBasinTap`), `UseDrinks` does the web's first allowed row (`actions.js`,
+  E): at the running tap a glass with room and no milk fills with water (`FillWater`, `dishes.js` `fillWater`): the
+  level rises to the brim over `LIFE.drink.fill` s (`TickFill`; the glass out of the hand or the tap shut first leaves it
+  as it was); otherwise what is in it is poured out (`PourOut`, `pourOut`, at once; also at a shut tap, as the web's).
+  So a glass with drink in it is emptied before it is washed. An empty glass at a shut tap, or an empty used or dirty
+  one, goes on to `BPC_LundenDishes` (the tap turned on, the wash). Deviation: Unreal has no action menu, so E washes
+  an empty used glass before filling it again (the web's E fills it first and offers the wash in its menu). The carton
+  refuses a glass of water ("Häll ut vattnet först", `pourIn`); `FillWater` refuses milk in the glass ("Häll ut mjölken
+  först"), a check E never reaches, because E pours the milk out first, as on the web. A sip of water only makes the
+  glass used (`Soil` level 1). While a glass holds water its levels wear `M_LundenGlassWater` (`DRINKS.water`: colour,
+  opacity 0.35) instead of the milk's own material (`ShowKind`). The builder reads `LIFE.drink.fill` and
+  `DRINKS.water` from `src/config.js` and fails when the transcribed `fillWater`/`pourOut`/`drink` bodies of
+  `src/dishes.js` change (`TRANSCRIBED`). Results: [docs/verification/2914/](../verification/2914/README.md).
+- **Not ported** (child issues of #2641): the pour, fill and sip animations and sounds, the "Drick" hint, the beer cans
+  and other fridge drinks. `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
+  milk for water too; E never reaches it with a drink in the glass, since the drinks actor pours it out first.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_drinks.py        (after import_world.py --zones l1007-drinks and build_dishes.py; before build_hand.py)
@@ -1622,6 +1637,7 @@ copy tools\unreal-engine\tests\test_drinks.py unreal\Lunden\Content\Python\   (u
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
 run-python.ps1 tools/unreal-engine/python/build_waste.py, then build_drinks.py   (#2912: the drinks read the waste's Throws)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_milk_waste             (#2912: the carton thrown and restocked)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks_water           (#2914: tap water, pouring out, the refusals)
 ```
 
 ### Milk in coffee cups (#2913)
@@ -2328,7 +2344,8 @@ row of `player-extensions.json`.
   "Diska den först" when a used or dirty thing is aimed at a free slot of an open `cleanOnly` store (the plates', the
   glasses' cabinet and the utensil drawer; `dishes-contract.json` `cleanOnly` from `src/stores.js`; asked through the
   hand's `AimSlot`/`FrontOpen` before its stores, a shut front stays the hand's to open) and "Häll ut mjölken först"
-  for a glass with milk (`l1007.drinks.<id>` in the save) at the running tap. The web's quiet rows (a shut tap, a
+  for a glass with milk (`l1007.drinks.<id>` in the save) at the running tap (since #2914 the drinks actor pours a
+  drink out with E before this is asked). The web's quiet rows (a shut tap, a
   clean thing) stay the tap's: E turns it on or off.
 - **Not yet (deviations).** The coffee cups (`BP_LundenCoffee`, no `dirty` ring after a sip yet) and the wine glasses
   (shown in the cabinet since #3146, not carry items) are not washable here; no scraping into the bin, no shared state

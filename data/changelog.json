@@ -1,4 +1,5 @@
 [
+  {"id": 2009, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går dricksglaset att fylla med kranvatten vid köksblandaren och tömma vid kranen, och vatten och mjölk blandas inte.", "issues": [2914]},
   {"id": 2008, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går disktrasan att ta, skölja under kranen och torka smulor från bänken och bordet med ett klick.", "issues": [2901]},
   {"id": 2007, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet syns en notis när någon annan hjälpt till med ett delat vardagsuppdrag eller gjort klart det åt dig.", "issues": [2919]},
   {"id": 2006, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet slängs den tomma mjölkkartongen i förpackningskärlet, och nästa gång kylen öppnas står en ny full kartong där.", "issues": [2912]},
