@@ -1,0 +1,27 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "source": null,
+  "checks": [
+    "a fresh profile: the carton full, not package waste, not away",
+    "int_skapet_l0_x520_z225 is open",
+    "a drinking glass is taken from the cabinet",
+    "the glass is put down on the worktop",
+    "int_kylskapet_l0_x375_z513__15 is open",
+    "the carton is taken from the open fridge",
+    "the last 30 ml pour into the glass and the carton is package waste",
+    "another pour: \"Mj\u00f6lken \u00e4r slut\"",
+    "Matavfall refuses the carton (strict sorting) and it stays in the hand",
+    "E at F\u00f6rpackningar throws the carton in: the hand free, the bin's amount up",
+    "the thrown carton is away: hidden, out of reach, full again, no longer tagged",
+    "still away while the fridge stays open",
+    "saved at once: away, the carton full",
+    "after a restart the carton is still away and hidden",
+    "int_kylskapet_l0_x375_z513__15 is shut",
+    "shut, the carton is not back yet",
+    "int_kylskapet_l0_x375_z513__15 is open",
+    "opened again, a full carton stands on its shelf",
+    "the return is saved",
+    "E takes the new carton",
+    "E puts it back on its shelf"
+  ]
+}
