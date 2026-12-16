@@ -31,12 +31,13 @@ $log = '<unreal/Lunden/Saved/Logs/run-tests-TIME.log>'
 $argsFor = { param($logPath)
 	$a = "$(ConvertTo-UnrealArg $p.UProject) -EnablePlugins=PythonAutomationTest -ExecCmds=`"Automation RunTests $Filter; Quit`" -TestExit=`"Automation Test Queue Empty`"" +
 		" -ReportExportPath=$(ConvertTo-UnrealArg $report) -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -abslog=$(ConvertTo-UnrealArg $logPath)"
-	if (-not $WithRhi) { $a += ' -nullrhi' }
+	# The user works on the same PC (docs/development/unreal.md): a GPU run renders off screen and opens no window (#3139)
+	if (-not $WithRhi) { $a += ' -nullrhi' } else { $a += ' -RenderOffScreen' }
 	if ($ExtraArgs) { $a += ' ' + $ExtraArgs }
 	# -WithSound: the silent mixer of docs/development/unreal.md "Listening without the speakers" (#2320): the mixer runs,
 	# its final output is scaled to 0 (submix recordings are taken before that), and the hidden editor keeps its volume
 	if ($WithSound) {
-		$a = $a.Replace(' -nosound', '') + ' -RenderOffScreen -dpcvars=au.LinearGainScalarForFinalOutut=0' +
+		$a = $a.Replace(' -nosound', '') + ' -dpcvars=au.LinearGainScalarForFinalOutut=0' +
 			' -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0' +
 			' -ini:EditorPerProjectUserSettings:[/Script/UnrealEd.LevelEditorMiscSettings]:bAllowBackgroundAudio=True'
 	}
