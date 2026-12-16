@@ -1,0 +1,206 @@
+{
+  "basket": {
+    "eye": [
+      0.6000000000000001,
+      1.6,
+      4.18
+    ],
+    "target": [
+      1.8,
+      0.08,
+      4.18
+    ],
+    "washer": {
+      "s": "idle"
+    },
+    "garments": [
+      {
+        "id": "laundryClothes#1",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 0
+        }
+      },
+      {
+        "id": "laundryClothes#2",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 1
+        }
+      },
+      {
+        "id": "laundryClothes#3",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 2
+        }
+      }
+    ]
+  },
+  "running": {
+    "eye": [
+      1.7095,
+      1.6,
+      4.2205
+    ],
+    "target": [
+      0.8095,
+      0.78,
+      4.2205
+    ],
+    "washer": {
+      "s": "running",
+      "left": 33.76666666666674,
+      "ids": [
+        "laundryClothes#1"
+      ]
+    },
+    "garments": [
+      {
+        "id": "laundryClothes#1",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryWasher",
+          "slot": 0
+        }
+      },
+      {
+        "id": "laundryClothes#2",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 1
+        }
+      },
+      {
+        "id": "laundryClothes#3",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 2
+        }
+      }
+    ]
+  },
+  "washed": {
+    "eye": [
+      1.6715,
+      1.6,
+      4.2205
+    ],
+    "target": [
+      0.6715,
+      0.32499999999999996,
+      4.2205
+    ],
+    "washer": {
+      "s": "done"
+    },
+    "garments": [
+      {
+        "id": "laundryClothes#1",
+        "clean": "clean",
+        "moisture": "wet",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryWasher",
+          "slot": 0
+        }
+      },
+      {
+        "id": "laundryClothes#2",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 1
+        }
+      },
+      {
+        "id": "laundryClothes#3",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 2
+        }
+      }
+    ]
+  },
+  "shelf": {
+    "eye": [
+      1.153275,
+      5.5,
+      3.764500000000001
+    ],
+    "target": [
+      1.153275,
+      5.052,
+      4.564500000000001
+    ],
+    "washer": {
+      "s": "done"
+    },
+    "garments": [
+      {
+        "id": "laundryClothes#1",
+        "clean": "clean",
+        "moisture": "dry",
+        "folded": true,
+        "place": {
+          "at": "slot",
+          "store": "laundryWardrobe0",
+          "slot": 0
+        }
+      },
+      {
+        "id": "laundryClothes#2",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 1
+        }
+      },
+      {
+        "id": "laundryClothes#3",
+        "clean": "dirty",
+        "moisture": "dry",
+        "folded": false,
+        "place": {
+          "at": "slot",
+          "store": "laundryBasket",
+          "slot": 2
+        }
+      }
+    ]
+  }
+}

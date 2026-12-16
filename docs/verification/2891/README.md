@@ -15,3 +15,5 @@ PIE `test_laundry` (`run-tests.ps1 -WithRhi`, off screen) on `C:\LundenBuilds\op
 Test notes: the garments lie stacked, so E takes the top one (the test follows whichever it got); a released garment
 rests 3.5–4.1 cm above its slot point on the drum floor or the shelf (`REST_CM`); the take back at the basket after the
 upstairs shelf is recorded, not required (#3141).
+- Web half (`tools/unreal-engine/tests/laundry-web.cjs`, headless Chromium, main 488f6a4b6): `web-laundry-basket.png`,
+  `web-laundry-running.png`, `web-laundry-washed.png`, `web-laundry-shelf.png`, `web-summary.json`.
