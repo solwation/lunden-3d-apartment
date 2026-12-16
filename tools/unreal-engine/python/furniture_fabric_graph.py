@@ -2,7 +2,9 @@
 
 One receiver holds every surface in parallel arrays (FabricMeshes, FabricIds, FabricSurfaces, FabricCatalogues,
 FabricLow/High, FabricChoices, FabricRevisions) and every material slot a surface owns in a second set (FabricSlotMeshes,
-FabricSlotElements, FabricSlotOf, FabricSlotKeys; a rug has one slot, a sofa cushion one, the gaming chair two).
+FabricSlotElements, FabricSlotOf, FabricSlotKeys; a rug has one slot, a sofa cushion one, the gaming chair two, a curtain
+one per panel and moving alternate). FabricAimActors/FabricAimOf name extra actors the aim may hit for a surface (a
+curtain's pick boxes).
 FabricMaterials is keyed `<slot key>/<choice>`. FabricIndex, FabricActor, FabricId and FabricSurface name the surface the
 player last aimed at; FabricChoice and FabricRevision mirror that surface's accepted state. Like src/rearrange.js, each
 surface keeps its own revision, so a choice on one surface never touches another surface or any furniture pose."""
@@ -34,14 +36,14 @@ VARIABLES = {
     "FabricLow": pp.array(pp.VEC), "FabricHigh": pp.array(pp.VEC),
     "FabricChoices": pp.array(pp.STRING), "FabricRevisions": pp.array(I64), "FabricIndex": pp.INT,
     "FabricSlotMeshes": pp.array(MESH), "FabricSlotElements": pp.array(pp.INT), "FabricSlotOf": pp.array(pp.INT),
-    "FabricSlotKeys": pp.array(pp.STRING),
+    "FabricSlotKeys": pp.array(pp.STRING), "FabricAimActors": pp.array(ACTOR), "FabricAimOf": pp.array(pp.INT),
     "FabricKnown": pp.BOOL, "FabricChoice": pp.STRING, "FabricPreview": pp.STRING,
     "FabricRevision": I64, "FabricBase": I64, "FabricCacheRead": pp.BOOL,
 }
 INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases",
                    "FabricLabelSets", "FabricMeshes", "FabricIds", "FabricSurfaces", "FabricCatalogues", "FabricLow",
                    "FabricHigh", "FabricChoices", "FabricRevisions", "FabricIndex", "FabricSlotMeshes",
-                   "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys")
+                   "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys", "FabricAimActors", "FabricAimOf")
 # src/rearrange.js aims with a mesh raycast; the rugs have no simple collision, so the floor hit is tested against each
 # rug's own mesh box, a little above and below its top. An upholstery surface is found by the part it hits (its box is
 # empty: low above high).
@@ -90,9 +92,17 @@ def build(bp):
     setter = g.at(g.g.add_set_local_variable_node("Found"))
     g.step(setter)
     pp.feed(setter, "Found", g.item(g.get("FabricSlotOf"), slot))
-    rugs = g.fork(parts_done, 500)
+    # #2860: a curtain's cloth has no collision; the ray hits the pick box its window covering's E uses
+    picks = g.fork(parts_done, 500)
+    pick, row, picks_done = picks.loop(picks.get("FabricAimActors"))
+    picks.branch(picks.op("Less_IntInt", A=found, B=0))
+    picks.branch(picks.op("EqualEqual_ObjectObject", A=pick, B=p["Actor"]))
+    setter = picks.at(picks.g.add_set_local_variable_node("Found"))
+    picks.step(setter)
+    pp.feed(setter, "Found", picks.item(picks.get("FabricAimOf"), row))
+    rugs = picks.fork(picks_done, 700)
     matched = rugs.branch(rugs.op("Less_IntInt", A=found, B=0))
-    rugs.fork(matched, 700).ret(Index=found)
+    rugs.fork(matched, 900).ret(Index=found)
     merge = g.g.add_branch_node()
     pp.feed(merge, "Condition", True)
     rugs.step(merge)
@@ -145,7 +155,7 @@ def build(bp):
     in_view = g.op("BooleanAND", A=g.op("BooleanOR", A=pp.out(ray, "Hit"), B=pp.out(worn, "Hit")),
                    B=g.op("GreaterEqual_IntInt", A=target, B=0))
     away = g.branch(in_view)
-    g.fork(away, 810).run(ME + "Notice", Text="Sikta på en matta eller ett tyg för att välja dess tyg.")
+    g.fork(away, 810).run(ME + "Notice", Text="Sikta på en matta, en gardin eller ett tyg för att välja dess tyg.")
     catalogue = g.item(g.get("FabricCatalogues"), target)
     arg = g.pure(S + "ToLower", SourceString=g.pure(S + "Trim", SourceString=p["Input"]))
     lookup = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("FabricAliases"),

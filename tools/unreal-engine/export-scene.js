@@ -1604,6 +1604,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));
   if (upholstery) measurements.interaction.furnitureMaterials.upholstery = upholsteryRows(upholstery, lightsInfo); // #2860
+  if (curtains.size) measurements.interaction.furnitureMaterials.curtains = curtainMaterialRows(world.blinds.curtains, measurements.furnishing.curtains); // #2860
   if (wanted.includes('gard')) {
     const { COURTYARD_CAT_ZONE, exportCourtyardCat } = await import('./export-courtyard-cat.js');
     const { exportBestiary } = await import('./export-bestiary.js');
@@ -1906,6 +1907,42 @@ function upholsteryRows(owners, lightsInfo) {
   } finally { sample.apply(original); }
   return { catalogue: 'klädsel', tile: MATERIAL_LIBRARY.upholsteryTile, choices, surfaces,
     source: 'src/upholstery.js upholsterySurface; src/materialcatalog.js UPHOLSTERY_MATERIAL_CHOICES, validMaterialChoice' };
+}
+
+/** #2860: the web's `gardin` catalogue on L1007's curtains (src/curtains.js: one `textile` surface per curtain, keyed by its
+ * materialId). Every choice, plain or patterned, is a canvas (fabricMap) on the print's own uv and emissive map, repeated
+ * spec.tile / MATERIAL_LIBRARY.curtainTile times per print unit. The canvases are read through the web's own surface and the
+ * original is restored at once; the cloth's exported nodes and key come from furnishing.curtains. */
+function curtainMaterialRows(list, cloths) {
+  const choices = [], surfaces = [];
+  const sample = list[0]?.object.userData.materialSurfaces?.[0];
+  if (!sample) throw Error('No curtain surface in the L1007 export');
+  const original = sample.choice;
+  try {
+    for (const choice of materialChoices('gardin')) {
+      if (choice.id === 'original') { choices.push({ id: choice.id, name: choice.name, png: null }); continue; }
+      if (!sample.apply(choice.id)) throw Error('Missing curtain choice ' + choice.id);
+      const map = list[0].mat.map, image = map?.image;
+      if (!image?.toDataURL || map.channel !== 0 || list[0].mat.emissiveMap !== map) throw Error('Missing curtain canvas ' + choice.id);
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width; canvas.height = image.height;
+      const paint = canvas.getContext('2d');
+      if (map.flipY) { paint.translate(0, canvas.height); paint.scale(1, -1); }
+      paint.drawImage(image, 0, 0);
+      choices.push({ id: choice.id, name: choice.name, png: canvas.toDataURL('image/png').split(',')[1] });
+    }
+  } finally { sample.apply(original); }
+  for (const c of list) {
+    const surface = c.object.userData.materialSurfaces?.find(s => s.category === 'gardin');
+    const cloth = cloths.find(row => row.id === c.spec.materialId);
+    if (!surface || !cloth) throw Error('Missing curtain surface or cloth: ' + c.spec.materialId);
+    if (!validMaterialChoice(c.spec.materialId, surface.id, choices[1].id)) continue;
+    const r = c.spec.tile / MATERIAL_LIBRARY.curtainTile;
+    surfaces.push({ id: c.spec.materialId, surface: surface.id, name: c.spec.name ?? null, room: c.spec.room,
+      repeat: [r, r], slots: [{ key: cloth.key, nodes: cloth.nodes }] });
+  }
+  return { catalogue: 'gardin', choices, surfaces,
+    source: 'src/curtains.js Curtain materialSurfaces, fabricMap; src/materialcatalog.js CURTAIN_MATERIAL_CHOICES, CURTAIN_MATERIAL_IDS' };
 }
 
 /** Longest side of a texture image in the GLB (#2289): the web's largest canvases are 2048 px. */

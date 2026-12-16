@@ -740,6 +740,26 @@
                       "type": "object", "additionalProperties": false, "required": ["key", "nodes"],
                       "properties": { "key": { "type": "string" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } } } } } } } }
               }
+            },
+            "curtains": {
+              "type": "object", "additionalProperties": false,
+              "description": "#2860: the web's gardin catalogue on every L1007 curtain (src/curtains.js materialSurfaces): each choice's canvas, used as both base colour and emissive map, and each curtain's cloth slot and repeat.",
+              "required": ["catalogue", "choices", "surfaces", "source"],
+              "properties": {
+                "catalogue": { "const": "gardin" }, "source": { "type": "string" },
+                "choices": { "type": "array", "minItems": 2, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["id", "name", "png"],
+                  "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "png": { "type": ["string", "null"] } } } },
+                "surfaces": { "type": "array", "minItems": 1, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["id", "surface", "name", "room", "repeat", "slots"],
+                  "properties": { "id": { "type": "string" }, "surface": { "const": "textile" }, "name": { "type": ["string", "null"] },
+                    "room": { "type": "string" },
+                    "repeat": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.0001 },
+                      "description": "Canvas repeats per unit of the print's uv (spec.tile / MATERIAL_LIBRARY.curtainTile)" },
+                    "slots": { "type": "array", "minItems": 1, "items": {
+                      "type": "object", "additionalProperties": false, "required": ["key", "nodes"],
+                      "properties": { "key": { "type": "string" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } } } } } } } }
+              }
             }
           }
         },

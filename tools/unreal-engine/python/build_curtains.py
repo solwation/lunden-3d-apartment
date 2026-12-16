@@ -101,7 +101,8 @@ def controller():
     visible = lamp_visibility(signature)
     fields = {"LampTags": pp.array(pp.NAME), "Panels": pp.array(bp_lib.get_object_reference_type(u.StaticMeshActor.static_class())),
               "DaylightColour": pp.VEC, "LampColour": pp.VEC}
-    pp.variables(bp, {**fields, "RoomLit": pp.BOOL, "AppliedColour": pp.VEC, "Applied": pp.BOOL})
+    pp.variables(bp, {**fields, "RoomLit": pp.BOOL, "AppliedColour": pp.VEC, "Applied": pp.BOOL,
+                      "Shown": bp_lib.get_object_reference_type(u.MaterialInterface.static_class())})
     for name in fields:
         bp_lib.set_blueprint_variable_instance_editable(bp, name, True)
     g, _ = pp.function(bp, APPLY)
@@ -125,12 +126,20 @@ def controller():
     colour = emission(g, read("Daylight"), read("DuskLight"), read("PowerAvailable"),
                       g.get("RoomLit"), g.get("DaylightColour"), g.get("LampColour"))
     same = g.op("EqualExactly_VectorVector", A=colour, B=g.get("AppliedColour"))
-    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=same, B=g.get("Applied"))))
+
+    def shown():
+        first = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", g.item(g.get("Panels"), 0))
+        return g.pure("PrimitiveComponent:GetMaterial", target=first, ElementIndex=0)
+
+    # #2860: a fabric choice (furniture_fabric_graph SetFabricOn) swaps the cloth's material; the new one gets the glow too
+    kept = g.op("EqualEqual_ObjectObject", A=shown(), B=g.get("Shown"))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanAND", A=same, B=g.get("Applied")), B=kept)))
     g.set("AppliedColour", colour)
     g.set("Applied", True)
     panel, _, _ = g.loop(g.get("Panels"))
     mesh = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", panel)
     g.run("MeshComponent:SetVectorParameterValueOnMaterials", target=mesh, ParameterName="EmissiveFactor", ParameterValue=g.get("AppliedColour"))
+    g.set("Shown", shown())
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run("Actor:SetActorTickInterval", TickInterval=".2")
@@ -197,6 +206,22 @@ def main():
     for old in existing.values():
         if not actors.destroy_actor(old):
             raise RuntimeError("Could not remove a retired curtain controller")
+        changed = True
+    if fabric := measurements.get("interaction", {}).get("furnitureMaterials", {}).get("curtains"):
+        # #2860: the gardin choices go to the furniture receiver that build_interaction bound; only now do the
+        # alternate panels and their pick boxes exist
+        import furniture_fabric_assets as fabric_assets
+        all_actors = actors.get_all_level_actors()
+        hub, = [a for a in all_actors if a.get_class().get_name() == "BP_LundenFurnitureLayout_C" and a.get_editor_property("IsHub")]
+        by_id = {str(a.tags[0]): a for a in all_actors if a.tags}
+        picks = {}
+        for a in all_actors:
+            for tag in map(str, a.tags):
+                if tag.startswith("window-covering-use:"):
+                    picks.setdefault(tag.split(":", 1)[1], []).append(a)
+        fabric_assets.bind_curtains(hub, fabric,
+                                    lambda node: [by_id[node]] + ([panels_by_source[node]] if node in panels_by_source else []),
+                                    lambda panel: picks.get(str(panel.tags[0]), []))
         changed = True
     if changed and not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated curtain controllers in " + LEVEL)

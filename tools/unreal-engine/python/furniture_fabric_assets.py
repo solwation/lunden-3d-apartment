@@ -1,5 +1,6 @@
 """Cook every L1007 rug's web swatches while retaining each rug's imported material inputs (#2339, #2648), and one
-material instance per choice of the web's `klädsel` catalogue on each upholstery surface's own imported material (#2860)."""
+material instance per choice of the web's `klädsel` catalogue on each upholstery surface's own imported material, and of
+the `gardin` catalogue on each curtain's printed cloth (#2860)."""
 
 import base64
 import hashlib
@@ -210,6 +211,94 @@ def upholstery_slots(by_id, spec):
     return found
 
 
+def curtain_variations(original, catalogue, repeat):
+    """One instance per `gardin` choice under the curtain cloth's imported glTF material: the web's canvas replaces both the
+    print's base colour and its emissive map (src/curtains.js fabricMap: map = emissiveMap) at the curtain's own repeat on
+    the print's uv; the curtain light controller keeps driving EmissiveFactor on whichever instance is shown."""
+    textures = {str(n) for n in MEL.get_texture_parameter_names(original)}
+    if not {"BaseColorTexture", "EmissiveTexture"} <= textures:
+        raise RuntimeError(f"The curtain print {original.get_path_name()} has no base colour and emissive texture: {sorted(textures)}")
+    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + original.get_path_name().encode()
+                               + json.dumps([catalogue["choices"], repeat], sort_keys=True).encode()).hexdigest()
+    folder = DIR + "/Curtains/" + original.get_name()[:40] + "_" + signature[:10]
+    tools = u.AssetToolsHelpers.get_asset_tools()
+    mats = {"original": original}
+    for choice in catalogue["choices"]:
+        if choice["id"] == "original":
+            continue
+        name = "MI_" + choice["id"].replace("-", "_")
+        path = folder + "/" + name
+        item = (ASSETS.load_asset(path) if ASSETS.does_asset_exist(path)
+                else tools.create_asset(name, folder, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()))
+        if not item:
+            raise RuntimeError("Could not create " + path)
+        if ASSETS.get_metadata_tag(item, STAMP) != signature:
+            MEL.set_material_instance_parent(item, original)
+            swatch = texture(choice)
+            for slot in ("BaseColorTexture", "EmissiveTexture"):
+                MEL.set_material_instance_texture_parameter_value(item, slot, swatch)
+                MEL.set_material_instance_vector_parameter_value(item, slot + "_OffsetScale",
+                                                                 u.LinearColor(0.0, 0.0, repeat[0], repeat[1]))
+            MEL.update_material_instance(item)
+            save(item, signature)
+        mats[choice["id"]] = item
+    return mats
+
+
+def bind_curtains(hub, spec, panels_of, picks_of):
+    """#2860: append the `gardin` surfaces to the hub that furniture_layout.bind filled. build_curtains calls this after
+    window_coverings.build, because each curtain's moving alternate panels and pick boxes exist only then. Earlier
+    `gardin` rows are dropped first, so a rebuild never doubles them. panels_of(node) gives every panel actor showing that
+    exported cloth node; picks_of(actor) the pick boxes the aim ray hits for it."""
+    prop = hub.get_editor_property
+    keep = [i for i, c in enumerate(prop("FabricCatalogues")) if c != "gardin"]
+    remap = {old: new for new, old in enumerate(keep)}
+    rows = {name: [list(prop(name))[i] for i in keep] for name in
+            ("FabricMeshes", "FabricIds", "FabricSurfaces", "FabricCatalogues", "FabricLow", "FabricHigh",
+             "FabricChoices", "FabricRevisions")}
+    slot_names = ("FabricSlotMeshes", "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys")
+    old_slots = list(zip(*(list(prop(name)) for name in slot_names)))
+    slots = [list(s[:2]) + [remap[s[2]], s[3]] for s in old_slots if s[2] in remap]
+    aims = [(a, remap[i]) for a, i in zip(prop("FabricAimActors"), prop("FabricAimOf")) if i in remap]
+    mats = {k: v for k, v in prop("FabricMaterials").items() if not k.startswith("g:")}
+    aliases = {k: v for k, v in prop("FabricAliases").items() if not k.startswith("gardin|")}
+    label_sets = dict(prop("FabricLabelSets").items())
+    label_sets["gardin"] = catalogue_aliases(aliases, "gardin", spec["choices"])
+    for row in spec["surfaces"]:
+        found = []
+        for slot in row["slots"]:
+            for node in slot["nodes"]:
+                for actor in panels_of(node):
+                    comp = actor.static_mesh_component
+                    material = comp.get_material(0)
+                    if comp.get_num_materials() != 1 or not material or material.get_name() != slot["key"]:
+                        raise RuntimeError(f"Curtain cloth slots changed: {row['id']} {node}")
+                    found.append((comp, material))
+        if not found:
+            raise RuntimeError("No imported cloth for the curtain " + row["id"])
+        index = len(rows["FabricIds"])
+        for comp, material in found:
+            key = "g:" + material.get_path_name()
+            for choice, item in curtain_variations(material, spec, row["repeat"]).items():
+                mats[key + "/" + choice] = item
+            slots.append([comp, 0, index, key])
+            aims.extend((pick, index) for pick in picks_of(comp.get_owner()))
+        for name, value in (("FabricMeshes", found[0][0]), ("FabricIds", row["id"]), ("FabricSurfaces", row["surface"]),
+                            ("FabricCatalogues", "gardin"), ("FabricLow", u.Vector(1, 1, 1)),
+                            ("FabricHigh", u.Vector(-1, -1, -1)), ("FabricChoices", "original"), ("FabricRevisions", 0)):
+            rows[name].append(value)
+        u.log(f"LUNDEN_FURNITURE_CURTAIN {row['id']}/{row['surface']}: {len(found)} panels, "
+              f"{sum(1 for _, i in aims if i == index)} picks, repeat {row['repeat']}")
+    props = {**rows, "FabricMaterials": mats, "FabricAliases": aliases, "FabricLabelSets": label_sets,
+             "FabricAimActors": [a for a, _ in aims], "FabricAimOf": [i for _, i in aims]}
+    for name, column in zip(slot_names, zip(*slots)):
+        props[name] = list(column)
+    for key, value in props.items():
+        hub.set_editor_property(key, value)
+    u.log(f"LUNDEN_FURNITURE_CURTAINS bound {rows['FabricCatalogues'].count('gardin')} curtains, "
+          f"{len(spec['choices']) - 1} choices")
+
+
 def catalogue_aliases(aliases, catalogue, choices):
     for choice in choices:
         for alias in (choice["name"].lower(), choice["id"]):
@@ -285,6 +374,6 @@ def bind(receiver, by_id, measured):
              "FabricCatalogues": catalogues, "FabricLow": low, "FabricHigh": high,
              "FabricChoices": ["original"] * len(ids), "FabricRevisions": [0] * len(ids), "FabricIndex": 0,
              "FabricSlotMeshes": slot_meshes, "FabricSlotElements": slot_elements, "FabricSlotOf": slot_of,
-             "FabricSlotKeys": slot_keys}
+             "FabricSlotKeys": slot_keys, "FabricAimActors": [], "FabricAimOf": []}
     for key, value in props.items():
         receiver.set_editor_property(key, value)
