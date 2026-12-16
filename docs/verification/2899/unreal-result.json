@@ -1,0 +1,158 @@
+{
+  "source": "7d793536055554ea77667959c6a06ef2d4871069",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "before the task is known the jacket and the shoes are hidden and take no trace",
+      "ok": true,
+      "rec": {
+        "goals": [],
+        "done": [],
+        "shown": [],
+        "selected": [
+          "snackClean",
+          "makeSandwich",
+          "washDish"
+        ],
+        "hallTidy": false
+      }
+    },
+    {
+      "check": "they lie on the hall floor slots",
+      "ok": true,
+      "jacket": "<Struct 'Vector' (0x0000024C8757A400) {x: 114.999998, y: 164.999998, z: 0.200000}>",
+      "shoes": "<Struct 'Vector' (0x0000024C8757A540) {x: 120.000005, y: 272.000003, z: 0.200000}>"
+    },
+    {
+      "check": "today's set fixed with the hall task",
+      "ok": true,
+      "added": 1,
+      "rec": {
+        "goals": [],
+        "done": [],
+        "shown": [
+          "tidyHall"
+        ],
+        "selected": [
+          "tidyHall",
+          "makeBed",
+          "washDish"
+        ],
+        "hallTidy": false
+      }
+    },
+    {
+      "check": "reading the list lays them out",
+      "ok": true,
+      "rec": {
+        "goals": [],
+        "done": [],
+        "shown": [
+          "tidyHall"
+        ],
+        "selected": [
+          "tidyHall",
+          "makeBed",
+          "washDish"
+        ],
+        "hallTidy": false
+      }
+    },
+    {
+      "check": "E hangs the jacket on the hat shelf's hook, upright",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x0000024C8757AA90) {x: 28.500000, y: 152.980000, z: 164.000000}>",
+      "rec": {
+        "goals": [
+          "tidyHall.hallJacket"
+        ],
+        "done": [],
+        "shown": [
+          "tidyHall"
+        ],
+        "selected": [
+          "tidyHall",
+          "makeBed",
+          "washDish"
+        ],
+        "hallTidy": false
+      }
+    },
+    {
+      "check": "E puts the shoes on the shoe rack; the hall task is done and the hall is tidy",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x0000024C8757AB30) {x: 35.000000, y: 160.550000, z: 30.500000}>",
+      "rec": {
+        "goals": [
+          "tidyHall.hallJacket",
+          "tidyHall.hallShoes"
+        ],
+        "done": [
+          "tidyHall"
+        ],
+        "shown": [
+          "tidyHall"
+        ],
+        "selected": [
+          "tidyHall",
+          "makeBed",
+          "washDish"
+        ],
+        "hallTidy": true
+      }
+    },
+    {
+      "check": "after a restart both are where they were put, the jacket hangs and the task stays done",
+      "ok": true,
+      "jacket": "<Struct 'Vector' (0x0000024C8757A900) {x: 28.500000, y: 152.980000, z: 164.000000}>",
+      "rec": {
+        "goals": [
+          "tidyHall.hallJacket",
+          "tidyHall.hallShoes"
+        ],
+        "done": [
+          "tidyHall"
+        ],
+        "shown": [
+          "tidyHall"
+        ],
+        "selected": [
+          "tidyHall",
+          "makeBed",
+          "washDish"
+        ],
+        "hallTidy": true
+      }
+    }
+  ],
+  "pictures": {
+    "hall-floor.png": [
+      1014,
+      550
+    ],
+    "hall-tidy.png": [
+      1014,
+      550
+    ]
+  },
+  "took": {
+    "furn_life_hallFloorjacket_0": [
+      1.0,
+      0.0
+    ],
+    "furn_life_hallFloorshoes_0": [
+      1.0,
+      0.0
+    ]
+  },
+  "put": {
+    "hallCoatRack": [
+      1.0,
+      0.0
+    ],
+    "hallShoeRack": [
+      1.0,
+      0.0
+    ]
+  }
+}
