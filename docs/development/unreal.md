@@ -6468,9 +6468,15 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   `M_Default` onto `M_LundenGltfSurfaceForward`, a copy with Surface ForwardShading
   (`TLM_SURFACE_PER_PIXEL_LIGHTING`). The source colour, roughness, opacity, maps and blend/two-sided overrides
   remain part of the imported instance. Unlit, masked, opaque and specialist graphs keep their own material
-  paths. The patio pint glasses and Bestå crystal now share this rule. `import_world.py --check` checks the saved
+  paths. The patio pint glasses and Bestå crystal shared this rule until #3146 (see Crystal glasses). `import_world.py --check` checks the saved
   instances after reloading each zone. Use a game viewport for colour acceptance. On the fixed June scene
   the SceneCapture2D pass gave much darker glass than the game viewport at the same camera and material.
+- **Crystal glasses (#3146).** The web's crystal drinking glasses (`phys_f5fafb_*_ds`: the Bestå cabinet's twelve,
+  the life and kitchen-cabinet glasses, the patio pints) wear an `instanceOverrides` copy on
+  `M_LundenGltfCrystal`: the common forward master with its diffuse light plus `crystalEdge`, which raises the
+  opacity and dims the colour by (1 - |N.V|)^exponent, so rim and silhouette show as on real glass. On the common master
+  their lit colour equalled the white cabinet behind them and the Bestå glasses all but vanished. The numbers are a
+  *guess* fitted in the game viewport; `tests/test_crystal_glasses.py` checks the slots and takes the cabinet view.
 - **Diffuse light on translucent glTF surfaces (#2810).** The game's ambient is a post process
   (`M_LundenWindowDaylight`: the hemisphere cube x `WindowAmbientFill`, and in a flat the web's window light) on the
   GBuffer's opaque pixels; the sky light is off. A translucent surface is not in the GBuffer, so in the shade it got
