@@ -47,6 +47,7 @@ import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 import waste_hand  # noqa: E402  #2898
+import hall_hand  # noqa: E402  #2899
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -76,7 +77,8 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
-              pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS)
+              pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
+             + hall_hand.FUNCTIONS)
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -159,7 +161,7 @@ def oven_refresh(g, oven, thing):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
-          materials=None, contract=None, binoculars=None):
+          materials=None, contract=None, binoculars=None, hall=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -650,9 +652,13 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(pp.out(cast_d, "CastFailed"), pp.inp(m_ef, "execute"))
     answer(ef, False)
     binoculars_hand.build(bp, me)  # #2897: the binoculars' scope (right mouse, wheel)
+    if hall:
+        hall_hand.build(bp, me)  # #2899: the hall's jacket and shoes (shown once tidyHall is known, the hook's pose, the task)
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
+    if hall:
+        hall_hand.begin(ev)  # #2899
     tick_ev = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
     ev.run(me + ":UpdateInventoryHud")
     ev.run(me + ":PoseHand", Delta=pp.out(tick_ev, "DeltaSeconds"))
@@ -690,6 +696,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     pp.compiled(bp)
     defaults(bp, carry, plan, icons, flashlight, meshes, ghost, materials, contract)
     binoculars_hand.defaults(u.get_default_object(bp.generated_class()), carry["items"], binoculars)
+    if hall:
+        hall_hand.defaults(u.get_default_object(bp.generated_class()), carry, hall)  # #2899
     return bp
 
 
@@ -804,10 +812,14 @@ def main(argv):
     remote = tv_hand.present()  # #2687
     if remote:
         sources += (Path(tv_hand.__file__),)
+    hall = m["interaction"].get("hallCare")  # #2899
+    if hall:
+        sources += (Path(hall_hand.__file__),)
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
-                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars], sort_keys=True).encode()).hexdigest()
+                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars]
+                                                      + ([hall] if hall else []), sort_keys=True).encode()).hexdigest()
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
@@ -828,7 +840,7 @@ def main(argv):
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
-              materials=materials, contract=contract, binoculars=binoculars)
+              materials=materials, contract=contract, binoculars=binoculars, hall=hall)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

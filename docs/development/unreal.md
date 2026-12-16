@@ -88,6 +88,7 @@ tools/unreal-engine/python/build_laundry.py       BP_LundenLaundry (#2891): the 
 tools/unreal-engine/python/build_dishwasher.py    BP_LundenDishwasher (#2892): the dishwasher's programme (panel, LED, floor spot), saved per player; dishwasher_hand.py hooks it into the hand; rows from export-dishwasher.js
 tools/unreal-engine/export-mailbox.js           the yellow letterbox's hatch (a storage row) and the binoculars (a carry item, interaction.binoculars) as loose things of the l1007 zone (#2897); binoculars_hand.py is their scope in BPC_LundenHand
 tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
+tools/unreal-engine/python/hall_hand.py          #2899: the hall's jacket and shoes in BPC_LundenHand (shown once tidyHall is known, the hook pose, the task goals)
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -2090,8 +2091,9 @@ ports the day, the selection and the goal and reward rules for the active local 
   `makeBed.rest`, as `src/bedcare.js` emits `bedRumpled`. Making a rumpled bed with E completes `makeBed.bed`
   (`BPC_LundenBedCare.Finish`, #2652, the web's `bedMade`), so "Bädda efter vilan" is done with ordinary input alone.
   Since #2651 a wash at the kitchen tap completes `washDish.wash` and `resetKitchen.dishes`
-  ([washing up](#washing-up-by-hand-2651)). All other goals wait for their flows: the sandwich, the dishwasher, wiping,
-  the rubbish, vacuuming, the hall and the grilled chicken.
+  ([washing up](#washing-up-by-hand-2651)). Since #2899 the hall's jacket and shoes complete `tidyHall.hallJacket` and
+  `tidyHall.hallShoes` ([the hall](#the-halls-jacket-and-shoes-2899)). All other goals wait for their flows: the sandwich,
+  the dishwasher, wiping, the rubbish, vacuuming and the grilled chicken.
   To add a task later, its ported flow calls `CompleteGoal` with the web's task and goal ids
   and moves its goal from `waiting` to `signals` in the contract.
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
@@ -2124,9 +2126,8 @@ ports the day, the selection and the goal and reward rules for the active local 
   required step completes the quest once. `QuestCard()` puts the completed quest's card on top of `Describe`'s list:
   "Hemligt uppdrag: Fiskelycka · +150      Utfört", each step as `[x]` / `[  ]` and "(frivilligt)" on the optional one.
   Återställ hemmet keeps it, as `RESET_KEEP` keeps `lunden.stats`.
-- **Not yet (deviations).** No pan or grill calls `Discover("grillChicken")` yet, and neither the hall's jacket and shoes
-  nor the chicken flow is ported, so a chosen hall or chicken task cannot be finished yet; the web's `available` check
-  (the hall already tidy) is not ported. The note has no paper sound when read (`sfx.paper`) and is drawn unlit in the
+- **Not yet (deviations).** No pan or grill calls `Discover("grillChicken")` yet and the chicken flow is not ported, so a
+  chosen chicken task cannot be finished yet. The web's `available` check for the hall is the record's `HallTidy` (#2899). The note has no paper sound when read (`sfx.paper`) and is drawn unlit in the
   ordinary UI font, not the web's handwriting. No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
   (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"
   in Statistik. The game's day rolls over at the next `LoadTasks` (the window, a goal or a restart), not at midnight
@@ -2246,6 +2247,29 @@ then build_hand.py and build_player.py, which add the hook and the Dishes row
 copy tools\unreal-engine\tests\test_dishes.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishes -WithRhi
 ```
+
+## The hall's jacket and shoes (#2899)
+
+The web's `src/hallcare.js` (HallCare, `HALL_CARE` in `src/config.js`) for the active local player.
+
+- **Export.** `export-stored-life.js` `exportHallCare` builds the web's `HallCare` on the export's Life after the dishwasher
+  (so the earlier stores keep their slot order), arms its floor stock and exports the shell jacket and the sneakers as
+  stored carry items (`furn_life_hallFloorjacket_0`, `furn_life_hallFloorshoes_0`) whose home slots are the hall floor,
+  and the stores `hallFloorjacket`, `hallFloorshoes`, `hallCoatRack` (the hat shelf's hook), `hallShoeRack` and
+  `hallWardrobeHook` (the hall wardrobe's rod) in `interaction.carry.stores`, each taking one type and with `front: ''`.
+  `interaction.hallCare` names the two things, the jacket body's node (it lies flat on the floor and hangs upright on a
+  hook, `src/hallmodels.js` `show`), the tidy stores (`HALL_CARE.tidy`), the hook stores and the task `tidyHall`.
+- **Rules.** E puts a thing away through the hand's stores (`hand_stores.py`): the jacket on the hook or the rod, the
+  shoes on the rack; the save keeps where they are. `BPC_LundenHand.HallWatch` (`hall_hand.py`, every 0.2 s,
+  *assumption*) hides the two things and turns their grab boxes off until `tidyHall` is known (`BPC_LundenTasks.IsShown`,
+  read again when `Revision` changes: the web's `tasksShown` restock), turns the jacket's body upright in a hook slot,
+  calls `CompleteGoal('tidyHall', <type>)` when a thing is newly in a tidy slot (the web's `hallTidied`; the first pass
+  after a start only records) and tells `SetHallTidy` whether both are away, which keeps the task out of a later day's
+  selection (`TasksManager.available`, the record's `HallTidy`).
+- **Deviations.** The wardrobe rod has no front of its own here: a shut sliding door hides it from the view trace, so
+  the slot is only aimed at once the door is pushed aside (the web refuses with "Öppna garderobsdörren framför kroken
+  först"). No shared state with other players (the web keeps the hall in the private home) and no `städa` cheat.
+  `tests/test_hallcare.py` covers hidden → read → E onto the hook and the rack → the task done → restart.
 
 ## Laundry: basket, washer, dryer, fold and wardrobe (#2891)
 

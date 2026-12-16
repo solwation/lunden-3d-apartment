@@ -72,6 +72,7 @@ RC = pp.class_path(ROOM)
 ME = pp.class_path(COMPONENT) + ":"
 WME = pp.class_path(WIDGET) + ":"
 PREFIX = "LundenTasks-"
+HALL_TASK = "tidyHall"  # #2899: src/tasks.js, the hall task (available only while the hall is not already tidy)
 SPEC_TAG = "Lunden.TasksSpec"
 REPO = Path(__file__).resolve().parents[3]
 PROJECT = REPO / "unreal/Lunden"
@@ -84,7 +85,7 @@ COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
            "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
            "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared", "Read", "Discover", "HintsOn",
-           "SetHints", "NoteCard") + fish_quest.METHODS
+           "SetHints", "NoteCard", "IsShown", "SetHallTidy") + fish_quest.METHODS
 SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
@@ -152,7 +153,8 @@ def create_save():
     # `own` out while every goal is ours; HelperKey, the room's key for this player, lunden.helperKey)
     pp.variables(bp, {"Day": pp.STRING, "Selected": STRINGS, "Goals": STRINGS, "Done": STRINGS, "Points": COUNTS,
                       "Counts": COUNTS, "BonusDays": COUNTS, "BonusPoints": pp.INT, "Shared": STRINGS, "HelperKey": pp.STRING,
-                      "HintsOff": pp.BOOL, "Shown": STRINGS})  # (#2888: the tips toggle and the hidden tasks made known)
+                      "HintsOff": pp.BOOL, "Shown": STRINGS,  # (#2888: the tips toggle and the hidden tasks made known)
+                      "HallTidy": pp.BOOL})  # (#2899: the jacket and the shoes are both put away, BPC_LundenHand HallWatch)
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -206,6 +208,8 @@ def component_functions(bp, save_class):
     after = g.fork(done, 500)
     # (#2888: a hidden task joins once it is known, TasksManager.available: shown)
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("TaskHidden"), index)), B=has(g, field(g, "Shown", t), task)))
+    # (#2899: TasksManager.available: no hall work while the jacket and the shoes are both already put away)
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.pure(S + "EqualEqual_StrStr", A=task, B=HALL_TASK), B=field(g, "HallTidy", t))))
     g.run(A + "Array_Add", TargetArray=g.get("Pool"), NewItem=task)
     g = after
     last = g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Pool")), B=1)
@@ -536,6 +540,20 @@ def note_functions(g, bp, sg, ref, field, tasks):
     g.run(A + "Array_Add", TargetArray=field(g, "Shown", tasks(g)), NewItem=p["Id"])
     g.run(ME + "Store", Tasks=tasks(g))
     g.ret(Changed=True)
+
+    # #2899: the hall's jacket and shoes (BPC_LundenHand HallWatch): they lie in the hall once tidyHall is known (the web's
+    # tasksShown), and a hall that is already tidy keeps the task out of a later day's selection (TasksManager.available)
+    g, p = pp.function(bp, "IsShown", [("Id", pp.STRING)], [("Shown", pp.BOOL)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    g.ret(Shown=has(g, field(g, "Shown", tasks(g)), p["Id"]))
+
+    g, p = pp.function(bp, "SetHallTidy", [("Tidy", pp.BOOL)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    g.branch(g.op("NotEqual_BoolBool", A=field(g, "HallTidy", tasks(g)), B=p["Tidy"]))
+    g.set("HallTidy", p["Tidy"], sg, tasks(g))
+    g.run(ME + "Store", Tasks=tasks(g))
 
     # lunden.taskHints (loadHints: on unless 'false'), per player as playerLocalStorage
     g, _ = pp.function(bp, "HintsOn", outputs=[("On", pp.BOOL)])

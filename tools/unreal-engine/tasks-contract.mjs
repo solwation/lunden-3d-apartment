@@ -39,7 +39,12 @@ const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if
   unreal: 'BPC_LundenDishes: a scrub at the running kitchen tap (the dishwasher is not ported yet)' },
 // #2652: src/bedcare.js makeBed's commit emits bedMade; BPC_LundenBedCare.Finish (build_bedcare.py) calls CompleteGoal
 { task: 'makeBed', goal: 'bed', event: 'bedMade', line: "if (kind === 'bedMade') this.completeGoal('makeBed', 'bed');",
-  unreal: 'BPC_LundenBedCare.Finish: E on a rumpled bed makes it' }];
+  unreal: 'BPC_LundenBedCare.Finish: E on a rumpled bed makes it' },
+// #2899: src/hallcare.js emits hallTidied when the jacket or the shoes go into a tidy store (HALL_CARE.tidy); BPC_LundenHand's
+// HallWatch (hall_hand.py) calls CompleteGoal with the thing's type as the goal
+...['hallJacket', 'hallShoes'].map((goal) => ({ task: 'tidyHall', goal, event: 'hallTidied',
+  line: "if (kind === 'hallTidied' && this.isShown('tidyHall')) this.completeGoal('tidyHall', data.item?.type);",
+  unreal: `BPC_LundenHand.HallWatch: E puts the ${goal === 'hallJacket' ? 'jacket on the hook or the wardrobe rod' : 'shoes on the shoe rack'}` }))];
 for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
 if (!read('src/bedcare.js').includes("life.emit('bedMade',{id:u.id})")) throw new Error('src/bedcare.js makeBed no longer emits bedMade');
