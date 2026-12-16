@@ -5,8 +5,13 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    counts once in doors; asking it to open again, and closing it, count nothing; opening it again counts 2. A room
    switch turned on counts in lights, the fridge in fridge, a window sash in cabinets (no row, as on the web). A door
    state applied by the shared room (ApplyingDoors) should count nothing; checked only when Python can set the flag
-   (UE 5.8.4: it cannot, result.json says so in sharedRoom). The window "Statistik" from the pause menu shows
-   the rows and "0 av 40 medaljer".
+   (UE 5.8.4: it cannot, result.json says so in sharedRoom).
+   #2876: moved into the flat's Entréplan (a teleport counts no metres), A walks forward with movement input: the steps
+   are the metres over the walking stride (footsteps()), and the time in the flat grows while time outdoors does not.
+   Moving to Övre plan and back counts two stair trips. A rest begun on the sofa counts `sat`, on a bed's lie spot
+   `lay`, on a playground swing nothing. The window "Statistik" from the pause menu shows the rows (Steg with its
+   metres, Trappturer, Tid i lägenheten, Satt ner, Lagt sig; no Tvättat händerna or Vardagsuppdrag klara at zero)
+   and "0 av 40 medaljer".
 2. Byt spelare → B (the map restarts as B): B starts at zero, a tap counts in taps; B's doors stand at 499 (seeded
    through Bump) and one real door opening reaches 500 = Dörrvakt level 1 with today's day; the window shows it.
 3. Byt spelare → A: A's counters are what A did (doors 2, lights 1, no taps), each player has its own slot file.
@@ -33,6 +38,9 @@ FOLDER = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())
 LIBRARY = u.get_default_object(u.load_class(None, "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"))
 PLAYERS = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")
 STATS = u.load_class(None, "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C")
+HALL = (2.4, 9.6)  # m (web x, z): open floor in the living room, Entréplan (assumption: no furniture in 1.5 m east)
+UPPER = (1.4, 2.2)  # m: open floor on Övre plan (assumption)
+STRIDE_WALK = 0.62  # src/config.js PLAYER.strideWalk
 DOOR = "door_l0_x85_z305"  # an L1007 room door, closed at start
 DOOR_B = "door_l0_x215_z525"
 SWITCH = "light_fixture_l0_x189_z316"
@@ -186,10 +194,75 @@ def run():
             check("a door from the shared room counts nothing", c.get("doors") == 2, counters=c)
         else:
             result.setdefault("sharedRoom", "no BPC_LundenSharedRoom on the pawn: not checked")
+
+        # #2876: walking, stairs, time at home, sitting and lying
+        pawn = pc.get_controlled_pawn()
+        half = pawn.capsule_component.get_scaled_capsule_half_height() + 3
+
+        def place(x, z, floor):
+            pawn.set_actor_location(u.Vector(x * 100, z * 100, floor * 100 + half), False, True)
+            yield from wait(30)
+
+        def flush():
+            stats.call_method("Flush")
+            yield from wait(3)
+            return counters(stats)[0]
+
+        c0 = yield from flush()
+        yield from place(*HALL, 0)
+        c1 = yield from flush()
+        check("a teleport into the flat counts no metres or steps", (c1.get("metres", 0), c1.get("steps", 0))
+              == (c0.get("metres", 0), c0.get("steps", 0)), before=c0, after=c1)
+        start = time.monotonic()
+        for _ in range(150):
+            pawn.add_movement_input(u.Vector(1, 0, 0), 1.0)
+            yield
+        walked = pawn.get_actor_location().x / 100 - HALL[0]
+        yield from wait(20)
+        pending = stats.get_editor_property("PendingMetres")
+        c2 = yield from flush()
+        metres = c2.get("metres", 0) - c1.get("metres", 0) + pending
+        steps = c2.get("steps", 0) - c1.get("steps", 0)
+        result["walk"] = {"walked": walked, "metres": metres, "steps": steps, "seconds": c2.get("seconds", 0)}
+        check("walking counts metres", abs(metres - walked) < 0.2 and metres > 0.8, walk=result["walk"])
+        check("a step every stride", abs(steps - metres // STRIDE_WALK) <= 1 and steps >= 1, walk=result["walk"])
+        check("time in the flat", c2.get("seconds", 0) >= int(time.monotonic() - start) - 1, walk=result["walk"])
+        yield from place(*UPPER, 3.25)
+        yield from place(*HALL, 0)
+        c3 = yield from flush()
+        check("up and down count two stair trips", c3.get("stairs", 0) - c2.get("stairs", 0) == 2, counters=c3)
+        outside = stats.get_editor_property("PendingSeconds")
+        pawn.set_actor_location(u.Vector(287.5, -1200, half), False, True)  # START, out on the street
+        yield from wait(90)
+        check("no time counted outdoors", abs(stats.get_editor_property("PendingSeconds") - outside) < 0.05)
+        check("leaving the flat is no stair trip", counters(stats)[0].get("stairs", 0) == c3.get("stairs", 0))
+        rest = component(pawn, "BPC_LundenRest_C")
+        names, lies = list(rest.get_editor_property("SpotName")), list(rest.get_editor_property("SpotLie"))
+        picks = {"sofa": next(i for i, n in enumerate(names) if n == "soffan" and not lies[i]),
+                 "bed": next(i for i, n in enumerate(names) if n == "sängen" and lies[i]),
+                 "swing": next(i for i, n in enumerate(names) if n in ("gungan", "skolgungan"))}
+        seen = {}
+        for what, index in picks.items():
+            rest.call_method("BeginRest", (index,))
+            yield from wait(40)
+            rest.call_method("StandUp")
+            yield from wait(20)
+            seen[what] = dict(counters(stats)[0])
+        result["rest"] = {k: (v.get("sat", 0), v.get("lay", 0)) for k, v in seen.items()}
+        check("sofa sat, bed lay, swing nothing", result["rest"] == {"sofa": (1, 0), "bed": (1, 1), "swing": (1, 1)}, rest=result["rest"])
+        yield from place(*HALL, 0)
+        c = yield from flush()
+
         w = yield from window(game, pc, STATS, "Stats")
         rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
         result["A"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
         check("A's window rows", "Dörrar öppnade   2" in rows and "Lampor tända   1" in rows and "Kranar påslagna   0" in rows, rows=rows)
+        seconds = c.get("seconds", 0)
+        clock = f"{seconds // 60}:{seconds % 60:02d}"
+        check("A's window: the #2876 rows", f"Steg   {c.get('steps', 0)}  ·  {c.get('metres', 0)} m" in rows
+              and "Trappturer   2" in rows and "Satt ner   1" in rows and "Lagt sig   1" in rows
+              and f"Tid i lägenheten   {clock}" in rows and "Tvättat händerna" not in rows
+              and "Vardagsuppdrag klara" not in rows, rows=rows, clock=clock)
         check("A's window medals", count == "0 av 40 medaljer" and "Dörrvakt  ·  Låst" in medals
               and "2 / 500 dörrar öppnade" in medals and medals.rstrip().endswith("Hemlig medalj"), count=count)
         yield from picture(game, "stats-a.png")

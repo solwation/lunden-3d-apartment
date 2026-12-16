@@ -10,13 +10,18 @@ Builds under /Game/Lunden/Stats/:
                           in the active player's slot and records each medal level the new value reaches; Describe()
                           gives the menu's rows, medal lines and "N av 40 medaljer". At BeginPlay of the local
                           controller it spawns the listener.
+                          #2876: every tick Track(Delta) counts the web's footsteps() (`steps`, `metres`), the flat's level
+                          change (`stairs`) and the time in the flat (`seconds`) from the pawn's feet, and a rest that
+                          begins (BPC_LundenRest.Spot) in `sat` or `lay`; Flush() writes the walked and timed counters every
+                          FLUSH_SECONDS, as the web saves every 2 s.
   BP_LundenStatsListener  child of BP_LundenInteractionListener: on a real change to open (#2312's event) it bumps
                           the counter CounterOf[Id] maps the interactable to. A door state applied from the shared room
                           (BPC_LundenSharedRoom.ApplyingDoors) is someone else's use and is not counted, as the web's
                           door sync never calls useDoor.
   WBP_LundenStats         the menu's "Statistik" window (ui-extensions.json row Stats).
 The medals, their counters and level thresholds and the rows come from tools/unreal-engine/stats-contract.json
-(src/medalcatalog.js, src/stats.js); CounterOf comes from measurements.json with the web's rules in counter_of().
+(src/medalcatalog.js, src/stats.js) with the movement rules (src/main.js footsteps, src/player.js level / aloft);
+CounterOf, the flat's box and the swing seats come from measurements.json with the web's rules in counter_of().
 """
 import hashlib
 import json
@@ -37,6 +42,9 @@ LISTENER = ROOT + "/BP_LundenStatsListener"
 WIDGET = ROOT + "/WBP_LundenStats"
 INTERACTION = "/Game/Lunden/Interaction/BP_LundenInteractionListener"
 SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"  # FeetLocation (player_parts.py, build_player.py)
+REST = "/Game/Lunden/Player/BPC_LundenRest"  # Spot, SpotLie, SpotName (player_parts.py, build_player.py)
+FLUSH_SECONDS = 2.0  # src/stats.js saves every 2 s; the walked metres and seconds are written in whole units then
 ME = pp.class_path(COMPONENT) + ":"
 WME = pp.class_path(WIDGET) + ":"
 PREFIX = "LundenStats-"
@@ -50,7 +58,8 @@ UMG = "/Script/UMG."
 STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
-METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "Grouped", "MedalLine", "Describe", "StartListener")
+METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
+           "Home", "Walk", "Watch", "Track", "Flush", "StartListener")
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 
@@ -75,6 +84,28 @@ def counter_of(m):
     for t in it["taps"]:
         out[t["id"]] = "taps"
     return out  # visits (L1004, L1201) stay out: visitUse counts nothing
+
+
+def movement_of(m, contract):
+    """The flat's box and the walking rules in cm (src/player.js inFootprint / aloft / level, src/main.js footsteps)."""
+    plan, rules, player = m["plan"], contract["movement"], m["spawn"]["player"]
+    floor0 = plan["levels"][0]["floor"]
+    return {"HomeX": plan["size"]["x"] * 100, "HomeY": plan["size"]["z"] * 100,
+            "HomeTop": (plan["unitTop"] - rules["aloftMargin"]) * 100, "UpperAbove": (floor0 + rules["levelSwitch"]) * 100,
+            "Teleport": rules["teleport"] * 100, "StrideWalk": rules["strideWalk"] * 100, "StrideRun": rules["strideRun"] * 100,
+            # player.sprinting: faster than halfway between walking and running (the Windows game has no sprint flag
+            # on the controller; an assumption that holds for its walk 1.6 and run 3.2 / 4.8 m/s)
+            "RunAbove": (player["walk"] + player["run"]) / 2 * 100}
+
+
+def swings_of(m):
+    """The rest spots' names that are playground swings (the web's target.swing counts no `sat`)."""
+    spots = m["spawn"]["rest"]["spots"]
+    swings = sorted({s["name"] for s in spots if (s.get("outdoor") or {}).get("type") == "swing"})
+    clash = sorted({s["name"] for s in spots if s["name"] in swings and (s.get("outdoor") or {}).get("type") != "swing"})
+    if clash:
+        raise RuntimeError(f"Rest spots named like a swing but not one: {clash}")
+    return swings
 
 
 def new_blueprint(path, parent):
@@ -180,6 +211,20 @@ def component_functions(bp, save_class):
     day = g.pure(ME + "Today", result="Day")
     g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, lget(g, "Stats")), Key=medal, Value=day)
 
+    # BumpIf(Key, Amount): Bump only for a positive amount (Bump would look the player's slot up first)
+    g, p = pp.function(bp, "BumpIf", [("Key", pp.STRING), ("Amount", pp.INT)])
+    g.branch(g.op("Greater_IntInt", A=p["Amount"], B=0))
+    g.run(ME + "Bump", Key=p["Key"], Amount=p["Amount"])
+
+    # src/stats.js fmtTime: "1 h 5 min", else "m:ss"
+    g, p = pp.function(bp, "Clock", [("Seconds", pp.INT)], [("Text", pp.STRING)])
+    minutes = g.op("Divide_IntInt", A=p["Seconds"], B=60)
+    hours = g.op("Divide_IntInt", A=minutes, B=60)
+    sec = g.op("Percent_IntInt", A=p["Seconds"], B=60)
+    padded = g.op("SelectString", A=cat(g, "0", num(g, sec)), B=num(g, sec), bPickA=g.op("Less_IntInt", A=sec, B=10))
+    long = cat(g, num(g, hours), " h ", num(g, g.op("Percent_IntInt", A=minutes, B=60)), " min")
+    g.ret(Text=g.op("SelectString", A=long, B=cat(g, num(g, minutes), ":", padded), bPickA=g.op("Greater_IntInt", A=hours, B=0)))
+
     # sv-SE toLocaleString: groups of three digits with a no-break space
     g, p = pp.function(bp, "Grouped", [("Value", pp.INT)], [("Text", pp.STRING)])
     text = g.pure("KismetTextLibrary:Conv_TextToString", InText=g.pure(
@@ -222,7 +267,15 @@ def component_functions(bp, save_class):
     label, index, done = g.loop(g.get("RowLabels"))
     rows = g.fork(done, 500)
     value = found(g, g.get("Counters", sg, lget(g, "Stats")), g.item(g.get("RowCounters"), index))
-    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.pure(ME + "Grouped", result="Text", Value=value), "\n"))
+    # a row the web shows only above zero (`...(stats.x ? [...] : [])`); the value as the web's `${n}` or fmtTime
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("RowOptional"), index)),
+                  B=g.op("Greater_IntInt", A=value, B=0)))
+    shown = g.op("SelectString", A=g.pure(ME + "Clock", result="Text", Seconds=value), B=num(g, value),
+                 bPickA=g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("RowFormats"), index), B="time"))
+    sub_key = g.item(g.get("RowSubCounters"), index)
+    sub = g.op("SelectString", A="", B=cat(g, SEP, num(g, found(g, g.get("Counters", sg, lget(g, "Stats")), sub_key)), " ",
+                                          g.item(g.get("RowSubUnits"), index)), bPickA=g.pure(S + "IsEmpty", InString=sub_key))
+    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", shown, sub, "\n"))
     g = rows
     for phase in range(3):
         _, index, done = g.loop(g.get("MedalIds"))
@@ -241,6 +294,97 @@ def component_functions(bp, save_class):
     g.ret(Rows=lget(g, "RowText"), Medals=lget(g, "MedalText"),
           Count=cat(g, num(g, lget(g, "Got")), " av ", num(g, total), " medaljer"))
 
+
+    movement_functions(bp)
+
+
+def movement_functions(bp):
+    """#2876: the web's footsteps(), stairs, time at home and sitting or lying, counted from the local pawn."""
+    pawn_of = lambda g: g.pure("Controller:K2_GetPawn", g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"],
+                                                               u.PlayerController.static_class()))
+
+    # Locate() -> Valid: Feet (the pawn's BPC_LundenStepSurface.FeetLocation), Moved (m flat since the last frame, 999
+    # after none) and LastFeet
+    g, _ = pp.function(bp, "Locate", outputs=[("Valid", pp.BOOL)])
+    pawn = pawn_of(g)
+    lost = g.fork(g.branch(g.pure(SYS + "IsValid", Object=pawn)), 500)
+    lost.set("HadFeet", False)
+    lost.ret(Valid=False)
+    step = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(STEP)), STEP)
+    g.set("Feet", pp.out(g.node_of(pp.class_path(STEP) + ":FeetLocation", step), "Location"))
+    flat = g.op("Divide_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=g.get("Feet"), B=g.get("LastFeet"))), B=100)
+    g.set("Moved", g.op("SelectFloat", A=flat, B=999.0, bPickA=g.get("HadFeet")))
+    g.set("LastFeet", g.get("Feet"))
+    g.set("HadFeet", True)
+    g.ret(Valid=True)
+
+    # Home(Delta): src/main.js lvl (player.level in the flat's footprint and not aloft, else -1): a change between two of
+    # the flat's levels is a stair trip; `seconds` grow while in the flat (the menu pauses the game, as active() stops it)
+    g, p = pp.function(bp, "Home", [("Delta", pp.REAL)])
+    split = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("Feet"))
+    x, y, z = (pp.out(split, k) for k in "XYZ")
+    inside = g.op("BooleanAND", A=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=x, B=0), B=g.op("Less_DoubleDouble", A=x, B=g.get("HomeX"))),
+                  B=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=y, B=0), B=g.op("Less_DoubleDouble", A=y, B=g.get("HomeY"))))
+    home = g.op("BooleanAND", A=inside, B=g.op("LessEqual_DoubleDouble", A=z, B=g.get("HomeTop")))
+    upper = g.op("SelectInt", A=1, B=0, bPickA=g.op("Greater_DoubleDouble", A=z, B=g.get("UpperAbove")))
+    g.set("Level", g.op("SelectInt", A=upper, B=-1, bPickA=home))
+    g.set("PendingSeconds", g.op("Add_DoubleDouble", A=g.get("PendingSeconds"),
+                                 B=g.op("SelectFloat", A=p["Delta"], B=0.0, bPickA=g.op("GreaterEqual_IntInt", A=g.get("Level"), B=0))))
+    trip = g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=g.get("Level"), B=g.get("LastLevel")),
+                B=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Level"), B=0),
+                       B=g.op("GreaterEqual_IntInt", A=g.get("LastLevel"), B=0)))
+    g.run(ME + "BumpIf", Key="stairs", Amount=g.op("SelectInt", A=1, B=0, bPickA=trip))
+    g.set("LastLevel", g.get("Level"))
+
+    # Walk(): footsteps(): on the ground and no jump (Moved <= Teleport), the metres grow and every stride is a step
+    g, _ = pp.function(bp, "Walk")
+    who = g.cast(pawn_of(g), ["CastToCharacter"], u.Character.static_class())
+    movement = g.get("CharacterMovement", "/Script/Engine.Character", target=who)
+    grounded = g.pure("NavMovementComponent:IsMovingOnGround", target=movement)
+    g.branch(g.op("BooleanAND", A=grounded, B=g.op("LessEqual_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("Moved"), B=100),
+                                                                                B=g.get("Teleport"))))
+    g.set("PendingMetres", g.op("Add_DoubleDouble", A=g.get("PendingMetres"), B=g.get("Moved")))
+    g.set("Stride", g.op("Add_DoubleDouble", A=g.get("Stride"), B=g.op("Multiply_DoubleDouble", A=g.get("Moved"), B=100)))
+    running = g.op("Greater_DoubleDouble", A=g.op("VSizeXY", A=g.pure("Actor:GetVelocity", target=who)), B=g.get("RunAbove"))
+    stepped = g.op("GreaterEqual_DoubleDouble", A=g.get("Stride"),
+                   B=g.op("SelectFloat", A=g.get("StrideRun"), B=g.get("StrideWalk"), bPickA=running))
+    g.set("Stepped", stepped)  # stored: Stride changes below
+    g.set("PendingSteps", g.op("Add_IntInt", A=g.get("PendingSteps"), B=g.op("SelectInt", A=1, B=0, bPickA=g.get("Stepped"))))
+    g.set("Stride", g.op("SelectFloat", A=0.0, B=g.get("Stride"), bPickA=g.get("Stepped")))
+
+    # Watch(): a rest that begins (BPC_LundenRest.Spot turns to a spot) counts `lay` on a lie spot, else `sat`; a
+    # playground swing counts nothing (src/main.js sitOrLie)
+    g, _ = pp.function(bp, "Watch")
+    rest = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn_of(g), ComponentClass=pp.class_path(REST)), REST)
+    rc = pp.class_path(REST)
+    spot = g.get("Spot", rc, rest)
+    at = g.op("Max", A=spot, B=0)
+    names = g.get("SpotName", rc, rest)
+    valid = g.op("Less_IntInt", A=at, B=g.pure(A + "Array_Length", TargetArray=names))
+    g.branch(valid)
+    swing = g.pure(A + "Array_Contains", TargetArray=g.get("SwingSeats"), ItemToFind=g.item(names, at))
+    begun = g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=spot, B=g.get("LastSpot")), B=g.op("GreaterEqual_IntInt", A=spot, B=0))
+    key = g.op("SelectString", A="lay", B="sat", bPickA=g.item(g.get("SpotLie", rc, rest), at))
+    g.run(ME + "BumpIf", Key=key, Amount=g.op("SelectInt", A=1, B=0, bPickA=g.op("BooleanAND", A=begun, B=g.op("Not_PreBool", A=swing))))
+    g.set("LastSpot", g.get("Spot", rc, rest))
+
+    # Track(Delta): every tick of the local controller
+    g, p = pp.function(bp, "Track", [("Delta", pp.REAL)])
+    g.branch(g.pure("Controller:IsLocalController", g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"],
+                                                           u.PlayerController.static_class())))
+    g.branch(pp.out(g.node_of(ME + "Locate"), "Valid"))
+    g.run(ME + "Home", Delta=p["Delta"])
+    g.run(ME + "Walk")
+    g.run(ME + "Watch")
+
+    # Flush(): the pending steps, and the whole metres and seconds (the fractions wait), into the slot
+    g, _ = pp.function(bp, "Flush")
+    g.run(ME + "BumpIf", Key="steps", Amount=g.get("PendingSteps"))
+    g.set("PendingSteps", 0)
+    for key, var in (("metres", "PendingMetres"), ("seconds", "PendingSeconds")):
+        g.set("Whole", g.op("FFloor", A=g.get(var)))
+        g.run(ME + "BumpIf", Key=key, Amount=g.get("Whole"))
+        g.set(var, g.op("Subtract_DoubleDouble", A=g.get(var), B=g.op("Conv_IntToDouble", InInt=g.get("Whole"))))
 
 
 def component_lifecycle(bp):
@@ -261,18 +405,26 @@ def component_lifecycle(bp):
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "StartListener")
+    g.run(SYS + "K2_SetTimer", FunctionName="Flush", Time=FLUSH_SECONDS, bLooping=True)
+    tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
+    g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 400)
     actor = g.get("Listener")
     g.branch(g.pure(SYS + "IsValid", Object=actor))
     g.run("Actor:K2_DestroyActor", actor)
 
 
-def build_component(save_class, contract, ids):
+def build_component(save_class, contract, ids, moves, swings):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"MedalIds": STRINGS, "MedalNames": STRINGS, "MedalUnits": STRINGS, "MedalCounters": STRINGS,
                       "MedalSecret": pp.array(pp.BOOL), "MedalThresholds": pp.array(pp.INT), "MaxLevel": pp.INT,
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
-                      "Listener": pp.BP.get_object_reference_type(u.Actor.static_class())})
+                      "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
+                      "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
+                      **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
+                      "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
+                      "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL,
+                      "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT})
     component_functions(bp, save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
@@ -284,6 +436,11 @@ def build_component(save_class, contract, ids):
                        ("MedalSecret", [m["secret"] for m in medals]),
                        ("MedalThresholds", [t for m in medals for t in m["thresholds"]]), ("MaxLevel", contract["maxLevel"]),
                        ("RowLabels", [r["label"] for r in contract["rows"]]), ("RowCounters", [r["counter"] for r in contract["rows"]]),
+                       ("RowFormats", [r["format"] for r in contract["rows"]]),
+                       ("RowOptional", [r["optional"] for r in contract["rows"]]),
+                       ("RowSubCounters", [r.get("sub", {}).get("counter", "") for r in contract["rows"]]),
+                       ("RowSubUnits", [r.get("sub", {}).get("unit", "") for r in contract["rows"]]),
+                       *moves.items(), ("SwingSeats", swings), ("LastLevel", -1), ("LastSpot", -1),
                        ("Months", contract["months"]), ("CounterOf", ids)):
         defaults.set_editor_property(key, value)
     return bp
@@ -428,11 +585,13 @@ def build_widget():
 def main(argv):
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
-    ids = counter_of(json.loads(path.read_text(encoding="utf-8")))
+    m = json.loads(path.read_text(encoding="utf-8"))
+    ids = counter_of(m)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    if contract["formatVersion"] != 1 or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
+    if contract["formatVersion"] != 2 or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
         raise RuntimeError("Invalid stats contract")
-    digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract}, sort_keys=True).encode())
+    moves, swings = movement_of(m, contract), swings_of(m)
+    digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings}, sort_keys=True).encode())
     for name in ("build_stats.py", "bestiary_store.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
@@ -445,11 +604,11 @@ def main(argv):
     elif "--check" in argv:
         raise RuntimeError(f"Rebuild the statistics (stored {stored[:16]}, want {stamp[:16]})")
     else:
-        for p in (INTERACTION, SHARED):
+        for p in (INTERACTION, SHARED, STEP, REST):
             if not pp.ASSETS.does_asset_exist(p):
                 raise RuntimeError("Missing statistics dependency " + p)
         save_class = create_save()
-        bp = build_component(save_class, contract, ids)
+        bp = build_component(save_class, contract, ids, moves, swings)
         save(bp)
         listener = build_listener()
         widget = build_widget()

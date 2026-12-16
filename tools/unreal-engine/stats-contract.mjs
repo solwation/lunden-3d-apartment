@@ -1,14 +1,16 @@
 // The web's own statistics and medal tiers for the Windows game (#2644, part of #2343).
 // Writes stats-contract.json from src/medalcatalog.js (every medal, its counter and the counter value of each of its
-// MAX_LEVEL levels from thresholdOf) and the stat rows of src/stats.js statRows that the Windows game can count today.
+// MAX_LEVEL levels from thresholdOf), the stat rows of src/stats.js statRows that the Windows game can count today and
+// the movement rules of the counted footsteps, stairs and time at home (#2876).
 // build_stats.py reads the JSON; `node tools/unreal-engine/stats-contract.mjs --check` fails when the web changed.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
+import { PLAYER } from '../../src/config.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
-const files = ['src/medalcatalog.js', 'src/stats.js', 'src/main.js', 'tools/unreal-engine/stats-contract.mjs'];
+const files = ['src/medalcatalog.js', 'src/stats.js', 'tools/unreal-engine/stats-contract.mjs']; // (src/main.js and src/player.js: by their rules below)
 const sources = Object.fromEntries(files.map(path => [path, hash(read(path))]));
 
 const medals = MEDALS.map(m => {
@@ -17,28 +19,50 @@ const medals = MEDALS.map(m => {
   return { id: m.id, counter: m.counter, name: m.name, unit: m.unit, secret: !!m.secret, thresholds };
 });
 
-// The rows of src/stats.js statRows whose counters the Windows game counts (the label without its emoji). A counter is
-// raised by the same use as on the web (src/main.js): `doors` when a door opens (useDoor, not a visited flat's door),
-// `taps` when a tap is turned on, `lights` when a room switch turns on, `fridge` when the fridge or freezer opens.
-// `cabinets` (cupboards, drawers and window sashes opening, the web's Openable kind 'cabinet') is counted too but, as
-// on the web, has no row and no medal.
-const ROWS = [['🚪', 'Dörrar öppnade', 'doors'], ['💧', 'Kranar påslagna', 'taps'],
-  ['🍗', 'Kylskåpet öppnat', 'fridge'], ['💡', 'Lampor tända', 'lights']];
+// The rows of src/stats.js statRows whose counters the Windows game counts (the label without its emoji), in the web's
+// order. A counter is raised by the same use as on the web (src/main.js): `doors` when a door opens (useDoor, not a
+// visited flat's door), `taps` when a tap is turned on, `lights` when a room switch turns on, `fridge` when the fridge or
+// freezer opens. `cabinets` (cupboards, drawers and window sashes opening, the web's Openable kind 'cabinet') is counted
+// too but, as on the web, has no row and no medal. #2876: `sat` / `lay` when a rest begins on a seat or a lie spot (not a
+// playground swing), `steps` and `metres` from footsteps(), `stairs` when the flat's level changes and `seconds` while
+// in the flat; `tasks` (#2645) and `handwash` (#2653) were counted already. A row is `optional` when the web shows it only
+// above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps' metres).
+const ROWS = [['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
+  ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
+  ['📋', 'Vardagsuppdrag klara', 'tasks'], ['💡', 'Lampor tända', 'lights'],
+  ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm' }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
+  ['🔼', 'Trappturer', 'stairs'],
+  ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
 const stats = read('src/stats.js');
-const rows = ROWS.map(([icon, label, counter]) => {
-  if (!stats.includes(`['${icon} ${label}', \`\${stats.${counter}}\`]`)) throw new Error(`src/stats.js has no row ${label} for ${counter}`);
-  return { label, counter };
+const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
+  const literal = extra.literal ?? `['${icon} ${label}', \`\${stats.${counter}}\`]`;
+  const at = stats.indexOf(literal);
+  if (at < 0) throw new Error(`src/stats.js has no row ${label} for ${counter}`);
+  const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(stats.${counter} ? [`, at);
+  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.sub ? { sub: extra.sub } : {}) } };
 });
+rows.forEach((r, i) => { if (i && r.at < rows[i - 1].at) throw new Error(`src/stats.js shows ${r.row.label} before ${rows[i - 1].row.label}`); });
 const main = read('src/main.js');
 for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isOpen) bump('taps', 1, idOf(thing));",
   "if (thing.isOpen && !thing.unit) bump('lights', 1, idOf(thing));", "if (thing.isOpen) bump('fridge', 1, idOf(thing));",
-  "if (thing.isOpen) bump('cabinets', 1, idOf(thing));"])
+  "if (thing.isOpen) bump('cabinets', 1, idOf(thing));",
+  "if (d > 0.5 || player.vy !== 0 || player.flying || player.swim) return;", "bump('metres', d);",
+  "if (stride < (player.sprinting ? PLAYER.strideRun : PLAYER.strideWalk)) return;",
+  "if (active() && !outside && !visit) bump('seconds', dt);", "if (lvl !== lastLevel && lvl >= 0 && lastLevel >= 0) bump('stairs');",
+  "if (!target.swing && target.kind !== 'outdoorGym') bump(spot.kind === 'lie' ? 'lay' : 'sat', 1,"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
+const player = read('src/player.js');
+for (const rule of ["return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 :", "return this.pos.y > LEVELS[0].floor + PLAYER.levelSwitchHeight ? 1 : 0;"])
+  if (!player.includes(rule)) throw new Error(`src/player.js no longer places the visitor with: ${rule}`);
+// footsteps(): a frame's flat move over `teleport` m is a jump, not walking; a step every stride (sprinting: strideRun);
+// player.level: the upper level from `levelSwitch` m over the lower floor; aloft over the flat from UNIT_TOP - `aloftMargin`
+const movement = { teleport: 0.5, strideWalk: PLAYER.strideWalk, strideRun: PLAYER.strideRun,
+  levelSwitch: PLAYER.levelSwitchHeight, aloftMargin: 0.3 };
 
 // toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }), as src/medals.js shows a level's day
 const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 15)).toLocaleDateString('sv-SE', { month: 'short', timeZone: 'UTC' }));
 
-const contract = { formatVersion: 1, sources, maxLevel: MAX_LEVEL, medals, rows, months };
+const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, months };
 const output = new URL('./stats-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {
