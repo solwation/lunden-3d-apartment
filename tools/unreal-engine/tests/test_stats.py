@@ -4,11 +4,12 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
 1. Player A: the controller has BPC_LundenStats and its listener. A door opened with ToggleDoor (what the E use calls)
    counts once in doors; asking it to open again, and closing it, count nothing; opening it again counts 2. A room
    switch turned on counts in lights, the fridge in fridge, a window sash in cabinets (no row, as on the web).
-   #2878: all of that runs while A is in a shared room, joined through the players bridge's file exchange
+   #2878: the first opening happens while A is in a shared room, joined through the players bridge's file exchange
    (-LundenPlayersBridge on a temporary folder, peers.csv as test_network_shared writes it). Before A's own uses the
    room's snapshot opens DOOR_B and then closes it (another player's doing: BPC_LundenSharedRoom.ApplyDoorState with
-   ApplyingDoors), which counts nothing, while A's own openings in the room count and are sent to it (`shared dr`).
-   A then leaves the room (an offline header).
+   ApplyingDoors), which counts nothing; A's own first DOOR opening in the room counts and is sent to it (`shared dr`),
+   and the room's answer (a new revision with that door open, re-applied every 2 s) adds nothing. A then leaves the
+   room (an offline header) and the rest runs offline.
    #2876: moved into the flat's Entréplan (a teleport counts no metres), A walks forward with movement input: the steps
    are the metres over the walking stride (footsteps()), and the time in the flat grows while time outdoors does not.
    Moving to Övre plan and back counts two stair trips (a rest that glides over a level counts its trips too). A rest begun on the sofa counts `sat`, on a bed's lie spot
@@ -236,29 +237,42 @@ def run():
             yield from room_says("1\tlocal\t10\t10\t2\t")
             check("the room's snapshot closed DOOR_B", not other.get_editor_property("TargetOpen"))
 
-            # A's own uses, in the room
-            yield from use(game, DOOR)
+            # A's own opening, in the room. The room re-applies its snapshot every 2 s (ApplyDoorState's timer), so the
+            # fixture answers at once, in the same frame, as the real room does: a new revision with A's door open.
+            mine = yield from thing(game, DOOR)
+            own = ids.get(str(mine.get_editor_property("Id")))
+            mine.call_method("ToggleDoor")
+            snapshot(peers, f"1\tlocal\t10\t10\t3\t{own}")
+            net.call_method("ReadPeers")
+            room.call_method("RefreshShared")
+            yield from wait(5)
             c, _, _ = counters(stats)
-            check("door opening counts once", c.get("doors") == 1, counters=c)
-            yield from use(game, DOOR, "OpenDoor")
-            yield from use(game, DOOR, "CloseDoor")
-            c, _, _ = counters(stats)
-            check("open again and closing count nothing", c.get("doors") == 1, counters=c)
-            yield from use(game, DOOR)
-            yield from use(game, SWITCH)
-            yield from use(game, FRIDGE)
-            yield from use(game, SASH)
-            c, _, _ = counters(stats)
-            check("A: doors 2, lights 1, fridge 1, cabinets 1", (c.get("doors"), c.get("lights"), c.get("fridge"), c.get("cabinets"))
-                  == (2, 1, 1, 1), counters=c)
-            own = ids.get(str((yield from thing(game, DOOR)).get_editor_property("Id")))
-            result["sharedRoom"]["ownDoorSent"] = own and f"shared\tdr\t{own}\t1" in sent(bridge)
+            result["sharedRoom"]["ownDoorSent"] = bool(own) and f"shared\tdr\t{own}\t1" in sent(bridge)
             check("A's own door opening is sent to the room", result["sharedRoom"]["ownDoorSent"], wire=own)
-            yield from room_says("1\t\t-1\t-1\t3\t")
+            check("door opening counts once", c.get("doors") == 1 and mine.get_editor_property("TargetOpen"), counters=c)
+            until = time.monotonic() + 2.5  # past the 2 s re-apply: the room's echo of A's door changes and counts nothing
+            while time.monotonic() < until:
+                yield
+            c, _, _ = counters(stats)
+            check("the room's echo of A's door counts nothing", c.get("doors") == 1 and mine.get_editor_property("TargetOpen"),
+                  counters=c)
+            yield from room_says("1\t\t-1\t-1\t4\t")
             check("A left the room", not room.get_editor_property("Joined"))
         finally:
             net.call_method("ConfigureBridge", ("",))
             shutil.rmtree(bridge, ignore_errors=True)
+
+        yield from use(game, DOOR, "OpenDoor")
+        yield from use(game, DOOR, "CloseDoor")
+        c, _, _ = counters(stats)
+        check("open again and closing count nothing", c.get("doors") == 1, counters=c)
+        yield from use(game, DOOR)
+        yield from use(game, SWITCH)
+        yield from use(game, FRIDGE)
+        yield from use(game, SASH)
+        c, _, _ = counters(stats)
+        check("A: doors 2, lights 1, fridge 1, cabinets 1", (c.get("doors"), c.get("lights"), c.get("fridge"), c.get("cabinets"))
+              == (2, 1, 1, 1), counters=c)
 
         # #2876: walking, stairs, time at home, sitting and lying
         half = pawn.capsule_component.get_scaled_capsule_half_height() + 3

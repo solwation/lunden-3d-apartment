@@ -1994,8 +1994,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `lights`, a tap turned on in `taps`, the fridge or freezer in `fridge`, and every other cupboard, drawer and window
   sash in `cabinets` (the web's `Openable` kind `cabinet`, no row and no medal). Closing, or asking for the state an
   interactable already has, counts nothing. A door state applied from the shared room (`BPC_LundenSharedRoom.ApplyingDoors`)
-  is another player's use and is not counted, as the web's door sync never calls `useDoor`. `test_stats` cannot exercise that filter (Python can neither set the flag nor call a setter), so it is built
-  but untested.
+  is another player's use and is not counted, as the web's door sync never calls `useDoor`. `test_stats` checks it through
+  the players bridge's file exchange (#2878): a room snapshot that opens a door counts nothing, A's own opening in the
+  room counts and is sent, and the room's 2 s re-apply of that answer adds nothing.
 - **Walking, stairs, time and rest (#2876).** The component's Tick runs `Track(Delta)` for the local controller. `Locate`
   takes the pawn's feet (`BPC_LundenStepSurface.FeetLocation`) and the flat distance since the last tick. `Walk` is the
   web's `footsteps()`: on the ground (`IsMovingOnGround`) and at most `teleport` (0.5 m) in one tick, the metres grow and
