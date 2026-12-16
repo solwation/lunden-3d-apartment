@@ -1,0 +1,229 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "no mess at the start",
+    "dust appears over time",
+    "the dust grows: more spots or fuller ones",
+    "dust lies on a floor",
+    "two crumbs close together on the worktop merge into one fuller spot",
+    "the crumbs are saved at once",
+    "normal E takes the vacuum",
+    "a click starts the vacuum",
+    "the head rests on the floor in front",
+    "the floor crumbs lie ahead",
+    "walking over the floor crumbs sucks them up",
+    "the worktop crumbs stay",
+    "a click stops it",
+    "after a restart the spots are as they were",
+    "the coffee value survives the mess's writes"
+  ],
+  "dust": {
+    "early": [
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          50.0,
+          890.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          330.0,
+          70.0,
+          325.0
+        ]
+      }
+    ],
+    "late": [
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          50.0,
+          890.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          330.0,
+          70.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          190.0,
+          690.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          350.0,
+          790.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          50.0,
+          470.0,
+          0.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          170.0,
+          470.0,
+          0.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          70.0,
+          690.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          230.0,
+          90.0,
+          0.0
+        ]
+      }
+    ]
+  },
+  "worktop": [
+    525.12,
+    157.652,
+    93
+  ],
+  "doors": 10,
+  "head": [
+    328.68000101995915,
+    684.4740637110785,
+    13.85314426018423
+  ],
+  "kept": [
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        50.0,
+        890.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        330.0,
+        70.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        190.0,
+        690.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        350.0,
+        790.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        50.0,
+        470.0,
+        0.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        170.0,
+        470.0,
+        0.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        70.0,
+        690.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        230.0,
+        90.0,
+        0.0
+      ]
+    },
+    {
+      "k": 0,
+      "a": 0.5,
+      "s": 1,
+      "at": [
+        525.1,
+        157.7,
+        93.0
+      ]
+    }
+  ]
+}
