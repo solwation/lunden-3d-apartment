@@ -1731,6 +1731,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root, zone: GYM_ZONE, triangles, what: 'the outdoor gym at Karpvägen: gravel pad, stations, course and benches with walking collision' });
     measurements.interaction.outdoorGym = rows;
   }
+  if (wanted.includes('gard') && wanted.includes('l1007-uteplats')) { // #2873: the courtyard's and the patio's kettle grills; last, so every earlier zone keeps its bytes
+    const { GRILL_ZONE, exportGrills } = await import('./export-grill.js');
+    const { root, triangles, rows } = await exportGrills(FORMAT_VERSION, nameInteractionMaterial, world, measurements.furnishing.items);
+    await writeInteractionZone({ root, zone: GRILL_ZONE, triangles, what: "the courtyard's kettle grill (src/grill.js; the patio's is furniture), lit with E" });
+    measurements.interaction.grills = rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

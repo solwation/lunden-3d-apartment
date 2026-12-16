@@ -1733,6 +1733,40 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_oven
 
 Results: [docs/verification/2872/](../verification/2872/README.md).
 
+### Kettle grills (#2873)
+
+The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm kettle (FURNITURE `weberkettle`), both
+`src/grill.js` Grill. First slice: lighting and putting out.
+
+- **Export.** `export-grill.js` writes the zone `gard-grill` (the courtyard kettle: root `gard-grill-kettle` with its body and the
+  lid's hinge group holding the lid, the same structure as the patio piece's furniture nodes) and `measurements.json`
+  `interaction.grills`: per kettle its root id, the lid's hinge, the coals, the flames' base, the E box (up to the grate,
+  #717) and the warm light in the kettle's own frame (Unreal cm), plus `GRILL.burnSeconds` and the web's easing, flame
+  and coal-glow numbers.
+- **`BP_LundenGrill`** (`build_grill.py`, level `Generated/Outdoor/Level_grills`, copied from the imported `gard-grill`
+  level; one actor per kettle). E with an empty hand on the E box, the bowl or the lid lights or puts out the kettle
+  (`grill_hand.py`, asked in `BPC_LundenHand.TryUse` after the Nerf target). Lit, the lid swings open (roll up to 1.9 rad,
+  `dt * 1.5`, smoothstep), `GRILL.flames` camera-facing additive tongues (`M_LundenGrillFlame`, the web's
+  `flameTexture` in a Custom node) circle and flicker on the coals, the coals glow (`M_LundenGrillCoals`) and a point
+  light (`GRILL.light` x `CANDELA_PER_WEB` cd, 9 m, no shadow) flickers. All of it fades in at `dt * 0.8` and out at
+  `dt * 0.5`. It goes out by itself after `GRILL.burnSeconds`. The actor follows its kettle's root every tick, so a
+  rearranged patio kettle takes its fire along. The imported lid parts are made movable at run time.
+- **Save.** As `src/keep.js` `grill`: only the courtyard grill's remaining burn time (`KitchenValues`
+  `courtyard.grill.Burn`), so a restart lights it again with what was left. The patio kettle is not saved.
+- **Not ported yet:** sausages and buns, the whole chicken, the caught fish on the grate (and their refusals), burnt
+  food, smoke, sparks and the fire's sounds (ignite, roar, crackle).
+
+```text
+run-python.ps1 tools/unreal-engine/python/import_world.py --zones gard-grill
+run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
+run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_grill.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_grill
+```
+
+Results: [docs/verification/2873/](../verification/2873/README.md).
+
 Results: [docs/verification/2641/](../verification/2641/README.md).
 
 ## Seasons (#2295)

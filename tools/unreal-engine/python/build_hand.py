@@ -41,6 +41,7 @@ import pony_hand  # noqa: E402
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
 import nerf_hand  # noqa: E402
+import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 
@@ -453,6 +454,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = peer_hand.try_use(h, acted)  # #2672: greet another player's figure under the view ray
     if nerf:
         h = nerf_hand.try_use(h, acted_reach)  # #2714: E on the Nerf target clears its score
+    if grill_hand.present():
+        h = grill_hand.try_use(h, acted_reach)  # #2873: E with an empty hand lights or puts out a kettle grill
     if coffee:
         kitchen, missing = kitchen_actor(h, coffee)
         uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),
@@ -775,6 +778,8 @@ def main(argv):
     nerf = nerf_hand.present()  # #2714
     if nerf:
         sources += (Path(nerf_hand.__file__),)
+    if grill_hand.present():  # #2873
+        sources += (Path(grill_hand.__file__),)
     remote = tv_hand.present()  # #2687
     if remote:
         sources += (Path(tv_hand.__file__),)
