@@ -191,6 +191,13 @@ def run():
         check("dust appears over time", len(early) >= 1 and all(s["k"] == 1 and s["s"] == 0 for s in late), early=early)
         check("the dust grows: more spots or fuller ones", sum(s["a"] for s in late) > sum(s["a"] for s in early) + .3,
               early=early, late=late)
+        d = [s["at"] for s in late if s["at"][2] < FLOOR + 100][-1]
+        try:  # (diagnostic: the imported floor's top under the spot, cm)
+            hit = u.SystemLibrary.line_trace_single(world, u.Vector(d[0], d[1], d[2] + 60), u.Vector(d[0], d[1], d[2] - 20),
+                                                    u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn], u.DrawDebugTrace.NONE, True)
+            report["floorUnderDust"] = [str(v) for v in hit.to_tuple()[:6]] if hit else None
+        except Exception as error:  # noqa: BLE001
+            report["floorUnderDust"] = repr(error)
         if RHI:
             d = [s["at"] for s in late if s["at"][2] < FLOOR + 100][-1]  # (the entry level: no rug over it)
             photo(world, u.Vector(d[0] + 30, d[1] + 30, d[2] + 140), u.Vector(*d), "dust-floor")

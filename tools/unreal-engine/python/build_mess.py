@@ -47,6 +47,7 @@ K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.mess."
+FLOOR_LIFT_CM = 1.5  # a floor spot is drawn this far over the level's floor height (the imported floor finish; our pick)
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
@@ -56,7 +57,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "Vacuum": ACTOR, "HeadLocal": pp.VEC, "Head": pp.VEC, "RadiusCm": pp.REAL, "Running": pp.BOOL,
              "Vacuumed": pp.REAL, "Takes": pp.INT, "Profile": pp.STRING, "Loaded": pp.BOOL, "Revision": pp.INT,
              "Near": pp.INT, "NearD": pp.REAL, "Any": pp.INT, "KindN": pp.INT, "Got": pp.REAL, "N": pp.INT, "At": pp.INT,
-             "Pick": pp.INT}
+             "Pick": pp.INT, "FloorLiftCm": pp.REAL}
 FUNCTIONS = ("Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ToggleHeld", "Setup")
 
 
@@ -120,7 +121,8 @@ def build_functions(bp, me):
     put(g, "Used", kind, g.op("Add_IntInt", A=g.get("At"), B=1))
     grow = g.op("Add_DoubleDouble", A=0.45, B=g.op("Multiply_DoubleDouble", A=0.55, B=g.op("Sqrt", A=at(g, "Amts", i))))
     w = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=at(g, "SizeCm", kind), B=100.0), B=grow)
-    g.run("Actor:K2_SetActorLocationAndRotation", target=plane, NewLocation=g.op("Add_VectorVector", A=loc, B=g.op("MakeVector", X=0, Y=0, Z=0.15)),
+    lift = g.op("SelectFloat", A=g.get("FloorLiftCm"), B=0.15, bPickA=g.op("EqualEqual_IntInt", A=at(g, "Surfs", i), B=0))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=plane, NewLocation=g.op("Add_VectorVector", A=loc, B=g.op("MakeVector", X=0, Y=0, Z=lift)),
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=at(g, "Rots", i)), bSweep=False, bTeleport=True)
     g.run("Actor:SetActorScale3D", target=plane, NewScale3D=g.op("MakeVector", X=w, Y=w, Z=1.0))
     g.run("Actor:SetActorHiddenInGame", target=plane, bNewHidden=False)
@@ -438,7 +440,7 @@ def build_level(cls, spec):
         "Candidates": [u.Vector(*c["at"]) for c in spec["candidates"]], "CandidateRooms": [int(c["room"]) for c in spec["candidates"]],
         "MergeCm": float(spec["mergeCm"]), "DustEvery": float(spec["dust"]["every"]), "DustPerRoom": int(spec["dust"]["perRoom"]),
         "DustAmount": float(spec["dust"]["amount"]), "VacuumId": u.Name(v["id"]), "HeadLocal": u.Vector(*v["headCm"]),
-        "RadiusCm": float(v["radiusCm"]), "Used": [0] * len(spec["kinds"]),
+        "RadiusCm": float(v["radiusCm"]), "FloorLiftCm": FLOOR_LIFT_CM, "Used": [0] * len(spec["kinds"]),
     }
     for name, value in values.items():
         mess.set_editor_property(name, value)
