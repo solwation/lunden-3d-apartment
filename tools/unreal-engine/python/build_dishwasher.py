@@ -563,7 +563,11 @@ def build_level(cls, spec, signature):
         return a, m
 
     r = spec["ledRadiusCm"] * 2 / 100  # (the engine's sphere is 100 cm across)
-    led, _ = lamp("Dishwasher LED", "/Engine/BasicShapes/Sphere", spec["led"], (r, r, r))
+    # the web puts its LED 3 mm in front of the cabinet plane, which lies inside the door's front panel; here it sits on the
+    # door's face, where it can be seen (Unreal-only placement)
+    at = list(spec["led"])
+    at[axis] = front - sign * (PROUD - spec["ledRadiusCm"] / 2)
+    led, _ = lamp("Dishwasher LED", "/Engine/BasicShapes/Sphere", at, (r, r, r))
     d = spec["spotRadiusCm"] * 2 / 100
     floor = list(spec["floor"])
     floor[2] += 0.15  # (just above the floor, the web's spot lies on it with depthWrite off)
