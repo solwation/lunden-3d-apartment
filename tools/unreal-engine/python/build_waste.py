@@ -1,0 +1,475 @@
+"""Build L1007's rubbish (#2898): the three bins under the sink, the tied bag and the portik's drop-off.
+
+    run-python.ps1 tools/unreal-engine/python/build_waste.py [<measurements.json>] [--force | --check]
+
+measurements.json interaction.waste (export-waste.js) carries each bin's opening under the sink (the bodies are the sink
+cabinet's own exported boxes), the web's ITEMS rules, the tied bag's held pose and hand and the drop-off containers. This
+builder makes Generated/Kitchen/Level_l1007_waste with one BP_LundenWaste actor that owns the rules of src/waste.js and
+src/cooking.js throwAway (the arrays are indexed by sort: 0 food / Matavfall, 1 package / Förpackningar, 2 rest /
+Restavfall; a part index is bin * 3 + kind):
+  UseWaste(Hit, Held, HasHeld) -> Used, Gone
+                 called by BPC_LundenHand.TryUse after the drinks (waste_hand.py). At a bin, with waste in the hand (a thing
+                 with the actor tag `waste:<kind>`, the hook for the empty milk carton #2912 and later waste): into the bin
+                 ("Det där ska inte slängas", "Sätt i en ny påse först", "Det där → Matavfall" while LIFE.rules.strictSorting,
+                 the bin's fullText); Gone = the hand sends the thing home. With a free hand: a bin with something in it is
+                 tied up (tieBag: the bin's amount and parts move into that sort's bag, which the hand takes; the bin is left
+                 without a bag), a bin without a bag gets a new one off the roll (newBag). At a drop-off container: only a
+                 bag ("Bara soppåsar här"), in its own category's container while sorting is strict; the bag is emptied
+                 (Gone: the hand sends it home, where the tick hides it) and RubbishOut counts once.
+  HideSpentBags() every frame: a bag with nothing in it is hidden and cannot be grabbed.
+Save: the active player's KitchenValues keep l1007.waste.<sort>.amount / .nobag / .bag and .part.<kind> / .bagpart.<kind>
+(missing = 0: an empty bin with its bag, as the web's restock). Återställ hemmet clears KitchenValues. The hand's own save
+keeps the bag's place. Build before build_hand.py.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp  # noqa: E402
+from build_pilot_doors import attach  # noqa: E402
+from build_coffee import visibility_pick  # noqa: E402
+
+PATH = "/Game/Lunden/Kitchen/BP_LundenWaste"
+LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_waste"
+FOLDER = "/Game/Lunden/Kitchen/Waste"
+STAMP = "Lunden.SpecHash"
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
+HAND = pp.class_path(HAND_PATH)
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+ACTOR = pp.BP.get_object_reference_type(u.Actor)
+KEY = "l1007.waste."
+SORTS = ("food", "package", "rest")
+BAG_ID = "waste-bag-"
+VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": pp.array(pp.REAL),
+             "BagAmount": pp.array(pp.REAL), "BagParts": pp.array(pp.REAL), "Capacity": pp.array(pp.REAL),
+             "Volumes": pp.array(pp.REAL), "FullTexts": pp.array(pp.STRING), "Labels": pp.array(pp.STRING),
+             "BagNames": pp.array(pp.STRING), "BinBoxes": pp.array(ACTOR), "Rims": pp.array(ACTOR), "Heaps": pp.array(ACTOR),
+             "Bags": pp.array(ACTOR), "Necks": pp.array(ACTOR), "BagBoxes": pp.array(ACTOR), "DropBoxes": pp.array(ACTOR),
+             "Strict": pp.BOOL, "TextNotWaste": pp.STRING, "TextNoBag": pp.STRING, "TextOnlyBags": pp.STRING,
+             "TextDropInfo": pp.STRING, "TextBagOut": pp.STRING, "LastRefusal": pp.STRING, "Profile": pp.STRING,
+             "Loaded": pp.BOOL, "Throws": pp.INT, "Ties": pp.INT, "NewBags": pp.INT, "RubbishOut": pp.INT,
+             "Bin": pp.INT, "Kind": pp.INT, "Found": pp.INT}
+FUNCTIONS = ("Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste")
+
+
+def merge(g, pins, y):
+    node = g.at(g.g.add_branch_node())
+    pp.feed(node, "Condition", True)
+    for pin in pins:
+        if pin is not None:
+            pp.link(pin, pp.inp(node, "execute"))
+    return g.fork(pp.out(node, "then"), y)
+
+
+def valid(g, thing):
+    return g.pure(K + "IsValid", Object=thing)
+
+
+def put(g, array, index, item):
+    g.run(A + "Array_Set", TargetArray=g.get(array), Index=index, Item=item, bSizeToFit=False)
+
+
+def at(g, array, index):
+    return g.item(g.get(array), index)
+
+
+def part(g, bin_pin, kind):
+    return g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=bin_pin, B=3), B=kind)
+
+
+def refuse(g, me, text):
+    g.run(me + "Refuse", Text=text)
+    g.ret(Used=True, Gone=False)
+
+
+def build_functions(bp, me, spec):
+    # Refuse(Text): the web's blocked row (its prompt text; Unreal has no refusal line yet, #2874), kept for tests
+    g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
+    g.set("LastRefusal", p["Text"])
+    g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+
+    # KindOf(Thing) -> Kind: the waste kind of a carry thing (cooking.js wasteKind): its actor tag waste:<kind>, else -1
+    g, p = pp.function(bp, "KindOf", [("Thing", ACTOR)], [("WasteKind", pp.INT)])
+    none = g.branch(valid(g, p["Thing"]))
+    for k, sort in enumerate(SORTS):
+        other = g.branch(g.pure("Actor:ActorHasTag", p["Thing"], Tag="waste:" + sort))
+        g.ret(WasteKind=k)
+        g = g.fork(other, 300 * (k + 1))
+    merge(g, [g.exec, none], 1200).ret(WasteKind=-1)
+
+    # Setup(): a looping timer until the active profile is known; the saved bins and bags come back
+    g, _ = pp.function(bp, "Setup")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(valid(g, saved))
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
+    g.run(K + "K2_ClearTimer", FunctionName="Setup")
+    values = g.get("KitchenValues", SAVE, saved)
+
+    def found(key):
+        return pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + key), "Value")
+
+    for k, sort in enumerate(SORTS):
+        put(g, "Amount", k, g.op("FMax", A=found(sort + ".amount"), B=0))
+        put(g, "NoBag", k, g.op("Greater_DoubleDouble", A=found(sort + ".nobag"), B=0.5))
+        put(g, "BagAmount", k, g.op("FMax", A=found(sort + ".bag"), B=0))
+        for j, kind in enumerate(SORTS):
+            put(g, "Parts", k * 3 + j, g.op("FMax", A=found(f"{sort}.part.{kind}"), B=0))
+            put(g, "BagParts", k * 3 + j, g.op("FMax", A=found(f"{sort}.bagpart.{kind}"), B=0))
+        # a tied bag that was out when the game stopped is out again (the hand's save puts it where it was)
+        out = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BagAmount", k), B=0))
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=False)
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=False)
+        g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=True)
+        g = merge(g, [g.exec, out], 200 * (k + 1))
+    g.set("Loaded", True)
+    g.run(me + "ShowBins")
+
+    # SaveWaste(): read the profile right before writing, so its other keys survive
+    g, _ = pp.function(bp, "SaveWaste")
+    g.branch(g.get("Loaded"))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(valid(g, saved))
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    values = g.get("KitchenValues", SAVE, saved)
+
+    def store(key, value):
+        g.run(MAP + "Map_Add", TargetMap=values, Key=KEY + key, Value=value)
+
+    for k, sort in enumerate(SORTS):
+        store(sort + ".amount", at(g, "Amount", k))
+        store(sort + ".nobag", g.op("SelectFloat", A=1.0, B=0.0, bPickA=at(g, "NoBag", k)))
+        store(sort + ".bag", at(g, "BagAmount", k))
+        for j, kind in enumerate(SORTS):
+            store(f"{sort}.part.{kind}", at(g, "Parts", k * 3 + j))
+            store(f"{sort}.bagpart.{kind}", at(g, "BagParts", k * 3 + j))
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    # ShowBins(): each bin's bag rim while it has a bag, its heap rising with the amount (lifemodels.js bin.show)
+    g, _ = pp.function(bp, "ShowBins")
+    for k, row in enumerate(spec["bins"]):
+        bx, by, bz = row["base"]
+        w, d, h = row["sizeCm"]
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Rims", k), bNewHidden=at(g, "NoBag", k))
+        frac = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=at(g, "Amount", k), B=at(g, "Capacity", k)), Min=0, Max=1)
+        tall = g.op("Multiply_DoubleDouble", A=frac, B=0.85 * h)
+        heap = at(g, "Heaps", k)
+        g.run("Actor:SetActorHiddenInGame", target=heap, bNewHidden=g.op("LessEqual_DoubleDouble", A=frac, B=0.001))
+        g.run("Actor:SetActorScale3D", target=heap, NewScale3D=g.op(
+            "MakeVector", X=0.009 * w, Y=0.009 * d, Z=g.op("FMax", A=g.op("Divide_DoubleDouble", A=tall, B=100.0), B=0.001)))
+        g.run("Actor:K2_SetActorLocation", target=heap, NewLocation=g.op(
+            "MakeVector", X=bx, Y=by, Z=g.op("Add_DoubleDouble", A=bz + 0.01 * h, B=g.op("Multiply_DoubleDouble", A=tall, B=0.5))),
+            bSweep=False, bTeleport=True)
+
+    # HideSpentBags(): a bag with nothing in it (not tied yet, or emptied at the drop-off) is hidden and cannot be grabbed
+    g, _ = pp.function(bp, "HideSpentBags")
+    g.branch(g.get("Loaded"))
+    for k in range(3):
+        skip = g.branch(g.op("LessEqual_DoubleDouble", A=at(g, "BagAmount", k), B=0))
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=True)
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=True)
+        g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=False)
+        g = merge(g, [g.exec, skip], 200 * (k + 1))
+
+    # UseWaste(Hit, Held, HasHeld) -> Used, Gone
+    g, p = pp.function(bp, "UseWaste", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
+                       [("Used", pp.BOOL), ("Gone", pp.BOOL)])
+    unready = g.branch(both(g, g.get("Loaded"), valid(g, p["Hit"])))
+    g.set("Bin", g.pure(A + "Array_Find", TargetArray=g.get("BinBoxes"), ItemToFind=p["Hit"]))
+    not_bin = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bin"), B=0))
+    free = g.branch(p["HasHeld"])
+    # waste in the hand into the bin (cooking.js throwAway)
+    g.set("Kind", pp.out(g.run(me + "KindOf", Thing=p["Held"]), "WasteKind"))
+    not_waste = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Kind"), B=0))
+    bagless = g.branch(g.op("Not_PreBool", A=at(g, "NoBag", g.get("Bin"))))
+    wrong = g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("Strict")),
+                          B=g.op("EqualEqual_IntInt", A=g.get("Kind"), B=g.get("Bin"))))
+    more = g.op("Add_DoubleDouble", A=at(g, "Amount", g.get("Bin")), B=at(g, "Volumes", g.get("Kind")))
+    full = g.branch(g.op("LessEqual_DoubleDouble", A=more, B=g.op("Add_DoubleDouble", A=at(g, "Capacity", g.get("Bin")), B=1e-6)))
+    put(g, "Amount", g.get("Bin"), g.op("Add_DoubleDouble", A=at(g, "Amount", g.get("Bin")), B=at(g, "Volumes", g.get("Kind"))))
+    index = part(g, g.get("Bin"), g.get("Kind"))
+    put(g, "Parts", index, g.op("Add_DoubleDouble", A=at(g, "Parts", part(g, g.get("Bin"), g.get("Kind"))), B=1.0))
+    g.set("Throws", g.op("Add_IntInt", A=g.get("Throws"), B=1))
+    g.run(me + "SaveWaste")
+    g.run(me + "ShowBins")
+    g.ret(Used=True, Gone=True)
+    refuse(g.fork(not_waste, 600), me, g.get("TextNotWaste"))
+    refuse(g.fork(bagless, 800), me, g.get("TextNoBag"))
+    r = g.fork(wrong, 1000)
+    refuse(r, me, r.pure(S + "Concat_StrStr", A="Det där → ", B=at(r, "Labels", r.get("Kind"))))
+    r = g.fork(full, 1200)
+    refuse(r, me, at(r, "FullTexts", r.get("Bin")))
+    # a free hand: a new bag into a bin without one (newBag), else tie up a bin with something in it (tieBag)
+    e = g.fork(free, 1400)
+    new_bag = e.branch(e.op("Not_PreBool", A=at(e, "NoBag", e.get("Bin"))))
+    nothing = e.branch(e.op("Greater_DoubleDouble", A=at(e, "Amount", e.get("Bin")), B=0))
+    out = e.branch(e.op("LessEqual_DoubleDouble", A=at(e, "BagAmount", e.get("Bin")), B=0))
+    put(e, "BagAmount", e.get("Bin"), at(e, "Amount", e.get("Bin")))
+    j, done = e.count(0, 2)
+    put(e, "BagParts", part(e, e.get("Bin"), j), at(e, "Parts", part(e, e.get("Bin"), j)))
+    put(e, "Parts", part(e, e.get("Bin"), j), 0.0)
+    e = e.fork(done, 1500)
+    put(e, "Amount", e.get("Bin"), 0.0)  # (what was in it is in the bag now: moved, never in both)
+    put(e, "NoBag", e.get("Bin"), True)
+    e.set("Ties", e.op("Add_IntInt", A=e.get("Ties"), B=1))
+    e.run(me + "SaveWaste")
+    e.run(me + "ShowBins")
+    bag = at(e, "Bags", e.get("Bin"))
+    e.run("Actor:K2_SetActorLocation", target=bag, NewLocation=e.pure("Actor:K2_GetActorLocation", target=p["Hit"]),
+          bSweep=False, bTeleport=True)
+    e.run("Actor:SetActorHiddenInGame", target=bag, bNewHidden=False)
+    e.run("Actor:SetActorHiddenInGame", target=at(e, "Necks", e.get("Bin")), bNewHidden=False)
+    e.run("Actor:SetActorEnableCollision", target=at(e, "BagBoxes", e.get("Bin")), bNewActorEnableCollision=True)
+    # the hand takes the bag (as BP_LundenRiverFishing hands over a catch) and this press counts as its use
+    hand = e.pure("Actor:GetComponentByClass", target=e.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    no_hand = e.branch(valid(e, hand))
+    typed = pp.cast_component(e, hand, HAND_PATH)
+    e.set("HitActor", at(e, "BagBoxes", e.get("Bin")), HAND, typed)
+    e.node_of(HAND + ":TryTake", target=typed)
+    e.set("LastUse", e.pure(G + "GetTimeSeconds"), HAND, typed)
+    e.ret(Used=True, Gone=False)
+    e.fork(no_hand, 1700).ret(Used=True, Gone=False)
+    refuse(e.fork(out, 1900), me, e.get("TextBagOut"))
+    e.fork(nothing, 2100).ret(Used=False, Gone=False)
+    n = e.fork(new_bag, 2300)
+    put(n, "NoBag", n.get("Bin"), False)
+    n.set("NewBags", n.op("Add_IntInt", A=n.get("NewBags"), B=1))
+    n.run(me + "SaveWaste")
+    n.run(me + "ShowBins")
+    n.ret(Used=True, Gone=False)
+    # the drop-off (waste.js dropBag / dropInfo)
+    d = g.fork(not_bin, 2600)
+    d.set("Found", d.pure(A + "Array_Find", TargetArray=d.get("DropBoxes"), ItemToFind=p["Hit"]))
+    no_drop = d.branch(d.op("GreaterEqual_IntInt", A=d.get("Found"), B=0))
+    empty = d.branch(p["HasHeld"])
+    d.set("Kind", d.pure(A + "Array_Find", TargetArray=d.get("Bags"), ItemToFind=p["Held"]))
+    not_bag = d.branch(d.op("GreaterEqual_IntInt", A=d.get("Kind"), B=0))
+    wrong = d.branch(d.op("BooleanOR", A=d.op("Not_PreBool", A=d.get("Strict")),
+                          B=d.op("EqualEqual_IntInt", A=d.get("Kind"), B=d.get("Found"))))
+    put(d, "BagAmount", d.get("Kind"), 0.0)
+    j, done = d.count(0, 2)
+    put(d, "BagParts", part(d, d.get("Kind"), j), 0.0)
+    d = d.fork(done, 2700)
+    d.set("RubbishOut", d.op("Add_IntInt", A=d.get("RubbishOut"), B=1))
+    d.run(me + "SaveWaste")
+    d.ret(Used=True, Gone=True)
+    refuse(d.fork(not_bag, 2900), me, d.get("TextOnlyBags"))
+    r = d.fork(wrong, 3100)
+    named = r.pure(S + "Concat_StrStr", A=at(r, "BagNames", r.get("Kind")), B=" → ")
+    refuse(r, me, r.pure(S + "Concat_StrStr", A=named, B=at(r, "Labels", r.get("Kind"))))
+    refuse(d.fork(empty, 3300), me, d.get("TextDropInfo"))
+    merge(d, [no_drop, unready], 3500).ret(Used=False, Gone=False)
+
+
+def both(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = g.op("BooleanAND", A=first, B=other)
+    return first
+
+
+def build_blueprint(spec):
+    sources = (Path(__file__), Path(pp.__file__))
+    signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
+    bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
+    if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
+        return bp.generated_class()
+    if "--check" in sys.argv:
+        raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
+    if not u.load_class(None, HAND):
+        raise RuntimeError("Build the hand first (build_hand.py): the tied bag is handed to it")
+    if bp:
+        event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        event_graph.remove_nodes(list(event_graph.list_all_nodes()))
+        for name in FUNCTIONS:
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+        pp.BP.compile_blueprint(bp)
+    else:
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor)
+        folder, name = PATH.rsplit("/", 1)
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
+    if not bp:
+        raise RuntimeError("Could not build " + PATH)
+    pp.variables(bp, VARIABLES)
+    for name in VARIABLES:
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    me = pp.class_path(PATH) + ":"
+    build_functions(bp, me, spec)
+    g = pp.events(bp)
+    pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
+    g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
+    pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
+    g.run(me + "HideSpentBags")
+    pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    for name, value in {"Bin": -1, "Kind": -1, "Found": -1}.items():
+        defaults.set_editor_property(name, value)
+    pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
+    if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + PATH)
+    return bp.generated_class()
+
+
+def colour_material(name, hex_colour, opacity=1.0):
+    """A plain lit colour (sRGB hex from the export), made once."""
+    path = f"{FOLDER}/M_LundenWaste{name}"
+    if pp.ASSETS.does_asset_exist(path):
+        return pp.ASSETS.load_asset(path)
+    folder, asset = path.rsplit("/", 1)
+    material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
+    srgb = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+    edit = u.MaterialEditingLibrary
+    node = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -320, 0)
+    node.set_editor_property("constant", u.LinearColor(*linear, 1))
+    edit.connect_material_property(node, "", u.MaterialProperty.MP_BASE_COLOR)
+    rough = edit.create_material_expression(material, u.MaterialExpressionConstant, -320, 160)
+    rough.set_editor_property("r", 0.6)
+    edit.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    edit.recompile_material(material)
+    pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False)
+    return material
+
+
+def rotator(axes):
+    return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
+
+
+def shape(actors, label, asset, material, centre, rotation, size_cm, collide=False):
+    obj = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*centre), rotation)
+    obj.set_actor_label(label)
+    comp = obj.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(u.load_asset(f"/Engine/BasicShapes/{asset}.{asset}"))
+    comp.set_material(0, material)
+    if collide:
+        comp.set_collision_profile_name("BlockAll")
+    else:
+        comp.set_collision_profile_name("NoCollision")
+    comp.set_editor_property("cast_shadow", collide)
+    obj.set_actor_scale3d(u.Vector(*[s / 100 for s in size_cm]))
+    return obj
+
+
+def build_level(cls, spec):
+    maps = u.EditorLoadingAndSavingUtils
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    if pp.ASSETS.does_asset_exist(LEVEL):
+        maps.new_blank_map(False)
+        if not pp.ASSETS.delete_asset(LEVEL):
+            raise RuntimeError(f"Could not clear previous generated level {LEVEL}")
+    world = maps.new_blank_map(False)
+    if not world or not maps.save_map(world, LEVEL):
+        raise RuntimeError("Could not make " + LEVEL)
+    world = maps.load_map(LEVEL)
+    waste = actors.spawn_actor_from_class(cls, u.Vector(*spec["bins"][2]["base"]))
+    waste.set_actor_label("L1007 waste")
+    waste.tags = [u.Name("lunden:waste")]
+    boxes, rims, heaps, bags, necks, bag_boxes, drops = [], [], [], [], [], [], []
+    for row in spec["bins"]:
+        sort, (bx, by, bz), (w, d, h) = row["sort"], row["base"], row["sizeCm"]
+        turn = rotator(row["axes"])
+        rims.append(shape(actors, f"Waste {sort} bag rim", "Cube", colour_material("Bag" + sort.title(), row["bag"]),
+                          (bx, by, bz + 0.985 * h), turn, (1.02 * w, 1.02 * d, 0.04 * h)))
+        heaps.append(shape(actors, f"Waste {sort} heap", "Cube", colour_material("Heap" + sort.title(), row["heap"]),
+                           (bx, by, bz + 0.01 * h), turn, (0.9 * w, 0.9 * d, 0.1)))
+        heaps[-1].set_actor_hidden_in_game(True)
+        boxes.append(visibility_pick(actors, waste, f"Waste {sort} bin", "waste:bin:" + sort,
+                                     (bx, by, bz + 0.88 * h), (w / 2, d / 2, max(2.0, 0.15 * h))))
+        # the tied bag of this sort, hidden in the bin until tied (its home: where the hand sends it back when emptied)
+        bag = spec["bag"]
+        body = shape(actors, f"Waste {sort} bag", "Sphere", colour_material("Bag" + sort.title(), row["bag"]),
+                     (bx, by, bz + h / 2), turn, bag["bodyCm"])
+        body.tags = [u.Name(BAG_ID + sort)]
+        neck = shape(actors, f"Waste {sort} bag neck", "Cylinder", colour_material("Bag" + sort.title(), row["bag"]),
+                     (bx, by, bz + h / 2 + bag["neckCm"]), turn, (7, 7, 6))
+        attach(neck, body)
+        for piece in (body, neck):
+            piece.set_actor_hidden_in_game(True)
+        pick = visibility_pick(actors, body, f"Waste {sort} bag grab", "carry:" + BAG_ID + sort, (bx, by, bz + h / 2 + 3),
+                               bag["pickHalfCm"])
+        pick.set_actor_enable_collision(False)
+        bags.append(body)
+        necks.append(neck)
+        bag_boxes.append(pick)
+    grey = colour_material("Container", "#55585b")
+    for row in spec["containers"]:
+        sort, (bx, by, bz), (w, d, h) = row["sort"], row["base"], row["sizeCm"]
+        turn = rotator(row["axes"])
+        shape(actors, f"Waste drop-off {sort}", "Cube", grey, (bx, by, bz + (h - 7) / 2), turn, (w, d, h - 7), collide=True)
+        shape(actors, f"Waste drop-off {sort} lid", "Cube", colour_material("Lid" + sort.title(), row["lid"]),
+              (bx, by, bz + h - 4.2), turn, (w + 6, d + 6, 5.5), collide=True)
+        drops.append(visibility_pick(actors, waste, f"Waste drop-off {sort} use", "waste:dropoff:" + sort,
+                                     (bx, by, bz + h / 2), (w / 2 + 4, d / 2 + 4, h / 2 + 2)))
+    t = spec["texts"]
+    values = {
+        "BinBoxes": boxes, "Rims": rims, "Heaps": heaps, "Bags": bags, "Necks": necks, "BagBoxes": bag_boxes, "DropBoxes": drops,
+        "Amount": [0.0] * 3, "NoBag": [False] * 3, "BagAmount": [0.0] * 3, "Parts": [0.0] * 9, "BagParts": [0.0] * 9,
+        "Capacity": [float(b["capacity"]) for b in spec["bins"]], "FullTexts": [b["fullText"] for b in spec["bins"]],
+        "Labels": [b["label"] for b in spec["bins"]], "Volumes": [float(spec["volumes"][s]) for s in SORTS],
+        "BagNames": [n[0].upper() + n[1:] for n in spec["bag"]["names"]], "Strict": bool(spec["strictSorting"]),
+        "TextNotWaste": t["notWaste"], "TextNoBag": t["noBag"], "TextOnlyBags": t["onlyBags"], "TextDropInfo": t["dropInfo"],
+        "TextBagOut": t["bagOut"],
+    }
+    for name, value in values.items():
+        waste.set_editor_property(name, value)
+    if not maps.save_map(world, LEVEL):
+        raise RuntimeError("Could not save " + LEVEL)
+
+
+def read_spec(path):
+    spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["waste"]
+    if [b["sort"] for b in spec["bins"]] != list(SORTS) or [c["sort"] for c in spec["containers"]] != list(SORTS):
+        raise RuntimeError("interaction.waste must list the bins and containers food, package, rest")
+    return spec
+
+
+def carry_items(m):
+    """The three tied bags as carry items for build_hand.py (interaction.waste.bag). Not pocketable here: the waste
+    actor shows and hides them by their amount (the web's bag goes into a pocket)."""
+    spec = (m["interaction"].get("waste") or {})
+    if not spec:
+        return []
+    bag, identity = spec["bag"], {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
+    return [{"id": BAG_ID + sort, "held": {k: v for k, v in bag["held"].items() if k != "hand"}, "pocketable": False,
+             "grab": {"half": bag["pickHalfCm"]}, "icon": "\U0001F5D1️", "hand": bag["held"].get("hand"),
+             "rest": {"lift": 0, "axes": identity}} for sort in SORTS]
+
+
+def main(argv):
+    paths = [arg for arg in argv if not arg.startswith("--")]
+    spec = read_spec(Path(paths[0]) if paths else PROJECT / "Import/measurements.json")
+    cls = build_blueprint(spec)
+    level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_waste.umap"
+    stamp = level.with_name("build-stamp-waste.json")
+    inputs = {"blueprint": pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), STAMP),
+              "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+    current = stamp.is_file() and level.is_file() and json.loads(stamp.read_text(encoding="utf-8")).get("inputs") == inputs \
+        and json.loads(stamp.read_text(encoding="utf-8")).get("level") == hashlib.sha256(level.read_bytes()).hexdigest()
+    if "--check" in argv:
+        if not current:
+            raise RuntimeError(f"{LEVEL} is not built from these inputs")
+        u.log("LUNDEN_WASTE_CHECK_OK")
+        return
+    if current and "--force" not in argv:
+        u.log("LUNDEN_WASTE_BUILD_OK (unchanged)")
+        return
+    build_level(cls, spec)
+    stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
+                                indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    u.log("LUNDEN_WASTE_BUILD_OK bins=3 containers=3")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

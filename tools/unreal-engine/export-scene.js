@@ -1609,6 +1609,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const plates = (loose.stored ?? []).filter((s) => s.type === 'plate').map((s) => s.id);
     const { microwaveRows } = await import('./export-microwave.js');
     measurements.interaction.microwave = microwaveRows(microDoor, interactionNodes.get(microDoor?.door), plates);
+    // #2898: the bins under the sink, the tied bag and the portik's drop-off (export-waste.js; rows only)
+    const { wasteRows } = await import('./export-waste.js');
+    measurements.interaction.waste = wasteRows(world.lids.find((l) => l.bins));
     // #2872: the oven (export-oven.js; rows only: its door is a storage row above, the tray and the chicken home things,
     // the fish finger the hob zone's)
     const ovenDoor = world.lids.find((l) => l.kind === 'appliance' && l.name === 'ugnen' && l.rack);

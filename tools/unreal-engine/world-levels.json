@@ -49,6 +49,13 @@
       "what": "L1007's microwave: its panel, time button, display and a plate on the turntable"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_waste",
+      "owner": "#2898",
+      "builder": "build_waste.py",
+      "streaming": "always",
+      "what": "L1007's rubbish: the three bins under the sink, the tied bags and the portik's drop-off containers"
+    },
+    {
       "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_oven",
       "owner": "#2872",
       "builder": "build_oven.py",

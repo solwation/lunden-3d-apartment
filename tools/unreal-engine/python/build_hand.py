@@ -46,6 +46,7 @@ import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
+import waste_hand  # noqa: E402  #2898
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -539,6 +540,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = h.fork(unused, h.y + 250)
         h.step(converge, exec_out="then_0")
         pp.link(missing, pp.inp(converge, "execute"))
+    if waste_hand.present():
+        h = waste_hand.use(h, acted_reach, return_home)  # #2898: a bin under the sink, a bag tied or put in, a drop-off container
     if microwave:
         # #2640: the microwave (build_microwave.py UseMicrowave): its panel and time button, a plate onto the turntable
         found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MICROWAVE))
@@ -738,6 +741,10 @@ def main(argv):
         drinks = u.load_class(None, pp.class_path(DRINKS))
         if not drinks:
             raise RuntimeError("Build the drinks Blueprint before the hand (build_drinks.py)")
+    if waste_hand.present() and m["interaction"].get("waste"):
+        import build_waste  # (#2898: the three tied bags; their level must be visible before the hand restores them)
+        carry["items"].extend(build_waste.carry_items(m))
+        inventory.EXTRA_LEVELS.append(waste_hand.LEVEL)
     microwave = None
     if m["interaction"].get("microwave"):
         microwave = u.load_class(None, pp.class_path(MICROWAVE))  # #2640
@@ -790,6 +797,8 @@ def main(argv):
     if nerf:
         sources += (Path(nerf_hand.__file__),)
     sources += (Path(binoculars_hand.__file__),)  # #2897
+    if waste_hand.present():  # #2898
+        sources += (Path(waste_hand.__file__),)
     if grill_hand.present():  # #2873
         sources += (Path(grill_hand.__file__),)
     remote = tv_hand.present()  # #2687
