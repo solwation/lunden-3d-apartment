@@ -222,7 +222,11 @@ def run():
               mess.get_editor_property("Wiped") >= .5 and mess.get_editor_property("Wipes") == 1, crumbs=top_crumbs(mess))
         goals = [str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Goals")]
         report["goals"] = goals
-        check("the wipe on the worktop registers resetKitchen.wipe", "resetKitchen.wipe" in goals)
+        wp = mess.get_editor_property("WipePoint")
+        check("the wipe on the worktop registers resetKitchen.wipe", "resetKitchen.wipe" in goals, goals=goals,
+              point=[wp.x, wp.y, wp.z], on=mess.get_editor_property("OnWorktop"),
+              boxes=[str(v) for v in mess.get_editor_property("WorktopMin")] + [str(v) for v in mess.get_editor_property("WorktopMax")],
+              selected=[str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Selected")])
         check("the wipe is saved at once", saved_values().get(WIPES) == 1 and saved_values().get("l1007.mess.n", -1) == 0)
         if RHI:
             photo(world, point + u.Vector(-60, 50, 60), point, "crumbs-after")
