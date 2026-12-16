@@ -100,7 +100,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `indoor cat, ${label}` });
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], // #2656: src/ghostcat.js heldCatState's [breed, coat] indices
-        weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })) });
+        weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })), fur: rig.fur });
     }
   }
   // #2656: where a carried cat may be put down (src/main.js: `softOnly`, never on a table or a worktop): the beds and sofas

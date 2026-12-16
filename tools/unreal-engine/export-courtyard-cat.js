@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BREEDS, createCatPuppet } from '../../src/cat.js';
 import { bendPoint, furState } from '../../src/catfur.js';
 import { seedOf } from '../../src/catlife.js';
-import { CAT_WALK, OUTDOOR_CATS } from '../../src/config.js';
+import { CAT_LIFE, CAT_WALK, OUTDOOR_CATS } from '../../src/config.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
 import { groundY, renderedTerrainY } from '../../src/surroundings.js';
 import { webToUnrealRounded } from './coordinates.mjs';
@@ -150,7 +150,7 @@ export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, n
     baseBone.add(bone);
     return bone;
   });
-  const materials = [], materialSlots = new Map(), groups = [];
+  const materials = [], materialSlots = new Map(), groups = [], furSlots = [];
   let firstBone = 1; // the skeleton's common root is index zero
   const meshes = parts.map(part => {
     if (!materialSlots.has(part.material)) {
@@ -161,6 +161,10 @@ export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, n
       const index = materials.length;
       materials.push(nameMaterial(material, `${prefix}-material-${index + 1}`));
       materialSlots.set(part.material, index);
+      // #2921: the slot's coat shader state (src/catfur.js): strand and sheen strength (sphynx `naked`, 0 on the bare
+      // nose, eyes and pupils) and whether its strands follow the bent tail tube instead of the lie of the coat
+      const state = furState(part.material);
+      furSlots.push(state ? [state.uCatFur.value.x, state.uCatFur.value.y, state.uCatTail.value.z] : [0, 0, 0]);
     }
     groups.push(materialSlots.get(part.material));
     const geometry = bindGeometry(part, firstBone, part === tail);
@@ -178,12 +182,21 @@ export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, n
   root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([baseBone, ...bones]));
   const animations = clips.map(spec => clip(puppet, bones, matrices, spec, label, catalogue.name));
-  return { root, animations, triangles: geometry.index.count / 3, size: puppet.shape.size, source: mesh.userData.source };
+  return { root, animations, triangles: geometry.index.count / 3, size: puppet.shape.size, source: mesh.userData.source,
+    fur: catFur(furSlots) };
+}
+
+/** #2921: src/catfur.js for the Unreal coat master: CAT_LIFE.fur and, per material slot `<prefix>-material-<n>` (n - 1),
+ *  [strand strength, sheen strength, tail]. `dir` stays in each part's local frame (x side, y up, z the cat's front). */
+export function catFur(slots) {
+  const F = CAT_LIFE.fur;
+  return { source: 'src/catfur.js; src/config.js CAT_LIFE.fur', freq: F.freq, along: F.along, streak: F.streak, fade: [...F.fade],
+    dir: [...F.dir], shine: F.shine, sheen: F.sheen, white: F.white, naked: F.naked, slots };
 }
 
 export function exportCourtyardCat(formatVersion, nameMaterial) {
   const catalogue = OUTDOOR_CATS.cats.find(cat => cat.name === 'Kanel');
-  const { root, animations, triangles, source } = catRig(catalogue, { zone: COURTYARD_CAT_ZONE, prefix: 'kanel', label: 'Kanel',
+  const { root, animations, triangles, source, fur } = catRig(catalogue, { zone: COURTYARD_CAT_ZONE, prefix: 'kanel', label: 'Kanel',
     clips: KANEL_CLIPS, formatVersion, nameMaterial });
   const route = catalogue.route.map(([x, z], i) => {
     const world = [x, Math.max(groundY(x, z), renderedTerrainY(x, z)), z];
@@ -192,6 +205,6 @@ export function exportCourtyardCat(formatVersion, nameMaterial) {
   return { root, animations, triangles, rows: {
     version: 1, model: COURTYARD_CAT_ZONE, name: catalogue.name, breed: catalogue.breed, coat: catalogue.coat,
     area: catalogue.zone, speedCm: OUTDOOR_CATS.speed * 100, dryWeatherMax: OUTDOOR_CATS.rain, route,
-    clips: animations.map(animation => ({ name: animation.name, seconds: animation.duration })), source,
+    clips: animations.map(animation => ({ name: animation.name, seconds: animation.duration })), source, fur,
   } };
 }

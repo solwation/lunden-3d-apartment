@@ -12,6 +12,7 @@ sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation
 import viewport_capture
+import cat_fur_check  # noqa: E402  #2921
 
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 WORLD = "/Game/Lunden/Maps/L_Lunden"
@@ -85,6 +86,7 @@ def courtyard_cat():
         if not all(figure.get_material(i).get_base_material().get_name() == "M_KanelCoat"
                    for i in range(figure.get_num_materials())):
             raise RuntimeError("The game mesh must draw the exported coat colours")
+        result["fur"] = cat_fur_check.check(figure, accepted["fur"], "Kanel")  # #2921
 
         def game_time():
             return u.GameplayStatics.get_time_seconds(game)

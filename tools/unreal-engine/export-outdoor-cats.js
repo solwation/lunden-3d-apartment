@@ -118,7 +118,7 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
     models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `${spec.name}, outdoor cat ${spec.zone}` });
     const days = Object.fromEntries(Object.entries(BAKE_DAYS).map(([k, d]) => [k, bakeDay(spec, id, env, d)]));
     cats.push({ name: spec.name, zone, breed: spec.breed, coat: spec.coat, area: spec.zone, kind: spec.kind, explores: !!spec.explore,
-      clips, days });
+      clips, days, fur: rig.fur });
   });
   return { models, rows: {
     version: 1, source: 'src/config.js OUTDOOR_CATS.cats; src/outdoorcatbrain.js schedulePose; src/outdoorcats.js animate; src/cat.js createCatPuppet',

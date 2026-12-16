@@ -23,6 +23,7 @@ sys.path.insert(0, str(TESTS))
 import player_view  # noqa: E402
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
+import cat_fur_check  # noqa: E402
 
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 WORLD = "/Game/Lunden/Maps/L_Lunden"
@@ -77,6 +78,7 @@ def indoor_cats():
             mesh = f.skeletal_mesh_component
             if not all(mesh.get_material(i).get_base_material().get_name() == "M_OutdoorCatCoat" for i in range(mesh.get_num_materials())):
                 raise RuntimeError(f"{row['name']}'s mesh must draw the exported coat colours")
+            result.setdefault("fur", {})[row["name"]] = cat_fur_check.check(mesh, row["fur"], row["name"])  # #2921
             if not f.actor_has_tag("cat-coat:" + row["coat"]):
                 raise RuntimeError(f"{row['name']} must keep its breed and coat")
 
