@@ -1600,11 +1600,17 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
   shelf: it is reached only with the fridge open, goes back with E on its place and goes into a pocket, as on the web.
 - **Hand.** `UseDrinks` runs in `BPC_LundenHand.TryUse` after the hob's use; `DrinkHeld` runs in `TryFlashlightClick`
   while no lamp is held (not while loading, paused or in a menu). Refusals go to `LastRefusal` and the log.
-- **Save.** `KitchenValues` keeps `l1007.drinks.milk` (ml left in the carton; missing = full, as the web's `keepState`)
-  and `l1007.drinks.<glass id>` (ml of milk; missing = empty). Återställ hemmet clears them. The hand's save keeps the
-  carton's and the glass's places, `l1007.dishes.<glass id>` their dirt.
-- **Not ported** (child issues of #2641): the empty carton into the bin and its return when the fridge is next opened,
-  tap water into the glass and pouring out at the tap, washing a glass that still holds milk (the
+- **Empty carton into the bin (#2912).** `TickMilk` (every frame, `src/milk.js` `wasteKind` / `discard` / `idle`) gives
+  the empty carton (at most 0.5 ml) the actor tag `waste:package`, so `BP_LundenWaste.UseWaste` takes it into
+  Förpackningar and refuses Matavfall/Restavfall under strict sorting (#2898). A throw raises the waste actor's `Throws`
+  and names the thing in its `LastThrown`; when that is the carton, the drinks actor makes it full again and away: its
+  parts hidden and its grab box without collision (`ShowCarton`) while the hand has sent it home. It stands on its shelf
+  again the next time the fridge door (`FridgeTag`, the door's `TargetOpen`) is opened after being shut (`Restocks`).
+- **Save.** `KitchenValues` keeps `l1007.drinks.milk` (ml left in the carton; missing = full, as the web's `keepState`),
+  `l1007.drinks.away` (1 while thrown away; missing = 0, as the web's `away`) and `l1007.drinks.<glass id>` (ml of milk;
+  missing = empty). Återställ hemmet clears them. The hand's save keeps the carton's and the glass's places,
+  `l1007.dishes.<glass id>` their dirt.
+- **Not ported** (child issues of #2641): tap water into the glass and pouring out at the tap, washing a glass that still holds milk (the
   web empties it first), the pour and sip animations and sounds, the "Drick" hint, the beer cans and other fridge drinks.
 
 ```text
@@ -1613,6 +1619,8 @@ run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_Lunde
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
 copy tools\unreal-engine\tests\test_drinks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
+run-python.ps1 tools/unreal-engine/python/build_waste.py, then build_drinks.py   (#2912: the drinks read the waste's Throws)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_milk_waste             (#2912: the carton thrown and restocked)
 ```
 
 ### Milk in coffee cups (#2913)
@@ -2205,7 +2213,7 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
 - **Not yet (deviations).** One bag per sort can be out at a time ("Bär ut den förra påsen först"; the web makes a new
   bag each time); the bags do not go into a pocket; no lid animation or sounds; no labels on the bins; no wrong-bin text
   with the thing's own name ("Det där" instead); `resetKitchen.rubbish` (`CompleteGoal`) and the room's shared state
-  (`src/lifeshare.js`) are not ported; no real waste in the game yet besides the hook (#2912's carton).
+  (`src/lifeshare.js`) are not ported; the empty milk carton is the only real waste so far (#2912; the drinks actor watches `Throws` / `LastThrown`).
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.waste)
