@@ -1,0 +1,167 @@
+{
+ "source": "facdc405d9ef76e3aba893b61e81f965b81c46c3",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the courtyard grill found its kettle and is out",
+   "ok": true,
+   "kettle": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.gard-grill-kettle__1' (0x0000024D407BAF00) Class 'Actor'>",
+   "lid": "gard-grill-kettle__3"
+  },
+  {
+   "check": "the courtyard grill's fire follows its kettle",
+   "ok": true
+  },
+  {
+   "check": "the patio grill found its kettle and is out",
+   "ok": true,
+   "kettle": "<Object '/Game/Lunden/Generated/l1007-uteplats/UEDPIE_0_Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_weberkettle_l0_x278_z1596__3' (0x0000024D31CD3C00) Class 'Actor'>",
+   "lid": "furn_weberkettle_l0_x278_z1596__2"
+  },
+  {
+   "check": "the patio grill's fire follows its kettle",
+   "ok": true
+  },
+  {
+   "check": "E lights the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the lit courtyard grill burns: flames, glowing coals, its light and the lid swung open",
+   "ok": true,
+   "k": 1.0,
+   "flames": 16,
+   "lid": [
+    108.8619842529297,
+    8.215982567935052e-31,
+    1.1489087650330108e-30
+   ],
+   "intensity": 7.70845365524292,
+   "burn": 297.63060200214386
+  },
+  {
+   "check": "E puts out the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "put out, its fire fades (k at dt * 0.5)",
+   "ok": true,
+   "k": 0.5651683993637562
+  },
+  {
+   "check": "and is gone, the lid shut",
+   "ok": true,
+   "k": 0.0,
+   "lid": 0.0
+  },
+  {
+   "check": "E lights the patio grill",
+   "ok": true,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "the patio kettle burns for GRILL.burnSeconds",
+   "ok": true,
+   "burn": 299.6454834006727
+  },
+  {
+   "check": "the lit patio kettle has flames, coals, light and its lid open",
+   "ok": true,
+   "k": 1.0,
+   "lid": 108.8619842529296
+  },
+  {
+   "check": "with its burn time spent it goes out by itself",
+   "ok": true,
+   "burn": 0.0
+  },
+  {
+   "check": "E lights the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the patio kettle is not saved (as on the web)",
+   "ok": true
+  },
+  {
+   "check": "the courtyard grill's burn time was written to the profile",
+   "ok": true,
+   "saved": 299.0,
+   "left": 298.63348999992013
+  },
+  {
+   "check": "after a restart the courtyard grill burns on with the time that was left",
+   "ok": true,
+   "burn": 297.6831863746047,
+   "saved": 299.0
+  },
+  {
+   "check": "E puts out the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  }
+ ],
+ "lastAim": {
+  "grill": "courtyard",
+  "target": [
+   -2085.0,
+   2027.0,
+   32.5
+  ],
+  "handHit": "Grill courtyard E box"
+ },
+ "pictures": {
+  "courtyard-grill-lit.png": [
+   1280,
+   720
+  ],
+  "patio-kettle-lit.png": [
+   1280,
+   720
+  ]
+ },
+ "ok": true
+}

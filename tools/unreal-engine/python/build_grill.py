@@ -479,6 +479,7 @@ def build_level(cls, spec, signature):
         cm.set_editor_property("cast_shadow", False)
         coals.set_actor_scale3d(u.Vector(C["radiusCm"] / 50, C["radiusCm"] / 50, 1))
         coals.set_actor_hidden_in_game(True)
+        coals.set_actor_enable_collision(False)  # (the hand's view ray must reach the E box, not the glow)
         attach(coals, grill)
         F = row["flames"]
         flames_, a, r, ph, f = [], [], [], [], []
@@ -497,6 +498,7 @@ def build_level(cls, spec, signature):
             fm.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
             fm.set_editor_property("cast_shadow", False)
             flame.set_actor_hidden_in_game(True)
+            flame.set_actor_enable_collision(False)
             attach(flame, grill)
             flames_.append(flame)
         values = {
