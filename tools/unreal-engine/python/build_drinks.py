@@ -98,13 +98,16 @@ def web_water():
 def water_material(colour, opacity):
     """M_LundenGlassWater: DRINKS.water's light tint, translucent at its opacity (the web's GlassLiquid material:
     MeshStandardMaterial roughness 0.15), lit as a surface."""
-    if pp.ASSETS.does_asset_exist(WATER_MATERIAL):
-        pp.ASSETS.delete_asset(WATER_MATERIAL)
-    folder, name = WATER_MATERIAL.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    mel = u.MaterialEditingLibrary
+    # (#2915: rebuilt in place: the drinks level loaded in this editor still references it, so it cannot be deleted)
+    m = pp.ASSETS.load_asset(WATER_MATERIAL) if pp.ASSETS.does_asset_exist(WATER_MATERIAL) else None
+    if m:
+        mel.delete_all_material_expressions(m)
+    else:
+        folder, name = WATER_MATERIAL.rsplit("/", 1)
+        m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
-    mel = u.MaterialEditingLibrary
     lin = [(c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4
            for c in bytes.fromhex(colour)]
     base = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, 0)
