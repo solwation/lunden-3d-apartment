@@ -1,0 +1,27 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "the dishcloth is a carry thing and the mess knows it",
+    "the saved dirty cloth restores dirty",
+    "the crumbs' place is a kitchen worktop of the export",
+    "crumbs lie on the worktop",
+    "normal E takes the dishcloth",
+    "a click with the dirty cloth wipes nothing",
+    "a click with the cloth turns the closed tap on",
+    "a click at the running tap rinses the cloth",
+    "a click with the clean cloth wipes the crumbs off",
+    "the wipe on the worktop registers resetKitchen.wipe",
+    "the wipe is saved at once",
+    "after a restart: no crumbs, the cloth's wipes and the goal kept",
+    "the coffee value survives"
+  ],
+  "worktop": [
+    525.12,
+    157.652,
+    93.0
+  ],
+  "wiped": 0.5,
+  "goals": [
+    "resetKitchen.wipe"
+  ]
+}
