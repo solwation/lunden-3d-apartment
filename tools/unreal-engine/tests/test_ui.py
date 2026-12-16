@@ -273,7 +273,7 @@ def ui_test():
                 found = found[-1]
             return [[r.x, r.y] for r in (found or [])]
 
-        def first(found):
+        def only(found):
             return found[0] if isinstance(found, tuple) else found
 
         def window_choice(gus):
@@ -298,14 +298,14 @@ def ui_test():
                 rows.append({"button": name, "mode": str(gus.get_fullscreen_mode()), "resolution": [size.x, size.y],
                              "saved": [setting("graphics.window"), setting("graphics.resolution")], "marks": marks(),
                              "label": label(m.get_editor_property("BtnResolutionLabel"))})
-            after_full = first(lib.call_method("ResolutionAfter", (desktop, False, state["game"])))
-            after_window = first(lib.call_method("ResolutionAfter", (desktop, True, state["game"])))
+            after_full = only(lib.call_method("ResolutionAfter", (desktop, False, state["game"])))
+            after_window = only(lib.call_method("ResolutionAfter", (desktop, True, state["game"])))
             gus.set_fullscreen_mode(u.WindowMode.WINDOWED_FULLSCREEN)  # as F11 leaves it
-            synced = [first(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
+            synced = [only(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
             m.call_method("RefreshLabels")
-            synced += [marks(), first(lib.call_method("SyncWindowChoice", (False, state["game"])))]
+            synced += [marks(), only(lib.call_method("SyncWindowChoice", (False, state["game"])))]
             gus.set_fullscreen_mode(u.WindowMode.WINDOWED)  # F11 again
-            synced += [first(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
+            synced += [only(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
             m.call_method("RefreshLabels")
             synced.append(marks())
             out = {"desktop": [desktop.x, desktop.y], "windowSizes": windows, "fullscreenModes": fulls, "rows": rows,
