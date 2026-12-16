@@ -316,11 +316,12 @@ def check():
                 continue
             if ed.list_nodes_with_errors():
                 problems.append(f"{path} {name} has errors")
-            if path == DOOR:
+            # #3143: only Apply in the event graph calls the listener; Blocked (#2849) is checked for errors alone
+            if path == DOOR and name == "EventGraph":
                 calls = [n for n in ed.list_all_nodes() if n.get_class().get_name() == "K2Node_CallFunction"
                          and {"Id", "IsOpen", "Source"} <= {str(p.get_pin_name()) for p in BP.list_input_pins(n)}]
                 if len(calls) != 1:
-                    problems.append(f"{path}: {len(calls)} calls of {EVENT} (expected 1)")
+                    problems.append(f"{path} {name}: {len(calls)} calls of {EVENT} (expected 1)")
     if problems:
         raise RuntimeError("LUNDEN_INTERACTION_CHECK failed: " + "; ".join(problems))
     u.log(f"LUNDEN_INTERACTION_CHECK_OK spec {SPEC[:12]}")

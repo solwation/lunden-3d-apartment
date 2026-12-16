@@ -3452,6 +3452,17 @@ copy tools\unreal-engine\tests\test_interaction.py unreal\Lunden\Content\Python\
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_interaction
 ```
 
+**Commit the classes with every change to the script (#3143).** `BP_LundenSwingDoor` and
+`BP_LundenInteractionListener` carry `Lunden.SpecHash`, the hash of `build_interaction.py`, `garage_control.py` and
+`tap_audio.py` together. Any edit to those files, even one that only touches the generated levels (#2872's oven and
+microwave door sounds), makes the next `sync-import.ps1` rebuild and save both versioned classes. Lock them, run the
+builder and commit them with the script change; otherwise every checkout rebuilds them and shows them as modified. The
+hash is stored as plain ASCII in the package, so `strings <uasset> | grep <hash>` shows which revision built a committed
+class. A fresh checkout also rebuilds the generated `BP_LundenRiverFishing`; the hand (`EatCatch`, `UseCatch`) and, while
+the door is rebuilt, the HUD (`Blocked`) log compile errors meanwhile, and the editor exits 1. That is the #2867 case:
+`run-python.ps1` compiles those callers again in a fresh editor and that run decides the step's exit code. `--check`
+counts the listener call in the door's event graph only; `Blocked` (#2849) is checked for errors.
+
 `test_interaction` (PIE on the composed `L_Lunden`): all 18 L1007 doors, 6 sashes, 13 switches, 6 taps and 49 lift buttons have one interactable;
 opened and closed by id, every hinge/pivot is within 1 cm and every yaw / sash angle within 1° of `measurements.json`,
 sliders' boxes and sashes' check points within 1 cm of the open/closed points, `ChangeCount` 1 after open + repeated
