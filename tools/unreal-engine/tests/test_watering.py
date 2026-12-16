@@ -320,7 +320,7 @@ def run():
         if RHI:
             # from the room, above the board (docs/verification/2893/web-shots.cjs: the same camera)
             centre = u.Vector(*pot["centreCm"])
-            eye = centre + u.Vector(0, -110 if centre.y > 600 else 110, 60)
+            eye = centre + u.Vector(0, -70 if centre.y > 600 else 70, 80)
             sill_view = (eye, u.MathLibrary.find_look_at_rotation(eye, centre))
             photo(world, *sill_view, "sill-dry")
         yield from press(world, pc)

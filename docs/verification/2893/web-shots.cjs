@@ -1,6 +1,6 @@
 // #2893: the web's window-board pot, dry and watered through the web's own Watering.load, from test_watering.py's Unreal
-// camera: Unreal cm (x, y, z) = web m (x, z, y) x 100; the camera stands (0, ∓110, +60) cm from the pot's centre (from the
-// room), i.e. web (0, +0.6, ∓1.1) m, with its 48° horizontal view at 960 x 600.
+// camera: Unreal cm (x, y, z) = web m (x, z, y) x 100; the camera stands (0, ∓70, +80) cm from the pot's centre (from the
+// room), i.e. web (0, +0.8, ∓0.7) m, with its 48° horizontal view at 960 x 600.
 //   python3 -m http.server 8872 &   (repository root)
 //   tools/browsertest.sh node docs/verification/2893/web-shots.cjs <measurements.json> <out dir> [sill id]
 const fs = require('fs');
@@ -27,8 +27,8 @@ fs.mkdirSync(outDir, { recursive: true });
         return render(scene, cam);
       };
     });
-    const [x, y, z] = pot.centreCm.map((v) => v / 100), back = y > 6 ? -1.1 : 1.1;
-    await page.evaluate((pose) => { window.__pose = pose; }, [[x, z, y], [x, z + 0.6, y + back]]);
+    const [x, y, z] = pot.centreCm.map((v) => v / 100), back = y > 6 ? -0.7 : 0.7;
+    await page.evaluate((pose) => { window.__pose = pose; }, [[x, z, y], [x, z + 0.8, y + back]]);
     for (const wet of [false, true]) {
       await page.evaluate((ids) => window.__app.watering.load(ids), wet ? [pot.id] : []);
       const file = path.join(outDir, `web-sill-${wet ? 'wet' : 'dry'}.png`);
