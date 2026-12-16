@@ -1,0 +1,5 @@
+15:29:41 game pid 11260 C:\Users\Olof\AppData\Local\Programs\Lunden-Test\versions\0c4f2b3824f9414c9eb29cdf9d370636\game\Engine\Binaries\Win64\UnrealGame-Win64-Shipping.exe
+15:30:21 game still running after 40 s
+kill Lunden 30484
+kill UnrealGame-Win64-Shipping 11260
+{"channel":"test","active":{"directory":"0c4f2b3824f9414c9eb29cdf9d370636","manifestHash":"500C3D835635B75773C6925FA39F39AA54FCBF4A184B11229F7E792DBC42C0A7","appVersion":"0.2.22","contentVersion":24,"published":"2026-12-16T14:21:01+00:00"},"previous":{"directory":"b84336cc874f48b78aa76659036845d7","manifestHash":"204C069F07AFEC3ED99472A85C4D7E550BAA7947527175B69023B2FA905CD360","appVersion":"0.2.21","contentVersion":23,"published":"2026-12-15T19:57:14+00:00"},"rejected":null,"pending":false}

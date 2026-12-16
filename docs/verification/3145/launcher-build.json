@@ -1,0 +1,13 @@
+{
+  "tag": "v0.2.8",
+  "commit": "071534bcef11ff4bdd7187b28ab4c5a2a4c23370",
+  "signer": {
+    "commonName": "Svep Design Center AB",
+    "organization": "Svep Design Center AB",
+    "rootSha256": "5367F20C7ADE0E2BCA790915056D086B720C33C1FA2A2661ACF787E3292E1270",
+    "identityKeyUsage": "1.3.6.1.4.1.311.97.113607477.134038250.983402513.388203704",
+    "leafCertificateSha256": "6ED77BE1C4ECEAA9A3DB1044011F395799E5CC68484079F8081BC17B9F7DA639"
+  },
+  "manifestPublicKeySha256": "e1af2471037ca0218261c857829159e6325c929410519fe7fa8f6a402a930289",
+  "launcherSha256": "a9b2bca0fb26ba0287f483ce4dfad1213ae615e579c9bc5cee465d7561fb789f"
+}
