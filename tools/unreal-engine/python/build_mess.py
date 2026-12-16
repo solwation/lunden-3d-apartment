@@ -1,0 +1,481 @@
+"""Build L1007's crumbs and dust and the stick vacuum's suction (#2900; src/mess.js, src/vacuum.js).
+
+    run-python.ps1 tools/unreal-engine/python/build_mess.py [<measurements.json>] [--force | --check]
+
+measurements.json interaction.mess (export-mess.js) carries LIFE_MESS (per kind max, size, the merge distance, the dust
+rule), the dust candidates (the web's own dust rule sampled on a grid: reachable floor near a wall, with its room) and the
+vacuum's floor head in its model's frame. The vacuum itself is a loose carry thing of the l1007 zone (`furn_vacuum_l1007`).
+This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess actor and a pool of flat spot planes per kind
+(index 0 crumb, 1 dust; smears have no source in Unreal yet):
+  AddMess(Kind, Location, Amount, Room, Surf) -> Spot
+                 src/mess.js add: a spot of the kind within MergeCm on the same height (3 cm) grows, else a new one, else
+                 (the kind full) the nearest one grows. Surf 0 floor, 1 worktop, 2 table. The hook for the eating flows.
+  TakeAt(Location, Radius) -> Amount
+                 src/vacuum.js: every floor spot within Radius (horizontally, 30 cm in height) is taken whole.
+  Dust()         src/mess.js dust: one bit in a random candidate's room; a room with dust.perRoom spots grows one of them.
+  ToggleHeld(Held, HasHeld) -> Used
+                 BPC_LundenHand.TryFlashlightClick (a click / the pad's RT, mess_hand.py): the vacuum in the hand starts or
+                 stops (the web's use(): "Starta" / "Stäng av").
+  Tick           dust every dust.every s of play; while running and held, the head (the vacuum's transform x HeadLocal)
+                 sucks up spots, raises Vacuumed and completes snackClean.crumbs (src/tasks.js 'vacuumed').
+Save: the active player's KitchenValues keep l1007.mess.n and l1007.mess.<i>.k / .x / .y / .z / .a / .o / .r / .s (kind,
+place, amount, turn, room, surface). Återställ hemmet clears KitchenValues. The hand's own save keeps the vacuum's place.
+Build before build_hand.py.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp  # noqa: E402
+
+PATH = "/Game/Lunden/Kitchen/BP_LundenMess"
+LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_mess"
+FOLDER = "/Game/Lunden/Kitchen/Mess"
+STAMP = "Lunden.SpecHash"
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
+HAND = pp.class_path(HAND_PATH)
+TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+ACTOR = pp.BP.get_object_reference_type(u.Actor)
+KEY = "l1007.mess."
+FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
+VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
+             "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
+             "Max": pp.array(pp.INT), "SizeCm": pp.array(pp.REAL), "Used": pp.array(pp.INT), "Here": pp.array(pp.INT),
+             "Candidates": pp.array(pp.VEC), "CandidateRooms": pp.array(pp.INT), "MergeCm": pp.REAL, "DustEvery": pp.REAL,
+             "DustPerRoom": pp.INT, "DustAmount": pp.REAL, "DustT": pp.REAL, "Auto": pp.BOOL, "VacuumId": pp.NAME,
+             "Vacuum": ACTOR, "HeadLocal": pp.VEC, "Head": pp.VEC, "RadiusCm": pp.REAL, "Running": pp.BOOL,
+             "Vacuumed": pp.REAL, "Takes": pp.INT, "Profile": pp.STRING, "Loaded": pp.BOOL, "Revision": pp.INT,
+             "Near": pp.INT, "NearD": pp.REAL, "Any": pp.INT, "KindN": pp.INT, "Got": pp.REAL, "N": pp.INT, "At": pp.INT,
+             "Pick": pp.INT}
+FUNCTIONS = ("Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ToggleHeld", "Setup")
+
+
+def merge(g, pins, y):
+    node = g.at(g.g.add_branch_node())
+    pp.feed(node, "Condition", True)
+    for pin in pins:
+        if pin is not None:
+            pp.link(pin, pp.inp(node, "execute"))
+    return g.fork(pp.out(node, "then"), y)
+
+
+def valid(g, thing):
+    return g.pure(K + "IsValid", Object=thing)
+
+
+def put(g, array, index, item):
+    g.run(A + "Array_Set", TargetArray=g.get(array), Index=index, Item=item, bSizeToFit=False)
+
+
+def at(g, array, index):
+    return g.item(g.get(array), index)
+
+
+def both(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = g.op("BooleanAND", A=first, B=other)
+    return first
+
+
+def length(g, array):
+    return g.pure(A + "Array_Length", TargetArray=g.get(array))
+
+
+def vz(g, vec):
+    return pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=vec), "Z")
+
+
+def key(g, index, field):
+    return g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=KEY, B=g.pure(S + "Conv_IntToString", InInt=index)),
+                  B="." + field)
+
+
+ARRAYS = ("Kinds", "Locs", "Amts", "Rots", "Rooms", "Surfs")
+
+
+def build_functions(bp, me):
+    # Redraw(): every spot is one plane of its kind's pool, a fuller one bigger (src/mess.js redraw)
+    g, _ = pp.function(bp, "Redraw")
+    thing, _, done = g.loop(g.get("Pool"))
+    g.run("Actor:SetActorHiddenInGame", target=thing, bNewHidden=True)
+    g = g.fork(done, 300)
+    put(g, "Used", 0, 0)
+    put(g, "Used", 1, 0)
+    loc, i, _ = g.loop(g.get("Locs"))
+    kind = at(g, "Kinds", i)
+    g.set("At", at(g, "Used", kind))
+    g.branch(g.op("Less_IntInt", A=g.get("At"), B=at(g, "Max", kind)))
+    plane = g.item(g.get("Pool"), g.op("Add_IntInt", A=at(g, "PoolStart", kind), B=g.get("At")))
+    put(g, "Used", kind, g.op("Add_IntInt", A=g.get("At"), B=1))
+    grow = g.op("Add_DoubleDouble", A=0.45, B=g.op("Multiply_DoubleDouble", A=0.55, B=g.op("Sqrt", A=at(g, "Amts", i))))
+    w = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=at(g, "SizeCm", kind), B=100.0), B=grow)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=plane, NewLocation=g.op("Add_VectorVector", A=loc, B=g.op("MakeVector", X=0, Y=0, Z=0.15)),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=at(g, "Rots", i)), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorScale3D", target=plane, NewScale3D=g.op("MakeVector", X=w, Y=w, Z=1.0))
+    g.run("Actor:SetActorHiddenInGame", target=plane, bNewHidden=False)
+
+    # SaveMess(): read the profile right before writing, so its other keys survive
+    g, _ = pp.function(bp, "SaveMess")
+    g.branch(g.get("Loaded"))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(valid(g, saved))
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    values = g.get("KitchenValues", SAVE, saved)
+    g.run(MAP + "Map_Add", TargetMap=values, Key=KEY + "n", Value=g.op("Conv_IntToDouble", InInt=length(g, "Locs")))
+    loc, i, done = g.loop(g.get("Locs"))
+    parts = g.node_of("KismetMathLibrary:BreakVector", InVec=loc)
+    for field, value in (("k", g.op("Conv_IntToDouble", InInt=at(g, "Kinds", i))), ("x", pp.out(parts, "X")),
+                         ("y", pp.out(parts, "Y")), ("z", pp.out(parts, "Z")), ("a", at(g, "Amts", i)), ("o", at(g, "Rots", i)),
+                         ("r", g.op("Conv_IntToDouble", InInt=at(g, "Rooms", i))),
+                         ("s", g.op("Conv_IntToDouble", InInt=at(g, "Surfs", i)))):
+        g.run(MAP + "Map_Add", TargetMap=values, Key=key(g, i, field), Value=value)
+    g = g.fork(done, 400)
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    # AddMess(Kind, Location, Amount, Room, Surf) -> Spot (src/mess.js add)
+    g, p = pp.function(bp, "AddMess", [("Kind", pp.INT), ("Location", pp.VEC), ("Amount", pp.REAL), ("Room", pp.INT),
+                                       ("Surf", pp.INT)], [("Spot", pp.INT)])
+    bad = g.branch(both(g, g.op("Greater_DoubleDouble", A=p["Amount"], B=0), g.op("GreaterEqual_IntInt", A=p["Kind"], B=0),
+                        g.op("Less_IntInt", A=p["Kind"], B=length(g, "Max"))))
+    g.set("Near", -1)
+    g.set("Any", -1)
+    g.set("KindN", 0)
+    g.set("NearD", 1e9)
+    loc, i, done = g.loop(g.get("Locs"))
+    g.branch(g.op("EqualEqual_IntInt", A=at(g, "Kinds", i), B=p["Kind"]))
+    g.set("KindN", g.op("Add_IntInt", A=g.get("KindN"), B=1))
+    g.set("Any", g.op("SelectInt", A=i, B=g.get("Any"), bPickA=g.op("Less_IntInt", A=g.get("Any"), B=0)))
+    g.branch(g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, loc), B=vz(g, p["Location"]))), B=3.0))
+    d = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=loc, B=p["Location"]))
+    g.branch(g.op("Less_DoubleDouble", A=d, B=g.get("NearD")))
+    g.set("NearD", d)
+    g.set("Near", i)
+    g = g.fork(done, 400)
+    close = both(g, g.op("GreaterEqual_IntInt", A=g.get("Near"), B=0), g.op("Less_DoubleDouble", A=g.get("NearD"), B=g.get("MergeCm")))
+    full = g.op("GreaterEqual_IntInt", A=g.get("KindN"), B=at(g, "Max", p["Kind"]))
+    fresh = g.branch(g.op("BooleanOR", A=close, B=full))
+    g.set("At", g.op("SelectInt", A=g.get("Near"), B=g.get("Any"), bPickA=g.op("GreaterEqual_IntInt", A=g.get("Near"), B=0)))
+    put(g, "Amts", g.get("At"), g.op("FMin", A=1.0, B=g.op("Add_DoubleDouble", A=at(g, "Amts", g.get("At")), B=p["Amount"])))
+    g = merge(g, [g.exec], 600)
+    n = g.fork(fresh, 800)
+    n.set("At", n.pure(A + "Array_Add", TargetArray=n.get("Kinds"), NewItem=p["Kind"]))
+    n.run(A + "Array_Add", TargetArray=n.get("Locs"), NewItem=p["Location"])
+    n.run(A + "Array_Add", TargetArray=n.get("Amts"), NewItem=n.op("FMin", A=1.0, B=p["Amount"]))
+    n.run(A + "Array_Add", TargetArray=n.get("Rots"), NewItem=n.op("RandomFloatInRange", Min=0, Max=360))
+    n.run(A + "Array_Add", TargetArray=n.get("Rooms"), NewItem=p["Room"])
+    n.run(A + "Array_Add", TargetArray=n.get("Surfs"), NewItem=p["Surf"])
+    g = merge(g, [g.exec, n.exec], 1000)
+    g.set("Revision", g.op("Add_IntInt", A=g.get("Revision"), B=1))
+    g.run(me + "Redraw")
+    g.run(me + "SaveMess")
+    g.ret(Spot=g.get("At"))
+    g.fork(bad, 1200).ret(Spot=-1)
+
+    # TakeAt(Location, Radius) -> Amount: floor spots near the head, taken whole (src/vacuum.js, Mess.take without a rate)
+    g, p = pp.function(bp, "TakeAt", [("Location", pp.VEC), ("Radius", pp.REAL)], [("Amount", pp.REAL)])
+    g.set("Got", 0.0)
+    g.set("N", length(g, "Locs"))
+    j, done = g.count(0, g.op("Subtract_IntInt", A=g.get("N"), B=1))
+    g.set("At", g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.get("N"), B=1), B=j))
+    loc = at(g, "Locs", g.get("At"))
+    g.branch(both(g, g.op("EqualEqual_IntInt", A=at(g, "Surfs", g.get("At")), B=0),
+                  g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, loc), B=vz(g, p["Location"]))), B=30.0),
+                  g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=loc, B=p["Location"])),
+                       B=p["Radius"])))
+    g.set("Got", g.op("Add_DoubleDouble", A=g.get("Got"), B=at(g, "Amts", g.get("At"))))
+    for name in ARRAYS:
+        g.run(A + "Array_Remove", TargetArray=g.get(name), IndexToRemove=g.get("At"))
+    g = g.fork(done, 400)
+    none = g.branch(g.op("Greater_DoubleDouble", A=g.get("Got"), B=0))
+    g.set("Revision", g.op("Add_IntInt", A=g.get("Revision"), B=1))
+    g.run(me + "Redraw")
+    g.run(me + "SaveMess")
+    g = merge(g, [g.exec, none], 600)
+    g.ret(Amount=g.get("Got"))
+
+    # Dust(): one bit of dust at a random candidate (src/mess.js dust)
+    g, _ = pp.function(bp, "Dust")
+    g.branch(g.op("Greater_IntInt", A=length(g, "Candidates"), B=0))
+    g.set("Pick", g.op("RandomIntegerInRange", Min=0, Max=g.op("Subtract_IntInt", A=length(g, "Candidates"), B=1)))
+    room = at(g, "CandidateRooms", g.get("Pick"))
+    g.run(A + "Array_Clear", TargetArray=g.get("Here"))
+    _, i, done = g.loop(g.get("Locs"))
+    g.branch(both(g, g.op("EqualEqual_IntInt", A=at(g, "Kinds", i), B=1), g.op("EqualEqual_IntInt", A=at(g, "Rooms", i), B=room)))
+    g.run(A + "Array_Add", TargetArray=g.get("Here"), NewItem=i)
+    g = g.fork(done, 300)
+    roomy = g.branch(g.op("GreaterEqual_IntInt", A=length(g, "Here"), B=g.get("DustPerRoom")))
+    s = at(g, "Here", g.op("RandomIntegerInRange", Min=0, Max=g.op("Subtract_IntInt", A=length(g, "Here"), B=1)))
+    g.run(me + "AddMess", Kind=1, Location=at(g, "Locs", s), Amount=g.op("Multiply_DoubleDouble", A=g.get("DustAmount"), B=0.5),
+          Room=room, Surf=0)
+    n = g.fork(roomy, 500)
+    n.run(me + "AddMess", Kind=1, Location=at(n, "Candidates", n.get("Pick")), Amount=n.get("DustAmount"),
+          Room=at(n, "CandidateRooms", n.get("Pick")), Surf=0)
+
+    # DustTick(Dt): dust every DustEvery s of play while the automatic mess is on (src/mess.js update)
+    g, p = pp.function(bp, "DustTick", [("Dt", pp.REAL)])
+    g.branch(both(g, g.get("Loaded"), g.get("Auto")))
+    g.set("DustT", g.op("Add_DoubleDouble", A=g.get("DustT"), B=p["Dt"]))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("DustT"), B=g.get("DustEvery")))
+    g.set("DustT", 0.0)
+    g.run(me + "Dust")
+
+    # VacuumTick(): the running vacuum in the hand sucks up the floor spots under its head (src/vacuum.js update)
+    g, _ = pp.function(bp, "VacuumTick")
+    g.branch(both(g, g.get("Loaded"), g.get("Running")))
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    off = g.branch(valid(g, hand))
+    typed = pp.cast_component(g, hand, HAND_PATH)
+    holds = both(g, g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, typed), B=0), valid(g, g.get("Vacuum")),
+                 g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=g.get("Vacuum")))
+    off2 = g.branch(holds)
+    g.set("Head", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Vacuum")), Location=g.get("HeadLocal")))
+    got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm")), "Amount")
+    g.branch(g.op("Greater_DoubleDouble", A=got, B=0))
+    g.set("Vacuumed", g.op("Add_DoubleDouble", A=g.get("Vacuumed"), B=got))
+    g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
+    tasks = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
+    g.branch(valid(g, tasks))
+    task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
+    g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
+    merge(g, [off, off2], 600).set("Running", False)
+
+    # ToggleHeld(Held, HasHeld) -> Used: the vacuum in the hand starts or stops (src/vacuum.js use)
+    g, p = pp.function(bp, "ToggleHeld", [("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
+    other = g.branch(both(g, p["HasHeld"], valid(g, g.get("Vacuum")), g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Vacuum"))))
+    g.set("Running", g.op("Not_PreBool", A=g.get("Running")))
+    g.ret(Used=True)
+    g.fork(other, 300).ret(Used=False)
+
+    # Setup(): a looping timer until the active profile is known; the saved spots come back
+    g, _ = pp.function(bp, "Setup")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(valid(g, saved))
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
+    g.run(K + "K2_ClearTimer", FunctionName="Setup")
+    found = g.pure(G + "GetAllActorsWithTag", Tag=g.get("VacuumId"), result="OutActors")
+    lone = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=found), B=0))
+    g.set("Vacuum", g.item(found, 0))
+    g = merge(g, [g.exec, lone], 200)
+    values = g.get("KitchenValues", SAVE, saved)
+
+    def read(index, field):
+        return pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=key(g, index, field)), "Value")
+
+    for name in ARRAYS:
+        g.run(A + "Array_Clear", TargetArray=g.get(name))
+    count = g.op("Round", A=pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + "n"), "Value"))
+    j, done = g.count(0, g.op("Subtract_IntInt", A=count, B=1))
+    kind = g.op("Round", A=read(j, "k"))
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=kind, B=0), g.op("Less_IntInt", A=kind, B=length(g, "Max")),
+                  g.op("Greater_DoubleDouble", A=read(j, "a"), B=0)))
+    g.run(A + "Array_Add", TargetArray=g.get("Kinds"), NewItem=kind)
+    g.run(A + "Array_Add", TargetArray=g.get("Locs"), NewItem=g.op("MakeVector", X=read(j, "x"), Y=read(j, "y"), Z=read(j, "z")))
+    g.run(A + "Array_Add", TargetArray=g.get("Amts"), NewItem=g.op("FMin", A=1.0, B=read(j, "a")))
+    g.run(A + "Array_Add", TargetArray=g.get("Rots"), NewItem=read(j, "o"))
+    g.run(A + "Array_Add", TargetArray=g.get("Rooms"), NewItem=g.op("Round", A=read(j, "r")))
+    g.run(A + "Array_Add", TargetArray=g.get("Surfs"), NewItem=g.op("Round", A=read(j, "s")))
+    g = g.fork(done, 400)
+    g.set("Loaded", True)
+    g.run(me + "Redraw")
+
+
+def build_blueprint():
+    sources = (Path(__file__), Path(pp.__file__))
+    signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
+    bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
+    if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
+        return bp.generated_class()
+    if "--check" in sys.argv:
+        raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
+    if not u.load_class(None, HAND):
+        raise RuntimeError("Build the hand first (build_hand.py): the vacuum is held by it")
+    if bp:
+        event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        event_graph.remove_nodes(list(event_graph.list_all_nodes()))
+        for name in FUNCTIONS:
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+        pp.BP.compile_blueprint(bp)
+    else:
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor)
+        folder, name = PATH.rsplit("/", 1)
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
+    if not bp:
+        raise RuntimeError("Could not build " + PATH)
+    pp.variables(bp, VARIABLES)
+    for name in VARIABLES:
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    me = pp.class_path(PATH) + ":"
+    build_functions(bp, me)
+    g = pp.events(bp)
+    pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
+    g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
+    tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
+    g.run(me + "DustTick", Dt=pp.out(tick, "DeltaSeconds"))
+    g.run(me + "VacuumTick")
+    pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    for name, value in {"Near": -1, "Any": -1, "At": -1, "Auto": True, "Used": [0, 0]}.items():
+        defaults.set_editor_property(name, value)
+    pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
+    if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + PATH)
+    return bp.generated_class()
+
+
+def spot_material(kind):
+    """A flat spot's look, made once: crumbs speckled crust-brown and pale bits (masked), dust a soft grey bunny
+    (translucent); both fade out to a round edge (src/mess.js TEXTURES, drawn here from engine nodes)."""
+    path = f"{FOLDER}/M_LundenMess{kind.title()}"
+    if pp.ASSETS.does_asset_exist(path):
+        return pp.ASSETS.load_asset(path)
+    folder, asset = path.rsplit("/", 1)
+    material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
+    edit = u.MaterialEditingLibrary
+    material.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED if kind == "crumb" else u.BlendMode.BLEND_TRANSLUCENT)
+    material.set_editor_property("two_sided", True)
+
+    def node(cls, x, y, **props):
+        n = edit.create_material_expression(material, cls, x, y)
+        for name, value in props.items():
+            n.set_editor_property(name, value)
+        return n
+
+    uv = node(u.MaterialExpressionTextureCoordinate, -1200, 0)
+    centre = node(u.MaterialExpressionConstant2Vector, -1200, 120, r=0.5, g=0.5)
+    dist = node(u.MaterialExpressionDistance, -1000, 60)
+    edit.connect_material_expressions(uv, "", dist, "A")
+    edit.connect_material_expressions(centre, "", dist, "B")
+    scaled = node(u.MaterialExpressionMultiply, -850, 60, const_b=2.0)
+    edit.connect_material_expressions(dist, "", scaled, "A")
+    edge = node(u.MaterialExpressionOneMinus, -700, 60)
+    edit.connect_material_expressions(scaled, "", edge, "")
+    clamp = node(u.MaterialExpressionSaturate, -560, 60)
+    edit.connect_material_expressions(edge, "", clamp, "")
+    rough = node(u.MaterialExpressionConstant, -320, 300, r=0.9)
+    edit.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    if kind == "crumb":
+        # speckles: a fine noise over the UVs, kept where it is high and inside the round edge
+        uv3 = node(u.MaterialExpressionAppendVector, -1000, -200)
+        many = node(u.MaterialExpressionMultiply, -1150, -200, const_b=14.0)
+        edit.connect_material_expressions(uv, "", many, "A")
+        zero = node(u.MaterialExpressionConstant, -1150, -100, r=0.0)
+        edit.connect_material_expressions(many, "", uv3, "A")
+        edit.connect_material_expressions(zero, "", uv3, "B")
+        noise = node(u.MaterialExpressionNoise, -850, -200, scale=1.0, quality=1, levels=2, output_min=0.0, output_max=1.0)
+        edit.connect_material_expressions(uv3, "", noise, "Position")
+        mask = node(u.MaterialExpressionMultiply, -400, -100)
+        edit.connect_material_expressions(noise, "", mask, "A")
+        edit.connect_material_expressions(clamp, "", mask, "B")
+        edit.connect_material_property(mask, "", u.MaterialProperty.MP_OPACITY_MASK)
+        material.set_editor_property("opacity_mask_clip_value", 0.42)
+        crust = node(u.MaterialExpressionConstant3Vector, -560, -400, constant=u.LinearColor(0.43, 0.19, 0.06, 1))
+        pale = node(u.MaterialExpressionConstant3Vector, -560, -300, constant=u.LinearColor(0.87, 0.74, 0.45, 1))
+        mix = node(u.MaterialExpressionLinearInterpolate, -320, -350)
+        edit.connect_material_expressions(crust, "", mix, "A")
+        edit.connect_material_expressions(pale, "", mix, "B")
+        edit.connect_material_expressions(noise, "", mix, "Alpha")
+        edit.connect_material_property(mix, "", u.MaterialProperty.MP_BASE_COLOR)
+    else:
+        soft = node(u.MaterialExpressionPower, -400, 60, const_exponent=1.6)
+        edit.connect_material_expressions(clamp, "", soft, "Base")
+        strength = node(u.MaterialExpressionMultiply, -250, 60, const_b=0.55)
+        edit.connect_material_expressions(soft, "", strength, "A")
+        edit.connect_material_property(strength, "", u.MaterialProperty.MP_OPACITY)
+        grey = node(u.MaterialExpressionConstant3Vector, -320, -200, constant=u.LinearColor(0.21, 0.2, 0.18, 1))
+        edit.connect_material_property(grey, "", u.MaterialProperty.MP_BASE_COLOR)
+    edit.recompile_material(material)
+    pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False)
+    return material
+
+
+def build_level(cls, spec):
+    maps = u.EditorLoadingAndSavingUtils
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    if pp.ASSETS.does_asset_exist(LEVEL):
+        maps.new_blank_map(False)
+        if not pp.ASSETS.delete_asset(LEVEL):
+            raise RuntimeError(f"Could not clear previous generated level {LEVEL}")
+    world = maps.new_blank_map(False)
+    if not world or not maps.save_map(world, LEVEL):
+        raise RuntimeError("Could not make " + LEVEL)
+    world = maps.load_map(LEVEL)
+    mess = actors.spawn_actor_from_class(cls, u.Vector(*spec["candidates"][0]["at"]))
+    mess.set_actor_label("L1007 mess")
+    mess.tags = [u.Name("lunden:mess")]
+    plane = u.load_asset("/Engine/BasicShapes/Plane.Plane")
+    pool, starts = [], []
+    for k, kind in enumerate(spec["kinds"]):
+        starts.append(len(pool))
+        material = spot_material(kind)
+        for i in range(spec["max"][k]):
+            obj = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*spec["candidates"][0]["at"]))
+            obj.set_actor_label(f"Mess {kind} {i}")
+            comp = obj.static_mesh_component
+            comp.set_mobility(u.ComponentMobility.MOVABLE)
+            comp.set_static_mesh(plane)
+            comp.set_material(0, material)
+            comp.set_collision_profile_name("NoCollision")
+            comp.set_editor_property("cast_shadow", False)
+            obj.set_actor_hidden_in_game(True)
+            pool.append(obj)
+    v = spec["vacuum"]
+    values = {
+        "Pool": pool, "PoolStart": starts, "Max": [int(n) for n in spec["max"]], "SizeCm": [float(n) for n in spec["sizeCm"]],
+        "Candidates": [u.Vector(*c["at"]) for c in spec["candidates"]], "CandidateRooms": [int(c["room"]) for c in spec["candidates"]],
+        "MergeCm": float(spec["mergeCm"]), "DustEvery": float(spec["dust"]["every"]), "DustPerRoom": int(spec["dust"]["perRoom"]),
+        "DustAmount": float(spec["dust"]["amount"]), "VacuumId": u.Name(v["id"]), "HeadLocal": u.Vector(*v["headCm"]),
+        "RadiusCm": float(v["radiusCm"]), "Used": [0] * len(spec["kinds"]),
+    }
+    for name, value in values.items():
+        mess.set_editor_property(name, value)
+    if not maps.save_map(world, LEVEL):
+        raise RuntimeError("Could not save " + LEVEL)
+
+
+def read_spec(path):
+    spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["mess"]
+    if spec["kinds"] != ["crumb", "dust"]:
+        raise RuntimeError("interaction.mess must list the kinds crumb, dust")
+    return spec
+
+
+def main(argv):
+    paths = [arg for arg in argv if not arg.startswith("--")]
+    spec = read_spec(Path(paths[0]) if paths else PROJECT / "Import/measurements.json")
+    cls = build_blueprint()
+    level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_mess.umap"
+    stamp = level.with_name("build-stamp-mess.json")
+    inputs = {"blueprint": pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), STAMP),
+              "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+    current = stamp.is_file() and level.is_file() and json.loads(stamp.read_text(encoding="utf-8")).get("inputs") == inputs \
+        and json.loads(stamp.read_text(encoding="utf-8")).get("level") == hashlib.sha256(level.read_bytes()).hexdigest()
+    if "--check" in argv:
+        if not current:
+            raise RuntimeError(f"{LEVEL} is not built from these inputs")
+        u.log("LUNDEN_MESS_CHECK_OK")
+        return
+    if current and "--force" not in argv:
+        u.log("LUNDEN_MESS_BUILD_OK (unchanged)")
+        return
+    build_level(cls, spec)
+    stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
+                                indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    u.log(f"LUNDEN_MESS_BUILD_OK spots={sum(spec['max'])} candidates={len(spec['candidates'])}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

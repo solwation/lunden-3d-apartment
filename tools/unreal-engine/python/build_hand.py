@@ -48,6 +48,7 @@ import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 import waste_hand  # noqa: E402  #2898
 import hall_hand  # noqa: E402  #2899
+import mess_hand  # noqa: E402  #2900
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -384,6 +385,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         n = basket_hand.click(n, me)  # #2685: the basketball in the hand is shot
     if nerf:
         n = nerf_hand.click(n, me)  # #2714: a Nerf blaster in the hand fires a dart
+    if mess_hand.present():
+        n = mess_hand.click(n)  # #2900: the vacuum in the hand starts or stops
     if remote:
         n = tv_hand.click(n, carry["items"])  # #2687: the TV remote's click works the TV it points at
     if drinks:
@@ -805,6 +808,8 @@ def main(argv):
     if nerf:
         sources += (Path(nerf_hand.__file__),)
     sources += (Path(binoculars_hand.__file__),)  # #2897
+    if mess_hand.present():  # #2900
+        sources += (Path(mess_hand.__file__),)
     if waste_hand.present():  # #2898
         sources += (Path(waste_hand.__file__),)
     if grill_hand.present():  # #2873

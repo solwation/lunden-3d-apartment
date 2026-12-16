@@ -56,6 +56,13 @@
       "what": "L1007's rubbish: the three bins under the sink, the tied bags and the portik's drop-off containers"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_mess",
+      "owner": "#2900",
+      "builder": "build_mess.py",
+      "streaming": "always",
+      "what": "L1007's crumbs and dust spots and the stick vacuum's suction"
+    },
+    {
       "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_oven",
       "owner": "#2872",
       "builder": "build_oven.py",

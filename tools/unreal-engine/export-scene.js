@@ -47,6 +47,7 @@ import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, RUG_MATERIAL_IDS, materialChoices, validMaterialChoice } from '../../src/materialcatalog.js';
 import { MATERIAL_LIBRARY } from '../../src/config.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
+import { exportVacuum, messRows, VACUUM_ID } from './export-mess.js';
 import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
 import { exportMailbox, binocularsRow, MAILBOX_ID, BINOCULARS_ID } from './export-mailbox.js';
@@ -662,6 +663,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.of.set(flashlight.model, { id: FLASHLIGHT_ID, type: 'flashlight', name: flashlight.name,
       webId: null, source: 'src/config.js#TOYS.flashlight' });
     loose.flashlight = { flashlight, profile };
+    // #2900: the stick vacuum in its dock under the stair (src/vacuum.js; a carry thing, sucking up mess is BP_LundenMess's)
+    const vacuum = await exportVacuum();
+    loose.root.add(vacuum.model);
+    loose.holdables.push(vacuum);
+    loose.ownRandom ??= new Map();
+    loose.ownRandom.set(vacuum.model, 2900);
+    loose.of.set(vacuum.model, { id: VACUUM_ID, type: 'vacuum', name: vacuum.name, webId: null, source: 'src/vacuum.js#buildVacuumModel; src/config.js#CLEANING.vacuum' });
     // #2714: the Nerf pegboard and its three blasters in Sovrum 2 (src/toys.js; built on their own seeded random)
     const nerf = await exportNerf();
     loose.root.add(nerf.board);
@@ -1614,6 +1622,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // #2898: the bins under the sink, the tied bag and the portik's drop-off (export-waste.js; rows only)
     const { wasteRows } = await import('./export-waste.js');
     measurements.interaction.waste = wasteRows(world.lids.find((l) => l.bins));
+    // #2900: crumbs, dust and the vacuum's floor head (export-mess.js; rows only, the vacuum is a loose carry thing)
+    const { Player: MessPlayer } = await import('../../src/player.js');
+    measurements.interaction.mess = messRows(world, new MessPlayer(world, new THREE.PerspectiveCamera()));
     // #2872: the oven (export-oven.js; rows only: its door is a storage row above, the tray and the chicken home things,
     // the fish finger the hob zone's)
     const ovenDoor = world.lids.find((l) => l.kind === 'appliance' && l.name === 'ugnen' && l.rack);
