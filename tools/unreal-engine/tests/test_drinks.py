@@ -33,9 +33,8 @@ spec = measurements["interaction"]["drinks"]
 carry = measurements["interaction"]["carry"]
 GLASS = spec["glasses"][0]["id"]
 GLASS_FRONT = next(i["store"]["front"] for i in carry["items"] if i["id"] == GLASS)
-WORKTOP = u.Vector(*measurements["interaction"]["hob"]["pan"]["onHob"]["location"]) + u.Vector(15, 38, 0)
-# (#2915: the worktop between the hob and the drawer under test_hob's spot: that drawer's use box (y 403-488) reaches
-# the worktop's height, so a put-down there sometimes opened the drawer instead)
+WORKTOP = u.Vector(*measurements["interaction"]["hob"]["pan"]["onHob"]["location"]) + u.Vector(0, 75, 0)  # test_hob's worktop
+DRAWER = "int_ladan_l0_x521_z446"  # under WORKTOP: its use box reaches the worktop's height (see put_down)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
@@ -217,6 +216,20 @@ def run():
         at = glass.get_actor_location()
         result.setdefault("web", []).append({"file": file, "glass": [at.x, at.y, at.z], "ml": glass_ml(), "dirty": dirt() == 2})
 
+    def put_down():
+        """E on the worktop (WORKTOP). #2915: the drawer under it has a use box up to the worktop's height, so the view
+        ray sometimes ends in it and E opens the drawer instead (both before and after #2915): then shut it and retry
+        from a step further back."""
+        for back in (0, 8, 16):
+            yield from use(WORKTOP, (430 - back, WORKTOP.y))
+            if held() is None:
+                return
+            drawer = door(DRAWER)
+            if drawer.get_editor_property("TargetOpen"):
+                result.setdefault("drawerRetries", []).append(back)
+                drawer.call_method("CloseDoor")
+                yield from seconds(0.6)
+
     def door(front):
         return actor("interact:" + front)
 
@@ -248,7 +261,7 @@ def run():
         glass = glass_box.get_attach_parent_actor()
         yield from use(glass_box.get_actor_location(), (440, glass_box.get_actor_location().y))
         check("a drinking glass is taken from the cabinet", held() == glass)
-        yield from use(WORKTOP, (430, WORKTOP.y))
+        yield from put_down()
         check("the empty glass is put down on the worktop", held() is None)
         yield from use(carton_box.get_actor_location(), (home.x, home.y - 110))
         check("the carton is taken from the open fridge", held() == carton)
@@ -319,7 +332,7 @@ def run():
         yield from click()
         left = sip - spec["sipMl"]
         check("another sip", glass_ml() == left, glass=glass_ml())
-        yield from use(WORKTOP, (430, WORKTOP.y))
+        yield from put_down()
         check("the glass with milk left is put down", held() is None)
         spot = glass.get_actor_location()
         yield from stop()
