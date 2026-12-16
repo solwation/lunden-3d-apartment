@@ -1,12 +1,13 @@
 """#3137: the hall mirrors' sharpness and cost, with the player's own figure in the glass. Copy to
 unreal/Lunden/Content/Python/test_mirror_sharpness.py and run with a GPU (off screen):
 
-    run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mirror_sharpness
+    run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mirror_sharpness \\
+        -ExtraArgs '-ini:EditorPerProjectUserSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False'
 
 For the hall NISSEDAL and the round LINDBYN: the eye about 1 m in front of the glass, the figure shown, one picture as
 the game draws it, and one after the capture's target was shrunk to 64 x 64 px, the size a packaged game's BeginPlay gave
 it while the viewport was still 0 x 0 (BP_LundenMirror FitTarget must take it back to the viewport's size). The frame
-rate is counted over a few seconds with the mirror rendering and with its tick switched off (no capture). The label in
+rate (at Medel; the editor unthrottled, see above) is counted over a few seconds with the mirror rendering and with its tick switched off (no capture). The label in
 Saved/Mirror3137/label.txt (before/after) names the pictures; results in Saved/Mirror3137/<label>.json."""
 import json
 from pathlib import Path
@@ -32,6 +33,7 @@ HALL = json.loads((TOOLS / "avatar-looks.json").read_text(encoding="utf-8"))["mi
 AWAY = 100.0  # cm from the glass to the eye
 ROUND = "mesh_l0_x118_z783_y150"  # LINDBYN, the round glass between hall and living room
 FRAMES_SECONDS = 4.0
+LEVEL = 2  # Medel (build_ui.QUALITY_NAMES)
 
 
 def wait_for(action, reason, timeout=240):
@@ -71,6 +73,9 @@ def sharpness():
         r for r in mirror_glass.rows(PROJECT / "Import/l1007.glb", HALL["centre"]) if r["id"] == ROUND]
     OUT.mkdir(parents=True, exist_ok=True)
     result = {"label": LABEL, "engine": u.SystemLibrary.get_engine_version(), "mirrors": []}
+    settings = u.GameUserSettings.get_game_user_settings()
+    settings.set_overall_scalability_level(LEVEL)  # (the editor's own default is Lägsta)
+    settings.apply_non_resolution_settings()
     LEVELS.load_level(MAP)
     original = save_isolation.isolate()
     try:
@@ -89,7 +94,6 @@ def sharpness():
         pawn.set_actor_enable_collision(False)
         yield from wait_for(lambda: mirror.get_editor_property("Avatar"), "No player's figure")
         camera = u.GameplayStatics.get_player_camera_manager(game, 0)
-        settings = u.GameUserSettings.get_game_user_settings()
         result["viewport"] = list(u.WidgetLayoutLibrary.get_viewport_size(game).to_tuple())
         result["overallScalability"] = settings.get_overall_scalability_level()
         with viewport_capture.scripted_look(controller):
@@ -106,6 +110,10 @@ def sharpness():
                         "recent": mirror.get_editor_property("ActiveGlass").was_recently_rendered(.25),
                         "target": [target.size_x, target.size_y]}
                 yield from picture(game, controller, row["id"])
+                # GPU time: ProfileGPU writes the frame's passes (the scene capture's among them) to the log
+                u.SystemLibrary.execute_console_command(game, "ProfileGPU")
+                u.log(f"LUNDEN_MIRROR_PROFILE {LABEL} {row['id']}")
+                yield from wait(game, .5)
                 info["fps"] = yield from fps(game)
                 mirror.set_actor_tick_enabled(False)
                 info["fpsNoCapture"] = yield from fps(game)

@@ -1587,8 +1587,8 @@ def build_mirror(looks):
                    "ActiveFallback": BP.get_object_reference_type(u.MaterialInterface),
                    "BestScore": REAL, "BestIndex": INT, "BestCentre": VECTOR, "BestNormal": VECTOR,
                    "ActiveIndex": INT, "Burst": INT, "SinceResolve": REAL,
-                   # #3137: the capture's target and the size it was last fitted to (FitTarget)
-                   "MirrorTarget": BP.get_object_reference_type(u.TextureRenderTarget2D), "TargetX": INT, "TargetY": INT})
+                   # #3137: the capture's target, fitted by FitTarget
+                   "MirrorTarget": BP.get_object_reference_type(u.TextureRenderTarget2D)})
     BP.compile_blueprint(bp)
     self_avatar(bp)
     BP.compile_blueprint(bp)
@@ -1601,17 +1601,20 @@ def build_mirror(looks):
     # that is not sized yet (0 x 0 at a packaged game's BeginPlay, or minimised) keeps the last size
     fn = Fn(bp, "FitTarget", [])
     view = fn.f("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
-    level = fn.f("GameUserSettings:GetOverallScalabilityLevel", self_=fn.f("GameUserSettings:GetGameUserSettings"))
+    gus = out(fn.exec_call("GameUserSettings:GetGameUserSettings"))  # (impure: on the exec chain, or the compiler prunes it)
+    level = fn.f("GameUserSettings:GetOverallScalabilityLevel", self_=gus)
     low = fn.all(fn.f(M + "GreaterEqual_IntInt", A=level, B=0), fn.f(M + "Less_IntInt", A=level, B=MIRROR_FULL_LEVEL))
     scale = fn.f(M + "SelectFloat", A=MIRROR_LOW_SCALE, B=1.0, bPickA=low)
     fit = lambda c: fn.f(M + "Max", A=fn.f(M + "FTrunc", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "BreakVector2D", pin=c, InVec=view), B=scale)), B=MIRROR_MIN_PX)  # noqa: E731
     sized = fn.all(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.f(M + "BreakVector2D", pin="X", InVec=view), B=1.0),
                    fn.f(M + "GreaterEqual_DoubleDouble", A=fn.f(M + "BreakVector2D", pin="Y", InVec=view), B=1.0))
-    changed = fn.any(fn.f(M + "NotEqual_IntInt", A=fit("X"), B=fn.get("TargetX")), fn.f(M + "NotEqual_IntInt", A=fit("Y"), B=fn.get("TargetY")))
-    fn.cur, _ = fn.branch(fn.all(sized, changed, fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("MirrorTarget"))))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("MirrorTarget")))
+    # (the target's own size, not a remembered one: whatever resized it last)
+    rt2d = "/Script/Engine.TextureRenderTarget2D"
+    changed = fn.any(fn.f(M + "NotEqual_IntInt", A=fit("X"), B=other_get(fn, fn.get("MirrorTarget"), "SizeX", rt2d)),
+                     fn.f(M + "NotEqual_IntInt", A=fit("Y"), B=other_get(fn, fn.get("MirrorTarget"), "SizeY", rt2d)))
+    fn.cur, _ = fn.branch(fn.all(sized, changed))
     fn.exec_call("KismetRenderingLibrary:ResizeRenderTarget2D", TextureRenderTarget=fn.get("MirrorTarget"), Width=fit("X"), Height=fit("Y"))
-    fn.set("TargetX", fit("X"))
-    fn.set("TargetY", fit("Y"))
     fn.finish()
     BP.compile_blueprint(bp)
 
@@ -1636,8 +1639,6 @@ def build_mirror(looks):
     rt = fn.exec_call("KismetRenderingLibrary:CreateRenderTarget2D", Width=MIRROR_MIN_PX, Height=MIRROR_MIN_PX, Format="RTF_RGBA8")
     other_set(fn, out(rt), "TargetGamma", "/Script/Engine.TextureRenderTarget", 2.2)
     fn.set("MirrorTarget", out(rt))
-    fn.set("TargetX", MIRROR_MIN_PX)
-    fn.set("TargetY", MIRROR_MIN_PX)
     made = fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=glass, ElementIndex=0,
                         SourceMaterial=MIRROR_MATERIAL + ".M_LundenMirror", OptionalName="None")
     fn.exec_call("MaterialInstanceDynamic:SetTextureParameterValue", self_=out(made), ParameterName="Reflection",

@@ -1,0 +1,41 @@
+{
+ "label": "after",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "mirrors": [
+  {
+   "id": "hall",
+   "picked": 0,
+   "recent": true,
+   "target": [
+    1014,
+    550
+   ],
+   "fps": 8.0,
+   "fpsNoCapture": 8.6,
+   "targetAfter64": [
+    1014,
+    550
+   ]
+  },
+  {
+   "id": "mesh_l0_x118_z783_y150",
+   "picked": 5,
+   "recent": true,
+   "target": [
+    1014,
+    550
+   ],
+   "fps": 9.1,
+   "fpsNoCapture": 10.3,
+   "targetAfter64": [
+    1014,
+    550
+   ]
+  }
+ ],
+ "viewport": [
+  1014.0,
+  550.0
+ ],
+ "overallScalability": 2
+}

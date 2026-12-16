@@ -3757,7 +3757,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   encoding and the Neutral curve (`mirror_glass.SCENE_HLSL`) and multiplies by `EyeAdaptationInverse`, so the player's own
   exposure and tone mapping show it once. Colours beyond 99.5 % white are held there. A change of
   `neutral_tonemap.py`'s curve must be made in `SCENE_HLSL` too; `tests/mirror_glass_test.py` compiles both and checks the
-  round trip to 1/255. The extra render now includes the post-process passes, at half resolution (cost not measured).
+  round trip to 1/255. The extra render includes the post-process passes, at the target's size (#3137: full viewport from Medel; rough GPU
+  times in docs/verification/3137/README.md).
 - **The flat's other mirrors (#2904).** The web hides every `Reflector` but the one in use, so the export carries only
   the pale glints glass under it, and Unreal had a live picture in the hall alone. The same actor now serves them all
   with its one capture and one render target, as the web's shared target does. `mirror_glass.py` finds the glasses in
