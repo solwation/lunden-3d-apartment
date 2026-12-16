@@ -16,6 +16,7 @@ The test owns a temporary save profile and puts the previous local save files ba
 """
 
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -162,8 +163,8 @@ def run():
         hand = state["hand"]
         base = list(hand.get_editor_property("HeldRotation"))[hand.get_editor_property("Held")]
         rel = thing.root_component.get_editor_property("relative_rotation")
-        dot = max(-1.0, min(1.0, u.MathLibrary.dot_product(base.get_up_vector(), rel.get_up_vector())))
-        return u.MathLibrary.radians_to_degrees(u.MathLibrary.acos(dot))
+        a, b = base.get_up_vector(), rel.get_up_vector()
+        return math.degrees(math.acos(max(-1.0, min(1.0, a.x * b.x + a.y * b.y + a.z * b.z))))
 
     def raised(thing):
         hand = state["hand"]
