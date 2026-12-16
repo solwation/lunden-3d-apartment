@@ -37,9 +37,13 @@ BP = u.BlueprintEditorLibrary
 REVISION = BP.get_basic_type_by_name("int64")
 OBJECT_REF = BP.get_object_reference_type(u.Object.static_class())
 ACTOR_REF = BP.get_object_reference_type(u.Actor.static_class())
-FUNCTIONS = ("ApplyLayoutRow", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS
+FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
+# #2885: the last accepted snapshot, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE: written with every
+# applied state, applied at start before the first server answer, replaced by the next one). It lives in the save's
+# shared settings (BFL_LundenSave GetSetting/SetSetting), so a game started without the launcher's bridge shows it.
+LAYOUT_CACHE = "FurnitureLayoutCache"
 # #2339's plant, #2647's wall pieces without lamps (winerack, string shelf, painting, pineapple mirror) and the TV bench
 # with the TV on it, #2845's seats, beds, tables, lamps, chests of drawers, the display cabinet, the wardrobe and the vanity with their mirrors,
 # desks, plants, hooks, racks, the smart speakers, the bedrooms' wall TVs, the laptop, the SYMFONISK speakers and the basketball holder (their places to sit and lie, tops, the things on and in
@@ -132,6 +136,7 @@ def build_graphs(bp):
     pp.variables(bp, {
         "FurnitureId": pp.STRING, "FurnitureActor": ACTOR_REF, "LayoutAsset": OBJECT_REF,
         "LayoutTable": pp.NAME, "LastPacket": pp.STRING, "PieceRevision": REVISION,
+        "LayoutCacheRead": pp.BOOL, "LastFabricCache": pp.STRING,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES, **seats.VARIABLES,
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
@@ -162,13 +167,41 @@ def build_graphs(bp):
     g.run(ME + "FollowLamps")
     g.run(ME + "FollowSeats")
 
+    g, p = pp.function(bp, "ApplyLayoutPacket", [("Packet", pp.STRING)])
+    row, _, _ = g.loop(split(g, p["Packet"], "\n"))
+    # The hub reads the launcher's snapshot once and offers every row to every piece (#2647).
+    receiver, _, _ = g.loop(g.get("Receivers"))
+    g.run(ME + "ApplyLayoutRow", target=receiver, Row=row)
+
+    # #2885: once, before the bridge's snapshot, the cached one; each row still applies only when its revision is newer.
+    g, _ = pp.function(bp, "RestoreLayoutCache")
+    g.branch(g.op("Not_PreBool", A=g.get("LayoutCacheRead")))
+    g.set("LayoutCacheRead", True)
+    cached = g.node_of(fabric.SAVE_LIBRARY + "GetSetting", Key=LAYOUT_CACHE)
+    g.branch(pp.out(cached, "Found"))
+    g.set("LastPacket", pp.out(cached, "Value"))
+    g.run(ME + "ApplyLayoutPacket", Packet=pp.out(cached, "Value"))
+
+    # #2885: the hub also keeps the launcher's accepted material packet (the receivers apply it, SyncFabric).
+    g, p = pp.function(bp, "CacheFabricPacket", [("Folder", pp.STRING)])
+    path = network.join(g, [p["Folder"], "/furniture-materials.csv"])
+    g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=path))
+    table = g.get("LayoutTable")
+    g.branch(g.pure(T + "ImportTableFromCSVFile", TableId=table, Filename=path))
+    packet = g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet")
+    g.branch(g.op("Not_PreBool", A=string_eq(g, packet, g.get("LastFabricCache"))))
+    g.set("LastFabricCache", packet)
+    g.run(fabric.SAVE_LIBRARY + "SetSetting", Key=fabric.CACHE_KEY, Value=packet)
+
     g, _ = pp.function(bp, "SyncFurnitureLayout")
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
     g.branch(g.pure(K + "IsValid", Object=pawn))
+    g.run(ME + "RestoreLayoutCache")
     connection = network.component(g, pawn, network.COMPONENT)
     folder = g.get("SessionPath", pp.class_path(network.COMPONENT), connection)
     g.branch(g.op("Not_PreBool", A=network.empty(g, folder)))
     g.run(NET + "WritePacket", target=connection, Packet="furniture")
+    g.run(ME + "CacheFabricPacket", Folder=folder)
     path = network.join(g, [folder, "/furniture.csv"])
     g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=path))
     table = g.get("LayoutTable")
@@ -176,10 +209,8 @@ def build_graphs(bp):
     packet = g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet")
     g.branch(g.op("Not_PreBool", A=string_eq(g, packet, g.get("LastPacket"))))
     g.set("LastPacket", packet)
-    row, _, _ = g.loop(split(g, packet, "\n"))
-    # The hub reads the launcher's snapshot once and offers every row to every piece (#2647).
-    receiver, _, _ = g.loop(g.get("Receivers"))
-    g.run(ME + "ApplyLayoutRow", target=receiver, Row=row)
+    g.run(fabric.SAVE_LIBRARY + "SetSetting", Key=LAYOUT_CACHE, Value=packet)
+    g.run(ME + "ApplyLayoutPacket", Packet=packet)
 
     edits.build_request(bp)
     preview.visibility(bp)

@@ -19,7 +19,11 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "FabricRow", "SelectFabric", "ConfirmFabric",
-             "SyncFabric")
+             "ApplyFabricPacket", "RestoreFabricCache", "SyncFabric")
+# #2885: the last accepted material packet, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE) in the
+# save's shared settings (BFL_LundenSave GetSetting/SetSetting); the hub writes it (furniture_layout.py CacheFabricPacket)
+SAVE_LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave") + ":"
+CACHE_KEY = "FurnitureMaterialsCache"
 VARIABLES = {
     "FabricActor": ACTOR, "FabricId": pp.STRING, "FabricSurface": pp.STRING, "FabricLabels": pp.STRING,
     "FabricMaterials": pp.BP.get_map_type(pp.STRING, MATERIAL),
@@ -32,7 +36,7 @@ VARIABLES = {
     "FabricSlotMeshes": pp.array(MESH), "FabricSlotElements": pp.array(pp.INT), "FabricSlotOf": pp.array(pp.INT),
     "FabricSlotKeys": pp.array(pp.STRING),
     "FabricKnown": pp.BOOL, "FabricChoice": pp.STRING, "FabricPreview": pp.STRING,
-    "FabricRevision": I64, "FabricBase": I64,
+    "FabricRevision": I64, "FabricBase": I64, "FabricCacheRead": pp.BOOL,
 }
 INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases",
                    "FabricLabelSets", "FabricMeshes", "FabricIds", "FabricSurfaces", "FabricCatalogues", "FabricLow",
@@ -178,18 +182,8 @@ def build(bp):
     g.run(ME + "SetFabric", Choice=g.get("FabricPreview"))
     g.run(ME + "Notice", Text="Tygvalet visas lokalt. E sparar det.")
 
-    g, _ = pp.function(bp, "SyncFabric")
-    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("FabricMeshes")), B=0))
-    transport = connection(g)
-    g.branch(g.pure(K + "IsValid", Object=transport))
-    session = g.get("SessionPath", pp.class_path(network.COMPONENT), transport)
-    g.branch(g.op("Not_PreBool", A=network.empty(g, session)))
-    path = network.join(g, [session, "/furniture-materials.csv"])
-    g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=path))
-    table = g.get("LayoutTable")
-    g.branch(g.pure(T + "ImportTableFromCSVFile", TableId=table, Filename=path))
-    packet = g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet")
-    lines = local_value(g, "Lines", pp.array(pp.STRING), split(g, packet, "\n"))
+    g, p = pp.function(bp, "ApplyFabricPacket", [("Packet", pp.STRING)])
+    lines = local_value(g, "Lines", pp.array(pp.STRING), split(g, p["Packet"], "\n"))
     g.branch(string_eq(g, g.item(lines, 0), "1"))
     g.set("FabricKnown", True)
     line, _, _ = g.loop(lines)
@@ -210,3 +204,25 @@ def build(bp):
     g.branch(network.empty(g, g.get("FabricPreview")))
     g.run(ME + "SetFabricOn", Index=row, Choice=g.item(entries, 2))
     g.fork(active, 1500).run(ME + "SetFabricOn", Index=row, Choice=g.item(entries, 2))
+
+    # #2885: a game started without the launcher's snapshot shows the last accepted choices first (src/rearrange.js
+    # applies its cache before the first /furniture answer); a newer surface revision from the bridge replaces them.
+    g, _ = pp.function(bp, "RestoreFabricCache")
+    g.branch(g.op("Not_PreBool", A=g.get("FabricCacheRead")))
+    g.set("FabricCacheRead", True)
+    cached = g.node_of(SAVE_LIBRARY + "GetSetting", Key=CACHE_KEY)
+    g.branch(pp.out(cached, "Found"))
+    g.run(ME + "ApplyFabricPacket", Packet=pp.out(cached, "Value"))
+
+    g, _ = pp.function(bp, "SyncFabric")
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("FabricMeshes")), B=0))
+    g.run(ME + "RestoreFabricCache")
+    transport = connection(g)
+    g.branch(g.pure(K + "IsValid", Object=transport))
+    session = g.get("SessionPath", pp.class_path(network.COMPONENT), transport)
+    g.branch(g.op("Not_PreBool", A=network.empty(g, session)))
+    path = network.join(g, [session, "/furniture-materials.csv"])
+    g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=path))
+    table = g.get("LayoutTable")
+    g.branch(g.pure(T + "ImportTableFromCSVFile", TableId=table, Filename=path))
+    g.run(ME + "ApplyFabricPacket", Packet=g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet"))
