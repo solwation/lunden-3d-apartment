@@ -59,6 +59,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 COLOUR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
+PROUD = 1.0  # cm: the panel's pick box stands out of the door's use box (as the laundry panel's, *guess*)
 SAVE_EVERY = 3.0  # s: how often a running programme's time left is written (the web saves on every change; *guess*, as the laundry)
 KINDS = {"lower": 1, "upper": 2, "tray": 3}  # the hand's slot → rack kind (0: not the dishwasher)
 GOAL = ("resetKitchen", "dishes")  # src/tasks.js: the 'dishwasher' event with something washed
@@ -513,7 +514,9 @@ def read_spec(measurements):
              if i.get("store", {}).get("type") in type_kind]
     if not items or len(items) > 30:
         raise RuntimeError(f"Expected the kitchen's washable things (a bit each), got {len(items)}")
-    spec.update(slotKinds=kinds, items=items, doorSeconds=rows[spec["door"]]["seconds"])
+    pick = rows[spec["door"]]["pick"]
+    spec.update(slotKinds=kinds, items=items, doorSeconds=rows[spec["door"]]["seconds"],
+                doorFace=[list(pick["centre"]["unreal"]), list(pick["halfCm"])])
     return spec
 
 
@@ -537,8 +540,12 @@ def build_level(cls, spec, signature):
     normal = spec["normal"]
     axis = max(range(3), key=lambda k: abs(normal[k]))
     centre, half = list(panel["centre"]), [max(1.0, h) for h in panel["halfCm"]]
-    centre[axis] += 0.5 * (1 if normal[axis] > 0 else -1)  # (reaches out of the door's face, so the view trace meets it first)
-    half[axis] += 0.5
+    # the box reaches PROUD cm out of the door's own use box (the door is shut at the level start), so the view trace meets
+    # the panel before the door
+    sign = 1 if normal[axis] > 0 else -1
+    (door_centre, door_half) = spec["doorFace"]
+    back, front = centre[axis] - sign * half[axis], door_centre[axis] + sign * (door_half[axis] + PROUD)
+    centre[axis], half[axis] = (back + front) / 2, abs(front - back) / 2
     pick = visibility_pick(actors, actor, "Dishwasher panel", "dishwasher:panel", centre, half)
     light = light_material(signature)
 
