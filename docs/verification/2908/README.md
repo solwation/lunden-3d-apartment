@@ -14,9 +14,10 @@ visible in `unreal-wash.png` / `unreal-dry.png`).
 
 ## Checks
 
-- `check-export.mjs --dir` on the export of `91053882`: current (74 files, 12413 nodes); it includes
-  `interaction.hallCare` (#2899) and `interaction.handWash`.
-- `build_handwash.py` and `--check`, `build_hand.py --check` pass (Windows checkout at `91053882`, l1007 re-imported).
+- `check-export.mjs --dir` on the export of `9e7891db` (on #2900's `731cb4e49`): current (74 files, 12418 nodes); it
+  includes `interaction.hallCare` (#2899), `interaction.mess` (#2900) and `interaction.handWash`.
+- `build_handwash.py` and `--check`, `build_hand.py` and `--check` pass (Windows checkout at `9e7891db`, l1007
+  re-imported); `build_hand.py` leaves #2900's `BPC_LundenHand` unchanged.
 - `tests/test_handwash.py` (PIE on `L_Lunden`, normal E presses, `-WithRhi -WithSound`, off screen): 21/21,
   `result.json`:
   - at a shut basin tap E turns it on and washes nothing; at the running tap E washes and the tap keeps running
@@ -31,7 +32,8 @@ visible in `unreal-wash.png` / `unreal-dry.png`).
 
 ## Pictures
 
-The same eye in both versions: `web-shots.cjs` reads the Unreal camera from `result.json`.
+The same eye in both versions: `web-shots.cjs` reads the Unreal camera from `result.json` (the web pictures were taken
+from the previous, identical PIE run's poses).
 
 | | Web | Unreal |
 |---|---|---|
