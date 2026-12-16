@@ -23,7 +23,11 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    measuring state without activating the existing use target.
 8. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
 9. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
-   saved settings (the manual level Låg and the 30 FPS target among them) are applied again at start.
+   saved settings (the manual level Låg, the 30 FPS target and Fönster among them) are applied again at start.
+#3136 (in 4): Skärm switches Fönster -> Helskärm -> Fönster through its buttons (GetFullscreenMode, graphics.window and
+graphics.resolution, the marked button); ResolutionAfter picks from the full-screen modes in Helskärm and from the
+window sizes in Fönster, and Upplösning in Fönster steps through the window sizes; a window changed outside the menu
+(as F11 / Alt+Enter, set on GameUserSettings here) is saved by SyncWindowChoice and shown by RefreshLabels.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
 Writes Saved/ui-result.json and logs LUNDEN_UI_TEST lines, then LUNDEN_UI_TEST_OK. Both sessions run on one isolated
@@ -262,6 +266,72 @@ def ui_test():
             on = fill(m.get_editor_property("SegmentOn"))
             return [n for n in [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60"]
                     if fill(m.get_editor_property(n).get_editor_property("widget_style")) == on]
+
+        def listed(found):
+            """A Kismet resolution list as Python gives it ((ok, list), list or None) as [[w, h], ...]."""
+            if isinstance(found, tuple):
+                found = found[-1]
+            return [[r.x, r.y] for r in (found or [])]
+
+        def first(found):
+            return found[0] if isinstance(found, tuple) else found
+
+        def window_choice(gus):
+            """#3136 Skärm: Fönster -> Helskärm -> Fönster through the buttons, the resolution list that follows the mode,
+            and the window changed outside the menu (as F11 / Alt+Enter do) saved by SyncWindowChoice and shown."""
+            m = state["menu"]
+            lib = u.get_default_object(u.load_class(None, "/Game/Lunden/UI/BFL_LundenSettings.BFL_LundenSettings_C"))
+            fill = lambda style: style.get_editor_property("normal").get_editor_property("tint_color").export_text()  # noqa: E731
+            on = fill(m.get_editor_property("SegmentOn"))
+
+            def marks():
+                return [n for n in ("BtnWindow0", "BtnWindow1") if fill(m.get_editor_property(n).get_editor_property("widget_style")) == on]
+
+            windows = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
+            fulls = listed(u.SystemLibrary.get_supported_fullscreen_resolutions())
+            desktop = gus.get_desktop_resolution()
+            rows = []
+            for name in ("BtnWindow1", "BtnWindow0", "BtnWindow1"):
+                click(name)
+                yield from frames(2)
+                size = gus.get_screen_resolution()
+                rows.append({"button": name, "mode": str(gus.get_fullscreen_mode()), "resolution": [size.x, size.y],
+                             "saved": [setting("graphics.window"), setting("graphics.resolution")], "marks": marks(),
+                             "label": label(m.get_editor_property("BtnResolutionLabel"))})
+            after_full = first(lib.call_method("ResolutionAfter", (desktop, False, state["game"])))
+            after_window = first(lib.call_method("ResolutionAfter", (desktop, True, state["game"])))
+            gus.set_fullscreen_mode(u.WindowMode.WINDOWED_FULLSCREEN)  # as F11 leaves it
+            synced = [first(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
+            m.call_method("RefreshLabels")
+            synced += [marks(), first(lib.call_method("SyncWindowChoice", (False, state["game"])))]
+            gus.set_fullscreen_mode(u.WindowMode.WINDOWED)  # F11 again
+            synced += [first(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
+            m.call_method("RefreshLabels")
+            synced.append(marks())
+            out = {"desktop": [desktop.x, desktop.y], "windowSizes": windows, "fullscreenModes": fulls, "rows": rows,
+                   "nextFull": [after_full.x, after_full.y], "nextWindow": [after_window.x, after_window.y], "sync": synced}
+            u.log("LUNDEN_UI_TEST window " + json.dumps(out, ensure_ascii=False))
+            problems = []
+            want = [("WINDOWED", "windowed", ["BtnWindow1"]), ("WINDOWED_FULLSCREEN", "fullscreen", ["BtnWindow0"]),
+                    ("WINDOWED", "windowed", ["BtnWindow1"])]
+            for row, (mode, saved, marked) in zip(rows, want):
+                text = f"{row['resolution'][0]}x{row['resolution'][1]}"
+                if mode not in row["mode"].upper() or row["saved"] != [saved, text] or row["marks"] != marked \
+                        or not row["label"].endswith(text):
+                    problems.append(f"{row['button']}: {row}, want {mode}/{saved}/{marked}")
+            if windows and rows[0]["resolution"] not in windows:
+                problems.append(f"Fönster is not a convenient window size: {rows[0]['resolution']} not in {windows}")
+            if rows[1]["resolution"] != [desktop.x, desktop.y]:
+                problems.append(f"Helskärm is not the desktop size: {rows[1]['resolution']}")
+            if fulls and [after_full.x, after_full.y] not in fulls:
+                problems.append(f"Helskärm's next resolution {after_full} is not a full-screen mode")
+            if windows and [after_window.x, after_window.y] not in windows:
+                problems.append(f"Fönster's next resolution {after_window} is not a window size")
+            if synced != [True, "fullscreen", ["BtnWindow0"], False, True, "windowed", ["BtnWindow1"]]:
+                problems.append(f"the window changed outside the menu was not saved and shown: {synced}")
+            if problems:
+                raise RuntimeError("Skärm: " + "; ".join(problems))
+            return out
 
         def auto_regulator():
             """#2525: Auto's regulator with synthetic frame times, in one Python step (no real frame in between)."""
@@ -780,9 +850,12 @@ def ui_test():
                         raise RuntimeError(f"Resolution {size} from {start_mode}: {actual_mode}, want {wanted}")
                 gus.set_fullscreen_mode(original_window_mode)
                 u.log("LUNDEN_UI_TEST windows resolution modes passed")
+        result["window"] = window = yield from window_choice(gus)
         click("BtnResolution")
         resolution = gus.get_screen_resolution()
         window_mode = gus.get_fullscreen_mode()
+        if window["windowSizes"] and ([resolution.x, resolution.y] not in window["windowSizes"] or window_mode != u.WindowMode.WINDOWED):
+            raise RuntimeError(f"Upplösning in Fönster: {resolution}, {window_mode} (want one of {window['windowSizes']})")
         desktop_after_click = gus.get_desktop_resolution()
         click("BtnFps")
         yield from frames(2)
@@ -837,7 +910,7 @@ def ui_test():
         yield from frames(2)
         look = state["pawn"].get_editor_property("LookDegrees")
         invert = state["input"].has_mapping_context(u.load_object(None, IMC_INVERT))
-        stored = {k: setting(k) for k in ("graphics.mode", "graphics.quality", "graphics.fps", "graphics.resolution", "hud.fps", "hud.map", "mouse.sensitivity",
+        stored = {k: setting(k) for k in ("graphics.mode", "graphics.quality", "graphics.fps", "graphics.resolution", "graphics.window", "hud.fps", "hud.map", "mouse.sensitivity",
                                           "mouse.invertY", "audio.master", "audio.music", "audio.effects")}
         result["settings"] = {"qualityBefore": before, "qualityAfterOneClick": after_click, "quality": quality,
                               "resolution": [resolution.x, resolution.y], "windowMode": str(window_mode),
@@ -874,6 +947,7 @@ def ui_test():
         gus.set_overall_scalability_level(4)
         other_size = (800, 600) if (resolution.x, resolution.y) == (1024, 768) else (1024, 768)
         gus.set_screen_resolution(u.IntPoint(*other_size))
+        gus.set_fullscreen_mode(u.WindowMode.WINDOWED_FULLSCREEN)  # #3136: only the save brings Fönster back
         gus.apply_settings(False)
         yield from session()
         pawn, hud = state["pawn"], state["hud"]
@@ -900,7 +974,7 @@ def ui_test():
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
                 or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \
-                or abs(back["autoBudget"] - 1 / 30) > 1e-9:
+                or abs(back["autoBudget"] - 1 / 30) > 1e-9 or back["windowMode"] != want["windowMode"]:
             raise RuntimeError(f"Settings after the restart: {back}, want {want}")
         yield from stop()
         (SAVED / "ui-result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

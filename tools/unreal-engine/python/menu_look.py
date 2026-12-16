@@ -568,6 +568,8 @@ class Look:
         self.section(options, "Bildmål", (0, 6, 0, 2))
         self.segments(options, [(f"BtnTarget{fps}", f"{fps} FPS", 1) for fps in sorted(targets)])
         self.text(options, "", 12, NOTE, line=1.3, wrap=DIALOG_WIDTH - 70, box="QualityNote", pad=(0, 0, 0, 8))
+        self.section(options, "Skärm", (0, 0, 0, 2))  # #3136
+        self.segments(options, [("BtnWindow0", "Helskärm", 1), ("BtnWindow1", "Fönster", 1)])
         self.menu_button("BtnResolution", options, "Upplösning", "Byt till nästa storlek som skärmen klarar")
         self.menu_button("BtnFps", options, "Visa bildfrekvens", "Antal bilder per sekund uppe till vänster")
         self.menu_button("BtnMap", options, "Visa minikarta", "Kartan över lägenheten medan du spelar")
