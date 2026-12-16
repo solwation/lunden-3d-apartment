@@ -834,8 +834,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const skip = (why) => { skipped[why] = (skipped[why] ?? 0) + 1; };
   const box = new THREE.Box3(), centre = new THREE.Vector3(), hiddenProbe = new THREE.Matrix4();
   const visibleBox = (o) => { // world box of the visible, exported meshes under o
-    const b = new THREE.Box3();
-    o.traverseVisible((m) => { if (m.isMesh && !webOnly(m)) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    const b = new THREE.Box3(); // (#2908: without the kitchen towel on the oven door, so the door keeps its id, zone and level)
+    o.traverseVisible((m) => { if (m.isMesh && !webOnly(m) && !m.userData.kitchenTowel) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       if (m.isInstancedMesh) { if (!m.boundingBox) m.computeBoundingBox(); b.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld)); }
       else b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
     return b;
