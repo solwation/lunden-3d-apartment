@@ -15,8 +15,12 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  held: a sip of LIFE.drink.sip ml from the glass in the hand ("Dricksglaset är tomt"); a milk sip leaves a
                  film, so the glass becomes dirty (BPC_LundenDishes.Soil, #2651).
   UpdateDrinks() every frame: each glass shows the milk level nearest its amount, hidden while the glass is (a pocket).
+  TickMilk() every frame (#2912, src/milk.js wasteKind / discard / idle): the empty carton carries the actor tag
+                 waste:package, so BP_LundenWaste takes it into Förpackningar; a thrown carton (BP_LundenWaste tags it
+                 waste:thrown, the hand sends it home) is away: hidden and out of reach, full again, until the fridge
+                 door is next opened after being shut, when it stands on its shelf.
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
-null) and l1007.drinks.<glass id> (ml of milk; missing = empty). Återställ hemmet clears KitchenValues: a full carton and
+null), l1007.drinks.away (1 while thrown away; missing = 0) and l1007.drinks.<glass id> (ml of milk; missing = empty). Återställ hemmet clears KitchenValues: a full carton and
 empty glasses, as the web's restock. The hand's own save keeps the carton's place. Build before build_hand.py.
 """
 
@@ -29,7 +33,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
-from build_pilot_doors import attach  # noqa: E402
+from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 import coffee_milk  # noqa: E402
 
@@ -53,8 +57,14 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "MilkFull": pp.REAL, "GlassCap": pp.REAL, "PourMl": pp.REAL, "SipMl": pp.REAL, "SipSeconds": pp.REAL,
              "Steps": pp.INT, "EmptyText": pp.STRING, "FullText": pp.STRING, "CupFullText": pp.STRING, "DrainedText": pp.STRING,
              "LastRefusal": pp.STRING, "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSip": pp.REAL, "Sips": pp.INT,
-             "Pours": pp.INT, "Found": pp.INT, "Got": pp.REAL, "Shown": pp.INT}
-FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld")
+             "Pours": pp.INT, "Found": pp.INT, "Got": pp.REAL, "Shown": pp.INT,
+             # #2912: the thrown-away carton and the fridge door that brings it back
+             "FridgeTag": pp.NAME, "Fridge": ACTOR, "Away": pp.BOOL, "FridgeWas": pp.BOOL, "Discards": pp.INT,
+             "Restocks": pp.INT}
+FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
+             "FridgeOpen", "ShowCarton", "TickMilk")
+PACKAGE, THROWN = "waste:package", "waste:thrown"  # build_waste.py's waste hook and its mark on a thrown thing
+TAGS = "/Script/Engine.Actor"
 
 
 def merge(g, pins, y):
@@ -87,6 +97,22 @@ def key_of(g, glass_id):
 
 def build_functions(bp, me):
     pp.variables(bp, {"Hand": pp.BP.get_object_reference_type(u.load_class(None, HAND))})
+    door_class = u.load_class(None, DOOR)
+    # FridgeOpen() -> Open: the fridge door's state (its TargetOpen; false until found)
+    g, _ = pp.function(bp, "FridgeOpen", [], [("Open", pp.BOOL)])
+    missing = g.branch(valid(g, g.get("Fridge")))
+    typed = g.cast(g.get("Fridge"), ["CastToActor"], u.Actor.static_class(), door_class)
+    g.ret(Open=g.get("TargetOpen", door_class.get_path_name(), typed))
+    g.fork(missing, 300).ret(Open=False)
+
+    # ShowCarton(): the carton's parts hidden and its grab box out of reach while it is away (Milk.discard: not visible)
+    g, _ = pp.function(bp, "ShowCarton")
+    g.branch(valid(g, g.get("Carton")))
+    g.run("Actor:SetActorEnableCollision", target=g.get("CartonBox"), bNewActorEnableCollision=g.op("Not_PreBool", A=g.get("Away")))
+    part, _, _ = g.loop(g.pure("Actor:GetAttachedActors", target=g.get("Carton"), result="OutActors", bResetArray=True,
+                               bRecursivelyIncludeAttachedActors=True))
+    g.branch(g.op("NotEqual_ObjectObject", A=part, B=g.get("CartonBox")))
+    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=g.get("Away"))
     # Refuse(Text): the web's blocked action (its prompt text; Unreal has no refusal line yet, #2874), kept for tests
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
@@ -110,6 +136,9 @@ def build_functions(bp, me):
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=found), B=0))
     g.set("CartonBox", g.item(found, 0))
     g.set("Carton", g.pure("Actor:GetAttachParentActor", target=g.get("CartonBox")))
+    fridges = g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=g.get("FridgeTag"))
+    g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=fridges), B=0))
+    g.set("Fridge", g.item(fridges, 0))
     g.run(A + "Array_Clear", TargetArray=g.get("GlassBoxes"))
     g.run(A + "Array_Clear", TargetArray=g.get("Glasses"))
     tag, _, done = g.loop(g.get("GlassTags"))
@@ -129,6 +158,10 @@ def build_functions(bp, me):
     milk = g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + "milk")
     g.set("MilkMl", g.op("FClamp", Value=g.op("SelectFloat", A=pp.out(milk, "Value"), B=g.get("MilkFull"), bPickA=pp.out(milk, "ReturnValue")),
                          Min=0, Max=g.get("MilkFull")))
+    # #2912: thrown away (Milk.loadKeep away): hidden until the fridge is next opened after being shut
+    g.set("Away", g.op("Greater_DoubleDouble", A=pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + "away"), "Value"), B=0.5))
+    g.set("FridgeWas", pp.out(g.run(me + "FridgeOpen"), "Open"))
+    g.run(me + "ShowCarton")
     glass, k, done = g.loop(g.get("Glasses"))
     g.run("Actor:K2_AttachToActor", target=g.item(g.get("LiquidRoots"), k), ParentActor=glass, LocationRule="SnapToTarget",
           RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
@@ -145,6 +178,7 @@ def build_functions(bp, me):
     g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
     values = g.get("KitchenValues", SAVE, saved)
     g.run(MAP + "Map_Add", TargetMap=values, Key=KEY + "milk", Value=g.get("MilkMl"))
+    g.run(MAP + "Map_Add", TargetMap=values, Key=KEY + "away", Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("Away")))
     ident, k, done = g.loop(g.get("GlassIds"))
     g.run(MAP + "Map_Add", TargetMap=values, Key=key_of(g, ident), Value=g.item(g.get("GlassMl"), k))
     g = g.fork(done, 500)
@@ -171,6 +205,38 @@ def build_functions(bp, me):
     index = g.op("Subtract_IntInt", A=g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=k, B=g.get("Steps")), B=level), B=1)
     hide = g.op("BooleanOR", A=hide_all, B=g.op("NotEqual_IntInt", A=level, B=g.get("Shown")))
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Levels"), index), bNewHidden=hide)
+
+    # TickMilk(): the empty carton is package waste; thrown, it is away until the fridge is opened again (src/milk.js)
+    g, _ = pp.function(bp, "TickMilk")
+    g.branch(both(g, g.get("Loaded"), valid(g, g.get("Carton"))))
+    tags = lambda h: h.get("Tags", TAGS, h.get("Carton"))  # noqa: E731
+    # thrown into a bin (Milk.discard): a full carton again, away (out of sight and reach) until the fridge opens
+    kept = g.branch(g.pure("Actor:ActorHasTag", g.get("Carton"), Tag=THROWN))
+    g.run(A + "Array_RemoveItem", TargetArray=tags(g), Item=THROWN)
+    g.run(A + "Array_RemoveItem", TargetArray=tags(g), Item=PACKAGE)
+    g.set("Away", True)
+    g.set("MilkMl", g.get("MilkFull"))
+    g.set("FridgeWas", pp.out(g.run(me + "FridgeOpen"), "Open"))
+    g.set("Discards", g.op("Add_IntInt", A=g.get("Discards"), B=1))
+    g.run(me + "ShowCarton")
+    g.run(me + "SaveDrinks")
+    g = merge(g, [g.exec, kept], 400)
+    # Milk.wasteKind: 'package' once empty (ml <= 0.5), else none
+    full = g.branch(both(g, g.op("LessEqual_DoubleDouble", A=g.get("MilkMl"), B=0.5), g.op("Not_PreBool", A=g.get("Away"))))
+    g.run(A + "Array_AddUnique", TargetArray=tags(g), NewItem=PACKAGE)
+    f = g.fork(full, 600)
+    f.run(A + "Array_RemoveItem", TargetArray=tags(f), Item=PACKAGE)
+    g = merge(g, [g.exec, f.exec], 800)
+    # Milk.idle: back on its shelf the next time the fridge is opened after being shut
+    g.branch(g.get("Away"))
+    open_ = pp.out(g.run(me + "FridgeOpen"), "Open")
+    later = g.branch(both(g, open_, g.op("Not_PreBool", A=g.get("FridgeWas"))))
+    g.set("Away", False)
+    g.set("Restocks", g.op("Add_IntInt", A=g.get("Restocks"), B=1))
+    g.run(me + "ShowCarton")
+    g.run(me + "SaveDrinks")
+    g = merge(g, [g.exec, later], 1000)
+    g.set("FridgeWas", open_)
 
     # UseDrinks(Hit, Held, HasHeld) -> Used: the carton in the hand aimed at a glass standing out pours (dishes.js pourIn)
     g, p = pp.function(bp, "UseDrinks", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
@@ -298,6 +364,7 @@ def build_blueprint():
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
     pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "UpdateDrinks")
+    g.run(me + "TickMilk")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Found": -1, "NextSip": -1.0}.items():
@@ -361,7 +428,7 @@ def build_level(cls, spec):
         "GlassCap": float(spec["glass"]["ml"]), "PourMl": float(spec["pourMl"]), "SipMl": float(spec["sipMl"]),
         "SipSeconds": float(spec["sipSeconds"]), "Steps": int(spec["steps"]), "EmptyText": spec["texts"]["empty"],
         "FullText": spec["texts"]["full"], "DrainedText": spec["texts"]["drained"],
-        "CupFullText": coffee_milk.config()["fullText"],
+        "CupFullText": coffee_milk.config()["fullText"], "FridgeTag": u.Name("interact:" + spec["fridgeDoor"]),
     }
     for name, value in values.items():
         drinks.set_editor_property(name, value)

@@ -11,7 +11,7 @@ Restavfall; a part index is bin * 3 + kind):
                  called by BPC_LundenHand.TryUse after the drinks (waste_hand.py). At a bin, with waste in the hand (a thing
                  with the actor tag `waste:<kind>`, the hook for the empty milk carton #2912 and later waste): into the bin
                  ("Det där ska inte slängas", "Sätt i en ny påse först", "Det där → Matavfall" while LIFE.rules.strictSorting,
-                 the bin's fullText); Gone = the hand sends the thing home. With a free hand: a bin with something in it is
+                 the bin's fullText); Gone = the hand sends the thing home, which now carries the tag waste:thrown (#2912). With a free hand: a bin with something in it is
                  tied up (tieBag: the bin's amount and parts move into that sort's bag, which the hand takes; the bin is left
                  without a bag), a bin without a bag gets a new one off the roll (newBag). At a drop-off container: only a
                  bag ("Bara soppåsar här"), in its own category's container while sorting is strict; the bag is emptied
@@ -199,6 +199,9 @@ def build_functions(bp, me, spec):
     index = part(g, g.get("Bin"), g.get("Kind"))
     put(g, "Parts", index, g.op("Add_DoubleDouble", A=at(g, "Parts", part(g, g.get("Bin"), g.get("Kind"))), B=1.0))
     g.set("Throws", g.op("Add_IntInt", A=g.get("Throws"), B=1))
+    # #2912: the thrown thing is marked waste:thrown, so its owner can react (BP_LundenDrinks: the empty carton is gone
+    # until the fridge is next opened, then a full one stands on its shelf); others ignore the tag
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Tags", "/Script/Engine.Actor", p["Held"]), NewItem="waste:thrown")
     g.run(me + "SaveWaste")
     g.run(me + "ShowBins")
     g.ret(Used=True, Gone=True)
