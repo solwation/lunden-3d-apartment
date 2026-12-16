@@ -1625,8 +1625,22 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
   opacity 0.35) instead of the milk's own material (`ShowKind`). The builder reads `LIFE.drink.fill` and
   `DRINKS.water` from `src/config.js` and fails when the transcribed `fillWater`/`pourOut`/`drink` bodies of
   `src/dishes.js` change (`TRANSCRIBED`). Results: [docs/verification/2914/](../verification/2914/README.md).
-- **Not ported** (child issues of #2641): the pour, fill and sip animations and sounds, the "Drick" hint, the beer cans
-  and other fridge drinks. `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
+- **Pour, sip and hint line (#2915, `drinks_motion.py`).** E with the carton on a glass is now a job of `LIFE.drink.pour`
+  s (`StartPour`/`TickPour`, `pourIn` animate): the level rises from what the glass held to what it will hold, and the
+  milk leaves the carton at the end (the carton out of the hand first: nothing changes; another E meanwhile is taken).
+  The held carton eases to `DRINKS.tilt` and back as `Milk.tick` (`TickTilt`, rate 8/s, about the view's axis: the
+  web's +z is Unreal's -Roll), also for a pour into a coffee cup (whose milk still lands at once). `sfx.pour` plays at
+  the glass or cup (the coffee's baked `SW_LundenCoffeePour`, faded out after the pour). A sip (the amount still taken
+  at the click; the web's lands 0.3 s later) lifts the held glass to the mouth and tips it over `LIFE.drink.seconds`
+  (`TickSip`: offset (-0.12, 0.13, 0.16) m and rotation.x + 1.1 rad times sin(pi k), the camera's frame), with `sfx.gulp`
+  at k = 0.5 (`SW_LundenDrinksGulp`, `turbo_audio.bake_gulp`'s transcription, baked by the drinks builder because the
+  turbo builds after it). `WBP_LundenDrinksHint` (created by the drinks actor, `UpdateHint`; `HintWords` for tests) is
+  the web's prompt row for the drinks: "Hälla mjölk i dricksglaset … N %" / "Dricka … N %" during a job, a refusal for
+  2 s after E or a click (#2874's general refusal line does not exist yet), with the carton aimed at a glass "Tryck E
+  för att hälla mjölk i dricksglaset" or its reason ("Mjölken är slut", "Häll ut vattnet först", "Dricksglaset är
+  fullt"), with a glass in the hand "Klicka för att dricka" (the pad's X / RT while the pad was used last). The builder
+  reads `LIFE.drink.pour` and `DRINKS.tilt` from `src/config.js`. Results: [docs/verification/2915/](../verification/2915/README.md).
+- **Not ported** (child issues of #2641): the tap fill's sound, the beer cans and other fridge drinks. `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
   milk for water too; E never reaches it with a drink in the glass, since the drinks actor pours it out first.
 
 ```text
@@ -1638,6 +1652,7 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
 run-python.ps1 tools/unreal-engine/python/build_waste.py, then build_drinks.py   (#2912: the drinks read the waste's Throws)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_milk_waste             (#2912: the carton thrown and restocked)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks_water           (#2914: tap water, pouring out, the refusals)
+(#2915: build_drinks.py after build_coffee.py: the pour plays SW_LundenCoffeePour; test_drinks checks the pour, the sip and the hint line)
 ```
 
 ### Milk in coffee cups (#2913)

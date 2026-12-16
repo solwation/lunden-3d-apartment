@@ -33,8 +33,9 @@ spec = measurements["interaction"]["drinks"]
 carry = measurements["interaction"]["carry"]
 GLASS = spec["glasses"][0]["id"]
 GLASS_FRONT = next(i["store"]["front"] for i in carry["items"] if i["id"] == GLASS)
-WORKTOP = u.Vector(*measurements["interaction"]["hob"]["pan"]["onHob"]["location"]) + u.Vector(15, 75, 0)  # test_hob's worktop
-# (#2915: 15 cm further back than test_hob's spot: from x 430 the ray to the front edge now ends in a drawer's use box)
+WORKTOP = u.Vector(*measurements["interaction"]["hob"]["pan"]["onHob"]["location"]) + u.Vector(15, 38, 0)
+# (#2915: the worktop between the hob and the drawer under test_hob's spot: that drawer's use box (y 403-488) reaches
+# the worktop's height, so a put-down there sometimes opened the drawer instead)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
