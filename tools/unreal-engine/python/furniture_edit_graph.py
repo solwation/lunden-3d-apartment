@@ -158,7 +158,7 @@ def build_results(bp):
         y += 320
     help_text = c.fork(nxt, y)
     help_text.run(ME + "Notice", Text="Använd E för att välja eller placera. Använd vrid för att vrida, återställ för "
-                  "originalplatsen, tyg för mattans tyg eller avbryt för att lämna förhandsvisningen.")
+                  "originalplatsen, tyg för tyget på en matta eller möbel eller avbryt för att lämna förhandsvisningen.")
     idle = g.fork(rest, y + 260)
     empty = idle.branch(network.empty(idle, argument))
     idle.run(ME + "Notice", Text="Möblering är låst.")

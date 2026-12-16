@@ -44,7 +44,8 @@ import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
 import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
-import { MATERIAL_VERSION, RUG_MATERIAL_IDS, materialChoices } from '../../src/materialcatalog.js';
+import { MATERIAL_VERSION, RUG_MATERIAL_IDS, materialChoices, validMaterialChoice } from '../../src/materialcatalog.js';
+import { MATERIAL_LIBRARY } from '../../src/config.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
 import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
@@ -472,7 +473,7 @@ function materialInfo(m) {
 }
 
 /** A plain float geometry with position / normal / uv / colour and the index (no custom or quantised attributes). */
-function plainGeometry(g, keepColor) {
+function plainGeometry(g, keepColor, keepUv1 = false) {
   const out = new THREE.BufferGeometry();
   const floatCopy = (a, n) => {
     const arr = new Float32Array(a.count * n);
@@ -497,6 +498,7 @@ function plainGeometry(g, keepColor) {
   } else if (uv) {
     out.setAttribute('uv', floatCopy(uv, 2));
   }
+  if (keepUv1) out.setAttribute('uv1', floatCopy(g.getAttribute('uv1'), 2)); // #2860
   if (keepColor && g.getAttribute('color')) out.setAttribute('color', floatCopy(g.getAttribute('color'), Math.min(3, g.getAttribute('color').itemSize)));
   if (g.index) out.setIndex(new THREE.BufferAttribute(Uint32Array.from(g.index.array.slice(0, g.index.count)), 1));
   if (!out.getAttribute('normal')) out.computeVertexNormals();
@@ -1115,9 +1117,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     noteLook(m, key);
     return em;
   };
+  // #2860: meshes that carry an upholstery surface's own material keep the web's pattern channel (uv1 → TEXCOORD_1)
+  const upholsteryMeshes = new WeakSet();
   const exportGeometry = (mesh, keepColor) => {
-    const k = mesh.geometry.uuid + (keepColor ? ':c' : '');
-    if (!geoCache.has(k)) geoCache.set(k, plainGeometry(mesh.geometry, keepColor));
+    const uv1 = upholsteryMeshes.has(mesh) && !!mesh.geometry.getAttribute('uv1');
+    const k = mesh.geometry.uuid + (keepColor ? ':c' : '') + (uv1 ? ':uv1' : '');
+    if (!geoCache.has(k)) geoCache.set(k, plainGeometry(mesh.geometry, keepColor, uv1));
     return geoCache.get(k);
   };
   // a curtain or blind cloth (src/curtains.js, src/blinds.js tag the cloth with the openable it belongs to) is a textile
@@ -1299,6 +1304,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (zone.collision) tris += addCollision(root, world, zoneId, W, D, unique);
     return { root, triangles: Math.round(tris) };
   };
+  const upholstery = wanted.includes('l1007') ? upholsteryOwners(byZone.get('l1007'), upholsteryMeshes) : null; // #2860
   for (const [zoneId, list] of byZone) if (zoneId !== 'campus') roots[zoneId] = buildRoot(zoneId, list);
   lookAtom = null;
   for (const [key, byLook] of looks) {
@@ -1588,6 +1594,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));
+  if (upholstery) measurements.interaction.furnitureMaterials.upholstery = upholsteryRows(upholstery, lightsInfo); // #2860
   if (wanted.includes('gard')) {
     const { COURTYARD_CAT_ZONE, exportCourtyardCat } = await import('./export-courtyard-cat.js');
     const { exportBestiary } = await import('./export-bestiary.js');
@@ -1811,6 +1818,79 @@ function editableRugs(atoms) {
   }
   return { version: MATERIAL_VERSION, surfaces,
     source: 'src/furniture.js bindRugMaterials; src/materialcatalog.js materialChoices, RUG_MATERIAL_IDS' };
+}
+
+/** #2860: every L1007 surface of the web's `klädsel` catalogue (src/upholstery.js upholsterySurface) with the materials it
+ * owns. Its private material clones are found by applying two plain choices and keeping the materials that follow both
+ * (plain colours make no textures, so the seeded export sequence is untouched); the original is restored at once. */
+function upholsteryOwners(atoms, meshes) {
+  const out = [], probe = ['upholstery-sand', 'upholstery-olive'].map(id => materialChoices('klädsel').find(c => c.id === id));
+  for (const part of atoms) {
+    if (!part.webId) continue;
+    const surfaces = [];
+    part.object.traverse(o => { for (const s of o.userData.materialSurfaces ?? []) if (s.category === 'klädsel') surfaces.push(s); });
+    if (!surfaces.length) continue;
+    const owned = new Set(), list = [];
+    part.object.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) list.push([o, m]); });
+    for (const surface of surfaces) {
+      if (!validMaterialChoice(part.webId, surface.id, probe[0].id)) continue; // the web keeps it local too (the batman chair)
+      const original = surface.choice, follows = new Map();
+      try {
+        for (const [k, choice] of probe.entries()) {
+          surface.apply(choice.id);
+          const want = new THREE.Color(choice.color).getHex();
+          for (const [mesh, m] of list) if (m.color?.getHex() === want && !owned.has(m)) follows.set(m, (follows.get(m) ?? []).concat([[mesh, k]]));
+        }
+      } finally { surface.apply(original); }
+      const mats = [...follows].filter(([, seen]) => new Set(seen.map(([, k]) => k)).size === probe.length).map(([m]) => m);
+      for (const m of mats) owned.add(m);
+      const owners = list.filter(([, m]) => mats.includes(m)).map(([mesh]) => mesh);
+      for (const mesh of owners) meshes.add(mesh);
+      out.push({ part, surface, materials: mats, meshes: owners });
+    }
+  }
+  return out;
+}
+
+/** #2860: the exported rows of upholsteryOwners: each surface's own nodes and material keys, whether its meshes carry the
+ * pattern channel, and the `klädsel` catalogue once (plain colours in linear RGB, patterns as the web's canvas, flipped like
+ * GLTFExporter, with their repeat per metre of uv1). */
+function upholsteryRows(owners, lightsInfo) {
+  const surfaces = [];
+  for (const { part, surface, materials, meshes } of owners) {
+    const slots = [];
+    for (const m of materials) {
+      const keys = [...(lightsInfo.materialKeys?.get(m) ?? [])], nodes = [...(lightsInfo.materialNodes?.get(m) ?? [])].sort();
+      if (keys.length > 1) throw Error(`Upholstery material of ${part.webId}/${surface.id} has several keys`);
+      if (keys.length && nodes.length) slots.push({ key: keys[0], nodes });
+    }
+    if (!slots.length) continue; // nothing of it is exported (hidden or web-only)
+    surfaces.push({ id: part.webId, model: part.id, surface: surface.id, name: surface.name ?? null, piece: part.name ?? null,
+      slots, uv1: meshes.every(mesh => !!mesh.geometry.getAttribute('uv1')) });
+  }
+  const choices = [], sample = owners[0]?.surface;
+  if (!sample) throw Error('No upholstery surface in the L1007 export');
+  const original = sample.choice;
+  try {
+    for (const choice of materialChoices('klädsel')) {
+      if (choice.id === 'original') { choices.push({ id: choice.id, name: choice.name }); continue; }
+      const row = { id: choice.id, name: choice.name, color: new THREE.Color(choice.pattern ? '#ffffff' : choice.color).toArray().map(v => Math.round(v * 1e6) / 1e6), png: null, repeat: null };
+      if (choice.pattern) {
+        sample.apply(choice.id);
+        const map = owners[0].materials[0]?.map, image = map?.image;
+        if (!image?.toDataURL || map.channel !== 1) throw Error('Missing upholstery pattern ' + choice.id);
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width; canvas.height = image.height;
+        const paint = canvas.getContext('2d');
+        if (map.flipY) { paint.translate(0, canvas.height); paint.scale(1, -1); }
+        paint.drawImage(image, 0, 0);
+        Object.assign(row, { png: canvas.toDataURL('image/png').split(',')[1], repeat: [map.repeat.x, map.repeat.y] });
+      }
+      choices.push(row);
+    }
+  } finally { sample.apply(original); }
+  return { catalogue: 'klädsel', tile: MATERIAL_LIBRARY.upholsteryTile, choices, surfaces,
+    source: 'src/upholstery.js upholsterySurface; src/materialcatalog.js UPHOLSTERY_MATERIAL_CHOICES, validMaterialChoice' };
 }
 
 /** Longest side of a texture image in the GLB (#2289): the web's largest canvases are 2048 px. */

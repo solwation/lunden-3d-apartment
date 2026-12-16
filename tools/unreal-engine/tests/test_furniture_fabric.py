@@ -138,7 +138,8 @@ def test():
                     break
                 yield from wait()
             receiver, = [r for r in receivers if list(r.get_editor_property("FabricIds"))]
-            ids = list(receiver.get_editor_property("FabricIds"))
+            # #2860: the rugs are bound first; the upholstery surfaces after them have their own test
+            ids = list(receiver.get_editor_property("FabricIds"))[:list(receiver.get_editor_property("FabricCatalogues")).count("matta")]
             if sorted(ids) != sorted(exported):
                 raise RuntimeError(f"Bound rugs {ids} differ from the exported catalogue {sorted(exported)}")
             meshes = dict(zip(ids, receiver.get_editor_property("FabricMeshes")))

@@ -1,4 +1,5 @@
-"""Cook every L1007 rug's web swatches while retaining each rug's imported material inputs (#2339, #2648)."""
+"""Cook every L1007 rug's web swatches while retaining each rug's imported material inputs (#2339, #2648), and one
+material instance per choice of the web's `klädsel` catalogue on each upholstery surface's own imported material (#2860)."""
 
 import base64
 import hashlib
@@ -146,35 +147,144 @@ def surface_mesh(by_id, spec):
     return surfaces[0]
 
 
+GLTF_SWITCH = "bHasBaseColorTexture"  # Interchange's glTF master: the base colour texture branch
+
+
+def upholstery_variations(original, catalogue):
+    """One instance per catalogue choice under the surface's own imported glTF material: a plain choice turns the base
+    colour texture off and sets the factor (src/upholstery.js apply: map null, colour); a pattern samples the web's
+    canvas on TEXCOORD_1 (the uv1 the export keeps) at its repeat per metre, with a white factor."""
+    names = {str(n) for n in MEL.get_vector_parameter_names(original)}
+    switches = {str(n) for n in MEL.get_static_switch_parameter_names(original)}
+    if "BaseColorFactor" not in names or GLTF_SWITCH not in switches:
+        return None
+    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + original.get_path_name().encode()
+                               + json.dumps(catalogue["choices"], sort_keys=True).encode()).hexdigest()
+    folder = DIR + "/Upholstery/" + original.get_name()[:40] + "_" + signature[:10]
+    tools = u.AssetToolsHelpers.get_asset_tools()
+    mats = {"original": original}
+    for choice in catalogue["choices"]:
+        if choice["id"] == "original":
+            continue
+        name = "MI_" + choice["id"].replace("-", "_")
+        path = folder + "/" + name
+        item = (ASSETS.load_asset(path) if ASSETS.does_asset_exist(path)
+                else tools.create_asset(name, folder, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew()))
+        if not item:
+            raise RuntimeError("Could not create " + path)
+        if ASSETS.get_metadata_tag(item, STAMP) != signature:
+            MEL.set_material_instance_parent(item, original)
+            MEL.set_material_instance_vector_parameter_value(item, "BaseColorFactor", u.LinearColor(*choice["color"], 1.0))
+            pattern = bool(choice.get("png"))
+            MEL.set_material_instance_static_switch_parameter_value(item, GLTF_SWITCH, pattern)
+            if pattern:
+                MEL.set_material_instance_texture_parameter_value(item, "BaseColorTexture", texture(choice))
+                MEL.set_material_instance_scalar_parameter_value(item, "BaseColorTexture_TexCoord", 1.0)
+                rx, ry = choice["repeat"]
+                MEL.set_material_instance_vector_parameter_value(item, "BaseColorTexture_OffsetScale",
+                                                                 u.LinearColor(0.0, 0.0, rx, ry))
+            MEL.update_material_instance(item)
+            if MEL.get_material_instance_static_switch_parameter_value(item, GLTF_SWITCH) != pattern:
+                raise RuntimeError("Could not apply " + path)
+            save(item, signature)
+        mats[choice["id"]] = item
+    return mats
+
+
+def upholstery_slots(by_id, spec):
+    """(component, element) of every exported node and material key the surface owns."""
+    found = []
+    for slot in spec["slots"]:
+        for node in slot["nodes"]:
+            actor = by_id.get(node)
+            if not actor:
+                raise RuntimeError(f"The upholstery export names a missing node {node} ({spec['id']}/{spec['surface']})")
+            for comp in actor.get_components_by_class(u.StaticMeshComponent):
+                if not comp.static_mesh:
+                    continue
+                names = [str(m.get_editor_property("material_slot_name")) for m in comp.static_mesh.static_materials]
+                for index in range(comp.get_num_materials()):
+                    material = comp.get_material(index)
+                    if (index < len(names) and names[index] == slot["key"]) or (material and material.get_name() == slot["key"]):
+                        found.append((comp, index, material))
+    return found
+
+
+def catalogue_aliases(aliases, catalogue, choices):
+    for choice in choices:
+        for alias in (choice["name"].lower(), choice["id"]):
+            if aliases.setdefault(catalogue + "|" + alias, choice["id"]) != choice["id"]:
+                raise RuntimeError("Ambiguous textile name " + alias)
+    return " · ".join(choice["name"] for choice in choices)
+
+
 def bind(receiver, by_id, measured):
-    """All rug surfaces go to one receiver. Materials are keyed `<webId>/<choice>`; the per-surface arrays share an index."""
-    mats, aliases, labels = {}, {}, None
-    meshes, ids, low, high = [], [], [], []
+    """Every rug and upholstery surface goes to one receiver. Materials are keyed `<slot key>/<choice>`; the per-surface
+    arrays share an index, and each slot names its surface (FabricSlotOf)."""
+    mats, aliases, label_sets = {}, {}, {}
+    meshes, ids, surfaces, catalogues, low, high = [], [], [], [], [], []
+    slot_meshes, slot_elements, slot_of, slot_keys = [], [], [], []
     for spec in measured["surfaces"]:
         textile = surface_mesh(by_id, spec)
         mesh = textile.static_mesh
         nanite = mesh.get_editor_property("nanite_settings").enabled and not textile.get_editor_property("disallow_nanite")
         for key, material in variations(textile.get_material(0), spec, nanite).items():
             mats[spec["id"] + "/" + key] = material
-        flat = [choice for choice in spec["choices"]]
-        names = " · ".join(choice["name"] for choice in flat)
-        if labels not in (None, names):
+        names = catalogue_aliases(aliases, "matta", spec["choices"])
+        if label_sets.setdefault("matta", names) != names:
             raise RuntimeError("Rug catalogues differ in their flat choices; " + spec["id"] + " needs its own labels")
-        labels = names
-        for choice in flat:
-            for alias in (choice["name"].lower(), choice["id"]):
-                if aliases.setdefault(alias, choice["id"]) != choice["id"]:
-                    raise RuntimeError("Ambiguous textile name " + alias)
         box = mesh.get_bounding_box()
+        slot_meshes.append(textile)
+        slot_elements.append(0)
+        slot_of.append(len(ids))
+        slot_keys.append(spec["id"])
         meshes.append(textile)
         ids.append(spec["id"])
+        surfaces.append("textile")
+        catalogues.append("matta")
         low.append(box.min)
         high.append(box.max)
-        u.log(f"LUNDEN_FURNITURE_FABRIC {spec['id']}: {len(flat)} choices on {textile.get_owner().get_actor_label()}"
+        u.log(f"LUNDEN_FURNITURE_FABRIC {spec['id']}: {len(spec['choices'])} choices on {textile.get_owner().get_actor_label()}"
               f" nanite={nanite} unported={spec['unported']}")
-    props = {"FabricActor": meshes[0].get_owner(), "FabricId": ids[0], "FabricSurface": "textile",
-             "FabricMaterials": mats, "FabricAliases": aliases, "FabricLabels": labels,
-             "FabricMeshes": meshes, "FabricIds": ids, "FabricLow": low, "FabricHigh": high,
-             "FabricChoices": ["original"] * len(ids), "FabricRevisions": [0] * len(ids), "FabricIndex": 0}
+    upholstery = measured.get("upholstery")
+    if upholstery:
+        label_sets["klädsel"] = catalogue_aliases(aliases, "klädsel", upholstery["choices"])
+        cooked, unbound = {}, []
+        for spec in upholstery["surfaces"]:
+            slots = upholstery_slots(by_id, spec)
+            if not slots:
+                raise RuntimeError(f"No imported slot for the upholstery surface {spec['id']}/{spec['surface']}")
+            keys = []
+            for comp, index, material in slots:
+                path = material.get_path_name()
+                if path not in cooked:
+                    cooked[path] = upholstery_variations(material, upholstery)
+                keys.append(None if cooked[path] is None else "u:" + path)
+            if None in keys:
+                unbound.append(spec["id"] + "/" + spec["surface"])
+                continue
+            for (comp, index, material), key in zip(slots, keys):
+                for choice, item in cooked[material.get_path_name()].items():
+                    mats[key + "/" + choice] = item
+                slot_meshes.append(comp)
+                slot_elements.append(index)
+                slot_of.append(len(ids))
+                slot_keys.append(key)
+            meshes.append(slots[0][0])
+            ids.append(spec["id"])
+            surfaces.append(spec["surface"])
+            catalogues.append("klädsel")
+            low.append(u.Vector(1, 1, 1))  # empty: found by the part it hits, not by a floor box
+            high.append(u.Vector(-1, -1, -1))
+            u.log(f"LUNDEN_FURNITURE_UPHOLSTERY {spec['id']}/{spec['surface']}: {len(slots)} slots, uv1={spec['uv1']}")
+        u.log(f"LUNDEN_FURNITURE_UPHOLSTERY bound {sum(c == 'klädsel' for c in catalogues)} surfaces, "
+              f"{len([v for v in cooked.values() if v])} materials; unbound {unbound}")
+    props = {"FabricActor": meshes[0].get_owner(), "FabricId": ids[0], "FabricSurface": surfaces[0],
+             "FabricMaterials": mats, "FabricAliases": aliases, "FabricLabels": label_sets.get("matta", ""),
+             "FabricLabelSets": label_sets, "FabricMeshes": meshes, "FabricIds": ids, "FabricSurfaces": surfaces,
+             "FabricCatalogues": catalogues, "FabricLow": low, "FabricHigh": high,
+             "FabricChoices": ["original"] * len(ids), "FabricRevisions": [0] * len(ids), "FabricIndex": 0,
+             "FabricSlotMeshes": slot_meshes, "FabricSlotElements": slot_elements, "FabricSlotOf": slot_of,
+             "FabricSlotKeys": slot_keys}
     for key, value in props.items():
         receiver.set_editor_property(key, value)

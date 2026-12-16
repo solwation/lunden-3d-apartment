@@ -716,7 +716,31 @@
                   "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "png": { "type": ["string", "null"] },
                     "repeat": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.0001 } } }
                 } }
-              } } }
+              } } },
+            "upholstery": {
+              "type": "object", "additionalProperties": false,
+              "description": "#2860: every L1007 surface of the web's klädsel catalogue (src/upholstery.js) with its own exported nodes and material keys, and the catalogue once.",
+              "required": ["catalogue", "tile", "choices", "surfaces", "source"],
+              "properties": {
+                "catalogue": { "const": "klädsel" }, "tile": { "type": "number", "exclusiveMinimum": 0 }, "source": { "type": "string" },
+                "choices": { "type": "array", "minItems": 2, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["id", "name"],
+                  "properties": { "id": { "type": "string" }, "name": { "type": "string" },
+                    "color": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 },
+                      "description": "Linear RGB base colour factor (white under a pattern)" },
+                    "png": { "type": ["string", "null"] },
+                    "repeat": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.0001 },
+                      "description": "Pattern repeats per uv1 unit (metres)" } } } },
+                "surfaces": { "type": "array", "minItems": 1, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["id", "model", "surface", "name", "piece", "slots", "uv1"],
+                  "properties": { "id": { "type": "string" }, "model": { "type": "string" }, "surface": { "type": "string" },
+                    "name": { "type": ["string", "null"] }, "piece": { "type": ["string", "null"] },
+                    "uv1": { "type": "boolean", "description": "Every mesh of the surface carries the pattern channel (TEXCOORD_1)" },
+                    "slots": { "type": "array", "minItems": 1, "items": {
+                      "type": "object", "additionalProperties": false, "required": ["key", "nodes"],
+                      "properties": { "key": { "type": "string" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } } } } } } } }
+              }
+            }
           }
         },
         "football": {
