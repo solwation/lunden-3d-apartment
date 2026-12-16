@@ -34,5 +34,8 @@ puppet's rest pose).
 
 Checks: `import_world.py --check` over all 30 cat zones (Kanel, the eleven outdoor cats, the 18 indoor breed/coat models):
 every coat slot's `FurStrands`/`FurGloss`/`FurTail` and `FurDir` match the export's `fur` rows and the master carries the
-fur step with `CAT_LIFE.fur` as defaults (zone fingerprints). `tests/cat_fur_check.py` checks the same on the PIE figures
-in `test_courtyard_cat`, `test_outdoor_cats` and `test_indoor_cats`.
+fur step with `CAT_LIFE.fur` as defaults (zone fingerprints); the master compiles for SM6 (the captures above).
+`tests/cat_fur_check.py` checks the same on the PIE figures in `test_courtyard_cat`, `test_outdoor_cats` and
+`test_indoor_cats`, but these have **not run yet**: in the build checkout (moved from 901b9191 to this revision with only
+the cat zones imported) PIE never got the player and the cats (both tests timed out waiting, before any cat code, with
+`SW_LundenDishesScrub` missing from the generated assets), so they need a full `sync-import.ps1` first.
