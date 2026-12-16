@@ -408,12 +408,33 @@ def boards_functions(bp, sg, ref):
     def clean(g, text):  # the packet's own separators and the CSV string's quotes and escapes never come from a name
         return replace(g, text, [("\\", ""), ('"', ""), ("\t", " "), ("\n", " "), ("\r", " "), (";", " "), ("=", " ")])
 
-    g, _ = pp.function(bp, "SyncBoards")
-    g.branch(empty(g, g.get("BoardsPending")))
-    now = g.pure(GAME + "GetRealTimeSeconds")
-    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("BoardsNext")))
-    g.set("BoardsNext", g.op("Add_DoubleDouble", A=now, B=BOARDS_EVERY))
-    g.run(ME + "RequestSync")
+    # src/medals.js mergeServer: "ok\t<medal>:<level>:<day>;…"; a known medal's level only rises, with the server's day
+    g, p = pp.function(bp, "TakeMedals", [("Packet", pp.STRING)], [("Added", pp.INT)])
+    local(g, "Raised", pp.INT, "0")
+    local(g, "Stats", ref)
+    parts = split(g, p["Packet"], "\t")
+    ok = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=parts), B=2),
+              B=string_eq(g, g.item(parts, 0), "ok"))
+    g.fork(g.branch(ok), 500).ret(Added=0)
+    slot = g.node_of(ME + "Slot")
+    g.fork(g.branch(pp.out(slot, "Valid")), 600).ret(Added=0)
+    lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
+    entry, _, done = g.loop(split(g, g.item(parts, 1), ";"))
+    after = g.fork(done, 900)
+    f = split(g, entry, ":")
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=3))
+    medal = g.item(f, 0)
+    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("MedalIds"), ItemToFind=medal))
+    level = g.op("Min", A=g.pure(S + "Conv_StringToInt", InString=g.item(f, 1)), B=g.get("MaxLevel"))
+    have = found(g, g.get("MedalLevels", sg, lget(g, "Stats")), medal)
+    g.branch(g.op("Greater_IntInt", A=level, B=have))
+    g.run(MAP + "Map_Add", TargetMap=g.get("MedalLevels", sg, lget(g, "Stats")), Key=medal, Value=level)
+    g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, lget(g, "Stats")), Key=medal, Value=g.item(f, 2))
+    lset(g, "Raised", g.op("Add_IntInt", A=lget(g, "Raised"), B=1))
+    g = after
+    g.fork(g.branch(g.op("Greater_IntInt", A=lget(g, "Raised"), B=0)), 500).ret(Added=0)
+    g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
+    g.ret(Added=lget(g, "Raised"))
 
     # src/boards.js body(): { id, name, c: boardCounters(stats), avatar }; the launcher makes the JSON
     g, _ = pp.function(bp, "RequestSync")
@@ -460,33 +481,12 @@ def boards_functions(bp, sg, ref):
     g.branch(g.pure(tables + "ImportTableFromCSVFile", TableId=table, Filename=answer))
     g.run(ME + "TakeMedals", Packet=g.pure(tables + "GetTableEntrySourceString", TableId=table, Key="Packet"))
 
-    # src/medals.js mergeServer: "ok\t<medal>:<level>:<day>;…"; a known medal's level only rises, with the server's day
-    g, p = pp.function(bp, "TakeMedals", [("Packet", pp.STRING)], [("Added", pp.INT)])
-    local(g, "Added", pp.INT, "0")
-    local(g, "Stats", ref)
-    parts = split(g, p["Packet"], "\t")
-    ok = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=parts), B=2),
-              B=string_eq(g, g.item(parts, 0), "ok"))
-    g.fork(g.branch(ok), 500).ret(Added=0)
-    slot = g.node_of(ME + "Slot")
-    g.fork(g.branch(pp.out(slot, "Valid")), 600).ret(Added=0)
-    lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
-    entry, _, done = g.loop(split(g, g.item(parts, 1), ";"))
-    after = g.fork(done, 900)
-    f = split(g, entry, ":")
-    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=3))
-    medal = g.item(f, 0)
-    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("MedalIds"), ItemToFind=medal))
-    level = g.op("Min", A=g.pure(S + "Conv_StringToInt", InString=g.item(f, 1)), B=g.get("MaxLevel"))
-    have = found(g, g.get("MedalLevels", sg, lget(g, "Stats")), medal)
-    g.branch(g.op("Greater_IntInt", A=level, B=have))
-    g.run(MAP + "Map_Add", TargetMap=g.get("MedalLevels", sg, lget(g, "Stats")), Key=medal, Value=level)
-    g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, lget(g, "Stats")), Key=medal, Value=g.item(f, 2))
-    lset(g, "Added", g.op("Add_IntInt", A=lget(g, "Added"), B=1))
-    g = after
-    g.fork(g.branch(g.op("Greater_IntInt", A=lget(g, "Added"), B=0)), 500).ret(Added=0)
-    g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
-    g.ret(Added=lget(g, "Added"))
+    g, _ = pp.function(bp, "SyncBoards")
+    g.branch(empty(g, g.get("BoardsPending")))
+    now = g.pure(GAME + "GetRealTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("BoardsNext")))
+    g.set("BoardsNext", g.op("Add_DoubleDouble", A=now, B=BOARDS_EVERY))
+    g.run(ME + "RequestSync")
 
 
 def component_lifecycle(bp):

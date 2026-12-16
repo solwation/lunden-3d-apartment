@@ -1,0 +1,324 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "players": {
+  "A": "29511746-4174-9555-0c78-d39f40753cd8",
+  "B": "48f22787-41a9-86fe-9db8-d1b49d61663a"
+ },
+ "checks": [
+  {
+   "check": "controller has the stats component",
+   "ok": true
+  },
+  {
+   "check": "listener spawned",
+   "ok": true
+  },
+  {
+   "check": "player A active",
+   "ok": true
+  },
+  {
+   "check": "door opening counts once",
+   "ok": true,
+   "counters": {
+    "doors": 1
+   }
+  },
+  {
+   "check": "open again and closing count nothing",
+   "ok": true,
+   "counters": {
+    "doors": 1
+   }
+  },
+  {
+   "check": "A: doors 2, lights 1, fridge 1, cabinets 1",
+   "ok": true,
+   "counters": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1
+   }
+  },
+  {
+   "check": "a teleport into the flat counts no metres or steps",
+   "ok": true,
+   "before": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1
+   },
+   "after": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1,
+    "seconds": 2
+   }
+  },
+  {
+   "check": "walking counts metres",
+   "ok": true,
+   "walk": {
+    "walked": 2.9299297125449217,
+    "metres": 2.929929712544922,
+    "steps": 4,
+    "seconds": 15
+   }
+  },
+  {
+   "check": "a step every stride",
+   "ok": true,
+   "walk": {
+    "walked": 2.9299297125449217,
+    "metres": 2.929929712544922,
+    "steps": 4,
+    "seconds": 15
+   }
+  },
+  {
+   "check": "time in the flat",
+   "ok": true,
+   "walk": {
+    "walked": 2.9299297125449217,
+    "metres": 2.929929712544922,
+    "steps": 4,
+    "seconds": 15
+   }
+  },
+  {
+   "check": "up and down count two stair trips",
+   "ok": true,
+   "counters": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1,
+    "seconds": 20,
+    "steps": 4,
+    "metres": 2,
+    "stairs": 2
+   }
+  },
+  {
+   "check": "no time counted outdoors",
+   "ok": true,
+   "before": 20.454787369817495,
+   "after": 20.454787369817495
+  },
+  {
+   "check": "leaving the flat is no stair trip",
+   "ok": true
+  },
+  {
+   "check": "sofa sat, bed lay, swing nothing",
+   "ok": true,
+   "rest": {
+    "sofa": [
+     1,
+     0
+    ],
+    "bed": [
+     1,
+     1
+    ],
+    "swing": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "check": "A's window rows",
+   "ok": true,
+   "rows": "Dörrar öppnade   2\nSatt ner   1\nLagt sig   1\nKranar påslagna   0\nKylskåpet öppnat   1\nLampor tända   1\nSteg   4  ·  2 m\nTrappturer   4\nTid i lägenheten   0:33\n"
+  },
+  {
+   "check": "A's window: the #2876 rows",
+   "ok": true,
+   "rows": "Dörrar öppnade   2\nSatt ner   1\nLagt sig   1\nKranar påslagna   0\nKylskåpet öppnat   1\nLampor tända   1\nSteg   4  ·  2 m\nTrappturer   4\nTid i lägenheten   0:33\n",
+   "clock": "0:33"
+  },
+  {
+   "check": "A's window medals",
+   "ok": true,
+   "count": "0 av 40 medaljer"
+  },
+  {
+   "check": "player B active",
+   "ok": true
+  },
+  {
+   "check": "B starts at zero",
+   "ok": true,
+   "counters": {}
+  },
+  {
+   "check": "B: taps 1, doors 500, Dörrvakt level 1 today",
+   "ok": true,
+   "counters": {
+    "taps": 1,
+    "doors": 500
+   },
+   "levels": {
+    "doors": 1
+   },
+   "dates": {
+    "doors": "16 dec. 2026"
+   }
+  },
+  {
+   "check": "B's window",
+   "ok": true,
+   "medals": "Dörrvakt  ·  Nivå 1  ·  16 dec. 2026\n      500 / 1 250 dörrar öppnade\nAnkmamma  ·  Låst\n      0 / 50 ankor matade\nEkorrvän  ·  Låst\n      0 / 50 ekorrar matade\nKattklappare  ·  Låst\n      0 / 100 katt",
+   "rows": "Dörrar öppnade   500\nSatt ner   0\nLagt sig   0\nKranar påslagna   1\nKylskåpet öppnat   0\nLampor tända   0\nSteg   0  ·  0 m\nTrappturer   0\nTid i lägenheten   0:00\n"
+  },
+  {
+   "check": "A kept its own statistics",
+   "ok": true,
+   "counters": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1,
+    "seconds": 33,
+    "steps": 4,
+    "metres": 2,
+    "stairs": 4,
+    "sat": 1,
+    "lay": 1
+   }
+  },
+  {
+   "check": "one slot per player",
+   "ok": true,
+   "files": [
+    "LundenStats-29511746417495550C78D39F40753CD8.sav",
+    "LundenStats-48F2278741A986FE9DB8D1B49D61663A.sav"
+   ],
+   "want": [
+    "LundenStats-29511746417495550C78D39F40753CD8.sav",
+    "LundenStats-48F2278741A986FE9DB8D1B49D61663A.sav"
+   ]
+  },
+  {
+   "check": "a sync request is written",
+   "ok": true,
+   "folder": "C:\\LundenBuilds\\boards-2877"
+  },
+  {
+   "check": "the request: id, name and the board counters only",
+   "ok": true,
+   "packet": [
+    "sync",
+    "29511746417495550C78D39F40753CD8",
+    "Spelare A",
+    "",
+    "doors=2;sat=1;steps=4;stairs=4;"
+   ]
+  },
+  {
+   "check": "the Worker's levels are taken",
+   "ok": true,
+   "levels": {
+    "doors": 3,
+    "sat": 1
+   },
+   "dates": {
+    "doors": "1 jan. 2026",
+    "sat": "2 feb. 2026"
+   }
+  },
+  {
+   "check": "a lower server level changes nothing",
+   "ok": true,
+   "added": 0,
+   "levels": {
+    "doors": 3,
+    "sat": 1
+   }
+  },
+  {
+   "check": "the window shows the restored level",
+   "ok": true,
+   "medals": "Dörrvakt  ·  Nivå 3  ·  1 jan. 2026\n      2 / 4 063 dörrar öppnade\nSoffpotatis  ·  Nivå 1  ·  2 feb. 2026\n      1 / 250 "
+  },
+  {
+   "check": "removing B deletes B's statistics slot only",
+   "ok": true,
+   "removed": true,
+   "left": [
+    "LundenStats-29511746417495550C78D39F40753CD8.sav"
+   ]
+  }
+ ],
+ "sharedRoom": "could not set ApplyingDoors: AttributeError(\"type object 'SystemLibrary' has no attribute 'set_bool_property_by_name'\")",
+ "walk": {
+  "walked": 2.9299297125449217,
+  "metres": 2.929929712544922,
+  "steps": 4,
+  "seconds": 15
+ },
+ "rest": {
+  "sofa": [
+   1,
+   0
+  ],
+  "bed": [
+   1,
+   1
+  ],
+  "swing": [
+   1,
+   1
+  ]
+ },
+ "A": {
+  "rows": "Dörrar öppnade   2\nSatt ner   1\nLagt sig   1\nKranar påslagna   0\nKylskåpet öppnat   1\nLampor tända   1\nSteg   4  ·  2 m\nTrappturer   4\nTid i lägenheten   0:33\n",
+  "count": "0 av 40 medaljer",
+  "medals": [
+   "Ankmamma  ·  Låst",
+   "      0 / 50 ankor matade",
+   "Ekorrvän  ·  Låst",
+   "      0 / 50 ekorrar matade",
+   "Kattklappare  ·  Låst",
+   "      0 / 100 katter klappade"
+  ]
+ },
+ "B": {
+  "rows": "Dörrar öppnade   500\nSatt ner   0\nLagt sig   0\nKranar påslagna   1\nKylskåpet öppnat   0\nLampor tända   0\nSteg   0  ·  0 m\nTrappturer   0\nTid i lägenheten   0:00\n",
+  "count": "1 av 40 medaljer",
+  "medals": [
+   "Dörrvakt  ·  Nivå 1  ·  16 dec. 2026",
+   "      500 / 1 250 dörrar öppnade",
+   "Ankmamma  ·  Låst",
+   "      0 / 50 ankor matade",
+   "Ekorrvän  ·  Låst",
+   "      0 / 50 ekorrar matade"
+  ]
+ },
+ "files": [
+  "LundenStats-29511746417495550C78D39F40753CD8.sav",
+  "LundenStats-48F2278741A986FE9DB8D1B49D61663A.sav"
+ ],
+ "sync": {
+  "packet": [
+   "sync",
+   "29511746417495550C78D39F40753CD8",
+   "Spelare A",
+   "",
+   "doors=2;sat=1;steps=4;stairs=4;"
+  ],
+  "levels": {
+   "doors": 3,
+   "sat": 1
+  },
+  "dates": {
+   "doors": "1 jan. 2026",
+   "sat": "2 feb. 2026"
+  }
+ },
+ "problems": []
+}
