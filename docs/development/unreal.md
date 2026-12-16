@@ -1648,7 +1648,7 @@ the next slice; the microwave's sounds, lamp and turning plate are a follow-up.
 
 - **Export.** The door (`src/ovens.js` ApplianceDoor `mikron`, the free edge to −x up to 85°) is a storage row
   (`export-interaction-motion.js` `applianceTargets`), so the interaction level swings it with E like a cupboard (with
-  the cupboard's sounds). `export-microwave.js` writes `measurements.json` `interaction.microwave` (rows only, no zone):
+  its own `microDoor` sound since #2872). `export-microwave.js` writes `measurements.json` `interaction.microwave` (rows only, no zone):
   the panel's and the time button's boxes, the display's place and facing, the turntable's spot, the cavity box, the
   stored plates' ids, `MICROWAVE.presets` / `clock` and the web's texts.
 - **`BP_LundenMicrowave`** (`build_microwave.py`, level `Generated/Kitchen/Level_l1007_microwave`, made from a blank
@@ -1664,8 +1664,8 @@ the next slice; the microwave's sounds, lamp and turning plate are a follow-up.
   plate out through it. Refusals go to `LastRefusal` and the log (no refusal line yet, #2874).
 - **Save.** As on the web (`src/keep.js` `NOT_OPENABLE`), the microwave itself is not kept: a restart finds it off at
   60 s. The plate stays where the hand's save put it.
-- **Not ported:** the food (heat, warm / hot / burnt, the frozen meals), the hum, the ding, the door's own sound, the
-  click, the lamp and the turning plate.
+- **Not ported:** the food (heat, warm / hot / burnt, the frozen meals), the hum, the ding, the click, the lamp and the
+  turning plate. The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)
@@ -1711,8 +1711,15 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
 - **Save.** `KitchenValues` keeps `l1007.oven.ChickenCook`, `ChickenOnTray`, `FishCook`, `FishOnTray` and `FishBitten`.
   The hand's save keeps the tray's place. The tick puts food that lies on the tray back on its spot after a restart,
   wherever the hand restored it.
-- **Not ported:** fries and sausages on the tray (Unreal has neither as cooking food yet), the caught fish, breaking
-  off and eating the chicken (#2641's group), the oven door's own sound (it has the cupboard's), the lamp's glow through the shut window and the kitchen towel on the handle.
+- **Door sound.** The door is a storage row, so the interaction level plays its sounds, but `build_interaction.py`
+  `sound_of` gives the oven's door (`ugnen`) its own: `storage_audio.py` bakes `src/audio.js` `ovenDoor` (a band-limited
+  sawtooth creak gliding 340 → 220 Hz opening, 260 → 380 Hz shutting, then the thud 0.38 s in) as `SW_LundenOvenOpen` /
+  `SW_LundenOvenClose`. The microwave's door (`mikron`) gets `microDoor` the same way (`SW_LundenMicroOpen` /
+  `SW_LundenMicroClose`: the latch click, the clack 0.42 s into shutting).
+- **Not ported:** fries and sausages on the tray (Unreal has neither as cooking food yet: the fries need the air
+  fryer's heap and pouring, `src/fries.js`, and the sausage is a life item, `src/sausages.js`), the caught fish,
+  breaking off and eating the chicken (#2641's group) and the kitchen towel on the handle. The lamp cannot be seen
+  through the shut door: the web's window is opaque near-black glass (`src/ovens.js` `glass`), so that is not a gap.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)

@@ -756,12 +756,16 @@ def covers(pick, spot):
 
 
 FRIDGE_DOORS = ("kylskåpet", "frysen")  # src/fridge.js kind 'fridge' (the main doors; build_stats.py tells them by name too)
+APPLIANCE_DOORS = {"ugnen": "Oven", "mikron": "Micro"}  # #2872: src/ovens.js ApplianceDoor sound: sfx.ovenDoor, sfx.microDoor
 
 
 def sound_of(row, opening):
-    """#2848: the fridge's and freezer's doors sound like src/audio.js fridge, drawers like a drawer, the rest a cupboard."""
+    """#2848: the fridge's and freezer's doors sound like src/audio.js fridge, drawers like a drawer, the rest a cupboard;
+    #2872: the oven's and the microwave's doors have their own (sfx.ovenDoor, sfx.microDoor)."""
     if row["mode"] == "drawer":
         return "Drawer"
+    if row["name"] in APPLIANCE_DOORS:
+        return APPLIANCE_DOORS[row["name"]] + ("Open" if opening else "Close")
     if row["name"] in FRIDGE_DOORS:
         return "FridgeOpen" if opening else "FridgeClose"
     return "CupboardOpen" if opening else "CupboardClose"

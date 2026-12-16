@@ -3,7 +3,8 @@
 Copy to Content/Python and run run-tests.ps1 [-WithRhi] with filter Editor.Python.Lunden.test_oven on the composed map.
 The test owns a temporary save profile and puts the previous local save files back even on failure.
 
-1. The tray starts on its rack; E opens the door, takes the tray out and puts it down (on the floor before the oven).
+1. The oven's and the microwave's doors have their own sounds (src/audio.js ovenDoor, microDoor), not the cupboard's.
+   The tray starts on its rack; E opens the door, takes the tray out and puts it down (on the floor before the oven).
 2. The chicken from the fridge: into the open oven without the tray is refused ("Lägg maten på ugnsplåten"); on the tray
    it lies there and rides along when the tray is carried and slid back into the open oven.
 3. The shut oven roasts it (the lamp glows through), a power cut stops it, it turns golden; a restart keeps the tray, the
@@ -30,6 +31,7 @@ T = spec["texts"]
 FRIDGE = measurements["interaction"]["drinks"]["fridgeDoor"]
 FREEZER = next(s["front"] for s in measurements["interaction"]["carry"]["stores"] if s["id"] == "freezer")
 FISH = measurements["interaction"]["hob"]["fish"]
+MICRO_DOOR = measurements["interaction"]["microwave"]["door"]
 # Things are put down on the kitchen floor in front of the oven: on the worktops the drawers' and the hob's use boxes
 # under the view ray take E first, and the freezer's open door stands before them
 FLOOR_SPOT = u.Vector(440, 300, 1.4)
@@ -187,6 +189,10 @@ def run():
         tray, chicken = state["tray"], state["chicken"]
         check("the tray starts on its rack and the lamp is dark", (tray.get_actor_location() - home).length() < 1 and not ov("LampOn"),
               at=str(tray.get_actor_location()))
+        for door_id, kind in ((spec["door"], "Oven"), (MICRO_DOOR, "Micro")):
+            door = actor("interact:" + door_id)
+            names = [(door.get_editor_property(k) or door).get_name() for k in ("OpenSound", "CloseSound")]
+            check(f"the {kind.lower()} door has its own sounds", names == [f"SW_Lunden{kind}Open", f"SW_Lunden{kind}Close"], sounds=names)
         result["chickenParts"] = [(a.get_actor_label(), a.static_mesh_component.get_material(0).get_name() if isinstance(a, u.StaticMeshActor) else None)
                                   for a in chicken.get_attached_actors()]
         result["keys"] = [str(k) for k in ov("SkinKeys")] + [ov("PlateKey")]

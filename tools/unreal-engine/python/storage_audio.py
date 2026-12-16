@@ -1,7 +1,10 @@
 """Bake the Openable slide/cupboard effects from src/audio.js into mono one-shots.
 
 #2848: also the fridge's own door (sfx.fridge: the seal letting go when it opens, a soft thud 0.55 s into closing) and the
-door alarm's two short square beeps (sfx.fridgeBeep), with the web's numbers."""
+door alarm's two short square beeps (sfx.fridgeBeep), with the web's numbers.
+
+#2872: the oven's drop-down door (sfx.ovenDoor: a sawtooth hinge creak while it swings, then the thud as it lands) and
+the microwave's latch (sfx.microDoor: a click as it opens, a clack 0.42 s into closing)."""
 import hashlib
 import math
 from pathlib import Path
@@ -48,7 +51,7 @@ def bake(effect):
             x2, x1, y2, y1 = x1, source, y1, filtered
             samples[offset + index] += filtered * envelope(t, duration, gain)
 
-    def tone(start, duration, from_hz, to_hz, gain, square=False):
+    def tone(start, duration, from_hz, to_hz, gain, square=False, sawtooth=False):
         phase = 0.0
         offset = round(SAMPLE_RATE * start)
         for index in range(round(SAMPLE_RATE * duration)):
@@ -56,6 +59,10 @@ def bake(effect):
             wave_ = math.sin(phase)
             if square:
                 wave_ = 1.0 if wave_ >= 0 else -1.0
+            elif sawtooth:  # the Web Audio sawtooth is band-limited: its harmonics below Nyquist (as pony_audio.py)
+                hz = from_hz * (to_hz / from_hz) ** (t / duration)
+                wave_ = 2 / math.pi * sum((-1) ** (k + 1) * math.sin(k * phase) / k
+                                          for k in range(1, int(SAMPLE_RATE / 2 / hz) + 1))
             samples[offset + index] += wave_ * envelope(t, duration, gain)
             phase += math.tau * from_hz * (to_hz / from_hz) ** (t / duration) / SAMPLE_RATE
 
@@ -74,6 +81,18 @@ def bake(effect):
         for k in range(2):  # src/audio.js fridgeBeep: two 0.12 s square beeps 0.18 s apart at 1650 Hz
             tone(k * 0.18, 0.12, 1650, 1650, 0.05, square=True)
         duration, gain = 0.31, 0.6  # out(pos, 0.6)
+    elif effect in ("OvenOpen", "OvenClose"):
+        opening = effect == "OvenOpen"  # src/audio.js ovenDoor at out(pos, 0.9): the creak glides the other way when shutting
+        tone(0, 0.32, 340 if opening else 260, 220 if opening else 380, 0.025, sawtooth=True)
+        noise(0.38, 0.06, 700, 0.3, kind="lowpass")
+        tone(0.38, 0.08, 120, 70, 0.18)
+        duration, gain = 0.46, 0.9
+    elif effect in ("MicroOpen", "MicroClose"):
+        opening = effect == "MicroOpen"
+        start = 0 if opening else 0.42  # src/audio.js microDoor at out(pos, 0.8): the clack as the door meets the frame
+        noise(start, 0.025, 2200, 0.35, kind="highpass")
+        tone(start, 0.04, 1400 if opening else 900, 600, 0.05, square=True)
+        duration, gain = start + 0.04, 0.8
     else:
         opening = effect == "CupboardOpen"
         noise(0, 0.12, 1400 if opening else 900, 0.06, attack=0.03, quality=0.8)
@@ -114,7 +133,8 @@ def build(project):
     staging = project / "Saved" / "LundenStorageAudio"
     staging.mkdir(parents=True, exist_ok=True)
     sounds = {}
-    for effect in ("Drawer", "CupboardOpen", "CupboardClose", "FridgeOpen", "FridgeClose", "FridgeBeep"):
+    for effect in ("Drawer", "CupboardOpen", "CupboardClose", "FridgeOpen", "FridgeClose", "FridgeBeep",
+                   "OvenOpen", "OvenClose", "MicroOpen", "MicroClose"):
         name = "SW_Lunden" + effect
         asset_path = FOLDER + "/" + name
         asset = assets.load_asset(asset_path) if assets.does_asset_exist(asset_path) else None

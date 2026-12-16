@@ -1,4 +1,5 @@
 [
+  {"id": 1983, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet låter ugnsluckan och mikrons lucka som sina egna luckor i stället för som ett skåp.", "issues": [2872]},
   {"id": 1982, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går det att rita med kritorna vid skrivbordet, och pappret där delas med webben.", "issues": [2854]},
   {"id": 1981, "date": "2026-12-15", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går ugnsplåten att ta ut, och kycklingen och fiskpinnarna steks på den i ugnen.", "issues": [2872]},
   {"id": 1980, "date": "2026-12-15", "platform": "unreal", "text": "I en kommande version av spelet går det att hälla mjölk i kaffekoppen: kaffet ljusnar, svalnar lite och ångar mindre.", "issues": [2913], "group": "kitchen"},
