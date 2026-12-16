@@ -1,0 +1,295 @@
+"""#2916: make and eat a sandwich with the normal E and click, in PIE on L_Lunden.
+
+1. A profile with a coffee value; today's set includes makeSandwich.
+2. The bread bag taken with E from the open pantry; a click at the cutting board lays a slice of bread on it.
+3. The butter knife (E, the utensil drawer): a click at the butter in the fridge door takes a dab (the knife dirty), a
+   click at the slice spreads it (makeSandwich.prep).
+4. The cheese slicer at the cheese and the kitchen knife at the cucumber (twice): slices onto the bread, the tools dirty.
+5. The hand emptied (E puts the knife down on the worktop); a click on the sandwich takes it, four clicks eat it: crumbs at
+   the feet, makeSandwich.eat.
+6. Restart: what is left of the bread, butter, cheese and cucumber, the dirty tools and both goals kept; no sandwich.
+Writes Saved/Sandwich2916/result.json (+ PNGs with a GPU); logs LUNDEN_SANDWICH_TEST_OK.
+"""
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+sys.path.insert(0, str(TOOLS / "python"))
+import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
+
+MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
+CONTRACT = json.loads((TOOLS / "sandwich-contract.json").read_text(encoding="utf-8"))
+ITEMS = MEASURE["carry"]["items"]
+UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Sandwich2916"
+MAP = "/Game/Lunden/Maps/L_Lunden"
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
+SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+COFFEE_WATER = "l1007.coffee.Water"
+PICK = ["makeSandwich", "washDish", "makeBed"]
+FLOOR = 1.4  # cm: L1007's ground floor (test_coffee.py)
+KEY = "l1007.sandwich."
+
+
+def by_type(kind):
+    if kind == "board":
+        return next(i for i in ITEMS if i["id"].startswith("furn_life_boardRack_"))
+    return next(i for i in ITEMS if (i.get("store") or {}).get("type") == kind)
+
+
+IDS = {role: by_type(kind)["id"] for role, kind in CONTRACT["types"].items()}
+FRONTS = {role: (by_type(kind).get("store") or {}).get("front") for role, kind in CONTRACT["types"].items()}
+
+
+def one(world, tag):
+    found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
+    if len(found) != 1:
+        raise RuntimeError(f"Expected a single {tag}: {len(found)}")
+    return found[0]
+
+
+def need(condition, label):
+    if not condition:
+        raise RuntimeError(label)
+
+
+def until(get, deadline, label):
+    while time.monotonic() < deadline:
+        outcome = get()
+        if outcome:
+            return outcome
+        yield
+    raise RuntimeError(label)
+
+
+def seconds(world, duration):
+    end = u.GameplayStatics.get_time_seconds(world) + duration
+    yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= end, time.monotonic() + 60, "PIE clock stalled")
+
+
+u.AutomationScheduler.set_latent_command_timeout(600)
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    source_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    need(source_world, "Compose L_Lunden first")
+    hand_cls, tasks_cls = u.load_class(None, HAND), u.load_class(None, TASKS)
+    need(hand_cls and tasks_cls, "Build the hand and the tasks first")
+    library = u.get_default_object(u.load_class(None, SAVE_LIBRARY))
+    OUT.mkdir(parents=True, exist_ok=True)
+    isolation = save_isolation.isolate()
+    checked = []
+    report = {"engine": u.SystemLibrary.get_engine_version(), "ids": IDS, "checks": checked}
+    st = {}
+
+    def check(label, condition, **more):
+        need(condition, f"{label} {more}")
+        checked.append(label)
+
+    def play():
+        LEVELS.editor_request_begin_play()
+        deadline = time.monotonic() + 90
+        world = yield from until(UWS.get_game_world, deadline, "No PIE world")
+        pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), deadline, "No production pawn")
+        hand = pawn.get_component_by_class(hand_cls)
+        need(hand, "The production character is missing the hand")
+        sw = yield from until(lambda: (u.GameplayStatics.get_all_actors_with_tag(world, "lunden:sandwich") or [None])[0],
+                              deadline, "No sandwich actor (compose L_Lunden with Level_l1007_sandwich)")
+        yield from until(lambda: hand.get_editor_property("HomeReady") and sw.get_editor_property("Loaded"),
+                         deadline, "The hand or the sandwich did not initialize")
+        pc = pawn.get_controller()
+        if RHI:
+            u.SystemLibrary.execute_console_command(world, "viewmode lit", pc)
+            skies = u.GameplayStatics.get_all_actors_with_tag(world, "lunden:sky")
+            if skies:
+                skies[0].set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 21, "Hour": 14,
+                                                "TimeScale": 0.0, "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+                skies[0].call_method("UpdateSky")
+        st.update(world=world, pawn=pawn, hand=hand, pc=pc, sw=sw, tasks=pc.get_component_by_class(tasks_cls))
+        yield from seconds(world, .3)
+
+    def sw(name):
+        return st["sw"].get_editor_property(name)
+
+    def profile_call(method, *args):
+        return library.call_method(method, (*args, UWS.get_game_world() or source_world))
+
+    def saved_values():
+        saved = u.GameplayStatics.load_game_from_slot(profile_call("SlotName"), 0)
+        need(saved, "The profile slot was not written")
+        return dict(saved.get_editor_property("KitchenValues"))
+
+    def goals():
+        return [str(x) for x in st["tasks"].call_method("LoadTasks").get_editor_property("Goals")]
+
+    def press(key="E"):
+        world, pc = st["world"], st["pc"]
+        u.SystemLibrary.execute_console_command(world, f"Input.+key {key} 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
+        yield from seconds(world, .35)
+
+    def look(pos, point):
+        world, pawn, pc = st["world"], st["pawn"], st["pc"]
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(pos[0], pos[1], FLOOR + half + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from seconds(world, .3)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), point))
+        yield from seconds(world, .25)
+
+    def aim(target, accepts, label):
+        hand = st["hand"]
+        for out in (70, 55, 90, 110):
+            for front in (u.Vector(0, -1, 0), u.Vector(-1, 0, 0), u.Vector(1, 0, 0), u.Vector(0, 1, 0),
+                          u.Vector(-.7, -.7, 0), u.Vector(.7, -.7, 0), u.Vector(-.7, .7, 0), u.Vector(.7, .7, 0)):
+                spot = target + front * out
+                yield from look((spot.x, spot.y), target)
+                hand.call_method("Look")
+                if accepts(hand.get_editor_property("HitActor")):
+                    return
+        hit = hand.get_editor_property("HitActor")
+        raise RuntimeError(f"Could not aim at {label} {target} (last hit {hit.get_actor_label() if hit else None})")
+
+    def held():
+        hand = st["hand"]
+        return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
+
+    def grab(role):
+        return one(st["world"], "carry:" + IDS[role])
+
+    def is_(hit, role):
+        return bool(hit) and (hit.actor_has_tag(IDS[role]) or (hit.get_attach_parent_actor() is not None
+                                                               and hit.get_attach_parent_actor().actor_has_tag(IDS[role])))
+
+    def open_front(role):
+        front = FRONTS[role]
+        if not front:
+            return
+        door = one(st["world"], "interact:" + front)
+        if door.get_editor_property("TargetOpen"):
+            return
+        use = one(st["world"], "storage-use:" + front)
+        yield from aim(use.get_actor_location(), lambda h: h == use or (h and h.get_attach_parent_actor() == door) or h == door,
+                       "the front of " + role)
+        yield from press()
+        yield from seconds(st["world"], .9)
+        check(f"E opens the front of {role}", door.get_editor_property("TargetOpen"))
+
+    def take(role):
+        yield from open_front(role)
+        box = grab(role)
+        yield from aim(box.get_actor_location(), lambda h: h == box, role)
+        yield from press()
+        check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
+
+    def click_at(role, label):
+        target = grab(role) if role else st["sw"].get_editor_property("Pick")
+        if role:
+            yield from open_front(role)
+        yield from aim(target.get_actor_location(), lambda h: h == target or (role and is_(h, role)), label)
+        st["sw"].set_editor_property("LastRefusal", "")
+        yield from press("LeftMouseButton")
+        report.setdefault("clicks", []).append({label: sw("LastRefusal")})
+
+    def dirt(role):
+        return saved_values().get("l1007.dishes." + IDS[role], 0)
+
+    def picture(name):
+        if not RHI:
+            return
+        target = OUT / (name + ".png")
+        target.unlink(missing_ok=True)
+        size = viewport_capture.request(st["world"], target, st["pc"])
+        yield from until(target.is_file, time.monotonic() + 30, "No picture " + name)
+        report.setdefault("pictures", {})[target.name] = viewport_capture.verify(target, size)
+
+    try:
+        prior = profile_call("LoadSave")
+        prior.set_editor_property("KitchenValues", {COFFEE_WATER: .25})
+        need(profile_call("WriteSave", prior), "Could not seed the profile")
+        yield from play()
+        need(st["tasks"].call_method("Choose", (PICK,)), "Choose refused today's set")
+        c = CONTRACT
+        check("a fresh profile: everything full, no sandwich", not sw("Exists") and sw("BagLeft") == c["bag"]["slices"]
+              and sw("ButterG") == c["butter"]["g"] and sw("CheeseG") == c["cheese"]["g"] and sw("CucumberG") == c["cucumber"]["g"])
+        # 2. a slice of bread onto the board
+        yield from take("bag")
+        yield from click_at("board", "the board with the bag")
+        check("a click at the board with the bag lays a slice of bread on it", sw("Exists") and sw("BagLeft") == c["bag"]["slices"] - 1
+              and held() is not None, refusal=sw("LastRefusal"))
+        yield from click_at(None, "the slice with the bag")
+        check("a second slice is refused", sw("LastRefusal") == c["texts"]["one"] and sw("BagLeft") == c["bag"]["slices"] - 1)
+        # 3. butter
+        yield from take("butterKnife")
+        yield from click_at(None, "the slice with the empty butter knife")
+        check("spreading without butter is refused", sw("LastRefusal") == c["texts"]["unloaded"] and not sw("HasButter"))
+        yield from click_at("butter", "the butter")
+        check("a click at the butter takes a dab, the knife dirty", sw("Load") == c["butter"]["dab"]
+              and sw("ButterG") == c["butter"]["g"] - c["butter"]["dab"] and dirt("butterKnife") == 2, refusal=sw("LastRefusal"))
+        yield from click_at(None, "the slice with butter")
+        check("a click at the slice spreads the butter (makeSandwich.prep)", sw("HasButter") and sw("Load") == 0
+              and "makeSandwich.prep" in goals(), refusal=sw("LastRefusal"))
+        # 4. cheese and cucumber
+        yield from take("slicer")
+        yield from click_at("cheese", "the cheese")
+        check("the slicer at the cheese lays a slice on the bread, the slicer dirty", sw("CheeseN") == 1
+              and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"] and dirt("slicer") == 2, refusal=sw("LastRefusal"))
+        yield from take("knife")
+        yield from click_at("cucumber", "the cucumber")
+        yield from click_at("cucumber", "the cucumber again")
+        check("the knife at the cucumber lays two slices on the bread, the knife dirty", sw("CucN") == 2
+              and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and dirt("knife") == 2, refusal=sw("LastRefusal"))
+        bread = sw("Bread").get_actor_location()
+        yield from look((bread.x - 45, bread.y + 35), bread)
+        yield from picture("sandwich-on-board")
+        report["sandwichAt"] = [bread.x, bread.y, bread.z]
+        # 5. eat it: the knife put down on the worktop with E, the empty hand takes the sandwich and bites
+        board = grab("board").get_actor_location()
+        spot = board + u.Vector(0, 0, 0)
+        for dx in (-35, 35, -50, 50):
+            yield from look((board.x + dx, board.y - 70), board + u.Vector(dx, 0, 0))
+            yield from press()
+            if held() is None:
+                break
+        check("E puts the knife down: the hand is empty", held() is None)
+        yield from click_at(None, "the sandwich with the empty hand")
+        check("a click with the empty hand takes the sandwich", sw("InHand"), refusal=sw("LastRefusal"))
+        yield from picture("sandwich-in-hand")
+        crumbs0 = sw("Crumbs")
+        for k in range(c["bites"]):
+            yield from press("LeftMouseButton")
+        report["goals"] = goals()
+        check("four clicks eat it up: crumbs and makeSandwich.eat", not sw("Exists") and sw("Eaten") == 1
+              and sw("BitesTaken") == c["bites"] and sw("Crumbs") >= crumbs0 + c["bites"] and "makeSandwich.eat" in goals()
+              and "makeSandwich" in [str(x) for x in st["tasks"].call_method("LoadTasks").get_editor_property("Done")],
+              crumbs=sw("Crumbs"), bites=sw("BitesTaken"))
+        LEVELS.editor_request_end_play()
+        yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
+        yield from play()
+        yield from seconds(st["world"], .5)
+        check("after a restart: no sandwich, the portions left kept", not sw("Exists") and sw("BagLeft") == c["bag"]["slices"] - 1
+              and sw("ButterG") == c["butter"]["g"] - c["butter"]["dab"] and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"]
+              and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"])
+        check("after a restart: the tools still dirty and both goals kept",
+              dirt("butterKnife") == 2 and dirt("slicer") == 2 and dirt("knife") == 2
+              and {"makeSandwich.prep", "makeSandwich.eat"} <= set(goals()))
+        check("the coffee value survives", abs(saved_values().get(COFFEE_WATER, 0) - .25) < .001)
+        (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        u.log("LUNDEN_SANDWICH_TEST " + json.dumps(report))
+        u.log("LUNDEN_SANDWICH_TEST_OK")
+    finally:
+        (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, UWS)

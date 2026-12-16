@@ -74,7 +74,7 @@ VARIABLES = {
     "Slices": pp.INT, "Spreads": pp.INT, "Dabs": pp.INT, "Toppings": pp.INT, "BitesTaken": pp.INT, "Eaten": pp.INT,
     "Crumbs": pp.INT, "HandAt": pp.VEC,
 }
-FUNCTIONS = ("Refuse", "Is", "Layers", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "Click")
+FUNCTIONS = ("Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
          "noBread", "one")
 
@@ -129,8 +129,8 @@ def build_functions(bp, me):
     up = g.pure("Actor:ActorHasTag", target=parent, Tag=p["Id"])
     g.ret(Yes=both(g, valid(g, p["Thing"]), g.op("BooleanOR", A=own, B=both(g, valid(g, parent), up))))
 
-    # Layers() -> N: the parts on the bread (butter, cheese slices, cucumber slices)
-    g, _ = pp.function(bp, "Layers", [], [("N", pp.INT)], pure=True)
+    # LayerCount() -> N (not "Layers": an actor property): the parts on the bread (butter, cheese slices, cucumber slices)
+    g, _ = pp.function(bp, "LayerCount", [], [("N", pp.INT)], pure=True)
     butter = g.op("SelectInt", A=1, B=0, bPickA=g.get("HasButter"))
     g.ret(N=g.op("Add_IntInt", A=butter, B=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN"))))
 
@@ -254,7 +254,7 @@ def build_functions(bp, me):
     hit = g.call("GameplayStatics:BreakHitResult")
     pp.link(pp.out(trace, "OutHit"), pp.inp(hit, "Hit"))
     g.run(me + "Crumb", Location=pp.out(hit, "Location"), Surf=0)
-    something = g.op("Greater_IntInt", A=g.pure(me + "Layers", result="N"), B=0)
+    something = g.op("Greater_IntInt", A=g.pure(me + "LayerCount", result="N"), B=0)
     plain = g.branch(something)
     g.run(me + "Goal", Goal="prep")
     g = merge(g, [g.exec, plain], 300)
@@ -326,8 +326,8 @@ def build_functions(bp, me):
     no_spread = h.branch(both(h, is_(h, p["Held"], "ButterKnifeId"), mine(h), h.get("Exists")))
     refuse(h, me, "unloaded", y + 200)(h.branch(h.op("Greater_DoubleDouble", A=h.get("Load"), B=0.0)))
     refuse(h, me, "buttered", y + 350)(h.branch(h.op("Not_PreBool", A=h.get("HasButter"))))
-    refuse(h, me, "full", y + 500)(h.branch(h.op("Less_IntInt", A=h.pure(me + "Layers", result="N"), B=h.get("MaxLayers"))))
-    refuse(h, me, "under", y + 650)(h.branch(h.op("LessEqual_IntInt", A=h.pure(me + "Layers", result="N"), B=0)))
+    refuse(h, me, "full", y + 500)(h.branch(h.op("Less_IntInt", A=h.pure(me + "LayerCount", result="N"), B=h.get("MaxLayers"))))
+    refuse(h, me, "under", y + 650)(h.branch(h.op("LessEqual_IntInt", A=h.pure(me + "LayerCount", result="N"), B=0)))
     h.set("HasButter", True)
     h.set("Load", 0.0)
     inc(h, "Spreads")
@@ -349,7 +349,7 @@ def build_functions(bp, me):
             enough = h.op("GreaterEqual_DoubleDouble", A=h.op("Subtract_DoubleDouble", A=h.get(amount), B=h.get("EndG")),
                           B=h.op("Subtract_DoubleDouble", A=h.get(step), B=1e-6))
         refuse(h, me, empty_text, y + 350)(h.branch(enough))
-        refuse(h, me, "full", y + 500)(h.branch(h.op("Less_IntInt", A=h.pure(me + "Layers", result="N"), B=h.get("MaxLayers"))))
+        refuse(h, me, "full", y + 500)(h.branch(h.op("Less_IntInt", A=h.pure(me + "LayerCount", result="N"), B=h.get("MaxLayers"))))
         h.set(amount, h.op("FMax", A=0.0, B=h.op("Subtract_DoubleDouble", A=h.get(amount), B=h.get(step))))
         inc(h, count)
         inc(h, stat)
