@@ -236,7 +236,7 @@ def run():
         yield from seconds(1.2)
         check("it counts down", dw("Left") < spec["seconds"] - 0.8 and dw("Shown").startswith(T["running"]), **snapshot())
         led = state["dw"].get_editor_property("Led")
-        result["spotVisible"] = not state["dw"].get_editor_property("Spot").is_hidden()
+        result["spotVisible"] = not state["dw"].get_editor_property("Spot").get_editor_property("hidden")
         check("the red spot shows on the floor", result["spotVisible"])
         yield from use(panel(), 60)
         check("E on the panel while it runs shows the time left", dw("Phase") == 1 and dw("LastRefusal").startswith(T["running"])
@@ -265,7 +265,7 @@ def run():
         cut = dw("Left")
         yield from seconds(1.0)
         check("a power cut stops the clock", dw("Phase") == 1 and abs(dw("Left") - cut) < 0.05
-              and state["dw"].get_editor_property("Spot").is_hidden(), **snapshot())
+              and state["dw"].get_editor_property("Spot").get_editor_property("hidden"), **snapshot())
         power(True)
         yield from seconds(0.6)
         check("the power back, it goes on with the time left", dw("Left") < cut - 0.3, **snapshot())

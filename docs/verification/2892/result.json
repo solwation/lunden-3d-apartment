@@ -1,0 +1,406 @@
+{
+  "source": "6ec979aa69f97a78f6b3e63f3d07a4cb3f132741",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh dishwasher: idle, door and racks shut",
+      "ok": true,
+      "phase": 0,
+      "left": 0.0,
+      "ids": 0,
+      "shown": "Diskar \u2013 0:00 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 0,
+        "furn_life_plates_1": 0
+      }
+    },
+    {
+      "check": "Soil makes furn_life_plates_2 dirty",
+      "ok": true
+    },
+    {
+      "check": "Soil makes furn_life_plates_1 dirty",
+      "ok": true
+    },
+    {
+      "check": "E takes the top plate",
+      "ok": true,
+      "hit": {
+        "target": [
+          539.3700122833252,
+          316.36900901794434,
+          150.80000162124634
+        ],
+        "handHit": "furn_life_plates_1 grab"
+      }
+    },
+    {
+      "check": "E folds the dishwasher's door down",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.92,
+          139.98,
+          50.0
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "E rolls the lower rack out",
+      "ok": true,
+      "hit": {
+        "target": [
+          502.12,
+          140.13,
+          21.65
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "E puts the dirty plate into the rack, riding with it",
+      "ok": true,
+      "hit": {
+        "target": [
+          487.3699991607666,
+          118.9900057029724,
+          32.699999403953555
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      },
+      "at": "<Struct 'Vector' (0x0000023E03360D80) {x: 487.369999, y: 118.990006, z: 28.699999}>"
+    },
+    {
+      "check": "E takes the second plate",
+      "ok": true,
+      "hit": {
+        "target": [
+          539.3700122833252,
+          316.36900901794434,
+          148.89999628067017
+        ],
+        "handHit": "furn_life_plates_0 grab"
+      }
+    },
+    {
+      "check": "and puts it into the rack",
+      "ok": true,
+      "hit": {
+        "target": [
+          487.3699991607666,
+          127.3900057029724,
+          32.699999403953555
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "the door stays down over a rack that is out",
+      "ok": true,
+      "hit": {
+        "target": [
+          455.13738717922377,
+          139.98,
+          11.196074280986274
+        ],
+        "handHit": "int_diskmaskinen_l0_x495_z140 use"
+      }
+    },
+    {
+      "check": "start with the door down is refused",
+      "ok": true,
+      "hit": {
+        "target": [
+          417.4853367842396,
+          139.98,
+          12.510887654119614
+        ],
+        "handHit": "Dishwasher panel"
+      },
+      "phase": 0,
+      "left": 0.0,
+      "ids": 0,
+      "shown": "Diskar \u2013 0:00 kvar",
+      "refusal": "St\u00e4ng luckan f\u00f6rst",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "E rolls the rack in",
+      "ok": true,
+      "hit": {
+        "target": [
+          464.1199991607666,
+          140.1300057029724,
+          21.64999940395355
+        ],
+        "handHit": "int_underkorgen_l0_x525_z140 use"
+      }
+    },
+    {
+      "check": "E shuts the door",
+      "ok": true,
+      "hit": {
+        "target": [
+          455.13738717922377,
+          139.98,
+          11.196074280986274
+        ],
+        "handHit": "int_diskmaskinen_l0_x495_z140 use"
+      }
+    },
+    {
+      "check": "start in a power cut is refused",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.92,
+          139.98,
+          87.6750001081964
+        ],
+        "handHit": "Dishwasher panel"
+      },
+      "phase": 0,
+      "left": 0.0,
+      "ids": 0,
+      "shown": "Str\u00f6mmen \u00e4r borta \u2013 0:00 kvar",
+      "refusal": "Str\u00f6mmen \u00e4r borta",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "E on the panel starts the programme with both plates",
+      "ok": true,
+      "hit": {
+        "target": [
+          494.92,
+          139.98,
+          87.6750001081964
+        ],
+        "handHit": "Dishwasher panel"
+      },
+      "phase": 1,
+      "left": 59.61,
+      "ids": 6,
+      "shown": "Diskar \u2013 1:00 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "it counts down",
+      "ok": true,
+      "phase": 1,
+      "left": 58.41,
+      "ids": 6,
+      "shown": "Diskar \u2013 0:59 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "the red spot shows on the floor",
+      "ok": true
+    },
+    {
+      "check": "E on the panel while it runs shows the time left",
+      "ok": true,
+      "phase": 1,
+      "left": 57.27,
+      "ids": 6,
+      "shown": "Diskar \u2013 0:58 kvar",
+      "refusal": "Diskar \u2013 0:58 kvar",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "the door down pauses it",
+      "ok": true,
+      "phase": 2,
+      "left": 55.63,
+      "ids": 6,
+      "shown": "Pausad \u2013 st\u00e4ng luckan (0:56 kvar)",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "the second plate is taken out while paused",
+      "ok": true,
+      "hit": {
+        "target": [
+          487.3699991607666,
+          127.3900057029724,
+          28.699999403953555
+        ],
+        "handHit": "int_diskmaskinen_l0_x495_z140 use"
+      }
+    },
+    {
+      "check": "putting it back while the programme is paused is refused",
+      "ok": true,
+      "hit": {
+        "target": [
+          487.3699991607666,
+          127.3900057029724,
+          32.699999403953555
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      },
+      "phase": 2,
+      "left": 55.63,
+      "ids": 6,
+      "shown": "Pausad \u2013 st\u00e4ng luckan (0:56 kvar)",
+      "refusal": "Diskmaskinen \u00e4r ig\u00e5ng \u2013 v\u00e4nta tills den \u00e4r klar",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "it goes back into the cabinet",
+      "ok": true,
+      "hit": {
+        "target": [
+          539.37,
+          316.37,
+          151.9
+        ],
+        "handHit": "furn_life_plates_0 grab"
+      },
+      "at": "<Struct 'Vector' (0x0000023E033612D0) {x: 539.370000, y: 316.370000, z: 150.800000}>"
+    },
+    {
+      "check": "shut, it goes on",
+      "ok": true,
+      "phase": 1,
+      "left": 53.79,
+      "ids": 6,
+      "shown": "Diskar \u2013 0:54 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "a power cut stops the clock",
+      "ok": true,
+      "phase": 1,
+      "left": 53.79,
+      "ids": 6,
+      "shown": "Str\u00f6mmen \u00e4r borta \u2013 0:54 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "the power back, it goes on with the time left",
+      "ok": true,
+      "phase": 1,
+      "left": 53.14,
+      "ids": 6,
+      "shown": "Diskar \u2013 0:54 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "after a restart the programme runs on with its time left and the plate in the rack",
+      "ok": true,
+      "before": 49.65998028591275,
+      "phase": 1,
+      "left": 49.16,
+      "ids": 6,
+      "shown": "Diskar \u2013 0:50 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 2,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "at 0 only the plate inside from the start is clean, the one taken out stays dirty",
+      "ok": true,
+      "phase": 3,
+      "left": 0.0,
+      "ids": 0,
+      "shown": "Diskar \u2013 0:00 kvar",
+      "refusal": "",
+      "washed": 1,
+      "levels": {
+        "furn_life_plates_2": 0,
+        "furn_life_plates_1": 2
+      }
+    },
+    {
+      "check": "after a restart the finished programme and the clean plate are kept",
+      "ok": true,
+      "phase": 3,
+      "left": 0.0,
+      "ids": 0,
+      "shown": "Diskar \u2013 0:00 kvar",
+      "refusal": "",
+      "washed": 0,
+      "levels": {
+        "furn_life_plates_2": 0,
+        "furn_life_plates_1": 2
+      }
+    }
+  ],
+  "lastAim": {
+    "target": [
+      502.12,
+      140.13,
+      21.65
+    ],
+    "handHit": "int_underkorgen_l0_x525_z140 use"
+  },
+  "pictures": {
+    "dishwasher-rack-out.png": [
+      1014,
+      550
+    ],
+    "dishwasher-running.png": [
+      1014,
+      550
+    ],
+    "dishwasher-clean.png": [
+      1014,
+      550
+    ]
+  },
+  "spotVisible": true,
+  "led": "<Struct 'Vector' (0x0000023E03360D80) {x: 492.519993, y: 163.970000, z: 88.500000}>",
+  "tasks": null
+}
