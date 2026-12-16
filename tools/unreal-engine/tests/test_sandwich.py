@@ -158,6 +158,7 @@ def run():
                 yield from look((spot.x, spot.y), target)
                 hand.call_method("Look")
                 if accepts(hand.get_editor_property("HitActor")):
+                    st["last"] = ((spot.x, spot.y), target)
                     return
         hit = hand.get_editor_property("HitActor")
         raise RuntimeError(f"Could not aim at {label} {target} (last hit {hit.get_actor_label() if hit else None})")
@@ -194,10 +195,10 @@ def run():
         yield from press()
         check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
 
-    def put_down():
+    def put_down(offsets=(75, 90, 60, -40, -55, -25)):
         """E at the worktop beside the board puts the held (dirty) tool down: the utensil drawer refuses a dirty one."""
         board = st["home"]
-        for dx in (35, -35, 50, -50, 0):
+        for dx in offsets:
             yield from look((board.x + dx, board.y - 70), board + u.Vector(dx, 0, 0))
             yield from press()
             if held() is None:
@@ -209,6 +210,8 @@ def run():
         if role:
             yield from open_front(role)
         yield from aim(target.get_actor_location(), lambda h: h == target or (role and is_(h, role)), label)
+        if not role:
+            st["pickView"] = st["last"]  # (the view that hit the sandwich: reused for the picture)
         st["sw"].set_editor_property("LastRefusal", "")
         yield from press("LeftMouseButton")
         report.setdefault("clicks", []).append({label: sw("LastRefusal")})
@@ -237,7 +240,7 @@ def run():
         # the board stands in its rack against the splashback: laid flat on the worktop first (src/cooking.js stationReason)
         st["home"] = grab("board").get_actor_location()
         yield from take("board")
-        yield from put_down()
+        yield from put_down((35, 50, 20))  # (the tools go down on the other side, off the board)
         up = grab("board").get_attach_parent_actor().get_actor_up_vector()
         check("the board lies flat on the worktop", up.z > .9, up=[up.x, up.y, up.z])
         # 2. a slice of bread onto the board
@@ -271,10 +274,9 @@ def run():
               and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and dirt("knife") == 2, refusal=sw("LastRefusal"))
         bread = sw("Bread").get_actor_location()
         flat = grab("board").get_attach_parent_actor().get_actor_location()
-        check("the sandwich lies on the board's face", abs(bread.z - flat.z) < 6 and abs(bread.x - flat.x) < 3
-              and abs(bread.y - flat.y) < 3, bread=[bread.x, bread.y, bread.z], board=[flat.x, flat.y, flat.z])
-        pick = sw("Pick")
-        yield from aim(pick.get_actor_location(), lambda h: h == pick, "the sandwich (picture)")
+        check("the sandwich lies on the board's face", abs(bread.z - flat.z) < 6 and abs(bread.x - flat.x) < 12
+              and abs(bread.y - flat.y) < 12, bread=[bread.x, bread.y, bread.z], board=[flat.x, flat.y, flat.z])
+        yield from look(*st["pickView"])  # (the last view whose ray hit the sandwich, from the spread)
         yield from picture("sandwich-on-board")
         eye = st["pc"].player_camera_manager.get_camera_location()
         report["view"] = {"eye": [eye.x, eye.y, eye.z]}

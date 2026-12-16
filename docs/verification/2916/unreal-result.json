@@ -1,0 +1,97 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "ids": {
+    "bag": "furn_life_pantry_0",
+    "butter": "furn_life_fridge_6",
+    "cheese": "furn_life_fridge_0",
+    "cucumber": "furn_life_fridge_1",
+    "knife": "furn_life_utensils_0",
+    "butterKnife": "furn_life_utensils_1",
+    "slicer": "furn_life_utensils_2",
+    "board": "furn_life_boardRack_0"
+  },
+  "checks": [
+    "a fresh profile: everything full, no sandwich",
+    "normal E takes board",
+    "E puts the held tool down: the hand is empty",
+    "the board lies flat on the worktop",
+    "E opens the front of bag",
+    "normal E takes bag",
+    "a click at the board with the bag lays a slice of bread on it",
+    "a second slice is refused",
+    "E opens the front of butterKnife",
+    "normal E takes butterKnife",
+    "spreading without butter is refused",
+    "E opens the front of butter",
+    "a click at the butter takes a dab, the knife dirty",
+    "a click at the slice spreads the butter (makeSandwich.prep)",
+    "E puts the held tool down: the hand is empty",
+    "normal E takes slicer",
+    "the slicer at the cheese lays a slice on the bread, the slicer dirty",
+    "E puts the held tool down: the hand is empty",
+    "normal E takes knife",
+    "the knife at the cucumber lays two slices on the bread, the knife dirty",
+    "E puts the held tool down: the hand is empty",
+    "a click with the empty hand takes the sandwich",
+    "four clicks eat it up: crumbs and makeSandwich.eat",
+    "after a restart: no sandwich, the portions left kept",
+    "after a restart: the tools still dirty and both goals kept",
+    "the coffee value survives"
+  ],
+  "clicks": [
+    {
+      "the board with the bag": ""
+    },
+    {
+      "the slice with the bag": "Det ligger redan en br\u00f6dskiva p\u00e5 sk\u00e4rbr\u00e4dan"
+    },
+    {
+      "the slice with the empty butter knife": "Ta sm\u00f6r p\u00e5 sm\u00f6rkniven f\u00f6rst"
+    },
+    {
+      "the butter": ""
+    },
+    {
+      "the slice with butter": ""
+    },
+    {
+      "the cheese": ""
+    },
+    {
+      "the cucumber": ""
+    },
+    {
+      "the cucumber again": ""
+    },
+    {
+      "the sandwich with the empty hand": ""
+    }
+  ],
+  "pictures": {
+    "sandwich-on-board.png": [
+      1014,
+      550
+    ],
+    "sandwich-in-hand.png": [
+      1014,
+      550
+    ]
+  },
+  "view": {
+    "eye": [
+      502.12,
+      240.0,
+      161.99999561309815
+    ]
+  },
+  "sandwichAt": [
+    502.12,
+    310.0,
+    223.73499999999996
+  ],
+  "goals": [
+    "makeSandwich.prep",
+    "makeSandwich.eat"
+  ],
+  "run": "2916-test3: BP_LundenSandwich built at 53dc6f4e (before the board-face fix), test with the board laid flat; 26 checks, LUNDEN_SANDWICH_TEST_OK"
+}
