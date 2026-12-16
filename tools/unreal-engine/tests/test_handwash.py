@@ -2,7 +2,9 @@
 
 Normal E presses through the production hand (BPC_LundenHand.TryUse -> BPC_LundenHandWash.TryUse) and the controller's
 tap toggle: a shut tap opens, a running one washes (the web's marked choice row), a just-washed press shuts it, a towel
-dries wet hands and does nothing for dry ones; the statistics count handwash and handdry; the hands look wet."""
+dries wet hands and does nothing for dry ones; the statistics count handwash and handdry; the hands look wet.
+#2908: the wash and the drying play their sounds, the towel dried on swings and settles, and the kitchen towel hangs on
+the oven door (a part of the door's node) and dries wet hands too."""
 import json
 from pathlib import Path
 import sys
@@ -22,6 +24,7 @@ MEASURE = M["interaction"]
 UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+SOUND = "-nosound" not in u.SystemLibrary.get_command_line().lower()
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "HandWash2653"
 MAP = "/Game/Lunden/Maps/L_Lunden"
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
@@ -181,6 +184,10 @@ def run():
               wash.get_editor_property("Job") == 1 and tap.get_editor_property("TargetOpen"))
         parts = list(wash.get_editor_property("RubParts"))
         check("both hands rub in the view while washing", len(parts) == 2 and all(p.is_visible() for p in parts))
+        voice = wash.get_editor_property("Voice")
+        check("the wash plays its sound (sfx.handwash) at the hands",
+              wash.get_editor_property("Sounds") == 1 and wash.get_editor_property("WashSound")
+              and (not SOUND or (voice and voice.is_playing() and voice.get_editor_property("sound") == wash.get_editor_property("WashSound"))))
         if RHI:
             photo(world, pc, "unreal-wash", keep_parts())
         check("the wash takes the web's time", wash.get_editor_property("Job") == 1)
@@ -208,6 +215,17 @@ def run():
         yield from press(world, pc, after=.6)
         check("normal E on a towel with wet hands dries them against it, rubbing both hands",
               wash.get_editor_property("Job") == 2 and all(p.is_visible() for p in parts))
+        voice = wash.get_editor_property("Voice")
+        check("the drying plays its sound (sfx.towelRub)", wash.get_editor_property("Sounds") == 2 and wash.get_editor_property("RubSound")
+              and (not SOUND or (voice and voice.is_playing() and voice.get_editor_property("sound") == wash.get_editor_property("RubSound"))))
+        swinging = wash.get_editor_property("SwingActor")
+        rest = wash.get_editor_property("SwingRest")
+        angles = []
+        for _ in range(4):
+            yield from seconds(world, .08)
+            angles.append(abs(wash.get_editor_property("SwingAngle")))
+        check("the towel dried on swings (HandWash.addTowel)", wash.get_editor_property("Swings") == 1 and swinging
+              and max(angles) > .5)
         if RHI:
             photo(world, pc, "unreal-dry", keep_parts())
         yield from seconds(world, DRY_S)
@@ -216,11 +234,39 @@ def run():
               and not wash.get_editor_property("HeldWet") and counter("handdry") == dries + 1)
         yield from press(world, pc)
         check("dry hands at a towel: nothing happens", wash.get_editor_property("Job") == 0 and counter("handdry") == dries + 1)
+        yield from seconds(world, 1.0)
+        now = swinging.get_actor_rotation()
+        check("the swing settles back at the towel's rest", wash.get_editor_property("SwingLeft") == 0
+              and max(abs(now.pitch - rest.pitch), abs(now.roll - rest.roll), abs(now.yaw - rest.yaw)) < .05)
+
+        # #2908: the kitchen towel on the oven door
+        kitchen = MEASURE["handWash"]["kitchenTowel"]
+        k_meshes = [one(world, m) for m in kitchen["meshes"]]
+        door = one(world, "interact:" + kitchen["door"])
+        def under_door(a):
+            while a:
+                if a == door:
+                    return True
+                a = a.get_attach_parent_actor()
+            return False
+        check("the kitchen towel hangs on the oven door (parts of the door's node)",
+              all(under_door(m) and m.get_actor_bounds(False)[1].z > 5 for m in k_meshes))
+        k_origin, _ = k_meshes[0].get_actor_bounds(False)
+        wash.set_editor_property("Wet", WET_FOR)  # (wet hands without a second wash)
+        yield from aim(k_origin, at_towel)
+        if RHI:
+            photo(world, pc, "unreal-kitchen-towel")
+        yield from press(world, pc, after=.6)
+        check("normal E on the kitchen towel with wet hands dries them and swings it",
+              wash.get_editor_property("Job") == 2 and wash.get_editor_property("Swings") == 2
+              and wash.get_editor_property("SwingActor") in [m.get_attach_parent_actor() for m in k_meshes])
+        yield from seconds(world, DRY_S + 1.0)
+        check("dried on the kitchen towel: counted as handdry", wash.get_editor_property("Wet") == 0 and counter("handdry") == dries + 2)
 
         # A shower is no basin tap
         shower = next(row for row in MEASURE["taps"] if row["shower"])
         check("a shower is not a hand-washing tap", shower["id"] not in list(wash.get_editor_property("TapIds")))
-        report = {"engine": u.SystemLibrary.get_engine_version(), "checks": checked, "tap": tap_row["id"], "towel": towel_id, "poses": POSES}
+        report = {"engine": u.SystemLibrary.get_engine_version(), "checks": checked, "tap": tap_row["id"], "towel": towel_id, "kitchenTowel": kitchen, "poses": POSES}
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_HANDWASH_PIE_OK " + json.dumps(report))
     finally:

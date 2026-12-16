@@ -730,6 +730,20 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       loose.of.set(s.object, { id: s.nodeId, type: 'sill-pot', name: 'blomkrukan', webId: null, source: 'src/sillplants.js#buildSillPlants' });
     }
   }
+  // #2908: the kitchen towel on the oven's handle bar (src/handwash.js kitchenTowel, which main.js hangs on the oven's door):
+  // a child of the door, so it is a part of the door's node and swings open with it. Built on its own seed.
+  if (wanted.includes('l1007')) {
+    const oven = world.lids.find((l) => l.kind === 'appliance' && l.name === 'ugnen' && l.rack);
+    if (!oven?.handle) throw Error('Missing L1007 oven handle for the kitchen towel');
+    const sceneRandom = Math.random;
+    Math.random = wateringRandom(2908);
+    try {
+      const { HandWash } = await import('../../src/handwash.js');
+      const t = new HandWash({ hand: null, held: () => null, bump: () => {} }).kitchenTowel(oven);
+      t.object.traverse((m) => { if (m.isMesh) m.userData.kitchenTowel = true; });
+      loose.kitchenTowel = { door: oven.door, object: t.object };
+    } finally { Math.random = sceneRandom; }
+  }
   // main.js adds Hoop outside buildWorld. Keep the static court paint at the same world transform,
   // including its clearance above the car park. The scoring volumes and the hoop stay in the game.
   const { Hoop } = await import('../../src/basket.js');
@@ -1225,6 +1239,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const perennialColor = new THREE.Color();
   lightsInfo.materialNodes = new Map();
   const wateringSoilIds = new Map(), wateringLeafIds = new Map();
+  const kitchenTowelIds = []; // #2908: the kitchen towel's mesh nodes (parts of the oven door's node)
   const bedCareNodeIds = new Map(); // #2652: web mesh -> exported node id, for the duvets src/bedcare.js rumples
   const noteMaterialNode = (mesh, id) => {
     if (!mesh.isMesh) return;
@@ -1264,6 +1279,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       noteInteractionNode(c, s.name, atomId);
       if (c.isMesh && wateringSoil(c.material)) wateringSoilIds.set(c, s.name);
       if (c.isMesh && c.userData.wateringLeaf) wateringLeafIds.set(c, s.name); // #2893
+      if (c.isMesh && c.userData.kitchenTowel) kitchenTowelIds.push(s.name); // #2908
       if (c.isMesh && c.geometry.getAttribute('bedCare')) bedCareNodeIds.set(c, s.name);
       const season = seasons.get(c); // #2387: a seasonal part inside an all-year piece (the sofa's cushions)
       if (season) s.userData.seasonal = season;
@@ -1631,6 +1647,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const [{ ovenRows }, { homeThings, OVEN_TRAY_ID }] = await Promise.all([import('./export-oven.js'), import('./export-home-things.js')]);
     measurements.interaction.oven = ovenRows(ovenDoor, interactionNodes.get(ovenDoor?.door), homeThings.ovenTray, homeThings.chicken,
       { tray: OVEN_TRAY_ID, chicken: 'furn_fridge_chicken', fish: measurements.interaction.hob.fish.id });
+    // #2908: the kitchen towel on the oven door (src/handwash.js kitchenTowel): its mesh nodes, which BPC_LundenHandWash dries
+    // the hands on as on the bathroom towels, and the door's node they hang in
+    if (loose.kitchenTowel) {
+      if (!kitchenTowelIds.length) throw Error('The kitchen towel was not exported with the oven door');
+      measurements.interaction.handWash = { kitchenTowel: { door: interactionNodes.get(loose.kitchenTowel.door), name: 'kökshandduken',
+        meshes: [...kitchenTowelIds].sort(), source: 'src/handwash.js#kitchenTowel; src/config.js#HANDWASH' } };
+    }
     // #2891: the laundry's machines (their doors are storage rows above), panels, stores and garments (export-laundry.js; rows only)
     const { laundryRows } = await import('./export-laundry.js');
     measurements.interaction.laundry = laundryRows(loose.laundry, (o) => interactionNodes.get(o));

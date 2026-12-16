@@ -11,8 +11,12 @@ BPC_LundenHandWash (character row `HandWash` in player-extensions.json) follows 
   hand's other uses and the ordinary toggle decide, as before.
 - Washed hands are wet for HANDWASH.wetFor s and dry by themselves; the skin is glossier and a little darker while wet
   (src/hand.js setWet: colour x 0.88, roughness 0.62 -> 0.24, by min(1, wet / fade)).
-- E on a bathroom hand towel (furnishing `towelhooks`) with wet, free hands dries them against it for HANDWASH.dry s.
-  Dry hands at a towel: nothing happens ("Händerna är redan torra").
+- E on a bathroom hand towel (furnishing `towelhooks`) or (#2908) the kitchen towel on the oven door (measurements.json
+  interaction.handWash.kitchenTowel: mesh nodes of the door's node, so it opens with the door) with wet, free hands dries
+  them against it for HANDWASH.dry s. Dry hands at a towel: nothing happens ("Händerna är redan torra").
+- #2908: the wash plays sfx.handwash and the drying sfx.towelRub (handwash_audio.py) at the hands, for the job's time;
+  the towel dried on swings (HandWash.addTowel's update: sin(9 t) x HANDWASH.swing, fading over dry + 0.8 s) about the
+  axis out of its wall or door.
 - Each finished wash counts `handwash` and each drying `handdry` in the statistics (BPC_LundenStats.Bump).
 Not saved, as on the web. handwash_hand.py gives the component its turn in BPC_LundenHand.TryUse.
 """
@@ -26,6 +30,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import river_material  # noqa: E402
+import handwash_audio  # noqa: E402
 from build_network_peers import local_value  # noqa: E402
 
 ROOT = "/Game/Lunden/HandWash"
@@ -49,12 +54,16 @@ MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 MATERIAL_REF = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
 MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("TryUse", "Finish", "ApplyWet", "MakeRub", "PoseRub", "Step", "CacheTowels", "AimTowel")
+FUNCTIONS = ("TryUse", "Finish", "ApplyWet", "MakeRub", "PoseRub", "Step", "CacheTowels", "AimTowel", "Swing")
+SOUND = pp.BP.get_object_reference_type(u.SoundBase.static_class())
+VOICE = pp.BP.get_object_reference_type(u.AudioComponent.static_class())
 
 # src/config.js HANDWASH (wash, dry, wetFor, fade) and src/hand.js SKIN (wet colour x 0.88, roughness 0.62 -> 0.24);
 # HandWash.update / tapRows / Hand.rub. The export carries no HANDWASH block, so `web_drift` reads both web lines and
 # refuses to build when they no longer say this.
-WEB = {"wash": 2.2, "dry": 1.6, "wetFor": 60, "fade": 20, "wetShade": .88, "wetRough": .24, "justWashed": 5}
+WEB = {"wash": 2.2, "dry": 1.6, "wetFor": 60, "fade": 20, "swing": .12, "wetShade": .88, "wetRough": .24, "justWashed": 5}
+SWING_HZ = 9.0  # rad/s: HandWash.addTowel sin(t.t * 9)
+SWING_TAIL = .8  # s: the swing fades over dry + 0.8 s
 # Hand.rub: the hands go out from below and come back over 0.3 s; the point kept within 46 cm, at least 30 cm ahead,
 # 8 cm .. 0.42 x ahead below the eye and within 0.32 x ahead to the side; the circling wobble (cm, rad/s).
 RUB = {"ease": .3, "reach": 46, "ahead": 30, "above": -8, "below": .42, "side": .32,
@@ -69,11 +78,12 @@ def web_drift():
     repo = PROJECT.resolve().parents[1]
     config = (repo / "src/config.js").read_text(encoding="utf-8")
     hand = (repo / "src/hand.js").read_text(encoding="utf-8")
-    line = "export const HANDWASH = { wash: %g, dry: %g, wetFor: %g, fade: %g," % (WEB["wash"], WEB["dry"], WEB["wetFor"], WEB["fade"])
+    line = "export const HANDWASH = { wash: %g, dry: %g, wetFor: %g, fade: %g, swing: %g," % (WEB["wash"], WEB["dry"], WEB["wetFor"], WEB["fade"], WEB["swing"])
     skin = "wet: new THREE.Color(H.skin).multiplyScalar(%g), rough: 0.62, wetRough: %g }" % (WEB["wetShade"], WEB["wetRough"])
     washed = "this.wet > C.wetFor - %g) return [off]" % WEB["justWashed"]
+    swing = "t.swing = Math.max(0, t.swing - dt / (C.dry + %g));\n      t.object.rotation.z = rest + Math.sin(t.t * %g) * C.swing * t.swing;" % (SWING_TAIL, SWING_HZ)
     handwash = (repo / "src/handwash.js").read_text(encoding="utf-8")
-    missing = [t for t, src in ((line, config), (skin, hand), (washed, handwash)) if t not in src]
+    missing = [t for t, src in ((line, config), (skin, hand), (washed, handwash), (swing, handwash)) if t not in src]
     if missing:
         raise RuntimeError("The web's hand washing changed; update build_handwash.py WEB: " + " | ".join(missing))
 
@@ -91,6 +101,10 @@ def read_spec(m):
                      if any(x["id"].startswith(p + "__") for p in towels)})
     if not towels or not meshes:
         raise RuntimeError("The export has no towel hooks (furnishing towelhooks) or none of their meshes")
+    kitchen = interaction.get("handWash", {}).get("kitchenTowel")
+    if not kitchen or not kitchen["meshes"]:
+        raise RuntimeError("The export has no kitchen towel on the oven door (interaction.handWash.kitchenTowel, #2908)")
+    meshes = meshes + sorted(kitchen["meshes"])
     hands = [i for i in interaction["carry"]["items"] if i.get("hand")]
     if not hands:
         raise RuntimeError("The export has no hand poses (interaction.carry.items[].hand, #2619)")
@@ -101,7 +115,7 @@ def read_spec(m):
         out, land = t["outlet"]["unreal"], t["landing"]["unreal"]
         k = min(DROP, (out[2] - land[2]) * .55)
         rub.append([out[0], out[1], out[2] - k])
-    return {"taps": [t["id"] for t in taps], "rub": rub, "towels": towels, "towelMeshes": meshes, "curl": float(pose["curl"]),
+    return {"taps": [t["id"] for t in taps], "rub": rub, "towels": towels, "towelMeshes": meshes, "kitchenTowel": kitchen["meshes"], "curl": float(pose["curl"]),
             "item": interaction["carry"]["items"].index(item),
             "hand": pose["parts"]["hand"], "skin": interaction["carry"]["hand"]["colours"],
             "roughness": interaction["carry"]["hand"]["roughness"]["skin"]}
@@ -177,17 +191,36 @@ def install(bp, hand_class):
     bounds = g.node_of("Actor:GetActorBounds", target=actor, bOnlyCollidingComponents=False)
     g.run(A + "Array_Add", TargetArray=g.get("TowelCentres"), NewItem=pp.out(bounds, "Origin"))
     g.run(A + "Array_Add", TargetArray=g.get("TowelExtents"), NewItem=g.op("Add_VectorFloat", A=pp.out(bounds, "BoxExtent"), B=TOWEL_MARGIN))
+    g.run(A + "Array_Add", TargetArray=g.get("TowelActors"), NewItem=actor)
 
     # AimTowel(Eye, Ahead, Distance) -> Towel, At: the view ray meets a towel mesh's box before the first blocking hit
-    g, p = pp.function(bp, "AimTowel", [("Eye", pp.VEC), ("Ahead", pp.VEC), ("Distance", pp.REAL)], [("Towel", pp.BOOL), ("At", pp.VEC)])
+    g, p = pp.function(bp, "AimTowel", [("Eye", pp.VEC), ("Ahead", pp.VEC), ("Distance", pp.REAL)], [("Towel", pp.BOOL), ("At", pp.VEC), ("Index", pp.INT)])
     g.run(ME + "CacheTowels")
     centre, i, done = g.loop(g.get("TowelCentres"))
     reach = g.op("FMin", A=g.op("Add_DoubleDouble", A=p["Distance"], B=TOWEL_MARGIN), B=REACH)
     far = g.op("Add_VectorVector", A=p["Eye"], B=g.op("Multiply_VectorFloat", A=p["Ahead"], B=reach))
     point = local_value(g, "Point", pp.VEC, g.op("FindClosestPointOnSegment", Point=centre, SegmentStart=p["Eye"], SegmentEnd=far))
     g.branch(g.op("IsPointInBox", Point=point, BoxOrigin=centre, BoxExtent=g.item(g.get("TowelExtents"), i)))
-    g.ret(Towel=True, At=point)
-    g.fork(done, 500).ret(Towel=False, At=p["Eye"])
+    g.ret(Towel=True, At=point, Index=i)
+    g.fork(done, 500).ret(Towel=False, At=p["Eye"], Index=-1)
+
+    # Swing(Actor): HandWash.dry's t.swing = 1 on the towel the dried-on mesh belongs to (its parent node: the towel's group,
+    # pivoting at its loop), from its rotation now; a towel still swinging is put back first
+    g, p = pp.function(bp, "Swing", [("Actor", ACTOR)])
+    parent = g.pure("Actor:GetAttachParentActor", target=p["Actor"])
+    g.branch(is_valid(g, parent))
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    f = g.fork(pp.out(seq, "then_0"), 300)
+    f.branch(f.op("BooleanAND", A=f.op("Greater_DoubleDouble", A=f.get("SwingLeft"), B=0.0), B=is_valid(f, f.get("SwingActor"))))
+    f.run("Actor:K2_SetActorRotation", target=f.get("SwingActor"), NewRotation=f.get("SwingRest"), bTeleportPhysics=True)
+    g.set("SwingActor", parent)
+    g.run("SceneComponent:SetMobility", target=g.pure("Actor:K2_GetRootComponent", target=g.get("SwingActor")),
+          NewMobility=u.ComponentMobility.MOVABLE)
+    g.set("SwingRest", g.pure("Actor:K2_GetActorRotation", target=g.get("SwingActor")))
+    g.set("SwingT", 0.0)
+    g.set("SwingLeft", 1.0)
+    g.set("Swings", g.op("Add_IntInt", A=g.get("Swings"), B=1))
 
     # TryUse(HasHeld, HitActor, Eye, Ahead, Distance) -> Used: HandWash.tapRows' marked row / E on a towel (main.js handWash.dry)
     g, p = pp.function(bp, "TryUse", [("HasHeld", pp.BOOL), ("HitActor", ACTOR), ("Eye", pp.VEC), ("Ahead", pp.VEC),
@@ -203,8 +236,8 @@ def install(bp, hand_class):
     tap = pp.cast_out(cast)
     index = g.pure(A + "Array_Find", TargetArray=g.get("TapIds"), ItemToFind=g.get("Id", TAP, tap))
     shower = g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
-    # The tap's rows are run here, as the watering can does: E reaches TryUse twice per press (the controller's use and
-    # the rest's E), and only a press that was used is not repeated. A shut tap: "sätta på".
+    # The tap's rows are run here, as the watering can does (since #2917 one E press reaches TryUse once). A shut tap:
+    # "sätta på".
     shut = g.branch(g.get("TargetOpen", TAP, tap))
     # running, but busy or just washed: its only row is "stänga av"
     free = g.op("BooleanAND", A=g.op("LessEqual_IntInt", A=g.get("Job"), B=0),
@@ -215,6 +248,8 @@ def install(bp, hand_class):
     g.set("JobLeft", WEB["wash"])
     g.set("RubAt", g.item(g.get("TapRub"), index))
     g.set("Washes", g.op("Add_IntInt", A=g.get("Washes"), B=1))
+    g.set("Voice", g.pure(G + "SpawnSoundAtLocation", Sound=g.get("WashSound"), Location=g.get("RubAt")))  # sfx.handwash
+    g.set("Sounds", g.op("Add_IntInt", A=g.get("Sounds"), B=1))
     g.ret(Used=True)
     g.fork(held, 230).ret(Used=False)
     on = g.fork(shut, 460)
@@ -236,6 +271,10 @@ def install(bp, hand_class):
     t.set("JobDuration", WEB["dry"])
     t.set("JobLeft", WEB["dry"])
     t.set("RubAt", pp.out(aimed, "At"))
+    t.set("Voice", t.pure(G + "SpawnSoundAtLocation", Sound=t.get("RubSound"), Location=t.get("RubAt")))  # sfx.towelRub
+    t.set("Sounds", t.op("Add_IntInt", A=t.get("Sounds"), B=1))
+    # the towel swings (t.swing = 1): the dried-on mesh's towel group (its parent), from its pose now
+    t.run(ME + "Swing", Actor=t.item(t.get("TowelActors"), pp.out(aimed, "Index")))
     t.ret(Used=True)
     t.fork(dry, 1230).ret(Used=True)  # "Händerna är redan torra" (or a job runs): the press is spent on the towel
     t.fork(other, 1460).ret(Used=False)
@@ -294,6 +333,16 @@ def install(bp, hand_class):
     k = g.op("SelectFloat", A=progress, B=g.op("FMin", A=1.0, B=g.op("Divide_DoubleDouble", A=g.get("Wet"), B=WEB["fade"])), bPickA=washing)
     g.run(ME + "ApplyWet", K=k)
     g.run(ME + "PoseRub")
+    # the towel's swing (HandWash.addTowel's update): about its local Y (the web's local z, out of its wall or door)
+    g.branch(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=g.get("SwingLeft"), B=0.0), B=is_valid(g, g.get("SwingActor"))))
+    g.set("SwingT", g.op("Add_DoubleDouble", A=g.get("SwingT"), B=p["Delta"]))
+    g.set("SwingLeft", g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=g.get("SwingLeft"),
+                                                     B=g.op("Divide_DoubleDouble", A=p["Delta"], B=WEB["dry"] + SWING_TAIL))))
+    deg = g.op("Multiply_DoubleDouble", A=g.op("Sin", A=g.op("Multiply_DoubleDouble", A=g.get("SwingT"), B=SWING_HZ)),
+               B=g.op("Multiply_DoubleDouble", A=g.get("SwingLeft"), B=WEB["swing"] * 57.29577951308232))
+    g.set("SwingAngle", deg)
+    g.run("Actor:K2_SetActorRotation", target=g.get("SwingActor"), bTeleportPhysics=True,
+          NewRotation=g.op("ComposeRotators", A=g.op("MakeRotator", Roll=0.0, Pitch=deg, Yaw=0.0), B=g.get("SwingRest")))
 
     ev = pp.events(bp)
     tick = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 0)
@@ -319,12 +368,16 @@ def build(spec):
     if not pp.ASSETS.does_directory_exist(ROOT):
         pp.ASSETS.make_directory(ROOT)
     material = wet_material(spec)
+    sounds = handwash_audio.build(PROJECT, {"Wash": WEB["wash"], "Rub": WEB["dry"]})
     bp = pp.fresh_component(COMPONENT, FUNCTIONS)
     pp.variables(bp, {"TapIds": STRINGS, "TapRub": pp.array(pp.VEC), "TowelTags": pp.array(pp.NAME), "TowelCentres": pp.array(pp.VEC), "TowelExtents": pp.array(pp.VEC), "Job": pp.INT,
                       "JobLeft": pp.REAL, "JobDuration": pp.REAL, "RubAt": pp.VEC, "Wet": pp.REAL, "Washes": pp.INT,
                       "RubParts": pp.array(PART), "RubItem3": pp.INT, "RightRotation": pp.ROT, "LeftRotation": pp.ROT,
                       "RubOffset": pp.VEC, "RubOffsetLeft": pp.VEC, "WetMaterial": MATERIAL_REF, "WetLook": MID,
-                      "WetShown": pp.REAL, "HeldWet": pp.BOOL, "DrySkin": MATERIAL_REF})
+                      "WetShown": pp.REAL, "HeldWet": pp.BOOL, "DrySkin": MATERIAL_REF,
+                      "TowelActors": pp.array(ACTOR), "WashSound": SOUND, "RubSound": SOUND, "Voice": VOICE, "Sounds": pp.INT,
+                      "SwingActor": ACTOR, "SwingRest": pp.ROT, "SwingT": pp.REAL, "SwingLeft": pp.REAL, "SwingAngle": pp.REAL,
+                      "Swings": pp.INT})
     install(bp, hand_class)
     pp.compiled(bp)
     d = u.get_default_object(bp.generated_class())
@@ -334,7 +387,8 @@ def build(spec):
     for name, value in {"TapIds": spec["taps"], "TapRub": [u.Vector(*p) for p in spec["rub"]], "TowelTags": [u.Name(t) for t in spec["towelMeshes"]],
                         "RubItem3": 3 * spec["item"], "WetMaterial": material,
                         "RightRotation": camera_rotation(axes), "LeftRotation": camera_rotation(axes, True),
-                        "RubOffset": u.Vector(0, 0, 0), "RubOffsetLeft": u.Vector(0, 0, 0)}.items():
+                        "RubOffset": u.Vector(0, 0, 0), "RubOffsetLeft": u.Vector(0, 0, 0),
+                        "WashSound": sounds["Wash"], "RubSound": sounds["Rub"]}.items():
         d.set_editor_property(name, value)
     return bp
 
@@ -343,7 +397,8 @@ def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     m = json.loads((Path(args[0]) if args else PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
     spec = read_spec(m)
-    stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(spec, sort_keys=True).encode()).hexdigest()
+    stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + handwash_audio.SPEC.encode()
+                           + json.dumps(spec, sort_keys=True).encode()).hexdigest()
     asset = pp.ASSETS.load_asset(COMPONENT) if pp.ASSETS.does_asset_exist(COMPONENT) else None
     if asset and pp.ASSETS.get_metadata_tag(asset, SPEC_TAG) == stamp and pp.ASSETS.does_asset_exist(MATERIAL) and "--force" not in argv:
         pp.compiled(asset)
@@ -353,7 +408,7 @@ def main(argv):
         asset = build(spec)
         pp.ASSETS.set_metadata_tag(asset, SPEC_TAG, stamp)
         save(asset)
-    u.log(f"LUNDEN_HANDWASH_OK taps={len(spec['taps'])} towels={len(spec['towels'])} curl={spec['curl']} spec={stamp[:16]}")
+    u.log(f"LUNDEN_HANDWASH_OK taps={len(spec['taps'])} towels={len(spec['towels'])} kitchen={len(spec['kitchenTowel'])} curl={spec['curl']} spec={stamp[:16]}")
 
 
 if __name__ == "__main__":

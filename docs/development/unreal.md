@@ -1243,13 +1243,19 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   by themselves; `M_LundenHandWet` darkens the skin to x 0.88 and lowers its roughness to 0.24 by `min(1, wet / fade)`, on
   the rubbing hands and on the hand that holds things (`src/hand.js setWet`). E on a bathroom towel (any mesh of a
   `towelhooks` piece; they have no collision, so the view ray is tested against their bounds plus 4 cm before the first
-  blocking hit, as the watering can aims at plants) with wet free hands dries them for `HANDWASH.dry` s; dry hands at a towel do nothing. A finished wash
+  blocking hit, as the watering can aims at plants) or on the kitchen towel on the oven door (#2908: `export-scene.js` hangs the
+  web's own `kitchenTowel` on the door before the export, so it is part of the door's node and opens with it;
+  `interaction.handWash.kitchenTowel` lists its mesh nodes) with wet free hands dries them for `HANDWASH.dry` s and swings
+  the towel's group as `HandWash.addTowel` does (`Swing`: sin(9 t) x `HANDWASH.swing`, fading over dry + 0.8 s, about the
+  axis out of its wall or door); dry hands at a towel do nothing. #2908: the wash plays `sfx.handwash` and the drying
+  `sfx.towelRub`, baked by `handwash_audio.py` (one seeded draw, Effects class, storage attenuation; it refuses to build
+  when the web bodies change). The two rubbing arms with sleeves and the water drops are #2823's `PoseHand`. A finished wash
   counts `handwash` and a drying `handdry` in `BPC_LundenStats` (no row in Statistik yet). Not saved and not shared, as on the
   web. `handwash_hand.py` gives the component its turn in `BPC_LundenHand.TryUse` while the hand is free; `build_handwash.py`
-  refuses to build when `HANDWASH`, `src/hand.js` SKIN or the just-washed rule changed. *Not ported:* the kitchen towel on
-  the oven's handle (not exported), the towel's swing, the drops on wet hands, the wash and rub sounds, the choice menu
-  and the Statistik row. Checks: `tests/test_handwash.py` (PIE, normal E presses) and
-  [the verification](../verification/2653/README.md). Build after `build_hand.py` and `build_stats.py`, then `build_hand.py`
+  refuses to build when `HANDWASH`, `src/hand.js` SKIN, the swing or the just-washed rule changed. *Not ported:* the choice
+  menu and the Statistik row. Checks: `tests/test_handwash.py` (PIE, normal E presses; #2908 adds the sounds, the swing
+  and the kitchen towel) and the verification of [#2653](../verification/2653/README.md) and
+  [#2908](../verification/2908/README.md). Build after `build_hand.py` and `build_stats.py`, then `build_hand.py`
   again (it picks up the hook) and `build_player.py`.
 - **`BPC_LundenBedCare`** (character, row `BedCare`, `build_bedcare.py`, #2342, #2652). The web's bed care
   (`src/bedcare.js`): `export-bedcare.js` runs the web's own `BedCare` on the export's world and writes
