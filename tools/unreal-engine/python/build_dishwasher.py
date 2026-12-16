@@ -546,6 +546,9 @@ def build_level(cls, spec, signature):
     (door_centre, door_half) = spec["doorFace"]
     back, front = (door_centre[axis] + k * sign * (door_half[axis] + PROUD) for k in (-1, 1))
     centre[axis], half[axis] = (back + front) / 2, abs(front - back) / 2
+    # and PROUD cm over the door's top edge (the panel is the door's top band: a view from above meets it before the door)
+    bottom, top = centre[2] - half[2], max(centre[2] + half[2], door_centre[2] + door_half[2] + PROUD)
+    centre[2], half[2] = (bottom + top) / 2, (top - bottom) / 2
     pick = visibility_pick(actors, actor, "Dishwasher panel", "dishwasher:panel", centre, half)
     light = light_material(signature)
 
