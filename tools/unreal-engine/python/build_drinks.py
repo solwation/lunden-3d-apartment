@@ -19,14 +19,24 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  the tag waste:package, so BP_LundenWaste takes it into Förpackningar; a thrown carton (BP_LundenWaste's Throws / LastThrown;
                  the hand sends it home) is away: hidden and out of reach, full again, until the fridge
                  door is next opened after being shut, when it stands on its shelf.
+  #2914 tap water (src/dishes.js fillWater / pourOut): UseDrinks with a drinking glass in the hand aimed at a basin tap
+                 (every tap but the showers) does the web's first allowed row: at the running tap a glass with room
+                 and no milk fills with water to the brim over LIFE.drink.fill s (FillWater, TickFill: the level rises; the
+                 glass out of the hand or the tap shut first, nothing changes); otherwise what is in it is poured out
+                 (PourOut). An empty glass at a shut tap, or an empty used / dirty one, is left to BPC_LundenDishes (the
+                 tap turned on, the wash). FillWater refuses milk in the glass ("Häll ut mjölken först"), the carton
+                 refuses a glass of water ("Häll ut vattnet först"); a sip of water only makes the glass used. While a
+                 glass holds water its levels wear M_LundenGlassWater (DRINKS.water) instead of the milk's material.
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
-null), l1007.drinks.away (1 while thrown away; missing = 0) and l1007.drinks.<glass id> (ml of milk; missing = empty). Återställ hemmet clears KitchenValues: a full carton and
+null), l1007.drinks.away (1 while thrown away; missing = 0), l1007.drinks.<glass id> (ml in the glass; missing = empty) and
+l1007.drinks.<glass id>.water (1 while that is tap water; missing = milk). Återställ hemmet clears KitchenValues: a full carton and
 empty glasses, as the web's restock. The hand's own save keeps the carton's place. Build before build_hand.py.
 """
 
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 
 import unreal as u
@@ -49,8 +59,66 @@ MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
+MATERIAL = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
 KEY = "l1007.drinks."
 DIRTY = 2  # items.js clean: a milk sip leaves a film (src/dishes.js drink: 'dirty')
+USED = 1  # #2914: a sip of water only uses the glass (src/dishes.js drink: else clean -> 'used')
+WATER_KEY = ".water"  # #2914: l1007.drinks.<glass id>.water = 1 while the glass's drink is tap water (missing = milk)
+WATER_MATERIAL = "/Game/Lunden/Kitchen/M_LundenGlassWater"
+# dishes.js `the`: a drink's definite form in `Häll ut ${the(k)} först` (the fillWater / pourIn checks)
+MIX_TEXTS = {"water": "Häll ut vattnet först", "milk": "Häll ut mjölken först"}
+REPO = PROJECT.parents[1]
+# #2914: the web bodies transcribed here (fillWater, pourOut, and the drink commit's clean rule); a change fails the build
+TRANSCRIBED = {
+    "fillWater": ("    id: 'fillWater',", "\n  });\n", "9b589032b777965d6cb833af0b5e5c11c15782644cfc1f5bfdfb45415c41447a"),
+    "pourOut": ("    id: 'pourOut',", "\n  });\n", "e0020661cb6c0b4a32d826875e1b4e5d6af148f2d5808c20d2b22021f437c9fd"),
+    "drink.commit": ("      const it = c.target, kind = drinkIn(it);", "\n    },\n",
+                     "77876d24bae9c37cb18641fbbdce3c0e603c1845f73d12238bc9e322e0b5d26c"),
+}
+
+
+def web_water():
+    """#2914: what the web says about tap water, read from its sources (src/config.js LIFE.drink.fill, DRINKS.water);
+    fails when the transcribed src/dishes.js bodies change, so the port is looked at again."""
+    dishes = (REPO / "src/dishes.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    for name, (start, end, digest) in TRANSCRIBED.items():
+        i = dishes.find(start)
+        j = dishes.find(end, i + len(start)) if i >= 0 else -1
+        if i < 0 or j < 0 or hashlib.sha256(dishes[i:j + len(end)].encode()).hexdigest() != digest:
+            raise RuntimeError(f"src/dishes.js {name} changed: check build_drinks.py's tap water (#2914) and update TRANSCRIBED")
+    config = (REPO / "src/config.js").read_text(encoding="utf-8")
+    fill = re.search(r"drink: \{ fill: ([0-9.]+),", config)
+    water = re.search(r"water: \{ color: 0x([0-9a-fA-F]{6}), opacity: ([0-9.]+),", config)
+    if not fill or not water:
+        raise RuntimeError("LIFE.drink.fill or DRINKS.water not found in src/config.js")
+    return {"fillSeconds": float(fill.group(1)), "colour": water.group(1).lower(), "opacity": float(water.group(2))}
+
+
+def water_material(colour, opacity):
+    """M_LundenGlassWater: DRINKS.water's light tint, translucent at its opacity (the web's GlassLiquid material:
+    MeshStandardMaterial roughness 0.15), lit as a surface."""
+    if pp.ASSETS.does_asset_exist(WATER_MATERIAL):
+        pp.ASSETS.delete_asset(WATER_MATERIAL)
+    folder, name = WATER_MATERIAL.rsplit("/", 1)
+    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    mel = u.MaterialEditingLibrary
+    lin = [(c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4
+           for c in bytes.fromhex(colour)]
+    base = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, 0)
+    base.set_editor_property("constant", u.LinearColor(*lin, 1))
+    alpha = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 200)
+    alpha.set_editor_property("r", opacity)
+    rough = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 300)
+    rough.set_editor_property("r", 0.15)
+    mel.connect_material_property(base, "", u.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    if not pp.ASSETS.save_loaded_asset(m, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + WATER_MATERIAL)
+    return m
 VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTags": pp.array(pp.NAME),
              "GlassIds": pp.array(pp.STRING), "GlassBoxes": pp.array(ACTOR), "Glasses": pp.array(ACTOR),
              "LiquidRoots": pp.array(ACTOR), "Levels": pp.array(ACTOR), "GlassMl": pp.array(pp.REAL), "MilkMl": pp.REAL,
@@ -60,9 +128,14 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "Pours": pp.INT, "Found": pp.INT, "Got": pp.REAL, "Shown": pp.INT,
              # #2912: the thrown-away carton and the fridge door that brings it back
              "FridgeTag": pp.NAME, "Fridge": ACTOR, "Away": pp.BOOL, "FridgeWas": pp.BOOL, "Discards": pp.INT,
-             "Restocks": pp.INT, "SeenThrows": pp.INT}
-FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
-             "FridgeOpen", "ShowCarton", "TickMilk")
+             "Restocks": pp.INT, "SeenThrows": pp.INT,
+             # #2914: tap water (dishes.js fillWater / pourOut): which glasses hold water, the basin taps, the fill job
+             "GlassWater": pp.array(pp.BOOL), "TapIds": pp.array(pp.STRING), "FillSeconds": pp.REAL, "FillIndex": pp.INT,
+             "FillFrom": pp.REAL, "FillStart": pp.REAL, "FillTap": ACTOR, "Fills": pp.INT, "PourOuts": pp.INT,
+             "SipWater": pp.BOOL, "WaterText": pp.STRING, "MilkText": pp.STRING, "WaterMaterial": MATERIAL,
+             "LevelMilk": pp.array(MATERIAL)}
+FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
+             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill")
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
 TAGS = "/Script/Engine.ActorComponent"
@@ -130,6 +203,17 @@ def build_functions(bp, me):
         end = merge(g, [done, invalid], 600)
         end.ret(Index=end.get("Found"))
 
+    # ShowKind(Index): #2914: the glass's levels in tap water's material while it holds water, else their own milk
+    g, p = pp.function(bp, "ShowKind", [("Index", pp.INT)])
+    level, _ = g.count(1, g.get("Steps"))
+    index = g.op("Subtract_IntInt", A=g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=p["Index"], B=g.get("Steps")), B=level), B=1)
+    mesh = g.pure("Actor:GetComponentByClass", target=g.item(g.get("Levels"), index), ComponentClass="/Script/Engine.StaticMeshComponent")
+    typed = g.cast(mesh, ["CastToStaticMeshComponent", "CastToPrimitiveComponent"], None)
+    milk = g.branch(g.item(g.get("GlassWater"), p["Index"]))
+    g.run("PrimitiveComponent:SetMaterial", typed, ElementIndex=0, Material=g.get("WaterMaterial"))
+    w = g.fork(milk, 300)
+    w.run("PrimitiveComponent:SetMaterial", typed, ElementIndex=0, Material=w.item(w.get("LevelMilk"), index))
+
     # Setup(): a looping timer until the kitchen's glasses and the carton are loaded and the active profile is known:
     # each glass's milk rides with it (the liquid root snaps onto the glass), then the saved amounts come back
     g, _ = pp.function(bp, "Setup")
@@ -168,6 +252,10 @@ def build_functions(bp, me):
           RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     amount = g.node_of(MAP + "Map_Find", TargetMap=values, Key=key_of(g, g.item(g.get("GlassIds"), k)))
     put(g, "GlassMl", k, g.op("FClamp", Value=pp.out(amount, "Value"), Min=0, Max=g.get("GlassCap")))
+    water = g.node_of(MAP + "Map_Find", TargetMap=values, Key=g.pure(
+        S + "Concat_StrStr", A=key_of(g, g.item(g.get("GlassIds"), k)), B=WATER_KEY))
+    put(g, "GlassWater", k, g.op("Greater_DoubleDouble", A=pp.out(water, "Value"), B=0.5))
+    g.run(me + "ShowKind", Index=k)
     g = g.fork(done, 1100)
     g.set("Loaded", True)  # (UpdateDrinks shows the levels on the next tick)
 
@@ -182,6 +270,8 @@ def build_functions(bp, me):
     g.run(MAP + "Map_Add", TargetMap=values, Key=KEY + "away", Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("Away")))
     ident, k, done = g.loop(g.get("GlassIds"))
     g.run(MAP + "Map_Add", TargetMap=values, Key=key_of(g, ident), Value=g.item(g.get("GlassMl"), k))
+    g.run(MAP + "Map_Add", TargetMap=values, Key=g.pure(S + "Concat_StrStr", A=key_of(g, ident), B=WATER_KEY),
+          Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.item(g.get("GlassWater"), k)))
     g = g.fork(done, 500)
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
@@ -251,14 +341,106 @@ def build_functions(bp, me):
     g = merge(g, [g.exec, later], 1000)
     g.set("FridgeWas", open_)
 
+    # PourOut(Index): #2914 (dishes.js pourOut): what is in the glass poured out at a tap, the glass empty
+    g, p = pp.function(bp, "PourOut", [("Index", pp.INT)])
+    put(g, "GlassMl", p["Index"], 0.0)
+    put(g, "GlassWater", p["Index"], False)
+    g.set("PourOuts", g.op("Add_IntInt", A=g.get("PourOuts"), B=1))
+    g.run(me + "SaveDrinks")
+    g.run(me + "UpdateDrinks")
+    g.run(me + "ShowKind", Index=p["Index"])
+
+    # FillWater(Index, Tap) -> Used: #2914 (dishes.js fillWater): the glass in the hand at the running tap fills with water
+    # to the brim over FillSeconds (TickFill); milk in it is refused ("Häll ut mjölken först"), a full glass too
+    g, p = pp.function(bp, "FillWater", [("Index", pp.INT), ("Tap", ACTOR)], [("Used", pp.BOOL)])
+    ml = g.item(g.get("GlassMl"), p["Index"])
+    plain = g.branch(both(g, g.op("Greater_DoubleDouble", A=ml, B=0.5), g.op("Not_PreBool", A=g.item(g.get("GlassWater"), p["Index"]))))
+    g.run(me + "Refuse", Text=g.get("MilkText"))
+    g.ret(Used=True)
+    g = g.fork(plain, 300)
+    room = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("GlassMl"), p["Index"]),
+                         B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.5)))
+    g.run(me + "Refuse", Text=g.get("FullText"))
+    g.ret(Used=True)
+    g = g.fork(room, 500)
+    g.set("FillFrom", g.item(g.get("GlassMl"), p["Index"]))
+    g.set("FillStart", g.pure(G + "GetTimeSeconds"))
+    g.set("FillTap", p["Tap"])
+    g.set("FillIndex", p["Index"])
+    put(g, "GlassWater", p["Index"], True)
+    g.run(me + "ShowKind", Index=p["Index"])
+    g.ret(Used=True)
+
+    # TickFill(): every frame while filling: the level rises to the brim over FillSeconds; done, the glass is full of
+    # water and saved; the glass out of the hand or the tap shut first, it is as before (the web's cancelled action)
+    g, _ = pp.function(bp, "TickFill")
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=g.get("FillIndex"), B=0), valid(g, g.get("Hand"))))
+    tap = g.cast(g.get("FillTap"), ["CastToActor"], u.Actor.static_class(), door_class)
+    hand = g.get("Hand")
+    kept = both(g, g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, hand), B=0),
+                g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, hand), B=g.item(g.get("Glasses"), g.get("FillIndex"))),
+                g.get("TargetOpen", door_class.get_path_name(), tap))
+    cancel = g.branch(kept)
+    t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("FillStart")),
+             B=g.op("FMax", A=g.get("FillSeconds"), B=0.01))
+    finished = g.branch(g.op("Less_DoubleDouble", A=t, B=1.0))
+    put(g, "GlassMl", g.get("FillIndex"), g.op("Add_DoubleDouble", A=g.get("FillFrom"), B=g.op(
+        "Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=g.get("FillFrom")), B=t)))
+    f = g.fork(finished, 300)
+    put(f, "GlassMl", f.get("FillIndex"), f.get("GlassCap"))
+    f.set("Fills", f.op("Add_IntInt", A=f.get("Fills"), B=1))
+    f.set("FillIndex", -1)
+    f.run(me + "SaveDrinks")
+    c = g.fork(cancel, 600)
+    put(c, "GlassMl", c.get("FillIndex"), c.get("FillFrom"))
+    put(c, "GlassWater", c.get("FillIndex"), c.op("Greater_DoubleDouble", A=c.get("FillFrom"), B=0.5))
+    c.run(me + "ShowKind", Index=c.get("FillIndex"))
+    c.set("FillIndex", -1)
+
     # UseDrinks(Hit, Held, HasHeld) -> Used: the carton in the hand aimed at a glass standing out pours (dishes.js pourIn)
     g, p = pp.function(bp, "UseDrinks", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
+    # #2914: a drinking glass in the hand aimed at a basin tap: E does the web's first allowed row (actions.js): water in
+    # a glass that has room at the running tap (fillWater, order 0), else what is in it poured out (pourOut). An empty
+    # glass at a shut tap, or a used / dirty one, goes on to BPC_LundenDishes (the tap turned on, the wash; Unreal has no
+    # action menu, so the empty used glass is washed before it is filled again: deviation)
+    g.branch(both(g, g.get("Loaded"), p["HasHeld"], valid(g, p["Hit"])))
+    g.set("Found", pp.out(g.run(me + "FindGlass", Thing=p["Held"]), "Index"))
+    t = g.fork(g.branch(g.op("Less_IntInt", A=g.get("Found"), B=0)), 300)
+    tap = t.cast(t.pure("Actor:GetAttachParentActor", target=p["Hit"]), ["CastToActor"], u.Actor.static_class(), door_class)
+    t.branch(t.pure(A + "Array_Contains", TargetArray=t.get("TapIds"), ItemToFind=t.get("Id", door_class.get_path_name(), tap)))
+    idle = t.branch(t.op("GreaterEqual_IntInt", A=t.get("FillIndex"), B=0))
+    t.ret(Used=True)  # (filling: the press is taken)
+    t = t.fork(idle, 500)
+    ml = t.item(t.get("GlassMl"), t.get("Found"))
+    running = t.get("TargetOpen", door_class.get_path_name(), tap)
+    empty = t.branch(t.op("Greater_DoubleDouble", A=ml, B=0.5))
+    pour = t.branch(both(t, t.item(t.get("GlassWater"), t.get("Found")), running,
+                         t.op("Less_DoubleDouble", A=ml, B=t.op("Subtract_DoubleDouble", A=t.get("GlassCap"), B=0.5))))
+    t.ret(Used=pp.out(t.run(me + "FillWater", Index=t.get("Found"), Tap=tap), "Used"))
+    o = t.fork(pour, 700)
+    o.run(me + "PourOut", Index=o.get("Found"))
+    o.ret(Used=True)
+    e = t.fork(empty, 900)
+    e.branch(running)
+    pawn = e.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    dishes = e.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=DISHES)
+    plain = e.branch(valid(e, dishes))
+    typed = pp.cast_component(e, dishes, DISHES.rsplit(".", 1)[0])
+    item = pp.out(e.run(DISHES + ":Find", target=typed, Thing=p["Held"]), "Index")
+    e.branch(e.op("BooleanOR", A=e.op("Less_IntInt", A=item, B=0), B=e.op(
+        "EqualEqual_IntInt", A=e.item(e.get("Levels", DISHES, typed), item), B=0)))
+    e = merge(e, [e.exec, plain], 1100)
+    e.ret(Used=pp.out(e.run(me + "FillWater", Index=e.get("Found"), Tap=tap), "Used"))
+    # (a shut tap with an empty glass, or a used / dirty one, ends with Used false: BPC_LundenDishes is next)
     unready = g.branch(both(g, g.get("Loaded"), p["HasHeld"], valid(g, p["Hit"]),
                             g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Carton"))))
     k = pp.out(g.run(me + "FindBox", Thing=p["Hit"]), "Index")
     g.set("Found", k)
     other = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))
     empty = g.branch(g.op("Greater_DoubleDouble", A=g.get("MilkMl"), B=0.5))
+    # #2914: water and milk are not mixed (pourIn: `Häll ut ${the(k)} först`, after the empty carton, before the brim)
+    mixed = g.branch(g.op("Not_PreBool", A=both(g, g.item(g.get("GlassWater"), g.get("Found")),
+                                                 g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))))
     held = g.item(g.get("GlassMl"), g.get("Found"))
     full = g.branch(g.op("Less_DoubleDouble", A=held, B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.5)))
     room = g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=g.item(g.get("GlassMl"), g.get("Found")))
@@ -268,12 +450,16 @@ def build_functions(bp, me):
     g.set("Pours", g.op("Add_IntInt", A=g.get("Pours"), B=1))
     g.run(me + "SaveDrinks")
     g.run(me + "UpdateDrinks")
+    g.run(me + "ShowKind", Index=g.get("Found"))  # #2914: milk's own material (the glass may have held water before)
     g.ret(Used=True)
     r = g.fork(empty, 1500)
     r.run(me + "Refuse", Text=r.get("EmptyText"))
     r.ret(Used=True)
     r = g.fork(full, 1700)
     r.run(me + "Refuse", Text=r.get("FullText"))
+    r.ret(Used=True)
+    r = g.fork(mixed, 1800)
+    r.run(me + "Refuse", Text=r.get("WaterText"))
     r.ret(Used=True)
     g.fork(unready, 1900).ret(Used=False)
     # #2913: not a drinking glass: a coffee cup that stands out takes milk (BP_LundenCoffee.PourMilk, cups.js pourFrom);
@@ -311,8 +497,11 @@ def build_functions(bp, me):
     busy = g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextSip")))
     drained = g.branch(g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))
     g.set("Got", g.op("FMin", A=g.get("SipMl"), B=g.item(g.get("GlassMl"), g.get("Found"))))
+    g.set("SipWater", g.item(g.get("GlassWater"), g.get("Found")))  # #2914: what was drunk (its dirt below)
     left = g.op("Subtract_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=g.get("Got"))
     put(g, "GlassMl", g.get("Found"), g.op("SelectFloat", A=0, B=left, bPickA=g.op("Less_DoubleDouble", A=left, B=0.5)))
+    put(g, "GlassWater", g.get("Found"), both(g, g.get("SipWater"),
+                                              g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5)))
     g.set("Sips", g.op("Add_IntInt", A=g.get("Sips"), B=1))
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("SipSeconds")))
     g.run(me + "SaveDrinks")
@@ -322,7 +511,8 @@ def build_functions(bp, me):
     dishes = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=DISHES)
     none = g.branch(valid(g, dishes))
     typed = pp.cast_component(g, dishes, DISHES.rsplit(".", 1)[0])
-    g.run(DISHES + ":Soil", target=typed, Id=g.item(g.get("GlassIds"), g.get("Found")), Level=DIRTY)
+    g.run(DISHES + ":Soil", target=typed, Id=g.item(g.get("GlassIds"), g.get("Found")),
+          Level=g.op("SelectInt", A=USED, B=DIRTY, bPickA=g.get("SipWater")))  # #2914: water only uses the glass
     g.ret(Used=True)
     g.fork(none, 1300).ret(Used=True)
     g.fork(busy, 1500).ret(Used=True)  # (still drinking: the click is taken)
@@ -378,9 +568,10 @@ def build_blueprint():
     pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "UpdateDrinks")
     g.run(me + "TickMilk")
+    g.run(me + "TickFill")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
-    for name, value in {"Found": -1, "NextSip": -1.0}.items():
+    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1}.items():
         defaults.set_editor_property(name, value)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -442,6 +633,11 @@ def build_level(cls, spec):
         "SipSeconds": float(spec["sipSeconds"]), "Steps": int(spec["steps"]), "EmptyText": spec["texts"]["empty"],
         "FullText": spec["texts"]["full"], "DrainedText": spec["texts"]["drained"],
         "CupFullText": coffee_milk.config()["fullText"], "FridgeTag": u.Name("interact:" + spec["fridgeDoor"]),
+        # #2914: tap water
+        "GlassWater": [False] * len(spec["glasses"]), "TapIds": spec["taps"], "FillSeconds": spec["water"]["fillSeconds"],
+        "WaterText": MIX_TEXTS["water"], "MilkText": MIX_TEXTS["milk"],
+        "WaterMaterial": water_material(spec["water"]["colour"], spec["water"]["opacity"]),
+        "LevelMilk": [a.static_mesh_component.get_material(0) for a in levels],
     }
     for name, value in values.items():
         drinks.set_editor_property(name, value)
@@ -456,6 +652,12 @@ def read_spec(path):
     for glass in spec["glasses"]:
         if len(glass["levels"]) != spec["steps"]:
             raise RuntimeError(f"{glass['id']}: expected {spec['steps']} milk levels")
+    # #2914: the basin taps (dishes.js isBasinTap: every tap but the showers) fill and empty the glass
+    taps = json.loads(path.read_text(encoding="utf-8"))["interaction"]["taps"]
+    spec["taps"] = [t["id"] for t in taps if not t["shower"]]
+    if not spec["taps"]:
+        raise RuntimeError("The export has no basin taps")
+    spec["water"] = web_water()
     return spec
 
 
