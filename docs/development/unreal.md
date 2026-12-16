@@ -3756,6 +3756,19 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   floor piece whose rug lift changes and for what stands on it (`AddRugRows`, `src/rearrange.js` `reconcileRugSupport`; one
   level of the group; loose things on the floor are not reconciled). Shadows and ambient occlusion follow by themselves: the project has no baked lighting (Lumen only) and the
   web's contact shadows are not exported.
+- **Last accepted layout without a connection (#2885).** As the web's `lunden.furniture.layout` (`src/rearrange.js`
+  `CACHE`: the whole accepted state, written whenever one is applied, applied at start before the first `/furniture`
+  answer), the hub stores every new `furniture.csv` packet and every new `furniture-materials.csv` packet from the
+  launcher in the save's shared settings (`BFL_LundenSave` `SetSetting`, keys `FurnitureLayoutCache` and
+  `FurnitureMaterialsCache`). At its first sync (`RestoreLayoutCache`, before the bridge is read) the hub replays the
+  cached layout, and each textile receiver its cached choices (`RestoreFabricCache`), so a game started with no bridge
+  (launcher `--offline`, or none at all) shows the last accepted poses and textiles. The ordinary revision rules decide
+  afterwards: a row or surface replaces the cached one only with a newer revision, and the next accepted packet from
+  the bridge replaces the cache. Deviations from the web: the cache lies in the shared settings, so it is the same
+  for every local player (the shared home is the same for them all) and "Återställ hemmet" keeps it, while the web's
+  copy is per player and goes with "Återställ"; both only show the shared state until the server answers. Test:
+  `tests/test_furniture_offline.py` (three game starts on one isolated save: bridge, no bridge then a newer answer,
+  no bridge; pictures with an RHI). Results: [docs/verification/2885/](../verification/2885/README.md).
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
   cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the
   painting and a wall for the bench, ignores an older snapshot, replays the saved poses after a second game start,
