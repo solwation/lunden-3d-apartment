@@ -341,7 +341,7 @@ def spot_material(kind):
     (translucent); both fade out to a round edge (src/mess.js TEXTURES, drawn here from engine nodes)."""
     path = f"{FOLDER}/M_LundenMess{kind.title()}"
     if pp.ASSETS.does_asset_exist(path):
-        return pp.ASSETS.load_asset(path)
+        pp.ASSETS.delete_asset(path)  # (generated with the level: a changed look is made afresh)
     folder, asset = path.rsplit("/", 1)
     material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
     edit = u.MaterialEditingLibrary
@@ -390,12 +390,12 @@ def spot_material(kind):
         edit.connect_material_expressions(noise, "", mix, "Alpha")
         edit.connect_material_property(mix, "", u.MaterialProperty.MP_BASE_COLOR)
     else:
-        soft = node(u.MaterialExpressionPower, -400, 60, const_exponent=1.6)
+        soft = node(u.MaterialExpressionPower, -400, 60, const_exponent=1.2)
         edit.connect_material_expressions(clamp, "", soft, "Base")
-        strength = node(u.MaterialExpressionMultiply, -250, 60, const_b=0.55)
+        strength = node(u.MaterialExpressionMultiply, -250, 60, const_b=0.85)
         edit.connect_material_expressions(soft, "", strength, "A")
         edit.connect_material_property(strength, "", u.MaterialProperty.MP_OPACITY)
-        grey = node(u.MaterialExpressionConstant3Vector, -320, -200, constant=u.LinearColor(0.21, 0.2, 0.18, 1))
+        grey = node(u.MaterialExpressionConstant3Vector, -320, -200, constant=u.LinearColor(0.07, 0.066, 0.06, 1))
         edit.connect_material_property(grey, "", u.MaterialProperty.MP_BASE_COLOR)
     edit.recompile_material(material)
     pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False)

@@ -1,7 +1,7 @@
 // #2900: the web half of the crumbs and dust comparison. Reads test_mess.py's result.json (the worktop point and the
 // dust spots of the Unreal run, in Unreal cm) and puts the same spots in the web's Mess, then renders the same views:
 // "crumbs-worktop" (eye 60 cm west, 60 cm south and 70 cm over the crumbs) and "dust-floor" (eye 30 cm east and south and
-// 1.4 m over the first dust spot).
+// 1.4 m over the last dust spot of the entry level, as test_mess.py).
 //   tools/browsertest.sh node tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT RESULT.json
 const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -32,7 +32,7 @@ const web = ([X, Y, Z]) => [X / 100, Z / 100, Y / 100];
         for (const d of dust) mess.add('dust', d.at[0], d.at[1], d.at[2], { amt: d.a });
         mess.add('crumb', worktop[0], worktop[1], worktop[2], { surf: 'worktop', amt: 0.25 });
         mess.add('crumb', worktop[0] + 0.08, worktop[1], worktop[2], { surf: 'worktop', amt: 0.25 });
-        const target = setup === 'crumbs-worktop' ? new V(...worktop) : new V(...dust[0].at);
+        const target = setup === 'crumbs-worktop' ? new V(...worktop) : new V(...dust.filter((d) => d.at[1] < 1).at(-1).at);
         const eye = setup === 'crumbs-worktop' ? target.clone().add(new V(-0.6, 0.7, 0.6)) : target.clone().add(new V(0.3, 1.4, 0.3));
         player.spawn(eye.x, eye.z, eye.y > 2 ? 1 : 0); step(0); step(0);
         const fov = camera.fov;
