@@ -91,6 +91,7 @@ LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "
 # lunden.avatar; settings are shared). Everything else in SG_LundenSave is the home and starts again from the class
 # defaults, so a field added later is reset unless it is listed here. The bestiary slot is kept (lunden.bestiary).
 RESET_KEEP = ("SaveVersion", "PlayerName", "PlayerId", "LookCode", "Settings")
+REMOVE_SLOTS = ("LundenStats-",)  # #2877: per-player slots RemovePlayer deletes with the player (build_stats.py)
 RESET_SLOTS = ("LundenKlossar-",)  # per-player slots a reset deletes: Lime's best score (build_clubhouse_blocks.py; lunden.gameBest.*)
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}
@@ -614,6 +615,10 @@ def registry_functions(bp, save_bp, players_bp, lib):
     g.fork(g.branch(remove_book), 700).ret(Done=False)
     g.run("GameplayStatics:DeleteGameInSlot", SlotName=g.pure(lib + ":SlotFor", result="Slot", Id=p["Id"], Legacy=g.get("Legacy", pp_path, them)),
           UserIndex=USER)
+    from bestiary_store import canonical_profile
+    profile, _ = canonical_profile(g, p["Id"])  # a legacy id that is no GUID has no such slots: the zero GUID's is absent
+    for prefix in REMOVE_SLOTS:
+        g.run("GameplayStatics:DeleteGameInSlot", SlotName=g.pure("KismetStringLibrary:Concat_StrStr", A=prefix, B=profile), UserIndex=USER)
     for field in ("Names", "Ids"):  # Names first: `at` is a pure Find in Ids, evaluated again at each use
         g.run("KismetArrayLibrary:Array_Remove", TargetArray=g.get(field, pp_path, them), IndexToRemove=at)
     g.run(lib + ":WritePlayers", Players=them)

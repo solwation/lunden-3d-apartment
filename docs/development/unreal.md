@@ -2013,6 +2013,17 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
   their own slot; a profile switch restarts the map as that player. Återställ hemmet keeps the slot, as `RESET_KEEP`
   keeps `lunden.stats`.
+- **Server medals (#2877).** With the launcher's `-LundenBoardsBridge=<dir>` the component's Tick (`SyncBoards`) writes
+  `sync-<guid>.csv` (string table `ST_LundenStatsBoards`) 2 s after play starts and then every 60 s: `sync`, the player id
+  (GUID digits, the board row's id), the player's name and look code, and every `boardCounters` counter (the contract's
+  `src/boardcatalog.js` `COUNTERS` keys) above zero, as `key=value;`. The launcher's `BoardsBridge.Sync` posts them to
+  `/boards` as `src/boards.js` `body()` does, or only `{ id, restore: true }` when there are none yet (`restore()`, reads
+  only), and answers `result-<guid>.csv` with `ok\t<medal>:<level>:<day>;…` from the Worker's `m` (the day of the top level,
+  as `src/medals.js` shows it), or `unavailable`. `PollSync` reads it (8 s at most) and `TakeMedals` merges it as
+  `mergeServer`: a known medal's level only rises, with the server's day, and the slot is written. A reinstalled game
+  gets its levels back on the first sync. The Unreal player id is its own board row: the web's `lunden.playerId` is a
+  different identity, so web and Windows progress are separate rows, as two devices on the web are.
+  `RemovePlayer` (`build_save.py` `REMOVE_SLOTS`) deletes the removed player's `LundenStats-<id>` slot.
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
@@ -2020,15 +2031,17 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost when the
   game quits; the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar, no spinning medal or bonus points (the Windows game has no score yet), no server restore of medal
-  levels and no upload to the shared boards. A removed player's stats slot is left on disk.
+  progress bar, no spinning medal or bonus points (the Windows game has no score yet). No upload when the window is
+  hidden (the web's `sendBeacon`): up to a minute of counters waits for the next start. A removed player's board row
+  stays on the server, as on the web.
 
 ```text
 node tools/unreal-engine/stats-contract.mjs [--check]
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_stats.py [--force | --check]
 then build_player.py and build_ui.py (twice), which add the Stats rows
 copy tools\unreal-engine\tests\test_stats.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_stats -WithRhi
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_stats -WithRhi -ExtraArgs "-LundenBoardsBridge=<empty dir>"   (#2877: the test plays the launcher there)
+dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~BoardsBridge   (#2877: sync and restore against a local Worker)
 tools/browsertest.sh node tools/unreal-engine/tests/stats-web.cjs http://localhost:PORT OUT   (the web half)
 ```
 

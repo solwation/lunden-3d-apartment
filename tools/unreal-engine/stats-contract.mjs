@@ -7,10 +7,11 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
 import { PLAYER } from '../../src/config.js';
+import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
-const files = ['src/medalcatalog.js', 'src/stats.js', 'tools/unreal-engine/stats-contract.mjs']; // (src/main.js and src/player.js: by their rules below)
+const files = ['src/medalcatalog.js', 'src/stats.js', 'src/boardcatalog.js', 'tools/unreal-engine/stats-contract.mjs']; // (src/main.js and src/player.js: by their rules below)
 const sources = Object.fromEntries(files.map(path => [path, hash(read(path))]));
 
 const medals = MEDALS.map(m => {
@@ -62,7 +63,11 @@ const movement = { teleport: 0.5, strideWalk: PLAYER.strideWalk, strideRun: PLAY
 // toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }), as src/medals.js shows a level's day
 const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 15)).toLocaleDateString('sv-SE', { month: 'short', timeZone: 'UTC' }));
 
-const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, months };
+// #2877: the counters src/boards.js uploads to /boards (boardCounters: COUNTERS keys with a value above zero); the Worker
+// derives each player's medal levels from them and answers with the levels it keeps (src/medals.js mergeServer)
+const boardCounters = Object.keys(COUNTERS);
+
+const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, months, boardCounters };
 const output = new URL('./stats-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

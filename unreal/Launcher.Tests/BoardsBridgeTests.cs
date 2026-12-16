@@ -158,6 +158,77 @@ public sealed class BoardsBridgeTests
         }
     }
 
+    static async Task<string?> GameSync(BoardsBridge bridge, string packet, CancellationToken ct)
+    {
+        string id = Guid.NewGuid().ToString("N");
+        string result = Path.Combine(bridge.DirectoryPath, $"result-{id}.csv");
+        await File.WriteAllTextAsync(Path.Combine(bridge.DirectoryPath, $"sync-{id}.csv"), PresencePacket.Write(packet), ct);
+        while (!File.Exists(result)) await Task.Delay(25, ct);
+        using var stream = TestFiles.Open(result, ct);
+        return PresencePacket.Read(stream);
+    }
+
+    [Fact]
+    public async Task UploadsTheCountersAndRestoresTheMedalLevels() // #2877
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var info = new ProcessStartInfo("node")
+        {
+            WorkingDirectory = WorkerRoot(), UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true
+        };
+        info.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
+        info.ArgumentList.Add("cloudflare/dev.mjs");
+        info.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        using var worker = Process.Start(info)!;
+        var profile = Directory.CreateTempSubdirectory("lunden-boards-sync-");
+        try
+        {
+            Assert.Contains($"localhost:{port}", await worker.StandardOutput.ReadLineAsync(ct));
+            var endpoint = new Uri($"http://127.0.0.1:{port}/boards");
+            const string player = "0123456789ABCDEF0123456789ABCDEF";
+            string today = BoardsBridge.Day(DateTimeOffset.Now);
+            await using (var bridge = BoardsBridge.Open(profile.FullName, endpoint))
+            {
+                // a new player with no counters only asks (restore): nothing is stored
+                Assert.Equal("ok\t", await GameSync(bridge, $"sync\t{player}\tÅva\t\t", ct));
+                // counters above zero are posted; an unknown key is dropped by the Worker; doors 600 = Dörrvakt level 1
+                Assert.Equal($"ok\tdoors:1:{today}", await GameSync(bridge,
+                    $"sync\t{player}\tÅva\t\tdoors=600;taps=3;metres=12;bogus=9;", ct));
+                Assert.Equal("unavailable", await GameSync(bridge, "sync\tbad id!\tÅva\t\tdoors=1;", ct));
+            }
+            using var web = new HttpClient();
+            string lists = await web.GetStringAsync(endpoint, ct);
+            Assert.Contains("Åva", lists);
+            Assert.DoesNotContain("bogus", lists);
+            await using (var again = BoardsBridge.Open(profile.FullName, endpoint))
+                // a reinstalled game (empty statistics) gets its levels back
+                Assert.Equal($"ok\tdoors:1:{today}", await GameSync(again, $"sync\t{player}\tÅva\t\t", ct));
+            worker.Kill(entireProcessTree: true);
+            await worker.WaitForExitAsync(ct);
+            await using var stopped = BoardsBridge.Open(profile.FullName, endpoint);
+            Assert.Equal("unavailable", await GameSync(stopped, $"sync\t{player}\tÅva\t\tdoors=601;", ct));
+        }
+        finally
+        {
+            if (!worker.HasExited)
+            {
+                worker.Kill(entireProcessTree: true);
+                await worker.WaitForExitAsync();
+            }
+            profile.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ShowsTheDayAsTheWebsMedals() =>
+        Assert.Equal("6 dec. 2026", BoardsBridge.Day(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero)));
+
     [Theory]
     [InlineData("https://127.0.0.1:8080/boards")]
     [InlineData("http://127.0.0.1:8080/players")]

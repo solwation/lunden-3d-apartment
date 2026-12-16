@@ -15,10 +15,14 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
 2. Byt spelare → B (the map restarts as B): B starts at zero, a tap counts in taps; B's doors stand at 499 (seeded
    through Bump) and one real door opening reaches 500 = Dörrvakt level 1 with today's day; the window shows it.
 3. Byt spelare → A: A's counters are what A did (doors 2, lights 1, no taps), each player has its own slot file.
+4. #2877, with -LundenBoardsBridge=<dir> (the test plays the launcher there): RequestSync writes sync-<guid>.csv with A's
+   id, name and board counters only; a result with higher levels (and an unknown medal) raises A's levels and days, a
+   lower one changes nothing, and the window shows it. Removing B (not active) deletes B's LundenStats slot.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
-    run-tests.ps1 -Filter Editor.Python.Lunden.test_stats [-WithRhi for pictures]
+    run-tests.ps1 -Filter Editor.Python.Lunden.test_stats [-WithRhi for pictures] [-ExtraArgs "-LundenBoardsBridge=<empty dir>"]
 Writes Saved/Stats2644/result.json (+ stats-a.png, stats-b.png with a GPU); logs LUNDEN_STATS_TEST_OK.
 """
+import csv
 import json
 from pathlib import Path
 import shutil
@@ -304,6 +308,57 @@ def run():
         for f in files:
             shutil.copy(FOLDER / f, OUT / f)
         result["files"] = files
+
+        # 4. #2877: /boards over the launcher's bridge (this test plays the launcher in the folder it was given)
+        bridge = next((a.split("=", 1)[1] for a in u.SystemLibrary.get_command_line().split()
+                       if a.startswith("-LundenBoardsBridge=")), None)
+        if bridge:
+            folder = Path(bridge.replace("%20", " ").replace("%25", "%"))
+            for old in folder.glob("sync-*.csv"):
+                old.unlink()
+            stats.call_method("RequestSync")
+            for _ in range(200):
+                asked = list(folder.glob("sync-*.csv"))
+                if asked:
+                    break
+                yield
+            check("a sync request is written", len(asked) == 1, folder=str(folder))
+            rows = list(csv.reader(asked[0].read_text(encoding="utf-8-sig").splitlines()))
+            packet = next(r[1] for r in rows if r and r[0] == "Packet").replace("\\t", "\t").split("\t")
+            counts = dict(x.split("=") for x in packet[4].split(";") if x) if len(packet) == 5 else {}
+            result["sync"] = {"packet": packet}
+            check("the request: id, name and the board counters only", packet[:3] == ["sync", first.replace("-", "").upper(), "Spelare A"]
+                  and counts.get("doors") == "2" and counts.get("sat") == "1" and "lights" not in counts
+                  and "cabinets" not in counts and "fridge" not in counts, packet=packet)
+            ident = asked[0].stem[len("sync-"):]
+            (folder / f"result-{ident}.csv").write_text('Key,SourceString\n"Packet","ok\\tdoors:3:1 jan. 2026;bogus:4:x;sat:1:2 feb. 2026"\n',
+                                                        encoding="utf-8")
+            for _ in range(200):
+                if not stats.get_editor_property("BoardsPending"):
+                    break
+                yield
+            yield from wait(3)
+            _, m, d = counters(stats)
+            result["sync"]["levels"], result["sync"]["dates"] = m, d
+            check("the Worker's levels are taken", m.get("doors") == 3 and d.get("doors") == "1 jan. 2026" and m.get("sat") == 1
+                  and d.get("sat") == "2 feb. 2026" and "bogus" not in m, levels=m, dates=d)
+            added = stats.call_method("TakeMedals", ("ok\tdoors:1:9 mars 2026",))
+            _, m, d = counters(stats)
+            check("a lower server level changes nothing", added == 0 and m.get("doors") == 3 and d.get("doors") == "1 jan. 2026",
+                  added=added, levels=m)
+            w = yield from window(game, pc, STATS, "Stats")
+            medals = text(w, "Medals")
+            check("the window shows the restored level", medals.startswith("Dörrvakt  ·  Nivå 3  ·  1 jan. 2026"), medals=medals[:120])
+            w.remove_from_parent()
+        else:
+            result["sync"] = "no -LundenBoardsBridge: not checked"
+
+        # #2877: removing a player removes their statistics slot
+        b_slot = f"LundenStats-{second.replace('-', '').upper()}.sav"
+        removed = call("RemovePlayer", second)
+        left = sorted(f.name for f in FOLDER.glob("LundenStats-*.sav"))
+        check("removing B deletes B's statistics slot only", removed and b_slot not in left and len(left) == 1,
+              removed=removed, left=left)
     except Exception as e:
         problems.append("PIE part: " + repr(e))
     finally:

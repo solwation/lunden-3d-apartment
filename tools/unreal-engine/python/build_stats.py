@@ -19,6 +19,12 @@ Builds under /Game/Lunden/Stats/:
                           (BPC_LundenSharedRoom.ApplyingDoors) is someone else's use and is not counted, as the web's
                           door sync never calls useDoor.
   WBP_LundenStats         the menu's "Statistik" window (ui-extensions.json row Stats).
+  ST_LundenStatsBoards    #2877: with the launcher's -LundenBoardsBridge=<dir>, SyncBoards (Tick) writes sync-<guid>.csv
+                          every BOARDS_EVERY s (the first after BOARDS_FIRST): the player id, name, look code and the
+                          board counters above zero (src/boards.js body()); the launcher posts them to /boards (or only
+                          asks for the medals when there are none, src/boards.js restore()) and answers in
+                          result-<guid>.csv with the Worker's medal levels, which TakeMedals merges (src/medals.js
+                          mergeServer: a level only rises, the day comes with it).
 The medals, their counters and level thresholds and the rows come from tools/unreal-engine/stats-contract.json
 (src/medalcatalog.js, src/stats.js) with the movement rules (src/main.js footsteps, src/player.js level / aloft);
 CounterOf, the flat's box and the swing seats come from measurements.json with the web's rules in counter_of().
@@ -44,6 +50,10 @@ INTERACTION = "/Game/Lunden/Interaction/BP_LundenInteractionListener"
 SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"  # FeetLocation (player_parts.py, build_player.py)
 REST = "/Game/Lunden/Player/BPC_LundenRest"  # Spot, SpotLie, SpotName (player_parts.py, build_player.py)
+TABLE = ROOT + "/ST_LundenStatsBoards"  # #2877: the string table the /boards requests and answers pass through
+BOARDS_FIRST = 2.0  # s after play starts: the first sync / restore (src/medals.js asks the Worker 1.5 s after start)
+BOARDS_EVERY = 60.0  # s between syncs (src/boards.js: "at most once a minute")
+BOARDS_WAIT = 8.0  # s to wait for the launcher's answer (as the boards panel, build_boards.py)
 FLUSH_SECONDS = 2.0  # src/stats.js saves every 2 s; the walked metres and seconds are written in whole units then
 ME = pp.class_path(COMPONENT) + ":"
 WME = pp.class_path(WIDGET) + ":"
@@ -59,7 +69,7 @@ STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
-           "Home", "Walk", "Watch", "Track", "Flush", "StartListener")
+           "Home", "Walk", "Watch", "Track", "Flush", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals")
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 
@@ -296,6 +306,7 @@ def component_functions(bp, save_class):
 
 
     movement_functions(bp)
+    boards_functions(bp, sg, ref)
 
 
 def movement_functions(bp):
@@ -387,6 +398,97 @@ def movement_functions(bp):
         g.set(var, g.op("Subtract_DoubleDouble", A=g.get(var), B=g.op("Conv_IntToDouble", InInt=g.get("Whole"))))
 
 
+def boards_functions(bp, sg, ref):
+    """#2877: the counters to /boards and the Worker's medal levels back, over the launcher's boards bridge
+    (unreal/Launcher/BoardsBridge.cs). Without the bridge (offline, tests without it) nothing happens."""
+    from build_network import empty, join, replace
+    from build_network_peers import local_value, split, string_eq
+    tables = "KismetStringTableLibrary:"
+
+    def clean(g, text):  # the packet's own separators and the CSV string's quotes and escapes never come from a name
+        return replace(g, text, [("\\", ""), ('"', ""), ("\t", " "), ("\n", " "), ("\r", " "), (";", " "), ("=", " ")])
+
+    g, _ = pp.function(bp, "SyncBoards")
+    g.branch(empty(g, g.get("BoardsPending")))
+    now = g.pure(GAME + "GetRealTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("BoardsNext")))
+    g.set("BoardsNext", g.op("Add_DoubleDouble", A=now, B=BOARDS_EVERY))
+    g.run(ME + "RequestSync")
+
+    # src/boards.js body(): { id, name, c: boardCounters(stats), avatar }; the launcher makes the JSON
+    g, _ = pp.function(bp, "RequestSync")
+    parsed = g.node_of(SYS + "ParseParamValue", InString=g.pure(SYS + "GetCommandLine"), InParam="-LundenBoardsBridge=")
+    g.branch(pp.out(parsed, "ReturnValue"))
+    profile, valid = store.active_profile(g)
+    g.branch(valid)
+    local(g, "Stats", ref)
+    lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
+    local(g, "Counts", pp.STRING, "")
+    key, _, done = g.loop(g.get("BoardCounters"))
+    after = g.fork(done, 700)
+    value = found(g, g.get("Counters", sg, lget(g, "Stats")), key)
+    g.branch(g.op("Greater_IntInt", A=value, B=0))
+    lset(g, "Counts", cat(g, lget(g, "Counts"), key, "=", num(g, value), ";"))
+    g = after
+    name = clean(g, pp.out(g.node_of(store.SAVE_LIBRARY + "GetPlayerName"), "PlayerName"))
+    look = clean(g, pp.out(g.node_of(store.SAVE_LIBRARY + "GetLookCode"), "LookCode"))
+    tab = "\\t"  # the string table's escape for a tab: the CSV below is read with ImportTableFromCSVString
+    packet = join(g, ["sync", profile, name, look, lget(g, "Counts")], tab)
+    path = replace(g, pp.out(parsed, "OutValue"), [("%29", ")"), ("%2C", ","), ("%20", " "), ("%25", "%")])
+    ident = g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=g.pure("KismetGuidLibrary:NewGuid"))
+    local(g, "Ident", pp.STRING, "")
+    lset(g, "Ident", ident)
+    table = g.get("BoardsTable")
+    csv = cat(g, 'Key,SourceString\n"Packet","', packet, '"\n')
+    g.branch(g.pure(tables + "ImportTableFromCSVString", TableId=table, CSVString=csv))
+    g.branch(g.pure(tables + "ExportTableToCSVFile", TableId=table, Filename=join(g, [path, "/sync-", lget(g, "Ident"), ".csv"])))
+    g.set("BoardsPending", join(g, [path, "/result-", lget(g, "Ident"), ".csv"]))
+    g.set("BoardsPoll", 0)
+    g.set("BoardsDeadline", g.op("Add_DoubleDouble", A=g.pure(GAME + "GetRealTimeSeconds"), B=BOARDS_WAIT))
+
+    g, _ = pp.function(bp, "PollSync")
+    g.branch(g.op("Not_PreBool", A=empty(g, g.get("BoardsPending"))))
+    now = g.pure(GAME + "GetRealTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("BoardsPoll")))
+    g.set("BoardsPoll", g.op("Add_DoubleDouble", A=now, B=.15))
+    waiting = g.fork(g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=g.get("BoardsPending"))), 500)
+    waiting.branch(waiting.op("GreaterEqual_DoubleDouble", A=now, B=waiting.get("BoardsDeadline")))
+    waiting.set("BoardsPending", "")  # no answer: the next sync tries again
+    answer = local_value(g, "Answer", pp.STRING, g.get("BoardsPending"))
+    g.set("BoardsPending", "")
+    table = g.get("BoardsTable")
+    g.branch(g.pure(tables + "ImportTableFromCSVFile", TableId=table, Filename=answer))
+    g.run(ME + "TakeMedals", Packet=g.pure(tables + "GetTableEntrySourceString", TableId=table, Key="Packet"))
+
+    # src/medals.js mergeServer: "ok\t<medal>:<level>:<day>;…"; a known medal's level only rises, with the server's day
+    g, p = pp.function(bp, "TakeMedals", [("Packet", pp.STRING)], [("Added", pp.INT)])
+    local(g, "Added", pp.INT, "0")
+    local(g, "Stats", ref)
+    parts = split(g, p["Packet"], "\t")
+    ok = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=parts), B=2),
+              B=string_eq(g, g.item(parts, 0), "ok"))
+    g.fork(g.branch(ok), 500).ret(Added=0)
+    slot = g.node_of(ME + "Slot")
+    g.fork(g.branch(pp.out(slot, "Valid")), 600).ret(Added=0)
+    lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
+    entry, _, done = g.loop(split(g, g.item(parts, 1), ";"))
+    after = g.fork(done, 900)
+    f = split(g, entry, ":")
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=3))
+    medal = g.item(f, 0)
+    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("MedalIds"), ItemToFind=medal))
+    level = g.op("Min", A=g.pure(S + "Conv_StringToInt", InString=g.item(f, 1)), B=g.get("MaxLevel"))
+    have = found(g, g.get("MedalLevels", sg, lget(g, "Stats")), medal)
+    g.branch(g.op("Greater_IntInt", A=level, B=have))
+    g.run(MAP + "Map_Add", TargetMap=g.get("MedalLevels", sg, lget(g, "Stats")), Key=medal, Value=level)
+    g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, lget(g, "Stats")), Key=medal, Value=g.item(f, 2))
+    lset(g, "Added", g.op("Add_IntInt", A=lget(g, "Added"), B=1))
+    g = after
+    g.fork(g.branch(g.op("Greater_IntInt", A=lget(g, "Added"), B=0)), 500).ret(Added=0)
+    g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
+    g.ret(Added=lget(g, "Added"))
+
+
 def component_lifecycle(bp):
     """After the listener exists: the local controller spawns it at BeginPlay and removes it at EndPlay."""
     g, _ = pp.function(bp, "StartListener")
@@ -408,6 +510,8 @@ def component_lifecycle(bp):
     g.run(SYS + "K2_SetTimer", FunctionName="Flush", Time=FLUSH_SECONDS, bLooping=True)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
     g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
+    g.run(ME + "SyncBoards")
+    g.run(ME + "PollSync")
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 400)
     actor = g.get("Listener")
     g.branch(g.pure(SYS + "IsValid", Object=actor))
@@ -424,7 +528,10 @@ def build_component(save_class, contract, ids, moves, swings):
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
                       "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL,
-                      "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT})
+                      "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT,
+                      "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
+                      "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,
+                      "BoardsDeadline": pp.REAL})
     component_functions(bp, save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
@@ -441,8 +548,13 @@ def build_component(save_class, contract, ids, moves, swings):
                        ("RowSubCounters", [r.get("sub", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowSubUnits", [r.get("sub", {}).get("unit", "") for r in contract["rows"]]),
                        *moves.items(), ("SwingSeats", swings), ("LastLevel", -1), ("LastSpot", -1),
-                       ("Months", contract["months"]), ("CounterOf", ids)):
+                       ("Months", contract["months"]), ("CounterOf", ids),
+                       ("BoardCounters", contract["boardCounters"]), ("BoardsNext", BOARDS_FIRST)):
         defaults.set_editor_property(key, value)
+    table = ensure_asset(TABLE, u.StringTable, u.StringTableFactory())
+    save(table)
+    defaults.set_editor_property("BoardsTableAsset", table)
+    defaults.set_editor_property("BoardsTable", u.StringTableLibrary.get_table_id(table))
     return bp
 
 
@@ -588,7 +700,7 @@ def main(argv):
     m = json.loads(path.read_text(encoding="utf-8"))
     ids = counter_of(m)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    if contract["formatVersion"] != 2 or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
+    if contract["formatVersion"] != 2 or "boardCounters" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
         raise RuntimeError("Invalid stats contract")
     moves, swings = movement_of(m, contract), swings_of(m)
     digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings}, sort_keys=True).encode())
