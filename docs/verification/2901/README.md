@@ -6,7 +6,8 @@
   cloth in the hand; the cloth is in the player's hand, so it is gone from the rim. Web: the web's own `Cloth.wipe` at the
   same point, the cloth left at home (the web draws a held thing in the player's view only).
 - `unreal-cloth-in-hand.png`: the aim before the wipe, the cloth held.
-- `unreal-result.json`: `test_cloth.py` (PIE on L_Lunden, `-RenderOffScreen`), every check passed: the dishcloth is a carry
+- `unreal-result.json`: `test_cloth.py` (PIE on L_Lunden, `-RenderOffScreen`; rerun after the rebase on #2919, the first
+  rerun once missed the E take, the second passed), every check passed: the dishcloth is a carry
   thing, a saved dirty cloth restores dirty, normal E takes it, a click with the dirty cloth wipes nothing, a click at the
   closed kitchen tap turns it on and a click at the running tap rinses the cloth (saved), a click on the crumbs wipes them
   off, `resetKitchen.wipe` is registered, everything is saved at once and survives a restart, the coffee value survives.
