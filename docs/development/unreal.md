@@ -2207,6 +2207,46 @@ run-python.ps1 tools/unreal-engine/python/build_waste.py [--force | --check]   t
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_waste
 ```
 
+## Crumbs, dust and the stick vacuum (#2900)
+
+The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`) and
+sucks the floor's up with the stick vacuum from the Klk under the stair (`src/vacuum.js`). `build_mess.py` ports the
+spots and the vacuum's suction. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/Game/Lunden/Kitchen/Mess/`,
+`Generated/Kitchen/Level_l1007_mess`, `export-mess.js`, `python/mess_hand.py` and `tests/test_mess.py`.
+
+- **Export.** The vacuum is a loose carry thing of the l1007 zone (`furn_vacuum_l1007`, the web's own `Vacuum` at its dock,
+  `exportVacuum`), so its model, held pose and hand come with the other carry items. `measurements.json`
+  `interaction.mess` (rows only) has `LIFE_MESS` per kind (index 0 crumb, 1 dust: `max`, `sizeCm`, `mergeCm`, the dust
+  rule), the vacuum's floor head in its model's frame (`headCm`) and working radius, and the dust candidates: the web's
+  own dust rule (a reachable floor spot within `dust.wall` of a wall, `player.isFree` with `LIFE_MESS.margin`) sampled on
+  a 20 cm grid, at most eight per room and level, each with its room.
+- **Spots.** `BP_LundenMess` keeps `Kinds`, `Locs`, `Amts`, `Rots`, `Rooms` and `Surfs` (0 floor, 1 worktop, 2 table) and
+  draws each spot as a plane of its kind's pool (48 crumbs, 32 dust; hidden while unused), a fuller one bigger (`redraw`).
+  `AddMess(Kind, Location, Amount, Room, Surf)` is `add`: a spot of the kind within `mergeCm` on the same height grows,
+  else a new one, else (the kind full) the nearest one grows. It is the hook for the eating flows (bites, the board, the
+  bread bag), which are not ported yet. `Dust()` is `dust`: every `dust.every` s of play (`DustTick`) one bit at a random
+  candidate; a room with `dust.perRoom` spots grows one of them instead.
+- **Vacuum.** E takes it from the dock and puts it down or back like any carry thing. A click or the pad's RT with it in
+  the hand starts or stops the motor (`mess_hand.py` → `ToggleHeld`, in `TryFlashlightClick`, so the click never puts it
+  down). While it runs and is held, `VacuumTick` takes every floor spot within the radius of the head (the vacuum's
+  transform × `HeadLocal`, 30 cm in height), raises `Vacuumed` and calls `BPC_LundenTasks.CompleteGoal("snackClean",
+  "crumbs")` (the web's `vacuumed` event); letting go of it stops the motor.
+- **Save.** `KitchenValues` keep `l1007.mess.n` and `l1007.mess.<i>.k/.x/.y/.z/.a/.o/.r/.s` (kind, place, amount, turn,
+  room, surface); written at once after every change, reading the profile right before writing. The hand's save keeps
+  the vacuum's place.
+- **Not yet (deviations).** No smears (no butter flow yet), no crumbs from eating (no eating flow; the hook is there), no
+  motor sound, slurp particles, charging LED, cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
+  dustCapacity`) or emptying; the Klk door does not have to be open to take or dock it; no wall check between the head
+  and a spot (the web's `crosses`); no "Rent i köket!" badge or `cleanRoom` statistics; spots are not shared with other
+  players (`src/messshare.js`, #1990); the dust timer counts real play seconds. `tasks-contract.mjs` does not list
+  `snackClean.crumbs` among its `signals` yet (that rebuilds `BPC_LundenTasks`).
+
+```text
+node tools/unreal-engine/export-world.mjs (interaction.mess, the vacuum in the l1007 zone)
+run-python.ps1 tools/unreal-engine/python/build_mess.py [--force | --check]   then build_hand.py and compose_world.py
+run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_mess
+```
+
 ## Washing up by hand (#2651)
 
 The web washes a used or dirty thing in the hand at the running kitchen tap (`src/dishes.js` action `wash`,

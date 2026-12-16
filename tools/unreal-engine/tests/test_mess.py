@@ -1,0 +1,269 @@
+"""#2900: crumbs, dust and the stick vacuum with the normal E and click, in PIE on L_Lunden.
+
+1. A profile with a coffee value: no mess at the start.
+2. Dust over time: with the dust interval shortened to 1 s the real Tick throws dust at the candidates; spots appear and
+   their amount grows (a room with dust.perRoom spots grows one of them).
+3. Crumbs through the hook (the eating flows are not ported): two on the kitchen worktop close together merge into one
+   fuller spot; one on the floor in front of the player.
+4. The vacuum: the Klk door opened, the vacuum taken with E from its dock, a click starts it, its head rests on the floor,
+   W walks it over the floor crumbs, which are sucked up (Vacuumed > 0); the worktop crumbs stay. A click stops it.
+5. Restart: the spots as they were (count, kinds, amounts), the coffee value kept.
+Writes Saved/Mess2900/result.json (+ PNGs with a GPU); logs LUNDEN_MESS_TEST_OK.
+"""
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+sys.path.insert(0, str(TOOLS / "python"))
+from png_export import export_png
+import save_isolation
+
+MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
+SPEC = MEASURE["mess"]
+UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Mess2900"
+MAP = "/Game/Lunden/Maps/L_Lunden"
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+VACUUM = SPEC["vacuum"]["id"]
+COFFEE_WATER = "l1007.coffee.Water"
+FLOOR = min(c["at"][2] for c in SPEC["candidates"])  # the entry level's floor
+SURFACES = MEASURE["carry"]["surfaces"]
+
+
+def one(world, tag):
+    found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
+    if len(found) != 1:
+        raise RuntimeError(f"Expected a single {tag}: {len(found)}")
+    return found[0]
+
+
+def need(condition, label):
+    if not condition:
+        raise RuntimeError(label)
+
+
+def until(get, deadline, label):
+    while time.monotonic() < deadline:
+        outcome = get()
+        if outcome:
+            return outcome
+        yield
+    raise RuntimeError(label)
+
+
+def seconds(world, duration):
+    end = u.GameplayStatics.get_time_seconds(world) + duration
+    yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= end, time.monotonic() + 60, "PIE clock stalled")
+
+
+def press(world, pc, key="E"):
+    u.SystemLibrary.execute_console_command(world, f"Input.+key {key} 1", pc)
+    yield
+    u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
+    yield from seconds(world, .3)
+
+
+def photo(world, where, target, name):
+    view = one(world, "test:2900-camera")
+    view.set_actor_location_and_rotation(where, u.MathLibrary.find_look_at_rotation(where, target), False, True)
+    comp = view.capture_component2d
+    rt = u.RenderingLibrary.create_render_target2d(world, 960, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
+    rt.set_editor_property("target_gamma", 2.2)
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    comp.set_editor_properties({"texture_target": rt, "always_persist_rendering_state": True,
+                                "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
+                                "hidden_actors": [view, pawn], "fov_angle": 60.0})
+    u.AutomationLibrary.finish_loading_before_screenshot()
+    for _ in range(24):
+        comp.capture_scene()
+    (OUT / (name + ".png")).unlink(missing_ok=True)
+    export_png(u.RenderingLibrary.export_render_target, world, rt, OUT, name, 960, 600)
+
+
+u.AutomationScheduler.set_latent_command_timeout(500)
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    source_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    need(source_world, "Compose L_Lunden first")
+    hand_cls = u.load_class(None, HAND)
+    need(hand_cls, "Build the hand first")
+    library = u.get_default_object(u.load_class(None, SAVE_LIBRARY))
+    OUT.mkdir(parents=True, exist_ok=True)
+    sky = one(source_world, "lunden:sky")
+    sky.set_editor_properties({"UseClock": False, "Hour": 13, "TimeScale": 0, "Rain": 0, "Snow": 0, "Wet": 0})
+    if RHI:
+        capture = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
+        capture.tags = [u.Name("test:2900-camera")]
+        capture.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
+    isolation = save_isolation.isolate()
+    checked = []
+    report = {"engine": u.SystemLibrary.get_engine_version(), "checks": checked}
+
+    def check(label, condition, **more):
+        need(condition, f"{label} {more}")
+        checked.append(label)
+
+    def play():
+        LEVELS.editor_request_begin_play()
+        deadline = time.monotonic() + 90
+        world = yield from until(UWS.get_game_world, deadline, "No PIE world")
+        pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), deadline, "No production pawn")
+        hand = pawn.get_component_by_class(hand_cls)
+        need(hand, "The production character is missing the hand")
+        mess = yield from until(lambda: (u.GameplayStatics.get_all_actors_with_tag(world, "lunden:mess") or [None])[0],
+                                deadline, "No mess actor (compose L_Lunden with Level_l1007_mess)")
+        yield from until(lambda: hand.get_editor_property("HomeReady") and mess.get_editor_property("Loaded"),
+                         deadline, "The hand or the mess did not initialize")
+        pc = pawn.get_controller()
+        if RHI:
+            one(world, "lunden:sky").call_method("UpdateSky")
+        return world, pawn, pc, hand, mess
+
+    def profile_call(method, *args):
+        return library.call_method(method, (*args, UWS.get_game_world() or source_world))
+
+    def saved_values():
+        saved = u.GameplayStatics.load_game_from_slot(profile_call("SlotName"), 0)
+        need(saved, "The profile slot was not written")
+        return dict(saved.get_editor_property("KitchenValues"))
+
+    def spots(mess):
+        locs = list(mess.get_editor_property("Locs"))
+        return [{"k": k, "a": round(a, 3), "s": s, "at": [round(v.x, 1), round(v.y, 1), round(v.z, 1)]}
+                for k, a, s, v in zip(mess.get_editor_property("Kinds"), mess.get_editor_property("Amts"),
+                                      mess.get_editor_property("Surfs"), locs)]
+
+    def look(world, pawn, pc, pos, floor, point):
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(pos[0], pos[1], floor + half + 4), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from seconds(world, .4)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), point))
+        yield from seconds(world, .3)
+
+    def aim(world, pawn, pc, hand, target, floor, accepts):
+        for out in (90, 70, 110, 60):
+            for front in (u.Vector(0, -1, 0), u.Vector(-1, 0, 0), u.Vector(1, 0, 0), u.Vector(0, 1, 0),
+                          u.Vector(-.7, -.7, 0), u.Vector(.7, -.7, 0)):
+                spot = target + front * out
+                yield from look(world, pawn, pc, (spot.x, spot.y), floor, target)
+                hand.call_method("Look")
+                if accepts(hand.get_editor_property("HitActor")):
+                    return
+        raise RuntimeError(f"Could not aim a normal hand ray at {target} (last hit {hand.get_editor_property('HitActor')})")
+
+    def open_doors(world, centre, reach):
+        opened = 0
+        for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor):
+            if any(str(t).startswith("interact:") for t in actor.tags) and actor.get_actor_location().distance(centre) < reach:
+                try:
+                    actor.call_method("OpenDoor")
+                    opened += 1
+                except Exception:  # (not a door)
+                    pass
+        return opened
+
+    try:
+        prior = profile_call("LoadSave")
+        prior.set_editor_property("KitchenValues", {COFFEE_WATER: .25})
+        need(profile_call("WriteSave", prior), "Could not seed the profile")
+        world, pawn, pc, hand, mess = yield from play()
+        check("no mess at the start", spots(mess) == [])
+        # 2. dust over time, by the real Tick
+        mess.set_editor_property("DustEvery", 1.0)
+        yield from seconds(world, 2.5)
+        early = spots(mess)
+        yield from seconds(world, 6.0)
+        late = spots(mess)
+        mess.set_editor_property("DustEvery", 100000.0)
+        report["dust"] = {"early": early, "late": late}
+        check("dust appears over time", len(early) >= 1 and all(s["k"] == 1 and s["s"] == 0 for s in late), early=early)
+        check("the dust grows: more spots or fuller ones", sum(s["a"] for s in late) > sum(s["a"] for s in early) + .3,
+              early=early, late=late)
+        if RHI:
+            d = late[0]["at"]
+            photo(world, u.Vector(d[0] + 30, d[1] + 30, d[2] + 140), u.Vector(*d), "dust-floor")
+        check("dust lies on a floor", all(abs(s["at"][2] - FLOOR) < 1 or s["at"][2] > FLOOR + 200 for s in late), late=late)
+        # 3. crumbs through the hook: on the kitchen worktop (the surface nearest the sink's area) and on the floor
+        top = min(SURFACES, key=lambda s: abs(s["max"][2] - (FLOOR + 90)) + abs((s["min"][0] + s["max"][0]) / 2 - 150))
+        cx, cy, cz = (top["min"][0] + top["max"][0]) / 2, (top["min"][1] + top["max"][1]) / 2, top["max"][2]
+        a = mess.call_method("AddMess", (0, u.Vector(cx, cy, cz), .25, -1, 1))
+        b = mess.call_method("AddMess", (0, u.Vector(cx + 8, cy, cz), .25, -1, 1))
+        crumbs = [s for s in spots(mess) if s["k"] == 0]
+        check("two crumbs close together on the worktop merge into one fuller spot",
+              a == b and len(crumbs) == 1 and abs(crumbs[0]["a"] - .5) < .01, crumbs=crumbs)
+        check("the crumbs are saved at once", saved_values().get("l1007.mess.n", 0) == len(spots(mess)))
+        report["worktop"] = [cx, cy, cz]
+        if RHI:
+            photo(world, u.Vector(cx - 60, cy + 60, cz + 70), u.Vector(cx, cy, cz), "crumbs-worktop")
+        # 4. the vacuum: open the Klk under the stair, take it with E
+        grab = one(world, "carry:" + VACUUM)
+        vacuum = one(world, VACUUM)
+        report["doors"] = open_doors(world, grab.get_actor_location(), 180)
+        yield from seconds(world, 1.5)
+        yield from aim(world, pawn, pc, hand, grab.get_actor_location(), FLOOR, lambda hit: hit == grab)
+        yield from press(world, pc)
+        check("normal E takes the vacuum", hand.get_editor_property("HeldActor") == vacuum)
+        # walk out to an open floor in the hall / kitchen: the first dust candidate on the entry level far from walls
+        open_floor = max((c for c in SPEC["candidates"] if abs(c["at"][2] - FLOOR) < 1),
+                         key=lambda c: -abs(c["at"][0] - 300) - abs(c["at"][1] - 900))["at"]
+        yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR, u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))  # (level: the held head rests on the floor)
+        yield from press(world, pc, "LeftMouseButton")
+        check("a click starts the vacuum", mess.get_editor_property("Running"))
+        yield from seconds(world, .3)
+        head = mess.get_editor_property("Head")
+        report["head"] = [head.x, head.y, head.z]
+        check("the head rests on the floor in front", abs(head.z - FLOOR) < 15 and
+              u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).length() > 50,
+              head=report["head"], pawn=str(pawn.get_actor_location()))
+        # crumbs on the floor ahead of the head, then walk over them with W
+        forward = u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).normal()
+        ahead = u.Vector(head.x, head.y, FLOOR) + forward * 70
+        mess.call_method("AddMess", (0, ahead, .5, -1, 0))
+        floor_crumbs = lambda: [s for s in spots(mess) if s["k"] == 0 and s["s"] == 0]  # noqa: E731
+        check("the floor crumbs lie ahead", len(floor_crumbs()) == 1, spots=spots(mess))
+        if RHI:
+            eye = pc.player_camera_manager.get_camera_location()
+            photo(world, eye + u.Vector(0, 0, 20) - forward * 40, ahead, "vacuum-before")
+        before = mess.get_editor_property("Vacuumed")
+        u.SystemLibrary.execute_console_command(world, "Input.+key W 1", pc)
+        try:
+            yield from until(lambda: not floor_crumbs(), time.monotonic() + 8, "Walking with the running vacuum did not suck up the crumbs")
+        finally:
+            u.SystemLibrary.execute_console_command(world, "Input.-key W", pc)
+        yield from seconds(world, .3)
+        check("walking over the floor crumbs sucks them up", mess.get_editor_property("Vacuumed") >= before + .5,
+              vacuumed=mess.get_editor_property("Vacuumed"))
+        check("the worktop crumbs stay", len([s for s in spots(mess) if s["k"] == 0 and s["s"] == 1]) == 1)
+        if RHI:
+            eye = pc.player_camera_manager.get_camera_location()
+            photo(world, eye + u.Vector(0, 0, 20) - forward * 40, ahead, "vacuum-after")
+        yield from press(world, pc, "LeftMouseButton")
+        check("a click stops it", not mess.get_editor_property("Running") and hand.get_editor_property("HeldActor") == vacuum)
+        kept = spots(mess)
+        report["kept"] = kept
+        LEVELS.editor_request_end_play()
+        yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
+        world, pawn, pc, hand, mess = yield from play()
+        yield from seconds(world, .5)
+        again = spots(mess)
+        check("after a restart the spots are as they were", [(s["k"], s["a"], s["s"]) for s in again]
+              == [(s["k"], s["a"], s["s"]) for s in kept], kept=kept, again=again)
+        check("the coffee value survives the mess's writes", abs(saved_values().get(COFFEE_WATER, 0) - .25) < .001)
+        (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        u.log("LUNDEN_MESS_TEST " + json.dumps(report))
+        u.log("LUNDEN_MESS_TEST_OK")
+    finally:
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, UWS)
