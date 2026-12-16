@@ -15,10 +15,18 @@ Builds /Game/Lunden/Dishes/BPC_LundenDishes, a character component (player-exten
   Soil(Id, Level) -> Changed
                  makes a thing used or dirty (never cleaner); the hook for the eating and drinking flows still to be ported
                  (the web's bite / sip, #2651 child issues) and for the test.
-  ApplyLooks()   a used or dirty thing shows darker (a tint on its BaseColorFactor; the web draws smears, a film and a
-                 ring: lifemodels.js. Deviation, the tints are assumptions).
-Data: tools/unreal-engine/dishes-contract.json (src/dishes.js, LIFE.wash, ITEMS) and measurements.json (the carry items
-with a store type, the taps by name).
+  ApplyLooks()   #2910: a used or dirty thing shows the web's dirt (lifemodels.js): a dirty plate its greasy smear and a
+                 used one its crumbs, a dirty drinking glass its milky film, a dirty knife, butter knife or cheese slicer
+                 the smear on its blade. CollectLooks() adds them once as hidden, shadowless overlay meshes
+                 (M_LundenDishDirt for the film, M_LundenDishDirtSolid for crumbs and pre-blended smears) on each thing's actor.
+  Scrub()        #2910: the scrub (dishes.js wash animate): the thing round and round under the stream for the wash's
+                 seconds, with sfx.handwash's splashy swishes (dishes_audio.py, logged in Heard).
+  Refuse(Text)   #2910: the web's refusal texts (LastRefusal and the log; Unreal has no refusal line yet, #2874):
+                 "Diska den först" for a used or dirty thing at an open cabinet or drawer of its own (stores with
+                 `cleanOnly`, LIFE.rules.washFirst; asked before the hand's stores) and "Häll ut mjölken först" for a glass
+                 with milk in it at the tap.
+Data: tools/unreal-engine/dishes-contract.json (src/dishes.js, LIFE.wash, ITEMS, the cleanOnly stores) and
+measurements.json (the carry items with a store type, the stores' slots, the taps by name).
 """
 import hashlib
 import json
@@ -29,6 +37,9 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import dishes_audio
+import hand_stores
+import room_audio
 
 ROOT = "/Game/Lunden/Dishes"
 COMPONENT = ROOT + "/BPC_LundenDishes"
@@ -36,6 +47,9 @@ PROFILE = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 DATA = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 TAP = pp.class_path("/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor")
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+DIRT = ROOT + "/M_LundenDishDirt"
+SOLID = ROOT + "/M_LundenDishDirtSolid"
 INTERACTION = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
@@ -44,15 +58,107 @@ SPEC_TAG = "Lunden.DishesSpec"
 ME = pp.class_path(COMPONENT) + ":"
 SAVE_MAP = "KitchenValues"
 KEY = "l1007.dishes."
+MILK_KEY = "l1007.drinks."  # build_drinks.py: ml of milk in a glass (missing = empty)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 COLOUR = pp.BP.get_struct_type(u.LinearColor.static_struct())
-MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
+PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
+MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("Key", "Find", "CollectLooks", "ApplyLooks", "Restore", "Commit", "Soil", "Finish", "TryUse")
-# Unreal-only stand-ins for the web's smears / film / ring (lifemodels.js): the base colour times these (assumption)
-TINTS = {1: (0.9, 0.86, 0.78), 2: (0.72, 0.6, 0.45)}
+FUNCTIONS = ("Key", "Find", "Refuse", "CollectLooks", "ApplyLooks", "Restore", "Commit", "Soil", "Unscrub", "Scrub", "Finish",
+             "TryUse")
+WASH_FIRST = "Diska den först"  # life.js store check (LIFE.rules.washFirst)
+MILK_FIRST = "Häll ut mjölken först"  # dishes.js wash check: `Häll ut ${the(drink)} först` (milk is the only drink here)
+SCRUB_TICK = 1 / 60  # s between the scrub's poses (the web poses it every frame)
+PORCELAIN, STEEL = 0xf7f5f0, 0xc9ccd0  # what the opaque smears are blended over (assumption: a white plate, a steel blade)
+CYLINDER, CUBE, PLANE = "/Engine/BasicShapes/Cylinder.Cylinder", "/Engine/BasicShapes/Cube.Cube", "/Engine/BasicShapes/Plane.Plane"
+
+
+def srgb(hex_colour, opacity):
+    def lin(c):
+        c /= 255
+        return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+    return (lin(hex_colour >> 16 & 255), lin(hex_colour >> 8 & 255), lin(hex_colour & 255), opacity)
+
+
+def over(hex_colour, opacity, under):
+    """The web's translucent smear blended once over the opaque surface under it (an opaque colour, alpha 1): a translucent
+    disc over the plate hardly showed in Unreal's captures (#2910)."""
+    a, b = srgb(hex_colour, 1), srgb(under, 1)
+    return tuple(x * opacity + y * (1 - opacity) for x, y in zip(a[:3], b[:3])) + (1.0,)
+
+
+def dirt(kind):
+    """src/lifemodels.js's dirt per item type as overlays [(mesh, location cm, scale, rgba, shown at level)] in the item's
+    own frame (web x, z, y -> Unreal X, Y, Z; the engine shapes are 100 cm, so a scale is the size in metres)."""
+    if kind == "plate":  # plate(): crumbs (used) and smear(0.075, 0x8a6a3c, 0.0072) on the well (dirty)
+        import math
+        crumbs = []
+        for k in range(14):
+            a, r, sz = k * 2.4, 0.012 + (k * 37 % 60) / 1000, 0.002 + (k % 3) * 0.0012
+            crumbs.append((CUBE, (math.cos(a) * r * 100, math.sin(a) * r * 100, 0.72 + r * 2 + sz * 35), (sz, sz * 1.2, sz * 0.7),
+                           srgb(0xe8d3a8 if k % 3 else 0x9a6332, 1.0), 1))  # (opaque)
+        # (the well's top rises from 0.7 cm in the middle to 0.9 cm at r 9.8 cm: at the web's 0.72 cm most of the disc lies
+        # under it in Unreal's depth test, so it lies at 0.93 cm, just over the well)
+        return crumbs + [(CYLINDER, (0, 0, 0.93), (0.15, 0.15, 0.0005), over(0x8a6a3c, 0.35, PORCELAIN), 2)]
+    if kind == "glass":  # glass(): a milky film just inside (INNER, r 2.7-3.3 cm, 0.9-10.6 cm up), white at 0.22
+        return [(CYLINDER, (0, 0, 5.75), (0.0615, 0.0615, 0.097), srgb(0xffffff, 0.22), 2)]
+    blades = {"knife": (0.15, 0.03, 0x9fbf6a, 0.06, 0.0103), "butterKnife": (0.06, 0.016, 0xf2dc86, 0.04, 0.0078),
+              "cheeseSlicer": (0.07, 0.05, 0xf0d070, 0.08, 0.0063)}  # bladeSmear(w, d, colour, x, y), opacity 0.55
+    if kind in blades:
+        w, d, colour, x, y = blades[kind]
+        return [(PLANE, (x * 100, 0, y * 100 + 0.02), (w, d, 1), over(colour, 0.55, STEEL), 2)]
+    return []
+
+
+def dirt_material():
+    """M_LundenDishDirt: translucent, two-sided, lit as the surface under it (Colour as base colour, Opacity per overlay).
+    The web's MeshBasicMaterial is unlit, but an unlit brown at 0.35 over Unreal's lit white plate read as a pale disc,
+    not a smear (#2910), so the dirt takes the plate's light (deviation)."""
+    if pp.ASSETS.does_asset_exist(DIRT):
+        pp.ASSETS.delete_asset(DIRT)
+    folder, name = DIRT.rsplit("/", 1)
+    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    mel = u.MaterialEditingLibrary
+    colour = mel.create_material_expression(m, u.MaterialExpressionVectorParameter, -400, 0)
+    colour.set_editor_property("parameter_name", "Colour")
+    colour.set_editor_property("default_value", u.LinearColor(1, 1, 1, 1))
+    opacity = mel.create_material_expression(m, u.MaterialExpressionScalarParameter, -400, 200)
+    opacity.set_editor_property("parameter_name", "Opacity")
+    opacity.set_editor_property("default_value", 0.35)
+    rough = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 300)
+    rough.set_editor_property("r", 0.6)
+    mel.connect_material_property(colour, "", u.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(opacity, "", u.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    if not pp.ASSETS.save_loaded_asset(m, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + DIRT)
+    return m
+
+
+def solid_material():
+    """M_LundenDishDirtSolid: opaque, lit; Colour as base colour (the crumbs and the pre-blended smears)."""
+    if pp.ASSETS.does_asset_exist(SOLID):
+        pp.ASSETS.delete_asset(SOLID)
+    folder, name = SOLID.rsplit("/", 1)
+    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    mel = u.MaterialEditingLibrary
+    colour = mel.create_material_expression(m, u.MaterialExpressionVectorParameter, -400, 0)
+    colour.set_editor_property("parameter_name", "Colour")
+    colour.set_editor_property("default_value", u.LinearColor(1, 1, 1, 1))
+    rough = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 300)
+    rough.set_editor_property("r", 0.6)
+    mel.connect_material_property(colour, "", u.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    if not pp.ASSETS.save_loaded_asset(m, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + SOLID)
+    return m
 
 
 def read_spec(path):
@@ -60,7 +166,8 @@ def read_spec(path):
     if contract["formatVersion"] != 1 or contract["levels"] != ["clean", "used", "dirty"]:
         raise RuntimeError("Invalid dishes contract")
     interaction = json.loads(path.read_text(encoding="utf-8"))["interaction"]
-    types = {w["type"]: w for w in contract["washable"]}
+    # (a type that starts dirty is no dish: the laundry's garments, #2891, are washed in the machine)
+    types = {w["type"]: w for w in contract["washable"] if w["start"] == "clean"}
     items = [{"id": i["id"], "name": i["name"], "type": i["store"]["type"]} for i in interaction["carry"]["items"]
              if i.get("store", {}).get("type") in types]
     if not items:
@@ -71,7 +178,13 @@ def read_spec(path):
     taps = [t["id"] for t in interaction["taps"] if t["name"] in contract["taps"] and not t["shower"]]
     if len(taps) != len(contract["taps"]):
         raise RuntimeError(f"The export does not name the wash taps {contract['taps']}")
-    return {"items": items, "taps": taps, "seconds": contract["washSeconds"], "goals": contract["goals"]}
+    flat, _ = hand_stores.slots_of(interaction["carry"])
+    clean_only = set(contract["cleanOnly"])
+    if not clean_only & {store["id"] for store, _ in flat}:  # (the board's rack is no store in the export yet)
+        raise RuntimeError(f"The export has none of the cleanOnly stores {sorted(clean_only)}")
+    return {"items": items, "taps": taps, "seconds": contract["washSeconds"], "goals": contract["goals"],
+            "slotCleanOnly": [store["id"] in clean_only for store, _ in flat],
+            "overlays": [[i, list(o[1]), list(o[2]), list(o[3]), o[4], o[0]] for i, item in enumerate(items) for o in dirt(item["type"])]}
 
 
 def is_valid(g, obj):
@@ -101,33 +214,43 @@ def build_functions(bp):
     end = merge(g, [done, invalid], 500)
     end.ret(Index=end.get("Found"))
 
-    # CollectLooks(): a dynamic material on every mesh of every washable thing, with its own base colour remembered
-    g, _ = pp.function(bp, "CollectLooks")
-    for var in ("Looks", "LookItem", "LookColour"):
-        g.run(A + "Array_Clear", TargetArray=g.get(var))
-    tag, i, _ = g.loop(g.get("ItemTags"))
-    root, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=tag))
-    g.run(A + "Array_Clear", TargetArray=g.get("Parts"))
-    g.run(A + "Array_Add", TargetArray=g.get("Parts"), NewItem=root)
-    g.run(A + "Array_Append", TargetArray=g.get("Parts"), SourceArray=g.pure(
-        "Actor:GetAttachedActors", target=root, result="OutActors", bResetArray=True, bRecursivelyIncludeAttachedActors=True))
-    actor, _, _ = g.loop(g.get("Parts"))
-    found, _, _ = g.loop(g.pure("Actor:K2_GetComponentsByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent"))
-    mesh = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
-    material = g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=mesh, ElementIndex=0)
-    g.branch(is_valid(g, material))
-    g.run(A + "Array_Add", TargetArray=g.get("Looks"), NewItem=material)
-    g.run(A + "Array_Add", TargetArray=g.get("LookItem"), NewItem=i)
-    g.run(A + "Array_Add", TargetArray=g.get("LookColour"), NewItem=g.pure(
-        "MaterialInstanceDynamic:K2_GetVectorParameterValue", target=material, ParameterName="BaseColorFactor"))
+    # Refuse(Text): the web's refusal (its prompt text; Unreal has no refusal line yet, #2874: kept for tests and logged)
+    g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
+    g.set("LastRefusal", p["Text"])
+    g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
 
+    # CollectLooks(): lifemodels.js's dirt as hidden overlays on each washable thing's actor (once)
+    g, _ = pp.function(bp, "CollectLooks")
+    for var in ("Overlays", "OverlayOf"):
+        g.run(A + "Array_Clear", TargetArray=g.get(var))
+    _, k, _ = g.loop(g.get("OvItem"))
+    tag = g.item(g.get("ItemTags"), g.item(g.get("OvItem"), k))
+    root, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=tag))
+    place = g.op("MakeTransform", Location=g.item(g.get("OvLocation"), k), Scale=g.item(g.get("OvScale"), k))
+    added = g.run("Actor:AddComponentByClass", target=root, Class="/Script/Engine.StaticMeshComponent",
+                  bManualAttachment=False, RelativeTransform=place)
+    mesh = g.cast(pp.out(added, "ReturnValue"), ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
+    g.run("StaticMeshComponent:SetStaticMesh", target=mesh, NewMesh=g.item(g.get("OvMesh"), k))
+    g.run("PrimitiveComponent:SetCollisionEnabled", target=mesh, NewType="NoCollision")
+    g.run("PrimitiveComponent:SetCastShadow", target=mesh, NewCastShadow=False)
+    g.run("SceneComponent:SetVisibility", target=mesh, bNewVisibility=False, bPropagateToChildren=False)
+    made = g.node_of("PrimitiveComponent:CreateDynamicMaterialInstance", target=mesh, ElementIndex=0,
+                     SourceMaterial=g.item(g.get("OvMaterial"), k), OptionalName="None")
+    material = pp.out(made, "ReturnValue")
+    colour = g.item(g.get("OvColour"), k)
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=material, ParameterName="Colour", Value=colour)
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=material, ParameterName="Opacity",
+          Value=pp.out(g.node_of("KismetMathLibrary:BreakColor", InColor=colour), "A"))
+    g.run(A + "Array_Add", TargetArray=g.get("Overlays"), NewItem=mesh)
+    g.run(A + "Array_Add", TargetArray=g.get("OverlayOf"), NewItem=k)
+
+    # ApplyLooks(): an overlay shows while its thing is at its level (crumbs: used, the smears and the film: dirty)
     g, _ = pp.function(bp, "ApplyLooks")
-    look, i, _ = g.loop(g.get("Looks"))
-    level = g.item(g.get("Levels"), g.item(g.get("LookItem"), i))
-    tint = g.op("SelectColor", A=g.get("DirtyTint"), B=g.get("UsedTint"), bPickA=g.op("GreaterEqual_IntInt", A=level, B=2))
-    tint = g.op("SelectColor", A=tint, B="(R=1.000000,G=1.000000,B=1.000000,A=1.000000)", bPickA=g.op("Greater_IntInt", A=level, B=0))
-    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=look, ParameterName="BaseColorFactor",
-          Value=g.op("Multiply_LinearColorLinearColor", A=g.item(g.get("LookColour"), i), B=tint))
+    part, i, _ = g.loop(g.get("Overlays"))
+    o = g.item(g.get("OverlayOf"), i)
+    level = g.item(g.get("Levels"), g.item(g.get("OvItem"), o))
+    g.run("SceneComponent:SetVisibility", target=part, bPropagateToChildren=False,
+          bNewVisibility=g.op("EqualEqual_IntInt", A=level, B=g.item(g.get("OvShow"), o)))
 
     # Restore(): the active player's levels once the kitchen is loaded (a looping timer until then)
     g, _ = pp.function(bp, "Restore")
@@ -177,8 +300,41 @@ def build_functions(bp):
     g.ret(Changed=True)
     merge(g, [no, same], 800).ret(Changed=False)
 
+    # Unscrub(): the scrub's pose ends; a thing still in the hand is back at its held pose
+    g, _ = pp.function(bp, "Unscrub")
+    g.run(K + "K2_ClearTimer", FunctionName="Scrub")
+    thing = g.get("JobActor")
+    camera = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
+    g.branch(g.op("BooleanAND", A=g.get("Scrubbing"), B=is_valid(g, thing)))
+    g.set("Scrubbing", False)
+    g.branch(g.op("EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=thing), B=camera))
+    g.run("Actor:K2_SetActorRelativeLocation", target=thing, NewRelativeLocation=g.get("ScrubBase"), bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorRelativeRotation", target=thing, NewRelativeRotation=g.get("ScrubTurn"), bSweep=False, bTeleport=True)
+
+    # Scrub(), every SCRUB_TICK: dishes.js wash animate, round and round under the stream (web metres -> cm; its x right,
+    # y up and rotation.z about the view are the camera frame's Y, Z and roll)
+    g, _ = pp.function(bp, "Scrub")
+    thing = g.get("JobActor")
+    camera = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
+    gone = g.branch(g.op("BooleanAND", A=is_valid(g, thing), B=g.op(
+        "EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=thing), B=camera)))
+    k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("ScrubStart")),
+             B=g.get("WashSeconds"))
+    a = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=3.14159265, B=g.op("FMin", A=1.0, B=g.op("Multiply_DoubleDouble", A=k, B=1.2))))
+    w = g.op("Multiply_DoubleDouble", A=k, B=31.4159265)
+    sin_a = g.op("Multiply_DoubleDouble", A=g.op("Sin", A=w), B=a)
+    right = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.op("Cos", A=w), B=a), B=2.5)
+    up = g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=a, B=-7.0), B=g.op("Multiply_DoubleDouble", A=sin_a, B=1.2))
+    g.run("Actor:K2_SetActorRelativeLocation", target=thing, bSweep=False, bTeleport=True, NewRelativeLocation=g.op(
+        "Add_VectorVector", A=g.get("ScrubBase"), B=g.op("MakeVector", X=0.0, Y=right, Z=up)))
+    roll = g.op("Multiply_DoubleDouble", A=sin_a, B=0.25 * 57.2957795)
+    g.run("Actor:K2_SetActorRelativeRotation", target=thing, bSweep=False, bTeleport=True, NewRelativeRotation=g.op(
+        "ComposeRotators", A=g.get("ScrubTurn"), B=g.op("MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0)))
+    g.fork(gone, 500).run(K + "K2_ClearTimer", FunctionName="Scrub")
+
     # Finish(): the scrub is over (dishes.js wash commit + emit 'washed')
     g, _ = pp.function(bp, "Finish")
+    g.run(ME + "Unscrub")
     thing = g.get("JobActor")
     g.branch(is_valid(g, thing))
     camera = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
@@ -196,11 +352,26 @@ def build_functions(bp):
     g.run(TASKS + ":CompleteGoal", target=typed, Task=task, Goal=g.item(g.get("GoalIds"), i))
 
     # TryUse(Held, HitActor) -> Used
+    hand_class = pp.class_path(HAND)
     g, p = pp.function(bp, "TryUse", [("Held", ACTOR), ("HitActor", ACTOR)], [("Used", pp.BOOL)])
     unready = g.branch(g.get("Ready"))
     index = pp.out(g.run(ME + "Find", Thing=p["Held"]), "Index")
     other = g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
     g.set("Aimed", index)
+    # #2910: a used or dirty thing at an open cleanOnly store's free slot (the hand's AimSlot, as its stores would take
+    # it next) is refused: life.js "Diska den först". A shut front stays the hand's to open.
+    clean_now = g.branch(g.op("Greater_IntInt", A=g.item(g.get("Levels"), g.get("Aimed")), B=0))
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"), ComponentClass=hand_class)
+    no_hand = g.branch(is_valid(g, hand))
+    typed_hand = pp.cast_component(g, hand, HAND)
+    slot = pp.out(g.node_of(hand_class + ":AimSlot", target=typed_hand), "Slot")
+    g.set("AimedSlot", slot)
+    no_slot = g.branch(g.op("GreaterEqual_IntInt", A=g.get("AimedSlot"), B=0))
+    g.set("AimedOpen", g.pure(hand_class + ":FrontOpen", target=typed_hand, result="Open", Slot=g.get("AimedSlot")))
+    allowed = g.branch(g.op("BooleanAND", A=g.get("AimedOpen"), B=g.item(g.get("SlotCleanOnly"), g.get("AimedSlot"))))
+    g.run(ME + "Refuse", Text=WASH_FIRST)
+    g.ret(Used=True)
+    g = merge(g, [clean_now, no_hand, no_slot, allowed], 400)
     missed = g.branch(is_valid(g, p["HitActor"]))
     parent = g.pure("Actor:GetAttachParentActor", target=p["HitActor"])
     cast = g.at(g.g.create_node_from_name("Utilities|Casting|CastToActor", u.Vector2D(), []))
@@ -215,9 +386,27 @@ def build_functions(bp):
     g = g.fork(idle, 1300)
     closed = g.branch(g.get("TargetOpen", TAP, tap))
     clean = g.branch(g.op("Greater_IntInt", A=g.item(g.get("Levels"), g.get("Aimed")), B=0))
+    # #2910: a glass with milk in it (build_drinks.py's l1007.drinks.<id>) is emptied first
+    saved = g.pure(PROFILE + ":LoadSave", result="Save")
+    unsaved = g.branch(is_valid(g, saved))
+    milk = g.node_of(MAP + "Map_Find", TargetMap=g.get(SAVE_MAP, DATA, saved), Key=g.pure(
+        S + "Concat_StrStr", A=MILK_KEY, B=g.pure(S + "Conv_NameToString", InName=g.item(g.get("ItemTags"), g.get("Aimed")))))
+    empty = g.branch(g.op("BooleanAND", A=pp.out(milk, "ReturnValue"), B=g.op("Greater_DoubleDouble", A=pp.out(milk, "Value"), B=0.5)))
+    g.run(ME + "Refuse", Text=MILK_FIRST)
+    g.ret(Used=True)
+    g = merge(g, [unsaved, empty], 1450)
     g.set("JobItem", g.get("Aimed"))
     g.set("JobActor", p["Held"])
     g.set("JobTap", tap)
+    view = g.pure("Actor:GetTransform", target=g.pure(G + "GetPlayerCameraManager", PlayerIndex=0))
+    g.set("ScrubBase", g.op("InverseTransformLocation", T=view, Location=g.pure("Actor:K2_GetActorLocation", target=p["Held"])))
+    g.set("ScrubTurn", g.op("InverseTransformRotation", T=view, Rotation=g.pure("Actor:K2_GetActorRotation", target=p["Held"])))
+    g.set("ScrubStart", g.pure(G + "GetTimeSeconds"))
+    g.set("Scrubbing", True)
+    g.run(K + "K2_SetTimer", FunctionName="Scrub", Time=SCRUB_TICK, bLooping=True)
+    at = g.pure("Actor:K2_GetActorLocation", target=p["Held"])
+    g.run(room_audio.PLAY, Sound=g.get("ScrubSound"), Location=at)
+    g.run(A + "Array_Add", TargetArray=g.get("Heard"), NewItem="handwash")
     g.run(K + "K2_SetTimer", FunctionName="Finish", Time=g.get("WashSeconds"), bLooping=False)
     g.ret(Used=True)
     on = g.fork(closed, 1600)
@@ -234,12 +423,21 @@ def build(spec):
         raise RuntimeError("The profile must provide KitchenValues first (build_save.py)")
     if not u.load_class(None, TASKS):
         raise RuntimeError("Build the tasks first (build_tasks.py)")
+    if not u.load_class(None, pp.class_path(HAND)):
+        raise RuntimeError("Build the hand first (build_hand.py): the cleanOnly refusal asks its AimSlot")
+    see_through, solid = dirt_material(), solid_material()
+    sound = dishes_audio.build(PROJECT, float(spec["seconds"]))
     bp = pp.fresh_component(COMPONENT, FUNCTIONS)
     pp.variables(bp, {"ItemTags": pp.array(pp.NAME), "ItemNames": STRINGS, "Levels": pp.array(pp.INT), "TapIds": STRINGS,
-                      "WashSeconds": pp.REAL, "GoalTasks": STRINGS, "GoalIds": STRINGS, "UsedTint": COLOUR,
-                      "DirtyTint": COLOUR, "Profile": pp.STRING, "Ready": pp.BOOL, "Found": pp.INT, "Aimed": pp.INT,
-                      "Parts": pp.array(ACTOR), "Looks": pp.array(MID), "LookItem": pp.array(pp.INT),
-                      "LookColour": pp.array(COLOUR), "JobItem": pp.INT, "JobActor": ACTOR,
+                      "WashSeconds": pp.REAL, "GoalTasks": STRINGS, "GoalIds": STRINGS,
+                      "Profile": pp.STRING, "Ready": pp.BOOL, "Found": pp.INT, "Aimed": pp.INT,
+                      "OvItem": pp.array(pp.INT), "OvLocation": pp.array(pp.VEC), "OvScale": pp.array(pp.VEC),
+                      "OvColour": pp.array(COLOUR), "OvShow": pp.array(pp.INT), "OvMesh": pp.array(MESH),
+                      "OvMaterial": pp.array(pp.BP.get_object_reference_type(u.MaterialInterface.static_class())),
+                      "Overlays": pp.array(PART), "OverlayOf": pp.array(pp.INT), "SlotCleanOnly": pp.array(pp.BOOL),
+                      "AimedSlot": pp.INT, "AimedOpen": pp.BOOL, "LastRefusal": pp.STRING, "Heard": STRINGS,
+                      "ScrubSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()), "Scrubbing": pp.BOOL,
+                      "ScrubStart": pp.REAL, "ScrubBase": pp.VEC, "ScrubTurn": pp.ROT, "JobItem": pp.INT, "JobActor": ACTOR,
                       "JobTap": pp.BP.get_object_reference_type(u.load_class(None, TAP)), "Washed": pp.INT})
     build_functions(bp)
     g = pp.events(bp)
@@ -252,8 +450,11 @@ def build(spec):
         "ItemTags": [u.Name(i["id"]) for i in items], "ItemNames": [i["name"] for i in items], "Levels": [0] * len(items),
         "TapIds": spec["taps"], "WashSeconds": float(spec["seconds"]),
         "GoalTasks": [g["task"] for g in spec["goals"]], "GoalIds": [g["goal"] for g in spec["goals"]],
-        "UsedTint": u.LinearColor(*TINTS[1], 1), "DirtyTint": u.LinearColor(*TINTS[2], 1),
-        "Found": -1, "Aimed": -1, "JobItem": -1,
+        "OvItem": [o[0] for o in spec["overlays"]], "OvLocation": [u.Vector(*o[1]) for o in spec["overlays"]],
+        "OvScale": [u.Vector(*o[2]) for o in spec["overlays"]], "OvColour": [u.LinearColor(*o[3]) for o in spec["overlays"]],
+        "OvShow": [o[4] for o in spec["overlays"]], "OvMesh": [u.load_asset(o[5]) for o in spec["overlays"]],
+        "OvMaterial": [see_through if o[3][3] < 1 else solid for o in spec["overlays"]],
+        "SlotCleanOnly": spec["slotCleanOnly"], "ScrubSound": sound, "Found": -1, "Aimed": -1, "AimedSlot": -1, "JobItem": -1,
     }.items():
         defaults.set_editor_property(name, value)
     return bp

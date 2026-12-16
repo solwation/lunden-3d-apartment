@@ -2272,13 +2272,30 @@ row of `player-extensions.json`.
   `WashSeconds`, `Finish` makes it clean if it is still in the hand and the tap still runs, raises `Washed` and calls
   `BPC_LundenTasks.CompleteGoal` for `washDish.wash` and `resetKitchen.dishes`.
 - **Dirt.** `Soil(Id, Level)` makes a thing used or dirty, never cleaner. It is the hook for the eating and drinking flows
-  that are not ported yet; until then nothing in the game dirties a dish by itself. A used or dirty thing shows a
-  darker tint on its `BaseColorFactor` (dynamic material per mesh, `TINTS` in the builder, *assumption*).
-- **Not yet (deviations).** No smears, milk film or cup ring (`lifemodels.js`): a tint instead. No scrub animation, no
-  `sfx.handwash` and no Swedish refusal texts ("Sätt på kranen först", "… är redan ren"): the tap simply turns on or
-  off. The coffee cups and the wine glasses are not washable here; no scraping into the bin, no `cleanOnly` refusal in
-  the cabinets (the dishwasher: #2892 below), no shared state with other players (the web
-  keeps the dishes in the private home, so there is none to share).
+  that are not ported yet (the milk sip of `build_drinks.py` already calls it). Since #2910 a thing shows the web's dirt
+  (`lifemodels.js`) instead of the old darker tint: a used plate its crumbs, a dirty plate its greasy smear, a dirty
+  drinking glass its milky film, a dirty knife, butter knife or cheese slicer the smear on its blade. `CollectLooks`
+  adds them once as hidden overlay meshes (engine cube, cylinder and plane, no collision or shadow) in
+  `M_LundenDishDirt` (the film: translucent, two-sided, lit) or `M_LundenDishDirtSolid` (the crumbs, and the smears as
+  the web's translucent colour blended once over a white plate or a steel blade, opaque: a translucent smear over the
+  plate hardly showed in Unreal's captures; deviation) on each thing's actor;
+  `ApplyLooks` shows each at its level (`Ov*` arrays, `dirt()` in the builder). The old tint made dirty plates
+  orange-beige (#3096's dishwasher line). The film is a cylinder, so it also has a faint top at the rim (deviation).
+- **Scrub and sound (#2910).** The scrub moves the thing round and round under the stream as `dishes.js` `wash`
+  `animate` does (`Scrub` every 1/60 s, relative to the camera; `Unscrub` puts it back) and plays
+  `SW_LundenDishesScrub` (`dishes_audio.py`: `sfx.handwash` for `WashSeconds`, one fixed draw; Effects class and the
+  storage attenuation, through `BFL_LundenAudio.PlayRoomSound`). `Heard` logs it for the test. The hand itself does not
+  follow the scrub (deviation).
+- **Refusals (#2910).** `Refuse(Text)` keeps the web's text in `LastRefusal` and the log (no refusal line yet, #2874):
+  "Diska den först" when a used or dirty thing is aimed at a free slot of an open `cleanOnly` store (the plates', the
+  glasses' cabinet and the utensil drawer; `dishes-contract.json` `cleanOnly` from `src/stores.js`; asked through the
+  hand's `AimSlot`/`FrontOpen` before its stores, a shut front stays the hand's to open) and "Häll ut mjölken först"
+  for a glass with milk (`l1007.drinks.<id>` in the save) at the running tap. The web's quiet rows (a shut tap, a
+  clean thing) stay the tap's: E turns it on or off.
+- **Not yet (deviations).** The coffee cups (`BP_LundenCoffee`, no `dirty` ring after a sip yet) and the wine glasses
+  (shown in the cabinet since #3146, not carry items) are not washable here; no scraping into the bin, no shared state
+  with other players (the web keeps the dishes in the private home, so there is none to share). The laundry's garments
+  (`laundryClothes`, start dirty) are not dishes and are left out.
 
 ```text
 node tools/unreal-engine/dishes-contract.mjs [--check]
@@ -2286,7 +2303,7 @@ node tools/unreal-engine/tasks-contract.mjs [--check]   (then build_tasks.py: th
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_dishes.py [--force | --check]
 then build_hand.py and build_player.py, which add the hook and the Dishes row
 copy tools\unreal-engine\tests\test_dishes.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishes -WithRhi
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishes -WithRhi -WithSound
 ```
 
 ## The hall's jacket and shoes (#2899)

@@ -1,0 +1,58 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "every washable kitchen thing of the export is known",
+    "the saved dirty glass restores dirty, everything else clean",
+    "the dirty glass shows tinted, a clean one does not",
+    "Soil makes the plate dirty once",
+    "the dirty plate is saved at once",
+    "normal E takes the dirty plate",
+    "E with the dirty plate at its open cabinet is refused: Diska den f\u00f6rst",
+    "E with the plate turns the closed tap on, the plate stays in the hand",
+    "the scrub does not finish before its time",
+    "the scrub plays the scrub sound",
+    "the scrub moves the plate in the hand",
+    "the scrub ends",
+    "after LIFE.wash.seconds the plate is clean and untinted",
+    "clean is saved; the glass and the coffee value are kept",
+    "one wash counted",
+    "the wash registers washDish.wash and resetKitchen.dishes",
+    "E with the clean plate turns the tap off",
+    "E at the open cabinet puts the clean plate back",
+    "after a restart the plate is clean, the glass still dirty and tinted",
+    "Soil makes the second glass dirty, with its film",
+    "normal E takes the dirty glass",
+    "a glass with milk is refused at the tap: H\u00e4ll ut mj\u00f6lken f\u00f6rst",
+    "the empty glass is washed clean, its film gone"
+  ],
+  "washable": [
+    "furn_life_plates_0",
+    "furn_life_plates_1",
+    "furn_life_plates_2",
+    "furn_life_glasses_0",
+    "furn_life_glasses_1",
+    "furn_life_glasses_2",
+    "furn_life_utensils_0",
+    "furn_life_utensils_1",
+    "furn_life_utensils_2"
+  ],
+  "plateLooks": [
+    [
+      "MID_M_LundenDishDirtSolid_0",
+      "<Struct 'LinearColor' (0x000002046A12E160) {r: 0.693525, g: 0.643959, b: 0.582204, a: 1.000000}>",
+      1.0
+    ]
+  ],
+  "plateOverlays": [
+    [
+      0.0,
+      0.0,
+      0.93
+    ]
+  ],
+  "scrubMoved": 6.263642390724236,
+  "goals": [
+    "washDish.wash",
+    "resetKitchen.dishes"
+  ]
+}

@@ -2,7 +2,8 @@
   "formatVersion": 1,
   "sources": {
     "src/dishes.js": "cc18805f086a194b7f0f54208a76b4164f67b45be3c182d3729736016788b9aa",
-    "tools/unreal-engine/dishes-contract.mjs": "e536610cd6cc44f2d24f19106b075771d54f46097db16fcf9f4289a99431b1d3"
+    "tools/unreal-engine/dishes-contract.mjs": "f4c2ad3dffd1800d7791714d650d177d5ba6047dbd62cc9bad6b768f2023f1fe",
+    "src/stores.js": "719430a33959c5adcd409ff8f3032b02e5fbe83dfdb04517a14406c1392c2e21"
   },
   "washSeconds": 2.4,
   "taps": [
@@ -49,6 +50,12 @@
       "name": "tallriken",
       "start": "clean"
     }
+  ],
+  "cleanOnly": [
+    "boardRack",
+    "glasses",
+    "plates",
+    "utensils"
   ],
   "goals": [
     {

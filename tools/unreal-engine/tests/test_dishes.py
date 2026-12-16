@@ -7,6 +7,10 @@
    LIFE.wash.seconds, then clean, saved as 0, Washed 1, and today's washDish.wash and resetKitchen.dishes registered.
 4. E with the clean plate turns the tap off; E at the cabinet puts the plate back (untinted).
 5. Restart: the plate clean, the glass still dirty and tinted.
+#2910: "tinted" is now the web's dirt (the plate's smear, the glass's film: overlay meshes shown at their level). E with
+the dirty plate at its open cabinet is refused ("Diska den först") and the plate stays in the hand; the scrub moves the
+plate in the hand and plays the scrub sound (Heard), and puts it back after. After the restart a second, soiled glass is
+refused at the running tap while the save gives it milk ("Häll ut mjölken först"), then washed clean, its film gone.
 Writes Saved/Dishes2651/result.json (+ PNGs with a GPU); logs LUNDEN_DISHES_TEST_OK.
 """
 import json
@@ -34,8 +38,9 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C"
 TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
-PLATE, GLASS = "furn_life_plates_2", "furn_life_glasses_1"
+PLATE, GLASS, GLASS2 = "furn_life_plates_2", "furn_life_glasses_1", "furn_life_glasses_2"
 KEY = "l1007.dishes."
+MILK = "l1007.drinks."
 COFFEE_WATER = "l1007.coffee.Water"
 PICK = ["washDish", "resetKitchen", "makeBed"]
 
@@ -122,8 +127,12 @@ def run():
         pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), deadline, "No production pawn")
         hand, dishes = pawn.get_component_by_class(hand_cls), pawn.get_component_by_class(dishes_cls)
         need(hand and dishes, "The production character is missing the hand or the registered dishes component")
-        yield from until(lambda: hand.get_editor_property("HomeReady") and dishes.get_editor_property("Ready"),
-                         deadline, "The hand or the dishes did not initialize")
+        try:
+            yield from until(lambda: hand.get_editor_property("HomeReady") and dishes.get_editor_property("Ready"),
+                             deadline, "The hand or the dishes did not initialize")
+        except RuntimeError:
+            raise RuntimeError(f"Not ready: hand {hand.get_editor_property('HomeReady')}, dishes {dishes.get_editor_property('Ready')}"
+                               f" ({len(dishes.get_editor_property('Overlays'))} overlays)")
         pc = pawn.get_controller()
         if RHI:
             one(world, "lunden:sky").call_method("UpdateSky")
@@ -142,13 +151,15 @@ def run():
         return list(dishes.get_editor_property("Levels"))[tags.index(ident)]
 
     def tinted(dishes, ident):
-        """Whether every look of the thing differs from its own base colour (a used / dirty tint)."""
+        """#2910: whether the thing shows its dirt (lifemodels.js smear / film overlays shown at the dirty level)."""
         tags = [str(t) for t in dishes.get_editor_property("ItemTags")]
-        mine = [i for i, item in enumerate(dishes.get_editor_property("LookItem")) if item == tags.index(ident)]
-        need(mine, f"No dynamic material on {ident}")
-        looks, base = dishes.get_editor_property("Looks"), dishes.get_editor_property("LookColour")
-        shown = [looks[i].get_vector_parameter_value("BaseColorFactor") for i in mine]
-        return all(abs(s.r - base[i].r) + abs(s.g - base[i].g) + abs(s.b - base[i].b) > .01 for s, i in zip(shown, mine))
+        of, items = list(dishes.get_editor_property("OverlayOf")), list(dishes.get_editor_property("OvItem"))
+        show = list(dishes.get_editor_property("OvShow"))
+        mine = [(c, show[of[k]]) for k, c in enumerate(dishes.get_editor_property("Overlays")) if items[of[k]] == tags.index(ident)]
+        need(mine, f"No dirt overlay on {ident}")
+        dirty = [c for c, at in mine if at == 2]
+        need(dirty, f"No dirty overlay on {ident}")
+        return all(c.is_visible() for c in dirty)
 
     def look(world, pawn, pc, pos, point):
         half = pawn.capsule_component.get_scaled_capsule_half_height()
@@ -186,15 +197,27 @@ def run():
         check("Soil makes the plate dirty once", dishes.call_method("Soil", (PLATE, 2))
               and not dishes.call_method("Soil", (PLATE, 1)) and level(dishes, PLATE) == 2 and tinted(dishes, PLATE))
         check("the dirty plate is saved at once", saved_values().get(KEY + PLATE) == 2)
+        tags = [str(t) for t in dishes.get_editor_property("ItemTags")]
+        of, items = list(dishes.get_editor_property("OverlayOf")), list(dishes.get_editor_property("OvItem"))
+        report["plateLooks"] = [[str(c.get_material(0).get_name()), str(c.get_material(0).get_vector_parameter_value("Colour")),
+                                 c.get_material(0).get_scalar_parameter_value("Opacity")]
+                                for k, c in enumerate(dishes.get_editor_property("Overlays")) if items[of[k]] == tags.index(PLATE) and c.is_visible()]
+        report["plateOverlays"] = [[round(v, 2) for v in (c.get_world_location() - one(world, PLATE).get_actor_location()).to_tuple()]
+                                   for k, c in enumerate(dishes.get_editor_property("Overlays")) if items[of[k]] == tags.index(PLATE) and c.is_visible()]
         plate, grab = one(world, PLATE), one(world, "carry:" + PLATE)
         shelf = grab.get_actor_location()
         if RHI:
             photo(world, shelf + u.Vector(-75, -35, 13), shelf, "plates-dirty")
+            photo(world, shelf + u.Vector(-22, -8, 30), shelf, "plate-dirty-above")  # #2910: the smear on the well
             glass = one(world, GLASS).get_actor_location()
             photo(world, glass + u.Vector(-70, -25, 18), glass, "glasses-dirty")
         yield from aim(world, pawn, pc, hand, shelf, lambda hit: hit == grab)
         yield from press(world, pc)
         check("normal E takes the dirty plate", hand.get_editor_property("HeldActor") == plate)
+        yield from aim(world, pawn, pc, hand, shelf, lambda hit: True)
+        yield from press(world, pc)
+        check("E with the dirty plate at its open cabinet is refused: Diska den först",
+              hand.get_editor_property("HeldActor") == plate and dishes.get_editor_property("LastRefusal") == "Diska den först")
         tap_row = next(t for t in MEASURE["taps"] if t["id"] in dishes.get_editor_property("TapIds"))
         tap = one(world, "interact:" + tap_row["id"])
         tap.call_method("CloseDoor")
@@ -203,9 +226,16 @@ def run():
         yield from press(world, pc)
         check("E with the plate turns the closed tap on, the plate stays in the hand",
               tap.get_editor_property("TargetOpen") and hand.get_editor_property("HeldActor") == plate)
+        held_at = plate.get_actor_location()
         yield from press(world, pc)
         check("the scrub does not finish before its time", level(dishes, PLATE) == 2)
-        yield from seconds(world, CONTRACT["washSeconds"] + .4)
+        check("the scrub plays the scrub sound", "handwash" in [str(x) for x in dishes.get_editor_property("Heard")])
+        yield from seconds(world, .6)
+        moved = (plate.get_actor_location() - held_at).length()
+        report["scrubMoved"] = moved
+        check("the scrub moves the plate in the hand", dishes.get_editor_property("Scrubbing") and moved > .5)
+        yield from seconds(world, CONTRACT["washSeconds"] - .6 + .4)
+        check("the scrub ends", not dishes.get_editor_property("Scrubbing"))
         check("after LIFE.wash.seconds the plate is clean and untinted", level(dishes, PLATE) == 0 and not tinted(dishes, PLATE))
         values = saved_values()
         check("clean is saved; the glass and the coffee value are kept",
@@ -227,12 +257,43 @@ def run():
         world, pawn, pc, hand, dishes, tasks = yield from play()
         check("after a restart the plate is clean, the glass still dirty and tinted",
               level(dishes, PLATE) == 0 and level(dishes, GLASS) == 2 and tinted(dishes, GLASS) and not tinted(dishes, PLATE))
+        glasses = one(world, "interact:" + next(i["store"]["front"] for i in MEASURE["carry"]["items"] if i["id"] == GLASS))
+        glasses.call_method("OpenDoor")
+        yield from seconds(world, 1.0)
         if RHI:
-            glasses = one(world, "interact:" + next(i["store"]["front"] for i in MEASURE["carry"]["items"] if i["id"] == GLASS))
-            glasses.call_method("OpenDoor")
-            yield from seconds(world, 1.0)
             glass = one(world, GLASS).get_actor_location()
             photo(world, glass + u.Vector(-70, -25, 18), glass, "glasses-after-restart")
+        # #2910: a second glass, soiled, taken and washed at the tap; refused while the save says it holds milk
+        check("Soil makes the second glass dirty, with its film", dishes.call_method("Soil", (GLASS2, 2)) and tinted(dishes, GLASS2))
+        if RHI:
+            glass = one(world, GLASS2).get_actor_location()
+            photo(world, glass + u.Vector(-30, -10, 12), glass, "glass-film-close")
+        other, other_grab = one(world, GLASS2), one(world, "carry:" + GLASS2)
+        yield from aim(world, pawn, pc, hand, other_grab.get_actor_location(), lambda hit: hit == other_grab)
+        yield from press(world, pc)
+        check("normal E takes the dirty glass", hand.get_editor_property("HeldActor") == other)
+        tap = one(world, "interact:" + tap_row["id"])
+        tap.call_method("OpenDoor")
+        yield from aim(world, pawn, pc, hand, u.Vector(*tap_row["pick"]["unreal"]),
+                       lambda hit: hit and hit.get_attach_parent_actor() == tap)
+        yield from seconds(world, 1.0)
+        milky = profile_call("LoadSave")
+        values = dict(milky.get_editor_property("KitchenValues"))
+        milky.set_editor_property("KitchenValues", {**values, MILK + GLASS2: 120.0})
+        need(profile_call("WriteSave", milky), "Could not give the glass milk")
+        yield from press(world, pc)
+        check("a glass with milk is refused at the tap: Häll ut mjölken först",
+              level(dishes, GLASS2) == 2 and dishes.get_editor_property("LastRefusal") == "Häll ut mjölken först"
+              and not dishes.get_editor_property("Scrubbing"))
+        milky = profile_call("LoadSave")
+        values = dict(milky.get_editor_property("KitchenValues"))
+        values.pop(MILK + GLASS2, None)
+        milky.set_editor_property("KitchenValues", values)
+        need(profile_call("WriteSave", milky), "Could not empty the glass")
+        yield from press(world, pc)
+        yield from seconds(world, CONTRACT["washSeconds"] + .4)
+        check("the empty glass is washed clean, its film gone", level(dishes, GLASS2) == 0 and not tinted(dishes, GLASS2)
+              and dishes.get_editor_property("Washed") == 1)
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_DISHES_TEST " + json.dumps(report))
         u.log("LUNDEN_DISHES_TEST_OK")

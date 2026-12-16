@@ -1,4 +1,4 @@
-// The web's washing up by hand for the Windows game (#2651, part of #2342).
+// The web's washing up by hand for the Windows game (#2651, part of #2342; #2910: the cleanOnly stores and the rule).
 // Writes dishes-contract.json from src/dishes.js (the `wash` action: something used / dirty in the hand at the running
 // kitchen tap, a scrub of LIFE.wash.seconds, then clean), src/config.js LIFE.wash (seconds, the taps by name) and ITEMS
 // (the types that keep a cleanliness: `clean` defined). build_dishes.py reads the JSON together with measurements.json
@@ -30,7 +30,17 @@ const washable = Object.entries(ITEMS).filter(([, d]) => d.clean != null).map(([
   .sort((a, b) => a.type.localeCompare(b.type));
 if (washable.some((w) => !levels.includes(w.start))) throw new Error('An item starts with an unknown cleanliness');
 
-const contract = { formatVersion: 1, sources, washSeconds: LIFE.wash.seconds, taps: [...LIFE.wash.taps], levels, washable,
+// #2910: the stores that refuse a used / dirty thing ("Diska den först", life.js) while LIFE.rules.washFirst holds
+const storesJs = read('src/stores.js'), lifeJs = read('src/life.js');
+const refuse = "if (s.cleanOnly && LIFE.rules.washFirst && c.held?.clean && c.held.clean !== 'clean') return 'Diska den först';";
+if (!lifeJs.includes(refuse)) throw new Error('src/life.js changed its cleanOnly refusal');
+if (!LIFE.rules.washFirst) throw new Error('LIFE.rules.washFirst is off: the stores take dirty things');
+const cleanOnly = [...storesJs.matchAll(/for \(const id of \[([^\]]*)\]\) if \(I\.store\(id\)\) I\.store\(id\)\.cleanOnly = true;|Object\.assign\(I\.store\('(\w+)'\), \{ cleanOnly: true/g)]
+  .flatMap((m) => (m[1] ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]) : [m[2]])).sort();
+if (!cleanOnly.length) throw new Error('src/stores.js no longer marks cleanOnly stores');
+sources['src/stores.js'] = hash(storesJs);
+
+const contract = { formatVersion: 1, sources, washSeconds: LIFE.wash.seconds, taps: [...LIFE.wash.taps], levels, washable, cleanOnly,
   // the task goals the web's 'washed' event completes (src/tasks.js); tasks-contract.mjs lists them under signals
   goals: [{ task: 'washDish', goal: 'wash' }, { task: 'resetKitchen', goal: 'dishes' }] };
 const output = new URL('./dishes-contract.json', import.meta.url);
