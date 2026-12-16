@@ -15,8 +15,8 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  held: a sip of LIFE.drink.sip ml from the glass in the hand ("Dricksglaset är tomt"); a milk sip leaves a
                  film, so the glass becomes dirty (BPC_LundenDishes.Soil, #2651).
   UpdateDrinks() every frame: each glass shows the milk level nearest its amount, hidden while the glass is (a pocket).
-  TickMilk() every frame (#2912, src/milk.js wasteKind / discard / idle): the empty carton carries the actor tag
-                 waste:package, so BP_LundenWaste takes it into Förpackningar; a thrown carton (BP_LundenWaste's Throws / LastThrown;
+  TickMilk() every frame (#2912, src/milk.js wasteKind / discard / idle): the empty carton's root component carries
+                 the tag waste:package, so BP_LundenWaste takes it into Förpackningar; a thrown carton (BP_LundenWaste's Throws / LastThrown;
                  the hand sends it home) is away: hidden and out of reach, full again, until the fridge
                  door is next opened after being shut, when it stands on its shelf.
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
@@ -65,7 +65,7 @@ FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "Setup", "SaveDrinks", "UpdateDri
              "FridgeOpen", "ShowCarton", "TickMilk")
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
-TAGS = "/Script/Engine.TargetPoint"
+TAGS = "/Script/Engine.ActorComponent"
 
 
 def merge(g, pins, y):
@@ -210,9 +210,10 @@ def build_functions(bp, me):
     # TickMilk(): the empty carton is package waste; thrown, it is away until the fridge is opened again (src/milk.js)
     g, _ = pp.function(bp, "TickMilk")
     g.branch(both(g, g.get("Loaded"), valid(g, g.get("Carton"))))
-    # the carton's root is a TargetPoint: its Tags as another actor's member (an Actor owner would read this actor's own)
-    point = g.cast(g.get("Carton"), ["CastToActor"], u.Actor.static_class(), u.TargetPoint.static_class())
-    tags = lambda h: h.get("Tags", TAGS, point)  # noqa: E731
+    # the tag goes on the carton's root component (an actor's own Tags cannot be reached from another actor's graph
+    # here: the getter binds to self); BP_LundenWaste.KindOf reads the actor's and its root component's tags
+    root = g.pure("Actor:K2_GetRootComponent", target=g.get("Carton"))
+    tags = lambda h: h.get("ComponentTags", TAGS, root)  # noqa: E731
     # thrown into a bin (Milk.discard; BP_LundenWaste.LastThrown): a full carton again, away (out of sight and reach)
     # until the fridge opens
     waste_cls = u.load_class(None, WASTE)

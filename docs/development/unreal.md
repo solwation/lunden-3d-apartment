@@ -1601,7 +1601,8 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
 - **Hand.** `UseDrinks` runs in `BPC_LundenHand.TryUse` after the hob's use; `DrinkHeld` runs in `TryFlashlightClick`
   while no lamp is held (not while loading, paused or in a menu). Refusals go to `LastRefusal` and the log.
 - **Empty carton into the bin (#2912).** `TickMilk` (every frame, `src/milk.js` `wasteKind` / `discard` / `idle`) gives
-  the empty carton (at most 0.5 ml) the actor tag `waste:package`, so `BP_LundenWaste.UseWaste` takes it into
+  the empty carton (at most 0.5 ml) the tag `waste:package` on its root component (an actor graph cannot set another
+  actor's own `Tags` through this tooling: the getter binds to self), so `BP_LundenWaste.UseWaste` takes it into
   Förpackningar and refuses Matavfall/Restavfall under strict sorting (#2898). A throw raises the waste actor's `Throws`
   and names the thing in its `LastThrown`; when that is the carton, the drinks actor makes it full again and away: its
   parts hidden and its grab box without collision (`ShowCarton`) while the hand has sent it home. It stands on its shelf
@@ -2201,7 +2202,7 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   `lifemodels.js` `bin`), a pick box at each bin's opening, three bags (one per sort, carry items `waste-bag-<sort>`,
   hidden while empty) and the three containers (body, coloured lid, collision, pick box).
 - **Hand.** `waste_hand.py` calls `UseWaste(Hit, Held, HasHeld)` in `BPC_LundenHand.TryUse` after the drinks. Waste into a
-  bin: a held thing is waste while it has the actor tag `waste:food`, `waste:package` or `waste:rest` (the hook for the
+  bin: a held thing is waste while it or its root component has the tag `waste:food`, `waste:package` or `waste:rest` (the hook for the
   empty milk carton, #2912, and later waste); refusals "Det där ska inte slängas", "Sätt i en ny påse först",
   "Det där → Förpackningar" (strict sorting) and the bin's `fullText`; `Gone` sends the thing home. A free hand at a bin
   with something in it ties the bag: the bag of that sort takes the amount and parts (moved), the hand takes it

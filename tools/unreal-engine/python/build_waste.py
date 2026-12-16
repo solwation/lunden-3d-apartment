@@ -9,7 +9,7 @@ src/cooking.js throwAway (the arrays are indexed by sort: 0 food / Matavfall, 1 
 Restavfall; a part index is bin * 3 + kind):
   UseWaste(Hit, Held, HasHeld) -> Used, Gone
                  called by BPC_LundenHand.TryUse after the drinks (waste_hand.py). At a bin, with waste in the hand (a thing
-                 with the actor tag `waste:<kind>`, the hook for the empty milk carton #2912 and later waste): into the bin
+                 with the tag `waste:<kind>` on the actor or its root component, the hook for the empty milk carton #2912 and later waste): into the bin
                  ("Det där ska inte slängas", "Sätt i en ny påse först", "Det där → Matavfall" while LIFE.rules.strictSorting,
                  the bin's fullText); Gone = the hand sends the thing home; LastThrown names it (#2912: BP_LundenDrinks watches it). With a free hand: a bin with something in it is
                  tied up (tieBag: the bin's amount and parts move into that sort's bag, which the hand takes; the bin is left
@@ -97,11 +97,14 @@ def build_functions(bp, me, spec):
     g.set("LastRefusal", p["Text"])
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
 
-    # KindOf(Thing) -> Kind: the waste kind of a carry thing (cooking.js wasteKind): its actor tag waste:<kind>, else -1
+    # KindOf(Thing) -> Kind: the waste kind of a carry thing (cooking.js wasteKind): the tag waste:<kind> on the actor or
+    # (#2912: what another actor's graph can set, the milk carton's) on its root component, else -1
     g, p = pp.function(bp, "KindOf", [("Thing", ACTOR)], [("WasteKind", pp.INT)])
     none = g.branch(valid(g, p["Thing"]))
     for k, sort in enumerate(SORTS):
-        other = g.branch(g.pure("Actor:ActorHasTag", p["Thing"], Tag="waste:" + sort))
+        root = g.pure("Actor:K2_GetRootComponent", target=p["Thing"])
+        other = g.branch(g.op("BooleanOR", A=g.pure("Actor:ActorHasTag", p["Thing"], Tag="waste:" + sort),
+                              B=g.pure("ActorComponent:ComponentHasTag", root, Tag="waste:" + sort)))
         g.ret(WasteKind=k)
         g = g.fork(other, 300 * (k + 1))
     merge(g, [g.exec, none], 1200).ret(WasteKind=-1)

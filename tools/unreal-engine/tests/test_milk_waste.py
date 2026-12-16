@@ -209,7 +209,8 @@ def run():
         return dict(saved.get_editor_property("KitchenValues"))
 
     def tags(actor):
-        return [str(t) for t in actor.tags]
+        """The actor's and its root component's tags (the carton's waste:package sits on its root component)."""
+        return [str(t) for t in actor.tags] + [str(t) for t in actor.root_component.component_tags]
 
     def carton_parts():
         box = one(s["world"], "carry:" + DRINKS["carton"]["id"])
