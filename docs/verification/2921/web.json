@@ -1,0 +1,66 @@
+{
+ "errors": [],
+ "maine-coon-brunrandig-fur": {
+  "body": [
+   0,
+   0.22100000000000003,
+   -0.01495
+  ],
+  "strengths": [
+   "1,1",
+   "0,0"
+  ]
+ },
+ "maine-coon-brunrandig-plain": {
+  "body": [
+   0,
+   0.22100000000000003,
+   -0.01495
+  ],
+  "strengths": [
+   "0,0"
+  ]
+ },
+ "sphynx-naken-fur": {
+  "body": [
+   0,
+   0.17,
+   -0.008199999999999999
+  ],
+  "strengths": [
+   "0.25,0.25",
+   "0,0"
+  ]
+ },
+ "sphynx-naken-plain": {
+  "body": [
+   0,
+   0.17,
+   -0.008199999999999999
+  ],
+  "strengths": [
+   "0,0"
+  ]
+ },
+ "norsk-skogkatt-vit-fur": {
+  "body": [
+   0,
+   0.20400000000000001,
+   -0.0144
+  ],
+  "strengths": [
+   "1,1",
+   "0,0"
+  ]
+ },
+ "norsk-skogkatt-vit-plain": {
+  "body": [
+   0,
+   0.20400000000000001,
+   -0.0144
+  ],
+  "strengths": [
+   "0,0"
+  ]
+ }
+}

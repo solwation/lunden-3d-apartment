@@ -1,0 +1,93 @@
+"""#2921: close-up pictures of cat coats with the fur step (import_courtyard_cat.py), for web/Unreal pairs with
+tools/unreal-engine/tests/cat-fur-web.cjs (same cat-relative camera and sun). Verification only, nothing is saved.
+
+Each cat's imported skeletal mesh stands in its reference pose on a temporary lit blank level; the camera and the sun are
+placed in the cat's own frame (front: body bone to nose bone, as rig_lie). Every cat is shot twice: with the fur step and with
+FurStrands / FurGloss at 0 on dynamic instances (the coat as before #2921). Needs a GPU but no window:
+    UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<repo>/tools/unreal-engine/tests/capture_cat_fur.py <out dir> <zone>..."
+        -RenderOffScreen -unattended -nosplash -nosound
+Logs LUNDEN_CAT_FUR_CAPTURE_OK.
+"""
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+sys.path.insert(0, str(REPO / "tools/unreal-engine/python"))
+import import_courtyard_cat as cat  # noqa: E402
+from screenshot_level import render_view, spawn  # noqa: E402
+
+WIDTH, HEIGHT, FOV = 800, 600, 40.0
+# in the cat's frame (m): x its side, y up, z its front; shared with cat-fur-web.cjs
+CAMERA = (1.1, 0.3, 0.75)
+SUN = (0.45, 0.75, 0.5)  # toward the sun
+
+
+def frame(mesh):
+    pose = u.AnimPoseExtensions.get_reference_pose(mesh.get_editor_property("skeleton"))
+    names = [str(n) for n in u.AnimPoseExtensions.get_bone_names(pose)]
+    at = {k: u.AnimPoseExtensions.get_bone_pose(pose, next(n for n in names if n.endswith(k)), u.AnimPoseSpaces.WORLD).translation
+          for k in ("nose", "body")}
+    fx, fy = at["nose"].x - at["body"].x, at["nose"].y - at["body"].y
+    s = math.hypot(fx, fy)
+    front, up = u.Vector(fx / s, fy / s, 0), u.Vector(0, 0, 1)
+    side = u.Vector(front.y * up.z - front.z * up.y, front.z * up.x - front.x * up.z, front.x * up.y - front.y * up.x)
+    return at["body"], side, up, front
+
+
+def local(v, side, up, front, scale=1.0):
+    return u.Vector(*[scale * (v[0] * getattr(side, a) + v[1] * getattr(up, a) + v[2] * getattr(front, a)) for a in "xyz"])
+
+
+def main(argv):
+    out_dir, zones = argv[0], argv[1:]
+    os.makedirs(out_dir, exist_ok=True)
+    world = u.EditorLoadingAndSavingUtils.new_blank_map(False)
+    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    mpc = u.load_asset(cat.WEATHER)
+    sky = spawn(u.SkyLight, u.Vector(0, 0, 500))
+    sky.light_component.set_editor_property("real_time_capture", True)
+    sky.light_component.set_intensity(1.0)
+    spawn(u.SkyAtmosphere, u.Vector(0, 0, 0))
+    ground = spawn(u.StaticMeshActor, u.Vector(0, 0, 0))
+    ground.static_mesh_component.set_static_mesh(u.load_asset("/Engine/BasicShapes/Plane"))
+    ground.set_actor_scale3d(u.Vector(20, 20, 1))
+    report = {}
+    for zone in zones:
+        folder = f"/Game/Lunden/Generated/{zone}"
+        mesh = next(a for p in u.EditorAssetLibrary.list_assets(folder, recursive=True)
+                    if isinstance(a := u.EditorAssetLibrary.load_asset(p), u.SkeletalMesh))
+        body, side, up, front = frame(mesh)
+        actor = spawn(u.SkeletalMeshActor, u.Vector(0, 0, 0))
+        comp = actor.skeletal_mesh_component
+        comp.set_skinned_asset_and_update(mesh)
+        toward = local(SUN, side, up, front)
+        toward = toward.normal()
+        sun = spawn(u.DirectionalLight, u.Vector(0, 0, 1000), u.MathLibrary.make_rot_from_x(toward * -1.0))
+        sun.light_component.set_intensity(6.0)
+        sun.light_component.set_editor_property("atmosphere_sun_light", True)
+        u.KismetMaterialLibrary.set_vector_parameter_value(world, mpc, "SunDir", u.LinearColor(toward.x, toward.y, toward.z, 0))
+        eye = body + local(CAMERA, side, up, front, 100.0)
+        rot = u.MathLibrary.find_look_at_rotation(eye, body)
+        shots = {}
+        for state in ("fur", "plain"):
+            if state == "plain":
+                for i in range(comp.get_num_materials()):
+                    mid = comp.create_dynamic_material_instance(i)
+                    mid.set_scalar_parameter_value("FurStrands", 0.0)
+                    mid.set_scalar_parameter_value("FurGloss", 0.0)
+            shots[state] = render_view(world, out_dir, f"{zone}-{state}-unreal", eye, rot, WIDTH, HEIGHT, FOV, 0.0, [], lumen=False)
+        report[zone] = {"lie": cat.rig_lie(mesh, {"dir": [0, -0.55, -1]}), "shots": shots,
+                        "slots": [comp.get_material(i).get_name() for i in range(comp.get_num_materials())]}
+        actor.destroy_actor()
+        sun.destroy_actor()
+    Path(out_dir, "capture.json").write_text(json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8")
+    u.log("LUNDEN_CAT_FUR_CAPTURE_OK " + ", ".join(zones))
+
+
+main([a for a in sys.argv[1:] if a])
