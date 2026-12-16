@@ -28,6 +28,12 @@ CAMERA = (1.1, 0.3, 0.75)
 SUN = (0.45, 0.75, 0.5)  # toward the sun
 
 
+def skeletal(zone):
+    folder = f"/Game/Lunden/Generated/{zone}"
+    return next(a for p in u.EditorAssetLibrary.list_assets(folder, recursive=True)
+                if isinstance(a := u.EditorAssetLibrary.load_asset(p), u.SkeletalMesh))
+
+
 def frame(mesh):
     pose = u.AnimPoseExtensions.get_reference_pose(mesh.get_editor_property("skeleton"))
     names = [str(n) for n in u.AnimPoseExtensions.get_bone_names(pose)]
@@ -47,9 +53,23 @@ def local(v, side, up, front, scale=1.0):
 def main(argv):
     out_dir, zones = argv[0], argv[1:]
     os.makedirs(out_dir, exist_ok=True)
+    meshes = {zone: skeletal(zone) for zone in zones}
+    # the fur step's sun (MPC_LundenWeather SunDir) is the collection's default in this unsaved session, set before the
+    # level makes its collection instance; every cat rig shares the export's axes (checked)
+    frames = {zone: frame(mesh) for zone, mesh in meshes.items()}
+    toward = local(SUN, *frames[zones[0]][1:]).normal()
+    for zone in zones:
+        t = local(SUN, *frames[zone][1:]).normal()
+        if abs(t.x - toward.x) + abs(t.y - toward.y) + abs(t.z - toward.z) > 1e-3:
+            raise RuntimeError(f"{zone}: its rig faces another way than {zones[0]}")
+    mpc = u.load_asset(cat.WEATHER)
+    vectors = mpc.get_editor_property("vector_parameters")
+    for v in vectors:
+        if str(v.get_editor_property("parameter_name")) == "SunDir":
+            v.set_editor_property("default_value", u.LinearColor(toward.x, toward.y, toward.z, 0))
+    mpc.set_editor_property("vector_parameters", vectors)
     world = u.EditorLoadingAndSavingUtils.new_blank_map(False)
     world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-    mpc = u.load_asset(cat.WEATHER)
     sky = spawn(u.SkyLight, u.Vector(0, 0, 500))
     sky.light_component.set_editor_property("real_time_capture", True)
     sky.light_component.set_intensity(1.0)
@@ -59,19 +79,14 @@ def main(argv):
     ground.set_actor_scale3d(u.Vector(20, 20, 1))
     report = {}
     for zone in zones:
-        folder = f"/Game/Lunden/Generated/{zone}"
-        mesh = next(a for p in u.EditorAssetLibrary.list_assets(folder, recursive=True)
-                    if isinstance(a := u.EditorAssetLibrary.load_asset(p), u.SkeletalMesh))
-        body, side, up, front = frame(mesh)
+        mesh = meshes[zone]
+        body, side, up, front = frames[zone]
         actor = spawn(u.SkeletalMeshActor, u.Vector(0, 0, 0))
         comp = actor.skeletal_mesh_component
         comp.set_skinned_asset_and_update(mesh)
-        toward = local(SUN, side, up, front)
-        toward = toward.normal()
         sun = spawn(u.DirectionalLight, u.Vector(0, 0, 1000), u.MathLibrary.make_rot_from_x(toward * -1.0))
         sun.light_component.set_intensity(6.0)
         sun.light_component.set_editor_property("atmosphere_sun_light", True)
-        u.KismetMaterialLibrary.set_vector_parameter_value(world, mpc, "SunDir", u.LinearColor(toward.x, toward.y, toward.z, 0))
         eye = body + local(CAMERA, side, up, front, 100.0)
         rot = u.MathLibrary.find_look_at_rotation(eye, body)
         shots = {}
