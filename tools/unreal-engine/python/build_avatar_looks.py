@@ -1304,6 +1304,12 @@ MIRROR_STOREY = 200.0  # cm between eye and glass centre: the web compares level
 MIRROR_HOME = 3000.0  # cm from the hall mirror within which missing glasses are looked up (*guess*: the flat, its patio)
 MIRROR_BURST = 30  # frames captured whatever WasRecentlyRendered says, after a new glass or a jump (*guess*)
 MIRROR_PICK = ("ResolveGlasses", "ResolveWhenDue", "Consider", "PickMirror", "Activate")
+# #3137: the capture's size, fitted to the viewport each frame it renders (FitTarget). At BeginPlay a packaged game's viewport
+# can still be 0 x 0, so the old once-only half-viewport target came out at the 64 px floor: a smeared picture. Medel and
+# up (overall scalability 2..4, or a custom mix, -1) take the full viewport; Lägsta and Låg half of it, as before.
+MIRROR_FULL_LEVEL = 2  # Unreal overall scalability of Medel (build_ui.QUALITY_NAMES)
+MIRROR_LOW_SCALE = 0.5  # of the viewport, below MIRROR_FULL_LEVEL (the Surface tiers)
+MIRROR_MIN_PX = 64
 VALID = "/Script/Engine.KismetSystemLibrary:IsValid"
 
 
@@ -1564,7 +1570,7 @@ def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody")
-    remove_functions(bp, ("SelfAvatar", "Setup", "Update") + MIRROR_PICK + rest_functions)
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
@@ -1580,7 +1586,9 @@ def build_mirror(looks):
                    "ActiveGlass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "ActiveFallback": BP.get_object_reference_type(u.MaterialInterface),
                    "BestScore": REAL, "BestIndex": INT, "BestCentre": VECTOR, "BestNormal": VECTOR,
-                   "ActiveIndex": INT, "Burst": INT, "SinceResolve": REAL})
+                   "ActiveIndex": INT, "Burst": INT, "SinceResolve": REAL,
+                   # #3137: the capture's target and the size it was last fitted to (FitTarget)
+                   "MirrorTarget": BP.get_object_reference_type(u.TextureRenderTarget2D), "TargetX": INT, "TargetY": INT})
     BP.compile_blueprint(bp)
     self_avatar(bp)
     BP.compile_blueprint(bp)
@@ -1588,6 +1596,24 @@ def build_mirror(looks):
     build_first_person_rest(bp, avatar_cls)
     build_mirror_pick(bp)
     me = MIRROR_CLASS + ":"
+
+    # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
+    # that is not sized yet (0 x 0 at a packaged game's BeginPlay, or minimised) keeps the last size
+    fn = Fn(bp, "FitTarget", [])
+    view = fn.f("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
+    level = fn.f("GameUserSettings:GetOverallScalabilityLevel", self_=fn.f("GameUserSettings:GetGameUserSettings"))
+    low = fn.all(fn.f(M + "GreaterEqual_IntInt", A=level, B=0), fn.f(M + "Less_IntInt", A=level, B=MIRROR_FULL_LEVEL))
+    scale = fn.f(M + "SelectFloat", A=MIRROR_LOW_SCALE, B=1.0, bPickA=low)
+    fit = lambda c: fn.f(M + "Max", A=fn.f(M + "FTrunc", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "BreakVector2D", pin=c, InVec=view), B=scale)), B=MIRROR_MIN_PX)  # noqa: E731
+    sized = fn.all(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.f(M + "BreakVector2D", pin="X", InVec=view), B=1.0),
+                   fn.f(M + "GreaterEqual_DoubleDouble", A=fn.f(M + "BreakVector2D", pin="Y", InVec=view), B=1.0))
+    changed = fn.any(fn.f(M + "NotEqual_IntInt", A=fit("X"), B=fn.get("TargetX")), fn.f(M + "NotEqual_IntInt", A=fit("Y"), B=fn.get("TargetY")))
+    fn.cur, _ = fn.branch(fn.all(sized, changed, fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("MirrorTarget"))))
+    fn.exec_call("KismetRenderingLibrary:ResizeRenderTarget2D", TextureRenderTarget=fn.get("MirrorTarget"), Width=fit("X"), Height=fit("Y"))
+    fn.set("TargetX", fit("X"))
+    fn.set("TargetY", fit("Y"))
+    fn.finish()
+    BP.compile_blueprint(bp)
 
     # Setup(): the glass (a plane facing the actor's +X), its render target and the capture with a clip plane at the glass
     fn = Fn(bp, "Setup", [])
@@ -1606,10 +1632,12 @@ def build_mirror(looks):
                                  Y=fn.f(M + "Divide_DoubleDouble", A=fn.get("GlassWidth"), B=100.0), Z=1.0))
     fn.exec_call("PrimitiveComponent:SetCollisionEnabled", self_=glass, NewType="NoCollision")
     fn.exec_call("PrimitiveComponent:SetCastShadow", self_=glass, NewCastShadow=False)
-    size = fn.f("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
-    half = lambda c: fn.f(M + "Max", A=fn.f(M + "FTrunc", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "BreakVector2D", pin=c, InVec=size), B=0.5)), B=64)  # noqa: E731
-    rt = fn.exec_call("KismetRenderingLibrary:CreateRenderTarget2D", Width=half("X"), Height=half("Y"), Format="RTF_RGBA8")
+    # (#3137: sized by FitTarget, below and before each capture)
+    rt = fn.exec_call("KismetRenderingLibrary:CreateRenderTarget2D", Width=MIRROR_MIN_PX, Height=MIRROR_MIN_PX, Format="RTF_RGBA8")
     other_set(fn, out(rt), "TargetGamma", "/Script/Engine.TextureRenderTarget", 2.2)
+    fn.set("MirrorTarget", out(rt))
+    fn.set("TargetX", MIRROR_MIN_PX)
+    fn.set("TargetY", MIRROR_MIN_PX)
     made = fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=glass, ElementIndex=0,
                         SourceMaterial=MIRROR_MATERIAL + ".M_LundenMirror", OptionalName="None")
     fn.exec_call("MaterialInstanceDynamic:SetTextureParameterValue", self_=out(made), ParameterName="Reflection",
@@ -1635,6 +1663,7 @@ def build_mirror(looks):
     other_set(fn, cap, "bAlwaysPersistRenderingState", "/Script/Engine.SceneCaptureComponent", True)
     other_set(fn, cap, "bEnableClipPlane", sc, True)
     fn.set("Avatar", out(fn.exec_call(me + "SelfAvatar"), "Avatar"))
+    fn.exec_call(me + "FitTarget")
     fn.finish()
     BP.compile_blueprint(bp)
 
@@ -1711,11 +1740,12 @@ def build_mirror(looks):
     seen, _ = fn.branch(fn.any(fn.f("PrimitiveComponent:WasRecentlyRendered", self_=fn.get("ActiveGlass"), Tolerance=0.25),
                                fn.f(M + "Greater_IntInt", A=fn.get("Burst"), B=0)))
     fn.cur = seen  # only while the glass in use is on screen (or just became the one in use): one extra scene render
+    fn.exec_call(me + "FitTarget")
     fn.exec_call("SceneCaptureComponent2D:CaptureScene", self_=fn.get("Capture"))
     fn.finish()
     BP.compile_blueprint(bp)
     events_graph(bp, [("ReceiveBeginPlay", me + "Setup", None), ("ReceiveTick", me + "Update", "DeltaSeconds")])
-    compiled(bp, ["SelfAvatar", "Setup", "Update", *MIRROR_PICK, *rest_functions])
+    compiled(bp, ["SelfAvatar", "FitTarget", "Setup", "Update", *MIRROR_PICK, *rest_functions])
     d = u.get_default_object(bp.generated_class())
     tick = d.get_editor_property("primary_actor_tick")
     tick.set_editor_property("tick_group", u.TickingGroup.TG_POST_UPDATE_WORK)  # after the camera has moved this frame

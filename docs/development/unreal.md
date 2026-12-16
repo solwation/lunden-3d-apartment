@@ -3736,11 +3736,16 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 - **The mirror** (`BP_LundenMirror`, sub-level `Level_LundenMirror`, placed by the builder at the web's hall NISSEDAL:
   `HALL_WALL.tall` through `avatar-looks.mjs` and `coordinates.mjs`, 1 mm in front of the imported glass). At BeginPlay
   a plane the size of the glass gets `M_LundenMirror` (unlit; the render target at the screen position, mirrored left to
-  right, taken back to scene light) and a `SceneCaptureComponent2D` (half the viewport, clip plane at the glass). Every frame, after the camera
+  right, taken back to scene light) and a `SceneCaptureComponent2D` (clip plane at the glass; its target is fitted to the viewport by `FitTarget`, see below). Every frame, after the camera
   (`TG_PostUpdateWork`), the player's figure stands at the player's feet with the control yaw and walking speed, and the
   capture takes the player's camera reflected in the glass (the same view, converted to the capture's horizontal angle,
   #2620); it renders only while the glass was on
-  screen in the last 0.25 s, plus 30 frames after another glass takes over or the eye jumps. **Cost:** one extra scene render at half resolution while the mirror is seen, and
+  screen in the last 0.25 s, plus 30 frames after another glass takes over or the eye jumps. **Size (#3137):** `FitTarget`
+  runs before each capture and resizes the one render target to the viewport, at Medel and up (overall scalability 2..4 or
+  a custom mix) the full viewport, at Lägsta and Låg half of it (`MIRROR_FULL_LEVEL`, `MIRROR_LOW_SCALE`). It used to be sized
+  once, at BeginPlay, from half the viewport; a packaged game's viewport can still be 0 x 0 then, so the target stayed at
+  the 64 px floor and the glass showed a smear (the user's 92 FPS report). `tests/test_mirrors.py` shrinks it to 64 px and
+  requires the refit. **Cost:** one extra scene render at the target's size while the mirror is seen, and
   `r.AllowGlobalClipPlane=True` (#2291's own commented section in `DefaultEngine.ini`), which adds the clip-plane test
   to every base-pass vertex shader; without it the wall behind the glass would hide the reflection.
 - **The room's light in the mirror (#2904, #2948).** The glasses were black indoors because the ambient and window

@@ -5,7 +5,7 @@ in the ordinary L_Lunden in PIE. Copy to unreal/Lunden/Content/Python/ and run w
 
 For each glass: the eye 90 cm in front, the glass picked, wearing M_LundenMirror, the capture at the reflected eye, its
 picture as bright as the room; looking away gives the glass its own material back. Row 0 is the hall mirror (#2948).
-Brightness is read from the displayed pictures: `glass` is the middle of the glass, `room` the player's whole own view
+At the hall glass the target, shrunk to 64 px, must be refitted to the viewport (#3137). Brightness is read from the displayed pictures: `glass` is the middle of the glass, `room` the player's whole own view
 from the same eye turned round (its middle alone is a black coat in the hall), the player's figure hidden from both.
 Pictures (<row>.png, <row>-room.png) and result.json: Saved/Mirrors2904."""
 import json
@@ -101,6 +101,12 @@ def mirrors():
                 yield from wait(game, 1.2)
                 glass, capture, eye = prop("ActiveGlass"), prop("Capture"), camera.get_camera_location()
                 target = capture.get_editor_property("texture_target")
+                if RHI and not index:  # #3137: a packaged game's BeginPlay sized the target from a 0 x 0 viewport (64 px)
+                    u.RenderingLibrary.resize_render_target2d(target, 64, 64)
+                    yield from wait(game, .5)
+                    view = u.WidgetLayoutLibrary.get_viewport_size(game)
+                    if target.size_x < view.x * .5 - 1 or target.size_y < view.y * .5 - 1:
+                        failures.append(f"hall: the target stayed {target.size_x} x {target.size_y} px in a {view.x:.0f} x {view.y:.0f} viewport")
                 reflected = eye - normal * (2 * (eye - centre).dot(normal))
                 info = {"id": row["id"], "picked": prop("BestIndex"), "want": index, "material": base(glass.get_material(0)),
                         "eye": [round(v, 1) for v in (eye.x, eye.y, eye.z)], "recent": glass.was_recently_rendered(.25),
