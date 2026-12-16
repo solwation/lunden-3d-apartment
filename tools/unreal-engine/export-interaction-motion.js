@@ -29,6 +29,17 @@ export function coldTargets(lids) {
   ]);
 }
 
+/** #2892: the dishwasher's fold-down door (`diskmaskinen`, an Openable 'flap' with `racks`, src/dishwasher.js buildRacks) and
+ *  its two racks (Openable drawers with a `pickSurface`, which storageTargets leaves out), as storage targets. The door names
+ *  the racks as its blockers (it does not fold up over a rack that is out, the web's door.blocked); a rack needs the door down
+ *  on the web too, which the shut door's own use box gives here (it covers the racks). */
+export function dishwasherTargets(lids) {
+  const door = lids.find((l) => l instanceof Openable && l.name === 'diskmaskinen' && l.racks);
+  if (!door) return [];
+  const row = (o, extra = {}) => ({ object: o.object, name: o.name, mode: o.mode, isOpen: o.isOpen, speed: o.speed, out: o.out, pose: (t) => o.pose(t), ...extra });
+  return [row(door, { blockers: door.racks.map((r) => r.object), blockedText: 'Skjut in korgarna först' }), ...door.racks.map((r) => row(r))];
+}
+
 /** #2640: the microwave's side-hinged door (src/ovens.js ApplianceDoor `mikron`, no Openable: its own swing in `update`,
  *  dt * 2.2, the free edge to -x up to `maxAngle`), as a storage target, so it opens and shuts with E like a cupboard.
  *  #2872: the oven's drop-down door (`ugnen`, hinged at its bottom edge: the top falls towards -x) likewise. */

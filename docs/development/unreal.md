@@ -85,6 +85,7 @@ tools/unreal-engine/export-stored-life.js         what the kitchen's storage hol
 tools/unreal-engine/python/hand_stores.py         the hand's store slots (#2814): any free slot of any kitchen store, riding slots, saved slot poses
 tools/unreal-engine/python/build_dishes.py        BPC_LundenDishes (#2651): washing up by hand at the kitchen tap, saved cleanliness; dishes_hand.py hooks it into the hand; contract dishes-contract.mjs
 tools/unreal-engine/python/build_laundry.py       BP_LundenLaundry (#2891): the laundry chain (basket, washer, dryer, fold, wardrobe shelf), saved per player; laundry_hand.py hooks it into the hand; rows from export-laundry.js
+tools/unreal-engine/python/build_dishwasher.py    BP_LundenDishwasher (#2892): the dishwasher's programme (panel, LED, floor spot), saved per player; dishwasher_hand.py hooks it into the hand; rows from export-dishwasher.js
 tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
@@ -2184,7 +2185,7 @@ row of `player-extensions.json`.
 - **Not yet (deviations).** No smears, milk film or cup ring (`lifemodels.js`): a tint instead. No scrub animation, no
   `sfx.handwash` and no Swedish refusal texts ("Sätt på kranen först", "… är redan ren"): the tap simply turns on or
   off. The coffee cups and the wine glasses are not washable here; no scraping into the bin, no `cleanOnly` refusal in
-  the cabinets, no dishwasher (its door and racks are not exported yet), no shared state with other players (the web
+  the cabinets (the dishwasher: #2892 below), no shared state with other players (the web
   keeps the dishes in the private home, so there is none to share).
 
 ```text
@@ -2237,6 +2238,45 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 then build_hand.py (the hook), and compose_world.py for the new level
 copy tools\unreal-engine\tests\test_laundry.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_laundry -WithRhi
+```
+
+## Dishwasher: door, racks and programme (#2892)
+
+The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the racks' stores in `src/stores.js`,
+`DISHWASHER` in `src/config.js`) for the active local player. #2892 owns `export-dishwasher.js`, `dishwasherTargets` in
+`export-interaction-motion.js`, `exportDishwasher` in `export-stored-life.js`, `build_dishwasher.py`, `python/dishwasher_hand.py`,
+`tests/test_dishwasher.py`, `/Game/Lunden/Dishwasher/` and `Generated/Dishwasher/Level_l1007_dishwasher`.
+
+- **Export.** The fold-down door (`diskmaskinen`, a flap) and the two racks (`underkorgen`, `överkorgen`: drawers) are storage
+  rows; the door's row names the racks in `blockedBy` (it does not fold up over a rack that is out, "Skjut in korgarna
+  först"). A rack needs the door down on the web; here the shut door's use box covers the racks, so E reaches a rack only once
+  the door is down. The racks' use boxes are their front 3 cm (as the utensil drawer), so the dishes in a rack stay reachable.
+  `interaction.carry.stores` gets `dwLower` (plates), `dwUpper` (glasses) and `dwTray` (the tray on the upper rack); every slot
+  rides with its rack. The tray's slots take any small thing in the hand's `Fits` (the web's `tool` is a tag of three types),
+  and `BP_LundenDishwasher` refuses anything but cutlery there. `interaction.dishwasher` holds the door's and racks' ids, the
+  stores, `seconds` (60), the panel's pick box on the door's top band, the LED, the floor spot, the colours, the types and the
+  web's texts.
+- **Rules.** E on the panel starts the programme as the web's `dwStart` allows (power, door up, something used or dirty in the
+  racks; else "Allt i maskinen är redan rent" or "Diskmaskinen är tom"); while it runs or is paused E gives the `dwStatus`
+  text with the time left. The door down (or still swinging) pauses it, up it goes on; a power cut (`PowerAvailable`) stops
+  the clock. Nothing goes into a rack while it runs or is paused. At 0 only the things that were in the racks at the start
+  (`Ids`, a bit per washable thing) and still are become clean through `BPC_LundenDishes.Commit`; when something got clean
+  `resetKitchen.dishes` is completed. The panel and the LED are attached to the door at the start, so they fold down with it.
+- **State.** `l1007.dishwasher.<phase|left|ids>` in the active player's `KitchenValues` (phase 0 idle, 1 running, 2 paused,
+  3 done), written at every change and every 3 s while it runs. The dishes' places are the hand's save, their cleanliness
+  `BPC_LundenDishes`'. Återställ hemmet clears both.
+- **Looks.** The LED (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the floor
+  while it runs with power, both unlit `M_LundenDishwasherLight`.
+- **Deviations.** No sounds (`sfx.dishwasher`, `pling`), no on-screen refusal or say() line (`LastRefusal` and the log), no
+  coffee cups in the upper rack (no carry items here), no F to stop it, no `dishwasher` stats counter, no "Fäll ner luckan
+  först" text (the shut door simply covers the racks) and the wrong-rack hints only at the tray.
+
+```text
+PLAYWRIGHT_MODULE=… BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out DIR   (then sync-import.ps1 -ExportFrom DIR)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_dishwasher.py [--force | --check]
+then build_hand.py (the hook), and compose_world.py for the new level
+copy tools\unreal-engine\tests\test_dishwasher.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishwasher -WithRhi
 ```
 
 ## Menu, settings and compass (#2286)

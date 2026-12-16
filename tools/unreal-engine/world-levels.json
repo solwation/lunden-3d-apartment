@@ -63,6 +63,13 @@
       "what": "L1007's laundry: the washer's and the dryer's programmes and panels, the garments' state, folding and the wardrobe shelves"
     },
     {
+      "package": "/Game/Lunden/Generated/Dishwasher/Level_l1007_dishwasher",
+      "owner": "#2892",
+      "builder": "build_dishwasher.py",
+      "streaming": "always",
+      "what": "L1007's dishwasher: its programme on the door's panel, the LED and the red spot on the floor, washing what was in the racks"
+    },
+    {
       "package": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
       "owner": "#2289",
       "builder": "import_world.py --zones l1007-uteplats",

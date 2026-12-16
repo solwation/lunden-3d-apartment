@@ -77,6 +77,7 @@ export async function exportStoredLife(world) {
       }
     }
     const laundry = await exportLaundry(world, life, keep, things, stores);
+    exportDishwasher(world, life, stores); // #2892 (after the laundry, so the earlier stores keep their slot order)
     const added = [];
     world.object.traverse((o) => { if (!before.has(o)) added.push(o); });
     for (const o of added) o.removeFromParent();
@@ -128,4 +129,29 @@ async function exportLaundry(world, life, keep, things, stores) {
   laundry.basketModel.updateWorldMatrix(true, true);
   keep.attach(laundry.basketModel);
   return { basket: laundry.basketModel, machines: laundry.machines, wardrobes: laundry.wardrobes.map((w) => w.store.id), garments, source: LAUNDRY_SOURCE };
+}
+
+/** #2892: the dishwasher's racks as stores (src/stores.js: dwLower the plates on edge, dwUpper the glasses upside down, dwTray
+ *  the cutlery on the tray riding on the upper rack). Each store's front is its rack (an Openable drawer, a storage row of
+ *  export-interaction-motion.js dishwasherTargets) and every slot rides with it. The lower and the upper rack take one type
+ *  each (plate, glass); the tray's slots take any small thing here (`accepts` null) because the web's 'tool' is a tag
+ *  shared by three types: BP_LundenDishwasher refuses anything but the cutlery there. They start empty. */
+export const DISHWASHER_STORES = { dwLower: 'plate', dwUpper: 'glass', dwTray: null };
+function exportDishwasher(world, life, stores) {
+  const door = world.lids.find((l) => l.name === 'diskmaskinen' && l.racks);
+  if (!door) throw Error('Missing the L1007 dishwasher and its racks');
+  const [lower, upper] = door.racks;
+  for (const [id, accepts] of Object.entries(DISHWASHER_STORES)) {
+    const spec = life.items.store(id), rack = id === 'dwLower' ? lower : upper;
+    if (!spec) throw Error(`Missing life store ${id}`);
+    stores.push({ id, name: spec.name, front: rack, slots: spec.slots.map((slot, k) => {
+      const anchor = life.anchors.get(id)(k);
+      anchor.updateWorldMatrix(true, false);
+      let rides = false;
+      for (let o = anchor.parent; o; o = o.parent) if (o === rack.object) rides = true;
+      if (!rides) throw Error(`${id} slot ${k} does not ride with its rack`);
+      return { position: anchor.getWorldPosition(new THREE.Vector3()), quaternion: anchor.getWorldQuaternion(new THREE.Quaternion()),
+        size: SIZES[slot.size ?? 'm'], accepts, rides };
+    }) });
+  }
 }

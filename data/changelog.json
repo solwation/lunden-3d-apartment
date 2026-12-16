@@ -1,4 +1,5 @@
 [
+  {"id": 1995, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går diskmaskinen att använda: fäll ner luckan, dra ut korgarna, ställ in disken och starta programmet på luckan.", "issues": [2892]},
   {"id": 1994, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet visas den senast delade möbleringen med sina tyger även när du startar utan anslutning.", "issues": [2885]},
   {"id": 1993, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet sparas dina medaljnivåer på servern och kommer tillbaka efter en ominstallation, och en borttagen spelares statistik tas bort.", "issues": [2877]},
   {"id": 1992, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet sitter uppdragslappen i koppskåpet: läs den med E, slå av och på tipsen, och hallstädningen kan bli ett av dagens uppdrag.", "issues": [2888]},
