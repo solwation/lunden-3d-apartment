@@ -33,6 +33,7 @@ import hand_place  # noqa: E402
 import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
 import hand_stores  # noqa: E402
+import laundry_hand  # noqa: E402
 import handwash_hand  # noqa: E402
 import dishes_hand  # noqa: E402
 import cat_hand  # noqa: E402
@@ -153,7 +154,7 @@ def oven_refresh(g, oven, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, oven=None, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
+          microwave=None, oven=None, laundry=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
           materials=None, contract=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
@@ -550,6 +551,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = h.fork(placing, h.y + 200)
         h.step(converge, exec_out="then_0")
         pp.link(missing, pp.inp(converge, "execute"))
+    if laundry:
+        h = laundry_hand.use(h, me, acted_reach)  # #2891: a laundry panel; a garment's refusals and its fold at a wardrobe shelf
     if watering:
         h = watering_hand.try_use(h, acted)
     if dishes:
@@ -752,6 +755,9 @@ def main(argv):
     dishes = pp.ASSETS.does_asset_exist(dishes_hand.COMPONENT)
     if dishes:
         sources += (Path(dishes_hand.__file__),)
+    laundry = laundry_hand.present()  # #2891
+    if laundry:
+        sources += (Path(laundry_hand.__file__),)
     cat = pp.ASSETS.does_asset_exist(cat_hand.CONTROL)
     if cat:
         sources += (Path(cat_hand.__file__),)
@@ -795,7 +801,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, oven=oven, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
+              drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
               materials=materials, contract=contract)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

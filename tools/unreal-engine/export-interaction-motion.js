@@ -12,7 +12,7 @@ export function storageTargets(lids, furniture = []) {
   const other = new Set(['fönstret', 'brevinkastet', 'diskmaskinen']);
   return [...new Set([...lids, ...furniture])].filter((o) =>
     o instanceof Openable && ['cabinet', 'keybox'].includes(o.kind)
-    && !other.has(o.name) && !o.pickSurface && !o.coldDrawer && !o.laundry);
+    && !other.has(o.name) && !o.pickSurface && !o.coldDrawer); // (#2891: the laundry machines' doors too)
 }
 
 /** #2814: the fridge's and the freezer's doors (src/fridge.js Fridge, no Openable: its own swing, `update`) and their cold

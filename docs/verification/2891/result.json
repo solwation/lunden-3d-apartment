@@ -1,0 +1,655 @@
+{
+  "source": "6f21f9cfb89974bce00163b169295d66240101c0",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh laundry: three dirty dry garments, both machines idle",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tta",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "every garment lies in the basket",
+      "ok": true
+    },
+    {
+      "check": "E takes a garment from the basket",
+      "ok": true,
+      "hit": {
+        "target": [
+          180.99691843689246,
+          418.3674706201301,
+          12.024252434995255
+        ],
+        "handHit": "furn_life_laundryBasket_0 grab"
+      },
+      "heldActor": "furn_life_laundryBasket_2"
+    },
+    {
+      "check": "E opens the washer's door",
+      "ok": true,
+      "hit": {
+        "target": [
+          82.66,
+          422.7,
+          42.0
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "E puts the garment into the open washer",
+      "ok": true,
+      "hit": {
+        "target": [
+          67.15,
+          422.05,
+          35.5
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      },
+      "at": "<Struct 'Vector' (0x000002085899A040) {x: 67.150000, y: 422.050000, z: 36.000000}>"
+    },
+    {
+      "check": "start with the door open is refused",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tta",
+        "Torka"
+      ],
+      "refusal": "St\u00e4ng luckan f\u00f6rst"
+    },
+    {
+      "check": "E shuts the washer",
+      "ok": true
+    },
+    {
+      "check": "start in a power cut is refused",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tta",
+        "Torka"
+      ],
+      "refusal": "Str\u00f6mmen \u00e4r borta"
+    },
+    {
+      "check": "E on the panel starts the wash",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        1,
+        0
+      ],
+      "left": [
+        34.6,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tt 35 s",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "it counts down",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        1,
+        0
+      ],
+      "left": [
+        33.33,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tt 34 s",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "an open door pauses it",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        2,
+        0
+      ],
+      "left": [
+        31.71,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Paus 32 s",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "a second garment is taken",
+      "ok": true,
+      "hit": {
+        "target": [
+          187.48670237694097,
+          411.85884278823255,
+          17.960752565040924
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "a garment into the open running washer is refused",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        2,
+        0
+      ],
+      "left": [
+        31.71,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Paus 32 s",
+        "Torka"
+      ],
+      "refusal": "Tv\u00e4ttprogrammet p\u00e5g\u00e5r \u2013 v\u00e4nta tills det \u00e4r klart"
+    },
+    {
+      "check": "it goes back into the basket",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000002085899A220) {x: 187.000000, y: 413.000000, z: 14.000000}>"
+    },
+    {
+      "check": "shut, the wash goes on",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        1,
+        0
+      ],
+      "left": [
+        30.42,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tt 31 s",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "a power cut stops the clock",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        1,
+        0
+      ],
+      "left": [
+        30.42,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tt 31 s",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "the power back, it goes on with the time left",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        1,
+        0
+      ],
+      "left": [
+        29.81,
+        0.0
+      ],
+      "ids": [
+        4,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tt 30 s",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "at 0 only the garment inside from the start is clean and wet",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        3
+      ],
+      "phase": [
+        3,
+        0
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Torka"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "the wet garment is taken out",
+      "ok": true,
+      "hit": {
+        "target": [
+          67.15,
+          422.05,
+          36.0
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "the empty dryer refuses",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        3
+      ],
+      "phase": [
+        3,
+        0
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Torka"
+      ],
+      "refusal": "Torktumlaren \u00e4r tom"
+    },
+    {
+      "check": "into the dryer",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000002085899A310) {x: 67.150000, y: 353.250000, z: 36.000000}>"
+    },
+    {
+      "check": "the dryer starts",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        3
+      ],
+      "phase": [
+        3,
+        1
+      ],
+      "left": [
+        0.0,
+        24.61
+      ],
+      "ids": [
+        0,
+        4
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Tork 25 s"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "after a restart the dryer runs on with its time left and the garment is wet in it",
+      "ok": true,
+      "before": 20.94075747579336,
+      "state": [
+        0,
+        0,
+        3
+      ],
+      "phase": [
+        3,
+        1
+      ],
+      "left": [
+        0.0,
+        21.55
+      ],
+      "ids": [
+        0,
+        4
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Tork 22 s"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "dried",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        1
+      ],
+      "phase": [
+        3,
+        3
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Klart \u00b7 torrt"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "the dry garment is taken out",
+      "ok": true,
+      "hit": {
+        "target": [
+          67.15,
+          353.25,
+          36.0
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "at the shelf E folds it first",
+      "ok": true,
+      "hit": {
+        "target": [
+          115.33,
+          456.45,
+          508.2
+        ],
+        "handHit": "col_l1_x81_z502_y465"
+      },
+      "state": [
+        0,
+        0,
+        5
+      ],
+      "phase": [
+        3,
+        3
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Klart \u00b7 torrt"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "then E puts it on the shelf",
+      "ok": true,
+      "hit": {
+        "target": [
+          115.33,
+          456.45,
+          508.2
+        ],
+        "handHit": "col_l1_x81_z502_y465"
+      },
+      "at": "<Struct 'Vector' (0x000002085899A220) {x: 115.330000, y: 456.450000, z: 509.300000}>"
+    },
+    {
+      "check": "a dirty garment is refused at the shelf",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        5
+      ],
+      "phase": [
+        3,
+        3
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Klart \u00b7 torrt"
+      ],
+      "refusal": "Tv\u00e4tta plagget f\u00f6rst"
+    },
+    {
+      "check": "after a restart the folded garment is on the shelf, the other still dirty",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        5
+      ],
+      "phase": [
+        3,
+        3
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Klart \u00b7 v\u00e5tt",
+        "Klart \u00b7 torrt"
+      ],
+      "refusal": ""
+    },
+    {
+      "check": "after \u00c5terst\u00e4ll hemmet everything starts over",
+      "ok": true,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "phase": [
+        0,
+        0
+      ],
+      "left": [
+        0.0,
+        0.0
+      ],
+      "ids": [
+        0,
+        0
+      ],
+      "shown": [
+        "Tv\u00e4tta",
+        "Torka"
+      ],
+      "refusal": ""
+    }
+  ],
+  "pictures": {
+    "laundry-basket.png": [
+      1014,
+      550
+    ],
+    "laundry-washing.png": [
+      1014,
+      550
+    ],
+    "laundry-washed.png": [
+      1014,
+      550
+    ],
+    "laundry-shelf.png": [
+      1014,
+      550
+    ]
+  },
+  "lastAim": {
+    "target": [
+      115.33,
+      456.45,
+      512.3
+    ],
+    "handHit": "furn_life_laundryBasket_2 grab"
+  },
+  "uncovered": "door_l1_x116_z420",
+  "dirtyTake": {
+    "aim": {
+      "target": [
+        187.00000047683716,
+        413.0000114440918,
+        14.000000059604645
+      ],
+      "handHit": "furn_life_laundryBasket_0 grab"
+    },
+    "held": "furn_life_laundryBasket_1",
+    "pawn": "<Struct 'Vector' (0x000002085899A3B0) {x: 117.000000, y: 413.000011, z: 94.650000}>",
+    "eye": "<Struct 'Vector' (0x000002085899A3B0) {x: 117.000000, y: 413.000011, z: 161.999998}>"
+  },
+  "resetOk": true
+}

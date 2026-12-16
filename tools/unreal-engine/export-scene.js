@@ -680,9 +680,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // Life, stores and restock as main.js, on a scene of its own; each model then moves to the loose root at its slot's
     // world pose and everything the stores hung on the world (anchors, pick boxes) is taken off again. `world.lifeStores`
     // keeps every slot for interaction.carry.stores.
-    const { things: stored, stores: lifeStores } = await exportStoredLife(world);
+    const { things: stored, stores: lifeStores, laundry } = await exportStoredLife(world);
     world.lifeStores = lifeStores;
     loose.stored = stored; // (#2642: the egg carton's id and slot for export-hob.js)
+    loose.laundry = laundry; // #2891: the laundry basket (a fixed thing here) and the machines for export-laundry.js
+    loose.root.attach(laundry.basket);
+    loose.of.set(laundry.basket, { id: 'furn_life_laundry_basket', type: 'laundry-basket', name: 'tvättkorgen', webId: null, source: laundry.source });
     for (const s of stored) {
       loose.root.attach(s.holdable.model);
       loose.holdables.push(s.holdable);
@@ -1163,7 +1166,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {
-    const t = storage.find((x) => x.object === st.front.object && x.mode === 'drawer' && st.slots.some((k) => k.rides));
+    const t = st.front && storage.find((x) => x.object === st.front.object && x.mode === 'drawer' && st.slots.some((k) => k.rides));
     if (t && !t.frontDepth) t.frontDepth = 0.03;
   }
   // #2642: the pan's drawer under the hob likewise, so the pan in the open drawer stays reachable
@@ -1591,6 +1594,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const [{ ovenRows }, { homeThings, OVEN_TRAY_ID }] = await Promise.all([import('./export-oven.js'), import('./export-home-things.js')]);
     measurements.interaction.oven = ovenRows(ovenDoor, interactionNodes.get(ovenDoor?.door), homeThings.ovenTray, homeThings.chicken,
       { tray: OVEN_TRAY_ID, chicken: 'furn_fridge_chicken', fish: measurements.interaction.hob.fish.id });
+    // #2891: the laundry's machines (their doors are storage rows above), panels, stores and garments (export-laundry.js; rows only)
+    const { laundryRows } = await import('./export-laundry.js');
+    measurements.interaction.laundry = laundryRows(loose.laundry, (o) => interactionNodes.get(o));
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));
@@ -2548,16 +2554,21 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const cm = (v) => v.map((x) => r4(100 * x)), axes = (q, map) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z', [0, 1, 0]]]
     .map(([k, e]) => [k, map(new THREE.Vector3(...e).applyQuaternion(q)).map(r4)]));
   const view = (v) => [-v.z, v.x, v.y], swap = (v) => [v.x, v.z, v.y];
+  // #2891: a store without a front (the laundry basket, a wardrobe's laundry shelf) has front '' (always open)
+  const frontId = (f, id) => {
+    if (f === null) return '';
+    const front = f && interactionNodes?.get(f.object);
+    if (!front) throw Error(`Missing exported front for store ${id}`);
+    return front;
+  };
   const storeOf = (s) => { // #2615: a thing kept in a store goes back only while its front is open (src/stores.js shutText)
-    const front = s.front && interactionNodes?.get(s.front.object);
-    if (!front) throw Error(`Missing exported front for store ${s.id}`);
+    const front = frontId(s.front, s.id);
     return { id: s.id, name: s.name, shutText: s.shutText, front, slot: s.slot, size: s.size, type: s.type };
   };
   // #2814: every slot of the kitchen's stores (src/stores.js): its pose at the export's front state, its size class
   // (src/items.js SIZES), the one type it takes (plates, glasses) and whether it rides with its front
   const stores = (world.lifeStores ?? []).map((st) => {
-    const front = interactionNodes?.get(st.front.object);
-    if (!front) throw Error(`Missing exported front for store ${st.id}`);
+    const front = frontId(st.front, st.id);
     return { id: st.id, name: st.name, front, slots: st.slots.map((k) => ({ location: P(k.position.x, k.position.y, k.position.z),
       axes: axes(k.quaternion, swap), size: k.size, ...(k.accepts && { accepts: k.accepts }), rides: k.rides })) };
   });

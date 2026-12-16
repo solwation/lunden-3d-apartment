@@ -84,6 +84,7 @@ tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616
 tools/unreal-engine/export-stored-life.js         what the kitchen's storage holds on the web (#2615, #2814: src/stores.js + Life.restock): carry items with a `store`, and every store slot
 tools/unreal-engine/python/hand_stores.py         the hand's store slots (#2814): any free slot of any kitchen store, riding slots, saved slot poses
 tools/unreal-engine/python/build_dishes.py        BPC_LundenDishes (#2651): washing up by hand at the kitchen tap, saved cleanliness; dishes_hand.py hooks it into the hand; contract dishes-contract.mjs
+tools/unreal-engine/python/build_laundry.py       BP_LundenLaundry (#2891): the laundry chain (basket, washer, dryer, fold, wardrobe shelf), saved per player; laundry_hand.py hooks it into the hand; rows from export-laundry.js
 tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
@@ -2093,6 +2094,49 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 then build_hand.py and build_player.py, which add the hook and the Dishes row
 copy tools\unreal-engine\tests\test_dishes.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishes -WithRhi
+```
+
+## Laundry: basket, washer, dryer, fold and wardrobe (#2891)
+
+The web's laundry (`src/laundry.js`, `src/laundryprogramme.js`, `src/laundrymodels.js`, `LAUNDRY` in `src/config.js`) for
+the active local player. #2891 owns `export-laundry.js`, the laundry part of `export-stored-life.js`, `build_laundry.py`,
+`python/laundry_hand.py`, `tests/test_laundry.py`, `/Game/Lunden/Laundry/` and `Generated/Laundry/Level_l1007_laundry`.
+
+- **Export.** `export-stored-life.js` builds the web's `Laundry` on its Life after the kitchen (so the kitchen's seeded ids
+  stay), undoes what it hangs on the world and exports: the basket model (`furn_life_laundry_basket`, fixed), the three
+  dirty garments in it (`furn_life_laundryBasket_<slot>`, carry items whose home slot is the basket; parts `__1` the
+  crumpled body, `__2` the dirt spot, `__3` the folded stack, exported visible and hidden by the Blueprint), and the stores
+  `laundryBasket`, `laundryWasher`, `laundryDryer` and `laundryWardrobe<i>` in `interaction.carry.stores` (every slot takes
+  `laundryClothes` only). The basket and the shelves have `front: ''` (always open: the web's basket has no front; a shelf
+  is reached once its sliding door is pushed aside, which the view trace itself requires). The machines' doors are
+  ordinary storage rows (`storageTargets` no longer skips `o.laundry`). `export-laundry.js` writes `interaction.laundry`:
+  each machine's door, store, seconds (`washSeconds` 35, `drySeconds` 25) and panel (the web's canvas plane), the garments,
+  the shelves, the wet tint and the web's texts.
+- **Rules.** `BP_LundenLaundry` (`build_laundry.py`): E on a panel starts the programme as `startReason` allows (power, shut
+  door, something inside, the washer needs a dirty garment, the dryer only clean ones and one wet); while it runs E shows
+  the status. An open (or still swinging) door pauses it, shut it goes on; a power cut (`PowerAvailable`, #2617) stops the
+  clock and it goes on with the time left. At 0 only the garments that were inside at the start (`Ids`) and still are
+  become clean and wet (washer) or dry (dryer, clean wet ones only). A garment in the hand (`laundry_hand.py`, after the
+  microwave and before the stores): refused at a kitchen slot and at an open running drum; at a wardrobe shelf it must be
+  clean and dry and is folded by the first E, put in by the next.
+- **State.** In the active player's `KitchenValues`: `l1007.laundry.<garment id>` (bits 1 clean, 2 wet, 4 folded; missing =
+  dirty, dry and loose as `ITEMS.laundryClothes`) and `l1007.laundry.<washer|dryer>.<phase|left|ids>` (phase 0 idle,
+  1 running, 2 paused, 3 done). Written at every change and every 3 s while a programme runs (the web on every change);
+  `Commit` reads the profile right before writing. Where the garments lie is the hand's save (store slots). Återställ
+  hemmet clears both and restarts the map, so the garments are dirty in the basket again, as the web's reset.
+- **Looks.** The dirt spot shows while not clean, the folded stack replaces the body when folded, a wet garment's colour is
+  times 0.68 (dynamic materials on `BaseColorFactor`). Each panel shows the web's label on a dark face, hidden in a power cut.
+- **Deviations.** No sounds (`sfx.dishwasher`, `fan`, `pling`), no on-screen refusal or say() line (`LastRefusal` and the
+  log, as the microwave), no ▶ in the start label (the sign font has none), the panel text stays white (the web colours
+  "Paus" orange and "Klart" green), no fold of a garment lying elsewhere (only at the shelf), no laundry tasks (the web has
+  none), and no shared state with other players (the web keeps the laundry in the private home).
+
+```text
+PLAYWRIGHT_MODULE=… BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out DIR   (then sync-import.ps1 -ExportFrom DIR)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_laundry.py [--force | --check]
+then build_hand.py (the hook), and compose_world.py for the new level
+copy tools\unreal-engine\tests\test_laundry.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_laundry -WithRhi
 ```
 
 ## Menu, settings and compass (#2286)
