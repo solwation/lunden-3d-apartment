@@ -1,0 +1,184 @@
+{
+ "furn_slattable_l0_x420_z1425__3/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_slattable_l0_x420_z1425__4/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_slattable_l0_x420_z1425__8/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_slattable_l0_x420_z1425__9/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_kitchen-stock-pantry-7_l0_x549_z430_y190/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_kitchen-stock-glasses-1_l0_x539_z225_y172/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_cabinet-stock-12-4_l0_x527_z100_y196/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_cabinet-stock-35-4_l0_x454_z520_y204/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_cabinet-stock-40-3_l0_x539_z271_y192/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_cabinet-stock-43-7_l0_x538_z486_y190/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "mesh_cabinet-stock-45-7_l0_x492_z531_y190/0": {
+  "material": "phys_f5fafb_r4_m0_a25_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__3/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__4/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__5/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__6/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__7/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__8/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__9/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__10/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__42/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__43/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__44/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_besta_l0_x42_z1055__45/0": {
+  "material": "phys_f5fafb_r4_m0_a24_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_life_glasses_0__1/0": {
+  "material": "phys_f5fafb_r3_m0_a23_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_life_glasses_1__1/0": {
+  "material": "phys_f5fafb_r3_m0_a23_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ },
+ "furn_life_glasses_2__1/0": {
+  "material": "phys_f5fafb_r3_m0_a23_ds",
+  "master": "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfCrystal",
+  "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+  "twoSided": null,
+  "visible": true
+ }
+}
