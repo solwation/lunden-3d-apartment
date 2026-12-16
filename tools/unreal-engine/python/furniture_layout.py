@@ -233,9 +233,32 @@ def build_graphs(bp):
     g.run(ME + "RefreshPreview")
 
 
-def build():
+def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__))
-    spec = hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
+    return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
+
+
+def check():
+    """--check: the receiver carries this build's hash and its graphs compile without errors (#2885)."""
+    bp = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
+    if not bp:
+        return [ACTOR + " is missing"]
+    problems = []
+    if ASSETS.get_metadata_tag(bp, SPEC_TAG) != spec_hash():
+        problems.append(f"{ACTOR}: spec {ASSETS.get_metadata_tag(bp, SPEC_TAG)} != {spec_hash()}")
+    BP.compile_blueprint(bp)
+    for name in ("EventGraph", *FUNCTIONS):
+        ed = u.BlueprintGraphEditor.get_graph_editor_by_name(bp, name)
+        if not ed:
+            problems.append(f"{ACTOR} has no graph {name}")
+            continue
+        if ed.list_nodes_with_errors():
+            problems.append(f"{ACTOR} {name} has errors")
+    return problems
+
+
+def build():
+    spec = spec_hash()
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     string_table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
     if existing and string_table and ASSETS.get_metadata_tag(existing, SPEC_TAG) == spec:
@@ -451,4 +474,9 @@ def build_player_input():
 
 
 if __name__ == "__main__":
-    build_player_input()
+    if "--check" in sys.argv:  # builds nothing (#2885)
+        if problems := check():
+            raise RuntimeError("LUNDEN_FURNITURE_LAYOUT_CHECK failed: " + "; ".join(problems))
+        u.log(f"LUNDEN_FURNITURE_LAYOUT_CHECK_OK spec {spec_hash()[:12]}")
+    else:
+        build_player_input()
