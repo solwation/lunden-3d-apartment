@@ -4228,10 +4228,10 @@ quality.register('shadows', { // the sun's shadow map: size (reallocated on a ch
     if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.setScalar(size); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
   },
   state: (l) => `${sun.shadow.mapSize.x}² every ${QUALITY.shadowInterval[l]} s`, cost: 'a second pass over every shadow caster' });
-quality.register('mirrors', { // the one mirror image (#50): its resolution, off at the lowest levels
+quality.register('mirrors', { // the one mirror image (#50): the cap on its resolution (#3138: on-screen size × pixel ratio), off at the lowest level
   // #1359: an off phone mirror keeps a 1px warm-up target, not unused 512² MSAA buffers.
   apply: (l) => { const n = QUALITY.mirror[l] || (lowMemory ? 1 : 0); if (n && mirrorTarget().width !== n) mirrorTarget().setSize(n, n); },
-  state: (l) => (QUALITY.mirror[l] ? `${QUALITY.mirror[l]}² every ${QUALITY.mirrorEvery[l]} frame(s)` : 'off'), cost: 'a third pass over the room in a mirror' });
+  state: (l) => (QUALITY.mirror[l] ? `≤ ${QUALITY.mirror[l]}² every ${QUALITY.mirrorEvery[l]} frame(s)` : 'off'), cost: 'a third pass over the room in a mirror' });
 quality.register('cloudShadows', { // #2102: the drifting cloud shadows' noise per lit fragment (off at the lowest level and on phones)
   apply: (l) => { day.cloudShadows = !lowMemory && l >= CLOUD_SHADOW.minLevel; }, state: () => (day.cloudShadows ? 'on' : 'off'), cost: 'two value-noise octaves per lit fragment under a partly cloudy sky' });
 quality.register('stairDetail', { // #2183: the stairwells' world-space detail texture (paint grain, wear band, polished treads); the daylight blend is always on

@@ -1,4 +1,5 @@
 [
+  {"id": 1988, "date": "2026-12-16", "text": "Speglarna visar nu en skarp bild av dig, även på nära håll och direkt när du vänder dig mot en annan spegel.", "issues": [3138]},
   {"id": 1987, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet går det att tvätta kläder: från tvättkorgen in i tvättmaskinen, sedan torktumlaren, vika och lägga in i garderoben.", "issues": [2891]},
   {"id": 1986, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet är speglarna skarpa: du ser dig själv tydligt i hallen och vardagsrummet.", "issues": [3137]},
   {"id": 1985, "date": "2026-12-16", "platform": "unreal", "text": "I en kommande version av spelet går det att välja helskärm eller fönster bland grafikinställningarna, och valet sparas.", "issues": [3136]},

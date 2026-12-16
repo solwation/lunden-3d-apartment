@@ -3753,11 +3753,21 @@ export const QUALITY = {
   pixelRatio: [0.6, 0.75, 0.9, 1, 1],
   shadowSize: [1024, 1024, 2048, 2048, 4096],
   shadowInterval: [1.0, 0.75, 0.5, 0.4, 0.4],
-  mirror: [0, 256, 256, 512, 512], mirrorEvery: [1, 3, 2, 1, 1], // mirror image size (0 = none) and drawn every n-th frame; #1207: level 1 keeps a cheap image (256², every 3rd frame, no extra memory: the shared target is 256² already) so a device that stepped down once does not see empty mirrors; only the lowest level has none
+  // mirror: the shared mirror target's side (0 = no mirror images) and mirrorEvery: drawn every n-th frame. #1207: level 1 keeps a
+  // cheap image (every 3rd frame) so a device that stepped down once does not see empty mirrors; only the lowest level has none.
+  // #3138: the pass renders only the mirror's rectangle on screen at the canvas's pixel density (reflections.js), so this
+  // side is a CAP on that rectangle, not the resolution spread over the whole screen as before. Caps *guess*: Hög 1024 covers
+  // a Ø 1.1 m mirror at 1 m on a 1440p canvas (~1100 px tall) nearly 1:1; GPU memory (crashlog.js's estimate,
+  // 56 B/texel: 4× MSAA colour + depth and the resolve) 8 / 15 / 59 / 132 MB for levels 1–4 (phones: 8-bit, less); before 3.7 / 3.7 / 15 / 15.
+  mirror: [0, 384, 512, 1024, 1536], mirrorEvery: [1, 3, 2, 1, 1],
   detail: [0.6, 0.75, 0.9, 1, 1],
   particles: [0.35, 0.6, 0.85, 1, 1],
   sunDust: [0, 0.35, 0.65, 1, 1], // #2206: no indoor dust sprites at the lowest level
 };
+// #3138: the one live mirror image (reflections.js) is the nearest mirror whose glass is on screen within `maxDist` m (was 4,
+// #50; 6 reaches the living room's LINDBYN from the sofa side of the room). *guess*; the pass's cost scales with the
+// mirror's size on screen, so a far mirror is cheap.
+export const MIRROR_VIEW = { maxDist: 6 };
 // #669 (phone, `sliced`): iPhone crash reports show ONE frame of 4.4-4.7 s (the heartbeat's lagMs) in the warm-up's
 // `compiling` phase right before WebGL context loss; ~110 programs of the mirror variants compile in one frame (SwiftShader:
 // 109 programs = 1 s on a desktop CPU; ANGLE's shader translation is on the main thread; a phone is several times slower, *guess*)
