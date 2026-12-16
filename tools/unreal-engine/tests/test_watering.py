@@ -1,6 +1,7 @@
 """Exercise the normal L1007 watering controls and profile save in private PIE (#2342), and the plants shared with
 the web's players (#2650): the room's `wat` rows (unreal/Launcher/SharedRoom.cs; the launcher's own xUnit test drives the
-same rows through a local Worker and the web's LifeParts) are fed to the production component's StepShared."""
+same rows through a local Worker and the web's LifeParts) are fed to the production component's StepShared. Since #2893
+a window-board pot is watered with normal E: wet soil, its perked-up (wet) leaves shown and the dry ones hidden, saved."""
 import json
 from pathlib import Path
 import sys
@@ -190,6 +191,14 @@ def run():
                     return False
         return True
 
+    def leaves_show(world, plant, wet):
+        # #2893: the variant matching the plant's state shows, the other is hidden
+        return all(one(world, leaf["actorId"]).get_editor_property("hidden") == (leaf["wet"] != wet) for leaf in plant["leaves"])
+
+    sills = [row for row in SPEC["plants"] if row["id"].startswith("sill:")]
+    # a ground-floor pot (the test's pawn stands on the ground floor)
+    sill_pot = next(row["id"] for row in sills if row["centreCm"][2] < 250)
+
     def soil_photo(world, plant, name):
         soil = u.Vector(*plant["soil"][0]["centreCm"])
         # steep enough to see into the pots; under the string shelf's next board, lower (docs/verification/2650/web-shots.cjs: the same)
@@ -210,6 +219,8 @@ def run():
               source_values(care) == (SPEC["initialMl"], []))
         coffee = one(world, "lunden:coffee")
         yield from until(lambda: coffee.get_editor_property("CoffeeLoaded"), time.monotonic() + 10, "The coffee profile did not initialize")
+        check("every window-board pot is a watering target with dry soil and its dry leaves shown", len(sills) >= 8
+              and all(dry_soil_matches(world, row) and leaves_show(world, row, False) for row in sills))
         check("the normal coffee actor loads its earlier profile value", abs(coffee.get_editor_property("Water") - .25) < .001)
         yield from fixture_aim(grab.get_actor_location(), lambda hit: hit == grab)
         yield from press(world, pc)
@@ -276,7 +287,7 @@ def run():
         check("the export's pot plants in furniture are watering targets with the web's ids", len(things) >= 4
               and all(len(u.GameplayStatics.get_all_actors_with_tag(world, part["actorId"])) == 1 for row in SPEC["plants"] for part in row["soil"]))
         yucca, kaktus = "thing:yuccapalmen:sekretären", "thing:kaktusen:byrån"
-        zamia, palm, sill = SPEC["plants"][0]["id"], SPEC["plants"][1]["id"], "sill:3:1"
+        zamia, palm, sill = SPEC["plants"][0]["id"], SPEC["plants"][1]["id"], "sill:99:0"  # (no such pot: another game's id)
         if RHI:
             for ident in things:
                 soil_photo(world, by_id(ident), f"dry-{ids.index(ident)}-{ident.split(':')[1]}")
@@ -303,6 +314,28 @@ def run():
         step(care, ["wat\t1\t2\t1\t" + yucca + "\t" + sill])
         check("our watering is told to the room as the web's whole list",
               list(care.get_editor_property("SentShared"))[-1] == "shared\tlx\twatering\t" + "\t".join([sill, palm, yucca]))
+        # #2893: normal E waters a window-board pot: wet soil, the perked-up leaves, saved and told
+        pot = by_id(sill_pot)
+        yield from fixture_aim(u.Vector(*pot["centreCm"]), aims_at(ids.index(sill_pot)))
+        if RHI:
+            eye = pc.player_camera_manager.get_camera_location()
+            eye = eye + (u.Vector(*pot["centreCm"]) - eye) * .55
+            sill_view = (eye, u.MathLibrary.find_look_at_rotation(eye, u.Vector(*pot["centreCm"])))
+            photo(world, *sill_view, "sill-dry")
+        yield from press(world, pc)
+        yield from seconds(world, SPEC["pourSeconds"] + .6)
+        check("normal E waters a window-board pot with the next dose",
+              source_values(care) == (expected[0] - 2 * SPEC["doseMl"], [yucca, palm, sill_pot]))
+        check("the watered window pot shows wet soil and its perked-up leaves, the dry ones hidden",
+              wet_soil_matches(world, pot) and leaves_show(world, pot, True))
+        check("the other window pots keep dry soil and dry leaves",
+              all(dry_soil_matches(world, row) and leaves_show(world, row, False) for row in sills if row["id"] != sill_pot))
+        check("the window pot's watering is saved in the profile", profile_values().get(PLANT_WET + sill_pot) == 1)
+        step(care, ["wat\t1\t2\t1\t" + yucca + "\t" + sill])
+        check("the watered window pot is told to the room by the web's id",
+              list(care.get_editor_property("SentShared"))[-1] == "shared\tlx\twatering\t" + "\t".join([sill, palm, yucca, sill_pot]))
+        if RHI:
+            photo(world, *sill_view, "sill-wet")
         # The room's word with every pot plant in furniture watered (the pictures compare them with the web's)
         step(care, ["wat\t1\t6\t1\t" + "\t".join(things)])
         check("the room's word makes each pot plant in furniture wet", all(wet_soil_matches(world, by_id(i)) for i in things)
@@ -322,12 +355,13 @@ def run():
         check("a restart offline keeps the room's last word and the can's water",
               source_values(care) == (shared_ml, [zamia, kaktus]))
         check("after the restart the right plants have wet soil", wet_soil_matches(world, by_id(kaktus)) and wet_soil_matches(world, plant)
-              and all(dry_soil_matches(world, by_id(i)) for i in ids if i not in (zamia, kaktus)))
+              and all(dry_soil_matches(world, by_id(i)) for i in ids if i not in (zamia, kaktus))
+              and all(leaves_show(world, row, False) for row in sills))
         if RHI:
             for ident in (kaktus, zamia):
                 soil_photo(world, by_id(ident), f"shared-restart-{ids.index(ident)}-{ident.split(':')[1]}")
         report = {"engine": u.SystemLibrary.get_engine_version(), "checks": checked, "plant": expected[1][0], "waterMl": expected[0],
-                  "shared": {"plants": ids, "afterRestart": [zamia, kaktus], "waterMl": shared_ml}}
+                  "sill": sill_pot, "shared": {"plants": ids, "afterRestart": [zamia, kaktus], "waterMl": shared_ml}}
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_WATERING_PIE_OK " + json.dumps(report))
     finally:

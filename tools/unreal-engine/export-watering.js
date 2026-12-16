@@ -41,6 +41,38 @@ function makeCan(wateringCan) {
   };
 }
 
+/** #2893: the window boards' pots (src/sillplants.js, merged on the web) as one group per pot at its home, for a node of
+ * its own: the pot, its soil (a plantSoil clone, so `soilRows` finds it) and its leaves and flowers twice, dry and wet as
+ * src/watering.js `tintPot` shapes them (dry: lower and a little darker). The game shows the variant that matches. */
+export async function exportSillPots(sillPlants) {
+  const [{ potHomeMeshes }, { tintPot }] = await Promise.all([import('../../src/sillplants.js'), import('../../src/watering.js')]);
+  const sceneRandom = Math.random;
+  Math.random = wateringRandom(2893); // (three's UUIDs: the rest of the scene keeps its seeded sequence)
+  try {
+    return sillPlants.userData.pots.map((pot) => {
+      const object = new THREE.Group();
+      object.name = `sill-pot-${pot.sill}-${pot.k}`;
+      object.position.copy(pot.base);
+      for (const watered of [false, true]) for (const mesh of potHomeMeshes(pot)) {
+        const part = mesh.userData.plantPart;
+        if (['leaf', 'flower'].includes(part)) {
+          const geo = mesh.geometry, color = geo.attributes.color?.array.slice();
+          tintPot({ geo, pos: geo.attributes.position.array.slice(), color }, part, pot.soilY, watered);
+          mesh.userData.wateringLeaf = watered ? 'wet' : 'dry';
+        } else if (watered) continue; // the pot and its soil once
+        else if (part === 'soil') {
+          mesh.material = mesh.material.clone();
+          mesh.material.userData.plantSoil = true;
+        }
+        object.add(mesh);
+      }
+      return { object, id: `sill:${pot.sill}:${pot.k}`, nodeId: `furn_sillpot_${pot.sill}_${pot.k}` };
+    });
+  } finally {
+    Math.random = sceneRandom;
+  }
+}
+
 export function wateringSoil(material) {
   return material instanceof THREE.Material && material.userData.plantSoil === true;
 }
@@ -61,7 +93,7 @@ function soilRows(root, soilIds) {
   return soil;
 }
 
-export function wateringRows({ world, atoms, soilIds, taps }) {
+export function wateringRows({ world, atoms, soilIds, leafIds, sillPots, taps }) {
   const plants = [];
   for (const piece of world.furniture.movable) {
     if (!TYPES.has(piece.item.type) || !atoms.has(piece.object)) continue;
@@ -89,6 +121,21 @@ export function wateringRows({ world, atoms, soilIds, taps }) {
       centreCm: webToUnrealRounded(bounds.getCenter(new THREE.Vector3()).toArray()),
       halfCm: webToUnrealRounded(bounds.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray()),
       soil,
+    });
+  }
+  // #2893: the window boards' pots (src/watering.js `sill:<sill>:<k>`), each with its dry and wet leaves
+  for (const s of sillPots ?? []) {
+    if (!atoms.has(s.object)) continue;
+    const soil = soilRows(s.object, soilIds), leaves = [];
+    s.object.traverseVisible((mesh) => { const actorId = leafIds?.get(mesh); if (actorId) leaves.push({ actorId, wet: mesh.userData.wateringLeaf === 'wet' }); });
+    if (!soil.length || !leaves.some((l) => l.wet) || !leaves.some((l) => !l.wet)) throw Error(`Missing exported soil or leaves for ${s.id}`);
+    const bounds = new THREE.Box3().setFromObject(s.object);
+    plants.push({
+      id: s.id,
+      centreCm: webToUnrealRounded(bounds.getCenter(new THREE.Vector3()).toArray()),
+      halfCm: webToUnrealRounded(bounds.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray()),
+      soil,
+      leaves,
     });
   }
   if (!plants.length) throw Error('Missing living-room watering targets');

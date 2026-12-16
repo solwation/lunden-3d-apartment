@@ -2,11 +2,12 @@
 
 The plants are every exported L1007 planting with soil (measurements.json interaction.watering: the living-room palm and
 zamioculcas, and since #2650 the pot plants the secretary, the string shelf and the dressers carry), with the web's
-src/watering.js ids. The watered list is the web's LifeParts `watering` part (src/lifeshare.js): the launcher passes the
+src/watering.js ids; since #2893 also the window boards' pots, `sill:<sill>:<k>`, whose leaves and flowers come twice,
+dry and wet as src/watering.js tintPot shapes them, and the component shows the one that matches). The watered list is the web's LifeParts `watering` part (src/lifeshare.js): the launcher passes the
 room's word as a `wat welcomes rev has [id ...]` row of the Shared table (unreal/Launcher/SharedRoom.cs) and sends the
 game's `shared\tlx\twatering\t<ids>`. As on the web, the room's word replaces ours when we join (and is saved), a
-room without one is told ours, and every later change of ours is told. Ids this game has no planting for (the window
-boards' pots, which the export has none of) are kept and told back unchanged, so a Windows player never dries them.
+room without one is told ours, and every later change of ours is told. Ids this game has no planting for are kept and
+told back unchanged, so a Windows player never dries them.
 """
 import hashlib
 import json
@@ -56,6 +57,7 @@ def read_spec(path):
         raise RuntimeError("Invalid water volume in the export")
     unique = {plant["id"] for plant in spec["plants"]}
     soil = [part["actorId"] for plant in spec["plants"] for part in plant["soil"]]
+    soil += [part["actorId"] for plant in spec["plants"] for part in plant.get("leaves", [])]
     if len(unique) != len(spec["plants"]) or not soil or len(set(soil)) != len(soil):
         raise RuntimeError("Each plant and exported soil actor needs one stable identity")
     basin_taps = {row["id"] for row in contract["taps"] if not row["shower"]}
@@ -88,7 +90,7 @@ def plant_key(g, ident):
 
 def install_state(bp):
     g, _ = pp.function(bp, "ApplySoils")
-    name, i, _ = g.loop(g.get("SoilTags"))
+    name, i, soils_done = g.loop(g.get("SoilTags"))
     plant = g.item(g.get("PlantIds"), g.item(g.get("SoilPlant"), i))
     wet = local_value(g, "Wet", pp.BOOL, g.pure(A + "Array_Contains", TargetArray=g.get("WateredIds"), ItemToFind=plant))
     # #2650: a plant the room says is dry again gets its dry soil back (a soil never made wet keeps its own material)
@@ -104,6 +106,14 @@ def install_state(bp):
     rough = g.op("SelectFloat", A=g.get("WetRoughness"), B=g.item(g.get("DryRoughness"), i), bPickA=wet)
     g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=material, ParameterName="RoughnessFactor", Value=rough)
     g.run(A + "Array_AddUnique", TargetArray=g.get("ShownWet"), NewItem=name)
+    # #2893: a window-board pot's leaves and flowers: the dry (lower, darker) or the wet variant shows
+    g = g.fork(soils_done, 900)
+    tag, j, _ = g.loop(g.get("LeafTags"))
+    leaf_wet = g.pure(A + "Array_Contains", TargetArray=g.get("WateredIds"),
+                      ItemToFind=g.item(g.get("PlantIds"), g.item(g.get("LeafPlant"), j)))
+    hide = local_value(g, "Hide", pp.BOOL, g.op("NotEqual_BoolBool", A=leaf_wet, B=g.item(g.get("LeafWet"), j)))
+    leaf, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=tag))
+    g.run("Actor:SetActorHiddenInGame", target=leaf, bNewHidden=hide)
 
     g, _ = pp.function(bp, "Restore")
     level = g.pure(G + "GetStreamingLevel", PackageName=INTERACTION)
@@ -356,6 +366,7 @@ def build(spec):
                       "FillSeconds": pp.REAL, "WetRoughness": pp.REAL, "TapIds": STRINGS,
                       "PlantIds": STRINGS, "PlantCentres": pp.array(pp.VEC), "PlantHalf": pp.array(pp.VEC),
                       "SoilTags": pp.array(pp.NAME), "SoilPlant": pp.array(pp.INT), "WetColours": pp.array(COLOUR),
+                      "LeafTags": pp.array(pp.NAME), "LeafPlant": pp.array(pp.INT), "LeafWet": pp.array(pp.BOOL),
                       "BestPlant": pp.INT, "BestPlantDistance": pp.REAL,
                       "JobCan": ACTOR, "JobTap": pp.BP.get_object_reference_type(u.load_class(None, TAP)), "JobPlant": pp.INT,
                       "DryColours": pp.array(COLOUR), "DryRoughness": pp.array(pp.REAL), "ShownWet": pp.array(pp.NAME),
@@ -373,6 +384,7 @@ def build(spec):
     defaults = u.get_default_object(bp.generated_class())
     plants = spec["plants"]
     soil = [(i, s) for i, plant in enumerate(plants) for s in plant["soil"]]
+    leaves = [(i, leaf) for i, plant in enumerate(plants) for leaf in plant.get("leaves", [])]
     margin = spec["pickMarginCm"] / 2
     for name, value in {
         "CanTag": u.Name(spec["can"]), "InitialMl": spec["initialMl"], "CapacityMl": spec["capacityMl"],
@@ -384,6 +396,8 @@ def build(spec):
         "WetColours": [u.LinearColor(*(v * spec["wetDarkening"] for v in s["dryColour"]), 1) for _, s in soil],
         "DryColours": [u.LinearColor(*s["dryColour"], 1) for _, s in soil],
         "DryRoughness": [s["dryRoughness"] for _, s in soil],
+        "LeafTags": [u.Name(leaf["actorId"]) for _, leaf in leaves], "LeafPlant": [i for i, _ in leaves],
+        "LeafWet": [bool(leaf["wet"]) for _, leaf in leaves],
         "JobPlant": -1, "SentAt": -1e9, "LastSig": UNSENT,
     }.items():
         defaults.set_editor_property(name, value)

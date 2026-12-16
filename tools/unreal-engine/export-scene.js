@@ -51,7 +51,7 @@ import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
-import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
+import { exportSillPots, exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
@@ -702,6 +702,17 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       loose.of.set(t.object, { id: t.id, type: t.type, name: t.name, webId: null, source: t.source });
     }
   }
+  // #2893: the window boards' pots, one node per pot instead of the web's merged meshes, so each can be watered
+  if (wanted.includes('l1007') && world.sillPlants?.userData.pots) {
+    loose.sillPots = await exportSillPots(world.sillPlants);
+    world.sillPlants.visible = false;
+    loose.ownRandom ??= new Map();
+    for (const [i, s] of loose.sillPots.entries()) {
+      loose.root.add(s.object);
+      loose.ownRandom.set(s.object, 28930 + i);
+      loose.of.set(s.object, { id: s.nodeId, type: 'sill-pot', name: 'blomkrukan', webId: null, source: 'src/sillplants.js#buildSillPlants' });
+    }
+  }
   // main.js adds Hoop outside buildWorld. Keep the static court paint at the same world transform,
   // including its clearance above the car park. The scoring volumes and the hoop stay in the game.
   const { Hoop } = await import('../../src/basket.js');
@@ -1195,7 +1206,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const lobeSeeds = new Map(), perennialColors = new Map();
   const perennialColor = new THREE.Color();
   lightsInfo.materialNodes = new Map();
-  const wateringSoilIds = new Map();
+  const wateringSoilIds = new Map(), wateringLeafIds = new Map();
   const bedCareNodeIds = new Map(); // #2652: web mesh -> exported node id, for the duvets src/bedcare.js rumples
   const noteMaterialNode = (mesh, id) => {
     if (!mesh.isMesh) return;
@@ -1234,6 +1245,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       noteMaterialNode(c, s.name);
       noteInteractionNode(c, s.name, atomId);
       if (c.isMesh && wateringSoil(c.material)) wateringSoilIds.set(c, s.name);
+      if (c.isMesh && c.userData.wateringLeaf) wateringLeafIds.set(c, s.name); // #2893
       if (c.isMesh && c.geometry.getAttribute('bedCare')) bedCareNodeIds.set(c, s.name);
       const season = seasons.get(c); // #2387: a seasonal part inside an all-year piece (the sofa's cushions)
       if (season) s.userData.seasonal = season;
@@ -1420,7 +1432,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
     storage, visitStorage, visitLights, interactionNodes, holdables: loose.holdables });
   if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
-    atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, taps: measurements.interaction.taps });
+    atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, leafIds: wateringLeafIds, sillPots: loose.sillPots, taps: measurements.interaction.taps });
   if (loose.flashlight) measurements.interaction.flashlight = flashlightRow(loose.flashlight, lightsInfo.materialKeys);
   // #2855: the poster rules src/posters.js spot() keeps that are not in the geometry: each level's wall outlines (onWall,
   // DRAWING.wallGap; Unreal x = web x, y = web z, in cm), the material keys of a surface whose underside takes a drawing

@@ -459,6 +459,18 @@ export function buildSillPlants(sills) {
   return g;
 }
 
+/** One pot as it stands on its board, one mesh per material (origin at the bottom of the pot, nothing laid flat): the
+ * Unreal export's node per pot (#2893). Each mesh's `userData.plantPart` says what it is. */
+export function potHomeMeshes(pot) {
+  const lists = {};
+  for (const [k, list] of Object.entries(pot.geos)) for (const geo of list) (lists[MAT_OF[k] ?? k] ??= []).push(geo.clone());
+  return Object.entries(lists).filter(([, list]) => list.length).map(([k, list]) => {
+    const m = new THREE.Mesh(mergeGeometries(list), mats[k]);
+    m.userData.plantPart = k;
+    return m;
+  });
+}
+
 /** One pot as a group of its own (origin at the bottom of the pot), for carrying it about: what trailed over the
  * board's edge lies down round it. */
 export function potModel(pot) {

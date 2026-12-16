@@ -678,7 +678,10 @@
                     "dryColour": { "$ref": "#/$defs/vec3" },
                     "dryRoughness": { "type": "number", "minimum": 0, "maximum": 1 }
                   }
-                } }
+                } },
+                "leaves": { "type": "array", "minItems": 2, "description": "#2893: a window-board pot's leaf and flower nodes, each dry (lower, darker) or wet as src/watering.js tintPot shapes them; the game shows the variant matching the plant",
+                  "items": { "type": "object", "required": ["actorId", "wet"], "additionalProperties": false,
+                    "properties": { "actorId": { "type": "string", "pattern": "\\S" }, "wet": { "type": "boolean" } } } }
               }
             } }
           }
