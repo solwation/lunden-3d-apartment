@@ -205,6 +205,13 @@ def run():
         finally:
             u.GameplayStatics.set_global_time_dilation(state["game"], 1.0)
 
+    def camera_now(glass):
+        """#2915: the eye, the view and the glass for the web's counterpart (drinks-motion-web.cjs)."""
+        cam = state["pc"].player_camera_manager
+        eye, rot, at = cam.get_camera_location(), cam.get_camera_rotation(), glass.get_actor_location()
+        return {"eye": [eye.x, eye.y, eye.z], "pitch": rot.pitch, "yaw": rot.yaw, "glassAt": [at.x, at.y, at.z],
+                "fov": cam.get_fov_angle()}
+
     def web_pair(file, glass):
         at = glass.get_actor_location()
         result.setdefault("web", []).append({"file": file, "glass": [at.x, at.y, at.z], "ml": glass_ml(), "dirty": dirt() == 2})
@@ -257,7 +264,7 @@ def run():
         yield from use(glass_box.get_actor_location(), (430, WORKTOP.y))
         mid = {"glass": glass_ml(), "milk": drinks("MilkMl"), "tilt": tipped(carton), "hint": drinks("HintWords"),
                "sounds": drinks("PourSounds") - sounds}
-        result["midPour"] = mid
+        result["midPour"] = {**mid, **camera_now(glass), "carton": carton.get_actor_location().z}
         check("#2915: mid-pour the carton is tipped, the level part-way, the pour sound started and the hint shows the job",
               mid["tilt"] > 30 and 0 < mid["glass"] < spec["pourMl"] and mid["milk"] == spec["milk"]["ml"] and mid["sounds"] == 1
               and mid["hint"].startswith("Hälla mjölk i dricksglaset … "), **mid)
@@ -295,7 +302,8 @@ def run():
         start = u.GameplayStatics.get_time_seconds(state["game"])
         yield from seconds(max(0.0, drinks("SipStart") + spec["sipSeconds"] * 0.55 - start))
         mid = {"raised": raised(glass), "tipped": tipped(glass), "hint": drinks("HintWords"), "gulps": drinks("Gulps") - gulps}
-        result["midSip"] = mid
+        result["midSip"] = {**mid, **camera_now(glass), "ml": glass_ml(), "k": (u.GameplayStatics.get_time_seconds(
+            state["game"]) - drinks("SipStart")) / spec["sipSeconds"]}
         check("#2915: mid-sip the glass is at the mouth and tipped, the gulp played, the hint shows the job",
               mid["raised"] > 15 and mid["tipped"] > 40 and mid["gulps"] == 1 and mid["hint"].startswith("Dricka … "), **mid)
         yield from frozen("mid-sip")
