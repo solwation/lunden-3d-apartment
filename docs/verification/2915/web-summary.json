@@ -1,0 +1,14 @@
+{
+  "web-mid-pour": {
+    "ml": 48.018658,
+    "fov": 72,
+    "tilt": 0.9804272307625692,
+    "held": "mjölken"
+  },
+  "web-mid-sip": {
+    "ml": 210,
+    "fov": 72,
+    "tilt": null,
+    "held": "dricksglaset"
+  }
+}
