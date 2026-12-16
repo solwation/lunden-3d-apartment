@@ -192,12 +192,14 @@ def run():
         check("the dust grows: more spots or fuller ones", sum(s["a"] for s in late) > sum(s["a"] for s in early) + .3,
               early=early, late=late)
         if RHI:
-            d = late[0]["at"]
+            d = [s["at"] for s in late if s["at"][2] < FLOOR + 100][-1]  # (the entry level: no rug over it)
             photo(world, u.Vector(d[0] + 30, d[1] + 30, d[2] + 140), u.Vector(*d), "dust-floor")
         check("dust lies on a floor", all(abs(s["at"][2] - FLOOR) < 1 or s["at"][2] > FLOOR + 200 for s in late), late=late)
         # 3. crumbs through the hook: on the kitchen worktop (the surface nearest the sink's area) and on the floor
-        top = min(SURFACES, key=lambda s: abs(s["max"][2] - (FLOOR + 90)) + abs((s["min"][0] + s["max"][0]) / 2 - 150))
-        cx, cy, cz = (top["min"][0] + top["max"][0]) / 2, (top["min"][1] + top["max"][1]) / 2, top["max"][2]
+        tops = [(s["min"]["unreal"], s["max"]["unreal"]) for s in SURFACES]
+        lo, hi = max((t for t in tops if abs(t[1][2] - (FLOOR + 90)) < 6),
+                     key=lambda t: (t[1][0] - t[0][0]) * (t[1][1] - t[0][1]))  # the largest worktop-high top
+        cx, cy, cz = (lo[0] + hi[0]) / 2, lo[1] + .2 * (hi[1] - lo[1]), hi[2]  # (beside the sink, not over it)
         a = mess.call_method("AddMess", (0, u.Vector(cx, cy, cz), .25, -1, 1))
         b = mess.call_method("AddMess", (0, u.Vector(cx + 8, cy, cz), .25, -1, 1))
         crumbs = [s for s in spots(mess) if s["k"] == 0]
@@ -234,8 +236,9 @@ def run():
         floor_crumbs = lambda: [s for s in spots(mess) if s["k"] == 0 and s["s"] == 0]  # noqa: E731
         check("the floor crumbs lie ahead", len(floor_crumbs()) == 1, spots=spots(mess))
         if RHI:
-            eye = pc.player_camera_manager.get_camera_location()
-            photo(world, eye + u.Vector(0, 0, 20) - forward * 40, ahead, "vacuum-before")
+            side = u.Vector(-forward.y, forward.x, 0)
+            middle = (u.Vector(head.x, head.y, FLOOR) + ahead) * .5
+            photo(world, middle + side * 110 + u.Vector(0, 0, 90), middle, "vacuum-before")
         before = mess.get_editor_property("Vacuumed")
         u.SystemLibrary.execute_console_command(world, "Input.+key W 1", pc)
         try:
@@ -247,8 +250,7 @@ def run():
               vacuumed=mess.get_editor_property("Vacuumed"))
         check("the worktop crumbs stay", len([s for s in spots(mess) if s["k"] == 0 and s["s"] == 1]) == 1)
         if RHI:
-            eye = pc.player_camera_manager.get_camera_location()
-            photo(world, eye + u.Vector(0, 0, 20) - forward * 40, ahead, "vacuum-after")
+            photo(world, middle + side * 110 + u.Vector(0, 0, 90), middle, "vacuum-after")
         yield from press(world, pc, "LeftMouseButton")
         check("a click stops it", not mess.get_editor_property("Running") and hand.get_editor_property("HeldActor") == vacuum)
         kept = spots(mess)
