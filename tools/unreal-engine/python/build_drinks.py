@@ -46,6 +46,7 @@ import player_parts as pp  # noqa: E402
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 import coffee_milk  # noqa: E402
+import drinks_motion as motion  # noqa: E402 (#2915)
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenDrinks"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_drinks"
@@ -135,7 +136,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "SipWater": pp.BOOL, "WaterText": pp.STRING, "MilkText": pp.STRING, "WaterMaterial": MATERIAL,
              "LevelMilk": pp.array(MATERIAL)}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
-             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill")
+             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill") + motion.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
 TAGS = "/Script/Engine.ActorComponent"
@@ -190,6 +191,7 @@ def build_functions(bp, me):
     # Refuse(Text): the web's blocked action (its prompt text; Unreal has no refusal line yet, #2874), kept for tests
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
+    g.set("RefusedAt", g.pure(G + "GetTimeSeconds"))  # #2915: shown on the drinks' hint line for a while
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
 
     # FindGlass(Thing) -> Index: which drinking glass the actor is, or -1
@@ -296,6 +298,8 @@ def build_functions(bp, me):
     index = g.op("Subtract_IntInt", A=g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=k, B=g.get("Steps")), B=level), B=1)
     hide = g.op("BooleanOR", A=hide_all, B=g.op("NotEqual_IntInt", A=level, B=g.get("Shown")))
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Levels"), index), bNewHidden=hide)
+
+    motion.build_functions(bp, me, HAND)  # #2915: StartTilt, TickPour, TickTilt, TickSip, UpdateHint
 
     # TickMilk(): the empty carton is package waste; thrown, it is away until the fridge is opened again (src/milk.js)
     g, _ = pp.function(bp, "TickMilk")
@@ -437,21 +441,17 @@ def build_functions(bp, me):
     k = pp.out(g.run(me + "FindBox", Thing=p["Hit"]), "Index")
     g.set("Found", k)
     other = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))
+    busy = g.branch(g.op("Less_IntInt", A=g.get("PourIndex"), B=0))  # #2915: a pour going on takes the press
     empty = g.branch(g.op("Greater_DoubleDouble", A=g.get("MilkMl"), B=0.5))
     # #2914: water and milk are not mixed (pourIn: `Häll ut ${the(k)} först`, after the empty carton, before the brim)
     mixed = g.branch(g.op("Not_PreBool", A=both(g, g.item(g.get("GlassWater"), g.get("Found")),
                                                  g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))))
     held = g.item(g.get("GlassMl"), g.get("Found"))
     full = g.branch(g.op("Less_DoubleDouble", A=held, B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.5)))
-    room = g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=g.item(g.get("GlassMl"), g.get("Found")))
-    g.set("Got", g.op("FMin", A=g.get("PourMl"), B=g.op("FMin", A=room, B=g.get("MilkMl"))))
-    put(g, "GlassMl", g.get("Found"), g.op("Add_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=g.get("Got")))
-    g.set("MilkMl", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("MilkMl"), B=g.get("Got"))))
-    g.set("Pours", g.op("Add_IntInt", A=g.get("Pours"), B=1))
-    g.run(me + "SaveDrinks")
-    g.run(me + "UpdateDrinks")
-    g.run(me + "ShowKind", Index=g.get("Found"))  # #2914: milk's own material (the glass may have held water before)
+    # #2915: the carton tips and the level rises over LIFE.drink.pour s; the milk moves at the end (TickPour)
+    motion.start_pour(g, me)
     g.ret(Used=True)
+    g.fork(busy, 1400).ret(Used=True)
     r = g.fork(empty, 1500)
     r.run(me + "Refuse", Text=r.get("EmptyText"))
     r.ret(Used=True)
@@ -476,6 +476,7 @@ def build_functions(bp, me):
     refused = c.branch(c.op("Greater_DoubleDouble", A=pp.out(poured, "Poured"), B=0))
     c.set("MilkMl", c.op("FMax", A=0, B=c.op("Subtract_DoubleDouble", A=c.get("MilkMl"), B=pp.out(poured, "Poured"))))
     c.set("Pours", c.op("Add_IntInt", A=c.get("Pours"), B=1))
+    c.run(me + "StartTilt", At=c.pure("Actor:K2_GetActorLocation", target=p["Hit"]))  # #2915: the carton tips, sfx.pour
     c.run(me + "SaveDrinks")
     c.ret(Used=True)
     r = c.fork(refused, 2400)
@@ -504,6 +505,7 @@ def build_functions(bp, me):
                                               g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5)))
     g.set("Sips", g.op("Add_IntInt", A=g.get("Sips"), B=1))
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("SipSeconds")))
+    motion.start_sip(g)  # #2915: up to the mouth and tipped, the gulp halfway
     g.run(me + "SaveDrinks")
     g.run(me + "UpdateDrinks")
     # the milky film (#383): BPC_LundenDishes on the player's pawn makes the glass dirty and saves it
@@ -534,7 +536,7 @@ def build_functions(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -557,8 +559,9 @@ def build_blueprint():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    pp.variables(bp, VARIABLES)
-    for name in VARIABLES:
+    variables = {**VARIABLES, **motion.variables(motion.make_widget())}  # #2915
+    pp.variables(bp, variables)
+    for name in variables:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_functions(bp, me)
@@ -566,12 +569,16 @@ def build_blueprint():
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
     pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
+    g.run(me + "TickPour")  # #2915 (before UpdateDrinks: the risen level shows this frame)
+    g.run(me + "TickSip")
+    g.run(me + "TickTilt", Delta=g.pure(G + "GetWorldDeltaSeconds"))
     g.run(me + "UpdateDrinks")
     g.run(me + "TickMilk")
     g.run(me + "TickFill")
+    g.run(me + "UpdateHint")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
-    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1}.items():
+    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1, **motion.DEFAULTS}.items():
         defaults.set_editor_property(name, value)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -638,6 +645,8 @@ def build_level(cls, spec):
         "WaterText": MIX_TEXTS["water"], "MilkText": MIX_TEXTS["milk"],
         "WaterMaterial": water_material(spec["water"]["colour"], spec["water"]["opacity"]),
         "LevelMilk": [a.static_mesh_component.get_material(0) for a in levels],
+        # #2915: the pour's time and the carton's tilt (src/config.js), the pour and gulp sounds
+        "PourSeconds": spec["motion"]["pourSeconds"], "TiltDegrees": spec["motion"]["tiltDegrees"], **motion.sounds(),
     }
     for name, value in values.items():
         drinks.set_editor_property(name, value)
@@ -658,6 +667,7 @@ def read_spec(path):
     if not spec["taps"]:
         raise RuntimeError("The export has no basin taps")
     spec["water"] = web_water()
+    spec["motion"] = motion.web_motion(REPO)  # #2915
     return spec
 
 
