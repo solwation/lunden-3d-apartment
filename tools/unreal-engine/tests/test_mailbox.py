@@ -1,7 +1,8 @@
 """#2897: the yellow letterbox's hatch and the binoculars in it (src/mailbox.js, src/binoculars.js), in PIE on L_Lunden.
 
 1. E on the shut hatch folds it down (an Openable 'flap': a storage row of the l1007 interaction level).
-2. E on the binoculars in the box takes them (a carry item, `furn_binoculars`).
+2. E on the binoculars in the box takes them (a carry item, `furn_binoculars`); right mouse raises them (4x), the wheel
+   steps 8x and 2x, right mouse lowers them (binoculars_hand.py).
 3. The play stops and starts again: the hatch is still open (BP_LundenHomeKeep, home.open.<id>) and the binoculars are
    still carried (the hand's save).
 4. E at their place puts them back in the box, E on the hatch shuts it; after a second restart it is still shut.
@@ -10,6 +11,7 @@ The test owns a temporary save profile and puts the previous local save files ba
 """
 
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -23,7 +25,8 @@ import viewport_capture  # noqa: E402
 
 measurements = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8"))
 HATCH = next(r for r in measurements["interaction"]["storage"] if r["name"] == "brevlådans lucka")
-BINOCULARS = measurements["interaction"]["binoculars"]["id"]
+BINOCULAR_ROW = measurements["interaction"]["binoculars"]
+BINOCULARS = BINOCULAR_ROW["id"]
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
@@ -142,6 +145,37 @@ def run():
         yield from press()
         check("E takes the binoculars", held() == thing, aimed=str(state["hand"].get_editor_property("HitActor")))
         yield from picture("binoculars-held")
+        # the scope (binoculars_hand.py): right mouse raises at 4x, the wheel steps, right mouse lowers
+        hand, cam = state["hand"], state["pc"].player_camera_manager
+        zooms, start = BINOCULAR_ROW["zooms"], BINOCULAR_ROW["zoomStart"]
+        normal = cam.get_fov_angle()
+        looks = state["pawn"].get_editor_property("LookDegrees")
+        yield from stand(u.Vector(home.x - 3000, home.y, home.z + 200))  # (out over the campus, away from the wall)
+        yield from press("RightMouseButton")
+        yield from seconds(0.2)
+
+        def vertical(fov):
+            return math.degrees(2 * math.atan(math.tan(math.radians(fov) / 2) / (16 / 9)))
+        check("right mouse raises the binoculars at the middle step", hand.get_editor_property("BinocularsZoomed")
+              and abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[start]) < 0.5
+              and abs(state["pawn"].get_editor_property("LookDegrees") - looks / zooms[start]) < 1e-3,
+              fov=cam.get_fov_angle(), normal=normal)
+        yield from picture("binoculars-4x")
+        yield from press("MouseScrollUp")
+        yield from seconds(0.2)
+        check("the wheel up steps to the next magnification", abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[start + 1]) < 0.5
+              and hand.get_editor_property("Held") >= 0 and held() == thing, fov=cam.get_fov_angle())
+        yield from picture("binoculars-8x")
+        yield from press("MouseScrollDown")
+        yield from press("MouseScrollDown")
+        yield from seconds(0.2)
+        check("the wheel down steps down to the smallest", abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[0]) < 0.5,
+              fov=cam.get_fov_angle())
+        yield from press("RightMouseButton")
+        yield from seconds(0.2)
+        check("right mouse lowers them: the ordinary view and look speed", not hand.get_editor_property("BinocularsZoomed")
+              and abs(cam.get_fov_angle() - normal) < 0.5 and abs(state["pawn"].get_editor_property("LookDegrees") - looks) < 1e-3,
+              fov=cam.get_fov_angle(), normal=normal)
         yield from seconds(0.6)  # (the hand's and HomeKeep's saves)
         yield from stop()
         yield from play()

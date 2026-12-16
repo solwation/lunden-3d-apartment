@@ -86,6 +86,7 @@ tools/unreal-engine/python/hand_stores.py         the hand's store slots (#2814)
 tools/unreal-engine/python/build_dishes.py        BPC_LundenDishes (#2651): washing up by hand at the kitchen tap, saved cleanliness; dishes_hand.py hooks it into the hand; contract dishes-contract.mjs
 tools/unreal-engine/python/build_laundry.py       BP_LundenLaundry (#2891): the laundry chain (basket, washer, dryer, fold, wardrobe shelf), saved per player; laundry_hand.py hooks it into the hand; rows from export-laundry.js
 tools/unreal-engine/python/build_dishwasher.py    BP_LundenDishwasher (#2892): the dishwasher's programme (panel, LED, floor spot), saved per player; dishwasher_hand.py hooks it into the hand; rows from export-dishwasher.js
+tools/unreal-engine/export-mailbox.js           the yellow letterbox's hatch (a storage row) and the binoculars (a carry item, interaction.binoculars) as loose things of the l1007 zone (#2897); binoculars_hand.py is their scope in BPC_LundenHand
 tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
@@ -2281,6 +2282,37 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 then build_hand.py (the hook), and compose_world.py for the new level
 copy tools\unreal-engine\tests\test_dishwasher.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishwasher -WithRhi
+```
+
+## Letterbox hatch and binoculars (#2897)
+
+The yellow letterbox on the Klockhuset's west flank (`src/mailbox.js`, `src/mailboxbody.js`, `src/binoculars.js`, #1706,
+#1747). #2897 owns `export-mailbox.js`, `python/binoculars_hand.py` and `tests/test_mailbox.py`.
+
+- **Export.** The fixed body is in the `fond` zone already (`campusfacades.js` merges it into the school's white trim).
+  `export-mailbox.js` builds the hatch and the binoculars with the web's `buildMailbox` and adds them as loose things of the
+  **l1007 zone** (as the snowman is one of `l1007-uteplats`), not of `campus`: the hatch (an Openable `flap`, kind
+  `cabinet`) then becomes an ordinary storage row of `Level_l1007_interaction` (`furn_mailbox_hatch__2`, "brevlådans
+  lucka", 100° in 0.5 s) and the binoculars an ordinary carry item (`furn_binoculars`), so E, the cupboard sounds,
+  `BP_LundenHomeKeep`'s saved open state and the hand's save work without an interaction copy of the campus level.
+  The binoculars are exported visible; the shut box hides them, and the shut hatch's use box covers the cavity, so E opens
+  the hatch first (the web's `target` NONE while shut). `interaction.binoculars` carries `BINOCULARS` (zooms, start,
+  base FOV, sensitivity, mask, hint) and the prompts.
+- **Scope.** `binoculars_hand.py` in `BPC_LundenHand`: with the binoculars in the hand the right mouse button (the pad's
+  LT) raises and lowers them; raised, the camera manager's DefaultFOV is the horizontal angle of `baseFov / zoom` (as
+  `build_turbo.py`), the player's `LookDegrees` is scaled by `sensitivity / zoom` and put back on lowering, the
+  binoculars are hidden (`SetCarryHidden`) and the wheel steps 2/4/8 (each raising starts at 4×) instead of cycling the
+  inventory. They go down whenever they leave the hand.
+- **Deviations / not yet ported.** The black double-circle mask, the "4×" read-out, the right-click prompt and the
+  one-time hint (`BINOCULARS.hint`); the arm and hand stay in the raised view; the turbo's FOV may win over the scope
+  while a coffee turbo runs; no click sound. As every move interactable of the l1007 level, the hatch's state may follow
+  the shared room's doors online, while the web keeps it per player only.
+
+```text
+PLAYWRIGHT_MODULE=… BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out DIR   (then sync-import.ps1 -ExportFrom DIR)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_hand.py
+copy tools\unreal-engine\tests\test_mailbox.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_mailbox -WithRhi
 ```
 
 ## Menu, settings and compass (#2286)

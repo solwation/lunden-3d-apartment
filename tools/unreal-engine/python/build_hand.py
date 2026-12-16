@@ -42,6 +42,7 @@ import pony_hand  # noqa: E402
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
 import nerf_hand  # noqa: E402
+import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
@@ -74,7 +75,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
-              pad_input.FUNCTION) + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS)
+              pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS)
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -157,7 +158,7 @@ def oven_refresh(g, oven, thing):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
-          materials=None, contract=None):
+          materials=None, contract=None, binoculars=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -645,6 +646,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(no_hit, pp.inp(m_ef, "execute"))
         pp.link(pp.out(cast_d, "CastFailed"), pp.inp(m_ef, "execute"))
     answer(ef, False)
+    binoculars_hand.build(bp, me)  # #2897: the binoculars' scope (right mouse, wheel)
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
@@ -680,9 +682,11 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         idle.set("PadTriggerHeld", idle.pure("PlayerController:IsInputKeyDown", target=pc, Key=rt))
     if peer:
         ev = peer_hand.menu_keys(ev)  # #2672: another player's choice menu takes the number keys and the wheel while it shows
+    ev = binoculars_hand.tick(ev, me)  # #2897: while raised the wheel is the scope's
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
     defaults(bp, carry, plan, icons, flashlight, meshes, ghost, materials, contract)
+    binoculars_hand.defaults(u.get_default_object(bp.generated_class()), carry["items"], binoculars)
     return bp
 
 
@@ -691,6 +695,7 @@ def main(argv):
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     carry = m["interaction"]["carry"]
     flashlight = m["interaction"].get("flashlight", {})
+    binoculars = m["interaction"].get("binoculars")  # #2897
     coffee = m["interaction"].get("coffee")
     if coffee:
         items = [coffee["jug"], coffee["scoop"], *coffee["cups"]]
@@ -784,6 +789,7 @@ def main(argv):
     nerf = nerf_hand.present()  # #2714
     if nerf:
         sources += (Path(nerf_hand.__file__),)
+    sources += (Path(binoculars_hand.__file__),)  # #2897
     if grill_hand.present():  # #2873
         sources += (Path(grill_hand.__file__),)
     remote = tv_hand.present()  # #2687
@@ -792,7 +798,7 @@ def main(argv):
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
-                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight], sort_keys=True).encode()).hexdigest()
+                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars], sort_keys=True).encode()).hexdigest()
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
@@ -813,7 +819,7 @@ def main(argv):
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
-              materials=materials, contract=contract)
+              materials=materials, contract=contract, binoculars=binoculars)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
