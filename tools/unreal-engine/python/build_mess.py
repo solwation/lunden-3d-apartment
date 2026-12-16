@@ -304,7 +304,7 @@ def build_functions(bp, me):
     w.set("OnWorktop", False)
     lo, i, done = w.loop(w.get("WorktopMin"))
     hi = at(w, "WorktopMax", i)
-    half = w.op("Multiply_DoubleDouble", A=.5, B=1.0)  # (a float pin: a literal on the promotable vector product typed it as a vector)
+    half = w.op("FMin", A=.5, B=1.0)  # (a float pin: a literal on the promotable vector product typed it as a vector)
     w.branch(w.op("IsPointInBox", Point=w.get("WipePoint"), BoxOrigin=w.op("Multiply_VectorFloat", A=w.op("Add_VectorVector", A=lo, B=hi), B=half),
                   BoxExtent=w.op("Multiply_VectorFloat", A=w.op("Subtract_VectorVector", A=hi, B=lo), B=half)))
     w.set("OnWorktop", True)
