@@ -7434,7 +7434,19 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
 - **Not ported (#2654):** every day in Unreal is the baked day (the web's days differ by date: lap direction, needs,
   exploration day); the visitor's local layer (notice, seek, follow, flee, becoming the ordinary cat, fish, nuzzling,
   chattering at birds, hunting real squirrels and birds); snow-day outings (`catOut`); the butterfly itself; the fade;
-  the far LOD; the directed strands and sheen of `src/catfur.js` (vertex colours only).
+  the far LOD.
+- **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
+  `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
+  strand clumps of the web's value noise on the pre-skinned position along the lie of the coat (`FurDir`, the web's
+  `CAT_LIFE.fur.dir` turned into the rig's axes from its body and nose bones), faded by their screen size, and the
+  Kajiya-Kay sheen across the strands toward `MPC_LundenWeather` `SunDir` (`MoonDir` at night), the tail along its tube's
+  tangent. The numbers are the export's `fur` rows (`freq` … `white` as the master's defaults; per slot `FurStrands`,
+  `FurGloss`, `FurTail`: 0.25 on the sphynx, 0 on nose, eyes and pupils); `import_world.py --check` compares them through
+  the zone fingerprint and the cat tests through `tests/cat_fur_check.py`. The sheen brightens the base colour, so the
+  sun, lamps and shadows scale it through Unreal's own lighting (the web scales it by the surface's direct light; ambient
+  light also lifts it a little in Unreal, and a white coat clips at base colour 1). The noise follows the bind pose, not
+  each part's own frame. Close-ups: `tests/capture_cat_fur.py` and `tests/cat-fur-web.cjs`
+  ([#2921 verification](../verification/2921/)).
 
 ### River mallards (#2345, #2662)
 
@@ -7523,8 +7535,8 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `LUNDEN_TEST_BROWSER_PEERS=1` runs `tests/held-cat-web.cjs`, the web's own Ghosts client in a page)
   ([#2656 verification](../verification/2656/README.md)).
 - **Not ported (#2655):** Miele (her painted tabby textures) and kittens (their shape, toys and play); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
-  hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat; the strands and sheen of
-  `src/catfur.js` (vertex colours only, #2921). Follow-ups: #2937 (Miele, kittens), #2938 (fish fingers, sounds, small motions).
+  hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat. The coat's strands and sheen
+  (`src/catfur.js`) are ported as for the outdoor cats (#2921). Follow-ups: #2937 (Miele, kittens), #2938 (fish fingers, sounds, small motions).
 
 ### Squirrels (#2345, #2663)
 
