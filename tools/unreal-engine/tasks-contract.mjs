@@ -58,6 +58,14 @@ const SHARED = [['src/tasks.js', "if (by === null || by === true) task.own.add(g
   ['src/main.js', "if (!r || r.d !== tasks.day) continue;"]];
 for (const [file, line] of SHARED) if (!read(file).includes(line)) throw new Error(`${file} no longer shares the chores with: ${line}`);
 const shared = { every: CHORE_SYNC.every, name: CHORE_SYNC.name };
+// #2919: the badges main.js shows for the room's word (tasks.onDoneByOthers, ghosts.onChores) and stats.js badge's time
+const mainJs = read('src/main.js');
+const BADGES = ['tasks.onDoneByOthers = (t) => badge(`"${t.title}" blev klart av de andra – inga poäng den här gången`, false);',
+  "&& !r.mine) badge(`${r.name || 'En annan spelare'} hjälpte till med ett uppdrag`, false);"];
+for (const line of BADGES) if (!mainJs.includes(line)) throw new Error(`src/main.js changed the shared chore badges: ${line}`);
+if (!read('src/stats.js').includes('b.timer = setTimeout(() => b.remove(), 2600);')) throw new Error('src/stats.js changed the badge time');
+Object.assign(shared, { helped: ' hjälpte till med ett uppdrag', anyone: 'En annan spelare', doneBefore: '"',
+  doneAfter: '" blev klart av de andra – inga poäng den här gången', badgeSeconds: 2.6, badgeLines: 4 });
 const ported = new Set(signals.map(s => `${s.task}.${s.goal}`));
 const waiting = tasks.flatMap(t => t.goals.filter(g => !ported.has(`${t.id}.${g.id}`)).map(g => `${t.id}.${g.id}`));
 

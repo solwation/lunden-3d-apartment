@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "sources": {
     "src/tasks.js": "d85b620ddcb30b403e18166080001dd4034808e36d4b5788f206f6d1b63e3c23",
-    "tools/unreal-engine/tasks-contract.mjs": "ff0c0fec4427d554c3bbf16c5f603bb8a5af2ff5daedf9ffb6cd249d4fee40ad"
+    "tools/unreal-engine/tasks-contract.mjs": "9c0af2649df43ba83c497be1db7d7bca6a0d6779e0303e5cfd82d54664ae9dda"
   },
   "active": 3,
   "dayBonus": 15,
@@ -211,6 +211,12 @@
   ],
   "shared": {
     "every": 0.2,
-    "name": 24
+    "name": 24,
+    "helped": " hjälpte till med ett uppdrag",
+    "anyone": "En annan spelare",
+    "doneBefore": "\"",
+    "doneAfter": "\" blev klart av de andra – inga poäng den här gången",
+    "badgeSeconds": 2.6,
+    "badgeLines": 4
   }
 }

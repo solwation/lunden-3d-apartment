@@ -31,6 +31,12 @@ Builds under /Game/Lunden/Tasks/:
                      launcher's Shared rows from BPC_LundenSharedRoom: a new `ch <welcomes>` is a new connection, so
                      Hello() says `hi` and re-sends today's own goals; each new `cg rev day task goal mine name` row of
                      today goes to CompleteShared. SetManual/StepShared/SentShared: the PIE test feeds the rows itself.
+                   #2919, the badges of the room's word (main.js tasks.onDoneByOthers and ghosts.onChores, stats.js badge):
+                     Notice(Words) puts a line on the badge (WBP_LundenBasketBadge, at most BadgeMax lines, each for
+                     BadgeSeconds; the same text again restarts its time) and keeps it in Said for the tests; ShowBadge()
+                     redraws it and drops the lines whose time is up. CompleteShared with another player's new goal says
+                     "<name> hjälpte till med ett uppdrag"; a task finished wholly by the others says
+                     "\"<title>\" blev klart av de andra – inga poäng den här gången" first, as on the web.
   WBP_LundenTasks  the menu's "Vardagsuppdrag" window (ui-extensions.json row Tasks), also opened by the note (FromNote:
                    the cursor while it is open, E or Escape give the game back). #2888: "Tips: På/Av" (SetHints), and
                    showing it reads the list (Read).
@@ -67,6 +73,7 @@ COMPONENT = ROOT + "/BPC_LundenTasks"
 WIDGET = ROOT + "/WBP_LundenTasks"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
+BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # #2919: the web's stats.js badge line (build_basketball.py)
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # the launcher's Shared rows and SendShared (#2293)
 RC = pp.class_path(ROOM)
 ME = pp.class_path(COMPONENT) + ":"
@@ -85,7 +92,7 @@ COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
            "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
            "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared", "Read", "Discover", "HintsOn",
-           "SetHints", "NoteCard", "IsShown", "SetHallTidy") + fish_quest.METHODS
+           "SetHints", "NoteCard", "IsShown", "SetHallTidy", "Notice", "ShowBadge") + fish_quest.METHODS
 SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
@@ -94,6 +101,7 @@ INK = u.LinearColor(.05, .09, .12, 1)
 HINT_ON = "(R=0.330000,G=0.580000,B=1.000000,A=1.000000)"  # the web's .hints-toggle button.on #2a7ad2, lightened: it tints the button's grey (*assumption*)
 HINT_OFF = "(R=1.000000,G=0.950000,B=0.820000,A=1.000000)"  # its off colour #f0ebd8 (*assumption*, as above)
 SEP = " · "
+BADGE_TICK = 0.2  # how often a shown badge looks at its lines' time (*assumption*; the web removes each at its own timeout)
 NOTE_REDRAW_SECONDS = 0.5  # how often the note looks at the record's revision (*assumption*; the web redraws on change)
 
 
@@ -324,6 +332,8 @@ def component_functions(bp, save_class):
     others.run(A + "Array_Add", TargetArray=field(others, "Done", tasks(others)), NewItem=p["Task"])
     others.run(MAP + "Map_Add", TargetMap=field(others, "Points", tasks(others)), Key=p["Task"], Value=0)
     others.run(ME + "Store", Tasks=tasks(others))
+    title = others.item(others.get("TaskTitles"), others.pure(A + "Array_Find", TargetArray=others.get("TaskIds"), ItemToFind=p["Task"]))
+    others.run(ME + "Notice", Words=cat(others, others.get("DoneBefore"), title, others.get("DoneAfter")))  # (tasks.onDoneByOthers)
     others.ret(Changed=True)
     i = g.pure(A + "Array_Find", TargetArray=g.get("TaskIds"), ItemToFind=p["Task"])
     local(g, "Count", pp.INT, "0")
@@ -361,7 +371,16 @@ def component_functions(bp, save_class):
     # CompleteShared: the room's word on a goal (main.js ghosts.onChores: by true when it was ours, else the helper's name)
     g, p = pp.function(bp, "CompleteShared", [("Task", pp.STRING), ("Goal", pp.STRING), ("Mine", pp.BOOL), ("Name", pp.STRING)],
                        [("Changed", pp.BOOL)])
-    g.ret(Changed=g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=p["Mine"], Name=p["Name"], Tell=False))
+    local(g, "Changed", pp.BOOL, "false")
+    lset(g, "Changed", g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=p["Mine"], Name=p["Name"], Tell=False))
+    # (#2919, main.js: `if (tasks.completeGoal(…) && !r.mine) badge(`${r.name || 'En annan spelare'} hjälpte till med ett uppdrag`)`)
+    quiet = g.branch(g.op("BooleanAND", A=lget(g, "Changed"), B=g.op("Not_PreBool", A=p["Mine"])))
+    name = g.op("SelectString", A=g.get("Anyone"), B=p["Name"], bPickA=g.pure(S + "IsEmpty", InString=p["Name"]))
+    g.run(ME + "Notice", Words=cat(g, name, g.get("Helped")))
+    g.ret(Changed=True)
+    g.fork(quiet, g.y + 300).ret(Changed=lget(g, "Changed"))
+
+    badge_functions(bp)
 
     # main.js ghosts.onChores on a welcome: who we are, then the goals our own hands completed today
     g, _ = pp.function(bp, "Hello")
@@ -509,6 +528,60 @@ def component_functions(bp, save_class):
     g.run(ME + "Start")
 
 
+def badge_functions(bp):
+    """#2919: stats.js badge(text, false): a line for BadgeSeconds, the same text again restarts it, at most BadgeMax."""
+    now = lambda g: g.pure(GAME + "GetTimeSeconds")
+    g, p = pp.function(bp, "Notice", [("Words", pp.STRING)])
+    g.run(A + "Array_Add", TargetArray=g.get("Said"), NewItem=p["Words"])
+    local(g, "At", pp.INT, "-1")  # (kept: a pure Find would be asked again after the first removal)
+    lset(g, "At", g.pure(A + "Array_Find", TargetArray=g.get("BadgeLines"), ItemToFind=p["Words"]))
+    at = lget(g, "At")
+    fresh = g.branch(g.op("GreaterEqual_IntInt", A=at, B=0))
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeLines"), IndexToRemove=at)
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeUntil"), IndexToRemove=at)
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(fresh, pp.inp(join, "execute"))
+    g.run(A + "Array_Add", TargetArray=g.get("BadgeLines"), NewItem=p["Words"])
+    g.run(A + "Array_Add", TargetArray=g.get("BadgeUntil"), NewItem=g.op("Add_DoubleDouble", A=now(g), B=g.get("BadgeSeconds")))
+    full = g.fork(g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("BadgeLines")), B=g.get("BadgeMax"))), g.y + 400)
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeLines"), IndexToRemove=0)
+    g.run(A + "Array_Remove", TargetArray=g.get("BadgeUntil"), IndexToRemove=0)
+    g.run(ME + "ShowBadge")
+    full.run(ME + "ShowBadge")
+
+    g, _ = pp.function(bp, "ShowBadge")
+    local(g, "Lines", STRINGS)
+    local(g, "Until", pp.array(pp.REAL))
+    until, i, done = g.loop(g.get("BadgeUntil"))
+    after = g.fork(done, 500)
+    g.branch(g.op("Greater_DoubleDouble", A=until, B=now(g)))
+    g.run(A + "Array_Add", TargetArray=lget(g, "Lines"), NewItem=g.item(g.get("BadgeLines"), i))
+    g.run(A + "Array_Add", TargetArray=lget(g, "Until"), NewItem=until)
+    g = after
+    g.set("BadgeLines", lget(g, "Lines"))
+    g.set("BadgeUntil", lget(g, "Until"))
+    made = g.branch(g.op("Not_PreBool", A=g.pure(SYS + "IsValid", Object=g.get("Badge"))))
+    pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
+    widget = g.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(BADGE))
+    pp.feed(widget, "OwningPlayer", pc)
+    g.step(widget)
+    g.set("Badge", pp.out(widget, "ReturnValue"))
+    g.run(UMG + "UserWidget:AddToViewport", g.get("Badge"), ZOrder=3)
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(made, pp.inp(join, "execute"))
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Badge")))
+    empty = g.fork(g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("BadgeLines")), B=0)), g.y + 500)
+    g.set("BadgeText", g.pure(S + "JoinStringArray", SourceArray=g.get("BadgeLines"), Separator="\n"))
+    g.run(pp.class_path(BADGE) + ":ShowLine", g.get("Badge"), Text=g.get("BadgeText"))
+    g.run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="HitTestInvisible")
+    g.run(SYS + "K2_SetTimer", FunctionName="ShowBadge", Time=BADGE_TICK, bLooping=False)
+    empty.set("BadgeText", "")
+    empty.run(UMG + "Widget:SetVisibility", empty.get("Badge"), InVisibility="Collapsed")
+
+
 def note_functions(g, bp, sg, ref, field, tasks):
     """#2888: reading the list, a hidden task's discovery, the tips toggle and the note's lines."""
     # TasksManager.read: the hidden tasks without a discovery event join the known ones (kept across days)
@@ -606,7 +679,12 @@ def build_component(save_class, contract, beds, quest):
                       "DayOffset": pp.INT, "LastSpot": pp.INT,
                       "Room": pp.BP.get_object_reference_type(u.load_class(None, RC)), "RoomSeen": pp.STRING,
                       "SeenRev": pp.INT, "TopRev": pp.INT, "Live": pp.BOOL, "Manual": pp.BOOL, "SentShared": STRINGS,
-                      "HelpedBy": STRINGS, "TaskDiscovery": STRINGS, "Revision": pp.INT})
+                      "HelpedBy": STRINGS, "TaskDiscovery": STRINGS, "Revision": pp.INT,
+                      # #2919: the badge (stats.js) and its words (main.js, tasks-contract.json shared)
+                      "Badge": pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(BADGE))),
+                      "BadgeLines": STRINGS, "BadgeText": pp.STRING, "BadgeUntil": pp.array(pp.REAL), "Said": STRINGS, "BadgeSeconds": pp.REAL,
+                      "BadgeMax": pp.INT, "Helped": pp.STRING, "Anyone": pp.STRING, "DoneBefore": pp.STRING,
+                      "DoneAfter": pp.STRING})
     component_functions(bp, save_class)
     pp.compiled(bp)
     tasks = contract["tasks"]
@@ -620,7 +698,10 @@ def build_component(save_class, contract, beds, quest):
                        ("GoalKeys", [f"{task}.{g['id']}" for task, g in goals]), ("GoalTasks", [task for task, _ in goals]),
                        ("GoalLabels", [g["label"] for _, g in goals]), ("Active", contract["active"]),
                        ("DayBonus", contract["dayBonus"]), ("RestTask", rest["task"]), ("RestGoal", rest["goal"]),
-                       ("BedItems", beds), ("DayOffset", 0), ("LastSpot", -1)):
+                       ("BedItems", beds), ("DayOffset", 0), ("LastSpot", -1),
+                       ("BadgeSeconds", contract["shared"]["badgeSeconds"]), ("BadgeMax", contract["shared"]["badgeLines"]),
+                       ("Helped", contract["shared"]["helped"]), ("Anyone", contract["shared"]["anyone"]),
+                       ("DoneBefore", contract["shared"]["doneBefore"]), ("DoneAfter", contract["shared"]["doneAfter"])):
         defaults.set_editor_property(key, value)
     fish_quest.defaults(defaults, quest)  # #2699
     return bp
@@ -965,7 +1046,7 @@ def main(argv):
     elif "--check" in argv:
         raise RuntimeError(f"Rebuild the tasks (stored {stored[:16]}, want {stamp[:16]})")
     else:
-        for p in (STATS, REST, ROOM, fish_quest.STATS_SAVE):
+        for p in (STATS, REST, ROOM, fish_quest.STATS_SAVE, BADGE):
             if not pp.ASSETS.does_asset_exist(p):
                 raise RuntimeError("Missing tasks dependency " + p)
         save_class = create_save()

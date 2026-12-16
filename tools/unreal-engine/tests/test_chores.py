@@ -10,6 +10,9 @@ BPC_LundenTasks.StepShared (Manual), as the launcher's SharedRoom writes them (S
    bed (BedCare makes it, CompleteGoal refuses: no second reward, nothing told).
 5. A new connection (`ch 4`): `hi` and our own goal (the rest) again, not Åsa's bed; the room's list then changes nothing.
 6. A task done wholly by others is done for nothing (Points 0, not counted); with it the day's bonus is not paid.
+   #2919: the badges of the room's word, as main.js shows them: "<name> hjälpte till med ett uppdrag" for another
+   player's new goal (Åsa, Bo; "En annan spelare" without a name) and "\"<title>\" blev klart av de andra – inga poäng
+   den här gången" first when the others finished a task alone; nothing for repeats or our own goals.
 7. After a restart of the map the helper key and the record (Shared) are the same.
 8. Rows of another day are skipped; a new day starts empty and a welcome then sends `hi` alone.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
@@ -35,6 +38,10 @@ WINDOW = u.load_class(None, "/Game/Lunden/Tasks/WBP_LundenTasks.WBP_LundenTasks_
 SPOTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"]["rest"]["spots"]
 CONTRACT = json.loads((TESTS.parent / "tasks-contract.json").read_text(encoding="utf-8"))
 REWARD = {t["id"]: t["first"] for t in CONTRACT["tasks"]}
+TITLE = {t["id"]: t["title"] for t in CONTRACT["tasks"]}
+SHARED = CONTRACT["shared"]
+HELPED = lambda name: (name or SHARED["anyone"]) + SHARED["helped"]  # main.js ghosts.onChores (#2919)
+OTHERS = lambda task: SHARED["doneBefore"] + TITLE[task] + SHARED["doneAfter"]  # main.js tasks.onDoneByOthers
 PICK = ["makeBed", "washDish", "snackClean"]
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -160,6 +167,26 @@ def run():
             yield from until(lambda: care.get_editor_property("Made") == made + 1, "E did not make the bed", 10)
             yield from wait(game, .3)
 
+        def said(tasks):
+            return [str(x) for x in tasks.get_editor_property("Said")]
+
+        def badge(tasks):
+            w = tasks.get_editor_property("Badge")
+            if not w or not w.is_in_viewport() or w.get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE:
+                return None
+            return str(tasks.get_editor_property("BadgeText"))
+
+        def shot(game, name):
+            if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
+                return
+            shots = PROJECT / "Saved/Screenshots/WindowsEditor"
+            before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
+            u.SystemLibrary.execute_console_command(game, "shot showui")
+            yield from frames(20)
+            new = [f for f in shots.glob("*.png") if f.name not in before] if shots.exists() else []
+            if new:
+                (OUT / name).write_bytes(max(new, key=lambda f: f.stat().st_mtime).read_bytes())
+
         def view(game, pc, name):
             menu = component(pc, "BPC_LundenUI_C").get_editor_property("Menu")
             menu.call_method("Open", (False,))
@@ -215,8 +242,11 @@ def run():
               and r["points"].get("makeBed") == REWARD["makeBed"] and r["counts"].get("makeBed") == 1, record=r)
         check("counted once in the statistics", stats_tasks(pc) == base_stats + 1, stats=stats_tasks(pc), base=base_stats)
         check("Åsa is noted as a helper", "Åsa" in [str(x) for x in tasks.get_editor_property("HelpedBy")])
+        check("#2919: the badge says Åsa helped", said(tasks) == [HELPED("Åsa")] and badge(tasks) == HELPED("Åsa"),
+              said=said(tasks), badge=badge(tasks))
         result["view-done"] = yield from view(game, pc, "chores-2-done.png")
         told = len(sent(tasks))
+        heard = len(said(tasks))
 
         # 4. repeated events
         tasks.call_method("StepShared", (packet,))
@@ -227,6 +257,7 @@ def run():
         check("repeated rows and a real E on the rumpled bed pay nothing more",
               r2["counts"] == r["counts"] and r2["points"] == r["points"] and stats_tasks(pc) == base_stats + 1, record=r2)
         check("and tell the room nothing", len(sent(tasks)) == told, sent=sent(tasks)[told:])
+        check("#2919: and show no new badge", len(said(tasks)) == heard, said=said(tasks)[heard:])
 
         # 5. a new connection: hi and our own goals again; the room's list changes nothing
         tasks.call_method("StepShared", ("ch\t4",))
@@ -234,6 +265,7 @@ def run():
               sent(tasks)[told:] == [f"shared\tch\thi\t{key}", f"shared\tch\tg\t{key}\t{today}\tmakeBed\trest"], sent=sent(tasks)[told:])
         tasks.call_method("StepShared", (f"ch\t4\ncg\t1\t{today}\tmakeBed\trest\t1\t\ncg\t2\t{today}\tmakeBed\tbed\t0\tÅsa",))
         check("the room's list after the reconnect changes nothing", record(tasks) == r2, record=record(tasks))
+        check("#2919: nor any badge (our own rest, Åsa's known bed)", len(said(tasks)) == heard, said=said(tasks)[heard:])
 
         # 6. a task done wholly by the others: done for nothing, and no day bonus
         tasks.call_method("StepShared", (f"ch\t4\ncg\t3\t{today}\twashDish\twash\t0\tBo",))
@@ -241,11 +273,21 @@ def run():
         check("washDish done by Bo alone: done, 0 points, not counted",
               "washDish" in r["done"] and r["points"].get("washDish") == 0 and "washDish" not in r["counts"]
               and stats_tasks(pc) == base_stats + 1, record=r)
+        check("#2919: the badges say the others finished it, for nothing, then that Bo helped",
+              said(tasks)[heard:] == [OTHERS("washDish"), HELPED("Bo")]
+              and (badge(tasks) or "").split("\n")[-2:] == [OTHERS("washDish"), HELPED("Bo")],
+              said=said(tasks)[heard:], badge=badge(tasks))
+        result["badge"] = badge(tasks)
+        yield from frames(10)
+        yield from shot(game, "chores-badge-2919.png")
+        mark = len(said(tasks))
         tasks.call_method("CompleteGoal", ("snackClean", "crumbs"))
         r = record(tasks)
         check("the third task of our own is paid, but the day's bonus is not (washDish unpaid)",
               r["done"] == sorted(PICK) and r["counts"].get("snackClean") == 1 and today not in r["bonusDays"], record=r)
+        check("#2919: our own goal shows no helper badge", len(said(tasks)) == mark, said=said(tasks)[mark:])
         result["view-others"] = yield from view(game, pc, "chores-3-others.png")
+        yield from until(lambda: badge(tasks) is None, "#2919: the badge did not go away", SHARED["badgeSeconds"] + 10)
 
         # 7. a restart keeps the key and the record
         before = record(tasks)
@@ -270,6 +312,10 @@ def run():
         mark = len(sent(tasks))
         tasks.call_method("StepShared", ("ch\t5",))
         check("a welcome on the new day says hi alone", sent(tasks)[mark:] == [f"shared\tch\thi\t{key}"], sent=sent(tasks)[mark:])
+        tasks.call_method("Choose", (PICK,))
+        tasks.call_method("StepShared", (f"ch\t5\ncg\t1\t{tomorrow}\tmakeBed\trest\t0\t",))
+        check("#2919: a helper without a name is En annan spelare", said(tasks)[-1:] == [HELPED("")] and badge(tasks) == HELPED(""),
+              said=said(tasks)[-2:], badge=badge(tasks))
 
     except Exception as e:
         problems.append("PIE part: " + repr(e))
