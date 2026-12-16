@@ -1,0 +1,146 @@
+{
+ "utekatt-tiger": {
+  "lie": [
+   0.0,
+   -1.0,
+   -0.55
+  ],
+  "shots": {
+   "fur": {
+    "xyz": [
+     110.00000000000001,
+     73.50499996943341,
+     52.099998699906365
+    ],
+    "yaw": -145.71312302279105,
+    "pitch": -12.698636657972033,
+    "roll": -2.481245933517229e-07,
+    "horizontalFov": 40.0,
+    "width": 800,
+    "height": 600
+   },
+   "plain": {
+    "xyz": [
+     110.00000000000001,
+     73.50499996943341,
+     52.099998699906365
+    ],
+    "yaw": -145.71312302279105,
+    "pitch": -12.698636657972033,
+    "roll": -2.481245933517229e-07,
+    "horizontalFov": 40.0,
+    "width": 800,
+    "height": 600
+   }
+  },
+  "slots": [
+   "MID_tiger-material-1_0",
+   "MID_tiger-material-2_0",
+   "MID_tiger-material-3_0",
+   "MID_tiger-material-4_0",
+   "MID_tiger-material-5_0",
+   "MID_tiger-material-6_0",
+   "MID_tiger-material-7_0",
+   "MID_tiger-material-8_0",
+   "MID_tiger-material-9_0",
+   "MID_tiger-material-10_0",
+   "MID_tiger-material-11_0"
+  ]
+ },
+ "innekatt-sphynx-naken": {
+  "lie": [
+   0.0,
+   -1.0,
+   -0.55
+  ],
+  "shots": {
+   "fur": {
+    "xyz": [
+     110.00000000000001,
+     74.1799999875821,
+     47.000000795525935
+    ],
+    "yaw": -145.71312302279105,
+    "pitch": -12.698636657972033,
+    "roll": -2.481245933517229e-07,
+    "horizontalFov": 40.0,
+    "width": 800,
+    "height": 600
+   },
+   "plain": {
+    "xyz": [
+     110.00000000000001,
+     74.1799999875821,
+     47.000000795525935
+    ],
+    "yaw": -145.71312302279105,
+    "pitch": -12.698636657972033,
+    "roll": -2.481245933517229e-07,
+    "horizontalFov": 40.0,
+    "width": 800,
+    "height": 600
+   }
+  },
+  "slots": [
+   "MID_ik-sphynx-naken-material-1_0",
+   "MID_ik-sphynx-naken-material-2_0",
+   "MID_ik-sphynx-naken-material-3_0",
+   "MID_ik-sphynx-naken-material-4_0",
+   "MID_ik-sphynx-naken-material-5_0",
+   "MID_ik-sphynx-naken-material-6_0",
+   "MID_ik-sphynx-naken-material-7_0",
+   "MID_ik-sphynx-naken-material-8_0",
+   "MID_ik-sphynx-naken-material-9_0",
+   "MID_ik-sphynx-naken-material-10_0",
+   "MID_ik-sphynx-naken-material-11_0"
+  ]
+ },
+ "utekatt-snoboll": {
+  "lie": [
+   0.0,
+   -1.0,
+   -0.55
+  ],
+  "shots": {
+   "fur": {
+    "xyz": [
+     110.00000000000001,
+     73.56000003591078,
+     50.39999948185498
+    ],
+    "yaw": -145.71312302279105,
+    "pitch": -12.698636657972033,
+    "roll": -2.481245933517229e-07,
+    "horizontalFov": 40.0,
+    "width": 800,
+    "height": 600
+   },
+   "plain": {
+    "xyz": [
+     110.00000000000001,
+     73.56000003591078,
+     50.39999948185498
+    ],
+    "yaw": -145.71312302279105,
+    "pitch": -12.698636657972033,
+    "roll": -2.481245933517229e-07,
+    "horizontalFov": 40.0,
+    "width": 800,
+    "height": 600
+   }
+  },
+  "slots": [
+   "MID_snoboll-material-1_0",
+   "MID_snoboll-material-2_0",
+   "MID_snoboll-material-3_0",
+   "MID_snoboll-material-4_0",
+   "MID_snoboll-material-5_0",
+   "MID_snoboll-material-6_0",
+   "MID_snoboll-material-7_0",
+   "MID_snoboll-material-8_0",
+   "MID_snoboll-material-9_0",
+   "MID_snoboll-material-10_0",
+   "MID_snoboll-material-11_0"
+  ]
+ }
+}
