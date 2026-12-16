@@ -57,7 +57,7 @@ KEY = "l1007.sandwich."
 MAX_CUCUMBER = 6  # LIFE.sandwich.max layers: at most six cucumber slices can show
 # the shapes (cm; *assumption*, read off lifemodels.js breadSlice / cheeseSlice / cucumberSlice by eye)
 BREAD = (11.0, 10.0, 1.4)
-LIFT_CM = 0.8  # the bread's bottom over the board's pick box top
+LIFT_CM = 0.3  # the bread's bottom over the board's top face (cm)
 # where the held sandwich rides in front of the camera (cm, camera frame; *assumption*)
 HAND_AT = (32.0, 9.0, -14.0)
 COLOURS = {"bread": 0xe8d3a8, "butter": 0xf5e27a, "cheese": 0xf6dc7e, "cucumber": 0x9cc46a}  # lifemodels.js M
@@ -65,7 +65,7 @@ VARIABLES = {
     "BagId": pp.NAME, "ButterId": pp.NAME, "CheeseId": pp.NAME, "CucumberId": pp.NAME, "KnifeId": pp.NAME,
     "ButterKnifeId": pp.NAME, "SlicerId": pp.NAME, "BoardId": pp.NAME,
     "Bread": ACTOR, "ButterLayer": ACTOR, "CheeseLayer": ACTOR, "Cucumbers": pp.array(ACTOR), "Pick": ACTOR, "Board": ACTOR,
-    "BoardBox": ACTOR,
+    "BoardBox": ACTOR, "BoardTopCm": pp.REAL,
     "Exists": pp.BOOL, "InHand": pp.BOOL, "Bites": pp.INT, "HasButter": pp.BOOL, "CheeseN": pp.INT, "CucN": pp.INT,
     "Load": pp.REAL, "BagLeft": pp.REAL, "ButterG": pp.REAL, "CheeseG": pp.REAL, "CucumberG": pp.REAL,
     "BagFull": pp.REAL, "ButterFull": pp.REAL, "CheeseFull": pp.REAL, "CucumberFull": pp.REAL, "DabG": pp.REAL,
@@ -160,12 +160,12 @@ def build_functions(bp, me):
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run("Actor:K2_SetActorRelativeLocation", NewRelativeLocation=g.get("HandAt"), bSweep=False, bTeleport=True)
     b = g.fork(held, 400)
-    b.branch(valid(b, b.get("BoardBox")))
-    bounds = b.node_of("Actor:GetActorBounds", target=b.get("BoardBox"), bOnlyCollidingComponents=False)
-    top = b.op("Add_VectorVector", A=pp.out(bounds, "Origin"),
-               B=b.op("MakeVector", X=0, Y=0, Z=b.op("Add_DoubleDouble", B=LIFT_CM,
-                                                  A=b.pure("KismetMathLibrary:BreakVector", InVec=pp.out(bounds, "BoxExtent"), result="Z"))))
-    b.run("Actor:K2_SetActorLocationAndRotation", NewLocation=top,
+    b.branch(valid(b, b.get("Board")))
+    # the board's top in its own frame (its grab box: centre z + half z over the model's origin), so a board lying flat
+    # carries the bread on its face (GetActorBounds of the pick box gave a far too tall box in PIE, #2916)
+    top = b.pure("Actor:K2_GetActorLocation", target=b.get("Board"))
+    lift = b.op("Multiply_VectorFloat", A=b.pure("Actor:GetActorUpVector", target=b.get("Board")), B=b.get("BoardTopCm"))
+    b.run("Actor:K2_SetActorLocationAndRotation", NewLocation=b.op("Add_VectorVector", A=top, B=lift),
           NewRotation=b.pure("Actor:K2_GetActorRotation", target=b.get("Board")), bSweep=False, bTeleport=True)
     b.run("Actor:K2_AttachToActor", ParentActor=b.get("Board"), LocationRule="KeepWorld", RotationRule="KeepWorld",
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
@@ -455,6 +455,7 @@ def build_level(cls, spec, contract):
         "CutG": float(contract["cucumber"]["cut"]), "EndG": float(contract["cucumber"]["end"]),
         "BitesFull": int(contract["bites"]), "MaxLayers": int(contract["maxLayers"]), "Dirty": int(contract["dirty"]),
         "Texts": [contract["texts"][t] for t in TEXTS], "HandAt": u.Vector(*HAND_AT),
+        "BoardTopCm": float(spec["boardTopCm"]) + LIFT_CM,
     }
     for name, value in values.items():
         sandwich.set_editor_property(name, value)
@@ -477,7 +478,8 @@ def read_spec(path, contract):
         ids[role] = by_type[kind]["id"]
     board = by_type["board"]
     at = board.get("rest", {}).get("location") or board.get("location") or [0, 0, 0]
-    return {"ids": ids, "boardAt": at}
+    grab = board["grab"]
+    return {"ids": ids, "boardAt": at, "boardTopCm": grab["centre"][2] + grab["half"][2]}
 
 
 def main(argv):

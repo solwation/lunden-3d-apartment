@@ -196,8 +196,8 @@ def run():
 
     def put_down():
         """E at the worktop beside the board puts the held (dirty) tool down: the utensil drawer refuses a dirty one."""
-        board = grab("board").get_actor_location()
-        for dx in (-35, 35, -50, 50):
+        board = st["home"]
+        for dx in (35, -35, 50, -50, 0):
             yield from look((board.x + dx, board.y - 70), board + u.Vector(dx, 0, 0))
             yield from press()
             if held() is None:
@@ -234,6 +234,12 @@ def run():
         c = CONTRACT
         check("a fresh profile: everything full, no sandwich", not sw("Exists") and sw("BagLeft") == c["bag"]["slices"]
               and sw("ButterG") == c["butter"]["g"] and sw("CheeseG") == c["cheese"]["g"] and sw("CucumberG") == c["cucumber"]["g"])
+        # the board stands in its rack against the splashback: laid flat on the worktop first (src/cooking.js stationReason)
+        st["home"] = grab("board").get_actor_location()
+        yield from take("board")
+        yield from put_down()
+        up = grab("board").get_attach_parent_actor().get_actor_up_vector()
+        check("the board lies flat on the worktop", up.z > .9, up=[up.x, up.y, up.z])
         # 2. a slice of bread onto the board
         yield from take("bag")
         yield from click_at("board", "the board with the bag")
@@ -264,13 +270,22 @@ def run():
         check("the knife at the cucumber lays two slices on the bread, the knife dirty", sw("CucN") == 2
               and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and dirt("knife") == 2, refusal=sw("LastRefusal"))
         bread = sw("Bread").get_actor_location()
-        yield from look((bread.x - 45, bread.y + 35), bread)
+        flat = grab("board").get_attach_parent_actor().get_actor_location()
+        check("the sandwich lies on the board's face", abs(bread.z - flat.z) < 6 and abs(bread.x - flat.x) < 3
+              and abs(bread.y - flat.y) < 3, bread=[bread.x, bread.y, bread.z], board=[flat.x, flat.y, flat.z])
+        pick = sw("Pick")
+        yield from aim(pick.get_actor_location(), lambda h: h == pick, "the sandwich (picture)")
         yield from picture("sandwich-on-board")
+        eye = st["pc"].player_camera_manager.get_camera_location()
+        report["view"] = {"eye": [eye.x, eye.y, eye.z]}
         report["sandwichAt"] = [bread.x, bread.y, bread.z]
         # 5. eat it: the knife put down on the worktop with E, the empty hand takes the sandwich and bites
         yield from put_down()
         yield from click_at(None, "the sandwich with the empty hand")
         check("a click with the empty hand takes the sandwich", sw("InHand"), refusal=sw("LastRefusal"))
+        rot = st["pc"].get_control_rotation()
+        st["pc"].set_control_rotation(u.Rotator(roll=0, pitch=-20, yaw=rot.yaw))
+        yield from seconds(st["world"], .3)
         yield from picture("sandwich-in-hand")
         crumbs0 = sw("Crumbs")
         for k in range(c["bites"]):
