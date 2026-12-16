@@ -6,7 +6,7 @@
 // `node tools/unreal-engine/tasks-contract.mjs --check` fails when the web changed.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { SCORE, TASK_POOL, CHORE_SYNC } from '../../src/config.js';
+import { SCORE, TASK_POOL, CHORE_SYNC, TASK_NOTE } from '../../src/config.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
@@ -22,7 +22,7 @@ const definitions = new Function(`return ${tasksJs.slice(tasksJs.indexOf('[', st
 const tasks = definitions.map(d => {
   const reward = SCORE.tasks[d.id];
   if (!reward) throw new Error(`SCORE.tasks has no reward for ${d.id}`);
-  return { id: d.id, title: d.title, hidden: !!d.hidden, hint: d.hint, first: reward.first, again: reward.again,
+  return { id: d.id, title: d.title, hidden: !!d.hidden, discovery: d.discovery ?? null, hint: d.hint, first: reward.first, again: reward.again,
     goals: d.goals.map(g => ({ id: g.id, label: g.label })) };
 });
 
@@ -63,7 +63,18 @@ if (!html.includes(`<h2>📋 ${panel.title}</h2>`) || !html.includes(`<p class="
 for (const text of ['`Dagens uppdrag · ${this.day}`', '` · ${this.selected.length} tillgängliga`', '`Alla uppdrag avklarade · +${this.bonusPoints}`', '`💡 Tips: ${task.hint}`', '✓ Utfört'])
   if (!tasksJs.includes(text)) throw new Error(`src/tasks.js renderUI no longer has ${text}`);
 
-const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, tasks, signals, waiting, shared };
+// #2888: the note on the cup cabinet door's inside (TasksManager.build3DCard, TASK_NOTE: size in m, roll tilt in rad,
+// inset in m off the inner face, height / across as fractions of the door), its first lines, reading it (read(): the hidden
+// tasks without a `discovery` event join the list) and the tips toggle (lunden.taskHints, on unless 'false').
+const NOTE_LINES = ["g.fillText('📋 DAGENS UPPDRAG', 24, 55);", "const added = this.tasks.filter((t) => !t.shown && !t.discovery);",
+  "return v !== null ? v === 'true' : true;", "this.hintsBtn.textContent = this.hints ? 'På' : 'Av';", "if (this.hints && !task.isDone && task.hint) {",
+  "name: 'uppdragslappen',", "blockedText: 'Öppna skåpet',", "verb: 'läsa',"];
+for (const line of NOTE_LINES) if (!tasksJs.includes(line)) throw new Error(`src/tasks.js changed the task note: ${line}`);
+if (!html.includes('<span>Tips:</span>')) throw new Error('index.html #task-note no longer labels the tips button Tips:');
+const note = { ...TASK_NOTE, title: 'DAGENS UPPDRAG', name: 'uppdragslappen', verb: 'läsa', blocked: 'Öppna skåpet', hintsDefault: true,
+  hintsLabel: 'Tips:', hintsOn: 'På', hintsOff: 'Av' };
+
+const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, note, tasks, signals, waiting, shared };
 const output = new URL('./tasks-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

@@ -12,6 +12,11 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
 3. Byt spelare → B (the map restarts as B): B has its own fresh day; → A again: A's record is as it was.
 4. ShiftDay(1): a new day, no goals, three tasks; Counts stay; makeBed again pays 3 (repeat) after a real rest and a
    real E bed making.
+5. #2888, the note in the cup cabinet: it rides on the cabinet door and shows the day's set; shut, E aimed at it reaches the
+   door (real E opens the cabinet); open, real E on the note opens Vardagsuppdrag over the game with the cursor. Reading made
+   the hidden hall task known (not the chicken, which waits for its own discovery); Tips På shows the hints, the button
+   turns them Av (kept when the window opens again from the menu) and back På; Stäng gives the game back. Discover makes
+   the chicken known once; later days may then pick the hidden tasks.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks [-WithRhi for pictures]
 Writes Saved/Tasks2645/result.json (+ tasks-*.png with a GPU); logs LUNDEN_TASKS_TEST_OK.
@@ -35,6 +40,7 @@ FOLDER = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())
 LIBRARY = u.get_default_object(u.load_class(None, "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"))
 PLAYERS = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")
 WINDOW = u.load_class(None, "/Game/Lunden/Tasks/WBP_LundenTasks.WBP_LundenTasks_C")
+TRACE = u.TraceTypeQuery.ECC_VISIBILITY if hasattr(u.TraceTypeQuery, "ECC_VISIBILITY") else u.TraceTypeQuery.TRACE_TYPE_QUERY1
 CONTRACT = json.loads((TESTS.parent / "tasks-contract.json").read_text(encoding="utf-8"))
 SPOTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"]["rest"]["spots"]
 PICK = ["makeBed", "washDish", "snackClean"]
@@ -110,7 +116,8 @@ def run():
             return {"day": str(get("Day")), "selected": [str(x) for x in get("Selected")], "goals": [str(x) for x in get("Goals")],
                     "done": [str(x) for x in get("Done")], "points": {str(k): int(v) for k, v in get("Points").items()},
                     "counts": {str(k): int(v) for k, v in get("Counts").items()},
-                    "bonusDays": {str(k): int(v) for k, v in get("BonusDays").items()}, "bonusPoints": int(get("BonusPoints"))}
+                    "bonusDays": {str(k): int(v) for k, v in get("BonusDays").items()}, "bonusPoints": int(get("BonusPoints")),
+                    "shown": [str(x) for x in get("Shown")], "hintsOff": bool(get("HintsOff"))}
 
         def fix_selection(tasks):
             """Today's selection becomes PICK through Choose (the web picks at random)."""
@@ -224,6 +231,151 @@ def run():
 
         visible = {t["id"] for t in CONTRACT["tasks"] if not t["hidden"]}
 
+        def first_hit(game, pawn, eye, aim):
+            hit = u.SystemLibrary.line_trace_single(game, eye, eye + (aim - eye) * 1.3, TRACE, False, [pawn], u.DrawDebugTrace.NONE, True)
+            if isinstance(hit, tuple):
+                hit = hit[-1] if hit[0] else None
+            fields = hit.to_tuple() if hit else None
+            return fields[9] if fields and fields[0] else None
+
+        def stand_before(game, pc, point, normal, want):
+            """A floor spot in front of `point` (along `normal`) from which the view ray first meets `want`."""
+            pawn = pc.get_controlled_pawn()
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            side = u.Vector(-normal.y, normal.x, 0)
+            tried = []
+            for far in (75, 95, 120):
+                for across in (0, -35, 35, -60, 60):
+                    spot = point + normal * far + side * across
+                    down = u.SystemLibrary.line_trace_single(game, u.Vector(spot.x, spot.y, point.z), u.Vector(spot.x, spot.y, point.z - 260),
+                                                             TRACE, False, [pawn], u.DrawDebugTrace.NONE, True)
+                    if isinstance(down, tuple):
+                        down = down[-1] if down[0] else None
+                    down = down.to_tuple() if down else None
+                    if not down or not down[0]:
+                        tried.append((far, across, "no floor"))
+                        continue
+                    if not pawn.set_actor_location(down[5] + u.Vector(0, 0, half + 3), False, True):
+                        tried.append((far, across, "blocked"))
+                        continue
+                    pawn.character_movement.stop_movement_immediately()
+                    yield from frames(8)
+                    eye = pc.player_camera_manager.get_camera_location()
+                    aim = u.MathLibrary.find_look_at_rotation(eye, point)
+                    pc.set_control_rotation(aim)
+                    yield from frames(4)
+                    hit = first_hit(game, pawn, eye, point)
+                    if hit == want:
+                        return aim
+                    tried.append((far, across, hit.get_actor_label() if hit else None))
+            raise RuntimeError(f"no place in front of {want.get_actor_label()}: {tried}")
+
+        def photo(game, pc, name):
+            if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
+                return
+            output = OUT / name
+            output.unlink(missing_ok=True)
+            u.SystemLibrary.execute_console_command(game, f'HighResShot 1280x720 filename="{output.as_posix()}"', pc)
+            for _ in range(240):
+                if output.is_file() and output.stat().st_size > 1000:
+                    break
+                yield
+            yield from frames(10)
+
+        def tasks_window(game):
+            made = [w for w in u.ObjectIterator(WINDOW) if w.get_world() == game and w.is_in_viewport()]
+            return made[0] if len(made) == 1 else None
+
+        def window_state(w):
+            return {"heading": text(w, "Heading"), "list": text(w, "List"), "hints": text(w, "HintsState"),
+                    "fromNote": bool(w.get_editor_property("FromNote"))}
+
+        def task_note(game, pc, tasks, day):
+            """5. #2888: the note in the cup cabinet, read with real E."""
+            report = result.setdefault("note", {})
+            note = u.GameplayStatics.get_all_actors_with_tag(game, "task-note:note")
+            pick = u.GameplayStatics.get_all_actors_with_tag(game, "task-note:pick")
+            grip = u.GameplayStatics.get_all_actors_with_tag(game, "coffee:cabinet")
+            kitchen = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:coffee")
+            check("one note, pick, cabinet grip and coffee kitchen", len(note) == len(pick) == len(grip) == len(kitchen) == 1,
+                  counts=[len(note), len(pick), len(grip), len(kitchen)])
+            note, pick, grip, kitchen = note[0], pick[0], grip[0], kitchen[0]
+            door = note.get_attach_parent_actor()
+            check("the note rides on the cup cabinet door", door is not None and door == grip.get_attach_parent_actor(),
+                  door=door.get_actor_label() if door else None)
+            yield from wait(game, .8)
+            card = note.get_component_by_class(u.WidgetComponent).get_user_widget_object()
+            lines = {"top": text(card, "Top"), "body": text(card, "Body")}
+            report["card"] = lines
+            check("the card shows the day's set", lines["top"] == day and "Bädda efter vilan · +3   Utfört" in lines["body"]
+                  and lines["body"].count(" · +") == 3, card=lines)
+            pawn = pc.get_controlled_pawn()
+            if kitchen.get_editor_property("CabinetOpen"):
+                raise RuntimeError("the cup cabinet is open at the start")
+            # shut: the note lies behind the door, whose grip takes E
+            centre = note.get_actor_location()
+            aim = yield from stand_before(game, pc, centre, note.get_actor_forward_vector() * -1, grip)
+            yield from press_e(game, pc)
+            yield from frames(6)
+            check("shut: real E at the note opens the cabinet", kitchen.get_editor_property("CabinetOpen")
+                  and tasks_window(game) is None)
+            # open: the note faces the room
+            centre = note.get_actor_location()
+            aim = yield from stand_before(game, pc, centre, note.get_actor_forward_vector(), pick)
+            report["stand"] = str(pawn.get_actor_location())
+            yield from frames(20)
+            yield from photo(game, pc, "tasks-note-open-cabinet.png")
+            pc.set_control_rotation(aim)
+            yield from frames(3)
+            yield from press_e(game, pc)
+            yield from frames(8)
+            w = tasks_window(game)
+            check("open: real E on the note opens Vardagsuppdrag", w is not None)
+            if w is None:
+                return
+            shown = window_state(w)
+            r = record(tasks)
+            report["opened"], report["openedRecord"] = shown, r
+            check("from the note, over the game, with the cursor", shown["fromNote"] and pc.get_editor_property("show_mouse_cursor")
+                  and not u.GameplayStatics.is_game_paused(game), shown=shown)
+            check("reading made the hall task known, not the chicken", "tidyHall" in r["shown"] and "grillChicken" not in r["shown"]
+                  and r["selected"] == PICK, record=r)
+            check("tips På: the hints are shown", shown["hints"] == "På" and shown["list"].count("Tips:") == 2, shown=shown)
+            yield from picture(game, "tasks-note-window.png")
+            w.get_editor_property("HintsButton").get_editor_property("on_clicked").broadcast()
+            yield from frames(3)
+            off = window_state(w)
+            report["off"] = off
+            check("the button turns tips Av", off["hints"] == "Av" and "Tips:" not in off["list"] and record(tasks)["hintsOff"]
+                  and not tasks.call_method("HintsOn"), shown=off)
+            yield from picture(game, "tasks-note-tips-off.png")
+            w.call_method("CloseTasks")
+            yield from frames(3)
+            check("Stäng gives the game back", tasks_window(game) is None and not pc.get_editor_property("show_mouse_cursor"))
+            again = yield from window(game, pc, WINDOW, "Tasks")
+            kept = window_state(again)
+            report["menu"] = kept
+            check("tips Av kept when the window opens from the menu", kept["hints"] == "Av" and "Tips:" not in kept["list"]
+                  and not kept["fromNote"], shown=kept)
+            again.get_editor_property("HintsButton").get_editor_property("on_clicked").broadcast()
+            yield from frames(3)
+            check("and back På", window_state(again)["hints"] == "På" and tasks.call_method("HintsOn"))
+            again.remove_from_parent()
+            component(pc, "BPC_LundenUI_C").get_editor_property("Menu").call_method("Close")
+            yield from frames(2)
+            found = [tasks.call_method("Discover", (x,)) for x in ("grillChicken", "grillChicken", "makeBed", "nothing")]
+            check("Discover makes the chicken known once", found == [True, False, False, False]
+                  and "grillChicken" in record(tasks)["shown"], found=found)
+            picked = []
+            for _ in range(20):
+                tasks.call_method("ShiftDay", (1,))
+                picked.append(record(tasks)["selected"])
+                if any(t in sel for sel in picked for t in ("tidyHall", "grillChicken")):
+                    break
+            report["laterDays"] = picked
+            check("a later day may pick a hidden task once known", any(t in sel for sel in picked for t in ("tidyHall", "grillChicken"))
+                  and all(len(set(sel)) == 3 for sel in picked), days=picked)
+
         # 1. player A: today's selection, a real rest
         game, pc = yield from pawn_in()
         tasks = component(pc, "BPC_LundenTasks_C")
@@ -300,6 +452,8 @@ def run():
         result["A-next-day-window"] = shown
         check("next day window: one of three done", shown["heading"] == f"Dagens uppdrag · {tomorrow}"
               and shown["list"].count("Utfört") == 1 and "Bädda efter vilan · +3" in shown["list"], shown=shown)
+        yield from task_note(game, pc, tasks, tomorrow)
+
         files = sorted(f.name for f in FOLDER.glob("LundenTasks-*.sav"))
         guids = sorted(f"LundenTasks-{x.replace('-', '').upper()}.sav" for x in (first, second))
         check("one tasks slot per player", files == guids, files=files, want=guids)

@@ -31,7 +31,18 @@ Builds under /Game/Lunden/Tasks/:
                      launcher's Shared rows from BPC_LundenSharedRoom: a new `ch <welcomes>` is a new connection, so
                      Hello() says `hi` and re-sends today's own goals; each new `cg rev day task goal mine name` row of
                      today goes to CompleteShared. SetManual/StepShared/SentShared: the PIE test feeds the rows itself.
-  WBP_LundenTasks  the menu's "Vardagsuppdrag" window (ui-extensions.json row Tasks).
+  WBP_LundenTasks  the menu's "Vardagsuppdrag" window (ui-extensions.json row Tasks), also opened by the note (FromNote:
+                   the cursor while it is open, E or Escape give the game back). #2888: "Tips: På/Av" (SetHints), and
+                   showing it reads the list (Read).
+  #2888, the note in the cup cabinet (src/tasks.js build3DCard, read, setHints, discover):
+                   HintsOn() / SetHints(On): lunden.taskHints, kept in the record (HintsOff; a record from before is on).
+                   Read(): reading the list makes the hidden tasks without a discovery event (tidyHall) known (Shown, kept
+                     across days), so a later day's selection may pick them; today's set never changes.
+                   Discover(Id): a hidden task's own discovery (grillChicken: chickenPanRefused / chickenPlaced on the
+                     grill), for the flow that ports it. Card(): the note's lines. Revision: raised by every Store, so the
+                     note redraws only when the record changed.
+  BP_LundenTaskNote / WBP_LundenTaskCard  the note's actor (an interaction listener; E on its use target opens the window
+                   with FromNote) and its paper, placed on the cup cabinet door by build_task_note.py.
 Titles, goals, hints, rewards, the bonus, Active and the ported signals come from tools/unreal-engine/tasks-contract.json
 (src/tasks.js, src/config.js, index.html). The bed lie spots come from measurements.json spawn.rest.
 """
@@ -45,6 +56,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
 import fish_quest  # #2699
+import build_task_note as note_place  # #2888
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from build_network_peers import split, string_eq
@@ -71,13 +83,17 @@ STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
            "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
-           "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared") + fish_quest.METHODS
+           "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared", "Read", "Discover", "HintsOn",
+           "SetHints", "Card") + fish_quest.METHODS
 SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
 BEDS = ("furn_bed_", "furn_bunk_", "furn_daybed_")  # src/bedcare.js: the movable pieces with bedCareCount
 INK = u.LinearColor(.05, .09, .12, 1)
+HINT_ON = "(R=0.330000,G=0.580000,B=1.000000,A=1.000000)"  # the web's .hints-toggle button.on #2a7ad2, lightened: it tints the button's grey (*assumption*)
+HINT_OFF = "(R=1.000000,G=0.950000,B=0.820000,A=1.000000)"  # its off colour #f0ebd8 (*assumption*, as above)
 SEP = " · "
+NOTE_REDRAW_SECONDS = 0.5  # how often the note looks at the record's revision (*assumption*; the web redraws on change)
 
 
 def bed_items(m):
@@ -135,7 +151,8 @@ def create_save():
     # (#2646: Shared, today's goals of other players, so a record from before keeps every goal its own, as the web leaves
     # `own` out while every goal is ours; HelperKey, the room's key for this player, lunden.helperKey)
     pp.variables(bp, {"Day": pp.STRING, "Selected": STRINGS, "Goals": STRINGS, "Done": STRINGS, "Points": COUNTS,
-                      "Counts": COUNTS, "BonusDays": COUNTS, "BonusPoints": pp.INT, "Shared": STRINGS, "HelperKey": pp.STRING})
+                      "Counts": COUNTS, "BonusDays": COUNTS, "BonusPoints": pp.INT, "Shared": STRINGS, "HelperKey": pp.STRING,
+                      "HintsOff": pp.BOOL, "Shown": STRINGS})  # (#2888: the tips toggle and the hidden tasks made known)
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -172,6 +189,7 @@ def component_functions(bp, save_class):
     g.ret(Tasks=loaded)
 
     g, p = pp.function(bp, "Store", [("Tasks", ref)])
+    g.set("Revision", g.op("Add_IntInt", A=g.get("Revision"), B=1))  # (#2888: the note redraws when it changes)
     slot = g.node_of(ME + "Slot")
     g.branch(pp.out(slot, "Valid"))
     g.run(GAME + "SaveGameToSlot", SaveGameObject=p["Tasks"], SlotName=pp.out(slot, "Slot"), UserIndex=0)
@@ -186,7 +204,8 @@ def component_functions(bp, save_class):
     g.run(A + "Array_Clear", TargetArray=g.get("Pool"))
     task, index, done = g.loop(g.get("TaskIds"))
     after = g.fork(done, 500)
-    g.branch(g.op("Not_PreBool", A=g.item(g.get("TaskHidden"), index)))
+    # (#2888: a hidden task joins once it is known, TasksManager.available: shown)
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("TaskHidden"), index)), B=has(g, field(g, "Shown", t), task)))
     g.run(A + "Array_Add", TargetArray=g.get("Pool"), NewItem=task)
     g = after
     last = g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Pool")), B=1)
@@ -422,7 +441,7 @@ def component_functions(bp, save_class):
     lset(g, "Text", cat(g, lget(g, "Text"), box, g.item(g.get("GoalLabels"), j), "\n"))
     g = card_end
     hint = g.op("SelectString", A="", B=cat(g, "   Tips: ", g.item(g.get("TaskHints"), i), "\n"),
-                bPickA=has(g, field(g, "Done", tasks(g)), picked))
+                bPickA=g.op("BooleanOR", A=has(g, field(g, "Done", tasks(g)), picked), B=field(g, "HintsOff", tasks(g))))
     lset(g, "Text", cat(g, lget(g, "Text"), hint, "\n"))
     g = after
     t = tasks(g)
@@ -433,6 +452,8 @@ def component_functions(bp, save_class):
     line = g.op("SelectString", A=cat(g, "Alla uppdrag avklarade", SEP, "+", num(g, pp.out(bonus, "Value"))), B="",
                 bPickA=pp.out(bonus, "ReturnValue"))
     g.ret(Heading=cat(g, "Dagens uppdrag", SEP, field(g, "Day", t), fewer), Bonus=line, Body=lget(g, "Text"))
+
+    note_functions(g, bp, sg, ref, field, tasks)
 
     # src/bedcare.js rest.onBegin: lying down in a bed rumples it, which completes makeBed.rest
     g, _ = pp.function(bp, "Watch")
@@ -467,7 +488,7 @@ def component_functions(bp, save_class):
     after = g.fork(done, 600)
     i = g.pure(A + "Array_Find", TargetArray=g.get("TaskIds"), ItemToFind=wanted)
     g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
-    g.branch(g.op("Not_PreBool", A=g.item(g.get("TaskHidden"), i)))
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("TaskHidden"), i)), B=has(g, field(g, "Shown", tasks(g)), wanted)))
     g.branch(g.op("Less_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Pool")), B=g.get("Active")))
     g.run(A + "Array_AddUnique", TargetArray=g.get("Pool"), NewItem=wanted)
     g = after
@@ -484,6 +505,80 @@ def component_functions(bp, save_class):
     g.run(ME + "Start")
 
 
+def note_functions(g, bp, sg, ref, field, tasks):
+    """#2888: reading the list, a hidden task's discovery, the tips toggle and the note's lines."""
+    # TasksManager.read: the hidden tasks without a discovery event join the known ones (kept across days)
+    g, _ = pp.function(bp, "Read", outputs=[("Added", pp.INT)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    local(g, "Count", pp.INT, "0")
+    task, i, done = g.loop(g.get("TaskIds"))
+    after = g.fork(done, 700)
+    g.branch(g.item(g.get("TaskHidden"), i))
+    g.branch(g.pure(S + "IsEmpty", InString=g.item(g.get("TaskDiscovery"), i)))
+    g.branch(g.op("Not_PreBool", A=has(g, field(g, "Shown", tasks(g)), task)))
+    g.run(A + "Array_Add", TargetArray=field(g, "Shown", tasks(g)), NewItem=task)
+    lset(g, "Count", g.op("Add_IntInt", A=lget(g, "Count"), B=1))
+    g = after
+    none = g.branch(g.op("Greater_IntInt", A=lget(g, "Count"), B=0))
+    g.run(ME + "Store", Tasks=tasks(g))
+    g.ret(Added=lget(g, "Count"))
+    g.fork(none, 900).ret(Added=0)
+
+    # TasksManager.discover(id): one hidden task made known by its own event
+    g, p = pp.function(bp, "Discover", [("Id", pp.STRING)], [("Changed", pp.BOOL)])
+    i = g.pure(A + "Array_Find", TargetArray=g.get("TaskIds"), ItemToFind=p["Id"])
+    g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
+    g.branch(g.item(g.get("TaskHidden"), i))
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    g.branch(g.op("Not_PreBool", A=has(g, field(g, "Shown", tasks(g)), p["Id"])))
+    g.run(A + "Array_Add", TargetArray=field(g, "Shown", tasks(g)), NewItem=p["Id"])
+    g.run(ME + "Store", Tasks=tasks(g))
+    g.ret(Changed=True)
+
+    # lunden.taskHints (loadHints: on unless 'false'), per player as playerLocalStorage
+    g, _ = pp.function(bp, "HintsOn", outputs=[("On", pp.BOOL)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    g.ret(On=g.op("Not_PreBool", A=field(g, "HintsOff", tasks(g))))
+
+    g, p = pp.function(bp, "SetHints", [("On", pp.BOOL)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    g.set("HintsOff", g.op("Not_PreBool", A=p["On"]), sg, tasks(g))
+    g.run(ME + "Store", Tasks=tasks(g))
+
+    # build3DCard's drawCard: the day (or the bonus line), then each task (title · +points, Utfört) and its goals
+    g, _ = pp.function(bp, "Card", outputs=[("Top", pp.STRING), ("Body", pp.STRING)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    local(g, "Text", pp.STRING, "")
+    picked, i, done = g.loop(g.get("TaskIds"))
+    after = g.fork(done, 1800)
+    g.branch(has(g, field(g, "Selected", tasks(g)), picked))
+    finished = has(g, field(g, "Done", tasks(g)), picked)
+    count = found(g, field(g, "Counts", tasks(g)), picked)
+    due = g.op("SelectInt", A=g.item(g.get("TaskAgain"), i), B=g.item(g.get("TaskFirst"), i),
+               bPickA=g.op("Greater_IntInt", A=count, B=0))
+    points = g.op("SelectInt", A=found(g, field(g, "Points", tasks(g)), picked), B=due, bPickA=finished)
+    badge = g.op("SelectString", A="   Utfört", B="", bPickA=finished)
+    lset(g, "Text", cat(g, lget(g, "Text"), g.item(g.get("TaskTitles"), i), SEP, "+", num(g, points), badge, "\n"))
+    goal, j, inner = g.loop(g.get("GoalKeys"))
+    card_end = g.fork(inner, 900)
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("GoalTasks"), j), B=picked))
+    box = g.op("SelectString", A="[x] ", B="[  ] ", bPickA=has(g, field(g, "Goals", tasks(g)), goal))
+    lset(g, "Text", cat(g, lget(g, "Text"), box, g.item(g.get("GoalLabels"), j), "\n"))
+    g = card_end
+    lset(g, "Text", cat(g, lget(g, "Text"), "\n"))
+    g = after
+    t = tasks(g)
+    bonus = g.node_of(MAP + "Map_Find", TargetMap=field(g, "BonusDays", t), Key=field(g, "Day", t))
+    top = g.op("SelectString", A=cat(g, "Alla uppdrag avklarade", SEP, "+", num(g, pp.out(bonus, "Value"))), B=field(g, "Day", t),
+               bPickA=pp.out(bonus, "ReturnValue"))
+    g.ret(Top=top, Body=lget(g, "Text"))
+
+
 def build_component(save_class, contract, beds, quest):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"TaskIds": STRINGS, "TaskTitles": STRINGS, "TaskHints": STRINGS, "TaskHidden": pp.array(pp.BOOL),
@@ -493,7 +588,7 @@ def build_component(save_class, contract, beds, quest):
                       "DayOffset": pp.INT, "LastSpot": pp.INT,
                       "Room": pp.BP.get_object_reference_type(u.load_class(None, RC)), "RoomSeen": pp.STRING,
                       "SeenRev": pp.INT, "TopRev": pp.INT, "Live": pp.BOOL, "Manual": pp.BOOL, "SentShared": STRINGS,
-                      "HelpedBy": STRINGS})
+                      "HelpedBy": STRINGS, "TaskDiscovery": STRINGS, "Revision": pp.INT})
     component_functions(bp, save_class)
     pp.compiled(bp)
     tasks = contract["tasks"]
@@ -502,6 +597,7 @@ def build_component(save_class, contract, beds, quest):
     defaults = u.get_default_object(bp.generated_class())
     for key, value in (("TaskIds", [t["id"] for t in tasks]), ("TaskTitles", [t["title"] for t in tasks]),
                        ("TaskHints", [t["hint"] for t in tasks]), ("TaskHidden", [t["hidden"] for t in tasks]),
+                       ("TaskDiscovery", [t["discovery"] or "" for t in tasks]),
                        ("TaskFirst", [t["first"] for t in tasks]), ("TaskAgain", [t["again"] for t in tasks]),
                        ("GoalKeys", [f"{task}.{g['id']}" for task, g in goals]), ("GoalTasks", [task for task, _ in goals]),
                        ("GoalLabels", [g["label"] for _, g in goals]), ("Active", contract["active"]),
@@ -512,7 +608,7 @@ def build_component(save_class, contract, beds, quest):
     return bp
 
 
-def build_widget(panel):
+def build_widget(panel, note):
     bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
 
     def add(cls, key, parent=""):
@@ -540,6 +636,11 @@ def build_widget(panel):
             block.set_editor_property("auto_wrap_text", True)
         return holder if live else block
 
+    if u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root") and \
+            not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "HintsButton"):
+        # (a widget tree cannot be cleared from Python: an older window is deleted first, then this builds it anew)
+        raise RuntimeError("WBP_LundenTasks predates the tips button (#2888): delete Content/Lunden/Tasks/WBP_LundenTasks.uasset "
+                           "and run build_tasks.py again")
     if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root"):
         add(u.CanvasPanel, "Root")
         dim = add(u.Image, "Dim", "Root")
@@ -561,7 +662,14 @@ def build_widget(panel):
         add(u.VerticalBox, "Body", "Size")
         pad(text("Title", "Body", panel["title"], 27, bold=True), 0, 0, 0, 6)
         pad(text("Intro", "Body", panel["intro"], 15), 0, 0, 0, 4)
-        pad(text("Hints", "Body", "Tips: På", 15, bold=True), 0, 0, 0, 10)
+        # #2888: the web's hints-toggle row, "Tips:" and its På / Av button
+        row = add(u.HorizontalBox, "HintsRow", "Body")
+        pad(row, 0, 0, 0, 10)
+        label = text("HintsLabel", "HintsRow", note["hintsLabel"], 15, bold=True)
+        label.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+        pad(label, 0, 0, 8, 0)
+        add(u.Button, "HintsButton", "HintsRow")
+        text("HintsState", "HintsButton", note["hintsOn"], 15, bold=True, live=True)
         pad(text("Heading", "Body", "", 16, bold=True, live=True), 0, 0, 0, 2)
         pad(text("Bonus", "Body", "", 16, bold=True, live=True), 0, 0, 0, 8)
         scroll = add(u.ScrollBox, "ListScroll", "Body")
@@ -576,16 +684,44 @@ def build_widget(panel):
 
     editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
     editor.remove_nodes(list(editor.list_all_nodes()))
-    for method in ("OnPreviewKeyDown", "ShowTasks"):
+    for method in ("OnPreviewKeyDown", "ShowTasks", "CloseTasks", "ToggleHints"):
         if pp.BP.find_graph(bp, method):
             pp.BP.remove_function_graph(bp, method)
+    pp.variables(bp, {"FromNote": pp.BOOL})  # (#2888: opened by the note in the cup cabinet, not from the menu)
+
+    def component_of(g):
+        pc = g.pure(UMG + "Widget:GetOwningPlayer")
+        return pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT)), COMPONENT)
+
+    def show(g, key, words):
+        block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
+        g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
+
     g, _ = pp.function(bp, "ShowTasks")
-    pc = g.pure(UMG + "Widget:GetOwningPlayer")
-    tasks = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT)), COMPONENT)
+    tasks = component_of(g)
+    g.run(ME + "Read", tasks)  # (#2888: TasksManager.showUI reads the list: the hidden hall task becomes known)
     view = g.node_of(ME + "Describe", tasks)
     for key, pin in (("Heading", "Heading"), ("Bonus", "Bonus"), ("List", "Body")):
-        block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
-        g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=pp.out(view, pin)))
+        show(g, key, pp.out(view, pin))
+    # the tips button: På (blue, as the web's .on) or Av (the paper's own button colour)
+    on = g.pure(ME + "HintsOn", tasks, result="On")
+    show(g, "HintsState", g.op("SelectString", A=note["hintsOn"], B=note["hintsOff"], bPickA=on))
+    g.run(UMG + "Button:SetBackgroundColor", g.get("HintsButton"),
+          InBackgroundColor=g.op("SelectColor", A=HINT_ON, B=HINT_OFF, bPickA=on))
+
+    g, _ = pp.function(bp, "ToggleHints")
+    tasks = component_of(g)
+    g.run(ME + "SetHints", tasks, On=g.op("Not_PreBool", A=g.pure(ME + "HintsOn", tasks, result="On")))
+    g.run(WME + "ShowTasks")
+
+    # Stäng / Escape / E: from the note, the game gets its input back (from the menu, the menu is still open)
+    g, _ = pp.function(bp, "CloseTasks")
+    menu = g.branch(g.get("FromNote"))
+    pc = g.pure(UMG + "Widget:GetOwningPlayer")
+    g.run(UMG + "WidgetBlueprintLibrary:SetInputMode_GameOnly", PlayerController=pc, bFlushInput=True)
+    g.set("bShowMouseCursor", False, "/Script/Engine.PlayerController", pc)
+    g.run(UMG + "Widget:RemoveFromParent")
+    g.fork(menu, 300).run(UMG + "Widget:RemoveFromParent")
 
     events = pp.events(bp)
     pp.event(events, bp, "AddEvent|EventConstruct", "Construct", 0)
@@ -597,7 +733,26 @@ def build_widget(panel):
     pp.link(button, pp.inp(node, "self"))
     handler, = [n for n in events.g.list_all_nodes()
                 if n.get_name() not in before and n.get_class().get_name() == "K2Node_CustomEvent"]
-    events.fork(pp.out(handler, "then"), 400).run(UMG + "Widget:RemoveFromParent")
+    events.fork(pp.out(handler, "then"), 400).run(WME + "CloseTasks")
+    pp.BP.compile_blueprint(bp)  # (each handler gets its own name)
+    hints = events.get("HintsButton")
+    action = next(str(c) for c in events.g.list_available_nodes([hints]) if str(c).endswith("|AssignOnClicked"))
+    before = {n.get_name() for n in events.g.list_all_nodes()}
+    node = events.g.create_node_from_name(action, u.Vector2D(events.x, 0), [hints])
+    events.step(node)
+    pp.link(hints, pp.inp(node, "self"))
+    handler, = [n for n in events.g.list_all_nodes()
+                if n.get_name() not in before and n.get_class().get_name() == "K2Node_CustomEvent"]
+    events.fork(pp.out(handler, "then"), 700).run(WME + "ToggleHints")
+    # (#2888: opened by the note, the window takes the mouse and the keys, as the web frees the pointer)
+    played = events.branch(events.get("FromNote"))
+    pc = events.pure(UMG + "Widget:GetOwningPlayer")
+    events.run(UMG + "WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=pc, InWidgetToFocus=button,
+               InMouseLockMode="DoNotLock", bFlushInput=True)
+    events.set("bShowMouseCursor", True, "/Script/Engine.PlayerController", pc)
+    after = events.named("Utilities|FlowControl|Sequence")
+    events.step(after, exec_out="then_0")
+    pp.link(played, pp.inp(after, "execute"))
     events.run(UMG + "Widget:SetKeyboardFocus", button)
     events.run(WME + "ShowTasks")
 
@@ -606,10 +761,167 @@ def build_widget(panel):
     editor.remove_nodes([n for n in editor.list_all_nodes() if n != start])
     g = pp.Graph(editor, pp.out(start, "then"), bp)
     key = g.pure("KismetInputLibrary:GetKey", Input=pp.out(start, "InKeyEvent"))
-    other = g.fork(g.branch(g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key, B="Escape")), 450)
-    g.run(UMG + "Widget:RemoveFromParent")
+    # (#2888: E closes as on the web's note, Escape as before; a held E's repeats do not close what it just opened)
+    first = g.op("Not_PreBool", A=g.pure("KismetInputLibrary:InputEvent_IsRepeat", Input=pp.out(start, "InKeyEvent")))
+    close = g.op("BooleanOR", A=g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key, B="Escape"),
+                 B=g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key, B="E"))
+    other = g.fork(g.branch(g.op("BooleanAND", A=close, B=first)), 450)
+    g.run(WME + "CloseTasks")
     g.ret(ReturnValue=g.pure(UMG + "WidgetBlueprintLibrary:Handled"))
     other.ret(ReturnValue=other.pure(UMG + "WidgetBlueprintLibrary:Unhandled"))
+    pp.compiled(bp)
+    return bp
+
+
+def subobjects(bp, tree):
+    """SCS components {name: (class, parent name or None)}; returns their templates (as build_todo_notes.components)."""
+    subsystem = u.get_engine_subsystem(u.SubobjectDataSubsystem)
+    lib = u.SubobjectDataBlueprintFunctionLibrary
+    handles = subsystem.k2_gather_subobject_data_for_blueprint(bp)
+    by_name = {}
+    for handle in handles:
+        data = subsystem.k2_find_subobject_data_from_handle(handle)
+        if data is not None:
+            by_name[str(lib.get_variable_name(data))] = handle
+    root = by_name.get("DefaultSceneRoot", handles[0])
+    templates = {}
+    for name, (cls, parent) in tree.items():
+        handle = by_name.get(name)
+        if handle is None:
+            params = u.AddNewSubobjectParams(parent_handle=by_name[parent] if parent else root, new_class=cls, blueprint_context=bp)
+            handle, reason = subsystem.add_new_subobject(params)
+            if not lib.is_handle_valid(handle):
+                raise RuntimeError(f"Could not add {name} to {bp.get_name()}: {reason}")
+            if not subsystem.rename_subobject(handle, u.Text(name)):
+                raise RuntimeError(f"Could not name the component {name}")
+            by_name[name] = handle
+        templates[name] = lib.get_object(subsystem.k2_find_subobject_data_from_handle(handle))
+    return templates
+
+
+def build_card(note):
+    """#2888: WBP_LundenTaskCard, the note's paper (build3DCard's canvas): the title, the day or bonus line, the tasks."""
+    bp = ensure_asset(note_place.CARD, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+
+    def add(cls, key, parent=""):
+        widget = u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
+        if not widget:
+            raise RuntimeError("Could not create " + key)
+        return widget
+
+    def text(key, parent, words, size, bold):
+        holder = add(u.InvalidationBox, key, parent)
+        holder.set_editor_property("can_cache", False)
+        block = add(u.TextBlock, key + "Text", key)
+        block.set_text(u.Text(words))
+        font = block.get_editor_property("font")
+        font.set_editor_property("size", size)
+        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
+        block.set_editor_property("font", font)
+        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=INK))
+        block.set_editor_property("auto_wrap_text", True)
+        return holder
+
+    if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root"):
+        add(u.SizeBox, "Root")
+        root = u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root")
+        root.set_width_override(note_place.CARD_PX[0])
+        root.set_height_override(note_place.CARD_PX[1])
+        paper = add(u.Border, "Paper", "Root")
+        paper.set_brush_color(u.LinearColor(1, .992, .941, 1))  # #fffdf0, drawCard's fill
+        paper.set_padding(u.Margin(24, 18, 24, 18))
+        add(u.VerticalBox, "Lines", "Paper")
+        text("Title", "Lines", note["title"], 27, True).get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 2))
+        text("Top", "Lines", "", 15, False).get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 10))
+        text("Body", "Lines", "", 16, False)
+    for method in ("Show",):
+        if pp.BP.find_graph(bp, method):
+            pp.BP.remove_function_graph(bp, method)
+    g, p = pp.function(bp, "Show", [("Top", pp.STRING), ("Body", pp.STRING)])
+    for key in ("Top", "Body"):
+        block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
+        g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p[key]))
+    pp.compiled(bp)
+    return bp
+
+
+def build_note(card, note):
+    """#2888: BP_LundenTaskNote, the paper on the cup cabinet door; E on its use target opens the window (FromNote)."""
+    from build_interaction import LISTENER
+    path = note_place.ACTOR
+    old = pp.ASSETS.load_asset(path) if pp.ASSETS.does_asset_exist(path) else None
+    if old:
+        bp = old
+        editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        editor.remove_nodes(list(editor.list_all_nodes()))
+        for name in ("Redraw", "OpenTasks"):
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+    else:
+        bp = new_blueprint(path, u.load_class(None, pp.class_path(LISTENER)))
+    paper = subobjects(bp, {"Paper": (u.WidgetComponent, None)})["Paper"]
+    card_cls = card.generated_class()
+    paper.set_editor_property("widget_class", card_cls)
+    paper.set_editor_property("space", u.WidgetSpace.WORLD)
+    paper.set_editor_property("draw_size", u.IntPoint(*note_place.CARD_PX))
+    paper.set_editor_property("pivot", u.Vector2D(.5, .5))
+    scale = 100 * note["w"] / note_place.CARD_PX[0]  # TASK_NOTE.w; the height follows the card's pixels
+    paper.set_editor_property("relative_scale3d", u.Vector(1, scale, scale))
+    paper.set_collision_profile_name("NoCollision")
+    paper.set_editor_property("cast_shadow", False)
+    pp.variables(bp, {"Seen": pp.INT})
+    me = pp.class_path(path) + ":"
+    cp = pp.class_path(note_place.CARD)
+    wp = pp.class_path(WIDGET)
+
+    # Redraw(): the card follows the active player's record (only when it changed: BPC_LundenTasks.Revision)
+    g, _ = pp.function(bp, "Redraw")
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure(SYS + "IsValid", Object=pc))
+    tasks = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT)), COMPONENT)
+    revision = g.get("Revision", pp.class_path(COMPONENT), tasks)
+    g.branch(g.op("NotEqual_IntInt", A=revision, B=g.get("Seen")))
+    lines = g.node_of(ME + "Card", tasks)
+    g.set("Seen", g.get("Revision", pp.class_path(COMPONENT), tasks))  # (Card may have started the day: its new revision)
+    shown = g.pure(UMG + "WidgetComponent:GetUserWidgetObject", target=g.get("Paper"))
+    view = g.cast(shown, ["CastToUserWidget"], u.UserWidget.static_class(), card_cls)
+    g.run(cp + ":Show", view, Top=pp.out(lines, "Top"), Body=pp.out(lines, "Body"))
+
+    # OpenTasks(): the window over the game, as the web's showTaskNote (only while nothing else holds the cursor)
+    g, _ = pp.function(bp, "OpenTasks")
+    player = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure(SYS + "IsValid", Object=player))
+    g.branch(g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", player)))
+    g.branch(g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")))
+    made = g.named("UserInterface|CreateWidget")
+    pp.feed(made, "Class", wp)
+    pp.feed(made, "OwningPlayer", player)
+    g.step(made)
+    view = pp.out(made, "ReturnValue")
+    g.branch(g.pure(SYS + "IsValid", Object=view))
+    typed = g.cast(view, ["CastToUserWidget"], u.UserWidget.static_class(), u.load_class(None, wp))
+    g.set("FromNote", True, owner=wp, target=typed)
+    g.run(UMG + "UserWidget:AddToViewport", typed, ZOrder=8)
+
+    event = "OnInteractableChanged"
+    pp.BP.compile_blueprint(bp)
+    graph = (pp.GRAPH.get_graph_editor_by_name(bp, event) if event in {str(n) for n in pp.BP.list_graph_names(bp)}
+             else pp.GRAPH.get_graph_editor(pp.BP.add_function_override(bp, event)))
+    entry = next(node for node in graph.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
+    graph.remove_nodes([node for node in graph.list_all_nodes() if node != entry])
+    g = pp.Graph(graph, pp.out(entry, "then"), bp)
+    source = pp.out(entry, "Source")
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=pp.out(entry, "Id"), B=note_place.USE))
+    g.branch(g.pure(SYS + "IsValid", Object=source))
+    g.branch(g.pure("Actor:ActorHasTag", source, Tag=note_place.TAG + ":use"))
+    g.run(me + "OpenTasks")
+
+    g = pp.events(bp)
+    pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    g.run("PrimitiveComponent:SetCollisionEnabled", g.get("Paper"), NewType="NoCollision")
+    g.set("Seen", -1)
+    g.run(me + "Redraw")
+    g.run(SYS + "K2_SetTimer", FunctionName="Redraw", Time=NOTE_REDRAW_SECONDS, bLooping=True, bMaxOncePerFrame=True)
     pp.compiled(bp)
     return bp
 
@@ -623,10 +935,10 @@ def main(argv):
         raise RuntimeError("Invalid tasks contract")
     quest = fish_quest.contract()  # #2699
     digest = hashlib.sha256(json.dumps({"beds": beds, "contract": contract, "quest": quest}, sort_keys=True).encode())
-    for name in ("build_tasks.py", "bestiary_store.py", "fish_quest.py"):
+    for name in ("build_tasks.py", "bestiary_store.py", "fish_quest.py", "build_task_note.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
-    paths = (SAVE, COMPONENT, WIDGET)
+    paths = (SAVE, COMPONENT, WIDGET, note_place.CARD, note_place.ACTOR)
     present = all(pp.ASSETS.does_asset_exist(p) for p in paths)
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
     if stored == stamp and "--force" not in argv:
@@ -642,8 +954,12 @@ def main(argv):
         bp = build_component(save_class, contract, beds, quest)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
-        widget = build_widget(contract["panel"])
+        widget = build_widget(contract["panel"], contract["note"])
         save(widget)
+        card = build_card(contract["note"])
+        save(card)
+        note = build_note(card, contract["note"])
+        save(note)
     u.log(f"LUNDEN_TASKS_OK {len(contract['tasks'])} tasks {len(contract['signals'])} signals beds {len(beds)} {stamp[:16]}")
 
 
