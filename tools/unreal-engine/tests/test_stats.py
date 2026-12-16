@@ -8,7 +8,7 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    (UE 5.8.4: it cannot, result.json says so in sharedRoom).
    #2876: moved into the flat's Entréplan (a teleport counts no metres), A walks forward with movement input: the steps
    are the metres over the walking stride (footsteps()), and the time in the flat grows while time outdoors does not.
-   Moving to Övre plan and back counts two stair trips. A rest begun on the sofa counts `sat`, on a bed's lie spot
+   Moving to Övre plan and back counts two stair trips (a rest that glides over a level counts its trips too). A rest begun on the sofa counts `sat`, on a bed's lie spot
    `lay`, on a playground swing nothing. The window "Statistik" from the pause menu shows the rows (Steg with its
    metres, Trappturer, Tid i lägenheten, Satt ner, Lagt sig; no Tvättat händerna or Vardagsuppdrag klara at zero)
    and "0 av 40 medaljer".
@@ -231,10 +231,13 @@ def run():
         yield from place(*HALL, 0)
         c3 = yield from flush()
         check("up and down count two stair trips", c3.get("stairs", 0) - c2.get("stairs", 0) == 2, counters=c3)
-        outside = stats.get_editor_property("PendingSeconds")
+        def at_home():  # the slot's seconds and the ones the next Flush writes (its 2 s timer runs meanwhile)
+            return counters(stats)[0].get("seconds", 0) + stats.get_editor_property("PendingSeconds")
+
+        outside = at_home()
         pawn.set_actor_location(u.Vector(287.5, -1200, half), False, True)  # START, out on the street
         yield from wait(90)
-        check("no time counted outdoors", abs(stats.get_editor_property("PendingSeconds") - outside) < 0.05)
+        check("no time counted outdoors", abs(at_home() - outside) < 0.05, before=outside, after=at_home())
         check("leaving the flat is no stair trip", counters(stats)[0].get("stairs", 0) == c3.get("stairs", 0))
         rest = component(pawn, "BPC_LundenRest_C")
         names, lies = list(rest.get_editor_property("SpotName")), list(rest.get_editor_property("SpotLie"))
@@ -260,7 +263,7 @@ def run():
         seconds = c.get("seconds", 0)
         clock = f"{seconds // 60}:{seconds % 60:02d}"
         check("A's window: the #2876 rows", f"Steg   {c.get('steps', 0)}  ·  {c.get('metres', 0)} m" in rows
-              and "Trappturer   2" in rows and "Satt ner   1" in rows and "Lagt sig   1" in rows
+              and f"Trappturer   {c.get('stairs', 0)}" in rows and "Satt ner   1" in rows and "Lagt sig   1" in rows
               and f"Tid i lägenheten   {clock}" in rows and "Tvättat händerna" not in rows
               and "Vardagsuppdrag klara" not in rows, rows=rows, clock=clock)
         check("A's window medals", count == "0 av 40 medaljer" and "Dörrvakt  ·  Låst" in medals
