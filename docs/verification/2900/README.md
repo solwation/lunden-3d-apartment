@@ -17,4 +17,5 @@ tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT docs/verificati
 
 Visible differences: the web's crumbs and dust are drawn textures (crust-brown and pale bits; a grey bunny with threads),
 Unreal draws them from engine material nodes (noise speckles; a soft dark disc), so the crumbs are finer and paler and the
-dust has no threads.
+dust has no threads. In this run the dust spot fell on the bathroom's dark tiles, where it is hard to see in both
+pictures; the floor crumbs in `unreal-vacuum-before.png` show a floor spot drawn over the 1.7 cm floor finish.
