@@ -301,31 +301,37 @@ def timed(bp, me):
     g, p = pp.function(bp, "TickAction", [("Delta", pp.REAL)])
     g.branch(g.op("NotEqual_IntInt", A=g.get("Action"), B=0))
     g.set("ActionT", g.op("Add_DoubleDouble", A=g.get("ActionT"), B=p["Delta"]))
-    cracking = g.op("EqualEqual_IntInt", A=g.get("Action"), B=CRACK)
-    thing = g.op("SelectObject", A=g.get("RawEgg"), B=g.get("Egg"), bSelectA=cracking)
-    held = g.branch(same(g, g.pure("Actor:GetAttachParentActor", target=thing), camera(g)))
-    seconds = g.op("SelectFloat", A=g.get("CrackSeconds"), B=g.get("EatSeconds"), bPickA=cracking)
-    k = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.get("ActionT"), B=seconds), Min=0, Max=1)
+    eating = g.branch(g.op("EqualEqual_IntInt", A=g.get("Action"), B=CRACK))
+
+    def progress(h, thing, seconds):
+        """Continues while `thing` is still in the hand (else the action stops); returns k = 0..1."""
+        gone = h.branch(same(h, h.pure("Actor:GetAttachParentActor", target=h.get(thing)), camera(h)))
+        h.fork(gone, h.y + 200).set("Action", 0)
+        return h.op("FClamp", Value=h.op("Divide_DoubleDouble", A=h.get("ActionT"), B=h.get(seconds)), Min=0, Max=1)
+
+    def place(h, thing, offset):
+        h.run("Actor:K2_SetActorRelativeLocation", target=h.get(thing), NewRelativeLocation=h.op(
+            "Add_VectorVector", A=h.get("ActionBase"), B=offset), bSweep=False, bTeleport=True)
+
+    # the crack: the raw egg bobs twice (3.5 cm), then CrackEgg
+    k = progress(g, "RawEgg", "CrackSeconds")
     bob = g.op("Multiply_DoubleDouble", A=3.5, B=g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=12.566370614359172)))
-    a = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=3.141592653589793))
-    # three.js camera space (x right, y up, z back) -> the camera's Unreal frame (X ahead, Y right, Z up): -0.12, .13, .2 m
-    mouth = g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=a, B=-20), Y=g.op("Multiply_DoubleDouble", A=a, B=-12),
-                 Z=g.op("Multiply_DoubleDouble", A=a, B=13))
-    offset = g.op("SelectVector", A=g.op("MakeVector", X=0, Y=0, Z=bob), B=mouth, bPickA=cracking)
-    g.run("Actor:K2_SetActorRelativeLocation", target=thing, NewRelativeLocation=g.op("Add_VectorVector", A=g.get("ActionBase"), B=offset),
-          bSweep=False, bTeleport=True)
-    half = g.branch(both(g, g.op("Not_PreBool", A=cracking), g.op("Not_PreBool", A=g.get("Bit")),
-                         g.op("GreaterEqual_DoubleDouble", A=k, B=0.5)))
-    g.run(me + ":BiteEgg")
-    join(g, g.exec, half)
-    g.branch(both(g, g.op("NotEqual_IntInt", A=g.get("Action"), B=0), g.op("GreaterEqual_DoubleDouble", A=k, B=1)))
-    done = g.branch(cracking)
+    place(g, "RawEgg", g.op("MakeVector", X=0, Y=0, Z=bob))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=k, B=1))
     g.run(me + ":CrackEgg")
-    e = g.fork(done, 400)
+    # the bite: to the mouth and back; three.js camera space (x right, y up, z back) -> the camera's Unreal frame (X ahead,
+    # Y right, Z up): -0.12, .13, .2 m at the top
+    e = g.fork(eating, 600)
+    k = progress(e, "Egg", "EatSeconds")
+    a = e.op("Sin", A=e.op("Multiply_DoubleDouble", A=k, B=3.141592653589793))
+    place(e, "Egg", e.op("MakeVector", X=e.op("Multiply_DoubleDouble", A=a, B=-20), Y=e.op("Multiply_DoubleDouble", A=a, B=-12),
+                         Z=e.op("Multiply_DoubleDouble", A=a, B=13)))
+    half = e.branch(both(e, e.op("Not_PreBool", A=e.get("Bit")), e.op("GreaterEqual_DoubleDouble", A=k, B=0.5)))
+    e.run(me + ":BiteEgg")
+    join(e, e.exec, half)
+    e.branch(both(e, e.op("NotEqual_IntInt", A=e.get("Action"), B=0), e.op("GreaterEqual_DoubleDouble", A=k, B=1)))
     e.set("Action", 0)
-    e.run("Actor:K2_SetActorRelativeLocation", target=e.get("Egg"), NewRelativeLocation=e.get("ActionBase"), bSweep=False,
-          bTeleport=True)
-    g.fork(held, 700).set("Action", 0)
+    place(e, "Egg", e.op("MakeVector", X=0, Y=0, Z=0))
 
     # TickSound(Delta): the glow fades towards on / off at GLOW_RATE (src/hob.js update); a change of on / off clicks and
     # starts the hum with its 0.8 s fade-in, or fades it out over 0.3 s (src/hob.js set, sfx.hobHum, its stop()).
