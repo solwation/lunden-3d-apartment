@@ -4508,6 +4508,38 @@ The web's material library (#991) offers each L1007 rug's textile from `MATERIAL
   `tools/fabric2648browser.cjs` photographs the web from the Unreal cameras. Results:
   [docs/verification/2648/](../verification/2648/README.md).
 
+## Upholstery textiles in the shared home (#2860)
+
+The web's `klädsel` catalogue (`UPHOLSTERY_MATERIAL_CHOICES`, 15 choices) dresses every `upholsterySurface` in
+`src/upholstery.js`: the upholstered seats, the sofa's and armchair's cushions and throws, the bed and bunk linen, the
+daybed's linen, the speaker fabric, the Dani lamp's shade and the hanging towels. Unreal offers it on every such
+surface in the L1007 zone (53 surfaces in the export of 2026-12-16).
+
+- **Export.** `export-scene.js` `upholsteryOwners` finds each surface's own material clones before the GLBs are written
+  (two plain choices; the materials that follow both belong to the surface; plain colours make no textures, so the seeded
+  export sequence is untouched) and keeps the web's pattern channel `uv1` as TEXCOORD_1 on their meshes only.
+  `upholsteryRows` writes `measurements.interaction.furnitureMaterials.upholstery`: per surface the exported nodes and
+  material keys it owns (`slots`), whether its meshes carry uv1, and the catalogue once (linear colour factors; the two
+  patterns as the web's canvas with their repeat per metre of uv1). A surface the web keeps local (`validMaterialChoice`
+  false: the batman chair) is left out.
+- **Assets.** `furniture_fabric_assets.py` `upholstery_variations` makes one instance per choice under each slot's own
+  imported glTF material (`Generated/Interaction/FurnitureTextile/Upholstery`): a plain choice turns Interchange's
+  `bHasBaseColorTexture` off and sets `BaseColorFactor` (the web's `map = null`, colour); a pattern samples the web's
+  canvas on `BaseColorTexture_TexCoord` 1 with `BaseColorTexture_OffsetScale` = the repeat and a white factor.
+- **Receiver.** The rugs' receiver (above) holds all surfaces: `FabricSurfaces` and `FabricCatalogues` beside the ids, and
+  the material slots in `FabricSlotMeshes/Elements/Of/Keys` (a rug has one slot). Aliases are keyed `<catalogue>|<name>`,
+  so `Blågrå` means the rug or the upholstery choice depending on what is aimed at. `/möblera tyg <namn>` aims with the
+  furniture ray first (the part actor it hits names the surface) and falls back to the rugs' floor box. `SyncFabric`
+  finds a row by id and surface (`FabricRow`), so the sofa's six surfaces keep their own revisions.
+- **Not yet.** The patio zone's surfaces (Verona's fixed cushions, the decorative cushions, the parasol, the fleece throw),
+  the curtains (`gardin`) and the long pile stay with #2860. With `replaceDetails` the web also drops a cushion's vertex
+  colours under a pattern; Unreal's textured branch still multiplies them.
+- **Tests.** `tools/unreal-engine/tests/test_furniture_upholstery.py` (RHI, isolated bridge folder) checks that every
+  exported surface is bound with all slots and choices, replays three surfaces, ignores an older revision, previews,
+  cancels and saves on the sofa and saves the double bed's duvet, and checks that no furnishing moved.
+  `tools/fabric2860browser.cjs` photographs the web from the Unreal cameras. Results:
+  [docs/verification/2860/](../verification/2860/README.md).
+
 ## Pilot camera references (#2246)
 
 Use the [shared five-camera list](../../unreal/Lunden/Tests/views.json) when framing

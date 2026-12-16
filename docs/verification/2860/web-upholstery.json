@@ -1,0 +1,22 @@
+{
+  "sofa-accepted": {
+    "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-olive",
+    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-check",
+    "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal"
+  },
+  "sofa-preview": {
+    "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-stripe",
+    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-check",
+    "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal"
+  },
+  "sofa-saved": {
+    "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-stripe",
+    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-check",
+    "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal"
+  },
+  "bed-saved": {
+    "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-stripe",
+    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-charcoal",
+    "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal"
+  }
+}

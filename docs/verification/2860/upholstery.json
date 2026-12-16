@@ -1,0 +1,108 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "surfaces": 53,
+  "slots": 73,
+  "choices": 14,
+  "accepted": {
+    "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-stripe",
+    "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal",
+    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-charcoal"
+  },
+  "staleIgnored": {
+    "surface": "f-sofa-0-4.09-11.615-0-0/textile",
+    "kept": 5,
+    "ignored": 4
+  },
+  "selected": {
+    "sofa": "f-sofa-0-4.09-11.615-0-0/textile",
+    "bed": "f-bed-1-4.35-2.55-0-0/linen-duvet"
+  },
+  "posesUnchanged": 88,
+  "requests": [
+    [
+      "f-sofa-0-4.09-11.615-0-0",
+      "textile",
+      "upholstery-stripe",
+      "5"
+    ],
+    [
+      "f-bed-1-4.35-2.55-0-0",
+      "linen-duvet",
+      "upholstery-charcoal",
+      "3"
+    ]
+  ],
+  "viewportImages": {
+    "sofaAccepted": [
+      1014,
+      550
+    ],
+    "sofaPreview": [
+      1014,
+      550
+    ],
+    "sofaSaved": [
+      1014,
+      550
+    ],
+    "bedSaved": [
+      1014,
+      550
+    ]
+  },
+  "cameras": {
+    "sofa-accepted.png": {
+      "eye": [
+        409.03904724121094,
+        895.8786067962646,
+        161.99999713897705
+      ],
+      "forward": [
+        5.506979920758456e-17,
+        0.8993580719914721,
+        -0.43721282957363244
+      ],
+      "fov": 104.50486755371094
+    },
+    "sofa-preview.png": {
+      "eye": [
+        409.03904724121094,
+        895.8786067962646,
+        161.99999713897705
+      ],
+      "forward": [
+        5.506979920758456e-17,
+        0.8993580719914721,
+        -0.43721282957363244
+      ],
+      "fov": 104.50486755371094
+    },
+    "sofa-saved.png": {
+      "eye": [
+        409.03904724121094,
+        895.8786067962646,
+        161.99999713897705
+      ],
+      "forward": [
+        5.506979920758456e-17,
+        0.8993580719914721,
+        -0.43721282957363244
+      ],
+      "fov": 104.50486755371094
+    },
+    "bed-saved.png": {
+      "eye": [
+        403.99999046325684,
+        24.999995231628418,
+        488.8499984741211
+      ],
+      "forward": [
+        5.675550897978205e-17,
+        0.9268878017612497,
+        -0.3753385178025275
+      ],
+      "fov": 104.50486755371094
+    }
+  },
+  "realInput": "E and /möblera"
+}
