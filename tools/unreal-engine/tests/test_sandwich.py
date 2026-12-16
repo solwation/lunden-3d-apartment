@@ -194,6 +194,16 @@ def run():
         yield from press()
         check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
 
+    def put_down():
+        """E at the worktop beside the board puts the held (dirty) tool down: the utensil drawer refuses a dirty one."""
+        board = grab("board").get_actor_location()
+        for dx in (-35, 35, -50, 50):
+            yield from look((board.x + dx, board.y - 70), board + u.Vector(dx, 0, 0))
+            yield from press()
+            if held() is None:
+                break
+        check("E puts the held tool down: the hand is empty", held() is None)
+
     def click_at(role, label):
         target = grab(role) if role else st["sw"].get_editor_property("Pick")
         if role:
@@ -242,10 +252,12 @@ def run():
         check("a click at the slice spreads the butter (makeSandwich.prep)", sw("HasButter") and sw("Load") == 0
               and "makeSandwich.prep" in goals(), refusal=sw("LastRefusal"))
         # 4. cheese and cucumber
+        yield from put_down()
         yield from take("slicer")
         yield from click_at("cheese", "the cheese")
         check("the slicer at the cheese lays a slice on the bread, the slicer dirty", sw("CheeseN") == 1
               and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"] and dirt("slicer") == 2, refusal=sw("LastRefusal"))
+        yield from put_down()
         yield from take("knife")
         yield from click_at("cucumber", "the cucumber")
         yield from click_at("cucumber", "the cucumber again")
@@ -256,14 +268,7 @@ def run():
         yield from picture("sandwich-on-board")
         report["sandwichAt"] = [bread.x, bread.y, bread.z]
         # 5. eat it: the knife put down on the worktop with E, the empty hand takes the sandwich and bites
-        board = grab("board").get_actor_location()
-        spot = board + u.Vector(0, 0, 0)
-        for dx in (-35, 35, -50, 50):
-            yield from look((board.x + dx, board.y - 70), board + u.Vector(dx, 0, 0))
-            yield from press()
-            if held() is None:
-                break
-        check("E puts the knife down: the hand is empty", held() is None)
+        yield from put_down()
         yield from click_at(None, "the sandwich with the empty hand")
         check("a click with the empty hand takes the sandwich", sw("InHand"), refusal=sw("LastRefusal"))
         yield from picture("sandwich-in-hand")
