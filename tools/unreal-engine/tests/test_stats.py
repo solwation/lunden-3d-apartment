@@ -3,9 +3,12 @@
 Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation):
 1. Player A: the controller has BPC_LundenStats and its listener. A door opened with ToggleDoor (what the E use calls)
    counts once in doors; asking it to open again, and closing it, count nothing; opening it again counts 2. A room
-   switch turned on counts in lights, the fridge in fridge, a window sash in cabinets (no row, as on the web). A door
-   state applied by the shared room (ApplyingDoors) should count nothing; checked only when Python can set the flag
-   (UE 5.8.4: it cannot, result.json says so in sharedRoom).
+   switch turned on counts in lights, the fridge in fridge, a window sash in cabinets (no row, as on the web).
+   #2878: all of that runs while A is in a shared room, joined through the players bridge's file exchange
+   (-LundenPlayersBridge on a temporary folder, peers.csv as test_network_shared writes it). Before A's own uses the
+   room's snapshot opens DOOR_B and then closes it (another player's doing: BPC_LundenSharedRoom.ApplyDoorState with
+   ApplyingDoors), which counts nothing, while A's own openings in the room count and are sent to it (`shared dr`).
+   A then leaves the room (an offline header).
    #2876: moved into the flat's Entréplan (a teleport counts no metres), A walks forward with movement input: the steps
    are the metres over the walking stride (footsteps()), and the time in the flat grows while time outdoors does not.
    Moving to Övre plan and back counts two stair trips (a rest that glides over a level counts its trips too). A rest begun on the sofa counts `sat`, on a bed's lie spot
@@ -22,11 +25,14 @@ Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_stats [-WithRhi for pictures] [-ExtraArgs "-LundenBoardsBridge=<empty dir>"]
 Writes Saved/Stats2644/result.json (+ stats-a.png, stats-b.png with a GPU); logs LUNDEN_STATS_TEST_OK.
 """
+import codecs
 import csv
+import io
 import json
 from pathlib import Path
 import shutil
 import sys
+import tempfile
 import time
 
 import unreal as u
@@ -35,6 +41,9 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TESTS = PROJECT.parents[1] / "tools/unreal-engine/tests"
 sys.path.insert(0, str(TESTS))
 import save_isolation  # noqa: E402
+
+NETWORK = u.load_class(None, "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C")
+SHARED = u.load_class(None, "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C")
 
 OUT = PROJECT / "Saved/Stats2644"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -65,6 +74,28 @@ def check(label, ok, **more):
     result.setdefault("checks", []).append({"check": label, "ok": bool(ok), **more})
     if not ok:
         problems.append(f"{label}: {more}")
+
+
+def snapshot(path, data, welcome=""):
+    """The launcher's peers.csv with the room's packet (as test_network_shared writes it)."""
+    escapes = [("\\", "\\\\"), ("\n", "\\n"), ("\r", "\\r"), ("\t", "\\t"), ("'", "\\'"), ('"', '\\"')]
+    with path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["Key", "SourceString"])
+        for key, text in [("Packet", "1\tlocal"), ("Events", welcome), ("Shared", data)]:
+            for char, encoded in escapes:
+                text = text.replace(char, encoded)
+            writer.writerow([key, text])
+
+
+def sent(folder):
+    """Every packet the game wrote to the bridge."""
+    rows = []
+    for file in folder.glob("game-*.csv"):
+        data = file.read_bytes()
+        text = data.decode("utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig")
+        rows.append(next(csv.DictReader(io.StringIO(text)))["SourceString"].replace("\\t", "\t"))
+    return rows
 
 
 slots = save_isolation.isolate()
@@ -168,39 +199,68 @@ def run():
         listener = stats.get_editor_property("Listener")
         check("listener spawned", listener is not None and listener.get_class().get_name() == "BP_LundenStatsListener_C")
         check("player A active", call("GetPlayerId") == first)
-        yield from use(game, DOOR)
-        c, _, _ = counters(stats)
-        check("door opening counts once", c.get("doors") == 1, counters=c)
-        yield from use(game, DOOR, "OpenDoor")
-        yield from use(game, DOOR, "CloseDoor")
-        c, _, _ = counters(stats)
-        check("open again and closing count nothing", c.get("doors") == 1, counters=c)
-        yield from use(game, DOOR)
-        yield from use(game, SWITCH)
-        yield from use(game, FRIDGE)
-        yield from use(game, SASH)
-        c, _, _ = counters(stats)
-        check("A: doors 2, lights 1, fridge 1, cabinets 1", (c.get("doors"), c.get("lights"), c.get("fridge"), c.get("cabinets"))
-              == (2, 1, 1, 1), counters=c)
-        room = component(pc.get_controlled_pawn(), "BPC_LundenSharedRoom_C")
-        applying = None
-        if room:
-            try:  # not instance-editable: set as Blueprint code would
-                u.SystemLibrary.set_bool_property_by_name(room, "ApplyingDoors", True)
-                applying = room.get_editor_property("ApplyingDoors")
-            except Exception as e:
-                result["sharedRoom"] = "could not set ApplyingDoors: " + repr(e)
-        if applying:
-            yield from use(game, DOOR_B)
-            u.SystemLibrary.set_bool_property_by_name(room, "ApplyingDoors", False)
-            yield from use(game, DOOR_B)  # closes it again: nothing either
+        # #2878: A joins a shared room through the players bridge; the room opens and closes DOOR_B
+        pawn = pc.get_controlled_pawn()
+        room, net = pawn.get_component_by_class(SHARED), pawn.get_component_by_class(NETWORK)
+        check("pawn has the shared room and network", room is not None and net is not None)
+        while not room.get_editor_property("DoorListener"):
+            if time.monotonic() > deadline:
+                raise RuntimeError("the shared room did not start its door listener")
+            yield
+        bridge = Path(tempfile.mkdtemp(dir=PROJECT / "Saved"))
+        peers = bridge / "peers.csv"
+        net.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(bridge).replace("%", "%25").replace(" ", "%20")
+                                           .replace(",", "%2C").replace(")", "%29"),))
+
+        def room_says(header, welcome=""):
+            snapshot(peers, header, welcome)
+            net.call_method("ReadPeers")
+            room.call_method("RefreshShared")
+            yield from wait(5)
+
+        try:
+            other = yield from thing(game, DOOR_B)
+            ids = dict(room.get_editor_property("DoorIds"))
+            wire = ids.get(str(other.get_editor_property("Id")))
+            check("DOOR_B has a shared-room id", wire is not None, id=str(other.get_editor_property("Id")))
+            closed_before = not other.get_editor_property("TargetOpen")
+            yield from room_says(f"1\tlocal\t10\t10\t1\t{wire}", '1\tw\tlocal\t{"t":"w","i":"local"}')
             c, _, _ = counters(stats)
-            check("a door from the shared room counts nothing", c.get("doors") == 2, counters=c)
-        else:
-            result.setdefault("sharedRoom", "no BPC_LundenSharedRoom on the pawn: not checked")
+            opened = other.get_editor_property("TargetOpen")
+            result["sharedRoom"] = {"wire": wire, "joined": room.get_editor_property("Joined"), "openedByRoom": opened,
+                                    "doorsAfterRoomOpen": c.get("doors", 0)}
+            check("the room's snapshot opened DOOR_B", closed_before and room.get_editor_property("Joined") and opened)
+            check("a door another player opens counts nothing", c.get("doors", 0) == 0, counters=c)
+            check("ApplyingDoors is cleared after the room's doors", not room.get_editor_property("ApplyingDoors"))
+            check("the room's door is not echoed to the room", not any(r.startswith("shared\tdr\t") for r in sent(bridge)))
+            yield from room_says("1\tlocal\t10\t10\t2\t")
+            check("the room's snapshot closed DOOR_B", not other.get_editor_property("TargetOpen"))
+
+            # A's own uses, in the room
+            yield from use(game, DOOR)
+            c, _, _ = counters(stats)
+            check("door opening counts once", c.get("doors") == 1, counters=c)
+            yield from use(game, DOOR, "OpenDoor")
+            yield from use(game, DOOR, "CloseDoor")
+            c, _, _ = counters(stats)
+            check("open again and closing count nothing", c.get("doors") == 1, counters=c)
+            yield from use(game, DOOR)
+            yield from use(game, SWITCH)
+            yield from use(game, FRIDGE)
+            yield from use(game, SASH)
+            c, _, _ = counters(stats)
+            check("A: doors 2, lights 1, fridge 1, cabinets 1", (c.get("doors"), c.get("lights"), c.get("fridge"), c.get("cabinets"))
+                  == (2, 1, 1, 1), counters=c)
+            own = ids.get(str((yield from thing(game, DOOR)).get_editor_property("Id")))
+            result["sharedRoom"]["ownDoorSent"] = own and f"shared\tdr\t{own}\t1" in sent(bridge)
+            check("A's own door opening is sent to the room", result["sharedRoom"]["ownDoorSent"], wire=own)
+            yield from room_says("1\t\t-1\t-1\t3\t")
+            check("A left the room", not room.get_editor_property("Joined"))
+        finally:
+            net.call_method("ConfigureBridge", ("",))
+            shutil.rmtree(bridge, ignore_errors=True)
 
         # #2876: walking, stairs, time at home, sitting and lying
-        pawn = pc.get_controlled_pawn()
         half = pawn.capsule_component.get_scaled_capsule_half_height() + 3
 
         def place(x, z, floor):
