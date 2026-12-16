@@ -29,3 +29,27 @@ Webbilderna togs med `tools/fabric2860browser.cjs`, som läser Unreal-kamerorna 
 ([web-upholstery.json](web-upholstery.json)). Ränderna har samma riktning och bredd i båda versionerna
 (mönsterkanalen uv1, 4 repetitioner per meter). Skillnader i ljus och ton är kända polerfrågor (#3095). De gröna kanterna på sänglådorna i Unreal är troligen markeringen av det man siktar på. De hör inte till
 tyget och är inte utredda här.
+
+## Gardinerna (katalogen `gardin`)
+
+Källrevision `51387724` (export, byggare och test), Windows-utcheckning `C:\LundenBuilds\opus-20261206-2635`,
+UE 5.8.4, 2026-12-16.
+
+- `check-export.mjs --dir /mnt/c/LundenBuilds/opus55-2860-export`: aktuell (74 filer, 12329 noder). Exporten listar
+  sex gardiner och 15 val (Original och 14 dukar).
+- `sync-import.ps1 -ExportFrom C:\LundenBuilds\opus55-2860-export`: `LUNDEN_SYNC_IMPORT_OK`. `build_curtains.py` band
+  alla sex gardinerna med 24 paneler och lika många siktlådor (`LUNDEN_FURNITURE_CURTAINS bound 6 curtains, 14 choices`).
+- `build_materials.py --check`: `LUNDEN_MATERIALS_CHECK_OK`, exit 0.
+- `test_furniture_upholstery` (`run-tests.ps1 -WithRhi`, offscreen): Success. Utöver klädseln kontrollerar testet att
+  alla gardiner har hela katalogen på varje panel. Vardagsrummets gardin valdes genom sin siktlåda. *Blågrå ränder*
+  förhandsvisades på alla paneler, avbröts och *Salviagrön* sparades med E (bas 0).
+- `test_furniture_fabric` (mattorna): Success efter ändringen i `FabricAt`.
+
+| Vy | Webb | Unreal |
+|---|---|---|
+| Vardagsrummets gardin, förhandsvisad Blågrå ränder | ![](web-curtain-preview.png) | ![](unreal-curtain-preview.png) |
+| Vardagsrummets gardin, sparad Salviagrön | ![](web-curtain-saved.png) | ![](unreal-curtain-saved.png) |
+
+Webbilderna togs med `tools/fabric2860browser.cjs … curtain`. Unreal-gardinen är ljusare än webbens eftersom
+gardinens dagsljusglöd (`build_curtains.py` `DAY_GAIN`, en gissning) multipliceras med den ljusare duken; samma
+glöd gör redan originaltrycket ljusare (#3096).

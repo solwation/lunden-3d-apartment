@@ -6,7 +6,8 @@
   "accepted": {
     "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-stripe",
     "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal",
-    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-charcoal"
+    "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-charcoal",
+    "f-curtain-living-room/textile": "curtain-sage"
   },
   "staleIgnored": {
     "surface": "f-sofa-0-4.09-11.615-0-0/textile",
@@ -15,8 +16,11 @@
   },
   "selected": {
     "sofa": "f-sofa-0-4.09-11.615-0-0/textile",
-    "bed": "f-bed-1-4.35-2.55-0-0/linen-duvet"
+    "bed": "f-bed-1-4.35-2.55-0-0/linen-duvet",
+    "curtain": "f-curtain-living-room/textile"
   },
+  "curtains": 6,
+  "curtainSlots": 24,
   "posesUnchanged": 88,
   "requests": [
     [
@@ -30,6 +34,12 @@
       "linen-duvet",
       "upholstery-charcoal",
       "3"
+    ],
+    [
+      "f-curtain-living-room",
+      "textile",
+      "curtain-sage",
+      "0"
     ]
   ],
   "viewportImages": {
@@ -46,6 +56,14 @@
       550
     ],
     "bedSaved": [
+      1014,
+      550
+    ],
+    "curtainPreview": [
+      1014,
+      550
+    ],
+    "curtainSaved": [
       1014,
       550
     ]
@@ -100,6 +118,32 @@
         5.675550897978205e-17,
         0.9268878017612497,
         -0.3753385178025275
+      ],
+      "fov": 104.50486755371094
+    },
+    "curtain-preview.png": {
+      "eye": [
+        171.7220001220703,
+        1009.9999389648438,
+        161.99999713897705
+      ],
+      "forward": [
+        -0.5136984422121873,
+        0.8561640703536458,
+        -0.055650652325461715
+      ],
+      "fov": 104.50486755371094
+    },
+    "curtain-saved.png": {
+      "eye": [
+        171.7220001220703,
+        1009.9999389648438,
+        161.99999713897705
+      ],
+      "forward": [
+        -0.5136984422121873,
+        0.8561640703536458,
+        -0.055650652325461715
       ],
       "fov": 104.50486755371094
     }
