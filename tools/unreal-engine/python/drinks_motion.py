@@ -9,7 +9,7 @@ The web (src/dishes.js pourIn / drink, src/milk.js tick, src/main.js's prompt ro
   sip    the glass in the hand rises to the mouth and tips over LIFE.drink.seconds: offset (-0.12, 0.13, 0.16) m x
          sin(pi k) in the camera's frame and rotation.x + 1.1 sin(pi k); sfx.gulp at the commit (k = 0.5). Unreal:
          TickSip moves the held glass relative to the camera (web x right, y up, z back -> Unreal Y, Z, -X) and plays
-         the baked SW_LundenCoffeeGulp (turbo_audio.py, the same sfx.gulp) at k = 0.5. The amount is still taken at the
+         SW_LundenDrinksGulp (turbo_audio.py's bake of the same sfx.gulp) at k = 0.5. The amount is still taken at the
          click (the web's lands 0.3 s later).
   hint   one line, as the web's prompt row: a job shows "<Label> … N %"; with the carton aimed at a drinking glass
          "Tryck E för att hälla mjölk i dricksglaset" or the reason it is refused; with the glass in the hand
@@ -30,7 +30,9 @@ WME = pp.class_path(WIDGET) + ":"
 UMG = "/Script/UMG."
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 POUR_WAVE = "/Game/Lunden/Generated/Kitchen/CoffeeAudio/SW_LundenCoffeePour"  # coffee_audio.py: sfx.pour
-GULP_WAVE = "/Game/Lunden/Generated/Turbo/SW_LundenCoffeeGulp"  # turbo_audio.py: sfx.gulp
+GULP_FOLDER = "/Game/Lunden/Generated/Kitchen/DrinksAudio"
+GULP_WAVE = GULP_FOLDER + "/SW_LundenDrinksGulp"  # turbo_audio.bake_gulp: sfx.gulp, baked here (turbo builds after drinks)
+GULP_TAG = "Lunden.DrinksGulpSpec"
 REFUSAL_SECONDS = 2.0  # how long a refused E / click stays on the line (our pick; the web shows it while aimed)
 EASE = 8.0  # src/milk.js tick: tilt += (target - tilt) * min(1, dt * 8)
 # src/dishes.js drink animate: up to the mouth (m, three.js camera frame) and tipped (rad)
@@ -58,13 +60,44 @@ def web_motion(repo):
     return {"pourSeconds": float(pour.group(1)), "tiltDegrees": math.degrees(float(tilt.group(1)))}
 
 
-def sounds():
+def gulp_wave(project):
+    """SW_LundenDrinksGulp: turbo_audio.py's transcription of src/audio.js sfx.gulp (out gain included), Effects class."""
+    import hashlib
+    from pathlib import Path
+    import turbo_audio
+    from lift_audio import write
+    assets = u.EditorAssetLibrary
+    spec = hashlib.sha256(Path(turbo_audio.__file__).read_bytes().replace(b"\r\n", b"\n") + b"|drinks-gulp").hexdigest()
+    wave = assets.load_asset(GULP_WAVE) if assets.does_asset_exist(GULP_WAVE) else None
+    if not wave or assets.get_metadata_tag(wave, GULP_TAG) != spec:
+        staging = project / "Saved" / "LundenDrinksAudio"
+        staging.mkdir(parents=True, exist_ok=True)
+        wav = staging / "SW_LundenDrinksGulp.wav"
+        write(wav, turbo_audio.bake_gulp())
+        task = u.AssetImportTask()
+        for k, v in {"filename": str(wav), "destination_path": GULP_FOLDER, "destination_name": GULP_WAVE.rsplit("/", 1)[1],
+                     "automated": True, "replace_existing": True, "save": False}.items():
+            task.set_editor_property(k, v)
+        u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        wave = assets.load_asset(GULP_WAVE)
+        if not isinstance(wave, u.SoundWave):
+            raise RuntimeError(f"Could not import {wav}")
+        assets.set_metadata_tag(wave, GULP_TAG, spec)
+    effects = assets.load_asset(turbo_audio.EFFECTS_CLASS)
+    if not effects:
+        raise RuntimeError(f"Missing sound class {turbo_audio.EFFECTS_CLASS} (build_audio.py)")
+    wave.set_editor_property("sound_class_object", effects)
+    wave.set_editor_property("looping", False)
+    if not assets.save_loaded_asset(wave, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + GULP_WAVE)
+    return wave
+
+
+def sounds(project):
     pour = u.load_asset(POUR_WAVE)
-    gulp = u.load_asset(GULP_WAVE)
-    if not pour or not gulp:
-        raise RuntimeError("Bake the coffee's and the turbo's sounds first (build_coffee.py, build_turbo.py): "
-                           "the pour plays SW_LundenCoffeePour, the sip SW_LundenCoffeeGulp")
-    return {"PourSound": pour, "GulpSound": gulp}
+    if not pour:
+        raise RuntimeError("Bake the coffee's sounds first (build_coffee.py): the pour plays SW_LundenCoffeePour")
+    return {"PourSound": pour, "GulpSound": gulp_wave(project)}
 
 
 def make_widget():
@@ -247,7 +280,7 @@ def build_functions(bp, me, hand_path):
     quiet = g.branch(_all(g, g.op("GreaterEqual_DoubleDouble", A=k, B=0.5), g.op("Not_PreBool", A=g.get("Gulped"))))
     g.set("Gulped", True)
     g.set("Gulps", g.op("Add_IntInt", A=g.get("Gulps"), B=1))
-    g.run(G + "SpawnSoundAtLocation", Sound=g.get("GulpSound"), Location=g.pure("Actor:K2_GetActorLocation", target=glass))
+    g.run(G + "PlaySound2D", Sound=g.get("GulpSound"))  # (at the mouth, as the turbo's coffee gulp)
     g = _merge(g, [g.exec, quiet], 400)
     g.branch(g.op("GreaterEqual_DoubleDouble", A=k, B=1.0))
     g.set("SipIndex", -1)

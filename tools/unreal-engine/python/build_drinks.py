@@ -646,7 +646,7 @@ def build_level(cls, spec):
         "WaterMaterial": water_material(spec["water"]["colour"], spec["water"]["opacity"]),
         "LevelMilk": [a.static_mesh_component.get_material(0) for a in levels],
         # #2915: the pour's time and the carton's tilt (src/config.js), the pour and gulp sounds
-        "PourSeconds": spec["motion"]["pourSeconds"], "TiltDegrees": spec["motion"]["tiltDegrees"], **motion.sounds(),
+        "PourSeconds": spec["motion"]["pourSeconds"], "TiltDegrees": spec["motion"]["tiltDegrees"], **motion.sounds(PROJECT),
     }
     for name, value in values.items():
         drinks.set_editor_property(name, value)
