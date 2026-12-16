@@ -1107,7 +1107,7 @@
         "courtyardCat": {
           "type": "object", "additionalProperties": false,
           "description": "#2344: the named courtyard cat's source identity, skeletal clips and patrol in Unreal centimetres.",
-          "required": ["version", "model", "name", "breed", "coat", "area", "speedCm", "dryWeatherMax", "route", "clips", "source"],
+          "required": ["version", "model", "name", "breed", "coat", "area", "speedCm", "dryWeatherMax", "route", "clips", "source", "fur"],
           "properties": {
             "version": { "const": 1 }, "model": { "const": "gard-kanel" }, "name": { "type": "string" },
             "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" },
@@ -1118,6 +1118,7 @@
               "properties": { "world": { "$ref": "#/$defs/vec3" }, "unreal": { "$ref": "#/$defs/vec3" },
                 "restSeconds": { "type": "number", "minimum": 0 } }
             } },
+            "fur": { "$ref": "#/$defs/catFur" },
             "clips": { "type": "array", "minItems": 2, "maxItems": 2, "items": {
               "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
               "properties": { "name": { "enum": ["Kanel_Walk", "Kanel_Rest"] },
@@ -1142,11 +1143,11 @@
             "bakeDays": { "type": "object" },
             "cats": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false,
-              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days"],
+              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "fur"],
               "properties": {
                 "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" },
                 "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" }, "kind": { "type": "string" },
-                "explores": { "type": "boolean" },
+                "explores": { "type": "boolean" }, "fur": { "$ref": "#/$defs/catFur" },
                 "clips": { "type": "array", "minItems": 1, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } },
@@ -1176,12 +1177,13 @@
             "ignoredSeconds": { "type": "number", "minimum": 0 }, "sets": { "type": "integer", "minimum": 1 }, "setNames": { "type": "object" },
             "names": { "type": "array", "minItems": 1, "items": { "type": "string" } },
             "cats": { "type": "array", "minItems": 1, "items": {
-              "type": "object", "additionalProperties": false, "required": ["name", "zone", "breed", "coat", "rare", "weight", "clips", "web"],
+              "type": "object", "additionalProperties": false, "required": ["name", "zone", "breed", "coat", "rare", "weight", "clips", "web", "fur"],
               "properties": {
                 "web": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 },
                   "description": "#2656: src/ghostcat.js heldCatState's [breed, coat] indices into src/cat.js BREEDS" },
                 "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^innekatt-[a-z]+-[a-z]+$" },
                 "breed": { "type": "string" }, "coat": { "type": "string" }, "rare": { "type": "boolean" }, "weight": { "type": "number", "minimum": 0 },
+                "fur": { "$ref": "#/$defs/catFur" },
                 "clips": { "type": "array", "minItems": 1, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } }
@@ -1400,6 +1402,13 @@
     }
   },
   "$defs": {
+    "catFur": { "type": "object", "additionalProperties": false, "description": "#2921: src/catfur.js for the cat coat master: CAT_LIFE.fur and per material slot <prefix>-material-<n> (index n - 1) [strand strength, sheen strength, tail 0/1].",
+      "required": ["source", "freq", "along", "streak", "fade", "dir", "shine", "sheen", "white", "naked", "slots"],
+      "properties": { "source": { "type": "string" }, "freq": { "type": "number" }, "along": { "type": "number" }, "streak": { "type": "number" },
+        "fade": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "dir": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+        "shine": { "type": "number" }, "sheen": { "type": "number" }, "white": { "type": "number" }, "naked": { "type": "number" },
+        "slots": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } } } },
     "clubhouseColor": { "type": "integer", "minimum": 0, "maximum": 16777215 },
     "clubhouseBox": { "type": "object", "additionalProperties": false, "required": ["role", "colour", "min", "max", "blocks"],
       "properties": {
