@@ -1,0 +1,277 @@
+{
+  "source": "c033521d8cb6087ef78fff54b1a86f4b9146e587",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "fresh hob is off with no egg",
+      "ok": true
+    },
+    {
+      "check": "E opens the pan's drawer under the hob",
+      "ok": true
+    },
+    {
+      "check": "the pan is taken out of the open drawer",
+      "ok": true
+    },
+    {
+      "check": "E on the hob with the pan stands it on the front zone",
+      "ok": true
+    },
+    {
+      "check": "E on the glass beside the pan switches the hob on",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "the glow fades in rather than switching on at once",
+      "ok": true,
+      "glow": 0.4873013913631439
+    },
+    {
+      "check": "the hob carries the web's click, hum, sizzle and chew",
+      "ok": true,
+      "names": {
+        "ClickSound": "SW_LundenHobClick",
+        "HumSound": "SW_LundenHobHum",
+        "SizzleSound": "SW_LundenHobSizzle",
+        "ChewSound": "SW_LundenHobChew"
+      }
+    },
+    {
+      "check": "switching on clicks and starts the hum",
+      "ok": true,
+      "clicks": 1,
+      "hum": "None"
+    },
+    {
+      "check": "the glow is fully on after a second",
+      "ok": true,
+      "glow": 1.0
+    },
+    {
+      "check": "the fridge is open",
+      "ok": true
+    },
+    {
+      "check": "the egg carton is taken (in the fridge E takes the carton, as on the web)",
+      "ok": true
+    },
+    {
+      "check": "the carton is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "the carton stands shut with its six eggs (#2874)",
+      "ok": true,
+      "shown": 6,
+      "parts": 6
+    },
+    {
+      "check": "E on the shut carton opens its lid with a click (#2874)",
+      "ok": true,
+      "top": 105.03684870192725,
+      "shut": 99.800000166893
+    },
+    {
+      "check": "E on the open carton gives one raw egg",
+      "ok": true
+    },
+    {
+      "check": "the carton shows one egg fewer (#2874)",
+      "ok": true,
+      "shown": 5
+    },
+    {
+      "check": "the crack takes its time with the egg in the hand",
+      "ok": true,
+      "t": 0.44400888681411743
+    },
+    {
+      "check": "the crack clicks at the pan",
+      "ok": true,
+      "clicks": 3
+    },
+    {
+      "check": "the raw egg is cracked into the pan on the hob",
+      "ok": true
+    },
+    {
+      "check": "the egg cooks on the lit hob",
+      "ok": true,
+      "cook": 4.703159756958485
+    },
+    {
+      "check": "it sizzles every 0.8 s while it fries",
+      "ok": true,
+      "sizzles": 5,
+      "cook": 4.703159756958485
+    },
+    {
+      "check": "a power cut switches the hob off and the egg stops cooking",
+      "ok": true,
+      "cook": 4.935649953782558
+    },
+    {
+      "check": "the glow fades out and the hum stops",
+      "ok": true,
+      "glow": 0.2506643116474152
+    },
+    {
+      "check": "the egg does not cook without power",
+      "ok": true
+    },
+    {
+      "check": "the hob cannot be switched on in a power cut",
+      "ok": true
+    },
+    {
+      "check": "the refusal shows on the badge line (#2874)",
+      "ok": true,
+      "said": [
+        "Str\u00f6mmen \u00e4r borta"
+      ]
+    },
+    {
+      "check": "the hob is switched on again",
+      "ok": true
+    },
+    {
+      "check": "a second egg into the busy pan is refused",
+      "ok": true
+    },
+    {
+      "check": "the second raw egg is put down",
+      "ok": true
+    },
+    {
+      "check": "the hob, the egg and the carton were written to the profile",
+      "ok": true,
+      "saved": {
+        "HobOn": 1.0,
+        "EggState": 1.0,
+        "Cook": 9.974175848066807,
+        "Dirty": 1.0,
+        "EggsTaken": 2.0,
+        "RawOut": 1.0,
+        "CartonOpen": 1.0
+      }
+    },
+    {
+      "check": "after a restart the pan is on the hob, the hob on and the egg in the pan",
+      "ok": true,
+      "cook": 10.374175854027271
+    },
+    {
+      "check": "after a restart the carton is open with four eggs (#2874)",
+      "ok": true,
+      "shown": 4
+    },
+    {
+      "check": "the egg is fried",
+      "ok": true
+    },
+    {
+      "check": "E switches the hob off",
+      "ok": true
+    },
+    {
+      "check": "E on the pan takes the fried egg",
+      "ok": true
+    },
+    {
+      "check": "the bite is under way and has come off half-way with a chew",
+      "ok": true,
+      "t": 0.44324110448360443
+    },
+    {
+      "check": "E with no place in view takes a bite",
+      "ok": true
+    },
+    {
+      "check": "the half-eaten egg is put down",
+      "ok": true
+    },
+    {
+      "check": "the leftover egg lies where it was after a restart",
+      "ok": true,
+      "state": 2,
+      "bitten": 1,
+      "moved": 0.0,
+      "at": "<Struct 'Vector' (0x00000222093C6310) {x: 515.000000, y: 420.000000, z: 93.100000}>",
+      "left": "<Struct 'Vector' (0x00000222093C65E0) {x: 515.000000, y: 420.000000, z: 93.100000}>",
+      "hidden": true,
+      "parent": "None"
+    },
+    {
+      "check": "the last bite eats it up",
+      "ok": true
+    },
+    {
+      "check": "the dirty pan is taken from the hob",
+      "ok": true
+    },
+    {
+      "check": "the dirty pan is refused by its drawer",
+      "ok": false
+    }
+  ],
+  "powerAtStart": 1.0,
+  "lastAim": {
+    "target": [
+      480.5199991607666,
+      377.04999980926516,
+      48.000001311302185
+    ],
+    "handHit": "int_ladan_l0_x521_z371_3 use"
+  },
+  "humVoice": false,
+  "pictures": {
+    "glow-fading-in.png": [
+      1014,
+      630
+    ],
+    "carton-open.png": [
+      1014,
+      630
+    ],
+    "egg-frying-before-restart.png": [
+      1014,
+      630
+    ],
+    "glow-fading-out.png": [
+      1014,
+      630
+    ],
+    "egg-fried.png": [
+      1014,
+      630
+    ],
+    "egg-leftover.png": [
+      1014,
+      630
+    ]
+  },
+  "glowAfterFadeInPicture": 0.8387915790081024,
+  "drawerBoxesOff": [
+    "int_ladan_l0_x521_z446 use",
+    "int_ladan_l0_x521_z446_2 use"
+  ],
+  "view": {
+    "eye": [
+      400.0,
+      359.45,
+      161.99999561309815
+    ],
+    "pitch": -38,
+    "yaw": 0,
+    "webAt": [
+      4.0,
+      3.5945,
+      -90,
+      -38,
+      0
+    ]
+  },
+  "glowAfterFadeOutPicture": 0.007206994295120284
+}
