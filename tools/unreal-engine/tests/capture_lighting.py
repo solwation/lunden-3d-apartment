@@ -14,8 +14,8 @@ the lamp Blueprint's first reading, which test_lighting checks in play). Each sh
 commandlet capture draws Nanite meshes as coarse loose panels otherwise, also with the full fallback of importer
 version 5, #2279/#2298): a commandlet never ticks the engine, so Nanite streams no page beyond each mesh's coarse root
 pages, however many captures it renders (#2547). Nanite kept (`nanite="keep"`, the game's geometry) is only for
-capture_streamed.py, which streams the pages in a ticking hidden editor first. --shadows=virtual keeps the game's
-virtual shadow map instead of the cascades. Logs LUNDEN_LIGHTING_CAPTURE_OK.
+capture_streamed.py, which streams the pages in a ticking hidden editor first. Virtual shadows on Hög are the default.
+Use --shadows=cascades for a legacy comparison. Logs LUNDEN_LIGHTING_CAPTURE_OK.
 """
 import json
 import math
@@ -30,6 +30,7 @@ from screenshot_level import render_view, spawn  # noqa: E402
 from png_export import export_png  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from capture_shadows import DEFAULT_SHADOWS, apply_shadows  # noqa: E402
 from capture_light import apply_coverings, game_bias, settle_furnishing_lights, update_sky_for_capture  # noqa: E402
 from capture_world import CaptureSeasons  # noqa: E402
 from capture_parasol import CaptureParasol  # noqa: E402
@@ -87,7 +88,7 @@ def render_game(world, out_dir, name, loc, rot, width, height, fov, excluded, hi
     return observed
 
 
-def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, nanite="off", shadows="cascades"):
+def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, nanite="off", shadows=DEFAULT_SHADOWS):
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     cams = {c["id"]: c for c in scene["cameras"]}
     shots = scene.get("shots", SHOTS)
@@ -130,7 +131,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
     # A real-time sky capture is refreshed by the main view, which a commandlet capture does not render: capture the
     # sky (atmosphere and clouds) once per shot instead (in memory, never saved; the game keeps the real-time capture).
     skylight.set_editor_property("real_time_capture", False, u.PropertyAccessChangeNotifyMode.NEVER)
-    u.SystemLibrary.execute_console_command(world, f"r.Shadow.Virtual.Enable {int(shadows == 'virtual')}")
+    shadow_cvars = apply_shadows(u.SystemLibrary, world, shadows)
     os.makedirs(out_dir, exist_ok=True)
     observed = []
     if scene.get("settleFacade"):
@@ -207,12 +208,13 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
         u.log(f"LUNDEN_LIGHTING_CAPTURE {name}: sun elevation {sky.get_editor_property('SunElevation'):.3f}°, sun {sun.intensity:.3f} lux")
     (Path(out_dir) / "capture.json").write_text(json.dumps({"engine": u.SystemLibrary.get_engine_version(), "map": MAP, "loadedLevels": seasons.loaded_levels,
         "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "nanite": nanite, "shadows": shadows, "naniteOffInMemory": fallback,
-        "cvars": {name: u.SystemLibrary.get_console_variable_int_value(name) for name in ("r.Nanite", "r.Nanite.ProjectEnabled", "r.Shadow.Virtual.Enable")}, "hiddenCollisionActors": len(excluded), "lamps": len(lamps),
+        "cvars": {name: u.SystemLibrary.get_console_variable_int_value(name) for name in ("r.Nanite", "r.Nanite.ProjectEnabled")} | shadow_cvars,
+        "hiddenCollisionActors": len(excluded), "lamps": len(lamps),
         "parasolInitial": parasol.initial, "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore", "shots": observed}, indent=2) + "\n")
     return len(observed)
 
 
-def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0, nanite="off", shadows="cascades"):
+def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0, nanite="off", shadows=DEFAULT_SHADOWS):
     owner = {"world": None}
     try:
         count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, nanite, shadows)
@@ -232,10 +234,10 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
 # --exposure=game (default: the game's locked exposure, game_bias), manual (#2283's fixed bias) or histogram (#2283's auto
 # exposure);
 # --set=Name:value,... sets BP_LundenSky variables before UpdateSky and --bias=x shifts its exposure by x EV (calibration
-# trials, nothing is saved); --shadows=virtual uses the game's virtual shadow map (default cascades); --nanite=keep is
+# trials, nothing is saved); --shadows=cascades opts out of virtual shadows; --nanite=keep is
 # capture_streamed.py's (#2547).
 _args = [a for a in sys.argv[1:] if a]
 _opt = dict(a[2:].split("=", 1) for a in _args if a.startswith("--") and "=" in a)
 run(*[a for a in _args if not a.startswith("--")], exposure=_opt.get("exposure", "game"),
     trial={k: float(v) for k, v in (kv.split(":") for kv in _opt["set"].split(","))} if "set" in _opt else None,
-    bias_offset=float(_opt.get("bias", 0)), nanite=_opt.get("nanite", "off"), shadows=_opt.get("shadows", "cascades"))
+    bias_offset=float(_opt.get("bias", 0)), nanite=_opt.get("nanite", "off"), shadows=_opt.get("shadows", DEFAULT_SHADOWS))

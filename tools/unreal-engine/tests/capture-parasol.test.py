@@ -115,7 +115,12 @@ class PipelineTest(unittest.TestCase):
         self.u.Paths.convert_relative_path_to_full.return_value = str(self.root)
         self.u.EditorAssetLibrary.list_assets.return_value = []
         self.u.SystemLibrary.get_engine_version.return_value = "CPU stub, no Unreal process"
-        self.u.SystemLibrary.get_console_variable_int_value.return_value = 0  # (the report's cvars)
+        self.cvars = {}
+        def set_cvar(world, command):
+            name, value = command.split()
+            self.cvars[name] = int(value)
+        self.u.SystemLibrary.execute_console_command.side_effect = set_cvar
+        self.u.SystemLibrary.get_console_variable_int_value.side_effect = lambda name: self.cvars.get(name, 0)
         self.u.load_asset.return_value = self.collection
         self.u.MaterialLibrary.get_scalar_parameter_value.return_value = 0.0  # (the shot report's RoomDim)
         sky, lamp, sun, skylight = [Mock() for _ in range(4)]
@@ -187,6 +192,27 @@ class PipelineTest(unittest.TestCase):
         report = json.loads((self.root / "images/capture.json").read_text())
         self.assertEqual([shot["parasol"]["month"] for shot in report["shots"]], [12, 6, 12])
         self.assertEqual(report["parasolInitial"], self.parasol.initial)
+        self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_called_once_with(False)
+
+    def test_shadow_profile_matches_game_and_cascades_are_explicit(self):
+        # Read the same level number the settings menu passes to SetOverallScalabilityLevel.
+        ui = ast.parse((HERE.parent / "python/build_ui.py").read_text(encoding="utf-8"))
+        levels = next(ast.literal_eval(n.value) for n in ui.body if isinstance(n, ast.Assign)
+                      and getattr(n.targets[0], "id", None) == "QUALITY_NAMES")
+        ini = (HERE.parents[2] / "unreal/Lunden/Config/DefaultEngine.ini").read_text(encoding="utf-8")
+        self.assertIn("r.Shadow.Virtual.Enable=1", ini.splitlines())
+        for options, virtual in [({}, 1), ({"shadows": "cascades"}, 0)]:
+            self.cvars.clear()
+            self.capture.run(str(self.scene), str(self.root / "images"), **options)
+            report = json.loads((self.root / "images/capture.json").read_text())
+            self.assertEqual(report["cvars"]["sg.ShadowQuality"], levels.index("Hög"))
+            self.assertEqual(report["cvars"]["r.Shadow.Virtual.Enable"], virtual)
+
+    def test_rejected_shadow_setting_stops_before_render(self):
+        self.u.SystemLibrary.get_console_variable_int_value.side_effect = lambda name: 0
+        with self.assertRaisesRegex(RuntimeError, "shadow settings"):
+            self.run_capture()
+        self.render.assert_not_called()
         self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_called_once_with(False)
 
     def test_final_capture_sets_frost_per_shot_before_rendering(self):

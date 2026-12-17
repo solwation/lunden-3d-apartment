@@ -3436,13 +3436,20 @@ PLAYWRIGHT_MODULE=… THREE_DIR=node_modules/three tools/browsertest.sh node too
 PLAYWRIGHT_MODULE=… node tools/unreal-engine/tests/crop-stats.cjs <out> <crops.json>
 ```
 
+**Capture shadows (#2745).** Lighting, streamed lighting and vegetation captures use the game's virtual shadow maps
+and the shadow quality of Hög (`sg.ShadowQuality 3`, the level in `build_ui.QUALITY_NAMES`). The rest of the capture
+profile, including exposure and resolution, stays unchanged. Use `--shadows=cascades` for an explicit CSM comparison.
+`tests/capture_shadows.py` checks both console values before rendering. If either setting is refused, the capture
+fails instead of reporting a different setup as Hög. Compare `sg.ShadowQuality` and `r.Shadow.Virtual.Enable` in
+`capture.json` with the game view at the same camera, date and hour. The CPU checks in `capture-parasol.test.py`
+exercise the lighting pipeline with a simulated console. They cannot establish rendered shadow parity.
+
 **Nanite captures in a ticking editor (#2547).** `capture_lighting.py` runs in a commandlet, which never ticks the engine: Nanite then keeps only each mesh's coarse
 root pages, so door and window reveals become large bright triangles and small Nanite meshes (cushions, benches,
-bollards) lose their shape or vanish. For a picture with the game's own geometry (Nanite and, with `--shadows=virtual`,
-the virtual shadow map), run the same scene through `capture-streamed.ps1`:
+bollards) lose their shape or vanish. For a picture with the game's own geometry (Nanite) and virtual shadows, run the same scene through `capture-streamed.ps1`:
 
 ```powershell
-powershell.exe -NoProfile -File tools/unreal-engine/capture-streamed.ps1 <scene.json with shots> <out> [shot+shot] [--shadows=virtual] [--exposure=…]
+powershell.exe -NoProfile -File tools/unreal-engine/capture-streamed.ps1 <scene.json with shots> <out> [shot+shot] [--shadows=virtual|cascades] [--exposure=…]
 ```
 
 It starts `UnrealEditor.exe` hidden (`-RenderOffScreen`, `-ExecCmds=py tests/capture_streamed.py …`; join shots with

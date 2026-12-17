@@ -1,6 +1,6 @@
 """#2281: render views of the world map with the vegetation for the web/Unreal picture pairs (verification only).
 
-    UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=<this file> <scene.json> <out dir> [view id,…] [YYYY-MM-DD]"
+    UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=<this file> <scene.json> <out dir> [view id,…] [YYYY-MM-DD] [--shadows=virtual|cascades]"
         -AllowCommandletRendering -RenderOffScreen -unattended -nosplash -nosound
 
 scene.json: `node tools/unreal-engine/pilot-scene.mjs measurements.json scene.json` for the cameras (see
@@ -25,6 +25,7 @@ from screenshot_level import render_view  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from capture_shadows import DEFAULT_SHADOWS, apply_shadows  # noqa: E402
 from capture_light import light_for  # noqa: E402
 from capture_world import MANIFEST  # noqa: E402
 
@@ -33,7 +34,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 VIEWS = json.loads((TOOLS.parents[1] / "unreal/Lunden/Tests/views.json").read_text(encoding="utf-8"))
 
 
-def run(scene_path, out_dir, ids=None, iso_date=None):
+def run(scene_path, out_dir, ids=None, iso_date=None, shadows=DEFAULT_SHADOWS):
     date = datetime.date.fromisoformat(iso_date) if iso_date else datetime.date(**VIEWS["date"])
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     wanted = ids.split(",") if ids else [c["id"] for c in scene["cameras"]]
@@ -61,7 +62,7 @@ def run(scene_path, out_dir, ids=None, iso_date=None):
     calendar = u.load_asset("/Game/Lunden/Seasons/MPC_LundenVegetation")
     if not calendar:
         raise RuntimeError("Build the seasonal vegetation collection before capturing the vegetation")
-    u.SystemLibrary.execute_console_command(world, "r.Shadow.Virtual.Enable 0")
+    shadow_cvars = apply_shadows(u.SystemLibrary, world, shadows)
     os.makedirs(out_dir, exist_ok=True)
     observed = []
     for cam in [c for c in scene["cameras"] if c["id"] in wanted]:
@@ -77,9 +78,12 @@ def run(scene_path, out_dir, ids=None, iso_date=None):
             raise RuntimeError("Camera transform mismatch: " + cam["id"])
         observed.append({**obs, "id": cam["id"], "lighting": cam["lighting"], "hour": preset["hour"], "exposureBias": light.bias(preset), "date": {"year": date.year, "month": date.month, "day": date.day}})
     (Path(out_dir) / "capture.json").write_text(json.dumps({"engine": u.SystemLibrary.get_engine_version(), "map": MANIFEST["map"],
+        "shadows": shadows, "cvars": shadow_cvars,
         "date": date.isoformat(), "loadedLevels": light.seasons.loaded_levels, "streamedInMemory": [], "naniteOffInMemory": fallback, "hiddenCollisionActors": len(excluded), "lamps": len(light.lamps), "cameras": observed}, indent=2) + "\n")
     u.EditorLoadingAndSavingUtils.new_blank_map(False)  # discard the capture state
     u.log(f"LUNDEN_VEGETATION_CAPTURE_OK {len(observed)} views")
 
 
-run(*[a for a in sys.argv[1:] if a])
+_args = [a for a in sys.argv[1:] if a]
+_shadows = [a.split("=", 1)[1] for a in _args if a.startswith("--shadows=")]
+run(*[a for a in _args if not a.startswith("--shadows=")], shadows=_shadows[-1] if _shadows else DEFAULT_SHADOWS)

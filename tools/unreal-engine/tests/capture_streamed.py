@@ -31,6 +31,7 @@ sys.path.insert(0, str(HERE))
 from screenshot_level import spawn  # noqa: E402
 from png_export import export_png  # noqa: E402
 from capture_world import CaptureSeasons  # noqa: E402
+from capture_shadows import DEFAULT_SHADOWS, apply_shadows  # noqa: E402
 from capture_light import game_bias, update_sky_for_capture  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
@@ -89,7 +90,7 @@ class Streamer:
                 self.jobs.append({"camera": cams[shot["camera"]], "date": tuple(shot["date"]), "hour": float(shot["hour"]),
                                   "snow": shot.get("snow"), "frost": shot.get("frost"), "wet": wet})
         self.max_ticks = int(self.opt.get("max-ticks", 3000))
-        self.virtual = self.opt.get("shadows", "cascades") == "virtual"
+        self.shadows = self.opt.get("shadows", DEFAULT_SHADOWS)
         self.report = {"engine": u.SystemLibrary.get_engine_version(), "checkEvery": CHECK_EVERY, "stable": STABLE, "jobs": []}
         self.world = None
         self.job = -1
@@ -102,7 +103,7 @@ class Streamer:
         self.world = u.EditorLoadingAndSavingUtils.load_map(MAP)
         if not self.world:
             raise RuntimeError(f"Cannot load {MAP}: run compose_world.py first")
-        u.SystemLibrary.execute_console_command(self.world, f"r.Shadow.Virtual.Enable {int(self.virtual)}")
+        apply_shadows(u.SystemLibrary, self.world, self.shadows)
         actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
         self.excluded = [a for a in actors if "kind:collision" in [str(t) for t in a.tags]]
         skies = [a for a in actors if "lunden:sky" in [str(t) for t in a.tags]]
@@ -211,7 +212,7 @@ class Streamer:
     def capture(self):
         u.unregister_slate_post_tick_callback(self.handle)
         self.report["cvars"] = {name: u.SystemLibrary.get_console_variable_int_value(name)
-                                for name in ("r.Nanite", "r.Nanite.ProjectEnabled", "r.Shadow.Virtual.Enable")}
+                                for name in ("r.Nanite", "r.Nanite.ProjectEnabled", "sg.ShadowQuality", "r.Shadow.Virtual.Enable")}
         (Path(self.out_dir) / "streaming.json").write_text(json.dumps(self.report, indent=2) + "\n")
         try:
             script = HERE / "capture_lighting.py"
