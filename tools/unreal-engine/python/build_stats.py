@@ -510,6 +510,7 @@ def component_lifecycle(bp):
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "StartListener")
+    g.set("StartedAs", pp.out(g.node_of(store.SAVE_LIBRARY + "GetPlayerId"), "PlayerId"))  # #2877 (EndPlay)
     g.run(SYS + "K2_SetTimer", FunctionName="Flush", Time=FLUSH_SECONDS, bLooping=True)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
     g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
@@ -517,9 +518,19 @@ def component_lifecycle(bp):
     g.run(ME + "SyncBoards")
     g.run(ME + "PollSync")
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 400)
-    actor = g.get("Listener")
-    g.branch(g.pure(SYS + "IsValid", Object=actor))
-    g.run("Actor:K2_DestroyActor", actor)
+    # #2877: as the game quits, the last counters into the slot and a last sync (src/boards.js sends them with sendBeacon
+    # on pagehide; the launcher posts it after the game exits). Only while the player who started is still the active
+    # one: a player switch has already made the next player active (and its end reason is no different), whose slot
+    # this is not; its last seconds are lost there, as before.
+    now = pp.out(g.node_of(store.SAVE_LIBRARY + "GetPlayerId"), "PlayerId")
+    quitting = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=now, B=g.get("StartedAs"))
+    later = g.fork(g.branch(quitting), 300)
+    g.run(ME + "Flush")
+    g.run(ME + "RequestSync")
+    for path in (g, later):
+        actor = path.get("Listener")
+        path.branch(path.pure(SYS + "IsValid", Object=actor))
+        path.run("Actor:K2_DestroyActor", actor)
 
 
 def build_component(save_class, contract, ids, moves, swings):
@@ -535,7 +546,7 @@ def build_component(save_class, contract, ids, moves, swings):
                       "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT,
                       "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
                       "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,
-                      "BoardsDeadline": pp.REAL})
+                      "BoardsDeadline": pp.REAL, "StartedAs": pp.STRING})
     medal_pop.variables(bp)  # #2877
     medal_pop.functions(bp)
     component_functions(bp, save_class)

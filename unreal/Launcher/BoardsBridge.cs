@@ -8,7 +8,8 @@ namespace Lunden.Launcher;
 // The pause menu requests the two existing public /boards rankings. Only the local, transient
 // string table returns to the game. Since #2877 the game's statistics also send sync-<guid>.csv:
 // the player id, name, look code and board counters, posted as src/boards.js does (body(), or
-// restore() when there are no counters yet); the Worker's medal levels go back to the game.
+// restore() when there are no counters yet); the Worker's medal levels go back to the game. The game writes a last
+// sync as it quits (the web's sendBeacon on pagehide): DisposeAsync, after the game has exited, still posts it.
 internal sealed class BoardsBridge : IAsyncDisposable
 {
     static readonly Uri Boards = new("https://lunden-l1007.olw.workers.dev/boards");
@@ -62,16 +63,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
         {
             try
             {
-                foreach (string request in Directory.EnumerateFiles(DirectoryPath, "sync-*.csv"))
-                {
-                    if (RequestId(request, "sync-") is not { } id) continue;
-                    string? packet;
-                    using (var stream = File.OpenRead(request)) packet = PresencePacket.Read(stream);
-                    string answer = packet == null ? "unavailable" : await Sync(packet, ct);
-                    await SharedFile.WriteAtomic(Path.Combine(DirectoryPath, $"result-{id}.csv"),
-                        CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(answer))).ToArray(), ct);
-                    File.Delete(request);
-                }
+                await SyncRequests(ct);
                 foreach (string request in Directory.EnumerateFiles(DirectoryPath, "boards-*.csv"))
                 {
                     if (RequestId(request) is not { } id) continue;
@@ -92,6 +84,20 @@ internal sealed class BoardsBridge : IAsyncDisposable
                 // A request or result may still be open in Unreal. Retry this exchange.
             }
             await Task.Delay(150, ct);
+        }
+    }
+
+    async Task SyncRequests(CancellationToken ct)
+    {
+        foreach (string request in Directory.EnumerateFiles(DirectoryPath, "sync-*.csv"))
+        {
+            if (RequestId(request, "sync-") is not { } id) continue;
+            string? packet;
+            using (var stream = File.OpenRead(request)) packet = PresencePacket.Read(stream);
+            string answer = packet == null ? "unavailable" : await Sync(packet, ct);
+            await SharedFile.WriteAtomic(Path.Combine(DirectoryPath, $"result-{id}.csv"),
+                CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(answer))).ToArray(), ct);
+            File.Delete(request);
         }
     }
 
@@ -192,6 +198,13 @@ internal sealed class BoardsBridge : IAsyncDisposable
     {
         stop.Cancel();
         try { await exchange; } catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        try
+        {
+            // #2877: the sync the game wrote as it quit (one post at most, within the client's 5 s timeout)
+            using var last = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+            await SyncRequests(last.Token);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException) { }
         finally
         {
             stop.Dispose();

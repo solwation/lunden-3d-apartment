@@ -209,6 +209,14 @@ public sealed class BoardsBridgeTests
             await using (var again = BoardsBridge.Open(profile.FullName, endpoint))
                 // a reinstalled game (empty statistics) gets its levels back
                 Assert.Equal($"ok\tdoors:1:{today}", await GameSync(again, $"sync\t{player}\tÅva\t\t", ct));
+            // the game's last sync as it quits, written just before the bridge closes, is still posted (another player:
+            // the Worker writes a player at most once per MIN_GAP)
+            const string quitter = "FEDCBA9876543210FEDCBA9876543210";
+            await using (var quitting = BoardsBridge.Open(profile.FullName, endpoint))
+                await File.WriteAllTextAsync(Path.Combine(quitting.DirectoryPath, $"sync-{Guid.NewGuid():N}.csv"),
+                    PresencePacket.Write($"sync\t{quitter}\tBo\t\tdoors=1300;"), ct);
+            await using (var next = BoardsBridge.Open(profile.FullName, endpoint))
+                Assert.Equal($"ok\tdoors:2:{today}", await GameSync(next, $"sync\t{quitter}\tBo\t\t", ct));
             worker.Kill(entireProcessTree: true);
             await worker.WaitForExitAsync(ct);
             await using var stopped = BoardsBridge.Open(profile.FullName, endpoint);

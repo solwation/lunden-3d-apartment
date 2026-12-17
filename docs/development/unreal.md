@@ -2118,6 +2118,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `mergeServer`: a known medal's level only rises, with the server's day, and the slot is written. A reinstalled game
   gets its levels back on the first sync. The Unreal player id is its own board row: the web's `lunden.playerId` is a
   different identity, so web and Windows progress are separate rows, as two devices on the web are.
+  As the game quits (EndPlay while the player who started is still active, so not on a player switch) the component
+  flushes and writes a last `sync-<guid>.csv`, the web's `sendBeacon` on `pagehide`; the launcher's
+  `BoardsBridge.DisposeAsync`, which runs after the game has exited, still posts it (6 s at most).
   `RemovePlayer` (`build_save.py` `REMOVE_SLOTS`) deletes the removed player's `LundenStats-<id>`, `LundenTasks-<id>`,
   `LundenKlossar-<id>` and `LundenArcade-<id>` slots (#2877; the web keeps its game best for the device, Unreal per player).
 - **The spinning medal (#2877, `medal_pop.py`).** A level that `Bump` reaches while playing goes into a queue
@@ -2132,11 +2135,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
 - **Not yet (deviations).** Only the rows above are counted; the web's other rows (cats, food, weather, rooms, falls …)
-  are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost when the
-  game quits; the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
+  are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
+  player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar and no bonus points (the Windows game has no score yet). No upload when the window is
-  hidden (the web's `sendBeacon`): up to a minute of counters waits for the next start. A removed player's board row
+  progress bar and no bonus points (the Windows game has no score yet; #3160). A removed player's board row
   stays on the server, as on the web.
 
 ```text

@@ -360,6 +360,8 @@ def run():
         check("B starts at zero", c == {}, counters=c)
         yield from use(game, TAP)
         stats.call_method("Bump", ("doors", 499))
+        # (slow motion while the medal shows: at the test's frame rate its 2.6 s pass while the door is used)
+        u.SystemLibrary.execute_console_command(game, "slomo 0.05")
         yield from use(game, DOOR)
         c, m, d = counters(stats)
         today = stats.call_method("Today")
@@ -392,8 +394,6 @@ def run():
         check("it is shown in the viewport; 0.6 s in it is fully shown and turned (#2877)", pop is not None and pop.is_in_viewport()
               and posed["at06"][0] > 0.99 and abs(posed["at06"][1] - 0.4296) < 0.02 and abs(posed["at06"][2] - 1) < 0.01, posed=posed)
 
-        # (slow motion for the picture: the editor's shot takes longer than the medal lasts at the test's frame rate)
-        u.SystemLibrary.execute_console_command(game, "slomo 0.02")
         yield from picture(game, "stats-medal-pop.png", settle=0)
         u.SystemLibrary.execute_console_command(game, "slomo 1")
         for _ in range(900):
@@ -485,7 +485,22 @@ def run():
     except Exception as e:
         problems.append("PIE part: " + repr(e))
     finally:
+        quit_folder = next((Path(a.split("=", 1)[1].replace("%20", " ").replace("%25", "%"))
+                            for a in u.SystemLibrary.get_command_line().split() if a.startswith("-LundenBoardsBridge=")), None)
+        if quit_folder:
+            for old in quit_folder.glob("sync-*.csv"):
+                old.unlink()
         levels.editor_request_end_play()
+        if quit_folder:  # #2877: the quitting game's last sync (src/boards.js sendBeacon on pagehide)
+            for _ in range(120):
+                last = list(quit_folder.glob("sync-*.csv"))
+                if last:
+                    break
+                yield
+            packet = last[0].read_text(encoding="utf-8-sig") if last else ""
+            result["quitSync"] = packet[:300]
+            if not (len(last) == 1 and "sync\\t" in packet and "doors=" in packet):
+                problems.append("the game's last sync as it quits is written (#2877): " + repr(packet[:200]))
         yield from save_isolation.restore_after_play(slots, editor)
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
