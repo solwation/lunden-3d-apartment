@@ -1,0 +1,281 @@
+{
+ "source": "c96d7d3bbf4d791dfdd07e5f1832eae5a383abda",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the courtyard grill found its kettle and is out",
+   "ok": true,
+   "kettle": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.gard-grill-kettle__1' (0x000001E857F20A00) Class 'Actor'>",
+   "lid": "gard-grill-kettle__3"
+  },
+  {
+   "check": "the courtyard grill's fire follows its kettle",
+   "ok": true
+  },
+  {
+   "check": "the patio grill found its kettle and is out",
+   "ok": true,
+   "kettle": "<Object '/Game/Lunden/Generated/l1007-uteplats/UEDPIE_0_Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_weberkettle_l0_x278_z1596__3' (0x000001E9D61CC800) Class 'Actor'>",
+   "lid": "furn_weberkettle_l0_x278_z1596__2"
+  },
+  {
+   "check": "the patio grill's fire follows its kettle",
+   "ok": true
+  },
+  {
+   "check": "E lights the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the lit courtyard grill burns: flames, glowing coals, its light and the lid swung open",
+   "ok": true,
+   "k": 1.0,
+   "flames": 16,
+   "lid": [
+    108.8619842529297,
+    8.215982567935052e-31,
+    1.1489087650330108e-30
+   ],
+   "intensity": 9.074129104614258,
+   "burn": 297.3599335998297
+  },
+  {
+   "check": "E puts out the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "put out, its fire fades (k at dt * 0.5)",
+   "ok": true,
+   "k": 0.4309295490384102
+  },
+  {
+   "check": "and is gone, the lid shut",
+   "ok": true,
+   "k": 0.0,
+   "lid": 0.0
+  },
+  {
+   "check": "E lights the patio grill",
+   "ok": true,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "the patio kettle burns for GRILL.burnSeconds",
+   "ok": true,
+   "burn": 299.6302642971277
+  },
+  {
+   "check": "the lit patio kettle has flames, coals, light and its lid open",
+   "ok": true,
+   "k": 1.0,
+   "lid": 108.8619842529296
+  },
+  {
+   "check": "with its burn time spent it goes out by itself",
+   "ok": true,
+   "burn": 0.0
+  },
+  {
+   "check": "the oven found both grills",
+   "ok": true,
+   "grills": 2
+  },
+  {
+   "check": "the chicken is taken from the fridge",
+   "ok": true,
+   "hit": {
+    "target": [
+     374.6299982070923,
+     516.080004119873,
+     91.30000042915344
+    ],
+    "handHit": "L1007 collision col_l0_x450_z553_y150"
+   }
+  },
+  {
+   "check": "on the cold patio kettle it is refused: 'T\u00e4nd grillen f\u00f6rst.'",
+   "ok": true,
+   "refusal": "T\u00e4nd grillen f\u00f6rst.",
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "and the refusal shows on the badge line (#2874)",
+   "ok": true,
+   "said": [
+    "T\u00e4nd grillen f\u00f6rst."
+   ]
+  },
+  {
+   "check": "E on the burning patio kettle lays the chicken on its grate",
+   "ok": true,
+   "grill": 2,
+   "off": 0.0,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   },
+   "refusal": "",
+   "held": "None",
+   "parent": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.BP_LundenGrill_C_1' (0x000001E82C83F500) Class 'BP_LundenGrill_C'>"
+  },
+  {
+   "check": "it cooks while the kettle burns",
+   "ok": true,
+   "cook": 2.641700893640518,
+   "start": 0.5698613077402115
+  },
+  {
+   "check": "and turns golden",
+   "ok": true,
+   "raw": [
+    0.7231,
+    0.4564,
+    0.2747
+   ],
+   "golden": [
+    0.2633,
+    0.0667,
+    0.0113
+   ]
+  },
+  {
+   "check": "the kettle out, it stops cooking",
+   "ok": true,
+   "cook": 12.031985518336295
+  },
+  {
+   "check": "E with an empty hand takes it off the grate",
+   "ok": true,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     76.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "the chicken lies on the burning courtyard grill",
+   "ok": true,
+   "grill": 1,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the patio kettle is not saved (as on the web)",
+   "ok": true
+  },
+  {
+   "check": "the courtyard grill's burn time was written to the profile",
+   "ok": true,
+   "saved": 297.0,
+   "left": 297.1000761091709
+  },
+  {
+   "check": "and the chicken's kettle",
+   "ok": true,
+   "saved": 1.0
+  },
+  {
+   "check": "after a restart the courtyard grill burns on with the time that was left",
+   "ok": true,
+   "burn": 295.4740104973316,
+   "saved": 297.0
+  },
+  {
+   "check": "and the chicken lies on its grate again",
+   "ok": true,
+   "grill": 1,
+   "off": 0.0
+  },
+  {
+   "check": "E puts out the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  }
+ ],
+ "lastAim": {
+  "grill": "courtyard",
+  "target": [
+   -2085.0,
+   2027.0,
+   32.5
+  ],
+  "handHit": "Grill courtyard E box"
+ },
+ "pictures": {
+  "courtyard-grill-lit.png": [
+   1014,
+   630
+  ],
+  "patio-kettle-lit.png": [
+   1014,
+   630
+  ],
+  "chicken-on-patio-kettle.png": [
+   1014,
+   630
+  ],
+  "chicken-on-courtyard-grill.png": [
+   1014,
+   630
+  ]
+ },
+ "ok": true
+}
