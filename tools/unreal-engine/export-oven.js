@@ -44,6 +44,7 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
     chicken: {
       id: ids.chicken, onTray: relative(bird), cookSeconds: CHICKEN.cookSeconds, burnSeconds: CHICKEN.burnSeconds,
       darken: CHICKEN.darken, rate: cookRate('chicken', 'oven'),
+      grillRate: cookRate('chicken', 'grill'), // #2873: on a lit kettle's grate (src/chicken.js intoGrill, update)
       // src/chicken.js skins: the bird is exported raw (its constructor paints it 0), so each skin's material key holds its
       // raw colour; `cooked` is the golden colour it browns to (one row per raw colour: the light and the dark skin)
       skins: [...new Map(chicken.skins.map((k) => [k.raw.getHexString(), { raw: k.raw.getHexString(), cooked: k.c0.getHexString() }])).values()],
@@ -59,8 +60,9 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
       chickenBusy: busy('fiskpinnar'), fishBusy: busy('kycklingen'), egg: cookRefusal('egg', 'oven'),
       fried: 'Den är stekt nu – ät upp den!', closeChicken: 'Stäng ugnsluckan så steks kycklingen.',
       trayChicken: 'Sätt in plåten i ugnen så steks kycklingen.',
+      grillOff: 'Tänd grillen först.', // #2873: src/chicken.js intoGrill
     },
-    source: 'src/ovens.js buildOvens (ugnen: rack, cavity, lamp), src/oventray.js, src/chicken.js (intoOven, update, paint), src/fishfingers.js (intoOven, fry, paint, use), src/cookrules.js, src/main.js vesselBusy, src/config.js CHICKEN, FISH, COOKING, OVEN_TRAY',
+    source: 'src/ovens.js buildOvens (ugnen: rack, cavity, lamp), src/oventray.js, src/chicken.js (intoOven, intoGrill, update, paint), src/fishfingers.js (intoOven, fry, paint, use), src/cookrules.js, src/main.js vesselBusy, src/config.js CHICKEN, FISH, COOKING, OVEN_TRAY',
     rates: Object.fromEntries(Object.entries(COOKING.foods).map(([k, f]) => [k, f.rate.oven ?? 0])),
   };
 }
