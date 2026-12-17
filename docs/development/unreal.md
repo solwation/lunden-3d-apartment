@@ -5050,12 +5050,18 @@ surface in the L1007 zone (53 surfaces in the export of 2026-12-16), and the `ga
   `FabricAimActors`/`FabricAimOf`, which `FabricAt` checks after the part slots (the cloth has no collision). The curtain
   light controller re-applies its emissive whenever the shown material changes (`Shown`), so a new choice glows like the
   old one.
-- **Not yet.** The patio zone's surfaces (Verona's fixed cushions, the decorative cushions, the parasol, the fleece throw)
-  live in `Level_l1007-uteplats`, which the L1007 receiver cannot reference; they need their own receiver or a runtime
-  lookup. The long pile stays with #2860. With `replaceDetails` the web also drops a cushion's vertex
+- **The patio.** The patio zone's surfaces live in `Level_l1007-uteplats`, which the L1007 receiver may not reference: the
+  three Verona modules' fixed cushions, the corner module's decorative cushions and the parasol's canopy (5 surfaces; the
+  fleece throw in the cushion box is not exported). `upholsteryOwners` scans both zones and marks each row's `zone`.
+  `furniture_fabric_late.py` binds the patio rows on the same receiver after the L1007 ones. It makes each choice's
+  instance under the slot's imported material (`Generated/l1007-uteplats/Materials/<key>`) and keeps the node's actor tag
+  and that material in `FabricLateTags/Materials/Of/Keys`. `ResolveFabricLate`, once at the start of `SyncFabric`, finds
+  every element of the tagged node's meshes that shows the material, appends it to the slot arrays and shows the surface's
+  accepted choice. The patio level is always loaded with the map, so this happens before the first choice applies.
+- **Not yet.** The long pile stays with #2860. With `replaceDetails` the web also drops a cushion's vertex
   colours under a pattern; Unreal's textured branch still multiplies them.
 - **Tests.** `tools/unreal-engine/tests/test_furniture_upholstery.py` (RHI, isolated bridge folder) checks that every
-  exported surface is bound with all slots and choices, replays three surfaces, ignores an older revision, previews,
+  exported surface, the patio's included, is bound with all slots and choices, replays three surfaces and a patio one, ignores an older revision, previews,
   cancels and saves on the sofa, saves the double bed's duvet, checks that every curtain is bound on all its panels,
   previews, cancels and saves the living room's curtain through its pick box, and checks that no furnishing moved.
   `tools/fabric2860browser.cjs` photographs the web from the Unreal cameras. Results:

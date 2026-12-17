@@ -20,6 +20,7 @@ import build_network as network
 from build_network_peers import split, string_eq
 import furniture_edit_graph as edits
 import furniture_fabric_assets as fabric_assets
+import furniture_fabric_late as fabric_late
 import furniture_fabric_graph as fabric
 import furniture_preview as preview
 import furniture_seats as seats
@@ -459,7 +460,9 @@ def bind(actors, by_id, measurements):
         receiver.set_editor_property("Hub", hub)
         receiver.set_editor_property("IsHub", receiver == hub)
     if material_spec := measurements["interaction"].get("furnitureMaterials"):
-        fabric_assets.bind(hub, by_id, material_spec)
+        own, late = fabric_late.split(material_spec)  # #2860: the patio's surfaces are bound at run time
+        fabric_assets.bind(hub, by_id, own)
+        fabric_late.bind(hub, material_spec.get("upholstery"), late)
 
 
 def build_player_input():

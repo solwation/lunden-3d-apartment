@@ -1353,7 +1353,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (zone.collision) tris += addCollision(root, world, zoneId, W, D, unique);
     return { root, triangles: Math.round(tris) };
   };
-  const upholstery = wanted.includes('l1007') ? upholsteryOwners(byZone.get('l1007'), upholsteryMeshes) : null; // #2860
+  // #2860: L1007's surfaces, and the patio's (Verona's cushions, the decorative cushions, the parasol, the fleece throw)
+  const upholstery = wanted.includes('l1007')
+    ? upholsteryOwners(['l1007', 'l1007-uteplats'].filter(z => byZone.has(z)).map(z => [z, byZone.get(z)]), upholsteryMeshes) : null;
   for (const [zoneId, list] of byZone) if (zoneId !== 'campus') roots[zoneId] = buildRoot(zoneId, list);
   lookAtom = null;
   for (const [key, byLook] of looks) {
@@ -1906,9 +1908,9 @@ function editableRugs(atoms) {
 /** #2860: every L1007 surface of the web's `klädsel` catalogue (src/upholstery.js upholsterySurface) with the materials it
  * owns. Its private material clones are found by applying two plain choices and keeping the materials that follow both
  * (plain colours make no textures, so the seeded export sequence is untouched); the original is restored at once. */
-function upholsteryOwners(atoms, meshes) {
+function upholsteryOwners(zones, meshes) {
   const out = [], probe = ['upholstery-sand', 'upholstery-olive'].map(id => materialChoices('klädsel').find(c => c.id === id));
-  for (const part of atoms) {
+  for (const [zone, atoms] of zones) for (const part of atoms) {
     if (!part.webId) continue;
     const surfaces = [];
     part.object.traverse(o => { for (const s of o.userData.materialSurfaces ?? []) if (s.category === 'klädsel') surfaces.push(s); });
@@ -1929,7 +1931,7 @@ function upholsteryOwners(atoms, meshes) {
       for (const m of mats) owned.add(m);
       const owners = list.filter(([, m]) => mats.includes(m)).map(([mesh]) => mesh);
       for (const mesh of owners) meshes.add(mesh);
-      out.push({ part, surface, materials: mats, meshes: owners });
+      out.push({ part, zone, surface, materials: mats, meshes: owners });
     }
   }
   return out;
@@ -1940,7 +1942,7 @@ function upholsteryOwners(atoms, meshes) {
  * GLTFExporter, with their repeat per metre of uv1). */
 function upholsteryRows(owners, lightsInfo) {
   const surfaces = [];
-  for (const { part, surface, materials, meshes } of owners) {
+  for (const { part, zone, surface, materials, meshes } of owners) {
     const slots = [];
     for (const m of materials) {
       const keys = [...(lightsInfo.materialKeys?.get(m) ?? [])], nodes = [...(lightsInfo.materialNodes?.get(m) ?? [])].sort();
@@ -1948,7 +1950,7 @@ function upholsteryRows(owners, lightsInfo) {
       if (keys.length && nodes.length) slots.push({ key: keys[0], nodes });
     }
     if (!slots.length) continue; // nothing of it is exported (hidden or web-only)
-    surfaces.push({ id: part.webId, model: part.id, surface: surface.id, name: surface.name ?? null, piece: part.name ?? null,
+    surfaces.push({ id: part.webId, model: part.id, zone, surface: surface.id, name: surface.name ?? null, piece: part.name ?? null,
       slots, uv1: meshes.every(mesh => !!mesh.geometry.getAttribute('uv1')) });
   }
   const choices = [], sample = owners[0]?.surface;

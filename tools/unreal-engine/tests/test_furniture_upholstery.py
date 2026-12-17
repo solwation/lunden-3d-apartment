@@ -141,6 +141,7 @@ def test():
                     break
                 yield from wait()
             receiver, = [r for r in receivers if list(r.get_editor_property("FabricIds"))]
+            receiver.call_method("ResolveFabricLate")  # #2860: the patio's slots (once; SyncFabric also calls it)
             prop = receiver.get_editor_property
             keys = list(zip(prop("FabricIds"), prop("FabricSurfaces")))
             catalogues = list(prop("FabricCatalogues"))
@@ -209,12 +210,15 @@ def test():
             accepted = {key: "original" for key in bound + hung}
             duvet = (BED, "linen-duvet")
 
-            # 1. Replay: the sofa's textile and the duvet change, the rest stay original.
-            materials_table(folder, [((SOFA, "textile"), "upholstery-olive", 5), (duvet, "upholstery-check", 3)])
-            while not prop("FabricKnown") or revision(duvet) != 3:
+            # 1. Replay: the sofa's textile, the duvet and a patio surface (#2860: bound at run time) change, the rest stay
+            # original.
+            patio = next((row["id"], row["surface"]) for row in exported["surfaces"] if row["zone"] != "l1007")
+            materials_table(folder, [((SOFA, "textile"), "upholstery-olive", 5), (duvet, "upholstery-check", 3),
+                                     (patio, "upholstery-sand", 2)])
+            while not prop("FabricKnown") or revision(duvet) != 3 or revision(patio) != 2:
                 yield from wait()
-            accepted.update({(SOFA, "textile"): "upholstery-olive", duvet: "upholstery-check"})
-            expect(accepted, "The shared state did not reach exactly its two surfaces")
+            accepted.update({(SOFA, "textile"): "upholstery-olive", duvet: "upholstery-check", patio: "upholstery-sand"})
+            expect(accepted, "The shared state did not reach exactly its three surfaces")
 
             # 2. An older revision of the sofa's textile is ignored; the armchair's row in the same table applies.
             materials_table(folder, [((SOFA, "textile"), "upholstery-sand", 4), (duvet, "upholstery-check", 3),
@@ -324,6 +328,19 @@ def test():
             yield from wait_frames(game, 0.8)
             shots["curtainSaved"] = yield from shot(game, controller, "curtain-saved")
 
+            # 6. The patio (#2860): its surface is found at run time in its own sub-level; the aim selects it, Blågrå
+            # ränder previews, and cancel restores the replayed Sand.
+            outside = yield from aim_at(patio, "Blågrå ränder", 0,
+                                        [u.Vector(0, -200, 60), u.Vector(200, 0, 60), u.Vector(0, 200, 60),
+                                         u.Vector(-200, 0, 60)])
+            expect({**accepted, outside: "upholstery-stripe"}, "The patio preview missed or changed another surface")
+            yield from wait_frames(game, 0.6)
+            shots["patioPreview"] = yield from shot(game, controller, "patio-preview")
+            yield from chat("/möblera avbryt")
+            expect(accepted, "Cancel did not restore the patio surface")
+            yield from wait_frames(game, 0.6)
+            shots["patioAccepted"] = yield from shot(game, controller, "patio-accepted")
+
             expect(accepted, "The final shared state differs")
             after = poses(game)
             moved = sorted(key for key in before if after.get(key) != before[key])
@@ -336,7 +353,8 @@ def test():
                 "choices": len(choice_ids),
                 "accepted": {"/".join(k): c for k, c in accepted.items() if c != "original"},
                 "staleIgnored": {"surface": SOFA + "/textile", "kept": 5, "ignored": 4},
-                "selected": {"sofa": "/".join(sofa), "bed": "/".join(bed), "curtain": "/".join(hanging)},
+                "selected": {"sofa": "/".join(sofa), "bed": "/".join(bed), "curtain": "/".join(hanging),
+                             "patio": "/".join(outside)},
                 "curtains": len(hung), "curtainSlots": sum(len(slots[key]) for key in hung),
                 "posesUnchanged": len(before),
                 "requests": [row[3:] for row in requests(folder, "material")],

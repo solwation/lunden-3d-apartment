@@ -23,6 +23,11 @@ if (result.selected.curtain) { // the curtains' gardin catalogue (later part of 
   views['curtain-preview'] = { ...saved, [result.selected.curtain]: 'curtain-stripe' };
   views['curtain-saved'] = { ...saved, [result.selected.curtain]: 'curtain-sage' };
 }
+if (result.selected.patio) { // the patio's surfaces, bound at run time in Unreal (#2860); replayed as Sand in step 1
+  const saved = { ...views['curtain-saved'], [result.selected.patio]: 'upholstery-sand' };
+  views['patio-preview'] = { ...saved, [result.selected.patio]: 'upholstery-stripe' };
+  views['patio-accepted'] = saved;
+}
 for (const name of Object.keys(views)) if (!name.startsWith(ONLY)) delete views[name];
 
 (async () => {

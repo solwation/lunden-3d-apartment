@@ -4,7 +4,9 @@ One receiver holds every surface in parallel arrays (FabricMeshes, FabricIds, Fa
 FabricLow/High, FabricChoices, FabricRevisions) and every material slot a surface owns in a second set (FabricSlotMeshes,
 FabricSlotElements, FabricSlotOf, FabricSlotKeys; a rug has one slot, a sofa cushion one, the gaming chair two, a curtain
 one per panel and moving alternate). FabricAimActors/FabricAimOf name extra actors the aim may hit for a surface (a
-curtain's pick boxes).
+curtain's pick boxes). The patio's surfaces (#2860) live in another sub-level, which the receiver may not reference: their
+slots wait in FabricLateTags/Materials/Of/Keys (the node's actor tag and its imported material) until ResolveFabricLate,
+at the start of SyncFabric, finds them in the world and appends them to the slot arrays.
 FabricMaterials is keyed `<slot key>/<choice>`. FabricIndex, FabricActor, FabricId and FabricSurface name the surface the
 player last aimed at; FabricChoice and FabricRevision mirror that surface's accepted state. Like src/rearrange.js, each
 surface keeps its own revision, so a choice on one surface never touches another surface or any furniture pose."""
@@ -21,7 +23,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "FabricRow", "SelectFabric", "ConfirmFabric",
-             "ApplyFabricPacket", "RestoreFabricCache", "SyncFabric")
+             "ApplyFabricPacket", "RestoreFabricCache", "ResolveFabricLate", "SyncFabric")
 # #2885: the last accepted material packet, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE) in the
 # save's shared settings (BFL_LundenSave GetSetting/SetSetting); the hub writes it (furniture_layout.py CacheFabricPacket)
 SAVE_LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave") + ":"
@@ -37,13 +39,16 @@ VARIABLES = {
     "FabricChoices": pp.array(pp.STRING), "FabricRevisions": pp.array(I64), "FabricIndex": pp.INT,
     "FabricSlotMeshes": pp.array(MESH), "FabricSlotElements": pp.array(pp.INT), "FabricSlotOf": pp.array(pp.INT),
     "FabricSlotKeys": pp.array(pp.STRING), "FabricAimActors": pp.array(ACTOR), "FabricAimOf": pp.array(pp.INT),
+    "FabricLateTags": pp.array(pp.NAME), "FabricLateMaterials": pp.array(MATERIAL), "FabricLateOf": pp.array(pp.INT),
+    "FabricLateKeys": pp.array(pp.STRING), "FabricLateDone": pp.BOOL,
     "FabricKnown": pp.BOOL, "FabricChoice": pp.STRING, "FabricPreview": pp.STRING,
     "FabricRevision": I64, "FabricBase": I64, "FabricCacheRead": pp.BOOL,
 }
 INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases",
                    "FabricLabelSets", "FabricMeshes", "FabricIds", "FabricSurfaces", "FabricCatalogues", "FabricLow",
                    "FabricHigh", "FabricChoices", "FabricRevisions", "FabricIndex", "FabricSlotMeshes",
-                   "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys", "FabricAimActors", "FabricAimOf")
+                   "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys", "FabricAimActors", "FabricAimOf",
+                   "FabricLateTags", "FabricLateMaterials", "FabricLateOf", "FabricLateKeys")
 # src/rearrange.js aims with a mesh raycast; the rugs have no simple collision, so the floor hit is tested against each
 # rug's own mesh box, a little above and below its top. An upholstery surface is found by the part it hits (its box is
 # empty: low above high).
@@ -224,8 +229,32 @@ def build(bp):
     g.branch(pp.out(cached, "Found"))
     g.run(ME + "ApplyFabricPacket", Packet=pp.out(cached, "Value"))
 
+    # #2860: once, the patio's slots: every element of the tagged node's meshes that shows the slot's imported material;
+    # each found surface then shows its accepted choice (the cache or the bridge may have come first)
+    g, _ = pp.function(bp, "ResolveFabricLate")
+    g.branch(g.op("Not_PreBool", A=g.get("FabricLateDone")))
+    g.set("FabricLateDone", True)
+    tag, late, done = g.loop(g.get("FabricLateTags"))
+    actor, _, _ = g.loop(g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag))
+    found, _, _ = g.loop(g.pure("Actor:K2_GetComponentsByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent"))
+    mesh = g.cast(found, ["CastToStaticMeshComponent", "CastToActorComponent"], u.ActorComponent.static_class(),
+                  u.StaticMeshComponent.static_class())
+    element, _ = g.count(0, g.op("Subtract_IntInt", A=g.pure("PrimitiveComponent:GetNumMaterials", target=mesh), B=1))
+    g.branch(g.op("EqualEqual_ObjectObject", A=g.pure("PrimitiveComponent:GetMaterial", target=mesh, ElementIndex=element),
+                  B=g.item(g.get("FabricLateMaterials"), late)))
+    of = g.item(g.get("FabricLateOf"), late)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FabricSlotMeshes"), NewItem=mesh)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FabricSlotElements"), NewItem=element)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FabricSlotOf"), NewItem=of)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FabricSlotKeys"), NewItem=g.item(g.get("FabricLateKeys"), late))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FabricMeshes"), Index=of, Item=mesh, bSizeToFit=False)
+    g = g.fork(done, 900)
+    of, _, _ = g.loop(g.get("FabricLateOf"))
+    g.run(ME + "SetFabricOn", Index=of, Choice=g.item(g.get("FabricChoices"), of))
+
     g, _ = pp.function(bp, "SyncFabric")
     g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("FabricMeshes")), B=0))
+    g.run(ME + "ResolveFabricLate")
     g.run(ME + "RestoreFabricCache")
     transport = connection(g)
     g.branch(g.pure(K + "IsValid", Object=transport))

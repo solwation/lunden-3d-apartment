@@ -722,7 +722,7 @@
               } } },
             "upholstery": {
               "type": "object", "additionalProperties": false,
-              "description": "#2860: every L1007 surface of the web's klädsel catalogue (src/upholstery.js) with its own exported nodes and material keys, and the catalogue once.",
+              "description": "#2860: every L1007 and L1007 patio surface of the web's klädsel catalogue (src/upholstery.js) with its own exported nodes and material keys, and the catalogue once.",
               "required": ["catalogue", "tile", "choices", "surfaces", "source"],
               "properties": {
                 "catalogue": { "const": "klädsel" }, "tile": { "type": "number", "exclusiveMinimum": 0 }, "source": { "type": "string" },
@@ -735,8 +735,9 @@
                     "repeat": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.0001 },
                       "description": "Pattern repeats per uv1 unit (metres)" } } } },
                 "surfaces": { "type": "array", "minItems": 1, "items": {
-                  "type": "object", "additionalProperties": false, "required": ["id", "model", "surface", "name", "piece", "slots", "uv1"],
+                  "type": "object", "additionalProperties": false, "required": ["id", "model", "zone", "surface", "name", "piece", "slots", "uv1"],
                   "properties": { "id": { "type": "string" }, "model": { "type": "string" }, "surface": { "type": "string" },
+                    "zone": { "enum": ["l1007", "l1007-uteplats"], "description": "The imported level that holds the nodes; the patio's are bound at run time" },
                     "name": { "type": ["string", "null"] }, "piece": { "type": ["string", "null"] },
                     "uv1": { "type": "boolean", "description": "Every mesh of the surface carries the pattern channel (TEXCOORD_1)" },
                     "slots": { "type": "array", "minItems": 1, "items": {

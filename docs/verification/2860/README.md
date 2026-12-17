@@ -53,3 +53,24 @@ UE 5.8.4, 2026-12-16.
 Webbilderna togs med `tools/fabric2860browser.cjs … curtain`. Unreal-gardinen är ljusare än webbens eftersom
 gardinens dagsljusglöd (`build_curtains.py` `DAY_GAIN`, en gissning) multipliceras med den ljusare duken; samma
 glöd gör redan originaltrycket ljusare (#3096).
+
+## Uteplatsen
+
+Källrevision `f34470ce` med arbetsändringarna (export, mottagare och test), Windows-utcheckning `L2675-1209`, UE 5.8.4,
+2026-12-17.
+
+- `check-export.mjs --dir /mnt/c/LundenBuilds/x2860b`: aktuell (74 filer, 12417 noder). Uteplatsens fem ytor har
+  `zone: "l1007-uteplats"`.
+- `sync-import.ps1 -ExportFrom C:/LundenBuilds/x2860b`: `LUNDEN_SYNC_IMPORT_OK`. `build_interaction.py` lade till
+  ytorna för upplösning när spelet körs (`LUNDEN_FURNITURE_UPHOLSTERY late: 5 patio surfaces; unbound []`).
+- `build_player.py --check`: `LUNDEN_PLAYER_OK`.
+- `test_furniture_upholstery` (RHI): Success. Steg 1 spelar upp Veronasoffans klädsel som Sand rev 2. Steg 6 väljer
+  den genom att sikta och förhandsvisar *Blågrå ränder*. Avbryt återställer Sand.
+
+| Vy | Webb | Unreal |
+|---|---|---|
+| Veronasoffan, förhandsvisad Blågrå ränder | ![](web-patio-preview.png) | ![](unreal-patio-preview.png) |
+| Veronasoffan efter avbryt, Sand | ![](web-patio-accepted.png) | ![](unreal-patio-accepted.png) |
+
+Webbilderna togs med `tools/fabric2860browser.cjs … patio`, i juni. Granen i Unreal kommer av årstiden
+(december).
