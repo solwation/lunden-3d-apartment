@@ -95,8 +95,8 @@ their original capture filenames:
 
 - [Working cold baseline](https://github.com/solwation/lunden-3d-apartment/blob/e1e612fafe58c3619e9ee218f6850fb379bd6a87/docs/verification/2008/before/before-index.png): known cats and unknown silhouettes.
 - [Reproduced current-key blank cache](https://github.com/solwation/lunden-3d-apartment/blob/e1e612fafe58c3619e9ee218f6850fb379bd6a87/docs/verification/2008/before/before-empty-cache-index.png): empty cat art.
-- [Selective cache repair](after-repaired-index.png): actual visible cat art restored.
-- [Normal reload, persisted valid cache](after-reload-index.png): same cat art, no new renders.
+- [Selective cache repair](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/2008/after-repaired-index.png): actual visible cat art restored.
+- [Normal reload, persisted valid cache](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/2008/after-reload-index.png): same cat art, no new renders.
 
 ## Repeating the focused check
 

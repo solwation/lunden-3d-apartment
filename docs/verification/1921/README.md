@@ -47,19 +47,19 @@ Discovery IDs/photos are unchanged; generated thumbnail version is now 2.
 
 | View | Before | After |
 | --- | --- | --- |
-| Whole quarter | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-quarter.png) | [after](current-quarter.png) |
-| Front | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-front.png) | [after](current-front.png) |
-| Side | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-side.png) | [after](current-side.png) |
-| Normal four-bird view | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-normal.png) | [after](current-normal.png) |
-| Near feeding distance | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-near.png) | [after](current-near.png) |
-| Swim/water depth | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-swim.png) | [after](current-swim.png) |
-| Waddle | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-waddle.png) | [after](current-waddle.png) |
-| Flap | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-flap.png) | [after](current-flap.png) |
-| Eat | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-eat.png) | [after](current-eat.png) |
+| Whole quarter | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-quarter.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-quarter.png) |
+| Front | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-front.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-front.png) |
+| Side | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-side.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-side.png) |
+| Normal four-bird view | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-normal.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-normal.png) |
+| Near feeding distance | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-near.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-near.png) |
+| Swim/water depth | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-swim.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-swim.png) |
+| Waddle | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-waddle.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-waddle.png) |
+| Flap | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-flap.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-flap.png) |
+| Eat | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-eat.png) | [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/current-eat.png) |
 | Real collection 96/320 | [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/a963287ffaacad8fa405f91c086752255aefcb2d/docs/verification/1921/baseline-binder.png) | [after](current-binder.png) |
 
-Missing-asset actual fallback: [land](fallback-land.png), [water](fallback-swim.png),
-[normal](fallback-normal.png), [counters](fallback.json).
+Missing-asset actual fallback: [land](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/fallback-land.png), [water](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/fallback-swim.png),
+[normal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1921/fallback-normal.png), [counters](fallback.json).
 
 ## Costs
 

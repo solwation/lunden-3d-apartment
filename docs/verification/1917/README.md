@@ -120,17 +120,17 @@ Hand. Cold startup and network transfer were not benchmarked.
 
 ## Reviewed images and reproduction
 
-![Normal reach](after/reach-normal.png)
+![Normal reach](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/reach-normal.png)
 
-![Whole palm inspection](after/reach-detail.png)
+![Whole palm inspection](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/reach-detail.png)
 
 ![Actual main/World Cup grip](world/cup.png)
 
-[Valid palm pose](after/palm-normal.png), [whole palm](after/palm-detail.png),
-[Back](after/reach-back.png), [two-hand hug](after/hug-normal.png),
-[wet](after/wet-normal.png), [bare arm](after/bare-detail.png),
-[suit](after/web-normal.png), [accessories](after/accessories-normal.png),
-[actual World reach](world/reach.png), [native Cup](grips/cup-rest.png).
+[Valid palm pose](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/palm-normal.png), [whole palm](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/palm-detail.png),
+[Back](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/reach-back.png), [two-hand hug](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/hug-normal.png),
+[wet](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/wet-normal.png), [bare arm](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/bare-detail.png),
+[suit](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/web-normal.png), [accessories](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/after/accessories-normal.png),
+[actual World reach](world/reach.png), [native Cup](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1917/grips/cup-rest.png).
 
 Run `python3 tools/hand-realism-server.py --three /installed/node_modules/three`
 with cached Three r170, then use `tools/browsertest.sh node` with

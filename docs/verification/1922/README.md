@@ -31,22 +31,22 @@ Reviewed comparisons:
 
 | View | Baseline | Result |
 | --- | --- | --- |
-| Live species, same nominal dimensions | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/live.png) | [After](live.png) |
-| Ordinary live framing | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/live-normal.png) | [After](live-normal.png) |
-| Caught, equal 40 cm comparison length | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/caught.png) | [After](caught.png) |
-| Actual held pike | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/held-3.png) | [After](held-3.png) |
-| Cooked colours | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/cooked.png) | [After](cooked.png) |
+| Live species, same nominal dimensions | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/live.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/live.png) |
+| Ordinary live framing | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/live-normal.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/live-normal.png) |
+| Caught, equal 40 cm comparison length | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/caught.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/caught.png) |
+| Actual held pike | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/held-3.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/held-3.png) |
+| Cooked colours | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/cooked.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/cooked.png) |
 | Actual binder renderer | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/binder.png) | [After](binder.png) |
-| Natural pike through opaque river water | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/natural-g%C3%A4dda-up.png) | [After](natural-gädda-up.png) |
-| Natural eel through opaque river water | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/natural-%C3%A5l-up.png) | [After](natural-ål-up.png) |
+| Natural pike through opaque river water | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/natural-g%C3%A4dda-up.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/natural-g%C3%A4dda-up.png) |
+| Natural eel through opaque river water | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/natural-%C3%A5l-up.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/natural-%C3%A5l-up.png) |
 
 Caught/cooked galleries: upper row pike, trout, eel; lower row roach, perch, bream.
 The equal length makes shape comparison readable; actual live lengths, heights
 and widths still come from the existing species records. `held-0.png` through
 `held-5.png` show roach, perch, bream, pike, trout and eel with the actual camera
 parent, hand pose and 40 cm length. Both sides of live fish are shown by
-[live](live.png) and [reverse side](live-down.png). The
-[surface contact](surface.png) and [missing-asset fallback](fallback-live.png)
+[live](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/live.png) and [reverse side](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/live-down.png). The
+[surface contact](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/surface.png) and [missing-asset fallback](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/fallback-live.png)
 were also opened and inspected. All six held models were visually reviewed;
 normal, cooked, binder and representative natural-water images were reviewed by
 the implementer and the independent integrator before handoff.
@@ -223,9 +223,9 @@ unchanged. Repeated instances share the same indexed geometry and material.
 
 | Reviewed proxy view | Before | After |
 | --- | --- | --- |
-| Representative actual Ghost, 2.5 m / 70° FOV | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/ghost-fish-normal.png) | [After](ghost-fish-normal.png) |
-| Isolated diagnostic close view | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/ghost-fish-close.png) | [After](ghost-fish-close.png) |
-| Reverse diagnostic close view, cropped at top | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/ghost-fish-reverse.png) | [After](ghost-fish-reverse.png) |
+| Representative actual Ghost, 2.5 m / 70° FOV | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/ghost-fish-normal.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/ghost-fish-normal.png) |
+| Isolated diagnostic close view | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/ghost-fish-close.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/ghost-fish-close.png) |
+| Reverse diagnostic close view, cropped at top | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8743e7d07e6a2e6b743710f27bd06d6027bd287d/docs/verification/1922/before/ghost-fish-reverse.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1922/ghost-fish-reverse.png) |
 
 The matched actual-Ghost path verifies exact hand/world transforms and bounds,
 finite full scene/camera matrices, one proxy draw, shared cache/material, and

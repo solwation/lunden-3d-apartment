@@ -24,7 +24,7 @@ review additionally covers Avatar/OlofDriver, the visible first-person hands and
 figure-shaped furnishings outside that registry. Cars and bicycle are checked to
 account for all **12** prior GLBs; they are separate from living-figure anatomy.
 
-[Registry and environment](animal-inventory.json), [three figure recipes](figures-baseline.png),
+[Registry and environment](animal-inventory.json), [three figure recipes](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/figures-baseline.png),
 [figure render counts](figures-costs.json), [figure capture](capture-figure-bestiary.cjs),
 [figure capture output](figure-bestiary-browser.txt), [source hashes](source-manifest.json),
 [capture script](capture-animal-audit.cjs) and [capture output](animal-audit-browser.txt)
@@ -40,17 +40,17 @@ The actual Birds shader is also captured from a ground-height camera and a delib
 near inspection camera at a frozen simulation time. Its near view is relevant when
 flying, but is not representative of its usual distant ground footprint.
 
-- [All cats](cats-baseline.png), [squirrels](squirrels-baseline.png),
-  [duck collection recipes](ducks-baseline.png), [fish/shark](fish-baseline.png),
-  [ponies](ponies-baseline.png), [butterflies](insects-baseline.png), [gull recipe](birds-baseline.png).
-- [Real Birds ground view](birds-ground-baseline.png),
-  [same flock shader, near diagnostic view](birds-detail-baseline.png).
+- [All cats](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/cats-baseline.png), [squirrels](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/squirrels-baseline.png),
+  [duck collection recipes](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/ducks-baseline.png), [fish/shark](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/fish-baseline.png),
+  [ponies](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/ponies-baseline.png), [butterflies](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/insects-baseline.png), [gull recipe](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/birds-baseline.png).
+- [Real Birds ground view](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/birds-ground-baseline.png),
+  [same flock shader, near diagnostic view](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/birds-detail-baseline.png).
 - Previously delivered actual component/pose views, opened again for this audit:
-  [ponies in Paddock](../1906/paddock-idle.png),
-  [six Avatar/IK variants and poses](../1907/avatar-quarter.png),
-  [squirrel whole anatomy](../1908/whole-idle.png),
-  [real Ducks swim poses](../1909/scene-swim.png),
-  [cat forms and poses](../1910/cats-quarter.png),
+  [ponies in Paddock](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1906/paddock-idle.png),
+  [six Avatar/IK variants and poses](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1907/avatar-quarter.png),
+  [squirrel whole anatomy](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1908/whole-idle.png),
+  [real Ducks swim poses](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1909/scene-swim.png),
+  [cat forms and poses](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1910/cats-quarter.png),
   [actual river/catch/shark evidence](../1911/README.md),
   [whole sofa/Santa](../1914/README.md), [cars and Pingping](../1905/README.md).
 - Real retained references opened: [Miele photograph](../../miele-foto-ram.jpg) and
@@ -112,8 +112,8 @@ that a future realistic model will run faster.
 A separate source/portrait defect was reproduced while completing the65-entry
 inventory: `santaFigure()` creates empty leg geometry for the real Santa controller
 to populate against a seat, but `createBestiaryModel({kind:"santa"})` never sets it.
-[The current collection result](figures-baseline.png) therefore has no legs, while
-[the actual sofa result](../1914/glb-sitting.png) does. This is a specific bug to
+[The current collection result](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1915/figures-baseline.png) therefore has no legs, while
+[the actual sofa result](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1914/glb-sitting.png) does. This is a specific bug to
 track separately from making the character more realistic. Likewise the duck
 collection/fallback recipe demonstrably differs from the loaded corrected version.
 The initial figure-counter harness failed on this empty geometry; it was corrected

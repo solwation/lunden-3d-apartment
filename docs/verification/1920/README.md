@@ -97,12 +97,12 @@ benchmark. Gameplay/brain/sync logic is unchanged and was not broadly retested.
 
 ## Evidence and reproduction
 
-Representative result images: [quarter](quarter.png), [side](side.png),
+Representative result images: [quarter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/quarter.png), [side](side.png),
 [front](front.png), [standing normal view](normal.png), [run](run.png),
-[climb](climb.png), [eat/nut](eat.png), [tail flick](flick.png),
-[head left](headleft.png), [head right](headright.png), [far LOD](far.png),
-[all ten binder models](binder.png), [missing GLB](fallback-quarter.png),
-[fallback eat](fallback-eat.png), [fallback far](fallback-far.png).
+[climb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/climb.png), [eat/nut](eat.png), [tail flick](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/flick.png),
+[head left](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/headleft.png), [head right](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/headright.png), [far LOD](far.png),
+[all ten binder models](binder.png), [missing GLB](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/fallback-quarter.png),
+[fallback eat](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/fallback-eat.png), [fallback far](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1920/fallback-far.png).
 Before images were removed at closure after their revision-pinned publication:
 [whole before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c6ac53418862497c131efba43097d806b3af95e1/docs/verification/1920/before/quarter.png),
 [normal before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c6ac53418862497c131efba43097d806b3af95e1/docs/verification/1920/before/normal.png).

@@ -40,11 +40,11 @@ All thirteen saved images were directly inspected. Car mid images show complemen
 
 | Policy | Near | Mid | Far |
 | --- | --- | --- | --- |
-| Desktop | [near](desktop-near.png) | [mid](desktop-mid.png) | [far](desktop-far.png) |
-| Phone | [near](phone-near.png) | [mid](phone-mid.png) | [far](phone-far.png) |
-| Garage | [near](garage-near.png) | [mid](garage-mid.png) | [far](garage-far.png) |
+| Desktop | [near](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/desktop-near.png) | [mid](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/desktop-mid.png) | [far](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/desktop-far.png) |
+| Phone | [near](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/phone-near.png) | [mid](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/phone-mid.png) | [far](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/phone-far.png) |
+| Garage | [near](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/garage-near.png) | [mid](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/garage-mid.png) | [far](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/garage-far.png) |
 
-The lighting-correction turn also saved explicitly labelled diagnostic zoom supplements to make distant dither readable. These are not the measured normal-distance views: [desktop mid](desktop-mid-zoom.png), [desktop far](desktop-far-zoom.png), [phone mid](phone-mid-zoom.png), [phone far](phone-far-zoom.png).
+The lighting-correction turn also saved explicitly labelled diagnostic zoom supplements to make distant dither readable. These are not the measured normal-distance views: [desktop mid](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/desktop-mid-zoom.png), [desktop far](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/desktop-far-zoom.png), [phone mid](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/phone-mid-zoom.png), [phone far](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1988/phone-far-zoom.png).
 
 ## Public downstream
 

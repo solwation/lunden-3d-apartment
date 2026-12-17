@@ -69,12 +69,12 @@ images are transient issue evidence; the integration owner publishes pinned URLs
 before deleting `before/` in the resolving commit. Result images follow 30-day
 retention.
 
-- Whole quarter [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/5630a904488639205512dce655b67ecc7e9d9ba2/docs/verification/1924/before/baseline-quarter-1.png) / [after](current-quarter-1.png).
-- Whole [front](current-front-1.png), [side](current-side-1.png).
-- Normal ground [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/5630a904488639205512dce655b67ecc7e9d9ba2/docs/verification/1924/before/baseline-ground-1.png) / [after](current-ground-1.png),
-  [five-bird ground profile](current-ground-1-lowmem.png).
-- [Glide](current-glide.png), [upstroke](current-up.png),
-  [downstroke](current-down.png), [opposite bank direction](current-bank-opposite.png).
+- Whole quarter [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/5630a904488639205512dce655b67ecc7e9d9ba2/docs/verification/1924/before/baseline-quarter-1.png) / [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-quarter-1.png).
+- Whole [front](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-front-1.png), [side](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-side-1.png).
+- Normal ground [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/5630a904488639205512dce655b67ecc7e9d9ba2/docs/verification/1924/before/baseline-ground-1.png) / [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-ground-1.png),
+  [five-bird ground profile](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-ground-1-lowmem.png).
+- [Glide](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-glide.png), [upstroke](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-up.png),
+  [downstroke](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1924/current-down.png), [opposite bank direction](current-bank-opposite.png).
 - [Actual collection image](current-binder.png),
   [actual low-memory cleanup followed by near redraw](current-lowmemory-near.png).
 

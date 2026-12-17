@@ -17,10 +17,10 @@ new visual guess. Only Santa's thumbnail version changes, 1 → 2; ID
 
 | Actual production consumer | Before | Result |
 | --- | --- | --- |
-| Loaded 96 and 320 px collection images | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/loaded-cards.png) | [After](loaded-cards.png) |
-| 404 fallback, both image sizes | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/fallback-cards.png) | [After](fallback-cards.png) |
-| Actual loaded Santa in furniture.sofa, after rendering/disposal of portraits | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/loaded-sofa.png) | [After](loaded-sofa.png) |
-| Actual fallback Santa, same sofa fixture | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/fallback-sofa.png) | [After](fallback-sofa.png) |
+| Loaded 96 and 320 px collection images | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/loaded-cards.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1930/loaded-cards.png) |
+| 404 fallback, both image sizes | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/fallback-cards.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1930/fallback-cards.png) |
+| Actual loaded Santa in furniture.sofa, after rendering/disposal of portraits | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/loaded-sofa.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1930/loaded-sofa.png) |
+| Actual fallback Santa, same sofa fixture | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8846d037a53940e7fd89f2904f7d52d0300db72b/docs/verification/1930/before/fallback-sofa.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1930/fallback-sofa.png) |
 
 The implementer opened the loaded/fallback cards, loaded result sofa and its
 baseline. The loaded baseline also exposes the resource-ownership defect: after

@@ -112,8 +112,8 @@ were not benchmarked.
 
 [Near before](https://github.com/solwation/lunden-3d-apartment/blob/e236824ebdefd2d24bd7ca47e74bf55eaf17474d/docs/verification/1995/before/avatar-near.png?raw=true), [near after](avatar-near.png),
 [meeting before](https://github.com/solwation/lunden-3d-apartment/blob/e236824ebdefd2d24bd7ca47e74bf55eaf17474d/docs/verification/1995/before/avatar-meeting.png?raw=true), [meeting after](avatar-meeting.png).
-[Whole front](avatar-front.png), [side](avatar-side.png), [quarter](avatar-quarter.png),
-[minimum options](avatar-extreme-min.png), [maximum options](avatar-extreme-max.png),
+[Whole front](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1995/avatar-front.png), [side](avatar-side.png), [quarter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1995/avatar-quarter.png),
+[minimum options](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1995/avatar-extreme-min.png), [maximum options](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1995/avatar-extreme-max.png),
 [actual new customizer face preview](customizer-near.png).
 
 ![Final continuous nasal/orbital skin](avatar-near.png)
@@ -138,7 +138,7 @@ local nose controls with `(1.0 - uSuit)`. One bounded 384×384 production compon
 check renders both actual nose-size/width limits, with no World bootstrap. Bare
 limits produce different pixel hashes (the false-green guard); masked limits are
 pixel-identical, with one draw/11,444 triangles and GL error0 for all four renders.
-Both [minimum](suit-min.png) and [maximum](suit-max.png) result images were opened
+Both [minimum](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1995/suit-min.png) and [maximum](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1995/suit-max.png) result images were opened
 and inspected. [Raw final-branch proof](suit.json).
 
 The other reviewed pictures all use `uSuit=0`, where the new multiplier is exactly1.

@@ -9,6 +9,6 @@ Checks executed 2026-11-16:
 
 The component fixture reuses packaged index markup/styles with bootstrap/inline scripts removed, and opens the real exported customizer. World is never constructed. The screenshot shows the second package's actual editor/preview and was opened and inspected. Cached Three files answer the CDN route. Although the fixture server supplies long-lived JS cache headers, Playwright routing disables HTTP caching: **this proves module URL/version selection, not a measured stale-cache hit**. The version-specific URLs establish the requested module-selection contract. Physical devices were not tested. The wrapper reports that this host lacks systemd memory scoping.
 
-![Actual second-build preview](versioned-preview.png)
+![Actual second-build preview](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1998/versioned-preview.png)
 
 Reproduce by stamping two packages, serving them in turn on one origin, retaining the real customizer markup and import map, then calling `setupAvatarCustomizer({getLook:()=>avatarLook('version-proof')})` and `openAvatarCustomizer()` from each stamped customizer. Inspect the browser requests for `avatarpreview.js?v=<BUILD>` and `avatar.js?v=<BUILD>`. No new permanent regression suite is introduced for this two-line correction.

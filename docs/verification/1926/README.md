@@ -28,12 +28,12 @@ supports independent `--fish-only` and `--shark-only` boundaries.
 
 | Matched view | Before | Result |
 | --- | --- | --- |
-| Actual landed body, oblique | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-quarter.png) | [After](body-quarter.png) |
-| Landed side, rolled as in production | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-side.png) | [After](body-side.png) |
-| Landed front | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-front.png) | [After](body-front.png) |
-| Normal eye-height bank framing, 70° | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-normal.png) | [After](body-normal.png) |
-| Actual normal river/fin phase, 70° | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/river-normal.png) | [After](river-normal.png) |
-| Actual fin/wake close view | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/fin-close.png) | [After](fin-close.png) |
+| Actual landed body, oblique | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-quarter.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/body-quarter.png) |
+| Landed side, rolled as in production | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-side.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/body-side.png) |
+| Landed front | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-front.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/body-front.png) |
+| Normal eye-height bank framing, 70° | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/body-normal.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/body-normal.png) |
+| Actual normal river/fin phase, 70° | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/river-normal.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/river-normal.png) |
+| Actual fin/wake close view | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/fin-close.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/fin-close.png) |
 | Actual held fin | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/held.png) | [After](held.png) |
 | Unchanged skeleton phase | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/bones.png) | [After](bones.png) |
 | Actual binder at 96/320 px | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/binder.png) | [After](binder.png) |
@@ -159,9 +159,9 @@ category-list/index bug is independently tracked as #1937 and is not fixed here.
 
 | Remote diagnostic | Before | Result |
 | --- | --- | --- |
-| Representative whole Ghost, normal distance | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/ghost-shark-normal.png) | [After](ghost-shark-normal.png) |
-| Close diagnostic, cropped at edges | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/ghost-shark-close.png) | [After](ghost-shark-close.png) |
-| Reverse close diagnostic | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/ghost-shark-reverse.png) | [After](ghost-shark-reverse.png) |
+| Representative whole Ghost, normal distance | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/ghost-shark-normal.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/ghost-shark-normal.png) |
+| Close diagnostic, cropped at edges | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/ghost-shark-close.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/ghost-shark-close.png) |
+| Reverse close diagnostic | [Before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6e84ea6a554cb7dd794aa39222e5df6fc5da5b15/docs/verification/1926/before/ghost-shark-reverse.png) | [After](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1926/ghost-shark-reverse.png) |
 
 [Proxy data and source binding](ghost-shark.json). Close pictures are diagnostics;
 the complete normal Ghost view is the representative result. The source check

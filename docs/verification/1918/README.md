@@ -15,19 +15,19 @@ The Miele reference reviewed was `docs/miele-foto-ram.jpg`.
 
 ## Comparable views
 
-The before gallery is [#1910 quarter](../1910/cats-quarter.png), unchanged in the
-baseline commit. Final actual component views are [front](cats-front.png),
-[side](cats-side.png), [quarter](cats-quarter.png), [CatSpawner poses](cat-spawner.png)
+The before gallery is [#1910 quarter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1910/cats-quarter.png), unchanged in the
+baseline commit. Final actual component views are [front](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1918/cats-front.png),
+[side](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1918/cats-side.png), [quarter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1918/cats-quarter.png), [CatSpawner poses](cat-spawner.png)
 and [actual BestiaryImages at 96/320 px](cat-binder.png). The rows include sit,
 walk, wash, pet, play, held and eating, using the actual pose methods.
 
-Matched clean normal views: [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8e226fa183ade3ccc1bfb638427bc75e2120d7b6/docs/verification/1918/baseline-normal.png), [after](current-normal.png).
+Matched clean normal views: [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8e226fa183ade3ccc1bfb638427bc75e2120d7b6/docs/verification/1918/baseline-normal.png), [after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1918/current-normal.png).
 The camera uses 70° FOV at 1.62 m height, looking toward the cat at about 1.7 m;
 these are component scenes with the same lighting, ground and inputs, not a full
 World run. Each phase checks finite scene/camera matrices, the intended visible
 cat in the frustum and successful production GLB installation.
 Actual `catphoto.snapshot` images are [before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8e226fa183ade3ccc1bfb638427bc75e2120d7b6/docs/verification/1918/baseline-photo.jpg) and
-[after](current-photo.jpg); render-target/viewport state is restored.
+[after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1918/current-photo.jpg); render-target/viewport state is restored.
 
 ## Cost and coverage
 

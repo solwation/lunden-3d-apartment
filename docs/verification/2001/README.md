@@ -135,7 +135,7 @@ images use normal verification retention.
 
 The focused [integration check](integration.json) loads the actual Avatar fixture
 with #2003 and #2006 movement, advances walking/running at 1.6/4.8 m/s and
-saves [the resulting six-look view](integration-gait-body.png). All six exact
+saves [the resulting six-look view](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/2001/integration-gait-body.png). All six exact
 triangle/attribute/bone/draw budgets match the body handoff; surfaces are finite
 and GL/page errors are absent. [10/10 shoulder and gym checks](integration-tests.txt)
 pass on this combination. The shoulder fixture now sets `cycles` as well as the

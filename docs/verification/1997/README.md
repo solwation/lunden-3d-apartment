@@ -74,12 +74,12 @@ Bilderna är direkt granskade, och `git diff --check` passerar.
 
 - [Före](https://github.com/solwation/lunden-3d-apartment/blob/2f680c401370f0c5a82f1aa7915e7786be1e6a80/docs/verification/1997/before/loading.png?raw=true): tidigare tomma laddningskortet; behåll tills root
   publicerat den beständiga bildlänken, ta sedan bort i lösningscommiten.
-- [Laddning på dator](desktop-loading.png), [redo på dator](desktop-ready.png).
-- [Tidiga inställningar](desktop-early-settings.png).
-- [Laddning på telefon](phone-loading.png), [redo på telefon](phone-ready.png).
-- [Tidiga telefoninställningar](phone-early-settings.png),
+- [Laddning på dator](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/desktop-loading.png), [redo på dator](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/desktop-ready.png).
+- [Tidiga inställningar](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/desktop-early-settings.png).
+- [Laddning på telefon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/phone-loading.png), [redo på telefon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/phone-ready.png).
+- [Tidiga telefoninställningar](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/phone-early-settings.png),
   [liggande inställningar](phone-landscape-settings.png),
-  [liten telefon](small-phone-loading.png).
+  [liten telefon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1997/small-phone-loading.png).
 
 Publicen har redan den välkomnande startsida som är förlaga och en egen hjälpvy.
 Topplista, spelarflöde, spelets inställningar och molnläsning är originalspecifika;

@@ -114,15 +114,15 @@ images are private and are not counted as passing timing evidence.
 
 ## Reviewed result images
 
-[Whole front](avatar-front.png), [side](avatar-side.png),
-[quarter](avatar-quarter.png) and [meeting distance](avatar-meeting.png).
+[Whole front](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1916/avatar-front.png), [side](avatar-side.png),
+[quarter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1916/avatar-quarter.png) and [meeting distance](avatar-meeting.png).
 
-![Continuous elbows/knees and retained looks in six production poses](avatar-quarter.png)
+![Continuous elbows/knees and retained looks in six production poses](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1916/avatar-quarter.png)
 
-![Actual World remote player at normal meeting distance](world-remote.png)
+![Actual World remote player at normal meeting distance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1916/world-remote.png)
 
 [Actual hall mirror](world-mirror.png), [actual driver](world-driver.png),
-[talking mouth closed](mouth-closed.png) and [open](mouth-open.png).
+[talking mouth closed](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1916/mouth-closed.png) and [open](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0fc00e15a9828defae3bb9db59b38bb832868b9a/docs/verification/1916/mouth-open.png).
 Before-images were removed from the current tree after the
 [pinned completion comment](https://github.com/solwation/lunden-3d-apartment/issues/1916#issuecomment-6818592641);
 they remain available at the evidence revision. Result images follow 30-day retention.
