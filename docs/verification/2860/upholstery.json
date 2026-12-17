@@ -1,12 +1,13 @@
 {
   "engine": "5.8.4-58902052+++UE5+Release-5.8",
-  "surfaces": 53,
-  "slots": 73,
+  "surfaces": 58,
+  "slots": 78,
   "choices": 14,
   "accepted": {
     "f-sofa-0-4.09-11.615-0-0/textile": "upholstery-stripe",
     "f-armchair-0-0.78-8.38-0-0/textile": "upholstery-charcoal",
     "f-bed-1-4.35-2.55-0-0/linen-duvet": "upholstery-charcoal",
+    "f-veronasofa-0-4.6325-13.09-0-0/textile": "upholstery-sand",
     "f-curtain-living-room/textile": "curtain-sage"
   },
   "staleIgnored": {
@@ -17,7 +18,8 @@
   "selected": {
     "sofa": "f-sofa-0-4.09-11.615-0-0/textile",
     "bed": "f-bed-1-4.35-2.55-0-0/linen-duvet",
-    "curtain": "f-curtain-living-room/textile"
+    "curtain": "f-curtain-living-room/textile",
+    "patio": "f-veronasofa-0-4.6325-13.09-0-0/textile"
   },
   "curtains": 6,
   "curtainSlots": 24,
@@ -45,27 +47,35 @@
   "viewportImages": {
     "sofaAccepted": [
       1014,
-      550
+      630
     ],
     "sofaPreview": [
       1014,
-      550
+      630
     ],
     "sofaSaved": [
       1014,
-      550
+      630
     ],
     "bedSaved": [
       1014,
-      550
+      630
     ],
     "curtainPreview": [
       1014,
-      550
+      630
     ],
     "curtainSaved": [
       1014,
-      550
+      630
+    ],
+    "patioPreview": [
+      1014,
+      630
+    ],
+    "patioAccepted": [
+      1014,
+      630
     ]
   },
   "cameras": {
@@ -144,6 +154,32 @@
         -0.5136984422121873,
         0.8561640703536458,
         -0.055650652325461715
+      ],
+      "fov": 104.50486755371094
+    },
+    "patio-preview.png": {
+      "eye": [
+        463.2500171661377,
+        1509.787558555603,
+        160.99999713897705
+      ],
+      "forward": [
+        5.437956843462584e-17,
+        -0.8880857480293423,
+        -0.45967782646889077
+      ],
+      "fov": 104.50486755371094
+    },
+    "patio-accepted.png": {
+      "eye": [
+        463.2500171661377,
+        1509.787558555603,
+        160.99999713897705
+      ],
+      "forward": [
+        5.437956843462584e-17,
+        -0.8880857480293423,
+        -0.45967782646889077
       ],
       "fov": 104.50486755371094
     }
