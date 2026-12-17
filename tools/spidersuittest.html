@@ -45,7 +45,8 @@ async function run() {
   player.onLand = (drop, gap) => { const r = land0(drop, gap); landings.push({ drop, gap, r }); return r; };
   const dt = 1 / 60;
   const key = (code, down = true) => d.dispatchEvent(new w.KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
-  const prompt = () => d.getElementById('prompt').hidden ? '' : d.getElementById('prompt').textContent;
+  const prompt = () => d.getElementById('prompt').textContent;
+  const simpleAction = () => d.getElementById('prompt').hidden && A.clickIsE();
   const place = (x, z, feet, yawDeg = 180, pitchDeg = 0) => {
     player.spawn(x, z, yawDeg * Math.PI / 180);
     if (feet !== undefined) { player.pos.y = feet; player.eyeY = feet + PLAYER.eye; }
@@ -63,11 +64,11 @@ async function run() {
   check(at.y > LEVELS[1].floor + 0.5 && at.y < LEVELS[1].floor + 1.1 && Math.abs(at.x - 5.05) < 0.4 && Math.abs(at.z - 9.79) < 0.4, `in Walter & Kian's MALM (${f2(at.x)}, ${f2(at.y)}, ${f2(at.z)})`);
   place(5.05, 8.95, LEVELS[1].floor, 180, -40); // (the MALM's drawers open north, away from the bunk)
   camera.lookAt(at); for (let i = 0; i < 3; i++) step(dt);
-  check(!/Spindelmannendräkten/.test(prompt()), `drawer shut: "${prompt()}"`);
+  check(A.focus().focused !== suit.target, `drawer shut: "${prompt()}"`);
   // (2) open it, E on the suit: on
   suit.drawer.toggle(); for (let i = 0; i < 40; i++) step(dt);
   camera.lookAt(suit.target.pickable.getWorldPosition(camera.position.clone())); for (let i = 0; i < 3; i++) step(dt);
-  check(/ta på dig Spindelmannendräkten/i.test(prompt()), `drawer open: "${prompt()}"`);
+  check(simpleAction() && /ta på dig Spindelmannendräkten/i.test(prompt()), `drawer open: "${prompt()}"`);
   key('KeyE'); key('KeyE', false); step(dt);
   check(suit.worn && player.suit === suit && !m.visible && !A.heldItem(), 'E: the suit on (hands free)');
   // (3) indoors: walking into the wall climbs nothing
@@ -78,11 +79,11 @@ async function run() {
   check(!player.climb && Math.abs(player.pos.y - y0) < 0.01, `indoors into the room's north wall: no climbing (y ${f2(player.pos.y)})`);
   // (4) E with nothing else: laid on the floor, E on it again
   place(5.05, 8.95, LEVELS[1].floor, 0, 75); // (up at the ceiling: nothing else in focus)
-  check(/ta av dig dräkten/.test(prompt()), `standing with it on: "${prompt()}"`);
+  check(!d.getElementById('prompt').hidden && /ta av dig dräkten/.test(prompt()), `standing with it on: "${prompt()}"`);
   key('KeyE'); key('KeyE', false); step(dt);
   check(suit.state === 'ground' && !player.suit && m.visible && m.parent === scene && Math.abs(m.position.y - LEVELS[1].floor) < 0.05, `laid down on the floor at (${f2(m.position.x)}, ${f2(m.position.y)}, ${f2(m.position.z)})`);
   camera.lookAt(suit.target.pickable.getWorldPosition(camera.position.clone())); for (let i = 0; i < 3; i++) step(dt);
-  check(/ta på dig Spindelmannendräkten/i.test(prompt()), `looking down at it: "${prompt()}"`);
+  check(simpleAction() && /ta på dig Spindelmannendräkten/i.test(prompt()), `looking down at it: "${prompt()}"`);
   key('KeyE'); key('KeyE', false); step(dt);
   check(suit.worn, 'E: on again');
   // keep.js: laid down → saved → back

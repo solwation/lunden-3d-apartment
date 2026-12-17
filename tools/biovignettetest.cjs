@@ -34,7 +34,7 @@ const [game = 'http://localhost:8171', out = '/tmp/bio1570'] = process.argv.slic
     await page.evaluate(() => __app.renderer.domElement.requestPointerLock()); await page.waitForFunction(() => document.pointerLockElement);
     await view([-4.2, 1.2, S.z], [S.x + .08, S.bottom + S.h / 2, S.z]);
     const desktop = await page.evaluate(() => ({ name: __app.focus().focused?.name, verb: __app.focus().focused?.verb, prompt: document.getElementById('prompt').textContent, hidden: document.getElementById('prompt').hidden }));
-    assert.equal(desktop.name, 'bioduken'); assert.ok(!desktop.hidden && /bioduken/.test(desktop.prompt), JSON.stringify(desktop));
+    assert.equal(desktop.name, 'bioduken'); assert.ok(desktop.hidden && /bioduken/.test(desktop.prompt), JSON.stringify(desktop));
     await page.evaluate(() => document.exitPointerLock()); await page.waitForFunction(() => !document.pointerLockElement);
     // touch prompt
     await page.evaluate(() => { __app.touch.enabled = true; __app.activeMode = 'touch'; document.body.classList.add('touch'); });

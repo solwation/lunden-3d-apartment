@@ -37,7 +37,8 @@ async function run() {
   player.onLand = (drop, gap) => { const r = land0(drop, gap); landings.push({ drop, gap, r }); return r; };
   const dt = 1 / 60;
   const key = (code, down = true) => d.dispatchEvent(new w.KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
-  const prompt = () => d.getElementById('prompt').hidden ? '' : d.getElementById('prompt').textContent;
+  const prompt = () => d.getElementById('prompt').textContent;
+  const simpleAction = () => d.getElementById('prompt').hidden && w.__app.clickIsE();
   const settle = async () => { while (fall.pending) await wait(10); while (fall.t >= 0) step(dt); };
   const place = (x, z, feet, yawDeg = 180, pitchDeg = 0) => {
     player.spawn(x, z, yawDeg * Math.PI / 180);
@@ -78,12 +79,12 @@ async function run() {
   check(jetpack.state==='hook'&&Math.abs(m.x-H.x)<.1&&Math.abs(m.z-H.z)<.01&&world.portik.contains(m.x,m.z)&&m.y>0&&jetpack.sign.position.y>m.y,'on its hook in the portik small room, sign above');
   world.portik.doorTarget.toggle();for(let i=0;i<20;i++)world.portik.doorTarget.update(.1);
   place(H.x-1,H.z,0,-90,-15);
-  check(/ta på dig jetpacken/.test(prompt()), `facing it: "${prompt()}"`);
+  check(simpleAction() && /ta på dig jetpacken/.test(prompt()), `facing it: "${prompt()}"`);
   const flights0 = stats.flights ?? 0, seen0 = !!stats.seen.flights?.jetpack;
   key('KeyE'); key('KeyE', false);
   step(dt);
   check(jetpack.worn && player.jet === jetpack && !jetpack.model.visible && !d.getElementById('jetpack').hidden && !w.__app.heldItem(), 'E: worn on the back (hands free, the heat bar shows)');
-  check(/ta av dig jetpacken/.test(prompt()), `standing with it on: "${prompt()}"`);
+  check(!d.getElementById('prompt').hidden && /ta av dig jetpacken/.test(prompt()), `standing with it on: "${prompt()}"`);
 
   // (#441) under the garage's ceiling Space does nothing; out through the garage door, then it lifts
   const roomY=player.pos.y;key('Space');for(let i=0;i<60;i++)step(dt);key('Space',false);
@@ -177,7 +178,7 @@ async function run() {
   for (let i = 0; i < 60; i++) step(dt);
   check(m.distanceTo(at) < 1e-6, 'it stays there');
   camera.lookAt(jetpack.target.pickable.getWorldPosition(camera.position.clone()));for(let i=0;i<3;i++)step(dt);
-  check(/ta på dig jetpacken/.test(prompt()), `looking down at it: "${prompt()}"`);
+  check(simpleAction() && /ta på dig jetpacken/.test(prompt()), `looking down at it: "${prompt()}"`);
   key('KeyE'); key('KeyE', false); step(dt);
   check(jetpack.worn, 'E: on again');
   // keep.js (#277): stood down → saved → back in the same spot

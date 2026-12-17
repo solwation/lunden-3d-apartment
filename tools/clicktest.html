@@ -8,12 +8,12 @@
 // click opens the freezer and takes a fish finger, a click on the dining table puts it down where the ghost shows, a
 // blocked target does nothing, a click with nothing in focus eats, a right click eats too; the rifle still shoots at
 // the freezer door (which stays as it is); seated, a click with nothing in focus does not stand you up; the remote's
-// right click is still its power button. The prompt says "Klicka".
+// right click is still its power button. Simple actions leave the dot clear (#3154).
 //   google-chrome --headless=new --dump-dom http://localhost:8137/tools/clicktest.html
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const f = document.createElement('iframe');
-f.width = 480; f.height = 300; f.src = `../index.html?test&v=${Math.random()}&shot`;
+f.width = 480; f.height = 300; f.src = `../index.html?test=lazy&cloud=&v=${Math.random()}&shot`;
 document.body.append(f);
 f.onload = async () => { const lines = []; let pass = true; try {
   const w = f.contentWindow, d = f.contentDocument;
@@ -28,11 +28,11 @@ f.onload = async () => { const lines = []; let pass = true; try {
     camera.rotation.set(Math.atan2(p.y - camera.position.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0, 'YXZ');
     run(); scene.updateMatrixWorld(true); run();
   };
-  const lookAt = (p, stands, re) => {
+  const lookAt = (p, stands, re, hidden = false) => {
     for (const [x, z] of stands) {
       player.spawn(x, z, 0); run(3);
       aim(p);
-      if (!prompt.hidden && re.test(prompt.textContent)) return true;
+      if (prompt.hidden === hidden && re.test(prompt.textContent)) return true;
     }
     return false;
   };
@@ -49,11 +49,21 @@ f.onload = async () => { const lines = []; let pass = true; try {
   // pretend the mouse is locked now (headless refuses pointer lock)
   Object.defineProperty(d, 'pointerLockElement', { get: () => app.renderer.domElement, configurable: true });
   d.dispatchEvent(new w.Event('pointerlockchange'));
-  check(lookAt(doorAt(), kitchen, /^Klicka för att öppna frysen/), `the freezer: "${prompt.textContent}"`);
+  check(lookAt(doorAt(), kitchen, /^öppna frysen/, true), `the freezer: "${prompt.textContent}"`);
+  const pressE = () => {
+    for (const type of ['keydown', 'keyup']) d.dispatchEvent(new w.KeyboardEvent(type, { code: 'KeyE', bubbles: true }));
+    run(90);
+  };
+  pressE();
+  check(fz.isOpen, 'E opens the freezer without a prompt');
+  check(lookAt(doorAt(), kitchen, /^stänga frysen/, true), 'aim at the swung-open door');
+  pressE();
+  check(!fz.isOpen, 'E closes the freezer');
+  check(lookAt(doorAt(), kitchen, /^öppna frysen/, true), 'aim at the shut door again');
   check(click(0) === 'e', 'an empty-handed click is E'); run(90);
   check(fz.isOpen, 'the freezer is open');
   const boxAt = () => fish.object.getWorldPosition(new V()).add(new V(0, 0.03, 0));
-  check(lookAt(boxAt(), kitchen, /^Klicka för att ta en fiskpinne ur paketet/), `the carton: "${prompt.textContent}"`);
+  check(lookAt(boxAt(), kitchen, /^ta en fiskpinne ur paketet/, true), `the carton: "${prompt.textContent}"`);
   click(0); run();
   const one = heldItem();
   check(one?.isFish, 'a click takes a fish finger');
@@ -64,18 +74,17 @@ f.onload = async () => { const lines = []; let pass = true; try {
   const mid = one.middle(new V());
   check(one.state === 'placed' && !heldItem() && spot && Math.hypot(mid.x - spot.x, mid.z - spot.z) < 0.12 && Math.abs(mid.y - 0.75) < 0.03,
     `put down where the ghost showed (${mid.x.toFixed(2)}, ${mid.y.toFixed(2)}, ${mid.z.toFixed(2)} vs ${spot?.x.toFixed(2)}, ${spot?.z.toFixed(2)})`);
-  // a second one from the carton; the first one on the table is then a blocked target
-  check(lookAt(boxAt(), kitchen, /ta en fiskpinne ur paketet/), 'the carton again');
+  // a second one from the carton; a fried one cannot go back in the carton
+  check(lookAt(boxAt(), kitchen, /ta en fiskpinne ur paketet/, true), 'the carton again');
   click(0); run();
   const two = heldItem();
   check(two?.isFish && two !== one, 'a second fish finger in the hand');
-  // up in Sovrum 2, the lightsaber on its hooks is a blocked target (a fish finger in the hand)
-  const hilt = app.saber.model.getWorldPosition(new V());
-  player.spawn(hilt.x + 1.0, hilt.z, 0); player.pos.y = 3.25; player.eyeY = 3.25 + 1.62; run(3);
-  aim(hilt);
-  check(/Lägg ifrån dig/.test(prompt.textContent) && !prompt.hidden, `the lightsaber, blocked: "${prompt.textContent}"`);
+  // The inventory can stow a fish finger when switching items (#1960). Use a genuine refusal instead.
+  const { FISH } = await import('../src/config.js');
+  two.cook = FISH.fry.seconds;
+  check(lookAt(boxAt(), kitchen, /Den är stekt nu/), `the carton, blocked: "${prompt.textContent}"`);
   const bites0 = two.bites, eaten0 = fish.eatenCount;
-  check(click(0) === 'blocked' && heldItem() === two && two.bites === bites0 && !app.saber.held, 'a click on a blocked target does nothing');
+  check(click(0) === 'blocked' && heldItem() === two && two.bites === bites0, 'a click on a blocked target does nothing');
   // nothing in focus (looking up): a click eats; a right click eats too
   camera.rotation.set(1.2, 0, 0, 'YXZ'); run(2);
   check(!app.focus().focused, `nothing in focus looking up (${app.focus().focused?.name ?? ''})`);
@@ -87,7 +96,7 @@ f.onload = async () => { const lines = []; let pass = true; try {
   const rifle = things.find((t) => t.isRifle);
   rifle.take(); run(10);
   check(heldItem() === rifle, 'the rifle in the hand');
-  check(lookAt(doorAt(), kitchen, /^Tryck E för att stänga frysen/), `the freezer with the rifle: "${prompt.textContent}"`);
+  check(lookAt(doorAt(), kitchen, /^E: stänga frysen/), `the freezer with the rifle: "${prompt.textContent}"`);
   await wait(450);
   const shots0 = rifle.shots ?? 0;
   check(click(0) === 'use', 'a click with the rifle uses it'); run(6);

@@ -16,7 +16,7 @@ const aim=(p,from=origin)=>{A.player.spawn(from.x,from.z,0);A.step(0);A.scene.up
 const key=()=>{d.dispatchEvent(new w.KeyboardEvent('keydown',{code:'KeyE',bubbles:true}));d.dispatchEvent(new w.KeyboardEvent('keyup',{code:'KeyE',bubbles:true}));};
 const heat=seconds=>{for(let t=0;t<seconds-1e-6;t+=.1){bird.update(Math.min(.1,seconds-t));grill.update(Math.min(.1,seconds-t));}};
 check(d.pointerLockElement===A.renderer.domElement&&!A.touch.enabled,'real desktop mouse start acquired pointer lock');
-let focused=aim(grill.top.clone().setY(.4));check(focused===grill&&/tänd/i.test(prompt.textContent),'actual empty grill raycast/HUD offers lighting');key();check(grill.on,'desktop E lights existing grill');
+let focused=aim(grill.top.clone().setY(.4));check(focused===grill&&prompt.hidden&&/tänd/i.test(prompt.textContent),'actual empty grill raycast offers lighting without a prompt');key();check(grill.on,'desktop E lights existing grill');
 bird.take();focused=aim(grill.top.clone().setY(.4));check(focused?.kind==='grillChicken','actual held raw bird focus offers grill placement');key();check(bird.inGrill&&!A.heldItem(),'desktop E places raw bird through production use/focus');
 const cookScore=A.totalScore();heat(10.1);check(bird.done&&bird.rewarded&&(A.stats.grilledChicken??0)===1&&A.totalScore()-cookScore===35,'actual main onCooked awards 35 once');
 const golden=JSON.parse(JSON.stringify(bird.saveState()));
@@ -25,7 +25,7 @@ const helper=grill.object.children.find(o=>o.isMesh&&!o.visible&&o.userData.door
 helper.geometry=new BoxGeometry(.7,1.1,.7);helper.position.y=.55;
 focused=aim(bodyPoint());check(focused===grill,'before geometry: actual main raycast selects enclosing grill helper instead of golden chicken');
 helper.geometry.dispose();helper.geometry=fixed;helper.position.copy(position);
-focused=aim(bodyPoint());check(focused===bird.takeTarget&&/ta kycklingen/i.test(prompt.textContent),'after geometry: actual desktop raycast/HUD selects whole golden chicken');
+focused=aim(bodyPoint());check(focused===bird.takeTarget&&prompt.hidden&&/ta kycklingen/i.test(prompt.textContent),'after geometry: actual desktop raycast/HUD selects whole golden chicken');
 window.desktopPrompt=prompt.textContent;window.desktopPoint=bodyPoint().toArray();
 // Screenshot comes from the actual loaded scene/prompt; stop heat but keep the occupied lid open for readability.
 grill.set(false,{silent:true});grill.update(4);bird.update(.01);A.frame(0);stage('desktop capture');await window.capture717?.('desktop');
@@ -50,7 +50,7 @@ if(piece?.isChickenPiece){
   const saved=JSON.parse(JSON.stringify(bird.saveState())),afterEat=A.totalScore();bird.loadState(saved);bird.reset();bird.update(1);
   check(bird.parts[0].gone&&A.totalScore()===afterEat&&A.stats.chicken===eaten+1,'save/load and F preserve eaten part and do not re-award');
 }
-focused=aim(grill.top.clone().setY(.4));check(focused===grill&&/tänd/i.test(button.textContent),'after pickup actual empty grill still offers touch lighting');button.click();check(grill.on,'touch lights empty grill');focused=aim(grill.top.clone().setY(.4));button.click();check(!grill.on,'touch puts empty grill out');
+focused=aim(grill.top.clone().setY(.4));check(focused===grill&&prompt.hidden&&/tänd/i.test(button.textContent),'after pickup actual empty grill still offers touch lighting');button.click();check(grill.on,'touch lights empty grill');focused=aim(grill.top.clone().setY(.4));button.click();check(!grill.on,'touch puts empty grill out');
 stage('finished');out.textContent=(pass?'ALL PASS':'FAIL')+'\n'+lines.join('\n');window.grillResults=lines;
 }catch(e){out.textContent='FAIL '+e.stack+'\n'+lines.join('\n');console.error(e);stage('failed');}
 };

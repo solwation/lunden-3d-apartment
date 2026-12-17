@@ -1288,9 +1288,9 @@ Top-right segmented badge (#582, unified by #707): index.html groups furniture, 
   take, put down where the ghost shows, pour, sit, pet, greet, the menu's marked row) — a blocked target: nothing (spilling
   is E's only); with nothing in focus it uses what you hold (eat, drink, hug, read, light), empty-handed or seated nothing
   (E / Space / C get you up). The jetpack's "stand it down" fallback is E's only. Right click = the held thing's `useAlt`
-  (the remote's power, the ball's dribble) if it has one, else its use (eat, drink …). The prompt says "Klicka för att
-  …" when a click does it (+ " · högerklick: ät" from `useLabel`), "Tryck E …" while a weapon is held (#568: utan "(E)" i
-  musprompten, medan menyinstruktionerna anger "E eller vänsterklick"). The mousedown that
+  (the remote's power, the ball's dribble) if it has one, else its use (eat, drink …). Simple actions leave the crosshair clear (#3154).
+  Keep the menu for multiple choices, refusal and progress messages, and the extra controls when clicking and E
+  differ or a right click does something else. Touch retains its action button. The mousedown that
   takes the pointer lock (#arm, a click on the page) does nothing else: `locked` is still false then (tools/clicktest.html).
 - GNOME's "disable touchpad while typing" (on by default) blocks touchpad look while a WASD key
   is held — not a bug in the app. Arrow keys ← → turn as a keyboard-only fallback.

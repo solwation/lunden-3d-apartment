@@ -2328,7 +2328,7 @@ function click(button) {
 }
 /** What a left click may do E on: the focus, but not the jetpack's "stand it down" (E's fallback with nothing in focus). */
 const clickTarget = () => (focused === jetpack.dropTarget || focused === suit.dropTarget || (focused?.kind === 'ghost' && weaponKey()) ? null : focused);
-/** Does a left click do E on what is in focus now (the prompt says "Klicka")? */
+/** Does a left click do E on what is in focus now? */
 const clickIsE = () => !!clickTarget() && !focused.blocked && !heldItem()?.clickIsUse && !(football?.controlled&&focused.kind==='football');
 document.addEventListener('mousedown', (e) => { if (locked && !statsOpen && (e.button === 0 || e.button === 2)) click(e.button); });
 document.addEventListener('contextmenu', (e) => { if (locked) e.preventDefault(); });
@@ -2761,6 +2761,8 @@ function updateFocus() {
   const one = rows?.length === 1 ? rows[0] : null;
   if (one && !one.reason) verb = one.label;
   const named = one ? '' : ` ${focused?.name ?? ''}`; // (an action's label names its thing)
+  // #3154: a single ordinary action needs no banner. Keep the label, and show it when the controls differ.
+  let simpleAction = false;
   if (choices.rows) { promptEl.textContent = ''; }
   else if (one?.reason) {
     actionBtn.textContent = promptEl.textContent = one.reason;
@@ -2770,20 +2772,27 @@ function updateFocus() {
     actionBtn.textContent = shortButtonLabel(focused, `${verb}${named}`);
   } else if (focused) {
     const own = heldItem()?.useLabel && !heldItem().useAlt && !heldItem().clickIsUse ? ` · högerklick: ${heldItem().useLabel.toLowerCase()}` : ''; // (#443)
-    promptEl.textContent = clickIsE() ? `Klicka för att ${verb}${named}${own}` : `Tryck E för att ${verb}${named}`;
+    const same = clickIsE();
+    simpleAction = same && !own;
+    promptEl.textContent = simpleAction ? verb + named : same ? `Klicka för att ${verb}${named}${own}` : `E: ${verb}${named}`;
   }
   const seated = (rest.active || player.riding) && !reading; // sitting / lying: E with nothing in reach gets you up; Space / C always do
   const holding = !focused ? (heldItem()?.useLabel ? heldItem() : football?.controlled&&football.canPlay() ? football.control : null) : null; // touch: the button uses what you hold (fire, wave, light); a cup or the jug has no use of its own
   if (holding && touch.enabled) actionBtn.textContent = holding.useLabel;
   if (holding && !touch.enabled && !reading && !focused && !seated) {
-    promptEl.textContent = clickIsE() ? `Klicka för att ${holding.useLabel.toLowerCase()}` : `Tryck E för att ${holding.useLabel.toLowerCase()}`;
+    promptEl.textContent = holding.useLabel;
+    simpleAction = true;
   }
   if (seated && !focused && !holding) actionBtn.textContent = player.riding ? (player.riding.bike.isScooter ? 'Kliv av elsparkcykeln' : 'Kliv av cykeln') : 'Res dig';
-  if (seated && !touch.enabled) promptEl.textContent = focused && !focused.blocked ? `${promptEl.textContent} · Mellanslag – res dig` : focused?.blocked ? promptEl.textContent : 'Tryck E för att resa dig';
+  if (seated && !touch.enabled && !choices.rows && !focused?.blocked) {
+    // When seated, standing up is an alternative to the focused action.
+    const extra = focused ? `${promptEl.textContent} · ` : '';
+    promptEl.textContent = `${extra}Mellanslag – res dig`;
+  }
   const bicycleFocused = focused?.kind === 'bicycle';
   standBtn.hidden = !touch.enabled || !seated || ((!focused || bicycleFocused) && !holding);
   if (reading && touch.enabled) actionBtn.textContent = 'Stäng';
-  promptEl.hidden = (!focused && !seated && !holding) || touch.enabled || reading || (!!choices.rows && !seated);
+  promptEl.hidden = touch.enabled || reading || !!choices.rows || (!seated && (simpleAction || (!focused && !holding)));
   updateBicycleControls();
   const job = life.runner.job; // a timed life action going on (#372): what and how far
   if (job && !reading) { promptEl.textContent = `${job.label[0].toUpperCase()}${job.label.slice(1)} … ${Math.round(Math.min(1, job.t / Math.max(job.duration, 1e-6)) * 100)} %`; promptEl.hidden = false; }

@@ -13,7 +13,11 @@ for(const type of ['butterKnife','cheeseSlicer']){const it=life.items.ofType(typ
 const butter=life.items.ofType('butter').find(i=>i.place.at==='world'),bv=life.view(butter);
 check(aim(bv.where(),(t,s)=>t===bv.target&&s.includes('Ta smöret')&&s.includes('Öppna smöret')),'small package choices retain their item name');buttons().find(b=>b.textContent==='Öppna smöret').click();step(0);check(butter.pkg==='open'&&text().includes('Stänga smöret'),'package closing remains identifiable and functional');
 const plate=life.items.ofType('plate')[0],slice=life.items.ofType('cucumberSlice')[0];life.view(slice).take();step(0);
-check(aim(life.view(plate).where(),(t,s)=>s==='Lägga gurkskivan på tallriken'),'transfer action retains both item and destination');
-btn.click();step(0);check(slice.place.parent===plate.id&&slice.place.at==='on','named transfer still places the same slice on the plate');
+// #3154: a free inventory slot also lets us take the plate. Use the actual menu, not the hidden single-action button.
+const transfer = () => buttons().find(b => b.textContent === 'Lägga gurkskivan på tallriken');
+check(aim(life.view(plate).where(), (t) => t === life.view(plate).target && btn.hidden &&
+  !d.getElementById('choices').hidden && transfer() && buttons().some(b => b.textContent === 'Ta tallriken')),
+  'transfer menu names both item and destination and also offers the plate');
+transfer().click(); step(0);check(slice.place.parent===plate.id&&slice.place.at==='on','named transfer still places the same slice on the plate');
 }catch(e){check(false,e.stack);}out.textContent=lines.join('\n')+'\n'+(pass?'ALL PASS':'SOME FAILED');};
 </script></html>
