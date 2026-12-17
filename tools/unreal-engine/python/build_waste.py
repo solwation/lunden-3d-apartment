@@ -31,6 +31,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -92,10 +93,11 @@ def refuse(g, me, text):
 
 
 def build_functions(bp, me, spec):
-    # Refuse(Text): the web's blocked row (its prompt text; Unreal has no refusal line yet, #2874), kept for tests
+    # Refuse(Text): the web's blocked row (its prompt text) on the badge line (#2874), kept for tests
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # KindOf(Thing) -> Kind: the waste kind of a carry thing (cooking.js wasteKind): the tag waste:<kind> on the actor or
     # (#2912: what another actor's graph can set, the milk carton's) on its root component, else -1
@@ -282,7 +284,7 @@ def both(g, *conditions):
 
 
 def build_blueprint(spec):
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:

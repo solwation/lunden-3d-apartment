@@ -21,7 +21,7 @@ Builds /Game/Lunden/Dishes/BPC_LundenDishes, a character component (player-exten
                  (M_LundenDishDirt for the film, M_LundenDishDirtSolid for crumbs and pre-blended smears) on each thing's actor.
   Scrub()        #2910: the scrub (dishes.js wash animate): the thing round and round under the stream for the wash's
                  seconds, with sfx.handwash's splashy swishes (dishes_audio.py, logged in Heard).
-  Refuse(Text)   #2910: the web's refusal texts (LastRefusal and the log; Unreal has no refusal line yet, #2874):
+  Refuse(Text)   #2910: the web's refusal texts (LastRefusal, the log and the badge line, #2874):
                  "Diska den först" for a used or dirty thing at an open cabinet or drawer of its own (stores with
                  `cleanOnly`, LIFE.rules.washFirst; asked before the hand's stores) and "Häll ut mjölken först" for a glass
                  with milk in it at the tap.
@@ -37,6 +37,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import say_hud  # noqa: E402  #2874
 import dishes_audio
 import hand_stores
 import room_audio
@@ -214,10 +215,11 @@ def build_functions(bp):
     end = merge(g, [done, invalid], 500)
     end.ret(Index=end.get("Found"))
 
-    # Refuse(Text): the web's refusal (its prompt text; Unreal has no refusal line yet, #2874: kept for tests and logged)
+    # Refuse(Text): the web's refusal (its prompt text) on the badge line (#2874), kept for tests and logged
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # CollectLooks(): lifemodels.js's dirt as hidden overlays on each washable thing's actor (once)
     g, _ = pp.function(bp, "CollectLooks")
@@ -463,7 +465,8 @@ def build(spec):
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     spec = read_spec(Path(args[0]) if args else PROJECT / "Import/measurements.json")
-    stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(spec, sort_keys=True).encode()).hexdigest()
+    stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + Path(__file__).with_name("say_hud.py").read_bytes().replace(b"\r\n", b"\n")
+                           + json.dumps(spec, sort_keys=True).encode()).hexdigest()
     asset = pp.ASSETS.load_asset(COMPONENT) if pp.ASSETS.does_asset_exist(COMPONENT) else None
     if asset and pp.ASSETS.get_metadata_tag(asset, SPEC_TAG) == stamp and "--force" not in argv:
         pp.compiled(asset)

@@ -1543,9 +1543,10 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   and back over `LIFE.eat.seconds` (0.5 s, read from `src/config.js`); `BiteEgg` takes the bite half-way with the chew,
   and the last bite sends it home at once. Letting go of the thing stops the action. `test_hob` checks the counts
   (`Clicks`, `Sizzles`, `Chews`), the hum's voice, `GlowK` and the timings.
-- **Not ported** (#2874): the carton's lid and egg count, serving on a plate or bread, other food in the pan and F. The
-  other kitchen Blueprints (microwave, drinks, dishes, dishwasher, laundry, sandwich, waste) still keep their refusals in
-  `LastRefusal` only; they get the same `Say` next.
+- **Not ported** (#2874): the carton's lid and egg count, serving on a plate or bread, other food in the pan and F.
+- **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
+  sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on
+  the same badge line too. The drinks show theirs on their own hint line (`WBP_LundenDrinksHint`, #2915).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the pan drawer's front box)
@@ -1740,7 +1741,7 @@ the next slice; the microwave's sounds, lamp and turning plate are a follow-up.
 - **Hand.** `UseMicrowave` runs in `BPC_LundenHand.TryUse` after the drinks' use. With a plate in the hand, E on the
   open microwave's cavity puts it on the turntable ("Mikron är igång", "Det står redan en tallrik i mikron"). The cavity
   box answers only while a plate is in the hand and the door is open, as the web's pick box, so an empty hand takes the
-  plate out through it. Refusals go to `LastRefusal` and the log (no refusal line yet, #2874).
+  plate out through it. Refusals go to `LastRefusal`, the log and the badge line (#2874).
 - **Save.** As on the web (`src/keep.js` `NOT_OPENABLE`), the microwave itself is not kept: a restart finds it off at
   60 s. The plate stays where the hand's save put it.
 - **Not ported:** the food (heat, warm / hot / burnt, the frozen meals), the hum, the ding, the click, the lamp and the
@@ -2399,7 +2400,7 @@ row of `player-extensions.json`.
   `SW_LundenDishesScrub` (`dishes_audio.py`: `sfx.handwash` for `WashSeconds`, one fixed draw; Effects class and the
   storage attenuation, through `BFL_LundenAudio.PlayRoomSound`). `Heard` logs it for the test. The hand itself does not
   follow the scrub (deviation).
-- **Refusals (#2910).** `Refuse(Text)` keeps the web's text in `LastRefusal` and the log (no refusal line yet, #2874):
+- **Refusals (#2910).** `Refuse(Text)` keeps the web's text in `LastRefusal` and the log and shows it on the badge line (#2874):
   "Diska den först" when a used or dirty thing is aimed at a free slot of an open `cleanOnly` store (the plates', the
   glasses' cabinet and the utensil drawer; `dishes-contract.json` `cleanOnly` from `src/stores.js`; asked through the
   hand's `AimSlot`/`FrontOpen` before its stores, a shut front stays the hand's to open) and "Häll ut mjölken först"
@@ -2473,8 +2474,8 @@ the active local player. #2891 owns `export-laundry.js`, the laundry part of `ex
   hemmet clears both and restarts the map, so the garments are dirty in the basket again, as the web's reset.
 - **Looks.** The dirt spot shows while not clean, the folded stack replaces the body when folded, a wet garment's colour is
   times 0.68 (dynamic materials on `BaseColorFactor`). Each panel shows the web's label on a dark face, hidden in a power cut.
-- **Deviations.** No sounds (`sfx.dishwasher`, `fan`, `pling`), no on-screen refusal or say() line (`LastRefusal` and the
-  log, as the microwave), no ▶ in the start label (the sign font has none), the panel text stays white (the web colours
+- **Deviations.** No sounds (`sfx.dishwasher`, `fan`, `pling`) (the refusals and say() lines show on the badge line,
+  #2874), no ▶ in the start label (the sign font has none), the panel text stays white (the web colours
   "Paus" orange and "Klart" green), no fold of a garment lying elsewhere (only at the shelf), no laundry tasks (the web has
   none), and no shared state with other players (the web keeps the laundry in the private home).
 
@@ -2513,7 +2514,7 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   `BPC_LundenDishes`'. Återställ hemmet clears both.
 - **Looks.** The LED (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the floor
   while it runs with power, both unlit `M_LundenDishwasherLight`.
-- **Deviations.** No sounds (`sfx.dishwasher`, `pling`), no on-screen refusal or say() line (`LastRefusal` and the log), no
+- **Deviations.** No sounds (`sfx.dishwasher`, `pling`) (the refusals and say() lines show on the badge line, #2874), no
   coffee cups in the upper rack (no carry items here), no F to stop it, no `dishwasher` stats counter, no "Fäll ner luckan
   först" text (the shut door simply covers the racks) and the wrong-rack hints only at the tray.
 

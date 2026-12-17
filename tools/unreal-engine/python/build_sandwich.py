@@ -36,6 +36,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874
 from build_coffee import visibility_pick  # noqa: E402
 from build_clubhouse import material  # noqa: E402
 
@@ -117,10 +118,11 @@ def refuse(g, me, name, y):
 
 
 def build_functions(bp, me):
-    # Refuse(Text): the web's blocked action (its prompt text; no refusal line yet, #2874), kept for tests and logged
+    # Refuse(Text): the web's blocked action (its prompt text) on the badge line (#2874), kept for tests and logged
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # Is(Thing, Id) -> Yes: the carry thing with that export id, or its pick box (whose parent is the thing)
     g, p = pp.function(bp, "Is", [("Thing", ACTOR), ("Id", pp.NAME)], [("Yes", pp.BOOL)], pure=True)
@@ -362,7 +364,7 @@ def build_functions(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), CONTRACT)
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), CONTRACT)
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:

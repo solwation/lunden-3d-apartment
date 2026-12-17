@@ -24,8 +24,7 @@ BP_LundenLaundry actor that owns the rules of src/laundryprogramme.js and src/la
       so everything starts over as the web's reset. Where the garments lie is the hand's save (store slots, HomeTransforms).
   Looks   a dirty garment shows its dirt spot, a wet one its colour times interaction.laundry.wet, a folded one the stack
       instead of the crumpled body; each panel shows the web's label (no ▶: the sign font has no such glyph).
-Deviations: no sounds (sfx.dishwasher / fan / pling), no Swedish refusal line on screen (LastRefusal and the log, as the
-microwave), the wardrobe shelf is reachable without sliding its door aside first, and the panel text stays white (the web
+Deviations: no sounds (sfx.dishwasher / fan / pling) (refusals show on the badge line, #2874), the wardrobe shelf is reachable without sliding its door aside first, and the panel text stays white (the web
 colours "Paus" orange and "Klart" green). Build after build_save.py and before build_hand.py.
 """
 
@@ -38,6 +37,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874
 import sign_font  # noqa: E402
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
@@ -196,10 +196,11 @@ def helpers(bp, me):
     g.set("AnyDirty", g.op("BooleanOR", A=g.get("AnyDirty"), B=g.op("Not_PreBool", A=g.pure(me + ":Bit", result="Yes", G=i, B=CLEAN))))
     g.set("AnyWet", g.op("BooleanOR", A=g.get("AnyWet"), B=g.pure(me + ":Bit", result="Yes", G=i, B=WET)))
 
-    # Refuse(Text): the web's blocked text or say() line (no refusal line on screen yet: kept for tests and the log)
+    # Refuse(Text): the web's blocked text or say() line on the badge line (#2874), kept for tests and the log
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # StartReason(M) -> Text: laundryprogramme.js startReason ('' = it may start)
     g, p = pp.function(bp, "StartReason", [("M", pp.INT)], [("Text", pp.STRING)])
@@ -491,7 +492,7 @@ def screen_material(signature):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:

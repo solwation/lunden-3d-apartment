@@ -24,7 +24,7 @@ DishProgramme for the active local player:
       hand's save (the racks' riding slots); their cleanliness is BPC_LundenDishes'.
   Looks   the LED on the door (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the
       floor in front while it runs with power (the web's "time on floor").
-Deviations: no sounds (sfx.dishwasher, pling), no on-screen refusal or say() line (LastRefusal and the log, as the laundry),
+Deviations: no sounds (sfx.dishwasher, pling) (refusals and say() lines show on the badge line, #2874),
 no coffee cups in the upper rack (they are not carry items here), no F to stop it, no stats counter. Build after build_save.py
 and build_dishes.py, before build_hand.py.
 """
@@ -38,6 +38,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -210,6 +211,7 @@ def helpers(bp, me, dishes):
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run(K + "PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # StartReason() -> Text: the dwStart action's check ('' = it may start)
     g, _ = pp.function(bp, "StartReason", [], [("Text", pp.STRING)])
@@ -448,7 +450,7 @@ def linear(hex_colour):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:

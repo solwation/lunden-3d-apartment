@@ -23,6 +23,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -130,10 +131,11 @@ def helpers(bp, me):
     g, _ = pp.function(bp, "Seconds", [], [("Value", pp.INT)], pure=True)
     g.ret(Value=g.item(g.get("Presets"), g.get("Preset")))
 
-    # Refuse(Text): the web's blocked text (Unreal has no refusal line yet: kept for tests and the log)
+    # Refuse(Text): the web's blocked text on the badge line (#2874), kept for tests and the log
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run("KismetSystemLibrary:PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # Stop(): off; the plate stays where it is (src/microwave.js stop)
     g, _ = pp.function(bp, "Stop")
@@ -303,7 +305,7 @@ def screen_material(signature):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
