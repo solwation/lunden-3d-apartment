@@ -168,7 +168,16 @@ def shared_room_test():
                 for line, answer, row in (("day", "Dagsljus.", "shared\ttm\t12"), (" /NIGHT ", "Natt.", "shared\ttm\t0"),
                                           ("lights  on", "Hemmets lampor tända.", None), ("/lights off", "Hemmets lampor släckta.", None),
                                           ("/handsfree", "Händerna är redan fria.", None), ("/", "Okänt kommando.", None),
-                                          ("/ett tva", "Okänt kommando.", None), ("/tysta Webb", "Det går inte i den här versionen än.", None)):
+                                          ("/ett tva", "Okänt kommando.", None),
+                                          # the chat's own /tysta and /prata (src/chat.js command): here only, by name
+                                          ("/tysta", "Ingen är tystad. Skriv /tysta och ett namn.", None),
+                                          ("/tysta Webb", "Du ser inte längre vad Webb skriver (tills du startar om spelet). /prata Webb ångrar.", None),
+                                          ("/tysta", "Tystade: webb. /prata namn ångrar.", None),
+                                          ("/prata Webb", "Du ser vad Webb skriver igen.", None),
+                                          ("/PRATA  Webb ", "Webb var inte tystad.", None),
+                                          ("/tysta Ada", "Du ser inte längre vad Ada skriver (tills du startar om spelet). /prata Ada ångrar.", None),
+                                          ("/prata", "Ingen är tystad längre.", None),
+                                          ("/tysta webb", "Du ser inte längre vad webb skriver (tills du startar om spelet). /prata webb ångrar.", None)):
                     assert shared.call_method("SendChat", (line,)), line
                     assert shared.get_editor_property("ChatNotice") == answer, (line, shared.get_editor_property("ChatNotice"))
                     if row:
@@ -198,6 +207,13 @@ def shared_room_test():
                     yield
                 assert pawn.get_editor_property("Revives") == wakes + 1
                 assert list(shared.get_editor_property("ChatLines")) == ["Webb: Hej"]
+                # #2837: Webb is muted (above): their new line and "skriver…" stay away, Ada's come through
+                snapshot(src, fixture["recoveredSnapshot"].split("\n")[0] + "\ntyping\tWebb, Ada\n20\tm\tremote\tWebb\tTyst\n21\tm\tother\tAda\tHallå")
+                net.call_method("ReadPeers")
+                shared.call_method("RefreshShared")
+                assert list(shared.get_editor_property("ChatLines")) == ["Webb: Hej", "Ada: Hallå"], list(shared.get_editor_property("ChatLines"))
+                assert shared.get_editor_property("TypingNames") == "Ada", shared.get_editor_property("TypingNames")
+                shared.call_method("SendChat", ("/prata",))
                 snapshot(src, "1\t\t-1\t-1\t4\t")
                 net.call_method("ReadPeers")
                 shared.call_method("RefreshShared")

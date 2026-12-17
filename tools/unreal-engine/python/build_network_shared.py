@@ -151,7 +151,8 @@ def incoming(bp):
     g.branch(g.op("GreaterEqual_IntInt", A=count, B=2))
     row = g.item(fields, 0)
     regular = g.branch(string_eq(g, row, "typing"))
-    g.set("TypingNames", decoded(g, g.item(fields, 1)))
+    shown = g.run(ME + "ShownTyping", Names=decoded(g, g.item(fields, 1)))  # (#2837: not the muted)
+    g.set("TypingNames", pp.out(shown, "Shown"))
     g = g.fork(regular, 400)
     # #2672: `conv v`, the room's conversation version
     not_conv = g.branch(string_eq(g, row, "conv"))
@@ -165,6 +166,7 @@ def incoming(bp):
     g.branch(g.op("EqualEqual_IntInt", A=count, B=5))
     name = decoded(g, g.item(fields, 3))
     who = g.op("SelectString", A="Anonym", B=name, bPickA=net.empty(g, name))
+    g.branch(g.op("Not_PreBool", A=g.pure(ME + "IsMuted", result="Muted", Name=who)))  # #2837: /tysta hides line and talk
     g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [who, ": ", decoded(g, g.item(fields, 4))]))
     # #2671: the speaker's figure talks (src/ghosts.js -> avatar.talk); a Sequence keeps the line trim below independent
     both = g.named("Utilities|FlowControl|Sequence")

@@ -6,22 +6,27 @@ answer is shown as the chat's notice:
 - the clock: the room's clock through the launcher (`shared tm <hour>`, RoomClock.Set), as the web's timeSync.local;
 - the home's lamps: every switch and small lamp in L1007 (src/lights.js setAll); the visited flats keep theirs;
 - the held thing: at the spot E would put it down, else back home (a stored thing always to its slot).
+- the chat's own commands (src/chat.js `command`): `/tysta namn` hides that player's lines, figure talk and "skriver…" here
+  until the game restarts (by name, lowercase; "Anonym" hides every nameless one), `/tysta` lists, `/prata namn` / `/prata`
+  undoes one / all. Nothing is sent or stored (MuteLine, IsMuted, ShownTyping; ReadRoomEvent asks IsMuted).
 A code whose feature Unreal does not have yet says so (LATER), and anything else gets the web's own refusal.
 """
 import unreal as u
 
+import build_network as net
 import player_parts as pp
-from build_network_peers import S, local_value, split, string_eq
+from build_network_peers import A, S, STRINGS, local_value, split, string_eq
 
 LAMP = "/Game/Lunden/Lighting/BP_LundenLamp"
 SWITCH = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"
 HAND = pp.HAND
-FUNCTIONS = ("SetHomeLights", "FreeHands", "RunLine")
-VARIABLES = {"HomeLamps": pp.array(pp.NAME), "HomeSwitches": pp.array(pp.NAME)}
+FUNCTIONS = ("SetHomeLights", "FreeHands", "IsMuted", "ShownTyping", "MuteLine", "RunLine")
+VARIABLES = {"HomeLamps": pp.array(pp.NAME), "HomeSwitches": pp.array(pp.NAME), "Muted": STRINGS}
+MUTE = ("tysta", "prata")  # src/chat.js COMMANDS
 HOURS = {"day": (12, "Dagsljus."), "night": (0, "Natt.")}  # src/config.js CHEAT_NOTE.dayHour / nightHour
 LIGHTS = {"lights on": (True, "Hemmets lampor tända."), "lights off": (False, "Hemmets lampor släckta.")}
 FREE = "handsfree"
-LATER = ("städa", "clean", "jetpack", "spiderman", "help", "tysta", "prata")
+LATER = ("städa", "clean", "jetpack", "spiderman", "help")
 CODES = (*HOURS, *LIGHTS, FREE, *LATER[:4])
 UNKNOWN = "Okänt kommando."  # src/cheats.js UNKNOWN
 NOT_YET = "Det går inte i den här versionen än."
@@ -80,6 +85,65 @@ def build(bp, me, with_hand):
     else:
         g.ret(Answer=NOT_YET)
 
+    # IsMuted(Name) -> Muted: the name, trimmed and lowercase, is in Muted (src/chat.js isMuted)
+    g, p = pp.function(bp, "IsMuted", [("Name", pp.STRING)], [("Muted", pp.BOOL)], pure=True)
+    key = g.pure(S + "ToLower", SourceString=g.pure(S + "Trim", SourceString=p["Name"]))
+    g.ret(Muted=g.pure(A + "Array_Contains", TargetArray=g.get("Muted"), ItemToFind=key))
+
+    # ShownTyping(Names) -> Shown: the launcher's "a, b" of who is writing, without the muted ones
+    g, p = pp.function(bp, "ShownTyping", [("Names", pp.STRING)], [("Shown", pp.STRING)])
+    if not g.g.add_local_variable("Kept", STRINGS, ""):  # (a local starts empty on every call)
+        raise RuntimeError("Could not add local Kept")
+    kept = lambda h: pp.out(h.at(h.g.add_get_local_variable_node("Kept")), "Kept")
+    name, _, done = g.loop(split(g, p["Names"], ", "))
+    g.branch(g.op("Not_PreBool", A=g.pure(me + "IsMuted", result="Muted", Name=name)))
+    g.branch(g.op("Not_PreBool", A=net.empty(g, name)))
+    g.run(A + "Array_Add", TargetArray=kept(g), NewItem=name)
+    g = g.fork(done, 500)
+    g.ret(Shown=g.pure(S + "JoinStringArray", SourceArray=kept(g), Separator=", "))
+
+    # MuteLine(Line) -> Answer: `/tysta [namn]` and `/prata [namn]` (src/chat.js command), the line as written
+    g, p = pp.function(bp, "MuteLine", [("Line", pp.STRING)], [("Answer", pp.STRING)])
+    line = g.pure(S + "Trim", SourceString=p["Line"])
+    line = g.op("SelectString", A=g.pure(S + "RightChop", SourceString=line, Count=1), B=line,
+                bPickA=g.pure(S + "StartsWith", SourceString=line, InPrefix="/"))
+    local_value(g, "Said", pp.STRING, line)
+    said = lambda h: pp.out(h.at(h.g.add_get_local_variable_node("Said")), "Said")
+    gap = g.pure(S + "FindSubstring", SearchIn=said(g), Substring=" ")
+    rest = g.pure(S + "TrimTrailing", SourceString=g.pure(S + "Trim", SourceString=g.pure(
+        S + "RightChop", SourceString=said(g), Count=g.op("Add_IntInt", A=gap, B=1))))
+    local_value(g, "Name", pp.STRING, g.op("SelectString", A="", B=rest, bPickA=g.op("Less_IntInt", A=gap, B=0)))
+    name = lambda h: pp.out(h.at(h.g.add_get_local_variable_node("Name")), "Name")
+    key = lambda h: h.pure(S + "ToLower", SourceString=name(h))
+    verb = g.pure(S + "ToLower", SourceString=g.op("SelectString", A=said(g), B=g.pure(S + "Left", SourceString=said(g), Count=gap),
+                                                    bPickA=g.op("Less_IntInt", A=gap, B=0)))
+    mute = g.branch(string_eq(g, verb, "prata"))
+    named = g.branch(net.empty(g, name(g)))  # (a branch goes on when true: no name clears all)
+    g.run(A + "Array_Clear", TargetArray=g.get("Muted"))
+    g.ret(Answer="Ingen är tystad längre.")
+    g = g.fork(named, 400)
+    gone = pp.out(g.run(A + "Array_RemoveItem", TargetArray=g.get("Muted"), Item=key(g)), "ReturnValue")
+    g.ret(Answer=g.op("SelectString", A=net.join(g, ["Du ser vad ", name(g), " skriver igen."]),
+                      B=net.join(g, [name(g), " var inte tystad."]), bPickA=gone))
+    g = g.fork(mute, 800)
+    listed = g.branch(net.empty(g, name(g)))
+    none = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Muted")), B=0))
+    g.ret(Answer=net.join(g, ["Tystade: ", g.pure(S + "JoinStringArray", SourceArray=g.get("Muted"), Separator=", "),
+                              ". /prata namn ångrar."]))
+    g.fork(none, 1000).ret(Answer="Ingen är tystad. Skriv /tysta och ett namn.")
+    g = g.fork(listed, 1200)
+    # our own name (BPC_LundenNetwork.LocalFrame row 1, as shared_greet.OwnName, which is built after this)
+    transport = net.component(g, g.pure("ActorComponent:GetOwner"), net.COMPONENT)
+    rows = split(g, pp.out(g.node_of(pp.class_path(net.COMPONENT) + ":LocalFrame", transport), "Packet"), "\n")
+    own = g.pure(S + "ToLower", SourceString=net.replace(g, g.op("SelectString", A=g.item(rows, 1), B="", bPickA=g.op(
+        "Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=rows), B=1)), [("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")]))
+    self_named = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=string_eq(g, key(g), own),
+                                                    B=g.op("Not_PreBool", A=string_eq(g, key(g), "anonym")))))
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Muted"), NewItem=key(g))
+    g.ret(Answer=net.join(g, ["Du ser inte längre vad ", name(g), " skriver (tills du startar om spelet). /prata ", name(g),
+                              " ångrar."]))
+    g.fork(self_named, 1400).ret(Answer="Du kan inte tysta dig själv.")
+
     # RunLine(Line) -> Local
     g, p = pp.function(bp, "RunLine", [("Line", pp.STRING)], [("Local", pp.BOOL)])
 
@@ -119,6 +183,10 @@ def build(bp, me, with_hand):
     say(g, g.pure(me + "FreeHands", result="Answer"))
     g = g.fork(other, y)
     first = g.item(split(g, g.pure(S + "Concat_StrStr", A=word(g), B=" "), " "), 0)  # (the added space: never an empty array)
+    other = g.branch(g.op("BooleanOR", A=string_eq(g, first, MUTE[0]), B=string_eq(g, first, MUTE[1])))
+    say(g, g.pure(me + "MuteLine", result="Answer", Line=p["Line"]))
+    g = g.fork(other, y + 400)
+    first = g.item(split(g, g.pure(S + "Concat_StrStr", A=word(g), B=" "), " "), 0)
     later = None
     for code in LATER:
         hit = string_eq(g, first, code)

@@ -4427,7 +4427,10 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   it sends: what the web runs at home (`src/cheats.js isCommand`), and every line that starts with `/`, is answered as the
   chat's notice and never reaches the other players. An hour for the clock goes to the room as `shared tm <hour>`; the launcher
   (`RoomClock.Set`) asks for it on the room's present date, as `src/timesync.js`. Lines whose feature Unreal lacks say so.
-  `test_network_shared` writes such lines in PIE; `RoomClockTests` and the local Worker test check the request and its answer.
+  The chat's own `/tysta namn` and `/prata namn` (src/chat.js `command`) work as on the web: `MuteLine` keeps the names
+  (lowercase, until the game restarts; nothing is sent or stored), `ReadRoomEvent` drops a muted player's line and figure
+  talk (`IsMuted`), and `ShownTyping` leaves them out of "skriver…".
+  `test_network_shared` writes such lines in PIE, including a muted and an unmuted player's line; `RoomClockTests` and the local Worker test check the request and its answer.
 - **The player menu** (`shared_social.py` on `BPC_LundenSharedRoom`, `WBP_LundenPlayerChoices`). While the view rests on
   another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
   crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,
