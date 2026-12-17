@@ -1,4 +1,6 @@
 [
+  {"id": 2016, "date": "2026-12-17", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går hela kycklingen att grilla på gårdens och uteplatsens klotgrill när den brinner.", "issues": [2873]},
+  {"id": 2015, "date": "2026-12-17", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet visas hällens och ugnens besked, som ”Tänd grillen först.”, högst upp på skärmen.", "issues": [2874]},
   {"id": 2014, "date": "2026-12-17", "group": "kitchen", "text": "En skvätt mjölk kyler nu kaffet och dämpar ångan.", "issues": [3132]},
   {"id": 2013, "date": "2026-12-17", "text": "Badrumsspeglarna hos grannarna i L1004 och L1201 visar nu spegelbild.", "issues": [3110]},
   {"id": 2012, "date": "2026-12-16", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går det att göra en smörgås med bröd, smör, ost och gurka på skärbrädan och äta upp den i tuggor.", "issues": [2916]},

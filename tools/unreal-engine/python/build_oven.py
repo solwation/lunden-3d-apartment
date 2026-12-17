@@ -34,11 +34,13 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874: refusals on the badge line
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenOven"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"
+GRILL = "/Game/Lunden/Outdoor/BP_LundenGrill"  # #2873: build_grill.py, built before this
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_oven"
 FOLDER = "/Game/Lunden/Kitchen"
 STAMP = "Lunden.SpecHash"
@@ -54,9 +56,11 @@ MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
 IN_OVEN = 2.0  # cm: the tray this close to its rack spot is in the oven (*guess*)
 ON_TRAY = 3.0  # cm: food let go this close to its spot on the tray lies on it (*guess*)
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
-STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT}
-TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken")
-FUNCTIONS = ("FindFixtures", "FindHob", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
+# ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
+STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
+         "ChickenGrill": pp.INT}
+TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff")
+FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
 
 
@@ -114,17 +118,22 @@ class Names:
     def __init__(self):
         self.hob = u.load_class(None, pp.class_path(HOB))
         self.door = u.load_class(None, DOOR)
-        if not self.hob or not self.door:
-            raise RuntimeError("Build BP_LundenHob (build_hob.py) and the interaction doors before the oven")
+        self.grill = u.load_class(None, pp.class_path(GRILL))
+        if not self.hob or not self.door or not self.grill:
+            raise RuntimeError("Build BP_LundenHob (build_hob.py), BP_LundenGrill (build_grill.py) and the interaction doors before the oven")
 
     def hob_get(self, g, name):
         return g.get(name, self.hob.get_path_name(), g.get("Hob"))
+
+    def grill_get(self, g, name, grill):
+        return g.get(name, self.grill.get_path_name(), grill)
 
 
 def variables(names):
     return {
         **{n: ACTOR for n in ("Tray", "TrayBox", "Chicken", "ChickenBox", "CavityBox", "Lamp")},
         "Door": ACTOR, "Hob": pp.BP.get_object_reference_type(names.hob),
+        "Grills": pp.array(pp.BP.get_object_reference_type(names.grill)), "GrillRate": pp.REAL,
         "Skins": pp.array(MID), "SkinRaw": pp.array(COLOR), "SkinCooked": pp.array(COLOR), "Plates": pp.array(ACTOR),
         "FishMids": pp.array(MID), "SkinKeys": pp.array(pp.STRING), "SkinRawColours": pp.array(COLOR),
         "SkinCookedColours": pp.array(COLOR), "PlateKey": pp.STRING, **STATE,
@@ -184,6 +193,33 @@ def find_fixtures(bp, names):
           NewItem=g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=component, ElementIndex=0))
     g.exec = done
 
+    # #2873: the two kettle grills (their level streams in on its own; the tick asks again until both are there)
+    g, _ = pp.function(bp, "FindGrills")
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Grills"))
+    found, _, done = g.loop(g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=pp.class_path(GRILL)))
+    grill = g.cast(found, ["CastToActor"], u.Actor.static_class(), names.grill)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Grills"), NewItem=grill)
+    g.exec = done
+
+    # GrillOf(Index) -> Grill: ChickenGrill's kettle (1 the saved courtyard grill, 2 the patio's), or none
+    g, p = pp.function(bp, "GrillOf", [("Index", pp.INT)], [("Grill", pp.BP.get_object_reference_type(names.grill))])
+    grill, _, done = g.loop(g.get("Grills"))
+    g.branch(both(g, g.op("Greater_IntInt", A=p["Index"], B=0),
+                  g.op("EqualEqual_BoolBool", A=names.grill_get(g, "Saved", grill), B=g.op("EqualEqual_IntInt", A=p["Index"], B=1))))
+    g.ret(Grill=grill)
+    g.exec = done
+    g.ret(Grill=None)
+
+    # GrillSpot(Grill) -> Location, Rotation, Index: where the chicken lies on its grate (src/chicken.js intoGrill: at grateTop,
+    # turned a quarter, as on the tray) in the world, and the kettle's ChickenGrill index
+    g, p = pp.function(bp, "GrillSpot", [("Grill", pp.BP.get_object_reference_type(names.grill))],
+                       [("Location", pp.VEC), ("Rotation", pp.ROT), ("Index", pp.INT)])
+    grill = p["Grill"]
+    frame = g.pure("Actor:GetTransform", target=grill)
+    g.ret(Location=g.op("TransformLocation", T=frame, Location=names.grill_get(g, "Grate", grill)),
+          Rotation=g.op("ComposeRotators", A=g.get("ChickenRelRot"), B=g.pure("Actor:K2_GetActorRotation", target=grill)),
+          Index=g.op("SelectInt", A=1, B=2, bPickA=names.grill_get(g, "Saved", grill)))
+
 
 def helpers(bp, me):
     g, _ = pp.function(bp, "Powered", [], [("Yes", pp.BOOL)], pure=True)
@@ -232,16 +268,18 @@ def helpers(bp, me):
     g.ret(Yes=both(g, g.op("InRange_FloatFloat", Value=along, Min=0, Max=250, InclusiveMin=True, InclusiveMax=True),
                    g.op("Less_DoubleDouble", A=across, B=p["Radius"])))
 
-    # Refuse(Text): the web's blocked text (Unreal has no refusal line yet: kept for tests and the log)
+    # Refuse(Text): the web's blocked text on the badge line (say_hud.py, #2874), kept for tests and the log
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run("KismetSystemLibrary:PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    g.run(me + ":Say", Text=p["Text"])
 
-    # Ride(Thing, Location, Rotation): lying on the tray: a child of it at its spot, so it rides along (oventray.js `spot`)
-    g, p = pp.function(bp, "Ride", [("Thing", ACTOR), ("Location", pp.VEC), ("Rotation", pp.ROT)])
+    # Ride(Thing, Parent, Location, Rotation): lying on the tray (or the chicken on a kettle's grate, #2873): a child of it at
+    # its spot, so it rides along (oventray.js `spot`; a rearranged patio kettle takes the bird along)
+    g, p = pp.function(bp, "Ride", [("Thing", ACTOR), ("Parent", ACTOR), ("Location", pp.VEC), ("Rotation", pp.ROT)])
     g.branch(g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=p["Thing"])))
-    other = g.branch(g.op("NotEqual_ObjectObject", A=parent(g, p["Thing"]), B=g.get("Tray")))
-    g.run("Actor:K2_AttachToActor", target=p["Thing"], ParentActor=g.get("Tray"), LocationRule="KeepWorld",
+    other = g.branch(g.op("NotEqual_ObjectObject", A=parent(g, p["Thing"]), B=p["Parent"]))
+    g.run("Actor:K2_AttachToActor", target=p["Thing"], ParentActor=p["Parent"], LocationRule="KeepWorld",
           RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     join(g, g.exec, other)
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=p["Location"], bSweep=False, bTeleport=True)
@@ -283,6 +321,10 @@ def tick(bp, me, names):
     m.run(me + ":FindFixtures")
     h = g.fork(hob, 2600)
     h.run(me + ":FindHob")
+    grills = g.branch(g.op("GreaterEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Grills")), B=2))
+    f = g.fork(grills, 2800)
+    f.run(me + ":FindGrills")
+    join(g, g.exec, f.exec)
     g.set("ShutFor", g.op("SelectFloat", A=0, B=g.op("Add_DoubleDouble", A=g.get("ShutFor"), B=delta),
                           bPickA=g.pure(me + ":DoorOpen", result="Yes")))
     g.set("IsCooking", g.pure(me + ":Cooking", result="Yes"))
@@ -298,6 +340,19 @@ def tick(bp, me, names):
                               B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("ChickenRate")))))
     g.run(me + ":CheckpointOven")
     join(g, g.exec, roast)
+    # #2873: the chicken on a burning kettle's grate cooks at its grill rate (src/chicken.js update: inGrill && grill.on);
+    # it lies there (riding a moved patio kettle) and its box answers, as on the tray
+    on_grill = g.branch(g.op("Greater_IntInt", A=g.get("ChickenGrill"), B=0))
+    kettle = g.pure(me + ":GrillOf", result="Grill", Index=g.get("ChickenGrill"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=kettle))
+    g.run(me + ":Ride", Thing=g.get("Chicken"), Parent=kettle, Location=names.grill_get(g, "Grate", kettle), Rotation=g.get("ChickenRelRot"))
+    g.run("Actor:SetActorEnableCollision", target=g.get("ChickenBox"), bNewActorEnableCollision=True)
+    hidden(g, g.get("ChickenBox"), True)
+    lit = g.branch(names.grill_get(g, "On", kettle))
+    g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
+                              B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("GrillRate")))))
+    g.run(me + ":CheckpointOven")
+    join(g, g.exec, on_grill, lit)
     bake = g.branch(both(g, g.get("IsCooking"), g.get("FishOnTray")))
     g.set("FishCook", g.op("FMin", A=g.get("FishBurnt"),
                            B=g.op("Add_DoubleDouble", A=g.get("FishCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("FishRate")))))
@@ -311,17 +366,18 @@ def tick(bp, me, names):
     tray_held = g.pure(me + ":Held", result="Yes", Thing=g.get("Tray"))
     fish, fish_box = names.hob_get(g, "Fish"), names.hob_get(g, "FishBox")
     chicken = g.branch(g.get("ChickenOnTray"))
-    g.run(me + ":Ride", Thing=g.get("Chicken"), Location=g.get("ChickenRel"), Rotation=g.get("ChickenRelRot"))
+    g.run(me + ":Ride", Thing=g.get("Chicken"), Parent=g.get("Tray"), Location=g.get("ChickenRel"), Rotation=g.get("ChickenRelRot"))
     g.run("Actor:SetActorEnableCollision", target=g.get("ChickenBox"),
           bNewActorEnableCollision=g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=g.get("Tray"))))
     hidden(g, g.get("ChickenBox"), True)
     join(g, g.exec, chicken)
     # the plate stays in the fridge's picture of it: on the tray the bird lies without it (Chicken.intoOven)
     plate, _, done = g.loop(g.get("Plates"))
-    hidden(g, plate, both(g, g.get("ChickenOnTray"), g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=g.get("Chicken")))))
+    lies = either(g, g.get("ChickenOnTray"), g.op("Greater_IntInt", A=g.get("ChickenGrill"), B=0))  # (on a grate too, #2873)
+    hidden(g, plate, both(g, lies, g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=g.get("Chicken")))))
     g.exec = done
     lying = g.branch(g.get("FishOnTray"))
-    g.run(me + ":Ride", Thing=fish, Location=g.get("FishRel"), Rotation=g.get("FishRelRot"))
+    g.run(me + ":Ride", Thing=fish, Parent=g.get("Tray"), Location=g.get("FishRel"), Rotation=g.get("FishRelRot"))
     g.run("Actor:SetActorEnableCollision", target=fish_box, bNewActorEnableCollision=g.op("Not_PreBool", A=tray_held))
     join(g, g.exec, lying)
     # bites off the fish finger's far end (FishFinger.setBites: what is left of it, 1 - bites / (FISH.bites + 0.5))
@@ -342,8 +398,25 @@ def refresh(bp, me, names):
     """RefreshMovedOven(Thing): the hand took or let go of a thing. Taken into the hand, food is off the tray; let go at its
     spot on the tray, it lies on it. Let go anywhere else it keeps its flag: it was taken first (the hand's restore puts a
     saved thing down before or after the tray, so a restored place far from the tray must not clear a saved one)."""
+    # #2873: the chicken taken into the hand is off its grate; let go at a kettle's grate, it lies on that kettle
+    g, p = pp.function(bp, "RefreshChickenGrill", [("Thing", ACTOR)])
+    thing = p["Thing"]
+    g.branch(same(g, thing, g.get("Chicken")))
+    taken = g.branch(g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=thing)))
+    kettle, _, done = g.loop(g.get("Grills"))
+    spot = g.node_of(me + ":GrillSpot", Grill=kettle)
+    g.branch(g.op("Less_DoubleDouble", B=ON_TRAY, A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=thing),
+                                                         V2=pp.out(spot, "Location"))))
+    g.set("ChickenGrill", pp.out(spot, "Index"))
+    g.set("ChickenOnTray", False)
+    g.run(me + ":SaveOven")
+    t = g.fork(taken, 600)
+    t.set("ChickenGrill", 0)
+    t.run(me + ":SaveOven")
+
     g, p = pp.function(bp, "RefreshMovedOven", [("Thing", ACTOR)])
     thing = p["Thing"]
+    g.run(me + ":RefreshChickenGrill", Thing=thing)
     for var, rel, flag, y in (("Chicken", "ChickenRel", "ChickenOnTray", 0), ("Fish", "FishRel", "FishOnTray", 900)):
         food = g.get(var) if var == "Chicken" else names.hob_get(g, var)
         other = g.branch(same(g, thing, food))
@@ -399,6 +472,15 @@ def use(bp, me, names):
     g = g.fork(a, y)
     y += 300
     fish, fish_box = names.hob_get(g, "Fish"), names.hob_get(g, "FishBox")
+    # 2a. #2873: the chicken in the hand, E on a kettle grill: onto its grate if it burns (Chicken.intoGrill), else
+    #     "Tänd grillen först." (no sausages are ported yet, so the web's "Ta av korvarna först" cannot arise)
+    kettle, _, done = g.loop(g.get("Grills"))
+    k = g.branch(both(g, holding(g, g.get("Chicken")), g.pure(names.grill.get_path_name() + ":Owns", target=kettle, result="Yes", Hit=hit)))
+    lit = g.branch(names.grill_get(g, "On", kettle))
+    spot = g.node_of(me + ":GrillSpot", Grill=kettle)
+    g.ret(Place=True, PlaceLocation=pp.out(spot, "Location"), PlaceRotation=pp.out(spot, "Rotation"))
+    refuse(g.fork(lit, y + 150), "grillOff")
+    g.exec = done
     # 2. the chicken in the hand: onto the tray (Chicken.intoOven; vesselBusy('oven', 'chicken')), or the bare oven refused
     b = g.branch(holding(g, g.get("Chicken")))
     t = g.branch(at_tray(g, fish_box, g.get("FishOnTray")))
@@ -406,6 +488,7 @@ def use(bp, me, names):
     busy = g.branch(g.op("Not_PreBool", A=g.get("FishOnTray")))
     g.set("LastSay", g.op("SelectString", A=g.get("TextCloseChicken"), B=g.get("TextTrayChicken"),
                           bPickA=g.pure(me + ":TrayInOven", result="Yes")))
+    g.run(me + ":Say", Text=g.get("LastSay"))  # (life.say: what to do next, #2874)
     onto_tray(g, "ChickenRel", "ChickenRelRot")
     refuse(g.fork(busy, y + 150), "chickenBusy")
     refuse(g.fork(shut, y + 300), "open")
@@ -506,7 +589,8 @@ def save_functions(bp, me):
 
 def build_blueprint():
     names = Names()
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
+               Path(__file__).with_name("say_hud.py"))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -532,6 +616,7 @@ def build_blueprint():
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
     find_fixtures(bp, names)
+    say_hud.build(bp)  # (#2874: before Refuse and UseOven call it)
     helpers(bp, me)
     save_functions(bp, me)
     paint(bp, me)
@@ -628,7 +713,7 @@ def build_level(cls, spec, signature):
         "ChickenRel": u.Vector(*c["onTray"]["location"]), "ChickenRelRot": rotator(c["onTray"]["axes"]),
         "FishRel": u.Vector(*f["onTray"]["location"]), "FishRelRot": rotator(f["onTray"]["axes"]),
         "CookSeconds": float(c["cookSeconds"]), "BurnSeconds": float(c["burnSeconds"]), "Darken": float(c["darken"]),
-        "ChickenRate": float(c["rate"]), "FishRate": float(f["rate"]), "FishSeconds": float(f["seconds"]),
+        "ChickenRate": float(c["rate"]), "GrillRate": float(c["grillRate"]), "FishRate": float(f["rate"]), "FishSeconds": float(f["seconds"]),
         "FishBurnAt": float(f["burnAt"]), "FishBurnt": float(f["burnt"]), "FishBites": int(f["bites"]),
         "SkinKeys": ["_" + s["raw"] + "_" for s in c["skins"]], "SkinRawColours": [linear(s["raw"]) for s in c["skins"]],
         "SkinCookedColours": [linear(s["cooked"]) for s in c["skins"]], "PlateKey": "_" + c["plate"] + "_",

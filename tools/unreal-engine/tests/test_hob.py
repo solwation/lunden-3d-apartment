@@ -245,6 +245,9 @@ def run():
         check("the egg does not cook without power", abs(hob("Cook") - paused) < 0.01)
         yield from use(glass())
         check("the hob cannot be switched on in a power cut", not hob("HobOn") and hob("LastRefusal") == "Strömmen är borta")
+        said = [list(c.get_editor_property("Said")) for c in state["pc"].get_components_by_class(u.ActorComponent)
+                if c.get_class().get_name() == "BPC_LundenTasks_C"]
+        check("the refusal shows on the badge line (#2874)", bool(said) and "Strömmen är borta" in said[0], said=said[0][-3:] if said else None)
         u.MaterialLibrary.set_scalar_parameter_value(game, weather, "PowerAvailable", 1)
         yield from use(glass())
         check("the hob is switched on again", hob("HobOn"))

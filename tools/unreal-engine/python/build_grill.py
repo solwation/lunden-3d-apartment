@@ -18,7 +18,8 @@ gard-grill level to Generated/Outdoor/Level_grills and gives it one BP_LundenGri
   restart lights it again with what was left; the patio kettle is not saved (as on the web).
 
 The hand (build_hand.py, grill_hand.py) asks each BP_LundenGrill's UseGrill in TryUse. Build before build_hand.py.
-Not ported yet: sausages, buns, the chicken and the caught fish on the grate, smoke, sparks and the fire's sounds (#2873).
+The whole chicken on the grate is BP_LundenOven's (build_oven.py: it owns the chicken's cooking; this kettle answers Owns
+and gives its Grate). Not ported yet: sausages, buns, the caught fish on the grate, smoke, sparks and the fire's sounds (#2873).
 """
 
 import hashlib
@@ -66,7 +67,7 @@ def candela_per_web():
     raise RuntimeError("build_lighting.py has no CANDELA_PER_WEB")
 
 
-FUNCTIONS = ("FindFixtures", "SetOn", "UseGrill", "TickGrill", "PoseFlames", "RestoreGrill", "SaveGrill")
+FUNCTIONS = ("FindFixtures", "SetOn", "Owns", "UseGrill", "TickGrill", "PoseFlames", "RestoreGrill", "SaveGrill")
 
 # src/grill.js flameTexture: a tongue (round at the bottom, pointed at the top) filled with a radial gradient from
 # (32, 92) on a 64 x 128 canvas, additive. The plane's local X is up (+50 cm the tip), Y across.
@@ -133,7 +134,7 @@ def variables():
     return {
         **{n: ACTOR for n in ("Root", "Kettle", "Lid", "Pick", "Light", "Coals")},
         "Flames": pp.array(ACTOR), "FlameA": pp.array(pp.REAL), "FlameR": pp.array(pp.REAL), "FlamePh": pp.array(pp.REAL),
-        "FlameF": pp.array(pp.REAL), "RootTag": pp.NAME, "LidHinge": pp.VEC, "Top": pp.VEC, "CoalsAt": pp.VEC,
+        "FlameF": pp.array(pp.REAL), "RootTag": pp.NAME, "LidHinge": pp.VEC, "Top": pp.VEC, "CoalsAt": pp.VEC, "Grate": pp.VEC,
         "ClosedRot": pp.ROT, "OpenDeg": pp.REAL, "LidSpeed": pp.REAL, "Candela": pp.REAL, "HeightCm": pp.REAL,
         "WidthCm": pp.REAL, "WobbleCm": pp.REAL, "BurnSeconds": pp.REAL, "EaseUp": pp.REAL, "EaseDown": pp.REAL,
         "CoalTint": pp.VEC, "Saved": pp.BOOL, "GrillName": pp.STRING,
@@ -178,15 +179,21 @@ def set_on(bp, me):
 
 
 def use(bp, me):
-    """UseGrill(Hit, HasHeld) -> Used: E with an empty hand on the kettle (its E box, bowl, lid group or lid) toggles it."""
-    g, p = pp.function(bp, "UseGrill", [("Hit", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
+    """Owns(Hit) -> Yes: the hit is this kettle (its E box, bowl, lid group or lid). UseGrill(Hit, HasHeld) -> Used: E with an
+    empty hand on it toggles it. With something in the hand E goes on: the chicken onto the grate is BP_LundenOven's (#2873)."""
+    g, p = pp.function(bp, "Owns", [("Hit", ACTOR)], [("Yes", pp.BOOL)])
     hit = p["Hit"]
-    skip = g.branch(both_(g, valid(g, hit), g.op("Not_PreBool", A=p["HasHeld"]), valid(g, g.get("Pick"))))
-    g.fork(skip, 300).ret(Used=False)
+    skip = g.branch(both_(g, valid(g, hit), valid(g, g.get("Pick"))))
+    g.fork(skip, 300).ret(Yes=False)
     up = parent(g, hit)
-    mine = g.branch(either(g, same(g, hit, g.get("Pick")), same(g, hit, g.get("Lid")),
-                           both_(g, valid(g, g.get("Kettle")), same(g, up, g.get("Kettle"))),
-                           both_(g, valid(g, g.get("Lid")), same(g, up, g.get("Lid")))))
+    g.ret(Yes=either(g, same(g, hit, g.get("Pick")), same(g, hit, g.get("Lid")),
+                     both_(g, valid(g, g.get("Kettle")), same(g, up, g.get("Kettle"))),
+                     both_(g, valid(g, g.get("Lid")), same(g, up, g.get("Lid")))))
+
+    g, p = pp.function(bp, "UseGrill", [("Hit", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
+    skip = g.branch(g.op("Not_PreBool", A=p["HasHeld"]))
+    g.fork(skip, 300).ret(Used=False)
+    mine = g.branch(g.pure(me + ":Owns", result="Yes", Hit=p["Hit"]))
     g.run(me + ":SetOn", Lit=g.op("Not_PreBool", A=g.get("On")))
     g.ret(Used=True)
     g.fork(mine, 600).ret(Used=False)
@@ -505,6 +512,8 @@ def build_level(cls, spec, signature):
             "RootTag": u.Name(row["root"]), "Pick": pick, "Light": light, "Coals": coals, "Flames": flames_,
             "FlameA": a, "FlameR": r, "FlamePh": ph, "FlameF": f,
             "LidHinge": u.Vector(*row["lid"]["hinge"]), "Top": u.Vector(*row["top"]), "CoalsAt": u.Vector(*C["centre"]),
+            # the cooking grate (src/grill.js grateTop): the E box stops there (export-grill.js pick, #717)
+            "Grate": u.Vector(row["pick"]["centre"][0], row["pick"]["centre"][1], row["pick"]["centre"][2] + row["pick"]["halfCm"][2]),
             "OpenDeg": math.degrees(row["lid"]["openRad"]), "LidSpeed": float(row["lid"]["speed"]),
             "Candela": candela_per_web() * float(L["intensity"]), "HeightCm": float(F["heightCm"]), "WidthCm": float(F["widthCm"]),
             "WobbleCm": float(F["wobbleCm"]), "BurnSeconds": float(spec["burnSeconds"]), "EaseUp": float(spec["ease"]["up"]),

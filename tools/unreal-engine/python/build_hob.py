@@ -20,6 +20,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import say_hud  # noqa: E402  #2874: refusals on the badge line
 import tracked_assets  # noqa: E402  #3059
 import storage_audio  # noqa: E402  #2848
 import hob_audio  # noqa: E402  #2874
@@ -103,7 +104,7 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "GlowMat": pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
              "Action": pp.INT, "ActionT": pp.REAL, "ActionBase": pp.VEC, "Bit": pp.BOOL, "CrackSeconds": pp.REAL,
              "EatSeconds": pp.REAL}
-FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
+FUNCTIONS = ("Say", "FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges",
              "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound")
 
@@ -247,10 +248,11 @@ def helpers(bp, me):
     g.run(pp.class_path(HAND) + ":Release", target=hand, Location=g.item(g.get("HomeLocation", pp.class_path(HAND), hand), held),
           Rotation=g.item(g.get("HomeRotation", pp.class_path(HAND), hand), held), Returned=True)
 
-    # Refuse(Text): the web's blocked action (its prompt text; Unreal has no refusal line yet, so it is kept for tests)
+    # Refuse(Text): the web's blocked text on the badge line (say_hud.py, #2874), kept for tests and the log
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
     g.run("KismetSystemLibrary:PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+    g.run(me + ":Say", Text=p["Text"])
 
 
 def timed(bp, me):
@@ -697,7 +699,7 @@ def save_functions(bp, me):
 
 
 def build_blueprint(spec):
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -724,6 +726,7 @@ def build_blueprint(spec):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
     find_fixtures(bp)
+    say_hud.build(bp)  # (#2874: before Refuse and UseOven call it)
     helpers(bp, me)
     save_functions(bp, me)
     timed(bp, me)

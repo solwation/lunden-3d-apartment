@@ -1517,7 +1517,8 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   send it home (the cracked egg) or to take another box (the egg from the pan, an egg from the carton).
   `RefreshMovedHob` follows each take and release, and `EatHeld` runs when E finds no place. `UpdateHob` sets what shows
   every frame, because the hand shows every part of a thing it shows. The refusals are written to `LastRefusal` and the
-  log. Unreal has no refusal line yet (#2874).
+  log and shown on the badge line (`Say`, `say_hud.py`, #2874: the player's `BPC_LundenTasks.Notice`, the web's
+  `life.say` badge at the top of the screen). `BP_LundenOven` does the same with its refusals and its say lines.
 - **Save.** `KitchenValues` keeps `l1007.hob.HobOn`, `EggState` (0 none, 1 in the pan, 2 out), `Cook`, `Bitten`, `Dirty`,
   `EggsTaken` and `RawOut`. The web keeps the hob on (`keep.js` `on.hob`), the pan's place and cleanliness and the egg
   with its cooking. The hand's own save keeps the pan's and the eggs' places.
@@ -1542,8 +1543,9 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   and back over `LIFE.eat.seconds` (0.5 s, read from `src/config.js`); `BiteEgg` takes the bite half-way with the chew,
   and the last bite sends it home at once. Letting go of the thing stops the action. `test_hob` checks the counts
   (`Clicks`, `Sizzles`, `Chews`), the hum's voice, `GlowK` and the timings.
-- **Not ported** (#2874): the visible refusal line, the carton's lid and egg count, serving on a plate or bread, other
-  food in the pan and F.
+- **Not ported** (#2874): the carton's lid and egg count, serving on a plate or bread, other food in the pan and F. The
+  other kitchen Blueprints (microwave, drinks, dishes, dishwasher, laundry, sandwich, waste) still keep their refusals in
+  `LastRefusal` only; they get the same `Say` next.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the pan drawer's front box)
@@ -1829,12 +1831,17 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   rearranged patio kettle takes its fire along. The imported lid parts are made movable at run time.
 - **Save.** As `src/keep.js` `grill`: only the courtyard grill's remaining burn time (`KitchenValues`
   `courtyard.grill.Burn`), so a restart lights it again with what was left. The patio kettle is not saved.
-- **Not ported yet:** sausages and buns, the whole chicken, the caught fish on the grate (and their refusals), burnt
-  food, smoke, sparks and the fire's sounds (ignite, roar, crackle).
+- **The whole chicken** (#2873, `BP_LundenOven`, which owns its cooking): with the chicken in the hand, E on a kettle puts it
+  on the grate (`Grate`, where the E box stops; turned a quarter as on the tray, `src/chicken.js` `intoGrill`), or says
+  "Tänd grillen först." while the kettle is out. It cooks at `cookRate('chicken', 'grill')` while the kettle burns, browns
+  and burns as in the oven, rides a rearranged patio kettle, and E with an empty hand takes it. The save keeps which kettle
+  it lies on (`l1007.oven.ChickenGrill`: 1 the courtyard's, 2 the patio's).
+- **Not ported yet:** sausages and buns, the caught fish on the grate (and their refusals), the chicken's smoke and sizzle
+  on the grill, smoke, sparks and the fire's sounds (ignite, roar, crackle).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/import_world.py --zones gard-grill
-run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_oven.py and build_hand.py)
 run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
 copy tools\unreal-engine\tests\test_grill.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
