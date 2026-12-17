@@ -2119,6 +2119,14 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   gets its levels back on the first sync. The Unreal player id is its own board row: the web's `lunden.playerId` is a
   different identity, so web and Windows progress are separate rows, as two devices on the web are.
   `RemovePlayer` (`build_save.py` `REMOVE_SLOTS`) deletes the removed player's `LundenStats-<id>` slot.
+- **The spinning medal (#2877, `medal_pop.py`).** A level that `Bump` reaches while playing goes into a queue
+  (`QueuePop`, at most 6). `TickPop` shows the next one when the game is not paused and no cursor shows (no menu or window,
+  as the web's `canShow`), as `WBP_LundenMedalPop`, the web's `#medal-pop`: a dark rounded box in the middle with a gold
+  disc that turns 1440° about its upright axis over 2.6 s (an ease-out cubic for the web's cubic-bezier, drawn as the
+  disc's width), "NIVÅ n" and the name, scaled in and faded out as `medal-in`, with `sfx.medal` baked with the web's
+  numbers (`SW_LundenMedal`, in 2D). One that loses the screen goes back to the head of the queue. Levels from the server
+  (`TakeMedals`) never spin. The disc shows the level's number, not the medal's emoji (the UI font has none). There is no
+  bonus line, because Unreal has no score. A seventh queued level is dropped; the web puts it on the badge line.
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
@@ -2126,7 +2134,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost when the
   game quits; the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar, no spinning medal or bonus points (the Windows game has no score yet). No upload when the window is
+  progress bar and no bonus points (the Windows game has no score yet). No upload when the window is
   hidden (the web's `sendBeacon`): up to a minute of counters waits for the next start. A removed player's board row
   stays on the server, as on the web.
 

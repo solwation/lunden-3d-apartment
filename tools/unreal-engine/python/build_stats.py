@@ -39,6 +39,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
 import player_parts as pp
+import medal_pop  # #2877: the spinning medal
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Stats"
@@ -69,7 +70,8 @@ STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
-           "Home", "Walk", "Watch", "Track", "Flush", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals")
+           "Home", "Walk", "Watch", "Track", "Flush", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
+    medal_pop.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 
@@ -220,6 +222,7 @@ def component_functions(bp, save_class):
     g.run(MAP + "Map_Add", TargetMap=g.get("MedalLevels", sg, lget(g, "Stats")), Key=medal, Value=reached)
     day = g.pure(ME + "Today", result="Day")
     g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, lget(g, "Stats")), Key=medal, Value=day)
+    g.run(ME + "QueuePop", Name=g.item(g.get("MedalNames"), index), Level=reached)  # #2877: reached live, it spins
 
     # BumpIf(Key, Amount): Bump only for a positive amount (Bump would look the player's slot up first)
     g, p = pp.function(bp, "BumpIf", [("Key", pp.STRING), ("Amount", pp.INT)])
@@ -510,6 +513,7 @@ def component_lifecycle(bp):
     g.run(SYS + "K2_SetTimer", FunctionName="Flush", Time=FLUSH_SECONDS, bLooping=True)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
     g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
+    g.run(ME + "TickPop", Delta=pp.out(tick, "DeltaSeconds"))  # #2877
     g.run(ME + "SyncBoards")
     g.run(ME + "PollSync")
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 400)
@@ -532,6 +536,8 @@ def build_component(save_class, contract, ids, moves, swings):
                       "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
                       "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,
                       "BoardsDeadline": pp.REAL})
+    medal_pop.variables(bp)  # #2877
+    medal_pop.functions(bp)
     component_functions(bp, save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
@@ -554,6 +560,7 @@ def build_component(save_class, contract, ids, moves, swings):
     table = ensure_asset(TABLE, u.StringTable, u.StringTableFactory())
     save(table)
     defaults.set_editor_property("BoardsTableAsset", table)
+    defaults.set_editor_property("MedalSound", medal_pop.build_sound(PROJECT))  # #2877
     defaults.set_editor_property("BoardsTable", u.StringTableLibrary.get_table_id(table))
     return bp
 
@@ -704,10 +711,10 @@ def main(argv):
         raise RuntimeError("Invalid stats contract")
     moves, swings = movement_of(m, contract), swings_of(m)
     digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings}, sort_keys=True).encode())
-    for name in ("build_stats.py", "bestiary_store.py"):
+    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
-    paths = (SAVE, COMPONENT, LISTENER, WIDGET)
+    paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP)
     present = all(pp.ASSETS.does_asset_exist(p) for p in paths)
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
     if stored == stamp and "--force" not in argv:
@@ -720,6 +727,8 @@ def main(argv):
             if not pp.ASSETS.does_asset_exist(p):
                 raise RuntimeError("Missing statistics dependency " + p)
         save_class = create_save()
+        pop = medal_pop.build_widget(ensure_asset)  # #2877: before the component, which holds a typed reference to it
+        save(pop)
         bp = build_component(save_class, contract, ids, moves, swings)
         save(bp)
         listener = build_listener()

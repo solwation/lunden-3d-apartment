@@ -176,14 +176,17 @@ def run():
         def text(w, key):
             return str(w.get_editor_property(key).get_content().get_text())
 
-        def picture(game, name):
+        def picture(game, name, settle=30, each=None):
             if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
                 return
-            yield from wait(30)
+            yield from wait(settle)
             shots = PROJECT / "Saved/Screenshots/WindowsEditor"
             before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
             u.SystemLibrary.execute_console_command(game, "shot showui")
-            yield from wait(60)
+            for _ in range(60):
+                if each:
+                    each()
+                yield
             new = [f for f in shots.glob("*.png") if f.name not in before] if shots.exists() else []
             if new:
                 (OUT / name).write_bytes(max(new, key=lambda f: f.stat().st_mtime).read_bytes())
@@ -362,6 +365,42 @@ def run():
         today = stats.call_method("Today")
         check("B: taps 1, doors 500, Dörrvakt level 1 today", c.get("taps") == 1 and c.get("doors") == 500
               and m.get("doors") == 1 and d.get("doors") == today, counters=c, levels=m, dates=d)
+        # #2877: the level reached while playing spins its medal in the middle of the screen (src/medals.js show)
+        yield from wait(5)
+        pop = stats.get_editor_property("Pop")
+        shown = {"pops": stats.get_editor_property("Pops"),
+                 "name": text(pop, "Name") if pop else None,
+                 "level": text(pop, "Level") if pop else None,
+                 "sound": stats.get_editor_property("MedalSound").get_name()}
+        result["medalPop"] = shown
+        check("the live level spins its medal with sfx.medal (#2877)", shown == {"pops": 1, "name": "Dörrvakt", "level": "NIVÅ 1",
+                                                                       "sound": "SW_LundenMedal"}, shown=shown)
+        for _ in range(200):  # (mid-spin, fully shown: the box is in after 20 % of the 2.6 s)
+            if stats.get_editor_property("PopT") >= 0.6 or not stats.get_editor_property("Pop"):
+                break
+            yield
+        pop = stats.get_editor_property("Pop")
+        posed = {"opacity": pop.get_editor_property("Pop").get_render_opacity() if pop else None,
+                 "turn": pop.get_editor_property("Turn").get_editor_property("render_transform").scale.x if pop else None}
+        posed["t"] = stats.get_editor_property("PopT")
+        if pop:
+            pop.call_method("Animate", (0.6,))
+            posed["at06"] = [pop.get_editor_property("Pop").get_render_opacity(),
+                             pop.get_editor_property("Turn").get_editor_property("render_transform").scale.x,
+                             pop.get_editor_property("Pop").get_editor_property("render_transform").scale.x]
+        result["medalPopPose"] = posed
+        check("it is shown in the viewport; 0.6 s in it is fully shown and turned (#2877)", pop is not None and pop.is_in_viewport()
+              and posed["at06"][0] > 0.99 and abs(posed["at06"][1] - 0.4296) < 0.02 and abs(posed["at06"][2] - 1) < 0.01, posed=posed)
+
+        # (slow motion for the picture: the editor's shot takes longer than the medal lasts at the test's frame rate)
+        u.SystemLibrary.execute_console_command(game, "slomo 0.02")
+        yield from picture(game, "stats-medal-pop.png", settle=0)
+        u.SystemLibrary.execute_console_command(game, "slomo 1")
+        for _ in range(900):
+            if not stats.get_editor_property("Pop"):
+                break
+            yield
+        check("and is gone after its 2.6 s", not stats.get_editor_property("Pop") and stats.get_editor_property("Pops") == 1)
         w = yield from window(game, pc, STATS, "Stats")
         rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
         result["B"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
@@ -416,6 +455,9 @@ def run():
             result["sync"]["levels"], result["sync"]["dates"] = m, d
             check("the Worker's levels are taken", m.get("doors") == 3 and d.get("doors") == "1 jan. 2026" and m.get("sat") == 1
                   and d.get("sat") == "2 feb. 2026" and "bogus" not in m, levels=m, dates=d)
+            yield from wait(10)
+            check("levels from the server never spin (#2877)", not stats.get_editor_property("Pop")
+                  and not stats.get_editor_property("PopNames"), pops=stats.get_editor_property("Pops"))
             added = stats.call_method("TakeMedals", ("ok\tdoors:1:9 mars 2026",))
             _, m, d = counters(stats)
             check("a lower server level changes nothing", added == 0 and m.get("doors") == 3 and d.get("doors") == "1 jan. 2026",
