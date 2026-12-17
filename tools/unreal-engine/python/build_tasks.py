@@ -974,7 +974,7 @@ def build_note(card, note):
     paper.set_editor_property("relative_scale3d", u.Vector(1, scale, scale))
     paper.set_collision_profile_name("NoCollision")
     paper.set_editor_property("cast_shadow", False)
-    pp.variables(bp, {"Seen": pp.INT})
+    pp.variables(bp, {"Seen": pp.INT, "PaperSound": pp.BP.get_object_reference_type(u.SoundBase), "Papers": pp.INT})
     me = pp.class_path(path) + ":"
     cp = pp.class_path(note_place.CARD)
     wp = pp.class_path(WIDGET)
@@ -1007,6 +1007,10 @@ def build_note(card, note):
     typed = g.cast(view, ["CastToUserWidget"], u.UserWidget.static_class(), u.load_class(None, wp))
     g.set("FromNote", True, owner=wp, target=typed)
     g.run(UMG + "UserWidget:AddToViewport", typed, ZOrder=8)
+    # #2888: the paper's rustle at the note (src/main.js showTaskNote: sfx.paper at taskCard)
+    g.set("Papers", g.op("Add_IntInt", A=g.get("Papers"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("PaperSound"),
+          Location=g.pure("SceneComponent:K2_GetComponentLocation", target=g.get("Paper")))
 
     event = "OnInteractableChanged"
     pp.BP.compile_blueprint(bp)
@@ -1028,6 +1032,7 @@ def build_note(card, note):
     g.run(me + "Redraw")
     g.run(SYS + "K2_SetTimer", FunctionName="Redraw", Time=NOTE_REDRAW_SECONDS, bLooping=True, bMaxOncePerFrame=True)
     pp.compiled(bp)
+    u.get_default_object(bp.generated_class()).set_editor_property("PaperSound", tasks_audio.build(PROJECT, tasks_audio.PAPER))
     return bp
 
 

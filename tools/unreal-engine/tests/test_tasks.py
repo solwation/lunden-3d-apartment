@@ -331,6 +331,8 @@ def run():
             yield from frames(8)
             w = tasks_window(game)
             check("open: real E on the note opens Vardagsuppdrag", w is not None)
+            check("reading the note rustles its paper (#2888: sfx.paper)", note.get_editor_property("Papers") == 1
+                  and note.get_editor_property("PaperSound").get_name() == "SW_LundenTaskPaper", papers=note.get_editor_property("Papers"))
             if w is None:
                 return
             shown = window_state(w)
