@@ -41,6 +41,10 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 COLOR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 ON_HOB = 5.0  # cm: src/pan.js onHob (0.05 m from the zone)
 IN_PAN = 6.0
+PLATE_LIFT = 0.7  # cm: src/lifemodels.js plate anchors[0] (the middle spot over the plate's foot)
+PLATE_AIM = 7.0  # cm: the view ray this close to the egg on a plate takes the egg (*guess*, the egg white's 5 cm and a margin)
+ON_PLATE = 3.0  # cm: an egg let go this close to a plate's middle spot lies on it (*guess*, as the oven's ON_TRAY)
+DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 SLOT_AIM = 20.0  # cm round the pan's slot in its open drawer across the view ray (*guess*; hand_stores.py STORE_RADIUS + the pan)  # cm: an egg let go this close to the pan's anchor lies in the pan
 LOOKS = ("EggRaw", "EggHalf", "EggCooked", "EggBurnt")
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
@@ -80,10 +84,12 @@ def linear(hex_):
         return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
     return u.LinearColor(*(channel(int(hex_[i:i + 2], 16)) for i in (0, 2, 4)), 1.0)
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
-         "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL, "CartonOpen": pp.BOOL}
+         "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL, "CartonOpen": pp.BOOL, "EggPlate": pp.INT,
+         "EggFromPlate": pp.INT}
 # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down). #2847: FishTaken counts the fish fingers
 # out of the pack (src/fishfingers.js FishPack left = FISH.n − FishTaken), FishOut: the one finger is out of it. #2874: CartonOpen
-# is the egg carton's pkg (closed / open, src/life.js open).
+# is the egg carton's pkg (closed / open, src/life.js open). EggPlate: the plate (1-based, 0 none) the egg lies on
+# (src/life.js putOn); EggFromPlate: the plate the egg in the hand was taken from (cooking.js eat: crumbs on it).
 REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBox", "Egg", "EggBox", "TapBox", "Carton",
         "CartonBox", "Drawer", "Fish", "FishBox", "PackBox")
 VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts", "FishParts")}, **STATE,
@@ -105,13 +111,15 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "GlowK": pp.REAL, "GlowColor": COLOR,
              "GlowMat": pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
              "Action": pp.INT, "ActionT": pp.REAL, "ActionBase": pp.VEC, "Bit": pp.BOOL, "CrackSeconds": pp.REAL,
-             "EatSeconds": pp.REAL, "PanBusy": pp.BOOL,  # #2874: BP_LundenOven sets it while the fish finger lies in the pan
+             "EatSeconds": pp.REAL, "PanBusy": pp.BOOL,
+             # #2874: the kitchen's plates (carry items named "tallriken"): their grab boxes and dish ids
+             "PlateTags": pp.array(pp.NAME), "PlateIds": pp.array(pp.STRING), "PlateBoxes": pp.array(ACTOR),  # #2874: BP_LundenOven sets it while the fish finger lies in the pan
              # #2874: the egg carton's eggs (every part of each, with its index) and its lid (src/eggmodels.js eggCarton show)
              "CartonEggTags": pp.array(pp.NAME), "CartonLidTag": pp.NAME, "CartonEggParts": pp.array(ACTOR),
              "CartonEggOf": pp.array(pp.INT), "CartonLid": ACTOR, "LidClosed": pp.ROT, "LidOpenDeg": pp.REAL}
 FUNCTIONS = ("Say", "FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges",
-             "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound")
+             "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound", "PlateTop", "SoilPlate", "RefreshEggPlate")
 
 
 def key(name):
@@ -173,6 +181,11 @@ def find_fixtures(bp):
                                             target=g.pure("Actor:K2_GetRootComponent", target=g.get("CartonLid"))))
     g.set("LidClosed", pp.out(relative, "Rotation"))
     join(g, g.exec, skip)
+    # #2874: the plates' grab boxes, one per PlateIds row (an unfound one stays None, so the rows keep their places)
+    tag, _, done = g.loop(g.get("PlateTags"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PlateBoxes"), NewItem=g.item(found, 0))
+    g.exec = done
     # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
     g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
                                 Location=g.get("PanHomeWorld")))
@@ -287,6 +300,10 @@ def timed(bp, me):
     g.set("Chews", g.op("Add_IntInt", A=g.get("Chews"), B=1))
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ChewSound"),
           Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Egg")), VolumeMultiplier=g.get("ChewK"))
+    # #2874: eaten off a plate: crumbs on it, dirty (src/cooking.js eat, #380 / #383)
+    plated = g.branch(g.op("Greater_IntInt", A=g.get("EggFromPlate"), B=0))
+    g.run(me + ":SoilPlate", Index=g.op("Subtract_IntInt", A=g.get("EggFromPlate"), B=1), Level=2)
+    join(g, g.exec, plated)
     left = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bitten")),
                                                      B=g.op("Conv_IntToDouble", InInt=g.get("Bites"))))
     k = g.op("Sqrt", A=g.op("FMax", A=0.1, B=left))  # src/eggmodels.js: scale sqrt(max(.1, amount))
@@ -294,6 +311,7 @@ def timed(bp, me):
     some = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bitten"), B=g.get("Bites")))
     g.set("Action", 0)
     g.set("EggState", 0)
+    g.set("EggFromPlate", 0)
     g.run("Actor:K2_SetActorRelativeLocation", target=g.get("Egg"), NewRelativeLocation=g.get("ActionBase"), bSweep=False,
           bTeleport=True)
     g.run(me + ":HandHome")  # the hand's Release calls RefreshMovedHob, which parks the eaten egg
@@ -436,6 +454,23 @@ def update(bp, me):
     loose = both(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=2),
                  g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Egg")), B=camera(g)))
     g.run("Actor:SetActorEnableCollision", target=g.get("EggBox"), bNewActorEnableCollision=loose)
+    # #2874: an egg saved on a plate lies on it again after a restart (riding the plate)
+    # (one branch after another: a Blueprint AND reads every pin, and an unset plate's box would be read as None)
+    lying = g.branch(both(g, g.op("InRange_IntInt", Value=g.get("EggPlate"), Min=1,
+                                  Max=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("PlateBoxes")),
+                                  InclusiveMin=True, InclusiveMax=True),
+                          g.op("EqualEqual_IntInt", A=g.get("EggState"), B=2)))
+    on = g.op("Subtract_IntInt", A=g.get("EggPlate"), B=1)
+    box = g.item(g.get("PlateBoxes"), on)
+    known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=box))
+    lost = g.branch(both(g, g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Egg")), B=camera(g)),
+                         g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Egg")),
+                              B=g.pure("Actor:GetAttachParentActor", target=box))))
+    g.run("Actor:K2_SetActorLocation", target=g.get("Egg"), NewLocation=g.pure(me + ":PlateTop", result="Location", Index=on),
+          bSweep=False, bTeleport=True)
+    g.run("Actor:K2_AttachToActor", target=g.get("Egg"), ParentActor=g.pure("Actor:GetAttachParentActor", target=box),
+          LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    join(g, g.exec, lying, known, lost)
     # one look by the cooking time (src/eggmodels.js lerps raw → cooked over EGG.seconds and → burnt from EGG.burnAt)
     cook = g.get("Cook")
     seconds = g.get("EggSeconds")
@@ -506,10 +541,48 @@ def tick(bp, me):
     h.run("GameplayStatics:PlaySoundAtLocation", Sound=h.get("SizzleSound"), Location=h.pure(me + ":AnchorWorld", result="Location"))
 
 
+def plates(bp, me):
+    """#2874: serving the egg on a plate (src/life.js putOn: the plate's middle spot; src/dishes.js #383: food on a plate makes
+    it used, food eaten off it dirty with crumbs)."""
+    # PlateTop(Index) -> Location: the plate's middle spot (src/lifemodels.js plate anchors[0], 0.7 cm over its foot)
+    g, p = pp.function(bp, "PlateTop", [("Index", pp.INT)], [("Location", pp.VEC)], pure=True)
+    plate = g.pure("Actor:GetAttachParentActor", target=g.item(g.get("PlateBoxes"), p["Index"]))
+    g.ret(Location=g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=plate), Location=g.op("MakeVector", X=0, Y=0, Z=PLATE_LIFT)))
+    # SoilPlate(Index, Level): BPC_LundenDishes on the player's pawn (its Soil: used 1, dirty 2, never cleaner)
+    g, p = pp.function(bp, "SoilPlate", [("Index", pp.INT), ("Level", pp.INT)])
+    dishes = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), ComponentClass=DISHES)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=dishes))
+    typed = pp.cast_component(g, dishes, DISHES.rsplit(".", 1)[0])
+    g.run(DISHES + ":Soil", target=typed, Id=g.item(g.get("PlateIds"), p["Index"]), Level=p["Level"])
+    # RefreshEggPlate(Thing): the egg let go on a plate's middle lies on that plate (riding it) and makes it used; taken
+    # into the hand, it remembers the plate it came from
+    g, p = pp.function(bp, "RefreshEggPlate", [("Thing", ACTOR)])
+    thing = p["Thing"]
+    g.branch(same(g, thing, g.get("Egg")))
+    taken = g.branch(g.op("Not_PreBool", A=g.pure(me + ":EggHeld", result="Yes")))
+    g.set("EggPlate", 0)
+    box, i, done = g.loop(g.get("PlateBoxes"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=box))
+    near = g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=thing),
+                V2=g.pure(me + ":PlateTop", result="Location", Index=i))
+    g.branch(g.op("Less_DoubleDouble", A=near, B=ON_PLATE))
+    g.set("EggPlate", g.op("Add_IntInt", A=i, B=1))
+    g.run("Actor:K2_AttachToActor", target=thing, ParentActor=g.pure("Actor:GetAttachParentActor", target=box),
+          LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g.run(me + ":SoilPlate", Index=i, Level=1)
+    g.exec = done
+    g.run(me + ":SaveHob")
+    t = g.fork(taken, 900)
+    t.set("EggFromPlate", t.get("EggPlate"))
+    t.set("EggPlate", 0)
+    t.run(me + ":SaveHob")
+
+
 def refresh(bp, me):
     """RefreshMovedHob(Thing): the hand took or let go of a thing."""
     g, p = pp.function(bp, "RefreshMovedHob", [("Thing", ACTOR)])
     thing = p["Thing"]
+    g.run(me + ":RefreshEggPlate", Thing=thing)
     other = g.branch(same(g, thing, g.get("Egg")))
     held = g.branch(g.op("Not_PreBool", A=g.pure(me + ":EggHeld", result="Yes")))
     # let go: eaten up (EggState 0) parks it; at the pan's anchor it lies in the pan; anywhere else it is out
@@ -551,6 +624,26 @@ def use(bp, me, tap_class):
     a = g.branch(both(g, holding(g, "Pan"), same(g, hit, g.get("HobBox"))))
     g.ret(Place=True, PlaceLocation=g.get("PanOnHobLocation"), PlaceRotation=g.get("PanOnHobRotation"))
     g = g.fork(a, y)
+    # 1b. #2874: the egg in the hand aimed at a plate: onto its middle spot (src/life.js putOn); RefreshEggPlate lays it there
+    index = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("PlateBoxes"), ItemToFind=hit)
+    q = g.branch(both(g, holding(g, "Egg"), g.op("GreaterEqual_IntInt", A=index, B=0)))
+    plate = g.pure("Actor:GetAttachParentActor", target=hit)
+    g.ret(Place=True, PlaceLocation=g.pure(me + ":PlateTop", result="Location", Index=index),
+          PlaceRotation=g.pure("Actor:K2_GetActorRotation", target=plate))
+    g = g.fork(q, y + 150)
+    # 1c. #2874: an empty hand aimed within PLATE_AIM of the egg on its plate takes the egg, not the plate (on the web the ray
+    #     meets the egg's own mesh first; in Unreal the plate's grab box holds the egg's)
+    cam = camera(g)
+    ahead = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=cam))
+    rel = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=g.get("Egg")),
+               B=g.pure("PlayerCameraManager:GetCameraLocation", target=cam))
+    across = g.op("VSize", A=g.op("Subtract_VectorVector", A=rel, B=g.op("Multiply_VectorFloat", A=ahead,
+                                                                         B=g.op("Dot_VectorVector", A=rel, B=ahead))))
+    r = g.branch(both(g, g.op("Not_PreBool", A=has), g.op("Greater_IntInt", A=g.get("EggPlate"), B=0),
+                      g.op("EqualEqual_IntInt", A=g.op("Add_IntInt", A=index, B=1), B=g.get("EggPlate")),
+                      g.op("Less_DoubleDouble", A=across, B=PLATE_AIM)))
+    g.ret(Used=False, GrabOverride=g.get("EggBox"))
+    g = g.fork(r, y + 300)
     # 2. the pan back into its drawer: not with food in it, not dirty (src/pan.js backTarget)
     #    The slot is a target only while the drawer is open (the web's backTarget); its front's own box opens and shuts it.
     #    The view aims at the slot when the ray passes within SLOT_AIM of it (the empty drawer's floor does not stop a trace;
@@ -770,6 +863,7 @@ def build_blueprint(spec):
     say_hud.build(bp)  # (#2874: before Refuse and UseOven call it)
     helpers(bp, me)
     save_functions(bp, me)
+    plates(bp, me)  # (#2874: before the bite, the update and the refresh call them)
     timed(bp, me)
     update(bp, me)
     tick(bp, me)
@@ -891,6 +985,7 @@ def build_level(cls, spec, tap):
         **sounds, "HumFadeIn": hob_audio.HUM_FADE_IN, "HumFadeOut": hob_audio.HUM_FADE_OUT,
         "SizzleEvery": hob_audio.SIZZLE_EVERY, "ChewK": hob_audio.CHEW_K, "CrackSeconds": float(spec["eggs"]["crackSeconds"]),
         "EatSeconds": float(spec["eatSeconds"]),
+        "PlateTags": [u.Name("carry:" + i) for i in spec["plates"]], "PlateIds": spec["plates"],
         "CartonEggTags": [u.Name(t) for t in spec["cartonParts"]["eggs"]], "CartonLidTag": u.Name(spec["cartonParts"]["lid"]),
         "LidOpenDeg": -math.degrees(float(spec["cartonParts"]["lidOpen"])),  # (the web's −x turn is Unreal's −roll)
         "LedKey": "bas_" + spec["alarm"]["led"][1] + "_", "LedOn": linear(spec["alarm"]["led"][0]), "LedOff": linear(spec["alarm"]["led"][1]),
@@ -908,7 +1003,9 @@ def main(argv):
     spec = interaction["hob"]
     # #2848: the fridge's and freezer's main doors (storage rows) and src/config.js FRIDGE_ALARM
     spec = {**spec, "fridgeDoors": [r["id"] for r in interaction["storage"] if r["name"] in ("kylskåpet", "frysen")],
-            "alarm": fridge_alarm_config(), "eatSeconds": eat_seconds()}
+            "alarm": fridge_alarm_config(), "eatSeconds": eat_seconds(),
+            # #2874: the plates an egg is served on (the carry items the web names "tallriken", LIFE_FOOD.stock plates)
+            "plates": [i["id"] for i in interaction["carry"]["items"] if i["name"] == "tallriken"]}
     cls = build_blueprint(spec)
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))

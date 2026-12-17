@@ -1550,9 +1550,15 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   and back over `LIFE.eat.seconds` (0.5 s, read from `src/config.js`); `BiteEgg` takes the bite half-way with the chew,
   and the last bite sends it home at once. Letting go of the thing stops the action. `test_hob` checks the counts
   (`Clicks`, `Sizzles`, `Chews`), the hum's voice, `GlowK` and the timings.
-- **Not ported** (#2874): serving on a plate or bread, the sausage and the caught fish in the pan (neither is cooking
-  food in Unreal yet) and F (Unreal has no F reset yet). The fish finger and the chicken at the pan are under the oven
-  (#2874).
+- **Serving on a plate (#2874).** With the egg in the hand, E on a plate (the carry items the web names "tallriken")
+  lays it on the plate's middle spot (`src/life.js` `putOn`; `src/lifemodels.js` plate `anchors[0]`, 0.7 cm over its
+  foot). The egg rides the plate (`EggPlate`, saved, restored onto the plate after a restart) and makes it used through
+  `BPC_LundenDishes.Soil` (`src/dishes.js` #383). An empty hand aimed within 7 cm of the egg takes the egg, not the
+  plate. Its plate is remembered (`EggFromPlate`), and each bite leaves the plate dirty with its crumbs (`src/cooking.js`
+  `eat`, #380). Deviation: a plate with an egg on it cannot be lifted with the egg; take the egg first.
+- **Not ported** (#2874): the egg on a slice of bread (the sandwich is #2916's), the sausage and the caught fish in the
+  pan (neither is cooking food in Unreal yet) and F (Unreal has no F reset yet). The fish finger and the chicken at the
+  pan are under the oven (#2874).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
   sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on
   the same badge line too. The drinks show theirs on their own hint line (`WBP_LundenDrinksHint`, #2915).

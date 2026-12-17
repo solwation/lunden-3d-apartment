@@ -298,6 +298,27 @@ def run():
         yield from use(hob("PanBox").get_actor_location())
         egg = hob("Egg")
         check("E on the pan takes the fried egg", held() == egg and hob("EggState") == 2)
+        # #2874: served on a plate (set-up by script: a plate from the cabinet stands on the worktop beside the carton)
+        plate_id = list(hob("PlateIds"))[0]
+        plate = actor(plate_id)
+        plate.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
+        plate_at = u.Vector(worktop.x, worktop.y + 40, actor(spec["carton"]).get_actor_location().z)
+        plate.set_actor_location_and_rotation(plate_at, u.Rotator(0, 0, 0), False, True)
+        dishes = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                      if c.get_class().get_name() == "BPC_LundenDishes_C")
+
+        def plate_level():
+            return list(dishes.get_editor_property("Levels"))[[str(t) for t in dishes.get_editor_property("ItemTags")].index(plate_id)]
+
+        yield from seconds(0.3)
+        yield from use(actor("carry:" + plate_id).get_actor_location(), 430)
+        check("E with the fried egg on a plate lays it on the plate's middle (#2874)", held() is None and hob("EggPlate") == 1
+              and egg.get_attach_parent_actor() == plate and plate_level() == 1,
+              plate=hob("EggPlate"), level=plate_level(), hit=result.get("lastAim"),
+              parent=str(egg.get_attach_parent_actor().get_actor_label() if egg.get_attach_parent_actor() else None))
+        yield from picture("egg-on-plate")
+        yield from use(egg.get_actor_location(), 430)
+        check("E on the egg on the plate takes it (#2874)", held() == egg and hob("EggPlate") == 0 and hob("EggFromPlate") == 1)
         pc = state["pc"]
         pc.set_control_rotation(u.Rotator(0, 80, 0))
         yield from seconds(0.3)
@@ -307,6 +328,7 @@ def run():
               and hob("Chews") == 1, t=hob("ActionT"))
         yield from seconds(0.25)
         check("E with no place in view takes a bite", hob("Bitten") == 1 and held() == egg and hob("Action") == 0)
+        check("a bite off the plate's egg leaves the plate dirty with crumbs (#2874)", plate_level() == 2, level=plate_level())
         yield from use(worktop + u.Vector(0, -15, 0), 430)
         check("the half-eaten egg is put down", held() is None and hob("EggState") == 2)
         yield from look_at_hob()
