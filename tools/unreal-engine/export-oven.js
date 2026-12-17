@@ -37,6 +37,9 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
   const n = FISH.fry.slots;
   finger.position.set(tray.spot.x - FISH.len / 2, tray.spot.y + 0.002, tray.spot.z + (0 - (n - 1) / 2) * 0.04);
   tray.model.updateWorldMatrix(true, false);
+  // #2874: a fish finger in the frying pan's slot 0, in the pan model's frame (src/fishfingers.js intoPan: 3.2 cm apart)
+  const fried = new THREE.Object3D();
+  fried.position.set(-FISH.len / 2, 0.004, (0 - (n - 1) / 2) * 0.032);
   const busy = (what) => `Det ligger redan ${what} på ugnsplåten`; // src/main.js vesselBusy('oven')
   return {
     door: doorId, tray: ids.tray, cavity: boxRow(cavity), home: at(tray.model.getWorldPosition(new THREE.Vector3())),
@@ -54,6 +57,7 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
       id: ids.fish, onTray: relative(finger), rate: cookRate('fishFinger', 'oven'), seconds: FISH.fry.seconds,
       burnAt: FISH.fry.burnAt, burnt: FISH.fry.burnt, golden: new THREE.Color(FISH.fry.golden).getHexString(),
       dark: new THREE.Color(FISH.fry.dark).getHexString(), bites: FISH.bites,
+      inPan: relative(fried), panRate: cookRate('fishFinger', 'pan'), // #2874: fried in the pan on the lit hob
     },
     texts: {
       tray: 'Lägg maten på ugnsplåten', open: 'Öppna ugnen först', heldTray: 'Ställ ner ugnsplåten först',
@@ -61,6 +65,7 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
       fried: 'Den är stekt nu – ät upp den!', closeChicken: 'Stäng ugnsluckan så steks kycklingen.',
       trayChicken: 'Sätt in plåten i ugnen så steks kycklingen.',
       grillOff: 'Tänd grillen först.', // #2873: src/chicken.js intoGrill
+      panBusy: 'Stekpannan är upptagen', chickenPan: cookRefusal('chicken', 'pan'), // #2874: src/main.js fry targets
     },
     source: 'src/ovens.js buildOvens (ugnen: rack, cavity, lamp), src/oventray.js, src/chicken.js (intoOven, intoGrill, update, paint), src/fishfingers.js (intoOven, fry, paint, use), src/cookrules.js, src/main.js vesselBusy, src/config.js CHICKEN, FISH, COOKING, OVEN_TRAY',
     rates: Object.fromEntries(Object.entries(COOKING.foods).map(([k, f]) => [k, f.rate.oven ?? 0])),

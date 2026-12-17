@@ -1550,7 +1550,9 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   and back over `LIFE.eat.seconds` (0.5 s, read from `src/config.js`); `BiteEgg` takes the bite half-way with the chew,
   and the last bite sends it home at once. Letting go of the thing stops the action. `test_hob` checks the counts
   (`Clicks`, `Sizzles`, `Chews`), the hum's voice, `GlowK` and the timings.
-- **Not ported** (#2874): serving on a plate or bread, other food in the pan and F (Unreal has no F reset yet).
+- **Not ported** (#2874): serving on a plate or bread, the sausage and the caught fish in the pan (neither is cooking
+  food in Unreal yet) and F (Unreal has no F reset yet). The fish finger and the chicken at the pan are under the oven
+  (#2874).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
   sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on
   the same badge line too. The drinks show theirs on their own hint line (`WBP_LundenDrinksHint`, #2915).
@@ -1795,7 +1797,16 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   (the tray's grab box holds the thin fish finger's; on the web the ray meets the food's own mesh first). `RefreshMovedOven`
   follows each take and release: taken, food is off the tray; let go at its spot, it lies on it. `EatOven` runs after
   the hob's `EatHeld`.
-- **Save.** `KitchenValues` keeps `l1007.oven.ChickenCook`, `ChickenOnTray`, `FishCook`, `FishOnTray` and `FishBitten`.
+- **The frying pan (#2874).** The oven owns the fish finger's cooking, so it also fries it in the pan
+  (`src/fishfingers.js` `intoPan` / `fry`). With the fish finger in the hand, E on the pan standing on the hob (or on the
+  hob) lays it in the pan's slot 0 (`interaction.oven.fish.inPan`, in the pan's frame). An egg in the pan refuses it
+  ("Stekpannan är upptagen"). On the lit hob it fries at `panRate` and sizzles (the hob's sizzle every 0.9 s once past a
+  second; the web picks 0.7–1.1 s at random). It rides along with the pan, and E on it takes it out. While it lies there, the oven
+  sets the hob's `PanBusy`: no egg cracks into the pan, and the pan does not go home or into the wash with food in it
+  ("Ta ur maten först"). The chicken at the pan on the hob is refused with the web's `cookRefusal('chicken', 'pan')`
+  ("Kycklingen är för stor för stekpannan – använd ugnen eller grillen"). Unreal has one fish finger, so the web's five
+  slots hold one.
+- **Save.** `KitchenValues` keeps `l1007.oven.ChickenCook`, `ChickenOnTray`, `FishCook`, `FishOnTray`, `FishInPan` and `FishBitten`.
   The hand's save keeps the tray's place. The tick puts food that lies on the tray back on its spot after a restart,
   wherever the hand restored it.
 - **Door sound.** The door is a storage row, so the interaction level plays its sounds, but `build_interaction.py`

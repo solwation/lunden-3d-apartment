@@ -1,4 +1,5 @@
 [
+  {"id": 2023, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet kan du steka fiskpinnen i stekpannan på hällen.", "issues": [2874]},
   {"id": 2022, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet öppnar du äggkartongen med E och ser hur många ägg som är kvar.", "issues": [2874]},
   {"id": 2021, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet kan du byta tyg på uteplatsens soffa, dynor och parasoll.", "issues": [2860]},
   {"id": 2020, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet döljer /tysta namn en spelares chatt och /prata namn visar den igen.", "issues": [2837]},

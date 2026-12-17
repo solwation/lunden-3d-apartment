@@ -58,9 +58,12 @@ ON_TRAY = 3.0  # cm: food let go this close to its spot on the tray lies on it (
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
 # ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
 STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
-         "ChickenGrill": pp.INT}
-TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff")
-FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
+         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL}
+# FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
+TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff",
+         "panBusy", "chickenPan")
+SIZZLE_EVERY = 0.9  # s: src/fishfingers.js fry, a sizzle every 0.7–1.1 s (random on the web) once it has fried a second
+FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
 
 
@@ -139,6 +142,7 @@ def variables(names):
         "SkinCookedColours": pp.array(COLOR), "PlateKey": pp.STRING, **STATE,
         "DoorTag": pp.NAME, "TrayTag": pp.NAME, "ChickenTag": pp.NAME, "TrayHome": pp.VEC,
         "ChickenRel": pp.VEC, "ChickenRelRot": pp.ROT, "FishRel": pp.VEC, "FishRelRot": pp.ROT,
+        "FishPanRel": pp.VEC, "FishPanRelRot": pp.ROT, "FishPanRate": pp.REAL, "FishSizzleT": pp.REAL, "FishSizzles": pp.INT,
         "CookSeconds": pp.REAL, "BurnSeconds": pp.REAL, "Darken": pp.REAL, "ChickenRate": pp.REAL, "FishRate": pp.REAL,
         "FishSeconds": pp.REAL, "FishBurnAt": pp.REAL, "FishBurnt": pp.REAL, "FishBites": pp.INT,
         "White": COLOR, "Golden": COLOR, "Dark": COLOR, "ShutFor": pp.REAL, "DoorSeconds": pp.REAL,
@@ -331,6 +335,7 @@ def tick(bp, me, names):
     # the fish finger back in its pack or eaten (the hob's FishOut): nothing of it lies on the tray (FishFinger.hide)
     gone = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
     g.set("FishOnTray", False)
+    g.set("FishInPan", False)
     g.set("FishCook", 0)
     g.set("FishBitten", 0)
     join(g, g.exec, gone)
@@ -353,6 +358,23 @@ def tick(bp, me, names):
                               B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("GrillRate")))))
     g.run(me + ":CheckpointOven")
     join(g, g.exec, on_grill, lit)
+    # #2874: in the pan on the lit hob it fries at the pan's rate and sizzles (src/fishfingers.js fry)
+    hob_class = names.hob.get_path_name()
+    fry = g.branch(both(g, g.get("FishInPan"), names.hob_get(g, "HobOn"),
+                        g.pure(hob_class + ":PanOnHob", target=g.get("Hob"), result="Yes")))
+    g.set("FishCook", g.op("FMin", A=g.get("FishBurnt"),
+                           B=g.op("Add_DoubleDouble", A=g.get("FishCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("FishPanRate")))))
+    g.set("FishSizzleT", g.op("Subtract_DoubleDouble", A=g.get("FishSizzleT"), B=delta))
+    g.run(me + ":CheckpointOven")
+    loud = g.branch(both(g, g.op("Greater_DoubleDouble", A=g.get("FishCook"), B=1),
+                         g.op("LessEqual_DoubleDouble", A=g.get("FishSizzleT"), B=0)))
+    g.set("FishSizzleT", SIZZLE_EVERY)
+    g.set("FishSizzles", g.op("Add_IntInt", A=g.get("FishSizzles"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=names.hob_get(g, "SizzleSound"),
+          Location=g.pure("Actor:K2_GetActorLocation", target=names.hob_get(g, "Fish")))
+    join(g, g.exec, fry, loud)
+    # the pan holds the fish finger: no egg cracks into it, it does not go home with food in it (the hob's PanBusy)
+    g.set("PanBusy", g.get("FishInPan"), owner=hob_class, target=g.get("Hob"))
     bake = g.branch(both(g, g.get("IsCooking"), g.get("FishOnTray")))
     g.set("FishCook", g.op("FMin", A=g.get("FishBurnt"),
                            B=g.op("Add_DoubleDouble", A=g.get("FishCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("FishRate")))))
@@ -380,6 +402,14 @@ def tick(bp, me, names):
     g.run(me + ":Ride", Thing=fish, Parent=g.get("Tray"), Location=g.get("FishRel"), Rotation=g.get("FishRelRot"))
     g.run("Actor:SetActorEnableCollision", target=fish_box, bNewActorEnableCollision=g.op("Not_PreBool", A=tray_held))
     join(g, g.exec, lying)
+    # #2874: in the pan it rides along with the pan (a child of the pan's model on the web) and its box answers unless the
+    # pan is in the hand
+    pan = names.hob_get(g, "Pan")
+    frying = g.branch(g.get("FishInPan"))
+    g.run(me + ":Ride", Thing=fish, Parent=pan, Location=g.get("FishPanRel"), Rotation=g.get("FishPanRelRot"))
+    g.run("Actor:SetActorEnableCollision", target=fish_box,
+          bNewActorEnableCollision=g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=pan)))
+    join(g, g.exec, frying)
     # bites off the fish finger's far end (FishFinger.setBites: what is left of it, 1 - bites / (FISH.bites + 0.5))
     left = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("FishBitten")),
                                                      B=g.op("Add_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("FishBites")), B=0.5)))
@@ -414,9 +444,25 @@ def refresh(bp, me, names):
     t.set("ChickenGrill", 0)
     t.run(me + ":SaveOven")
 
+    # #2874: RefreshFishPan(Thing): the fish finger let go at the pan's slot lies in the pan; taken into the hand it is out
+    g, p = pp.function(bp, "RefreshFishPan", [("Thing", ACTOR)])
+    thing = p["Thing"]
+    fish, pan = names.hob_get(g, "Fish"), names.hob_get(g, "Pan")
+    g.branch(same(g, thing, fish))
+    taken = g.branch(g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=thing)))
+    spot = g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=pan), Location=g.get("FishPanRel"))
+    g.branch(g.op("Less_DoubleDouble", B=ON_TRAY, A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=thing), V2=spot)))
+    g.set("FishInPan", True)
+    g.set("FishOnTray", False)
+    g.run(me + ":SaveOven")
+    t = g.fork(taken, 600)
+    t.set("FishInPan", False)
+    t.run(me + ":SaveOven")
+
     g, p = pp.function(bp, "RefreshMovedOven", [("Thing", ACTOR)])
     thing = p["Thing"]
     g.run(me + ":RefreshChickenGrill", Thing=thing)
+    g.run(me + ":RefreshFishPan", Thing=thing)
     for var, rel, flag, y in (("Chicken", "ChickenRel", "ChickenOnTray", 0), ("Fish", "FishRel", "FishOnTray", 900)):
         food = g.get(var) if var == "Chicken" else names.hob_get(g, var)
         other = g.branch(same(g, thing, food))
@@ -465,6 +511,13 @@ def use(bp, me, names):
         near = g.branch(g.pure(me + ":Aimed", result="Yes", Target=g.pure("Actor:K2_GetActorLocation", target=box), Radius=radius))
         g.ret(Used=False, GrabOverride=box)
         join(g, near, f)
+    # 0b. #2874: likewise the fish finger in the pan, whose thin box lies under the hob's and the pan's own
+    box = names.hob_get(g, "FishBox")
+    f = g.branch(both(g, g.op("Not_PreBool", A=has), g.get("FishInPan"),
+                      either(g, same(g, hit, names.hob_get(g, "PanBox")), same(g, hit, names.hob_get(g, "HobBox")))))
+    near = g.branch(g.pure(me + ":Aimed", result="Yes", Target=g.pure("Actor:K2_GetActorLocation", target=box), Radius=FISH_AIM))
+    g.ret(Used=False, GrabOverride=box)
+    join(g, near, f)
     # 1. the tray in the hand, E into the open oven (the cavity answers only while the door is open): back onto its rack
     #    (OvenTray backTarget, the hand's return home)
     a = g.branch(both(g, holding(g, g.get("Tray")), same(g, hit, g.get("CavityBox"))))
@@ -481,6 +534,17 @@ def use(bp, me, names):
     g.ret(Place=True, PlaceLocation=pp.out(spot, "Location"), PlaceRotation=pp.out(spot, "Rotation"))
     refuse(g.fork(lit, y + 150), "grillOff")
     g.exec = done
+    hob_class = names.hob.get_path_name()
+
+    def at_pan(h):  # #2874: the pan standing on the hob, aimed at it or at the hob (src/main.js fry targets)
+        return both(h, either(h, same(h, hit, names.hob_get(h, "PanBox")), same(h, hit, names.hob_get(h, "HobBox"))),
+                    h.pure(hob_class + ":PanOnHob", target=h.get("Hob"), result="Yes"))
+
+    # 2b. #2874: the chicken in the hand at the pan on the hob: too big for the pan (src/cookrules.js cookRefusal)
+    k = g.branch(both(g, holding(g, g.get("Chicken")), at_pan(g)))
+    refuse(g, "chickenPan")
+    g = g.fork(k, y + 150)
+    y += 300
     # 2. the chicken in the hand: onto the tray (Chicken.intoOven; vesselBusy('oven', 'chicken')), or the bare oven refused
     b = g.branch(holding(g, g.get("Chicken")))
     t = g.branch(at_tray(g, fish_box, g.get("FishOnTray")))
@@ -505,6 +569,16 @@ def use(bp, me, names):
                          g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishSeconds"))))
     refuse(g, "fried")
     g = g.fork(pack, y + 150)
+    # 3b. #2874: at the pan on the hob: into its slot 0 (FishPack canFry: not with an egg in the pan); the hand lets it go there
+    q = g.branch(at_pan(g))
+    free = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=names.hob_get(g, "EggState"), B=1)))
+    frame = g.pure("Actor:GetTransform", target=names.hob_get(g, "Pan"))
+    g.ret(Place=True, PlaceLocation=g.op("TransformLocation", T=frame, Location=g.get("FishPanRel")),
+          PlaceRotation=g.op("ComposeRotators", A=g.get("FishPanRelRot"),
+                             B=g.pure("Actor:K2_GetActorRotation", target=names.hob_get(g, "Pan"))))
+    refuse(g.fork(free, y + 300), "panBusy")
+    g = g.fork(q, y + 450)
+    y += 600
     t = g.branch(at_tray(g, g.get("ChickenBox"), g.get("ChickenOnTray")))
     shut = g.branch(g.pure(me + ":TrayOpen", result="Yes"))
     busy = g.branch(g.op("Not_PreBool", A=g.get("ChickenOnTray")))
@@ -712,6 +786,8 @@ def build_level(cls, spec, signature):
         "ChickenTag": u.Name("carry:" + c["id"]), "TrayHome": u.Vector(*spec["home"]),
         "ChickenRel": u.Vector(*c["onTray"]["location"]), "ChickenRelRot": rotator(c["onTray"]["axes"]),
         "FishRel": u.Vector(*f["onTray"]["location"]), "FishRelRot": rotator(f["onTray"]["axes"]),
+        "FishPanRel": u.Vector(*f["inPan"]["location"]), "FishPanRelRot": rotator(f["inPan"]["axes"]),
+        "FishPanRate": float(f["panRate"]),
         "CookSeconds": float(c["cookSeconds"]), "BurnSeconds": float(c["burnSeconds"]), "Darken": float(c["darken"]),
         "ChickenRate": float(c["rate"]), "GrillRate": float(c["grillRate"]), "FishRate": float(f["rate"]), "FishSeconds": float(f["seconds"]),
         "FishBurnAt": float(f["burnAt"]), "FishBurnt": float(f["burnt"]), "FishBites": int(f["bites"]),

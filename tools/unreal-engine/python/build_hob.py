@@ -105,7 +105,7 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "GlowK": pp.REAL, "GlowColor": COLOR,
              "GlowMat": pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
              "Action": pp.INT, "ActionT": pp.REAL, "ActionBase": pp.VEC, "Bit": pp.BOOL, "CrackSeconds": pp.REAL,
-             "EatSeconds": pp.REAL,
+             "EatSeconds": pp.REAL, "PanBusy": pp.BOOL,  # #2874: BP_LundenOven sets it while the fish finger lies in the pan
              # #2874: the egg carton's eggs (every part of each, with its index) and its lid (src/eggmodels.js eggCarton show)
              "CartonEggTags": pp.array(pp.NAME), "CartonLidTag": pp.NAME, "CartonEggParts": pp.array(ACTOR),
              "CartonEggOf": pp.array(pp.INT), "CartonLid": ACTOR, "LidClosed": pp.ROT, "LidOpenDeg": pp.REAL}
@@ -569,7 +569,7 @@ def use(bp, me, tap_class):
     door = g.cast(g.get("Drawer"), ["CastToActor"], u.Actor.static_class(), tap_class)
     shut = g.branch(g.get("TargetOpen", tap_class.get_path_name(), door))
     g.fork(shut, y + 450).ret(Used=False)
-    food = g.branch(g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1))
+    food = g.branch(either(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1), g.get("PanBusy")))  # (#2874: or a fish finger)
     refuse(g, "Ta ur maten först")
     f = g.fork(food, y + 150)
     clean = f.branch(f.op("BooleanAND", A=f.get("WashFirst"), B=f.get("Dirty")))
@@ -583,7 +583,7 @@ def use(bp, me, tap_class):
     typed = g.cast(tap_actor, ["CastToActor"], u.Actor.static_class(), tap_class)
     running = g.branch(g.get("TargetOpen", tap_class.get_path_name(), typed))
     dirty = g.branch(g.get("Dirty"))
-    food = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1)))
+    food = g.branch(g.op("Not_PreBool", A=either(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1), g.get("PanBusy"))))
     g.set("Dirty", False)
     g.run(me + ":SaveHob")
     g.ret(Used=True)
@@ -596,7 +596,7 @@ def use(bp, me, tap_class):
     # 4. a raw egg in the hand, aimed at the pan or the hob: crack it into the pan (src/eggs.js crackEgg)
     d = g.branch(both(g, holding(g, "RawEgg"), either(g, same(g, hit, g.get("PanBox")), same(g, hit, g.get("HobBox")))))
     not_on = g.branch(g.pure(me + ":PanOnHob", result="Yes"))
-    busy = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1)))
+    busy = g.branch(g.op("Not_PreBool", A=either(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1), g.get("PanBusy"))))
     dirty = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("WashFirst"), B=g.get("Dirty"))))
     # #2874: the crack takes EGG.crack s with the egg in the hand (TickAction); CrackEgg then sends it home, hidden
     g.set("Action", CRACK)

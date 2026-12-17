@@ -11,6 +11,8 @@ The test owns a temporary save profile and puts the previous local save files ba
    bird on it and its cooking.
 4. The chicken taken off; a fish finger from the freezer onto the tray; the chicken is then refused ("Det ligger redan
    fiskpinnar på ugnsplåten"); the fish finger bakes, cannot go back into its pack fried and is eaten in three bites.
+5. #2874: with the pan on the lit hob (set by script), the chicken is too big for the pan; a fish finger goes into the pan,
+   fries golden and sizzles, stops when the hob is off, keeps the pan busy for the hob and is taken out with E.
 """
 
 import json
@@ -136,10 +138,14 @@ def run():
 
     def use(target, where=None):
         state["oven"].set_editor_property("LastRefusal", "")
-        yield from stand(target, where or (400, target.y))
+        where = where or (400, target.y)
+        yield from stand(target, (where[0], target.y if where[1] is None else where[1]))
         yield from press()
         hit = state["hand"].get_editor_property("HitActor")
         result["lastAim"] = {"target": [target.x, target.y, target.z], "handHit": hit.get_actor_label() if hit else None}
+
+    def hob_on():
+        return state["hob"].get_editor_property("HobOn")
 
     def held():
         hand = state["hand"]
@@ -332,6 +338,56 @@ def run():
         yield from press()
         check("the third bite eats it up", held() is None and ov("FishBitten") == 0 and not hb("FishOut")
               and all(p.get_editor_property("hidden") for p in hb("FishParts")), out=hb("FishOut"), bitten=ov("FishBitten"))
+        # 5. #2874: the frying pan out of its drawer onto the hob, switched on (as test_hob does it with E)
+        hob_spec = measurements["interaction"]["hob"]
+        pan = hb("Pan")
+        drawer = actor("interact:" + hob_spec["pan"]["drawer"])
+        if not drawer.get_editor_property("TargetOpen"):
+            yield from use(actor("storage-use:" + hob_spec["pan"]["drawer"]).get_actor_location(), (400, None))
+            yield from seconds(0.8)
+        yield from use(pan.get_actor_location() + u.Vector(0, 0, 2), (400, None))
+        check("the pan is taken out of its drawer", held() == pan, hit=result["lastAim"])
+        glass = hb("HobBox").get_actor_location() + u.Vector(18, 14, 0)
+        yield from use(glass, (430, None))
+        check("the pan stands on the hob", held() is None and (pan.get_actor_location() - hb("PanOnHobLocation")).length() < 1)
+        yield from use(glass, (430, None))
+        check("the hob is on", hb("HobOn"), refusal=hb("LastRefusal"))
+        pan_box = hb("PanBox").get_actor_location()
+        at_pan = (430, pan_box.y)
+        box = actor("carry:" + spec["chicken"]["id"]).get_actor_location()
+        yield from use(box + u.Vector(0, 0, 6), (380, box.y))
+        check("the chicken is taken for the pan", held() == chicken, hit=result["lastAim"])
+        yield from use(pan_box, at_pan)
+        check("the chicken is too big for the pan (#2874)", held() == chicken and ov("LastRefusal") == T["chickenPan"],
+              refusal=ov("LastRefusal"), hit=result["lastAim"])
+        yield from use(BIRD_SPOT, (370, BIRD_SPOT.y))
+        check("the chicken is put down once more", held() is None)
+        if not freezer.get_editor_property("TargetOpen"):
+            yield from use(actor("storage-use:" + FREEZER).get_actor_location(), pack_front)
+            yield from seconds(0.9)
+        yield from use(pack, pack_front)
+        check("another fish finger is taken from the freezer", held() == fish and ov("FishCook") == 0, cook=ov("FishCook"))
+        yield from use(pan_box, at_pan)
+        pan_rel = spec["fish"]["inPan"]["location"]
+        slot = u.MathLibrary.transform_location(pan.get_actor_transform(), u.Vector(*pan_rel))
+        check("E at the pan on the hob lays the fish finger in it (#2874)", held() is None and ov("FishInPan")
+              and fish.get_attach_parent_actor() == pan and (fish.get_actor_location() - slot).length() < 1,
+              hit=result["lastAim"], inPan=ov("FishInPan"), parent=str(fish.get_attach_parent_actor()), refusal=ov("LastRefusal"))
+        check("the pan with food is busy for the hob (#2874)", hb("PanBusy"))
+        while ov("FishCook") < spec["fish"]["seconds"] + 0.3:
+            yield from wait()
+        check("it fries golden in the pan on the lit hob and sizzles (#2874)", ov("FishSizzles") >= 3,
+              sizzles=ov("FishSizzles"), crumbs=colour(ov("FishMids")[0]))
+        yield from picture("fish-finger-fried-in-pan")
+        yield from use(glass, (430, None))
+        check("E on the glass switches the hob off", not hob_on())
+        yield from seconds(0.4)
+        cooked = ov("FishCook")
+        yield from seconds(0.6)
+        check("the hob off, it stops frying", abs(ov("FishCook") - cooked) < 0.01)
+        yield from use(hb("FishBox").get_actor_location(), at_pan)
+        check("E on the fish finger in the pan takes it out (#2874)", held() == fish and not ov("FishInPan") and not hb("PanBusy"),
+              hit=result["lastAim"], inPan=ov("FishInPan"))
         u.log("LUNDEN_OVEN_PIE_OK")
     finally:
         try:
