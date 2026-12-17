@@ -2,7 +2,8 @@
 
 BPC_LundenGamepad.Device (build_gamepad.py) tags the component Lunden.Pad after a pad button or stick and drops the tag
 after a bound keyboard key, a mouse button or mouse movement. The prompts read it:
-1. the use prompt (WBP_LundenHud UsePromptLabel): "E · Använd" / "X · Använd";
+1. the use prompt (WBP_LundenHud UsePromptLabel): hidden at the closed fuse box with either device (#3154: a simple
+   action leaves the crosshair clear), while the device tag still follows the pad and the keyboard;
 2. the fuse box repair (BP_LundenPower's Feedback text): "Håll E för att laga" / "Håll X för att laga";
 3. measuring (WBP_LundenHud MeasureLabel): "Klicka på ... · Q avslutar" / "Tryck RT på ... · Styrkors höger avslutar",
    also when the device changes while measuring.
@@ -146,21 +147,24 @@ def run():
         yield from seconds(0.6)
         look_at(centre.to_tuple())
         yield from seconds(0.4)
-        use = {"visible": bool(hud.get_editor_property("UsePromptVisible"))}
-        expect(use, "keyboard", label("UsePromptLabel"), "E · Använd")
+        def shown():
+            return bool(hud.get_editor_property("UsePromptVisible"))
+
+        use = {"keyboard": shown()}
         yield from tap(PAD_KEY)
         yield from seconds(0.3)
         use["taggedAfterPad"] = pad_tagged()
-        expect(use, "pad", label("UsePromptLabel"), "X · Använd")
+        use["pad"] = shown()
         yield from shot("use-prompt-pad")
         yield from seconds(1.0)
-        expect(use, "padStill", label("UsePromptLabel"), "X · Använd")  # no stray key or mouse switches back
+        use["padStill"] = shown()
         yield from tap(KEYBOARD_KEY)
         yield from seconds(0.3)
         use["taggedAfterKeyboard"] = pad_tagged()
-        expect(use, "keyboardAgain", label("UsePromptLabel"), "E · Använd")
+        use["keyboardAgain"] = shown()
         yield from shot("use-prompt-keyboard")
-        if not (use["visible"] and use["taggedAfterPad"] and not use["taggedAfterKeyboard"]):
+        if (any(use[k] for k in ("keyboard", "pad", "padStill", "keyboardAgain")) or not use["taggedAfterPad"]
+                or use["taggedAfterKeyboard"]):
             problems.append(f"use prompt: {use}")
         result["use"] = use
         u.log("LUNDEN_GAMEPAD_PROMPTS use " + json.dumps(use, ensure_ascii=False))

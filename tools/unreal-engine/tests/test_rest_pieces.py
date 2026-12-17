@@ -136,10 +136,27 @@ def run():
             wear(tags)
             return words if hud.get_editor_property("UsePromptVisible") else None
 
+        def rest_words(device="keyboard"):
+            """RestPrompt's Words: what E does there, also when the HUD keeps it hidden (#3154)."""
+            tags = [t for t in pad.get_editor_property("component_tags") if str(t) != "Lunden.Pad"]
+            wear(tags + ([u.Name("Lunden.Pad")] if device == "pad" else []))
+            words = hud.call_method("RestPrompt", (None, 220.0))
+            wear(tags)
+            return str(words[0] if isinstance(words, tuple) else words)
+
         def expect(where, words):
-            got = [prompt(), prompt("pad")]
+            # #3154: E's simple action at a seat or a bed leaves the crosshair clear; RestPrompt still names it
+            got = [rest_words(), rest_words("pad")]
             want = ["Tryck E för att " + words, "Tryck X för att " + words]
             assert got == want, (where, got, want)
+            shown = [prompt(), prompt("pad")]
+            assert shown == [None, None], (where, "a simple action shows a prompt", shown)
+            prompts[where] = got
+
+        def expect_resting(where):
+            # resting, the prompt names only the way up (src/main.js updateFocus, #3154)
+            got = [prompt(), prompt("pad")]
+            assert got == ["Mellanslag – res dig", "A – res dig"], (where, got)
             prompts[where] = got
 
         def landing_log():
@@ -175,7 +192,7 @@ def run():
             before = landing_log()
             yield from press_e(MEASURE["rest"]["move"] + 0.3)
             assert rest.get_editor_property("Spot") == index, (name, rest.get_editor_property("Spot"))
-            expect(name + " resting", "resa dig")
+            expect_resting(name + " resting")
             resting_view = pawn.get_actor_eyes_view_point()
             yield from capture(f"unreal-{name}-{'lying' if kind == 'lie' else 'seated'}")
             during = landing_log()
@@ -225,7 +242,7 @@ def run():
         thing.set_actor_location(home + eye + (aim - eye) * 0.6 - box.get_actor_location(), False, True)
         yield from settle(0.3)
         prompts["thing on the armchair"] = [prompt(), prompt("pad")]
-        assert prompts["thing on the armchair"] == ["E · Använd", "X · Använd"], prompts
+        assert prompts["thing on the armchair"] == [None, None], prompts  # #3154: taking it is a simple action
         hand = pawn.get_component_by_class(HAND)
         yield from press_e(0.5)
         assert hand.get_editor_property("Held") >= 0 and rest.get_editor_property("Spot") == -1, "E did not take the thing"

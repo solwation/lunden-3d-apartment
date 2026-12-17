@@ -1,4 +1,5 @@
 [
+  {"id": 2019, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet visar mittpricken ingen E-uppmaning för enkla handlingar.", "issues": [3154]},
   {"id": 2018, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet ritar du med E vid skrivbordet utan att samtidigt sätta dig på stolen.", "issues": [3135]},
   {"id": 2017, "date": "2026-12-17", "text": "Enkla handlingar lämnar nu mittpricken fri och flervalsmenyerna finns kvar.", "issues": [3154]},
   {"id": 2016, "date": "2026-12-17", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet går hela kycklingen att grilla på gårdens och uteplatsens klotgrill när den brinner.", "issues": [2873]},

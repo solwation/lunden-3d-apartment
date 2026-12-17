@@ -561,6 +561,12 @@ def desk_phase(world, viewer, capture_file):
         out["restSpotAfterUse"] = rest.get_editor_property("Spot")
         if out["restSpotAfterUse"] >= 0:
             raise RuntimeError(f"E at the desk sheet also sat down on seat {out['restSpotAfterUse']} (#3135)")
+        # the HUD's RestPrompt names the drawing's action there, not the chair's (hidden as a simple action, #3154)
+        ui = next((x for x in controller.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenUI_C"), None)
+        words = ui.get_editor_property("Hud").call_method("RestPrompt", (None, 220.0)) if ui else None
+        out["deskWords"] = str(words[0] if isinstance(words, tuple) else words)
+        if out["deskWords"] != "Tryck E för att rita på pappret":
+            raise RuntimeError("RestPrompt at the desk sheet: " + out["deskWords"])
     if not use(viewer) or not viewer.get_editor_property("Drawing"):
         raise RuntimeError("E at the desk did not start the drawing mode")
     yield from seconds(1.0)

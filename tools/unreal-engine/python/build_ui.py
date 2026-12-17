@@ -1045,7 +1045,8 @@ def focus_ring(wbp, tree, names):
 
 def rest_prompt(wbp):
     """#2829: RestPrompt() -> Words, the web's prompt at a seat, a sofa or a bed (src/main.js): what E does there, how to get
-    up while resting, else empty. A rumpled bed is made instead of lain in (BPC_LundenBedCare.TryMake)."""
+    up while resting, else empty. A rumpled bed is made instead of lain in (BPC_LundenBedCare.TryMake). #3154: the HUD
+    shows only the resting words (Resting); E's simple actions leave the crosshair clear."""
     array = "KismetArrayLibrary:"
     g, params, result = function(wbp, "RestPrompt", [("Aimed", BP.get_object_reference_type(u.Actor.static_class())), ("Distance", REAL)],
                                  [("Words", STRING), ("Resting", BOOL)])
@@ -1083,7 +1084,8 @@ def rest_prompt(wbp):
     rest = part(pawn, REST)
     key = pad_text(g, "Tryck E för att ", "Tryck X för att ")
     standing = g.branch(at_least(own(REST, "Spot", rest), 0))
-    g.ret(result, Words=concat(g, key, "resa dig"), Resting=True)
+    # #3154: resting with nothing to use, the web's prompt names only the way up (src/main.js updateFocus)
+    g.ret(result, Words=pad_text(g, "Mellanslag – res dig", "A – res dig"), Resting=True)
 
     g = Graph(g.g, standing)
     g.x, g.y = 2600, 600
@@ -1148,7 +1150,7 @@ def rest_prompt(wbp):
         chair = g.branch(g.pure(class_path(DRAWINGS) + ":AimedDesk", target=drawings, result="Aims"))
         verb = g.pure("KismetMathLibrary:SelectString", A="lägga tillbaka teckningen på pappret", B="rita på pappret",
                       bPickA=own(DRAWINGS, "Holding", drawings))
-        g.ret(result, Words=concat(g, key, verb), Resting=False)
+        g.ret(g.g.add_return_node(), Words=concat(g, key, verb), Resting=False)  # (its own return node: `result` is resting's)
         g = Graph(g.g, chair)
         g.x, g.y = 4000, 600
     picked = g.run(class_path(REST) + ":PickSpot", target=rest)
@@ -1747,14 +1749,17 @@ def hud(values, maps):
     aimed = cast_out(checked)
     reason = g.at(g.g.add_get_member_variable_node("BlockedText", DOOR))
     link(aimed, inp(reason, "self"))
-    use = pad_text(g, "E · Använd", "X · Använd")  # #2816: the pad's X is the use key
-    use = select_string(g, out(rest_at, "Resting"), concat(g, use, pad_text(g, " · Mellanslag – res dig", " · A – res dig")), use)
+    # #3154: a door's use is a simple action, so the crosshair stays clear (src/main.js updateFocus); a refusal still
+    # says why, and resting the prompt names the use and the way up as alternatives
+    use = select_string(g, out(rest_at, "Resting"), pad_text(g, "Använd · Mellanslag – res dig", "Använd · A – res dig"), "")
     words = select_string(g, g.pure(DOOR + ":Blocked", target=aimed, result="IsBlocked"), out(reason, "BlockedText"), use)
     set_label(g, "UsePromptLabel", words)
+    simple = g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=words, B=""))
     g.run(me + ":SetUsePrompt", Show=True)
     hide = Graph(g.g, unavailable)
     hide.x, hide.y = 3600, 900
     hide_call = hide.run(me + ":SetUsePrompt", Show=False)
+    link(simple, inp(hide_call, "execute"))
     # #2829: no door there: a seat, a sofa or a bed, or the way up
     r = Graph(g.g, no_hit)
     r.x, r.y = 2150, 440
@@ -1763,8 +1768,10 @@ def hud(values, maps):
     near = r.pure("KismetMathLibrary:SelectFloat", A=out(hit, "Distance"), B="220.0", bPickA=out(hit, "bBlockingHit"))
     rest_call = r.run(me + ":RestPrompt", Aimed=out(hit, "HitActor"), Distance=near)
     link(out(checked, "CastFailed"), inp(rest_call, "execute"))
-    empty = r.branch(r.pure("KismetStringLibrary:NotEqual_StrStr", A=out(rest_call, "Words"), B=""))
-    link(empty, inp(hide_call, "execute"))
+    # #3154: a seat, a bed to make, the desk sheet or a thing to take is a simple action: only the dot shows. RestPrompt
+    # still names E's action (Words) for tests and tools; the HUD shows it only while resting (the way up)
+    plain = r.branch(out(rest_call, "Resting"))
+    link(plain, inp(hide_call, "execute"))
     set_label(r, "UsePromptLabel", out(rest_call, "Words"))
     r.run(me + ":SetUsePrompt", Show=True)
 

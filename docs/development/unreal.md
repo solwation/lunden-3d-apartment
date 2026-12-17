@@ -1180,7 +1180,7 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   (the butter knife rides out) and puts the kitchen knife into the pantry, then restarts twice. #2849: the fridge's and
   the freezer's door rows name their drawers (`blockedBy`) and the web's `blockedText`; `build_interaction.py` gives the
   door interactable `Blockers` and `BlockedText`, its `Blocked()` (open with a blocker open, `Fridge.blocked`) makes
-  `Apply` refuse to shut, and the HUD's use prompt shows "Skjut in lådorna först" instead of "E · Använd" while such a
+  `Apply` refuse to shut, and the HUD's use prompt shows "Skjut in lådorna först" (otherwise none, #3154) while such a
   door is aimed at. `test_storage` presses E on both doors with a drawer out and again with it in. Unlike the web, a
   drawer still sliding in no longer blocks (its `TargetOpen` is already false). *Not yet:* a drawer opens only with its
   door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds, light and door alarm, the dishwasher's racks, the cutting board's place and the web's `cleanOnly` rule.
@@ -1425,8 +1425,8 @@ straight down with north up, at the player's own field of view; look and move in
 "Ta teckningen (T)" and "Klar (E)". The mode runs with UI-only input like the game's other panels, so no other component
 sees its keys (with game input, E would also have seated the player on the desk chair). The press that opens the mode
 does not seat the player either (#3135): `BPC_LundenRest.Use` (`rest_use.py`) asks the controller's `BPC_LundenDrawings`
-`AimedDesk` first and leaves the press to it, and the HUD prompt (`build_ui.py` `RestPrompt`) says "rita på pappret" (or
-"lägga tillbaka teckningen på pappret") there instead of the chair's seat. In the mode the panel takes E, Esc and the
+`AimedDesk` first and leaves the press to it, and `build_ui.py` `RestPrompt` names "rita på pappret" (or "lägga tillbaka
+teckningen på pappret") there instead of the chair's seat (the HUD keeps such a simple action hidden, #3154). In the mode the panel takes E, Esc and the
 pad's X (done), T (take) and 1–9 (a crayon) in `OnPreviewKeyDown`, and its full-view root takes the left mouse button
 (`MouseDown`). A click or key only sets the panel's `Action`, which `DrawTick` reads each frame. The left mouse button draws:
 `PixelAt` deprojects the pointer onto the sheet's plane (20 canvas px per cm), and `Stroke` is `Drawing.stroke`: every
@@ -2732,13 +2732,16 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   change marks the inventory row dirty so it redraws. `test_gamepad_features`' flashlight section covers both
   (`LUNDEN_GAMEPAD_FEATURES=flashlight` runs it alone). Still on the keyboard: furniture editing's typed chat
   commands; selecting and placing furniture already goes through the controller's `UseDoor`, so X does it.
-  The use prompt also names a seat, a sofa or a bed (#2829): `RestPrompt` in `WBP_LundenHud` asks `BPC_LundenRest.PickSpot`
-  and shows the web's words, "Tryck E för att sätta dig i soffan", "bädda" at a rumpled bed (`BPC_LundenBedCare`), and
-  "Tryck E för att resa dig" while resting; a door in view then adds "Mellanslag – res dig". The words come from the
-  export's `spawn.rest.spots` when `build_ui.py` runs, so a changed spot needs a rebuilt HUD. `test_rest_pieces.py`
-  (-WithRhi) checks them for the keyboard and the pad. E goes to the hand before the seat (#3117): with a
-  thing to take up or the indoor cat in view the prompt is "E · Använd", and with a thing in the hand or another player in
-  view (who has a menu) there is none. The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
+  `RestPrompt` in `WBP_LundenHud` (#2829) names E's action at a seat, a sofa or a bed: it asks `BPC_LundenRest.PickSpot`
+  and gives the web's words, "Tryck E för att sätta dig i soffan", "bädda" at a rumpled bed (`BPC_LundenBedCare`).
+  The words come from the export's `spawn.rest.spots` when `build_ui.py` runs, so a changed spot needs a rebuilt HUD.
+  E goes to the hand before the seat (#3117): with a thing to take up or the indoor cat in view the words are
+  "E · Använd", and with a thing in the hand or another player in view (who has a menu) there are none.
+  The HUD follows the web's rule from #3154 (src/main.js `updateFocus`). E's simple actions, which are a door, a seat,
+  a bed, the desk sheet or a thing to take, leave the crosshair clear: the use prompt stays hidden. A door's refusal
+  ("Skjut in lådorna först") still shows. While resting the prompt names the way up, "Mellanslag – res dig" ("A – res dig"
+  on the pad), and at a door it adds that to "Använd". `test_rest_pieces.py` (-WithRhi) checks `RestPrompt`'s words and
+  the hidden prompt for the keyboard and the pad. `test_gamepad_prompts` checks the hidden prompt at the fuse box. The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
   `rest-cover:` plate over each closed drawer under a rest spot (#2977: the bed's two and the daybed's one); without it
   E at the bed's edge opened the drawer through the mattress. `test_avatar_lie.py` sits there with one press.
 - **Remaining G08 work:** inventory bar (#2337), presence (#2349)
