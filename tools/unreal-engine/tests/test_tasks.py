@@ -402,6 +402,8 @@ def run():
         check("real E bed making finishes makeBed", sorted(r["goals"]) == ["makeBed.bed", "makeBed.rest"], record=r)
         check("makeBed paid 15 once, statistics tasks 1", r["done"] == ["makeBed"] and r["points"] == {"makeBed": 15}
               and r["counts"] == {"makeBed": 1} and tasks_counter(pc) == 1 and not r["bonusDays"], record=r)
+        check("the finished task plays its pling (#2888)", tasks.get_editor_property("Plings") == 1
+              and tasks.get_editor_property("PlingSound").get_name() == "SW_LundenTaskPling", plings=tasks.get_editor_property("Plings"))
         yield from lie_and_rise(game, pc)
         yield from make_bed(game, pc)
         r = record(tasks)
@@ -417,6 +419,8 @@ def run():
         check("all three done, bonus 15 once, repeats refused", sorted(r["done"]) == sorted(PICK) and not any(again)
               and r["points"] == {"makeBed": 15, "washDish": 10, "snackClean": 10} and r["bonusDays"] == {today: 15}
               and r["bonusPoints"] == 15 and tasks_counter(pc) == 3, record=r, again=again)
+        check("one pling per finished task, none for a repeat (#2888)", tasks.get_editor_property("Plings") == 3,
+              plings=tasks.get_editor_property("Plings"))
         shown = yield from view(game, pc, "tasks-a-done.png")
         result["A-done-window"] = shown
         check("window when all are done", shown["bonus"] == "Alla uppdrag avklarade · +15"

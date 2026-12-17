@@ -1,4 +1,5 @@
 [
+  {"id": 2026, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet kan du klara kycklinguppdraget vid grillen, och ett klart uppdrag spelar en pling.", "issues": [2888]},
   {"id": 2025, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet visar help i chatten vilka chattkommandon som finns.", "issues": [2837]},
   {"id": 2024, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet kan du lägga det stekta ägget på en tallrik.", "issues": [2874]},
   {"id": 2023, "date": "2026-12-17", "platform": "unreal", "text": "I en kommande version av spelet kan du steka fiskpinnen i stekpannan på hällen.", "issues": [2874]},

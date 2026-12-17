@@ -360,6 +360,8 @@ def run():
         yield from use(pan_box, at_pan)
         check("the chicken is too big for the pan (#2874)", held() == chicken and ov("LastRefusal") == T["chickenPan"],
               refusal=ov("LastRefusal"), hit=result["lastAim"])
+        tasks = next(c for c in state["pc"].get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenTasks_C")
+        check("the refusal makes the hidden chicken task known (#2888)", tasks.call_method("IsShown", ("grillChicken",)))
         yield from use(BIRD_SPOT, (370, BIRD_SPOT.y))
         check("the chicken is put down once more", held() is None)
         if not freezer.get_editor_property("TargetOpen"):

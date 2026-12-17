@@ -9,6 +9,7 @@ The test owns a temporary save profile and puts the previous local save files ba
 4. The whole chicken (BP_LundenOven, src/chicken.js intoGrill): taken from the fridge, refused on the patio kettle while it
    is out ("Tänd grillen först."), on its grate once it burns; it cooks golden while the kettle burns and stops when it goes
    out; E takes it off again.
+   #2888: with the chicken task chosen, the lit grill, the raw bird laid on it and taken off golden finish it (a pling).
 5. The courtyard grill lit with the chicken on its grate; a restart keeps it burning with the time that was left
    (src/keep.js grill) and the chicken on the courtyard grate.
 """
@@ -205,6 +206,15 @@ def run():
 
     try:
         yield from play()
+        # #2888: the chicken task is today's (known and chosen by script; the web picks at random), so the grill flow below
+        # walks its goals with E
+        tasks = next(c for c in state["pc"].get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenTasks_C")
+        tasks.call_method("Discover", ("grillChicken",))
+        check("the chicken task is chosen for today (#2888)", tasks.call_method("Choose", (["grillChicken", "makeBed", "washDish"],)))
+
+        def task_record():
+            saved = tasks.call_method("LoadTasks")
+            return {"goals": [str(x) for x in saved.get_editor_property("Goals")], "done": [str(x) for x in saved.get_editor_property("Done")]}
         for which in ROWS:
             check(f"the {which} grill found its kettle and is out", gp(which, "Kettle") and not gp(which, "On") and gp(which, "K") == 0
                   and hid(gp(which, "Light")), kettle=str(gp(which, "Kettle")), lid=gp(which, "Lid").get_actor_label())
@@ -279,6 +289,10 @@ def run():
         check("the kettle out, it stops cooking", abs(ov("ChickenCook") - paused) < 0.01, cook=ov("ChickenCook"))
         yield from use("patio", bird.get_actor_location() + u.Vector(0, 0, 8))
         check("E with an empty hand takes it off the grate", held() == bird and ov("ChickenGrill") == 0, hit=result["lastAim"])
+        r = task_record()
+        check("lit grill, raw bird placed and taken golden: the chicken task is done with a pling (#2888)",
+              {"grillChicken.fire", "grillChicken.place", "grillChicken.golden"} <= set(r["goals"]) and "grillChicken" in r["done"]
+              and tasks.get_editor_property("Plings") == 1, record=r, plings=tasks.get_editor_property("Plings"))
         # 5. the courtyard grill burns on after a restart, with the chicken on its grate
         state["courtyard"].call_method("SetOn", (True,))
         yield from lay_chicken("courtyard")

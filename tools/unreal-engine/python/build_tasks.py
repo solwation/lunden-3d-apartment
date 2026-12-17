@@ -63,6 +63,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
 import fish_quest  # #2699
 import build_task_note as note_place  # #2888
+import tasks_audio  # #2888: the pling
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from build_network_peers import split, string_eq
@@ -346,6 +347,9 @@ def component_functions(bp, save_class):
     g.run(MAP + "Map_Add", TargetMap=field(g, "Counts", tasks(g)), Key=p["Task"],
           Value=g.op("Add_IntInt", A=lget(g, "Count"), B=1))
     g.run(ME + "CountInStats")
+    # #2888: one of our own tasks done: the pling, without a position (src/tasks.js triggerTaskComplete)
+    g.set("Plings", g.op("Add_IntInt", A=g.get("Plings"), B=1))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("PlingSound"))
     local(g, "All", pp.BOOL, "true")
     picked, _, done = g.loop(field(g, "Selected", tasks(g)))
     after = g.fork(done, 1200)
@@ -679,6 +683,8 @@ def build_component(save_class, contract, beds, quest):
                       "Room": pp.BP.get_object_reference_type(u.load_class(None, RC)), "RoomSeen": pp.STRING,
                       "SeenRev": pp.INT, "TopRev": pp.INT, "Live": pp.BOOL, "Manual": pp.BOOL, "SentShared": STRINGS,
                       "HelpedBy": STRINGS, "TaskDiscovery": STRINGS, "Revision": pp.INT,
+                      # #2888: src/tasks.js triggerTaskComplete's sfx.pling(null, 1.2), and how often it played
+                      "PlingSound": pp.BP.get_object_reference_type(u.SoundBase), "Plings": pp.INT,
                       # #2919: the badge (stats.js) and its words (main.js, tasks-contract.json shared)
                       "Badge": pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(BADGE))),
                       "BadgeLines": STRINGS, "BadgeText": pp.STRING, "BadgeUntil": pp.array(pp.REAL), "Said": STRINGS, "BadgeSeconds": pp.REAL,
@@ -702,6 +708,7 @@ def build_component(save_class, contract, beds, quest):
                        ("Helped", contract["shared"]["helped"]), ("Anyone", contract["shared"]["anyone"]),
                        ("DoneBefore", contract["shared"]["doneBefore"]), ("DoneAfter", contract["shared"]["doneAfter"])):
         defaults.set_editor_property(key, value)
+    defaults.set_editor_property("PlingSound", tasks_audio.build(PROJECT))  # #2888
     fish_quest.defaults(defaults, quest)  # #2699
     return bp
 
@@ -1033,7 +1040,7 @@ def main(argv):
         raise RuntimeError("Invalid tasks contract")
     quest = fish_quest.contract()  # #2699
     digest = hashlib.sha256(json.dumps({"beds": beds, "contract": contract, "quest": quest}, sort_keys=True).encode())
-    for name in ("build_tasks.py", "bestiary_store.py", "fish_quest.py", "build_task_note.py"):
+    for name in ("build_tasks.py", "bestiary_store.py", "fish_quest.py", "build_task_note.py", "tasks_audio.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
     paths = (SAVE, COMPONENT, WIDGET, note_place.CARD, note_place.ACTOR)

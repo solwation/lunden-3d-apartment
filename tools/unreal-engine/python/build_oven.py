@@ -58,12 +58,14 @@ ON_TRAY = 3.0  # cm: food let go this close to its spot on the tray lies on it (
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
 # ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
 STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
-         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL}
+         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL, "ChickenGrillPlaced": pp.BOOL}
+# ChickenGrillPlaced (#2888): the raw chicken was laid on a grill for the chicken task (src/tasks.js placedBird)
 # FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
 TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff",
          "panBusy", "chickenPan")
+TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")  # #2888: the hidden chicken task's discovery
 SIZZLE_EVERY = 0.9  # s: src/fishfingers.js fry, a sizzle every 0.7–1.1 s (random on the web) once it has fried a second
-FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
+FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
 
 
@@ -148,6 +150,7 @@ def variables(names):
         "White": COLOR, "Golden": COLOR, "Dark": COLOR, "ShutFor": pp.REAL, "DoorSeconds": pp.REAL,
         "IsCooking": pp.BOOL, "LampOn": pp.BOOL, "LastRefusal": pp.STRING, "LastSay": pp.STRING,
         "Profile": pp.STRING, "NextSave": pp.REAL, "OvenLoaded": pp.BOOL,
+        "AnyLit": pp.BOOL, "GrillWasLit": pp.BOOL, "GrillsSeen": pp.BOOL,  # #2888: a grill lit (src/main.js g.onLit)
         **{text_var(t): pp.STRING for t in TEXTS},
     }
 
@@ -329,6 +332,19 @@ def tick(bp, me, names):
     f = g.fork(grills, 2800)
     f.run(me + ":FindGrills")
     join(g, g.exec, f.exec)
+    # #2888: a grill lit (src/main.js g.onLit → grillLit): the chicken task's fire goal. A grill already burning when the
+    # grills are first seen (a restart) is no new lighting.
+    g.set("AnyLit", False)
+    kettle, _, done = g.loop(g.get("Grills"))
+    g.branch(names.grill_get(g, "On", kettle))
+    g.set("AnyLit", True)
+    g.exec = done
+    seen = g.op("GreaterEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Grills")), B=2)
+    lit = g.branch(both(g, g.get("AnyLit"), g.op("Not_PreBool", A=g.get("GrillWasLit")), g.get("GrillsSeen")))
+    g.run(me + ":ChickenGoal", Goal="fire")
+    join(g, g.exec, lit)
+    g.set("GrillWasLit", g.get("AnyLit"))
+    g.set("GrillsSeen", seen)
     g.set("ShutFor", g.op("SelectFloat", A=0, B=g.op("Add_DoubleDouble", A=g.get("ShutFor"), B=delta),
                           bPickA=g.pure(me + ":DoorOpen", result="Yes")))
     g.set("IsCooking", g.pure(me + ":Cooking", result="Yes"))
@@ -424,6 +440,25 @@ def tick(bp, me, names):
     hidden(g, g.get("CavityBox"), True)
 
 
+def task_hooks(bp):
+    """#2888: the chicken task's hooks into BPC_LundenTasks (before the tick and the refresh call them)."""
+    # #2888: DiscoverChicken(): src/tasks.js handleEvent, chickenPlaced on a grill or chickenPanRefused: the hidden task
+    # grillChicken becomes known (BPC_LundenTasks.Discover on the player's controller)
+    g, _ = pp.function(bp, "DiscoverChicken")
+    tasks = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=tasks))
+    typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
+    g.run(TASKS + ":Discover", target=typed, Id="grillChicken")
+
+    # ChickenGoal(Goal): BPC_LundenTasks.CompleteGoal('grillChicken', Goal) (it takes a goal only while the task is chosen
+    # and not done, as the web's chickenTask.active)
+    g, p = pp.function(bp, "ChickenGoal", [("Goal", pp.STRING)])
+    tasks = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=tasks))
+    typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
+    g.run(TASKS + ":CompleteGoal", target=typed, Task="grillChicken", Goal=p["Goal"])
+
+
 def refresh(bp, me, names):
     """RefreshMovedOven(Thing): the hand took or let go of a thing. Taken into the hand, food is off the tray; let go at its
     spot on the tray, it lies on it. Let go anywhere else it keeps its flag: it was taken first (the hand's restore puts a
@@ -440,7 +475,24 @@ def refresh(bp, me, names):
     g.set("ChickenGrill", pp.out(spot, "Index"))
     g.set("ChickenOnTray", False)
     g.run(me + ":SaveOven")
+    g.run(me + ":DiscoverChicken")  # (#2888: chickenPlaced on a grill)
+    # #2888: a raw bird on the grill lights the task's fire and place goals and becomes its placed bird (src/tasks.js)
+    raw = g.branch(g.op("Less_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds")))
+    g.run(me + ":ChickenGoal", Goal="fire")
+    g.run(me + ":ChickenGoal", Goal="place")
+    g.set("ChickenGrillPlaced", True)
+    g.run(me + ":SaveOven")
+    join(g, g.exec, raw)
     t = g.fork(taken, 600)
+    # #2888: the placed bird taken off its grill golden (cooked, not burnt) completes the task's last goal (chickenTaken)
+    golden = t.branch(both(t, t.op("Greater_IntInt", A=t.get("ChickenGrill"), B=0), t.get("ChickenGrillPlaced"),
+                           t.op("GreaterEqual_DoubleDouble", A=t.get("ChickenCook"), B=t.get("CookSeconds")),
+                           t.op("Less_DoubleDouble", A=t.get("ChickenCook"), B=t.get("BurnSeconds"))))
+    t.run(me + ":ChickenGoal", Goal="golden")
+    join(t, t.exec, golden)
+    on = t.branch(t.op("Greater_IntInt", A=t.get("ChickenGrill"), B=0))
+    t.set("ChickenGrillPlaced", False)
+    join(t, t.exec, on)
     t.set("ChickenGrill", 0)
     t.run(me + ":SaveOven")
 
@@ -542,6 +594,7 @@ def use(bp, me, names):
 
     # 2b. #2874: the chicken in the hand at the pan on the hob: too big for the pan (src/cookrules.js cookRefusal)
     k = g.branch(both(g, holding(g, g.get("Chicken")), at_pan(g)))
+    g.run(me + ":DiscoverChicken")  # (#2888: chickenPanRefused)
     refuse(g, "chickenPan")
     g = g.fork(k, y + 150)
     y += 300
@@ -692,6 +745,7 @@ def build_blueprint():
     find_fixtures(bp, names)
     say_hud.build(bp)  # (#2874: before Refuse and UseOven call it)
     helpers(bp, me)
+    task_hooks(bp)
     save_functions(bp, me)
     paint(bp, me)
     tick(bp, me, names)

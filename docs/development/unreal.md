@@ -2207,9 +2207,18 @@ ports the day, the selection and the goal and reward rules for the active local 
   required step completes the quest once. `QuestCard()` puts the completed quest's card on top of `Describe`'s list:
   "Hemligt uppdrag: Fiskelycka · +150      Utfört", each step as `[x]` / `[  ]` and "(frivilligt)" on the optional one.
   Återställ hemmet keeps it, as `RESET_KEEP` keeps `lunden.stats`.
-- **Not yet (deviations).** No pan or grill calls `Discover("grillChicken")` yet and the chicken flow is not ported, so a
-  chosen chicken task cannot be finished yet. The web's `available` check for the hall is the record's `HallTidy` (#2899). The note has no paper sound when read (`sfx.paper`) and is drawn unlit in the
-  ordinary UI font, not the web's handwriting. No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
+- **The chicken's discovery and the pling (#2888).** `BP_LundenOven.DiscoverChicken` calls `Discover("grillChicken")`
+  when the chicken is refused at the pan on the hob (`chickenPanRefused`) and when it is laid on a kettle's grate
+  (`chickenPlaced` on a grill). When one of the player's own tasks is done, `Register` plays `tasks_audio.py`'s
+  `SW_LundenTaskPling` in 2D (`src/tasks.js` `triggerTaskComplete`: `sfx.pling(null, 1.2)`, four sine tones baked with
+  the web's numbers) and counts it in `Plings`. A task done wholly by the others plays nothing, as on the web.
+  The chicken task's goals come from the oven too (`ChickenGoal`, `src/tasks.js` `handleEvent`): a kettle lit
+  (`grillLit`: `fire`, a grill already burning when the grills are first seen after a restart is no new lighting), the
+  raw bird laid on a grate (`fire` and `place`; `ChickenGrillPlaced`, saved, is the web's `placedBird`) and that bird
+  taken off its grate golden, cooked and not burnt (`golden`).
+- **Not yet (deviations).** A burnt placed bird does not start the chicken task over with a new raw chicken (the web's
+  `failChickenCycle`). The web's `available` check for the hall is the record's `HallTidy` (#2899). The note has no paper sound when read (`sfx.paper`) and is drawn unlit in the
+  ordinary UI font, not the web's handwriting. No emoji or ☐/☑ glyphs (the UI font has none), no paper badge when a task is done, no score
   (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"
   in Statistik. The game's day rolls over at the next `LoadTasks` (the window, a goal or a restart), not at midnight
   while it stands still. `Choose(Ids)` (today's set from outside, accepted only before the day's first goal) lets the
