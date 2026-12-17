@@ -471,10 +471,17 @@ def run():
 
         # #2877: removing a player removes their statistics slot
         b_slot = f"LundenStats-{second.replace('-', '').upper()}.sav"
+        b_id = second.replace('-', '').upper()
+        others = [f"{prefix}{b_id}.sav" for prefix in ("LundenTasks-", "LundenKlossar-", "LundenArcade-")]
+        for name in others:  # (B's other per-player slots, made here when B has not used them)
+            if not (FOLDER / name).is_file():
+                (FOLDER / name).write_bytes((FOLDER / b_slot).read_bytes())
         removed = call("RemovePlayer", second)
         left = sorted(f.name for f in FOLDER.glob("LundenStats-*.sav"))
         check("removing B deletes B's statistics slot only", removed and b_slot not in left and len(left) == 1,
               removed=removed, left=left)
+        check("and B's tasks, Klossar and arcade slots (#2877)", not any((FOLDER / name).is_file() for name in others),
+              left=[name for name in others if (FOLDER / name).is_file()])
     except Exception as e:
         problems.append("PIE part: " + repr(e))
     finally:

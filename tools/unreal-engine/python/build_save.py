@@ -91,7 +91,11 @@ LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "
 # lunden.avatar; settings are shared). Everything else in SG_LundenSave is the home and starts again from the class
 # defaults, so a field added later is reset unless it is listed here. The bestiary slot is kept (lunden.bestiary).
 RESET_KEEP = ("SaveVersion", "PlayerName", "PlayerId", "LookCode", "Settings")
-REMOVE_SLOTS = ("LundenStats-",)  # #2877: per-player slots RemovePlayer deletes with the player (build_stats.py)
+# #2877: per-player slots RemovePlayer deletes with the player: the statistics (build_stats.py), the daily tasks
+# (build_tasks.py; the web keeps them in lunden.stats, a PERSONAL key) and the clubhouse games' best rounds (Klossar,
+# build_clubhouse_blocks.py; the Lime's top lists, lime_catalogue.py). The web keeps lunden.gameBest.* for the device, not
+# the player; Unreal keeps them per player, so they go with the player.
+REMOVE_SLOTS = ("LundenStats-", "LundenTasks-", "LundenKlossar-", "LundenArcade-")
 RESET_SLOTS = ("LundenKlossar-",)  # per-player slots a reset deletes: Lime's best score (build_clubhouse_blocks.py; lunden.gameBest.*)
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}

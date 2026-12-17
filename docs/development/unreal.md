@@ -2118,7 +2118,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `mergeServer`: a known medal's level only rises, with the server's day, and the slot is written. A reinstalled game
   gets its levels back on the first sync. The Unreal player id is its own board row: the web's `lunden.playerId` is a
   different identity, so web and Windows progress are separate rows, as two devices on the web are.
-  `RemovePlayer` (`build_save.py` `REMOVE_SLOTS`) deletes the removed player's `LundenStats-<id>` slot.
+  `RemovePlayer` (`build_save.py` `REMOVE_SLOTS`) deletes the removed player's `LundenStats-<id>`, `LundenTasks-<id>`,
+  `LundenKlossar-<id>` and `LundenArcade-<id>` slots (#2877; the web keeps its game best for the device, Unreal per player).
 - **The spinning medal (#2877, `medal_pop.py`).** A level that `Bump` reaches while playing goes into a queue
   (`QueuePop`, at most 6). `TickPop` shows the next one when the game is not paused and no cursor shows (no menu or window,
   as the web's `canShow`), as `WBP_LundenMedalPop`, the web's `#medal-pop`: a dark rounded box in the middle with a gold
