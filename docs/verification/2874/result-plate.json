@@ -1,0 +1,326 @@
+{
+  "source": "694dd0308156eb0b3904c71cc9d0a4a25a11e476",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "fresh hob is off with no egg",
+      "ok": true
+    },
+    {
+      "check": "E opens the pan's drawer under the hob",
+      "ok": true
+    },
+    {
+      "check": "the pan is taken out of the open drawer",
+      "ok": true
+    },
+    {
+      "check": "E on the hob with the pan stands it on the front zone",
+      "ok": true
+    },
+    {
+      "check": "E on the glass beside the pan switches the hob on",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "the glow fades in rather than switching on at once",
+      "ok": true,
+      "glow": 0.5046952843666077
+    },
+    {
+      "check": "the hob carries the web's click, hum, sizzle and chew",
+      "ok": true,
+      "names": {
+        "ClickSound": "SW_LundenHobClick",
+        "HumSound": "SW_LundenHobHum",
+        "SizzleSound": "SW_LundenHobSizzle",
+        "ChewSound": "SW_LundenHobChew"
+      }
+    },
+    {
+      "check": "switching on clicks and starts the hum",
+      "ok": true,
+      "clicks": 1,
+      "hum": "None"
+    },
+    {
+      "check": "the glow is fully on after a second",
+      "ok": true,
+      "glow": 1.0
+    },
+    {
+      "check": "the fridge is open",
+      "ok": true
+    },
+    {
+      "check": "the egg carton is taken (in the fridge E takes the carton, as on the web)",
+      "ok": true
+    },
+    {
+      "check": "the carton is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "the carton stands shut with its six eggs (#2874)",
+      "ok": true,
+      "shown": 6,
+      "parts": 6
+    },
+    {
+      "check": "E on the shut carton opens its lid with a click (#2874)",
+      "ok": true,
+      "top": 105.03684870192725,
+      "shut": 99.800000166893
+    },
+    {
+      "check": "E on the open carton gives one raw egg",
+      "ok": true
+    },
+    {
+      "check": "the carton shows one egg fewer (#2874)",
+      "ok": true,
+      "shown": 5
+    },
+    {
+      "check": "the crack takes its time with the egg in the hand",
+      "ok": true,
+      "t": 0.5548732876777649
+    },
+    {
+      "check": "the crack clicks at the pan",
+      "ok": true,
+      "clicks": 3
+    },
+    {
+      "check": "the raw egg is cracked into the pan on the hob",
+      "ok": true
+    },
+    {
+      "check": "the egg cooks on the lit hob",
+      "ok": true,
+      "cook": 4.661354314535856
+    },
+    {
+      "check": "it sizzles every 0.8 s while it fries",
+      "ok": true,
+      "sizzles": 5,
+      "cook": 4.661354314535856
+    },
+    {
+      "check": "a power cut switches the hob off and the egg stops cooking",
+      "ok": true,
+      "cook": 4.803815718740225
+    },
+    {
+      "check": "the glow fades out and the hum stops",
+      "ok": true,
+      "glow": 0.335354220867157
+    },
+    {
+      "check": "the egg does not cook without power",
+      "ok": true
+    },
+    {
+      "check": "the hob cannot be switched on in a power cut",
+      "ok": true
+    },
+    {
+      "check": "the refusal shows on the badge line (#2874)",
+      "ok": true,
+      "said": [
+        "Str\u00f6mmen \u00e4r borta"
+      ]
+    },
+    {
+      "check": "the hob is switched on again",
+      "ok": true
+    },
+    {
+      "check": "a second egg into the busy pan is refused",
+      "ok": true
+    },
+    {
+      "check": "the second raw egg is put down",
+      "ok": true
+    },
+    {
+      "check": "the hob, the egg and the carton were written to the profile",
+      "ok": true,
+      "saved": {
+        "HobOn": 1.0,
+        "EggState": 1.0,
+        "Cook": 9.638134341686964,
+        "Dirty": 1.0,
+        "EggsTaken": 2.0,
+        "RawOut": 1.0,
+        "CartonOpen": 1.0
+      }
+    },
+    {
+      "check": "after a restart the pan is on the hob, the hob on and the egg in the pan",
+      "ok": true,
+      "cook": 10.038134347647429
+    },
+    {
+      "check": "after a restart the carton is open with four eggs (#2874)",
+      "ok": true,
+      "shown": 4
+    },
+    {
+      "check": "the egg is fried",
+      "ok": true
+    },
+    {
+      "check": "E switches the hob off",
+      "ok": true
+    },
+    {
+      "check": "E on the pan takes the fried egg",
+      "ok": true
+    },
+    {
+      "check": "E with the fried egg on a plate lays it on the plate's middle (#2874)",
+      "ok": true,
+      "plate": 1,
+      "level": 1,
+      "hit": {
+        "target": [
+          516.28,
+          474.45,
+          94.19999999999999
+        ],
+        "handHit": "furn_life_plates_0 grab"
+      },
+      "parent": "furn_life_plates_0"
+    },
+    {
+      "check": "E on the egg on the plate takes it (#2874)",
+      "ok": true
+    },
+    {
+      "check": "the bite is under way and has come off half-way with a chew",
+      "ok": true,
+      "t": 0.43536269664764404
+    },
+    {
+      "check": "E with no place in view takes a bite",
+      "ok": true
+    },
+    {
+      "check": "a bite off the plate's egg leaves the plate dirty with crumbs (#2874)",
+      "ok": true,
+      "level": 2
+    },
+    {
+      "check": "the half-eaten egg is put down",
+      "ok": true
+    },
+    {
+      "check": "the leftover egg lies where it was after a restart",
+      "ok": true,
+      "state": 2,
+      "bitten": 1,
+      "moved": 0.0,
+      "at": "<Struct 'Vector' (0x000002329EF6A220) {x: 515.000000, y: 420.000000, z: 93.100000}>",
+      "left": "<Struct 'Vector' (0x000002329EF6A6D0) {x: 515.000000, y: 420.000000, z: 93.100000}>",
+      "hidden": true,
+      "parent": "None"
+    },
+    {
+      "check": "the last bite eats it up",
+      "ok": true
+    },
+    {
+      "check": "the dirty pan is taken from the hob",
+      "ok": true
+    },
+    {
+      "check": "the dirty pan is refused by its drawer",
+      "ok": true
+    },
+    {
+      "check": "one E at the shut tap with the dirty pan only turns the tap on",
+      "ok": true
+    },
+    {
+      "check": "the next E washes the pan under the running tap",
+      "ok": true
+    },
+    {
+      "check": "with the clean pan, E turns the tap off",
+      "ok": true
+    },
+    {
+      "check": "the clean pan goes back into its drawer",
+      "ok": true
+    },
+    {
+      "check": "the pan rides in with the drawer",
+      "ok": true,
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_32' (0x000002327C255A00) Class 'BP_LundenSwingDoor_C'>"
+    }
+  ],
+  "powerAtStart": 1.0,
+  "lastAim": {
+    "target": [
+      452.6199991607666,
+      371.04999980926516,
+      58.000001311302185
+    ],
+    "handHit": "int_ladan_l0_x521_z371_2 use"
+  },
+  "humVoice": false,
+  "pictures": {
+    "glow-fading-in.png": [
+      1014,
+      630
+    ],
+    "carton-open.png": [
+      1014,
+      630
+    ],
+    "egg-frying-before-restart.png": [
+      1014,
+      630
+    ],
+    "glow-fading-out.png": [
+      1014,
+      630
+    ],
+    "egg-fried.png": [
+      1014,
+      630
+    ],
+    "egg-on-plate.png": [
+      1014,
+      630
+    ],
+    "egg-leftover.png": [
+      1014,
+      630
+    ]
+  },
+  "glowAfterFadeInPicture": 0.6774840116500855,
+  "drawerBoxesOff": [
+    "int_ladan_l0_x521_z446 use",
+    "int_ladan_l0_x521_z446_2 use"
+  ],
+  "view": {
+    "eye": [
+      400.0,
+      359.45,
+      161.99999561309815
+    ],
+    "pitch": -38,
+    "yaw": 0,
+    "webAt": [
+      4.0,
+      3.5945,
+      -90,
+      -38,
+      0
+    ]
+  },
+  "glowAfterFadeOutPicture": 0.09092753529548647
+}
