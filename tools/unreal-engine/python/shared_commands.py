@@ -9,8 +9,13 @@ answer is shown as the chat's notice:
 - the chat's own commands (src/chat.js `command`): `/tysta namn` hides that player's lines, figure talk and "skriver…" here
   until the game restarts (by name, lowercase; "Anonym" hides every nameless one), `/tysta` lists, `/prata namn` / `/prata`
   undoes one / all. Nothing is sent or stored (MuteLine, IsMuted, ShownTyping; ReadRoomEvent asks IsMuted).
+- `help` (with or without "/"): the chat's own commands, one per line (src/chat.js `help`, the console's answer in
+  src/adminreports.js; the reports and furnishing buttons it mentions for an admin are not in Unreal).
 A code whose feature Unreal does not have yet says so (LATER), and anything else gets the web's own refusal.
 """
+from pathlib import Path
+import re
+
 import unreal as u
 
 import build_network as net
@@ -26,11 +31,21 @@ MUTE = ("tysta", "prata")  # src/chat.js COMMANDS
 HOURS = {"day": (12, "Dagsljus."), "night": (0, "Natt.")}  # src/config.js CHEAT_NOTE.dayHour / nightHour
 LIGHTS = {"lights on": (True, "Hemmets lampor tända."), "lights off": (False, "Hemmets lampor släckta.")}
 FREE = "handsfree"
-LATER = ("städa", "clean", "jetpack", "spiderman", "help")
-CODES = (*HOURS, *LIGHTS, FREE, *LATER[:4])
+LATER = ("städa", "clean", "jetpack", "spiderman")
+HELP = "help"
+CODES = (*HOURS, *LIGHTS, FREE, HELP, *LATER)
 UNKNOWN = "Okänt kommando."  # src/cheats.js UNKNOWN
 NOT_YET = "Det går inte i den här versionen än."
 VISITS = ("-l1004-", "-l1201-")
+
+
+def chat_help():
+    """src/chat.js COMMANDS as its `help` lists them ("usage — text"), with Unreal's word for a restart."""
+    source = (Path(__file__).resolve().parents[3] / "src/chat.js").read_text(encoding="utf-8")
+    rows = re.findall(r"\{ usage: '([^']+)', text: '([^']+)' \}", source.split("export const COMMANDS = [", 1)[1].split("];", 1)[0])
+    if len(rows) < 2:
+        raise RuntimeError("src/chat.js COMMANDS changed shape: update shared_commands.py chat_help")
+    return "\n".join(f"{usage} — {text}".replace("tills du laddar om", "tills du startar om spelet") for usage, text in rows)
 
 
 def defaults(measurements):
@@ -186,6 +201,9 @@ def build(bp, me, with_hand):
     other = g.branch(g.op("BooleanOR", A=string_eq(g, first, MUTE[0]), B=string_eq(g, first, MUTE[1])))
     say(g, g.pure(me + "MuteLine", result="Answer", Line=p["Line"]))
     g = g.fork(other, y + 400)
+    other = g.branch(string_eq(g, word(g), HELP))
+    say(g, chat_help())
+    g = g.fork(other, y + 800)
     first = g.item(split(g, g.pure(S + "Concat_StrStr", A=word(g), B=" "), " "), 0)
     later = None
     for code in LATER:

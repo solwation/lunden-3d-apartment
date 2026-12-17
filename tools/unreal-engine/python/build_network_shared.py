@@ -308,7 +308,7 @@ def main(argv):
     home = commands.defaults(json.loads(data.read_text(encoding="utf-8")))
     social_text = (root / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     social = json.loads(social_text)
-    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + commands.chat_help().encode() + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     paths = (SHARED, CHANGES, WELCOME, chat.WIDGET, social_menu.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)

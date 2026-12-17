@@ -169,6 +169,11 @@ def shared_room_test():
                                           ("lights  on", "Hemmets lampor tända.", None), ("/lights off", "Hemmets lampor släckta.", None),
                                           ("/handsfree", "Händerna är redan fria.", None), ("/", "Okänt kommando.", None),
                                           ("/ett tva", "Okänt kommando.", None),
+                                          # the chat's help (src/chat.js help), with or without "/"
+                                          ("help", "/tysta namn — dölj en spelares chatt (tills du startar om spelet)\n"
+                                                   "/prata namn — visa den igen", None),
+                                          ("/HELP ", "/tysta namn — dölj en spelares chatt (tills du startar om spelet)\n"
+                                                     "/prata namn — visa den igen", None),
                                           # the chat's own /tysta and /prata (src/chat.js command): here only, by name
                                           ("/tysta", "Ingen är tystad. Skriv /tysta och ett namn.", None),
                                           ("/tysta Webb", "Du ser inte längre vad Webb skriver (tills du startar om spelet). /prata Webb ångrar.", None),
