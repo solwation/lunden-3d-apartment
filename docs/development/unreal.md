@@ -1423,7 +1423,10 @@ the view in 0.5 s (cubic, the web's smoothstep) to a `CameraActor` `DRAWING.eye`
 straight down with north up, at the player's own field of view; look and move input are ignored and the mouse is free.
 `WBP_LundenDrawPanel` (`python/drawing_panel.py`, index.html `#draw-panel`) shows the nine crayons and "Sudda allt",
 "Ta teckningen (T)" and "Klar (E)". The mode runs with UI-only input like the game's other panels, so no other component
-sees its keys (with game input, E would also have seated the player on the desk chair): the panel takes E, Esc and the
+sees its keys (with game input, E would also have seated the player on the desk chair). The press that opens the mode
+does not seat the player either (#3135): `BPC_LundenRest.Use` (`rest_use.py`) asks the controller's `BPC_LundenDrawings`
+`AimedDesk` first and leaves the press to it, and the HUD prompt (`build_ui.py` `RestPrompt`) says "rita på pappret" (or
+"lägga tillbaka teckningen på pappret") there instead of the chair's seat. In the mode the panel takes E, Esc and the
 pad's X (done), T (take) and 1–9 (a crayon) in `OnPreviewKeyDown`, and its full-view root takes the left mouse button
 (`MouseDown`). A click or key only sets the panel's `Action`, which `DrawTick` reads each frame. The left mouse button draws:
 `PixelAt` deprojects the pointer onto the sheet's plane (20 canvas px per cm), and `Stroke` is `Drawing.stroke`: every

@@ -555,6 +555,12 @@ def desk_phase(world, viewer, capture_file):
     if rest:
         spot = rest.call_method("PickSpot")
         out["restSpotAtDesk"] = spot[0] if isinstance(spot, tuple) else spot
+        # #3135: the same press reaches BPC_LundenRest.Use (the controller's UseDoor): at the desk sheet it must not sit down
+        rest.call_method("Use")
+        yield from frames()
+        out["restSpotAfterUse"] = rest.get_editor_property("Spot")
+        if out["restSpotAfterUse"] >= 0:
+            raise RuntimeError(f"E at the desk sheet also sat down on seat {out['restSpotAfterUse']} (#3135)")
     if not use(viewer) or not viewer.get_editor_property("Drawing"):
         raise RuntimeError("E at the desk did not start the drawing mode")
     yield from seconds(1.0)

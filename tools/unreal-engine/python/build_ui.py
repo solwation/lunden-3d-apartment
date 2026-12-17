@@ -91,6 +91,7 @@ SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave"
 GAMEPAD = "/Game/Lunden/Player/BPC_LundenGamepad"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
+DRAWINGS = "/Game/Lunden/Drawings/BPC_LundenDrawings"  # #3135: the desk sheet, before the desk chair
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
 CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"
@@ -1139,6 +1140,17 @@ def rest_prompt(wbp):
                                     A=g.pure("KismetMathLibrary:Vector_Distance", V1=middle, V2=near))))
         link(g.exec, inp(use, "execute"))
         g = merge(away)
+    if u.load_class(None, class_path(DRAWINGS)):
+        # #3135: aimed at the desk sheet, E is the drawing's (src/drawing.js target: "rita på" / "lägga tillbaka teckningen
+        # på" pappret), not the desk chair's
+        drawings = part(pc, DRAWINGS)
+        g.run(class_path(DRAWINGS) + ":Look", target=drawings)
+        chair = g.branch(g.pure(class_path(DRAWINGS) + ":AimedDesk", target=drawings, result="Aims"))
+        verb = g.pure("KismetMathLibrary:SelectString", A="lägga tillbaka teckningen på pappret", B="rita på pappret",
+                      bPickA=own(DRAWINGS, "Holding", drawings))
+        g.ret(result, Words=concat(g, key, verb), Resting=False)
+        g = Graph(g.g, chair)
+        g.x, g.y = 4000, 600
     picked = g.run(class_path(REST) + ":PickSpot", target=rest)
     index = out(picked, "Index")
     need(at_least(index, 0))

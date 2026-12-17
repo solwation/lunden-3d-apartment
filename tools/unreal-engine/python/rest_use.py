@@ -4,7 +4,8 @@ build_player.py calls rewire() right after player_parts.build_rest. Before #2917
 asked BPC_LundenHand.TryUse again, so one press could reach the hand twice (the controller's UseDoor asked it too): at a
 shut tap with the dirty pan the tap opened and the pan was washed with one press. Now:
 
-- Use(): resting: StandUp; else PickSpot, a rumpled bed's TryMake (#2652) and BeginRest. No TryUse: UseDoor
+- Use(): resting: StandUp; else (not at the desk sheet, which is the drawing's, #3135) PickSpot, a rumpled bed's TryMake
+  (#2652) and BeginRest. No TryUse: UseDoor
   (build_pilot_doors.py use_function) calls Use() only after the hand and the door had nothing, as src/main.js's E
   does (a focused thing first, then standUp). The pad's X reaches it the same way, through UseDoor.
 - Tick: Space and Ctrl stand up from a rest (WasInputKeyJustPressed), then the glide. E is not read here.
@@ -16,6 +17,7 @@ import unreal as u
 import player_parts as pp
 
 BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
+DRAWINGS = "/Game/Lunden/Drawings/BPC_LundenDrawings"  # #3135: the controller's desk sheet (build_drawings.py)
 
 
 def clear_function(bp, name):
@@ -35,6 +37,22 @@ def rewire(bp, path):
     standing = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Spot"), B=0))
     g.run(me + ":StandUp")
     other = g.fork(standing, 500)
+    if u.load_class(None, pp.class_path(DRAWINGS)):
+        # #3135: E on the desk sheet is the drawing's (BPC_LundenDrawings reads the same press in its own tick: "rita på"
+        # or put the drawing back), never also the desk chair's seat: one focused target per press, as on the web
+        pc = other.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+        found = other.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(DRAWINGS))
+        absent = other.branch(other.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = pp.cast_component(other, found, DRAWINGS)
+        other.run(pp.class_path(DRAWINGS) + ":Look", target=typed)
+        free = other.branch(other.op("Not_PreBool", A=other.pure(pp.class_path(DRAWINGS) + ":AimedDesk", target=typed, result="Aims")))
+        seat = other.at(other.g.add_branch_node())
+        pp.feed(seat, "Condition", True)
+        pp.link(absent, pp.inp(seat, "execute"))
+        other.step(seat)
+        other = other.fork(pp.out(seat, "then"), 700)
+    else:
+        u.log_warning("BPC_LundenRest built without the desk sheet's turn: build_drawings.py first (#3135)")
     pick = other.node_of(me + ":PickSpot")
     index = pp.out(pick, "Index")
     if u.load_class(None, pp.class_path(BED_CARE)):  # #2652: E on a rumpled bed's lie spot makes the bed instead
