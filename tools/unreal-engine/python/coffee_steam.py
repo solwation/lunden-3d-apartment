@@ -43,7 +43,7 @@ SURFACE_CM = 0.4    # the web's y0 = the coffee's surface + 0.004 m
 TRANSCRIBED = {
     "src/cups.js wispTexture": "d63759f56097efaf3991f3b29d33173aa6736740a5ed70872818f56c779a5dab",
     "src/cups.js Steam": "e9054cfe2f9514936725d1ad84c1bd6cad476707c06bcced1d562b429fc66b15",
-    "src/cups.js steamLevel/updateSteam": "b89defeaf4cf31690bc705e6cac82ab4436c5736bde4aea7511667313dbfbb8c",
+    "src/cups.js steamLevel/updateSteam": "11dad93e270e753c443eb3dae2464cbfe00818001668f0dde0fb2dbc908f90f2",
     "src/coffee.js puff": "525150cee9403cbd7f5d19d4cc8971336cce2b05d5bf71df5e1f514b9e66cf23",
     "src/coffee.js addScoop": "8b6517b76f6200293eed65f4f3696fd6fb6be3840b22cc927536c4dec4a75a93",
     "src/coffee.js update puff": "787a4238c73331ebe0de66bb7812a213b8447a1da0ada5123fe8f348eaddae22",

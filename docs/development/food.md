@@ -232,7 +232,8 @@ src/cups.js            coffee cups (CUPS): the wall cabinet over the Moccamaster
                        every empty shelf spot (a spare from the pool, or the one put down longest ago past CUPS.maxOut); spare
                        cups are out of the scene (state 'spare'); a cup put back keeps its pattern; F: none out, three in
                        steam (#216, CUP_STEAM): a few swaying wisps in one mesh per cup while it is hot (`heat`: fresh coffee 1,
-                       cools over CUP_STEAM.seconds, milk cools it), leaning back when the cup moves
+                       cools over CUP_STEAM.seconds), leaning back when the cup moves. Each increment of milk cools the coffee
+                       by CUP_STEAM.milk times its share of the final fill, independent of frame rate (#3132).
 src/fishfingers.js     fish fingers (FISH, #162): a carton on the freezer's lower shelf; E takes one straight into the hand
                        (FishFinger, like a cup), click / "Ät" bites (FISH.bites, shorter each time, sfx.chew), put down
                        anywhere / taken again / E on the carton puts it back; F clears them away and refills the carton;
@@ -253,7 +254,8 @@ src/fridge.js          the fridge: hollow, lit, opens with E (in world.lids); `s
                        open pauses the freezer's timer, `paused`); F shuts both
 tools/beertest.html    headless test: sit in the lounge sofa → beer, drink it empty, back = full, a sip of coffee, F
 tools/milktest.html    headless test: the milk not reachable through the closed fridge, take it, back on its shelf, pour into a
-                       glass, an empty cup and a cup of coffee (lighter brown), up to full, on the worktop, F sends it home
+                       glass, an empty cup and a cup of coffee (lighter brown, less steam), up to full, on the worktop, F sends
+                       it home. Checks the same cooling at 15, 30, 60 and 120 fps (#3132).
 tools/fishtest.html    headless test: open the freezer, eat a fish finger, put one on the dining table and the floor, one
                        back in the carton (it counts down), F clears them and refills it; the cat walks to one on the
                        floor (on all four: up first, hips raised, every leg swings, sits to eat, #224) and eats it,

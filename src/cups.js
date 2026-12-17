@@ -447,7 +447,11 @@ export class Cup {
     // fresh coffee in: hot again; milk in: cooler by its share; then it cools over CUP_STEAM.seconds
     const a = this.contents.a, coffee = a.coffee ?? 0, milk = a.milk ?? 0, tot = this.fill;
     if (coffee > this.coffeeWas + 0.005) this.heat = Math.min(1, this.heat + (coffee - this.coffeeWas) / Math.max(0.05, tot) * 2);
-    if (milk > this.milkWas + 0.005 && tot > 0) this.heat = Math.max(0, this.heat - S.milk * (milk - this.milkWas) / tot);
+    if (milk > this.milkWas && tot > 0) {
+      // Count even tiny frame increments against the same final fill, so a splash cools equally at any frame rate (#3132).
+      const remaining = (this.contents.to?.milk ?? milk) - milk;
+      this.heat = Math.max(0, this.heat - S.milk * (milk - this.milkWas) / (tot + remaining));
+    }
     this.coffeeWas = coffee; this.milkWas = milk;
     if (coffee < 0.02) this.heat = 0;
     else this.heat = Math.max(0, this.heat - dt / S.seconds);

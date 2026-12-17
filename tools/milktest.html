@@ -17,6 +17,7 @@ f.onload = async () => {
   const w = f.contentWindow, d = f.contentDocument;
   while (!w.__app) await wait(100);
   const { player, camera, step, cups, things, milk, fridge, use, heldItem, scene, toggleFurniture } = w.__app;
+  const { CUP_STEAM, DRINKS } = await import('../src/config.js');
   const lines = [];
   const check = (ok, name) => { lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}`); return ok; };
   if (w.__app.testMode) d.documentElement.requestFullscreen = undefined;
@@ -66,7 +67,9 @@ f.onload = async () => {
   pass &= check(Math.abs(glass.fill - 0.75) < 1e-6 && glass.contents.main === 'milk' && gc.r > 0.85 && gc.g > 0.85 && gc.b > 0.8, `milk in the glass (${glass.fill.toFixed(2)}, #${gc.getHexString()})`);
   use(c2.target); steps(1.5);
   pass &= check(Math.abs(c2.fill - 0.8) < 1e-6 && c2.contents.main === 'milk', `an empty cup: milk (${c2.fill.toFixed(2)})`);
+  const hot = c1.steamLevel, heat = c1.heat, splash = DRINKS.pour.cup.milk.add;
   use(c1.target); steps(1.5);
+  pass &= check(c1.heat < heat - CUP_STEAM.milk * splash / c1.fill && c1.steamLevel < hot, `the carton cools the coffee and reduces steam (${hot.toFixed(2)} → ${c1.steamLevel.toFixed(2)})`);
   const cc = c1.coffee.material.color;
   pass &= check(Math.abs(c1.fill - 0.85) < 1e-6 && c1.contents.has('coffee') && c1.contents.has('milk') && cc.r > coffee.r * 1.5 && cc.r < 0.8 && cc.r > cc.b * 1.5, `a splash in the coffee, light brown (${c1.fill.toFixed(2)}): #${coffee.getHexString()} → #${cc.getHexString()}`);
   use(c1.target); steps(1.5);
@@ -83,6 +86,15 @@ f.onload = async () => {
   let shown = true; for (let o = milk.model; o; o = o.parent) shown &&= o.visible;
   pass &= check(!milk.placed && milk.model.position.distanceTo(home) < 1e-4 && shown, 'F: the carton is back in the fridge, still there');
   toggleFurniture(true); step(1 / 60);
+  // #3132: the same splash, split over different numbers of frames, plus ordinary cooling.
+  const expected = 1 - CUP_STEAM.milk * splash / (0.7 + splash) - DRINKS.secs / CUP_STEAM.seconds;
+  for (const fps of [15, 30, 60, 120]) {
+    c1.setFill(0); c1.update(0);
+    c1.setFill(0.7); c1.update(0);
+    c1.contents.pour('milk', splash);
+    for (let i = 0; i < fps * DRINKS.secs; i++) c1.update(1 / fps);
+    pass &= check(Math.abs(c1.heat - expected) < 1e-8, `milk at ${fps} fps: heat ${c1.heat.toFixed(6)}, expected ${expected.toFixed(6)}`);
+  }
   out.textContent = `${pass ? 'ALL PASS' : 'SOME FAILED'}\n${lines.join('\n')}`;
 };
 </script>

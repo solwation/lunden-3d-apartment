@@ -1673,9 +1673,9 @@ reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.c
   colours baked with `Contents.color`'s formula (sRGB mix weighted by amount x `tint`, milk as `withCoffee` with coffee in)
   over the milk's share, interpolated; a cup of only milk gets `DRINKS.milk.color`.
 - **Heat and steam.** `TickCoffeeEffects` follows the web's milk term: milk in cools the coffee by `CUP_STEAM.milk` x its
-  share of the fill, and the steam is weaker by the coffee's share (`steamLevel`). Unreal's instant pour makes the term
-  fire; the web's per-frame threshold misses a 1 s splash at 60 fps (#3132). The heat is not saved, so a restored cup
-  heats again and its milk cools it again (close to where it was).
+  share of the fill, and the steam is weaker by the coffee's share (`steamLevel`). The web now uses the final fill
+  throughout the pour, so a splash cools as much as Unreal's instant pour (#3132). Unreal does not save heat, so
+  a restored cup heats again and its milk cools it again (close to where it was).
 - **Save.** `KitchenValues` keeps `l1007.coffee.milk.<i>` beside `l1007.coffee.cup.<i>` (missing = no milk).
 - **Not ported:** shared cups (#2775; their contents `d` will carry the milk), whisky in coffee (#169), the overflow
   splash on a full cup.
