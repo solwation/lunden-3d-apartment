@@ -11,9 +11,9 @@ export function rawEgg() {
 export function eggCarton() {
   const object = new THREE.Group(), eggs = [], lid = new THREE.Group(), C = EGG.carton;
   const tray = new THREE.Mesh(new THREE.BoxGeometry(C.w, .022, C.d), carton); tray.position.y = .011; object.add(tray);
-  for (let i = 0; i < 6; i++) { const e = rawEgg().object; e.position.set((i % 3 - 1) * .046, .01, (Math.floor(i / 3) - .5) * .049); object.add(e); eggs.push(e); }
+  for (let i = 0; i < 6; i++) { const e = rawEgg().object; e.position.set((i % 3 - 1) * .046, .01, (Math.floor(i / 3) - .5) * .049); e.userData.cartonEgg = i; object.add(e); eggs.push(e); } // (cartonEgg, cartonLid: the Unreal export's carton parts, #2874)
   const top = new THREE.Mesh(new THREE.BoxGeometry(C.w, .012, C.d), carton); top.position.set(0, 0, C.d / 2); lid.add(top);
-  lid.position.set(0, C.h, -C.d / 2); object.add(lid);
+  lid.position.set(0, C.h, -C.d / 2); lid.userData.cartonLid = true; object.add(lid);
   return { object, show(item) { lid.rotation.x = item.pkg === 'closed' ? 0 : -1.5; eggs.forEach((e, i) => { e.visible = i < item.amount; }); } };
 }
 export function friedEgg() {

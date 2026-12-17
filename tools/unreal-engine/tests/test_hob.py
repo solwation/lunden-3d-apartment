@@ -214,15 +214,31 @@ def run():
                 result.setdefault("drawerBoxesOff", []).append(box.get_actor_label())
         yield from use(worktop, 430)
         check("the carton is put down on the worktop", held() is None and not hob("RawOut"))
+
+        def eggs_shown():  # #2874: the carton's eggs whose parts all show
+            parts, of = hob("CartonEggParts"), hob("CartonEggOf")
+            return len({of[i] for i in range(len(parts))} - {of[i] for i, p in enumerate(parts) if p.get_editor_property("hidden")})
+
+        def lid_top():
+            return max(p.get_actor_bounds(False)[0].z for p in hob("CartonLid").get_attached_actors())
+
+        shut_top = lid_top()
+        check("the carton stands shut with its six eggs (#2874)", not hob("CartonOpen") and eggs_shown() == 6
+              and len(hob("CartonEggParts")) >= 6, shown=eggs_shown(), parts=len(hob("CartonEggParts")))
         yield from use(carton_box.get_actor_location(), 430)
-        check("E on the carton out of the fridge gives one raw egg", held() == hob("RawEgg") and hob("RawOut") and hob("EggsTaken") == 1)
+        check("E on the shut carton opens its lid with a click (#2874)", hob("CartonOpen") and held() is None
+              and not hob("RawOut") and hob("Clicks") == 2 and lid_top() > shut_top + 3, top=lid_top(), shut=shut_top)
+        yield from use(carton_box.get_actor_location(), 430)
+        check("E on the open carton gives one raw egg", held() == hob("RawEgg") and hob("RawOut") and hob("EggsTaken") == 1)
+        check("the carton shows one egg fewer (#2874)", eggs_shown() == 5, shown=eggs_shown())
+        yield from picture("carton-open")
         # wrong choice: crack with the pan off the hob is refused (the pan is on the hob now, so check busy/dirty later)
         yield from use(hob("PanBox").get_actor_location())
         # #2874: the crack takes EGG.crack s (0.65) with the egg still in the hand, then a click at the pan
         check("the crack takes its time with the egg in the hand", held() == hob("RawEgg") and hob("EggState") == 0
               and hob("Action") == 1, t=hob("ActionT"))
         yield from seconds(spec["eggs"]["crackSeconds"] - 0.25)
-        check("the crack clicks at the pan", hob("Clicks") == 2, clicks=hob("Clicks"))
+        check("the crack clicks at the pan", hob("Clicks") == 3, clicks=hob("Clicks"))
         check("the raw egg is cracked into the pan on the hob", held() is None and hob("EggState") == 1 and not hob("RawOut")
               and hob("Dirty") and hob("Cook") < 1)
         yield from look_at_hob()
@@ -260,16 +276,18 @@ def run():
         yield from stop()
         save = u.GameplayStatics.load_game_from_slot(save_isolation.SLOT, 0)
         values = save.get_editor_property("KitchenValues")
-        saved = {k: values.get("l1007.hob." + k) for k in ("HobOn", "EggState", "Cook", "Dirty", "EggsTaken", "RawOut")}
+        saved = {k: values.get("l1007.hob." + k) for k in ("HobOn", "EggState", "Cook", "Dirty", "EggsTaken", "RawOut", "CartonOpen")}
         check("the hob, the egg and the carton were written to the profile",
               saved["HobOn"] == 1 and saved["EggState"] == 1 and saved["Dirty"] == 1 and saved["EggsTaken"] == 2
-              and saved["RawOut"] == 1 and abs(saved["Cook"] - before["cook"]) < 0.5, saved=saved)
+              and saved["RawOut"] == 1 and saved["CartonOpen"] == 1 and abs(saved["Cook"] - before["cook"]) < 0.5, saved=saved)
         yield from play()
         u.MaterialLibrary.set_scalar_parameter_value(state["game"], weather, "PowerAvailable", 1)
         pan = hob("Pan")
         check("after a restart the pan is on the hob, the hob on and the egg in the pan",
               hob("HobOn") and hob("EggState") == 1 and (pan.get_actor_location() - before["pan"]).length() < 1
               and hob("Egg").get_attach_parent_actor() == pan and hob("Dirty"), cook=hob("Cook"))
+        check("after a restart the carton is open with four eggs (#2874)", hob("CartonOpen") and eggs_shown() == 4,
+              shown=eggs_shown())
         yield from seconds(spec["eggs"]["seconds"] - hob("Cook") + 0.6)
         check("the egg is fried", hob("Cook") >= spec["eggs"]["seconds"])
         yield from look_at_hob()

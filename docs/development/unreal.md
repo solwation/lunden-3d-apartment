@@ -1511,8 +1511,12 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   opens a shut drawer first and keeps it riding with the drawer. The raw egg and the fried egg are carry items. None of
   the three goes into a pocket, unlike on the web.
 - **The egg carton.** In the fridge, E takes the carton, as on the web. Put down outside the fridge, E with an empty hand
-  takes one egg. The web opens the carton first, but Unreal treats a carton outside the fridge as open. Only one raw egg
-  can be out at a time. Six eggs, then "Äggkartongen är tom".
+  opens a shut carton with a click (#2874: the web's `open`, which its menu offers; Unreal has the one E), and on an
+  open carton takes one egg. Only one raw egg can be out at a time. Six eggs, then "Äggkartongen är tom". The carton
+  shows what is left (`src/eggmodels.js` `show`): the export's `interaction.hob.cartonParts` names its six egg nodes and
+  its lid (marked `cartonEgg` / `cartonLid` in the web model), `UpdateHob` hides egg *i* once *i* ≥ `EggCount −
+  EggsTaken` and turns the lid by `lidOpen` (1.5 rad, Unreal's −roll) while `CartonOpen`, which is saved as
+  `l1007.hob.CartonOpen`. There is no close in Unreal (the web closes it from its menu).
 - **Root actors stay hidden.** The pan's and eggs' roots are TargetPoints. A shown TargetPoint draws its marker, and the
   hand's take shows a root with everything attached to it. `UpdateHob` hides the three roots and their E boxes (TriggerBoxes, which draw an icon when shown) every frame and shows and
   hides only their parts (#2906).
@@ -1546,7 +1550,7 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   and back over `LIFE.eat.seconds` (0.5 s, read from `src/config.js`); `BiteEgg` takes the bite half-way with the chew,
   and the last bite sends it home at once. Letting go of the thing stops the action. `test_hob` checks the counts
   (`Clicks`, `Sizzles`, `Chews`), the hum's voice, `GlowK` and the timings.
-- **Not ported** (#2874): the carton's lid and egg count, serving on a plate or bread, other food in the pan and F.
+- **Not ported** (#2874): serving on a plate or bread, other food in the pan and F (Unreal has no F reset yet).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
   sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on
   the same badge line too. The drinks show theirs on their own hint line (`WBP_LundenDrinksHint`, #2915).

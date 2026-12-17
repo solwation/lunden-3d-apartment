@@ -1224,6 +1224,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const fuseCabinet = wanted.includes('l1007') ? world.lids.find((lid) => lid.fuse) : null;
   if (fuseCabinet) interactionNodes.set(fuseCabinet.fuse.leds, null);
   const apartmentIds = new Set(['l1007', 'hus-l'].flatMap(zone => (byZone.get(zone) ?? []).map(a => a.id)));
+  // #2874: the egg carton's six eggs and its lid (src/eggmodels.js marks them): Unreal hides the eggs taken and opens the lid
+  const cartonParts = [];
+  loose.stored?.find((s) => s.type === 'eggCarton')?.holdable.model.traverse((o) => {
+    if (o.userData.cartonEgg !== undefined || o.userData.cartonLid) { cartonParts.push(o); interactionNodes.set(o, null); }
+  });
   const noteInteractionNode = (o, id, atomId) => {
     if (!apartmentIds.has(atomId)) return;
     if (interactionNodes.has(o)) interactionNodes.set(o, id);
@@ -1624,6 +1629,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       fridgeSlots, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root: hobExport.root, zone: HOB_ZONE, triangles: hobExport.triangles, what: 'L1007 hob glow, frying pan and eggs' });
     measurements.interaction.hob = hobExport.rows;
+    const cartonEggs = cartonParts.filter((o) => o.userData.cartonEgg !== undefined).sort((a, b) => a.userData.cartonEgg - b.userData.cartonEgg);
+    const cartonLid = cartonParts.find((o) => o.userData.cartonLid);
+    measurements.interaction.hob.cartonParts = { eggs: cartonEggs.map((o) => interactionNodes.get(o)), lid: interactionNodes.get(cartonLid),
+      lidOpen: 1.5 }; // (src/eggmodels.js show: lid.rotation.x = -1.5 when the carton is open)
+    if (cartonEggs.length !== 6 || !cartonLid || [...measurements.interaction.hob.cartonParts.eggs, measurements.interaction.hob.cartonParts.lid].some((id) => !id))
+      throw Error('The egg carton lost its six eggs or its lid: update export-scene.js cartonParts (#2874)');
     // #2641: the milk carton in the fridge and the milk in the drinking glasses (export-drinks.js), on its own seeded random
     const fridgeLid = world.lids.find((l) => l.kind === 'fridge' && !l.freezer), fridgeDoor = interactionNodes.get(fridgeLid?.door);
     const glasses = (loose.stored ?? []).filter((s) => s.type === 'glass').map((s) => ({ id: s.id, model: s.holdable.model }));

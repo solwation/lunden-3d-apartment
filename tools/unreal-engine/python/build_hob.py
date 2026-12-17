@@ -12,6 +12,7 @@ Build before build_hand.py.
 """
 
 import hashlib
+import math
 import json
 from pathlib import Path
 import sys
@@ -79,9 +80,10 @@ def linear(hex_):
         return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
     return u.LinearColor(*(channel(int(hex_[i:i + 2], 16)) for i in (0, 2, 4)), 1.0)
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
-         "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL}
+         "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL, "CartonOpen": pp.BOOL}
 # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down). #2847: FishTaken counts the fish fingers
-# out of the pack (src/fishfingers.js FishPack left = FISH.n − FishTaken), FishOut: the one finger is out of it.
+# out of the pack (src/fishfingers.js FishPack left = FISH.n − FishTaken), FishOut: the one finger is out of it. #2874: CartonOpen
+# is the egg carton's pkg (closed / open, src/life.js open).
 REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBox", "Egg", "EggBox", "TapBox", "Carton",
         "CartonBox", "Drawer", "Fish", "FishBox", "PackBox")
 VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts", "FishParts")}, **STATE,
@@ -103,7 +105,10 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "GlowK": pp.REAL, "GlowColor": COLOR,
              "GlowMat": pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
              "Action": pp.INT, "ActionT": pp.REAL, "ActionBase": pp.VEC, "Bit": pp.BOOL, "CrackSeconds": pp.REAL,
-             "EatSeconds": pp.REAL}
+             "EatSeconds": pp.REAL,
+             # #2874: the egg carton's eggs (every part of each, with its index) and its lid (src/eggmodels.js eggCarton show)
+             "CartonEggTags": pp.array(pp.NAME), "CartonLidTag": pp.NAME, "CartonEggParts": pp.array(ACTOR),
+             "CartonEggOf": pp.array(pp.INT), "CartonLid": ACTOR, "LidClosed": pp.ROT, "LidOpenDeg": pp.REAL}
 FUNCTIONS = ("Say", "FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges",
              "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound")
@@ -151,6 +156,23 @@ def find_fixtures(bp):
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeLeds"), NewItem=made)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("FridgeLedDoors"), NewItem=door)
     g.exec = done
+    # #2874: the carton's eggs, each with every part under it, and its lid at its closed pose
+    tag, index, done = g.loop(g.get("CartonEggTags"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+    part, _, _ = g.loop(g.pure("Actor:GetAttachedActors", target=g.item(found, 0), result="OutActors", bResetArray=True,
+                               bRecursivelyIncludeAttachedActors=True))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("CartonEggParts"), NewItem=part)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("CartonEggOf"), NewItem=index)
+    g.exec = done
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=g.get("CartonLidTag"))
+    skip = g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+    g.set("CartonLid", g.item(found, 0))
+    relative = g.node_of("KismetMathLibrary:BreakTransform",
+                         InTransform=g.pure("SceneComponent:GetRelativeTransform",
+                                            target=g.pure("Actor:K2_GetRootComponent", target=g.get("CartonLid"))))
+    g.set("LidClosed", pp.out(relative, "Rotation"))
+    join(g, g.exec, skip)
     # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
     g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
                                 Location=g.get("PanHomeWorld")))
@@ -383,6 +405,17 @@ def update(bp, me):
     lying = both(g, g.get("RawOut"),
                  g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("RawEgg")), B=camera(g)))
     g.run("Actor:SetActorEnableCollision", target=g.get("RawEggBox"), bNewActorEnableCollision=lying)
+    # #2874: the carton shows the eggs still in it (src/eggmodels.js: egg i while i < amount) and its lid open or shut
+    left = g.op("Subtract_IntInt", A=g.get("EggCount"), B=g.get("EggsTaken"))
+    part, index, done = g.loop(g.get("CartonEggParts"))
+    hidden(g, part, g.op("GreaterEqual_IntInt", A=g.item(g.get("CartonEggOf"), index), B=left))
+    g.exec = done
+    lid = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("CartonLid")))
+    opened = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=g.get("LidOpenDeg"), Pitch=0, Yaw=0), B=g.get("LidClosed"))
+    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("CartonLid"),
+          NewRelativeRotation=g.op("SelectRotator", A=opened, B=g.get("LidClosed"), bPickA=g.get("CartonOpen")),
+          bSweep=False, bTeleport=True)
+    join(g, g.exec, lid)
     # #2847: the fish finger likewise, out of the pack only
     part, _, done = g.loop(g.get("FishParts"))
     hidden(g, part, g.op("Not_PreBool", A=g.get("FishOut")))
@@ -580,8 +613,9 @@ def use(bp, me, tap_class):
     g.ret(Used=False, GrabOverride=g.get("EggBox"))
     g = g.fork(e, y)
     y += 300
-    # 6. an empty hand on the egg carton out of the fridge: one egg into the hand (src/cooking.js dispense; the web opens the
-    #    carton first, Unreal treats a carton put down outside the fridge as open)
+    # 6. an empty hand on the egg carton out of the fridge: a shut carton opens (#2874: src/life.js open, a click), an open one
+    #    gives one egg into the hand (src/cooking.js dispense). (The web's E takes a shut carton and opens it from the menu;
+    #    Unreal has the one E, so E opens it where it stands.)
     spot = g.pure("Actor:K2_GetActorLocation", target=g.get("Carton"))
     sx = g.node_of("KismetMathLibrary:BreakVector", InVec=spot)
     lo = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("FridgeMin"))
@@ -589,6 +623,7 @@ def use(bp, me, tap_class):
     in_fridge = both(g, *[g.op("InRange_FloatFloat", Value=pp.out(sx, k), Min=pp.out(lo, k), Max=pp.out(hi, k), InclusiveMin=True,
                                 InclusiveMax=True) for k in "XYZ"])
     f = g.branch(both(g, g.op("Not_PreBool", A=has), same(g, hit, g.get("CartonBox")), g.op("Not_PreBool", A=in_fridge)))
+    shut = g.branch(g.get("CartonOpen"))
     out = g.branch(g.op("Not_PreBool", A=g.get("RawOut")))
     empty = g.branch(g.op("Less_IntInt", A=g.get("EggsTaken"), B=g.get("EggCount")))
     g.set("EggsTaken", g.op("Add_IntInt", A=g.get("EggsTaken"), B=1))
@@ -599,7 +634,13 @@ def use(bp, me, tap_class):
     g.ret(Used=False, GrabOverride=g.get("RawEggBox"))
     refuse(g.fork(empty, y + 150), "Äggkartongen är tom")
     refuse(g.fork(out, y + 300), "Stek ägget du har tagit först")
-    y += 500
+    h = g.fork(shut, y + 450)
+    h.set("CartonOpen", True)
+    h.set("Clicks", h.op("Add_IntInt", A=h.get("Clicks"), B=1))
+    h.run("GameplayStatics:PlaySoundAtLocation", Sound=h.get("ClickSound"), Location=spot)
+    h.run(me + ":SaveHob")
+    h.ret(Used=True)
+    y += 650
     g = g.fork(f, y)
     # 6b. #2847: the fish finger in the hand, aimed at its pack: back in (src/fishfingers.js press → putIn); the hand lets it go
     #     home, where it waits hidden in the pack
@@ -850,6 +891,8 @@ def build_level(cls, spec, tap):
         **sounds, "HumFadeIn": hob_audio.HUM_FADE_IN, "HumFadeOut": hob_audio.HUM_FADE_OUT,
         "SizzleEvery": hob_audio.SIZZLE_EVERY, "ChewK": hob_audio.CHEW_K, "CrackSeconds": float(spec["eggs"]["crackSeconds"]),
         "EatSeconds": float(spec["eatSeconds"]),
+        "CartonEggTags": [u.Name(t) for t in spec["cartonParts"]["eggs"]], "CartonLidTag": u.Name(spec["cartonParts"]["lid"]),
+        "LidOpenDeg": -math.degrees(float(spec["cartonParts"]["lidOpen"])),  # (the web's −x turn is Unreal's −roll)
         "LedKey": "bas_" + spec["alarm"]["led"][1] + "_", "LedOn": linear(spec["alarm"]["led"][0]), "LedOff": linear(spec["alarm"]["led"][1]),
     }
     for name, value in values.items():
