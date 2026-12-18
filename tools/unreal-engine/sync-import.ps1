@@ -20,6 +20,8 @@
   and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts. #2794: no
   step starts with less than LUNDEN_MIN_FREE_GB (default 6) free on the project's drive (a warning below
   LUNDEN_WARN_FREE_GB, default 15), and a step whose log reports a full disk stops the sync, listing the assets it saved.
+  #3187: clears the Windows read-only attribute of untracked files under Content/Lunden/Generated first (the builders
+  delete their generated packages before building them again), naming each file.
   #2795: stops before the first Unreal step when tracked Unreal assets are still Git LFS pointers (a clone without
   `git config lfs.fetchexclude " "`; `git lfs pull` then skips unreal/** silently), listing them with the fix.
   A builder that writes a versioned asset (for example BP_LundenSky when the lamps changed) leaves the Git worktree
@@ -205,6 +207,9 @@ $pointers = Test-LfsCheckout $root
 if ($pointers) {
     if ($DryRun) { Write-Host "DRY-RUN [lfs] would stop: $pointers" -ForegroundColor Yellow } else { Fail 'lfs' $pointers }
 }
+# #3187: a read-only generated file stops the builder that deletes it before building it again; clear the attribute
+try { $readOnly = @(Clear-GeneratedReadOnly $root -DryRun:$DryRun) } catch { Fail 'read-only' $_.Exception.Message }
+foreach ($f in $readOnly) { Write-Host "[read-only] $(if ($DryRun) { 'would clear' } else { 'cleared' }) the read-only attribute of $f" -ForegroundColor Yellow }
 $env:LUNDEN_SKIP_LFS_CHECK = '1' # (checked once here; each step's run-python.ps1 would otherwise list the files again)
 
 $build = {

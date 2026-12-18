@@ -510,6 +510,14 @@ editor that writes a disk-full line after saving an asset.
 when a step fails. Git LFS locks still apply when committing the resulting changes. Use separate checkouts
 for simultaneous imports.
 
+#3187: Generated packages (`Content/Lunden/Generated`) are never versioned, and the builders delete them before
+building them again. `EditorAssetLibrary.delete_asset` fails on a file with the Windows read-only attribute, so
+`sync-import.ps1` clears that attribute on every untracked file there before the first Unreal step and names each file
+(`[read-only] cleared …`). The cause of such attributes was not found: Git LFS 3.8.1's post-checkout and post-merge hooks
+set it only on tracked lockable files (checked with ignored and untracked `*.umap` files). `build_interaction.py`
+also clears it on its own levels and classes, and removes a leftover package file the asset registry cannot read
+(a partial save of an aborted run), which otherwise makes `save_map` fail on that path.
+
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
 a Python script raises or cannot be loaded, and 255 when an Automation Test fails. A builder that recreates a Blueprint's

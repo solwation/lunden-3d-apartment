@@ -41,7 +41,9 @@ and the door's Apply calls the listener (LUNDEN_INTERACTION_CHECK_OK).
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
+import stat
 import sys
 
 import unreal as u
@@ -618,6 +620,26 @@ def build_class(listener):
 
 # ----------------------------------------------------------------------------------------------------- level ----
 
+def drop_generated(package):
+    """#3187: delete a generated (unversioned) package before it is built again. delete_asset fails on a file with the
+    Windows read-only attribute, so that is cleared first. A leftover file the asset registry cannot read (a partial save
+    from an aborted step) is not an asset to delete_asset, yet makes save_map fail on its path, and delete_asset can leave
+    a deleted map's file behind: such files are removed too."""
+    if not package.startswith("/Game/Lunden/Generated/"):
+        raise RuntimeError("Not a generated package: " + package)
+    files = [PROJECT / "Content" / (package[len("/Game/"):] + ext) for ext in (".umap", ".uasset")]
+    for file in files:
+        if file.is_file() and not os.access(file, os.W_OK):
+            file.chmod(stat.S_IREAD | stat.S_IWRITE)
+            u.log(f"LUNDEN_INTERACTION cleared the read-only attribute of {file.name}")
+    if ASSETS.does_asset_exist(package) and not ASSETS.delete_asset(package):
+        raise RuntimeError("Could not delete the previous " + package)
+    for file in files:
+        if file.is_file():
+            file.unlink()
+            u.log(f"LUNDEN_INTERACTION removed the leftover file {file.name}")
+
+
 def yaw(degrees):
     return u.Rotator(roll=0, pitch=0, yaw=degrees)
 
@@ -944,6 +966,7 @@ def build_level(cls, m, listener):
     piles = imported_water_meshes(RUG_PILE_ZONE, {node for r in rugs if r.get("pile") for node in
                                                   [r["pile"]["shag"]] + ([r["pile"]["tall"]["node"]] if r["pile"].get("tall") else [])},
                                   levels, actors)
+    drop_generated(TARGET)  # (main dropped it already; a leftover from an aborted step must not block the copy, #3187)
     world = levels.load_map(SOURCE)
     if not world or not levels.save_map(world, TARGET):
         raise RuntimeError("Could not copy " + SOURCE + " to " + TARGET)
@@ -1076,8 +1099,7 @@ def build_entrances(cls, m, controller, lift_class=None):
         rows = [d for d in m["doors"] if d["zone"] == zone]
         if not rows:
             continue
-        if ASSETS.does_asset_exist(target) and not ASSETS.delete_asset(target):
-            raise RuntimeError("Could not delete the previous " + target)
+        drop_generated(target)
         world = levels.load_map(source)
         if not world or not levels.save_map(world, target):
             raise RuntimeError(f"Could not copy {source} to {target} (import_world.py --zones {zone} first)")
@@ -1210,8 +1232,7 @@ def main(argv):
     # Its old OpenDoor/CloseDoor call sites would otherwise be compiled while those events are being rebuilt.
     generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH, lift_control.PATH, home_keep.PATH)
     for package in generated:
-        if ASSETS.does_asset_exist(package) and not ASSETS.delete_asset(package):
-            raise RuntimeError("Could not delete the previous " + package)
+        drop_generated(package)
     listener = build_listener()
     cls = build_class(listener)
     build_level(cls, m, listener.generated_class())

@@ -463,6 +463,32 @@ function Test-LfsCheckout([string]$RepoRoot) {
 	"$($r.Pointers.Count) Unreal asset(s) in $RepoRoot are still Git LFS pointers, not the assets: $why.`n$shown$more`nFix, in this checkout: $script:LfsFixCommand"
 }
 
+function Clear-GeneratedReadOnly([string]$RepoRoot, [switch]$DryRun) {
+    <# #3187: the builders delete their generated packages (unreal/Lunden/Content/Lunden/Generated, unversioned) before
+       building them again, and EditorAssetLibrary.delete_asset fails on a file with the Windows read-only attribute.
+       Clears that attribute on every untracked file there and returns their paths (relative to the repository). A
+       versioned file keeps it (Git LFS sets it on lockable packages without their lock). Throws naming the file when
+       the attribute cannot be cleared. #>
+    $dir = Join-Path $RepoRoot 'unreal\Lunden\Content\Lunden\Generated'
+    if (-not (Test-Path -LiteralPath $dir)) { return @() }
+    $readOnly = @([IO.Directory]::EnumerateFiles($dir, '*', [IO.SearchOption]::AllDirectories) |
+        Where-Object { ([IO.File]::GetAttributes($_) -band [IO.FileAttributes]::ReadOnly) })
+    if (-not $readOnly.Count) { return @() }
+    $base = [IO.Path]::GetFullPath($RepoRoot).TrimEnd('\') + '\'
+    $relative = @($readOnly | ForEach-Object { $_.Substring($base.Length).Replace('\', '/') })
+    $tracked = @(& git -C $RepoRoot -c core.quotepath=false ls-files -- 'unreal/Lunden/Content/Lunden/Generated')
+    $cleared = New-Object Collections.Generic.List[string]
+    for ($i = 0; $i -lt $readOnly.Count; $i++) {
+        if ($tracked -contains $relative[$i]) { continue }
+        if (-not $DryRun) {
+            try { (New-Object IO.FileInfo $readOnly[$i]).IsReadOnly = $false }
+            catch { throw "$($relative[$i]) is read-only and the attribute could not be cleared ($($_.Exception.Message)): clear it (attrib -R) or delete the file, then run again" }
+        }
+        $cleared.Add($relative[$i])
+    }
+    @($cleared)
+}
+
 function Invoke-WithWritableUnrealPackages([string]$RepoRoot, [scriptblock]$Build) {
     # Git LFS sets the local read-only bit on lockable packages. Restore that bit after
     # import, even if a builder fails; remote LFS locks are unaffected.
