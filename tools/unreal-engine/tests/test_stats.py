@@ -12,12 +12,15 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    room (an offline header) and the rest runs offline.
    #2876: moved into the flat's Entréplan (a teleport counts no metres), A walks forward with movement input: the steps
    are the metres over the walking stride (footsteps()), and the time in the flat grows while time outdoors does not.
+   The distance is read after the pawn has stopped (the metres count the last slide too).
    Moving to Övre plan and back counts two stair trips (a rest that glides over a level counts its trips too). A rest begun on the sofa counts `sat`, on a bed's lie spot
    `lay`, on a playground swing nothing. The window "Statistik" from the pause menu shows the rows (Steg with its
    metres, Trappturer, Tid i lägenheten, Satt ner, Lagt sig; no Tvättat händerna or Vardagsuppdrag klara at zero)
    and "0 av 40 medaljer".
 2. Byt spelare → B (the map restarts as B): B starts at zero, a tap counts in taps; B's doors stand at 499 (seeded
    through Bump) and one real door opening reaches 500 = Dörrvakt level 1 with today's day; the window shows it.
+   #2876: Mackor and Diskat för hand at 0, no Soppåsar utburna; BP_LundenDishwasher.Finish counts dishwasher, a cheese
+   sandwich's last bite sandwiches (a butter-only one nothing), and the rows show the subs and bags in the web's order.
 3. Byt spelare → A: A's counters are what A did (doors 2, lights 1, no taps), each player has its own slot file.
 4. #2877, with -LundenBoardsBridge=<dir> (the test plays the launcher there): RequestSync writes sync-<guid>.csv with A's
    id, name and board counters only; a result with higher levels (and an unknown medal) raises A's levels and days, a
@@ -298,8 +301,8 @@ def run():
         for _ in range(150):
             pawn.add_movement_input(u.Vector(1, 0, 0), 1.0)
             yield
-        walked = pawn.get_actor_location().x / 100 - HALL[0]
         yield from wait(20)
+        walked = pawn.get_actor_location().x / 100 - HALL[0]  # after it has stopped (the metres count the last slide too)
         pending = stats.get_editor_property("PendingMetres")
         c2 = yield from flush()
         metres = c2.get("metres", 0) - c1.get("metres", 0) + pending
@@ -308,6 +311,7 @@ def run():
         check("walking counts metres", abs(metres - walked) < 0.2 and metres > 0.8, walk=result["walk"])
         check("a step every stride", abs(steps - metres // STRIDE_WALK) <= 1 and steps >= 1, walk=result["walk"])
         check("time in the flat", c2.get("seconds", 0) >= int(time.monotonic() - start) - 1, walk=result["walk"])
+        yield from wait(20)
         yield from place(*UPPER, 3.25)
         yield from place(*HALL, 0)
         c3 = yield from flush()
@@ -406,6 +410,34 @@ def run():
         result["B"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
         check("B's window", count == "1 av 40 medaljer" and medals.startswith(f"Dörrvakt  ·  Nivå 1  ·  {today}")
               and "500 / 1 250 dörrar öppnade" in medals and "Kranar påslagna   1" in rows, medals=medals[:200], rows=rows)
+        check("#2876: B's household rows at zero", "Mackor   0\n" in rows and "Diskat för hand   0\n" in rows
+              and "Soppåsar utburna" not in rows and "gurkskivor" not in rows and "diskmaskinen" not in rows, rows=rows)
+        w.remove_from_parent()
+        # #2876: a finished dishwasher programme (DishProgramme.finish) and an eaten-up sandwich with cheese on it
+        # (cooking.js eat) count through their own Blueprints; a bag out and cucumber slices are counted in test_waste
+        # and test_sandwich, here only their rows
+        washer = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Dishwasher/BP_LundenDishwasher.BP_LundenDishwasher_C"))
+        washer.call_method("Finish")
+        sandwich = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenSandwich.BP_LundenSandwich_C"))
+        for key, value in (("Exists", True), ("InHand", True), ("Bites", 1), ("CheeseN", 1), ("CucN", 0), ("HasButter", True)):
+            sandwich.set_editor_property(key, value)
+        sandwich.call_method("Bite")
+        for key, value in (("Exists", True), ("InHand", True), ("Bites", 1), ("CheeseN", 0)):  # butter only: no sandwich
+            sandwich.set_editor_property(key, value)
+        sandwich.call_method("Bite")
+        yield from wait(3)
+        stats.call_method("Bump", ("rubbishOut", 1))
+        stats.call_method("Bump", ("cucumberSlices", 3))
+        stats.call_method("Bump", ("washed", 2))
+        c, _, _ = counters(stats)
+        check("#2876: the dishwasher and the sandwich count", (c.get("dishwasher"), c.get("sandwiches")) == (1, 1), counters=c)
+        w = yield from window(game, pc, STATS, "Stats")
+        rows = text(w, "Rows")
+        result["B"]["household"] = rows
+        check("#2876: B's household rows", "Mackor   1  ·  3 gurkskivor\n" in rows
+              and "Diskat för hand   2  ·  1 omgångar i diskmaskinen\n" in rows and "Soppåsar utburna   1\n" in rows
+              and rows.index("Kylskåpet öppnat") < rows.index("Mackor") < rows.index("Diskat för hand")
+              < rows.index("Soppåsar utburna") < rows.index("Lampor tända"), rows=rows)
         yield from picture(game, "stats-b.png")
         w.remove_from_parent()
 

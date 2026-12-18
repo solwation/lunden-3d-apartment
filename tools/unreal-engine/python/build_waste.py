@@ -34,6 +34,7 @@ import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+from build_stats import count_function  # noqa: E402  #2876
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenWaste"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_waste"
@@ -59,7 +60,7 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              "TextDropInfo": pp.STRING, "TextBagOut": pp.STRING, "LastRefusal": pp.STRING, "Profile": pp.STRING,
              "Loaded": pp.BOOL, "Throws": pp.INT, "LastThrown": ACTOR, "Ties": pp.INT, "NewBags": pp.INT, "RubbishOut": pp.INT,
              "Bin": pp.INT, "Kind": pp.INT, "Found": pp.INT}
-FUNCTIONS = ("Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste")
+FUNCTIONS = ("CountStat", "Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste")
 
 
 def merge(g, pins, y):
@@ -93,6 +94,7 @@ def refuse(g, me, text):
 
 
 def build_functions(bp, me, spec):
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
     # Refuse(Text): the web's blocked row (its prompt text) on the badge line (#2874), kept for tests
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
@@ -266,6 +268,7 @@ def build_functions(bp, me, spec):
     put(d, "BagParts", part(d, d.get("Kind"), j), 0.0)
     d = d.fork(done, 2700)
     d.set("RubbishOut", d.op("Add_IntInt", A=d.get("RubbishOut"), B=1))
+    d.run(me + "CountStat", Key="rubbishOut", Amount=1)  # waste.js dropBag: life.bump('rubbishOut', 1) (#2876)
     d.run(me + "SaveWaste")
     d.ret(Used=True, Gone=True)
     refuse(d.fork(not_bag, 2900), me, d.get("TextOnlyBags"))

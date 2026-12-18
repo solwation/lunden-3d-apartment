@@ -39,6 +39,7 @@ import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874
 from build_coffee import visibility_pick  # noqa: E402
 from build_clubhouse import material  # noqa: E402
+from build_stats import count_function  # noqa: E402  #2876
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenSandwich"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_sandwich"
@@ -75,7 +76,7 @@ VARIABLES = {
     "Slices": pp.INT, "Spreads": pp.INT, "Dabs": pp.INT, "Toppings": pp.INT, "BitesTaken": pp.INT, "Eaten": pp.INT,
     "Crumbs": pp.INT, "HandAt": pp.VEC,
 }
-FUNCTIONS = ("Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "Click")
+FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
          "noBread", "one")
 
@@ -118,6 +119,7 @@ def refuse(g, me, name, y):
 
 
 def build_functions(bp, me):
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
     # Refuse(Text): the web's blocked action (its prompt text) on the badge line (#2874), kept for tests and logged
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
@@ -265,6 +267,10 @@ def build_functions(bp, me):
     g.set("InHand", False)
     inc(g, "Eaten")
     plain = g.branch(something)
+    # cooking.js eat: a sandwich with more than butter on it (cheese or cucumber), eaten up, counts
+    # life.bump('sandwiches', 1) (#2876)
+    topped = g.op("Greater_IntInt", A=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN")), B=0)
+    g.run(me + "CountStat", Key="sandwiches", Amount=g.op("SelectInt", A=1, B=0, bPickA=topped))
     g.run(me + "Goal", Goal="eat")
     g = merge(g, [g.exec, plain, whole], 600)
     g.run(me + "Place")
@@ -355,6 +361,8 @@ def build_functions(bp, me):
         h.set(amount, h.op("FMax", A=0.0, B=h.op("Subtract_DoubleDouble", A=h.get(amount), B=h.get(step))))
         inc(h, count)
         inc(h, stat)
+        if food == "CucumberId":  # cooking.js cut: life.bump(cut.stat, made.length), cucumberSlices (#2876)
+            h.run(me + "CountStat", Key="cucumberSlices", Amount=1)
         h.run(me + "Soil", Id=h.get(tool))
         h.run(me + "Show")
         h.run(me + "Goal", Goal="prep")

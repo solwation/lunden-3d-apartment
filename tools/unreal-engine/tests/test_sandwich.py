@@ -41,6 +41,13 @@ FLOOR = 1.4  # cm: L1007's ground floor (test_coffee.py)
 KEY = "l1007.sandwich."
 
 
+def stat_counters(world):
+    """#2876: the local player's statistics counters (BPC_LundenStats on the controller, its slot's Counters)."""
+    pc = u.GameplayStatics.get_player_controller(world, 0)
+    stats = next((x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+    return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()} if stats else {}
+
+
 def by_type(kind):
     if kind == "board":
         return next(i for i in ITEMS if i["id"].startswith("furn_life_boardRack_"))
@@ -270,6 +277,8 @@ def run():
         yield from take("knife")
         yield from click_at("cucumber", "the cucumber")
         yield from click_at("cucumber", "the cucumber again")
+        check("#2876: the statistics count two cucumber slices", stat_counters(st["world"]).get("cucumberSlices") == 2,
+              counters=stat_counters(st["world"]))
         check("the knife at the cucumber lays two slices on the bread, the knife dirty", sw("CucN") == 2
               and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and dirt("knife") == 2, refusal=sw("LastRefusal"))
         bread = sw("Bread").get_actor_location()
@@ -297,6 +306,8 @@ def run():
               and sw("BitesTaken") == c["bites"] and sw("Crumbs") >= crumbs0 + c["bites"] and "makeSandwich.eat" in goals()
               and "makeSandwich" in [str(x) for x in st["tasks"].call_method("LoadTasks").get_editor_property("Done")],
               crumbs=sw("Crumbs"), bites=sw("BitesTaken"))
+        check("#2876: the statistics count one sandwich", stat_counters(st["world"]).get("sandwiches") == 1,
+              counters=stat_counters(st["world"]))
         LEVELS.editor_request_end_play()
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
         yield from play()

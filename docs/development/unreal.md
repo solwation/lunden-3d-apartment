@@ -2077,10 +2077,11 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Contract.** `node tools/unreal-engine/stats-contract.mjs` writes `stats-contract.json` from the web: all 40 medals with
   counter, name, unit, secret flag and the counter value of each of the ten levels (`thresholdOf`, checked against
   `levelOf`), the ported stat rows (labels from `statRows` without the emoji, in the web's order, with `format`
-  `count` or `time`, `optional` when the web shows the row only above zero, and the steps' `sub` counter `metres`), the
+  `count` or `time`, `optional` when the web shows the row only above zero, and a `sub` counter after the value: the steps'
+  `metres`, and #2876's `cucumberSlices` and `dishwasher`, `optional` as the web shows them only above zero), the
   movement rules (#2876: `teleport`, `strideWalk`, `strideRun`, `levelSwitch`, `aloftMargin`) and the short Swedish
-  months. `--check` fails when `src/medalcatalog.js`, `src/stats.js` or the counting lines in `src/main.js` and
-  `src/player.js` changed.
+  months. `--check` fails when `src/medalcatalog.js`, `src/stats.js` or the counting lines in `src/main.js`,
+  `src/player.js`, `src/cooking.js`, `src/config.js`, `src/dishes.js`, `src/dishwasher.js` and `src/waste.js` changed.
 - **Counting.** `BPC_LundenStats` (controller row `Stats`) spawns `BP_LundenStatsListener`, a child of
   `BP_LundenInteractionListener` (#2312). On a real change to open it raises the counter in `CounterOf`, which the builder
   writes from `measurements.json` with the web's rules: a door that opens counts in `doors` (`useDoor`; the visited
@@ -2095,7 +2096,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   takes the pawn's feet (`BPC_LundenStepSurface.FeetLocation`) and the flat distance since the last tick. `Walk` is the
   web's `footsteps()`: on the ground (`IsMovingOnGround`) and at most `teleport` (0.5 m) in one tick, the metres grow and
   every `strideWalk` (0.62 m; `strideRun` 0.95 m when the pawn is faster than halfway between walking and running, an
-  *assumption* for `player.sprinting`) is a step. `Home` is `src/main.js` `lvl`: inside the flat's plan box and below
+  *assumption* for `player.sprinting`) is a step. The web's frame is at most 0.05 s (`Math.min(raw, 0.05)`), so its walk
+  never nears 0.5 m in one; Unreal moves the pawn through a whole long tick (a PIE or loading hitch), so `Walk(Delta)` also
+  counts a tick that moves no further than the pawn's own speed × Delta × `HITCH_SLACK` (1.5, an *assumption*). A
+  teleport has no speed of its own and still counts nothing (the flaky "walking counts metres" of #2876). `Home` is `src/main.js` `lvl`: inside the flat's plan box and below
   `unitTop - aloftMargin` the level is Övre plan from `levelSwitch` (1.6 m) over Entréplan's floor, else -1; a change
   between the flat's two levels counts `stairs`, and the time in the flat counts `seconds` (the menu pauses the game,
   as the web's `active()` stops the clock). `Watch` counts `lay` when `BPC_LundenRest.Spot` turns to a lie spot and
@@ -2103,6 +2107,14 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `SwingSeats`). Steps, whole metres and whole seconds are written by `Flush()` every 2 s, as the web saves every 2 s.
   The rows show "Steg   N  ·  M m", "Trappturer", "Tid i lägenheten" in `fmtTime` ("m:ss", "h h m min"), "Satt ner",
   "Lagt sig", and "Tvättat händerna" (`handwash`, #2653) and "Vardagsuppdrag klara" (`tasks`, #2645) once above zero.
+- **Household (#2876).** The features count their own uses through `build_stats.count_function` (a `CountStat(Key,
+  Amount)` function in their Blueprint that calls `Bump` on the local controller's component, as the web's `life.bump`):
+  `BPC_LundenDishes.Finish` counts `washed`, `BP_LundenDishwasher.Finish` `dishwasher`, `BP_LundenWaste.UseWaste`'s
+  drop-off `rubbishOut`, `BP_LundenSandwich` `cucumberSlices` per cucumber slice and `sandwiches` when the last bite eats
+  up a sandwich with cheese or cucumber on it (butter alone counts nothing, as `cooking.js`). The rows are "Mackor   N"
+  ("  ·  N gurkskivor" above zero), "Diskat för hand   N" ("  ·  N omgångar i diskmaskinen" above zero) and "Soppåsar
+  utburna" above zero. `test_dishes`, `test_waste` and `test_sandwich` check their counters; `test_stats` the dishwasher,
+  the sandwich and the rows.
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
@@ -2134,7 +2146,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only the rows above are counted; the web's other rows (cats, food, weather, rooms, falls …)
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (cats, food, weather, rooms, falls,
+  curtains, vacuuming …; the list is on #2876)
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no

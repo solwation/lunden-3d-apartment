@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "999eebac98e33a5a16f29c3dec307483c9c588200806c4f4d5a35f7dfd2947d6"
+    "tools/unreal-engine/stats-contract.mjs": "37564fa57bc89ad145ff6418610d5c24d9f8652ee28b3c19460f6448423fc432"
   },
   "maxLevel": 10,
   "medals": [
@@ -807,8 +807,36 @@
       "optional": false
     },
     {
+      "label": "Mackor",
+      "counter": "sandwiches",
+      "format": "count",
+      "optional": false,
+      "sub": {
+        "counter": "cucumberSlices",
+        "unit": "gurkskivor",
+        "optional": true
+      }
+    },
+    {
       "label": "Vardagsuppdrag klara",
       "counter": "tasks",
+      "format": "count",
+      "optional": true
+    },
+    {
+      "label": "Diskat för hand",
+      "counter": "washed",
+      "format": "count",
+      "optional": false,
+      "sub": {
+        "counter": "dishwasher",
+        "unit": "omgångar i diskmaskinen",
+        "optional": true
+      }
+    },
+    {
+      "label": "Soppåsar utburna",
+      "counter": "rubbishOut",
       "format": "count",
       "optional": true
     },
@@ -825,7 +853,8 @@
       "optional": false,
       "sub": {
         "counter": "metres",
-        "unit": "m"
+        "unit": "m",
+        "optional": false
       }
     },
     {

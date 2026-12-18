@@ -45,6 +45,13 @@ COFFEE_WATER = "l1007.coffee.Water"
 PICK = ["washDish", "resetKitchen", "makeBed"]
 
 
+def stat_counters(world):
+    """#2876: the local player's statistics counters (BPC_LundenStats on the controller, its slot's Counters)."""
+    pc = u.GameplayStatics.get_player_controller(world, 0)
+    stats = next((x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+    return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()} if stats else {}
+
+
 def one(world, tag):
     found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
     if len(found) != 1:
@@ -241,6 +248,7 @@ def run():
         check("clean is saved; the glass and the coffee value are kept",
               values.get(KEY + PLATE) == 0 and values.get(KEY + GLASS) == 2 and abs(values.get(COFFEE_WATER, 0) - .25) < .001)
         check("one wash counted", dishes.get_editor_property("Washed") == 1)
+        check("#2876: the statistics count it as washed by hand", stat_counters(world).get("washed") == 1, counters=stat_counters(world))
         goals = [str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Goals")]
         report["goals"] = goals
         check("the wash registers washDish.wash and resetKitchen.dishes", "washDish.wash" in goals and "resetKitchen.dishes" in goals)

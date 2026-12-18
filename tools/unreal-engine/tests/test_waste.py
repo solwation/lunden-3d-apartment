@@ -40,6 +40,13 @@ COFFEE_WATER = "l1007.coffee.Water"
 FOOD, PACKAGE = 0, 1
 
 
+def stat_counters(world):
+    """#2876: the local player's statistics counters (BPC_LundenStats on the controller, its slot's Counters)."""
+    pc = u.GameplayStatics.get_player_controller(world, 0)
+    stats = next((x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+    return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()} if stats else {}
+
+
 def one(world, tag):
     found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
     if len(found) != 1:
@@ -330,6 +337,7 @@ def run():
               s["BagAmount"] == [0, 0, 0] and waste.get_editor_property("RubbishOut") == 1
               and hand.get_editor_property("Held") < 0 and hidden(bag), state=s)
         check("the emptied bag is saved", saved_values().get("l1007.waste.package.bag") == 0)
+        check("#2876: the statistics count one bag out", stat_counters(world).get("rubbishOut") == 1, counters=stat_counters(world))
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_WASTE_TEST " + json.dumps(report))
         u.log("LUNDEN_WASTE_TEST_OK")

@@ -13,7 +13,10 @@ Builds under /Game/Lunden/Stats/:
                           #2876: every tick Track(Delta) counts the web's footsteps() (`steps`, `metres`), the flat's level
                           change (`stairs`) and the time in the flat (`seconds`) from the pawn's feet, and a rest that
                           begins (BPC_LundenRest.Spot) in `sat` or `lay`; Flush() writes the walked and timed counters every
-                          FLUSH_SECONDS, as the web saves every 2 s.
+                          FLUSH_SECONDS, as the web saves every 2 s. A long tick (a hitch) may move as far as the pawn's
+                          own speed carries it in Delta (HITCH_SLACK) and still counts; a teleport does not.
+                          count_function(bp) gives another feature's Blueprint CountStat(Key, Amount), its life.bump
+                          (#2876: washed, dishwasher, rubbishOut, sandwiches, cucumberSlices).
   BP_LundenStatsListener  child of BP_LundenInteractionListener: on a real change to open (#2312's event) it bumps
                           the counter CounterOf[Id] maps the interactable to. A door state applied from the shared room
                           (BPC_LundenSharedRoom.ApplyingDoors) is someone else's use and is not counted, as the web's
@@ -55,6 +58,7 @@ TABLE = ROOT + "/ST_LundenStatsBoards"  # #2877: the string table the /boards re
 BOARDS_FIRST = 2.0  # s after play starts: the first sync / restore (src/medals.js asks the Worker 1.5 s after start)
 BOARDS_EVERY = 60.0  # s between syncs (src/boards.js: "at most once a minute")
 BOARDS_WAIT = 8.0  # s to wait for the launcher's answer (as the boards panel, build_boards.py)
+HITCH_SLACK = 1.5  # assumption: a long tick may move up to 1.5 x the pawn's end speed x Delta and still be walking
 FLUSH_SECONDS = 2.0  # src/stats.js saves every 2 s; the walked metres and seconds are written in whole units then
 ME = pp.class_path(COMPONENT) + ":"
 WME = pp.class_path(WIDGET) + ":"
@@ -285,9 +289,13 @@ def component_functions(bp, save_class):
                   B=g.op("Greater_IntInt", A=value, B=0)))
     shown = g.op("SelectString", A=g.pure(ME + "Clock", result="Text", Seconds=value), B=num(g, value),
                  bPickA=g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("RowFormats"), index), B="time"))
+    # the sub counter after the value ("Steg   N  ·  M m"); an optional one only above zero, as the web's
+    # `stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : ''` (#2876)
     sub_key = g.item(g.get("RowSubCounters"), index)
-    sub = g.op("SelectString", A="", B=cat(g, SEP, num(g, found(g, g.get("Counters", sg, lget(g, "Stats")), sub_key)), " ",
-                                          g.item(g.get("RowSubUnits"), index)), bPickA=g.pure(S + "IsEmpty", InString=sub_key))
+    sub_value = found(g, g.get("Counters", sg, lget(g, "Stats")), sub_key)
+    hidden = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=sub_key),
+                  B=g.op("BooleanAND", A=g.item(g.get("RowSubOptional"), index), B=g.op("LessEqual_IntInt", A=sub_value, B=0)))
+    sub = g.op("SelectString", A="", B=cat(g, SEP, num(g, sub_value), " ", g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
     lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", shown, sub, "\n"))
     g = rows
     for phase in range(3):
@@ -310,6 +318,17 @@ def component_functions(bp, save_class):
 
     movement_functions(bp)
     boards_functions(bp, sg, ref)
+
+
+def count_function(bp, name="CountStat"):
+    """#2876: Name(Key, Amount) in another feature's Blueprint (its src/*.js life.bump): BPC_LundenStats.Bump on the local
+    player's controller. A function of its own, so the caller's chain goes on when there is no controller or component."""
+    g, p = pp.function(bp, name, [("Key", pp.STRING), ("Amount", pp.INT)])
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    component = g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(COMPONENT))
+    g.branch(g.pure(SYS + "IsValid", Object=component))
+    stats = pp.cast_component(g, component, COMPONENT)
+    g.run(pp.class_path(COMPONENT) + ":Bump", stats, Key=p["Key"], Amount=p["Amount"])
 
 
 def movement_functions(bp):
@@ -350,13 +369,20 @@ def movement_functions(bp):
     g.run(ME + "BumpIf", Key="stairs", Amount=g.op("SelectInt", A=1, B=0, bPickA=trip))
     g.set("LastLevel", g.get("Level"))
 
-    # Walk(): footsteps(): on the ground and no jump (Moved <= Teleport), the metres grow and every stride is a step
-    g, _ = pp.function(bp, "Walk")
+    # Walk(Delta): footsteps(): on the ground and no jump, the metres grow and every stride is a step. The web drops a
+    # frame's move over `teleport` (0.5 m) as a jump; its frame is at most 0.05 s (main.js `Math.min(raw, 0.05)`), so
+    # walking never comes near it there. Unreal moves the pawn through a whole long tick (a PIE or loading hitch), so a
+    # tick may also move as far as the pawn's own speed carries it in Delta (HitchSlack for the speed change within it):
+    # a hitch while walking still counts, a teleport (no speed of its own) still does not (#2876's flaky metres).
+    g, p = pp.function(bp, "Walk", [("Delta", pp.REAL)])
     who = g.cast(pawn_of(g), ["CastToCharacter"], u.Character.static_class())
     movement = g.get("CharacterMovement", "/Script/Engine.Character", target=who)
     grounded = g.pure("NavMovementComponent:IsMovingOnGround", target=movement)
+    speed = g.op("VSizeXY", A=g.get("Velocity", "/Script/Engine.MovementComponent", movement))  # (the movement's own)
+    limit = g.op("FMax", A=g.get("Teleport"), B=g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=speed, B=p["Delta"]),
+                                                                             B=g.get("HitchSlack")))
     g.branch(g.op("BooleanAND", A=grounded, B=g.op("LessEqual_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("Moved"), B=100),
-                                                                                B=g.get("Teleport"))))
+                                                                                B=limit)))
     g.set("PendingMetres", g.op("Add_DoubleDouble", A=g.get("PendingMetres"), B=g.get("Moved")))
     g.set("Stride", g.op("Add_DoubleDouble", A=g.get("Stride"), B=g.op("Multiply_DoubleDouble", A=g.get("Moved"), B=100)))
     running = g.op("Greater_DoubleDouble", A=g.op("VSizeXY", A=g.pure("Actor:GetVelocity", target=who)), B=g.get("RunAbove"))
@@ -388,7 +414,7 @@ def movement_functions(bp):
                                                            u.PlayerController.static_class())))
     g.branch(pp.out(g.node_of(ME + "Locate"), "Valid"))
     g.run(ME + "Home", Delta=p["Delta"])
-    g.run(ME + "Walk")
+    g.run(ME + "Walk", Delta=p["Delta"])
     g.run(ME + "Watch")
 
     # Flush(): the pending steps, and the whole metres and seconds (the fractions wait), into the slot
@@ -540,6 +566,7 @@ def build_component(save_class, contract, ids, moves, swings):
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
                       "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
+                      "RowSubOptional": pp.array(pp.BOOL), "HitchSlack": pp.REAL,
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
                       "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL,
@@ -547,6 +574,7 @@ def build_component(save_class, contract, ids, moves, swings):
                       "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
                       "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,
                       "BoardsDeadline": pp.REAL, "StartedAs": pp.STRING})
+    pp.BP.set_blueprint_variable_instance_editable(bp, "Moved", True)  # (test_stats sets a hitch's move)
     medal_pop.variables(bp)  # #2877
     medal_pop.functions(bp)
     component_functions(bp, save_class)
@@ -564,6 +592,8 @@ def build_component(save_class, contract, ids, moves, swings):
                        ("RowOptional", [r["optional"] for r in contract["rows"]]),
                        ("RowSubCounters", [r.get("sub", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowSubUnits", [r.get("sub", {}).get("unit", "") for r in contract["rows"]]),
+                       ("RowSubOptional", [r.get("sub", {}).get("optional", False) for r in contract["rows"]]),
+                       ("HitchSlack", HITCH_SLACK),
                        *moves.items(), ("SwingSeats", swings), ("LastLevel", -1), ("LastSpot", -1),
                        ("Months", contract["months"]), ("CounterOf", ids),
                        ("BoardCounters", contract["boardCounters"]), ("BoardsNext", BOARDS_FIRST)):

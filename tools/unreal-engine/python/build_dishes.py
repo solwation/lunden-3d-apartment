@@ -41,6 +41,7 @@ import say_hud  # noqa: E402  #2874
 import dishes_audio
 import hand_stores
 import room_audio
+from build_stats import count_function  # noqa: E402  #2876
 
 ROOT = "/Game/Lunden/Dishes"
 COMPONENT = ROOT + "/BPC_LundenDishes"
@@ -67,7 +68,7 @@ COLOUR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("Key", "Find", "Refuse", "CollectLooks", "ApplyLooks", "Restore", "Commit", "Soil", "Unscrub", "Scrub", "Finish",
+FUNCTIONS = ("CountStat", "Key", "Find", "Refuse", "CollectLooks", "ApplyLooks", "Restore", "Commit", "Soil", "Unscrub", "Scrub", "Finish",
              "TryUse")
 WASH_FIRST = "Diska den först"  # life.js store check (LIFE.rules.washFirst)
 MILK_FIRST = "Häll ut mjölken först"  # dishes.js wash check: `Häll ut ${the(drink)} först` (milk is the only drink here)
@@ -113,14 +114,22 @@ def dirt(kind):
     return []
 
 
+def fresh_material(path):
+    """The material at path, emptied, or a new one. Not deleted and created again: deleting an asset in use makes the
+    commandlet load every package that refers to it (the level's meshes), which took over 25 minutes (#2876)."""
+    if pp.ASSETS.does_asset_exist(path):
+        m = pp.ASSETS.load_asset(path)
+        u.MaterialEditingLibrary.delete_all_material_expressions(m)
+        return m
+    folder, name = path.rsplit("/", 1)
+    return u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+
+
 def dirt_material():
     """M_LundenDishDirt: translucent, two-sided, lit as the surface under it (Colour as base colour, Opacity per overlay).
     The web's MeshBasicMaterial is unlit, but an unlit brown at 0.35 over Unreal's lit white plate read as a pale disc,
     not a smear (#2910), so the dirt takes the plate's light (deviation)."""
-    if pp.ASSETS.does_asset_exist(DIRT):
-        pp.ASSETS.delete_asset(DIRT)
-    folder, name = DIRT.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m = fresh_material(DIRT)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("two_sided", True)
     m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
@@ -144,10 +153,7 @@ def dirt_material():
 
 def solid_material():
     """M_LundenDishDirtSolid: opaque, lit; Colour as base colour (the crumbs and the pre-blended smears)."""
-    if pp.ASSETS.does_asset_exist(SOLID):
-        pp.ASSETS.delete_asset(SOLID)
-    folder, name = SOLID.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m = fresh_material(SOLID)
     mel = u.MaterialEditingLibrary
     colour = mel.create_material_expression(m, u.MaterialExpressionVectorParameter, -400, 0)
     colour.set_editor_property("parameter_name", "Colour")
@@ -201,6 +207,7 @@ def merge(g, pins, y):
 
 
 def build_functions(bp):
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
     g, p = pp.function(bp, "Key", [("Index", pp.INT)], [("Key", pp.STRING)], pure=True)
     ident = g.pure(S + "Conv_NameToString", InName=g.item(g.get("ItemTags"), p["Index"]))
     g.ret(Key=g.pure(S + "Concat_StrStr", A=KEY, B=ident))
@@ -346,6 +353,7 @@ def build_functions(bp):
     g.branch(g.get("TargetOpen", TAP, tap))
     g.run(ME + "Commit", Index=g.get("JobItem"), Level=0)
     g.set("Washed", g.op("Add_IntInt", A=g.get("Washed"), B=1))
+    g.run(ME + "CountStat", Key="washed", Amount=1)  # dishes.js commit: life.bump('washed', 1) (#2876)
     pawn = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPawn"], u.Pawn.static_class())
     tasks = g.pure("Actor:GetComponentByClass", target=g.pure("Pawn:GetController", target=pawn), ComponentClass=TASKS)
     g.branch(is_valid(g, tasks))

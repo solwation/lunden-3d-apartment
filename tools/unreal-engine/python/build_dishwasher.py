@@ -25,7 +25,7 @@ DishProgramme for the active local player:
   Looks   the LED on the door (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the
       floor in front while it runs with power (the web's "time on floor").
 Deviations: no sounds (sfx.dishwasher, pling) (refusals and say() lines show on the badge line, #2874),
-no coffee cups in the upper rack (they are not carry items here), no F to stop it, no stats counter. Build after build_save.py
+no coffee cups in the upper rack (they are not carry items here), no F to stop it; #2876: a finished programme counts `dishwasher` in the statistics. Build after build_save.py
 and build_dishes.py, before build_hand.py.
 """
 
@@ -41,6 +41,7 @@ import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+from build_stats import count_function  # noqa: E402  #2876
 
 PATH = "/Game/Lunden/Dishwasher/BP_LundenDishwasher"
 LEVEL = "/Game/Lunden/Generated/Dishwasher/Level_l1007_dishwasher"
@@ -76,7 +77,7 @@ VARIABLES = {
     "SaveClock": pp.REAL, "Count": pp.INT, "Dirty": pp.INT, "Mask": pp.INT, "Found": pp.INT, "Washed": pp.INT,
     "LastWashed": pp.INT, "Runs": pp.INT,
 }
-FUNCTIONS = ("FindFixtures", "Powered", "DoorOpen", "Busy", "Bit", "DishLevel", "Wash", "Inside", "Scan", "Refuse",
+FUNCTIONS = ("CountStat", "FindFixtures", "Powered", "DoorOpen", "Busy", "Bit", "DishLevel", "Wash", "Inside", "Scan", "Refuse",
              "StartReason", "Key", "Commit", "ApplyLooks", "Restore", "Start", "Goal", "Finish", "Display", "TickDishwasher",
              "ThingIndex", "UseDishwasher")
 
@@ -293,6 +294,7 @@ def saving(bp, me):
 
 
 def programme(bp, me):
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
     # Start(): only what is in the racks now is washed at the end (DishProgramme.start: ids)
     g, _ = pp.function(bp, "Start")
     g.run(me + ":Scan")
@@ -328,6 +330,7 @@ def programme(bp, me):
     g.set("Ids", 0)
     g.set("Said", g.get("TextDone"))
     g.run(K + "PrintString", InString=g.get("Said"), bPrintToScreen=False, bPrintToLog=True)
+    g.run(me + ":CountStat", Key="dishwasher", Amount=1)  # DishProgramme.finish: life.bump('dishwasher', 1) (#2876)
     g.run(me + ":Commit")
     g.run(me + ":ApplyLooks")
     g.branch(g.op("Greater_IntInt", A=g.get("LastWashed"), B=0))

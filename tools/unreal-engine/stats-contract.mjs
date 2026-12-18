@@ -26,12 +26,21 @@ const medals = MEDALS.map(m => {
 // freezer opens. `cabinets` (cupboards, drawers and window sashes opening, the web's Openable kind 'cabinet') is counted
 // too but, as on the web, has no row and no medal. #2876: `sat` / `lay` when a rest begins on a seat or a lie spot (not a
 // playground swing), `steps` and `metres` from footsteps(), `stairs` when the flat's level changes and `seconds` while
-// in the flat; `tasks` (#2645) and `handwash` (#2653) were counted already. A row is `optional` when the web shows it only
-// above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps' metres).
+// in the flat; `tasks` (#2645) and `handwash` (#2653) were counted already. #2876's second group, from the features'
+// own life.bump: `sandwiches` when a sandwich with more than butter on it is eaten up and `cucumberSlices` per cucumber
+// slice cut (src/cooking.js), `washed` per dish washed by hand (src/dishes.js), `dishwasher` per finished programme
+// (src/dishwasher.js) and `rubbishOut` per bag left at a container (src/waste.js). A row is `optional` when the web shows
+// it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
+// metres; `optional` when the web shows it only above zero).
 const ROWS = [['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
-  ['📋', 'Vardagsuppdrag klara', 'tasks'], ['💡', 'Lampor tända', 'lights'],
-  ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm' }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
+  ['🥪', 'Mackor', 'sandwiches', { sub: { counter: 'cucumberSlices', unit: 'gurkskivor', optional: true },
+    literal: "['🥪 Mackor', `${stats.sandwiches ?? 0}`, stats.cucumberSlices ? `${stats.cucumberSlices} gurkskivor` : '']" }],
+  ['📋', 'Vardagsuppdrag klara', 'tasks'],
+  ['🧽', 'Diskat för hand', 'washed', { sub: { counter: 'dishwasher', unit: 'omgångar i diskmaskinen', optional: true },
+    literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
+  ['🗑', 'Soppåsar utburna', 'rubbishOut'], ['💡', 'Lampor tända', 'lights'],
+  ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
 const stats = read('src/stats.js');
@@ -52,6 +61,16 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "if (active() && !outside && !visit) bump('seconds', dt);", "if (lvl !== lastLevel && lvl >= 0 && lastLevel >= 0) bump('stairs');",
   "if (!target.swing && target.kind !== 'outdoorGym') bump(spot.kind === 'lie' ? 'lay' : 'sat', 1,"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
+// the web's longest frame: a walk never moves `teleport` m in one (build_stats.py lets a long Unreal tick move at the
+// pawn's own speed instead, #2876)
+if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.js no longer limits a frame to 0.05 s');
+// #2876: the features that count their own uses (life.bump)
+const bumps = { 'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
+  "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
+  'src/dishes.js': ["life.bump('washed', 1);"], 'src/dishwasher.js': ["this.life.bump('dishwasher', 1);"],
+  'src/waste.js': ["life.bump('rubbishOut', 1);"] };
+for (const [path, rules] of Object.entries(bumps))
+  for (const rule of rules) if (!read(path).includes(rule)) throw new Error(`${path} no longer counts with: ${rule}`);
 const player = read('src/player.js');
 for (const rule of ["return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 :", "return this.pos.y > LEVELS[0].floor + PLAYER.levelSwitchHeight ? 1 : 0;"])
   if (!player.includes(rule)) throw new Error(`src/player.js no longer places the visitor with: ${rule}`);

@@ -1,5 +1,5 @@
 // #2644: the web half of the statistics comparison: the same counters as test_stats.py's two players in the web's
-// statistics panel and Meny → Medaljer (#2876: with steps, stairs, time at home, sitting and lying). Offline (&cloud= empty), so nothing reaches a Worker.
+// statistics panel and Meny → Medaljer (#2876: with steps, stairs, time at home, sitting and lying, and B's sandwiches, dishes and rubbish bags). Offline (&cloud= empty), so nothing reaches a Worker.
 //   tools/browsertest.sh node tools/unreal-engine/tests/stats-web.cjs http://localhost:PORT OUT
 const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -8,7 +8,8 @@ const PLAYERS = {
   // #2876: A also walked, climbed, sat and lay (illustrative values; test_stats.py's walk gives its own)
   a: { name: 'Spelare A', stats: { doors: 2, lights: 1, fridge: 1, cabinets: 1, steps: 12, metres: 7.6, stairs: 2, sat: 1, lay: 1,
     seconds: 75, medalsSeeded: true } },
-  b: { name: 'Spelare B', stats: { doors: 500, taps: 1, medalsSeeded: true } },
+  b: { name: 'Spelare B', stats: { doors: 500, taps: 1, sandwiches: 1, cucumberSlices: 3, washed: 2, dishwasher: 1, rubbishOut: 1,
+    medalsSeeded: true } },
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -30,7 +31,7 @@ const PLAYERS = {
       await p.evaluate(() => { __app.medals.check(); __app.medals.queue.length = 0; __app.medals.pop.hidden = true; });
       await p.evaluate(() => { document.getElementById('overlay').hidden = true; for (let e = document.getElementById('stats').parentElement; e; e = e.parentElement) e.hidden = false; document.getElementById('stats-btn').click(); });
       await p.waitForSelector('#stats:not([hidden])');
-      summary[key] = { rows: await p.evaluate(() => [...document.querySelectorAll('#stats-body .stat-row')].map(r => r.innerText.replace(/\s+/g, ' ')).filter(t => /Dörrar|Kranar|Kylskåpet öppnat|Lampor|Steg|Trappturer|Satt ner|Lagt sig|Tid i lägenheten|Tvättat händerna|Vardagsuppdrag/.test(t))) };
+      summary[key] = { rows: await p.evaluate(() => [...document.querySelectorAll('#stats-body .stat-row')].map(r => r.innerText.replace(/\s+/g, ' ')).filter(t => /Dörrar|Kranar|Kylskåpet öppnat|Lampor|Steg|Trappturer|Satt ner|Lagt sig|Tid i lägenheten|Tvättat händerna|Vardagsuppdrag|Mackor|Diskat|Soppåsar/.test(t))) };
       await p.locator('#stats').screenshot({ path: `${out}/web-statistik-${key}.png` });
       await p.evaluate(() => { document.getElementById('stats-close').click(); document.getElementById('menu-medals').click(); });
       await p.waitForSelector('#medal-grid li');
