@@ -103,23 +103,29 @@ def clubhouse_use():
         start = feet()
         first = elapsed()
         flat = u.Vector(target.x, target.y, 0)
-        try:
-            press("W")
-            while True:
-                here = feet()
-                delta = flat - u.Vector(here.x, here.y, 0)
-                if delta.length() <= 22:
-                    break
-                player.set_control_rotation(u.MathLibrary.find_look_at_rotation(u.Vector(), delta))
-                if elapsed() - first > 10:
-                    raise RuntimeError(f"Ordinary W could not reach {label}: {xyz(here)} → {xyz(target)}")
-                yield from wait(label)
-        finally:
-            release("W")
-        yield from frames(.22)
-        end = feet()
-        if u.Vector(end.x - flat.x, end.y - flat.y, 0).length() > 45:
-            raise RuntimeError(f"The pawn did not stay within the walking waypoint {label}: {xyz(end)}")
+        # A slow PIE frame can carry the pawn past the target after W is released.
+        # Allow one walk back under the original deadline, only for an overshoot.
+        for attempt in range(2):
+            try:
+                press("W")
+                while True:
+                    here = feet()
+                    delta = flat - u.Vector(here.x, here.y, 0)
+                    if delta.length() <= 22:
+                        break
+                    player.set_control_rotation(u.MathLibrary.find_look_at_rotation(u.Vector(), delta))
+                    if elapsed() - first > 10:
+                        raise RuntimeError(f"Ordinary W could not reach {label}: {xyz(here)} → {xyz(target)}")
+                    yield from wait(label)
+            finally:
+                release("W")
+            yield from frames(.22)
+            end = feet()
+            offset = u.Vector(end.x - flat.x, end.y - flat.y, 0)
+            if offset.length() <= 45:
+                break
+            if attempt or offset.dot(flat - start) <= 0 or elapsed() - first >= 10:
+                raise RuntimeError(f"The pawn did not stay within the walking waypoint {label}: {xyz(end)}")
         result["walk"].append({"waypoint": label, "fromCm": xyz(start), "toCm": xyz(end)})
         return end
 
