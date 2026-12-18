@@ -82,7 +82,7 @@ function preview(puppet, spec, seed = 'Kanel') {
   // #2937 `spec.play`: a kitten's game on the spot (src/cat.js updatePlay: 'pounce', 'spin' or 'bat'), run by the CatSpawner's
   // own updatePlay on top of the sitting look pose, so its head, paws, hop and turn are the web's.
   const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false, play = null } = spec;
-  const cat = { puppet, t: 0, st, h: 0, restLeft: 70, restDone: 0 };
+  const cat = { puppet, t: 0, st, h: 0, restLeft: 70, restDone: 0, eatT: spec.eatT ?? 0 }; // (#2938 `eatT`: the head down to the fish)
   const scene = { now: () => OUTDOOR_CATS.epoch + (clock ? cat.t : 0), camera: { position: new THREE.Vector3() }, still: 1 };
   puppet.initLife(seedOf(seed));
   puppet.stand = puppet.wantStand = Number(walk || up);

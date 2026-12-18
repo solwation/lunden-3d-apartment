@@ -7809,7 +7809,8 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   paw prints the outings leave in the snow (#1773).
   The varied days hold some 690 000 keys (about 50 MB of `Level_kvarteret_interaction`); `export-world.mjs` therefore
   takes the measurements back from the page as one JSON string (Playwright's value-by-value hand-over of that many numbers
-  ended in "Execution context was destroyed"). Results: [#2928 verification](../verification/2928/README.md).
+  ended in "Execution context was destroyed"); #2938: and each GLB (base64) in its own `page.evaluate`, since all of them in one
+  hand-over outgrew the page's largest string once the indoor cats gained their Eat clip. Results: [#2928 verification](../verification/2928/README.md).
 - **Visitor layer (#2928):** `BP_LundenOutdoorCat` `Visitor` runs each tick for the local player's camera, as the web's
   `OutdoorCatBrain.update` does per client: every 0.25 s on its day or on its way home, on the ground and not chasing,
   a shy cat (`shy` > 0.5) flees a visitor within `brain.shyRange` who has not stood still for `shyCalm` s, any cat
@@ -8011,11 +8012,28 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   kitten parts of `tests/test_indoor_cats.py` ([#2937 verification](../verification/2937/README.md)).
 - **An outdoor cat becomes it (#2928):** `Adopt`, `OutdoorState` and `Release` (see [Outdoor cats](#outdoor-cats-2344-2654-2928));
   `OutdoorCat` names the outdoor cat it is (cleared by `HideCat` and a new cat), and `PlaceBehind` makes a moved cat indoor.
-- **Not ported (#2655, #2937):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
+- **Fish fingers and meowing (#2938):** sitting on the floor (not up on furniture), the cat looks every `fish.scan` s
+  for the one fish finger (#2847) lying loose (`BP_LundenHob.FishOut`, not in a hand, not on the oven's tray or in the
+  pan) on its floor (within `floorCm` up or down) within `CAT_FISH.reach` with a clear Visibility trace (`FishLying`,
+  `FishStep`, src/cat.js findFish / updateFish): a meow at once, it turns to it for `notice` s, walks there at `speed`
+  (Walk) to `stop` × its size short, and eats it in `eat` s with the new **Eat** clip (sampled from the outdoor renderer's
+  `eat`: the head down, munching), a chew (the hob's baked `chew` at `chewGain`) every `chewEvery` s, and
+  `BP_LundenOven.EatOven` a bite at a time, so the finger shortens and the last bite puts it back in its pack. Taken away
+  first, it looks at the player for `look` s. Meanwhile it meows every 6 – 12 s and nothing counts it as ignored. Meowing
+  (`Meow`, `MeowEvery`): `cat_audio.py` bakes src/audio.js `meow` once per voice (ordinary, rasp, trill, kitten;
+  `TRANSCRIBED` guards the web body) at the middle of the web's random length; the game plays the cat's voice at its
+  `pitch` (coat × breed) × 1 ± 0.08 (`PitchMultiplier`, which also scales the length a little). It meows when found
+  (0.4 – 1.2 s), on waking (0.5 – 1.5 s), sitting every 8 – 22 s, 0.5 s after being put down, not asleep, petted or
+  walking off. The export's `fish` and `meow` rows (version 4) and each model's `pitch`, `voice` and `size`. The clips are
+  now Walk, Look, Wash, Sleep, Eat (a kitten's games 5 – 7). Test: the fish part of `tests/test_indoor_cats.py`
+  ([#2938 verification](../verification/2938/README.md)). *Not ported:* a fish held out in the hand (#1766: Unreal's held
+  fish rides the camera), the per-step wall check on the way (the start needs a clear trace), the purr after eating, the
+  head turning before it stands up, the bestiary's `feed`, the `catFish` count.
+- **Not ported (#2655, #2937, #2938):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
   its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
-  bestiary's kitten cards (a kitten counts on its grown card) (#3183); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
+  bestiary's kitten cards (a kitten counts on its grown card) (#3183); purring; the tail-up idle; the stretch pose and the fade (Look and a
   hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat. The coat's strands and sheen
-  (`src/catfur.js`) are ported as for the outdoor cats (#2921). Follow-ups: #2938 (fish fingers, sounds, small motions),
+  (`src/catfur.js`) are ported as for the outdoor cats (#2921). Follow-ups: #2938 (purring, small motions, the hurt cat),
   #3183 (a kitten and a cup, Miele found, the kittens' bestiary cards).
 
 ### Squirrels (#2345, #2663)

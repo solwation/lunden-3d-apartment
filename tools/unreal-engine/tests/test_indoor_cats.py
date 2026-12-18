@@ -36,8 +36,9 @@ RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(900)
-WALK, LOOK, WASH, SLEEP = range(4)
-PLAY_FIRST = 4  # #2937: a kitten's three games
+WALK, LOOK, WASH, SLEEP, EAT = range(5)  # #2938: Eat
+PLAY_FIRST = 5  # #2937: a kitten's three games
+HOB = "/Game/Lunden/Kitchen/BP_LundenHob.BP_LundenHob_C"
 
 
 def today_key():
@@ -185,7 +186,7 @@ def indoor_cats():
             out = {}
             reset()
             cat.set_editor_properties({"Weights": only, "DailyKey": today_key(), "DailySeen": False, "DailyCats": 0})
-            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=sc["set"], spot=sc["spot"])  # (#3190: the scene's spot, seen from the doorway)
             need(get("Figure") == miele_at and get("IsMiele") and get("MieleLock") and get("CatName") == spec["miele"]["name"],
                  "a draw of Miele", figure=get("Figure"), name=get("CatName"), lock=get("MieleLock"))
             stand(door_side(sc["door"], sc["side"], scenes["eyeFromDoorCm"]), figure().get_actor_location() + u.Vector(0, 0, 18))
@@ -384,6 +385,56 @@ def indoor_cats():
 
         # #2937: Miele and kittens
         result["miele"], result["kitten"] = (yield from miele_checks(first)), (yield from kitten_checks(first))
+
+        # #2938: meowing, and the fish finger on the floor: noticed, walked to, eaten (a bite at a time) with chewing
+        reset()
+        yield from open_from(first["door"], first["side"], roll=0.0, set=0, figure=0)
+        cat.set_editor_property("PlayWait", 99.0)
+        need(get("Visible") and get("Rest") == 0, "a cat sitting on the floor for the fish finger", rest=get("Rest"))
+        meows = get("MeowCount")
+        yield from frames(spec["meow"]["found"][0] + spec["meow"]["found"][1] + 0.3)
+        need(get("MeowCount") > meows, "a cat meows when it is found", meows=get("MeowCount"))
+        hob, = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, HOB))
+        fish = hob.get_editor_property("Fish")
+        sitting = figure().get_actor_location()
+        door_at = door_side(first["door"], first["side"])
+        towards = u.Vector(door_at.x - sitting.x, door_at.y - sitting.y, 0)
+        gap = max(towards.length(), 1.0)
+        # the freest of 16 directions on the cat's floor (a Visibility trace 15 cm up): the fish 100 cm along it, the player
+        # beyond it looking back (the cat walks toward the camera)
+        def free(a):
+            d = u.Vector(math.cos(a), math.sin(a), 0)
+            start = sitting + u.Vector(0, 0, 15)
+            hit = u.SystemLibrary.line_trace_single(game, start, start + d * 400, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn],
+                                                    u.DrawDebugTrace.NONE, True)
+            hit = hit[-1] if isinstance(hit, tuple) and hit[0] else (None if isinstance(hit, tuple) else hit)
+            parts = hit.to_tuple() if hit else None
+            return (float(parts[3]) if parts and parts[0] else 400.0), d
+        clear_cm, way = max((free(k * math.pi / 8) for k in range(16)), key=lambda r: r[0])
+        need(clear_cm >= 200, "a free way on the cat's floor for the fish finger", clearCm=clear_cm)
+        put = sitting + way * 100
+        fish.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
+        fish.set_actor_location(put, False, True)
+        hob.set_editor_property("FishOut", True)
+        stand(sitting + way * min(clear_cm - 40, 230), sitting)
+        meows, chews = get("MeowCount"), get("Chews")
+        seen, eat_shot = [], None
+        end = game_time() + 3 + spec["fish"]["notice"] + 150 / spec["fish"]["speedCm"] + spec["fish"]["eat"] + 2
+        while game_time() < end and get("FishEaten") == 0:
+            phase = get("FishPhase")
+            if not seen or seen[-1] != phase:
+                seen.append(phase)
+            if phase == 3 and eat_shot is None and game_time() > 0:
+                eat_shot = (yield from photograph("fish-eat", figure().get_actor_location() + u.Vector(0, 0, 10))) or {}
+                need(get("Clip") == EAT, "eating it plays the Eat clip", clip=get("Clip"))
+            yield from frames(0.05)
+        moved = (figure().get_actor_location() - sitting).length()
+        need(get("FishEaten") == 1 and not hob.get_editor_property("FishOut") and seen[:3] == [0, 1, 2] and 3 in seen,
+             "the cat notices, walks to and eats the fish finger", phases=seen, eaten=get("FishEaten"))
+        need(moved > 40 and get("Chews") >= chews + 3 and get("MeowCount") > meows, "it walked there, chewed and meowed",
+             movedCm=moved, chews=get("Chews"), meows=get("MeowCount"))
+        result["fish"] = {"phases": seen, "movedCm": round(moved), "chews": get("Chews") - chews, "meows": get("MeowCount") - meows,
+                          **({"shot": eat_shot} if eat_shot else {})}
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_INDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

@@ -122,12 +122,19 @@ async function main() {
     }
     // #2928: the measurements come back as one JSON string: Playwright hands a returned object over value by value, and the
     // outdoor cats' varied days (millions of numbers) made that too large for the page ("Execution context was destroyed")
+    // #2938: and the GLBs (base64) one evaluate each: all of them in one hand-over outgrew the page's largest string
     result = await page.evaluate(async ({ zones, commit }) => {
       const m = await import('/tools/unreal-engine/export-scene.js');
       const r = await m.exportWorld({ zones, commit });
-      return { ...r, measurements: JSON.stringify(r.measurements) };
+      globalThis.__exportGlbs = r.glbs;
+      return { ...r, glbs: Object.keys(r.glbs), measurements: JSON.stringify(r.measurements) };
     }, { zones, commit });
     result.measurements = JSON.parse(result.measurements);
+    const glbNames = result.glbs;
+    result.glbs = {};
+    for (const name of glbNames) {
+      result.glbs[name] = await page.evaluate((n) => { const v = globalThis.__exportGlbs[n]; delete globalThis.__exportGlbs[n]; return v; }, name);
+    }
     result.report.skippedMerges = await page.evaluate(() => globalThis.__exportSkippedMerges ?? 0);
     if (errors.length) console.warn(`page errors (export continued):\n  ${errors.join('\n  ')}`);
   } finally {

@@ -7,8 +7,8 @@
 // then a spot of that set. The models are the production puppet (createCatPuppet) per breed and coat, rigged as the
 // outdoor cats (catRig) with the clips the indoor cat needs.
 import * as THREE from 'three';
-import { BREEDS, CAT_NAMES, CatSpawner } from '../../src/cat.js';
-import { CAT_FURNITURE, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_WALK, KITTEN, MIELE } from '../../src/config.js';
+import { BREEDS, CAT_NAMES, CatSpawner, shapeOf } from '../../src/cat.js';
+import { CAT_FISH, CAT_FURNITURE, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_WALK, KITTEN, MIELE } from '../../src/config.js';
 import { midMonth, sunDirection } from '../../src/daycycle.js';
 import { inWarmZone, sunOnFloor, windowsOf } from '../../src/catrest.js';
 import { rugLift } from '../../src/rugs.js';
@@ -18,9 +18,12 @@ import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordina
 
 // The indoor cat's clips (the same puppet and samplers as the outdoor cats): sitting it washes (groom) or looks about
 // (the tail round the paws / looking, catlife sitChoice), it sleeps curled up where it rests, and walks off when left alone.
-export const INDOOR_CLIPS = ['Walk', 'Look', 'Wash', 'Sleep'].map((n) => CAT_CLIPS.find((c) => c.name === n));
+export const INDOOR_CLIPS = [...['Walk', 'Look', 'Wash', 'Sleep'].map((n) => CAT_CLIPS.find((c) => c.name === n)),
+  // #2938: eating a fish finger (src/cat.js updateFish 'eat', as outdoorcats.js animate 'eat': the head down, munching at
+  // 14 rad/s; six munches a loop)
+  { name: 'Eat', walk: false, activity: 'eat', eatT: 1, seconds: 2 * Math.PI * 6 / 14 }];
 // #2937: a kitten's three games on the spot (src/cat.js updatePlay: 'pounce', 'spin', 'bat'), KITTEN.play s each, after the
-// four ordinary clips (the game picks clip 4 + one of three)
+// ordinary clips (the game picks the first of them + one of three)
 export const KITTEN_CLIPS = [...INDOOR_CLIPS, ...['pounce', 'spin', 'bat'].map((play) => ({ name: `Play${play[0].toUpperCase()}${play.slice(1)}`,
   walk: false, activity: 'look', st: 'look', play, up: play !== 'bat', seconds: KITTEN.play }))];
 const CHANCES = { appear: 0.3, steal: 0.12, vanish: 0.5 }; // src/cat.js CHANCE_APPEAR / CHANCE_STEAL / CHANCE_VANISH
@@ -33,6 +36,10 @@ export const indoorCatZone = (breed, coat, kitten = false) => `innekatt-${slug(b
 export const SET = { floor: 0, furniture: 1, bed: 2, warm: 3, sun: 4 }, SETS = 4 + 12 * 24;
 const PER_SET = 6, FLOOR_TRIES = 40, SEED = 2655;
 const SLEEP = { none: 0, sun: 1, warm: 2, bed: 3 }, ON = { floor: 0, sit: 1, lie: 2, table: 3 };
+// #2938: src/audio.js meow's voices (src/cat.js voice: a kitten squeaks, a rare breed has its own, else the ordinary one)
+export const VOICES = ['ordinary', 'rasp', 'trill', 'kitten'];
+const voiceOf = (breed, kitten) => VOICES.indexOf(kitten ? 'kitten' : (breed.rare || breed.superRare) && breed.voice ? breed.voice : 'ordinary');
+const soundOf = (breed, coat, kitten) => ({ pitch: (coat.pitch ?? 1) * (breed.pitch ?? 1), voice: voiceOf(breed, kitten), size: shapeOf(breed, kitten).size });
 
 function mulberry(seed) {
   let a = seed >>> 0;
@@ -107,7 +114,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], // #2656: src/ghostcat.js heldCatState's [breed, coat] indices
         weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })), fur: rig.fur,
-        kitten: false, miele: false });
+        kitten: false, miele: false, ...soundOf(breed, coat, false) });
     }
   }
   const grown = cats.length, miele = BREEDS.find((b) => b.superRare);
@@ -125,7 +132,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       extra.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `indoor cat, ${label}` });
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare || !!breed.superRare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], weight, clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })),
-        fur: rig.fur, kitten, miele: !!breed.superRare });
+        fur: rig.fur, kitten, miele: !!breed.superRare, ...soundOf(breed, coat, kitten) });
     };
     add(miele, miele.coats[0], false, roundCm(miele.weight)); // drawn by her BREEDS weight among the grown cats
     for (const row of cats.slice(0, grown)) {
@@ -168,7 +175,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     }
   });
   return { models, extraModels, rows: {
-    version: 3, source: 'src/cat.js CatSpawner (onOpen, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
+    version: 4, source: 'src/cat.js CatSpawner (onOpen, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
     // #2656: petting, carrying and putting down (src/cat.js PET_TIME, src/miele.js MieleHeld with MIELE.held in the camera,
     // releasedBehave's MIELE.linger, CAT_OUTDOOR.stay for a cat put down outdoors), the soft places it may go down on
     carry: { petSeconds: PET_SECONDS, lingerSeconds: MIELE.linger, outdoorStay: CAT_OUTDOOR.stay,
@@ -189,5 +196,11 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     ignoredSeconds: CAT_IGNORED.after, leave: { distCm: CAT_LEAVE.dist * 100, speedCm: CAT_LEAVE.speed * 100, fadeSeconds: CAT_LEAVE.fade, riseSeconds: CAT_WALK.rise },
     sets: SETS, setNames: { floor: SET.floor, furniture: SET.furniture, bed: SET.bed, warm: SET.warm, sunFirst: SET.sun, sunIndex: '4 + (month - 1) * 24 + hour' },
     names: [...CAT_NAMES], cats, doors, spots, setStart: start, setCount: count, setSpots: index,
+    // #2938: fish fingers on the floor (src/cat.js findFish / updateFish, CAT_FISH; `scan` s between looks, `floorCm` how far
+    // the fish may lie above or below the cat's floor) and meowing (behave / updateFish / placeBehind / wake / pet timings)
+    fish: { reachCm: CAT_FISH.reach * 100, notice: CAT_FISH.notice, speedCm: CAT_FISH.speed * 100, stopCm: CAT_FISH.stop * 100,
+      eat: CAT_FISH.eat, look: CAT_FISH.look, scan: 0.4, floorCm: 5, chewEvery: 0.6, chewGain: 0.45 },
+    meow: { voices: VOICES, found: [0.4, 0.8], wake: [0.5, 1], every: [8, 14], fishEvery: [6, 6], afterFish: [8, 8], spread: 0.08,
+      released: 0.5 },
   } };
 }

@@ -34,6 +34,11 @@ pounce, spin and bat clips for KITTEN.play s) and a KITTEN.run times quicker wal
 #2928: an outdoor cat becomes this cat (src/outdoorcats.js promote; build_outdoor_cats.py calls Adopt): the cat of its breed
 and coat sits where it stood, outdoors, with its name, until OutdoorState finds it left alone far from the visitor and the
 outdoor cat takes over again (Release); petting, carrying and putting down are this cat's own.
+
+#2938: fish fingers and meowing (src/cat.js findFish / updateFish, behave, releasedBehave; src/audio.js meow). Sitting on the
+floor it goes for the fish finger lying loose on its floor within reach (BP_LundenHob's one finger): a meow, a turn to it,
+the walk, and the Eat clip while BP_LundenOven.EatOven takes it a bite at a time, with the hob's chew. It meows in its
+voice and pitch (cat_audio.py) when found, on waking, now and then while it sits and just after being put down.
 """
 
 import hashlib
@@ -45,6 +50,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import cat_audio
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -54,6 +60,8 @@ DEST = "/Game/Lunden/Cats"  # #2656: versioned (the hand, the network and the pe
 CONTROL = DEST + "/BP_LundenIndoorCat"
 OLD_CONTROL = "/Game/Lunden/Generated/IndoorCats/BP_LundenIndoorCat"  # #2655's generated copy, removed once replaced
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
+HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2938: the fish finger (its Fish, FishBox, FishOut, ChewSound)
+OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #2938: its bites (EatOven), on the tray or in the pan
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 ME = pp.class_path(CONTROL) + ":"
@@ -63,8 +71,10 @@ ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 ANIMATION = BP.get_object_reference_type(u.AnimationAsset.static_class())
 MESH = BP.get_object_reference_type(u.SkeletalMesh.static_class())
-WALK, LOOK, WASH, SLEEP = range(4)  # clip order (export-indoor-cats.js INDOOR_CLIPS)
-PLAY_FIRST = 4  # #2937: a kitten's games are clips 4, 5, 6 (export-indoor-cats.js KITTEN_CLIPS); the grown cats repeat Look there
+WALK, LOOK, WASH, SLEEP, EAT = range(5)  # clip order (export-indoor-cats.js INDOOR_CLIPS; #2938: Eat)
+PLAY_FIRST = 5  # #2937: a kitten's games are clips 5, 6, 7 (export-indoor-cats.js KITTEN_CLIPS); the grown cats repeat Look there
+ADOPT_MEOW = (1.0, 2.0)  # s: src/outdoorcats.js promote's nextMeow, 1 + 2 random
+SOUND = BP.get_object_reference_type(u.SoundBase.static_class())
 LEAVE_OFFSETS = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2]  # src/cat.js leave(): radians off "away"
 LEAVE_CLEAR = 16.0  # cm: src/cat.js leave() keeps 0.16 m from a wall
 AIM_LIFT, AIM_RADIUS = 18.0, 24.0  # cm: #2656 *guess*: the sitting cat's middle and the view ray's slack (the figure has no collision)
@@ -79,6 +89,11 @@ TUNABLES = {
     "PetSeconds": R, "LingerSeconds": R, "OutdoorStay": R, "HeldCm": V, "HeldTilt": R,  # #2656
     "KittenChance": R, "KittenFurniture": R, "PlayMin": R, "PlayMax": R, "PlaySeconds": R, "KittenRun": R, "Lilla": R,  # #2937
     "DailyGrace": R, "DailyBy": R, "MieleSeeCm": R, "MieleIndex": I, "MieleName": S, "HuskattCount": I,
+    # #2938: fish fingers and meowing (the export's `fish` and `meow`)
+    "FishReachCm": R, "FishNotice": R, "FishSpeedCm": R, "FishStopCm": R, "FishEat": R, "FishLook": R, "FishScanEvery": R,
+    "FishFloorCm": R, "ChewEvery": R, "ChewGain": R, "MeowFound0": R, "MeowFoundSpread": R, "MeowWake0": R, "MeowWakeSpread": R,
+    "MeowEvery0": R, "MeowEverySpread": R, "MeowFish0": R, "MeowFishSpread": R, "MeowAfter0": R, "MeowAfterSpread": R,
+    "MeowSpread": R, "MeowReleased": R,
 }
 DATA = {
     "FigureActors": pp.array(ACTOR), "Figures": pp.array(FIGURE), "AllClips": pp.array(ANIMATION), "Weights": pp.array(R),
@@ -87,6 +102,7 @@ DATA = {
     "SetStart": pp.array(I), "SetCount": pp.array(I), "SetSpots": pp.array(I), "LeaveOffsets": pp.array(R),
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
     "KittenOf": pp.array(I), "FigureKitten": pp.array(B), "KittenNames": pp.array(S),  # #2937
+    "Meows": pp.array(SOUND), "FigurePitch": pp.array(R), "FigureVoice": pp.array(I), "FigureSize": pp.array(R),  # #2938
 }
 STATE = {
     "Sky": ACTOR, "Visible": B, "Figure": I, "CatName": S, "CatDoor": S, "ClosedSince": B, "Rest": I, "Waking": B,
@@ -102,13 +118,17 @@ STATE = {
     "KittenNext": B, "IsKitten": B, "IsMiele": B, "MieleLock": B, "MieleSeen": B, "TodayKey": I, "DailyKey": I, "DailyCats": I,
     "DailySeen": B, "Extra": R, "PlayWait": R, "PlayT": R, "Speed": R, "Kittens": I, "Mieles": I, "Plays": I, "MieleSights": I,
     "ForceKitten": B, "ForceMiele": B,
+    # #2938: meowing and the fish finger (FishPhase 0 none, 1 notice, 2 walk, 3 eat, 4 look after it)
+    "NextMeow": R, "MeowCount": I, "ReleasedMeowed": B, "Hob": ACTOR, "Oven": ACTOR, "FishPhase": I, "FishT": R, "FishScanT": R,
+    "FishAt": V, "ChewT": R, "Chews": I, "FishBitesDone": I, "FishEaten": I, "FishSeen": I,
     # #2928: an outdoor cat that became this cat (src/outdoorcats.js promote: k.outdoorCat), and how often
     "OutdoorCat": S, "Adoptions": I,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
-             "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release")
+             "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
+             "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep")
 EVENT = "OnInteractableChanged"
 
 
@@ -139,7 +159,7 @@ def hide_cat(bp):
     """HideCat: src/cat.js hide()."""
     g, _ = pp.function(bp, "HideCat")
     for name, value in (("Visible", False), ("CatDoor", ""), ("Leaving", False), ("Rest", 0), ("Waking", False), ("Clip", -1),
-                        ("PetT", 0.0), ("Released", False), ("Outdoor", False), ("OutdoorCat", "")):
+                        ("PetT", 0.0), ("Released", False), ("Outdoor", False), ("OutdoorCat", ""), ("FishPhase", 0)):
         g.set(name, value)
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=True)
@@ -299,6 +319,9 @@ def place_behind(bp):
                         ("PlayT", 0.0)):
         g.set(name, value)
     g.set("SitT", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=4.0))
+    g.set("FishPhase", 0)
+    g.set("NextMeow", op(g, "Add_DoubleDouble", A=g.get("MeowFound0"),
+                         B=op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("MeowFoundSpread"))))  # #2938: meows when found
     g.run(ME + "PlayClip", Index=op(g, "SelectInt", A=SLEEP, B=WASH, bPickA=op(g, "Greater_IntInt", A=g.get("Rest"), B=0)))
 
 
@@ -347,7 +370,7 @@ def start_leave(bp):
     turn = g.pure("Actor:K2_GetActorRotation", figure_actor(g))
     g.set("LeaveFrom", pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=turn), "Yaw"))
     for name, value in (("Leaving", True), ("LeaveT", 0.0), ("LeaveGone", 0.0), ("Rest", 0), ("Waking", False), ("Ignored", 0.0),
-                        ("BestD", -1000.0)):
+                        ("BestD", -1000.0), ("FishPhase", 0)):
         g.set(name, value)
     g.set("BestYaw", g.get("Away"))
     g.set("PlayT", 0.0)
@@ -439,9 +462,11 @@ def pet(bp):
     """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (the Look clip: the head turns), then it leaves."""
     g, _ = pp.function(bp, "Pet")
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried"))))
-    for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0), ("PlayT", 0.0)):
+    for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0), ("PlayT", 0.0),
+                        ("FishPhase", 0)):
         g.set(name, value)
     g.set("PetT", g.get("PetSeconds"))
+    g.set("NextMeow", op(g, "FMax", A=g.get("NextMeow"), B=op(g, "Add_DoubleDouble", A=g.get("PetSeconds"), B=2.0)))  # #2938
     g.set("Pets", op(g, "Add_IntInt", A=g.get("Pets"), B=1))
     g.set("Clip", -1)
     g.run(ME + "PlayClip", Index=LOOK)
@@ -453,7 +478,7 @@ def pick_up(bp):
     g, _ = pp.function(bp, "PickUp")
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0)))
     for name, value in (("Carried", True), ("PetT", 0.0), ("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False),
-                        ("Ignored", 0.0), ("CatDoor", ""), ("Outdoor", False), ("On", 0)):
+                        ("Ignored", 0.0), ("CatDoor", ""), ("Outdoor", False), ("On", 0), ("FishPhase", 0)):
         g.set(name, value)
     g.set("PickUps", op(g, "Add_IntInt", A=g.get("PickUps"), B=1))
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
@@ -475,7 +500,8 @@ def put_down(bp):
     yaw = face_yaw(g, p["Location"], g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)))
     g.run("Actor:K2_SetActorLocationAndRotation", figure_actor(g), NewLocation=p["Location"],
           NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw), bSweep=False, bTeleport=True)
-    for name, value in (("Carried", False), ("Released", True), ("ReleasedT", 0.0), ("Ignored", 0.0), ("Leaving", False)):
+    for name, value in (("Carried", False), ("Released", True), ("ReleasedT", 0.0), ("Ignored", 0.0), ("Leaving", False),
+                        ("ReleasedMeowed", False)):
         g.set(name, value)
     g.set("Outdoor", p["Outside"])
     g.set("On", op(g, "SelectInt", A=1, B=0, bPickA=op(g, "BooleanOR", A=p["OnSoft"], B=p["Outside"])))
@@ -631,6 +657,7 @@ def step(bp):
     r = g.fork(loose, 150)
     lingering = r.branch(r.get("Released"))
     r.set("ReleasedT", op(r, "Add_DoubleDouble", A=r.get("ReleasedT"), B=p["Dt"]))
+    r.run(ME + "ReleasedMeow")  # #2938
     r.set("Ignored", 0.0)
     r.branch(op(r, "GreaterEqual_DoubleDouble", A=r.get("ReleasedT"), B=r.get("LingerSeconds")))
     r.set("Released", False)
@@ -665,9 +692,14 @@ def step(bp):
     z.branch(near)
     z.set("Waking", True)
     z.set("WakeT", 0.0)
+    z.set("NextMeow", op(z, "Add_DoubleDouble", A=z.get("MeowWake0"),
+                         B=op(z, "Multiply_DoubleDouble", A=op(z, "RandomFloat"), B=z.get("MeowWakeSpread"))))  # #2938
     z.set("Wakes", op(z, "Add_IntInt", A=z.get("Wakes"), B=1))
     z.run(ME + "PlayClip", Index=LOOK)
     w = a.fork(sitting, 1200)
+    fish = w.node_of(ME + "FishStep", Dt=p["Dt"])  # #2938: after a fish finger on the floor (the washing waits)
+    w.branch(op(w, "Not_PreBool", A=pp.out(fish, "Busy")))
+    w.run(ME + "MeowEvery", Dt=p["Dt"], Least=w.get("MeowEvery0"), Spread=w.get("MeowEverySpread"))  # now and then
     playing = w.node_of(ME + "PlayStep", Dt=p["Dt"])  # #2937: a kitten plays on the spot now and then (the washing waits)
     w.branch(op(w, "Not_PreBool", A=pp.out(playing, "Playing")))
     w.run(ME + "SitStep", Dt=p["Dt"])
@@ -755,9 +787,10 @@ def adopt(bp):
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=False)
     for name, value in (("Visible", True), ("Outdoor", True), ("On", 0), ("CatDoor", ""), ("ClosedSince", False), ("Rest", 0),
                         ("Waking", False), ("Leaving", False), ("Released", False), ("PetT", 0.0), ("Ignored", 0.0), ("Block", -1),
-                        ("Clip", -1), ("PlayT", 0.0)):
+                        ("Clip", -1), ("PlayT", 0.0), ("FishPhase", 0)):
         g.set(name, value)
     g.set("SitT", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=4.0))
+    g.set("NextMeow", op(g, "RandomFloatInRange", Min=ADOPT_MEOW[0], Max=ADOPT_MEOW[0] + ADOPT_MEOW[1]))  # #2938
     g.set("Adoptions", op(g, "Add_IntInt", A=g.get("Adoptions"), B=1))
     g.run(ME + "PlayClip", Index=LOOK)
 
@@ -783,6 +816,188 @@ def release(bp):
     g.run(ME + "HideCat")
 
 
+# --- #2938: meowing and fish fingers (src/cat.js behave, findFish, updateFish; src/audio.js meow) --------------------------
+
+def meow(bp):
+    """Meow: sfx.meow at the cat (30 cm up) in its voice (cat_audio.py's wave), its pitch (coat x breed) x 1 +- MeowSpread."""
+    g, _ = pp.function(bp, "Meow")
+    g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
+    voice = g.item(g.get("FigureVoice"), g.get("Figure"))
+    pitch = op(g, "Multiply_DoubleDouble", A=g.item(g.get("FigurePitch"), g.get("Figure")),
+               B=op(g, "RandomFloatInRange", Min=op(g, "Subtract_DoubleDouble", A=1.0, B=g.get("MeowSpread")),
+                    Max=op(g, "Add_DoubleDouble", A=1.0, B=g.get("MeowSpread"))))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("Meows"), voice),
+          Location=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=30.0)),
+          VolumeMultiplier=1.0, PitchMultiplier=pitch)
+    g.set("MeowCount", op(g, "Add_IntInt", A=g.get("MeowCount"), B=1))
+
+
+def meow_every(bp):
+    """MeowEvery(Dt, Least, Spread): the meow clock runs down; at 0 a meow and the next in Least + Spread x random s."""
+    g, p = pp.function(bp, "MeowEvery", [("Dt", R), ("Least", R), ("Spread", R)])
+    g.set("NextMeow", op(g, "Subtract_DoubleDouble", A=g.get("NextMeow"), B=p["Dt"]))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("NextMeow"), B=0.0))
+    g.run(ME + "Meow")
+    g.set("NextMeow", op(g, "Add_DoubleDouble", A=p["Least"], B=op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=p["Spread"])))
+
+
+def released_meow(bp):
+    """ReleasedMeow: src/cat.js releasedBehave: just put down, a meow at the visitor after MeowReleased s (once)."""
+    g, _ = pp.function(bp, "ReleasedMeow")
+    g.branch(both(g, op(g, "Not_PreBool", A=g.get("ReleasedMeowed")), op(g, "Greater_DoubleDouble", A=g.get("ReleasedT"), B=g.get("MeowReleased"))))
+    g.set("ReleasedMeowed", True)
+    g.run(ME + "Meow")
+
+
+def fish_lying(bp, hob_class, oven_class):
+    """FishLying -> Lying, Middle: the one fish finger is out of its pack, loose (not in a hand, on the oven's tray or in the
+    pan: the web's state 'placed' outside the oven) and where its middle is (its grab box)."""
+    g, _ = pp.function(bp, "FishLying", outputs=[("Lying", B), ("Middle", V)])
+    g.branch(both(g, g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hob")), g.pure("KismetSystemLibrary:IsValid", Object=g.get("Oven"))))
+    hob = g.cast(g.get("Hob"), ["CastToActor"], u.Actor.static_class(), hob_class)
+    oven = g.cast(g.get("Oven"), ["CastToActor"], u.Actor.static_class(), oven_class)
+    hp, op_ = pp.class_path(HOB), pp.class_path(OVEN)
+    fish = g.get("Fish", hp, hob)
+    loose = both(g, g.get("FishOut", hp, hob), op(g, "Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.pure("Actor:GetAttachParentActor", target=fish))),
+                 op(g, "Not_PreBool", A=g.get("FishOnTray", op_, oven)), op(g, "Not_PreBool", A=g.get("FishInPan", op_, oven)))
+    g.ret(Lying=loose, Middle=g.pure("Actor:K2_GetActorLocation", target=g.get("FishBox", hp, hob)))
+
+
+def fish_turn(bp):
+    """FishTurn(Towards, Dt): the cat turns on the spot toward a point (about 3 rad/s, as the web's head and body follow)."""
+    g, p = pp.function(bp, "FishTurn", [("Towards", V), ("Dt", R)])
+    here = figure_location(g)
+    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", figure_actor(g)), result="Yaw")
+    turned = op(g, "FixedTurn", InCurrent=yaw, InDesired=face_yaw(g, here, p["Towards"]), InDeltaRate=op(g, "Multiply_DoubleDouble", A=p["Dt"], B=171.9))
+    g.run("Actor:K2_SetActorRotation", figure_actor(g), NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=turned), bTeleportPhysics=True)
+
+
+def fish_chew(bp, hob_class):
+    """FishChew(Dt): while it eats, sfx.chew(at the fish, ChewGain) every ChewEvery s (the hob's baked chew)."""
+    g, p = pp.function(bp, "FishChew", [("Dt", R)])
+    g.set("ChewT", op(g, "Subtract_DoubleDouble", A=g.get("ChewT"), B=p["Dt"]))
+    g.branch(both(g, op(g, "LessEqual_DoubleDouble", A=g.get("ChewT"), B=0.0), op(g, "Less_DoubleDouble", A=g.get("FishT"), B=g.get("FishEat"))))
+    g.set("ChewT", g.get("ChewEvery"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hob")))
+    hob = g.cast(g.get("Hob"), ["CastToActor"], u.Actor.static_class(), hob_class)
+    g.set("Chews", op(g, "Add_IntInt", A=g.get("Chews"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ChewSound", pp.class_path(HOB), hob), Location=g.get("FishAt"),
+          VolumeMultiplier=g.get("ChewGain"), PitchMultiplier=1.0)
+
+
+def fish_step(bp, hob_class, oven_class):
+    """FishStep(Dt) -> Busy: src/cat.js updateFish. Every FishScanEvery s a cat sitting on the floor (not up on furniture)
+    looks for the fish finger lying on its floor (within FishFloorCm up or down) within FishReachCm with nothing between
+    (a Visibility trace); found: a meow at once, it turns to it for FishNotice s, walks there at FishSpeedCm to FishStopCm x its
+    size short, eats it in FishEat s (the Eat clip; a chew every ChewEvery s; BP_LundenOven.EatOven a bite at a time, so the
+    finger shortens, the last bite puts it back in its pack) and meows every 6 - 12 s meanwhile. Taken away first: it looks
+    after it (at the visitor) for FishLook s. Busy while any of that runs (the washing waits, nobody ignores it)."""
+    g, p = pp.function(bp, "FishStep", [("Dt", R)], [("Busy", B)])
+    idle = g.branch(op(g, "Greater_IntInt", A=g.get("FishPhase"), B=0))
+    # running: its clocks, the meows, and taken away first -> look
+    g.set("FishT", op(g, "Add_DoubleDouble", A=g.get("FishT"), B=p["Dt"]))
+    g.set("Ignored", 0.0)
+    g.run(ME + "MeowEvery", Dt=p["Dt"], Least=g.get("MeowFish0"), Spread=g.get("MeowFishSpread"))
+    state = g.node_of(ME + "FishLying")
+    gone = g.branch(op(g, "BooleanOR", A=pp.out(state, "Lying"), B=op(g, "EqualEqual_IntInt", A=g.get("FishPhase"), B=4)))
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    # 4: look after it at the visitor
+    look = g.branch(op(g, "EqualEqual_IntInt", A=g.get("FishPhase"), B=4))
+    g.run(ME + "PlayClip", Index=LOOK)
+    g.run(ME + "FishTurn", Towards=g.pure("PlayerCameraManager:GetCameraLocation", target=camera), Dt=p["Dt"])
+    waits = [g.branch(op(g, "Greater_DoubleDouble", A=g.get("FishT"), B=g.get("FishLook")))]
+    g.set("FishPhase", 0)
+    g.ret(Busy=True)
+    t = g.fork(gone, 400)
+    t.set("FishPhase", 4)
+    t.set("FishT", 0.0)
+    t.ret(Busy=True)
+    # 1: notice (turns to it), then up and walking
+    n = g.fork(look, 700)
+    notice = n.branch(op(n, "EqualEqual_IntInt", A=n.get("FishPhase"), B=1))
+    n.run(ME + "PlayClip", Index=LOOK)
+    n.run(ME + "FishTurn", Towards=n.get("FishAt"), Dt=p["Dt"])
+    waits.append(n.branch(op(n, "Greater_DoubleDouble", A=n.get("FishT"), B=n.get("FishNotice"))))
+    n.set("FishPhase", 2)
+    n.set("FishT", 0.0)
+    n.ret(Busy=True)
+    # 2: walk to it (straight, facing it), FishStopCm x size short
+    w = n.fork(notice, 1000)
+    walk = w.branch(op(w, "EqualEqual_IntInt", A=w.get("FishPhase"), B=2))
+    w.run(ME + "PlayClip", Index=WALK)
+    here = figure_location(w)
+    hx, hy, hz = split(w, here)
+    ax, ay, _ = split(w, w.get("FishAt"))
+    flat = op(w, "MakeVector", X=op(w, "Subtract_DoubleDouble", A=ax, B=hx), Y=op(w, "Subtract_DoubleDouble", A=ay, B=hy), Z=0.0)
+    dist = op(w, "VSizeXY", A=flat)
+    stop = op(w, "Multiply_DoubleDouble", A=w.get("FishStopCm"), B=w.item(w.get("FigureSize"), w.get("Figure")))
+    go = op(w, "FMin", A=op(w, "Multiply_DoubleDouble", A=w.get("FishSpeedCm"), B=p["Dt"]), B=op(w, "FMax", A=0.0, B=op(w, "Subtract_DoubleDouble", A=dist, B=stop)))
+    w.set("TryD", go)
+    step = op(w, "Multiply_VectorFloat", A=w.pure("KismetMathLibrary:Normal", A=flat, Tolerance=0.0001), B=w.get("TryD"))
+    w.run("Actor:K2_SetActorLocationAndRotation", figure_actor(w), NewLocation=op(w, "Add_VectorVector", A=figure_location(w), B=step),
+          NewRotation=op(w, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=face_yaw(w, figure_location(w), w.get("FishAt"))), bSweep=False, bTeleport=True)
+    hx, hy, _ = split(w, figure_location(w))
+    left = op(w, "Subtract_DoubleDouble", A=op(w, "VSizeXY", A=op(w, "MakeVector", X=op(w, "Subtract_DoubleDouble", A=ax, B=hx),
+                                                                 Y=op(w, "Subtract_DoubleDouble", A=ay, B=hy), Z=0.0)),
+              B=op(w, "Multiply_DoubleDouble", A=w.get("FishStopCm"), B=w.item(w.get("FigureSize"), w.get("Figure"))))
+    waits.append(w.branch(op(w, "Less_DoubleDouble", A=left, B=1.0)))
+    for name, value in (("FishPhase", 3), ("FishT", 0.0), ("ChewT", 0.0), ("FishBitesDone", 0)):
+        w.set(name, value)
+    w.ret(Busy=True)
+    # 3: eat, a bite at a time (the oven's EatOven: the finger shortens; the last bite eats it), chewing
+    e = w.fork(walk, 1300)
+    e.run(ME + "PlayClip", Index=EAT)
+    e.run(ME + "FishChew", Dt=p["Dt"])
+    hp = pp.class_path(HOB)
+    b = e
+    oven = b.cast(b.get("Oven"), ["CastToActor"], u.Actor.static_class(), oven_class)
+    bites = op(b, "Conv_IntToDouble", InInt=op(b, "Max", A=1, B=b.get("FishBites", pp.class_path(OVEN), oven)))
+    due = op(b, "Multiply_DoubleDouble", A=op(b, "Conv_IntToDouble", InInt=op(b, "Add_IntInt", A=b.get("FishBitesDone"), B=1)),
+             B=op(b, "Divide_DoubleDouble", A=b.get("FishEat"), B=bites))
+    later = b.branch(op(b, "GreaterEqual_DoubleDouble", A=b.get("FishT"), B=due))
+    b.set("FishBitesDone", op(b, "Add_IntInt", A=b.get("FishBitesDone"), B=1))
+    hob2 = b.cast(b.get("Hob"), ["CastToActor"], u.Actor.static_class(), hob_class)
+    bite = b.node_of(oven_class.get_path_name() + ":EatOven", target=oven, Held=b.get("Fish", hp, hob2))
+    more = b.branch(pp.out(bite, "Gone"))
+    b.set("FishPhase", 0)
+    b.set("FishEaten", op(b, "Add_IntInt", A=b.get("FishEaten"), B=1))
+    b.set("NextMeow", op(b, "Add_DoubleDouble", A=b.get("MeowAfter0"), B=op(b, "Multiply_DoubleDouble", A=op(b, "RandomFloat"), B=b.get("MeowAfterSpread"))))
+    b.set("SitT", 0.0)  # (then it sits and washes itself)
+    b.set("Block", -1)
+    b.ret(Busy=True)
+    for k, pin in enumerate([later, more] + waits):
+        b.fork(pin, 1800 + 100 * k).ret(Busy=True)
+    # idle: every FishScanEvery s, on the floor, the fish finger lying on its floor within reach in the open
+    i = g.fork(idle, 2200)
+    i.set("FishScanT", op(i, "Subtract_DoubleDouble", A=i.get("FishScanT"), B=p["Dt"]))
+    i.branch(both(i, op(i, "LessEqual_DoubleDouble", A=i.get("FishScanT"), B=0.0), op(i, "EqualEqual_IntInt", A=i.get("On"), B=0)))
+    i.set("FishScanT", i.get("FishScanEvery"))
+    found = i.node_of(ME + "FishLying")
+    i.branch(pp.out(found, "Lying"))
+    mid = pp.out(found, "Middle")
+    here = figure_location(i)
+    _, _, mz = split(i, mid)
+    _, _, hz = split(i, here)
+    i.branch(op(i, "LessEqual_DoubleDouble", A=op(i, "Abs", A=op(i, "Subtract_DoubleDouble", A=mz, B=hz)), B=i.get("FishFloorCm")))
+    i.set("FishAt", mid)
+    dist = op(i, "VSizeXY", A=op(i, "Subtract_VectorVector", A=i.get("FishAt"), B=figure_location(i)))
+    i.branch(op(i, "Less_DoubleDouble", A=dist, B=i.get("FishReachCm")))
+    ignored = i.named("Utilities|Array|MakeArray")
+    lift = op(i, "MakeVector", X=0.0, Y=0.0, Z=12.0)
+    trace = i.run("KismetSystemLibrary:LineTraceSingle", Start=op(i, "Add_VectorVector", A=figure_location(i), B=lift),
+                  End=op(i, "Add_VectorVector", A=i.get("FishAt"), B=lift), TraceChannel="TraceTypeQuery1", bTraceComplex=False,
+                  ActorsToIgnore=pp.out(ignored, "Array"), bIgnoreSelf=True)
+    pp.link(i.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), pp.inp(ignored, "[0]"))
+    hit = i.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    dist = op(i, "VSizeXY", A=op(i, "Subtract_VectorVector", A=i.get("FishAt"), B=figure_location(i)))
+    i.branch(op(i, "BooleanOR", A=op(i, "Not_PreBool", A=pp.out(trace, "ReturnValue")),
+                B=op(i, "GreaterEqual_DoubleDouble", A=pp.out(hit, "Distance"), B=op(i, "Subtract_DoubleDouble", A=dist, B=25.0))))
+    for name, value in (("FishPhase", 1), ("FishT", 0.0), ("NextMeow", 0.0), ("Ignored", 0.0)):  # a meow at once: "is that for me?"
+        i.set(name, value)
+    i.set("FishSeen", op(i, "Add_IntInt", A=i.get("FishSeen"), B=1))
+    i.ret(Busy=True)
+
+
 def control_class():
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
@@ -806,6 +1021,9 @@ def control_class():
     hand_class = u.load_class(None, pp.class_path(HAND))
     if not hand_class:
         raise RuntimeError("BPC_LundenHand is required for carrying the indoor cat (build_hand.py)")
+    hob_class, oven_class = u.load_class(None, pp.class_path(HOB)), u.load_class(None, pp.class_path(OVEN))
+    if not hob_class or not oven_class:
+        raise RuntimeError("BP_LundenHob and BP_LundenOven are required for the cat's fish finger (#2938)")
     pp.variables(bp, VARIABLES)
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -833,12 +1051,21 @@ def control_class():
     adopt(bp)
     outdoor_state(bp)
     release(bp)
+    meow(bp)
+    meow_every(bp)
+    released_meow(bp)
+    fish_lying(bp, hob_class, oven_class)
+    fish_turn(bp)
+    fish_chew(bp, hob_class)
+    fish_step(bp, hob_class, oven_class)
     step(bp)
     pp.compiled(bp)
     on_changed(bp)
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
+    graph.set("Hob", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB)))  # #2938
+    graph.set("Oven", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN)))
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(ME + "Step", Dt=pp.out(tick, "DeltaSeconds"))
     pp.compiled(bp)
@@ -905,6 +1132,12 @@ def build(import_dir):
     kit, mi = spec.get("kitten"), spec.get("miele")
     if not kit or not mi:
         raise RuntimeError("measurements.json interaction.indoorCats has no kittens or Miele: re-export with this commit (#2937)")
+    fi, mw = spec.get("fish"), spec.get("meow")
+    if not fi or not mw or spec["clipNames"][EAT] != "Eat" or kit["clipNames"].index("PlayPounce") != PLAY_FIRST:
+        raise RuntimeError("measurements.json interaction.indoorCats lacks the Eat clip, fish or meow: re-export with this commit (#2938)")
+    if tuple(mw["voices"]) != cat_audio.VOICES:
+        raise RuntimeError("export-indoor-cats.js VOICES differ from cat_audio.py VOICES")
+    meows = cat_audio.build(PROJECT)
     values = {
         "Appear": ch["appear"], "Steal": ch["steal"], "Vanish": ch["vanish"], "FurnitureChance": ch["furniture"], "RestChance": ch["rest"],
         "MinSun": rest["minSun"], "LowSun": rest["lowSun"], "EveningFrom": rest["evening"][0], "EveningTo": rest["evening"][1],
@@ -930,6 +1163,15 @@ def build(import_dir):
         "DailyGrace": float(mi["daily"]["grace"]), "DailyBy": float(mi["daily"]["by"]), "MieleSeeCm": mi["seeCm"], "MieleName": mi["name"],
         "MieleIndex": spec["mieleIndex"], "HuskattCount": spec["huskattCount"], "KittenOf": spec["kittenOf"],
         "FigureKitten": [bool(c.get("kitten")) for c in spec["cats"]], "Speed": lv["speedCm"], "ForceKitten": False, "ForceMiele": False,
+        # #2938
+        "FishReachCm": fi["reachCm"], "FishNotice": fi["notice"], "FishSpeedCm": fi["speedCm"], "FishStopCm": fi["stopCm"], "FishEat": fi["eat"],
+        "FishLook": fi["look"], "FishScanEvery": fi["scan"], "FishFloorCm": fi["floorCm"], "ChewEvery": fi["chewEvery"], "ChewGain": fi["chewGain"],
+        "MeowFound0": mw["found"][0], "MeowFoundSpread": mw["found"][1], "MeowWake0": mw["wake"][0], "MeowWakeSpread": mw["wake"][1],
+        "MeowEvery0": mw["every"][0], "MeowEverySpread": mw["every"][1], "MeowFish0": mw["fishEvery"][0], "MeowFishSpread": mw["fishEvery"][1],
+        "MeowAfter0": mw["afterFish"][0], "MeowAfterSpread": mw["afterFish"][1], "MeowSpread": mw["spread"], "MeowReleased": mw["released"],
+        "Meows": [meows[v] for v in cat_audio.VOICES], "FigurePitch": [float(c["pitch"]) for c in spec["cats"]],
+        "FigureVoice": [int(c["voice"]) for c in spec["cats"]], "FigureSize": [float(c["size"]) for c in spec["cats"]],
+        "NextMeow": 1.0, "FishPhase": 0,
     }
     controller.set_editor_properties(values)
     if not levels.save_map(world, LEVEL):

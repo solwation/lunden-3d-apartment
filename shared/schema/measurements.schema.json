@@ -1242,10 +1242,10 @@
         },
         "indoorCats": {
           "type": "object", "additionalProperties": false,
-          "description": "#2655: the indoor cat behind L1007's doors: a model zone per breed and coat, the web's chances and timings, and per door and side the spots each choice can give (Unreal cm, yaw in degrees; set index (door * 2 + side) * sets + set). #2656 (version 2): petting, carrying and putting down (`carry`) and each model's web look indices (`web`). #2937 (version 3): Miele and a kitten of every grown breed and coat (`kitten`, `miele`, `mieleIndex`, `kittenOf`, `huskattCount`).",
-          "required": ["version", "source", "clipNames", "chances", "rest", "sit", "ignoredSeconds", "leave", "sets", "setNames", "names", "cats", "doors", "spots", "setStart", "setCount", "setSpots", "carry", "kitten", "miele", "mieleIndex", "kittenOf", "huskattCount"],
+          "description": "#2655: the indoor cat behind L1007's doors: a model zone per breed and coat, the web's chances and timings, and per door and side the spots each choice can give (Unreal cm, yaw in degrees; set index (door * 2 + side) * sets + set). #2656 (version 2): petting, carrying and putting down (`carry`) and each model's web look indices (`web`). #2937 (version 3): Miele and a kitten of every grown breed and coat (`kitten`, `miele`, `mieleIndex`, `kittenOf`, `huskattCount`). #2938 (version 4): the Eat clip, fish fingers (`fish`) and meowing (`meow`; per model `pitch`, `voice`, `size`).",
+          "required": ["version", "source", "clipNames", "chances", "rest", "sit", "ignoredSeconds", "leave", "sets", "setNames", "names", "cats", "doors", "spots", "setStart", "setCount", "setSpots", "carry", "kitten", "miele", "mieleIndex", "kittenOf", "huskattCount", "fish", "meow"],
           "properties": {
-            "version": { "const": 3 }, "source": { "type": "string" },
+            "version": { "const": 4 }, "source": { "type": "string" },
             "kitten": { "type": "object", "additionalProperties": false,
               "description": "#2937: src/config.js KITTEN: the chance a new cat is a kitten, its furniture chance, the wait between games on the spot (s), a game's length (s), how much quicker it leaves, the 'Lilla <name>' share, its own names and its clips (the grown cats' four, then the three games).",
               "required": ["chance", "furniture", "every", "playSeconds", "run", "lilla", "names", "clipNames"],
@@ -1264,6 +1264,8 @@
             "mieleIndex": { "type": "integer", "minimum": 0 },
             "kittenOf": { "type": "array", "items": { "type": "integer", "minimum": -1 } },
             "huskattCount": { "type": "integer", "minimum": 1 },
+            "fish": { "type": "object", "additionalProperties": { "type": "number" }, "description": "#2938: src/cat.js findFish / updateFish (CAT_FISH): reach, notice, walk speed and stop (cm, cm/s, s), eating and looking after it (s), the scan interval, the floor tolerance and the chew's interval and gain." },
+            "meow": { "type": "object", "description": "#2938: src/cat.js meowing: the voices (src/audio.js meow) and the waits (s: [least, spread])." },
             "carry": { "type": "object", "additionalProperties": false,
               "description": "#2656: src/cat.js PET_TIME, MIELE.linger and .held (camera cm: forward, right, up; tilt in degrees), CAT_OUTDOOR.stay, the web's BREEDS count and the beds and sofas a cat may be put down on (Unreal cm, min/max at the surface height).",
               "required": ["petSeconds", "lingerSeconds", "outdoorStay", "heldCm", "heldTiltDeg", "webBreeds", "soft"],
@@ -1283,6 +1285,9 @@
               "properties": {
                 "web": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0 },
                   "description": "#2656: src/ghostcat.js heldCatState's [breed, coat] indices into src/cat.js BREEDS" },
+                "pitch": { "type": "number", "minimum": 0, "description": "#2938: the meow's pitch, coat.pitch × breed.pitch" },
+                "voice": { "type": "integer", "minimum": 0, "description": "#2938: index into meow.voices" },
+                "size": { "type": "number", "minimum": 0, "description": "#2938: src/cat.js shapeOf(breed, kitten).size" },
                 "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^innekatt-[a-z]+-[a-z]+(-kattunge)?$" },
                 "kitten": { "type": "boolean", "description": "#2937: a kitten of its breed and coat (src/cat.js shapeOf(breed, true))" },
                 "miele": { "type": "boolean", "description": "#2937: Miele, with her painted tabby maps" },
