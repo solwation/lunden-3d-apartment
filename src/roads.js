@@ -249,16 +249,34 @@ function terrainCuts(P, groundY, grid) {
     const a = P(0, v), b = P(1, v), hx = -(b[1] - a[1]) * 1e-5, hz = (b[0] - a[0]) * 1e-5;
     for (const t of cutAtTerrain([a, b, [a[0] + hx, a[1] + hz]], grid)) for (const [x, z] of t) ts.add(Math.min(1, Math.max(0, Math.round((((x - o[0]) * ax + (z - o[1]) * az) / al) * 1e5) / 1e5)));
   }
-  const K = [...ts].sort((m, n) => m - n), y = (u, v) => { const [x, z] = P(u, v); return groundY(x, z); }, T = [0];
-  for (let m = 0; m < K.length - 1;) {
-    let end = m + 1;
-    for (let k = m + 2; k < K.length; k++) {
-      let ok = true;
-      for (const v of V) { const y0 = y(K[m], v), y1 = y(K[k], v); for (let q = m; q < k && ok; q++) for (const u of q > m ? [K[q], (K[q] + K[q + 1]) / 2] : [(K[q] + K[q + 1]) / 2]) if (Math.abs(y0 + (y1 - y0) * (u - K[m]) / (K[k] - K[m]) - y(u, v)) > 0.01) { ok = false; break; } }
-      if (!ok) break;
-      end = k;
+  if (ts.size === 2) return [0, 1];
+  // Even indices are candidate cuts, odd indices are their midpoints. Longer
+  // spans reuse the same probes, but a failed span may need only the first line.
+  const U = [0], heights = V.map(() => []);
+  for (const u of [...ts].sort((a, b) => a - b)) {
+    if (u > 0) U.push((U[U.length - 1] + u) / 2, u);
+  }
+  const height = (line, i) => {
+    const row = heights[line];
+    if (row[i] !== undefined) return row[i];
+    const [x, z] = P(U[i], V[line]);
+    return row[i] = groundY(x, z);
+  };
+  const fits = (m, k) => {
+    for (let line = 0; line < V.length; line++) {
+      const y0 = height(line, m), y1 = height(line, k);
+      for (let i = m + 1; i < k; i++) {
+        const chord = y0 + (y1 - y0) * (U[i] - U[m]) / (U[k] - U[m]);
+        if (Math.abs(chord - height(line, i)) > 0.01) return false;
+      }
     }
-    T.push(K[end]); m = end;
+    return true;
+  };
+  const T = [0];
+  for (let m = 0; m < U.length - 1;) {
+    let end = m + 2;
+    while (end + 2 < U.length && fits(m, end + 2)) end += 2;
+    T.push(U[end]); m = end;
   }
   return T;
 }
