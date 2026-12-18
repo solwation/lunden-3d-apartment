@@ -7830,7 +7830,9 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   clip, not while a resting behaviour runs (as `DuckActivity`), with the 25 s cooldown; the bird then stays awake 15 s
   (idle instead of the roost's sleep, `restAlert`). It is local, as on the web: nothing goes over the wire.
 - **Test:** `tests/test_river_ducks.py` (PIE in L_Lunden): swim, dabble, preen and shake joined mid-behaviour at the
-  baked place and clip time, all four asleep before dawn, and the take-off from a run (not from a walk, cooldown); the
+  baked place and clip time, all four asleep before dawn, and the take-off from a run (not from a walk, cooldown). The
+  clip time it expects is timed from the PIE frame that restarted the clip, not from setting the hour: that first frame
+  can be a 0.4 s hitch the restarted clip never plays (#3181). The
   web pictures come from the web's own `tools/duckmotion2126browser.cjs` and `tools/ducklife2202browser.cjs`
   ([#2662 verification](../verification/2662/README.md)).
 - **Feeding (#2939).** `BP_LundenRiverDuck` is versioned (`/Game/Lunden/Outdoor`, built by `river_ducks.py` from

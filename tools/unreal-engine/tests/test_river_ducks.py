@@ -172,7 +172,13 @@ def run():
             yield from look_at(where)
             patrol.set_editor_property("ActiveClip", -1)  # as BeginPlay leaves it for a player who joins now
             set_hour(world, clock / 3600)
+            # #3181: the clip restarts in the first PIE frame after this, and that frame can be a long hitch (0.4 s on
+            # OLW-B-W11 after the move and the new hour) that the world clock counts but the restarted clip never plays:
+            # time the .25 s from the frame that restarted it
+            yield from await_value(lambda: patrol.get_editor_property("ActiveClip") >= 0, 10, f"{label}: no clip restarted")
+            restarted = u.GameplayStatics.get_time_seconds(world)
             yield from seconds(world, .25)
+            played = u.GameplayStatics.get_time_seconds(world) - restarted
             here = bird.get_actor_location()
             need(patrol.get_editor_property("Key") == key, f"{label}: key {patrol.get_editor_property('Key')} not {key}")
             need((here - where).length() < 4, f"{label}: {(here - where).length():.1f} cm from the baked day")  # (Hour is a float)
@@ -180,13 +186,13 @@ def run():
             need(names[active] == clip, f"{label}: plays {names[active]}, not {clip}")
             rate = row["day"]["rate"][key]
             length = patrol.get_editor_property("Lengths")[active]
-            # The hour stands still (TimeScale 0): the clip started where the hour put it and has played on .25 s since.
-            expected = ((clock - row["day"]["times"][key]) * rate + .25 * rate) % length
+            # The hour stands still (TimeScale 0): the clip started where the hour put it and has played on since.
+            expected = ((clock - row["day"]["times"][key]) * rate + played * rate) % length
             phase = figure.get_position()
             drift = min(abs(phase - expected), length - abs(phase - expected))
             out = {"scene": label, "duck": ident, "hour": round(clock / 3600, 4), "key": key, "clip": clip,
                    "rate": rate, "offBakedCm": round((here - where).length(), 2), "clipTime": round(phase, 3),
-                   "expectedClipTime": round(expected, 3), "headingDot": round(nose_alignment(figure, yaw), 3),
+                   "expectedClipTime": round(expected, 3), "playedS": round(played, 3), "headingDot": round(nose_alignment(figure, yaw), 3),
                    "head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail").to_tuple()),
                    "cm": [here.x, here.y, here.z]}
             single = figure.get_anim_instance()
