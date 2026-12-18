@@ -551,14 +551,14 @@ export function buildExterior({ W, D, roofTop, north, south, frame, wall, site, 
   const pw = H.pilaster / 2;
   for (const x of edges) pilasters.push(boxGeo(x - pw, x + pw, roofTop, upperTop + 0.5, loftD - 0.1, loftD)); // street side only
 
-  // gable ends (#351): each gable's openings from HUS_L.gableWindows by side and building storey — brick for våning 1–2
-  // (the whole depth) and våning 3 (behind the loftgång, up to the terrace parapet), våning 4 in render behind the terrace
+  // Brick on both gables up to the roof. Behind the terrace, start the top strip at the parapet
+  // height: the wall below already covers y3 through par. The two long façades keep their render.
   const gw = gableOpenings(H.gableWindows, storeyFloor);
   for (const [gable, x, west] of [['west', xw, true], ['east', xe, false]]) {
     const xx = x + (west ? -eps : eps), on = (st) => gw.filter((g) => g.gable === gable && st.includes(g.storey)).map((g) => ({ x0: g.z0, x1: g.z1, y0: g.y0, y1: g.y1 }));
     for (const [za, zb, ya, yb] of complement(0, D, 0, roofTop, on([1, 2]))) bricks.push(quadX(za, zb, ya, yb, xx, west));
     for (const [za, zb, ya, yb] of complement(loftD, D, roofTop, par, on([3]))) bricks.push(quadX(za, zb, ya, yb, xx, west));
-    for (const [za, zb, ya, yb] of complement(loftD, zs, y3, upperTop, on([4]))) renders.push(quadX(za, zb, ya, yb, xx, west));
+    for (const [za, zb, ya, yb] of complement(loftD, zs, par, upperTop, on([4]))) bricks.push(quadX(za, zb, ya, yb, xx, west));
     gw.filter((g) => g.gable === gable).forEach((g) => fakeWindowX(g, xx, west));
   }
 

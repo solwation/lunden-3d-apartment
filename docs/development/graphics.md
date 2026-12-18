@@ -584,7 +584,7 @@ src/roofsurface.js     #2088: one shared 128 px neutral-grey roof map (ROOF_SURF
                        toggles are untouched. Replaces the school's 64 px seam map; geometry, walk surfaces and draws unchanged.
                        tools/roofsurfacetest.mjs; [views](../verification/2088/README.md).
 src/rendersurface.js   #2095: rendered façades (puts): Hus L's white render (exterior.js `renders`: the street storeys behind the
-                       loftgång, the set-back courtyard storey, the våning-4 gables) and the Å-husen A/B/C's white loggia /
+                       loftgång, the set-back courtyard storey, excluding both brick gables) and the Å-husen A/B/C's white loggia /
                        recess walls and slabs (surroundings.js loggias, the `white` mesh). One 128 px packed linear map over 0.5 m
                        (RENDER_SURFACE, *guess*): fine sand grain + sparse pits as bump (R) and slight roughness variation (G),
                        plus a faint sRGB albedo grain map; colour / albedo mean and roughness / mean G, so the average tone stays.

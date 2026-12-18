@@ -52,7 +52,23 @@ async function run() {
   }
   check(G.some((g) => g.flat === 'L1001') && G.some((g) => g.flat === 'L1008') && G.some((g) => g.flat === 'L1209'), 'both gables have their own openings (L1001 west; L1008, L1209 east)');
   check(!G.some((g) => g.flat === 'L1201') && !G.some((g) => g.storey === 4), 'no gable openings for L1201 or on våning 4 (none on the bofakta sheets)');
-  // today's special cases are kept
+  // Sample the merged façade meshes on both sides of the parapet joint and just below the roof.
+  const { Raycaster, Vector3 } = await w.eval("import('three')");
+  const { brickSurfaceTexture } = await w.eval("import('../src/bricksurface.js')");
+  const { renderSurfaceTexture } = await w.eval("import('../src/rendersurface.js')");
+  const brick = brickSurfaceTexture(), render = renderSurfaceTexture(), skins = [];
+  w.__app.scene.traverse((o) => {
+    if (o.isMesh && [brick, render].includes(o.material?.roughnessMap)) skins.push(o);
+  });
+  const par = storeyFloor(4) + HUS_L.court.parapet;
+  for (const [x, sign] of [[xw, -1], [xe, 1]]) {
+    for (const y of [par - 0.1, par + 0.1, storeyFloor(5) - 0.1]) {
+      const ray = new Raycaster(new Vector3(x + sign * 0.05, y, (loftD + zs) / 2), new Vector3(-sign, 0, 0), 0, 0.1);
+      const hits = ray.intersectObjects(skins, false);
+      check(hits.length === 1 && hits[0].object.material.roughnessMap === brick,
+        `single brick wall on the ${sign < 0 ? 'west' : 'east'} gable at y=${y.toFixed(2)}`);
+    }
+  }
   check(HUS_L.endUnitNorthHidden.length > 0 && HUS_L.towers.some((t) => t.gable === 'west'), 'L1008\'s hidden north openings and the west drum against the gable are kept');
   lines.push(`\n${pass ? 'ALL PASS' : 'SOME FAILED'}`);
   out.textContent = lines.join('\n');
