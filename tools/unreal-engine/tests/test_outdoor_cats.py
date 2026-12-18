@@ -4,9 +4,12 @@ For each scene in outdoor-cats-scenes.json (shared with the web capture, tools/u
 sky's hour and month are set, the cat must stand where its baked day has it with that key's clip and a live pose, and a
 picture is taken from the scene's offset. A hunting scene runs the clock and must show the creep, the pounce and the look
 after it in order. Rain above the limit and lying snow hide the cats; a spring month loads the spring day.
+#2926: each cat's butterfly is shown exactly while its baked flight has it about, at the flight's place, and hidden in rain;
+at least one scene must show one.
 """
 
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -45,6 +48,22 @@ def expected(day, second):
     k = min(1.0, max(0.0, (second - times[key]) / span))
     cm = [a + (b - a) * k for a, b in zip(day["cm"][key], day["cm"][after], strict=True)]
     return key, cm, day["clip"][key]
+
+
+def flight_at(chases, flight, second):
+    """(shown, cm) of the butterfly at `second`: export-outdoor-cats.js flightAt in Unreal cm (BP_LundenOutdoorCat
+    AdvanceButterfly)."""
+    about = [c for c in chases if c["start"] <= second <= c["end"]]
+    if not about:
+        return False, None
+    c = about[-1]
+    t = min(max(second, c["t0"]), c["t1"]) - c["t0"]
+    x = c["centre"][0] + c["amp"][0] * math.sin(c["rate"][0] * t)
+    y = c["centre"][1] + c["amp"][1] * math.sin(c["rate"][1] * t)
+    z = c["centre"][2] + 100 * (flight["base"] + flight["lift"] * math.sin(t * flight["rate"] + c["rate"][2])
+                                + flight["wobble"] * math.sin(t * flight["wobbleRate"]) + flight["riseIn"] * max(0, c["t0"] - second)
+                                + flight["riseOut"] * max(0, second - c["t1"]))
+    return True, [x, y, z]
 
 
 @u.AutomationScheduler.add_latent_command
@@ -87,6 +106,12 @@ def outdoor_cats():
             return found[0]
 
         actors = {name: (one(f"outdoor-cat:{name}"), one(f"outdoor-cat-day:{name}")) for name in cats}
+        flies = {name: one(f"outdoor-cat-butterfly:{name}") for name in cats}  # #2926
+        for name, fly in flies.items():
+            mesh = fly.static_mesh_component.static_mesh
+            flat = lambda text: "".join(ch for ch in text.lower() if ch.isalnum())
+            if not mesh or not flat(mesh.get_name()).endswith(flat(cats[name]["butterfly"]["node"])):
+                raise RuntimeError(f"{name}'s butterfly must be the exported {cats[name]['butterfly']['node']}")
         for name, (cat, day) in actors.items():
             if not (cat.actor_has_tag(f"cat-breed:{cats[name]['breed']}") and cat.actor_has_tag(f"cat-coat:{cats[name]['coat']}")):
                 raise RuntimeError(f"{name} must keep its catalogue breed and coat")
@@ -114,7 +139,7 @@ def outdoor_cats():
             here = cat.get_actor_location()
             return [figure.get_socket_location(n) - here for n in names]
 
-        def photograph(name, cat, offset_m):
+        def photograph(name, cat, offset_m, aim_cm=15):
             target = cat.get_actor_location()
             feet = target + u.Vector(offset_m[0] * 100, offset_m[1] * 100, 0)
             half = pawn.capsule_component.get_scaled_capsule_half_height()
@@ -122,7 +147,7 @@ def outdoor_cats():
             pawn.character_movement.stop_movement_immediately()
             yield from frames(0.5)
             camera = control.player_camera_manager
-            control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target + u.Vector(0, 0, 15)))
+            control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target + u.Vector(0, 0, aim_cm)))
             yield from frames(0.3)
             if not RHI:
                 return None
@@ -152,6 +177,16 @@ def outdoor_cats():
                 raise RuntimeError(f"{scene['label']}: {name} at {xyz(got)} with clip {active}, baked {cm} with {clip} (key {key})")
             row = {"cat": name, "season": season, "second": scene["second"], "clip": clip_names[clip], "missCm": round(miss, 2),
                    "atCm": xyz(got)}
+            shown, fly_cm = flight_at(cats[name]["butterfly"]["days"][season], spec["butterflies"]["flight"], scene["second"])
+            fly = flies[name]
+            if fly.get_editor_property("hidden") == shown:
+                raise RuntimeError(f"{scene['label']}: {name}'s butterfly is {'hidden' if shown else 'shown'} against its flight")
+            if shown:
+                fly_miss = max(abs(a - b) for a, b in zip(xyz(fly.get_actor_location()), fly_cm, strict=True))
+                if fly_miss > 5:
+                    raise RuntimeError(f"{scene['label']}: {name}'s butterfly at {xyz(fly.get_actor_location())}, baked {fly_cm}")
+                row["butterflyMissCm"] = round(fly_miss, 2)
+            row["butterfly"] = shown
             if scene.get("watch"):
                 set_clock(month, scene["second"], 1.0)
                 seen, end = [], game_time() + scene["watch"]
@@ -173,6 +208,10 @@ def outdoor_cats():
             shot = yield from photograph(scene["file"], cat, scene["offset"])
             if shot:
                 row["shot"] = shot
+            if shown:  # #2926: a close look at the butterfly (wings, colour, heading)
+                close = yield from photograph(scene["file"] + "-butterfly", fly, (0.7, 0.5), 0)
+                if close:
+                    row["butterflyShot"] = close
             # a live pose while in view (a skeletal mesh actor ticks its pose only while it is drawn)
             before = pose(cat)
             yield from frames(0.5)
@@ -180,6 +219,8 @@ def outdoor_cats():
             if RHI and row["boneMotionCm"] < 0.05 and clip_names[clip] != "Sleep":
                 raise RuntimeError(f"{scene['label']}: {name}'s {clip_names[clip]} clip does not move its bones")
             result["scenes"][scene["file"]] = row
+        if not any(r.get("butterfly") for r in result["scenes"].values()):
+            raise RuntimeError("No scene shows a cat's butterfly: pick a chase second in outdoor-cats-scenes.json")
         # weather: rain above the limit hides every cat, dry weather shows them again; lying snow hides them
         first = scenes["scenes"][0]
         cat, _ = actors[first["cat"]]
@@ -188,6 +229,8 @@ def outdoor_cats():
         yield from frames(1.3)
         if not all(c.get_editor_property("hidden") for c, _ in actors.values()):
             raise RuntimeError("The outdoor cats must shelter in rain above the web's limit")
+        if not all(f.get_editor_property("hidden") for f in flies.values()):
+            raise RuntimeError("The butterflies must not be about in rain without their cats")
         sky.set_editor_property("Rain", 0.0)
         yield from frames(1.3)
         if cat.get_editor_property("hidden"):

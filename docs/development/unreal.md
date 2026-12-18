@@ -7708,12 +7708,26 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   controller plays the summer day in May–September and the spring day otherwise, at the sky's `Hour` (a fixed 18-step
   binary search, then interpolation and the key's clip), and hides the cat in rain above `OUTDOOR_CATS.rain` and while
   `MPC_LundenVegetation` `SnowLies` is set (the web's `snowLies`). Cull distance is the web's `drawDist` (32 m).
+- **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
+  chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
+  rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
+  per chase the stretch it is about, the chase's start and end on the day's clock, the ellipse's centre (on the ground
+  there) and half axes and the brain's `w1`, `w2`, `ph`; the brain's literal numbers are `FLIGHT`, and the bake checks
+  `flightAt` against the brain's own position at every 0.5 s sample. The zone `utekatt-fjarilar` holds `butterflyGeometry`
+  once per colour (the courtyard's yellow, the other cats' orange, `BUTTERFLY_SURFACE.colors`; the web's tints times the
+  colour as vertex colours, UV0.x its `wing`), imported by `cat_butterflies.py` with `M_LundenCatButterfly`: vertex
+  colour, two-sided, and `hingeButterfly`'s wing fold as a World Position Offset on the material's clock (phase per cat in
+  custom primitive data 0). `build_outdoor_cats.py` gives every cat a butterfly actor (`outdoor-cat-butterfly:<name>`, no
+  shadow, cull distance the web's `near`, 7 m: the web draws it only near); `BP_LundenOutdoorCat` `AdvanceButterfly`
+  finds the chase on the day's clock (`FindBfKey`), flies it there by the same sums, heading along the ellipse, and shows
+  it while the cat is out. The height is above the ground at the ellipse's centre (the web: under the butterfly).
+  *Not ported:* Kanel's own chase (its patrol, `build_courtyard_cat.py`) and the bestiary cards the butterflies give on
+  the web (`bestiaryworld.js`).
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`.
 - **Not ported (#2654):** every day in Unreal is the baked day (the web's days differ by date: lap direction, needs,
   exploration day); the visitor's local layer (notice, seek, follow, flee, becoming the ordinary cat, fish, nuzzling,
-  chattering at birds, hunting real squirrels and birds); snow-day outings (`catOut`); the butterfly itself; the fade;
-  the far LOD.
+  chattering at birds, hunting real squirrels and birds); snow-day outings (`catOut`); the fade; the far LOD.
 - **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
   `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
   strand clumps of the web's value noise on the pre-skinned position along the lie of the coat (`FurDir`, the web's
@@ -8045,7 +8059,7 @@ level (`river_habitat.build`, called by `build_site.py`):
   three seconds of the clock later and the same at the same hour. The web pictures come from `tests/river-habitat-web.cjs`
   ([#2665 verification](../verification/2665/README.md)).
 - **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`) and taking, putting down and cracking
-  mussels: both need diving (#2969). The web's butterflies exist only as the outdoor cats' chase (#2926).
+  mussels: both need diving (#2969). The web's butterflies exist only as the outdoor cats' chase (ported with them, #2926).
 
 ### Diving and air in Höje å (#2358, #2706)
 

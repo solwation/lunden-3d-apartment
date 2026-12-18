@@ -1142,9 +1142,23 @@
             "dryWeatherMax": { "type": "number", "minimum": 0, "maximum": 1 },
             "drawDistanceCm": { "type": "number", "minimum": 1 },
             "bakeDays": { "type": "object" },
+            "butterflies": { "type": "object", "additionalProperties": false,
+              "description": "#2926: the butterflies the cats chase: their model zone (one node per colour), the web's wing fold and hinge, the flight's numbers (src/outdoorcatbrain.js bfAt/poseAt; m, rad/s) and the draw distance (the web's near).",
+              "required": ["zone", "nodes", "triangles", "drawDistanceCm", "hingeCm", "fold", "flight", "source"],
+              "properties": {
+                "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" }, "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "triangles": { "type": "integer", "minimum": 1 }, "drawDistanceCm": { "type": "number", "minimum": 1 },
+                "hingeCm": { "type": "number", "minimum": 0 }, "source": { "type": "string" },
+                "fold": { "type": "object", "required": ["min", "max", "hz"] },
+                "flight": { "type": "object", "additionalProperties": false,
+                  "required": ["before", "after", "base", "lift", "rate", "wobble", "wobbleRate", "riseIn", "riseOut"],
+                  "properties": { "before": { "type": "number" }, "after": { "type": "number" }, "base": { "type": "number" },
+                    "lift": { "type": "number" }, "rate": { "type": "number" }, "wobble": { "type": "number" },
+                    "wobbleRate": { "type": "number" }, "riseIn": { "type": "number" }, "riseOut": { "type": "number" } } }
+              } },
             "cats": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false,
-              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "fur"],
+              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "fur", "butterfly"],
               "properties": {
                 "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" },
                 "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" }, "kind": { "type": "string" },
@@ -1152,7 +1166,15 @@
                 "clips": { "type": "array", "minItems": 1, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } },
-                "days": { "type": "object", "required": ["summer", "spring"] }
+                "days": { "type": "object", "required": ["summer", "spring"] },
+                "butterfly": { "type": "object", "additionalProperties": false, "required": ["node", "days"],
+                  "description": "#2926: its butterfly's node and per season its chases in time order (s of the day: about from start to end, chasing from t0 to t1; Unreal cm: the ellipse's centre on the ground and half axes; rate: w1, w2 in rad/s and the height's phase).",
+                  "properties": { "node": { "type": "string" }, "days": { "type": "object", "required": ["summer", "spring"],
+                    "additionalProperties": { "type": "array", "items": { "type": "object", "additionalProperties": false,
+                      "required": ["start", "end", "t0", "t1", "centre", "amp", "rate"],
+                      "properties": { "start": { "type": "number" }, "end": { "type": "number" }, "t0": { "type": "number" },
+                        "t1": { "type": "number" }, "centre": { "$ref": "#/$defs/vec3" }, "amp": { "$ref": "#/$defs/vec3" },
+                        "rate": { "$ref": "#/$defs/vec3" } } } } } } }
               }
             } }
           }

@@ -190,7 +190,7 @@ def skeletal_zones(export_dir):
     """#2801: the model zones import_world.py hands to their own importers (import_skeletal_zone: the cats, the mallards,
     the ponies, the squirrels, the river's fish and flora). Each keeps COLOR_0 itself on a generated copy of the Lunden
     vertex-colour master or its own graph (import_courtyard_cat.coat_materials, river_ducks, paddock_ponies, squirrels,
-    river_fish, river_habitat) and fails its import --check when it does not, so Interchange's glTF masters and
+    river_fish, river_habitat, cat_butterflies) and fails its import --check when it does not, so Interchange's glTF masters and
     vertexColor.match never see these keys. The same derivation as import_world.main."""
     path = os.path.join(export_dir, "measurements.json")
     if not os.path.isfile(path):
@@ -200,6 +200,7 @@ def skeletal_zones(export_dir):
     site, interaction = m.get("site", {}), m.get("interaction", {})
     zones = {"gard-kanel"}  # (import_courtyard_cat.ZONE: Kanel, imported whenever its zone is exported)
     zones |= {c["zone"] for c in interaction.get("outdoorCats", {}).get("cats", [])}
+    zones |= {b["zone"] for b in [interaction.get("outdoorCats", {}).get("butterflies")] if b}  # #2926 (cat_butterflies)
     zones |= {c["zone"] for c in interaction.get("indoorCats", {}).get("cats", [])}
     zones |= {d["zone"] for d in site.get("riverDucks", {}).get("models", [])}
     zones |= {s["zone"] for s in site.get("squirrels", {}).get("animals", [])}

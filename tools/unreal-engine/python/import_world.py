@@ -1229,8 +1229,11 @@ def main(argv):
     duck_models = {m["zone"]: m for m in measurements["site"].get("riverDucks", {}).get("models", [])}
     # #2654: the other outdoor cats' model zones come with the courtyard, as Kanel's does
     cat_models = {m["zone"]: m for m in measurements.get("interaction", {}).get("outdoorCats", {}).get("cats", [])}
+    # #2926: the butterflies they chase (one zone, both colours)
+    butterfly_models = {m["zone"]: m for m in [measurements.get("interaction", {}).get("outdoorCats", {}).get("butterflies")] if m}
     if zones and "gard" in zones:
         zones.update(cat_models)
+        zones.update(butterfly_models)
     # #2663: the squirrels' model zones come with the site, as the mallards' do
     squirrel_models = {m["zone"]: m for m in measurements["site"].get("squirrels", {}).get("animals", [])}
     # #2655: the indoor cat's model zones come with L1007
@@ -1289,6 +1292,13 @@ def main(argv):
                                  partial(import_courtyard_cat.import_assets, spec=cat, overrides=effective_overrides,
                                          coat=import_courtyard_cat.CAT_COAT),
                                  partial(import_courtyard_cat.fingerprint, spec=cat, coat=import_courtyard_cat.CAT_COAT), force, check_only)
+            continue
+        if zone in butterfly_models:
+            import cat_butterflies
+            model = butterfly_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, cat_butterflies.__file__,
+                                 partial(cat_butterflies.import_model, model=model, overrides=effective_overrides),
+                                 partial(cat_butterflies.fingerprint, spec=model), force, check_only)
             continue
         if zone in duck_models:
             import river_ducks
