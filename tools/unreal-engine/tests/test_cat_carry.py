@@ -268,7 +268,10 @@ def cat_carry():
               and figure().get_attach_parent_actor() is None,
               {"placeOn": get("PlaceOn"), "atCm": xyz(got), "softZ": box["min"][2], "name": box.get("name")})
         yield from photograph("04-on-the-sofa", got + u.Vector(0, 0, 15))
-        yield from frames(carry["lingerSeconds"] + 0.3)
+        # (#2937: wait for the turn itself; the photograph's capture time used to eat into the 1.7 s before it fades out)
+        end = u.GameplayStatics.get_time_seconds(game) + carry["lingerSeconds"] + 1.0
+        while not get("Leaving") and u.GameplayStatics.get_time_seconds(game) < end:
+            yield from frames(0.05)
         check("sofa-turns-away", get("Leaving") and get("LeaveD") == 0, {"leaving": get("Leaving"), "leaveD": get("LeaveD")})
 
         # petted on its way it stays; taken up again
@@ -276,7 +279,9 @@ def cat_carry():
         yield from frames(0.2)
         yield from press()
         yield from press()
-        check("take-up-again", get("Carried") and get("PickUps") == 2 and not get("Leaving"), {"pickUps": get("PickUps")})
+        check("take-up-again", get("Carried") and get("PickUps") == 2 and not get("Leaving"),
+              {"pickUps": get("PickUps"), "pets": get("Pets"), "petT": get("PetT"), "visible": get("Visible"), "leaving": get("Leaving"),
+               "held": hand.get_editor_property("Held")})
 
         # 3b. the floor: it looks at the player, then walks off
         spot = None
@@ -383,10 +388,11 @@ def cat_carry():
             write(snapshot("-1\t-1\t0"))
             while not shown(None):
                 yield from wait("hiding the cat once it is put down")
-            miele = next(i for i in range(spec["carry"]["webBreeds"]) if i not in {c["web"][0] for c in spec["cats"]})
-            write(snapshot(f"{miele}\t0\t0"))
+            # #2937: every web breed has a model now (Miele too): a breed index past BREEDS shows none
+            unknown = spec["carry"]["webBreeds"]
+            write(snapshot(f"{unknown}\t0\t0"))
             yield from frames(0.5)
-            check("peer-cat", shown(None), {"look": look, "cat": spec["cats"][other]["name"], "noModelBreed": miele})
+            check("peer-cat", shown(None), {"look": look, "cat": spec["cats"][other]["name"], "noModelBreed": unknown})
             write("1\t")
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

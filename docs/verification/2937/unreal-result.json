@@ -1,0 +1,127 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "models": 37,
+  "mieleMaps": [
+    "T_White_srgb",
+    "innekatt-miele-miele_texture_0",
+    "innekatt-miele-miele_texture_1"
+  ],
+  "miele": {
+    "named": "Miele",
+    "lockedGives": "huskatt vit",
+    "daily": [
+      {
+        "catsBefore": 7,
+        "seenToday": false,
+        "miele": true,
+        "extra": 1.0
+      },
+      {
+        "catsBefore": 0,
+        "seenToday": false,
+        "miele": false,
+        "extra": 0.0
+      },
+      {
+        "catsBefore": 7,
+        "seenToday": true,
+        "miele": false,
+        "extra": 0.0
+      }
+    ]
+  },
+  "kitten": {
+    "name": "Pyttan",
+    "furnitureSet": {
+      "kitten": 1,
+      "grown": 0
+    },
+    "play": {
+      "clip": "PlayBat",
+      "nextWaitS": 5.38,
+      "shot": {
+        "size": [
+          1014,
+          630
+        ],
+        "eyeCm": [
+          220.08,
+          750.42,
+          487.0
+        ],
+        "yaw": 134.567167248983,
+        "pitch": -57.11319082691542,
+        "horizontalFov": 98.9292859091454
+      }
+    }
+  },
+  "scenes": {
+    "miele-floor": {
+      "door": "door_l1_x263_z780",
+      "side": 1,
+      "set": 0,
+      "spot": 1193,
+      "cat": "Miele Miele",
+      "atCm": [
+        151.11,
+        820.44,
+        325.0
+      ],
+      "missCm": 0.0,
+      "on": 0,
+      "sleep": 0,
+      "clip": "Wash",
+      "name": "Miele",
+      "shot": {
+        "size": [
+          1014,
+          630
+        ],
+        "eyeCm": [
+          220.08,
+          750.42,
+          487.0
+        ],
+        "yaw": 134.567167248983,
+        "pitch": -56.766226922381335,
+        "horizontalFov": 98.9292859091454
+      }
+    },
+    "kitten-chair": {
+      "door": "door_l0_x85_z305",
+      "side": 1,
+      "set": 1,
+      "spot": 76,
+      "cat": "huskatt svartvit kattunge",
+      "atCm": [
+        293.5,
+        103.5,
+        45.0
+      ],
+      "missCm": 0.0,
+      "on": 1,
+      "sleep": 0,
+      "clip": "Wash",
+      "name": "Lilla Findus",
+      "shot": {
+        "size": [
+          1014,
+          630
+        ],
+        "eyeCm": [
+          130.67,
+          334.97,
+          162.0
+        ],
+        "yaw": -54.875127856759995,
+        "pitch": -20.3557525863841,
+        "horizontalFov": 98.9292859091454
+      },
+      "leave": {
+        "plannedCm": 0.0,
+        "walkedCm": 0.0,
+        "speedCm": 96.0
+      }
+    }
+  }
+}

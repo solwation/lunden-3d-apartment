@@ -79,13 +79,28 @@ const KANEL_CLIPS = [
 function preview(puppet, spec, seed = 'Kanel') {
   // Sample the live outdoor renderer (outdoorcats.js animate) in one activity. `spec.clock`: the shared clock runs with
   // the clip (grooming); `spec.hop(t)`: the brain's hop for a leap or chase (outdoorcatbrain.js poseAt).
-  const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false } = spec;
+  // #2937 `spec.play`: a kitten's game on the spot (src/cat.js updatePlay: 'pounce', 'spin' or 'bat'), run by the CatSpawner's
+  // own updatePlay on top of the sitting look pose, so its head, paws, hop and turn are the web's.
+  const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false, play = null } = spec;
   const cat = { puppet, t: 0, st, h: 0, restLeft: 70, restDone: 0 };
   const scene = { now: () => OUTDOOR_CATS.epoch + (clock ? cat.t : 0), camera: { position: new THREE.Vector3() }, still: 1 };
   puppet.initLife(seedOf(seed));
   puppet.stand = puppet.wantStand = Number(walk || up);
   puppet.gaitAmp = Number(walk);
   puppet.gaitPhase = 0;
+  if (play) {
+    // (updatePlay waits until the kitten stands for 'pounce' and 'spin': the clip starts on its feet; the rand only picks
+    // the next wait once the game is over, past the clip's end)
+    Object.assign(puppet, { rand: () => 0.5, play: null, playKind: play, playWait: 0, hopY: 0 });
+    puppet.object.rotation.y = 0;
+    const pose = puppet.pose;
+    puppet.pose = function (dt) { this.updatePlay(dt); pose.call(this, dt); };
+    return dt => {
+      OutdoorCats.prototype.animate.call(scene, cat, dt, false, 0, 'look');
+      puppet.object.updateMatrixWorld(true);
+    };
+  }
+  if (Object.hasOwn(puppet, 'pose')) { delete puppet.pose; puppet.object.rotation.y = 0; } // (after a kitten's game on this puppet)
   return dt => {
     if (hop) cat.hop = hop(cat.t + dt);
     OutdoorCats.prototype.animate.call(scene, cat, dt, walk, dt * speed, activity);
@@ -126,11 +141,13 @@ function clip(puppet, bones, matrices, spec, label = 'Kanel', seed = 'Kanel') {
 
 /** One outdoor cat of OUTDOOR_CATS.cats as a skinned mesh with `clips` sampled from the production puppet (#2344, #2654).
  *  `zone`: its export zone; `prefix`: its node names; `label`: the clip prefix (ASCII). */
-export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, nameMaterial }) {
+export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, nameMaterial, kitten = false }) {
   const breed = BREEDS.find(item => item.name === catalogue.breed);
   const coat = breed.coats.find(item => item.name === catalogue.coat);
   // The installed neutral GLB and this stock production fallback share the same validated primitive buffers.
-  const puppet = createCatPuppet(breed, coat, false, { loadModel: false });
+  // #2937: `kitten` = the same cat re-proportioned (src/cat.js shapeOf(breed, true)); Miele keeps her painted tabby maps
+  // (src/cat.js tabbyTextures) on the cloned coat and tail materials, so the GLB carries them with the vertex colours.
+  const puppet = createCatPuppet(breed, coat, kitten, { loadModel: false });
   puppet.parts.hand.removeFromParent();
   preview(puppet, clips.find(c => !c.walk) ?? clips[0], catalogue.name)(0);
   const parts = [];

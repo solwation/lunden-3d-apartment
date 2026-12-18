@@ -22,6 +22,14 @@ into the hand puts it down at the feet (MieleHeld.putBack). HeldCatState gives t
 packet (build_network.py) and LookOf the model a remote player's carried cat is shown with (build_network_peers.py).
 The controller is versioned (/Game/Lunden/Cats, not Generated) so the hand, the network and the peer may name it; the
 level actor and its figures stay generated.
+
+#2937: Miele and kittens (src/cat.js placeBehind, setCat, updatePlay, leave; src/main.js checkMiele). Miele is drawn by her
+BREEDS weight among the grown cats, never while she is out (mieleLock: a draw of her gives a huskatt until she has walked
+off), and MieleDaily's extra chance clamp((k - grace) / (by - grace), 0, 1) for the day's k-th new cat until she has been
+seen that day (within MIELE.see, in view, no wall between); she is always called Miele. A new cat is a kitten of its breed
+and coat at KITTEN.chance (decided before the spot: up on furniture at max(CAT_FURNITURE.chance, KITTEN.furniture)), with a
+kitten name, its own model (shapeOf(breed, true)), a game on the spot every KITTEN.every s while it sits (one of the
+pounce, spin and bat clips for KITTEN.play s) and a KITTEN.run times quicker walk off.
 """
 
 import hashlib
@@ -52,6 +60,7 @@ FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 ANIMATION = BP.get_object_reference_type(u.AnimationAsset.static_class())
 MESH = BP.get_object_reference_type(u.SkeletalMesh.static_class())
 WALK, LOOK, WASH, SLEEP = range(4)  # clip order (export-indoor-cats.js INDOOR_CLIPS)
+PLAY_FIRST = 4  # #2937: a kitten's games are clips 4, 5, 6 (export-indoor-cats.js KITTEN_CLIPS); the grown cats repeat Look there
 LEAVE_OFFSETS = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2]  # src/cat.js leave(): radians off "away"
 LEAVE_CLEAR = 16.0  # cm: src/cat.js leave() keeps 0.16 m from a wall
 AIM_LIFT, AIM_RADIUS = 18.0, 24.0  # cm: #2656 *guess*: the sitting cat's middle and the view ray's slack (the figure has no collision)
@@ -64,6 +73,8 @@ TUNABLES = {
     "WrapWeight": R, "LookWeight": R, "IgnoredSeconds": R, "LeaveDistCm": R, "LeaveSpeedCm": R, "LeaveFade": R, "Rise": R,
     "Sets": I, "ClipCount": I,
     "PetSeconds": R, "LingerSeconds": R, "OutdoorStay": R, "HeldCm": V, "HeldTilt": R,  # #2656
+    "KittenChance": R, "KittenFurniture": R, "PlayMin": R, "PlayMax": R, "PlaySeconds": R, "KittenRun": R, "Lilla": R,  # #2937
+    "DailyGrace": R, "DailyBy": R, "MieleSeeCm": R, "MieleIndex": I, "MieleName": S, "HuskattCount": I,
 }
 DATA = {
     "FigureActors": pp.array(ACTOR), "Figures": pp.array(FIGURE), "AllClips": pp.array(ANIMATION), "Weights": pp.array(R),
@@ -71,6 +82,7 @@ DATA = {
     "SpotCm": pp.array(V), "SpotYaw": pp.array(R), "SpotOn": pp.array(I), "SpotSleep": pp.array(I),
     "SetStart": pp.array(I), "SetCount": pp.array(I), "SetSpots": pp.array(I), "LeaveOffsets": pp.array(R),
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
+    "KittenOf": pp.array(I), "FigureKitten": pp.array(B), "KittenNames": pp.array(S),  # #2937
 }
 STATE = {
     "Sky": ACTOR, "Visible": B, "Figure": I, "CatName": S, "CatDoor": S, "ClosedSince": B, "Rest": I, "Waking": B,
@@ -82,10 +94,15 @@ STATE = {
     # #2656: petting, carrying, putting down
     "PetT": R, "Carried": B, "Released": B, "ReleasedT": R, "Outdoor": B, "Pets": I, "PickUps": I, "PutDowns": I, "Refusals": I,
     "TopAlong": R, "FloorAlong": R, "FloorSpot": V, "Limit": R, "SoftAlong": R, "SoftTry": R, "SoftSpot": V, "PlaceOn": I,
+    # #2937: kittens and Miele (ForceKitten / ForceMiele: test hooks, the web's &catkitten-style forceKitten and &miele)
+    "KittenNext": B, "IsKitten": B, "IsMiele": B, "MieleLock": B, "MieleSeen": B, "TodayKey": I, "DailyKey": I, "DailyCats": I,
+    "DailySeen": B, "Extra": R, "PlayWait": R, "PlayT": R, "Speed": R, "Kittens": I, "Mieles": I, "Plays": I, "MieleSights": I,
+    "ForceKitten": B, "ForceMiele": B,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
-             "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy")
+             "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
+             "PlayStep", "SitStep", "CheckMiele")
 EVENT = "OnInteractableChanged"
 
 
@@ -137,7 +154,11 @@ def choose_set(bp, sky_class):
     """ChooseSet: roomSpot's order. Rest (CAT_REST.chance) where restPlan says (sun ≥ minSun: the month and hour's sun set;
     evening: the bed; else a radiator) when that set has a spot; else furniture (CAT_FURNITURE.chance); else the floor."""
     g, _ = pp.function(bp, "ChooseSet")
-    furniture = op(g, "BooleanAND", A=op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("FurnitureChance")),
+    # #2937: a kitten-to-be goes up more often (roomSpot: max(chance.furniture, KITTEN.furniture), 0 stays 0)
+    kitten_up = op(g, "SelectFloat", A=op(g, "FMax", A=g.get("FurnitureChance"), B=g.get("KittenFurniture")), B=g.get("FurnitureChance"),
+                   bPickA=g.get("KittenNext"))
+    up = op(g, "SelectFloat", A=kitten_up, B=0.0, bPickA=op(g, "Greater_DoubleDouble", A=g.get("FurnitureChance"), B=0.0))
+    furniture = op(g, "BooleanAND", A=op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=up),
                    B=op(g, "Greater_IntInt", A=count_at(g, 1), B=0))
     g.set("SetPick", op(g, "SelectInt", A=1, B=0, bPickA=furniture))
     rest_roll = op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("RestChance"))
@@ -165,9 +186,21 @@ def choose_set(bp, sky_class):
 
 
 def maybe_new_cat(bp):
-    """MaybeNewCat: a cat turning up from nowhere is a new cat (pickCat's breed weight and coat, a name); one that moved keeps it."""
+    """MaybeNewCat: a cat turning up from nowhere is a new cat (pickCat's breed weight and coat, a name); one that moved keeps it.
+    #2937: Miele (mieleLock, MieleDaily's extra chance for the day's k-th new cat, her own name) and a kitten of the drawn
+    breed and coat when KittenNext (never Miele; a kitten name)."""
     g, _ = pp.function(bp, "MaybeNewCat")
     g.branch(op(g, "Not_PreBool", A=g.get("Visible")))
+    # MieleDaily.today(): a new local date starts over
+    now = op(g, "Now")
+    g.set("TodayKey", op(g, "Add_IntInt", A=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=op(g, "GetYear", A=now), B=10000),
+                                                             B=op(g, "Multiply_IntInt", A=op(g, "GetMonth", A=now), B=100)),
+                         B=op(g, "GetDay", A=now)))
+    fresh = op(g, "NotEqual_IntInt", A=g.get("TodayKey"), B=g.get("DailyKey"))
+    g.set("DailyCats", op(g, "SelectInt", A=0, B=g.get("DailyCats"), bPickA=fresh))
+    fresh = op(g, "NotEqual_IntInt", A=g.get("TodayKey"), B=g.get("DailyKey"))
+    g.set("DailySeen", op(g, "BooleanAND", A=g.get("DailySeen"), B=op(g, "Not_PreBool", A=fresh)))
+    g.set("DailyKey", g.get("TodayKey"))
     weights = g.get("Weights")
     total = g.item(weights, op(g, "Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=weights), B=1))
     g.set("Roll", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=total))
@@ -177,18 +210,57 @@ def maybe_new_cat(bp):
                           bPickA=op(g, "LessEqual_DoubleDouble", A=item, B=g.get("Roll"))))
     end = g.fork(done, 400)
     last = op(end, "Subtract_IntInt", A=end.pure(ARRAY + "Array_Length", TargetArray=end.get("Weights")), B=1)
-    pick = op(end, "Min", A=end.get("NewFigure"), B=last)
+    end.set("Figure", op(end, "Min", A=end.get("NewFigure"), B=last))
+    miele = end.get("MieleIndex")
+    # she is only out once until she has walked off: BREEDS[0] (a huskatt, one of its coats) instead
+    locked = op(end, "BooleanAND", A=op(end, "EqualEqual_IntInt", A=end.get("Figure"), B=miele), B=end.get("MieleLock"))
+    end.set("Figure", op(end, "SelectInt", A=op(end, "RandomIntegerInRange", Min=0, Max=op(end, "Subtract_IntInt", A=end.get("HuskattCount"), B=1)),
+                         B=end.get("Figure"), bPickA=locked))
+    # not seen today: the k-th new cat is her with clamp((k - grace) / (by - grace), 0, 1) on top of her weight
+    k = op(end, "Conv_IntToDouble", InInt=op(end, "Add_IntInt", A=end.get("DailyCats"), B=1))
+    ramp = op(end, "FClamp", Value=op(end, "Divide_DoubleDouble", A=op(end, "Subtract_DoubleDouble", A=k, B=end.get("DailyGrace")),
+                                       B=op(end, "Subtract_DoubleDouble", A=end.get("DailyBy"), B=end.get("DailyGrace"))), Min=0.0, Max=1.0)
+    end.set("Extra", op(end, "SelectFloat", A=0.0, B=ramp, bPickA=end.get("DailySeen")))
+    daily = both(end, op(end, "NotEqual_IntInt", A=end.get("Figure"), B=end.get("MieleIndex")), op(end, "Not_PreBool", A=end.get("MieleLock")),
+                 op(end, "Greater_DoubleDouble", A=end.get("Extra"), B=0.0), op(end, "Less_DoubleDouble", A=op(end, "RandomFloat"), B=end.get("Extra")))
+    end.set("Figure", op(end, "SelectInt", A=end.get("MieleIndex"), B=end.get("Figure"), bPickA=daily))
+    end.set("Figure", op(end, "SelectInt", A=end.get("MieleIndex"), B=end.get("Figure"), bPickA=end.get("ForceMiele")))
     forced = op(end, "GreaterEqual_IntInt", A=end.get("ForceFigure"), B=0)
-    end.set("Figure", op(end, "SelectInt", A=op(end, "Min", A=end.get("ForceFigure"), B=last), B=pick, bPickA=forced))
-    names = end.get("Names")
-    end.set("CatName", end.item(names, op(end, "RandomIntegerInRange", Min=0,
-                                         Max=op(end, "Subtract_IntInt", A=end.pure(ARRAY + "Array_Length", TargetArray=names), B=1))))
+    end.set("Figure", op(end, "SelectInt", A=op(end, "Min", A=end.get("ForceFigure"), B=last), B=end.get("Figure"), bPickA=forced))
+    # Miele is always grown; a kitten of the others when KittenNext
+    kid = end.item(end.get("KittenOf"), end.get("Figure"))
+    end.set("Figure", op(end, "SelectInt", A=kid, B=end.get("Figure"),
+                         bPickA=both(end, end.get("KittenNext"), op(end, "GreaterEqual_IntInt", A=kid, B=0))))
+    end.set("ForceMiele", False)
+    end.set("ForceKitten", False)
+    end.set("IsKitten", end.item(end.get("FigureKitten"), end.get("Figure")))
+    end.set("IsMiele", op(end, "EqualEqual_IntInt", A=end.get("Figure"), B=end.get("MieleIndex")))
+    names, kitten_names = end.get("Names"), end.get("KittenNames")
+
+    def any_of(array):
+        return end.item(array, op(end, "RandomIntegerInRange", Min=0, Max=op(end, "Subtract_IntInt", A=end.pure(ARRAY + "Array_Length", TargetArray=array), B=1)))
+    lilla = end.pure("KismetStringLibrary:Concat_StrStr", A="Lilla ", B=any_of(names))
+    kitten_name = op(end, "SelectString", A=lilla, B=any_of(kitten_names), bPickA=op(end, "Less_DoubleDouble", A=op(end, "RandomFloat"), B=end.get("Lilla")))
+    end.set("CatName", op(end, "SelectString", A=end.get("MieleName"),
+                          B=op(end, "SelectString", A=kitten_name, B=any_of(names), bPickA=end.get("IsKitten")), bPickA=end.get("IsMiele")))
+    # her lock and sighting; the day's count of other cats while she is not seen
+    end.set("MieleLock", op(end, "BooleanOR", A=end.get("MieleLock"), B=end.get("IsMiele")))
+    end.set("MieleSeen", op(end, "BooleanAND", A=end.get("MieleSeen"), B=op(end, "Not_PreBool", A=end.get("IsMiele"))))
+    counted = both(end, op(end, "Not_PreBool", A=end.get("IsMiele")), op(end, "Not_PreBool", A=end.get("DailySeen")))
+    end.set("DailyCats", op(end, "Add_IntInt", A=end.get("DailyCats"), B=op(end, "SelectInt", A=1, B=0, bPickA=counted)))
+    end.set("Kittens", op(end, "Add_IntInt", A=end.get("Kittens"), B=op(end, "SelectInt", A=1, B=0, bPickA=end.get("IsKitten"))))
+    end.set("Mieles", op(end, "Add_IntInt", A=end.get("Mieles"), B=op(end, "SelectInt", A=1, B=0, bPickA=end.get("IsMiele"))))
+    end.set("PlayWait", end.get("PlayMin"))  # (setCat: KITTEN.every[0] before the first game)
     end.set("Encounters", op(end, "Add_IntInt", A=end.get("Encounters"), B=1))
 
 
 def place_behind(bp):
     """PlaceBehind(Door): the side the visitor opened it from, the set, a spot of it; src/cat.js placeBehind."""
     g, p = pp.function(bp, "PlaceBehind", [("Door", I)])
+    # #2937: a new cat is a kitten now and then, decided first (kittens go up on the furniture more often); one that moves keeps it
+    roll = both(g, op(g, "Not_PreBool", A=g.get("Visible")),
+                op(g, "BooleanOR", A=g.get("ForceKitten"), B=op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("KittenChance"))))
+    g.set("KittenNext", op(g, "BooleanOR", A=both(g, g.get("Visible"), g.get("IsKitten")), B=roll))
     rel = op(g, "Subtract_VectorVector", A=player_location(g), B=g.item(g.get("DoorCentres"), p["Door"]))
     side = op(g, "SelectInt", A=0, B=1, bPickA=op(g, "GreaterEqual_DoubleDouble",
                                                   A=op(g, "Dot_VectorVector", A=rel, B=g.item(g.get("DoorNormals"), p["Door"])), B=0.0))
@@ -215,7 +287,8 @@ def place_behind(bp):
     g.set("On", g.item(g.get("SpotOn"), g.get("LastSpot")))
     g.set("Visible", True)
     g.set("CatDoor", g.item(g.get("DoorIds"), p["Door"]))
-    for name, value in (("ClosedSince", False), ("Ignored", 0.0), ("Block", -1), ("Waking", False), ("Leaving", False), ("Clip", -1)):
+    for name, value in (("ClosedSince", False), ("Ignored", 0.0), ("Block", -1), ("Waking", False), ("Leaving", False), ("Clip", -1),
+                        ("PlayT", 0.0)):
         g.set(name, value)
     g.set("SitT", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=4.0))
     g.run(ME + "PlayClip", Index=op(g, "SelectInt", A=SLEEP, B=WASH, bPickA=op(g, "Greater_IntInt", A=g.get("Rest"), B=0)))
@@ -269,6 +342,9 @@ def start_leave(bp):
                         ("BestD", -1000.0)):
         g.set(name, value)
     g.set("BestYaw", g.get("Away"))
+    g.set("PlayT", 0.0)
+    g.set("Speed", op(g, "Multiply_DoubleDouble", A=g.get("LeaveSpeedCm"),
+                      B=op(g, "SelectFloat", A=g.get("KittenRun"), B=1.0, bPickA=g.get("IsKitten"))))  # #2937: a kitten scampers
     g.set("Leaves", op(g, "Add_IntInt", A=g.get("Leaves"), B=1))
     floor = g.branch(op(g, "Greater_IntInt", A=g.get("On"), B=0))
     g.set("LeaveD", 0.0)
@@ -307,7 +383,7 @@ def leave_step(bp):
     delta = op(g, "NormalizeAxis", Angle=op(g, "Subtract_DoubleDouble", A=target, B=g.get("LeaveFrom")))
     yaw = op(g, "Add_DoubleDouble", A=g.get("LeaveFrom"), B=op(g, "Multiply_DoubleDouble", A=delta, B=ease))
     left = op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("LeaveD"), B=g.get("LeaveGone")), B=0.0)
-    go = op(g, "SelectFloat", A=op(g, "FMin", A=op(g, "Multiply_DoubleDouble", A=g.get("LeaveSpeedCm"), B=p["Dt"]), B=left), B=0.0,
+    go = op(g, "SelectFloat", A=op(g, "FMin", A=op(g, "Multiply_DoubleDouble", A=g.get("Speed"), B=p["Dt"]), B=left), B=0.0,
             bPickA=op(g, "GreaterEqual_DoubleDouble", A=t, B=1.0))
     g.set("TryD", go)
     g.set("LeaveGone", op(g, "Add_DoubleDouble", A=g.get("LeaveGone"), B=g.get("TryD")))
@@ -315,10 +391,11 @@ def leave_step(bp):
                B=op(g, "Multiply_VectorFloat", A=heading_vector(g, g.get("LeaveYaw")), B=g.get("TryD")))
     g.run("Actor:K2_SetActorLocationAndRotation", figure_actor(g), NewLocation=where,
           NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw), bSweep=False, bTeleport=True)
-    walk = op(g, "Add_DoubleDouble", A=op(g, "Divide_DoubleDouble", A=g.get("LeaveD"), B=g.get("LeaveSpeedCm")),
+    walk = op(g, "Add_DoubleDouble", A=op(g, "Divide_DoubleDouble", A=g.get("LeaveD"), B=g.get("Speed")),
               B=op(g, "Add_DoubleDouble", A=0.5, B=g.get("Rise")))
     gone = op(g, "Add_DoubleDouble", A=op(g, "FMax", A=0.5, B=op(g, "Subtract_DoubleDouble", A=walk, B=g.get("LeaveFade"))), B=g.get("LeaveFade"))
     g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("LeaveT"), B=gone))
+    g.set("MieleLock", op(g, "BooleanAND", A=g.get("MieleLock"), B=op(g, "Not_PreBool", A=g.get("IsMiele"))))  # she walked off: she may come again
     g.run(ME + "HideCat")
 
 
@@ -354,7 +431,7 @@ def pet(bp):
     """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (the Look clip: the head turns), then it leaves."""
     g, _ = pp.function(bp, "Pet")
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried"))))
-    for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0)):
+    for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0), ("PlayT", 0.0)):
         g.set(name, value)
     g.set("PetT", g.get("PetSeconds"))
     g.set("Pets", op(g, "Add_IntInt", A=g.get("Pets"), B=1))
@@ -510,15 +587,15 @@ def put_down_aim(bp):
 
 
 def held_cat_state(bp):
-    """HeldCatState -> State: src/ghostcat.js heldCatState for the presence packet: "breed,coat,0" (the web's BREEDS and
-    coats indices; no kittens indoors yet) while the cat is in the arms, else empty."""
+    """HeldCatState -> State: src/ghostcat.js heldCatState for the presence packet: "breed,coat,kitten" (the web's BREEDS and
+    coats indices, 1 for a kitten, #2937) while the cat is in the arms, else empty."""
     g, _ = pp.function(bp, "HeldCatState", outputs=[("State", S)], pure=True)
     figure = g.get("Figure")
     carried = both(g, g.get("Carried"), op(g, "GreaterEqual_IntInt", A=figure, B=0))
     safe = op(g, "Max", A=figure, B=0)
     text = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("WebBreed"), safe)), B=",")
     text = g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("WebCoat"), safe)))
-    text = g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=",0")
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=op(g, "SelectString", A=",1", B=",0", bPickA=g.get("IsKitten")))  # #2937
     g.ret(State=op(g, "SelectString", A=text, B="", bPickA=carried))
 
 
@@ -538,6 +615,7 @@ def step(bp):
     """Step(Dt): every frame while the cat is out: leaving, left alone (countIgnored), asleep / waking (restBehave), sitting."""
     g, p = pp.function(bp, "Step", [("Dt", R)])
     g.branch(g.get("Visible"))
+    g.run(ME + "CheckMiele")  # #2937
     # #2656: in the arms (put down at the feet when the hand takes something), just put down, purring
     loose = g.branch(g.get("Carried"))
     busy = g.branch(g.pure(ME + "HandBusy", result="Busy"))
@@ -582,6 +660,15 @@ def step(bp):
     z.set("Wakes", op(z, "Add_IntInt", A=z.get("Wakes"), B=1))
     z.run(ME + "PlayClip", Index=LOOK)
     w = a.fork(sitting, 1200)
+    playing = w.node_of(ME + "PlayStep", Dt=p["Dt"])  # #2937: a kitten plays on the spot now and then (the washing waits)
+    w.branch(op(w, "Not_PreBool", A=pp.out(playing, "Playing")))
+    w.run(ME + "SitStep", Dt=p["Dt"])
+
+
+def sit_step(bp):
+    """SitStep(Dt): sitting idle it washes or looks about in blocks of CAT_LIFE.sit.block s (catlife.js sitChoice, the first washes)."""
+    g, p = pp.function(bp, "SitStep", [("Dt", R)])
+    w = g
     w.set("SitT", op(w, "Add_DoubleDouble", A=w.get("SitT"), B=p["Dt"]))
     block = op(w, "FFloor", A=op(w, "Divide_DoubleDouble", A=w.get("SitT"), B=w.get("SitBlock")))
     w.branch(op(w, "NotEqual_IntInt", A=block, B=w.get("Block")))
@@ -590,6 +677,56 @@ def step(bp):
     groom = op(w, "BooleanOR", A=op(w, "LessEqual_IntInt", A=w.get("Block"), B=0),
                B=op(w, "Less_DoubleDouble", A=op(w, "Multiply_DoubleDouble", A=op(w, "RandomFloat"), B=total), B=w.get("GroomWeight")))
     w.run(ME + "PlayClip", Index=op(w, "SelectInt", A=WASH, B=LOOK, bPickA=groom))
+
+
+def play_step(bp):
+    """PlayStep(Dt) -> Playing: src/cat.js updatePlay: a kitten waits KITTEN.every s, then plays one of its three games on the
+    spot (pounce, spin, bat: clips PLAY_FIRST..+2) for KITTEN.play s; afterwards the sitting blocks start over."""
+    g, p = pp.function(bp, "PlayStep", [("Dt", R)], [("Playing", B)])
+    grown = g.branch(g.get("IsKitten"))
+    idle = g.branch(op(g, "Greater_DoubleDouble", A=g.get("PlayT"), B=0.0))
+    g.set("PlayT", op(g, "Subtract_DoubleDouble", A=g.get("PlayT"), B=p["Dt"]))
+    still = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("PlayT"), B=0.0))
+    g.set("PlayT", 0.0)
+    g.set("PlayWait", op(g, "RandomFloatInRange", Min=g.get("PlayMin"), Max=g.get("PlayMax")))
+    g.set("Block", -1)
+    g.ret(Playing=True)
+    g.fork(still, 300).ret(Playing=True)
+    i = g.fork(idle, 500)
+    i.set("PlayWait", op(i, "Subtract_DoubleDouble", A=i.get("PlayWait"), B=p["Dt"]))
+    waiting = i.branch(op(i, "LessEqual_DoubleDouble", A=i.get("PlayWait"), B=0.0))
+    i.set("PlayT", i.get("PlaySeconds"))
+    i.set("Plays", op(i, "Add_IntInt", A=i.get("Plays"), B=1))
+    i.run(ME + "PlayClip", Index=op(i, "Add_IntInt", A=PLAY_FIRST, B=op(i, "RandomIntegerInRange", Min=0, Max=2)))
+    i.ret(Playing=True)
+    i.fork(waiting, 700).ret(Playing=False)
+    g.fork(grown, 900).ret(Playing=False)
+
+
+def check_miele(bp):
+    """CheckMiele: src/main.js checkMiele: Miele counts as seen (MieleDaily.seen: no extra chance for the rest of the day) once
+    her head is within MIELE.see of the eye, in view and with nothing between (a Visibility trace; the figure has no collision)."""
+    g, _ = pp.function(bp, "CheckMiele")
+    g.branch(both(g, g.get("IsMiele"), op(g, "Not_PreBool", A=g.get("MieleSeen")), op(g, "Not_PreBool", A=g.get("Carried")),
+                  op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0)))
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+    head = op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=AIM_LIFT))
+    rel = op(g, "Subtract_VectorVector", A=head, B=eye)
+    ahead = op(g, "GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+    half = op(g, "Multiply_DoubleDouble", A=g.pure("PlayerCameraManager:GetFOVAngle", target=camera), B=0.5)
+    in_view = op(g, "Greater_DoubleDouble", A=op(g, "Dot_VectorVector", A=op(g, "Normal", A=rel), B=ahead), B=op(g, "DegCos", A=half))
+    g.branch(both(g, op(g, "Less_DoubleDouble", A=op(g, "VSize", A=rel), B=g.get("MieleSeeCm")), in_view))
+    ignored = g.named("Utilities|Array|MakeArray")
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    trace = g.run("KismetSystemLibrary:LineTraceSingle", Start=g.pure("PlayerCameraManager:GetCameraLocation", target=camera),
+                  End=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=AIM_LIFT)),
+                  TraceChannel="TraceTypeQuery1", bTraceComplex=False, ActorsToIgnore=pp.out(ignored, "Array"), bIgnoreSelf=True)
+    pp.link(g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), pp.inp(ignored, "[0]"))
+    g.branch(op(g, "Not_PreBool", A=pp.out(trace, "ReturnValue")))
+    g.set("MieleSeen", True)
+    g.set("DailySeen", True)
+    g.set("MieleSights", op(g, "Add_IntInt", A=g.get("MieleSights"), B=1))
 
 
 def control_class():
@@ -636,6 +773,9 @@ def control_class():
     put_down_aim(bp)
     held_cat_state(bp)
     look_of(bp)
+    sit_step(bp)
+    play_step(bp)
+    check_miele(bp)
     step(bp)
     pp.compiled(bp)
     on_changed(bp)
@@ -663,9 +803,11 @@ def build(import_dir):
         if not stamp or not glb.is_file() or stamp["export"]["sha256"] != sha256_file(glb):
             raise RuntimeError(f"Import the exact stamped {cat['zone']} assets before placing the indoor cat")
         rig, clips, _ = model_assets(f"{GENERATED_ROOT}/{cat['zone']}", cat)
-        if [c["name"].rsplit("_", 1)[-1] for c in cat["clips"]] != spec["clipNames"]:
-            raise RuntimeError(f"{cat['zone']}: clips differ from {spec['clipNames']}")
+        want = spec["kitten"]["clipNames"] if cat.get("kitten") else spec["clipNames"]
+        if [c["name"].rsplit("_", 1)[-1] for c in cat["clips"]] != want:
+            raise RuntimeError(f"{cat['zone']}: clips differ from {want}")
         rigs.append((rig, clips))
+    clip_count = len(spec["kitten"]["clipNames"])  # #2937: the grown cats and Miele repeat Look in the kittens' game slots
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
@@ -681,7 +823,8 @@ def build(import_dir):
     for cat, (rig, clips) in zip(spec["cats"], rigs, strict=True):
         a = actors.spawn_actor_from_class(u.SkeletalMeshActor, home, u.Rotator())
         a.set_actor_label("Indoor cat " + cat["name"])
-        a.tags = [u.Name("indoor-cat-model:" + cat["zone"]), u.Name("cat-breed:" + cat["breed"]), u.Name("cat-coat:" + cat["coat"])]
+        a.tags = [u.Name("indoor-cat-model:" + cat["zone"]), u.Name("cat-breed:" + cat["breed"]), u.Name("cat-coat:" + cat["coat"]),
+                  u.Name("cat-age:" + ("kitten" if cat.get("kitten") else "adult"))]  # (#2937: src/bestiary.js catEntryId's last part)
         f = a.skeletal_mesh_component
         f.set_skeletal_mesh_asset(rig)
         f.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
@@ -692,7 +835,7 @@ def build(import_dir):
         a.set_is_temporarily_hidden_in_editor(False)
         figure_actors.append(a)
         figures.append(f)
-        all_clips.extend(clips)
+        all_clips.extend(list(clips) + [clips[LOOK]] * (clip_count - len(clips)))
         total += cat["weight"]
         cumulative.append(total)
     controller = actors.spawn_actor_from_class(controller_class, home, u.Rotator())
@@ -702,13 +845,16 @@ def build(import_dir):
     carry = spec.get("carry")
     if not carry:
         raise RuntimeError("measurements.json interaction.indoorCats.carry is missing: re-export with this commit (#2656)")
+    kit, mi = spec.get("kitten"), spec.get("miele")
+    if not kit or not mi:
+        raise RuntimeError("measurements.json interaction.indoorCats has no kittens or Miele: re-export with this commit (#2937)")
     values = {
         "Appear": ch["appear"], "Steal": ch["steal"], "Vanish": ch["vanish"], "FurnitureChance": ch["furniture"], "RestChance": ch["rest"],
         "MinSun": rest["minSun"], "LowSun": rest["lowSun"], "EveningFrom": rest["evening"][0], "EveningTo": rest["evening"][1],
         "WakeCm": rest["wakeCm"], "StayScale": rest["stayScale"], "StretchSeconds": rest["stretchSeconds"], "SitBlock": sit["blockSeconds"],
         "GroomWeight": sit["groom"], "WrapWeight": sit["wrap"], "LookWeight": sit["look"], "IgnoredSeconds": spec["ignoredSeconds"],
         "LeaveDistCm": lv["distCm"], "LeaveSpeedCm": lv["speedCm"], "LeaveFade": lv["fadeSeconds"], "Rise": lv["riseSeconds"],
-        "Sets": spec["sets"], "ClipCount": len(spec["clipNames"]),
+        "Sets": spec["sets"], "ClipCount": clip_count,
         "FigureActors": figure_actors, "Figures": figures, "AllClips": all_clips, "Weights": cumulative,
         "Names": spec["names"], "Breeds": [c["breed"] for c in spec["cats"]],
         "DoorIds": [d["id"] for d in spec["doors"]], "DoorCentres": [u.Vector(*d["centreCm"]) for d in spec["doors"]],
@@ -721,13 +867,19 @@ def build(import_dir):
         "HeldCm": u.Vector(*carry["heldCm"]), "HeldTilt": carry["heldTiltDeg"],
         "SoftMin": [u.Vector(*b["min"]) for b in carry["soft"]], "SoftMax": [u.Vector(*b["max"]) for b in carry["soft"]],
         "WebBreed": [c["web"][0] for c in spec["cats"]], "WebCoat": [c["web"][1] for c in spec["cats"]],
+        # #2937
+        "KittenChance": kit["chance"], "KittenFurniture": kit["furniture"], "PlayMin": kit["every"][0], "PlayMax": kit["every"][1],
+        "PlaySeconds": kit["playSeconds"], "KittenRun": kit["run"], "Lilla": kit["lilla"], "KittenNames": kit["names"],
+        "DailyGrace": float(mi["daily"]["grace"]), "DailyBy": float(mi["daily"]["by"]), "MieleSeeCm": mi["seeCm"], "MieleName": mi["name"],
+        "MieleIndex": spec["mieleIndex"], "HuskattCount": spec["huskattCount"], "KittenOf": spec["kittenOf"],
+        "FigureKitten": [bool(c.get("kitten")) for c in spec["cats"]], "Speed": lv["speedCm"], "ForceKitten": False, "ForceMiele": False,
     }
     controller.set_editor_properties(values)
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated L1007 interaction level")
     if ASSETS.does_asset_exist(OLD_CONTROL) and not ASSETS.delete_asset(OLD_CONTROL):
         u.log_warning("LUNDEN_INDOOR_CATS could not remove the old generated " + OLD_CONTROL)
-    u.log(f"LUNDEN_INDOOR_CATS_OK {len(spec['cats'])} models, {len(spec['doors'])} doors, {len(sp['cm'])} spots")
+    u.log(f"LUNDEN_INDOOR_CATS_OK {len(spec['cats'])} models ({sum(1 for c in spec['cats'] if c.get('kitten'))} kittens, Miele {spec['mieleIndex']}), {len(spec['doors'])} doors, {len(sp['cm'])} spots")
 
 
 if __name__ == "__main__":

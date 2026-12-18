@@ -7,6 +7,10 @@ web's placement gave for that door and side, with the clip that goes with it, an
 A sleeper wakes with a stretch when the player comes within CAT_REST.wake and then sits and washes; a cat left alone walks
 off (on furniture it turns away where it is) and is gone. Unpinned, the rest plan follows the sky (evening: the bed,
 overcast day: a radiator, sun: the month and hour's sun patch, no rest: the floor) and a reopened door moves or loses it.
+
+#2937: Miele (her painted tabby maps as the coat master's BaseColorTexture, her name, mieleLock until she has walked off, MieleDaily's extra chance
+until she is seen that day) and kittens (KITTEN.chance, their own model, max(furniture, KITTEN.furniture) up on furniture,
+a game on the spot after KITTEN.every s, a KITTEN.run times quicker walk off).
 """
 
 import json
@@ -33,6 +37,12 @@ editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(900)
 WALK, LOOK, WASH, SLEEP = range(4)
+PLAY_FIRST = 4  # #2937: a kitten's three games
+
+
+def today_key():
+    t = time.localtime()
+    return t.tm_year * 10000 + t.tm_mon * 100 + t.tm_mday
 
 
 def xyz(p):
@@ -72,12 +82,20 @@ def indoor_cats():
         control = pawn.get_controller()
         cat, = u.GameplayStatics.get_all_actors_with_tag(game, "indoor-cat")
         figures = cat.get_editor_property("FigureActors")
-        if len(figures) != len(spec["cats"]) or len(cat.get_editor_property("AllClips")) != len(spec["cats"]) * len(spec["clipNames"]):
+        clip_count = len(spec["kitten"]["clipNames"])
+        if len(figures) != len(spec["cats"]) or len(cat.get_editor_property("AllClips")) != len(spec["cats"]) * clip_count:
             raise RuntimeError("Every breed and coat needs its model and clips")
+        miele_at = spec["mieleIndex"]
         for f, row in zip(figures, spec["cats"], strict=True):
             mesh = f.skeletal_mesh_component
             if not all(mesh.get_material(i).get_base_material().get_name() == "M_OutdoorCatCoat" for i in range(mesh.get_num_materials())):
                 raise RuntimeError(f"{row['name']}'s mesh must draw the exported coat colours")
+            if row.get("miele"):  # #2937: her coat and tail draw the painted tabby maps (the glTF master's BaseColorTexture)
+                maps = [mesh.get_material(i).get_texture_parameter_value("BaseColorTexture") for i in range(mesh.get_num_materials())]
+                maps = sorted({m.get_name() for m in maps if m and not m.get_path_name().startswith("/Engine/")})
+                if len(maps) < 2:
+                    raise RuntimeError(f"Miele must draw her two tabby maps, found {maps}")
+                result["mieleMaps"] = maps
             result.setdefault("fur", {})[row["name"]] = cat_fur_check.check(mesh, row["fur"], row["name"])  # #2921
             if not f.actor_has_tag("cat-coat:" + row["coat"]):
                 raise RuntimeError(f"{row['name']} must keep its breed and coat")
@@ -113,7 +131,7 @@ def indoor_cats():
             sign = 1 if side == 0 else -1
             return u.Vector(c[0] + n[0] * cm * sign, c[1] + n[1] * cm * sign, c[2])
 
-        def open_from(door_id, side, **force):
+        def open_from(door_id, side, kitten=False, miele=False, **force):
             """Close the door, stand on `side`, then open it with its own interactable (as E does)."""
             leaf = door_actor(door_id)
             leaf.call_method("CloseDoor")
@@ -121,7 +139,8 @@ def indoor_cats():
             stand(door_side(door_id, side))
             yield from frames(0.3)
             cat.set_editor_properties({"ForceRoll": force.get("roll", -1.0), "ForceSet": force.get("set", -1),
-                                       "ForceSpot": force.get("spot", -1), "ForceFigure": force.get("figure", -1)})
+                                       "ForceSpot": force.get("spot", -1), "ForceFigure": force.get("figure", -1),
+                                       "ForceKitten": kitten, "ForceMiele": miele})
             leaf.call_method("OpenDoor")
             yield from frames(0.4)
 
@@ -131,7 +150,8 @@ def indoor_cats():
         def reset():
             if get("Visible"):
                 cat.call_method("HideCat")
-            cat.set_editor_properties({"ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1})
+            cat.set_editor_properties({"ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1, "ForceKitten": False,
+                                       "ForceMiele": False, "MieleLock": False, "PlayWait": 99.0})
 
         def figure():
             return figures[get("Figure")]
@@ -153,6 +173,109 @@ def indoor_cats():
             return {"size": size, "eyeCm": xyz(camera.get_camera_location()), "yaw": view.yaw, "pitch": view.pitch,
                     "horizontalFov": player_view.horizontal_fov(camera, *size[:2])}
 
+        def need(ok, what, **seen):
+            if not ok:
+                raise RuntimeError(f"{what}: {seen}")
+
+        def miele_checks(sc):
+            """#2937: her name and lock, the lock opening once she has walked off, and MieleDaily's extra chance."""
+            weights = [float(w) for w in get("Weights")]
+            only = [0.0] * miele_at + [1.0] * (len(weights) - miele_at)  # (every draw gives her)
+            without = weights[:miele_at] + [weights[miele_at - 1]] * (len(weights) - miele_at)  # (no draw gives her)
+            out = {}
+            reset()
+            cat.set_editor_properties({"Weights": only, "DailyKey": today_key(), "DailySeen": False, "DailyCats": 0})
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+            need(get("Figure") == miele_at and get("IsMiele") and get("MieleLock") and get("CatName") == spec["miele"]["name"],
+                 "a draw of Miele", figure=get("Figure"), name=get("CatName"), lock=get("MieleLock"))
+            stand(door_side(sc["door"], sc["side"], scenes["eyeFromDoorCm"]), figure().get_actor_location() + u.Vector(0, 0, 18))
+            yield from frames(0.4)
+            need(get("MieleSeen") and get("DailySeen"), "Miele in view in the doorway counts as seen", seen=get("MieleSeen"))
+            out["named"] = get("CatName")
+            # gone behind the reopened door (not walked off): still out, so a draw of her gives a huskatt
+            yield from open_from(sc["door"], sc["side"], roll=0.1, set=0)
+            need(not get("Visible") and get("MieleLock"), "Miele vanished behind the door keeps her lock", lock=get("MieleLock"))
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+            need(get("Visible") and get("Figure") < spec["huskattCount"] and not get("IsMiele"), "while she is out a draw of her is a huskatt",
+                 figure=get("Figure"))
+            out["lockedGives"] = spec["cats"][get("Figure")]["name"]
+            # walked off: she may come again
+            reset()
+            cat.set_editor_properties({"Weights": only})
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+            cat.set_editor_property("Ignored", spec["ignoredSeconds"])
+            end = game_time() + 15
+            while get("Visible") and game_time() < end:
+                yield from frames(0.2)
+            need(not get("Visible") and not get("MieleLock"), "Miele walked off opens her lock", lock=get("MieleLock"))
+            # MieleDaily: the day's k-th other cat; clamp((k - grace) / (by - grace), 0, 1)
+            by = int(spec["miele"]["daily"]["by"])
+            daily = []
+            for cats_before, seen, want in ((by - 1, False, True), (0, False, False), (by - 1, True, False)):
+                reset()
+                cat.set_editor_properties({"Weights": without, "DailyKey": today_key(), "DailyCats": cats_before, "DailySeen": seen})
+                yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+                got = get("Figure") == miele_at
+                after = get("DailyCats")
+                need(got == want and after == cats_before + (0 if got or seen else 1), "MieleDaily", before=cats_before, seen=seen, got=got,
+                     after=after, extra=get("Extra"))
+                daily.append({"catsBefore": cats_before, "seenToday": seen, "miele": got, "extra": round(get("Extra"), 3)})
+            out["daily"] = daily
+            reset()
+            cat.set_editor_properties({"Weights": weights, "DailyCats": 0, "DailySeen": False})
+            return out
+
+        def kitten_checks(sc):
+            """#2937: KITTEN.chance, never Miele, its furniture chance, a game on the spot and its name."""
+            out = {}
+            chair = next(x for x in scenes["scenes"] if x["file"] == "chair-sit")
+            for chance, want in ((1.0, True), (0.0, False)):
+                reset()
+                cat.set_editor_property("KittenChance", chance)
+                yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, figure=2)
+                need(get("IsKitten") == want and get("Figure") == (spec["kittenOf"][2] if want else 2), "KITTEN.chance", chance=chance,
+                     figure=get("Figure"))
+                if want:
+                    name = get("CatName")
+                    need(name in spec["kitten"]["names"] or (name.startswith("Lilla ") and name[6:] in spec["names"]), "a kitten name", name=name)
+                    out["name"] = name
+            cat.set_editor_property("KittenChance", spec["kitten"]["chance"])
+            reset()
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, kitten=True, miele=True)
+            need(get("Figure") == miele_at and not get("IsKitten"), "Miele is always grown", figure=get("Figure"))
+            # up on furniture: max(CAT_FURNITURE.chance, KITTEN.furniture) for a kitten-to-be, the furniture chance otherwise
+            cat.set_editor_properties({"FurnitureChance": 0.0001, "KittenFurniture": 1.0, "RestChance": 0.0})
+            ups = {}
+            for kitten in (True, False):
+                reset()
+                yield from open_from(chair["door"], chair["side"], roll=0.0, figure=2, kitten=kitten)
+                ups["kitten" if kitten else "grown"] = get("LastSet")
+            need(ups == {"kitten": 1, "grown": 0}, "a kitten goes up on the furniture more often", sets=ups)
+            out["furnitureSet"] = ups
+            cat.set_editor_properties({"FurnitureChance": spec["chances"]["furniture"], "KittenFurniture": spec["kitten"]["furniture"],
+                                       "RestChance": spec["chances"]["rest"]})
+            # a game on the spot after its wait, KITTEN.play s, then back to the sitting blocks
+            reset()
+            room = next(x for x in scenes["scenes"] if x["file"] == "miele-floor")  # (a floor spot well in view from the door)
+            yield from open_from(room["door"], room["side"], roll=0.0, set=0, spot=room["spot"], figure=2, kitten=True)
+            plays = get("Plays")
+            at = figure().get_actor_location()
+            stand(door_side(room["door"], room["side"], scenes["eyeFromDoorCm"]))
+            cat.set_editor_property("PlayWait", 0.05)
+            yield from frames(0.25)
+            game = get("Clip")
+            need(get("Plays") == plays + 1 and PLAY_FIRST <= game < PLAY_FIRST + 3 and get("PlayT") > 0, "a kitten's game", clip=game)
+            shot = yield from photograph("kitten-play", at + u.Vector(0, 0, 10))
+            moved = (figure().get_actor_location() - at).length()
+            yield from frames(spec["kitten"]["playSeconds"] + 0.4)
+            need(get("PlayT") == 0 and get("Clip") in (WASH, LOOK) and moved < 1, "after the game it sits again on the spot", clip=get("Clip"),
+                 moved=moved)
+            wait_s = get("PlayWait")
+            need(0 < wait_s <= spec["kitten"]["every"][1], "the next game waits KITTEN.every", wait=wait_s)
+            out["play"] = {"clip": spec["kitten"]["clipNames"][game], "nextWaitS": round(wait_s, 2), **({"shot": shot} if shot else {})}
+            reset()
+            return out
+
         sets = spec["sets"]
         for scene in scenes["scenes"]:
             reset()
@@ -163,10 +286,14 @@ def indoor_cats():
             if count <= scene["spot"]:
                 raise RuntimeError(f"{scene['label']}: the set has {count} spots")
             spot = spec["setSpots"][spec["setStart"][base] + scene["spot"]]
-            yield from open_from(scene["door"], scene["side"], roll=0.0, set=scene["set"], spot=scene["spot"], figure=scene["figure"])
+            pinned = miele_at if scene["figure"] == "miele" else scene["figure"]
+            shown = spec["kittenOf"][pinned] if scene.get("kitten") else pinned
+            yield from open_from(scene["door"], scene["side"], roll=0.0, set=scene["set"], spot=scene["spot"], figure=pinned,
+                                 kitten=bool(scene.get("kitten")))
+            cat.set_editor_property("PlayWait", 99.0)  # (no kitten game in the picture)
             want = spec["spots"]["cm"][spot]
-            if not get("Visible") or get("LastSpot") != spot or get("Figure") != scene["figure"]:
-                raise RuntimeError(f"{scene['label']}: visible {get('Visible')} spot {get('LastSpot')} (want {spot}) figure {get('Figure')}")
+            if not get("Visible") or get("LastSpot") != spot or get("Figure") != shown:
+                raise RuntimeError(f"{scene['label']}: visible {get('Visible')} spot {get('LastSpot')} (want {spot}) figure {get('Figure')} (want {shown})")
             got = figure().get_actor_location()
             miss = max(abs(a - b) for a, b in zip(xyz(got), want, strict=True))
             yaw_miss = abs((figure().get_actor_rotation().yaw - spec["spots"]["yaw"][spot] + 540) % 360 - 180)
@@ -174,7 +301,7 @@ def indoor_cats():
             clip = get("Clip")
             if miss > 1 or yaw_miss > 1 or figure().get_editor_property("hidden") or clip != (SLEEP if sleep else WASH):
                 raise RuntimeError(f"{scene['label']}: at {xyz(got)} (want {want}), yaw off {yaw_miss}, clip {clip}, sleep {sleep}")
-            row = {"door": scene["door"], "side": scene["side"], "set": scene["set"], "spot": spot, "cat": spec["cats"][scene["figure"]]["name"],
+            row = {"door": scene["door"], "side": scene["side"], "set": scene["set"], "spot": spot, "cat": spec["cats"][shown]["name"],
                    "atCm": xyz(got), "missCm": round(miss, 2), "on": spec["spots"]["on"][spot], "sleep": sleep,
                    "clip": spec["clipNames"][clip], "name": get("CatName")}
             stand(door_side(scene["door"], scene["side"], scenes["eyeFromDoorCm"]))  # in the doorway: the web's spot is seen from there
@@ -206,7 +333,10 @@ def indoor_cats():
                     raise RuntimeError(f"{scene['label']}: left alone it must walk off")
                 leave_d = get("LeaveD")
                 lv = spec["leave"]
-                limit = max(0.5, leave_d / lv["speedCm"] + 0.5 + lv["riseSeconds"] - lv["fadeSeconds"]) + lv["fadeSeconds"] + 1.0
+                speed = lv["speedCm"] * (spec["kitten"]["run"] if spec["cats"][shown].get("kitten") else 1.0)  # #2937
+                if abs(get("Speed") - speed) > 0.01:
+                    raise RuntimeError(f"{scene['label']}: leaves at {get('Speed')} cm/s, want {speed}")
+                limit = max(0.5, leave_d / speed + 0.5 + lv["riseSeconds"] - lv["fadeSeconds"]) + lv["fadeSeconds"] + 1.0
                 end = game_time() + limit
                 walked = 0.0
                 while game_time() < end and get("Visible"):
@@ -216,7 +346,7 @@ def indoor_cats():
                     raise RuntimeError(f"{scene['label']}: it must be gone after walking off (leave {leave_d} cm)")
                 if row["on"] == 0 and (leave_d <= 0 or walked < min(leave_d, 30) * 0.8):
                     raise RuntimeError(f"{scene['label']}: on the floor it must walk away ({walked} of {leave_d} cm)")
-                row["leave"] = {"plannedCm": round(leave_d, 1), "walkedCm": round(walked, 1)}
+                row["leave"] = {"plannedCm": round(leave_d, 1), "walkedCm": round(walked, 1), "speedCm": round(speed, 1)}
             result["scenes"][scene["file"]] = row
 
         # the rest plan, unpinned: the sky decides the set (src/catrest.js restPlan), no rest gives the floor
@@ -251,6 +381,9 @@ def indoor_cats():
         if get("Visible"):
             raise RuntimeError("Above the appear chance no cat may turn up")
         result["reopen"] = {"moved": True, "vanished": True, "noAppearAbove": spec["chances"]["appear"]}
+
+        # #2937: Miele and kittens
+        result["miele"], result["kitten"] = (yield from miele_checks(first)), (yield from kitten_checks(first))
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_INDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

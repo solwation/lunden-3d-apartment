@@ -7853,7 +7853,7 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.
 
-### Indoor cat (#2344, #2655)
+### Indoor cat (#2344, #2655, #2937)
 
 The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.js` CatSpawner) comes from
 `export-indoor-cats.js`:
@@ -7898,15 +7898,40 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   (`PlayerRoom.cs` `HeldCat`) sends `cat: [breed, coat, false]` and gives the game one `k` row per figure
   (`k, id, breed, coat, kitten`, -1 for none; older games skip five-field rows). `BP_LundenPeer.ShowHeldCat` shows the
   model of that breed and coat (`LookOf`) with its Look clip on its `HeldCat` component at `GHOST_CAT`'s cradle (1.02 m
-  up, 0.38 m ahead, looking back at the carrier); a kitten shows the grown model, Miele none.
+  up, 0.38 m ahead, looking back at the carrier); a kitten shows the grown model (`LookOf` has no kitten argument), Miele
+  her own model (#2937). `HeldCatState` sends 1 as the third field for a kitten.
   Tests: `tests/test_cat_carry.py` (PIE with real E presses: pet, take up, a table refused, the sofa, the floor, a busy
   hand, and with `-LundenPlayersBridge=<dir>` holding `cat-carry-2656-fixture` another player's cat before and after a
   reconnect), `HeldCatTests` (the wire and a local Worker, both ways and across reconnects; opt-in
   `LUNDEN_TEST_BROWSER_PEERS=1` runs `tests/held-cat-web.cjs`, the web's own Ghosts client in a page)
   ([#2656 verification](../verification/2656/README.md)).
-- **Not ported (#2655):** Miele (her painted tabby textures) and kittens (their shape, toys and play); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
+- **Miele and kittens (#2937):** `exportIndoorCats().extraModels()` (written after Santa, so every earlier zone keeps its
+  bytes) adds Miele (`innekatt-miele-miele`) and a kitten of every grown breed and coat (`innekatt-<breed>-<coat>-kattunge`,
+  `catRig(..., { kitten: true })`: `createCatPuppet(breed, coat, true)`, so shapeOf's big head, eyes and ears and short
+  legs are in the bind pose and the clips). Cat rows: the grown cats, then Miele (`mieleIndex`), then the kittens in the
+  grown cats' order (`kittenOf`). A kitten has three more clips, `PlayPounce`, `PlaySpin` and `PlayBat`, sampled from the
+  CatSpawner's own `updatePlay` on the sitting pose for `KITTEN.play` s; the controller's `ClipCount` is 7 and the grown
+  cats repeat Look there. Miele's GLB keeps the web's painted `tabbyTextures` (the coat map on body, haunches and head, the
+  tail map on the tube) over white vertex colours. She imports as the other cats (`M_OutdoorCatCoat`): the coat master is a
+  copy of Interchange's glTF master, which already samples `BaseColorTexture`, and her instances keep the imported maps
+  there when they are re-parented. `BP_LundenIndoorCat` draws as `placeBehind`: `KittenNext` first
+  (`KITTEN.chance`; a cat that moves keeps it), so `ChooseSet` puts a kitten-to-be up on furniture at
+  max(`CAT_FURNITURE.chance`, `KITTEN.furniture`); then the breed by weight with Miele's `MIELE.weight` among them, a huskatt
+  instead while she is out (`MieleLock`, opened only when she has walked off, not when she vanishes behind a door), and
+  MieleDaily's extra chance clamp((k − grace) / (by − grace), 0, 1) for the day's k-th other cat (`DailyKey`, `DailyCats`)
+  until she is seen that day (`CheckMiele`: her head within `MIELE.see`, inside the camera's field of view, a clear
+  Visibility trace); then the kitten of that breed and coat (never Miele), her name Miele, a kitten name (`KITTEN.names` or
+  "Lilla" + a grown name, `KITTEN.lilla`) or an ordinary one. Sitting, a kitten plays one of its three games after
+  `KITTEN.every` s (`PlayStep`; the first wait is `every[0]`), and it walks off `KITTEN.run` times quicker (`Speed`). Figure
+  tags gain `cat-age:kitten|adult`. *Unreal difference:* MieleDaily lives in the running game (a restart starts the day's
+  count over; the web keeps it in the saved statistics). Test hooks: `ForceKitten`, `ForceMiele`. Test: the Miele and
+  kitten parts of `tests/test_indoor_cats.py` ([#2937 verification](../verification/2937/README.md)).
+- **Not ported (#2655, #2937):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
+  its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
+  bestiary's kitten cards (a kitten counts on its grown card) (#3183); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
   hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat. The coat's strands and sheen
-  (`src/catfur.js`) are ported as for the outdoor cats (#2921). Follow-ups: #2937 (Miele, kittens), #2938 (fish fingers, sounds, small motions).
+  (`src/catfur.js`) are ported as for the outdoor cats (#2921). Follow-ups: #2938 (fish fingers, sounds, small motions),
+  #3183 (a kitten and a cup, Miele found, the kittens' bestiary cards).
 
 ### Squirrels (#2345, #2663)
 
