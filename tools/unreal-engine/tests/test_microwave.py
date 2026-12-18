@@ -66,6 +66,16 @@ def run():
     def mw(name):
         return state["mw"].get_editor_property(name)
 
+    def lamp():
+        """#2934: the cavity lamp's state, its glow shown and its real light's candela."""
+        light = mw("LampLight").point_light_component
+        return {"on": mw("LampOn"), "glow": not mw("Lamp").get_editor_property("hidden"),
+                "light": not mw("LampLight").get_editor_property("hidden"), "cd": light.get_editor_property("intensity")}
+
+    def lit(want):
+        now = lamp()
+        return now["on"] == want and now["glow"] == want and now["light"] == want and (now["cd"] > 1 if want else now["cd"] == 0)
+
     def power(on):
         u.MaterialLibrary.set_scalar_parameter_value(state["game"], weather, "PowerAvailable", 1 if on else 0)
 
@@ -159,6 +169,7 @@ def run():
               and mw("Preset") == spec["preset"] and mw("Shown") == "1:00", shown=mw("Shown"))
         door = actor(door_tag)
         check("the door starts shut", not door.get_editor_property("TargetOpen"))
+        check("#2934: the cavity lamp is dark with the door shut", lit(False), lamp=lamp())
         yield from use(panel)
         check("start without a plate is refused", not mw("Running") and mw("LastRefusal") == T["empty"],
               refusal=mw("LastRefusal"), hit=result["lastAim"])
@@ -180,6 +191,7 @@ def run():
         check("E with the plate in the open microwave puts it on the turntable",
               held() is None and (plate.get_actor_location() - turntable).length() < 1, hit=result["lastAim"],
               at=str(plate.get_actor_location()))
+        check("#2934: the cavity lamp glows and lights the cavity with the door open", lit(True), lamp=lamp())
         yield from look()
         yield from picture("microwave-open-plate")
         yield from use(panel)
@@ -187,6 +199,7 @@ def run():
         yield from use(actor(door_box).get_actor_location())
         check("E shuts the door", not door.get_editor_property("TargetOpen"), hit=result["lastAim"])
         yield from seconds(0.7)
+        check("#2934: the lamp goes out when the door is shut", lit(False), lamp=lamp())
         power(False)
         yield from use(panel)
         check("start in a power cut is refused", not mw("Running") and mw("LastRefusal") == T["power"], refusal=mw("LastRefusal"))
@@ -212,8 +225,11 @@ def run():
         check("#2934: the start clicked, it hums (the tests run with -nosound: the state) and the turntable turns",
               mw("Clicks") == clicks + 1 and mw("Humming") and mw("HumSound").get_editor_property("looping")
               and mw("Spin") > 50, clicks=mw("Clicks"), spin=mw("Spin"), yaw=spun.get_actor_rotation().yaw)
+        check("#2934: the lamp is on while it runs", lit(True), lamp=lamp())
+        check("#3175: and the door's pane glows through its mesh", not mw("Pane").get_editor_property("hidden"))
         yield from look()
         yield from picture("microwave-running")
+        state["mw"].set_editor_property("Left", full)  # (the picture can outlast the 5 s run at a low frame rate, #3165)
         yield from use(time_button)
         check("the time cannot change while it runs", mw("Preset") == 0 and mw("LastRefusal") == T["stopFirst"])
         # the door opened pauses it, shut again it goes on (#3165: the steps above can outlast the 5 s run at a low frame
@@ -224,6 +240,7 @@ def run():
         yield from seconds(0.8)
         check("an open door pauses it", mw("Running") and abs(mw("Left") - paused) < 0.05, left=mw("Left"), paused=paused)
         check("#2934: and the hum", not mw("Humming"))
+        check("#3175: the pane's glow goes out with the door open", mw("Pane").get_editor_property("hidden"))
         # the plate cannot go in again while it runs: take it out and try
         yield from use(plate.get_actor_location() + u.Vector(0, 0, 1), 420)
         check("the plate is taken out of the open microwave", held() == plate, hit=result["lastAim"])
@@ -241,11 +258,19 @@ def run():
         power(False)
         yield from seconds(0.3)
         check("a power cut stops it", not mw("Running"))
+        check("#2934: and puts the lamp out", lit(False), lamp=lamp())
+        yield from use(actor(door_box).get_actor_location())
+        yield from seconds(0.3)
+        check("#2934: the lamp stays dark with the door open in a power cut", lit(False), lamp=lamp())
+        yield from use(actor(door_box).get_actor_location())
+        yield from seconds(0.7)
         power(True)
         yield from use(panel)
         check("started once more", mw("Running") and full - 1.0 < mw("Left") <= full + 1e-3, left=mw("Left"))
         yield from seconds(full + 0.5)
         check("at 0:00 it stops and shows End", not mw("Running") and mw("Done") and mw("Shown") == T["done"], shown=mw("Shown"))
+        check("#2934: the lamp goes out with it", lit(False), lamp=lamp())
+        check("#3175: and the pane's glow", mw("Pane").get_editor_property("hidden"))
         check("#2934: and dings once, the hum stopped", mw("Dings") == 1 and not mw("Humming")
               and mw("DingSound").get_name() == "SW_LundenMicroDing", dings=mw("Dings"))
         yield from look()

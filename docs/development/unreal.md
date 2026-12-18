@@ -1762,7 +1762,7 @@ run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_turbo
 
 The first slice of the ready-meal chain of G13 (#2341): L1007's microwave as `src/microwave.js` runs it, with a plate on
 the turntable. The frozen meals themselves (Billys and Gorby's out of the freezer, unwrapped, heated, eaten and kept) came
-with #2933 ([below](#frozen-meals-2933)); the sounds and the turning plate came with #2934, the cavity lamp is still a follow-up.
+with #2933 ([below](#frozen-meals-2933)); the sounds, the turning plate and the cavity lamp came with #2934.
 
 - **Export.** The door (`src/ovens.js` ApplianceDoor `mikron`, the free edge to −x up to 85°) is a storage row
   (`export-interaction-motion.js` `applianceTargets`), so the interaction level swings it with E like a cupboard (with
@@ -1787,7 +1787,17 @@ with #2933 ([below](#frozen-meals-2933)); the sounds and the turning plate came 
   `sfx.microDing` (`MICROWAVE.beeps` 1760 Hz dings) at 0:00; `sfx.click` on the panel and the time button. The plate on the
   turntable turns 1.2 rad/s while it runs (`Spin`). `Humming`, `Dings` and `Clicks` for the tests (they run with
   `-nosound`).
-- **Not ported:** the cavity lamp, and heating other food than the frozen meals (the fried egg's and the sausage's
+- **Cavity lamp (#2934).** `export-microwave.js` writes the lamp housing's box and glow (`src/ovens.js` `microLamp`,
+  `#fff0d0` at emissiveIntensity 1.1). `LampOn` while the mains are on and the door is open or it runs (the web's
+  `door.heating`, #3175): the housing glows (`M_LundenMicrowaveLamp`, unlit, `LAMP_GLOW` x the web's intensity so it reads
+  as a lamp beside the lit liner) and a real shadowless point light a few cm into the cavity (`LAMP_CANDELA` 8 cd,
+  `LAMP_RANGE` 40 cm, all *guess*) lights the liner, the turntable and the food (#2952: real light instead of the web's
+  emissive-only lamp). The carcass's outer faces turn away from it, so it does not light the kitchen through the walls.
+  While it heats (`Live`) the door's black pane glows through its mesh as on the web (#3175, `src/microwave.js` `litPane`):
+  `export-microwave.js` writes the pane's box with the door shut and an additive unlit plane just in front of it carries
+  the web's dotted warm gradient (`T_LundenMicrowavePane`, drawn by `pane_png`, x `PANE_GLOW` *guess*). A power cut puts
+  both out.
+- **Not ported:** heating other food than the frozen meals (the fried egg's and the sausage's
   `heat`). The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
 
 ```text

@@ -12,8 +12,10 @@ countdown at MICROWAVE.clock display seconds per real second, paused while the d
 in the hand and the door open, E on the cavity puts it on the turntable. Like the web, the microwave itself is not kept
 (src/keep.js NOT_OPENABLE): a restart finds it off at the default time; the plate stays where the hand's save put it.
 #2934 (micro_audio.py): sfx.microHum while it runs live (faded in and out), sfx.microDing at 0:00 and sfx.click on the panel
-and the time button; the plate on the turntable turns 1.2 rad/s while it runs. Not yet: the cavity lamp and the door's own
-sound (the door clicks as a cupboard's).
+and the time button; the plate on the turntable turns 1.2 rad/s while it runs. The cavity lamp (src/ovens.js microLamp) glows
+while the door is open or it runs and the mains are on: the web's emissive lamp housing plus a real, shadowless point light
+in the cavity (#2952), so the plate and the liner are lit. While it heats (#3175, src/microwave.js litPane) the door's black pane
+glows through its mesh: an additive plane just in front of the pane with the web's dotted warm gradient.
 Build before build_hand.py.
 """
 
@@ -21,7 +23,9 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import struct
 import sys
+import zlib
 
 import unreal as u
 
@@ -43,7 +47,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 TEXT = pp.BP.get_object_reference_type(u.TextRenderComponent.static_class())
 ON_TURNTABLE = 4.0  # cm: a plate this close to the turntable's spot stands in the microwave (*guess*)
 TEXT_SIZE = 2.6  # cm: the display's digits (the web's 34 px font on a 48 px high canvas of the display's height)
-REFS = ("Door", "PanelBox", "TimeBox", "CavityBox", "IdleText", "RunText")
+REFS = ("Door", "PanelBox", "TimeBox", "CavityBox", "IdleText", "RunText", "Lamp", "LampLight", "Pane")
 VARIABLES = {**{name: ACTOR for name in REFS}, "Plates": pp.array(ACTOR), "PlateTags": pp.array(pp.NAME),
              "IdleDigits": TEXT, "RunDigits": TEXT, "DoorTag": pp.NAME, "Turntable": pp.VEC, "Presets": pp.array(pp.INT),
              "Clock": pp.REAL, "Preset": pp.INT, "DefaultPreset": pp.INT, "Running": pp.BOOL, "Done": pp.BOOL,
@@ -55,7 +59,22 @@ VARIABLES = {**{name: ACTOR for name in REFS}, "Plates": pp.array(ACTOR), "Plate
              "HumSound": pp.BP.get_object_reference_type(u.SoundBase), "DingSound": pp.BP.get_object_reference_type(u.SoundBase),
              "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
              "HumPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Live": pp.BOOL,
-             "Dings": pp.INT, "Clicks": pp.INT, "Spin": pp.REAL}
+             "Dings": pp.INT, "Clicks": pp.INT, "Spin": pp.REAL,
+             "LampOn": pp.BOOL, "LampCandela": pp.REAL}  # #2934: the cavity lamp (src/ovens.js ApplianceDoor update)
+# #2934: the cavity lamp's light. A real microwave lamp is a 20-25 W bulb (~200 lm, ~16 cd) a hand's breadth from the liner;
+# half of that keeps the open cavity bright without blowing out the kitchen's exposure (*guess*). The range just covers the
+# cavity from the lamp's corner; shadowless (one shadow-casting light, as the web), and the carcass's outer faces turn away
+# from it, so it lights the liner, the turntable and the food.
+LAMP_CANDELA = 8.0
+LAMP_RANGE = 40.0  # cm (*guess*)
+LAMP_INSET = 6.0  # cm: the light sits this far into the cavity from the lamp housing, no hot spot on the back (*guess*)
+# The housing's glow over the web's emissiveIntensity, in the scene's luminance: a lamp cover is far brighter than the
+# liner it lights (a few hundred cd/m2 at least); x2 and x6 still read as a dull tan patch beside the lit liner (*guess*).
+LAMP_GLOW = 200.0
+# #3175: the pane's glow through the door mesh (the web's emissiveMap at the lamp's emissiveIntensity 1.1), additive over the
+# black pane, scaled to the scene's luminance like the lamp's (*guess*)
+PANE_GLOW = 12.0
+PANE_OUT = 0.1  # cm in front of the pane
 SPIN_DEG = math.degrees(1.2)  # deg/s: src/microwave.js update, spin += dt * 1.2 (radians)
 FUNCTIONS = ("Click", "Sounds", "SpinPlate", "FindFixtures", "Powered", "DoorOpen", "PlateIn", "PlateHeld", "Seconds", "Refuse", "Stop", "Display",
              "TickMicrowave", "UseMicrowave")
@@ -245,6 +264,17 @@ def tick(bp, me):
     g.set("Done", False)
     join(g, g.exec, end)
     g.run(me + ":Display")
+    # #3175: the door's pane glows while it heats behind the shut door (src/microwave.js update: live && running)
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Pane"), bNewHidden=g.op("Not_PreBool", A=g.get("Live")))
+    # #2934: the lamp (src/ovens.js ApplianceDoor update: the door open or heating, and the mains on; src/microwave.js:
+    # "Running: ... the lamp on")
+    g.set("LampOn", both(g, g.pure(me + ":Powered", result="Yes"),
+                         g.op("BooleanOR", A=g.pure(me + ":DoorOpen", result="Yes"), B=g.get("Running"))))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Lamp"), bNewHidden=g.op("Not_PreBool", A=g.get("LampOn")))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("LampLight"), bNewHidden=g.op("Not_PreBool", A=g.get("LampOn")))
+    light = g.pure("Actor:GetComponentByClass", target=g.get("LampLight"), ComponentClass="/Script/Engine.PointLightComponent")
+    g.run("LightComponent:SetIntensity", target=light,
+          NewIntensity=g.op("SelectFloat", A=g.get("LampCandela"), B=0, bPickA=g.get("LampOn")))
     # the cavity's box answers only with a plate in the hand and the door open (src/microwave.js pick.raycast)
     g.run("Actor:SetActorEnableCollision", target=g.get("CavityBox"),
           bNewActorEnableCollision=both(g, g.pure(me + ":PlateHeld", result="Yes"), g.pure(me + ":DoorOpen", result="Yes")))
@@ -364,6 +394,112 @@ def screen_material(signature):
     return material
 
 
+def lamp_material(colour, intensity, signature):
+    """The lit lamp housing: unlit, glowing in the web's emissive colour (emissiveIntensity x LAMP_GLOW)."""
+    path = f"{FOLDER}/M_LundenMicrowaveLamp"
+    assets, edit = pp.ASSETS, u.MaterialEditingLibrary
+    if assets.does_asset_exist(path):
+        material = assets.load_asset(path)
+        if assets.get_metadata_tag(material, STAMP) == signature:
+            return material
+    else:
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset("M_LundenMicrowaveLamp", FOLDER, u.Material,
+                                                                       u.MaterialFactoryNew())
+        if material is None:
+            raise RuntimeError("Could not make " + path)
+    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    node = edit.get_material_property_input_node(material, u.MaterialProperty.MP_EMISSIVE_COLOR)
+    if not isinstance(node, u.MaterialExpressionConstant3Vector):
+        node = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -350, -300)
+    rgb = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    node.set_editor_property("constant", u.LinearColor(*[LAMP_GLOW * intensity * c for c in linear], 1))
+    if not edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Could not wire the microwave lamp colour")
+    edit.recompile_material(material)
+    assets.set_metadata_tag(material, STAMP, signature)
+    if not assets.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
+    return material
+
+
+def pane_png(path):
+    """src/microwave.js litPane: a 256 x 192 canvas of dots (r 1.5 px every 4 px) filled with a radial gradient from
+    (182, 62) r 0 to (144, 90) r 146, #ffdc96 / 0.55 #b57438 / #28180b; black between the dots (the canvas is clear)."""
+    width, height, stops = 256, 192, ((0.0, (0xff, 0xdc, 0x96)), (0.55, (0xb5, 0x74, 0x38)), (1.0, (0x28, 0x18, 0x0b)))
+    c0, c1, r1 = (182.0, 62.0), (144.0, 90.0), 146.0
+    dx, dy = c1[0] - c0[0], c1[1] - c0[1]
+    a = dx * dx + dy * dy - r1 * r1
+
+    def colour(x, y):  # the canvas's two-circle gradient: the largest w with |p - c(w)| = w r1
+        qx, qy = x - c0[0], y - c0[1]
+        b, c = -2 * (qx * dx + qy * dy), qx * qx + qy * qy
+        w = min(1.0, max(0.0, (-b - math.sqrt(max(0.0, b * b - 4 * a * c))) / (2 * a)))
+        for (t0, k0), (t1, k1) in zip(stops, stops[1:]):
+            if w <= t1:
+                f = (w - t0) / (t1 - t0)
+                return [k0[i] + (k1[i] - k0[i]) * f for i in range(3)]
+        return list(stops[-1][1])
+
+    rows = []
+    for y in range(height):
+        row = bytearray([0])
+        for x in range(width):
+            ex, ey = (x + 0.5) % 4 - 2, (y + 0.5) % 4 - 2
+            cover = min(1.0, max(0.0, 1.5 + 0.5 - math.hypot(ex, ey)))  # the arc's antialiased edge
+            row += bytes(int(round(v * cover)) for v in colour(x + 0.5, y + 0.5))
+        rows.append(bytes(row))
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)  # noqa: E731
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+def pane_material(signature):
+    """#3175: the dotted glow, unlit and additive, emissive = the web's map x the lamp's 1.1 x PANE_GLOW."""
+    path = f"{FOLDER}/M_LundenMicrowavePane"
+    assets, edit = pp.ASSETS, u.MaterialEditingLibrary
+    material = assets.load_asset(path) if assets.does_asset_exist(path) else None
+    if material and assets.get_metadata_tag(material, STAMP) == signature:
+        return material
+    staging = PROJECT / "Saved" / "LundenMicrowave"
+    staging.mkdir(parents=True, exist_ok=True)
+    png = staging / "T_LundenMicrowavePane.png"
+    pane_png(png)
+    task = u.AssetImportTask()
+    for field, value in {"filename": str(png), "destination_path": FOLDER, "destination_name": "T_LundenMicrowavePane",
+                         "automated": True, "replace_existing": True, "save": False}.items():
+        task.set_editor_property(field, value)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = assets.load_asset(f"{FOLDER}/T_LundenMicrowavePane")
+    if not texture:
+        raise RuntimeError("Could not import the microwave pane's glow")
+    texture.set_editor_property("srgb", True)
+    assets.set_metadata_tag(texture, STAMP, signature)
+    if not assets.save_loaded_asset(texture, only_if_is_dirty=False):
+        raise RuntimeError("Could not save the microwave pane's glow")
+    if material is None:
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset("M_LundenMicrowavePane", FOLDER, u.Material,
+                                                                       u.MaterialFactoryNew())
+        if material is None:
+            raise RuntimeError("Could not make " + path)
+    else:
+        edit.delete_all_material_expressions(material)
+    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("blend_mode", u.BlendMode.BLEND_ADDITIVE)
+    sample = edit.create_material_expression(material, u.MaterialExpressionTextureSample, -600, -300)
+    sample.set_editor_property("texture", texture)
+    scale = edit.create_material_expression(material, u.MaterialExpressionMultiply, -300, -300)
+    scale.set_editor_property("const_b", 1.1 * PANE_GLOW)
+    edit.connect_material_expressions(sample, "RGB", scale, "A")
+    if not edit.connect_material_property(scale, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Could not wire the microwave pane's glow")
+    edit.recompile_material(material)
+    assets.set_metadata_tag(material, STAMP, signature)
+    if not assets.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
+    return material
+
+
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("micro_audio.py"))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
@@ -463,10 +599,56 @@ def build_level(cls, spec, signature):
         text_actor.set_actor_hidden_in_game(name == "RunText")
         attach(text_actor, oven)
         texts[name] = (text_actor, component)
+    # #2934: the lamp housing's glow just over the dark housing, and the real light a little into the cavity from it
+    row = spec["lamp"]
+    lamp = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*row["centre"]))
+    lamp.set_actor_label("Microwave lamp")
+    mesh = lamp.static_mesh_component
+    mesh.set_mobility(u.ComponentMobility.MOVABLE)
+    mesh.set_static_mesh(u.load_asset("/Engine/BasicShapes/Cube"))  # 100 cm
+    mesh.set_material(0, lamp_material(row["colour"], row["intensity"], signature))
+    mesh.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    mesh.set_editor_property("cast_shadow", False)
+    lamp.set_actor_scale3d(u.Vector(*[(2 * h + 0.2) / 100 for h in row["halfCm"]]))
+    lamp.set_actor_hidden_in_game(True)
+    attach(lamp, oven)
+    centre, inside = u.Vector(*row["centre"]), u.Vector(*spec["cavity"]["centre"])
+    light_actor = actors.spawn_actor_from_class(u.PointLight, centre + (inside - centre).normal() * LAMP_INSET)
+    light_actor.set_actor_label("Microwave lamp light")
+    light = light_actor.point_light_component
+    light.set_mobility(u.ComponentMobility.MOVABLE)
+    light.set_editor_property("intensity_units", u.LightUnits.CANDELAS)
+    light.set_editor_property("attenuation_radius", LAMP_RANGE)
+    light.set_editor_property("source_radius", 1.0)
+    light.set_editor_property("cast_shadows", False)
+    rgb = [int(row["colour"][i:i + 2], 16) for i in (1, 3, 5)]
+    light.set_editor_property("light_color", u.Color(r=rgb[0], g=rgb[1], b=rgb[2], a=255))
+    light.set_intensity(0.0)
+    light_actor.set_actor_hidden_in_game(True)
+    attach(light_actor, oven)
+    # #3175: the pane's glow, a plane facing out of the shut door (-x) just in front of the pane: the texture's columns run
+    # along the web's +z (Unreal +Y), its rows from the top down, as the canvas on the pane's front face
+    row = spec["pane"]
+    centre, half = u.Vector(*row["centre"]), row["halfCm"]
+    pane = actors.spawn_actor_from_class(u.StaticMeshActor, centre - u.Vector(half[0] + PANE_OUT, 0, 0),
+                                         u.MathLibrary.make_rotation_from_axes(u.Vector(0, 1, 0), u.Vector(0, 0, -1), u.Vector(-1, 0, 0)))
+    pane.set_actor_label("Microwave pane glow")
+    mesh = pane.static_mesh_component
+    mesh.set_mobility(u.ComponentMobility.MOVABLE)
+    mesh.set_static_mesh(u.load_asset("/Engine/BasicShapes/Plane"))  # 100 x 100 cm, facing local +Z
+    mesh.set_material(0, pane_material(signature))
+    mesh.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    mesh.set_editor_property("cast_shadow", False)
+    pane.set_actor_scale3d(u.Vector(2 * half[1] / 100, 2 * half[2] / 100, 1))
+    mesh.set_collision_profile_name("NoCollision")
+    pane.set_actor_enable_collision(False)  # it stands in the open doorway: never the hand's target
+    pane.set_actor_hidden_in_game(True)
+    attach(pane, oven)
     values = {
         "PanelBox": panel, "TimeBox": time, "CavityBox": cavity,
         "IdleText": texts["IdleText"][0], "RunText": texts["RunText"][0],
         "IdleDigits": texts["IdleText"][1], "RunDigits": texts["RunText"][1],
+        "Lamp": lamp, "LampLight": light_actor, "LampCandela": LAMP_CANDELA, "Pane": pane,
         "DoorTag": u.Name("interact:" + spec["door"]), "PlateTags": [u.Name("carry:" + p) for p in spec["plates"]],
         "Turntable": u.Vector(*spec["turntable"]), "Presets": [int(s) for s in spec["presets"]],
         "Clock": float(spec["clock"]), "Preset": int(spec["preset"]), "DefaultPreset": int(spec["preset"]),
