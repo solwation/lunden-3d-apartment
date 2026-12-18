@@ -83,7 +83,7 @@ VARIABLES = {
     # #3156: fried eggs on the bread (addTopping; one egg is drawn however many), the egg's two shapes, the bread's top (cm)
     "EggN": pp.INT, "EggWhite": ACTOR, "EggYolk": ACTOR, "BreadTop": pp.REAL,
 }
-FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "Click")
+FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "FeedBite", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
          "noBread", "one", "eggRaw")
 
@@ -300,6 +300,22 @@ def build_functions(bp, me):
     g.run(me + "Place")
     g.run(me + "Show")
     g.run(me + "SaveSandwich")
+
+    # FeedBite() -> Given (#2939, src/duckbrain.js heldBread / feedBread): a plain slice in the hand (nothing on it) gives a
+    # mallard one of its bites; the last one uses it up. No crumbs, statistics or task goals: the player does not eat it.
+    g, _ = pp.function(bp, "FeedBite", [], [("Given", pp.BOOL)])
+    plain = g.op("EqualEqual_IntInt", A=g.pure(me + "LayerCount", result="N"), B=0)
+    held = g.branch(both(g, g.get("Exists"), g.get("InHand"), plain, g.op("Greater_IntInt", A=g.get("Bites"), B=0)))
+    g.set("Bites", g.op("Subtract_IntInt", A=g.get("Bites"), B=1))
+    whole = g.branch(g.op("LessEqual_IntInt", A=g.get("Bites"), B=0))
+    g.set("Exists", False)
+    g.set("InHand", False)
+    g = merge(g, [g.exec, whole], 300)
+    g.run(me + "Place")
+    g.run(me + "Show")
+    g.run(me + "SaveSandwich")
+    g.ret(Given=True)
+    g.fork(held, 600).ret(Given=False)
 
     # Click(Held, HasHeld, Hit) -> Used
     g, p = pp.function(bp, "Click", [("Held", ACTOR), ("HasHeld", pp.BOOL), ("Hit", ACTOR)], [("Used", pp.BOOL)])

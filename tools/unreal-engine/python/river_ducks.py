@@ -8,14 +8,27 @@ player who joins later sees the same bird at the same moment of the same behavio
 pawn within takeoff.disturbCm moving toward the bird faster than disturbCmPerSec (below maxCmPerSec, within heightCm)
 starts the take-off clip (lift, wing beats) unless a resting behaviour is under way (DuckActivity starts nothing while
 one runs), with the web's cooldown; the bird then stays awake for alertSeconds (ducks.js restAlert).
+
+#2939: feeding. BP_LundenRiverDuck is versioned (/Game/Lunden/Outdoor, not Generated) because BPC_LundenHand.TryUse names
+it (duck_hand.py). The controller follows its bird, and its Pick box (the web's pick box, DUCKS.pick: blocking only the view
+ray) is the hand's target: E on a bird calls Feed(From = the eye), src/ducks.js feed. Within feed.reachCm (across) and
+feed.heightCm (up), with a plain slice of bread in the hand (BP_LundenSandwich.FeedBite: the sandwich in the hand without
+anything on it, one of its bites), the bird eats for feed.eatSeconds (the eat clip), is not fed again for
+feed.cooldownSeconds ("Ankan tuggar"), quacks (duck_audio.py, at most every quackCooldownSeconds), says "Ankan åt en bit
+bröd", counts Feeds (the bestiary's `feed`) and bumps the duckFeeds statistic. Without bread: "Håll en brödskiva utan
+pålägg". The lure (#3179) is not ported: a fed bird keeps to its baked day, so it eats where the hour puts it.
 """
+from pathlib import Path
 
 import hashlib
 import json
 
 import unreal as u
 
+import duck_audio
 import player_parts as pp
+import say_hud
+from build_stats import count_function
 
 ZONES = ("river-duck-female", "river-duck-male")
 ASSETS = u.EditorAssetLibrary
@@ -26,6 +39,11 @@ CLIP = BP.get_object_reference_type(u.AnimationAsset.static_class())
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 NAME = "BP_LundenRiverDuck"
+DEST = "/Game/Lunden/Outdoor"  # #2939: versioned, the hand names it
+CONTROL = DEST + "/" + NAME
+GRAPH_TAG = "Lunden.RiverDuckGraph"
+SANDWICH = "/Game/Lunden/Kitchen/BP_LundenSandwich"  # build_sandwich.py: the slice of bread in the hand (FeedBite)
+SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__))
 ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
 VARS = {
@@ -38,8 +56,14 @@ VARS = {
     "CooldownSeconds": pp.REAL, "TakeoffSeconds": pp.REAL, "AlertSeconds": pp.REAL,
     "Takeoff": pp.REAL, "Cooldown": pp.REAL, "Alert": pp.REAL, "Takeoffs": pp.INT,
     "LastPosition": pp.REAL, "Replays": pp.INT,
+    # #2939: feeding (src/ducks.js feed, DuckBrain.feed)
+    "EatClip": pp.INT, "Eating": pp.REAL, "FeedCooldown": pp.REAL, "QuackCooldown": pp.REAL, "Feeds": pp.INT, "Quacks": pp.INT,
+    "FeedReach": pp.REAL, "FeedHeight": pp.REAL, "FeedCooldownSeconds": pp.REAL, "EatSeconds": pp.REAL,
+    "QuackCooldownSeconds": pp.REAL, "QuackSound": BP.get_object_reference_type(u.SoundBase.static_class()),
+    "PickHalf": pp.VEC, "PickLift": pp.REAL, "DiscoveryId": pp.STRING, "LastRefusal": pp.STRING,
+    "TextFed": pp.STRING, "TextChewing": pp.STRING, "TextBread": pp.STRING,
 }
-FUNCTIONS = ("FindKey", "AdvanceDay", "Startle")
+FUNCTIONS = ("FindKey", "AdvanceDay", "Startle", "Say", "CountStat", "Refuse", "Feed")
 
 
 def clips_in(folder, names):
@@ -134,7 +158,7 @@ def advance_graph(bp, me, sky_class):
     roost's sleep while the bird is alert, else the key's clip at its rate, positioned where the hour puts it."""
     g, parameters = pp.function(bp, "AdvanceDay", [("Delta", pp.REAL)])
     dt = parameters["Delta"]
-    for name in ("Takeoff", "Cooldown", "Alert"):
+    for name in ("Takeoff", "Cooldown", "Alert", "Eating", "FeedCooldown", "QuackCooldown"):
         g.set(name, g.op("FMax", A=g.op("Subtract_DoubleDouble", A=g.get(name), B=dt), B=0.0))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky")))
     sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
@@ -153,14 +177,19 @@ def advance_graph(bp, me, sky_class):
     where = g.op("VLerp", A=g.item(g.get("Positions"), key), B=g.item(g.get("Positions"), after), Alpha=alpha)
     turn = g.op("RLerp", A=g.item(g.get("Yaws"), key), B=g.item(g.get("Yaws"), after), Alpha=alpha, bShortestPath=True)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bird"), NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
+    # #2939: the controller (its Pick box) follows its bird, as the web's pick box (ducks.js update)
+    g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
     base = g.item(g.get("ClipIds"), g.get("Key"))
     alert = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=g.get("Alert"), B=0.0),
                  B=g.op("EqualEqual_IntInt", A=base, B=g.get("SleepClip")))
     calm = g.op("SelectInt", A=g.get("IdleClip"), B=base, bPickA=alert)
     flying = g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0)
-    g.set("Want", g.op("SelectInt", A=g.get("TakeoffClip"), B=calm, bPickA=flying))
+    eating = g.op("Greater_DoubleDouble", A=g.get("Eating"), B=0.0)  # #2939: the eat clip while it eats the bread
+    fed = g.op("SelectInt", A=g.get("EatClip"), B=calm, bPickA=eating)
+    g.set("Want", g.op("SelectInt", A=g.get("TakeoffClip"), B=fed, bPickA=flying))
     g.set("WantRate", g.op("SelectFloat", A=1.0, B=g.item(g.get("Rates"), g.get("Key")),
-                           bPickA=g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0), B=alert)))
+                           bPickA=g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0),
+                                                            B=alert), B=eating)))
     # Again when the clip stands still: a clip started in the first moments after BeginPlay (the level still streaming
     # in) reports playing but never advances, so a clip time equal to the last tick's plays it again.
     now = g.pure("SkeletalMeshComponent:GetPosition", target=g.get("Figure"))
@@ -219,30 +248,117 @@ def startle_graph(bp):
     g.set("Takeoffs", g.op("Add_IntInt", A=g.get("Takeoffs"), B=1))
 
 
-def patrol_class(folder):
-    path = folder + "/" + NAME
-    factory = u.BlueprintFactory()
-    factory.set_editor_property("parent_class", u.Actor.static_class())
-    bp = u.AssetToolsHelpers.get_asset_tools().create_asset(NAME, folder, u.Blueprint, factory)
+def feed_graph(bp, me):
+    """Feed(From): src/ducks.js feed from the eye at From (the hand's E on the Pick box)."""
+    g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
+    g.set("LastRefusal", p["Text"])
+    g.run(me + "Say", Text=p["Text"])
+
+    g, p = pp.function(bp, "Feed", [("From", pp.VEC)], [("Fed", pp.BOOL)])
+    g.set("LastRefusal", "")
+    chewing = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("FeedCooldown"), B=0.0))
+    bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
+    d = g.node_of("KismetMathLibrary:BreakVector", InVec=g.op("Subtract_VectorVector", A=bird, B=p["From"]))
+    across = g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=pp.out(d, "X"), B=pp.out(d, "X")),
+                                 B=g.op("Multiply_DoubleDouble", A=pp.out(d, "Y"), B=pp.out(d, "Y"))))
+    near = g.branch(g.op("BooleanAND", A=g.op("LessEqual_DoubleDouble", A=across, B=g.get("FeedReach")),
+                         B=g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=pp.out(d, "Z")), B=g.get("FeedHeight"))))
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(SANDWICH))
+    none = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    sandwich = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(SANDWICH)))
+    bite = g.run(pp.class_path(SANDWICH) + ":FeedBite", target=sandwich)
+    bread = g.branch(pp.out(bite, "Given"))
+    g.set("Eating", g.get("EatSeconds"))
+    g.set("FeedCooldown", g.get("FeedCooldownSeconds"))
+    g.set("Feeds", g.op("Add_IntInt", A=g.get("Feeds"), B=1))
+    g.run(me + "CountStat", Key="duckFeeds", Amount=1)  # src/main.js ducks.onFeed: bump('duckFeeds')
+    g.run(me + "Say", Text=g.get("TextFed"))
+    quiet = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("QuackCooldown"), B=0.0))
+    g.set("QuackCooldown", g.get("QuackCooldownSeconds"))
+    g.set("Quacks", g.op("Add_IntInt", A=g.get("Quacks"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("QuackSound"),
+          Location=g.op("Add_VectorVector", A=bird, B=g.op("MakeVector", X=0, Y=0, Z=50)))
+    g.ret(Fed=True)
+    g.fork(quiet, 300).ret(Fed=True)
+    for branch, y in ((bread, 600), (none, 750)):
+        h = g.fork(branch, y)
+        h.run(me + "Refuse", Text=h.get("TextBread"))
+        h.ret(Fed=False)
+    g.fork(near, 900).ret(Fed=False)
+    h = g.fork(chewing, 1050)
+    h.run(me + "Refuse", Text=h.get("TextChewing"))
+    h.ret(Fed=False)
+
+
+def pick_box(bp):
+    """The Pick BoxComponent: query only, blocks the Visibility channel (the hand's view ray) and nothing else."""
+    sub = u.get_engine_subsystem(u.SubobjectDataSubsystem)
+    lib = u.SubobjectDataBlueprintFunctionLibrary
+    handles = sub.k2_gather_subobject_data_for_blueprint(bp)
+    by_name = {str(lib.get_variable_name(sub.k2_find_subobject_data_from_handle(h))): h for h in handles}
+    handle = by_name.get("Pick")
+    if handle is None:
+        handle, reason = sub.add_new_subobject(u.AddNewSubobjectParams(
+            parent_handle=by_name.get("DefaultSceneRoot", handles[0]), new_class=u.BoxComponent, blueprint_context=bp))
+        if not lib.is_handle_valid(handle) or not sub.rename_subobject(handle, u.Text("Pick")):
+            raise RuntimeError(f"Could not add the mallard's Pick box: {reason}")
+    box = lib.get_object(sub.k2_find_subobject_data_from_handle(handle))
+    box.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+    box.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+    box.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+    box.set_editor_property("can_character_step_up_on", u.CanBeCharacterBase.ECB_NO)
+    box.set_editor_property("hidden_in_game", True)
+    root = lib.get_object(sub.k2_find_subobject_data_from_handle(by_name.get("DefaultSceneRoot", handles[0])))
+    root.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+    box.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+
+
+def patrol_class():
+    signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in SOURCES)).hexdigest()
+    existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
+    if existing and ASSETS.get_metadata_tag(existing, GRAPH_TAG) == signature:
+        return existing.generated_class()
+    if existing:
+        pp.events(existing)
+        for name in FUNCTIONS:
+            if BP.find_graph(existing, name):
+                BP.remove_function_graph(existing, name)
+        bp = existing
+    else:
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor.static_class())
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(NAME, DEST, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not create the mallard day controller")
     sky_class = u.load_class(None, SKY)
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the mallards' clock")
-    me = pp.class_path(path) + ":"
+    if not u.load_class(None, pp.class_path(SANDWICH)):
+        raise RuntimeError("Build the sandwich (build_sandwich.py) before the mallards: they eat its bread (#2939)")
+    me = pp.class_path(CONTROL) + ":"
+    pick_box(bp)
     pp.variables(bp, VARS)
     for prop in VARS:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
+    pp.compiled(bp)
+    say_hud.build(bp)
+    count_function(bp)
     find_key(bp, me)
     startle_graph(bp)
     advance_graph(bp, me, sky_class)
+    feed_graph(bp, me)
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
+    pick = graph.get("Pick")
+    graph.run("BoxComponent:SetBoxExtent", target=pick, InBoxExtent=graph.get("PickHalf"), bUpdateOverlaps=False)
+    graph.run("SceneComponent:K2_SetRelativeLocation", target=pick,
+              NewLocation=graph.op("MakeVector", X=0.0, Y=0.0, Z=graph.get("PickLift")), bSweep=False, bTeleport=True)
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(me + "Startle")
     graph.run(me + "AdvanceDay", Delta=pp.out(tick, "DeltaSeconds"))
     pp.compiled(bp)
+    ASSETS.set_metadata_tag(bp, GRAPH_TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the mallard day controller")
     return bp.generated_class()
@@ -254,7 +370,9 @@ def build(spec, folder, spawner):
     if spec.get("version") != 2:
         raise RuntimeError("measurements.json site.riverDucks predates the baked day (#2662): export again")
     names = spec["clipNames"]
-    control = patrol_class(folder)
+    control = patrol_class()
+    feed = spec["feed"]
+    quacks = duck_audio.build(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), feed["quack"])
     rigs = {zone: clips_in("/Game/Lunden/Generated/" + zone, names) for zone in ZONES}
     take = spec["takeoff"]
     keys = 0
@@ -285,6 +403,13 @@ def build(spec, folder, spawner):
             "TakeoffClip": names.index("takeoff"), "SleepClip": names.index("sleep"), "IdleClip": names.index("idle"),
             "FirstPoseClip": names.index("sleep"), "Disturb": take["disturbCm"], "DisturbSpeed": take["disturbCmPerSec"],
             "MaxSpeed": take["maxCmPerSec"], "Height": take["heightCm"], "CooldownSeconds": take["cooldownSeconds"],
-            "TakeoffSeconds": take["seconds"], "AlertSeconds": take["alertSeconds"]})
+            "TakeoffSeconds": take["seconds"], "AlertSeconds": take["alertSeconds"],
+            # #2939: feeding
+            "EatClip": names.index("eat"), "FeedReach": float(feed["reachCm"]), "FeedHeight": float(feed["heightCm"]),
+            "FeedCooldownSeconds": float(feed["cooldownSeconds"]), "EatSeconds": float(feed["eatSeconds"]),
+            "QuackCooldownSeconds": float(feed["quackCooldownSeconds"]), "QuackSound": quacks[bool(row["female"])],
+            "PickHalf": u.Vector(*[c / 2 for c in feed["pickCm"]]), "PickLift": float(feed["pickLiftCm"]),
+            "DiscoveryId": "duck:female" if row["female"] else "duck:male", "TextFed": feed["texts"]["fed"],
+            "TextChewing": feed["texts"]["chewing"], "TextBread": feed["texts"]["bread"]})
         keys += len(day["times"])
     u.log(f"LUNDEN_RIVER_DUCKS_OK {len(spec['birds'])} mallards, {keys} day keys, {len(names)} clips")

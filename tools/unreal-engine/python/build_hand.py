@@ -10,7 +10,7 @@ web's src/hand.js as exported in interaction.carry.hand). #2827: the pad's RT to
 button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad). #2623: outdoors
 on the ground, roofs and patios, turned in steps with R or the pad's RB, and a ghost of the thing where it will land
 (hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down. #2659: then a paddock pony
-under the view ray is patted (pony_hand.py). #2672: then E on another player's figure runs the marked row of their
+under the view ray is patted (pony_hand.py), #2939: a mallard fed (duck_hand.py). #2672: then E on another player's figure runs the marked row of their
 choice menu (peer_hand.py, shared_social.py). #2685: a click
 with the basketball in the hand shoots it (basket_hand.py, build_basketball.py, which builds before this). #2714: a click
 with a Nerf blaster fires a dart and E on the Nerf target clears it (nerf_hand.py, build_nerf.py, which builds before this). Build after build_save.py, build_indoor_cats.py and build_site.py, and
@@ -39,6 +39,7 @@ import handwash_hand  # noqa: E402
 import dishes_hand  # noqa: E402
 import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
+import duck_hand  # noqa: E402  #2939
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
 import nerf_hand  # noqa: E402
@@ -463,6 +464,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = cat_hand.try_use(h, acted, me)  # #2656: the indoor cat in the arms, or petted / taken up when aimed at
     if pony:
         h = pony_hand.try_use(h, acted_reach)  # #2659: pat the paddock pony under the view ray
+    if duck_hand.present():
+        h = duck_hand.try_use(h, acted_reach)  # #2939: feed the mallard under the view ray a bite of bread
     if peer:
         h = peer_hand.try_use(h, acted)  # #2672: greet another player's figure under the view ray
     if nerf:
@@ -858,6 +861,8 @@ def main(argv):
     pony = pp.ASSETS.does_asset_exist(pony_hand.CONTROL)
     if pony:
         sources += (Path(pony_hand.__file__),)
+    if duck_hand.present():  # #2939
+        sources += (Path(duck_hand.__file__),)
     peer = all(pp.ASSETS.does_asset_exist(p) for p in (peer_hand.PEER, peer_hand.SHARED))
     if peer:
         sources += (Path(peer_hand.__file__),)

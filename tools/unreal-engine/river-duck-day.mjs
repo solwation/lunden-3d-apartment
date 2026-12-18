@@ -76,10 +76,17 @@ export function duckDay(ground) {
   }
   const T = M.takeoff;
   return {
-    version: 2, source: 'src/duckbrain.js DuckFlock; src/duckmotion.js DuckActivity, duckPose; src/ducklife.js duckNight, duckSleepPose; src/ducks.js update',
+    version: 2, source: 'src/duckbrain.js DuckFlock; src/duckmotion.js DuckActivity, duckPose; src/ducklife.js duckNight, duckSleepPose; src/ducks.js update, feed',
     clipNames: DUCK_CLIPS, stepSeconds: STEP, daySeconds: DAY, toleranceCm: TOL_CM, drawDistanceCm: DUCKS.draw * 100,
     takeoff: { disturbCm: T.disturb * 100, disturbCmPerSec: T.disturbSpeed * 100, maxCmPerSec: T.maxSpeed * 100,
       heightCm: DUCKS.maxFeedHeight * 100, cooldownSeconds: T.cooldown, seconds: mean(M.dur.takeoff), alertSeconds: DUCK_LIFE.alert },
+    // #2939: feeding with a slice of bread (src/ducks.js feed and its pick box, DuckBrain.feed, quack; src/audio.js sfx.quack)
+    feed: { reachCm: DUCKS.feedReach * 100, heightCm: DUCKS.maxFeedHeight * 100, cooldownSeconds: DUCKS.cooldown, eatSeconds: DUCKS.eat,
+      quackCooldownSeconds: DUCKS.quackCooldown, pickCm: [DUCKS.pick.size[0] * 100, DUCKS.pick.size[2] * 100, DUCKS.pick.size[1] * 100],
+      pickLiftCm: DUCKS.pick.height * 100, scorePerDay: DUCKS.scorePerDay,
+      quack: { ref: DUCK_LIFE.sound.ref, femaleGain: DUCK_LIFE.sound.femaleGain, maleGain: DUCK_LIFE.sound.maleGain,
+        female: DUCK_LIFE.sound.female, male: DUCK_LIFE.sound.male },
+      texts: { fed: 'Ankan åt en bit bröd', chewing: 'Ankan tuggar', bread: 'Håll en brödskiva utan pålägg' } },
     birds: birds.map(({ s, ...bird }) => ({ ...bird, day: reduce(s) })),
   };
 }

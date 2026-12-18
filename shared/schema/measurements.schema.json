@@ -269,7 +269,7 @@
         "riverDucks": {
           "type": "object", "additionalProperties": false,
           "description": "A whole baked day of the web's local mallard flock (DuckFlock, DuckActivity, duckNight) on the drawn terrain, the take-off rule and the clips (#2662).",
-          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "birds", "models"],
+          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "birds", "models"],
           "properties": {
             "version": { "const": 2 },
             "source": { "type": "string" },
@@ -289,6 +289,26 @@
                 "cooldownSeconds": { "type": "number", "minimum": 0 },
                 "seconds": { "type": "number", "exclusiveMinimum": 0 },
                 "alertSeconds": { "type": "number", "minimum": 0 }
+              }
+            },
+            "feed": {
+              "type": "object", "additionalProperties": false,
+              "description": "#2939: feeding with a slice of bread (src/ducks.js feed, DUCKS.pick, src/audio.js sfx.quack / src/ducklife.js duckCall).",
+              "required": ["reachCm", "heightCm", "cooldownSeconds", "eatSeconds", "quackCooldownSeconds", "pickCm", "pickLiftCm", "scorePerDay", "quack", "texts"],
+              "properties": {
+                "reachCm": { "type": "number", "exclusiveMinimum": 0 },
+                "heightCm": { "type": "number", "exclusiveMinimum": 0 },
+                "cooldownSeconds": { "type": "number", "minimum": 0 },
+                "eatSeconds": { "type": "number", "exclusiveMinimum": 0 },
+                "quackCooldownSeconds": { "type": "number", "minimum": 0 },
+                "pickCm": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "exclusiveMinimum": 0 } },
+                "pickLiftCm": { "type": "number" },
+                "scorePerDay": { "type": "number", "minimum": 0 },
+                "quack": { "type": "object" },
+                "texts": {
+                  "type": "object", "additionalProperties": false, "required": ["fed", "chewing", "bread"],
+                  "properties": { "fed": { "type": "string" }, "chewing": { "type": "string" }, "bread": { "type": "string" } }
+                }
               }
             },
             "birds": { "type": "array", "minItems": 4, "maxItems": 4, "items": {

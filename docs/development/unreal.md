@@ -2459,7 +2459,7 @@ and `tests/test_sandwich.py`.
   RT, the web's use), before the empty-hand check. The bread bag at the board lays a slice of bread on the board; the butter
   knife at the butter takes a dab and at the slice spreads it; the cheese slicer at the cheese and the kitchen knife at the
   cucumber lay one slice each straight on the bread; the empty hand takes the sandwich (it rides in front of the camera) and
-  then bites it, four bites. Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb at the feet
+  then bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`). Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb at the feet
   through `BP_LundenMess.AddMess` (Room -1), the slice from the bag one beside the board. The first layer and every bite
   complete `makeSandwich.prep`, the last bite of a slice with something on it `makeSandwich.eat`.
 - **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
@@ -7786,9 +7786,21 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   baked place and clip time, all four asleep before dawn, and the take-off from a run (not from a walk, cooldown); the
   web pictures come from the web's own `tools/duckmotion2126browser.cjs` and `tools/ducklife2202browser.cjs`
   ([#2662 verification](../verification/2662/README.md)).
-- **Not ported (#2662):** feeding with bread (no bread slice in Unreal yet), the lure and the eating pause, the V wake,
+- **Feeding (#2939).** `BP_LundenRiverDuck` is versioned (`/Game/Lunden/Outdoor`, built by `river_ducks.py` from
+  `build_site.py`) because the hand names it (`duck_hand.py`, in `BPC_LundenHand.TryUse` after the pony). The controller
+  follows its bird and carries the web's pick box (`DUCKS.pick`, a `Pick` box blocking only the view ray). E on a bird calls
+  `Feed(From = the eye)` (`src/ducks.js` feed, `measurements.site.riverDucks.feed`): within `reachCm` across and `heightCm`
+  up, a plain slice in the hand (`BP_LundenSandwich.FeedBite`: the sandwich in the hand with nothing on it gives one of its
+  bites, the last one uses it up, as `feedBread`) makes the bird play the eat clip for `eatSeconds`, refuse further bread
+  for `cooldownSeconds` ("Ankan tuggar"), quack (`duck_audio.py` bakes `sfx.quack` per sex; at most every
+  `quackCooldownSeconds` per bird, the web's is per flock), say "Ankan åt en bit bröd", count `Feeds` (the bestiary's
+  `duck:<sex>` `feed`, `build_bestiary.py` ObserveActs) and bump `duckFeeds` (the Ankmamma medal). Without bread, or with
+  something on it: "Håll en brödskiva utan pålägg". `tests/test_duck_feed.py` feeds the first bird a whole slice at noon.
+  Deviations: the bird keeps to its baked day while it eats (the web stops it); the lure toward the bread is #3179; the
+  `duckScore` points (#1827) are not counted (Unreal has no score yet).
+- **Not ported (#2662):** the lure (#3179), the V wake,
   the DuckKiss greeting, the swim stroke's surge, roll and head bob and the 1.5 cm bob, clip blending (the web fades
-  0.18 s and eases the sleep pose), wakes from food or a visitor beyond the take-off, calls and wing sounds. Every
+  0.18 s and eases the sleep pose), wakes from food or a visitor beyond the take-off, calls other than the fed quack and wing sounds. Every
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.
 

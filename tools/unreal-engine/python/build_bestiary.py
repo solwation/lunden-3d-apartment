@@ -52,6 +52,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 PONY = pp.class_path("/Game/Lunden/Paddock/BP_LundenPaddockPony")  # paddock_ponies.py: Pets, DiscoveryId (#2659)
+DUCK = pp.class_path("/Game/Lunden/Outdoor/BP_LundenRiverDuck")  # river_ducks.py: Feeds, DiscoveryId (#2939)
 INDOOR_CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")  # build_indoor_cats.py: Pets, Figure, FigureActors (#2656)
 KEY_SEPARATOR = "|"  # ActionKeys rows are "<card id>|<action>" (the web keeps row.actions[action] per card)
 
@@ -192,38 +193,47 @@ def record(bp, save_class):
 
 
 def count_pets(bp):
-    """CountPets(Doer, Pets, Id): the interaction's own pat counter against the last one read; every new pat is one
-    record(id, 'pet'), as discoverCreature on a fresh pat. An empty Id (the indoor cat gone again) only moves the counter."""
+    """CountPets(Doer, Pets, Id, Action): the interaction's own pat counter against the last one read; every new pat is one
+    record(id, Action), as discoverCreature on a fresh pat ('pet', #2939: a mallard's 'feed'). An empty Id (the indoor cat
+    gone again) only moves the counter."""
     g, p = pp.function(bp, "Track", [("Doer", ACTOR)])
     g.branch(g.op("Less_IntInt", A=g.pure(ARRAY + "Array_Find", TargetArray=g.get("Doers"), ItemToFind=p["Doer"]), B=0))
     g.run(ARRAY + "Array_Add", TargetArray=g.get("Doers"), NewItem=p["Doer"])
     g.run(ARRAY + "Array_Add", TargetArray=g.get("DoerPets"), NewItem=0)  # a world starts with no pats
 
-    g, p = pp.function(bp, "CountPets", [("Doer", ACTOR), ("Pets", pp.INT), ("Id", pp.STRING)])
+    g, p = pp.function(bp, "CountPets", [("Doer", ACTOR), ("Pets", pp.INT), ("Id", pp.STRING), ("Action", pp.STRING)])
     g.run(ME + "Track", Doer=p["Doer"])
     g.set("DoerAt", g.pure(ARRAY + "Array_Find", TargetArray=g.get("Doers"), ItemToFind=p["Doer"]))
     g.set("NewPets", g.op("Subtract_IntInt", A=p["Pets"], B=g.item(g.get("DoerPets"), g.get("DoerAt"))))
     g.branch(g.op("Greater_IntInt", A=g.get("NewPets"), B=0))
     g.run(ARRAY + "Array_Set", TargetArray=g.get("DoerPets"), Index=g.get("DoerAt"), Item=p["Pets"], bSizeToFit=False)
-    g.run(ME + "Record", Id=p["Id"], Action="pet", Times=g.get("NewPets"))
+    g.run(ME + "Record", Id=p["Id"], Action=p["Action"], Times=g.get("NewPets"))
 
 
 def observe_acts(bp):
-    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667)."""
+    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667), the mallards' feeds (#2939)."""
     g, _ = pp.function(bp, "ObserveActs")
     g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
     ponies = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=PONY), "OutActors")
     actor, _, done = g.loop(ponies)
     cats = g.fork(done, 700)
     pony = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, PONY))
-    g.run(ME + "CountPets", Doer=pony, Pets=g.get("Pets", PONY, pony), Id=g.get("DiscoveryId", PONY, pony))
+    g.run(ME + "CountPets", Doer=pony, Pets=g.get("Pets", PONY, pony), Id=g.get("DiscoveryId", PONY, pony), Action="pet")
+
+    if u.load_class(None, DUCK):  # #2939 (built with the site, build_site.py)
+        g = cats
+        ducks = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=DUCK), "OutActors")
+        actor, _, done = g.loop(ducks)
+        cats = g.fork(done, 850)
+        duck = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, DUCK))
+        g.run(ME + "CountPets", Doer=duck, Pets=g.get("Feeds", DUCK, duck), Id=g.get("DiscoveryId", DUCK, duck), Action="feed")
 
     g = cats
     found = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=INDOOR_CAT), "OutActors")
     actor, _, _ = g.loop(found)
     cat = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, INDOOR_CAT))
     gone = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Figure", INDOOR_CAT, cat), B=0)), 1000)
-    gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Pets", INDOOR_CAT, cat), Id="")
+    gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Pets", INDOOR_CAT, cat), Id="", Action="pet")
     # The shown figure's tags (build_indoor_cats.py): cat-breed:<breed>, cat-coat:<coat> -> src/bestiary.js catEntryId (adult).
     model = g.item(g.get("FigureActors", INDOOR_CAT, cat), g.get("Figure", INDOOR_CAT, cat))
     tags = g.get("Tags", "/Script/Engine.Actor", model)
@@ -236,7 +246,7 @@ def observe_acts(bp):
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":")
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=part(2, "cat-coat:"))
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":adult")
-    g.run(ME + "CountPets", Doer=cat, Pets=g.get("Pets", INDOOR_CAT, cat), Id=ident)
+    g.run(ME + "CountPets", Doer=cat, Pets=g.get("Pets", INDOOR_CAT, cat), Id=ident, Action="pet")
 
 
 def in_frame(g, pc, point, limit, require):
@@ -596,6 +606,7 @@ def main(argv):
     digest = hashlib.sha256(json.dumps([spec, watch], sort_keys=True).encode())
     for file in source:
         digest.update(file.read_text(encoding="utf-8").encode())
+    digest.update(b"ducks" if pp.ASSETS.does_asset_exist(DUCK.rsplit(".", 1)[0]) else b"")  # #2939: ObserveActs reads them
     stamp = digest.hexdigest()
     present = all(pp.ASSETS.does_asset_exist(path) for path in (SAVE, CAPTURE, COMPONENT, WIDGET))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
