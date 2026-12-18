@@ -2342,6 +2342,13 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   ("  ·  N gurkskivor" above zero), "Diskat för hand   N" ("  ·  N omgångar i diskmaskinen" above zero) and "Soppåsar
   utburna" above zero. `test_dishes`, `test_waste` and `test_sandwich` check their counters; `test_stats` the dishwasher,
   the sandwich and the rows.
+- **Kitchen and ducks (#2876).** The oven's and the microwave's doors (storage `ugnen`, `mikron`; the web's
+  `ApplianceDoor`, kind `appliance`) count in `appliances` through `CounterOf` instead of `cabinets`, and
+  `BP_LundenHob.UseHob` counts `appliances` when it switches the hob on (off counts nothing, as `main.js`).
+  `BP_LundenCoffee.TickBrew` counts `brews` when a jug is done (`mocca.onBrewed`) and `BP_LundenTurbo.StartTurbo` counts
+  `turbo` (`turbo.onStart`); `duckFeeds` was already counted by the ducks (#2939). The rows are "Matade ankor" (above zero,
+  first), "Ugn/mikro öppnad" and "Kaffeturbo" after "Kylskåpet öppnat", and "Kannor kaffe bryggda" after "Lampor tända".
+  `test_stats` opens and shuts the oven, switches the hob on and off, finishes a jug, starts a turbo and checks the rows.
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has

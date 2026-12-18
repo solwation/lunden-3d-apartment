@@ -36,6 +36,7 @@ import player_parts as pp  # noqa: E402
 import turbo_audio  # noqa: E402
 from build_drawings import ensure_asset, save  # noqa: E402
 from build_pilot_doors import blueprint  # noqa: E402
+from build_stats import count_function  # noqa: E402  #2876
 
 FOLDER = turbo_audio.FOLDER
 PATH = FOLDER + "/BP_LundenTurbo"
@@ -64,7 +65,7 @@ DISK = PROJECT / "Content" / FOLDER.removeprefix("/Game/")
 STAMP = DISK / "turbo-stamp.json"
 
 FUNCTIONS = (
-    "Now", "StartMusic", "StopMusic", "UpdateMusic", "StartTurbo", "StopTurbo",
+    "CountStat", "Now", "StartMusic", "StopMusic", "UpdateMusic", "StartTurbo", "StopTurbo",
     "Drink", "PollCoffee", "StepTurbo", "ApplyPlayer", "UpdateHud", "TickTurbo",
 )
 
@@ -260,6 +261,7 @@ def build_blueprint(contract, waves, widget_cls):
     pp.variables(bp, kinds)
     for name in kinds:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump (StartTurbo counts `turbo`)
 
     # 1. Now() -> Time (pure): ClockOverride when >= 0 (deterministic rule tests), else GameplayStatics.GetTimeSeconds()
     g, _ = pp.function(bp, "Now", [], [("Time", pp.REAL)], pure=True)
@@ -309,6 +311,7 @@ def build_blueprint(contract, waves, widget_cls):
     g.run(A + "Array_Clear", TargetArray=g.get("SipAmounts"))
     g.set("SipTotalInWindow", 0.0)
     g.set("Count", g.op("Add_IntInt", A=g.get("Count"), B=1))
+    g.run(ME + "CountStat", Key="turbo", Amount=1)  # main.js turbo.onStart: bump('turbo') (#2876)
     g.set("Active", True)
     g.set("LeftSeconds", g.get("TurboSeconds"))
 

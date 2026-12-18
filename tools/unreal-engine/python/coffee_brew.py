@@ -120,6 +120,7 @@ def tick(bp, path):
     g.run(path + ":Sound", Sound=g.get("ClickSound"), Label="click-done", At=g.get("MachineSpot"))
     g.set("BrewOn", False)
     g.step(g.g.add_set_member_variable_node("BrewVoice"))
+    g.run(path + ":CountStat", Key="brews", Amount=1)  # coffee.js done: this.onBrewed() -> main.js bump('brews') (#2876)
 
 
 def fill_from_brew(bp):

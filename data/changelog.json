@@ -1,4 +1,5 @@
 [
+  {"id": 2096, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken också ugn och mikro, kaffeturbo, bryggda kannor kaffe och matade ankor.", "issues": [2876]},
   {"id": 2095, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet lyser TV-apparaternas lampa röd i viloläge och vit när de är på, fjärrkontrollens lampa blinkar vid varje tryck, och TV:n klickar när den slås på eller av och brusar vid kanalbyte.", "issues": [3013]},
   {"id": 2094, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet lyser högtalarnas lampa vitt när musiken spelar, musiken sänks under Kaffeturbo, hörs dämpad från taket och säger till när en låt inte går att ladda.", "issues": [3017]},
   {"id": 2093, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du studsa Tillys basketboll med högerklick och fånga den igen, skjuta straffkast med E vid straffkastlinjen, och korgarna hörs och räknas i statistiken.", "issues": [3007]},

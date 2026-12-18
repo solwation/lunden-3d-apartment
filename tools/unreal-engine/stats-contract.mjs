@@ -29,17 +29,21 @@ const medals = MEDALS.map(m => {
 // in the flat; `tasks` (#2645) and `handwash` (#2653) were counted already. #2876's second group, from the features'
 // own life.bump: `sandwiches` when a sandwich with more than butter on it is eaten up and `cucumberSlices` per cucumber
 // slice cut (src/cooking.js), `washed` per dish washed by hand (src/dishes.js), `dishwasher` per finished programme
-// (src/dishwasher.js) and `rubbishOut` per bag left at a container (src/waste.js). A row is `optional` when the web shows
+// (src/dishwasher.js) and `rubbishOut` per bag left at a container (src/waste.js). #2876's third group: `appliances`
+// when the oven's or the microwave's door opens (their ApplianceDoor, kind 'appliance') or the hob is switched on,
+// `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
+// and the row of `duckFeeds`, which the ducks already counted (#2939). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero).
-const ROWS = [['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
+const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
+  ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
   ['🥪', 'Mackor', 'sandwiches', { sub: { counter: 'cucumberSlices', unit: 'gurkskivor', optional: true },
     literal: "['🥪 Mackor', `${stats.sandwiches ?? 0}`, stats.cucumberSlices ? `${stats.cucumberSlices} gurkskivor` : '']" }],
   ['📋', 'Vardagsuppdrag klara', 'tasks'],
   ['🧽', 'Diskat för hand', 'washed', { sub: { counter: 'dishwasher', unit: 'omgångar i diskmaskinen', optional: true },
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
-  ['🗑', 'Soppåsar utburna', 'rubbishOut'], ['💡', 'Lampor tända', 'lights'],
+  ['🗑', 'Soppåsar utburna', 'rubbishOut'], ['💡', 'Lampor tända', 'lights'], ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
@@ -59,7 +63,11 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "if (d > 0.5 || player.vy !== 0 || player.flying || player.swim) return;", "bump('metres', d);",
   "if (stride < (player.sprinting ? PLAYER.strideRun : PLAYER.strideWalk)) return;",
   "if (active() && !outside && !visit) bump('seconds', dt);", "if (lvl !== lastLevel && lvl >= 0 && lastLevel >= 0) bump('stairs');",
-  "if (!target.swing && target.kind !== 'outdoorGym') bump(spot.kind === 'lie' ? 'lay' : 'sat', 1,"])
+  "if (!target.swing && target.kind !== 'outdoorGym') bump(spot.kind === 'lie' ? 'lay' : 'sat', 1,",
+  "else if (thing.kind === 'appliance') { thing.toggle(); if (thing.isOpen) bump('appliances', 1, idOf(thing)); }",
+  "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
+  "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
+  "ducks.onFeed = () => bump('duckFeeds');"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
 // the web's longest frame: a walk never moves `teleport` m in one (build_stats.py lets a long Unreal tick move at the
 // pawn's own speed instead, #2876)

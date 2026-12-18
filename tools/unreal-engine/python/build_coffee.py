@@ -22,6 +22,7 @@ import coffee_steam
 import player_parts as pp
 import room_audio
 import tracked_assets  # #3059
+from build_stats import count_function  # #2876
 from build_pilot_doors import DOOR, attach
 
 
@@ -34,7 +35,7 @@ REPO = PROJECT.parents[1]
 TURBO_CONTRACT = REPO / "tools/unreal-engine/turbo-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
-FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee", "DrinkHeldCoffee") + SOUND_FUNCTIONS + \
+FUNCTIONS = ("CountStat", "FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee", "DrinkHeldCoffee") + SOUND_FUNCTIONS + \
     coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS + coffee_milk.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
@@ -437,6 +438,7 @@ def build_blueprint(spec):
             variables[mesh + "Scale" + axis] = pp.REAL
     pp.variables(bp, variables)
     sound_functions(bp)
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump (TickBrew counts `brews`)
     coffee_brew.build(bp)
     coffee_save.build(bp)
     coffee_milk.build(bp, pp, u, lambda g, name, kind, source: coffee_steam.local_value(pp, g, name, kind, source),

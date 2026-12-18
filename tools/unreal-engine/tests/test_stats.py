@@ -21,6 +21,8 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    through Bump) and one real door opening reaches 500 = Dörrvakt level 1 with today's day; the window shows it.
    #2876: Mackor and Diskat för hand at 0, no Soppåsar utburna; BP_LundenDishwasher.Finish counts dishwasher, a cheese
    sandwich's last bite sandwiches (a butter-only one nothing), and the rows show the subs and bags in the web's order.
+   The oven's door opening, the hob switched on (UseHob on its box; off counts nothing), a finished jug (TickBrew) and
+   StartTurbo count appliances, brews and turbo; with seeded duckFeeds the kitchen rows show in the web's order.
 3. Byt spelare → A: A's counters are what A did (doors 2, lights 1, no taps), each player has its own slot file.
 4. #2877, with -LundenBoardsBridge=<dir> (the test plays the launcher there): RequestSync writes sync-<guid>.csv with A's
    id, name and board counters only; a result with higher levels (and an unknown medal) raises A's levels and days, a
@@ -64,6 +66,7 @@ SWITCH = "light_fixture_l0_x189_z316"
 FRIDGE = "int_kylskapet_l0_x375_z513__15"
 SASH = "window_l0_x318_z1263"
 TAP = "tap_koksblandaren_l0_x531_z208"
+OVEN = "int_ugnen_l0_x494_z78"  # #2876: the oven's door, an appliance on the web (src/ovens.js)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
@@ -431,6 +434,34 @@ def run():
         stats.call_method("Bump", ("washed", 2))
         c, _, _ = counters(stats)
         check("#2876: the dishwasher and the sandwich count", (c.get("dishwasher"), c.get("sandwiches")) == (1, 1), counters=c)
+        # #2876, third group: the oven's door opening (and shutting, which counts nothing), the hob switched on and off, a
+        # finished jug of coffee and a coffee turbo count as on the web; duckFeeds (counted by the ducks, #2939) is seeded
+        yield from use(game, OVEN)
+        yield from use(game, OVEN)
+        hob = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenHob.BP_LundenHob_C"))
+        for _ in range(2):
+            hob.call_method("UseHob", (hob.get_editor_property("HobBox"), None, False))
+        coffee = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenCoffee.BP_LundenCoffee_C"))
+        # a whole jug through the brew's own steps (Brewing is not editable on an instance): water from the tap into the
+        # jug and the tank, a scoop of grounds, the switch, then one tick past BrewSeconds finishes it
+        coffee.call_method("FillJug", (True,))
+        coffee.call_method("PourWater")
+        coffee.call_method("FillScoop")
+        coffee.call_method("AddGrounds")
+        coffee.call_method("ToggleBrew", (True, True))
+        brewing = coffee.get_editor_property("Brewing")
+        coffee.call_method("TickBrew", (coffee.get_editor_property("BrewSeconds") + 0.1, True, True))
+        check("#2876: the jug brews and finishes", brewing and not coffee.get_editor_property("Brewing"))
+        turbo = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Generated/Turbo/BP_LundenTurbo.BP_LundenTurbo_C"))
+        turbo.call_method("StartTurbo")
+        turbo.call_method("StopTurbo")
+        stats.call_method("Bump", ("duckFeeds", 2))
+        yield from wait(3)
+        c, _, _ = counters(stats)
+        kitchen = {k: c.get(k) for k in ("appliances", "brews", "turbo", "duckFeeds", "cabinets")}
+        result["B"]["kitchen"] = kitchen
+        check("#2876: oven door and hob on count appliances, a jug brews, a turbo turbo", kitchen == {
+            "appliances": 2, "brews": 1, "turbo": 1, "duckFeeds": 2, "cabinets": None}, kitchen=kitchen)
         w = yield from window(game, pc, STATS, "Stats")
         rows = text(w, "Rows")
         result["B"]["household"] = rows
@@ -438,6 +469,11 @@ def run():
               and "Diskat för hand   2  ·  1 omgångar i diskmaskinen\n" in rows and "Soppåsar utburna   1\n" in rows
               and rows.index("Kylskåpet öppnat") < rows.index("Mackor") < rows.index("Diskat för hand")
               < rows.index("Soppåsar utburna") < rows.index("Lampor tända"), rows=rows)
+        check("#2876: B's kitchen rows", "Ugn/mikro öppnad   2\n" in rows and "Kaffeturbo   1\n" in rows
+              and "Kannor kaffe bryggda   1\n" in rows and "Matade ankor   2\n" in rows
+              and rows.index("Matade ankor") < rows.index("Dörrar öppnade") < rows.index("Kylskåpet öppnat")
+              < rows.index("Ugn/mikro öppnad") < rows.index("Kaffeturbo") < rows.index("Mackor")
+              and rows.index("Lampor tända") < rows.index("Kannor kaffe bryggda") < rows.index("Steg"), rows=rows)
         yield from picture(game, "stats-b.png")
         w.remove_from_parent()
 

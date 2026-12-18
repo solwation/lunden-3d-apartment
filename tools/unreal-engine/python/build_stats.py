@@ -16,7 +16,8 @@ Builds under /Game/Lunden/Stats/:
                           FLUSH_SECONDS, as the web saves every 2 s. A long tick (a hitch) may move as far as the pawn's
                           own speed carries it in Delta (HITCH_SLACK) and still counts; a teleport does not.
                           count_function(bp) gives another feature's Blueprint CountStat(Key, Amount), its life.bump
-                          (#2876: washed, dishwasher, rubbishOut, sandwiches, cucumberSlices).
+                          (#2876: washed, dishwasher, rubbishOut, sandwiches, cucumberSlices, duckFeeds; the hob's
+                          `appliances`, the coffee maker's `brews`, the coffee turbo's `turbo`).
   BP_LundenStatsListener  child of BP_LundenInteractionListener: on a real change to open (#2312's event) it bumps
                           the counter CounterOf[Id] maps the interactable to. A door state applied from the shared room
                           (BPC_LundenSharedRoom.ApplyingDoors) is someone else's use and is not counted, as the web's
@@ -94,7 +95,9 @@ def counter_of(m):
             out[sash["id"]] = "cabinets"  # world.js: a window is an Openable, kind 'cabinet'
     it = m["interaction"]
     for s in it["storage"]:
-        out[s["id"]] = "fridge" if s["name"] in ("kylskåpet", "frysen") else "cabinets"  # fridge.js kind 'fridge'
+        # fridge.js kind 'fridge'; #2876: the oven's and the microwave's doors are ovens.js ApplianceDoors, kind 'appliance'
+        out[s["id"]] = ("fridge" if s["name"] in ("kylskåpet", "frysen") else
+                        "appliances" if s["name"] in ("ugnen", "mikron") else "cabinets")
     for s in it["switches"]:
         out[s["id"]] = "lights"
     for t in it["taps"]:

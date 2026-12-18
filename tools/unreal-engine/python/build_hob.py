@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874: refusals on the badge line
 import tracked_assets  # noqa: E402  #3059
+from build_stats import count_function  # noqa: E402  #2876
 import storage_audio  # noqa: E402  #2848
 import hob_audio  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
@@ -117,7 +118,7 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              # #2874: the egg carton's eggs (every part of each, with its index) and its lid (src/eggmodels.js eggCarton show)
              "CartonEggTags": pp.array(pp.NAME), "CartonLidTag": pp.NAME, "CartonEggParts": pp.array(ACTOR),
              "CartonEggOf": pp.array(pp.INT), "CartonLid": ACTOR, "LidClosed": pp.ROT, "LidOpenDeg": pp.REAL}
-FUNCTIONS = ("Say", "FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
+FUNCTIONS = ("Say", "CountStat", "FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges",
              "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound", "PlateTop", "SoilPlate", "RefreshEggPlate",
              "CleanUp")
@@ -763,7 +764,10 @@ def use(bp, me, tap_class):
     dark = g.branch(g.op("BooleanOR", A=g.get("HobOn"), B=g.pure(me + ":Powered", result="Yes")))
     g.set("HobOn", g.op("Not_PreBool", A=g.get("HobOn")))
     g.run(me + ":SaveHob")
+    on = g.branch(g.get("HobOn"))
+    g.run(me + ":CountStat", Key="appliances", Amount=1)  # main.js: if (thing.on) bump('appliances', 1, 'hob') (#2876)
     g.ret(Used=True)
+    g.fork(on, y + 450).ret(Used=True)
     refuse(g.fork(dark, y + 150), "Strömmen är borta")
     g.fork(h, y + 300).ret(Used=False)
 
@@ -871,6 +875,7 @@ def build_blueprint(spec):
     me = pp.class_path(PATH)
     find_fixtures(bp)
     say_hud.build(bp)  # (#2874: before Refuse and UseOven call it)
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
     helpers(bp, me)
     save_functions(bp, me)
     plates(bp, me)  # (#2874: before the bite, the update and the refresh call them)
