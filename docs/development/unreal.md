@@ -1918,7 +1918,7 @@ Results: [docs/verification/2872/](../verification/2872/README.md).
 ### Kettle grills (#2873)
 
 The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm kettle (FURNITURE `weberkettle`), both
-`src/grill.js` Grill. First slice: lighting and putting out.
+`src/grill.js` Grill: lighting and putting out, smoke, sparks and sounds, the whole chicken, sausages and the caught fish.
 
 - **Export.** `export-grill.js` writes the zone `gard-grill` (the courtyard kettle: root `gard-grill-kettle` with its body and the
   lid's hinge group holding the lid, the same structure as the patio piece's furniture nodes) and `measurements.json`
@@ -1960,18 +1960,38 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   and spot (`KitchenValues` `l1007.sausages.s<i>.*`, `b<j>.*`, `hotdogs`); the hand's save keeps their places.
   *Not ported:* the sizzle, rustle and chew sounds, the pack's and bag's opening and counts, the eating animation,
   sausages in the pan, oven or air fryer (`src/cookstores.js`), the hot-dog score, putting a sausage back into its pack.
-- **Not ported yet:** the caught fish on the grate (and its refusals), the chicken's smoke and sizzle on the grill, smoke,
-  sparks and the fire's sounds (ignite, roar, crackle).
+- **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
+  sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
+  `GRILL.sparks` sparks (a 1.2–2.7 s life, 1.6 m over the rim, spreading ±0.2 m) are one mesh of tiny quads per effect
+  and kettle; the material's world position offset lays them out in the kettle's frame (a Local → World transform, so the
+  patio kettle's smoke turns with the piece) and faces them to the camera. The tick writes `k` and the top's height into
+  their custom primitive data and hides them at `k <= 0.01`. #2952: the smoke is lit translucency with a share of the
+  web's unlit grey as emission (`SMOKE_GLOW`, *guess*); the sparks are round, hot at birth and cooling along their rise
+  (`SPARK_GLOW`, `SPARK_COOL`, *guess*) where the web draws flat squares. The web bodies are hashed (`python3
+  grill_effects.py --check`).
+- **Sounds** (#2873, `grill_audio.py`, `Generated/Outdoor/GrillAudio`): `src/audio.js` `ignite` when lit, the `fire`
+  roar (a seamless loop attached to the kettle, faded in and out over 1.5 s), a `crackle` every 0.15–0.6 s while it
+  burns (one of six seeded draws) and `lid`'s clack when put out, with the Effects class and the storage attenuation
+  (the web's `out()`).
+- **The caught fish** (#2873, `river_fishing_keep.py`): a kept catch not bitten into, E on a kettle, goes across its grate
+  (`CaughtFish.intoGrill`), lit or not ("Tänd grillen så grillas fisken"); the whole chicken there says "Kycklingen tar
+  hela grillen", another catch "Det ligger redan en fisk på grillen". It rides the kettle, cooks while that kettle burns
+  at `cookRate('caughtFish', 'grill')` (read from `src/config.js`), keeps the lid open (`HasFish`) and makes the chicken
+  wait ("Ta av fisken först – kycklingen behöver hela grillen", `BP_LundenOven`; the text is the web's `src/main.js`,
+  not yet in the export). Taken off cooked and not burnt it is the fish quest's cook. Saved as
+  `fishing.kept.<n>.grill` (1 the courtyard's, 2 the patio's).
+- **Not ported yet:** the chicken's and the fish's smoke and sizzle on the grill.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/import_world.py --zones gard-grill,l1007-sausages
-run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_oven.py and build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_oven.py and build_hand.py; lock BP_LundenGrill, M_LundenGrill*)
+run-python.ps1 tools/unreal-engine/python/build_river_fishing.py (the caught fish on the grate; after build_grill.py)
 run-python.ps1 tools/unreal-engine/python/build_oven.py
 run-python.ps1 tools/unreal-engine/python/build_sausages.py      (after build_grill.py and build_oven.py, before build_hand.py)
 run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
 copy tools\unreal-engine\tests\test_grill.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
-run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_grill
+run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_grill
 copy tools\unreal-engine\tests\test_sausages.py unreal\Lunden\Content\Python\   (the sausages, #2873)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sausages
 ```

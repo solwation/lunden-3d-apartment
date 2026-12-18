@@ -223,7 +223,7 @@ def keep_properties(spec, catches, kept, boxes):
     return {"RoughParam": u.Name(rough), "MetalParam": u.Name(metal), "RoughRaw": float(c["roughRaw"]), "RoughCooked": float(c["roughCooked"]),
             "MetalRaw": float(c["metalRaw"]), "MetalCooked": float(c["metalCooked"]),"Kept": kept, "KeptBoxes": boxes, "Lums": [float(v) for v in c["lums"]], "Golden": u.Vector(*c["goldenLinear"]),
             "Char": u.Vector(*c["charLinear"]), "Skin": float(c["skin"]), "CookDone": float(c["done"]), "CookBurn": float(c["burn"]),
-            "PanRate": float(c["panRate"]), "BiteCount": int(c["bites"]), "TintParam": u.Name(tint)}
+            "PanRate": float(c["panRate"]), "GrillRate": keeping.grill_rate(), "BiteCount": int(c["bites"]), "TintParam": u.Name(tint)}
 
 
 def build_level(spec):

@@ -16,10 +16,19 @@ bites and a serial number. The hand then takes it (BPC_LundenHand.TryTake): from
 - TickKeep: a catch in the pan rides with it (attached) and cooks while the pan stands on the hob and the hob is on:
   cook += dt x cookRate('caughtFish', 'pan'), up to `burn`; raw below `done`, burnt at `burn`. Taken out it stops.
 - EatCatch: a cooked catch in the hand loses a bite (four); a raw one says "Fisken är rå – grilla eller stek den först".
-- Save: the active player's KitchenValues keep fishing.kept.<n>.{used, sp, cm, cook, bites, pan, id} and fishing.kept.next
+- #2873: UseCatch aimed at a kettle grill (its Owns: E box, bowl or lid; main.js grillCatch): a catch not bitten into goes onto
+  its grate across it (CaughtFish.intoGrill: yaw PI/2 + 0.25) unless the whole chicken lies there ("Kycklingen tar hela
+  grillen") or another catch does ("Det ligger redan en fisk på grillen"); on a cold grill "Tänd grillen så grillas fisken"
+  (it lies there anyway). It rides with the grill (attached) and cooks while that grill burns at cookRate('caughtFish',
+  'grill'); the grill's HasFish keeps its lid open (#708) and makes the chicken wait ("Ta av fisken först – …", build_oven.py).
+  Taken off cooked and not burnt it is the quest's cook, as out of the pan (src/fishing.js takenOff).
+- Save: the active player's KitchenValues keep fishing.kept.<n>.{used, sp, cm, cook, bites, pan, grill, id} and fishing.kept.next
   (numbers, as the rest of KitchenValues); the hand keeps where each lies or which place carries it. Återställ hemmet clears
   KitchenValues, so the catches are gone, as the web's reset drops keep.js.
 """
+
+import re
+from pathlib import Path
 
 import unreal as u
 
@@ -36,12 +45,19 @@ LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 SETTLE = 0.5  # s after a catch is taken into the hand in which it ignores a use (see UseCatch)
 HOB = pp.class_path("/Game/Lunden/Kitchen/BP_LundenHob")
+GRILL = pp.class_path("/Game/Lunden/Outdoor/BP_LundenGrill")  # #2873 (build_grill.py; committed, so built before this)
+GRILL_TAGS = ("grill:courtyard", "grill:patio")  # KeptGrill 1 / 2 (as BP_LundenOven ChickenGrill)
+GRATE_LIFT = 2.6  # cm above the grate a catch lies on it (PAN_LIFT less the pan's floor: the web's rest lift on the grate)
+GRILL_YAW = 104.3  # degrees: CaughtFish.intoGrill's yaw PI/2 + 0.25 (as PAN_YAW)
+# #2873: the web's own words (src/fishing.js intoGrill, src/main.js grillCatch)
+GRILL_WORDS = {"grillOff": "Tänd grillen så grillas fisken", "grillChicken": "Kycklingen tar hela grillen",
+               "grillBusy": "Det ligger redan en fisk på grillen"}
 ON_HOB = 5.0  # cm: build_hob.py ON_HOB (src/pan.js onHob)
 PAN_LIFT = 3.0  # cm above the pan's origin a catch lies in it (the web: the pan's floor + the fish's rest lift)
 PAN_YAW = 78.5  # degrees: the web's yaw PI/2 - 0.2 in the pan
 MID = u.MaterialInstanceDynamic.static_class()
-FIELDS = ("used", "sp", "cm", "cook", "bites", "pan", "id")
-METHODS = ("FindHob", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "UseCatch", "EatCatch", "TickKeep",
+FIELDS = ("used", "sp", "cm", "cook", "bites", "pan", "grill", "id")
+METHODS = ("FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "UseCatch", "EatCatch", "TickKeep",
            "RestoreKeep", "SaveKeep") + drop.METHODS
 VARIABLES = {
     **drop.VARIABLES,
@@ -52,10 +68,52 @@ VARIABLES = {
     "Lums": pp.array(pp.REAL), "Golden": pp.VEC, "Char": pp.VEC, "Skin": pp.REAL, "CookDone": pp.REAL, "CookBurn": pp.REAL,
     "PanRate": pp.REAL, "BiteCount": pp.INT, "KeepFresh": pp.BOOL, "KeptTaken": pp.array(pp.REAL), "KeptWasHeld": pp.array(pp.BOOL), "KeepReleased": pp.BOOL, "KeptAt": pp.REAL, "TintParam": pp.NAME, "RoughParam": pp.NAME, "MetalParam": pp.NAME,
     "RoughRaw": pp.REAL, "RoughCooked": pp.REAL, "MetalRaw": pp.REAL, "MetalCooked": pp.REAL, "KeepIndex": pp.INT, "KeepOldest": pp.INT,
+    "KeptGrill": pp.array(pp.INT), "Grills": pp.array(ACTOR), "GrillRate": pp.REAL,  # #2873
 }
-EDITABLE = ("Kept", "KeptBoxes", "Lums", "Golden", "Char", "Skin", "CookDone", "CookBurn", "PanRate", "BiteCount", "TintParam",
+EDITABLE = ("Kept", "KeptBoxes", "Lums", "Golden", "Char", "Skin", "CookDone", "CookBurn", "PanRate", "GrillRate", "BiteCount", "TintParam",
             "RoughParam", "MetalParam", "RoughRaw", "RoughCooked", "MetalRaw", "MetalCooked")
-PENDING_RELEASE, PENDING_EATEN, PENDING_PAN = 1, 2, 3
+PENDING_RELEASE, PENDING_EATEN, PENDING_PAN, PENDING_GRILL = 1, 2, 3, 4
+
+
+def grill_rate():
+    """cookRate('caughtFish', 'grill'): src/config.js COOKING.foods.caughtFish.rate.grill (src/cookrules.js cookRate)."""
+    text = (Path(__file__).resolve().parents[3] / "src/config.js").read_text(encoding="utf-8")
+    found = re.search(r"caughtFish: \{[^\n]*?rate: \{[^}]*?\bgrill: ([\d.]+)", text)
+    if not found:
+        raise RuntimeError("river_fishing_keep: COOKING.foods.caughtFish.rate.grill not found in src/config.js")
+    return float(found.group(1))
+
+
+def grill_cls():
+    cls = u.load_class(None, GRILL)
+    if not cls:
+        raise RuntimeError("Build the grills before the river fishing (build_grill.py)")
+    return cls
+
+
+def grill_of(g, actor):
+    return g.cast(actor, ["CastToActor"], u.Actor.static_class(), grill_cls())
+
+
+def find_grills(bp):
+    """FindGrills(): Grills = [the courtyard's, the patio's] BP_LundenGrill once both have streamed in."""
+    g, _ = pp.function(bp, "FindGrills")
+    g.branch(g.op("NotEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Grills")), B=len(GRILL_TAGS)))
+    found = [g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag) for tag in GRILL_TAGS]
+    both = g.op("BooleanAND", A=g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=found[0]), B=0),
+                B=g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=found[1]), B=0))
+    g.branch(both)
+    for actors in found:
+        g.run(ARRAY + "Array_Add", TargetArray=g.get("Grills"), NewItem=g.item(actors, 0))
+
+
+def grills_ready(g):
+    return g.op("EqualEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Grills")), B=len(GRILL_TAGS))
+
+
+def grill_at(g, number):
+    """The BP_LundenGrill of KeptGrill `number` (1 / 2), cast."""
+    return grill_of(g, g.item(g.get("Grills"), g.op("Subtract_IntInt", A=number, B=1)))
 
 
 def item(g, name, index):
@@ -189,6 +247,7 @@ def keep(bp):
     put(g, "KeptCook", i, 0.0)
     put(g, "KeptBites", i, 0)
     put(g, "KeptPan", i, False)
+    put(g, "KeptGrill", i, 0)
     put(g, "KeptPending", i, 0)
     put(g, "KeptDrop", i, g.pure(ME + "NewDrop", result="Id"))  # #2698: the web's drop id (src/fishing.js CaughtFish dropId)
     put(g, "KeptForeign", i, False)
@@ -223,6 +282,36 @@ def use_catch(bp, words):
     settling = g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=game_time(g), B=item(g, "KeptTaken", g.get("KeepIndex"))), B=SETTLE)
     swallow = g.op("BooleanOR", A=swallow, B=settling)
     g.fork(g.branch(g.op("Not_PreBool", A=swallow)), 600).ret(Used=True, Place=False)
+    # 0. #2873: onto a kettle grill's grate (main.js grillCatch: a catch not bitten into, aimed at the grill)
+    g.run(ME + "FindGrills")
+    kettle, j, done = g.loop(g.get("Grills"))
+    grill = grill_of(g, kettle)
+    fresh0 = g.op("EqualEqual_IntInt", A=item(g, "KeptBites", g.get("KeepIndex")), B=0)
+    g.branch(g.op("BooleanAND", A=fresh0, B=g.pure(GRILL + ":Owns", target=grill, result="Yes", Hit=p["Hit"])))
+    number = g.op("Add_IntInt", A=j, B=1)
+    chicken = g.fork(g.branch(g.get("HasChicken", GRILL, grill)), 1900)
+    g.run(ME + "Say", Words=words["grillChicken"])
+    g.ret(Used=True, Place=False)
+    g = chicken
+    other = g.pure(ARRAY + "Array_Contains", TargetArray=g.get("KeptGrill"), ItemToFind=number)
+    free = g.fork(g.branch(other), 2100)
+    g.run(ME + "Say", Words=words["grillBusy"])
+    g.ret(Used=True, Place=False)
+    g = free
+    put(g, "KeptGrill", g.get("KeepIndex"), number)
+    put(g, "KeptPending", g.get("KeepIndex"), PENDING_GRILL)
+
+    def onto_grill(c):
+        t = c.pure("Actor:GetTransform", target=grill)
+        yaw = c.op("Add_DoubleDouble", A=c.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=c.pure("Actor:K2_GetActorRotation", grill)),
+                   B=GRILL_YAW)
+        c.ret(Used=False, Place=True, PlaceLocation=add(c, c.op("TransformLocation", T=t, Location=c.get("Grate", GRILL, grill)), f"0,0,{GRATE_LIFT}"),
+              PlaceRotation=c.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw))
+    cold = g.fork(g.branch(g.get("On", GRILL, grill)), 2300)
+    onto_grill(g)
+    cold.run(ME + "Say", Words=words["grillOff"])
+    onto_grill(cold)
+    g = g.fork(done, 2500)
     i = g.get("KeepIndex")
     # 1. into the pan on the hob (main.js fryCatch: a catch not bitten into, aimed at the pan or the hob's glass)
     ready = g.node_of(ME + "PanReady")
@@ -314,6 +403,12 @@ def tick_keep(bp):
     loading.run(ME + "RestoreKeep")
     g.run(ME + "ReadDrop")  # #2698: the room's fish (river_fishing_drop.py)
     g.run(ME + "SendDrop")
+    # #2873: each kettle knows whether a catch lies on its grate (its lid stays open, the chicken waits: BP_LundenGrill HasFish)
+    g.run(ME + "FindGrills")
+    kettle, j, listed = g.loop(g.get("Grills"))
+    g.set("HasFish", g.pure(ARRAY + "Array_Contains", TargetArray=g.get("KeptGrill"), ItemToFind=g.op("Add_IntInt", A=j, B=1)),
+          owner=GRILL, target=grill_of(g, kettle))
+    g = g.fork(listed, g.y + 200)
     ready = g.node_of(ME + "PanReady")
     dt = g.pure("GameplayStatics:GetWorldDeltaSeconds")
     n, done = g.count(0, g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept")), B=1))
@@ -341,6 +436,7 @@ def tick_keep(bp):
     released = g.get("KeepReleased")
     put(g, "KeptUsed", n, False)
     put(g, "KeptPan", n, False)
+    put(g, "KeptGrill", n, 0)
     put(g, "KeptPending", n, 0)
     say = g.fork(g.branch(released), 450)
     g.run(ME + "Say", Words=g.pure(TEXT + "Concat_StrStr", A=g.pure(TEXT + "Concat_StrStr", A="Du släppte tillbaka en ",
@@ -354,25 +450,43 @@ def tick_keep(bp):
           RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run(ME + "SaveKeep")
     g = into
-    # cooking: in the pan, the pan on the hob and the hob on
-    g.branch(item(g, "KeptPan", n))
-    g.branch(pp.out(ready, "Hot"))
-    cook = g.op("FMin", A=g.get("CookBurn"), B=g.op("Add_DoubleDouble", A=item(g, "KeptCook", n),
-                                                   B=g.op("Multiply_DoubleDouble", A=dt, B=g.get("PanRate"))))
-    put(g, "KeptCook", n, cook)
-    g.run(ME + "Paint", Index=n)
-    now = game_time(g)
-    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextKeepSave")))
-    g.set("NextKeepSave", g.op("Add_DoubleDouble", A=now, B=1))
+    # #2873: laid on a grill's grate: it rides with that grill (the patio kettle can be moved)
+    on_grill = g.fork(g.branch(g.op("EqualEqual_IntInt", A=item(g, "KeptPending", n), B=PENDING_GRILL)), g.y + 250)
+    put(g, "KeptPending", n, 0)
+    g.branch(grills_ready(g))
+    g.branch(g.op("Greater_IntInt", A=item(g, "KeptGrill", n), B=0))
+    g.run("Actor:K2_AttachToActor", actor, ParentActor=grill_at(g, item(g, "KeptGrill", n)), SocketName="None", LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run(ME + "SaveKeep")
+    g = on_grill
+
+    def cooking(c, rate):
+        cook = c.op("FMin", A=c.get("CookBurn"), B=c.op("Add_DoubleDouble", A=item(c, "KeptCook", n),
+                                                       B=c.op("Multiply_DoubleDouble", A=dt, B=c.get(rate))))
+        put(c, "KeptCook", n, cook)
+        c.run(ME + "Paint", Index=n)
+        now = game_time(c)
+        c.branch(c.op("GreaterEqual_DoubleDouble", A=now, B=c.get("NextKeepSave")))
+        c.set("NextKeepSave", c.op("Add_DoubleDouble", A=now, B=1))
+        c.run(ME + "SaveKeep")
+    # cooking: in the pan, the pan on the hob and the hob on
+    no_pan = g.branch(item(g, "KeptPan", n))
+    g.branch(pp.out(ready, "Hot"))
+    cooking(g, "PanRate")
+    # #2873: or on a grill's grate while that grill burns (CaughtFish.cookTick: h.grill.on)
+    c = g.fork(no_pan, g.y + 400)
+    c.branch(c.op("BooleanAND", A=grills_ready(c), B=c.op("Greater_IntInt", A=item(c, "KeptGrill", n), B=0)))
+    c.branch(c.get("On", GRILL, grill_at(c, item(c, "KeptGrill", n))))
+    cooking(c, "GrillRate")
     # a catch taken out of the pan by the hand no longer cooks (held is checked above: the loop body ends there)
     after = g.fork(done, 1400)
     m, _ = after.count(0, after.op("Subtract_IntInt", A=after.pure(ARRAY + "Array_Length", TargetArray=after.get("Kept")), B=1))
-    after.branch(item(after, "KeptPan", m))
+    after.branch(after.op("BooleanOR", A=item(after, "KeptPan", m), B=after.op("Greater_IntInt", A=item(after, "KeptGrill", m), B=0)))
     after.branch(after.pure(ME + "InHand", result="Yes", Index=m))
     put(after, "KeptPan", m, False)
+    put(after, "KeptGrill", m, 0)  # #2873: off the grill
     after.run(ME + "SaveKeep")
-    # #2699: src/fishing.js takenOff: out of the pan cooked and not burnt is the quest's cook
+    # #2699: src/fishing.js takenOff: out of the pan (#2873: or off a grill) cooked and not burnt is the quest's cook
     after.branch(quest.cooked_not_burnt(after, item(after, "KeptCook", m)))
     quest.step(after, "cook")
 
@@ -404,6 +518,7 @@ def restore_keep(bp):
     put(g, "KeptCook", n, values["cook"])
     put(g, "KeptBites", n, g.op("Round", A=values["bites"]))
     put(g, "KeptPan", n, g.op("Greater_DoubleDouble", A=values["pan"], B=.5))
+    put(g, "KeptGrill", n, g.op("Round", A=values["grill"]))
     put(g, "KeptId", n, g.op("Round", A=values["id"]))
     put(g, "KeptPending", n, 0)
     put(g, "KeptTaken", n, -10.0)
@@ -418,6 +533,12 @@ def restore_keep(bp):
     carried = g.fork(g.branch(g.op("Not_PreBool", A=g.pure(ME + "InHand", result="Yes", Index=n))), 900)
     g.run("Actor:SetActorHiddenInGame", item(g, "Kept", n), bNewHidden=False)
     box_on(g, n, True)
+    # #2873: on a grill's grate it rides with that grill again (the hand put it back where it lay)
+    g.run(ME + "FindGrills")
+    grilled = g.fork(g.branch(g.op("BooleanAND", A=grills_ready(g), B=g.op("Greater_IntInt", A=item(g, "KeptGrill", n), B=0))), g.y + 250)
+    g.run("Actor:K2_AttachToActor", item(g, "Kept", n), ParentActor=grill_at(g, item(g, "KeptGrill", n)), SocketName="None",
+          LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g = grilled
     g.branch(item(g, "KeptPan", n))
     ready = g.node_of(ME + "PanReady")
     g.run("Actor:K2_AttachToActor", item(g, "Kept", n), ParentActor=pp.out(ready, "Pan"), SocketName="None", LocationRule="KeepWorld",
@@ -443,6 +564,7 @@ def save_keep(bp):
         "cook": item(g, "KeptCook", n),
         "bites": g.op("Conv_IntToDouble", InInt=item(g, "KeptBites", n)),
         "pan": g.op("SelectFloat", A=1, B=0, bPickA=item(g, "KeptPan", n)),
+        "grill": g.op("Conv_IntToDouble", InInt=item(g, "KeptGrill", n)),
         "id": g.op("Conv_IntToDouble", InInt=item(g, "KeptId", n)),
     }
     for field, value in numbers.items():
@@ -456,7 +578,9 @@ def save_keep(bp):
 
 def build(bp, words):
     """After SetPhase, Say, LandNearPlayer and CastTarget, which these call."""
+    words = {**words, **GRILL_WORDS}
     find_hob(bp)
+    find_grills(bp)
     pan_ready(bp)
     in_hand(bp)
     paint(bp)

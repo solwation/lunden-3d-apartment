@@ -63,7 +63,9 @@ STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, 
 # ChickenGrillPlaced (#2888): the raw chicken was laid on a grill for the chicken task (src/tasks.js placedBird)
 # FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
 TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff",
-         "panBusy", "chickenPan", "grillSausages")
+         "panBusy", "chickenPan", "grillSausages", "grillFish")
+# #2873: texts the export does not carry yet, the web's own (src/main.js grillChicken: blocked by a caught fish on the grate)
+LOCAL_TEXTS = {"grillFish": "Ta av fisken först – kycklingen behöver hela grillen"}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")  # #2888: the hidden chicken task's discovery
 SIZZLE_EVERY = 0.9  # s: src/fishfingers.js fry, a sizzle every 0.7–1.1 s (random on the web) once it has fried a second
 FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
@@ -667,6 +669,8 @@ def use(bp, me, names):
     #     "Tänd grillen först.", or with sausages on that grate (its Food, BP_LundenSausages) "Ta av korvarna först – …"
     kettle, _, done = g.loop(g.get("Grills"))
     k = g.branch(both(g, holding(g, g.get("Chicken")), g.pure(names.grill.get_path_name() + ":Owns", target=kettle, result="Yes", Hit=hit)))
+    # #2873: a caught fish on that grate (its HasFish, BP_LundenRiverFishing) blocks the bird first (main.js grillChicken blocked)
+    fishless = g.branch(g.op("Not_PreBool", A=names.grill_get(g, "HasFish", kettle)))
     lit = g.branch(names.grill_get(g, "On", kettle))
     free = g.branch(g.op("LessEqual_IntInt", A=names.grill_get(g, "Food", kettle), B=0))
     # #3157: a bird that is not raw laid on the grill (chickenPlaced, state not raw): the chosen chicken task starts over and
@@ -684,6 +688,7 @@ def use(bp, me, names):
     n.ret(Place=True, PlaceLocation=pp.out(spot, "Location"), PlaceRotation=pp.out(spot, "Rotation"))
     refuse(g.fork(lit, y + 150), "grillOff")
     refuse(g.fork(free, y + 300), "grillSausages")
+    refuse(g.fork(fishless, y + 750), "grillFish")
     g.exec = done
     hob_class = names.hob.get_path_name()
 
@@ -958,7 +963,7 @@ def build_level(cls, spec, signature):
         "SkinCookedColours": [linear(s["cooked"]) for s in c["skins"]], "PlateKey": "_" + c["plate"] + "_",
         "White": u.LinearColor(1, 1, 1, 1), "Golden": linear(f["golden"]), "Dark": linear(f["dark"]),
         "DoorSeconds": float(spec["doorSeconds"]),
-        **{text_var(t): spec["texts"][t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
+        **{text_var(t): {**LOCAL_TEXTS, **spec["texts"]}[t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)

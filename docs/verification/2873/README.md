@@ -22,3 +22,20 @@ PIE test `test_grill.py` (offscreen D3D12, 1280 x 720, an autumn evening at 20:0
 | [patio-kettle-lit.png](patio-kettle-lit.png) | L1007's patio kettle lit, its lid open, the fire's light on the patio tiles and the fence. |
 
 Not tested here: the fire's sounds and smoke/sparks (not ported), food on the grate (not ported).
+
+## Smoke, sparks, sounds and the caught fish (worker C, 2026-12-18)
+
+Full `sync-import.ps1` on the CI export `unreal-export-df1befeeb771868e` (2d088476), then `build_river_fishing.py`;
+`--check` OK for river_fishing, grill, oven, sausages and hand. `test_grill.py` with `-WithRhi -WithSound`:
+`Result={Success}`, `LUNDEN_GRILL_PIE_OK`, 58 checks ([result-smoke-fish.json](result-smoke-fish.json)): smoke and sparks
+show while lit and go with the fire; ignite, roar (attached, faded) and crackles play, the lid clacks when put out; a caught
+fish goes on the cold grate ("Tänd grillen så grillas fisken"), does not cook until lit, then cooks at the grill rate
+(1.0/s); it blocks the chicken ("Ta av fisken först – …"), is taken off with E, is refused under the chicken ("Kycklingen
+tar hela grillen") and stays on the patio kettle across a restart. Not run: `test_oven`, `test_river_catch`.
+
+| Image | What it shows |
+|---|---|
+| [courtyard-grill-lit.png](courtyard-grill-lit.png) | The lit courtyard grill at night: flames and sparks rising. |
+| [courtyard-grill-smoke-day.png](courtyard-grill-smoke-day.png) | The same in daylight, the smoke drifting up. |
+| [fish-raw-on-courtyard-grate.png](fish-raw-on-courtyard-grate.png) | A caught fish raw on the cold grate. |
+| [fish-grilled-on-courtyard-grate.png](fish-grilled-on-courtyard-grate.png) | The same fish grilled. |

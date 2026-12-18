@@ -19,8 +19,13 @@ gard-grill level to Generated/Outdoor/Level_grills and gives it one BP_LundenGri
 
 The hand (build_hand.py, grill_hand.py) asks each BP_LundenGrill's UseGrill in TryUse. Build before build_hand.py.
 The whole chicken on the grate is BP_LundenOven's (build_oven.py: it owns the chicken's cooking; this kettle answers Owns
-and gives its Grate). The sausages are BP_LundenSausages' (build_sausages.py: it sets Food; the oven sets HasChicken). Not ported
-yet: the caught fish on the grate, smoke, sparks and the fire's sounds (#2873).
+and gives its Grate). The sausages are BP_LundenSausages' (build_sausages.py: it sets Food; the oven sets HasChicken).
+- Smoke and sparks (grill_effects.py): one mesh of tiny quads each, laid out by its material's world position offset in the
+  kettle's frame; the tick writes k and the top's height into their custom primitive data and hides them at k <= 0.01.
+- Sounds (grill_audio.py, src/audio.js): lit, the whoomp (sfx.ignite) and the roar (sfx.fire, faded in over 1.5 s, attached
+  so it follows a moved kettle); while it burns a crackle every 0.15 + 0.45 random s; put out, the lid's clack (sfx.lid) and
+  the roar fades out over 1.5 s.
+- The caught fish on the grate is BP_LundenRiverFishing's (river_fishing_keep.py: it sets HasFish; it cooks while On).
 """
 
 import hashlib
@@ -35,6 +40,9 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import river_material  # noqa: E402
+import grill_audio  # noqa: E402  #2873
+import grill_effects  # noqa: E402  #2873
+from coffee_steam import place as effect_place  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from river_fish import custom, expr, linear  # noqa: E402
@@ -68,7 +76,9 @@ def candela_per_web():
     raise RuntimeError("build_lighting.py has no CANDELA_PER_WEB")
 
 
-FUNCTIONS = ("FindFixtures", "SetOn", "Owns", "UseGrill", "TickGrill", "PoseFlames", "RestoreGrill", "SaveGrill")
+FUNCTIONS = ("FindFixtures", "StopRoar", "SetOn", "Owns", "UseGrill", "TickGrill", "PoseFlames", "TickEffects", "RestoreGrill", "SaveGrill")
+SOUND = pp.BP.get_object_reference_type(u.SoundBase)
+MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent)
 
 # src/grill.js flameTexture: a tongue (round at the bottom, pointed at the top) filled with a radial gradient from
 # (32, 92) on a 64 x 128 canvas, additive. The plane's local X is up (+50 cm the tip), Y across.
@@ -142,7 +152,14 @@ def variables():
         # #2873: what lies on the grate, set by its owners: Food the sausages on it (BP_LundenSausages), HasChicken the whole bird
         # (BP_LundenOven); the lid stays open over food (src/grill.js occupied, #708) and each refuses the other
         "Food": pp.INT, "HasChicken": pp.BOOL,
+        "HasFish": pp.BOOL,  # a caught fish on the grate (BP_LundenRiverFishing, river_fishing_keep.py)
         "On": pp.BOOL, "Burn": pp.REAL, "K": pp.REAL, "LidK": pp.REAL, "T": pp.REAL, "Lit": pp.INT,
+        # #2873: smoke and sparks (grill_effects.py) and the fire's sounds (grill_audio.py); Ignites / Crackles / Clacks count
+        # what played (tests)
+        "Smoke": MESH, "Sparks": MESH, "IgniteSound": SOUND, "FireSound": SOUND, "LidSound": SOUND,
+        "CrackleSounds": pp.array(SOUND), "Roar": pp.BP.get_object_reference_type(u.AudioComponent), "CrackleT": pp.REAL,
+        "FireFadeIn": pp.REAL, "FireFadeOut": pp.REAL, "CrackleMin": pp.REAL, "CrackleSpan": pp.REAL,
+        "Ignites": pp.INT, "Crackles": pp.INT, "Clacks": pp.INT,
         "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSave": pp.REAL,
     }
 
@@ -179,7 +196,56 @@ def set_on(bp, me):
     g.set("On", p["Lit"])
     g.set("Burn", g.op("SelectFloat", A=g.get("BurnSeconds"), B=0, bPickA=p["Lit"]))
     g.set("Lit", g.op("Add_IntInt", A=g.get("Lit"), B=g.op("SelectInt", A=1, B=0, bPickA=p["Lit"])))
+    # #2873: sfx.ignite and the roar (sfx.fire) when lit; sfx.lid and the roar's stop() when put out (Grill.set)
+    at = g.op("TransformLocation", T=g.pure("Actor:GetTransform"), Location=g.get("Top"))
+    off = g.branch(p["Lit"])
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("IgniteSound"), Location=at)
+    g.set("Ignites", g.op("Add_IntInt", A=g.get("Ignites"), B=1))
+    g.run(me + ":StopRoar")
+    g.set("Roar", g.pure("GameplayStatics:SpawnSoundAttached", Sound=g.get("FireSound"),
+                         AttachToComponent=g.pure("Actor:K2_GetRootComponent"), Location=g.get("Top"), bAutoDestroy=True))
+    g.set("CrackleT", 0.0)
+    loud = g.branch(valid(g, g.get("Roar")))  # (none without an audio device, -nosound)
+    g.run("AudioComponent:FadeIn", target=g.get("Roar"), FadeInDuration=g.get("FireFadeIn"), FadeVolumeLevel=1.0,
+          StartTime=0.0, FadeCurve="Linear")
+    o = g.fork(off, 700)
+    o.run("GameplayStatics:PlaySoundAtLocation", Sound=o.get("LidSound"), Location=at)
+    o.set("Clacks", o.op("Add_IntInt", A=o.get("Clacks"), B=1))
+    o.run(me + ":StopRoar")
+    join(g, g.exec, loud, o.exec)
     g.run(me + ":SaveGrill")
+
+
+def stop_roar(bp, me):
+    """StopRoar(): the roar fades out over 1.5 s (sfx.fire's stop()) and destroys itself."""
+    g, _ = pp.function(bp, "StopRoar")
+    g.branch(valid(g, g.get("Roar")))
+    g.run("AudioComponent:FadeOut", target=g.get("Roar"), FadeOutDuration=g.get("FireFadeOut"), FadeVolumeLevel=0.0, FadeCurve="Linear")
+    g.step(g.g.add_set_member_variable_node("Roar"))
+
+
+def effects(bp, me):
+    """TickEffects(Delta): the smoke's and sparks' k and the top's height (grill_effects.py), shown while k > 0.01; while it
+    burns a crackle every CrackleMin + CrackleSpan random s (src/grill.js update: crackleT)."""
+    g, p = pp.function(bp, "TickEffects", [("Delta", pp.REAL)])
+    k = g.get("K")
+    show = g.op("Greater_DoubleDouble", A=k, B=0.01)
+    for name in ("Smoke", "Sparks"):
+        skip = g.branch(valid(g, g.get(name)))
+        mesh = g.get(name)
+        g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=mesh, DataIndex=0, Value=k)
+        g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=mesh, DataIndex=1, Value=top_z(g, g.get("Top")))
+        g.run("SceneComponent:SetVisibility", target=mesh, bNewVisibility=show, bPropagateToChildren=False)
+        join(g, g.exec, skip)
+    g.branch(g.get("On"))
+    g.set("CrackleT", g.op("Subtract_DoubleDouble", A=g.get("CrackleT"), B=p["Delta"]))
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("CrackleT"), B=0))
+    sounds = g.get("CrackleSounds")
+    pick = g.op("RandomIntegerInRange", Min=0, Max=g.op("Subtract_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=sounds), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(sounds, pick),
+          Location=g.op("TransformLocation", T=g.pure("Actor:GetTransform"), Location=g.get("Top")))
+    g.set("Crackles", g.op("Add_IntInt", A=g.get("Crackles"), B=1))
+    g.set("CrackleT", g.op("Add_DoubleDouble", A=g.get("CrackleMin"), B=g.op("Multiply_DoubleDouble", A=g.op("RandomFloat"), B=g.get("CrackleSpan"))))
 
 
 def use(bp, me):
@@ -294,7 +360,7 @@ def tick(bp, me):
     g.set("K", g.op("FInterpTo_Constant", Current=g.get("K"), Target=on, DeltaTime=delta,
                     InterpSpeed=g.op("SelectFloat", A=g.get("EaseUp"), B=g.get("EaseDown"), bPickA=g.get("On"))))
     # the lid stays open over food on the grate (src/grill.js update: lidOpen = on || occupied(), #708)
-    lid_open = g.op("SelectFloat", A=1, B=0, bPickA=either(g, g.get("On"), g.op("Greater_IntInt", A=g.get("Food"), B=0), g.get("HasChicken")))
+    lid_open = g.op("SelectFloat", A=1, B=0, bPickA=either(g, g.get("On"), g.op("Greater_IntInt", A=g.get("Food"), B=0), g.get("HasChicken"), g.get("HasFish")))
     g.set("LidK", g.op("FInterpTo_Constant", Current=g.get("LidK"), Target=lid_open, DeltaTime=delta, InterpSpeed=g.get("LidSpeed")))
     # the lid swings up and back about its hinge's local X (web rotation.x > 0 is Unreal roll > 0), smoothstep
     lid_ok = g.branch(valid(g, g.get("Lid")))
@@ -321,6 +387,7 @@ def tick(bp, me):
         g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=coals, DataIndex=index, Value=value)
     hidden(g, g.get("Coals"), g.op("LessEqual_DoubleDouble", A=k, B=0.001))
     g.run(me + ":PoseFlames")
+    g.run(me + ":TickEffects", Delta=delta)
 
 
 def save_grill(bp, me):
@@ -350,7 +417,7 @@ def restore_grill(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(grill_audio.__file__), Path(grill_effects.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = ASSETS.load_asset(PATH) if ASSETS.does_asset_exist(PATH) else None
@@ -377,10 +444,12 @@ def build_blueprint():
     me = pp.class_path(PATH)
     find_fixtures(bp, me)
     save_grill(bp, me)
+    stop_roar(bp, me)
     set_on(bp, me)
     restore_grill(bp, me)
     use(bp, me)
     flames(bp, me)
+    effects(bp, me)
     tick(bp, me)
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
@@ -443,6 +512,8 @@ def build_level(cls, spec, signature):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     flame_mat = material(FLAME, "Lunden grill flame (grill.js flameTexture, additive)", FLAME_CODE, {"Glow": (0, 200)}, signature)
     coal_mat = material(COALS, "Lunden grill coals (grill.js softTexture, coalMat)", COALS_CODE, {"Tint": (0, 200)}, signature)
+    smoke_mesh, spark_mesh = grill_effects.build_assets()
+    sounds = grill_audio.build(PROJECT)
     zone = spec["zone"]
     source = f"/Game/Lunden/Generated/{zone}/Level_{zone}"
     if ASSETS.does_asset_exist(LEVEL):
@@ -514,7 +585,12 @@ def build_level(cls, spec, signature):
             flame.set_actor_enable_collision(False)
             attach(flame, grill)
             flames_.append(flame)
+        smoke = effect_place(actors, smoke_mesh, f"Grill {row['id']} smoke", origin, grill, attach)
+        sparks = effect_place(actors, spark_mesh, f"Grill {row['id']} sparks", origin, grill, attach)
         values = {
+            "Smoke": smoke, "Sparks": sparks, "IgniteSound": sounds["Ignite"], "FireSound": sounds["Fire"], "LidSound": sounds["Lid"],
+            "CrackleSounds": [sounds[f"Crackle{i}"] for i in range(grill_audio.CRACKLES)], "FireFadeIn": grill_audio.FIRE_FADE_IN,
+            "FireFadeOut": grill_audio.FIRE_FADE_OUT, "CrackleMin": grill_audio.CRACKLE_MIN, "CrackleSpan": grill_audio.CRACKLE_SPAN,
             "RootTag": u.Name(row["root"]), "Pick": pick, "Light": light, "Coals": coals, "Flames": flames_,
             "FlameA": a, "FlameR": r, "FlamePh": ph, "FlameF": f,
             "LidHinge": u.Vector(*row["lid"]["hinge"]), "Top": u.Vector(*row["top"]), "CoalsAt": u.Vector(*C["centre"]),
@@ -542,7 +618,8 @@ def main(argv):
     level = generated / "Outdoor/Level_grills.umap"
     stamp = level.with_name("build-stamp-grills.json")
     inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
-              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec,
+              "audio": grill_audio.SPEC, "effects": grill_effects.spec()}
     if "--check" in argv:
         old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
         if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():

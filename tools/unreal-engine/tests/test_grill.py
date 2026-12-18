@@ -5,6 +5,8 @@ The test owns a temporary save profile and puts the previous local save files ba
 
 1. Both grills found their kettle (the root by its tag, the lid's hinge group) and start out and dark.
 2. The courtyard grill: E lights it (flames, glowing coals, the fire's light, the lid swung open), E puts it out (it fades).
+   Lit, its smoke and sparks show (grill_effects.py: k and the top's height in their primitive data), the whoomp plays, the
+   roar runs and it crackles; put out, the lid clacks, the roar stops and the smoke and sparks go with the fire (#2873).
 3. The patio kettle: E lights it; with a second left of its burn time it goes out by itself (GRILL.burnSeconds).
 4. The whole chicken (BP_LundenOven, src/chicken.js intoGrill): taken from the fridge, refused on the patio kettle while it
    is out ("Tänd grillen först."), on its grate once it burns; it cooks golden while the kettle burns and stops when it goes
@@ -12,6 +14,11 @@ The test owns a temporary save profile and puts the previous local save files ba
    #2888: with the chicken task chosen, the lit grill, the raw bird laid on it and taken off golden finish it (a pling).
    #3157: on a new day with the task chosen again, the golden bird laid on the burning kettle and then a raw bird placed
    and burnt there each start the task over ("Kycklingen blev inte gyllene. …"): a new raw bird lies at home in the fridge.
+3b. #2873: a caught fish (the station's Keep) onto the cold courtyard grill: it lies across its grate ("Tänd grillen så
+   grillas fisken"), the lid stays open, it does not cook; lit, it cooks at cookRate('caughtFish', 'grill'). With it there the
+   chicken is refused ("Ta av fisken först – kycklingen behöver hela grillen"); E with an empty hand takes it off.
+   With the chicken on the courtyard grate the fish is refused ("Kycklingen tar hela grillen"); it goes on the patio kettle,
+   and a restart keeps it on that grate.
 5. The courtyard grill lit with the chicken on its grate; a restart keeps it burning with the time that was left
    (src/keep.js grill) and the chicken on the courtyard grate.
 """
@@ -33,6 +40,10 @@ spec = measurements["interaction"]["grills"]
 ROWS = {row["id"]: row for row in spec["grills"]}
 OVEN = measurements["interaction"]["oven"]
 FRIDGE = measurements["interaction"]["drinks"]["fridgeDoor"]
+FISH = json.loads((project.parents[1] / "tools/unreal-engine/fishing-contract.json").read_text(encoding="utf-8"))["fish"][0]["id"]
+FISH_WORDS = {"off": "Tänd grillen så grillas fisken", "chicken": "Kycklingen tar hela grillen",
+              "fishFirst": "Ta av fisken först – kycklingen behöver hela grillen"}
+SLOT_KEYS = ("F1", "F2", "F3", "F4", "F6")
 FLOOR = 1.4  # cm: L1007's ground floor (test_oven.py)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -92,6 +103,12 @@ def run():
         state.update(game=game, pawn=pawn, hand=hands[0], pc=pawn.get_controller(), **{g: a[0] for g, a in grills.items()})
         ovens = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:oven")
         state["oven"] = ovens[0] if ovens else None
+        while True:  # #2873: the fishing station (the caught fish) has restored its catches
+            stations = u.GameplayStatics.get_all_actors_with_tag(game, "river-fishing:station")
+            if stations and stations[0].get_editor_property("KeepLoaded"):
+                break
+            yield from wait()
+        state["station"] = stations[0]
         if capture_enabled:  # an autumn evening: the fire's light shows
             u.SystemLibrary.execute_console_command(game, "viewmode lit", state["pc"])
             skies = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky")
@@ -206,6 +223,31 @@ def run():
             yield from wait()
         result.setdefault("pictures", {})[target.name] = viewport_capture.verify(target, size)
 
+    def closeup(file, which, height=95):
+        """A closer look down at the kettle's grate (#2873: the fish on it)."""
+        if not capture_enabled:
+            return
+        base = root(which).get_actor_location()
+        dx, dy = STAND[which]
+        pawn, pc = state["pawn"], state["pc"]
+        h = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(base.x + dx * 0.75 + 25, base.y + dy * 0.75, base.z + h + 2), False, True)
+        yield from seconds(0.3)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), grate(which)))
+        yield from seconds(0.5)
+        target = out / (file + ".png")
+        target.unlink(missing_ok=True)
+        size = viewport_capture.request(state["game"], target, state["pc"])
+        while not target.is_file():
+            yield from wait()
+        result.setdefault("pictures", {})[target.name] = viewport_capture.verify(target, size)
+
+    def daylight(hour):
+        skies = u.GameplayStatics.get_all_actors_with_tag(state["game"], "lunden:sky")
+        if capture_enabled and skies:
+            skies[0].set_editor_properties({"Hour": hour})
+            skies[0].call_method("UpdateSky")
+
     try:
         yield from play()
         # #2888: the chicken task is today's (known and chosen by script; the web picks at random), so the grill flow below
@@ -234,8 +276,29 @@ def run():
               and not hid(gp("courtyard", "Light")) and gp("courtyard", "LidK") > 0.99 and abs(abs(turn.roll) - 108.9) < 2,
               k=gp("courtyard", "K"), flames=len(flames), lid=[turn.roll, turn.pitch, turn.yaw],
               intensity=gp("courtyard", "Light").point_light_component.get_editor_property("intensity"), burn=gp("courtyard", "Burn"))
+        smoke, sparks = gp("courtyard", "Smoke"), gp("courtyard", "Sparks")
+
+        # (the primitive data written at run time is not readable from Python: the shader's k is the Blueprint's K)
+        check("its smoke and sparks rise (#2873)", smoke.is_visible() and sparks.is_visible() and gp("courtyard", "K") > 0.95
+              and smoke.get_editor_property("static_mesh").get_name() == "SM_LundenGrillSmoke"
+              and sparks.get_editor_property("static_mesh").get_name() == "SM_LundenGrillSparks"
+              and smoke.get_attach_parent() is not None and smoke.get_owner().get_attach_parent_actor() == state["courtyard"],
+              smoke=str(smoke.get_editor_property("static_mesh")), sparks=str(sparks.get_editor_property("static_mesh")))
+        roar = gp("courtyard", "Roar")
+        check("it whoomps, roars and crackles (#2873)", gp("courtyard", "Ignites") >= 1 and gp("courtyard", "Crackles") >= 3
+              and (roar is not None or "-nosound" in u.SystemLibrary.get_command_line().lower())
+              and (roar is None or (roar.is_playing() and roar.get_editor_property("sound").get_name() == "SW_LundenGrillFire")),
+              ignites=gp("courtyard", "Ignites"), crackles=gp("courtyard", "Crackles"), roar=str(roar))
         yield from picture("courtyard-grill-lit", "courtyard")
+        daylight(13)  # #2873: the smoke against a day sky
+        yield from seconds(0.5)
+        yield from picture("courtyard-grill-smoke-day", "courtyard")
+        daylight(20)
+        clacks = gp("courtyard", "Clacks")
         yield from toggle("courtyard", False)
+        crackled = gp("courtyard", "Crackles")
+        check("put out, the lid clacks and the roar fades away (#2873)", gp("courtyard", "Clacks") == clacks + 1
+              and gp("courtyard", "Roar") is None, clacks=gp("courtyard", "Clacks"), roar=str(gp("courtyard", "Roar")))
         # E has its own settling time. Measure the decay from here, including any overshoot on a slow frame.
         start_k = gp("courtyard", "K")
         start_time = u.GameplayStatics.get_time_seconds(state["game"])
@@ -249,6 +312,8 @@ def run():
         yield from seconds(2.0)
         check("and is gone, the lid shut", gp("courtyard", "K") == 0 and hid(gp("courtyard", "Light")) and gp("courtyard", "LidK") == 0
               and all(hid(f) for f in gp("courtyard", "Flames")), k=gp("courtyard", "K"), lid=gp("courtyard", "LidK"))
+        check("with the smoke and sparks, and no more crackles (#2873)", not smoke.is_visible() and not sparks.is_visible()
+              and gp("courtyard", "Crackles") == crackled, crackles=gp("courtyard", "Crackles"), was=crackled)
         # 3. the patio kettle lit, then out by itself
         yield from toggle("patio", True)
         check("the patio kettle burns for GRILL.burnSeconds", abs(gp("patio", "Burn") - spec["burnSeconds"]) < 2, burn=gp("patio", "Burn"))
@@ -259,17 +324,81 @@ def run():
         state["patio"].set_editor_property("Burn", 1.0)
         yield from seconds(1.5)
         check("with its burn time spent it goes out by itself", not gp("patio", "On"), burn=gp("patio", "Burn"))
+        # 3b. #2873: a caught fish onto the courtyard grill (BP_LundenRiverFishing owns it)
+        def sf(name):
+            return state["station"].get_editor_property(name)
+
+        def kept_grill():
+            return list(sf("KeptGrill"))[fi] if fi < len(sf("KeptGrill")) else None
+
+        def cook():
+            return list(sf("KeptCook"))[fi]
+        state["station"].call_method("Keep", (FISH,))
+        yield from seconds(0.8)
+        fish = held()
+        fi = list(sf("Kept")).index(fish) if fish in list(sf("Kept")) else -1
+        check("a caught fish is in the hand (#2873)", fi >= 0, held=str(fish))
+        yield from use("courtyard")
+        yield from seconds(0.3)
+        check("E on the cold courtyard grill lays the fish across its grate: 'Tänd grillen så grillas fisken' (#2873)",
+              held() is None and kept_grill() == 1 and fish.get_attach_parent_actor() == state["courtyard"]
+              and (fish.get_actor_location() - grate("courtyard")).length() < 8 and sf("Notice") == FISH_WORDS["off"]
+              and gp("courtyard", "HasFish"), grill=kept_grill(), off=(fish.get_actor_location() - grate("courtyard")).length(),
+              notice=sf("Notice"), parent=str(fish.get_attach_parent_actor()), hit=result.get("lastAim"))
+        before = cook()
+        yield from seconds(1.0)
+        check("on the cold grill it does not cook, its lid stays open (#2873)", cook() == before and gp("courtyard", "LidK") > 0.99,
+              cook=cook(), lid=gp("courtyard", "LidK"))
+        yield from closeup("fish-raw-on-courtyard-grate", "courtyard")
+        state["courtyard"].call_method("SetOn", (True,))
+        start = cook()
+        t0 = u.GameplayStatics.get_time_seconds(state["game"])
+        yield from seconds(2.0)
+        rate = (cook() - start) / (u.GameplayStatics.get_time_seconds(state["game"]) - t0)
+        check("lit, it cooks at the grill's rate (#2873)", abs(rate - sf("GrillRate")) < 0.15 and sf("GrillRate") > 0,
+              rate=rate, want=sf("GrillRate"))
+        yield from picture("fish-on-courtyard-grill", "courtyard")
+        for _ in range(60):  # grilled on until cooked (FISHING.cook.done)
+            if cook() >= sf("CookDone") + 0.3:
+                break
+            yield from seconds(0.5)
+        check("and grills until cooked (#2873)", cook() >= sf("CookDone"), cook=cook(), done=sf("CookDone"))
+        state["courtyard"].call_method("SetOn", (False,))
+        yield from seconds(2.5)
+        yield from closeup("fish-grilled-on-courtyard-grate", "courtyard")
         # 4. the whole chicken from the fridge onto the patio kettle (BP_LundenOven owns its cooking)
         check("the oven found both grills", state["oven"] is not None and len(ov("Grills")) == 2, grills=len(ov("Grills")) if state["oven"] else 0)
         bird = chicken_box().get_attach_parent_actor()
         home = bird.get_actor_location()
         front = (home.x, home.y - 110, FLOOR)
         fridge = u.GameplayStatics.get_all_actors_with_tag(state["game"], "interact:" + FRIDGE)[0]
-        if not fridge.get_editor_property("TargetOpen"):
-            yield from stand_at(front, u.GameplayStatics.get_all_actors_with_tag(state["game"], "storage-use:" + FRIDGE)[0].get_actor_location())
-            yield from seconds(0.9)
-        yield from stand_at(front, chicken_box().get_actor_location())
-        check("the chicken is taken from the fridge", held() == bird, hit=result["lastAim"])
+        for _ in range(2):  # (a second try when a press was lost in a hitch: the press is one frame long)
+            if not fridge.get_editor_property("TargetOpen"):
+                yield from stand_at(front, u.GameplayStatics.get_all_actors_with_tag(state["game"], "storage-use:" + FRIDGE)[0].get_actor_location())
+                yield from seconds(0.9)
+            if held() != bird:
+                yield from stand_at(front, chicken_box().get_actor_location())
+        check("the chicken is taken from the fridge", held() == bird, hit=result["lastAim"], open=fridge.get_editor_property("TargetOpen"))
+        state["oven"].set_editor_property("LastRefusal", "")
+        yield from use("courtyard")
+        check("with the fish on the courtyard grate the chicken waits: 'Ta av fisken först – …' (#2873)",
+              held() == bird and ov("LastRefusal") == FISH_WORDS["fishFirst"], refusal=ov("LastRefusal"), hit=result.get("lastAim"))
+        # the chicken into another place, the fish taken off with an empty hand, put away, the chicken back in the hand
+        hand = state["hand"]
+        bird_slot = hand.get_editor_property("ActiveSlot")
+
+        def free_slot(*but):
+            return next(i for i, v in enumerate(hand.get_editor_property("SlotItems")) if v < 0 and i not in but)
+        fish_slot = free_slot(bird_slot)
+        yield from press(SLOT_KEYS[fish_slot])
+        check("the chicken is put away (#2873)", held() is None)
+        yield from use("courtyard", fish.get_actor_location() + u.Vector(0, 0, 3))
+        yield from seconds(0.3)
+        check("E with an empty hand takes the fish off the grate (#2873)", held() == fish and kept_grill() == 0
+              and not gp("courtyard", "HasFish"), grill=kept_grill(), hit=result.get("lastAim"))
+        yield from press(SLOT_KEYS[free_slot(bird_slot, fish_slot)])
+        yield from press(SLOT_KEYS[bird_slot])
+        check("and the chicken is back in the hand", held() == bird, held=str(held()))
         raw = skin()
         state["oven"].set_editor_property("LastRefusal", "")
         yield from use("patio")
@@ -347,6 +476,16 @@ def run():
         yield from lay_chicken("courtyard")
         check("the chicken lies on the burning courtyard grill", held() is None and ov("ChickenGrill") == 1
               and (bird.get_actor_location() - grate("courtyard")).length() < 1.5, grill=ov("ChickenGrill"), hit=result.get("lastAim"))
+        # #2873: the fish is refused there now; it goes on the (cold) patio kettle instead
+        yield from press(SLOT_KEYS[fish_slot])
+        check("the fish is taken out of its place (#2873)", held() == fish, held=str(held()))
+        yield from use("courtyard")
+        check("with the chicken on the courtyard grate the fish is refused: 'Kycklingen tar hela grillen' (#2873)",
+              held() == fish and sf("Notice") == FISH_WORDS["chicken"], notice=sf("Notice"), hit=result.get("lastAim"))
+        yield from use("patio")
+        yield from seconds(0.3)
+        check("it lies on the patio kettle's grate (#2873)", held() is None and kept_grill() == 2
+              and (fish.get_actor_location() - grate("patio")).length() < 8, grill=kept_grill(), hit=result.get("lastAim"))
         yield from seconds(1.0)
         left = gp("courtyard", "Burn")
         check("the patio kettle is not saved (as on the web)", gp("patio", "Saved") is False)
@@ -356,6 +495,9 @@ def run():
         check("the courtyard grill's burn time was written to the profile", saved is not None and abs(saved - left) < 2, saved=saved, left=left)
         on_grill = save.get_editor_property("KitchenValues").get("l1007.oven.ChickenGrill")
         check("and the chicken's kettle", on_grill == 1, saved=on_grill)
+        fish_grill = save.get_editor_property("KitchenValues").get(f"fishing.kept.{fi}.grill")
+        check("and the fish's kettle (#2873)", fish_grill == 2, saved=fish_grill)
+        fish_cook = save.get_editor_property("KitchenValues").get(f"fishing.kept.{fi}.cook")  # (the patio kettle burnt on: it grilled)
         yield from play()
         yield from seconds(0.5)
         check("after a restart the courtyard grill burns on with the time that was left",
@@ -364,6 +506,11 @@ def run():
         bird = chicken_box().get_attach_parent_actor()
         check("and the chicken lies on its grate again", ov("ChickenGrill") == 1 and (bird.get_actor_location() - grate("courtyard")).length() < 1.5,
               grill=ov("ChickenGrill"), off=(bird.get_actor_location() - grate("courtyard")).length())
+        fish = list(sf("Kept"))[fi]
+        check("and the fish lies on the patio kettle again (#2873)", kept_grill() == 2 and fish.get_attach_parent_actor() == state["patio"]
+              and (fish.get_actor_location() - grate("patio")).length() < 8 and abs(cook() - fish_cook) < 0.01 and gp("patio", "HasFish"),
+              grill=kept_grill(), off=(fish.get_actor_location() - grate("patio")).length(), parent=str(fish.get_attach_parent_actor()),
+              patio=str(state["patio"]), cook=cook(), was=fish_cook, has=gp("patio", "HasFish"))
         yield from picture("chicken-on-courtyard-grill", "courtyard")
         yield from toggle("courtyard", False)
         u.log("LUNDEN_GRILL_PIE_OK")
