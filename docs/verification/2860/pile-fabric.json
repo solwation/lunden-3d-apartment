@@ -1,0 +1,415 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "rugs": [
+    "f-rug-0-3.9-10.6-0-0",
+    "f-rug-1-4.34-2.44-0-0",
+    "f-rug-1-1-6.33-0-0",
+    "f-rug-0-1.4-7.13-0-0",
+    "f-rug-1-4.401-4.66-0-0",
+    "f-rug-1-1.65-2.25-0-0"
+  ],
+  "choicesPerRug": {
+    "f-rug-0-3.9-10.6-0-0": 15,
+    "f-rug-1-4.34-2.44-0-0": 15,
+    "f-rug-1-1-6.33-0-0": 15,
+    "f-rug-0-1.4-7.13-0-0": 15,
+    "f-rug-1-4.401-4.66-0-0": 15,
+    "f-rug-1-1.65-2.25-0-0": 15
+  },
+  "unported": {
+    "f-rug-0-3.9-10.6-0-0": [],
+    "f-rug-1-4.34-2.44-0-0": [],
+    "f-rug-1-1-6.33-0-0": [],
+    "f-rug-0-1.4-7.13-0-0": [],
+    "f-rug-1-4.401-4.66-0-0": [],
+    "f-rug-1-1.65-2.25-0-0": []
+  },
+  "pileHeight": 4.5,
+  "longPile": {
+    "livingLongPreview": {
+      "look": {
+        "flat": false,
+        "shag": true,
+        "tall": false,
+        "shagMaterial": "MI_rug_stripe"
+      },
+      "rugTopRise": 4.5,
+      "piecesRose": {
+        "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5
+      }
+    },
+    "livingLongCancelled": {
+      "look": {
+        "flat": true,
+        "shag": false,
+        "tall": false,
+        "shagMaterial": "MI_rug_stripe"
+      },
+      "rugTopRise": 0.0,
+      "piecesRose": {}
+    },
+    "livingTallPreview": {
+      "look": {
+        "flat": false,
+        "shag": false,
+        "tall": true,
+        "shagMaterial": "MI_rug_stripe"
+      },
+      "rugTopRise": 4.5,
+      "piecesRose": {
+        "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5
+      }
+    },
+    "livingTallSaved": {
+      "look": {
+        "flat": false,
+        "shag": false,
+        "tall": true,
+        "shagMaterial": "MI_rug_stripe"
+      },
+      "rugTopRise": 4.5,
+      "piecesRose": {
+        "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5
+      }
+    },
+    "zigzagLongShared": {
+      "look": {
+        "flat": false,
+        "shag": true,
+        "tall": null,
+        "shagMaterial": "MI_rug_lightgrey"
+      },
+      "rugTopRise": 4.5,
+      "piecesRose": {
+        "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5,
+        "f-nordkisa-1-5.319999999999999-1.38-0-0": 4.5,
+        "f-nordkisa-1-5.319999999999999-3.7199999999999998-0-0": 4.5,
+        "f-worklamp-1-5.3-1.38-0-0": 4.5,
+        "f-worklamp-1-5.3-3.7199999999999998-0-0": 4.5
+      }
+    },
+    "livingBack": {
+      "look": {
+        "flat": true,
+        "shag": false,
+        "tall": false,
+        "shagMaterial": "MI_rug_stripe"
+      },
+      "rugTopRise": 0.0,
+      "piecesRose": {}
+    },
+    "zigzagBack": {
+      "look": {
+        "flat": true,
+        "shag": false,
+        "tall": null,
+        "shagMaterial": "MI_rug_lightgrey"
+      },
+      "rugTopRise": 0.0,
+      "piecesRose": {}
+    }
+  },
+  "accepted": {
+    "f-rug-0-3.9-10.6-0-0": "rug-stripe",
+    "f-rug-1-4.34-2.44-0-0": "rug-lightgrey",
+    "f-rug-1-1-6.33-0-0": "original",
+    "f-rug-0-1.4-7.13-0-0": "rug-check",
+    "f-rug-1-4.401-4.66-0-0": "original",
+    "f-rug-1-1.65-2.25-0-0": "original"
+  },
+  "revisions": {
+    "f-rug-0-3.9-10.6-0-0": 12,
+    "f-rug-1-4.34-2.44-0-0": 10,
+    "f-rug-1-1-6.33-0-0": 0,
+    "f-rug-0-1.4-7.13-0-0": 9,
+    "f-rug-1-4.401-4.66-0-0": 0,
+    "f-rug-1-1.65-2.25-0-0": 0
+  },
+  "staleIgnored": {
+    "rug": "f-rug-0-3.9-10.6-0-0",
+    "kept": 5,
+    "ignored": 4
+  },
+  "posesUnchanged": 88,
+  "requests": [
+    [
+      "f-rug-0-3.9-10.6-0-0",
+      "textile",
+      "rug-stripe",
+      "5"
+    ],
+    [
+      "f-rug-0-1.4-7.13-0-0",
+      "textile",
+      "rug-check",
+      "2"
+    ],
+    [
+      "f-rug-1-4.34-2.44-0-0",
+      "textile",
+      "rug-lightgrey",
+      "3"
+    ],
+    [
+      "f-rug-0-3.9-10.6-0-0",
+      "textile",
+      "rug-longpile-bluegrey",
+      "8"
+    ]
+  ],
+  "viewportImages": {
+    "livingAccepted": [
+      1014,
+      550
+    ],
+    "livingPreview": [
+      1014,
+      550
+    ],
+    "livingSaved": [
+      1014,
+      550
+    ],
+    "bathPreview": [
+      1014,
+      550
+    ],
+    "bathSaved": [
+      1014,
+      550
+    ],
+    "zigzagAccepted": [
+      1014,
+      550
+    ],
+    "zigzagSaved": [
+      1014,
+      550
+    ],
+    "livingLongPreview": [
+      1014,
+      550
+    ],
+    "livingTallSaved": [
+      1014,
+      550
+    ],
+    "zigzagLongShared": [
+      1014,
+      550
+    ]
+  },
+  "cameras": {
+    "living-accepted.png": {
+      "eye": [
+        410.00000953674316,
+        860.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.36839040735425527,
+        0.6549162797408982,
+        -0.659828139972605
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_olive",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_check",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_bluegrey",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "living-preview.png": {
+      "eye": [
+        410.00000953674316,
+        860.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.36839040735425527,
+        0.6549162797408982,
+        -0.659828139972605
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_check",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_bluegrey",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "living-saved.png": {
+      "eye": [
+        410.00000953674316,
+        860.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.36839040735425527,
+        0.6549162797408982,
+        -0.659828139972605
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_check",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_bluegrey",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "bath-preview.png": {
+      "eye": [
+        74.99999761581421,
+        723.0000114440918,
+        161.99999713897705
+      ],
+      "forward": [
+        0.3737484406755034,
+        -0.057499760103923596,
+        -0.9257461210724142
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_check",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "bath-saved.png": {
+      "eye": [
+        74.99999761581421,
+        723.0000114440918,
+        161.99999713897705
+      ],
+      "forward": [
+        0.3737484406755034,
+        -0.057499760103923596,
+        -0.9257461210724142
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_check",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "zigzag-accepted.png": {
+      "eye": [
+        334.00001525878906,
+        419.0000057220459,
+        486.99999713897705
+      ],
+      "forward": [
+        0.5244799876653853,
+        -0.13111999691634632,
+        -0.841265884811202
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_check",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "zigzag-saved.png": {
+      "eye": [
+        334.00001525878906,
+        419.0000057220459,
+        486.99999713897705
+      ],
+      "forward": [
+        0.5244799876653853,
+        -0.13111999691634632,
+        -0.841265884811202
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_lightgrey",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "living-longpile-preview.png": {
+      "eye": [
+        410.00000953674316,
+        860.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.36839040735425527,
+        0.6549162797408982,
+        -0.659828139972605
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_lightgrey",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "living-tall-saved.png": {
+      "eye": [
+        410.00000953674316,
+        860.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.36839040735425527,
+        0.6549162797408982,
+        -0.659828139972605
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_lightgrey",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    },
+    "zigzag-longpile-shared.png": {
+      "eye": [
+        334.00001525878906,
+        419.0000057220459,
+        486.99999713897705
+      ],
+      "forward": [
+        0.5244799876653853,
+        -0.13111999691634632,
+        -0.841265884811202
+      ],
+      "fov": 104.50486755371094,
+      "materials": {
+        "f-rug-0-3.9-10.6-0-0": "MI_rug_stripe",
+        "f-rug-1-4.34-2.44-0-0": "MI_rug_lightgrey",
+        "f-rug-1-1-6.33-0-0": "std_b59e9a_r100_m0_tex_t63e37976ef",
+        "f-rug-0-1.4-7.13-0-0": "MI_rug_check",
+        "f-rug-1-4.401-4.66-0-0": "std_ffffff_r100_m0_tex_tdef24336ef",
+        "f-rug-1-1.65-2.25-0-0": "std_ffffff_r100_m0_tex_t042367d9b8"
+      }
+    }
+  },
+  "realInput": "E and /m\u00f6blera"
+}

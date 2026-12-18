@@ -5205,9 +5205,9 @@ The web's material library (#991) offers each L1007 rug's textile from `MATERIAL
 
 - **Export.** `export-scene.js` `editableRugs` walks `RUG_MATERIAL_IDS` after the GLBs are written, applies every
   choice through the rug's own surface and stores its canvas map (PNG) and UV repeat in
-  `measurements.interaction.furnitureMaterials.surfaces` (one row per rug, original first). A choice that replaces the
-  flat mesh, the living-room rug's `rug-longpile-bluegrey`, and the separate `pile` surface are listed in the row's
-  `unported`; they need the long-pile geometry and stay with the remaining surfaces of #2339.
+  `measurements.interaction.furnitureMaterials.surfaces` (one row per rug, original first). The choice that replaces the
+  flat mesh, the living-room rug's `rug-longpile-bluegrey`, and the separate `pile` surface are the row's `pile` (#2860,
+  the long pile below); `unported` stays empty.
 - **Assets.** `furniture_fabric_assets.py` imports one sRGB texture per choice (`Generated/Interaction/FurnitureTextile/Swatches`),
   copies each rug's imported material chain once with a texture parameter on the measured repeat and makes one instance
   per choice. All rugs go to one `BP_LundenFurnitureLayout` receiver in parallel arrays (`FabricMeshes`, `FabricIds`,
@@ -5266,13 +5266,32 @@ surface in the L1007 zone (53 surfaces in the export of 2026-12-16), and the `ga
   and that material in `FabricLateTags/Materials/Of/Keys`. `ResolveFabricLate`, once at the start of `SyncFabric`, finds
   every element of the tagged node's meshes that shows the material, appends it to the slot arrays and shows the surface's
   accepted choice. The patio level is always loaded with the map, so this happens before the first choice applies.
-- **Not yet.** The long pile stays with #2860. With `replaceDetails` the web also drops a cushion's vertex
-  colours under a pattern; Unreal's textured branch still multiplies them.
+- **The long pile.** Both web looks that replace a rug's flat mesh (`src/furniture.js` `longPileMesh`, `bindRugMaterials`)
+  are ported: every rug's own surface *Lugg* (`pile`: Kort lugg = Original, Lång lugg) and the living-room rug's textile
+  *Blågrå långlugg*. `export-rug-pile.js` lets each rug's own surfaces build the shag and the plush after the zone GLBs
+  are written (its own seeded `Math.random`), copies them into the zone `l1007-rug-pile` (`lunden_rug_shag_<n>_vc`, the
+  flat original's map times the tufts' vertex shade, two-sided; `lunden_rug_longpile_vc`, the plush's tint in its vertex
+  colours) and adds `pile` to each rug's row (`shag`, `tall`, `lift` = `LONG_PILE.fiberHeight` in cm). `build_interaction.py`
+  reads the meshes and `bind_piles` puts them, hidden and without collision, on the rug (attached, so they follow a moved
+  rug); the shag's choices are `<rug>|shag/<choice>`, the imported shag material for Original and the rug's swatches times
+  the vertex colour (`variations(..., vertex=True)`) for the others. Each rug's Lugg is a receiver row of its own after the
+  rugs (catalogue `lugg`, no slot and no floor box); the living-room rug's textile row has the catalogue
+  `matta|rug-longpile-bluegrey`, which adds the plush. `/möblera tyg Lång lugg` on an aimed rug moves to its Lugg row
+  (`PileOf`); E saves `pile` with that row's own revision. `SetFabricOn` records every surface's shown choice
+  (`FabricShown`, previews included) and calls `RenderPile`: the flat mesh, the shag in the shown textile or the plush
+  shows, and when the long pile comes or goes `ReliftRug` moves the rug's top by `PileHeight` for the hand (the rug
+  receiver's `RugAt` and the hand's `RugCentre`, `LiftRugTop`) and raises every floor piece that stood on the rug, with
+  what stands on it (`RaisePiece`, the Follow steps), like `src/rearrange.js` `reconcileRugSupport`. As on the web this is
+  local: the shared poses are not rewritten. Not ported: the web also re-lifts loose things lying on the rug itself.
+- **Not yet.** With `replaceDetails` the web also drops a cushion's vertex colours under a pattern; Unreal's textured
+  branch still multiplies them.
 - **Tests.** `tools/unreal-engine/tests/test_furniture_upholstery.py` (RHI, isolated bridge folder) checks that every
   exported surface, the patio's included, is bound with all slots and choices, replays three surfaces and a patio one, ignores an older revision, previews,
   cancels and saves on the sofa, saves the double bed's duvet, checks that every curtain is bound on all its panels,
   previews, cancels and saves the living room's curtain through its pick box, and checks that no furnishing moved.
-  `tools/fabric2860browser.cjs` photographs the web from the Unreal cameras. Results:
+  `tools/fabric2860browser.cjs` photographs the web from the Unreal cameras. `test_furniture_fabric.py` step 6 covers the
+  long pile (preview, cancel, E, a shared revision and a newer one back) and `tools/fabric2860pile.cjs` its web views.
+  Results:
   [docs/verification/2860/](../verification/2860/README.md).
 
 ## Pilot camera references (#2246)

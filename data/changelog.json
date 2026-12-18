@@ -1,4 +1,5 @@
 [
+  {"id": 2050, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet kan mattorna få lång lugg, och det som står på dem lyfts upp på luggen.", "issues": [2860]},
   {"id": 2049, "date": "2026-12-18", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet kan du mata gräsänderna vid ån med en brödskiva.", "issues": [2939]},
   {"id": 2048, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet städar chattens städkommandon smulor, disk, sopor, tvätt och sängar.", "issues": [2837]},
   {"id": 2047, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet syns fjärilarna som utekatterna jagar på sommaren.", "issues": [2926]},

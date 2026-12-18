@@ -15,14 +15,14 @@ import unreal as u
 
 import build_network as network
 from build_network_peers import local_value, split, string_eq
-from furniture_edit_graph import K, ME, S, T, connection
+from furniture_edit_graph import K, ME, S, T, connection, remote
 import player_parts as pp
 
 MATERIAL = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
-FUNCTIONS = ("SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "FabricRow", "SelectFabric", "ConfirmFabric",
+FUNCTIONS = ("RaiseOne", "RaisePiece", "LiftRugTop", "ReliftRug", "RenderPile", "PileOf", "SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "FabricRow", "SelectFabric", "ConfirmFabric",
              "ApplyFabricPacket", "RestoreFabricCache", "ResolveFabricLate", "SyncFabric")
 # #2885: the last accepted material packet, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE) in the
 # save's shared settings (BFL_LundenSave GetSetting/SetSetting); the hub writes it (furniture_layout.py CacheFabricPacket)
@@ -43,20 +43,158 @@ VARIABLES = {
     "FabricLateKeys": pp.array(pp.STRING), "FabricLateDone": pp.BOOL,
     "FabricKnown": pp.BOOL, "FabricChoice": pp.STRING, "FabricPreview": pp.STRING,
     "FabricRevision": I64, "FabricBase": I64, "FabricCacheRead": pp.BOOL,
+    # #2860: the shown choice of every surface (the preview included), and per rug its long pile (bind_piles)
+    "FabricShown": pp.array(pp.STRING), "PileTextile": pp.array(pp.INT), "PileRow": pp.array(pp.INT),
+    "PileFlat": pp.array(MESH), "PileShag": pp.array(MESH), "PileTall": pp.array(MESH), "PileShagKeys": pp.array(pp.STRING),
+    "PileLift": pp.array(pp.REAL), "PileHeight": pp.REAL, "PileOld": pp.array(pp.REAL),
 }
 INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases",
                    "FabricLabelSets", "FabricMeshes", "FabricIds", "FabricSurfaces", "FabricCatalogues", "FabricLow",
                    "FabricHigh", "FabricChoices", "FabricRevisions", "FabricIndex", "FabricSlotMeshes",
                    "FabricSlotElements", "FabricSlotOf", "FabricSlotKeys", "FabricAimActors", "FabricAimOf",
-                   "FabricLateTags", "FabricLateMaterials", "FabricLateOf", "FabricLateKeys")
+                   "FabricLateTags", "FabricLateMaterials", "FabricLateOf", "FabricLateKeys", "FabricShown", "PileTextile",
+                   "PileRow", "PileFlat", "PileShag", "PileTall", "PileShagKeys", "PileLift", "PileHeight")
 # src/rearrange.js aims with a mesh raycast; the rugs have no simple collision, so the floor hit is tested against each
 # rug's own mesh box, a little above and below its top. An upholstery surface is found by the part it hits (its box is
 # empty: low above high).
 SLACK_CM = 5.0
+# src/furniture.js bindRugMaterials: the textile choice that is its own plush (only the living-room rug offers it) and the
+# Lugg choice that lays the shag over the flat mesh; both lift the rug's top by LONG_PILE.fiberHeight (PileHeight)
+TALL_CHOICE = "rug-longpile-bluegrey"
+LONG_CHOICE = "pile-long"
+
+
+def rejoin(g, skipped):
+    """Continue the chain after an optional part: `skipped` (the exec that bypassed it) joins here."""
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(skipped, pp.inp(merge, "execute"))
+
+
+def build_pile(bp):
+    """#2860: the long pile (src/furniture.js bindRugMaterials render, src/rearrange.js applyMaterialSurface). A rug shows its
+    flat mesh, the shag (Lång lugg, in the chosen textile) or the plush (Blågrå långlugg); while either shows, its top is
+    PileHeight higher for what stands on it: the hand's place on the rug (its layout receiver's RugAt and RugCentre) and
+    every floor piece that stood on the rug, with what stands on that piece (reconcileRugSupport). Like the web this is
+    local: the shared layout keeps the poses it had."""
+    from furniture_preview import both, either, negate, inside, vector
+    me = pp.BP.get_object_reference_type(bp.generated_class())
+    pp.variables(bp, {"PileReceiver": pp.array(me)})
+    pp.BP.set_blueprint_variable_instance_editable(bp, "PileReceiver", True)
+    follow = ("FollowCat", "FollowTops", "FollowLamps", "FollowSeats")
+
+    # RaiseOne(Rise): this piece Rise higher and what follows it (ApplyLayoutRow's Follow steps)
+    g, p = pp.function(bp, "RaiseOne", [("Rise", pp.REAL)])
+    g.run("Actor:K2_AddActorWorldOffset", target=g.get("FurnitureActor"), DeltaLocation=g.op("MakeVector", X=0, Y=0, Z=p["Rise"]),
+          bSweep=False, bTeleport=True)
+    for name in follow:
+        g.run(ME + name)
+
+    # RaisePiece(Rise): first the receivers standing on this piece's top (furniture_preview AddRugRows' test, before the
+    # move), then the piece itself
+    g, p = pp.function(bp, "RaisePiece", [("Rise", pp.REAL)])
+    carrier = g.pure("Actor:GetTransform", target=g.get("FurnitureActor"))
+    member, _, done = g.loop(g.get("Receivers"))
+    piece = remote(g, member, "FurnitureActor")
+    g.branch(both(g, g.pure(K + "IsValid", Object=piece), g.op("NotEqual_IntInt", A=remote(g, member, "Anchor"), B=1),
+                  negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, member, "FurnitureId"), B=g.get("FurnitureId")))))
+    base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=piece),
+                B=g.op("MakeVector", X=0, Y=0, Z=remote(g, member, "BaseDrop")))
+    lx, ly, lz = vector(g, g.op("InverseTransformLocation", T=carrier, Location=base))
+    nx, ny, nz = vector(g, g.get("SupportMin"))
+    xx, xy, xz = vector(g, g.get("SupportMax"))
+    g.branch(both(g, inside(g, lx, nx, xx), inside(g, ly, ny, xy), inside(g, lz, nz, xz)))
+    g.run(ME + "RaiseOne", target=member, Rise=p["Rise"])
+    g = g.fork(done, 700)
+    g.run(ME + "RaiseOne", Rise=p["Rise"])
+
+    # LiftRugTop(Delta), on a rug's own receiver: its places for the hand Delta higher, both in the rug's frame (RugAt, which
+    # FollowTops writes out after a move) and the hand's own (BPC_LundenHand RugCentre), where RugLift and a put-down find
+    # the rug's top (written here too: FollowTops waits for the hand's saved things)
+    from furniture_preview import HAND
+    g, p = pp.function(bp, "LiftRugTop", [("Delta", pp.REAL)])
+    up = g.op("MakeVector", X=0, Y=0, Z=p["Delta"])
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
+    spot, n, _ = g.loop(g.get("RugIndex"))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("RugAt"), Index=n, bSizeToFit=False,
+          Item=g.op("Add_VectorVector", A=g.item(g.get("RugAt"), n), B=up))
+    centres = g.get("RugCentre", pp.class_path(HAND), hand)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=centres, Index=spot, bSizeToFit=False,
+          Item=g.op("Add_VectorVector", A=g.item(g.get("RugCentre", pp.class_path(HAND), hand), spot), B=up))
+
+    # ReliftRug(Rug, Delta): every floor piece's rug lift before and after the rug's top moved; one that stood on the
+    # floor plus its lift (src/rearrange.js snapshotRugSupport) rises by the difference
+    g, p = pp.function(bp, "ReliftRug", [("Rug", pp.INT), ("Delta", pp.REAL)])
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("PileOld"))
+
+    def lift_of(c, other):
+        model = remote(c, other, "FurnitureActor")
+        return pp.out(c.run(ME + "RugLift", target=other, At=c.pure("Actor:K2_GetActorLocation", target=model),
+                            Angle=c.pure("Actor:K2_GetActorRotation", target=model)), "Lift")
+
+    other, _, done = g.loop(g.get("Receivers"))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PileOld"), NewItem=lift_of(g, other))
+    g = g.fork(done, 400)
+    g.run(ME + "LiftRugTop", target=g.item(g.get("PileReceiver"), p["Rug"]), Delta=p["Delta"])
+    other, i, _ = g.loop(g.get("Receivers"))
+    model = remote(g, other, "FurnitureActor")
+    old = g.item(g.get("PileOld"), i)
+    _, _, z = vector(g, g.pure("Actor:K2_GetActorLocation", target=model))
+    rest = g.op("Add_DoubleDouble", A=g.op("Add_DoubleDouble", A=remote(g, other, "FloorZ"), B=remote(g, other, "FloorRest")), B=old)
+    standing = g.op("Less_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=g.op("Subtract_DoubleDouble", A=z, B=rest)), B=1.0)
+    g.branch(both(g, remote(g, other, "OnRugs"), g.op("EqualEqual_IntInt", A=remote(g, other, "Anchor"), B=0), standing))
+    rise = local_value(g, "Rise", pp.REAL, g.op("Subtract_DoubleDouble", A=lift_of(g, other), B=old))
+    g.branch(g.op("Greater_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=rise), B=0.01))
+    g.run(ME + "RaisePiece", target=other, Rise=rise)
+
+    # RenderPile(Row): every rug whose textile or Lugg row is Row shows the mesh its shown choices make
+    g, p = pp.function(bp, "RenderPile", [("Row", pp.INT)])
+    textile_row, k, _ = g.loop(g.get("PileTextile"))
+    pile_row = g.item(g.get("PileRow"), k)
+    g.branch(either(g, g.op("EqualEqual_IntInt", A=textile_row, B=p["Row"]), g.op("EqualEqual_IntInt", A=pile_row, B=p["Row"])))
+    textile = g.item(g.get("FabricShown"), textile_row)
+    tall_mesh = g.item(g.get("PileTall"), k)
+    tall = local_value(g, "Tall", pp.BOOL, both(g, g.pure(K + "IsValid", Object=tall_mesh),
+                                                    g.pure(S + "EqualEqual_StrStr", A=textile, B=TALL_CHOICE)))
+    long = local_value(g, "Long", pp.BOOL, both(g, negate(g, tall), g.pure(
+        S + "EqualEqual_StrStr", A=g.item(g.get("FabricShown"), pile_row), B=LONG_CHOICE)))
+    raised = either(g, tall, long)
+    g.run("SceneComponent:SetVisibility", target=g.item(g.get("PileFlat"), k), bNewVisibility=negate(g, raised),
+          bPropagateToChildren=False)
+    shag = g.item(g.get("PileShag"), k)
+    g.run("SceneComponent:SetVisibility", target=shag, bNewVisibility=long, bPropagateToChildren=False)
+    worn = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("FabricMaterials"),
+                     Key=network.join(g, [g.item(g.get("PileShagKeys"), k), "/", textile]))
+    skipped = g.branch(pp.out(worn, "ReturnValue"))
+    g.run("PrimitiveComponent:SetMaterial", target=shag, ElementIndex=0, Material=pp.out(worn, "Value"))
+    rejoin(g, skipped)
+    lift = g.op("SelectFloat", A=g.get("PileHeight"), B=0.0, bPickA=raised)
+    delta = local_value(g, "Delta", pp.REAL, g.op("Subtract_DoubleDouble", A=lift, B=g.item(g.get("PileLift"), k)))
+    skipped = g.branch(g.op("Greater_DoubleDouble", A=g.pure("KismetMathLibrary:Abs", A=delta), B=0.01))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("PileLift"), Index=k, Item=lift, bSizeToFit=False)
+    g.run(ME + "ReliftRug", Rug=k, Delta=delta)
+    rejoin(g, skipped)
+    g.branch(g.pure(K + "IsValid", Object=tall_mesh))
+    g.run("SceneComponent:SetVisibility", target=tall_mesh, bNewVisibility=tall, bPropagateToChildren=False)
+
+    # PileOf(Row) -> the Lugg row of the rug whose textile row is Row, or -1
+    g, p = pp.function(bp, "PileOf", [("Row", pp.INT)], [("Index", pp.INT)])
+    found = local_value(g, "Found", pp.INT, -1)
+    textile_row, k, done = g.loop(g.get("PileTextile"))
+    g.branch(g.op("EqualEqual_IntInt", A=textile_row, B=p["Row"]))
+    setter = g.at(g.g.add_set_local_variable_node("Found"))
+    g.step(setter)
+    pp.feed(setter, "Found", g.item(g.get("PileRow"), k))
+    g.fork(done, 500).ret(Index=found)
 
 
 def build(bp):
+    build_pile(bp)
     g, p = pp.function(bp, "SetFabricOn", [("Index", pp.INT), ("Choice", pp.STRING)])
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FabricShown"), Index=p["Index"], Item=p["Choice"], bSizeToFit=True)
+    g.run(ME + "RenderPile", Row=p["Index"])
     owners = g.get("FabricSlotOf")
     owner, slot, _ = g.loop(owners)
     g.branch(g.op("EqualEqual_IntInt", A=owner, B=p["Index"]))
@@ -165,20 +303,33 @@ def build(bp):
     arg = g.pure(S + "ToLower", SourceString=g.pure(S + "Trim", SourceString=p["Input"]))
     lookup = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("FabricAliases"),
                        Key=network.join(g, [catalogue, "|", arg]))
-    found = g.branch(pp.out(lookup, "ReturnValue"))
+    # #2860: a Lugg choice named on a rug goes to that rug's own Lugg surface (the web's surface picker)
+    pile = g.run(ME + "PileOf", Row=target)
+    piled = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("FabricAliases"), Key=network.join(g, ["lugg|", arg]))
+    to_pile = local_value(g, "ToPile", pp.BOOL, g.op("BooleanAND", A=g.op("Not_PreBool", A=pp.out(lookup, "ReturnValue")), B=g.op(
+        "BooleanAND", A=g.op("GreaterEqual_IntInt", A=pp.out(pile, "Index"), B=0), B=pp.out(piled, "ReturnValue"))))
+    picked = local_value(g, "Picked", pp.STRING, g.op("SelectString", A=pp.out(piled, "Value"), B=pp.out(lookup, "Value"),
+                                                       bPickA=to_pile))
+    found = g.branch(g.op("BooleanOR", A=pp.out(lookup, "ReturnValue"), B=to_pile))
     choices = g.fork(found, 1060)
     labels = choices.node_of("BlueprintMapLibrary:Map_Find", TargetMap=choices.get("FabricLabelSets"), Key=catalogue)
     choices.run(ME + "Notice", Text=network.join(choices, ["Tygval", pp.out(labels, "Value")], " · "))
+    # (switched before the test below, so a textile preview on the same rug is cancelled as another surface's)
+    skipped = g.branch(to_pile)
+    setter = g.at(g.g.add_set_local_variable_node("Target"))
+    g.step(setter)
+    pp.feed(setter, "Target", pp.out(pile, "Index"))
+    rejoin(g, skipped)
     # Another surface's unsaved preview goes back to its accepted choice first (src/rearrange.js beginMaterial cancels).
     other = g.op("NotEqual_IntInt", A=target, B=g.get("FabricIndex"))
     switch = g.op("BooleanAND", A=other, B=g.op("Not_PreBool", A=network.empty(g, g.get("FabricPreview"))))
     leave = g.branch(g.op("Not_PreBool", A=switch))
     restore = g.fork(leave, 1300)
     restore.run(ME + "CancelFabric")
-    rejoin = g.g.add_branch_node()
-    pp.feed(rejoin, "Condition", True)
-    g.step(rejoin)
-    pp.link(restore.exec, pp.inp(rejoin, "execute"))
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(restore.exec, pp.inp(merge, "execute"))
     g.set("FabricIndex", target)
     g.set("FabricId", g.item(g.get("FabricIds"), target))
     g.set("FabricSurface", g.item(g.get("FabricSurfaces"), target))
@@ -193,7 +344,7 @@ def build(bp):
     pp.feed(merge, "Condition", True)
     g.step(merge)
     pp.link(already, pp.inp(merge, "execute"))
-    g.set("FabricPreview", pp.out(lookup, "Value"))
+    g.set("FabricPreview", picked)
     g.run(ME + "SetFabric", Choice=g.get("FabricPreview"))
     g.run(ME + "Notice", Text="Tygvalet visas lokalt. E sparar det.")
 

@@ -10,6 +10,7 @@ import { curtainProfiles, curtainRows } from './export-curtains.js';
 import { applianceTargets, coldTargets, dishwasherTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
+import { RUG_PILE_ZONE, TALL_CHOICE, rugPileZone } from './export-rug-pile.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
 import { indoorHaloRows } from './export-indoor-halos.js';
 import { parasolRows } from './export-parasols.js';
@@ -1682,7 +1683,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.dishwasher = dishwasherRows(world.lids, (o) => interactionNodes.get(o));
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
-  if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));
+  if (wanted.includes('l1007')) {
+    measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));
+    // #2860: the long-pile meshes, built by each rug's own surfaces after the zones' seeded geometry is written
+    const rugs = RUG_MATERIAL_IDS.map(webId => {
+      const part = byZone.get('l1007').find(a => a.webId === webId), surfaces = part.object.userData.materialSurfaces;
+      return { webId, part, textile: surfaces.find(s => s.id === 'textile'), pile: surfaces.find(s => s.id === 'pile') };
+    });
+    if (rugs.some(rug => !rug.pile)) throw Error('A rug without its Lugg surface');
+    const pile = rugPileZone(rugs, FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root: pile.root, zone: RUG_PILE_ZONE, triangles: pile.triangles,
+      what: 'the long pile of the L1007 rugs (Lång lugg, Blågrå långlugg)' });
+    for (const row of measurements.interaction.furnitureMaterials.surfaces) row.pile = pile.rows.get(row.id);
+  }
   if (upholstery) measurements.interaction.furnitureMaterials.upholstery = upholsteryRows(upholstery, lightsInfo); // #2860
   if (curtains.size) measurements.interaction.furnitureMaterials.curtains = curtainMaterialRows(world.blinds.curtains, measurements.furnishing.curtains); // #2860
   if (wanted.includes('gard')) {
@@ -1899,8 +1912,8 @@ function canonicalImages(buf) {
 }
 
 /** Read every L1007 rug's real flat textile variants after exporting the original GLBs (#2339, #2648).
- * Choices that replace the flat mesh (the living-room rug's long pile) and the separate 'pile' surface are listed as
- * `unported`: their geometry is not exported yet. */
+ * The choices that replace the flat mesh (the living-room rug's Blågrå långlugg) and the separate 'pile' surface are
+ * exported as geometry of their own by export-rug-pile.js (#2860); `unported` lists any other choice whose flat mesh hid. */
 function editableRugs(atoms) {
   const surfaces = [];
   for (const webId of RUG_MATERIAL_IDS) {
@@ -1915,6 +1928,7 @@ function editableRugs(atoms) {
           choices.push({ id: choice.id, name: choice.name, png: null, repeat: null });
           continue;
         }
+        if (choice.id === TALL_CHOICE) continue; // its own plush (rugPileZone)
         surface.apply(choice.id);
         const map = mesh.material.map;
         const image = map?.image;
@@ -1934,8 +1948,7 @@ function editableRugs(atoms) {
     } finally {
       surface.apply(original);
     }
-    surfaces.push({ id: webId, model: part.id, surface: surface.id, name: part.name ?? null, choices,
-      unported: [...unported, 'surface:pile'] });
+    surfaces.push({ id: webId, model: part.id, surface: surface.id, name: part.name ?? null, choices, unported });
   }
   return { version: MATERIAL_VERSION, surfaces,
     source: 'src/furniture.js bindRugMaterials; src/materialcatalog.js materialChoices, RUG_MATERIAL_IDS' };

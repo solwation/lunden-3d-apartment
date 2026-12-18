@@ -65,10 +65,12 @@ def duplicate(source, path):
     return ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else ASSETS.duplicate_asset(source.get_path_name(), path)
 
 
-def variations(original, spec, nanite):
+def variations(original, spec, nanite, vertex=False):
+    """`vertex` (#2860, the long-pile shag): the swatch is multiplied by the mesh's vertex colour, the web's shade-only
+    tufts (src/furniture.js shagMaterial: vertexColors on a clone of the flat material)."""
     root, instances = material_chain(original)
     stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")
-                           + json.dumps([spec, nanite], sort_keys=True).encode())
+                           + json.dumps([spec, nanite] + ([True] if vertex else []), sort_keys=True).encode())
     for source in [root, *instances]:
         package = source.get_path_name().split(".")[0]
         filename = u.PackageTools.package_name_to_filename(package, ".uasset")
@@ -93,8 +95,15 @@ def variations(original, spec, nanite):
         sample.set_editor_property("parameter_name", u.Name(ALBEDO))
         sample.set_editor_property("texture", next(iter(swatches.values())))
         sample.set_editor_property("sampler_type", u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        colour, pin = sample, "RGB"
+        if vertex:
+            shade = MEL.create_material_expression(parent, u.MaterialExpressionVertexColor, -500, -300)
+            colour, pin = MEL.create_material_expression(parent, u.MaterialExpressionMultiply, -250, -450), ""
+            if not (MEL.connect_material_expressions(sample, "RGB", colour, "A")
+                    and MEL.connect_material_expressions(shade, "", colour, "B")):
+                raise RuntimeError("Could not shade the long-pile textile by its vertex colour")
         if not (MEL.connect_material_expressions(coords, "", sample, "UVs")
-                and MEL.connect_material_property(sample, "RGB", u.MaterialProperty.MP_BASE_COLOR)):
+                and MEL.connect_material_property(colour, pin, u.MaterialProperty.MP_BASE_COLOR)):
             raise RuntimeError("Could not connect the exported textile with its measured UV repeat")
         if nanite:
             MEL.set_base_material_usage(parent, NANITE, True)
@@ -307,7 +316,79 @@ def catalogue_aliases(aliases, catalogue, choices):
     return " · ".join(choice["name"] for choice in choices)
 
 
-def bind(receiver, by_id, measured):
+def pile_actor(actors, rug, mesh, transform, label):
+    """#2860: a long-pile mesh of the zone l1007-rug-pile, hidden on its rug (attached, so it follows a moved rug)."""
+    actor = actors.spawn_actor_from_class(u.StaticMeshActor, transform.translation, transform.rotation.rotator())
+    actor.set_actor_label(label)
+    actor.set_actor_transform(transform, False, False)
+    comp = actor.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    comp.set_visibility(False)
+    keep = u.AttachmentRule.KEEP_WORLD
+    actor.attach_to_actor(rug, "", keep, keep, keep, False)
+    if actor.get_attach_parent_actor() != rug:
+        raise RuntimeError("Could not attach " + label)
+    return comp
+
+
+def bind_piles(receiver, by_id, measured, piles, rows, mats, aliases, label_sets):
+    """#2860: each rug's Lugg surface (a row of its own after the rugs, with no slot and no floor box: the aimed rug's
+    textile row hands a Lugg choice to it) and its long-pile meshes. The shag's choices are `<rug>|shag/<textile choice>`:
+    the imported shag material for Original, else the rug's swatches times the tufts' vertex shade. The receiver's
+    RenderPile shows the flat mesh, the shag or the plush and lifts the rug's top (furniture_fabric_graph.py)."""
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    receivers = {r.get_editor_property("FurnitureId"): r for r in receiver.get_editor_property("Receivers")}
+    meshes, ids, surfaces, catalogues, low, high = rows
+    pile = {name: [] for name in ("PileTextile", "PileRow", "PileFlat", "PileShag", "PileTall", "PileShagKeys",
+                                  "PileReceiver", "PileLift")}
+    height = None
+    for spec in measured["surfaces"]:
+        row = spec.get("pile")
+        if not row:
+            raise RuntimeError("The export has no long pile for " + spec["id"] + ": re-export (#2860)")
+        if height not in (None, row["lift"]):
+            raise RuntimeError("The rugs' long piles differ in height")
+        height = row["lift"]
+        textile_row = ids.index(spec["id"])
+        flat = meshes[textile_row]
+        rug = by_id[spec["model"]]
+        shag_mesh, transform = piles[row["shag"]]
+        shag = pile_actor(actors, rug, shag_mesh, transform, spec["id"] + " lång lugg")
+        nanite = shag_mesh.get_editor_property("nanite_settings").enabled
+        key = spec["id"] + "|shag"
+        for choice, material in variations(shag.get_material(0), spec, nanite, vertex=True).items():
+            mats[key + "/" + choice] = material
+        tall = None
+        if row.get("tall"):
+            tall_mesh, transform = piles[row["tall"]["node"]]
+            tall = pile_actor(actors, rug, tall_mesh, transform, spec["id"] + " " + row["tall"]["name"])
+        names = catalogue_aliases(aliases, "lugg", row["choices"])
+        label_sets.setdefault("lugg", names)
+        pile["PileTextile"].append(textile_row)
+        pile["PileRow"].append(len(ids))
+        pile["PileFlat"].append(flat)
+        pile["PileShag"].append(shag)
+        pile["PileTall"].append(tall)
+        pile["PileShagKeys"].append(key)
+        if spec["id"] not in receivers:
+            raise RuntimeError("No layout receiver for the rug " + spec["id"])
+        pile["PileReceiver"].append(receivers[spec["id"]])
+        pile["PileLift"].append(0.0)
+        meshes.append(flat)
+        ids.append(spec["id"])
+        surfaces.append(row["surface"])
+        catalogues.append("lugg")
+        low.append(u.Vector(1, 1, 1))  # empty: never aimed at directly
+        high.append(u.Vector(-1, -1, -1))
+        u.log(f"LUNDEN_FURNITURE_PILE {spec['id']}: shag {row['shag']} nanite={nanite}"
+              f" tall={row['tall']['node'] if row.get('tall') else None} lift {row['lift']} cm")
+    pile["PileHeight"] = float(height)
+    return pile
+
+
+def bind(receiver, by_id, measured, piles=None):
     """Every rug and upholstery surface goes to one receiver. Materials are keyed `<slot key>/<choice>`; the per-surface
     arrays share an index, and each slot names its surface (FabricSlotOf)."""
     mats, aliases, label_sets = {}, {}, {}
@@ -319,8 +400,12 @@ def bind(receiver, by_id, measured):
         nanite = mesh.get_editor_property("nanite_settings").enabled and not textile.get_editor_property("disallow_nanite")
         for key, material in variations(textile.get_material(0), spec, nanite).items():
             mats[spec["id"] + "/" + key] = material
-        names = catalogue_aliases(aliases, "matta", spec["choices"])
-        if label_sets.setdefault("matta", names) != names:
+        # #2860: a rug with a textile that is its own plush (the living room's Blågrå långlugg) has a catalogue of its own
+        tall = (spec.get("pile") or {}).get("tall")
+        catalogue = "matta" if not tall else "matta|" + tall["choice"]
+        choices = spec["choices"] + ([{"id": tall["choice"], "name": tall["name"]}] if tall else [])
+        names = catalogue_aliases(aliases, catalogue, choices)
+        if label_sets.setdefault(catalogue, names) != names:
             raise RuntimeError("Rug catalogues differ in their flat choices; " + spec["id"] + " needs its own labels")
         box = mesh.get_bounding_box()
         slot_meshes.append(textile)
@@ -330,11 +415,15 @@ def bind(receiver, by_id, measured):
         meshes.append(textile)
         ids.append(spec["id"])
         surfaces.append("textile")
-        catalogues.append("matta")
+        catalogues.append(catalogue)
         low.append(box.min)
         high.append(box.max)
         u.log(f"LUNDEN_FURNITURE_FABRIC {spec['id']}: {len(spec['choices'])} choices on {textile.get_owner().get_actor_label()}"
               f" nanite={nanite} unported={spec['unported']}")
+    pile = bind_piles(receiver, by_id, measured, piles or {}, (meshes, ids, surfaces, catalogues, low, high), mats, aliases,
+                      label_sets)
+    for catalogue in [c for c in label_sets if c.startswith("matta")]:  # (the Lugg choices are named on the rug too)
+        label_sets[catalogue] += " · " + label_sets["lugg"]
     upholstery = measured.get("upholstery")
     if upholstery:
         label_sets["klädsel"] = catalogue_aliases(aliases, "klädsel", upholstery["choices"])
@@ -374,6 +463,7 @@ def bind(receiver, by_id, measured):
              "FabricCatalogues": catalogues, "FabricLow": low, "FabricHigh": high,
              "FabricChoices": ["original"] * len(ids), "FabricRevisions": [0] * len(ids), "FabricIndex": 0,
              "FabricSlotMeshes": slot_meshes, "FabricSlotElements": slot_elements, "FabricSlotOf": slot_of,
-             "FabricSlotKeys": slot_keys, "FabricAimActors": [], "FabricAimOf": []}
+             "FabricSlotKeys": slot_keys, "FabricAimActors": [], "FabricAimOf": [], "FabricShown": ["original"] * len(ids),
+             **pile}
     for key, value in props.items():
         receiver.set_editor_property(key, value)

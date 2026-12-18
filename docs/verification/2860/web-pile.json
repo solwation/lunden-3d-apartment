@@ -1,0 +1,121 @@
+{
+  "living-saved": {
+    "rose": {},
+    "f-rug-0-3.9-10.6-0-0": [
+      "rug-stripe",
+      "original"
+    ],
+    "f-rug-1-4.34-2.44-0-0": [
+      "rug-lightgrey",
+      "original"
+    ],
+    "f-rug-1-1-6.33-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-0-1.4-7.13-0-0": [
+      "rug-check",
+      "original"
+    ],
+    "f-rug-1-4.401-4.66-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-1-1.65-2.25-0-0": [
+      "original",
+      "original"
+    ]
+  },
+  "living-longpile-preview": {
+    "rose": {
+      "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5
+    },
+    "f-rug-0-3.9-10.6-0-0": [
+      "rug-stripe",
+      "pile-long"
+    ],
+    "f-rug-1-4.34-2.44-0-0": [
+      "rug-lightgrey",
+      "original"
+    ],
+    "f-rug-1-1-6.33-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-0-1.4-7.13-0-0": [
+      "rug-check",
+      "original"
+    ],
+    "f-rug-1-4.401-4.66-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-1-1.65-2.25-0-0": [
+      "original",
+      "original"
+    ]
+  },
+  "living-tall-saved": {
+    "rose": {
+      "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5
+    },
+    "f-rug-0-3.9-10.6-0-0": [
+      "rug-longpile-bluegrey",
+      "original"
+    ],
+    "f-rug-1-4.34-2.44-0-0": [
+      "rug-lightgrey",
+      "original"
+    ],
+    "f-rug-1-1-6.33-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-0-1.4-7.13-0-0": [
+      "rug-check",
+      "original"
+    ],
+    "f-rug-1-4.401-4.66-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-1-1.65-2.25-0-0": [
+      "original",
+      "original"
+    ]
+  },
+  "zigzag-longpile-shared": {
+    "rose": {
+      "f-coffeetable-0-3.64-10.559999999999999-0-0": 4.5,
+      "f-nordkisa-1-5.319999999999999-1.38-0-0": 4.5,
+      "f-nordkisa-1-5.319999999999999-3.7199999999999998-0-0": 4.5,
+      "f-worklamp-1-5.3-1.38-0-0": 4.5,
+      "f-worklamp-1-5.3-3.7199999999999998-0-0": 4.5,
+      "f-bed-1-4.35-2.55-0-0": 4.5
+    },
+    "f-rug-0-3.9-10.6-0-0": [
+      "rug-longpile-bluegrey",
+      "original"
+    ],
+    "f-rug-1-4.34-2.44-0-0": [
+      "rug-lightgrey",
+      "pile-long"
+    ],
+    "f-rug-1-1-6.33-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-0-1.4-7.13-0-0": [
+      "rug-check",
+      "original"
+    ],
+    "f-rug-1-4.401-4.66-0-0": [
+      "original",
+      "original"
+    ],
+    "f-rug-1-1.65-2.25-0-0": [
+      "original",
+      "original"
+    ]
+  }
+}

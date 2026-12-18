@@ -4,7 +4,10 @@ Checks, with stock E and the ordinary /möblera chat command:
 - the accepted state of several rugs is replayed on the right rug only; furniture poses and the other rugs stay;
 - an older surface revision never replaces a newer one;
 - a preview is local, cancel restores the accepted choice, aiming at another rug restores the first rug's preview;
-- E sends the aimed rug's id, surface, choice and that surface's own base revision.
+- E sends the aimed rug's id, surface, choice and that surface's own base revision;
+- #2860: the long pile. Lång lugg (the rug's own Lugg surface) shows the shag in the rug's textile and Blågrå långlugg (the
+  living-room rug's plush) replaces the flat mesh; either lifts the rug's top for the hand and what stands on the rug by
+  PileHeight, cancel and a newer shared revision take it back, and the furniture ends where it began.
 Viewport images of three representative rugs go to Saved/Furniture2648 with the results JSON.
 """
 
@@ -138,8 +141,10 @@ def test():
                     break
                 yield from wait()
             receiver, = [r for r in receivers if list(r.get_editor_property("FabricIds"))]
-            # #2860: the rugs are bound first; the upholstery surfaces after them have their own test
-            ids = list(receiver.get_editor_property("FabricIds"))[:list(receiver.get_editor_property("FabricCatalogues")).count("matta")]
+            # #2860: the rugs are bound first (the living-room rug has its own catalogue, with Blågrå långlugg); the
+            # upholstery surfaces after them have their own test
+            all_ids = list(receiver.get_editor_property("FabricIds"))
+            ids = all_ids[:sum(c.startswith("matta") for c in receiver.get_editor_property("FabricCatalogues"))]
             if sorted(ids) != sorted(exported):
                 raise RuntimeError(f"Bound rugs {ids} differ from the exported catalogue {sorted(exported)}")
             meshes = dict(zip(ids, receiver.get_editor_property("FabricMeshes")))
@@ -173,6 +178,15 @@ def test():
             room, = [component for component in pawn.get_components_by_class(u.ActorComponent)
                      if component.get_class().get_name() == "BPC_LundenSharedRoom_C"]
             before = poses(game)
+            # #2860: the editor compiles a shag swatch instance on first use and draws the default grey grid until then;
+            # the pictured one is drawn once, out of sight, before the trial
+            warm = receiver.get_editor_property("PileShag")[[all_ids[row] for row in receiver.get_editor_property("PileTextile")].index(LIVING)]
+            kept = warm.get_material(0)
+            warm.set_material(0, catalogue[LIVING + "|shag/rug-stripe"])
+            warm.set_visibility(True)
+            yield from wait_frames(game, 8.0)
+            warm.set_visibility(False)
+            warm.set_material(0, kept)
 
             # 1. Replay of the accepted shared state: two rugs change, the rest stay original.
             accepted = {rug: "original" for rug in ids}
@@ -278,6 +292,85 @@ def test():
             yield from wait_frames(game, 0.6)
             shots["zigzagSaved"] = yield from shot(game, controller, "zigzag-saved")
 
+            # 6. #2860: the long pile, on the living-room rug (Blågrå ränder accepted) and the zigzag rug (Ljusgrå).
+            get = receiver.get_editor_property
+            hand = next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C")
+            layout_of = {r.get_editor_property("FurnitureId"): r for r in receivers}
+            pile_of = {all_ids[row]: k for k, row in enumerate(get("PileTextile"))}
+            pile_rows = {all_ids[row]: row for row in get("PileRow")}
+            height = get("PileHeight")
+            if sorted(pile_of) != sorted(ids) or any(all_ids[pile_rows[rug]] != rug for rug in ids):
+                raise RuntimeError(f"Every rug needs its Lugg row: {pile_of} {pile_rows}")
+
+            def heights():
+                return {r.get_editor_property("FurnitureId"): r.get_editor_property("FurnitureActor").get_actor_location().z
+                        for r in receivers}
+
+            def top(rug):
+                return hand.get_editor_property("RugCentre")[layout_of[rug].get_editor_property("RugIndex")[0]].z
+
+            def look(rug):
+                k = pile_of[rug]
+                tall = get("PileTall")[k]
+                return {"flat": get("PileFlat")[k].is_visible(), "shag": get("PileShag")[k].is_visible(),
+                        "tall": tall.is_visible() if tall else None, "shagMaterial": get("PileShag")[k].get_material(0).get_name()}
+
+            base_heights = heights()
+            base_tops = {rug: top(rug) for rug in (LIVING, ZIGZAG)}
+            lifts = {}
+
+            def lifted(name, rug, shown, worn=None, up=True, must=()):
+                state = look(rug)
+                wanted = {"flat": shown == "flat", "shag": shown == "shag",
+                          "tall": (shown == "tall") if state["tall"] is not None else None}
+                if {key: state[key] for key in wanted} != wanted:
+                    raise RuntimeError(f"{name}: {rug} shows {state}, not {shown}")
+                if worn and state["shagMaterial"] != catalogue[rug + "|shag/" + worn].get_name():
+                    raise RuntimeError(f"{name}: the shag wears {state['shagMaterial']}, not {worn}")
+                rise = top(rug) - base_tops[rug]
+                if abs(rise - (height if up else 0.0)) > 0.05:
+                    raise RuntimeError(f"{name}: the rug's top for the hand rose {rise} cm")
+                now = heights()
+                rose = {piece: round(now[piece] - base_heights[piece], 3) for piece in now
+                        if abs(now[piece] - base_heights[piece]) > 0.01}
+                if (not up and rose) or (up and (any(abs(v - height) > 0.05 for v in rose.values())
+                                                 or not all(any(part in piece for piece in rose) for part in must))):
+                    raise RuntimeError(f"{name}: the pieces moved {rose}")
+                lifts[name] = {"look": state, "rugTopRise": round(rise, 3), "piecesRose": rose}
+
+            yield from stand(LIVING, u.Vector(20, -200, 0), u.Vector(110, -40, 0), 0)
+            yield from wait_frames(game, 1.5)  # (back from the upper floor: one capture showed the view before it settled)
+            yield from chat("/möblera tyg Lång lugg")
+            if get("FabricId") != LIVING or get("FabricSurface") != "pile" or get("FabricPreview") != "pile-long":
+                raise RuntimeError(f"Lång lugg did not preview the living-room rug's Lugg: {get('FabricSurface')} {get('FabricPreview')}")
+            lifted("livingLongPreview", LIVING, "shag", "rug-stripe", must=("-coffeetable-",))
+            shots["livingLongPreview"] = yield from shot(game, controller, "living-longpile-preview")
+            yield from chat("/möblera avbryt")
+            lifted("livingLongCancelled", LIVING, "flat", up=False)
+            yield from chat("/möblera tyg Blågrå långlugg")
+            if get("FabricSurface") != "textile" or get("FabricPreview") != "rug-longpile-bluegrey":
+                raise RuntimeError("Blågrå långlugg did not preview the living-room rug's textile")
+            lifted("livingTallPreview", LIVING, "tall", must=("-coffeetable-",))
+            yield from confirm(LIVING, "rug-longpile-bluegrey", 8, 11)
+            yield from wait_frames(game, 0.6)
+            lifted("livingTallSaved", LIVING, "tall", must=("-coffeetable-",))
+            shots["livingTallSaved"] = yield from shot(game, controller, "living-tall-saved")
+
+            # The shared state lays the shag on the zigzag rug (another client's Lugg, revision 1).
+            write_table(folder, "furniture-materials.csv", r"1\n" + rf"{ZIGZAG}\tpile\tpile-long\t1")
+            while get("FabricRevisions")[pile_rows[ZIGZAG]] != 1:
+                yield from wait()
+            lifted("zigzagLongShared", ZIGZAG, "shag", "rug-lightgrey", must=())
+            yield from stand(ZIGZAG, u.Vector(-100, 175, 0), u.Vector(0, 150, 0), 1)
+            shots["zigzagLongShared"] = yield from shot(game, controller, "zigzag-longpile-shared")
+            # and newer revisions take both back: the furniture is where it began
+            write_table(folder, "furniture-materials.csv", r"1\n" + rf"{LIVING}\ttextile\trug-stripe\t12\n{ZIGZAG}\tpile\toriginal\t2")
+            while get("FabricRevisions")[pile_rows[ZIGZAG]] != 2 or get("FabricRevisions")[ids.index(LIVING)] != 12:
+                yield from wait()
+            accepted[LIVING] = "rug-stripe"
+            lifted("livingBack", LIVING, "flat", up=False)
+            lifted("zigzagBack", ZIGZAG, "flat", up=False)
+
             expect(accepted, "The final shared state differs")
             after = poses(game)
             moved = sorted(key for key in before if after.get(key) != before[key])
@@ -288,6 +381,7 @@ def test():
                 "rugs": ids,
                 "choicesPerRug": {rug: len(row["choices"]) for rug, row in exported.items()},
                 "unported": {rug: row["unported"] for rug, row in exported.items()},
+                "pileHeight": height, "longPile": lifts,
                 "accepted": accepted,
                 "revisions": dict(zip(ids, receiver.get_editor_property("FabricRevisions"))),
                 "staleIgnored": {"rug": LIVING, "kept": 5, "ignored": 4},

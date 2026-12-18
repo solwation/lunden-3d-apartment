@@ -383,7 +383,7 @@ def lowest(parts):
                if mesh.static_mesh for origin, extent, _ in [u.SystemLibrary.get_component_bounds(mesh)])
 
 
-def bind(actors, by_id, measurements):
+def bind(actors, by_id, measurements, piles=None):
     furniture = {row["webId"]: row for row in measurements["furnishing"]["items"] if row["kind"] == "furniture"}
     rules = web_rules()
     cls = build()
@@ -461,7 +461,7 @@ def bind(actors, by_id, measurements):
         receiver.set_editor_property("IsHub", receiver == hub)
     if material_spec := measurements["interaction"].get("furnitureMaterials"):
         own, late = fabric_late.split(material_spec)  # #2860: the patio's surfaces are bound at run time
-        fabric_assets.bind(hub, by_id, own)
+        fabric_assets.bind(hub, by_id, own, piles)  # (#2860: piles, the long-pile meshes of the zone l1007-rug-pile)
         fabric_late.bind(hub, material_spec.get("upholstery"), late)
 
 

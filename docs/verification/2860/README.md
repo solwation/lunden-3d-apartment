@@ -74,3 +74,35 @@ Källrevision `f34470ce` med arbetsändringarna (export, mottagare och test), Wi
 
 Webbilderna togs med `tools/fabric2860browser.cjs … patio`, i juni. Granen i Unreal kommer av årstiden
 (december).
+
+## Långluggen (mattornas Lugg och Blågrå långlugg)
+
+Källrevision `45fa712e` med arbetsändringarna (export, byggare och test), Windows-utcheckning `C:\LundenBuilds\opus55-2860`,
+UE 5.8.4, 2026-12-18.
+
+- `check-export.mjs --dir /mnt/c/LundenBuilds/opus55-2860-export`: aktuell (77 filer, 12466 noder). Den nya zonen
+  `l1007-rug-pile` har sex lurviga mattor (`rug-pile-<n>-shag`) och vardagsrumsmattans plysch (`rug-pile-0-tall`).
+  `unported` är tom för alla sex mattorna.
+- `sync-import.ps1 -ExportFrom C:\LundenBuilds\opus55-2860-export`: `LUNDEN_SYNC_IMPORT_OK`. `build_interaction.py` band
+  alla sex mattornas Lugg (`LUNDEN_FURNITURE_PILE … lift 4.5 cm`). Klädselns 53 ytor och de sex gardinerna finns kvar.
+- `test_furniture_fabric` (`run-tests.ps1 -WithRhi`, offscreen): Success, med det nya steg 6
+  ([pile-fabric.json](pile-fabric.json)):
+  - *Lång lugg* på vardagsrumsmattan visas som lurvig matta i det accepterade tyget Blågrå ränder. Mattans yta för
+    handen höjs 4,5 cm, och soffbordet höjs 4,5 cm.
+  - Avbryt tar tillbaka den platta mattan, och allt sänks igen.
+  - *Blågrå långlugg* sparas med E (bas 8). Plyschen ersätter den platta mattan och lyfter soffbordet.
+  - En delad revision lägger lång lugg på sicksackmattan. Nattduksborden och lamporna på dem höjs 4,5 cm.
+  - Nyare revisioner tar tillbaka båda. Ingen möbel står då på ett annat ställe än från början.
+- Webbens [web-pile.json](web-pile.json), från `tools/fabric2860pile.cjs`, lyfter samma saker, och dessutom
+  dubbelsängen. Unreal lyfter inte sängen. Det är ett eget ärende, #3182.
+
+| Vy | Webb | Unreal |
+|---|---|---|
+| Vardagsrummet, Blågrå ränder, kort lugg | ![](web-pile-living-saved.png) | ![](unreal-pile-living-saved.png) |
+| Förhandsvisad Lång lugg | ![](web-pile-living-longpile-preview.png) | ![](unreal-pile-living-longpile-preview.png) |
+| Sparad Blågrå långlugg | ![](web-pile-living-tall-saved.png) | ![](unreal-pile-living-tall-saved.png) |
+| Sicksackmattan, delad Lång lugg i Ljusgrå | ![](web-pile-zigzag-longpile-shared.png) | ![](unreal-pile-zigzag-longpile-shared.png) |
+
+Webbens lurviga matta har kraftigare mörka fläckar mellan tovorna än Unreals. Det står som en rad i #3096.
+Editorn kompilerar varje lurvig tygvariant första gången den används, och fram till dess visas Unreals grå rutmönster.
+Testet visar därför varianten en gång, utom synhåll, innan det börjar. En paketerad version har färdiga shaders.

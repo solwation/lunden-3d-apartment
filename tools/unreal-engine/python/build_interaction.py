@@ -80,6 +80,7 @@ SHOWER_ZONE = "/Game/Lunden/Generated/l1007-showers/Level_l1007-showers"
 TAP_LEVER_ZONE = "/Game/Lunden/Generated/l1007-tap-levers/Level_l1007-tap-levers"
 TAP_WATER_ZONE = "/Game/Lunden/Generated/l1007-tap-water/Level_l1007-tap-water"
 VISIT_TAP_ZONE = "/Game/Lunden/Generated/hus-l-visit-taps/Level_hus-l-visit-taps"
+RUG_PILE_ZONE = "/Game/Lunden/Generated/l1007-rug-pile/Level_l1007-rug-pile"  # #2860 (export-rug-pile.js)
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 USE_BOX = 6.0       # cm, half size of a switch's / tap's use box (the web picks the switch plate / tap lever)
 LEAF_HALF = 2.5     # cm, half thickness of a door leaf's / sash's blocking box (the pilot's)
@@ -939,6 +940,10 @@ def build_level(cls, m, listener):
     water_spec = extra.get("tapVisuals")
     water_materials = tap_visuals.materials(water_spec) if water_spec else {}
     levers = imported_water_meshes(TAP_LEVER_ZONE, {t["lever"]["id"] for t in taps if t.get("lever")}, levels, actors)
+    rugs = extra.get("furnitureMaterials", {}).get("surfaces", [])
+    piles = imported_water_meshes(RUG_PILE_ZONE, {node for r in rugs if r.get("pile") for node in
+                                                  [r["pile"]["shag"]] + ([r["pile"]["tall"]["node"]] if r["pile"].get("tall") else [])},
+                                  levels, actors)
     world = levels.load_map(SOURCE)
     if not world or not levels.save_map(world, TARGET):
         raise RuntimeError("Could not copy " + SOURCE + " to " + TARGET)
@@ -1033,7 +1038,7 @@ def build_level(cls, m, listener):
     counts["switch"] = len(switches)
     build_taps(actors, cls, taps, water_meshes, water_materials, water_spec, levers)
     counts["tap"] = len(taps)
-    furniture_layout.bind(actors, by_id, m)
+    furniture_layout.bind(actors, by_id, m, piles)
     home_keep.build(actors, m, cabinet, cabinet_pick)  # #2840: how the player left all of it
     if not levels.save_map(world, TARGET):
         raise RuntimeError("Could not save " + TARGET)

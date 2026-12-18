@@ -723,7 +723,7 @@
           } } },
         "furnitureMaterials": {
           "type": "object", "additionalProperties": false,
-          "description": "#2339, #2648: every L1007 rug's flat textile choices from the existing web catalogue and their actual canvas maps.",
+          "description": "#2339, #2648: every L1007 rug's flat textile choices from the existing web catalogue and their actual canvas maps; #2860: each rug's long pile.",
           "required": ["version", "surfaces", "source"],
           "properties": {
             "version": { "const": 1 }, "source": { "type": "string" },
@@ -734,6 +734,18 @@
                 "name": { "type": ["string", "null"] },
                 "unported": { "type": "array", "items": { "type": "string" },
                   "description": "Web choices or surfaces (surface:<id>) of this piece that Unreal does not offer yet" },
+                "pile": { "type": "object", "additionalProperties": false, "required": ["surface", "name", "lift", "choices", "shag"],
+                  "description": "#2860: the rug's separate surface Lugg (src/furniture.js bindRugMaterials pileSurface) and the choices that replace its flat mesh with long-pile geometry (export-rug-pile.js, zone l1007-rug-pile)",
+                  "properties": {
+                    "surface": { "const": "pile" }, "name": { "type": "string" },
+                    "lift": { "type": "number", "exclusiveMinimum": 0, "description": "cm the rug's top rises for what stands on it while a long pile shows (LONG_PILE.fiberHeight)" },
+                    "choices": { "type": "array", "minItems": 2, "items": { "type": "object", "additionalProperties": false, "required": ["id", "name"],
+                      "properties": { "id": { "type": "string" }, "name": { "type": "string" } } } },
+                    "shag": { "type": "string", "description": "Node of the zone l1007-rug-pile: Lång lugg, which wears the chosen textile" },
+                    "tall": { "type": "object", "additionalProperties": false, "required": ["choice", "name", "node"],
+                      "description": "A textile choice that is its own tinted plush (the living-room rug's Blågrå långlugg)",
+                      "properties": { "choice": { "type": "string" }, "name": { "type": "string" }, "node": { "type": "string" } } }
+                  } },
                 "choices": { "type": "array", "minItems": 2, "items": {
                   "type": "object", "additionalProperties": false, "required": ["id", "name", "png", "repeat"],
                   "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "png": { "type": ["string", "null"] },
