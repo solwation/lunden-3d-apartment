@@ -4,7 +4,7 @@ import { DuckFlock, DUCKS } from '../../src/duckbrain.js';
 import { duckHabitat } from '../../src/duckhabitat.js';
 import { riverAt, waterYAt, deckAt } from '../../src/riverbridge.js';
 import { onRoad } from '../../src/roads.js';
-import { DuckActivity, DUCK_MOTION } from '../../src/duckmotion.js';
+import { DuckActivity, DUCK_MOTION, wakeVertices, wakeVertexCount } from '../../src/duckmotion.js';
 import { duckNight, DUCK_LIFE } from '../../src/ducklife.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
@@ -87,7 +87,31 @@ export function duckDay(ground) {
       quack: { ref: DUCK_LIFE.sound.ref, femaleGain: DUCK_LIFE.sound.femaleGain, maleGain: DUCK_LIFE.sound.maleGain,
         female: DUCK_LIFE.sound.female, male: DUCK_LIFE.sound.male },
       texts: { fed: 'Ankan åt en bit bröd', chewing: 'Ankan tuggar', bread: 'Håll en brödskiva utan pålägg' } },
+    // #2940: the V wake behind a swimming bird (src/duckmotion.js wakeVertices, DuckActivity.update; src/ducks.js
+    // buildWake/updateWake): the ribbon of a bird at the origin heading web +z, in cm across (web x) and ahead (web z)
+    wake: wakeRows(),
     birds: birds.map(({ s, ...bird }) => ({ ...bird, day: reduce(s) })),
+  };
+}
+
+/** #2940: wakeVertices of a bird at the origin facing web +z (yaw 0) on open water, with each vertex's place u along its
+ *  arm (0 at the apex, 1 at the end) and the ribbon's triangles as ducks.js buildWake indexes them. The fade along the
+ *  arm and the travelling ripple run in the Unreal material from u (the same expression as wakeVertices' alpha). */
+export function wakeRows() {
+  const W = M.wake, n = wakeVertexCount(), pos = new Float32Array(n * 3), alpha = new Float32Array(n);
+  wakeVertices({ x: 0, z: 0, yaw: 0, phase: 0 }, 1, 0, () => true, pos, alpha);
+  const u = Array.from({ length: n }, (_, v) => Math.round((Math.floor(v / 2) % (W.segments + 1)) / W.segments * 1e4) / 1e4);
+  const triangles = [];
+  for (let side = 0; side < 2; side++) for (let i = 0; i < W.segments; i++) {
+    const v = side * (W.segments + 1) * 2 + i * 2;
+    triangles.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
+  }
+  return {
+    source: 'src/duckmotion.js wakeVertices, DuckActivity.update (wake); src/ducks.js buildWake, updateWake; DUCK_MOTION.wake',
+    cm: Array.from({ length: n }, (_, v) => [roundCm(pos[v * 3] * 100), roundCm(pos[v * 3 + 2] * 100)]), u, triangles,
+    alpha: W.alpha, liftCm: W.lift * 100, ease: W.ease, ripple: W.ripple, colour: '#' + W.color.toString(16).padStart(6, '0'),
+    // b.phase grows by the distance swum x DUCKS.phaseSwim (src/duckbrain.js), at DUCKS.swimSpeed m/s
+    phasePerSecond: DUCKS.swimSpeed * DUCKS.phaseSwim,
   };
 }
 

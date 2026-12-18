@@ -26,6 +26,7 @@ import json
 import unreal as u
 
 import duck_audio
+import duck_wake
 import player_parts as pp
 import say_hud
 from build_stats import count_function
@@ -43,7 +44,7 @@ DEST = "/Game/Lunden/Outdoor"  # #2939: versioned, the hand names it
 CONTROL = DEST + "/" + NAME
 GRAPH_TAG = "Lunden.RiverDuckGraph"
 SANDWICH = "/Game/Lunden/Kitchen/BP_LundenSandwich"  # build_sandwich.py: the slice of bread in the hand (FeedBite)
-SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__))
+SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__))
 ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
 VARS = {
@@ -62,6 +63,8 @@ VARS = {
     "QuackCooldownSeconds": pp.REAL, "QuackSound": BP.get_object_reference_type(u.SoundBase.static_class()),
     "PickHalf": pp.VEC, "PickLift": pp.REAL, "DiscoveryId": pp.STRING, "LastRefusal": pp.STRING,
     "TextFed": pp.STRING, "TextChewing": pp.STRING, "TextBread": pp.STRING,
+    # #2940: the V wake (duck_wake.py)
+    "Wake": duck_wake.COMPONENT, "WakeStrength": pp.REAL, "WakeEase": pp.REAL, "SwimClip": pp.INT, "WakePhaseRate": pp.REAL,
 }
 FUNCTIONS = ("FindKey", "AdvanceDay", "Startle", "Say", "CountStat", "Refuse", "Feed")
 
@@ -153,6 +156,16 @@ def find_key(bp, me):
     end.set("Key", end.get("Lo"))
 
 
+def join(g, *pins):
+    """One exec line again from several (a Branch on true that every pin enters)."""
+    node = g.at(g.g.add_branch_node())
+    pp.feed(node, "Condition", True)
+    for pin in pins:
+        if pin is not None:
+            pp.link(pin, pp.inp(node, "execute"))
+    g.exec = pp.out(node, "then")
+
+
 def advance_graph(bp, me, sky_class):
     """AdvanceDay(Delta): the pose at the sky's hour, and the clip: the take-off while it lasts, idle instead of the
     roost's sleep while the bird is alert, else the key's clip at its rate, positioned where the hour puts it."""
@@ -190,6 +203,7 @@ def advance_graph(bp, me, sky_class):
     g.set("WantRate", g.op("SelectFloat", A=1.0, B=g.item(g.get("Rates"), g.get("Key")),
                            bPickA=g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0),
                                                             B=alert), B=eating)))
+    duck_wake.graph(g, join, dt)  # #2940
     # Again when the clip stands still: a clip started in the first moments after BeginPlay (the level still streaming
     # in) reports playing but never advances, so a clip time equal to the last tick's plays it again.
     now = g.pure("SkeletalMeshComponent:GetPosition", target=g.get("Figure"))
@@ -375,6 +389,8 @@ def build(spec, folder, spawner):
     quacks = duck_audio.build(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), feed["quack"])
     rigs = {zone: clips_in("/Game/Lunden/Generated/" + zone, names) for zone in ZONES}
     take = spec["takeoff"]
+    wake = spec["wake"]
+    wake_mesh = duck_wake.build_assets(wake)  # #2940
     keys = 0
     for row in spec["birds"]:
         rig, clips = rigs[ZONES[0 if row["female"] else 1]]
@@ -410,6 +426,9 @@ def build(spec, folder, spawner):
             "QuackCooldownSeconds": float(feed["quackCooldownSeconds"]), "QuackSound": quacks[bool(row["female"])],
             "PickHalf": u.Vector(*[c / 2 for c in feed["pickCm"]]), "PickLift": float(feed["pickLiftCm"]),
             "DiscoveryId": "duck:female" if row["female"] else "duck:male", "TextFed": feed["texts"]["fed"],
-            "TextChewing": feed["texts"]["chewing"], "TextBread": feed["texts"]["bread"]})
+            "TextChewing": feed["texts"]["chewing"], "TextBread": feed["texts"]["bread"],
+            # #2940: the V wake
+            "Wake": duck_wake.attach(spawner, bird, wake_mesh, wake, spec["drawDistanceCm"]), "WakeEase": float(wake["ease"]),
+            "SwimClip": names.index("swim"), "WakePhaseRate": float(wake["phasePerSecond"])})
         keys += len(day["times"])
     u.log(f"LUNDEN_RIVER_DUCKS_OK {len(spec['birds'])} mallards, {keys} day keys, {len(names)} clips")

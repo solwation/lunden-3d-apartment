@@ -50,13 +50,17 @@ def seconds(world, count):
     yield from await_value(lambda: u.GameplayStatics.get_time_seconds(world) >= end, 30, "The PIE world clock stalled")
 
 
-def picture(world, location, yaw, name):
+def picture(world, location, yaw, name, behind=False):
     view = one(world, "test:2345-camera")
     heading = math.radians(yaw)
     forward = u.Vector(math.cos(heading), math.sin(heading), 0)
     side = u.Vector(-forward.y, forward.x, 0)
-    eye = location + forward * 200 + side * 180 + u.Vector(0, 0, 132)
-    angle = u.MathLibrary.find_look_at_rotation(eye, location + u.Vector(0, 0, 33))
+    if behind:  # #2940: over the wake, from behind and above the bird
+        eye = location - forward * 330 + side * 170 + u.Vector(0, 0, 230)
+        angle = u.MathLibrary.find_look_at_rotation(eye, location - forward * 90)
+    else:
+        eye = location + forward * 200 + side * 180 + u.Vector(0, 0, 132)
+        angle = u.MathLibrary.find_look_at_rotation(eye, location + u.Vector(0, 0, 33))
     view.set_actor_location_and_rotation(eye, angle, False, True)
     target = u.RenderingLibrary.create_render_target2d(world, 960, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
     target.set_editor_property("target_gamma", 2.2)
@@ -226,6 +230,23 @@ def run():
         i = span_of(day, clip("swim"), 6)
         swim = yield from scene(focal, (day["times"][i] + day["times"][i + 1]) / 2, "swim", "swim")
         need(swim["headingDot"] > .85, f"The swimming mallard faces away from its heading: {swim['headingDot']}")
+        # #2940: the swimming bird draws its V wake (src/duckmotion.js wakeVertices), eased in, `liftCm` over the water
+        focal_patrol, focal_bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")
+        wake = focal_patrol.get_editor_property("Wake")
+        need(wake, "The mallard has no wake")
+        yield from await_value(lambda: focal_patrol.get_editor_property("WakeStrength") > .95, 6,
+                               "The swimming mallard's wake did not ease in")
+        lift = wake.get_world_location().z - focal_bird.get_actor_location().z
+        trail = wake.get_world_location() - focal_bird.get_actor_location()
+        wake_row = {"scene": "wake", "duck": focal["id"], "strength": round(focal_patrol.get_editor_property("WakeStrength"), 3),
+                    "visible": wake.is_visible(), "liftCm": round(lift, 2), "offsetCm": round(math.hypot(trail.x, trail.y), 2),
+                    "mesh": wake.static_mesh.get_name() if wake.static_mesh else None}
+        need(wake.is_visible(), "The swimming mallard's wake is hidden")
+        need(abs(lift - spec["wake"]["liftCm"]) < .05 and wake_row["offsetCm"] < .05, f"The wake is not on the water at the bird: {wake_row}")
+        if RHI:
+            wake_row["camera"] = picture(world, focal_bird.get_actor_location(), baked(day, swim["hour"] * 3600)[2],
+                                         "swim-wake", behind=True)
+        result["scenes"].append(wake_row)
         # Dabbling (#2126 "dyk"): joined mid-behaviour, at the clip time the hour gives, head under and tail up.
         i = span_of(day, clip("dabble"), 2)
         t = day["times"][i] + .45 * (day["times"][i + 1] - day["times"][i])
@@ -239,6 +260,11 @@ def run():
         for row in spec["birds"]:
             yield from scene(row, 4.9 * 3600, "sleep", f"sleep-{row['id']}", row is focal)
         sleep = result["scenes"][-len(spec["birds"])]
+        # #2940: a still (sleeping) bird leaves no wake: it eases out and the ribbon is not drawn
+        yield from await_value(lambda: focal_patrol.get_editor_property("WakeStrength") == 0, 6,
+                               "The sleeping mallard's wake did not ease out")
+        need(not wake.is_visible(), "The sleeping mallard still draws a wake")
+        result["scenes"].append({"scene": "no-wake", "duck": focal["id"], "strength": 0, "visible": wake.is_visible()})
         need(sleep["head"][2] < swim["head"][2] - swim["cm"][2] + sleep["cm"][2] - 3, "The sleeping mallard did not lower its head")
 
         # The take-off: run at a swimming duck (DUCK_MOTION.takeoff): slow does nothing, fast starts the clip and lift.

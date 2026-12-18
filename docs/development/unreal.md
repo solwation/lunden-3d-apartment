@@ -7881,7 +7881,19 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   something on it: "Håll en brödskiva utan pålägg". `tests/test_duck_feed.py` feeds the first bird a whole slice at noon.
   Deviations: the bird keeps to its baked day while it eats (the web stops it); the lure toward the bread is #3179; the
   `duckScore` points (#1827) are not counted (Unreal has no score yet).
-- **Not ported (#2662):** the lure (#3179), the V wake,
+- **V wake (#2940).** `duck_wake.py`: `site.riverDucks.wake` (`river-duck-day.mjs` `wakeRows`) carries the web's own
+  `wakeVertices` ribbon for a bird at the origin (two arms at the Kelvin half-angle, `DUCK_MOTION.wake`), each vertex's place
+  `u` along its arm and `buildWake`'s triangles. It becomes `SM_LundenDuckWake` (`Generated/SiteWorld/DuckWake`, local +Y
+  ahead as the bird) under `M_LundenDuckWake`: translucent, lit per pixel (Surface ForwardShading, two-sided, no specular),
+  the web's colour and its alpha strength x `alpha` x (1 - u)^1.3 x min(1, 6u + 0.2) x the travelling ripple, evaluated per
+  pixel from `u` with strength and phase in custom primitive data 0 and 1. Each bird carries one, attached `liftCm` over its
+  feet (the bird stands on the water's surface). `AdvanceDay` eases `WakeStrength` toward 1 while the bird wants its swim
+  clip (the baked day's swim is the web's swimming and moving) at `ease` per s (dt clamped to 0.1 s, below 0.002 it is 0)
+  and hides the ribbon at 0; the phase is the sky clock x `phasePerSecond` (`DUCKS.swimSpeed` x `DUCKS.phaseSwim`), so it
+  is the same for every player. Deviation: the web hides an arm where the drawn ground rises over the water (`maskEvery`);
+  in Unreal the bank's surface hides it by the depth test. `tests/test_river_ducks.py` checks the wake on the swimming bird
+  and none on the sleeping one, and pictures it (`swim-wake`).
+- **Not ported (#2662):** the lure (#3179),
   the DuckKiss greeting, the swim stroke's surge, roll and head bob and the 1.5 cm bob, clip blending (the web fades
   0.18 s and eases the sleep pose), wakes from food or a visitor beyond the take-off, calls other than the fed quack and wing sounds. Every
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same

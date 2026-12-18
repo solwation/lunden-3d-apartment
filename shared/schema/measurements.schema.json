@@ -269,7 +269,7 @@
         "riverDucks": {
           "type": "object", "additionalProperties": false,
           "description": "A whole baked day of the web's local mallard flock (DuckFlock, DuckActivity, duckNight) on the drawn terrain, the take-off rule and the clips (#2662).",
-          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "birds", "models"],
+          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "wake", "birds", "models"],
           "properties": {
             "version": { "const": 2 },
             "source": { "type": "string" },
@@ -289,6 +289,23 @@
                 "cooldownSeconds": { "type": "number", "minimum": 0 },
                 "seconds": { "type": "number", "exclusiveMinimum": 0 },
                 "alertSeconds": { "type": "number", "minimum": 0 }
+              }
+            },
+            "wake": {
+              "type": "object", "additionalProperties": false,
+              "description": "#2940: the V wake behind a swimming bird (src/duckmotion.js wakeVertices, src/ducks.js buildWake/updateWake): the ribbon of a bird at the origin heading web +z, in cm [across, ahead], each vertex's place u along its arm and the ribbon's triangles.",
+              "required": ["source", "cm", "u", "triangles", "alpha", "liftCm", "ease", "ripple", "colour", "phasePerSecond"],
+              "properties": {
+                "source": { "type": "string" },
+                "cm": { "type": "array", "minItems": 4, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+                "u": { "type": "array", "minItems": 4, "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+                "triangles": { "type": "array", "minItems": 3, "items": { "type": "integer", "minimum": 0 } },
+                "alpha": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "liftCm": { "type": "number", "minimum": 0 },
+                "ease": { "type": "number", "exclusiveMinimum": 0 },
+                "ripple": { "type": "number", "minimum": 0 },
+                "colour": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+                "phasePerSecond": { "type": "number", "minimum": 0 }
               }
             },
             "feed": {
