@@ -1,0 +1,33 @@
+{
+ "scenes": {
+  "1-flying-in": {
+   "flock": "gården sparrow",
+   "birds": 9,
+   "worstRotatorError": 0.029999999999972715,
+   "visible": true,
+   "fov": 29.02855704654794
+  },
+  "2-gliding-down": {
+   "flock": "gården sparrow",
+   "birds": 9,
+   "worstRotatorError": 0.009999999999990905,
+   "visible": true,
+   "fov": 19.01400437981905
+  },
+  "3-sitting": {
+   "flock": "gården sparrow",
+   "birds": 9,
+   "worstRotatorError": 0.029999999999972715,
+   "visible": true,
+   "fov": 12.577734759817336
+  },
+  "5-jackdaw-on-the-ground": {
+   "flock": "gården jackdaw",
+   "birds": 3,
+   "worstRotatorError": 0.029999999999972715,
+   "visible": true,
+   "fov": 15.777255128164004
+  }
+ },
+ "errors": []
+}
