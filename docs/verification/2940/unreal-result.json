@@ -1,0 +1,401 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "site": "H\u00f6je \u00e5",
+  "date": [
+    2026,
+    6,
+    15
+  ],
+  "birds": [
+    {
+      "id": 0,
+      "mate": 3,
+      "sex": "female",
+      "rig": "river-duck-female",
+      "keys": 32783
+    },
+    {
+      "id": 3,
+      "mate": 0,
+      "sex": "male",
+      "rig": "river-duck-male",
+      "keys": 82236
+    },
+    {
+      "id": 2,
+      "mate": 1,
+      "sex": "female",
+      "rig": "river-duck-female",
+      "keys": 37337
+    },
+    {
+      "id": 1,
+      "mate": 2,
+      "sex": "male",
+      "rig": "river-duck-male",
+      "keys": 76375
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "swim",
+      "duck": 0,
+      "hour": 6.4854,
+      "key": 166,
+      "clip": "swim",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.562,
+      "expectedClipTime": 0.562,
+      "playedS": 0.312,
+      "headingDot": 1.0,
+      "head": [
+        -17383.873600510346,
+        20794.30390434225,
+        -671.6299985694885
+      ],
+      "tail": [
+        -17319.899655209978,
+        20792.477837237802,
+        -699.6299986886978
+      ],
+      "cm": [
+        -17355.885000000002,
+        20793.504999999997,
+        -732.63
+      ],
+      "asset": "river-duck-femaleswim",
+      "playRate": 1.0,
+      "replays": 1,
+      "camera": {
+        "eyeCm": [
+          -17560.939381333974,
+          20619.284735117457,
+          -600.63
+        ],
+        "yaw": 40.352212495816545,
+        "pitch": -20.2001131466507,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "wake",
+      "duck": 0,
+      "strength": 0.954,
+      "visible": true,
+      "liftCm": 13.2,
+      "offsetCm": 0.0,
+      "mesh": "SM_LundenDuckWake",
+      "camera": {
+        "eyeCm": [
+          -17030.869385728696,
+          20614.15938260206,
+          -502.63
+        ],
+        "yaw": 143.0539305603675,
+        "pitch": -38.02624160812597,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "dabble",
+      "duck": 0,
+      "hour": 6.4877,
+      "key": 169,
+      "clip": "dabble",
+      "rate": 0.8785,
+      "offBakedCm": 0.0,
+      "clipTime": 1.518,
+      "expectedClipTime": 1.518,
+      "playedS": 0.266,
+      "headingDot": 1.0,
+      "head": [
+        -18067.111275523428,
+        20817.625796999484,
+        -728.1445660156722
+      ],
+      "tail": [
+        -18019.25549423784,
+        20813.3126830411,
+        -673.0977969644299
+      ],
+      "cm": [
+        -18018.56,
+        20813.25,
+        -733.24
+      ],
+      "asset": "river-duck-femaledabble",
+      "playRate": 0.8784999847412109,
+      "replays": 1,
+      "camera": {
+        "eyeCm": [
+          -18233.910047337667,
+          20651.929334517663,
+          -601.24
+        ],
+        "yaw": 36.83721249581703,
+        "pitch": -20.200113146650878,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "preen",
+      "duck": 0,
+      "hour": 6.4285,
+      "key": 10,
+      "clip": "preen",
+      "rate": 0.9842,
+      "offBakedCm": 0.0,
+      "clipTime": 1.976,
+      "expectedClipTime": 1.976,
+      "playedS": 0.258,
+      "headingDot": 0.996,
+      "head": [
+        -15997.098204922931,
+        20629.15524977341,
+        -671.5343817389306
+      ],
+      "tail": [
+        -16003.534021059168,
+        20575.954567101806,
+        -698.3799989271164
+      ],
+      "cm": [
+        -16002.51,
+        20611.94,
+        -731.38
+      ],
+      "asset": "river-duck-femalepreen",
+      "playRate": 0.9842000007629395,
+      "replays": 1,
+      "camera": {
+        "eyeCm": [
+          -16176.748158589635,
+          20816.979176966972,
+          -599.38
+        ],
+        "yaw": -49.64278750418375,
+        "pitch": -20.200113146650718,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "shake",
+      "duck": 0,
+      "hour": 6.4467,
+      "key": 50,
+      "clip": "shake",
+      "rate": 1.0461,
+      "offBakedCm": 0.0,
+      "clipTime": 0.647,
+      "expectedClipTime": 0.647,
+      "playedS": 0.368,
+      "headingDot": 1.0,
+      "head": [
+        -18426.647310419296,
+        20509.40421096731,
+        -626.9287055981395
+      ],
+      "tail": [
+        -18435.150524927853,
+        20445.944133446614,
+        -654.866333883673
+      ],
+      "cm": [
+        -18433.62,
+        20481.98,
+        -692.0
+      ],
+      "asset": "river-duck-femaleshake",
+      "playRate": 1.0461000204086304,
+      "replays": 1
+    },
+    {
+      "scene": "sleep-0",
+      "duck": 0,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.305,
+      "expectedClipTime": 0.305,
+      "playedS": 0.305,
+      "headingDot": 0.945,
+      "head": [
+        -16028.935861423926,
+        20116.962432959677,
+        -528.3604693905509
+      ],
+      "tail": [
+        -16015.635065170629,
+        20152.24733248619,
+        -539.7429211187363
+      ],
+      "cm": [
+        -16016.59,
+        20116.26,
+        -570.38
+      ],
+      "asset": "river-duck-femalesleep",
+      "playRate": 1.0,
+      "replays": 1,
+      "camera": {
+        "eyeCm": [
+          -15841.958515801054,
+          19911.55571395187,
+          -438.38
+        ],
+        "yaw": 130.4672124958168,
+        "pitch": -20.20011314665075,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "sleep-3",
+      "duck": 3,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.513,
+      "expectedClipTime": 0.513,
+      "playedS": 0.513,
+      "headingDot": 0.945,
+      "head": [
+        -16083.640170310538,
+        20109.209959452128,
+        -528.3615301911033
+      ],
+      "tail": [
+        -16077.295852762714,
+        20146.380982446124,
+        -539.7439819192887
+      ],
+      "cm": [
+        -16094.65,
+        20114.84,
+        -570.46
+      ],
+      "asset": "river-duck-malesleep",
+      "playRate": 1.0,
+      "replays": 1
+    },
+    {
+      "scene": "sleep-2",
+      "duck": 2,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.397,
+      "expectedClipTime": 0.397,
+      "playedS": 0.397,
+      "headingDot": 0.945,
+      "head": [
+        -20816.51184184394,
+        21219.630088519552,
+        -532.7156207005179
+      ],
+      "tail": [
+        -20808.94505311856,
+        21182.68852623595,
+        -544.0980724287033
+      ],
+      "cm": [
+        -20827.33,
+        21213.64,
+        -574.77
+      ],
+      "asset": "river-duck-femalesleep",
+      "playRate": 1.0,
+      "replays": 1
+    },
+    {
+      "scene": "sleep-1",
+      "duck": 1,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.473,
+      "expectedClipTime": 0.473,
+      "playedS": 0.473,
+      "headingDot": 0.945,
+      "head": [
+        -20917.18233544368,
+        21241.013990821426,
+        -532.766866466204
+      ],
+      "tail": [
+        -20888.49820443309,
+        21216.536328683567,
+        -544.1493181943894
+      ],
+      "cm": [
+        -20906.71,
+        21247.59,
+        -574.85
+      ],
+      "asset": "river-duck-malesleep",
+      "playRate": 1.0,
+      "replays": 1
+    },
+    {
+      "scene": "no-wake",
+      "duck": 0,
+      "strength": 0,
+      "visible": false
+    },
+    {
+      "scene": "before-takeoff",
+      "duck": 0,
+      "hour": 6.484,
+      "key": 166,
+      "clip": "swim",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.092,
+      "expectedClipTime": 0.092,
+      "playedS": 0.292,
+      "headingDot": 1.0,
+      "head": [
+        -16848.587973235746,
+        20779.19874949439,
+        -671.1427985674143
+      ],
+      "tail": [
+        -16784.613627925388,
+        20777.386750466972,
+        -699.1427986866236
+      ],
+      "cm": [
+        -16820.599197721032,
+        20778.405999935716,
+        -732.1427999979257
+      ],
+      "asset": "river-duck-femaleswim",
+      "playRate": 1.0,
+      "replays": 1
+    },
+    {
+      "scene": "takeoff",
+      "duck": 0,
+      "bodyAboveFeetCm": 104.0,
+      "camera": {
+        "eyeCm": [
+          -17025.61526105969,
+          20604.140645452615,
+          -600.1427999979257
+        ],
+        "yaw": 40.3648124958171,
+        "pitch": -20.20011314665055,
+        "horizontalFov": 50
+      },
+      "resumed": "swim"
+    }
+  ]
+}
