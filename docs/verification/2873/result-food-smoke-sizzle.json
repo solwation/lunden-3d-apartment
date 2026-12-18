@@ -1,0 +1,619 @@
+{
+ "source": "132c0a36fe73eaeee1c5a9afdfb1fed0eb4e08cc",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the chicken task is chosen for today (#2888)",
+   "ok": true
+  },
+  {
+   "check": "the courtyard grill found its kettle and is out",
+   "ok": true,
+   "kettle": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.gard-grill-kettle__1' (0x0000015EC84F6400) Class 'Actor'>",
+   "lid": "gard-grill-kettle__3"
+  },
+  {
+   "check": "the courtyard grill's fire follows its kettle",
+   "ok": true
+  },
+  {
+   "check": "the patio grill found its kettle and is out",
+   "ok": true,
+   "kettle": "<Object '/Game/Lunden/Generated/l1007-uteplats/UEDPIE_0_Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_weberkettle_l0_x278_z1596__3' (0x000001627F2F1400) Class 'Actor'>",
+   "lid": "furn_weberkettle_l0_x278_z1596__2"
+  },
+  {
+   "check": "the patio grill's fire follows its kettle",
+   "ok": true
+  },
+  {
+   "check": "E lights the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the lit courtyard grill burns: flames, glowing coals, its light and the lid swung open",
+   "ok": true,
+   "k": 1.0,
+   "flames": 16,
+   "lid": [
+    108.8619842529297,
+    8.215982567935052e-31,
+    1.1489087650330108e-30
+   ],
+   "intensity": 9.072774887084961,
+   "burn": 297.5537327826023
+  },
+  {
+   "check": "its smoke and sparks rise (#2873)",
+   "ok": true,
+   "smoke": "<Object '/Game/Lunden/Generated/Outdoor/GrillEffects/SM_LundenGrillSmoke.SM_LundenGrillSmoke' (0x00000161769BF000) Class 'StaticMesh'>",
+   "sparks": "<Object '/Game/Lunden/Generated/Outdoor/GrillEffects/SM_LundenGrillSparks.SM_LundenGrillSparks' (0x0000016176CB0000) Class 'StaticMesh'>"
+  },
+  {
+   "check": "it whoomps, roars and crackles (#2873)",
+   "ok": true,
+   "ignites": 1,
+   "crackles": 7,
+   "roar": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.BP_LundenGrill_C_0.AudioComponent_0' (0x0000016095B25400) Class 'AudioComponent'>"
+  },
+  {
+   "check": "E puts out the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "put out, the lid clacks and the roar fades away (#2873)",
+   "ok": true,
+   "clacks": 1,
+   "roar": "None"
+  },
+  {
+   "check": "put out, its fire fades at the web rate",
+   "ok": true,
+   "startK": 0.8042610511183739,
+   "elapsed": 0.5085311979055405,
+   "k": 0.5499954521656036,
+   "expected": 0.5499954521656036,
+   "burn": 0.0
+  },
+  {
+   "check": "and is gone, the lid shut",
+   "ok": true,
+   "k": 0.0,
+   "lid": 0.0
+  },
+  {
+   "check": "with the smoke and sparks, and no more crackles (#2873)",
+   "ok": true,
+   "crackles": 13,
+   "was": 13
+  },
+  {
+   "check": "E lights the patio grill",
+   "ok": true,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "the patio kettle burns for GRILL.burnSeconds",
+   "ok": true,
+   "burn": 299.5347961932421
+  },
+  {
+   "check": "the lit patio kettle has flames, coals, light and its lid open",
+   "ok": true,
+   "k": 1.0,
+   "lid": 108.8619842529296
+  },
+  {
+   "check": "with its burn time spent it goes out by itself",
+   "ok": true,
+   "burn": 0.0
+  },
+  {
+   "check": "a caught fish is in the hand (#2873)",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_3' (0x0000015EC81E1900) Class 'StaticMeshActor'>"
+  },
+  {
+   "check": "E on the cold courtyard grill lays the fish across its grate: 'T\u00e4nd grillen s\u00e5 grillas fisken' (#2873)",
+   "ok": true,
+   "grill": 1,
+   "off": 2.5999999999999943,
+   "notice": "T\u00e4nd grillen s\u00e5 grillas fisken",
+   "parent": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.BP_LundenGrill_C_0' (0x0000016272FC7E00) Class 'BP_LundenGrill_C'>",
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "on the cold grill it does not cook, its lid stays open (#2873)",
+   "ok": true,
+   "cook": 0.0,
+   "lid": 1.0
+  },
+  {
+   "check": "lit, it cooks at the grill's rate (#2873)",
+   "ok": true,
+   "rate": 1.0,
+   "want": 1.0
+  },
+  {
+   "check": "and sizzles once it has cooked a second (CaughtFish.cookTick, #2873)",
+   "ok": true,
+   "sizzles": 1
+  },
+  {
+   "check": "and grills until cooked (#2873)",
+   "ok": true,
+   "cook": 16.80690212547779,
+   "done": 16.0
+  },
+  {
+   "check": "the grill out, the fish's sizzle stops (#2873)",
+   "ok": true,
+   "sizzles": 0
+  },
+  {
+   "check": "the oven found both grills",
+   "ok": true,
+   "grills": 2
+  },
+  {
+   "check": "the chicken is taken from the fridge",
+   "ok": true,
+   "hit": {
+    "target": [
+     374.6299982070923,
+     516.080004119873,
+     91.30000042915344
+    ],
+    "handHit": "col_l0_x450_z553_y150"
+   },
+   "open": true
+  },
+  {
+   "check": "with the fish on the courtyard grate the chicken waits: 'Ta av fisken f\u00f6rst \u2013 \u2026' (#2873)",
+   "ok": true,
+   "refusal": "Ta av fisken f\u00f6rst \u2013 kycklingen beh\u00f6ver hela grillen",
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the chicken is put away (#2873)",
+   "ok": true
+  },
+  {
+   "check": "E with an empty hand takes the fish off the grate (#2873)",
+   "ok": true,
+   "grill": 0,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     70.6
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "and the chicken is back in the hand",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_fridge_chicken' (0x000001602C5FB900) Class 'Actor'>"
+  },
+  {
+   "check": "on the cold patio kettle it is refused: 'T\u00e4nd grillen f\u00f6rst.'",
+   "ok": true,
+   "refusal": "T\u00e4nd grillen f\u00f6rst.",
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "and the refusal shows on the badge line (#2874)",
+   "ok": true,
+   "said": [
+    "Ta av fisken f\u00f6rst \u2013 kycklingen beh\u00f6ver hela grillen",
+    "T\u00e4nd grillen f\u00f6rst."
+   ]
+  },
+  {
+   "check": "E on the burning patio kettle lays the chicken on its grate",
+   "ok": true,
+   "grill": 2,
+   "off": 0.0,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   },
+   "refusal": "",
+   "held": "None",
+   "parent": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.BP_LundenGrill_C_1' (0x0000016272FC8500) Class 'BP_LundenGrill_C'>"
+  },
+  {
+   "check": "it cooks while the kettle burns",
+   "ok": true,
+   "cook": 2.3956907019019127,
+   "start": 0.37054619938135147
+  },
+  {
+   "check": "raw, it neither smokes nor sizzles (#2873)",
+   "ok": true,
+   "smoke": 0.0,
+   "sizzles": 0
+  },
+  {
+   "check": "and turns golden",
+   "ok": true,
+   "raw": [
+    0.7231,
+    0.4564,
+    0.2747
+   ],
+   "golden": [
+    0.2559,
+    0.0648,
+    0.011
+   ]
+  },
+  {
+   "check": "golden on the burning grate it smokes, the smoke over the bird (#2873)",
+   "ok": true,
+   "smoke": 60.0,
+   "visible": true,
+   "lift": "<Struct 'Vector' (0x00000160AF9B7B70) {x: 0.000000, y: 0.000000, z: 12.000000}>"
+  },
+  {
+   "check": "and sizzles about every 0.6-0.9 s (#2873)",
+   "ok": true,
+   "sizzles": 2
+  },
+  {
+   "check": "the kettle out, it stops cooking",
+   "ok": true,
+   "cook": 13.513896391540765
+  },
+  {
+   "check": "and sizzling; its smoke lingers on, the clock running down (#2873)",
+   "ok": true,
+   "sizzles": 0,
+   "ran": 1.0213871076703072
+  },
+  {
+   "check": "E with an empty hand takes it off the grate",
+   "ok": true,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     76.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "lit grill, raw bird placed and taken golden: the chicken task is done with a pling (#2888)",
+   "ok": true,
+   "record": {
+    "goals": [
+     "grillChicken.fire",
+     "grillChicken.place",
+     "grillChicken.golden"
+    ],
+    "done": [
+     "grillChicken"
+    ]
+   },
+   "plings": 1
+  },
+  {
+   "check": "a new day chooses the chicken task again (#3157)",
+   "ok": true
+  },
+  {
+   "check": "the chicken's home in the fridge is known (#3157)",
+   "ok": true,
+   "home": "<Struct 'Vector' (0x0000015EC835BC28) {x: 374.629998, y: 514.680004, z: 83.300000}>"
+  },
+  {
+   "check": "the golden bird is still in the hand",
+   "ok": true
+  },
+  {
+   "check": "the golden bird laid on the burning kettle: the task starts over and a new raw bird lies at home (#3157)",
+   "ok": true,
+   "record": {
+    "goals": [],
+    "done": []
+   },
+   "cook": 0.0,
+   "grill": 0,
+   "renewals": 1,
+   "say": "Kycklingen blev inte gyllene. Du f\u00e5r en ny r\u00e5 kyckling att f\u00f6rs\u00f6ka med.",
+   "off": 0.0,
+   "held": "None",
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "and it is raw again",
+   "ok": true,
+   "skin": [
+    0.7231,
+    0.4564,
+    0.2747
+   ],
+   "raw": [
+    0.7231,
+    0.4564,
+    0.2747
+   ]
+  },
+  {
+   "check": "the new raw bird is taken from the fridge (#3157)",
+   "ok": true,
+   "hit": {
+    "target": [
+     374.6299982070923,
+     516.080004119873,
+     91.30000042915344
+    ],
+    "handHit": "col_l0_x450_z553_y150"
+   }
+  },
+  {
+   "check": "laid raw on the burning kettle it is the task's placed bird (#3157)",
+   "ok": true,
+   "record": {
+    "goals": [
+     "grillChicken.fire",
+     "grillChicken.place"
+    ],
+    "done": []
+   }
+  },
+  {
+   "check": "the placed bird burnt on the grate: the task starts over and a new raw bird lies at home (#3157)",
+   "ok": true,
+   "record": {
+    "goals": [],
+    "done": []
+   },
+   "cook": 0.0,
+   "grill": 0,
+   "renewals": 2,
+   "say": "Kycklingen blev inte gyllene. Du f\u00e5r en ny r\u00e5 kyckling att f\u00f6rs\u00f6ka med.",
+   "off": 0.0,
+   "held": "None",
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "and the new raw bird can be taken again (#3157)",
+   "ok": true,
+   "hit": {
+    "target": [
+     374.6299982070923,
+     516.080004119873,
+     91.30000042915344
+    ],
+    "handHit": "col_l0_x450_z553_y150"
+   }
+  },
+  {
+   "check": "the chicken lies on the burning courtyard grill",
+   "ok": true,
+   "grill": 1,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "the fish is taken out of its place (#2873)",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_3' (0x0000015EC81E1900) Class 'StaticMeshActor'>"
+  },
+  {
+   "check": "with the chicken on the courtyard grate the fish is refused: 'Kycklingen tar hela grillen' (#2873)",
+   "ok": true,
+   "notice": "Kycklingen tar hela grillen",
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "it lies on the patio kettle's grate (#2873)",
+   "ok": true,
+   "grill": 2,
+   "hit": {
+    "grill": "patio",
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "the patio kettle is not saved (as on the web)",
+   "ok": true
+  },
+  {
+   "check": "the courtyard grill's burn time was written to the profile",
+   "ok": true,
+   "saved": 294.0,
+   "left": 294.56075581908226
+  },
+  {
+   "check": "and the chicken's kettle",
+   "ok": true,
+   "saved": 1.0
+  },
+  {
+   "check": "and the fish's kettle (#2873)",
+   "ok": true,
+   "saved": 2.0
+  },
+  {
+   "check": "after a restart the courtyard grill burns on with the time that was left",
+   "ok": true,
+   "burn": 292.3140492886305,
+   "saved": 294.0
+  },
+  {
+   "check": "and the chicken lies on its grate again",
+   "ok": true,
+   "grill": 1,
+   "off": 0.0
+  },
+  {
+   "check": "and the fish lies on the patio kettle again (#2873)",
+   "ok": true,
+   "grill": 2,
+   "off": 2.600000000000364,
+   "parent": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.BP_LundenGrill_C_1' (0x0000016282EB0E00) Class 'BP_LundenGrill_C'>",
+   "patio": "<Object '/Game/Lunden/Generated/Outdoor/UEDPIE_0_Level_grills.Level_grills:PersistentLevel.BP_LundenGrill_C_1' (0x0000016282EB0E00) Class 'BP_LundenGrill_C'>",
+   "cook": 17.934770613908768,
+   "was": 17.934770613908768,
+   "has": true
+  },
+  {
+   "check": "E puts out the courtyard grill",
+   "ok": true,
+   "hit": {
+    "grill": "courtyard",
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  }
+ ],
+ "lastAim": {
+  "grill": "courtyard",
+  "target": [
+   -2085.0,
+   2027.0,
+   32.5
+  ],
+  "handHit": "Grill courtyard E box"
+ },
+ "pictures": {
+  "courtyard-grill-lit.png": [
+   1014,
+   550
+  ],
+  "courtyard-grill-smoke-day.png": [
+   1014,
+   550
+  ],
+  "patio-kettle-lit.png": [
+   1014,
+   550
+  ],
+  "fish-raw-on-courtyard-grate.png": [
+   1014,
+   550
+  ],
+  "fish-on-courtyard-grill.png": [
+   1014,
+   550
+  ],
+  "fish-grilled-on-courtyard-grate.png": [
+   1014,
+   550
+  ],
+  "chicken-smoke-on-patio-kettle-day.png": [
+   1014,
+   550
+  ],
+  "chicken-on-patio-kettle.png": [
+   1014,
+   550
+  ],
+  "chicken-on-courtyard-grill.png": [
+   1014,
+   550
+  ]
+ },
+ "ok": true
+}

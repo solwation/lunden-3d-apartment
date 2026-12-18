@@ -39,3 +39,23 @@ tar hela grillen") and stays on the patio kettle across a restart. Not run: `tes
 | [courtyard-grill-smoke-day.png](courtyard-grill-smoke-day.png) | The same in daylight, the smoke drifting up. |
 | [fish-raw-on-courtyard-grate.png](fish-raw-on-courtyard-grate.png) | A caught fish raw on the cold grate. |
 | [fish-grilled-on-courtyard-grate.png](fish-grilled-on-courtyard-grate.png) | The same fish grilled. |
+
+## Food smoke and sizzle, regression of the fish slice (worker D, 2026-12-18)
+
+Full `sync-import.ps1` on the CI export `unreal-export-acf63a3ef8ad8d45` (132c0a36) at main 23daf2671: it ran through
+(`LUNDEN_SYNC_IMPORT_OK`, no stop at the interaction listener, #3185). Regression of bdff1d5a3 before this change:
+`test_oven` and `test_river_catch` Success. Then `grill_food_effects.py` with `build_river_fishing.py`, `build_oven.py` and
+`build_sausages.py`; `--check` OK for river_fishing, oven, sausages, grill and hand. PIE with `-WithRhi -WithSound`:
+
+- `test_grill` Success, 64 checks ([result-food-smoke-sizzle.json](result-food-smoke-sizzle.json)). The caught fish sizzles
+  once it has cooked a second, and the sizzle stops with the fire. The raw chicken neither smokes nor sizzles. Golden on
+  the burning grate it smokes: the clock is at `CHICKEN.smokeSeconds` (60) and the smoke sits 12 cm over the bird. It
+  sizzles 2 times in 1.6 s. With the kettle out the sizzle stops and the smoke lingers, its clock running down.
+- `test_sausages` Success, 30 checks ([result-sausages-sizzle.json](result-sausages-sizzle.json)): a sausage on the
+  burning grate sizzles 3 times in 2 s (every 0.9 s), and the sizzle stops when the kettle goes out.
+- `test_oven` Success (first run failed at "a fish finger is taken from the freezer" with no refusal: a lost E press; the
+  rerun passed, and it passed before the change) and `test_river_catch` Success (the fish in the pan, now also sizzling).
+
+| Image | What it shows |
+|---|---|
+| [chicken-smoke-on-patio-kettle-day.png](chicken-smoke-on-patio-kettle-day.png) | The golden chicken on the burning patio kettle in daylight, its own smoke rising from the bird against the lid. |
