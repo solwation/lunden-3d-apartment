@@ -15,6 +15,7 @@ the same duvets rumpled by the web's `preview(1)`, in Unreal world centimetres. 
     TryMake(Index) -> Used: BPC_LundenRest.Use calls it with the picked spot before lying down: a rumpled unit's spot
       with an empty hand starts the web's makeBed (BED_CARE.seconds); Finish() makes it, saves it and completes the
       daily task goal makeBed.bed on the controller's BPC_LundenTasks (src/tasks.js bedMade).
+    CleanUp(Everything): #2837, the larger chat cleaning code: every rumpled unit made but the one lain in, saved.
     The shared part (src/lifeshare.js `beds`, the web's x.beds list of rumpled ids): the launcher's SharedRoom writes the
       room's word as `bed welcomes rev has [id ...]` and sends `shared\\tlx\\tbeds\\t<ids>`; as on the web the room's word
       replaces ours at a welcome and is saved, a room without a word is told ours, each later change of ours is told
@@ -60,7 +61,8 @@ STRINGS = pp.array(pp.STRING)
 MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 FUNCTIONS = ("FindNodes", "MakeParts", "Apply", "Restore", "StoreProfile", "Rumple", "Watch", "TryMake", "Finish",
-             "WireIds", "Signature", "LoadShared", "SetManual", "Tell", "StepShared", "OfflineShared", "SyncShared")
+             "WireIds", "Signature", "LoadShared", "SetManual", "Tell", "StepShared", "OfflineShared", "SyncShared",
+             "CleanUp")
 ASSETS = u.EditorAssetLibrary
 
 
@@ -369,6 +371,26 @@ def install_shared(bp):
     g.fork(offline, 600).run(ME + "OfflineShared")
 
 
+def install_clean(bp):
+    """#2837: CleanUp(Everything): the larger chat cleaning code's beds (src/cheatclean.js cleanEverything: every unmade
+    unit made, not the one lain in, no task credit); the smaller code leaves the beds. Saved; SyncShared tells the room."""
+    g, p = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(g.op("BooleanAND", A=g.get("Ready"), B=p["Everything"]))
+    rest = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"),
+                                       ComponentClass=pp.class_path(REST)), REST)
+    spot = g.get("Spot", pp.class_path(REST), rest)
+    last = g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("SpotUnit")), B=1)
+    inside = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=spot, B=0), B=g.op("LessEqual_IntInt", A=spot, B=last))
+    lying = local_value(g, "Lying", pp.INT, g.op("SelectInt", A=g.item(g.get("SpotUnit"), g.op("Clamp", Value=spot, Min=0, Max=last)),
+                                                 B=-1, bPickA=inside))
+    ident, j, done = g.loop(g.get("UnitIds"))
+    g.branch(g.op("NotEqual_IntInt", A=j, B=lying))
+    g.run(A + "Array_RemoveItem", TargetArray=g.get("Rumpled"), Item=ident)
+    g = g.fork(done, 500)
+    g.run(ME + "Apply")
+    g.run(ME + "StoreProfile")
+
+
 def build(spec, spot_unit):
     for path in (REST, HAND, TASKS, ROOM, DATA.split(".")[0]):
         if not ASSETS.does_asset_exist(path):
@@ -388,6 +410,7 @@ def build(spec, spot_unit):
     install_state(bp)
     install_make(bp)
     install_shared(bp)
+    install_clean(bp)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Restore", Time=.25, bLooping=True)

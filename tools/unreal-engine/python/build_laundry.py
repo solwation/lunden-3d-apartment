@@ -24,6 +24,7 @@ BP_LundenLaundry actor that owns the rules of src/laundryprogramme.js and src/la
       so everything starts over as the web's reset. Where the garments lie is the hand's save (store slots, HomeTransforms).
   Looks   a dirty garment shows its dirt spot, a wet one its colour times interaction.laundry.wet, a folded one the stack
       instead of the crumpled body; each panel shows the web's label (no ▶: the sign font has no such glyph).
+CleanUp(Everything) (#2837): the larger chat cleaning code's laundry: the machines idle, every garment clean, dry and folded.
 Deviations: no sounds (sfx.dishwasher / fan / pling) (refusals show on the badge line, #2874), the wardrobe shelf is reachable without sliding its door aside first, and the panel text stays white (the web
 colours "Paus" orange and "Klart" green). Build after build_save.py and before build_hand.py.
 """
@@ -84,7 +85,7 @@ VARIABLES = {
 }
 FUNCTIONS = ("FindFixtures", "Powered", "DoorOpen", "Busy", "Bit", "Inside", "Scan", "StartReason", "Refuse", "Key",
              "Commit", "ApplyLooks", "Restore", "Start", "Finish", "Display", "TickMachine", "TickLaundry", "GarmentIndex",
-             "Fold", "UseLaundry")
+             "Fold", "UseLaundry", "CleanUp")
 
 
 def join(g, *pins):
@@ -464,6 +465,25 @@ def use(bp, me):
     n.ret(Used=False)
 
 
+def clean_up(bp, me):
+    """#2837: CleanUp(Everything): the larger cleaning code's laundry (src/cheatclean.js cleanEverything: laundry.cancel,
+    every garment clean, dry and folded); the smaller code leaves the laundry. The web also moves the garments onto a free
+    wardrobe shelf: not here yet, they are folded where they lie. Saved."""
+    g, p = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(both(g, g.get("Ready"), p["Everything"]))
+    _, m, done = g.loop(g.get("MachineKeys"))
+    put(g, "Phase", m, 0)
+    put(g, "Left", m, 0.0)
+    put(g, "Ids", m, 0)
+    g.run(me + ":Display", M=m)
+    g = g.fork(done, 300)
+    _, i, done = g.loop(g.get("GarmentTags"))
+    put(g, "State", i, CLEAN | FOLDED)
+    g = g.fork(done, 600)
+    g.run(me + ":ApplyLooks")
+    g.run(me + ":Commit")
+
+
 def screen_material(signature):
     """The panel's dark face (the web fills its canvas #263238 before the label): unlit."""
     path = f"{FOLDER}/M_LundenLaundryScreen"
@@ -524,6 +544,7 @@ def build_blueprint():
     saving(bp, me)
     programme(bp, me)
     use(bp, me)
+    clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Restore", Time=.25, bLooping=True)

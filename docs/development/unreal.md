@@ -1290,8 +1290,7 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   `shared\tlx\tbeds\t<ids>` as `{t:'lx', k:'beds', d}`, with the same rules as watering (the room's word replaces
   ours at a welcome and is saved, ids without a Windows unit are kept). *Not ported (deviations):* the timed preview
   (the duvet changes at the end of the 1.4 s, not gradually), the action's touch menu and its "Lägg ifrån dig det du
-  håller" / "Res dig först" texts (a full hand or a rest simply lies down or stands up), the `städa` cheat's bed
-  making, and the bunks' and daybed's linen choices on the overlay (it copies whatever material the node has). Build
+  håller" / "Res dig först" texts (a full hand or a rest simply lies down or stands up), and the bunks' and daybed's linen choices on the overlay (it copies whatever material the node has). Build
   after `build_tasks.py`, `build_hand.py`, `build_network_shared.py` and `build_save.py`, then `build_player.py` (the
   `BedCare` row and the `TryMake` call in `BPC_LundenRest`). Checks: `build_bedcare.py --check`, `tests/test_bedcare.py`
   (PIE: real E rest and making, overlays, the task goal, a restart, injected `bed` rows) and `dotnet test
@@ -2628,7 +2627,7 @@ The web's `src/hallcare.js` (HallCare, `HALL_CARE` in `src/config.js`) for the a
   selection (`TasksManager.available`, the record's `HallTidy`).
 - **Deviations.** The wardrobe rod has no front of its own here: a shut sliding door hides it from the view trace, so
   the slot is only aimed at once the door is pushed aside (the web refuses with "Öppna garderobsdörren framför kroken
-  först"). No shared state with other players (the web keeps the hall in the private home) and no `städa` cheat.
+  först"). No shared state with other players (the web keeps the hall in the private home); the larger chat cleaning code does not tidy it yet (#2837).
   `tests/test_hallcare.py` covers hidden → read → E onto the hook and the rack → the task done → restart.
 
 ## Laundry: basket, washer, dryer, fold and wardrobe (#2891)
@@ -4628,6 +4627,18 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   (lowercase, until the game restarts; nothing is sent or stored), `ReadRoomEvent` drops a muted player's line and figure
   talk (`IsMuted`), and `ShownTyping` leaves them out of "skriver…".
   `test_network_shared` writes such lines in PIE, including a muted and an unmuted player's line; `RoomClockTests` and the local Worker test check the request and its answer.
+  The two cleaning codes (`src/cheatclean.js`) run `CleanHome(Everything)`, which calls `CleanUp(Everything)` on each
+  system in `shared_commands.py` `CLEANERS`; each system's own builder decides what it cleans and saves it. The smaller
+  code: `BP_LundenMess` (every spot, the dust clock and the dishcloth's wipes), `BPC_LundenDishes` (every thing clean),
+  `BP_LundenHob` (the pan clean), `BP_LundenWaste` (the bins empty with their bags, the tied bags gone; a bag in the hand
+  goes home first), `BP_LundenDrinks` (a glass that is not full emptied, the empty carton thrown away). The larger code
+  also: `BP_LundenLaundry` (the machines idle, every garment clean, dry and folded) and `BPC_LundenBedCare` (every bed
+  made but the one lain in). A shared Blueprint interface was the plan, but the editor's Python cannot make a Blueprint
+  implement one and the project has no C++ module, so the casts sit in that one list. *Not ported (deviations):* the
+  cups (no dirt in Unreal), the hall's jacket and shoes, the garments onto a free wardrobe shelf and the washed things
+  sent home (each needs the hand to move things), so the larger code's answer leaves out the hall; the web's spills,
+  broken glass and toilet paper have no Unreal counterpart. `test_cleanup` makes mess in every system in PIE on
+  `L_Lunden` and runs both codes through `RunLine`.
 - **The player menu** (`shared_social.py` on `BPC_LundenSharedRoom`, `WBP_LundenPlayerChoices`). While the view rests on
   another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
   crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,

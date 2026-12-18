@@ -27,6 +27,7 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  tap turned on, the wash). FillWater refuses milk in the glass ("Häll ut mjölken först"), the carton
                  refuses a glass of water ("Häll ut vattnet först"); a sip of water only makes the glass used. While a
                  glass holds water its levels wear M_LundenGlassWater (DRINKS.water) instead of the milk's material.
+  CleanUp(Everything) #2837, the chat's cleaning codes: a glass that is not full emptied, the empty carton thrown away.
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
 null), l1007.drinks.away (1 while thrown away; missing = 0), l1007.drinks.<glass id> (ml in the glass; missing = empty) and
 l1007.drinks.<glass id>.water (1 while that is tap water; missing = milk). Återställ hemmet clears KitchenValues: a full carton and
@@ -139,7 +140,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "SipWater": pp.BOOL, "WaterText": pp.STRING, "MilkText": pp.STRING, "WaterMaterial": MATERIAL,
              "LevelMilk": pp.array(MATERIAL)}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
-             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill") + motion.FUNCTIONS
+             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
 TAGS = "/Script/Engine.ActorComponent"
@@ -538,6 +539,40 @@ def build_functions(bp, me):
         fallback.ret(Used=False)
 
 
+def clean_up(bp, me):
+    """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome): a glass that is not full is
+    emptied (a full one keeps its drink; the glasses' cleanliness is BPC_LundenDishes'), and the empty carton is thrown
+    away as Milk.discard (a carton in the hand goes home first; away until the fridge is opened again). Saved."""
+    g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(g.get("Loaded"))
+    _, k, done = g.loop(g.get("GlassMl"))
+    g.branch(g.op("Less_DoubleDouble", A=g.item(g.get("GlassMl"), k), B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.001)))
+    put(g, "GlassMl", k, 0.0)
+    put(g, "GlassWater", k, False)
+    g.run(me + "ShowKind", Index=k)
+    g = g.fork(done, 400)
+    g.run(me + "SaveDrinks")
+    g.run(me + "UpdateDrinks")
+    g.branch(both(g, valid(g, g.get("Carton")), g.op("LessEqual_DoubleDouble", A=g.get("MilkMl"), B=0.5),
+                  g.op("Not_PreBool", A=g.get("Away"))))
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    no_hand = g.branch(valid(g, hand))
+    typed = pp.cast_component(g, hand, HAND.rsplit(".", 1)[0])
+    other = g.branch(g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=g.get("Carton")))
+    held = g.get("Held", HAND, typed)
+    g.run(HAND + ":Release", typed, Location=g.item(g.get("HomeLocation", HAND, typed), held),
+          Rotation=g.item(g.get("HomeRotation", HAND, typed), held), Returned=True)
+    g = merge(g, [g.exec, other, no_hand], 800)
+    g.run(A + "Array_RemoveItem", TargetArray=g.get("ComponentTags", TAGS, g.pure("Actor:K2_GetRootComponent", target=g.get("Carton"))),
+          Item=PACKAGE)
+    g.set("Away", True)
+    g.set("MilkMl", g.get("MilkFull"))
+    g.set("FridgeWas", pp.out(g.run(me + "FridgeOpen"), "Open"))
+    g.set("Discards", g.op("Add_IntInt", A=g.get("Discards"), B=1))
+    g.run(me + "ShowCarton")
+    g.run(me + "SaveDrinks")
+
+
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
@@ -568,6 +603,7 @@ def build_blueprint():
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_functions(bp, me)
+    clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)

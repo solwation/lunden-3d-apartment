@@ -8,7 +8,7 @@ gives it one BP_LundenHob actor that owns the rules (src/hob.js, src/pan.js, src
 src/dishes.js wash, src/keep.js on.hob). The hand (build_hand.py) calls UseHob before its own uses, RefreshMovedHob when
 it takes or lets go of a thing and EatHeld when E finds no place for the held thing. The pan is a stored thing whose only
 slot rides in its drawer (hand_stores.py), so E puts it back into the open drawer and it slides with the drawer.
-Build before build_hand.py.
+CleanUp(Everything) (#2837) is the chat's cleaning codes' part: the pan clean. Build before build_hand.py.
 """
 
 import hashlib
@@ -119,7 +119,8 @@ VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name
              "CartonEggOf": pp.array(pp.INT), "CartonLid": ACTOR, "LidClosed": pp.ROT, "LidOpenDeg": pp.REAL}
 FUNCTIONS = ("Say", "FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob", "TickFridges",
-             "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound", "PlateTop", "SoilPlate", "RefreshEggPlate")
+             "HandHome", "BiteEgg", "CrackEgg", "TickAction", "TickSound", "PlateTop", "SoilPlate", "RefreshEggPlate",
+             "CleanUp")
 
 
 def key(name):
@@ -832,6 +833,15 @@ def save_functions(bp, me):
     g.run(me + ":SaveHob")
 
 
+def clean_up(bp, me):
+    """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome: pan.wash): the pan clean
+    (its smear goes with UpdateHob), saved. The web also puts a pan without food back home: not here yet."""
+    g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(g.get("HobLoaded"))
+    g.set("Dirty", False)
+    g.run(me + ":SaveHob")
+
+
 def build_blueprint(spec):
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
@@ -871,6 +881,7 @@ def build_blueprint(spec):
     refresh(bp, me)
     use(bp, me, u.load_class(None, DOOR))
     eat(bp, me)
+    clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":FindFixtures")

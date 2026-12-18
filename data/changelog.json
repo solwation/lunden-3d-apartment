@@ -1,4 +1,5 @@
 [
+  {"id": 2048, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet städar chattens städkommandon smulor, disk, sopor, tvätt och sängar.", "issues": [2837]},
   {"id": 2047, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet syns fjärilarna som utekatterna jagar på sommaren.", "issues": [2926]},
   {"id": 2046, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet tänds lampan i mikron när luckan öppnas eller den kör, och luckan glöder medan maten värms.", "issues": [2934]},
   {"id": 2045, "date": "2026-12-18", "text": "På L-husets båda kortsidor går teglet nu ända upp till taket. Långsidorna har kvar sin ljusa puts.", "issues": [3177]},

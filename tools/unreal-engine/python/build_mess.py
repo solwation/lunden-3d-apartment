@@ -24,6 +24,9 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
                  clean cloth wipes there (Cloth.wipe: Wipes + 1, TakeAt within the cloth's radius, Wiped, WipeCount) and a
                  wipe on a kitchen worktop (main.js life.worktopAt) completes resetKitchen.wipe; a dirty cloth (MaxWipes)
                  wipes nothing until rinsed.
+  CleanUp(Everything)
+                 #2837: the chat's cleaning codes (src/cheatclean.js): every spot gone, the dust clock and the cloth's
+                 wipes back to 0, saved. shared_commands.py calls it.
   Tick           dust every dust.every s of play; while running and held, the head (the vacuum's transform x HeadLocal)
                  sucks up spots, raises Vacuumed and completes snackClean.crumbs (src/tasks.js 'vacuumed').
   Sounds         #2900 (mess_audio.py): the run loop attached to the vacuum while Running, faded in and out; sfx.vacuumSlurp
@@ -81,7 +84,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
              "RunPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Slurps": pp.INT,
              "Clicks": pp.INT}
-FUNCTIONS = ("VacuumSound", "Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup")
+FUNCTIONS = ("VacuumSound", "Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 
 
 def merge(g, pins, y):
@@ -399,6 +402,19 @@ def build_functions(bp, me):
     g.run(me + "Redraw")
 
 
+def clean_up(bp, me):
+    """#2837: CleanUp(Everything): the chat's two cleaning codes (src/cheatclean.js cleanHome: life.mess.clear, dustT 0,
+    cloth.wipes 0); both codes do the same here. Saved at once."""
+    g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(g.get("Loaded"))
+    for name in ARRAYS:
+        g.run(A + "Array_Clear", TargetArray=g.get(name))
+    g.set("DustT", 0.0)
+    g.set("Wipes", 0)
+    g.run(me + "Redraw")
+    g.run(me + "SaveMess")
+
+
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
@@ -428,6 +444,7 @@ def build_blueprint():
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_functions(bp, me)
+    clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)

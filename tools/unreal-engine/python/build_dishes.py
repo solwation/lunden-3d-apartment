@@ -25,6 +25,8 @@ Builds /Game/Lunden/Dishes/BPC_LundenDishes, a character component (player-exten
                  "Diska den först" for a used or dirty thing at an open cabinet or drawer of its own (stores with
                  `cleanOnly`, LIFE.rules.washFirst; asked before the hand's stores) and "Häll ut mjölken först" for a glass
                  with milk in it at the tap.
+  CleanUp(Everything)
+                 #2837: the chat's cleaning codes (src/cheatclean.js): every used or dirty thing clean and saved.
 Data: tools/unreal-engine/dishes-contract.json (src/dishes.js, LIFE.wash, ITEMS, the cleanOnly stores) and
 measurements.json (the carry items with a store type, the stores' slots, the taps by name).
 """
@@ -69,7 +71,7 @@ PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 STRINGS = pp.array(pp.STRING)
 FUNCTIONS = ("CountStat", "Key", "Find", "Refuse", "CollectLooks", "ApplyLooks", "Restore", "Commit", "Soil", "Unscrub", "Scrub", "Finish",
-             "TryUse")
+             "TryUse", "CleanUp")
 WASH_FIRST = "Diska den först"  # life.js store check (LIFE.rules.washFirst)
 MILK_FIRST = "Häll ut mjölken först"  # dishes.js wash check: `Häll ut ${the(drink)} först` (milk is the only drink here)
 SCRUB_TICK = 1 / 60  # s between the scrub's poses (the web poses it every frame)
@@ -428,6 +430,16 @@ def build_functions(bp):
     merge(g, [unready, other, missed, pp.out(cast, "CastFailed"), elsewhere], 2100).ret(Used=False)
 
 
+def clean_up(bp):
+    """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome): every used or dirty thing
+    clean, saved (Commit). The web also sends the things it just washed back home: not here yet."""
+    g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(g.get("Ready"))
+    level, i, _ = g.loop(g.get("Levels"))
+    g.branch(g.op("Greater_IntInt", A=level, B=0))
+    g.run(ME + "Commit", Index=i, Level=0)
+
+
 def build(spec):
     if SAVE_MAP not in {str(n) for n in pp.BP.list_member_variable_names(pp.ASSETS.load_asset(DATA.split(".")[0]))}:
         raise RuntimeError("The profile must provide KitchenValues first (build_save.py)")
@@ -450,6 +462,7 @@ def build(spec):
                       "ScrubStart": pp.REAL, "ScrubBase": pp.VEC, "ScrubTurn": pp.ROT, "JobItem": pp.INT, "JobActor": ACTOR,
                       "JobTap": pp.BP.get_object_reference_type(u.load_class(None, TAP)), "Washed": pp.INT})
     build_functions(bp)
+    clean_up(bp)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Restore", Time=.25, bLooping=True)

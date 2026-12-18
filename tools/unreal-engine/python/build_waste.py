@@ -19,6 +19,7 @@ Restavfall; a part index is bin * 3 + kind):
                  in it completes the task goal resetKitchen.rubbish (src/tasks.js, #2898).
   Sounds (#2898, waste_audio.py): sfx.rustle when a bag is tied or a new one goes in, sfx.lid at the drop-off.
   HideSpentBags() every frame: a bag with nothing in it is hidden and cannot be grabbed.
+  CleanUp(Everything) #2837: the chat's cleaning codes: the bins empty with their bags, the tied bags gone, saved.
 Save: the active player's KitchenValues keep l1007.waste.<sort>.amount / .nobag / .bag and .part.<kind> / .bagpart.<kind>
 (missing = 0: an empty bin with its bag, as the web's restock). Återställ hemmet clears KitchenValues. The hand's own save
 keeps the bag's place. Build before build_hand.py.
@@ -68,7 +69,7 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              "RustleSound": pp.BP.get_object_reference_type(u.SoundBase), "LidSound": pp.BP.get_object_reference_type(u.SoundBase),
              "Rustles": pp.INT, "Lids": pp.INT, "OutAmount": pp.REAL}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
-FUNCTIONS = ("RubbishGoal", "CountStat", "Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste")
+FUNCTIONS = ("RubbishGoal", "CountStat", "Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste", "CleanUp")
 
 
 def merge(g, pins, y):
@@ -316,6 +317,33 @@ def both(g, *conditions):
     return first
 
 
+def clean_up(bp, me):
+    """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome): every bin empty with a bag
+    in it, and the tied bags gone (a bag in the hand goes home first; HideSpentBags hides it). Saved."""
+    g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(g.get("Loaded"))
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    no_hand = g.branch(valid(g, hand))
+    typed = pp.cast_component(g, hand, HAND_PATH)
+    for k in range(len(SORTS)):
+        other = g.branch(g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=at(g, "Bags", k)))
+        held = g.get("Held", HAND, typed)
+        g.run(HAND + ":Release", typed, Location=g.item(g.get("HomeLocation", HAND, typed), held),
+              Rotation=g.item(g.get("HomeRotation", HAND, typed), held), Returned=True)
+        g = merge(g, [g.exec, other], 300 * (k + 1))
+    g = merge(g, [g.exec, no_hand], 1200)
+    for k in range(len(SORTS)):
+        put(g, "Amount", k, 0.0)
+        put(g, "NoBag", k, False)
+        put(g, "BagAmount", k, 0.0)
+        for j in range(len(SORTS)):
+            put(g, "Parts", k * 3 + j, 0.0)
+            put(g, "BagParts", k * 3 + j, 0.0)
+    g.run(me + "ShowBins")
+    g.run(me + "HideSpentBags")
+    g.run(me + "SaveWaste")
+
+
 def build_blueprint(spec):
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
@@ -345,6 +373,7 @@ def build_blueprint(spec):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_functions(bp, me, spec)
+    clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)

@@ -1,0 +1,156 @@
+"""#2837: the chat's two cleaning codes in PIE on L_Lunden, through BPC_LundenSharedRoom.RunLine as the chat field runs them.
+
+1. Mess made in every system that has a CleanUp: a crumb spot and a used dishcloth (BP_LundenMess), a dirty dish
+   (BPC_LundenDishes), the dirty pan (BP_LundenHob), rubbish in a bin and a tied bag (BP_LundenWaste), a half and a full
+   glass and an empty carton (BP_LundenDrinks), dirty laundry in a running washer (BP_LundenLaundry), a rumpled bed
+   (BPC_LundenBedCare).
+2. The smaller code: everything but the laundry and the beds is clean, the full glass keeps its milk; the answer is the
+   web's; the profile holds the cleaned values.
+3. The larger code: the laundry clean, dry and folded with the machines idle, every bed made.
+Logs LUNDEN_CLEANUP_TEST_OK.
+"""
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+import save_isolation
+
+UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+MAP = "/Game/Lunden/Maps/L_Lunden"
+SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+# shared_commands.py CLEAN and CLEANERS (not imported: it needs the build modules)
+CODES = {"clean": "Hemmet och uteplatsen städade.", "städa": "Allt städat: disk, tvätt, sängar och golven."}
+SMALL, LARGE = list(CODES)
+CLEANERS = (("/Game/Lunden/Kitchen/BP_LundenMess", False), ("/Game/Lunden/Kitchen/BP_LundenHob", False),
+            ("/Game/Lunden/Kitchen/BP_LundenWaste", False), ("/Game/Lunden/Kitchen/BP_LundenDrinks", False),
+            ("/Game/Lunden/Laundry/BP_LundenLaundry", False), ("/Game/Lunden/Dishes/BPC_LundenDishes", True),
+            ("/Game/Lunden/BedCare/BPC_LundenBedCare", True))
+CLEAN, FOLDED = 1, 4  # build_laundry.py State bits
+
+
+def cls(path):
+    return u.load_class(None, path + "." + path.rsplit("/", 1)[1] + "_C")
+
+
+def need(condition, label):
+    if not condition:
+        raise RuntimeError(label)
+
+
+def until(get, deadline, label):
+    while time.monotonic() < deadline:
+        outcome = get()
+        if outcome:
+            return outcome
+        yield
+    raise RuntimeError(label)
+
+
+u.AutomationScheduler.set_latent_command_timeout(300)
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    need(u.EditorLoadingAndSavingUtils.load_map(MAP), "Compose L_Lunden first")
+    library = u.get_default_object(u.load_class(None, SAVE_LIBRARY))
+    systems = {path.rsplit("/", 1)[1]: (cls(path), on_pawn) for path, on_pawn in CLEANERS}
+    ready = {"BP_LundenMess": "Loaded", "BP_LundenHob": "HobLoaded", "BP_LundenWaste": "Loaded", "BP_LundenDrinks": "Loaded",
+             "BP_LundenLaundry": "Ready", "BPC_LundenDishes": "Ready", "BPC_LundenBedCare": "Ready"}
+    need(set(ready) == set(systems), f"CLEANERS changed: {sorted(systems)}")
+    room_class = cls("/Game/Lunden/Network/Shared/BPC_LundenSharedRoom")
+    isolation = save_isolation.isolate()
+    checked = []
+    try:
+        LEVELS.editor_request_begin_play()
+        deadline = time.monotonic() + 120
+        world = yield from until(UWS.get_game_world, deadline, "No PIE world")
+        pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), deadline, "No production pawn")
+        room = pawn.get_component_by_class(room_class)
+        need(room, "The production pawn has no BPC_LundenSharedRoom")
+
+        def find(name):
+            klass, on_pawn = systems[name]
+            return pawn.get_component_by_class(klass) if on_pawn else u.GameplayStatics.get_actor_of_class(world, klass)
+        found = yield from until(lambda: (lambda f: f if all(f.values()) else None)({n: find(n) for n in systems}),
+                                 deadline, "A cleaning system is missing from L_Lunden or the pawn")
+        yield from until(lambda: all(found[n].get_editor_property(flag) for n, flag in ready.items()), deadline,
+                         "A cleaning system did not load: " + str({n: found[n].get_editor_property(f) for n, f in ready.items()}))
+        mess, hob, waste, drinks = (found[n] for n in ("BP_LundenMess", "BP_LundenHob", "BP_LundenWaste", "BP_LundenDrinks"))
+        laundry, dishes, beds = (found[n] for n in ("BP_LundenLaundry", "BPC_LundenDishes", "BPC_LundenBedCare"))
+
+        def check(label, condition, **more):
+            need(condition, f"{label} {more}")
+            checked.append(label)
+
+        def values():
+            saved = u.GameplayStatics.load_game_from_slot(library.call_method("SlotName", (world,)), 0)
+            need(saved, "The profile slot was not written")
+            return dict(saved.get_editor_property("KitchenValues"))
+
+        def make_mess():
+            mess.call_method("AddMess", (0, pawn.get_actor_location(), 1.0, 0, 0))
+            mess.set_editor_property("Wipes", 3)
+            dish = str(list(dishes.get_editor_property("ItemTags"))[0])
+            need(dishes.call_method("Soil", (dish, 2)), "Soil did not make the dish dirty")
+            hob.set_editor_property("Dirty", True)
+            waste.set_editor_property("Amount", [2.0, 1.0, 0.0])
+            waste.set_editor_property("BagAmount", [0.0, 3.0, 0.0])
+            waste.set_editor_property("NoBag", [False, True, False])
+            cap = drinks.get_editor_property("GlassCap")
+            ml = [0.0] * len(drinks.get_editor_property("GlassMl"))
+            ml[0], ml[1] = cap / 2, cap
+            drinks.set_editor_property("GlassMl", ml)
+            drinks.set_editor_property("MilkMl", 0.0)
+            drinks.set_editor_property("Away", False)
+            n = len(laundry.get_editor_property("State"))
+            laundry.set_editor_property("State", [2] * n)  # dirty and wet
+            laundry.set_editor_property("Phase", [1] + list(laundry.get_editor_property("Phase"))[1:])
+            laundry.set_editor_property("Left", [999.0] + list(laundry.get_editor_property("Left"))[1:])
+            beds.call_method("Rumple", (0,))
+            return dish, cap
+
+        dish, cap = make_mess()
+        need(len(mess.get_editor_property("Locs")) >= 1 and beds.get_editor_property("Rumpled"), "The mess was not made")
+        discards = drinks.get_editor_property("Discards")
+        check("the smaller code runs at home", room.call_method("RunLine", (SMALL,)))
+        check("its answer is the web's", room.get_editor_property("ChatNotice") == CODES[SMALL],
+              notice=room.get_editor_property("ChatNotice"))
+        check("crumbs and dust gone, the cloth rinsed", not mess.get_editor_property("Locs") and mess.get_editor_property("Wipes") == 0)
+        check("the dishes clean", set(dishes.get_editor_property("Levels")) == {0}, levels=list(dishes.get_editor_property("Levels")))
+        check("the pan clean", not hob.get_editor_property("Dirty"))
+        check("the bins empty with bags, no tied bag", list(waste.get_editor_property("Amount")) == [0, 0, 0]
+              and list(waste.get_editor_property("BagAmount")) == [0, 0, 0] and not any(waste.get_editor_property("NoBag")))
+        ml = list(drinks.get_editor_property("GlassMl"))
+        check("the half glass emptied, the full one kept", ml[0] == 0 and abs(ml[1] - cap) < .01, ml=ml[:2])
+        check("the empty carton thrown away", drinks.get_editor_property("Away")
+              and drinks.get_editor_property("Discards") == discards + 1
+              and drinks.get_editor_property("MilkMl") == drinks.get_editor_property("MilkFull"))
+        check("the laundry and the beds are left", set(laundry.get_editor_property("State")) == {2}
+              and laundry.get_editor_property("Phase")[0] == 1 and len(beds.get_editor_property("Rumpled")) >= 1)
+        kept = values()
+        check("the profile holds the clean home", kept.get("l1007.mess.n") == 0 and kept.get("l1007.cloth.wipes") == 0
+              and kept.get("l1007.dishes." + dish) == 0 and kept.get("l1007.waste.food.amount") == 0, values={
+                  k: v for k, v in kept.items() if k.startswith(("l1007.mess.n", "l1007.cloth", "l1007.dishes.", "l1007.waste.food"))})
+
+        make_mess()
+        check("the larger code runs at home", room.call_method("RunLine", (" /" + LARGE.upper() + " ",)))
+        check("its answer", room.get_editor_property("ChatNotice") == CODES[LARGE])
+        check("it also does the smaller code's part", not mess.get_editor_property("Locs") and not hob.get_editor_property("Dirty")
+              and set(dishes.get_editor_property("Levels")) == {0})
+        check("the laundry clean, dry and folded", set(laundry.get_editor_property("State")) == {CLEAN | FOLDED},
+              state=list(laundry.get_editor_property("State")))
+        check("the machines idle", set(laundry.get_editor_property("Phase")) == {0})
+        check("every bed made", not beds.get_editor_property("Rumpled"), rumpled=list(beds.get_editor_property("Rumpled")))
+        kept = values()
+        check("the profile holds them", not [k for k, v in kept.items() if k.startswith("l1007.bed.rumpled.") and v > .5])
+        u.log("LUNDEN_CLEANUP_TEST checks=" + str(len(checked)) + " " + "; ".join(checked))
+        u.log("LUNDEN_CLEANUP_TEST_OK")
+    finally:
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, UWS)

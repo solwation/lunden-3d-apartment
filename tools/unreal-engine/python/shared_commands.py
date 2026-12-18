@@ -11,6 +11,13 @@ answer is shown as the chat's notice:
   undoes one / all. Nothing is sent or stored (MuteLine, IsMuted, ShownTyping; ReadRoomEvent asks IsMuted).
 - `help` (with or without "/"): the chat's own commands, one per line (src/chat.js `help`, the console's answer in
   src/adminreports.js; the reports and furnishing buttons it mentions for an admin are not in Unreal).
+- the two cleaning codes (#2837, src/cheatclean.js): CleanHome(Everything) calls CleanUp(Everything) on each system that
+  keeps something to clean (CLEANERS): each system's own builder owns what it cleans. (A shared Blueprint interface was the
+  plan, but the editor's Python cannot make a Blueprint implement one and the project has no C++ module; the casts sit
+  here, in one list.) The smaller code: crumbs and dust, the dishcloth, the dishes and glasses, the pan, the bins and bags,
+  the glasses' drinks and the empty milk carton; the larger one also the laundry and the beds. Not yet: the cups (no dirt
+  in Unreal), the hall's jacket and shoes and sending washed things home (both need the hand to move things), so the
+  larger code's answer leaves out the hall.
 A code whose feature Unreal does not have yet says so (LATER), and anything else gets the web's own refusal.
 """
 from pathlib import Path
@@ -25,15 +32,22 @@ from build_network_peers import A, S, STRINGS, local_value, split, string_eq
 LAMP = "/Game/Lunden/Lighting/BP_LundenLamp"
 SWITCH = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"
 HAND = pp.HAND
-FUNCTIONS = ("SetHomeLights", "FreeHands", "IsMuted", "ShownTyping", "MuteLine", "RunLine")
+FUNCTIONS = ("SetHomeLights", "FreeHands", "IsMuted", "ShownTyping", "MuteLine", "CleanHome", "RunLine")
 VARIABLES = {"HomeLamps": pp.array(pp.NAME), "HomeSwitches": pp.array(pp.NAME), "Muted": STRINGS}
 MUTE = ("tysta", "prata")  # src/chat.js COMMANDS
 HOURS = {"day": (12, "Dagsljus."), "night": (0, "Natt.")}  # src/config.js CHEAT_NOTE.dayHour / nightHour
 LIGHTS = {"lights on": (True, "Hemmets lampor tända."), "lights off": (False, "Hemmets lampor släckta.")}
 FREE = "handsfree"
-LATER = ("städa", "clean", "jetpack", "spiderman")
+LATER = ("jetpack", "spiderman")
 HELP = "help"
-CODES = (*HOURS, *LIGHTS, FREE, HELP, *LATER)
+# #2837: src/main.js cheats' two cleaning codes -> (Everything, the answer: src/cheatclean.js, the larger without the hall)
+CLEAN = {"clean": (False, "Hemmet och uteplatsen städade."), "städa": (True, "Allt städat: disk, tvätt, sängar och golven.")}
+# (Blueprint, on the pawn): the systems with a CleanUp(Everything) of their own (the level actors, then the pawn's components)
+CLEANERS = (("/Game/Lunden/Kitchen/BP_LundenMess", False), ("/Game/Lunden/Kitchen/BP_LundenHob", False),
+            ("/Game/Lunden/Kitchen/BP_LundenWaste", False), ("/Game/Lunden/Kitchen/BP_LundenDrinks", False),
+            ("/Game/Lunden/Laundry/BP_LundenLaundry", False), ("/Game/Lunden/Dishes/BPC_LundenDishes", True),
+            ("/Game/Lunden/BedCare/BPC_LundenBedCare", True))
+CODES = (*HOURS, *LIGHTS, FREE, HELP, *CLEAN, *LATER)
 UNKNOWN = "Okänt kommando."  # src/cheats.js UNKNOWN
 NOT_YET = "Det går inte i den här versionen än."
 VISITS = ("-l1004-", "-l1201-")
@@ -46,6 +60,27 @@ def chat_help():
     if len(rows) < 2:
         raise RuntimeError("src/chat.js COMMANDS changed shape: update shared_commands.py chat_help")
     return "\n".join(f"{usage} — {text}".replace("tills du laddar om", "tills du startar om spelet") for usage, text in rows)
+
+
+def cleaners():
+    """The CLEANERS built so far, each with its CleanUp (a system not built yet is left out; build_network_shared.py's
+    stamp lists them, so it is built again once one appears)."""
+    found = []
+    for path, on_pawn in CLEANERS:
+        if not pp.ASSETS.does_asset_exist(path):
+            continue
+        if not pp.BP.find_graph(pp.ASSETS.load_asset(path), "CleanUp"):
+            raise RuntimeError(f"{path} has no CleanUp: build it again from its builder (#2837)")
+        found.append((path, on_pawn))
+    return found
+
+
+def merge(g, pins, y):
+    node = g.at(g.g.add_branch_node())
+    pp.feed(node, "Condition", True)
+    for pin in pins:
+        pp.link(pin, pp.inp(node, "execute"))
+    return g.fork(pp.out(node, "then"), y)
 
 
 def defaults(measurements):
@@ -159,6 +194,22 @@ def build(bp, me, with_hand):
                               " ångrar."]))
     g.fork(self_named, 1400).ret(Answer="Du kan inte tysta dig själv.")
 
+    # CleanHome(Everything): every built system's own CleanUp (#2837)
+    g, p = pp.function(bp, "CleanHome", [("Everything", pp.BOOL)])
+    for n, (path, on_pawn) in enumerate(cleaners()):
+        cls = u.load_class(None, pp.class_path(path))
+        if on_pawn:
+            found = g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"), ComponentClass=pp.class_path(path))
+        else:
+            found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(path))
+        skip = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        if on_pawn:
+            typed = pp.cast_component(g, found, path)
+        else:
+            typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cls)
+        g.run(pp.class_path(path) + ":CleanUp", typed, Everything=p["Everything"])
+        g = merge(g, [g.exec, skip], 300 * (n + 1))
+
     # RunLine(Line) -> Local
     g, p = pp.function(bp, "RunLine", [("Line", pp.STRING)], [("Local", pp.BOOL)])
 
@@ -174,6 +225,8 @@ def build(bp, me, with_hand):
     slash = g.pure(S + "StartsWith", SourceString=text, InPrefix="/")
     bare = trimmed(g.pure("KismetMathLibrary:SelectString", A=g.pure(S + "RightChop", SourceString=text, Count=1), B=text, bPickA=slash))
     bare = g.pure(S + "Replace", SourceString=g.pure(S + "ToLower", SourceString=bare), From="  ", To=" ")
+    for upper, lower in (("Å", "å"), ("Ä", "ä"), ("Ö", "ö")):  # (ToLower leaves them; the web's toLowerCase does not)
+        bare = g.pure(S + "Replace", SourceString=bare, From=upper, To=lower, SearchCase="CaseSensitive")
     local_value(g, "LineSaid", pp.STRING, bare)
 
     def word(h):
@@ -204,6 +257,11 @@ def build(bp, me, with_hand):
     other = g.branch(string_eq(g, word(g), HELP))
     say(g, chat_help())
     g = g.fork(other, y + 800)
+    for n, (code, (everything, answer)) in enumerate(CLEAN.items()):
+        other = g.branch(string_eq(g, word(g), code))
+        g.run(me + "CleanHome", Everything=everything)
+        say(g, answer)
+        g = g.fork(other, y + 1200 + 400 * n)
     first = g.item(split(g, g.pure(S + "Concat_StrStr", A=word(g), B=" "), " "), 0)
     later = None
     for code in LATER:
