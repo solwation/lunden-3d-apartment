@@ -2270,8 +2270,17 @@ ports the day, the selection and the goal and reward rules for the active local 
   (`grillLit`: `fire`, a grill already burning when the grills are first seen after a restart is no new lighting), the
   raw bird laid on a grate (`fire` and `place`; `ChickenGrillPlaced`, saved, is the web's `placedBird`) and that bird
   taken off its grate golden, cooked and not burnt (`golden`).
-- **Not yet (deviations).** A burnt placed bird does not start the chicken task over with a new raw chicken (the web's
-  `failChickenCycle`). The web's `available` check for the hall is the record's `HallTidy` (#2899). Reading the note plays the web's `sfx.paper` at it (#2888: `SW_LundenTaskPaper`, one seeded draw of its rustles, with the
+- **The chicken task starts over (#3157).** As the web's `failChickenCycle` and `renewForTask`: when the task's placed
+  bird burns on its grate (`ChickenGrillPlaced`, `chickenBurnt`), or a bird that is not raw is laid on a burning grill or
+  tried at the pan, `BP_LundenOven.FailChicken` calls `BPC_LundenTasks.RestartTask("grillChicken")`. A chosen, unfinished
+  task loses today's goals (its own and the others'), the oven says `tasks-contract.json` `chicken.retry` ("Kycklingen blev
+  inte gyllene. Du får en ny rå kyckling att försöka med.") and the bird is raw again at home: from the hand the hand takes
+  it home (`UseOven` `PutBack`), from the grate `RenewChicken` moves it to the home `CacheChickenHome` noted when the oven
+  first found it and drops its place from the hand's save. A done or unchosen task changes nothing, so the bird burns or
+  lies on as before. Deviations: the web fails a placed bird that burns anywhere, Unreal only on the grate (taken off,
+  it is no longer the placed bird); and when the hand had already put the bird at a saved place before the oven's level
+  streamed in, its home is unknown and the burnt bird is renewed raw where it lies.
+- **Not yet (deviations).** The web's `available` check for the hall is the record's `HallTidy` (#2899). Reading the note plays the web's `sfx.paper` at it (#2888: `SW_LundenTaskPaper`, one seeded draw of its rustles, with the
   storage attenuation; `BP_LundenTaskNote.Papers` counts it). The note is drawn unlit in the
   ordinary UI font, not the web's handwriting. No emoji or ☐/☑ glyphs (the UI font has none), no paper badge when a task is done, no score
   (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"

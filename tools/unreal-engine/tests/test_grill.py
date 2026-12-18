@@ -10,6 +10,8 @@ The test owns a temporary save profile and puts the previous local save files ba
    is out ("Tänd grillen först."), on its grate once it burns; it cooks golden while the kettle burns and stops when it goes
    out; E takes it off again.
    #2888: with the chicken task chosen, the lit grill, the raw bird laid on it and taken off golden finish it (a pling).
+   #3157: on a new day with the task chosen again, the golden bird laid on the burning kettle and then a raw bird placed
+   and burnt there each start the task over ("Kycklingen blev inte gyllene. …"): a new raw bird lies at home in the fridge.
 5. The courtyard grill lit with the chicken on its grate; a restart keeps it burning with the time that was left
    (src/keep.js grill) and the chicken on the courtyard grate.
 """
@@ -300,6 +302,46 @@ def run():
         check("lit grill, raw bird placed and taken golden: the chicken task is done with a pling (#2888)",
               {"grillChicken.fire", "grillChicken.place", "grillChicken.golden"} <= set(r["goals"]) and "grillChicken" in r["done"]
               and tasks.get_editor_property("Plings") == 1, record=r, plings=tasks.get_editor_property("Plings"))
+        # 4b. #3157: a new day with the chicken task again; a bird that is not raw laid on the grill, and the placed bird burnt,
+        # start it over with a new raw bird at home (src/tasks.js failChickenCycle, src/chicken.js renewForTask)
+        retry = json.loads((project.parents[1] / "tools/unreal-engine/tasks-contract.json").read_text(encoding="utf-8"))["chicken"]["retry"]
+        tasks.call_method("ShiftDay", (1,))
+        check("a new day chooses the chicken task again (#3157)", tasks.call_method("Choose", (["grillChicken", "makeBed", "washDish"],)))
+        check("the chicken's home in the fridge is known (#3157)", ov("ChickenHomeKnown") and (ov("ChickenHome") - home).length() < 0.5,
+              home=str(ov("ChickenHome")))
+
+        def started_over(what, renewals):
+            r = task_record()
+            check(f"{what}: the task starts over and a new raw bird lies at home (#3157)",
+                  held() is None and ov("ChickenCook") == 0 and ov("ChickenGrill") == 0 and not ov("ChickenGrillPlaced")
+                  and ov("ChickenRenewals") == renewals and ov("LastSay") == retry and (bird.get_actor_location() - home).length() < 1.5
+                  and bird.get_attach_parent_actor() != state["patio"]
+                  and not any(g.startswith("grillChicken.") for g in r["goals"]) and "grillChicken" not in r["done"],
+                  record=r, cook=ov("ChickenCook"), grill=ov("ChickenGrill"), renewals=ov("ChickenRenewals"), say=ov("LastSay"),
+                  off=(bird.get_actor_location() - home).length(), held=str(held()), hit=result.get("lastAim"))
+
+        state["patio"].call_method("SetOn", (True,))
+        yield from seconds(0.5)
+        check("the golden bird is still in the hand", held() == bird and ov("ChickenCook") >= OVEN["chicken"]["cookSeconds"])
+        yield from lay_chicken("patio")
+        yield from seconds(0.3)
+        started_over("the golden bird laid on the burning kettle", 1)
+        check("and it is raw again", sum(skin()) > sum(golden) and abs(sum(skin()) - sum(raw)) < 0.01, skin=skin(), raw=raw)
+        fridge_open = fridge.get_editor_property("TargetOpen")
+        if not fridge_open:
+            yield from stand_at(front, u.GameplayStatics.get_all_actors_with_tag(state["game"], "storage-use:" + FRIDGE)[0].get_actor_location())
+            yield from seconds(0.9)
+        yield from stand_at(front, chicken_box().get_actor_location())
+        check("the new raw bird is taken from the fridge (#3157)", held() == bird, hit=result["lastAim"])
+        yield from lay_chicken("patio")
+        check("laid raw on the burning kettle it is the task's placed bird (#3157)", held() is None and ov("ChickenGrill") == 2
+              and ov("ChickenGrillPlaced") and "grillChicken.place" in task_record()["goals"], record=task_record())
+        state["oven"].set_editor_property("LastSay", "")
+        state["oven"].set_editor_property("ChickenCook", OVEN["chicken"]["burnSeconds"] - 0.3)
+        yield from seconds(0.8)
+        started_over("the placed bird burnt on the grate", 2)
+        yield from stand_at(front, chicken_box().get_actor_location())
+        check("and the new raw bird can be taken again (#3157)", held() == bird, hit=result["lastAim"])
         # 5. the courtyard grill burns on after a restart, with the chicken on its grate
         state["courtyard"].call_method("SetOn", (True,))
         yield from lay_chicken("courtyard")

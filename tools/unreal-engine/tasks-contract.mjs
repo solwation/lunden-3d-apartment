@@ -99,7 +99,17 @@ if (!html.includes('<span>Tips:</span>')) throw new Error('index.html #task-note
 const note = { ...TASK_NOTE, title: 'DAGENS UPPDRAG', name: 'uppdragslappen', verb: 'läsa', blocked: 'Öppna skåpet', hintsDefault: true,
   hintsLabel: 'Tips:', hintsOn: 'På', hintsOff: 'Av' };
 
-const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, note, tasks, signals, waiting, shared };
+// #3157: the chicken task starts over (failChickenCycle) when the placed bird burns or a bird that is not raw is laid on the
+// grill or tried at the pan, with this line; the next update clears its goals and lays out a new raw chicken (renewForTask).
+const retry = 'Kycklingen blev inte gyllene. Du får en ny rå kyckling att försöka med.';
+const RETRY_LINES = [`this.life.say('${retry}');`, "if (data.state !== 'raw') this.failChickenCycle();",
+  "if (data.state && data.state !== 'raw') this.failChickenCycle();",
+  "if (kind === 'chickenBurnt' && item.id === chickenTask.placedBird) this.failChickenCycle();",
+  "if (!task?.active || task.isDone || task.failed) return;", "this.life.emit('chickenTaskReady', { task: t.id });"];
+for (const line of RETRY_LINES) if (!tasksJs.includes(line)) throw new Error(`src/tasks.js changed the chicken task's restart: ${line}`);
+const chicken = { retry };
+
+const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, note, tasks, signals, waiting, shared, chicken };
 const output = new URL('./tasks-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

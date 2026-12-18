@@ -37,6 +37,7 @@ import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874: refusals on the badge line
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+from hand_inventory import placement_key  # noqa: E402  #3157: the chicken's saved place in the hand's save
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenOven"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"
@@ -65,7 +66,7 @@ TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", 
          "panBusy", "chickenPan", "grillSausages")
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")  # #2888: the hidden chicken task's discovery
 SIZZLE_EVERY = 0.9  # s: src/fishfingers.js fry, a sizzle every 0.7–1.1 s (random on the web) once it has fried a second
-FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
+FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
 
 
@@ -151,6 +152,10 @@ def variables(names):
         "IsCooking": pp.BOOL, "LampOn": pp.BOOL, "LastRefusal": pp.STRING, "LastSay": pp.STRING,
         "Profile": pp.STRING, "NextSave": pp.REAL, "OvenLoaded": pp.BOOL,
         "AnyLit": pp.BOOL, "GrillWasLit": pp.BOOL, "GrillsSeen": pp.BOOL,  # #2888: a grill lit (src/main.js g.onLit)
+        # #3157: the chicken task's restart: the bird's home (its place in the fridge, CacheChickenHome), its carry id, the
+        # web's line (tasks-contract.json chicken.retry), whether it was burnt before this tick, and how often it was renewed
+        "ChickenHome": pp.VEC, "ChickenHomeRot": pp.ROT, "ChickenHomeKnown": pp.BOOL, "ChickenHomeTried": pp.BOOL,
+        "ChickenItem": pp.NAME, "TextChickenRetry": pp.STRING, "ChickenWasBurnt": pp.BOOL, "ChickenRenewals": pp.INT,
         **{text_var(t): pp.STRING for t in TEXTS},
     }
 
@@ -332,6 +337,7 @@ def tick(bp, me, names):
     f = g.fork(grills, 2800)
     f.run(me + ":FindGrills")
     join(g, g.exec, f.exec)
+    g.run(me + ":CacheChickenHome")  # (#3157: once, when the chicken is first found)
     # #2888: a grill lit (src/main.js g.onLit → grillLit): the chicken task's fire goal. A grill already burning when the
     # grills are first seen (a restart) is no new lighting.
     g.set("AnyLit", False)
@@ -370,10 +376,15 @@ def tick(bp, me, names):
     g.run("Actor:SetActorEnableCollision", target=g.get("ChickenBox"), bNewActorEnableCollision=True)
     hidden(g, g.get("ChickenBox"), True)
     lit = g.branch(names.grill_get(g, "On", kettle))
+    g.set("ChickenWasBurnt", g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("BurnSeconds")))
     g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
                               B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("GrillRate")))))
     g.run(me + ":CheckpointOven")
-    join(g, g.exec, on_grill, lit)
+    # #3157: the task's placed bird burns on the grate (src/chicken.js chickenBurnt; src/tasks.js failChickenCycle)
+    burnt = g.branch(both(g, g.get("ChickenGrillPlaced"), g.op("Not_PreBool", A=g.get("ChickenWasBurnt")),
+                          g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("BurnSeconds"))))
+    g.run(me + ":ChickenBurnt")
+    join(g, g.exec, on_grill, lit, burnt)
     # #2874: in the pan on the lit hob it fries at the pan's rate and sizzles (src/fishfingers.js fry)
     hob_class = names.hob.get_path_name()
     fry = g.branch(both(g, g.get("FishInPan"), names.hob_get(g, "HobOn"),
@@ -464,6 +475,73 @@ def task_hooks(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=tasks))
     typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
     g.run(TASKS + ":CompleteGoal", target=typed, Task="grillChicken", Goal=p["Goal"])
+
+
+def restart_hooks(bp, me):
+    """#3157: the chicken task's restart (after the save functions; before the tick and the use call them)."""
+    # FailChicken() -> Failed: src/tasks.js failChickenCycle: a chosen, unfinished chicken task starts over
+    # (BPC_LundenTasks.RestartTask) and the web's line is said; else nothing happens
+    g, _ = pp.function(bp, "FailChicken", [], [("Failed", pp.BOOL)])
+    tasks = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=tasks))
+    typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
+    again = g.run(TASKS + ":RestartTask", target=typed, Task="grillChicken")
+    g.branch(pp.out(again, "Restarted"))
+    g.set("LastSay", g.get("TextChickenRetry"))
+    g.run(me + ":Say", Text=g.get("TextChickenRetry"))
+    g.ret(Failed=True)
+
+    # #3157: RenewChicken(): src/tasks.js update → chickenTaskReady → src/chicken.js renewForTask: a new raw bird at home
+    # (loadState place null: on its plate in the fridge). A bird in the hand is sent home by the hand (UseOven PutBack).
+    g, _ = pp.function(bp, "RenewChicken")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Chicken")))
+    g.branch(g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=g.get("Chicken"))))
+    fresh(g, me)
+    g.branch(g.get("ChickenHomeKnown"))
+    g.run("Actor:K2_DetachFromActor", target=g.get("Chicken"), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Chicken"), NewLocation=g.get("ChickenHome"),
+          NewRotation=g.get("ChickenHomeRot"), bSweep=False, bTeleport=True)
+    # at home in the hand's save too (BPC_LundenHand.RememberHome with Returned: its placement is forgotten)
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=saved))
+    g.branch(g.pure(KL + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    g.run(MAP + "Map_Remove", TargetMap=g.get("HomeTransforms", SAVE, saved), Key=placement_key(g, g.get("ChickenItem")))
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    # ChickenBurnt(): the placed bird burnt on its grate: the task starts over with a new raw bird
+    g, _ = pp.function(bp, "ChickenBurnt")
+    failed = g.run(me + ":FailChicken")
+    g.branch(pp.out(failed, "Failed"))
+    g.run(me + ":RenewChicken")
+
+    # CacheChickenHome(): once, when the chicken is first found: where it lies now is its home unless the hand has already
+    # put it at its saved place (BPC_LundenHand.RestoreHome; the oven's level may stream in after that). Then the home stays
+    # unknown and a burnt bird is renewed raw where it lies.
+    g, _ = pp.function(bp, "CacheChickenHome")
+    g.branch(g.op("Not_PreBool", A=g.get("ChickenHomeTried")))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Chicken")))
+    g.set("ChickenHomeTried", True)
+    here = g.pure("Actor:K2_GetActorLocation", target=g.get("Chicken"))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    no_save = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=saved))
+    pose = g.node_of(MAP + "Map_Find", TargetMap=g.get("HomeTransforms", SAVE, saved), Key=placement_key(g, g.get("ChickenItem")))
+    at = pp.out(g.node_of("KismetMathLibrary:BreakTransform", InTransform=pp.out(pose, "Value")), "Location")
+    g.branch(g.op("Not_PreBool", A=both(g, pp.out(pose, "ReturnValue"),
+                                                 g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=here, V2=at), B=0.5))))
+    join(g, g.exec, no_save)
+    g.set("ChickenHome", here)
+    g.set("ChickenHomeRot", g.pure("Actor:K2_GetActorRotation", target=g.get("Chicken")))
+    g.set("ChickenHomeKnown", True)
+
+
+def fresh(g, me):
+    """#3157: the chicken raw again (renewForTask: cooked 0, off the tray and the grate), saved."""
+    g.set("ChickenCook", 0)
+    g.set("ChickenOnTray", False)
+    g.set("ChickenGrill", 0)
+    g.set("ChickenGrillPlaced", False)
+    g.set("ChickenRenewals", g.op("Add_IntInt", A=g.get("ChickenRenewals"), B=1))
+    g.run(me + ":SaveOven")
 
 
 def refresh(bp, me, names):
@@ -590,8 +668,19 @@ def use(bp, me, names):
     k = g.branch(both(g, holding(g, g.get("Chicken")), g.pure(names.grill.get_path_name() + ":Owns", target=kettle, result="Yes", Hit=hit)))
     lit = g.branch(names.grill_get(g, "On", kettle))
     free = g.branch(g.op("LessEqual_IntInt", A=names.grill_get(g, "Food", kettle), B=0))
+    # #3157: a bird that is not raw laid on the grill (chickenPlaced, state not raw): the chosen chicken task starts over and
+    # the hand takes it home as a new raw bird (failChickenCycle, renewForTask); else it lies on the grate as before
+    raw = g.branch(g.op("Less_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds")))
     spot = g.node_of(me + ":GrillSpot", Grill=kettle)
     g.ret(Place=True, PlaceLocation=pp.out(spot, "Location"), PlaceRotation=pp.out(spot, "Rotation"))
+    n = g.fork(raw, y + 450)
+    n.run(me + ":DiscoverChicken")
+    kept = n.branch(pp.out(n.run(me + ":FailChicken"), "Failed"))
+    fresh(n, me)
+    n.ret(Used=False, PutBack=True)
+    n = n.fork(kept, y + 600)
+    spot = n.node_of(me + ":GrillSpot", Grill=kettle)
+    n.ret(Place=True, PlaceLocation=pp.out(spot, "Location"), PlaceRotation=pp.out(spot, "Rotation"))
     refuse(g.fork(lit, y + 150), "grillOff")
     refuse(g.fork(free, y + 300), "grillSausages")
     g.exec = done
@@ -604,7 +693,15 @@ def use(bp, me, names):
     # 2b. #2874: the chicken in the hand at the pan on the hob: too big for the pan (src/cookrules.js cookRefusal)
     k = g.branch(both(g, holding(g, g.get("Chicken")), at_pan(g)))
     g.run(me + ":DiscoverChicken")  # (#2888: chickenPanRefused)
+    raw = g.branch(g.op("Less_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds")))
     refuse(g, "chickenPan")
+    # #3157: refused while not raw: the chosen chicken task starts over, the hand takes the bird home raw (failChickenCycle)
+    n = g.fork(raw, y + 300)
+    n.run(me + ":Refuse", Text=n.get(text_var("chickenPan")))
+    kept = n.branch(pp.out(n.run(me + ":FailChicken"), "Failed"))
+    fresh(n, me)
+    n.ret(Used=False, PutBack=True)
+    n.fork(kept, y + 450).ret(Used=True)
     g = g.fork(k, y + 150)
     y += 300
     # 2. the chicken in the hand: onto the tray (Chicken.intoOven; vesselBusy('oven', 'chicken')), or the bare oven refused
@@ -756,6 +853,7 @@ def build_blueprint():
     helpers(bp, me)
     task_hooks(bp)
     save_functions(bp, me)
+    restart_hooks(bp, me)
     paint(bp, me)
     tick(bp, me, names)
     refresh(bp, me, names)
@@ -846,7 +944,7 @@ def build_level(cls, spec, signature):
     values = {
         "CavityBox": cavity_box, "Lamp": lamp,
         "DoorTag": u.Name("interact:" + spec["door"]), "TrayTag": u.Name("carry:" + spec["tray"]),
-        "ChickenTag": u.Name("carry:" + c["id"]), "TrayHome": u.Vector(*spec["home"]),
+        "ChickenTag": u.Name("carry:" + c["id"]), "ChickenItem": u.Name(c["id"]), "TrayHome": u.Vector(*spec["home"]),
         "ChickenRel": u.Vector(*c["onTray"]["location"]), "ChickenRelRot": rotator(c["onTray"]["axes"]),
         "FishRel": u.Vector(*f["onTray"]["location"]), "FishRelRot": rotator(f["onTray"]["axes"]),
         "FishPanRel": u.Vector(*f["inPan"]["location"]), "FishPanRelRot": rotator(f["inPan"]["axes"]),
@@ -858,7 +956,7 @@ def build_level(cls, spec, signature):
         "SkinCookedColours": [linear(s["cooked"]) for s in c["skins"]], "PlateKey": "_" + c["plate"] + "_",
         "White": u.LinearColor(1, 1, 1, 1), "Golden": linear(f["golden"]), "Dark": linear(f["dark"]),
         "DoorSeconds": float(spec["doorSeconds"]),
-        **{text_var(t): spec["texts"][t] for t in TEXTS},
+        **{text_var(t): spec["texts"][t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)
@@ -875,6 +973,8 @@ def main(argv):
     if not door:
         raise RuntimeError("measurements.json has no storage row for the oven's door " + spec["door"])
     spec["doorSeconds"] = door["seconds"]
+    # #3157: the chicken task's restart line (src/tasks.js failChickenCycle, through tasks-contract.json)
+    spec["chickenRetry"] = json.loads((Path(__file__).resolve().parents[1] / "tasks-contract.json").read_text(encoding="utf-8"))["chicken"]["retry"]
     cls = build_blueprint()
     level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_oven.umap"
     stamp = level.with_name("build-stamp-oven.json")

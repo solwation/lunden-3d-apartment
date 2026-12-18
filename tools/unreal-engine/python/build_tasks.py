@@ -45,7 +45,8 @@ Builds under /Game/Lunden/Tasks/:
                    Read(): reading the list makes the hidden tasks without a discovery event (tidyHall) known (Shown, kept
                      across days), so a later day's selection may pick them; today's set never changes.
                    Discover(Id): a hidden task's own discovery (grillChicken: chickenPanRefused / chickenPlaced on the
-                     grill), for the flow that ports it. NoteCard(): the note's lines. Revision: raised by every Store, so the
+                     grill), for the flow that ports it. #3157: RestartTask(Task) -> Restarted: a selected, unfinished task
+                     starts over with no goal (failChickenCycle; BP_LundenOven lays out the new raw chicken). NoteCard(): the note's lines. Revision: raised by every Store, so the
                      note redraws only when the record changed.
   BP_LundenTaskNote / WBP_LundenTaskCard  the note's actor (an interaction listener; E on its use target opens the window
                    with FromNote) and its paper, placed on the cup cabinet door by build_task_note.py.
@@ -93,7 +94,7 @@ COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
            "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
            "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared", "Read", "Discover", "HintsOn",
-           "SetHints", "NoteCard", "IsShown", "SetHallTidy", "Notice", "ShowBadge") + fish_quest.METHODS
+           "SetHints", "NoteCard", "IsShown", "SetHallTidy", "Notice", "ShowBadge", "RestartTask") + fish_quest.METHODS
 SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
 HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
@@ -372,6 +373,24 @@ def component_functions(bp, save_class):
     # CompleteGoal: a goal our own hands completed (completeGoal(task, goal), by null: told to the room)
     g, p = pp.function(bp, "CompleteGoal", [("Task", pp.STRING), ("Goal", pp.STRING)], [("Changed", pp.BOOL)])
     g.ret(Changed=g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=True, Name="", Tell=True))
+
+    # #3157: RestartTask(Task) -> Restarted: src/tasks.js failChickenCycle and update's renewal: a selected, unfinished task
+    # starts over, today's goals of it (our own and the others') cleared; a done or unchosen task is left alone (no reward)
+    g, p = pp.function(bp, "RestartTask", [("Task", pp.STRING)], [("Restarted", pp.BOOL)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    chosen = g.branch(has(g, field(g, "Selected", tasks(g)), p["Task"]))
+    g.fork(chosen, g.y + 200).ret(Restarted=False)
+    done = g.branch(g.op("Not_PreBool", A=has(g, field(g, "Done", tasks(g)), p["Task"])))
+    g.fork(done, g.y + 200).ret(Restarted=False)
+    goal, index, over = g.loop(g.get("GoalKeys"))
+    after = g.fork(over, 600)
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("GoalTasks"), index), B=p["Task"]))
+    g.run(A + "Array_RemoveItem", TargetArray=field(g, "Goals", tasks(g)), Item=goal)
+    g.run(A + "Array_RemoveItem", TargetArray=field(g, "Shared", tasks(g)), Item=goal)
+    g = after
+    g.run(ME + "Store", Tasks=tasks(g))
+    g.ret(Restarted=True)
 
     # CompleteShared: the room's word on a goal (main.js ghosts.onChores: by true when it was ours, else the helper's name)
     g, p = pp.function(bp, "CompleteShared", [("Task", pp.STRING), ("Goal", pp.STRING), ("Mine", pp.BOOL), ("Name", pp.STRING)],

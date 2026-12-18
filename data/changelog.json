@@ -1,4 +1,5 @@
 [
+  {"id": 2037, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet startar kycklinguppdraget om med en ny rå kyckling om kycklingen bränns på grillen.", "issues": [3157]},
   {"id": 2036, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet surrar och plingar mikron, och tallriken snurrar medan den går.", "issues": [2934]},
   {"id": 2035, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet hörs dammsugaren när den går och när den suger upp smulor.", "issues": [2900]},
   {"id": 2034, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet prasslar soppåsarna, locket hörs vid soprummet och det dagliga sopuppdraget klaras.", "issues": [2898]},
