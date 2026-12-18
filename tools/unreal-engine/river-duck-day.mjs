@@ -123,8 +123,38 @@ export function duckDay(ground) {
     greet: { hearts: K.hearts, heartScale: K.heartScale, lifeSeconds: 1.6, staggerSeconds: 0.03,
       heartCm: roundCm(0.045 * K.heartScale * Math.tan(PLAYER.fov * Math.PI / 360) * 100) },
     wings: { ref: DUCK_LIFE.sound.ref, gain: DUCK_LIFE.sound.wingGain, ...DUCK_LIFE.sound.wing },
+    // #3179: bread in the hand lures a bird off its day (src/duckbrain.js DuckBrain.update with food, duckLureNear)
+    lure: lureRows(habitat),
     birds: birds.map(({ s, calls, hearts, ...bird }) => ({ ...bird, day: reduce(s), calls,
       hearts: hearts.map((h) => h.t), heartCm: hearts.map((h) => h.cm) })),
+  };
+}
+
+const LURE_CELL = 0.5; // m: the habitat grid's spacing (its surface is interpolated between the points)
+/** #3179: the lure's rules and the habitat as a grid in Unreal x/y (cm): each point's surface (duckHabitat.surface y, the
+ *  water's level less the sink or the ground) and code (0 outside duckHabitat.contains, 1 its dry bank, 2 water), row by
+ *  row along y, over the habitat's bounds (found on a 1 m scan) and one cell more. */
+export function lureRows(habitat) {
+  const [cx, cz] = DUCKS.habitat.at;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let x = cx - 150; x <= cx + 150; x += 1) for (let z = cz - 150; z <= cz + 150; z += 1) if (habitat.contains(x, z)) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+  }
+  x0 -= 1 + LURE_CELL; z0 -= 1 + LURE_CELL; x1 += 1 + LURE_CELL; z1 += 1 + LURE_CELL;
+  const nx = Math.ceil((x1 - x0) / LURE_CELL) + 1, ny = Math.ceil((z1 - z0) / LURE_CELL) + 1, z = [], code = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * LURE_CELL, w = z0 + j * LURE_CELL, s = habitat.surface(x, w);
+    z.push(roundCm(s.y * 100));
+    code.push(!habitat.contains(x, w) ? 0 : s.water ? 2 : 1);
+  }
+  return {
+    source: 'src/duckbrain.js DuckBrain.update (food), bankStep; src/ducklife.js duckLureNear; src/duckbrain.js heldBread; src/duckhabitat.js surface, contains',
+    reachCm: DUCKS.lureReach * 100, heightCm: DUCKS.maxFeedHeight * 100, stopCm: DUCKS.stopReach * 100,
+    swimCmPerSec: DUCKS.swimSpeed * 100, walkCmPerSec: DUCKS.speed * 100,
+    // DUCKS.bankTurns in Unreal yaw degrees (a web turn of +a is an Unreal turn of -a), the straight step first
+    turns: [0, ...DUCKS.bankTurns.map((t) => roundCm(-t * 180 / Math.PI))],
+    turnDegrees: 180, // *guess*: back on its baked place, the bird turns to the baked heading at this rate (Unreal only)
+    grid: { x0Cm: roundCm(x0 * 100), y0Cm: roundCm(z0 * 100), cellCm: LURE_CELL * 100, nx, ny, z, code },
   };
 }
 

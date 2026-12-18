@@ -43,6 +43,13 @@ for (const b of day.birds) {
   }
 }
 assert(fastest > 0.5 * DUCKS.swimSpeed && fastest <= DUCKS.swimSpeed * DUCKS.social.catchup * 1.01, `swims at ${fastest.toFixed(3)} m/s, the web ${DUCKS.swimSpeed}`);
+// #3179: the lure's habitat grid holds every baked place of the birds (inside, and on the surface the bird stands on)
+const G = day.lure.grid, codeAt = ([x, y]) => G.code[Math.round((x - G.x0Cm) / G.cellCm) + Math.round((y - G.y0Cm) / G.cellCm) * G.nx];
+assert.equal(G.z.length, G.nx * G.ny); assert.equal(G.code.length, G.nx * G.ny);
+let outside = 0, places = 0;
+for (const b of day.birds) for (const cm of b.day.cm) { places++; if (!codeAt(cm)) outside++; }
+assert(outside / places < 0.02, `the habitat grid misses ${outside} of ${places} baked places`);
+assert(G.code.includes(1) && G.code.includes(2), 'the grid has bank and water');
 const keys = day.birds.reduce((n, b) => n + b.day.times.length, 0);
-console.log(`river duck day: ${keys} keys for ${day.birds.length} birds in ${seconds.toFixed(1)} s, ${hearts} greetings, ${all.length} calls, swims at most ${fastest.toFixed(3)} m/s;`,
+console.log(`river duck day: ${keys} keys for ${day.birds.length} birds in ${seconds.toFixed(1)} s, ${hearts} greetings, ${all.length} calls, swims at most ${fastest.toFixed(3)} m/s, lure grid ${G.nx} x ${G.ny} (${outside} of ${places} places off it);`,
   Object.entries(share).map(([k, v]) => `${k} ${(v / 3600 / 4).toFixed(2)} h`).join(', '));

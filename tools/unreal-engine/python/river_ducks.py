@@ -16,7 +16,7 @@ feed.heightCm (up), with a plain slice of bread in the hand (BP_LundenSandwich.F
 anything on it, one of its bites), the bird eats for feed.eatSeconds (the eat clip), is not fed again for
 feed.cooldownSeconds ("Ankan tuggar"), quacks (duck_audio.py, at most every quackCooldownSeconds), says "Ankan åt en bit
 bröd", counts Feeds (the bestiary's `feed`) and bumps the duckFeeds statistic. Without bread: "Håll en brödskiva utan
-pålägg". The lure (#3179) is not ported: a fed bird keeps to its baked day, so it eats where the hour puts it.
+pålägg". #3179: a slice of bread in the hand lures the birds off their baked day and they come back to it (duck_lure.py).
 
 #2943: the swim stroke is the baked `stroke` clip (the day's swimming, moving bird; a greeting bird's approach keeps the
 plain swim clip). The mates' greeting (src/duckkiss.js) is in the baked day: the pair turns, swims bill to bill and parts;
@@ -34,6 +34,7 @@ import json
 import unreal as u
 
 import duck_audio
+import duck_lure
 import duck_wake
 import paddock_ponies
 import player_parts as pp
@@ -54,7 +55,7 @@ CONTROL = DEST + "/" + NAME
 GRAPH_TAG = "Lunden.RiverDuckGraph"
 SANDWICH = "/Game/Lunden/Kitchen/BP_LundenSandwich"  # build_sandwich.py: the slice of bread in the hand (FeedBite)
 SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__),
-           Path(paddock_ponies.__file__))
+           Path(paddock_ponies.__file__), Path(duck_lure.__file__))
 ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
 VARS = {
@@ -80,13 +81,14 @@ VARS = {
     "Called": pp.INT, "HeartTimes": pp.array(pp.REAL), "HeartPoints": pp.array(pp.VEC), "HeartKey": pp.INT, "LastHeart": pp.INT,
     "Greetings": pp.INT, "WingsWater": BP.get_object_reference_type(u.SoundBase.static_class()),
     "WingsLand": BP.get_object_reference_type(u.SoundBase.static_class()), "WasFlying": pp.BOOL, "Wingbeats": pp.INT,
+    **duck_lure.VARS,  # #3179
     "Hearts": pp.array(ACTOR), "HeartDir": pp.array(pp.VEC), "HeartFrom": pp.array(pp.VEC), "HeartVel": pp.array(pp.VEC),
     "HeartStart": pp.REAL, "HeartLife": pp.REAL, "HeartStagger": pp.REAL, "HeartCm": pp.REAL, "HeartScale": pp.REAL,
     "HeartsLive": pp.BOOL, "HeartNow": pp.REAL, "HeartDelay": pp.array(pp.REAL), "HeartPhase": pp.array(pp.REAL),
     "HeartFade": pp.REAL, "HeartT": pp.REAL, "HeartWobble": pp.REAL, "HeartOut": pp.REAL, "HeartDrift": pp.REAL,
 }
 FUNCTIONS = ("FindKey", "AdvanceDay", "Startle", "Say", "CountStat", "Refuse", "Feed", "FindCall", "FindHeart", "StepCalls",
-             "StepGreet", "StepWings", "Burst", "StepHearts")
+             "StepGreet", "StepWings", "Burst", "StepHearts") + duck_lure.FUNCTIONS
 
 
 def clips_in(folder, names):
@@ -210,9 +212,13 @@ def advance_graph(bp, me, sky_class):
                  Min=0.0, Max=1.0)
     where = g.op("VLerp", A=g.item(g.get("Positions"), key), B=g.item(g.get("Positions"), after), Alpha=alpha)
     turn = g.op("RLerp", A=g.item(g.get("Yaws"), key), B=g.item(g.get("Yaws"), after), Alpha=alpha, bShortestPath=True)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bird"), NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
+    # #3179: the lure (or the way back to the day) may put the bird elsewhere (duck_lure.py LureStep: At, Yaw)
+    g.set("BakedAt", where)
+    g.set("BakedYaw", turn)
+    g.run(me + "LureStep", Delta=dt)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bird"), NewLocation=g.get("At"), NewRotation=g.get("Yaw"), bSweep=False, bTeleport=True)
     # #2939: the controller (its Pick box) follows its bird, as the web's pick box (ducks.js update)
-    g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=g.get("At"), NewRotation=g.get("Yaw"), bSweep=False, bTeleport=True)
     base = g.item(g.get("ClipIds"), g.get("Key"))
     alert = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=g.get("Alert"), B=0.0),
                  B=g.op("EqualEqual_IntInt", A=base, B=g.get("SleepClip")))
@@ -223,7 +229,10 @@ def advance_graph(bp, me, sky_class):
     g.set("Want", g.op("SelectInt", A=g.get("TakeoffClip"), B=fed, bPickA=flying))
     g.set("WantRate", g.op("SelectFloat", A=1.0, B=g.item(g.get("Rates"), g.get("Key")),
                            bPickA=g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0),
-                                                            B=alert), B=eating)))
+                                                            B=alert), B=g.op("BooleanOR", A=eating, B=g.get("Off")))))
+    # #3179: off its day the bird shows its own gait (LureWant), the take-off still first
+    g.set("Want", g.op("SelectInt", A=g.get("LureWant"), B=g.get("Want"),
+                       bPickA=g.op("BooleanAND", A=g.get("Off"), B=g.op("LessEqual_DoubleDouble", A=g.get("Takeoff"), B=0.0))))
     duck_wake.graph(g, join, dt)  # #2940
     # Again when the clip stands still: a clip started in the first moments after BeginPlay (the level still streaming
     # in) reports playing but never advances, so a clip time equal to the last tick's plays it again.
@@ -263,7 +272,8 @@ def startle_graph(bp):
     resting = g.op("BooleanAND", A=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=base, B=g.get("FirstPoseClip")),
                                         B=g.op("NotEqual_IntInt", A=base, B=g.get("SleepClip"))),
                    B=g.op("NotEqual_IntInt", A=base, B=g.get("StrokeClip")))  # #2943: the stroke is swimming
-    g.branch(g.op("BooleanAND", A=idle, B=g.op("Not_PreBool", A=resting)))
+    g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=idle, B=g.op("Not_PreBool", A=resting)),
+                  B=g.op("Not_PreBool", A=g.get("Luring"))))  # #3179: the web's rush needs no bread (`!food`)
     player = g.pure("Actor:K2_GetActorLocation", target=pawn)
     bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
     d = g.node_of("KismetMathLibrary:BreakVector", InVec=g.op("Subtract_VectorVector", A=bird, B=player))
@@ -426,6 +436,9 @@ def patrol_class():
     say_hud.build(bp)
     count_function(bp)
     find_key(bp, me)
+    duck_lure.grid_functions(bp, me)  # #3179
+    duck_lure.try_step(bp, me)
+    duck_lure.lure_step(bp, me, SANDWICH)
     find_key(bp, me, "FindCall", "Calls", "CallKey")  # #2943
     find_key(bp, me, "FindHeart", "HeartTimes", "HeartKey")
     paddock_ponies.burst(bp)
@@ -465,6 +478,9 @@ def build(spec, folder, spawner):
         raise RuntimeError("measurements.json site.riverDucks predates the calls and greetings (#2943): export again")
     quacks = duck_audio.build(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), feed["quack"], spec["wings"])
     greet = spec["greet"]
+    lure = spec.get("lure")
+    if not lure:
+        raise RuntimeError("measurements.json site.riverDucks predates the lure (#3179): export again")
     heart, plane = paddock_ponies.heart_material(), ASSETS.load_asset(paddock_ponies.PLANE)
     directions = [u.Vector(math.sin(i * 2.39996), math.cos(i * 2.39996), 0) for i in range(greet["hearts"])]
     rigs = {zone: clips_in("/Game/Lunden/Generated/" + zone, names) for zone in ZONES}
@@ -534,6 +550,8 @@ def build(spec, folder, spawner):
             "HeartVel": [u.Vector() for _ in range(count)], "HeartLife": float(greet["lifeSeconds"]),
             "HeartStagger": float(greet["staggerSeconds"]), "HeartDelay": [i * greet["staggerSeconds"] for i in range(count)],
             "HeartPhase": [float(i) for i in range(count)], "HeartCm": float(greet["heartCm"]),
-            "HeartScale": float(greet["heartScale"]), "HeartsLive": False})
+            "HeartScale": float(greet["heartScale"]), "HeartsLive": False,
+            # #3179: the lure
+            **duck_lure.properties(lure, names, points[0], yaws[0])})
         keys += len(day["times"])
     u.log(f"LUNDEN_RIVER_DUCKS_OK {len(spec['birds'])} mallards, {keys} day keys, {len(names)} clips")

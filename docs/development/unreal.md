@@ -7953,8 +7953,23 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   `quackCooldownSeconds` per bird, the web's is per flock), say "Ankan åt en bit bröd", count `Feeds` (the bestiary's
   `duck:<sex>` `feed`, `build_bestiary.py` ObserveActs) and bump `duckFeeds` (the Ankmamma medal). Without bread, or with
   something on it: "Håll en brödskiva utan pålägg". `tests/test_duck_feed.py` feeds the first bird a whole slice at noon.
-  Deviations: the bird keeps to its baked day while it eats (the web stops it); the lure toward the bread is #3179; the
-  `duckScore` points (#1827) are not counted (Unreal has no score yet).
+  Deviation: the `duckScore` points (#1827) are not counted (Unreal has no score yet).
+- **Lure (#3179).** `duck_lure.py`: a plain slice in the hand (the sandwich's `Exists`, `InHand`, no layers, bites left)
+  with the eye within `lure.reachCm` across and `heightCm` up of a bird, and the eye's place inside the habitat, lures the
+  bird off its baked day (`DuckBrain.update` with `food`, `duckLureNear`). `river-duck-day.mjs` `lureRows` bakes the
+  habitat as `site.riverDucks.lure.grid`: points every 50 cm in Unreal x/y with the surface the bird stands on (cm,
+  interpolated between points) and a code (0 outside `duckHabitat.contains`, 1 dry bank, 2 water). `LureStep` runs in
+  `AdvanceDay` before the bird is placed. While the lure holds, or the bird is still off its day (`Off`), it heads for the
+  eye's place at `swimCmPerSec` on the water or `walkCmPerSec` ashore and stops `stopCm` from it and while it eats. A lured
+  step that would leave the habitat tries the web's `bankTurns`, else the bird waits. It plays its own gait (eat, the
+  stroke on the water, waddle, idle), so it wakes from its roost and starts no resting behaviour; the take-off waits
+  while it is lured (the web's rush needs no bread). When the lure ends it goes back the same way to where the hour puts
+  it in its day, turns to the baked heading at `turnDegrees` a second (*guess*) and rejoins the day without a jump.
+  `tests/test_duck_lure.py`: noon, bank 3-6 m from the bird, it comes to the player's feet and goes back; at 02:00 the
+  roosting bird wakes for the bread and goes back to sleep (`test_duck_feed.py` sets `LureReach` 0, so the fed bird
+  stays where its day puts it). Deviations: the bank step's 3D stride limit (`bankStep`) is not ported; the web's duck
+  waits for a far drake (`DuckFlock` speed 0), each Unreal bird comes on its own; one lure step covers up to 0.5 s of a
+  slow frame (`LURE_STEP_SECONDS`; the web's brain clamps to `DUCKS.maxStep`, 0.1 s), so a slow frame does not slow it.
 - **V wake (#2940).** `duck_wake.py`: `site.riverDucks.wake` (`river-duck-day.mjs` `wakeRows`) carries the web's own
   `wakeVertices` ribbon for a bird at the origin (two arms at the Kelvin half-angle, `DUCK_MOTION.wake`), each vertex's place
   `u` along its arm and `buildWake`'s triangles. It becomes `SM_LundenDuckWake` (`Generated/SiteWorld/DuckWake`, local +Y
@@ -7986,7 +8001,7 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   `tests/test_river_ducks.py` checks the stroke's bob, a call, a greeting (the pair under 60 cm apart, hearts shown,
   picture `greeting`) and the wing sound at take-off and landing. The web also only calls within `DUCKS.near` (65 m);
   in Unreal the sound's attenuation covers that.
-- **Not ported (#2662, #2943):** the lure (#3179); clip blending (the web fades 0.18 s between clips and eases the
+- **Not ported (#2662, #2943):** clip blending (the web fades 0.18 s between clips and eases the
   sleep pose; Unreal's single-node player cuts, #3194); wakes from food or a visitor beyond the take-off. Every
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.

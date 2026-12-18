@@ -109,7 +109,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
         wanted["riverDucks"] = {
             "route": hashlib.sha256(json.dumps(ducks, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(river_ducks.__file__),
-            "feed": {Path(m.__file__).stem: text_sha(m.__file__) for m in (river_ducks.duck_audio, river_ducks.say_hud, river_ducks.duck_wake, river_ducks.paddock_ponies)},  # #2939, #2940, #2943
+            "feed": {Path(m.__file__).stem: text_sha(m.__file__) for m in (river_ducks.duck_audio, river_ducks.say_hud, river_ducks.duck_wake, river_ducks.paddock_ponies, river_ducks.duck_lure)},  # #2939, #2940, #2943, #3179
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in river_ducks.ZONES},
         }
     if animals:

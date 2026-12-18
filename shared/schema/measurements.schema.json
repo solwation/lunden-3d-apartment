@@ -269,7 +269,7 @@
         "riverDucks": {
           "type": "object", "additionalProperties": false,
           "description": "A whole baked day of the web's local mallard flock (DuckFlock, DuckActivity, duckNight) on the drawn terrain, the take-off rule and the clips (#2662).",
-          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "wake", "greet", "wings", "birds", "models"],
+          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "wake", "greet", "wings", "lure", "birds", "models"],
           "properties": {
             "version": { "const": 2 },
             "source": { "type": "string" },
@@ -354,6 +354,33 @@
                 "whistle": { "type": "number", "exclusiveMinimum": 0 },
                 "whistleEnd": { "type": "number", "exclusiveMinimum": 0 },
                 "splash": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            "lure": {
+              "type": "object", "additionalProperties": false,
+              "description": "#3179: bread in the hand lures a bird (src/duckbrain.js DuckBrain.update with food, duckLureNear) over the habitat grid (Unreal x/y cm, row by row along y: surface z cm and code 0 outside, 1 bank, 2 water).",
+              "required": ["source", "reachCm", "heightCm", "stopCm", "swimCmPerSec", "walkCmPerSec", "turns", "turnDegrees", "grid"],
+              "properties": {
+                "source": { "type": "string" },
+                "reachCm": { "type": "number", "exclusiveMinimum": 0 },
+                "heightCm": { "type": "number", "exclusiveMinimum": 0 },
+                "stopCm": { "type": "number", "minimum": 0 },
+                "swimCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "walkCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "turns": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": -180, "maximum": 180 } },
+                "turnDegrees": { "type": "number", "exclusiveMinimum": 0 },
+                "grid": {
+                  "type": "object", "additionalProperties": false, "required": ["x0Cm", "y0Cm", "cellCm", "nx", "ny", "z", "code"],
+                  "properties": {
+                    "x0Cm": { "type": "number" },
+                    "y0Cm": { "type": "number" },
+                    "cellCm": { "type": "number", "exclusiveMinimum": 0 },
+                    "nx": { "type": "integer", "minimum": 2 },
+                    "ny": { "type": "integer", "minimum": 2 },
+                    "z": { "type": "array", "minItems": 4, "items": { "type": "number" } },
+                    "code": { "type": "array", "minItems": 4, "items": { "enum": [0, 1, 2] } }
+                  }
+                }
               }
             },
             "birds": { "type": "array", "minItems": 4, "maxItems": 4, "items": {

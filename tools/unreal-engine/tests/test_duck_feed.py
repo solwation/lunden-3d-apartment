@@ -184,6 +184,11 @@ def run():
         if skies:
             skies[0].set_editor_properties({"UseClock": False, "Hour": HOUR, "TimeScale": 0.0})
             skies[0].call_method("UpdateSky")
+        # #3179: the bread in the hand lures the birds to the player's feet (test_duck_lure.py); here the first bird is fed
+        # where its day puts it, so no bird comes (its mate would stand in front of it)
+        for row in spec["birds"]:
+            for patrol in u.GameplayStatics.get_all_actors_with_tag(game, f"river-duck-patrol:{row['id']}"):
+                patrol.set_editor_property("LureReach", 0.0)
         yield from seconds(0.5)
         female = bool(spec["birds"][0]["female"])
         check("the mallard's controller follows its bird with the fed sex's quack",
