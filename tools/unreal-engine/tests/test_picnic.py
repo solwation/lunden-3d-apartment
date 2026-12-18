@@ -70,10 +70,16 @@ def run():
             yield from frames(1)
 
     def press(key, hold=4):
+        # Editor frames can outrun PIE. Wait for BP_LundenPicnic.Edge to sample both transitions.
+        index = ("E", "LeftMouseButton").index(key)
         u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
-        yield from frames(hold)
-        u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
+        try:
+            yield from frames(hold)
+            yield from until(lambda: prop("Keys")[index], f"the picnic missed {key} down")
+        finally:
+            u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
         yield from seconds(.3)
+        yield from until(lambda: not prop("Keys")[index], f"the picnic missed {key} up")
 
     def capture(name):
         if not RHI:
@@ -106,7 +112,8 @@ def run():
 
     def packets():
         out = []
-        for f in sorted(BRIDGE.glob("game-*.csv"), key=lambda f: f.stat().st_mtime_ns):
+        # PlayerBridge.ExchangeFiles reads by sequence, even if file timestamps tie.
+        for f in sorted(BRIDGE.glob("game-*.csv"), key=lambda f: int(f.stem[5:])):
             text = f.read_text(encoding="utf-8-sig", errors="replace").replace("\\t", "\t")
             if "shared\tpk\t" in text:
                 out.append(text[text.index("shared\tpk\t"):].split('"')[0])
@@ -119,7 +126,10 @@ def run():
         end = u.GameplayStatics.get_time_seconds(game) + wait
         while not condition():
             if u.GameplayStatics.get_time_seconds(game) > end:
-                raise RuntimeError(f"{reason}: said={prop('Said')!r} hint={prop('Hint')!r} held={prop('HeldNow')} packets={packets()[-3:]}")
+                # Said retains even the initial offline message after it leaves the board.
+                raise RuntimeError(f"{reason}: lastSaid={prop('Said')!r} until={prop('SaidUntil')} now={u.GameplayStatics.get_time_seconds(game)} "
+                                   f"hint={prop('Hint')!r} held={prop('HeldNow')} ready={prop('Ready')} pending={prop('Pending')} "
+                                   f"seq={prop('LastSeq')}/{seq[0]} asked={prop('Asked')} packets={packets()[-3:]}")
             yield from frames(1)
 
     def look(at):
@@ -271,6 +281,8 @@ def run():
         pick = list(prop("FoodPicks"))[0]
         yield from look(pick.get_actor_location())
         yield from until(lambda: prop("Hint") == "E · " + C["texts"]["cheese"], "aiming at the cheese gives no hint")
+        check("glass 1 put acknowledged before the bite", prop("Ready") and not prop("Pending") and prop("LastSeq") == seq[0],
+              ready=prop("Ready"), pending=prop("Pending"), received=prop("LastSeq"), expected=seq[0])
         yield from press("E")
         yield from until(lambda: packets()[-1] == "shared\tpk\tbite\t0", "E on the cheese must ask for a bite")
         state["food"] = [5, 6]
