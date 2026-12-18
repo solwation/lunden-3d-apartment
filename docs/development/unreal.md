@@ -6946,7 +6946,9 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
 - **SKOGSGRÄNSEN mirror tint (#2490).** The web draws the copper mirror over the secretary
   (`src/keycabinet.js` skogsgransen) as a planar `Reflector` (an unlit picture of the room, overlaid with `#d6c2b6`)
   under a translucent tint (texture alpha 0.30 at the top to 0.62 at the horizon). The export carries the tint as the
-  opaque key `std_ffffff_r15_m0_tex_t1655215ac2` (alpha only in its texture), which Unreal lit opaque with roughness
+  opaque key `std_ffffff_r15_m0_tex_t<hash>` (alpha only in its texture; the hash of a canvas texture follows the
+  browser's `toDataURL` PNG bytes, so it changes between browser builds and the map matches any `_t<hex>`, #3180), which
+  Unreal lit opaque with roughness
   0.15: too bright by day (2.8 × the web at the top) and, on older lighting, a white lamp lobe in the evening. An
   `instanceOverrides` entry re-parents it (zone `l1007` only; the key exists nowhere else) onto
   `M_LundenMirrorTint`, a `gltf-mirror-tint` copy of Interchange's `M_Default`: BaseColor = alpha × tint ×
