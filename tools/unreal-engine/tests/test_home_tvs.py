@@ -55,11 +55,11 @@ def run():
         while u.GameplayStatics.get_time_seconds(game) < start + s:
             yield from frames(1)
 
-    def press(key):
+    def press(key, down=3, after=6):
         u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
-        yield from frames(3)
+        yield from frames(down)
         u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
-        yield from frames(6)
+        yield from frames(after)
 
     def capture(name):
         target = DEST / (name + ".png")
@@ -143,7 +143,6 @@ def run():
         remote_tag = str(probe.get_editor_property("RemoteTag"))
         box, = u.GameplayStatics.get_all_actors_with_tag(game, "carry:" + remote_tag)
         half = pawn.capsule_component.get_scaled_capsule_half_height()
-        took = False
         for position in ((365, 1000), (445, 1050), (365, 1135), (330, 1070)):
             pawn.set_actor_location(u.Vector(*position, half + 6), False, True)
             pawn.character_movement.stop_movement_immediately()
@@ -152,12 +151,18 @@ def run():
             yield from frames(6)
             hand.call_method("Look")
             if hand.get_editor_property("HitActor") == box:
-                yield from press("E")
-                took = hand.get_editor_property("Held") >= 0
+                # #3126: tap once. HeldActor can still name the remote after Release clears Held.
+                yield from press("E", down=1, after=1)
+                until = u.GameplayStatics.get_time_seconds(game) + 2.0
+                while hand.get_editor_property("Held") < 0 and u.GameplayStatics.get_time_seconds(game) < until:
+                    yield from frames(1)
                 break
+        else:
+            raise RuntimeError("No hand trace hit the remote's grab box")
+        index = hand.get_editor_property("Held")
         held = hand.get_editor_property("HeldActor")
-        check("ordinary E takes the remote", took and held is not None and held.actor_has_tag(remote_tag),
-              held=held.get_name() if held else None)
+        check("ordinary E takes the remote", index >= 0 and held is not None and held.actor_has_tag(remote_tag),
+              index=index, held=held.get_name() if held else None, expected=remote_tag)
 
         # --- the remote on each set --------------------------------------------------------------------------------
         def go_to(name):
