@@ -1,5 +1,5 @@
 {
-  "source": "dbd713b5f33b366bfdf454cbc59661002fe770fb",
+  "source": "45fa712ed7c93ee55a263d83239c95ae9ea34d26",
   "engine": "5.8.4-58902052+++UE5+Release-5.8",
   "checks": [
     {
@@ -61,7 +61,7 @@
         ],
         "handHit": "Microwave cavity"
       },
-      "at": "<Struct 'Vector' (0x000001E8AC518AB0) {x: 515.420000, y: 69.990000, z: 143.300000}>"
+      "at": "<Struct 'Vector' (0x000001F211E58880) {x: 515.420000, y: 69.990000, z: 143.300000}>"
     },
     {
       "check": "#2934: the cavity lamp glows and lights the cavity with the door open",
@@ -140,21 +140,21 @@
     {
       "check": "E on the panel starts it",
       "ok": true,
-      "left": 4.502895087003708,
+      "left": 4.498493790626526,
       "refusal": ""
     },
     {
       "check": "it counts down",
       "ok": true,
-      "left": 3.2934379875659943,
-      "shown": "0:20"
+      "left": 2.9646757058799267,
+      "shown": "0:18"
     },
     {
       "check": "#2934: the start clicked, it hums (the tests run with -nosound: the state) and the turntable turns",
       "ok": true,
       "clicks": 8,
-      "spin": 117.334560947785,
-      "yaw": 117.33456039428715
+      "spin": 139.93859039222835,
+      "yaw": 139.9385899305345
     },
     {
       "check": "#2934: the lamp is on while it runs",
@@ -167,17 +167,25 @@
       }
     },
     {
+      "check": "#3175: and the door's pane glows through its mesh",
+      "ok": true
+    },
+    {
       "check": "the time cannot change while it runs",
       "ok": true
     },
     {
       "check": "an open door pauses it",
       "ok": true,
-      "left": 3.7999999821186066,
-      "paused": 3.7999999821186066
+      "left": 3.9493802785873413,
+      "paused": 3.9493802785873413
     },
     {
       "check": "#2934: and the hum",
+      "ok": true
+    },
+    {
+      "check": "#3175: the pane's glow goes out with the door open",
       "ok": true
     },
     {
@@ -236,7 +244,7 @@
     {
       "check": "started once more",
       "ok": true,
-      "left": 4.497945308685303
+      "left": 4.54388339817524
     },
     {
       "check": "at 0:00 it stops and shows End",
@@ -252,6 +260,10 @@
         "light": false,
         "cd": 0.0
       }
+    },
+    {
+      "check": "#3175: and the pane's glow",
+      "ok": true
     },
     {
       "check": "#2934: and dings once, the hum stopped",
