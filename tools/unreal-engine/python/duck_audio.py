@@ -7,6 +7,11 @@ recipe comes from measurements.json site.riverDucks.feed.quack (export: tools/un
 Built with lift_audio.py's noise and pony_audio.py's band-limited sawtooth. Not baked: the master gain, the room send and
 the panner (the Effects class and the storage attenuation, as the pony's whinny). The web's voice budget (two duck voices)
 is the Blueprint's quack cooldown here.
+
+#2943: the same quack for the baked calls, and sfx.duckWings(pos, water) for the take-off and its landing: a sine whistle
+`whistle` -> `whistleEnd` Hz over `dur` s (gain 0.1), `beats` band-pass beats at 1600 Hz (q 0.7, 0.12 s, gain 0.4,
+attack 0.018) `gap` s apart and on water a low-pass splash at `splash` Hz (0.25 s, gain 0.65, attack 0.012), all x
+`gain` (DUCK_LIFE.sound.wingGain); one wave on water, one ashore. The recipe is measurements.json site.riverDucks.wings.
 """
 import hashlib
 import json
@@ -32,8 +37,20 @@ def bake(quack, female):
     return [v * gain for v in m.out]
 
 
-def build(project, quack):
-    """{True: the duck's SoundWave, False: the drake's} (Effects class, storage attenuation)."""
+def bake_wings(wings, water):
+    """The float samples of sfx.duckWings, out()'s gain included (#2943)."""
+    m = Mix(wings["dur"] + 0.05, 2943 + int(water))
+    m.tone(0, wings["dur"], wings["whistle"], wings["whistleEnd"], 0.1)
+    for i in range(wings["beats"]):
+        m.noise(i * wings["gap"], 0.12, "bandpass", 1600, 0.7, 0.4, attack=0.018)
+    if water:
+        m.noise(0, 0.25, "lowpass", wings["splash"], 1.0, 0.65, attack=0.012)
+    return [v * wings["gain"] for v in m.out]
+
+
+def build(project, quack, wings=None):
+    """{True: the duck's SoundWave, False: the drake's, "wings": {True: on water, False: ashore}} (Effects class,
+    storage attenuation)."""
     import unreal as u
     from tap_audio import EFFECTS
     import storage_audio
@@ -48,14 +65,18 @@ def build(project, quack):
     staging = project / "Saved" / "LundenDuckAudio"
     staging.mkdir(parents=True, exist_ok=True)
     sounds = {}
-    for female in (True, False):
-        name = "SW_LundenDuckQuack" + ("Female" if female else "Male")
+    jobs = [(female, "SW_LundenDuckQuack" + ("Female" if female else "Male"), quack, lambda f=female: bake(quack, f))
+            for female in (True, False)]
+    if wings:
+        jobs += [(("wings", water), "SW_LundenDuckWings" + ("Water" if water else "Land"), wings,
+                  lambda w=water: bake_wings(wings, w)) for water in (True, False)]
+    for key, name, recipe, samples in jobs:
         path = FOLDER + "/" + name
-        spec = hashlib.sha256((SOURCE + json.dumps(quack, sort_keys=True) + str(female)).encode()).hexdigest()
+        spec = hashlib.sha256((SOURCE + json.dumps(recipe, sort_keys=True) + str(key)).encode()).hexdigest()
         sound = assets.load_asset(path) if assets.does_asset_exist(path) else None
         if not sound or assets.get_metadata_tag(sound, SPEC_TAG) != spec:
             wav = staging / (name + ".wav")
-            write(wav, bake(quack, female))
+            write(wav, samples())
             task = u.AssetImportTask()
             for k, v in {"filename": str(wav), "destination_path": FOLDER, "destination_name": name,
                          "automated": True, "replace_existing": True}.items():
@@ -70,5 +91,5 @@ def build(project, quack):
             assets.set_metadata_tag(sound, SPEC_TAG, spec)
             if not assets.save_loaded_asset(sound, only_if_is_dirty=False):
                 raise RuntimeError(f"Could not save {path}")
-        sounds[female] = sound
+        sounds[key] = sound
     return sounds

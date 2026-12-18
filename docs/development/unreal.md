@@ -7916,9 +7916,9 @@ The four Höje å mallards come from `export-river-ducks.js` (zones `river-duck-
 with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, called by `build_site.py`):
 
 - **Models:** the web's `models/duck-rigged.glb` rebound with `duckRigGeometry` per sex, its five clips (idle, swim,
-  waddle, flap, eat) and six clips baked from `src/duckmotion.js` `duckPose` and `src/ducklife.js` `duckSleepPose` on top
+  waddle, flap, eat) and seven clips baked from `src/duckmotion.js` `duckPose` and `src/ducklife.js` `duckSleepPose` on top
   of a rig clip: sleep (tucked neck, breathing), dabble (head under, tail up about the waterline pivot), preen (both
-  sides), shake and the take-off (lift, wing beats, flap until 85%). The body's pitch, roll, lift and forward shift,
+  sides), shake, the take-off (lift, wing beats, flap until 85%) and the swim stroke (#2943). The body's pitch, roll, lift and forward shift,
   which the web puts on the whole mesh, go on `Joint_Root` (its rest is the model origin at the feet).
 - **Day:** `river-duck-day.mjs` runs the web's local flock without a player (`DuckFlock.update` with `duckNight(hour)`
   and each bird's seeded `DuckActivity`, `DUCKS.maxStep` steps) from 18:00 the day before through a whole day, samples
@@ -7966,9 +7966,26 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   is the same for every player. Deviation: the web hides an arm where the drawn ground rises over the water (`maskEvery`);
   in Unreal the bank's surface hides it by the depth test. `tests/test_river_ducks.py` checks the wake on the swimming bird
   and none on the sleeping one, and pictures it (`swim-wake`).
-- **Not ported (#2662):** the lure (#3179),
-  the DuckKiss greeting, the swim stroke's surge, roll and head bob and the 1.5 cm bob, clip blending (the web fades
-  0.18 s and eases the sleep pose), wakes from food or a visitor beyond the take-off, calls other than the fed quack and wing sounds. Every
+- **Stroke, greeting and calls (#2943).** The swim stroke is a seventh baked clip, `stroke` (`DUCK_POSES`, base `swim`):
+  `duckPose`'s surge, neck and head bob and roll of a swimming, moving bird plus the 1.5 cm `DUCKS.bob`, on `Joint_Root`
+  and the neck and head. It is five swim cycles (6 s) with two roll periods, so the clip loops; its phase rate is 4.19
+  rad/s, 1.4 % under the web's 4.25. The day's swimming birds play it; a greeting bird's approach keeps the plain swim
+  clip (`duckPose` gives a kissing bird the neutral pose). The bake now runs the web's `DuckKiss` between the mates, as
+  if someone sees the pair (the web's `seen` asks the local camera; the day is shared), with its own seeded chance roll
+  (`KISS_SEED`). The pair turns, swims bill to bill and parts in the keys; the burst's time and point are the female's
+  `hearts`/`heartCm`. `StepGreet` bursts five hearts there when the hour passes one (the ponies' `Burst`/`StepHearts`
+  and heart material, `DUCKS.kiss.heartScale`, `site.riverDucks.greet`). The calls are the brains' quack clock
+  (`DuckFlock.update`'s sounds, quiet at night) through the flock's `quackCooldown`, on each bird's `calls`.
+  `StepCalls` quacks (`duck_audio.py`) when the hour passes one, at most every `quackCooldownSeconds` per bird.
+  `StepWings` plays `sfx.duckWings` (`duck_audio.py` bakes `SW_LundenDuckWingsWater`/`Land` from `site.riverDucks.wings`)
+  when the take-off starts and when it ends. The splash is added on water, from the key's `water` flag (a new key field
+  that also splits keys). Events are found by binary search (`FindCall`, `FindHeart`) and sound only when the hour
+  steps on to the next one: a jump of the hour or midnight passes none. A day has about 280 greetings and 5,700 calls.
+  `tests/test_river_ducks.py` checks the stroke's bob, a call, a greeting (the pair under 60 cm apart, hearts shown,
+  picture `greeting`) and the wing sound at take-off and landing. The web also only calls within `DUCKS.near` (65 m);
+  in Unreal the sound's attenuation covers that.
+- **Not ported (#2662, #2943):** the lure (#3179); clip blending (the web fades 0.18 s between clips and eases the
+  sleep pose; Unreal's single-node player cuts, #3194); wakes from food or a visitor beyond the take-off. Every
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.
 

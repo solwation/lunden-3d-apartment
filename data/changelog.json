@@ -1,4 +1,5 @@
 [
+  {"id": 2065, "date": "2026-12-18", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet simmar gräsänderna med guppande simtag, kvackar då och då, hälsar på sin partner näbb mot näbb med hjärtan och hörs med vingarna när de lyfter.", "issues": [2943]},
   {"id": 2064, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet går utekatterna fram och äter upp en rå fisk du lagt på marken, och du får se när du hittat en utekatt.", "issues": [2928]},
   {"id": 2063, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet spinner katterna hemma när du klappar och bär dem, sträcker på sig, går med svansen rakt upp, tvättar flanken och springer fräsande iväg om en nerfpil träffar dem.", "issues": [2938]},
   {"id": 2062, "date": "2026-12-18", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet drar gräsänderna ett svagt V-svall efter sig när de simmar.", "issues": [2940]},

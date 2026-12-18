@@ -19,7 +19,18 @@ for (const b of day.birds) {
   assert(Math.hypot(...d.cm[0].map((v, c) => v - d.cm.at(-1)[c])) < 2 * DUCK_LIFE.arrive * 100, `bird ${b.id} midnight to midnight on the same roost`);
   for (let i = 0; i + 1 < d.times.length; i++) share[DUCK_CLIPS[d.clip[i]]] = (share[DUCK_CLIPS[d.clip[i]]] ?? 0) + d.times[i + 1] - d.times[i];
 }
-for (const name of ['sleep', 'dabble', 'preen', 'shake', 'swim', 'waddle', 'idle']) assert(share[name] > 0, `the day shows ${name}`);
+for (const name of ['sleep', 'dabble', 'preen', 'shake', 'stroke', 'waddle', 'idle']) assert(share[name] > 0, `the day shows ${name}`);
+// #2943: the mates greet each other (hearts on the female's row), the birds call by day and are quiet at night
+const hearts = day.birds.reduce((n, b) => n + b.hearts.length, 0), calls = day.birds.map((b) => b.calls);
+assert(hearts > 0, 'the pairs greet each other during the day');
+for (const b of day.birds) {
+  assert.equal(b.hearts.length, b.heartCm.length);
+  if (!b.female) assert.equal(b.hearts.length, 0, 'the female carries the pair\'s hearts');
+}
+const all = calls.flat().sort((a, b) => a - b);
+assert(all.length > 0 && all.every((t, i) => !i || t - all[i - 1] >= 2.99), 'calls keep the flock quack cooldown');
+const night = all.filter((t) => t < 4 * 3600).length, noon = all.filter((t) => t >= 11 * 3600 && t < 15 * 3600).length;
+assert(noon > 5 * night, `quiet at night (${night} calls 0-4, ${noon} calls 11-15)`);
 const keys = day.birds.reduce((n, b) => n + b.day.times.length, 0);
-console.log(`river duck day: ${keys} keys for ${day.birds.length} birds in ${seconds.toFixed(1)} s;`,
+console.log(`river duck day: ${keys} keys for ${day.birds.length} birds in ${seconds.toFixed(1)} s, ${hearts} greetings, ${all.length} calls;`,
   Object.entries(share).map(([k, v]) => `${k} ${(v / 3600 / 4).toFixed(2)} h`).join(', '));

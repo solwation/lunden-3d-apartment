@@ -1,5 +1,6 @@
 """#2662: the mallards' baked day by the sky hour (swim, dabble, preen, shake, the night roost), a player joining
-mid-behaviour, and the live take-off from a running player, with PIE pictures on Höje å."""
+mid-behaviour, and the live take-off from a running player, with PIE pictures on Höje å. #2943: the swim stroke's bob,
+a baked call and a greeting's hearts when the hour passes them, and the wing sound at the take-off and its landing."""
 
 import json
 import math
@@ -227,8 +228,17 @@ def run():
                 break
         else:
             raise RuntimeError("The mallard's clip does not advance in PIE")
-        i = span_of(day, clip("swim"), 6)
-        swim = yield from scene(focal, (day["times"][i] + day["times"][i + 1]) / 2, "swim", "swim")
+        i = span_of(day, clip("stroke"), 6)
+        swim = yield from scene(focal, (day["times"][i] + day["times"][i + 1]) / 2, "stroke", "swim")
+        # #2943: the stroke bobs the body (DUCKS.bob 1.5 cm, the surge and the roll) on the swimming bird
+        figure0 = one(world, f"river-duck:{focal['id']}").skeletal_mesh_component
+        heights = []
+        for _ in range(16):
+            yield from seconds(world, .1)
+            heights.append(bone(figure0, "Joint_Body").z - figure0.get_owner().get_actor_location().z)
+        bob = max(heights) - min(heights)
+        result["scenes"].append({"scene": "stroke-bob", "duck": focal["id"], "bodyBobCm": round(bob, 2)})
+        need(bob > 1.5, f"The swimming mallard does not bob: {bob:.2f} cm")
         need(swim["headingDot"] > .85, f"The swimming mallard faces away from its heading: {swim['headingDot']}")
         # #2940: the swimming bird draws its V wake (src/duckmotion.js wakeVertices), eased in, `liftCm` over the water
         focal_patrol, focal_bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")
@@ -268,9 +278,9 @@ def run():
         need(sleep["head"][2] < swim["head"][2] - swim["cm"][2] + sleep["cm"][2] - 3, "The sleeping mallard did not lower its head")
 
         # The take-off: run at a swimming duck (DUCK_MOTION.takeoff): slow does nothing, fast starts the clip and lift.
-        i = span_of(day, clip("swim"), 8)
+        i = span_of(day, clip("stroke"), 8)
         clock = day["times"][i] + 1
-        yield from scene(focal, clock, "swim", "before-takeoff", False)
+        yield from scene(focal, clock, "stroke", "before-takeoff", False)
         patrol, bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")
         need(patrol.get_editor_property("Takeoffs") == 0, "A take-off happened before the rush")
         take = spec["takeoff"]
@@ -285,6 +295,7 @@ def run():
         need(patrol.get_editor_property("Takeoffs") == 0, "A slow walk startled the mallard")
         rush(take["disturbCmPerSec"] * 1.8)
         yield from await_value(lambda: patrol.get_editor_property("Takeoffs") == 1, 3, "Running at the mallard did not startle it")
+        yield from await_value(lambda: patrol.get_editor_property("Wingbeats") == 1, 2, "The take-off made no wing sound")  # #2943
         need(names[patrol.get_editor_property("ActiveClip")] == "takeoff", "The startled mallard did not play its take-off")
         yield from seconds(world, .9)
         lifted = bone(bird.skeletal_mesh_component, "Joint_Body").z - bird.get_actor_location().z
@@ -298,7 +309,52 @@ def run():
         yield from seconds(world, take["seconds"])
         need(names[patrol.get_editor_property("ActiveClip")] != "takeoff", "The take-off did not end")
         flight["resumed"] = names[patrol.get_editor_property("ActiveClip")]
+        need(patrol.get_editor_property("Wingbeats") == 2, "The landing made no wing sound")  # #2943
+        flight["wingSounds"] = 2
         result["scenes"].append(flight)
+
+        # #2943: a baked call quacks when the hour passes it (and a jump of the hour quacks none)
+        call = next(t for t in focal["calls"] if t > 10 * 3600)
+        yield from look_at(baked(day, call)[1])
+        before = patrol.get_editor_property("Called")
+        set_hour(world, (call - 1.0) / 3600)
+        yield from seconds(world, .2)
+        need(patrol.get_editor_property("Called") == before, "Setting the hour before a call quacked")
+        set_hour(world, (call + .05) / 3600)
+        yield from await_value(lambda: patrol.get_editor_property("Called") == before + 1, 2, "The baked call did not quack")
+        result["scenes"].append({"scene": "call", "duck": focal["id"], "hour": round(call / 3600, 5), "called": before + 1})
+
+        # #2943: the mates' greeting: the pair bill to bill at the female's heart time, and its hearts burst
+        female = next(row for row in spec["birds"] if row["hearts"])
+        mate = next(row for row in spec["birds"] if row["id"] == female["mate"])
+        h = next(k for k, t in enumerate(female["hearts"]) if t > 9 * 3600)
+        when, point = female["hearts"][h], u.Vector(*female["heartCm"][h])
+        greet_patrol, she, he = (one(world, f"river-duck-patrol:{female['id']}"), one(world, f"river-duck:{female['id']}"),
+                                 one(world, f"river-duck:{mate['id']}"))
+        yield from look_at(point, u.Vector(-260, 120, 140))
+        set_hour(world, (when - .5) / 3600)
+        yield from seconds(world, .2)
+        greeted = greet_patrol.get_editor_property("Greetings")
+        set_hour(world, (when + .02) / 3600)
+        yield from await_value(lambda: greet_patrol.get_editor_property("Greetings") == greeted + 1, 2, "The greeting burst no hearts")
+        need(greet_patrol.get_editor_property("HeartsLive"), "The greeting's hearts are not shown")
+        apart = (she.get_actor_location() - he.get_actor_location())
+
+        def facing(bird, other):
+            """How straight the bird's nose (tail to head) points at the other bird (1 = straight at it)."""
+            f = bird.skeletal_mesh_component
+            nose, to = bone(f, "Joint_Head") - bone(f, "Joint_Tail"), other.get_actor_location() - bird.get_actor_location()
+            return (nose.x * to.x + nose.y * to.y) / max(1e-3, math.hypot(nose.x, nose.y) * math.hypot(to.x, to.y))
+        # (the web's bills meet: the feet stay 2 x duckBill z apart, about 1.1 m)
+        greeting = {"scene": "greeting", "female": female["id"], "male": mate["id"], "hour": round(when / 3600, 5),
+                    "apartCm": round(math.hypot(apart.x, apart.y), 1), "greetings": len(female["hearts"]),
+                    "facing": [round(facing(she, he), 3), round(facing(he, she), 3)]}
+        need(80 < greeting["apartCm"] < 130 and min(greeting["facing"]) > .95, f"The greeting pair is not bill to bill: {greeting}")
+        yield from seconds(world, .45)
+        if RHI:
+            heading = math.degrees(math.atan2(apart.y, apart.x)) + 90
+            greeting["camera"] = picture(world, (she.get_actor_location() + he.get_actor_location()) * .5, heading, "greeting")
+        result["scenes"].append(greeting)
         (OUT / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_RIVER_DUCKS_PIE_OK " + json.dumps(result))
     finally:

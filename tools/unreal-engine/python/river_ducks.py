@@ -17,16 +17,25 @@ anything on it, one of its bites), the bird eats for feed.eatSeconds (the eat cl
 feed.cooldownSeconds ("Ankan tuggar"), quacks (duck_audio.py, at most every quackCooldownSeconds), says "Ankan åt en bit
 bröd", counts Feeds (the bestiary's `feed`) and bumps the duckFeeds statistic. Without bread: "Håll en brödskiva utan
 pålägg". The lure (#3179) is not ported: a fed bird keeps to its baked day, so it eats where the hour puts it.
+
+#2943: the swim stroke is the baked `stroke` clip (the day's swimming, moving bird; a greeting bird's approach keeps the
+plain swim clip). The mates' greeting (src/duckkiss.js) is in the baked day: the pair turns, swims bill to bill and parts;
+when the hour passes one of the female's `hearts` times, StepGreet bursts the web's five hearts at its point (the ponies'
+Burst/StepHearts, paddock_ponies.py, at DUCKS.kiss.heartScale). When the hour passes one of the bird's baked `calls`,
+StepCalls quacks (duck_audio.py; no faster than the bird's quack cooldown). StepWings plays sfx.duckWings when the
+take-off starts and when it ends (on water with the splash, from the key's `water` flag).
 """
 from pathlib import Path
 
 import hashlib
+import math
 import json
 
 import unreal as u
 
 import duck_audio
 import duck_wake
+import paddock_ponies
 import player_parts as pp
 import say_hud
 from build_stats import count_function
@@ -44,7 +53,8 @@ DEST = "/Game/Lunden/Outdoor"  # #2939: versioned, the hand names it
 CONTROL = DEST + "/" + NAME
 GRAPH_TAG = "Lunden.RiverDuckGraph"
 SANDWICH = "/Game/Lunden/Kitchen/BP_LundenSandwich"  # build_sandwich.py: the slice of bread in the hand (FeedBite)
-SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__))
+SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__),
+           Path(paddock_ponies.__file__))
 ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
 VARS = {
@@ -65,8 +75,18 @@ VARS = {
     "TextFed": pp.STRING, "TextChewing": pp.STRING, "TextBread": pp.STRING,
     # #2940: the V wake (duck_wake.py)
     "Wake": duck_wake.COMPONENT, "WakeStrength": pp.REAL, "WakeEase": pp.REAL, "SwimClip": pp.INT, "WakePhaseRate": pp.REAL,
+    # #2943: the stroke, the baked calls and greetings, the wing sound
+    "StrokeClip": pp.INT, "Water": pp.array(pp.BOOL), "Calls": pp.array(pp.REAL), "CallKey": pp.INT, "LastCall": pp.INT,
+    "Called": pp.INT, "HeartTimes": pp.array(pp.REAL), "HeartPoints": pp.array(pp.VEC), "HeartKey": pp.INT, "LastHeart": pp.INT,
+    "Greetings": pp.INT, "WingsWater": BP.get_object_reference_type(u.SoundBase.static_class()),
+    "WingsLand": BP.get_object_reference_type(u.SoundBase.static_class()), "WasFlying": pp.BOOL, "Wingbeats": pp.INT,
+    "Hearts": pp.array(ACTOR), "HeartDir": pp.array(pp.VEC), "HeartFrom": pp.array(pp.VEC), "HeartVel": pp.array(pp.VEC),
+    "HeartStart": pp.REAL, "HeartLife": pp.REAL, "HeartStagger": pp.REAL, "HeartCm": pp.REAL, "HeartScale": pp.REAL,
+    "HeartsLive": pp.BOOL, "HeartNow": pp.REAL, "HeartDelay": pp.array(pp.REAL), "HeartPhase": pp.array(pp.REAL),
+    "HeartFade": pp.REAL, "HeartT": pp.REAL, "HeartWobble": pp.REAL, "HeartOut": pp.REAL, "HeartDrift": pp.REAL,
 }
-FUNCTIONS = ("FindKey", "AdvanceDay", "Startle", "Say", "CountStat", "Refuse", "Feed")
+FUNCTIONS = ("FindKey", "AdvanceDay", "Startle", "Say", "CountStat", "Refuse", "Feed", "FindCall", "FindHeart", "StepCalls",
+             "StepGreet", "StepWings", "Burst", "StepHearts")
 
 
 def clips_in(folder, names):
@@ -141,19 +161,20 @@ def import_model(glb, folder, model, overrides):
             raise RuntimeError("Could not save the mallard plumage")
 
 
-def find_key(bp, me):
-    """FindKey: Key = the last key whose time is at most Clock (fixed-step binary search, as build_outdoor_cats.py)."""
-    g, _ = pp.function(bp, "FindKey")
-    count = g.pure(ARRAY + "Array_Length", TargetArray=g.get("Times"))
+def find_key(bp, me, name="FindKey", times="Times", key="Key"):
+    """FindKey: Key = the last key whose time is at most Clock (fixed-step binary search, as build_outdoor_cats.py).
+    #2943: also FindCall (CallKey in Calls) and FindHeart (HeartKey in HeartTimes); 0 when none is due yet."""
+    g, _ = pp.function(bp, name)
+    count = g.pure(ARRAY + "Array_Length", TargetArray=g.get(times))
     g.set("Lo", 0)
     g.set("Hi", g.op("Max", A=0, B=g.op("Subtract_IntInt", A=count, B=1)))
     _, done = g.count(1, SEARCH_STEPS)
     g.set("Mid", g.op("Divide_IntInt", A=g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.get("Lo"), B=g.get("Hi")), B=1), B=2))
-    g.set("Hit", g.op("LessEqual_DoubleDouble", A=g.item(g.get("Times"), g.get("Mid")), B=g.get("Clock")))
+    g.set("Hit", g.op("LessEqual_DoubleDouble", A=g.item(g.get(times), g.get("Mid")), B=g.get("Clock")))
     g.set("Lo", g.op("SelectInt", A=g.get("Mid"), B=g.get("Lo"), bPickA=g.get("Hit")))
     g.set("Hi", g.op("SelectInt", A=g.get("Hi"), B=g.op("Subtract_IntInt", A=g.get("Mid"), B=1), bPickA=g.get("Hit")))
     end = g.fork(done, 400)
-    end.set("Key", end.get("Lo"))
+    end.set(key, end.get("Lo"))
 
 
 def join(g, *pins):
@@ -239,8 +260,9 @@ def startle_graph(bp):
     idle = g.op("BooleanAND", A=g.op("LessEqual_DoubleDouble", A=g.get("Cooldown"), B=0.0),
                 B=g.op("LessEqual_DoubleDouble", A=g.get("Takeoff"), B=0.0))
     base = g.item(g.get("ClipIds"), g.get("Key"))
-    resting = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=base, B=g.get("FirstPoseClip")),
-                   B=g.op("NotEqual_IntInt", A=base, B=g.get("SleepClip")))
+    resting = g.op("BooleanAND", A=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=base, B=g.get("FirstPoseClip")),
+                                        B=g.op("NotEqual_IntInt", A=base, B=g.get("SleepClip"))),
+                   B=g.op("NotEqual_IntInt", A=base, B=g.get("StrokeClip")))  # #2943: the stroke is swimming
     g.branch(g.op("BooleanAND", A=idle, B=g.op("Not_PreBool", A=resting)))
     player = g.pure("Actor:K2_GetActorLocation", target=pawn)
     bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
@@ -260,6 +282,52 @@ def startle_graph(bp):
     g.set("Cooldown", g.get("CooldownSeconds"))
     g.set("Alert", g.op("Add_DoubleDouble", A=g.get("TakeoffSeconds"), B=g.get("AlertSeconds")))
     g.set("Takeoffs", g.op("Add_IntInt", A=g.get("Takeoffs"), B=1))
+
+
+def due(g, find, times, key, last, me):
+    """#2943: after Find<times>: the index of the last event at most Clock (-1 before the first), and whether the hour
+    has just passed the next one (one step on from the last tick's; a jump of the hour or midnight passes none)."""
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get(times)), B=0))
+    g.run(me + find)
+    passed = g.op("LessEqual_DoubleDouble", A=g.item(g.get(times), g.get(key)), B=g.get("Clock"))
+    g.set(key, g.op("SelectInt", A=g.get(key), B=-1, bPickA=passed))
+    fresh = g.op("EqualEqual_IntInt", A=g.get(key), B=g.op("Add_IntInt", A=g.get(last), B=1))
+    g.set("Hit", g.op("BooleanAND", A=fresh, B=g.op("GreaterEqual_IntInt", A=g.get(key), B=0)))
+    g.set(last, g.get(key))
+    g.branch(g.get("Hit"))
+
+
+def voices_graph(bp, me):
+    """#2943: StepCalls (a baked call: the quack), StepGreet (a greeting's hearts) and StepWings (sfx.duckWings when the
+    take-off starts and ends), after AdvanceDay has set Clock and Key."""
+    g, _ = pp.function(bp, "StepCalls")
+    due(g, "FindCall", "Calls", "CallKey", "LastCall", me)
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("QuackCooldown"), B=0.0))
+    g.set("QuackCooldown", g.get("QuackCooldownSeconds"))
+    g.set("Called", g.op("Add_IntInt", A=g.get("Called"), B=1))
+    bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("QuackSound"),
+          Location=g.op("Add_VectorVector", A=bird, B=g.op("MakeVector", X=0, Y=0, Z=50)))
+
+    g, _ = pp.function(bp, "StepGreet")
+    due(g, "FindHeart", "HeartTimes", "HeartKey", "LastHeart", me)
+    g.set("Greetings", g.op("Add_IntInt", A=g.get("Greetings"), B=1))
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Hearts")), B=0))
+    g.run(me + "Burst", At=g.item(g.get("HeartPoints"), g.get("HeartKey")))
+
+    g, _ = pp.function(bp, "StepWings")
+    flying = g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0)
+    g.branch(g.op("NotEqual_BoolBool", A=flying, B=g.get("WasFlying")))  # (before the Set: a pure node reads it late)
+    g.set("WasFlying", g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0))
+    g.set("Wingbeats", g.op("Add_IntInt", A=g.get("Wingbeats"), B=1))
+    wet = g.op("BooleanAND", A=g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Water")), B=g.get("Key")),
+               B=g.item(g.get("Water"), g.op("Min", A=g.get("Key"),
+                                             B=g.op("Max", A=0, B=g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Water")), B=1)))))
+    land = g.branch(wet)
+    for h, sound in ((g, "WingsWater"), (g.fork(land, 300), "WingsLand")):
+        bird = h.pure("Actor:K2_GetActorLocation", target=h.get("Bird"))
+        h.run("GameplayStatics:PlaySoundAtLocation", Sound=h.get(sound),
+              Location=h.op("Add_VectorVector", A=bird, B=h.op("MakeVector", X=0, Y=0, Z=30)))
 
 
 def feed_graph(bp, me):
@@ -358,6 +426,11 @@ def patrol_class():
     say_hud.build(bp)
     count_function(bp)
     find_key(bp, me)
+    find_key(bp, me, "FindCall", "Calls", "CallKey")  # #2943
+    find_key(bp, me, "FindHeart", "HeartTimes", "HeartKey")
+    paddock_ponies.burst(bp)
+    paddock_ponies.step_hearts(bp)
+    voices_graph(bp, me)
     startle_graph(bp)
     advance_graph(bp, me, sky_class)
     feed_graph(bp, me)
@@ -371,6 +444,8 @@ def patrol_class():
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(me + "Startle")
     graph.run(me + "AdvanceDay", Delta=pp.out(tick, "DeltaSeconds"))
+    for step in ("StepCalls", "StepGreet", "StepWings", "StepHearts"):  # #2943
+        graph.run(me + step)
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, GRAPH_TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -386,7 +461,12 @@ def build(spec, folder, spawner):
     names = spec["clipNames"]
     control = patrol_class()
     feed = spec["feed"]
-    quacks = duck_audio.build(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), feed["quack"])
+    if "greet" not in spec or "wings" not in spec or any("calls" not in row for row in spec["birds"]):
+        raise RuntimeError("measurements.json site.riverDucks predates the calls and greetings (#2943): export again")
+    quacks = duck_audio.build(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), feed["quack"], spec["wings"])
+    greet = spec["greet"]
+    heart, plane = paddock_ponies.heart_material(), ASSETS.load_asset(paddock_ponies.PLANE)
+    directions = [u.Vector(math.sin(i * 2.39996), math.cos(i * 2.39996), 0) for i in range(greet["hearts"])]
     rigs = {zone: clips_in("/Game/Lunden/Generated/" + zone, names) for zone in ZONES}
     take = spec["takeoff"]
     wake = spec["wake"]
@@ -408,6 +488,21 @@ def build(spec, folder, spawner):
         figure.set_animation_mode(u.AnimationMode.ANIMATION_SINGLE_NODE)
         figure.set_cull_distance(spec["drawDistanceCm"])
         figure.play_animation(clips["sleep"], True)
+        hearts = []
+        for i in range(greet["hearts"] if row["hearts"] else 0):  # #2943: the female bursts the pair's hearts
+            h = spawner.spawn_actor_from_class(u.StaticMeshActor, points[0], u.Rotator())
+            h.set_actor_label(f"Mallard hearts {row['id']} {i}")
+            h.tags = [u.Name(f"river-duck-heart:{row['id']}")]
+            c = h.static_mesh_component
+            c.set_mobility(u.ComponentMobility.MOVABLE)
+            c.set_static_mesh(plane)
+            c.set_material(0, heart)
+            c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+            c.set_editor_property("cast_shadow", False)
+            h.set_actor_scale3d(u.Vector(.001, .001, .001))
+            h.set_actor_hidden_in_game(True)
+            hearts.append(h)
+        count = len(hearts)
         patrol = spawner.spawn_actor_from_class(control, points[0], u.Rotator())
         patrol.set_actor_label(f"Mallard day {row['id']}")
         patrol.tags = [u.Name(f"river-duck-patrol:{row['id']}")]
@@ -429,6 +524,16 @@ def build(spec, folder, spawner):
             "TextChewing": feed["texts"]["chewing"], "TextBread": feed["texts"]["bread"],
             # #2940: the V wake
             "Wake": duck_wake.attach(spawner, bird, wake_mesh, wake, spec["drawDistanceCm"]), "WakeEase": float(wake["ease"]),
-            "SwimClip": names.index("swim"), "WakePhaseRate": float(wake["phasePerSecond"])})
+            "SwimClip": names.index("swim"), "WakePhaseRate": float(wake["phasePerSecond"]),
+            # #2943: the stroke, calls, greetings and wings
+            "StrokeClip": names.index("stroke"), "Water": [bool(w) for w in day["water"]],
+            "Calls": [float(t) for t in row["calls"]], "LastCall": -2, "HeartTimes": [float(t) for t in row["hearts"]],
+            "HeartPoints": [u.Vector(*cm) for cm in row["heartCm"]], "LastHeart": -2,
+            "WingsWater": quacks[("wings", True)], "WingsLand": quacks[("wings", False)],
+            "Hearts": hearts, "HeartDir": directions[:count], "HeartFrom": [u.Vector() for _ in range(count)],
+            "HeartVel": [u.Vector() for _ in range(count)], "HeartLife": float(greet["lifeSeconds"]),
+            "HeartStagger": float(greet["staggerSeconds"]), "HeartDelay": [i * greet["staggerSeconds"] for i in range(count)],
+            "HeartPhase": [float(i) for i in range(count)], "HeartCm": float(greet["heartCm"]),
+            "HeartScale": float(greet["heartScale"]), "HeartsLive": False})
         keys += len(day["times"])
     u.log(f"LUNDEN_RIVER_DUCKS_OK {len(spec['birds'])} mallards, {keys} day keys, {len(names)} clips")

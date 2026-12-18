@@ -8,6 +8,7 @@ import { AnimationClip, Euler, Group, MeshStandardMaterial, Quaternion, Quaterni
 import { duckRigGeometry } from '../../src/duckmodel.js';
 import { DuckActivity, duckPose, blankPose } from '../../src/duckmotion.js';
 import { duckSleepPose } from '../../src/ducklife.js';
+import { DUCKS } from '../../src/config.js';
 import { DUCK_GAITS, DUCK_POSES, duckDay } from './river-duck-day.mjs';
 
 export const DUCK_ZONES = ['river-duck-female', 'river-duck-male'];
@@ -32,7 +33,12 @@ function poseClip(spec, female, bones, base) {
     times.push(t);
     const local = Object.fromEntries(touched.map((n) => [n, { q: bones[n].quaternion.clone(), p: bones[n].position.clone() }]));
     let o;
-    if (activity) { activity.t = t; o = duckPose(still, activity); } else o = duckSleepPose(blankPose(), 1, t * (2 * Math.PI / spec.seconds) / 1.8, female ? 1 : -1);
+    if (spec.stroke) {
+      // #2943: the swim stroke of a swimming, moving bird (duckPose) and ducks.js's bob, b.phase = 4 pi cycles t / seconds
+      const phase = 4 * Math.PI * spec.cycles * t / spec.seconds;
+      o = duckPose({ swimming: true, moving: true, kissing: false, phase }, null);
+      o.ty += DUCKS.bob * Math.sin(phase);
+    } else if (activity) { activity.t = t; o = duckPose(still, activity); } else o = duckSleepPose(blankPose(), 1, t * (2 * Math.PI / spec.seconds) / 1.8, female ? 1 : -1);
     // The take-off flaps until 85% (ducks.js: o.flap), then holds the idle clip.
     const clip = spec.kind === 'takeoff' && !o.flap ? null : base;
     if (clip) for (const tr of tracks) {

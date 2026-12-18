@@ -269,11 +269,11 @@
         "riverDucks": {
           "type": "object", "additionalProperties": false,
           "description": "A whole baked day of the web's local mallard flock (DuckFlock, DuckActivity, duckNight) on the drawn terrain, the take-off rule and the clips (#2662).",
-          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "wake", "birds", "models"],
+          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "feed", "wake", "greet", "wings", "birds", "models"],
           "properties": {
             "version": { "const": 2 },
             "source": { "type": "string" },
-            "clipNames": { "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "string" } },
+            "clipNames": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "type": "string" } },
             "stepSeconds": { "type": "number", "exclusiveMinimum": 0 },
             "daySeconds": { "const": 86400 },
             "toleranceCm": { "type": "number", "exclusiveMinimum": 0 },
@@ -329,21 +329,52 @@
                 }
               }
             },
+            "greet": {
+              "type": "object", "additionalProperties": false,
+              "description": "#2943: the mates' greeting hearts (src/duckkiss.js burst; src/pingping.js Hearts at DUCKS.kiss.heartScale).",
+              "required": ["hearts", "heartScale", "lifeSeconds", "staggerSeconds", "heartCm"],
+              "properties": {
+                "hearts": { "type": "integer", "minimum": 1 },
+                "heartScale": { "type": "number", "exclusiveMinimum": 0 },
+                "lifeSeconds": { "type": "number", "exclusiveMinimum": 0 },
+                "staggerSeconds": { "type": "number", "minimum": 0 },
+                "heartCm": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            "wings": {
+              "type": "object", "additionalProperties": false,
+              "description": "#2943: the take-off's wing sound (src/audio.js sfx.duckWings, DUCK_LIFE.sound.wing and wingGain).",
+              "required": ["ref", "gain", "dur", "beats", "gap", "whistle", "whistleEnd", "splash"],
+              "properties": {
+                "ref": { "type": "number", "exclusiveMinimum": 0 },
+                "gain": { "type": "number", "exclusiveMinimum": 0 },
+                "dur": { "type": "number", "exclusiveMinimum": 0 },
+                "beats": { "type": "integer", "minimum": 1 },
+                "gap": { "type": "number", "minimum": 0 },
+                "whistle": { "type": "number", "exclusiveMinimum": 0 },
+                "whistleEnd": { "type": "number", "exclusiveMinimum": 0 },
+                "splash": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
             "birds": { "type": "array", "minItems": 4, "maxItems": 4, "items": {
-              "type": "object", "additionalProperties": false, "required": ["id", "female", "pair", "mate", "day"],
+              "type": "object", "additionalProperties": false, "required": ["id", "female", "pair", "mate", "day", "calls", "hearts", "heartCm"],
               "properties": {
                 "id": { "type": "integer", "minimum": 0 },
                 "female": { "type": "boolean" },
                 "pair": { "type": "integer", "minimum": 0 },
                 "mate": { "type": "integer", "minimum": 0 },
+                "calls": { "type": "array", "description": "#2943: day seconds of this bird's calls.", "items": { "type": "number", "minimum": 0, "maximum": 86400 } },
+                "hearts": { "type": "array", "description": "#2943: day seconds of this pair's greeting hearts (on the female).", "items": { "type": "number", "minimum": 0, "maximum": 86400 } },
+                "heartCm": { "type": "array", "items": { "$ref": "#/$defs/vec3" } },
                 "day": {
-                  "type": "object", "additionalProperties": false, "required": ["times", "cm", "yaw", "clip", "rate"],
+                  "type": "object", "additionalProperties": false, "required": ["times", "cm", "yaw", "clip", "rate", "water"],
                   "properties": {
                     "times": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": 0 } },
                     "cm": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/vec3" } },
                     "yaw": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": -180, "maximum": 180 } },
-                    "clip": { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 10 } },
-                    "rate": { "type": "array", "minItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } }
+                    "clip": { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 11 } },
+                    "rate": { "type": "array", "minItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
+                    "water": { "type": "array", "minItems": 2, "items": { "enum": [0, 1] } }
                   }
                 }
               }
@@ -352,10 +383,10 @@
               "type": "object", "additionalProperties": false, "required": ["zone", "clips"],
               "properties": {
                 "zone": { "enum": ["river-duck-female", "river-duck-male"] },
-                "clips": { "type": "array", "minItems": 11, "maxItems": 11, "items": {
+                "clips": { "type": "array", "minItems": 12, "maxItems": 12, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": {
-                    "name": { "enum": ["idle", "swim", "waddle", "flap", "eat", "sleep", "dabble", "preen", "preenLeft", "shake", "takeoff"] },
+                    "name": { "enum": ["idle", "swim", "waddle", "flap", "eat", "sleep", "dabble", "preen", "preenLeft", "shake", "takeoff", "stroke"] },
                     "seconds": { "type": "number", "exclusiveMinimum": 0 }
                   }
                 } }

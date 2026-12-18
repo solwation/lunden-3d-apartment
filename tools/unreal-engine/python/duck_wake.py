@@ -4,7 +4,7 @@ The web draws two ribbons at the Kelvin half-angle behind the breast, DUCK_MOTIO
 strength x alpha x (1 - u)^1.3 x min(1, 6u + 0.2) x (0.65 + 0.35 sin(phase - u ripple)), u along the arm, `lift` over the
 water. The strength eases toward 1 while the bird really swims forward (DuckActivity.update: swimming and moving, not
 asleep, not airborne) and back to 0 (`ease` per s; below 0.002 it is 0 and the batch is not drawn). In Unreal the baked
-day's swim clip is exactly "swimming and moving" (river-duck-day.mjs clipOf), so the wake follows the clip the bird wants.
+day's swim and stroke clips (#2943) are exactly "swimming and moving" (river-duck-day.mjs clipOf), so the wake follows the clip the bird wants.
 
 export: measurements.json site.riverDucks.wake (river-duck-day.mjs wakeRows) carries the ribbon of a bird at the origin
 heading web +z (wakeVertices itself), each vertex's u and the web's triangles. Here it becomes SM_LundenDuckWake (local
@@ -136,7 +136,9 @@ def attach(spawner, bird, mesh, wake, draw_cm):
 
 def graph(g, join, delta):
     """AdvanceDay's wake step (after Want is set): DuckActivity.update's ease toward the swim clip, then the component."""
-    target = g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.op("EqualEqual_IntInt", A=g.get("Want"), B=g.get("SwimClip")))
+    swimming = g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=g.get("Want"), B=g.get("SwimClip")),
+                    B=g.op("EqualEqual_IntInt", A=g.get("Want"), B=g.get("StrokeClip")))  # #2943: the stroke swims too
+    target = g.op("SelectFloat", A=1.0, B=0.0, bPickA=swimming)
     dt = g.op("FClamp", Value=delta, Min=0.0, Max=0.1)  # (DuckActivity.update clamps dt to 0.1 s)
     eased = g.op("Add_DoubleDouble", A=g.get("WakeStrength"), B=g.op(
         "Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=target, B=g.get("WakeStrength")),

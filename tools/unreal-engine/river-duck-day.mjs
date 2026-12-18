@@ -1,11 +1,14 @@
 // #2662: a whole day of the web's local mallard flock for Unreal, without three.js (export-river-ducks.js adds the models;
 // node tools/unreal-engine/river-duck-day-test.mjs runs it on the web's analytic river ground).
 import { DuckFlock, DUCKS } from '../../src/duckbrain.js';
+import { DuckKiss, duckBill } from '../../src/duckkiss.js';
+import { duckModel } from '../../src/duckmodel.js';
 import { duckHabitat } from '../../src/duckhabitat.js';
 import { riverAt, waterYAt, deckAt } from '../../src/riverbridge.js';
 import { onRoad } from '../../src/roads.js';
 import { DuckActivity, DUCK_MOTION, wakeVertices, wakeVertexCount } from '../../src/duckmotion.js';
 import { duckNight, DUCK_LIFE } from '../../src/ducklife.js';
+import { PLAYER } from '../../src/config.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
 const M = DUCK_MOTION, mean = ([a, b]) => a + b / 2;
@@ -19,16 +22,22 @@ export const DUCK_POSES = [
   { name: 'preenLeft', base: 'idle', kind: 'preen', side: -1, seconds: mean(M.dur.preen) },
   { name: 'shake', base: 'idle', kind: 'shake', seconds: mean(M.dur.shake) },
   { name: 'takeoff', base: 'flap', kind: 'takeoff', seconds: mean(M.dur.takeoff) },
+  // #2943: the swim stroke (duckPose's surge, neck and head bob and roll, ducks.js's DUCKS.bob) on the rig's swim clip.
+  // b.phase grows at DUCKS.swimSpeed x DUCKS.phaseSwim rad/s; the roll's half-rate period (2.96 s) and the swim clip's
+  // 1.2 s only loop together at whole numbers, so the clip is five swim cycles (6 s) with two roll periods, its phase
+  // rate STROKE_CYCLES x 4 pi / 6 s (4.19 rad/s, 1.4 % under the web's 4.25).
+  { name: 'stroke', base: 'swim', stroke: true, seconds: 6, cycles: 2 },
 ];
 export const DUCK_CLIPS = [...DUCK_GAITS, ...DUCK_POSES.map((p) => p.name)];
 const DAY = 86400, STEP = 0.25, SIM = DUCKS.maxStep, WARM_FROM = 18, TOL_CM = 2, TOL_DEG = 2;
 
-/** Which clip a bird shows (ducks.js update: resting behaviour, roost sleep, else its gait) and its play rate. */
+/** Which clip a bird shows (ducks.js update: resting behaviour, roost sleep, else its gait) and its play rate. A swimming
+ *  bird strokes (#2943) unless it is greeting its mate: duckPose gives a kissing bird the neutral pose and no bob. */
 function clipOf(b, a) {
   if (a.kind === 'dabble' || a.kind === 'shake') return [DUCK_CLIPS.indexOf(a.kind), mean(M.dur[a.kind]) / a.dur];
   if (a.kind === 'preen') return [DUCK_CLIPS.indexOf(a.side < 0 ? 'preenLeft' : 'preen'), mean(M.dur.preen) / a.dur];
   if (b.sleeping) return [DUCK_CLIPS.indexOf('sleep'), 1];
-  return [DUCK_CLIPS.indexOf(!b.moving ? 'idle' : b.swimming ? 'swim' : 'waddle'), 1];
+  return [DUCK_CLIPS.indexOf(!b.moving ? 'idle' : !b.swimming ? 'waddle' : b.kissing ? 'swim' : 'stroke'), 1];
 }
 
 const ROAD_GRID = 0.05; // m: the bake asks onRoad once per cell (55 µs a call made a day take a quarter of an hour)
@@ -49,32 +58,51 @@ export function bakeHabitat(ground) {
   return habitat;
 }
 
-/** A whole local day of the web's flock with no player near (no bread, no rush, no kiss): DuckFlock.update with
- *  duckNight(hour) and each bird's DuckActivity, as Ducks.update runs them. Starts at dusk the day before, so midnight
- *  finds the pairs on their dry-bank roosts as the end of the day does. Sampled every STEP s and reduced to the keys
- *  straight interpolation needs; a clip change is always a key, so each behaviour starts on its own key. */
+const KISS_SEED = 1846; // #2943: the bake's own seeded stream for DuckKiss's chance roll (the web's is Math.random)
+
+/** A whole local day of the web's flock with no player near (no bread, no rush): DuckFlock.update with duckNight(hour),
+ *  each bird's DuckActivity and the mates' DuckKiss greeting, as Ducks.update runs them. Starts at dusk the day before,
+ *  so midnight finds the pairs on their dry-bank roosts as the end of the day does. Sampled every STEP s and reduced to
+ *  the keys straight interpolation needs; a clip change is always a key, so each behaviour starts on its own key.
+ *  #2943: the greeting runs as if someone sees the pair (the web's `seen` asks the local camera; the day is shared), its
+ *  hearts burst at `hearts` (s, cm) on the female's row; the calls DuckFlock.update reports pass the flock's
+ *  quackCooldown (Ducks.quack) and land on the calling bird's `calls` (s). */
 export function duckDay(ground) {
   const habitat = bakeHabitat(ground);
   const flock = new DuckFlock(habitat);
   const acts = flock.brains.map((b) => new DuckActivity(b.seed * 31 + b.id + 2126));
-  const birds = flock.brains.map(({ id, female, pair, mate }) => ({ id, female, pair, mate, s: [] }));
-  const tick = (hour) => {
+  const birds = flock.brains.map(({ id, female, pair, mate }) => ({ id, female, pair, mate, s: [], calls: [], hearts: [] }));
+  let now = (WARM_FROM - 24) * 3600, seed = KISS_SEED, quackCooldown = 0;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const bill = duckBill(duckModel(false).attributes.position);
+  const kiss = new DuckKiss({ config: DUCKS.kiss, bill, habitat, seen: () => true, random, burst: (p) => {
+    if (now >= 0 && now <= DAY) birds[flock.brains.indexOf(p.birds[0])].hearts.push({ t: roundCm(now), cm: webToUnrealRounded([p.point.x, p.point.y + DUCKS.kiss.heartLift, p.point.z]) });
+  } });
+  // `wall`: the day seconds one tick covers (SIM while warming up, STEP / per in the sampled day), for the calls' cooldown
+  const tick = (hour, wall = SIM) => {
+    now = hour * 3600;
+    quackCooldown = Math.max(0, quackCooldown - wall);
     // Deep night with the whole flock asleep on its roosts: nothing moves or starts (DuckActivity waits while roosting).
     if (duckNight(hour) >= 1 && flock.brains.every((b) => b.sleeping)) return;
     flock.brains.forEach((b, i) => acts[i].update(SIM, b, { disturbed: false, asleep: false }));
-    flock.update(SIM, null, () => true, duckNight(hour));
+    kiss.update(SIM, flock, null, false);
+    for (const b of flock.update(SIM, null, (b) => !kiss.owns(b), duckNight(hour))) {
+      if (quackCooldown > 0) continue;
+      quackCooldown = DUCKS.quackCooldown;
+      if (now >= 0 && now <= DAY) birds[flock.brains.indexOf(b)].calls.push(roundCm(now));
+    }
   };
-  for (let t = WARM_FROM * 3600; t < 24 * 3600; t += SIM) tick(t / 3600);
+  for (let t = WARM_FROM * 3600; t < 24 * 3600; t += SIM) tick(t / 3600 - 24);
   const per = Math.round(STEP / SIM);
   for (let k = 0; k * STEP <= DAY; k++) {
-    if (k) for (let i = 0; i < per; i++) tick(((k - 1) * STEP + i * SIM) / 3600);
+    if (k) for (let i = 0; i < per; i++) tick(((k - 1) * STEP + i * STEP / per) / 3600, STEP / per);
     flock.brains.forEach((b, i) => {
       if (!habitat.contains(b.x, b.z)) throw Error(`Duck ${b.id} left its river habitat at ${k * STEP} s`);
       const [clip, rate] = clipOf(b, acts[i]);
-      birds[i].s.push({ t: k * STEP, cm: webToUnrealRounded([b.x, b.y, b.z]), yaw: webRotationYToUnrealYaw(b.yaw), clip, rate });
+      birds[i].s.push({ t: k * STEP, cm: webToUnrealRounded([b.x, b.y, b.z]), yaw: webRotationYToUnrealYaw(b.yaw), clip, rate, water: !!b.swimming });
     });
   }
-  const T = M.takeoff;
+  const T = M.takeoff, K = DUCKS.kiss;
   return {
     version: 2, source: 'src/duckbrain.js DuckFlock; src/duckmotion.js DuckActivity, duckPose; src/ducklife.js duckNight, duckSleepPose; src/ducks.js update, feed',
     clipNames: DUCK_CLIPS, stepSeconds: STEP, daySeconds: DAY, toleranceCm: TOL_CM, drawDistanceCm: DUCKS.draw * 100,
@@ -90,7 +118,13 @@ export function duckDay(ground) {
     // #2940: the V wake behind a swimming bird (src/duckmotion.js wakeVertices, DuckActivity.update; src/ducks.js
     // buildWake/updateWake): the ribbon of a bird at the origin heading web +z, in cm across (web x) and ahead (web z)
     wake: wakeRows(),
-    birds: birds.map(({ s, ...bird }) => ({ ...bird, day: reduce(s) })),
+    // #2943: the greeting's hearts (src/duckkiss.js burst; src/pingping.js Hearts at DUCKS.kiss.heartScale, as the ponies'),
+    // the calls (src/duckbrain.js quack clock, DUCK_LIFE.quiet at night) and the take-off's wing sound (sfx.duckWings)
+    greet: { hearts: K.hearts, heartScale: K.heartScale, lifeSeconds: 1.6, staggerSeconds: 0.03,
+      heartCm: roundCm(0.045 * K.heartScale * Math.tan(PLAYER.fov * Math.PI / 360) * 100) },
+    wings: { ref: DUCK_LIFE.sound.ref, gain: DUCK_LIFE.sound.wingGain, ...DUCK_LIFE.sound.wing },
+    birds: birds.map(({ s, calls, hearts, ...bird }) => ({ ...bird, day: reduce(s), calls,
+      hearts: hearts.map((h) => h.t), heartCm: hearts.map((h) => h.cm) })),
   };
 }
 
@@ -119,13 +153,13 @@ export function wakeRows() {
 }
 
 const wrapDeg = (a) => ((a % 360) + 540) % 360 - 180;
-/** Keep a sample where the clip or rate changes or straight interpolation from the last key misses it (TOL_CM, TOL_DEG). */
+/** Keep a sample where the clip, rate or water (#2943) changes or straight interpolation from the last key misses it (TOL_CM, TOL_DEG). */
 function reduce(s) {
   const keep = [0];
   let a = 0;
   const fits = (a, j) => {
     const A = s[a], J = s[j];
-    if (J.clip !== A.clip || J.rate !== A.rate) return false; // (every earlier sample of the run already matched)
+    if (J.clip !== A.clip || J.rate !== A.rate || J.water !== A.water) return false; // (every earlier sample of the run already matched)
     for (let i = a + 1; i < j; i++) {
       const k = (s[i].t - A.t) / (J.t - A.t), I = s[i];
       for (let c = 0; c < 3; c++) if (Math.abs(A.cm[c] + (J.cm[c] - A.cm[c]) * k - I.cm[c]) > TOL_CM) return false;
@@ -133,7 +167,7 @@ function reduce(s) {
     }
     return true;
   };
-  const same = (p, q) => p.clip === q.clip && p.rate === q.rate && p.yaw === q.yaw && p.cm.every((v, c) => v === q.cm[c]);
+  const same = (p, q) => p.clip === q.clip && p.rate === q.rate && p.water === q.water && p.yaw === q.yaw && p.cm.every((v, c) => v === q.cm[c]);
   let still = true; // (every sample since the key is the key's own: a long roost needs no check)
   for (let j = 1; j < s.length; j++) {
     still = still && same(s[a], s[j - 1]);
@@ -143,5 +177,6 @@ function reduce(s) {
   if (keep.at(-1) !== s.length - 1) keep.push(s.length - 1);
   const ks = keep.map((i) => s[i]);
   return { times: ks.map((k) => k.t), cm: ks.map((k) => k.cm), yaw: ks.map((k) => roundCm(wrapDeg(k.yaw))),
-    clip: ks.map((k) => k.clip), rate: ks.map((k) => Math.round(k.rate * 1e4) / 1e4) };
+    clip: ks.map((k) => k.clip), rate: ks.map((k) => Math.round(k.rate * 1e4) / 1e4),
+    water: ks.map((k) => (k.water ? 1 : 0)) }; // #2943: on water (sfx.duckWings' splash)
 }
