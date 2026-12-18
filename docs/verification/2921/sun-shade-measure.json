@@ -1,0 +1,50 @@
+{
+ "web sun": {
+  "plainMeanLum": 96.7,
+  "changedPct": 27.3,
+  "mean": 13.45,
+  "sd": 11.02,
+  "nbH": 0.86,
+  "nbV": 0.99,
+  "peak": [
+   0.43,
+   0.56
+  ]
+ },
+ "web shade": {
+  "plainMeanLum": 49.9,
+  "changedPct": 0.3,
+  "mean": -0.02,
+  "sd": 1.93,
+  "nbH": 0.6,
+  "nbV": 0.53,
+  "peak": [
+   0.42,
+   0.56
+  ]
+ },
+ "unreal sun (Lumen)": {
+  "plainMeanLum": 112.0,
+  "changedPct": 30.4,
+  "mean": 10.85,
+  "sd": 16.28,
+  "nbH": 1.56,
+  "nbV": 1.98,
+  "peak": [
+   0.45,
+   0.62
+  ]
+ },
+ "unreal shade (Lumen, +3 EV)": {
+  "plainMeanLum": 53.7,
+  "changedPct": 48.1,
+  "mean": -13.6,
+  "sd": 11.97,
+  "nbH": 1.95,
+  "nbV": 1.91,
+  "peak": [
+   0.44,
+   0.38
+  ]
+ }
+}
