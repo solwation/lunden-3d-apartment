@@ -666,6 +666,11 @@ def build_widget():
         block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=INK))
         return holder if live else block
 
+    if u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root") and \
+            not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "RowScroll"):
+        # (a widget tree cannot be cleared from Python: an older window is deleted first, then this builds it anew)
+        raise RuntimeError("WBP_LundenStats predates the scrolling rows (#2876): delete Content/Lunden/Stats/WBP_LundenStats.uasset "
+                           "and run build_stats.py again")
     if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root"):
         add(u.CanvasPanel, "Root")
         dim = add(u.Image, "Dim", "Root")
@@ -684,7 +689,8 @@ def build_widget():
         add(u.VerticalBox, "Body", "Card")
         pad(text("Title", "Body", "Statistik", 27, bold=True), 0, 0, 0, 12)
         add(u.HorizontalBox, "Columns", "Body")
-        for key, title, width in (("Rows", "Din statistik", 300), ("Medals", "Medaljer", 470)):
+        # #2876: the rows scroll like the medals (the web's rows outgrow the card) and wrap a long row in a wider column
+        for key, title, width in (("Rows", "Din statistik", 370), ("Medals", "Medaljer", 400)):
             size = add(u.SizeBox, key + "Size", "Columns")
             size.set_width_override(width)
             size.set_height_override(430)
@@ -699,7 +705,10 @@ def build_widget():
                 scroll.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
                 text("Medals", "MedalScroll", "", 14, live=True)
             else:
-                text("Rows", column, "", 16, live=True)
+                scroll = add(u.ScrollBox, "RowScroll", column)
+                scroll.get_editor_property("slot").set_size(u.SlateChildSize(1, u.SlateSizeRule.FILL))
+                text("Rows", "RowScroll", "", 16, live=True)
+                u.EditorUtilityLibrary.find_source_widget_by_name(bp, "RowsText").set_editor_property("auto_wrap_text", True)
         add(u.HorizontalBox, "Actions", "Body")
         button = add(u.Button, "CloseButton", "Actions")
         pad(button, 0, 12, 0, 0)

@@ -2349,6 +2349,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `turbo` (`turbo.onStart`); `duckFeeds` was already counted by the ducks (#2939). The rows are "Matade ankor" (above zero,
   first), "Ugn/mikro öppnad" and "Kaffeturbo" after "Kylskåpet öppnat", and "Kannor kaffe bryggda" after "Lampor tända".
   `test_stats` opens and shuts the oven, switches the hob on and off, finishes a jug, starts a turbo and checks the rows.
+  The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
+  older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
+  anew, and then `build_menu_views.py` gives it the menu's look again.
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
