@@ -95,7 +95,30 @@ test('consumers: Hus L render and the Å-husen white render bake UVs before merg
   assert.equal((ex.match(/facade\(bricks,[^\n]*\)/g) ?? []).filter((l) => /, (roofTop|deckY)\);$/.test(l)).length, 0, 'brick façades get no strips');
   assert(/const white = [^\n]*renderMaterial\(\{ color: O\.site\.frameColor, roughness: 0\.85, side: THREE\.DoubleSide \}\)/.test(su), 'Å-husen white render material');
   assert(su.includes('...lg.slabs.map((g) => renderUV(g.toNonIndexed())), ...lg.walls.map((g) => renderUV(g.index ? g.toNonIndexed() : g)), ...details.frames.map(g=>plainUV('), 'frames stay plain');
-  const fn = (s, name) => s.slice(s.indexOf(`function ${name}(`), s.indexOf('\n}\n', s.indexOf(`function ${name}(`)));
-  for (const name of ['complement', 'quadZ', 'quadX', 'quadY', 'boxGeo']) assert.equal(fn(ex, name), fn(at('src/exterior.js'), name), name);
-  for (const name of ['quad', 'loggiaOpenings', 'glazing', 'cornerLoggias', 'aHouseParts']) assert.equal(fn(su, name), fn(at('src/surroundings.js'), name), name);
+  const fn = (s, name) => {
+    const start = s.indexOf(`function ${name}(`), end = s.indexOf('\n}\n', start);
+    assert(start >= 0 && end > start, `missing builder ${name}`);
+    return s.slice(start, end + 2);
+  };
+  const oldEx = at('src/exterior.js'), oldSu = at('src/surroundings.js');
+  for (const name of ['complement', 'quadZ', 'quadX', 'quadY', 'boxGeo']) assert.equal(fn(ex, name), fn(oldEx, name), name);
+  for (const name of ['quad', 'loggiaOpenings', 'cornerLoggias', 'aHouseParts']) assert.equal(fn(su, name), fn(oldSu, name), name);
+
+  // #2324 adds building metadata to each pane. Compare the geometry emitted by both builders instead.
+  const glazing = (source) => new Function('THREE', `return (${fn(source, 'glazing')})`)(THREE);
+  const before = glazing(oldSu), current = glazing(su);
+  const geometry = (build, opening, house) => {
+    const frames = [], glass = [];
+    build(opening, frames, glass, house);
+    const buffers = g => ({ index: g.index?.array, position: g.attributes.position.array,
+      normal: g.attributes.normal.array, uv: g.attributes.uv.array });
+    return { frames: frames.map(buffers), glass: glass.map(buffers) };
+  };
+  for (const n of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    for (const [kind, width] of [['door', 1], ['side', .4], ['window', 1.5], ['window', 2]]) {
+      const o = { kind, n, x0: 3, z0: 7, x1: 3 + n[1] * width, z1: 7 - n[0] * width, y0: 2, y1: 4.1 };
+      for (const house of ['Hus A', 'Hus B', 'Hus C'])
+        assert.deepEqual(geometry(current, o, house), geometry(before, o, house), `${house} glazing ${kind} ${width} m facing ${n}`);
+    }
+  }
 });

@@ -4,7 +4,11 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { noise as mossNoiseJS, mossAmount, mossColor, mossMix, mossGLSL, mossHeights, mossMaterial, shadeMoss, mossHue } from '../src/shademoss.js';
-import { SHADE_MOSS as M, COLORS } from '../src/config.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { renderMaterial, renderUV, plainUV, renderAlbedoTexture, renderSurfaceTexture } from '../src/rendersurface.js';
+import { snowCap } from '../src/snowcap.js';
+import { wetSurface } from '../src/wetsurface.js';
+import { SHADE_MOSS as M, COLORS, SITE as S, NEIGHBOR_OPENINGS as O } from '../src/config.js';
 import { vertexCompileSlack } from '../src/vertexcompile.js';
 
 const N = { north: { x: 0, y: 0, z: -1 }, south: { x: 0, y: 0, z: 1 }, east: { x: 1, y: 0, z: 0 }, west: { x: -1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 }, down: { x: 0, y: -1, z: 0 } };
@@ -89,14 +93,50 @@ test('material chain: delegates, one copy, unique key, fragment-only; phones: no
   assert.equal(shadeMoss(undefined, () => 0, null, false), undefined, 'an empty batch is fine');
 });
 
-test('wired into the wall batches of Hus L and the Å-husen (A/B/C), retaining walls and park stairs', () => {
+test('wired into the wall batches of Hus L, retaining walls, plinths and park stairs', () => {
   const ex = readFileSync(new URL('../src/exterior.js', import.meta.url), 'utf8'), su = readFileSync(new URL('../src/surroundings.js', import.meta.url), 'utf8');
   const unwet = (t) => t.replace(/wetSurface\(((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*), '\w+'\)/g, '$1'); // (#2175's wetSurface wrapper: read through it)
   assert(/shadeMoss\(add\(bricks, (snowCap\()?brickMat\(\)\)?\), groundY, 'bump'\)/.test(unwet(ex)), 'Hus L brick'); // (#2123 may wrap the material)
   assert(!/shadeMoss\(add\(renders/.test(ex), 'Hus L render: all upper storeys (≥ 6 m), no program spent on it');
   const flat = unwet(su).replace(/snowCap\(((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)\)/g, '$1'); // (#2123's snowCap wrapper: read through it)
-  for (const s of ["map: facadeTexture(), roughness: 0.95 })), groundY, 'map')", "map: facadeTexture(true), roughness: 0.95 })), groundY, 'map')", 'white), groundY, \'bump\')',
+  for (const s of [
     "color: 0x6e3326, roughness: 0.95 })), groundY)", "map: historicBrick, roughness: 0.95, side: THREE.DoubleSide })), groundY, 'map')", 'concrete, SEASON.snow.paving), groundY)']) assert(flat.includes(s), s);
+});
+
+test('Å-husen: grid and plain brick use map joints, the white render batch uses bump joints', () => {
+  // Run the production batch assembly, including its material wrappers and architecture tags.
+  // Stand in for the canvas textures and give each house a face even on the fallback grid path.
+  const source = readFileSync(new URL('../src/surroundings.js', import.meta.url), 'utf8');
+  const start = source.indexOf('const modern ='), end = source.indexOf('const railMesh =', start);
+  assert(start >= 0 && end > start, 'Å-hus façade assembly found');
+  const group = new THREE.Group(), gridMap = new THREE.Texture(), plainMap = new THREE.Texture();
+  const face = b => new THREE.PlaneGeometry(1, 1).translate(b.x0, 1, b.z0);
+  const scope = {
+    THREE, S, O, group, mergeGeometries, shadeMoss, wetSurface, snowCap, renderMaterial, renderUV, plainUV,
+    groundY: () => 0, facadeTexture: plain => plain ? plainMap : gridMap,
+    aHouseParts: b => ({ grid: [face(b)], plain: [face(b).toNonIndexed()] }),
+    loggias: blocks => ({ slabs: blocks.map(face), walls: blocks.map(face), bricks: blocks.map(face) }),
+    detailedSiteWindows: blocks => ({ frames: blocks.map(face), list: [] }),
+    openingDecals: () => [], openingTexture: () => null,
+  };
+  new Function(...Object.keys(scope), source.slice(start, end))(...Object.values(scope));
+  for (const [label, map, joints, faces] of [
+    ['grid', gridMap, 'map', 1], ['plain', plainMap, 'map', 2], ['render', renderAlbedoTexture(), 'bump', 3],
+  ]) {
+    const mesh = group.children.find(m => m.material.map === map);
+    assert(mesh, `${label} batch material`);
+    assert.equal(mesh.material.userData.shadeMoss, joints, `${label} joints`);
+    if (joints === 'bump') assert.equal(mesh.material.bumpMap, renderSurfaceTexture());
+    else assert.equal(mesh.material.roughness, .95, `${label} brick roughness`);
+    const { mossHeight, position } = mesh.geometry.attributes;
+    assert.equal(mossHeight?.count, position.count, `${label} moss heights`);
+    for (const name of ['Hus A', 'Hus B', 'Hus C']) {
+      const { x0 } = S.blocks.find(b => b.name === name);
+      let count = 0;
+      for (let i = 0; i < position.count; i++) if (Math.abs(position.getX(i) - x0) < 1) count++;
+      assert.equal(count, faces * (mesh.geometry.index ? 4 : 6), `${name} ${label} faces`);
+    }
+  }
 });
 
 test('JS noise twin equals the GLSL mossNoise bilinear formula and stays within 0..1 (#2134)', () => {
