@@ -1,0 +1,71 @@
+{
+  "source": "f044c6fe8cc14ac5e6a6aafb54a55b51591a52ad",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the lure grid reached the mallard",
+      "ok": true
+    },
+    {
+      "check": "without bread the bird keeps to its day",
+      "ok": true,
+      "gap": 449
+    },
+    {
+      "check": "bread in the hand lures the bird toward the player",
+      "ok": true,
+      "start": 449,
+      "after": 383,
+      "clip": 2
+    },
+    {
+      "check": "it stops at the player's feet",
+      "ok": true,
+      "gapCm": 10.1
+    },
+    {
+      "check": "without the bread it goes back to its day without a jump",
+      "ok": true,
+      "largestStepCm": 26.0,
+      "overPaceCm": 0.0,
+      "offCm": 0.0
+    },
+    {
+      "check": "asleep on its roost at 02",
+      "ok": true,
+      "clip": 5
+    },
+    {
+      "check": "bread wakes the roosting bird",
+      "ok": true,
+      "clip": 2
+    },
+    {
+      "check": "and it goes back to sleep on its roost",
+      "ok": true,
+      "clip": 5
+    }
+  ],
+  "grid": {
+    "nx": 179,
+    "ny": 93,
+    "bankPoints": 3692
+  },
+  "pictures": [
+    "lured",
+    "at-feet"
+  ],
+  "lured": {
+    "startCm": 449,
+    "stopCm": 10.1,
+    "spot": [
+      -16500.0,
+      19900.0,
+      -570.82
+    ]
+  },
+  "return": {
+    "largestStepCm": 26.0,
+    "overPaceCm": 0.0
+  }
+}
