@@ -1,4 +1,5 @@
 [
+  {"id": 2041, "date": "2026-12-18", "text": "Spelet räknar ut markhöjderna vid ån snabbare när området laddas och när du går omkring.", "issues": [3170]},
   {"id": 2040, "date": "2026-12-18", "text": "Spelet laddar färre saker i förväg för att starta snabbare och använda mindre minne.", "issues": [3169]},
   {"id": 2039, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du steka korv i stekpannan på spisen.", "issues": [3156]},
   {"id": 2038, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du lägga det stekta ägget på smörgåsen.", "issues": [3156]},

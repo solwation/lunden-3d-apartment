@@ -35,6 +35,30 @@ has not been performed. [Reproduction, images, timings and limits](../verificati
 
 Raw callback interval diagnostics (#1507): [capture protocol, state classification, statistics and measurement limits](frame-intervals.md).
 
+## River sampling during construction and walking (#3170)
+
+The static river path is prepared once. Each segment stores its origin,
+direction, length, squared length and starting station. A projection whose
+x or z gap alone exceeds the best distance cannot win. Remaining candidates
+keep the same Math.hypot comparison and station order, including the join
+with negative chainage. The construction cache still expires before play.
+
+With Node 24 and Three r170, run `node tools/riverquerytest.mjs` from the
+repository root. The optional Git revision is the pre-change baseline.
+The test compares complete records at each join, either side and on a
+deterministic grid of scattered points before and after the cache expires.
+For timings it alternates the order, drops the first pair and prints medians
+of seven runs of 32,297 uncached probes. One Surface run under load took
+272 ms before and 118 ms after. This only measures river sampling.
+
+A separate pair of cold Chromium starts on the same Surface (844 × 390
+touch profile, DPR 1, SwiftShader, lazy test mode, quality 3, cloud off)
+took 85.6 and 65.2 seconds from the house-building step to furnishing.
+Load varied, so the difference cannot be attributed solely to this change.
+SHA-256 digests of the terrain indices, positions, UVs, normals and bed
+mud attribute matched in both runs.
+See the [rendered approach to the bridge](../verification/3170/river.png).
+
 ## Exact terrain reuse during construction (#1838)
 
 `src/startupcache.js` keeps bounded, exact `(x,z)` results while the world is built: the river record,

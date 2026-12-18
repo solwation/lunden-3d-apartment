@@ -8,7 +8,17 @@ import {bridgeConcreteUV,bridgeConcreteMaterial} from './bridgeconcrete.js';
 const B=SITE.bridges,R=SITE.river;
 // #1814: append only; the historical source/station indices and bridge fall anchor stay unchanged.
 export const riverPath=R.path.concat(R.downstream?.path??[]);
-const along=[0];for(let i=1;i<riverPath.length;i++)along.push(along[i-1]+Math.hypot(riverPath[i][0]-riverPath[i-1][0],riverPath[i][1]-riverPath[i-1][1]));
+// The river is static. Build once in station order so equal distances still pick
+// the earlier segment. The optional upstream join ends at station zero.
+const segments = [];
+let chainage = 0;
+for (let i = R.upstream?.boundary ? 0 : 1; i < riverPath.length; i++) {
+ const [a, b] = i ? riverPath[i - 1] : R.upstream.boundary;
+ const dx = riverPath[i][0] - a, dz = riverPath[i][1] - b;
+ const len = Math.hypot(dx, dz);
+ segments.push({ i, a, b, dx, dz, len, len2: len * len, along: chainage });
+ if (i) chainage += len;
+}
 export const bridgeRecords=['road','gc'].map(kind=>{
  const s=B[kind],[a,b]=s.ends,full=Math.hypot(b[0]-a[0],b[1]-a[1]),len=s.length??full;
  const ext=kind==='road'?B.roadDeck.eastWalk.w+B.roadDeck.edge.out:0; // #1704: the road slab's extra width on the east (+x mesh) side
@@ -33,20 +43,29 @@ export function riverAt(x,z){
  lastX=x;lastZ=z;lastR=result;return result; }
 function rawRiverAt(x,z){
  if(x===lastX&&z===lastZ)return lastR;
- const P=riverPath;let bi=-1,bd=Infinity;
- // The short eastern join has negative chainage, so every historical station keeps its exact along value.
- const h=R.upstream?.boundary;
- let ht=0,hl=0;
- if(h){const dx=P[0][0]-h[0],dz=P[0][1]-h[1];hl=Math.hypot(dx,dz);ht=Math.max(0,Math.min(1,((x-h[0])*dx+(z-h[1])*dz)/(hl*hl)));bd=Math.hypot(x-h[0]-ht*dx,z-h[1]-ht*dz);bi=0;}
- for(let i=1;i<P.length;i++){
-  const a=P[i-1][0],b=P[i-1][1],dx=P[i][0]-a,dz=P[i][1]-b,len=Math.hypot(dx,dz),t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(len*len))),
-   distance=Math.hypot(x-a-t*dx,z-b-t*dz);
-  if(distance<bd){bd=distance;bi=i;}}
- let best={distance:Infinity};
- if(bi===0){const dx=P[0][0]-h[0],dz=P[0][1]-h[1];best={distance:bd,x:h[0]+ht*dx,z:h[1]+ht*dz,nx:-dz/hl,nz:dx/hl,width:R.widths?.[0]??R.width,valley:R.valleyWidths?.[0]??R.width,bank:(R.banks?.[0]??R.bank)*(R.bankScale??1),segment:0,t:ht,along:(ht-1)*hl};}
- if(bi>0){const i=bi,[a,b]=P[i-1],[c,d]=P[i],dx=c-a,dz=d-b,len=Math.hypot(dx,dz),t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(len*len)));
-  const interp=(values,fallback)=>{if(!values)return fallback;const a=values[Math.min(i-1,values.length-1)],b=values[Math.min(i,values.length-1)];return a+(b-a)*t;};
-  best={distance:bd,x:a+t*dx,z:b+t*dz,nx:-dz/len,nz:dx/len,width:interp(R.widths,R.width),valley:interp(R.valleyWidths??R.widths,R.width),bank:interp(R.banks,R.bank)*(R.bankScale??1),segment:i,t,along:along[i-1]+len*t};}
+ let winner, t = 0, distance = Infinity;
+ for (let k = 0; k < segments.length; k++) {
+  const seg = segments[k], x0 = x - seg.a, z0 = z - seg.b;
+  const u = Math.max(0, Math.min(1, (x0 * seg.dx + z0 * seg.dz) / seg.len2));
+  const rx = x0 - u * seg.dx, rz = z0 - u * seg.dz;
+  // Either component alone bounds the distance from below. Keep Math.hypot
+  // for every viable candidate, including ties at the joins.
+  if (Math.abs(rx) > distance || Math.abs(rz) > distance) continue;
+  const d = Math.hypot(rx, rz);
+  if (d < distance || seg.i === 0) { distance = d; winner = seg; t = u; }
+ }
+ if (!winner) return {distance: Infinity};
+ const {i, a, b, dx, dz, len, along} = winner;
+ const interp = (values, fallback) => {
+  if (!values) return fallback;
+  if (!i) return values[0] ?? fallback;
+  const left = values[Math.min(i - 1, values.length - 1)], right = values[Math.min(i, values.length - 1)];
+  return left + (right - left) * t;
+ };
+ const best = {distance, x: a + t * dx, z: b + t * dz, nx: -dz / len, nz: dx / len,
+  width: interp(R.widths, R.width), valley: interp(i ? R.valleyWidths ?? R.widths : R.valleyWidths, R.width),
+  bank: interp(R.banks, R.bank) * (R.bankScale ?? 1), segment: i, t,
+  along: i ? along + len * t : (t - 1) * len};
  lastX=x;lastZ=z;lastR=best;return best;}
 export function riverDistance(x,z){return riverAt(x,z).distance;}
 /** #1790: (x, z) north of z 60 that still belongs to the river: the upstream stretch's corridor east of its valley opening
