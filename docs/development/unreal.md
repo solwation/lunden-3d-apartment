@@ -7922,7 +7922,9 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   which the web puts on the whole mesh, go on `Joint_Root` (its rest is the model origin at the feet).
 - **Day:** `river-duck-day.mjs` runs the web's local flock without a player (`DuckFlock.update` with `duckNight(hour)`
   and each bird's seeded `DuckActivity`, `DUCKS.maxStep` steps) from 18:00 the day before through a whole day, samples
-  it every 0.25 s and keeps the keys straight interpolation needs (2 cm, 2°, every clip or rate change). It holds the
+  it every 0.25 s and keeps the keys straight interpolation needs (2 cm, 2°, every clip or rate change). Each sample is
+  three simulation steps of 0.25 / 3 s (at most `DUCKS.maxStep`), so the flock moves at the web's pace (#3193: three
+  steps of 0.1 s per sample had run it 1.2 times too fast). It holds the
   daytime wandering with pairs and grouping, the resting behaviours (dabble, preen, shake) and the dusk walk to the
   dry-bank roosts with the night's sleep (`measurements.site.riverDucks`, version 2). The bake memoises the web's
   `onRoad` on 5 cm cells (one call cost 55 µs) and skips deep-night steps while all four sleep; on the web's analytic
@@ -7980,7 +7982,7 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   `StepWings` plays `sfx.duckWings` (`duck_audio.py` bakes `SW_LundenDuckWingsWater`/`Land` from `site.riverDucks.wings`)
   when the take-off starts and when it ends. The splash is added on water, from the key's `water` flag (a new key field
   that also splits keys). Events are found by binary search (`FindCall`, `FindHeart`) and sound only when the hour
-  steps on to the next one: a jump of the hour or midnight passes none. A day has about 280 greetings and 5,700 calls.
+  steps on to the next one: a jump of the hour or midnight passes none. A day has about 230 greetings and 5,100 calls.
   `tests/test_river_ducks.py` checks the stroke's bob, a call, a greeting (the pair under 60 cm apart, hearts shown,
   picture `greeting`) and the wing sound at take-off and landing. The web also only calls within `DUCKS.near` (65 m);
   in Unreal the sound's attenuation covers that.

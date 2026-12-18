@@ -29,7 +29,9 @@ export const DUCK_POSES = [
   { name: 'stroke', base: 'swim', stroke: true, seconds: 6, cycles: 2 },
 ];
 export const DUCK_CLIPS = [...DUCK_GAITS, ...DUCK_POSES.map((p) => p.name)];
-const DAY = 86400, STEP = 0.25, SIM = DUCKS.maxStep, WARM_FROM = 18, TOL_CM = 2, TOL_DEG = 2;
+// #3193: whole simulation steps per sample, each at most DUCKS.maxStep (the brains clamp a longer dt), so the simulated
+// time is the day's own (a rounded 2.5 = 3 steps of 0.1 s per 0.25 s sample once ran the flock 1.2 times too fast)
+const DAY = 86400, STEP = 0.25, PER = Math.ceil(STEP / DUCKS.maxStep - 1e-9), SIM = STEP / PER, WARM_FROM = 18, TOL_CM = 2, TOL_DEG = 2;
 
 /** Which clip a bird shows (ducks.js update: resting behaviour, roost sleep, else its gait) and its play rate. A swimming
  *  bird strokes (#2943) unless it is greeting its mate: duckPose gives a kissing bird the neutral pose and no bob. */
@@ -78,10 +80,9 @@ export function duckDay(ground) {
   const kiss = new DuckKiss({ config: DUCKS.kiss, bill, habitat, seen: () => true, random, burst: (p) => {
     if (now >= 0 && now <= DAY) birds[flock.brains.indexOf(p.birds[0])].hearts.push({ t: roundCm(now), cm: webToUnrealRounded([p.point.x, p.point.y + DUCKS.kiss.heartLift, p.point.z]) });
   } });
-  // `wall`: the day seconds one tick covers (SIM while warming up, STEP / per in the sampled day), for the calls' cooldown
-  const tick = (hour, wall = SIM) => {
+  const tick = (hour) => {
     now = hour * 3600;
-    quackCooldown = Math.max(0, quackCooldown - wall);
+    quackCooldown = Math.max(0, quackCooldown - SIM);
     // Deep night with the whole flock asleep on its roosts: nothing moves or starts (DuckActivity waits while roosting).
     if (duckNight(hour) >= 1 && flock.brains.every((b) => b.sleeping)) return;
     flock.brains.forEach((b, i) => acts[i].update(SIM, b, { disturbed: false, asleep: false }));
@@ -93,9 +94,8 @@ export function duckDay(ground) {
     }
   };
   for (let t = WARM_FROM * 3600; t < 24 * 3600; t += SIM) tick(t / 3600 - 24);
-  const per = Math.round(STEP / SIM);
   for (let k = 0; k * STEP <= DAY; k++) {
-    if (k) for (let i = 0; i < per; i++) tick(((k - 1) * STEP + i * STEP / per) / 3600, STEP / per);
+    if (k) for (let i = 0; i < PER; i++) tick(((k - 1) * STEP + i * SIM) / 3600);
     flock.brains.forEach((b, i) => {
       if (!habitat.contains(b.x, b.z)) throw Error(`Duck ${b.id} left its river habitat at ${k * STEP} s`);
       const [clip, rate] = clipOf(b, acts[i]);
