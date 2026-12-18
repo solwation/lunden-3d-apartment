@@ -7716,7 +7716,10 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   light also lifts it a little in Unreal, and a white coat clips at base colour 1). The noise follows the bind pose, not
   each part's own frame. Close-ups: `tests/capture_cat_fur.py` and `tests/cat-fur-web.cjs` (`--shade`: a board puts the cat
   in the sun's shadow; Unreal `--lumen`, `--ev=N`; [#2921 verification](../verification/2921/)). In sun both brighten the
-  sunlit flank alike; in shade the web's fur all but vanishes while Unreal's furred cat comes out about a quarter darker (#3176).
+  sunlit flank alike; in shade the web's fur all but vanishes while Unreal's sheen lifts the head and chest by about 2 %
+  (the sky light on the base colour). `capture_cat_fur.py` renders one discarded shot first: the first Lumen capture on its
+  fresh level comes out before Lumen's scene has settled, which made the furred cat look a quarter darker in shade (#3176,
+  [verification](../verification/3176/); `--order=` sets and repeats the shots).
   The cat tests pass with the fur step (2026-12-18).
 
 ### River mallards (#2345, #2662)

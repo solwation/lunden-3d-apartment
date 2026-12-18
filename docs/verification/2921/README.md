@@ -65,3 +65,7 @@ faint), while in Unreal the furred cat is about a quarter darker than the plain 
 chest. The ground around the cat is the same in both Unreal shots, so this is not Lumen convergence between the
 captures. The cause is still open (suspected: the fur step in Lumen's surface-cache capture of the skinned mesh, where
 the pre-skinned position and the screen derivatives differ from the main pass): #3176.
+
+**Correction (#3176):** the Unreal shade darkening was the capture's first Lumen shot on the fresh level (shot before
+Lumen's scene had settled), not the coat; the Unreal rows above were all fur-first. With a discarded warm-up shot the
+furred cat in shade is about 2 % brighter than the plain one and the sun case matches the web: [#3176 verification](../3176/).

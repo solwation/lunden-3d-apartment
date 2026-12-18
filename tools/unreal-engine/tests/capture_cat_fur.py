@@ -4,9 +4,10 @@ tools/unreal-engine/tests/cat-fur-web.cjs (same cat-relative camera and sun). Ve
 Each cat's imported skeletal mesh stands in its reference pose on a temporary lit blank level; the camera and the sun are
 placed in the cat's own frame (front: body bone to nose bone, as rig_lie). Every cat is shot twice: with the fur step and with
 FurStrands / FurGloss at 0 on dynamic instances (the coat as before #2921). With --shade a 2 x 2 m board 4 m toward the sun
-(out of view) puts the cat in its shadow, as cat-fur-web.cjs --shade; --lumen renders with Lumen (sky light in the shade). Needs a GPU but no window:
+(out of view) puts the cat in its shadow, as cat-fur-web.cjs --shade; --lumen renders with Lumen (sky light in the shade);
+--order=plain,fur,fur sets the shots (default fur,plain). One discarded shot comes first (#3176). Needs a GPU but no window:
     UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<repo>/tools/unreal-engine/tests/capture_cat_fur.py <out dir> <zone>..."
-        -RenderOffScreen -unattended -nosplash -nosound
+        -AllowCommandletRendering -RenderOffScreen -d3d12 -unattended -nosplash -nosound
 Logs LUNDEN_CAT_FUR_CAPTURE_OK.
 """
 import json
@@ -54,7 +55,9 @@ def local(v, side, up, front, scale=1.0):
 def main(argv):
     shade, lumen = "--shade" in argv, "--lumen" in argv  # (--lumen: Lumen GI, so the sky lights the shade as in the game)
     ev = float(next((a[5:] for a in argv if a.startswith("--ev=")), 0))  # exposure bias (the shade is dim on this blank level)
-    argv = [a for a in argv if a not in ("--shade", "--lumen") and not a.startswith("--ev=")]
+    # --order=plain,fur,...: the shots in this order (default fur,plain); a repeated state gets a numbered name
+    order = next((a[8:] for a in argv if a.startswith("--order=")), "fur,plain").split(",")
+    argv = [a for a in argv if a not in ("--shade", "--lumen") and not a.startswith(("--ev=", "--order="))]
     out_dir, zones = argv[0], argv[1:]
     tag = ("-shade" if shade else "") + ("-lumen" if lumen else "")
     os.makedirs(out_dir, exist_ok=True)
@@ -100,13 +103,19 @@ def main(argv):
         eye = body + local(CAMERA, side, up, front, 100.0)
         rot = u.MathLibrary.find_look_at_rotation(eye, body)
         shots = {}
-        for state in ("fur", "plain"):
-            if state == "plain":
-                for i in range(comp.get_num_materials()):
-                    mid = comp.create_dynamic_material_instance(i)
-                    mid.set_scalar_parameter_value("FurStrands", 0.0)
-                    mid.set_scalar_parameter_value("FurGloss", 0.0)
-            shots[state] = render_view(world, out_dir, f"{zone}-{state}{tag}-unreal", eye, rot, WIDTH, HEIGHT, FOV, ev, [], lumen=lumen)
+        mids = [comp.create_dynamic_material_instance(i) for i in range(comp.get_num_materials())]
+        fur = [{k: m.get_scalar_parameter_value(k) for k in ("FurStrands", "FurGloss")} for m in mids]
+        # #3176: a first Lumen capture on the fresh level is shot before Lumen's scene (surface cache, sky) has settled,
+        # so its cat comes out about a quarter darker in shade: one discarded shot first, then every shot sees the same scene
+        warm = f"{zone}-warmup{tag}-unreal"
+        render_view(world, out_dir, warm, eye, rot, WIDTH, HEIGHT, FOV, ev, [], lumen=lumen)
+        Path(out_dir, warm + ".png").unlink(missing_ok=True)
+        for n, state in enumerate(order):
+            for mid, values in zip(mids, fur):
+                for k, v in values.items():
+                    mid.set_scalar_parameter_value(k, v if state == "fur" else 0.0)
+            name = state if order.index(state) == n else f"{state}{n}"
+            shots[name] = render_view(world, out_dir, f"{zone}-{name}{tag}-unreal", eye, rot, WIDTH, HEIGHT, FOV, ev, [], lumen=lumen)
         report[zone] = {"lie": cat.rig_lie(mesh, {"dir": [0, -0.55, -1]}), "shots": shots,
                         "slots": [comp.get_material(i).get_name() for i in range(comp.get_num_materials())]}
         actor.destroy_actor()
