@@ -234,9 +234,16 @@ def run():
               intensity=gp("courtyard", "Light").point_light_component.get_editor_property("intensity"), burn=gp("courtyard", "Burn"))
         yield from picture("courtyard-grill-lit", "courtyard")
         yield from toggle("courtyard", False)
+        # E has its own settling time. Measure the decay from here, including any overshoot on a slow frame.
+        start_k = gp("courtyard", "K")
+        start_time = u.GameplayStatics.get_time_seconds(state["game"])
         yield from seconds(0.5)
+        elapsed = u.GameplayStatics.get_time_seconds(state["game"]) - start_time
         fading = gp("courtyard", "K")
-        check("put out, its fire fades (k at dt * 0.5)", 0.4 < fading < 0.9 and gp("courtyard", "Burn") == 0, k=fading)
+        expected = max(0.0, start_k - elapsed * spec["ease"]["down"])
+        check("put out, its fire fades at the web rate",
+              0 <= fading < start_k <= 1 and abs(fading - expected) < 0.001 and gp("courtyard", "Burn") == 0,
+              startK=start_k, elapsed=elapsed, k=fading, expected=expected, burn=gp("courtyard", "Burn"))
         yield from seconds(2.0)
         check("and is gone, the lid shut", gp("courtyard", "K") == 0 and hid(gp("courtyard", "Light")) and gp("courtyard", "LidK") == 0
               and all(hid(f) for f in gp("courtyard", "Flames")), k=gp("courtyard", "K"), lid=gp("courtyard", "LidK"))
