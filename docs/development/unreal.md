@@ -4012,7 +4012,9 @@ the export and the pictures section of `notices.mjs`.
 
   Material-side approximations are explicitly **guess** profile calibrations, permitted by #2322, not web
   constants or a universal PBR fix. `build_furnishing_profile.py` creates local child MICs parented to the real
-  imported materials. The wood factor is (1.19, 1.11, 1.07), with `SpecularFactor=0`; removing native
+  imported materials. `test_furnishing.py` (#2768) checks the imported key on the parent of a tagged profile child,
+  requires the recorded source to match it and checks the inherited texture size. The profile cannot override the image.
+  The wood factor is (1.19, 1.11, 1.07), with `SpecularFactor=0`; removing native
   environment highlights also removes legitimate direct glints. It covers the oak table and named teak/trim keys.
   Tilly's desktop has been retired from that shared guess; rebuilding restores only this builder's tagged child
   to its original StaticMesh material, leaving other builders' overrides intact. The solid sofa-frame factor is

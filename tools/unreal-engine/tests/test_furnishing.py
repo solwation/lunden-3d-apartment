@@ -62,6 +62,22 @@ def vec(v):
     return [v.x, v.y, v.z]
 
 
+def matches_texture_key(material, keys):
+    """#2768: a calibrated child inherits the imported image. A similar name alone proves nothing."""
+    if material.get_name() in keys:
+        return True
+    if not isinstance(material, u.MaterialInstanceConstant) or not material.get_path_name().startswith(
+            "/Game/Lunden/Generated/Interaction/FurnishingProfile/"):
+        return False
+    parent = material.get_editor_property("parent")
+    return (isinstance(parent, u.MaterialInstanceConstant) and parent.get_name() in keys
+            and parent.get_path_name().startswith("/Game/Lunden/Generated/l1007/Materials/")
+            and material.get_name() == "MI_" + parent.get_name()
+            and u.EditorAssetLibrary.get_metadata_tag(material, "Lunden.FurnishingProfile")
+            and u.EditorAssetLibrary.get_metadata_tag(material, "Lunden.Source") == parent.get_path_name()
+            and not material.get_editor_property("texture_parameter_values"))
+
+
 def texture_sizes(material):
     """Sizes of the Texture2D parameters of a material instance (and its parents)."""
     out = []
@@ -215,7 +231,7 @@ for level in levels:
         off = math.dist(vec(origin), m["centre"]["unreal"])
         comp = a.get_component_by_class(u.StaticMeshComponent)
         mats = [x for x in (comp.get_materials() if comp else []) if x]
-        mine = [x for x in mats if x.get_name() in t["keys"]]
+        mine = [x for x in mats if matches_texture_key(x, t["keys"])]
         want_size = (min(t["width"], F["maxTextureSize"]), min(t["height"], F["maxTextureSize"]))
         sizes = [s for x in mine for s in texture_sizes(x)]
         ok = off <= TOL_CM and mine and any((w, h) == want_size for w, h, _ in sizes)
