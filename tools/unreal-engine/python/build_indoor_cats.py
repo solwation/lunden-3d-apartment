@@ -30,6 +30,10 @@ seen that day (within MIELE.see, in view, no wall between); she is always called
 and coat at KITTEN.chance (decided before the spot: up on furniture at max(CAT_FURNITURE.chance, KITTEN.furniture)), with a
 kitten name, its own model (shapeOf(breed, true)), a game on the spot every KITTEN.every s while it sits (one of the
 pounce, spin and bat clips for KITTEN.play s) and a KITTEN.run times quicker walk off.
+
+#2928: an outdoor cat becomes this cat (src/outdoorcats.js promote; build_outdoor_cats.py calls Adopt): the cat of its breed
+and coat sits where it stood, outdoors, with its name, until OutdoorState finds it left alone far from the visitor and the
+outdoor cat takes over again (Release); petting, carrying and putting down are this cat's own.
 """
 
 import hashlib
@@ -98,11 +102,13 @@ STATE = {
     "KittenNext": B, "IsKitten": B, "IsMiele": B, "MieleLock": B, "MieleSeen": B, "TodayKey": I, "DailyKey": I, "DailyCats": I,
     "DailySeen": B, "Extra": R, "PlayWait": R, "PlayT": R, "Speed": R, "Kittens": I, "Mieles": I, "Plays": I, "MieleSights": I,
     "ForceKitten": B, "ForceMiele": B,
+    # #2928: an outdoor cat that became this cat (src/outdoorcats.js promote: k.outdoorCat), and how often
+    "OutdoorCat": S, "Adoptions": I,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
-             "PlayStep", "SitStep", "CheckMiele")
+             "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release")
 EVENT = "OnInteractableChanged"
 
 
@@ -133,7 +139,7 @@ def hide_cat(bp):
     """HideCat: src/cat.js hide()."""
     g, _ = pp.function(bp, "HideCat")
     for name, value in (("Visible", False), ("CatDoor", ""), ("Leaving", False), ("Rest", 0), ("Waking", False), ("Clip", -1),
-                        ("PetT", 0.0), ("Released", False), ("Outdoor", False)):
+                        ("PetT", 0.0), ("Released", False), ("Outdoor", False), ("OutdoorCat", "")):
         g.set(name, value)
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=True)
@@ -191,6 +197,7 @@ def maybe_new_cat(bp):
     breed and coat when KittenNext (never Miele; a kitten name)."""
     g, _ = pp.function(bp, "MaybeNewCat")
     g.branch(op(g, "Not_PreBool", A=g.get("Visible")))
+    g.set("OutdoorCat", "")  # (#2928: a new cat is no outdoor cat)
     # MieleDaily.today(): a new local date starts over
     now = op(g, "Now")
     g.set("TodayKey", op(g, "Add_IntInt", A=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=op(g, "GetYear", A=now), B=10000),
@@ -286,6 +293,7 @@ def place_behind(bp):
     g.set("Rest", g.item(g.get("SpotSleep"), g.get("LastSpot")))
     g.set("On", g.item(g.get("SpotOn"), g.get("LastSpot")))
     g.set("Visible", True)
+    g.set("Outdoor", False)  # (#2928: an outdoor cat that became this one is indoors now)
     g.set("CatDoor", g.item(g.get("DoorIds"), p["Door"]))
     for name, value in (("ClosedSince", False), ("Ignored", 0.0), ("Block", -1), ("Waking", False), ("Leaving", False), ("Clip", -1),
                         ("PlayT", 0.0)):
@@ -729,6 +737,52 @@ def check_miele(bp):
     g.set("MieleSights", op(g, "Add_IntInt", A=g.get("MieleSights"), B=1))
 
 
+# --- #2928: an outdoor cat becomes this cat (src/outdoorcats.js promote / demote) -----------------------------------------
+
+def adopt(bp):
+    """Adopt(Index, Location, Yaw, Name, Who): src/outdoorcats.js promote: the free ordinary cat becomes outdoor cat Who (model
+    Index, its breed and coat, grown, its name), sitting where it stood, outdoors (#1287: it stays CAT_OUTDOOR.stay)."""
+    g, p = pp.function(bp, "Adopt", [("Index", I), ("Location", V), ("Yaw", R), ("Name", S), ("Who", S)])
+    g.branch(both(g, op(g, "Not_PreBool", A=g.get("Visible")), op(g, "Not_PreBool", A=g.get("Carried")),
+                  op(g, "GreaterEqual_IntInt", A=p["Index"], B=0)))
+    g.set("Figure", p["Index"])
+    g.set("IsKitten", g.item(g.get("FigureKitten"), g.get("Figure")))
+    g.set("IsMiele", False)
+    g.set("CatName", p["Name"])
+    g.set("OutdoorCat", p["Who"])
+    g.run("Actor:K2_SetActorLocationAndRotation", figure_actor(g), NewLocation=p["Location"],
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=p["Yaw"]), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=False)
+    for name, value in (("Visible", True), ("Outdoor", True), ("On", 0), ("CatDoor", ""), ("ClosedSince", False), ("Rest", 0),
+                        ("Waking", False), ("Leaving", False), ("Released", False), ("PetT", 0.0), ("Ignored", 0.0), ("Block", -1),
+                        ("Clip", -1), ("PlayT", 0.0)):
+        g.set(name, value)
+    g.set("SitT", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=4.0))
+    g.set("Adoptions", op(g, "Add_IntInt", A=g.get("Adoptions"), B=1))
+    g.run(ME + "PlayClip", Index=LOOK)
+
+
+def outdoor_state(bp):
+    """OutdoorState(Who) -> Ours, Loose, Location, Yaw: whether the ordinary cat is still outdoor cat Who, and whether it is
+    left alone outdoors (src/outdoorcats.js step 'bound': not held, petted, just put down or walking off) with its place."""
+    g, p = pp.function(bp, "OutdoorState", [("Who", S)], [("Ours", B), ("Loose", B), ("Location", V), ("Yaw", R)])
+    ours = both(g, g.get("Visible"), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0),
+                g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("OutdoorCat"), B=p["Who"]))
+    g.branch(ours)
+    loose = both(g, op(g, "Not_PreBool", A=g.get("Carried")), op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0),
+                 op(g, "Not_PreBool", A=g.get("Released")), op(g, "Not_PreBool", A=g.get("Leaving")), g.get("Outdoor"))
+    turn = g.pure("Actor:K2_GetActorRotation", figure_actor(g))
+    g.ret(Ours=True, Loose=loose, Location=figure_location(g),
+          Yaw=pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=turn), "Yaw"))
+
+
+def release(bp):
+    """Release: src/outdoorcats.js demote: the outdoor cat takes over again where this one sits; the ordinary cat is gone."""
+    g, _ = pp.function(bp, "Release")
+    g.branch(g.get("Visible"))
+    g.run(ME + "HideCat")
+
+
 def control_class():
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
@@ -776,6 +830,9 @@ def control_class():
     sit_step(bp)
     play_step(bp)
     check_miele(bp)
+    adopt(bp)
+    outdoor_state(bp)
+    release(bp)
     step(bp)
     pp.compiled(bp)
     on_changed(bp)

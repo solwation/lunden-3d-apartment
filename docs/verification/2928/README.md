@@ -15,3 +15,18 @@
 
 The run's automation result was *failed* only because of `BP_LundenMicrowave`'s runtime errors in the composed world
 (#3184), not one of this test's checks (`LUNDEN_OUTDOOR_CATS_PIE_OK`).
+
+## Becoming the ordinary cat and following (second slice)
+
+`tests/test_outdoor_cats.py` (PIE with RHI, OLW-B-W11, clone L2675-1209, export of d3537d00 + this change; automation
+passed):
+
+- **Take:** Sotis walks up (`route → seek`) and, noticing the visitor 134 cm away (within `take`, 3.2 m), becomes the
+  ordinary cat in the same frame (`bound`): `BP_LundenIndoorCat` shows figure 3 (huskatt, svart, grown) where Sotis stood,
+  named Sotis, outdoors; the outdoor cat is hidden (`visitor-take-unreal.jpg`).
+- **Carry:** `Pet` then `PickUp`: Sotis in the arms in the courtyard, still bound (`visitor-carry-unreal.jpg`); put down
+  outdoors where it was taken, it stays bound while the visitor is near.
+- **Follow:** the visitor stands 9 m off (past `release`): the outdoor cat takes over there (`bound → follow`), is 238 cm
+  closer to the visitor 3 s later, then goes home. With the visitor moved off its way it walked home; this run's way home
+  ended `away` (lost, as the web's `lost`) and it was back on its baked pose 0.0 cm off after 30 s.
+- **Flee:** Snöboll as before (`route → flee → notice`, 252 cm further away).

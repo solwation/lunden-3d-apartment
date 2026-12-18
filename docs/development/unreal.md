@@ -7787,6 +7787,18 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   cat is back on its day). *Differences:* the web keeps an explorer's clock paused during a visit (`pauseAt`), Unreal
   walks it home to where its day has it now; the web hides a visit while the visitor is underground or has no outdoor
   view, Unreal does not check that (a seek still needs a clear way on the grid, so a cat never walks indoors).
+- **Becoming the ordinary cat (#2928):** as the web's `promote`, a cat on the ground that notices the visitor within
+  `take` (3.2 m) becomes the ordinary cat when that one is free (not out, not carried): `TryTake` calls
+  `BP_LundenIndoorCat.Adopt`, which shows the indoor model of its breed and coat (grown; `OrdinaryFigure`, matched by
+  `build_outdoor_cats.py` against the indoor export's cats) where it stood, with its name, sitting outdoors (`Outdoor`, so it
+  stays `CAT_OUTDOOR.stay`), and the outdoor cat hides (`bound`). Petting, carrying, putting down and the presence packet's
+  carried cat are then the ordinary cat's own (#2656). `Bound` asks `OutdoorState(Who)` every tick: left alone outdoors (not
+  carried, petted, just put down or walking off), on its walk grid's ground (within `groundSlackCm`) and more than `release`
+  (8 m) from the visitor, it takes over again there (`demote`, `Release` hides the ordinary cat): a social one (`social` ≥
+  0.6) follows the visitor for `followTime` s, 2 m short, any other goes home. Once the ordinary cat is no longer it (it
+  walked off, or a door's draw made it another cat), it is `away` for 30 s (the web's `unbind`). A day change keeps a bound
+  cat bound. The numbers are the export's `visitor` row (`takeCm` … `groundSlackCm`). *Unreal difference:* no fade (the coat
+  masters are opaque), the found card and the bestiary sighting of the web's `promote` are not ported.
 - **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
   chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
@@ -7804,8 +7816,8 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   the web (`bestiaryworld.js`).
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`.
-- **Not ported (#2654, #2928):** of the visitor's local layer: becoming the ordinary cat when one stands close (and the
-  `follow` after it), fish, nuzzling, chattering at birds, hunting real squirrels and birds; the fade (the web fades a cat
+- **Not ported (#2654, #2928):** of the visitor's local layer: fish, nuzzling, chattering at birds, hunting real squirrels
+  and birds; the fade (the web fades a cat
   in and out over `fade` s; the Unreal coat masters are opaque); the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
 - **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
@@ -7948,6 +7960,8 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   tags gain `cat-age:kitten|adult`. *Unreal difference:* MieleDaily lives in the running game (a restart starts the day's
   count over; the web keeps it in the saved statistics). Test hooks: `ForceKitten`, `ForceMiele`. Test: the Miele and
   kitten parts of `tests/test_indoor_cats.py` ([#2937 verification](../verification/2937/README.md)).
+- **An outdoor cat becomes it (#2928):** `Adopt`, `OutdoorState` and `Release` (see [Outdoor cats](#outdoor-cats-2344-2654-2928));
+  `OutdoorCat` names the outdoor cat it is (cleared by `HideCat` and a new cat), and `PlaceBehind` makes a moved cat indoor.
 - **Not ported (#2655, #2937):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
   its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
   bestiary's kitten cards (a kitten counts on its grown card) (#3183); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a

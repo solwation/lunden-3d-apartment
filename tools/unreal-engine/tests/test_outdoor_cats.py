@@ -10,6 +10,9 @@ at least one scene must show one.
 loads another baked day; on a snow day a cat is out exactly in its snow windows; a social cat walks up to a visitor standing
 in its seek range and notices them, walks home once they leave and is back on its day; a shy cat flees a visitor who comes
 close and notices them once they stand still.
+#2928: the noticing social cat within `take` becomes the ordinary cat (BP_LundenIndoorCat: its breed and coat, sitting
+where it stood, outdoors, the outdoor cat hidden), is petted, taken up and put down outdoors, and once the visitor walks
+past `release` it takes over again there, follows them a little, then walks home onto its day.
 """
 
 import datetime
@@ -358,7 +361,7 @@ def outdoor_cats():
         result["variants"] = varied
         # #2928: the visitor layer. A social cat at rest: the visitor stands in its seek range on a clear way.
         vis = spec["visitor"]
-        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away"}
+        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound"}
 
         def visit(name, distance_m, at_least=120, lead=20):
             """A rest of `name` with a clear spot `distance_m` from it: (start second, rest cm, spot cm)."""
@@ -390,6 +393,27 @@ def outdoor_cats():
         def flat(a, b):
             return math.hypot(a.x - b.x, a.y - b.y)
 
+        spec_linger = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["indoorCats"]["carry"]["lingerSeconds"]
+
+        def to_segment(p, a, b):
+            """The flat distance from p to the segment a-b."""
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            k = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / max(dx * dx + dy * dy, 1e-6)))
+            return math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy)
+
+        def carry_shot(name):
+            """A picture along the current view (the cat in the arms)."""
+            yield from frames(0.3)
+            if not RHI:
+                return None
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            path = RESULTS / (name + ".png")
+            path.unlink(missing_ok=True)
+            expected_shot = viewport_capture.request(game, path, control)
+            while not path.is_file() or path.stat().st_size < 32:
+                yield from wait()
+            return {"size": viewport_capture.verify(path, expected_shot), "eyeCm": xyz(control.player_camera_manager.get_camera_location())}
+
         visitors = {}
         social = max((c for c in cats.values()), key=lambda c: c["social"])
         name = social["name"]
@@ -399,18 +423,69 @@ def outdoor_cats():
         place(*spot)
         yield from frames(1.3)
         day.set_editor_property("React", True)
-        seen = yield from watch(day, 15, lambda st: st == "notice")
+        seen = yield from watch(day, 15, lambda st: st in ("notice", "bound"))  # (#2928: within take it is bound in the same frame)
         gap = flat(cat.get_actor_location(), pawn.get_actor_location())
-        if seen[-1] != "notice" or "seek" not in seen or gap > vis["seekStopCm"] + 40:
+        if seen[-1] not in ("notice", "bound") or "seek" not in seen or gap > vis["seekStopCm"] + 40:
             raise RuntimeError(f"{name} must walk up to a visitor in its seek range and notice them: {seen}, {gap:.0f} cm")
         shot = yield from photograph("visitor-seek", cat, None, move=False)
         visitors["seek"] = {"cat": name, "second": second, "states": seen, "gapCm": round(gap), "shot": shot}
+        # #2928: within `take` it becomes the ordinary cat, of its breed and coat, where it stood
+        took = yield from watch(day, 3, lambda st: st == "bound")
+        ordinary = one("indoor-cat")
+        figure_index = ordinary.get_editor_property("Figure")
+        kitty = ordinary.get_editor_property("FigureActors")[figure_index] if figure_index >= 0 else None
+        if took[-1] != "bound" or not ordinary.get_editor_property("Visible") or not kitty \
+                or ordinary.get_editor_property("OutdoorCat") != name or ordinary.get_editor_property("CatName") != name \
+                or not ordinary.get_editor_property("Outdoor") or not cat.get_editor_property("hidden") or kitty.get_editor_property("hidden") \
+                or not (kitty.actor_has_tag(f"cat-breed:{cats[name]['breed']}") and kitty.actor_has_tag(f"cat-coat:{cats[name]['coat']}")) \
+                or not kitty.actor_has_tag("cat-age:adult") or flat(kitty.get_actor_location(), cat.get_actor_location()) > 5:
+            raise RuntimeError(f"{name} within take must become the ordinary cat of its breed and coat where it sits: {took}, "
+                               f"figure {figure_index}, {ordinary.get_editor_property('OutdoorCat')!r}")
+        taken_at = kitty.get_actor_location()
+        shot = yield from photograph("visitor-take", kitty, None, move=False)
+        visitors["take"] = {"states": took, "figure": figure_index, "shot": shot}
+        # petted, taken up and put down outdoors it stays the ordinary cat; the outdoor cat waits hidden
+        ordinary.call_method("Pet")
+        yield from frames(0.5)
+        ordinary.call_method("PickUp")
+        yield from frames(0.5)
+        if not ordinary.get_editor_property("Carried") or state_names[day.get_editor_property("State")] != "bound":
+            raise RuntimeError(f"{name} as the ordinary cat must be taken up and stay bound")
+        view = control.get_control_rotation()
+        control.set_control_rotation(u.Rotator(roll=0.0, pitch=-20.0, yaw=view.yaw))
+        shot = yield from carry_shot("visitor-carry")
+        ordinary.call_method("PutDown", (taken_at, False, True))
+        yield from frames(0.3)
+        if ordinary.get_editor_property("Carried") or state_names[day.get_editor_property("State")] != "bound":
+            raise RuntimeError(f"{name} put down outdoors must stay the ordinary cat while the visitor is near")
+        visitors["carry"] = {"pets": ordinary.get_editor_property("Pets"), "pickUps": ordinary.get_editor_property("PickUps"), "shot": shot}
+        yield from frames(spec_linger + 0.5)
         walk = cats[name]["walk"]
-        now = cat.get_actor_location()
+        now = kitty.get_actor_location()
         far = next((x, y, walk_cell(walk, x, y)) for k in range(32) for x, y in
-                   [(now.x + 900 * math.cos(k * math.pi / 16), now.y + 900 * math.sin(k * math.pi / 16))] if walk_cell(walk, x, y) is not None)
-        place(*far)  # (9 m from the cat: past notice + 1.5 m)
-        seen = yield from watch(day, 30, lambda st: st == "route")
+                   [(now.x + 900 * math.cos(k * math.pi / 16), now.y + 900 * math.sin(k * math.pi / 16))]
+                   if walk_cell(walk, x, y) is not None and clear_way(walk, (now.x, now.y), (x, y), vis["maxStepCm"]))
+        place(*far)  # (9 m from the cat: past release)
+        seen = yield from watch(day, 4, lambda st: st == "follow")
+        if seen[-1] != "follow" or ordinary.get_editor_property("Visible") or cat.get_editor_property("hidden") \
+                or flat(cat.get_actor_location(), now) > 30:
+            raise RuntimeError(f"{name} left past release must take over again where it sat and follow (social): {seen}")
+        start = flat(cat.get_actor_location(), pawn.get_actor_location())
+        yield from frames(3.0)
+        closer = start - flat(cat.get_actor_location(), pawn.get_actor_location())
+        if closer < 50:
+            raise RuntimeError(f"{name} must walk after the visitor while it follows: {closer:.0f} cm closer")
+        shot = yield from photograph("visitor-follow", cat, None, move=False)
+        visitors["follow"] = {"states": seen, "closerCm": round(closer), "shot": shot}
+        seen += yield from watch(day, vis["followTime"] + 2, lambda st: st == "home")
+        # (it followed the visitor to 2 m: they walk off out of its notice range, away from its way home too)
+        _, cm, _ = expected(cats[name]["days"]["summer"][0], sky.get_editor_property("Hour") * 3600.0)
+        now = cat.get_actor_location()
+        off = next((x, y, walk_cell(walk, x, y)) for r in (1200, 1000, 1400, 900) for k in range(32) for x, y in
+                   [(now.x + r * math.cos(k * math.pi / 16), now.y + r * math.sin(k * math.pi / 16))]
+                   if walk_cell(walk, x, y) is not None and to_segment((x, y), (now.x, now.y), cm) > vis["noticeCm"] + 400)
+        place(*off)
+        seen += yield from watch(day, 40, lambda st: st == "route")
         _, cm, _ = expected(cats[name]["days"]["summer"][0], sky.get_editor_property("Hour") * 3600.0)
         yield from frames(0.3)
         miss = max(abs(p - q) for p, q in zip(xyz(cat.get_actor_location()), cm, strict=True))
@@ -436,8 +511,8 @@ def outdoor_cats():
         if "flee" not in seen or away < 50:
             raise RuntimeError(f"{name} must flee a visitor who comes close: {seen}, {away:.0f} cm further away")
         shot = yield from photograph("visitor-flee", cat, None, move=False)
-        seen += yield from watch(day, vis["shyCalm"] + 4, lambda st: st == "notice")
-        if seen[-1] != "notice":
+        seen += yield from watch(day, vis["shyCalm"] + 4, lambda st: st in ("notice", "bound"))
+        if seen[-1] not in ("notice", "bound"):
             raise RuntimeError(f"{name} must notice a visitor who stands still: {seen}")
         visitors["flee"] = {"cat": name, "second": second, "states": seen, "movedCm": round(moved), "furtherCm": round(away), "shot": shot}
         day.set_editor_properties({"React": False, "State": 0})

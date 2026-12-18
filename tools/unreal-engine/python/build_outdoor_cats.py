@@ -15,6 +15,8 @@ on a snow day the cat is out in the windows of its snow-day outings (footprinttr
 the spring day then. The visitor layer (outdoorcatbrain.js update, the states it shares with the web: notice, seek, flee,
 home, and away when lost) runs per client on the local player's camera: it walks the cat on the export's walk grid (the
 web's clearWay: walkable, no drop over maxStep, no wall), and the baked day takes over again once the cat is back home.
+A noticing cat within `take` becomes the ordinary cat (BP_LundenIndoorCat.Adopt: petted, carried and put down as that cat)
+and takes over again where it was left alone beyond `release` (a social one follows the visitor a little first).
 Logs LUNDEN_OUTDOOR_CATS_OK.
 """
 
@@ -37,6 +39,7 @@ DEST = "/Game/Lunden/Generated/OutdoorCats"
 CONTROL = DEST + "/BP_LundenOutdoorCat"
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+INDOOR = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2928: the ordinary cat an outdoor cat becomes (build_indoor_cats.py)
 ME = pp.class_path(CONTROL) + ":"
 ARRAY = "KismetArrayLibrary:"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
@@ -56,8 +59,12 @@ VISITOR_VARS = {"NoticeCm": "noticeCm", "SeekRangeCm": "seekRangeCm", "SeekSpeed
                 "FleeStepCm": "fleeStepCm", "ReachCm": "reachCm", "ReturnSpeedCm": "returnSpeedCm", "MaxReturnCm": "maxReturnCm",
                 "AwaySeconds": "away", "MaxStepCm": "maxStepCm", "ReactEvery": "react", "CheckEvery": "check",
                 "StillCmPerS": "stillCmPerS", "NoticeCool": "noticeCool", "IdleCool": "idleCool", "NoticeFor": "noticeFor",
-                "WalkBlocked": "walkBlocked"}
-STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5}
+                "WalkBlocked": "walkBlocked",
+                # becoming the ordinary cat and back, then following (outdoorcats.js promote / demote, the brain's 'follow')
+                "TakeCm": "takeCm", "ReleaseCm": "releaseCm", "FollowTime": "followTime", "FollowStopCm": "followStopCm",
+                "FollowSocial": "followSocial", "FollowCool": "followCool", "FollowGiveUpCm": "followGiveUpCm",
+                "GroundSlackCm": "groundSlackCm"}
+STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5, "follow": 6, "bound": 7}
 CHASE_CLIP, WALK_CLIP, LOOK_CLIP = 2, 0, 4  # export-outdoor-cats.js CAT_CLIPS (checked in build())
 FLEE_TURNS = (0.0, 0.6, -0.6, 1.2, -1.2)  # rad off straight away (outdoorcatbrain.js update 'flee')
 VARIABLES = {
@@ -76,10 +83,11 @@ VARIABLES = {
     "SchedLoc": pp.VEC, "SchedRot": pp.ROT, "SchedClip": pp.INT, "Target": pp.VEC, "Speed": pp.REAL, "StopCm": pp.REAL,
     "Face": pp.BOOL, "Walking": pp.BOOL, "ClearOk": pp.BOOL, "ClearN": pp.INT, "ClearZ": pp.REAL, "ClearA": pp.VEC, "ClearB": pp.VEC,
     "Ahead": pp.REAL, "Delta": pp.VEC,
+    "CatName": pp.STRING, "OrdinaryFigure": pp.INT, "Takes": pp.INT, "Returns": pp.INT,  # #2928: the ordinary cat
 }
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
-             "Settle", "Move", "Behave", "Visitor")
+             "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -107,7 +115,7 @@ def load_day(bp):
         chain.set("DayLoaded", True)
         chain.set("LoadedVariant", chain.get("Variant"))
         chain.set("ActiveClip", -1)
-        chain.set("State", STATES["route"])
+        chain.set("State", op(chain, "SelectInt", A=STATES["bound"], B=STATES["route"], bPickA=is_state(chain, "bound")))  # (#2928)
 
 
 def weather_graph(bp, sky_class):
@@ -134,7 +142,8 @@ def weather_graph(bp, sky_class):
                  B=op(g, "NotEqual_IntInt", A=g.get("Variant"), B=g.get("LoadedVariant")))
     dry = op(g, "LessEqual_DoubleDouble", A=g.get("Rain", SKY, sky), B=g.get("MaxRain"))
     g.set("Out", op(g, "BooleanAND", A=dry, B=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Snowing")), B=g.get("SnowOut"))))
-    away = op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["away"])
+    away = op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["away"]),
+              B=op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["bound"]))  # (#2928: the ordinary cat draws it then)
     g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Out")), B=away))
     g.branch(changed)
     g.set("UseSummer", summer)
@@ -404,7 +413,7 @@ def settle(bp):
     """Settle: standing, it looks about, and turns to the visitor when it watches them or came to them."""
     g, _ = pp.function(bp, "Settle")
     g.run(ME + "SetClip", Id=LOOK_CLIP)
-    g.branch(op(g, "BooleanOR", A=g.get("Face"), B=is_state(g, "seek")))
+    g.branch(op(g, "BooleanOR", A=g.get("Face"), B=op(g, "BooleanOR", A=is_state(g, "seek"), B=is_state(g, "follow"))))
     g.set("Yaw", g.pure("KismetMathLibrary:FixedTurn", InCurrent=g.get("Yaw"),
                         InDesired=face_yaw(g, op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here"))),
                         InDeltaRate=op(g, "Multiply_DoubleDouble", A=g.get("Dt"), B=171.89)))  # (3 rad/s)
@@ -496,7 +505,20 @@ def behave(bp):
     a.run(ME + "FleeAim")
     a.run(ME + "Move")
     # home: back to the scheduled place (waiting under it when the day has the cat up); lost on a long or blocked way
-    o = f.fork(other, 2700)
+    # #2928 follow: after being the ordinary cat a social one walks after the visitor for FollowTime s, FollowStopCm short
+    w = f.fork(other, 2700)
+    other = w.branch(is_state(w, "follow"))
+    done = w.branch(op(w, "BooleanAND", A=op(w, "LessEqual_DoubleDouble", A=w.get("StateT"), B=w.get("FollowTime")),
+                       B=op(w, "LessEqual_DoubleDouble", A=w.get("Dist"), B=w.get("FollowGiveUpCm"))))
+    w.set("Target", w.get("Eye"))
+    w.set("StopCm", w.get("FollowStopCm"))
+    w.set("Speed", w.get("SeekSpeedCm"))
+    w.run(ME + "Move")
+    q = w.fork(done, 2850)
+    q.set("SeekCool", q.get("FollowCool"))
+    q.run(ME + "SetState", New=STATES["home"])
+    q.run(ME + "Move")
+    o = w.fork(other, 2950)
     o.branch(is_state(o, "home"))
     o.set("Target", o.get("SchedLoc"))
     o.set("Speed", o.get("ReturnSpeedCm"))
@@ -520,6 +542,67 @@ def behave(bp):
     m.fork(later, 3900).run(ME + "Move")
 
 
+def ordinary(g, indoor_class):
+    """The ordinary cat (BP_LundenIndoorCat): continues only when it exists; returns it cast."""
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=indoor_class.get_path_name())
+    missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    return g.cast(found, ["CastToActor"], u.Actor.static_class(), indoor_class), missing
+
+
+def try_take(bp, indoor_class):
+    """TryTake: outdoorcats.js step: a cat on the ground noticing a visitor within TakeCm becomes the ordinary cat when that
+    cat is free (not out, not held): BP_LundenIndoorCat.Adopt sits the model of its breed and coat where it stands, and
+    this one hides (bound) until Bound gives it back."""
+    g, _ = pp.function(bp, "TryTake")
+    g.branch(is_state(g, "notice"))
+    g.branch(op(g, "Less_DoubleDouble", A=g.get("Dist"), B=g.get("TakeCm")))
+    g.branch(op(g, "GreaterEqual_IntInt", A=g.get("OrdinaryFigure"), B=0))
+    z = g.pure("KismetMathLibrary:BreakVector", InVec=g.get("Here"), result="Z")
+    g.branch(op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z, B=ground(g, g.get("Here")))), B=10.0))
+    cat, _ = ordinary(g, indoor_class)
+    owner = pp.class_path(INDOOR)
+    g.branch(op(g, "Not_PreBool", A=g.get("Visible", owner, cat)))
+    g.branch(op(g, "Not_PreBool", A=g.get("Carried", owner, cat)))
+    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", g.get("Cat")), result="Yaw")
+    path = indoor_class.get_path_name()
+    g.run(path + ":Adopt", target=cat, Index=g.get("OrdinaryFigure"), Location=g.get("Here"), Yaw=yaw, Name=g.get("CatName"),
+          Who=g.get("CatName"))
+    g.run(ME + "SetState", New=STATES["bound"])
+    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=True)
+    g.set("Takes", op(g, "Add_IntInt", A=g.get("Takes"), B=1))
+
+
+def bound_graph(bp, indoor_class):
+    """Bound (every tick while it is the ordinary cat): outdoorcats.js step 'bound'. Left alone outdoors (not held, petted,
+    just put down or walking off) on its walk grid's ground and more than ReleaseCm from the visitor, it takes over again
+    there (demote): a social one follows the visitor a little, any other goes home. When the ordinary cat is no longer it
+    (walked off, faded, behind a door as another cat) it is away for AwaySeconds (unbind)."""
+    g, _ = pp.function(bp, "Bound")
+    cat, missing = ordinary(g, indoor_class)
+    path = indoor_class.get_path_name()
+    state = g.node_of(path + ":OutdoorState", target=cat, Who=g.get("CatName"))
+    lost = g.branch(pp.out(state, "Ours"))
+    g.branch(pp.out(state, "Loose"))
+    where = pp.out(state, "Location")
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", camera)
+    g.branch(op(g, "Greater_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=eye, B=where)), B=g.get("ReleaseCm")))
+    z = g.pure("KismetMathLibrary:BreakVector", InVec=where, result="Z")
+    g.branch(op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z, B=ground(g, where))), B=g.get("GroundSlackCm")))
+    g.set("Here", where)
+    g.set("Yaw", pp.out(state, "Yaw"))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("Here"),
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
+    g.run(path + ":Release", target=cat)
+    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=False)
+    g.set("ActiveClip", -1)
+    g.run(ME + "SetState", New=op(g, "SelectInt", A=STATES["follow"], B=STATES["home"],
+                                  bPickA=op(g, "GreaterEqual_DoubleDouble", A=g.get("Social"), B=g.get("FollowSocial"))))
+    g.set("Returns", op(g, "Add_IntInt", A=g.get("Returns"), B=1))
+    for i, pin in enumerate((missing, lost)):
+        g.fork(pin, 500 + 200 * i).run(ME + "GoAway")
+
+
 def visitor(bp):
     """Visitor(Dt) (every tick after AdvanceDay): the local player's camera is the visitor; while the cat is out and React is
     set, it reacts and acts; in rain or snow it is back on its day; away, it comes back on its day after AwaySeconds."""
@@ -527,6 +610,8 @@ def visitor(bp):
     g.set("Dt", p["Delta"])
     g.branch(g.get("DayLoaded"))
     g.branch(g.get("React"))
+    free = g.branch(op(g, "Not_PreBool", A=is_state(g, "bound")))  # (#2928: the ordinary cat now, in any weather)
+    g.fork(free, 200).run(ME + "Bound")
     inside = g.branch(g.get("Out"))
     g.fork(inside, 300).set("State", STATES["route"])
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
@@ -549,6 +634,7 @@ def visitor(bp):
     g.set("SeekCool", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("SeekCool"), B=g.get("Dt")), B=0.0))
     g.run(ME + "ReactTo")
     g.run(ME + "Behave")
+    g.run(ME + "TryTake")
 
 
 
@@ -571,6 +657,9 @@ def control_class():
     sky_class = u.load_class(None, SKY)
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the outdoor cats' clock and weather")
+    indoor_class = u.load_class(None, pp.class_path(INDOOR))
+    if not indoor_class:
+        raise RuntimeError("Build the indoor cat (build_indoor_cats.py) before the outdoor cats: they become it (#2928)")
     pp.variables(bp, VARIABLES)
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -595,6 +684,8 @@ def control_class():
     settle(bp)
     move(bp)
     behave(bp)
+    try_take(bp, indoor_class)
+    bound_graph(bp, indoor_class)
     visitor(bp)
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -651,7 +742,13 @@ def build(import_dir):
     names = spec["clipNames"]
     if spec["variants"] != VARIANTS or (names[CHASE_CLIP], names[WALK_CLIP], names[LOOK_CLIP]) != ("Chase", "Walk", "Look"):
         raise RuntimeError("export-outdoor-cats.js VARIANTS or CAT_CLIPS changed: update build_outdoor_cats.py")
+    missing = [key for key in VISITOR_VARS.values() if key not in spec["visitor"]]
+    if missing:
+        raise RuntimeError(f"measurements.json outdoorCats.visitor lacks {missing}: re-export with this commit (#2928)")
     visitor_values = {name: float(spec["visitor"][key]) for name, key in VISITOR_VARS.items()}
+    # #2928: the ordinary cat's model of each cat's breed and coat (BP_LundenIndoorCat's figures are the indoor export's cats)
+    indoor = json.loads((import_dir / "measurements.json").read_text(encoding="utf-8"))["interaction"].get("indoorCats") or {"cats": []}
+    models = {(c["breed"], c["coat"]): i for i, c in enumerate(indoor["cats"]) if not c.get("kitten")}
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
@@ -701,6 +798,7 @@ def build(import_dir):
                   "SnowStarts": [float(v * 86400 + a) for v, w in enumerate(cat["snow"]) for a, _ in w],
                   "SnowEnds": [float(v * 86400 + b) for v, w in enumerate(cat["snow"]) for _, b in w],
                   **visitor_values, "Social": float(cat["social"]), "Shy": float(cat["shy"]), "React": True,
+                  "CatName": cat["name"], "OrdinaryFigure": models.get((cat["breed"], cat["coat"]), -1),
                   "WalkX0": float(cat["walk"]["x0"]), "WalkY0": float(cat["walk"]["y0"]), "WalkCell": float(cat["walk"]["cellCm"]),
                   "WalkNx": int(cat["walk"]["nx"]), "WalkNy": int(cat["walk"]["ny"]), "WalkCm": [int(v) for v in cat["walk"]["cm"]],
                   "WalkJ0": [int(v) for v in cat["walk"]["j0"]], "WalkStart": [int(v) for v in cat["walk"]["start"]],
@@ -713,8 +811,11 @@ def build(import_dir):
         walk_cells += len(cat["walk"]["cm"])
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated courtyard interaction level")
+    takeable = sum(1 for cat in spec["cats"] if (cat["breed"], cat["coat"]) in models)
+    if takeable < len(spec["cats"]):
+        u.log_warning(f"LUNDEN_OUTDOOR_CATS only {takeable} of {len(spec['cats'])} cats have an ordinary cat model of their breed and coat")
     u.log(f"LUNDEN_OUTDOOR_CATS_OK {len(spec['cats'])} cats, {keys} schedule keys, {flight_keys} butterfly chases, "
-          f"{walk_cells} walk cells")
+          f"{walk_cells} walk cells, {takeable} can become the ordinary cat")
 
 
 if __name__ == "__main__":

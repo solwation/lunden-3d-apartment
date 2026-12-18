@@ -1,4 +1,5 @@
 [
+  {"id": 2055, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet kan du klappa och bära utekatterna när de kommer fram till dig, och de sociala följer efter dig en bit när du går.", "issues": [2928]},
   {"id": 2054, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet ryker, gnistrar och sprakar grillarna när de brinner, och du kan grilla en fångad fisk på dem.", "issues": [2873]},
   {"id": 2053, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet har SKOGSGRÄNSEN-spegeln över sekretären åter sin varma ton utan vitt lampsken.", "issues": [3180]},
   {"id": 2052, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet kan Miele och kattungar dyka upp bakom dörrarna hemma, och kattungarna leker en stund där de sitter.", "issues": [2937]},

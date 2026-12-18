@@ -293,7 +293,11 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
       seekShare: 0.55, shyRangeCm: B.shyRange * 100, shyCalm: B.shyCalm, fleeSpeedCm: B.fleeSpeed * 100, fleeStepCm: 80,
       reachCm: (B.reach + 3) * 100, returnSpeedCm: C.returnSpeed * 100, maxReturnCm: C.maxReturn * 100, away: C.away,
       maxStepCm: C.maxStep * 100, react: 0.25, check: 0.5, stillCmPerS: 25, noticeCool: 20, idleCool: 60, noticeFor: 45,
-      walkCellCm: WALK_CELL * 100, walkBlocked: WALK_BLOCKED },
+      walkCellCm: WALK_CELL * 100, walkBlocked: WALK_BLOCKED,
+      // #2928: becoming the ordinary cat within `take` of a noticing cat, back within `release`, then a social one (social ≥
+      // followSocial) follows the visitor for followTime s, 2 m short (outdoorcats.js promote/demote; outdoorcatbrain.js 'follow')
+      takeCm: C.take * 100, releaseCm: C.release * 100, followTime: B.followTime, followStopCm: 200, followSocial: 0.6,
+      followCool: 30, followGiveUpCm: (C.release + 6) * 100, groundSlackCm: 30 },
     cats,
     // #2926: the butterflies' zone and how they look and move (outdoorcats.js: drawn only while the cat is near; butterflymodel.js)
     butterflies: { zone: BUTTERFLY_ZONE, nodes: Object.values(BUTTERFLY_NODES), triangles: butterflies.triangles,
