@@ -47,6 +47,13 @@ def stat_counters(world):
     return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()} if stats else {}
 
 
+def task_goals(world):
+    """#2898: the local player's completed task goals (BPC_LundenTasks.LoadTasks Goals, "task.goal")."""
+    pc = u.GameplayStatics.get_player_controller(world, 0)
+    tasks = next((x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenTasks_C"), None)
+    return [str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Goals")] if tasks else []
+
+
 def one(world, tag):
     found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
     if len(found) != 1:
@@ -293,10 +300,16 @@ def run():
         yield from press(world, pc)
         check("E at the bin without a bag puts a new one in", not state(waste)["NoBag"][PACKAGE]
               and waste.get_editor_property("NewBags") == 1)
+        check("#2898: tying the bag and the new one rustle (sfx.rustle twice)", waste.get_editor_property("Rustles") == 2
+              and waste.get_editor_property("RustleSound").get_name() == "SW_LundenWasteRustle",
+              rustles=waste.get_editor_property("Rustles"))
         LEVELS.editor_request_end_play()
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
         world, pawn, pc, hand, waste = yield from play()
         yield from seconds(world, .5)
+        # (#2898: today's set holds resetKitchen, so its rubbish goal can be completed at the drop-off)
+        tasks = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenTasks_C")
+        check("today's set can hold resetKitchen", tasks.call_method("Choose", (["resetKitchen", "washDish", "makeBed"],)))
         s, bag = state(waste), list(waste.get_editor_property("Bags"))[PACKAGE]
         check("after a restart the bins and the bag are as they were",
               s["Amount"] == [0, 0, 0] and s["NoBag"] == [False] * 3 and s["BagAmount"] == [0, 2, 0]
@@ -338,6 +351,9 @@ def run():
               and hand.get_editor_property("Held") < 0 and hidden(bag), state=s)
         check("the emptied bag is saved", saved_values().get("l1007.waste.package.bag") == 0)
         check("#2876: the statistics count one bag out", stat_counters(world).get("rubbishOut") == 1, counters=stat_counters(world))
+        check("#2898: the container's lid sounds once and the bag with something in it completes resetKitchen.rubbish",
+              waste.get_editor_property("Lids") == 1 and waste.get_editor_property("LidSound").get_name() == "SW_LundenWasteLid"
+              and "resetKitchen.rubbish" in task_goals(world), lids=waste.get_editor_property("Lids"), goals=task_goals(world))
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_WASTE_TEST " + json.dumps(report))
         u.log("LUNDEN_WASTE_TEST_OK")

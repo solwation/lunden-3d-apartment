@@ -15,7 +15,9 @@ Restavfall; a part index is bin * 3 + kind):
                  tied up (tieBag: the bin's amount and parts move into that sort's bag, which the hand takes; the bin is left
                  without a bag), a bin without a bag gets a new one off the roll (newBag). At a drop-off container: only a
                  bag ("Bara soppåsar här"), in its own category's container while sorting is strict; the bag is emptied
-                 (Gone: the hand sends it home, where the tick hides it) and RubbishOut counts once.
+                 (Gone: the hand sends it home, where the tick hides it) and RubbishOut counts once; a bag with something
+                 in it completes the task goal resetKitchen.rubbish (src/tasks.js, #2898).
+  Sounds (#2898, waste_audio.py): sfx.rustle when a bag is tied or a new one goes in, sfx.lid at the drop-off.
   HideSpentBags() every frame: a bag with nothing in it is hidden and cannot be grabbed.
 Save: the active player's KitchenValues keep l1007.waste.<sort>.amount / .nobag / .bag and .part.<kind> / .bagpart.<kind>
 (missing = 0: an empty bin with its bag, as the web's restock). Återställ hemmet clears KitchenValues. The hand's own save
@@ -35,6 +37,7 @@ import say_hud  # noqa: E402  #2874
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
+import waste_audio  # noqa: E402  #2898
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenWaste"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_waste"
@@ -59,8 +62,13 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              "Strict": pp.BOOL, "TextNotWaste": pp.STRING, "TextNoBag": pp.STRING, "TextOnlyBags": pp.STRING,
              "TextDropInfo": pp.STRING, "TextBagOut": pp.STRING, "LastRefusal": pp.STRING, "Profile": pp.STRING,
              "Loaded": pp.BOOL, "Throws": pp.INT, "LastThrown": ACTOR, "Ties": pp.INT, "NewBags": pp.INT, "RubbishOut": pp.INT,
-             "Bin": pp.INT, "Kind": pp.INT, "Found": pp.INT}
-FUNCTIONS = ("CountStat", "Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste")
+             "Bin": pp.INT, "Kind": pp.INT, "Found": pp.INT,
+             # #2898: sfx.rustle (tie, new bag) and sfx.lid (the drop-off), counted for the tests (-nosound); OutAmount the
+             # emptied bag's amount (the task goal wants one with something in it)
+             "RustleSound": pp.BP.get_object_reference_type(u.SoundBase), "LidSound": pp.BP.get_object_reference_type(u.SoundBase),
+             "Rustles": pp.INT, "Lids": pp.INT, "OutAmount": pp.REAL}
+TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
+FUNCTIONS = ("RubbishGoal", "CountStat", "Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste")
 
 
 def merge(g, pins, y):
@@ -95,6 +103,16 @@ def refuse(g, me, text):
 
 def build_functions(bp, me, spec):
     count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
+    # RubbishGoal(): src/tasks.js: a 'rubbishOut' with amount > 0 completes resetKitchen.rubbish (#2898; a function of its
+    # own: its chain stops without the tasks)
+    g, _ = pp.function(bp, "RubbishGoal")
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("OutAmount"), B=0))
+    pc = g.pure(G + "GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    tasks = g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=TASKS)
+    g.branch(valid(g, tasks))
+    typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
+    g.run(TASKS + ":CompleteGoal", target=typed, Task="resetKitchen", Goal="rubbish")
     # Refuse(Text): the web's blocked row (its prompt text) on the badge line (#2874), kept for tests
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
@@ -229,6 +247,7 @@ def build_functions(bp, me, spec):
     put(e, "Amount", e.get("Bin"), 0.0)  # (what was in it is in the bag now: moved, never in both)
     put(e, "NoBag", e.get("Bin"), True)
     e.set("Ties", e.op("Add_IntInt", A=e.get("Ties"), B=1))
+    rustle(e, p["Hit"])  # waste.js tieBag: sfx.rustle
     e.run(me + "SaveWaste")
     e.run(me + "ShowBins")
     bag = at(e, "Bags", e.get("Bin"))
@@ -251,6 +270,7 @@ def build_functions(bp, me, spec):
     n = e.fork(new_bag, 2300)
     put(n, "NoBag", n.get("Bin"), False)
     n.set("NewBags", n.op("Add_IntInt", A=n.get("NewBags"), B=1))
+    rustle(n, p["Hit"])  # waste.js newBag: sfx.rustle
     n.run(me + "SaveWaste")
     n.run(me + "ShowBins")
     n.ret(Used=True, Gone=False)
@@ -263,12 +283,17 @@ def build_functions(bp, me, spec):
     not_bag = d.branch(d.op("GreaterEqual_IntInt", A=d.get("Kind"), B=0))
     wrong = d.branch(d.op("BooleanOR", A=d.op("Not_PreBool", A=d.get("Strict")),
                           B=d.op("EqualEqual_IntInt", A=d.get("Kind"), B=d.get("Found"))))
+    d.set("OutAmount", at(d, "BagAmount", d.get("Kind")))
     put(d, "BagAmount", d.get("Kind"), 0.0)
     j, done = d.count(0, 2)
     put(d, "BagParts", part(d, d.get("Kind"), j), 0.0)
     d = d.fork(done, 2700)
     d.set("RubbishOut", d.op("Add_IntInt", A=d.get("RubbishOut"), B=1))
     d.run(me + "CountStat", Key="rubbishOut", Amount=1)  # waste.js dropBag: life.bump('rubbishOut', 1) (#2876)
+    d.set("Lids", d.op("Add_IntInt", A=d.get("Lids"), B=1))  # waste.js dropBag: sfx.lid(the container, true)
+    d.run(G + "PlaySoundAtLocation", Sound=d.get("LidSound"),
+          Location=d.op("Add_VectorVector", A=d.pure("Actor:K2_GetActorLocation", target=p["Hit"]), B="0,0,50"))
+    d.run(me + "RubbishGoal")  # (#2898: the task's goal when the bag held something)
     d.run(me + "SaveWaste")
     d.ret(Used=True, Gone=True)
     refuse(d.fork(not_bag, 2900), me, d.get("TextOnlyBags"))
@@ -279,6 +304,11 @@ def build_functions(bp, me, spec):
     merge(d, [no_drop, unready], 3500).ret(Used=False, Gone=False)
 
 
+def rustle(g, at_actor):
+    g.set("Rustles", g.op("Add_IntInt", A=g.get("Rustles"), B=1))
+    g.run(G + "PlaySoundAtLocation", Sound=g.get("RustleSound"), Location=g.pure("Actor:K2_GetActorLocation", target=at_actor))
+
+
 def both(g, *conditions):
     first = conditions[0]
     for other in conditions[1:]:
@@ -287,7 +317,7 @@ def both(g, *conditions):
 
 
 def build_blueprint(spec):
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -429,7 +459,7 @@ def build_level(cls, spec):
         "Labels": [b["label"] for b in spec["bins"]], "Volumes": [float(spec["volumes"][s]) for s in SORTS],
         "BagNames": [n[0].upper() + n[1:] for n in spec["bag"]["names"]], "Strict": bool(spec["strictSorting"]),
         "TextNotWaste": t["notWaste"], "TextNoBag": t["noBag"], "TextOnlyBags": t["onlyBags"], "TextDropInfo": t["dropInfo"],
-        "TextBagOut": t["bagOut"],
+        "TextBagOut": t["bagOut"], **{effect + "Sound": sound for effect, sound in waste_audio.build(PROJECT).items()},
     }
     for name, value in values.items():
         waste.set_editor_property(name, value)

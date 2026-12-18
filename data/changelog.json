@@ -1,4 +1,5 @@
 [
+  {"id": 2034, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet prasslar soppåsarna, locket hörs vid soprummet och det dagliga sopuppdraget klaras.", "issues": [2898]},
   {"id": 2033, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet ser du genom kikaren som genom två runda linser, med förstoringen utskriven.", "issues": [2897]},
   {"id": 2032, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet brummar diskmaskinen medan den diskar och plingar när disken är klar.", "issues": [2892]},
   {"id": 2031, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du grilla korv på klotgrillarna och äta den i ett korvbröd.", "issues": [2873]},

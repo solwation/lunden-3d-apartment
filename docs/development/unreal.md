@@ -2342,10 +2342,14 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   emptied, sent home and hidden, and `RubbishOut` counts once; a free hand gets "Här lämnar du soppåsarna".
 - **Save.** `KitchenValues` keep `l1007.waste.<sort>.amount`, `.nobag`, `.bag`, `.part.<kind>` and `.bagpart.<kind>`
   (missing = 0). The hand's save keeps a bag's place.
+- **Task and sounds (#2898).** A bag with something in it emptied at a container completes `resetKitchen.rubbish`
+  (`RubbishGoal` → `BPC_LundenTasks.CompleteGoal`, src/tasks.js 'rubbishOut'). `waste_audio.py` bakes `sfx.rustle` (a bag
+  tied or a new one put in, at the bin) and `sfx.lid(p, true)` (at the container, 0.5 m up), with the storage attenuation;
+  `Rustles` and `Lids` count them for the tests.
 - **Not yet (deviations).** One bag per sort can be out at a time ("Bär ut den förra påsen först"; the web makes a new
-  bag each time); the bags do not go into a pocket; no lid animation or sounds; no labels on the bins; no wrong-bin text
-  with the thing's own name ("Det där" instead); `resetKitchen.rubbish` (`CompleteGoal`) and the room's shared state
-  (`src/lifeshare.js`) are not ported; the empty milk carton is the only real waste so far (#2912; the drinks actor watches `Throws` / `LastThrown`).
+  bag each time); the bags do not go into a pocket; no lid animation (so no closing tick); no labels on the bins; no
+  wrong-bin text with the thing's own name ("Det där" instead); the goal is not completed when the kitchen has no rubbish
+  and something is washed or wiped (the web's `hasRubbish` path); the room's shared state (`src/lifeshare.js`) is not ported; the empty milk carton is the only real waste so far (#2912; the drinks actor watches `Throws` / `LastThrown`).
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.waste)
