@@ -58,6 +58,24 @@ IDS = {role: by_type(kind)["id"] for role, kind in CONTRACT["types"].items()}
 FRONTS = {role: (by_type(kind).get("store") or {}).get("front") for role, kind in CONTRACT["types"].items()}
 
 
+def worktop(role):
+    """The two counters immediately north and south of the hob, in FindSpot's export order."""
+    hx, hy, hz = MEASURE["hob"]["pan"]["onHob"]["location"]
+    for index, surface in enumerate(MEASURE["carry"]["surfaces"]):
+        x0, y0, z = surface["min"]["unreal"]
+        x1, y1, _ = surface["max"]["unreal"]
+        if not (x0 < hx < x1 and abs(z - hz) < 2):
+            continue
+        if role == "board" and y1 < hy:
+            # Free space between sink and hob (LIFE.dev). Leave 40 cm to the hob end.
+            return index, u.Vector((x0 + x1) / 2, y1 - 40, z)
+        if role != "board" and y0 > hy:
+            # Separate the three tools along and across the counter, clear of the board.
+            fx, fy = {"butterKnife": (.7, .25), "slicer": (.3, .5), "knife": (.7, .75)}[role]
+            return index, u.Vector(x0 + fx * (x1 - x0), y0 + fy * (y1 - y0), z)
+    raise RuntimeError(f"No exported kitchen worktop for {role}")
+
+
 def one(world, tag):
     found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
     if len(found) != 1:
@@ -202,15 +220,31 @@ def run():
         yield from press()
         check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
 
-    def put_down(offsets=(75, 90, 60, -40, -55, -25)):
-        """E at the worktop beside the board puts the held (dirty) tool down: the utensil drawer refuses a dirty one."""
-        board = st["home"]
-        for dx in offsets:
-            yield from look((board.x + dx, board.y - 70), board + u.Vector(dx, 0, 0))
+    def put_down(role):
+        """Use E from the aisle and verify the actual placement, including the height (#3153)."""
+        item = grab(role).get_attach_parent_actor()
+        check(f"holding {role} before putting it down", held() == item)
+        top, target = worktop(role)
+        hand = st["hand"]
+        # A drawer under the counter can take the first E (#3134). Once open, its box moves
+        # out of the way. Aim again from further back without disabling collision.
+        for back in (95, 120):
+            yield from look((target.x - back, target.y), target)
+            hand.call_method("Look")
+            hand.call_method("PlaceSpot")
+            hit = hand.get_editor_property("HitActor")
+            report.setdefault("placements", []).append({"role": role, "target": list(target.to_tuple()),
+                "top": hand.get_editor_property("SpotTop"), "hit": hit.get_actor_label() if hit else None})
+            if hand.get_editor_property("SpotTop") != top or not hand.get_editor_property("PlaceValid"):
+                continue
             yield from press()
-            if held() is None:
+            if held() != item:
                 break
-        check("E puts the held tool down: the hand is empty", held() is None)
+            yield from seconds(st["world"], .6)
+        at = item.get_actor_location()
+        report["placements"][-1]["at"] = list(at.to_tuple())
+        check(f"E puts {role} on the worktop", held() is None and abs(at.z - target.z) < 1
+              and (at - target).length() <= MEASURE["carry"]["grid"], placement=report["placements"][-1])
 
     def click_at(role, label):
         target = grab(role) if role else st["sw"].get_editor_property("Pick")
@@ -245,9 +279,8 @@ def run():
         check("a fresh profile: everything full, no sandwich", not sw("Exists") and sw("BagLeft") == c["bag"]["slices"]
               and sw("ButterG") == c["butter"]["g"] and sw("CheeseG") == c["cheese"]["g"] and sw("CucumberG") == c["cucumber"]["g"])
         # the board stands in its rack against the splashback: laid flat on the worktop first (src/cooking.js stationReason)
-        st["home"] = grab("board").get_actor_location()
         yield from take("board")
-        yield from put_down((35, 50, 20))  # (the tools go down on the other side, off the board)
+        yield from put_down("board")
         up = grab("board").get_attach_parent_actor().get_actor_up_vector()
         check("the board lies flat on the worktop", up.z > .9, up=[up.x, up.y, up.z])
         # 2. a slice of bread onto the board
@@ -268,12 +301,12 @@ def run():
         check("a click at the slice spreads the butter (makeSandwich.prep)", sw("HasButter") and sw("Load") == 0
               and "makeSandwich.prep" in goals(), refusal=sw("LastRefusal"))
         # 4. cheese and cucumber
-        yield from put_down()
+        yield from put_down("butterKnife")
         yield from take("slicer")
         yield from click_at("cheese", "the cheese")
         check("the slicer at the cheese lays a slice on the bread, the slicer dirty", sw("CheeseN") == 1
               and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"] and dirt("slicer") == 2, refusal=sw("LastRefusal"))
-        yield from put_down()
+        yield from put_down("slicer")
         yield from take("knife")
         yield from click_at("cucumber", "the cucumber")
         yield from click_at("cucumber", "the cucumber again")
@@ -291,7 +324,7 @@ def run():
         report["view"] = {"eye": [eye.x, eye.y, eye.z]}
         report["sandwichAt"] = [bread.x, bread.y, bread.z]
         # 5. eat it: the knife put down on the worktop with E, the empty hand takes the sandwich and bites
-        yield from put_down()
+        yield from put_down("knife")
         yield from click_at(None, "the sandwich with the empty hand")
         check("a click with the empty hand takes the sandwich", sw("InHand"), refusal=sw("LastRefusal"))
         rot = st["pc"].get_control_rotation()

@@ -2385,6 +2385,9 @@ and `tests/test_sandwich.py`.
 - **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
   colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
   bitten.
+- **Worktop test (#3153).** `test_sandwich.py` uses the exported counters on either side of the hob. It checks the
+  hand's placement preview and each item's actual position after E. The board belongs between the sink and hob,
+  the three dirty tools on the counter south of the hob.
 - **Save.** `KitchenValues` keep `l1007.sandwich.bag/.butter/.cheese/.cucumber` (what is left; missing = full),
   `.exists/.bites/.b/.c/.u` and `.load`. After a restart the sandwich lies on the board.
 - **Not yet (deviations).** One slice at a time and only on the cutting board (no plate, no second slice); the slice is not
