@@ -49,6 +49,7 @@ SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 MESS = pp.class_path("/Game/Lunden/Kitchen/BP_LundenMess")
+HOB = pp.class_path("/Game/Lunden/Kitchen/BP_LundenHob")  # #3156: the fried egg (build_hob.py, built before this)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -63,6 +64,10 @@ LIFT_CM = 0.3  # the bread's bottom over the board's top face (cm)
 # where the held sandwich rides in front of the camera (cm, camera frame; *assumption*)
 HAND_AT = (32.0, 9.0, -14.0)
 COLOURS = {"bread": 0xe8d3a8, "butter": 0xf5e27a, "cheese": 0xf6dc7e, "cucumber": 0x9cc46a}  # lifemodels.js M
+# #3156: the egg's white and yolk thickness (cm): src/eggmodels.js friedEgg's white extruded 0.25 cm; the yolk is a sphere
+# flattened by the contract's yolkFlat. How far each layer below lifts it (cm, the shapes below: butter, cheese, cucumber)
+EGG_WHITE_CM = 0.25
+EGG_LIFT = (0.2, 0.35, 0.45)
 VARIABLES = {
     "BagId": pp.NAME, "ButterId": pp.NAME, "CheeseId": pp.NAME, "CucumberId": pp.NAME, "KnifeId": pp.NAME,
     "ButterKnifeId": pp.NAME, "SlicerId": pp.NAME, "BoardId": pp.NAME,
@@ -75,10 +80,12 @@ VARIABLES = {
     "Texts": pp.array(pp.STRING), "LastRefusal": pp.STRING, "Profile": pp.STRING, "Loaded": pp.BOOL, "Got": pp.REAL,
     "Slices": pp.INT, "Spreads": pp.INT, "Dabs": pp.INT, "Toppings": pp.INT, "BitesTaken": pp.INT, "Eaten": pp.INT,
     "Crumbs": pp.INT, "HandAt": pp.VEC,
+    # #3156: fried eggs on the bread (addTopping; one egg is drawn however many), the egg's two shapes, the bread's top (cm)
+    "EggN": pp.INT, "EggWhite": ACTOR, "EggYolk": ACTOR, "BreadTop": pp.REAL,
 }
 FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
-         "noBread", "one")
+         "noBread", "one", "eggRaw")
 
 
 def merge(g, pins, y):
@@ -141,7 +148,8 @@ def build_functions(bp, me):
     # LayerCount() -> N (not "Layers": an actor property): the parts on the bread (butter, cheese slices, cucumber slices)
     g, _ = pp.function(bp, "LayerCount", [], [("N", pp.INT)], pure=True)
     butter = g.op("SelectInt", A=1, B=0, bPickA=g.get("HasButter"))
-    g.ret(N=g.op("Add_IntInt", A=butter, B=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN"))))
+    g.ret(N=g.op("Add_IntInt", A=g.op("Add_IntInt", A=butter, B=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN"))),
+                 B=g.get("EggN")))
 
     # Show(): the parts by the state; a bitten sandwich is shorter (bites left / bites)
     g, _ = pp.function(bp, "Show")
@@ -156,6 +164,16 @@ def build_functions(bp, me):
     left = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bites")),
                 B=g.op("Conv_IntToDouble", InInt=g.get("BitesFull")))
     g.run("Actor:SetActorScale3D", NewScale3D=g.op("MakeVector", X=g.op("FMax", A=0.25, B=left), Y=1.0, Z=1.0))
+    # #3156: the fried egg on top of the layers under it (src/lifemodels.js sandwichLayers: each layer lifts the next)
+    no_egg = g.op("BooleanOR", A=gone, B=g.op("LessEqual_IntInt", A=g.get("EggN"), B=0))
+    lift = g.get("BreadTop")
+    for flag, cm in zip((g.get("HasButter"), g.op("Greater_IntInt", A=g.get("CheeseN"), B=0),
+                         g.op("Greater_IntInt", A=g.get("CucN"), B=0)), EGG_LIFT):
+        lift = g.op("Add_DoubleDouble", A=lift, B=g.op("SelectFloat", A=cm, B=0.0, bPickA=flag))
+    for var, x, y_, up in (("EggWhite", 0.0, 0.0, EGG_WHITE_CM / 2), ("EggYolk", 0.6, 0.6, EGG_WHITE_CM)):
+        g.run("Actor:SetActorHiddenInGame", target=g.get(var), bNewHidden=no_egg)
+        g.run("Actor:K2_SetActorRelativeLocation", target=g.get(var), bSweep=False, bTeleport=True,
+              NewRelativeLocation=g.op("MakeVector", X=x, Y=y_, Z=g.op("Add_DoubleDouble", A=lift, B=up)))
     cuc, k, _ = g.loop(g.get("Cucumbers"))
     g.run("Actor:SetActorHiddenInGame", target=cuc,
           bNewHidden=g.op("BooleanOR", A=gone, B=g.op("GreaterEqual_IntInt", A=k, B=g.get("CucN"))))
@@ -182,7 +200,7 @@ def build_functions(bp, me):
     # SaveSandwich(): read the profile right before writing, so its other keys survive
     fields = (("bag", "BagLeft", None), ("butter", "ButterG", None), ("cheese", "CheeseG", None), ("cucumber", "CucumberG", None),
               ("load", "Load", None), ("bites", "Bites", "int"), ("c", "CheeseN", "int"), ("u", "CucN", "int"),
-              ("exists", "Exists", "bool"), ("b", "HasButter", "bool"))
+              ("exists", "Exists", "bool"), ("b", "HasButter", "bool"), ("e", "EggN", "int"))  # (#3156: e, the eggs)
     g, _ = pp.function(bp, "SaveSandwich")
     g.branch(g.get("Loaded"))
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
@@ -274,7 +292,8 @@ def build_functions(bp, me):
     plain = g.branch(something)
     # cooking.js eat: a sandwich with more than butter on it (cheese or cucumber), eaten up, counts
     # life.bump('sandwiches', 1) (#2876)
-    topped = g.op("Greater_IntInt", A=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN")), B=0)
+    topped = g.op("Greater_IntInt", A=g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.get("CheeseN"), B=g.get("CucN")),
+                                           B=g.get("EggN")), B=0)  # (#3156: an egg too, parts other than butter)
     g.run(me + "CountStat", Key="sandwiches", Amount=g.op("SelectInt", A=1, B=0, bPickA=topped))
     g.run(me + "Goal", Goal="eat")
     g = merge(g, [g.exec, plain, whole], 600)
@@ -314,6 +333,7 @@ def build_functions(bp, me):
     h.set("HasButter", False)
     h.set("CheeseN", 0)
     h.set("CucN", 0)
+    h.set("EggN", 0)
     inc(h, "Slices")
     h.run(me + "Place")
     h.run(me + "Show")
@@ -373,7 +393,31 @@ def build_functions(bp, me):
         h.run(me + "Goal", Goal="prep")
         h.run(me + "SaveSandwich")
         h.ret(Used=True)
-    h.fork(no_spread, y + 900).ret(Used=False)
+    # #3156: the fried egg in the hand at the sandwich on the board: onto the bread (addTopping; "Stek ägget först" while it
+    # is not cooked). The egg leaves the hand: BP_LundenHob's egg is eaten up (EggState 0) and the hand lets it go home,
+    # where RefreshMovedHob parks it, as after the last bite
+    y += 900
+    h = h.fork(no_spread, y)
+    hob_cls = u.load_class(None, HOB)
+    hob_path = hob_cls.get_path_name()
+    found = h.pure(G + "GetActorOfClass", ActorClass=HOB)
+    no_hob = h.branch(valid(h, found))
+    hob = h.cast(found, ["CastToActor"], u.Actor.static_class(), hob_cls)
+    no_egg = h.branch(both(h, p["HasHeld"], h.op("EqualEqual_ObjectObject", A=p["Held"], B=h.get("Egg", hob_path, hob)), mine(h)))
+    refuse(h, me, "eggRaw", y + 200)(h.branch(h.op("GreaterEqual_DoubleDouble", A=h.get("Cook", hob_path, hob),
+                                                   B=h.get("EggSeconds", hob_path, hob))))
+    refuse(h, me, "full", y + 350)(h.branch(h.op("Less_IntInt", A=h.pure(me + "LayerCount", result="N"), B=h.get("MaxLayers"))))
+    inc(h, "EggN")
+    inc(h, "Toppings")
+    for var, value in (("EggState", 0), ("Bitten", 0), ("EggFromPlate", 0)):
+        h.set(var, value, hob_path, hob)
+    h.run(HOB + ":HandHome", target=hob)
+    h.run(HOB + ":SaveHob", target=hob)
+    h.run(me + "Show")
+    h.run(me + "Goal", Goal="prep")
+    h.run(me + "SaveSandwich")
+    h.ret(Used=True)
+    merge(h, [no_hob, no_egg], y + 600).ret(Used=False)
 
 
 def build_blueprint():
@@ -384,7 +428,7 @@ def build_blueprint():
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
-    for needed, what in ((DISHES, "build_dishes.py"), (TASKS, "build_tasks.py")):
+    for needed, what in ((DISHES, "build_dishes.py"), (TASKS, "build_tasks.py"), (HOB, "build_hob.py")):
         if not u.load_class(None, needed):
             raise RuntimeError(f"Build {what} first")
     if bp:
@@ -456,6 +500,11 @@ def build_level(cls, spec, contract):
     spots = [(-2.6, -2.4), (2.6, -2.4), (-2.6, 2.4), (2.6, 2.4), (0.0, 0.0), (0.0, -3.2)]
     cucumbers = [shape(actors, sandwich, f"Sandwich cucumber {i}", cyl, (x, y, bz + 0.75), (3.6, 3.6, 0.4), COLOURS["cucumber"])
                  for i, (x, y) in enumerate(spots[:MAX_CUCUMBER])]
+    egg = contract["egg"]  # #3156: src/eggmodels.js friedEgg, cooked
+    white = shape(actors, sandwich, "Sandwich egg white", cyl, (0, 0, bz + EGG_WHITE_CM / 2),
+                  (2 * egg["whiteCm"], 2 * egg["whiteCm"] * 0.82, EGG_WHITE_CM), int(egg["white"], 16))
+    yolk = shape(actors, sandwich, "Sandwich egg yolk", "/Engine/BasicShapes/Sphere.Sphere", (0.6, 0.6, bz + EGG_WHITE_CM),
+                 (2 * egg["yolkCm"], 2 * egg["yolkCm"], 2 * egg["yolkCm"] * egg["yolkFlat"]), int(egg["yolk"], 16))
     pick = visibility_pick(actors, sandwich, "Sandwich pick", "lunden:sandwich-pick",
                            [origin.x, origin.y, origin.z + bz / 2 + 0.6], [bx / 2, by / 2, bz / 2 + 0.6])
     ids = spec["ids"]
@@ -463,6 +512,7 @@ def build_level(cls, spec, contract):
         "BagId": u.Name(ids["bag"]), "ButterId": u.Name(ids["butter"]), "CheeseId": u.Name(ids["cheese"]),
         "CucumberId": u.Name(ids["cucumber"]), "KnifeId": u.Name(ids["knife"]), "ButterKnifeId": u.Name(ids["butterKnife"]),
         "SlicerId": u.Name(ids["slicer"]), "BoardId": u.Name(ids["board"]),
+        "EggWhite": white, "EggYolk": yolk, "BreadTop": bz,
         "Bread": bread, "ButterLayer": butter, "CheeseLayer": cheese, "Cucumbers": cucumbers, "Pick": pick,
         "BagFull": float(contract["bag"]["slices"]), "ButterFull": float(contract["butter"]["g"]),
         "CheeseFull": float(contract["cheese"]["g"]), "CucumberFull": float(contract["cucumber"]["g"]),

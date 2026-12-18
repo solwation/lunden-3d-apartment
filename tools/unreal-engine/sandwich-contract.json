@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "sources": {
     "src/cooking.js": "d341d6c597313306e22223cce5a81491f80e7cb1be61be4b15df8e04fcaa456d",
-    "tools/unreal-engine/sandwich-contract.mjs": "44b8b6cf114072c41ec89f44762b1cc1bafaa3adcdaef0bb99727139a2337f68"
+    "tools/unreal-engine/sandwich-contract.mjs": "199554aaac07b333a5118a4dd376ca3f95725b18d7480682829f367e605d6eae"
   },
   "types": {
     "bag": "breadBag",
@@ -33,6 +33,13 @@
   "bites": 4,
   "maxLayers": 6,
   "dirty": 2,
+  "egg": {
+    "whiteCm": 5.1,
+    "yolkCm": 1.7000000000000002,
+    "white": "fff6d7",
+    "yolk": "e9a827",
+    "yolkFlat": 0.44
+  },
   "texts": {
     "bagEmpty": "Brödpåsen är tom",
     "butterEmpty": "Smöret är slut",
@@ -44,7 +51,8 @@
     "under": "Smöret ska ligga under pålägget",
     "full": "Mackan rymmer inte mer",
     "noBread": "Ta en brödskiva först",
-    "one": "Det ligger redan en brödskiva på skärbrädan"
+    "one": "Det ligger redan en brödskiva på skärbrädan",
+    "eggRaw": "Stek ägget först"
   },
   "goals": {
     "prep": {

@@ -5,8 +5,9 @@
 3. The butter knife (E, the utensil drawer): a click at the butter in the fridge door takes a dab (the knife dirty), a
    click at the slice spreads it (makeSandwich.prep).
 4. The cheese slicer at the cheese and the kitchen knife at the cucumber (twice): slices onto the bread, the tools dirty.
-5. The hand emptied (E puts the knife down on the worktop); a click on the sandwich takes it, four clicks eat it: crumbs at
-   the feet, makeSandwich.eat.
+4b. #3156: the knife put down (E on the worktop); the hob's egg in the hand: raw, a click at the sandwich is refused
+   ("Stek ägget först"); fried, it goes onto the bread and leaves the hand (the hob's egg eaten up, parked).
+5. The empty hand: a click on the sandwich takes it, four clicks eat it: crumbs at the feet, makeSandwich.eat.
 6. Restart: what is left of the bread, butter, cheese and cucumber, the dirty tools and both goals kept; no sandwich.
 Writes Saved/Sandwich2916/result.json (+ PNGs with a GPU); logs LUNDEN_SANDWICH_TEST_OK.
 """
@@ -318,13 +319,34 @@ def run():
         flat = grab("board").get_attach_parent_actor().get_actor_location()
         check("the sandwich lies on the board's face", abs(bread.z - flat.z) < 6 and abs(bread.x - flat.x) < 12
               and abs(bread.y - flat.y) < 12, bread=[bread.x, bread.y, bread.z], board=[flat.x, flat.y, flat.z])
+        # 4b. #3156: a fried egg onto the bread (src/cooking.js addTopping); the egg is put into the hand by script
+        yield from put_down("knife")
+        hob = one(st["world"], "lunden:hob")
+        egg, egg_box = hob.get_editor_property("Egg"), hob.get_editor_property("EggBox")
+        egg_id = next(str(t)[len("carry:"):] for t in egg_box.tags if str(t).startswith("carry:"))
+        index = [str(t) for t in st["hand"].get_editor_property("ItemTags")].index(egg_id)
+        hob.set_editor_property("EggState", 2)
+        hob.set_editor_property("Cook", 0.0)
+        st["hand"].call_method("Take", (index, egg, egg_box))
+        check("the hob's egg is in the hand (#3156)", held() == egg, held=str(held()))
+        yield from click_at(None, "the slice with the raw egg")
+        check("a raw egg is refused: 'Stek ägget först' (#3156)", sw("LastRefusal") == c["texts"]["eggRaw"] and sw("EggN") == 0
+              and held() == egg, refusal=sw("LastRefusal"))
+        hob.set_editor_property("Cook", hob.get_editor_property("EggSeconds") + 1.0)
+        yield from click_at(None, "the slice with the fried egg")
+        yield from seconds(st["world"], .3)
+        check("the fried egg goes onto the bread and leaves the hand (#3156)", sw("EggN") == 1 and held() is None
+              and hob.get_editor_property("EggState") == 0 and not sw("EggWhite").get_editor_property("hidden") and not sw("EggYolk").get_editor_property("hidden")
+              and sw("Toppings") == 4 and sw("EggYolk").get_actor_location().z > sw("Bread").get_actor_location().z + 1,
+              refusal=sw("LastRefusal"), egg=hob.get_editor_property("EggState"), held=str(held()), toppings=sw("Toppings"))
+        check("the egg is saved with the sandwich (#3156)", saved_values().get("l1007.sandwich.e") == 1,
+              saved=saved_values().get("l1007.sandwich.e"))
         yield from look(*st["pickView"])  # (the last view whose ray hit the sandwich, from the spread)
         yield from picture("sandwich-on-board")
         eye = st["pc"].player_camera_manager.get_camera_location()
         report["view"] = {"eye": [eye.x, eye.y, eye.z]}
         report["sandwichAt"] = [bread.x, bread.y, bread.z]
-        # 5. eat it: the knife put down on the worktop with E, the empty hand takes the sandwich and bites
-        yield from put_down("knife")
+        # 5. eat it: the empty hand takes the sandwich and bites
         yield from click_at(None, "the sandwich with the empty hand")
         check("a click with the empty hand takes the sandwich", sw("InHand"), refusal=sw("LastRefusal"))
         rot = st["pc"].get_control_rotation()

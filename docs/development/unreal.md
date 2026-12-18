@@ -1558,8 +1558,8 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   `BPC_LundenDishes.Soil` (`src/dishes.js` #383). An empty hand aimed within 7 cm of the egg takes the egg, not the
   plate. Its plate is remembered (`EggFromPlate`), and each bite leaves the plate dirty with its crumbs (`src/cooking.js`
   `eat`, #380). Deviation: a plate with an egg on it cannot be lifted with the egg; take the egg first.
-- **Not ported** (#2874): the egg on a slice of bread (the sandwich is #2916's), the sausage and the caught fish in the
-  pan (neither is cooking food in Unreal yet) and F (Unreal has no F reset yet). The fish finger and the chicken at the
+- **Not ported** (#3156): the sausage and the caught fish in the pan (neither is cooking food in Unreal yet) and F
+  (Unreal has no F reset yet). The fried egg goes on the bread since #3156 ([the sandwich](#the-sandwich-2916)). The fish finger and the chicken at the
   pan are under the oven (#2874).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
   sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on
@@ -2399,6 +2399,14 @@ and `tests/test_sandwich.py`.
   the three dirty tools on the counter south of the hob.
 - **Save.** `KitchenValues` keep `l1007.sandwich.bag/.butter/.cheese/.cucumber` (what is left; missing = full),
   `.exists/.bites/.b/.c/.u` and `.load`. After a restart the sandwich lies on the board.
+- **The fried egg on the bread (#3156).** A click with the hob's egg in the hand at the sandwich on the board is
+  `addTopping`: not yet cooked (`Cook` under `EggSeconds`) "Stek ägget först", a full sandwich "Mackan rymmer inte mer";
+  otherwise it is one more part (`EggN`, saved as `.e`; it counts as a layer, a topping and, eaten, a `sandwiches`
+  sandwich) and the egg leaves the hand: `BP_LundenHob`'s egg is eaten up (`EggState` 0), the hand lets it go home
+  (`HandHome`) and `RefreshMovedHob` parks it, as after its last bite. The bread shows src/eggmodels.js `friedEgg` at its
+  cooked look (`sandwich-contract.json` `egg`: a white disc and a flattened yolk) on top of the layers under it.
+  Deviations: one egg is drawn however many lie on the bread, always with the cooked look (a burnt egg too), and a bitten
+  egg goes on whole.
 - **Not yet (deviations).** One slice at a time and only on the cutting board (no plate, no second slice); the slice is not
   taken into the hand first; cheese and cucumber slices go straight onto the bread (no slices lying on the board, no
   "Lägg osten på skärbrädan först", no three-slice cut); the food need not lie on the board or a worktop; no bite, chew
