@@ -32,7 +32,8 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(480)
+LATENT_TIMEOUT = 900
+u.AutomationScheduler.set_latent_command_timeout(LATENT_TIMEOUT)
 DT = 1 / 60
 
 
@@ -44,8 +45,28 @@ def vec(a):
     return u.Vector(*a)
 
 
+# Include scheduling and map loading. Leave time for EndPlay and restore_after_play's 30 s wait.
+REGISTERED = time.monotonic()
+DEADLINE = REGISTERED + LATENT_TIMEOUT - 60
+
+
 @u.AutomationScheduler.add_latent_command
 def basketball():
+    result = {"engine": u.SystemLibrary.get_engine_version(), "fixtures": {}, "play": [], "shots": {}}
+    step = "waiting for the first tick"
+
+    def check_time(reason):
+        now = time.monotonic()
+        if now >= DEADLINE:
+            raise RuntimeError(f"Timed out after {now - REGISTERED:.1f}s at {step} ({reason}): {json.dumps(result, default=str)[:3000]}")
+
+    def progress(label):
+        nonlocal step
+        check_time("before " + label)
+        step = label
+        u.log(f"LUNDEN_BASKETBALL_STEP {time.monotonic() - REGISTERED:.1f}s {step}")
+
+    progress("loading " + WORLD)
     world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
     if not world:
         raise RuntimeError("The composed map is required")
@@ -53,15 +74,12 @@ def basketball():
     for sky in u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C")):
         for name, value in {"UseClock": False, "Hour": 13, "TimeScale": 0}.items():
             sky.set_editor_property(name, value)
-    saved = save_isolation.isolate()
-    deadline = time.monotonic() + 460
-    result = {"engine": u.SystemLibrary.get_engine_version(), "fixtures": {}, "play": [], "shots": {}}
     RESULTS.mkdir(parents=True, exist_ok=True)
 
     def wait(reason):
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f"Timed out while {reason}: {json.dumps(result, default=str)[:3000]}")
+        check_time(reason)
         yield
+        check_time(reason)
 
     def elapsed():
         return u.GameplayStatics.get_time_seconds(game)
@@ -87,6 +105,7 @@ def basketball():
     def photo(name):
         if not RHI:
             return
+        progress("capturing " + name)
         target = RESULTS / (name + ".png")
         target.unlink(missing_ok=True)
         requested = viewport_capture.request(game, target, player, (1280, 720))
@@ -115,6 +134,7 @@ def basketball():
 
     def take_ball(label):
         """E on the ball wherever it is (its holder or the ground), from 90 cm away."""
+        progress("taking the ball " + label)
         at = ball.get_actor_location()
         floor = ground_under(at.x + 90, at.y, at.z + 50)
         yield from stand(u.Vector(at.x + 90, at.y, floor), at)
@@ -125,6 +145,7 @@ def basketball():
                                "slots": list(hand.get_editor_property("SlotItems"))})
 
     def throw(label, eye_feet, look_at):
+        progress("throwing " + label)
         yield from stand(eye_feet, look_at)
         before = prop("Shots"), prop("Baskets"), prop("Points")
         yield from key("LeftMouseButton")
@@ -148,6 +169,9 @@ def basketball():
         result["play"].append(out)
         return out
 
+    progress("starting PIE")
+    closing = False
+    saved = save_isolation.isolate()
     try:
         levels.editor_request_begin_play()
         while True:
@@ -157,6 +181,7 @@ def basketball():
             if pawn and ctrls and ctrls[0].get_editor_property("Ball"):
                 break
             yield from wait("starting normal PIE")
+        progress("waiting for the hand's homes")
         ctrl, = ctrls
         player = pawn.get_controller()
         hand = pawn.get_component_by_class(u.load_class(None, HAND))
@@ -167,6 +192,7 @@ def basketball():
         home = ball.get_actor_transform()
 
         # 1. the web fixtures, called directly
+        progress("checking collisions")
         worst = 0
         for case in CONTRACT["fixtures"]["collisions"]:
             put(C=vec(case["c"]), V=vec(case["v"]), Hit=0.0)
@@ -182,6 +208,7 @@ def basketball():
         put(Jitter=0.0)
         result["fixtures"]["shots"] = []
         for shot in CONTRACT["fixtures"]["shots"]:
+            progress("checking flight " + shot["name"])
             view = u.MathLibrary.make_rot_from_x(vec(shot["forward"]))
             start, velocity = ctrl.call_method("AimShot", (vec(shot["eye"]), view))
             aim_miss, v_miss = math.dist(xyz(start), shot["from"]), math.dist(xyz(velocity), shot["v"])
@@ -204,6 +231,7 @@ def basketball():
                 raise RuntimeError(f"Flight '{shot['name']}' differs: {worst:.3f} cm, basket at {scored_at} vs {shot['scoredAt']}")
             result["fixtures"]["shots"].append({"name": shot["name"], "aimRim": on_rim, "fromCm": aim_miss, "velocityCmS": v_miss, "frames": ground,
                                                 "worstCm": worst, "scoredAt": scored_at, "points": prop("LastPoints") if scored_at >= 0 else 0})
+        progress("checking the return")
         for fx in CONTRACT["fixtures"]["returns"]:
             put(C=vec(fx["start"]), V=u.Vector(), Flying=False, Loose=True, Returning=False, OutTimer=0.0)
             worst = 0
@@ -258,6 +286,7 @@ def basketball():
         # E: take it, put it down on the ground, take it again
         yield from take_ball("at the return spot")
         yield from frames(.2)
+        progress("putting the ball down")
         tries = []
         for pitch in (-55, -35, -70):
             player.set_control_rotation(u.Rotator(pitch=pitch, yaw=player.get_control_rotation().yaw))
@@ -271,9 +300,20 @@ def basketball():
             raise RuntimeError(f"E must put the ball down: {tries}")
         result["play"].append({"step": "put down", "at": xyz(ball.get_actor_location())})
         yield from take_ball("after putting it down")
+        progress("writing results")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_BASKETBALL_PIE_OK " + json.dumps(result, ensure_ascii=False))
+    except GeneratorExit:
+        closing = True
+        raise
     finally:
+        u.log(f"LUNDEN_BASKETBALL_STEP {time.monotonic() - REGISTERED:.1f}s ending PIE after {step}")
         if editor.get_game_world():
             levels.editor_request_end_play()
-        yield from save_isolation.restore_after_play(saved, editor)
+        if not closing:
+            yield from save_isolation.restore_after_play(saved, editor)
+        elif not editor.get_game_world():
+            saved.restore()
+        else:
+            # close() cannot yield. EndPlay can still write the slots, so keep the user's backups for isolate().
+            u.log_warning("LUNDEN_BASKETBALL PIE still active on close; next isolate() will recover .before-test saves")
