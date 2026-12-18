@@ -2,6 +2,25 @@ import * as THREE from 'three';
 import { MICROWAVE as M } from './config.js';
 import { sfx } from './audio.js';
 
+// The black door is solid. Suggest the lamp behind its perforated screen with a warm falloff
+// towards the edges, keeping the oven's shared black glass and both doors' reflections intact.
+function litPane(pane) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 192;
+  const c = canvas.getContext('2d', { willReadFrequently: true }); // keep the many tiny circles on the CPU
+  const glow = c.createRadialGradient(182, 62, 0, 144, 90, 146);
+  glow.addColorStop(0, '#ffdc96'); glow.addColorStop(0.55, '#b57438'); glow.addColorStop(1, '#28180b');
+  c.fillStyle = glow;
+  for (let y = 2; y < canvas.height; y += 4) for (let x = 2; x < canvas.width; x += 4) {
+    c.beginPath(); c.arc(x, y, 1.5, 0, Math.PI * 2); c.fill();
+  }
+  const mat = pane.material.clone();
+  mat.emissiveMap = new THREE.CanvasTexture(canvas); mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  mat.emissive.set(0xffffff); mat.emissiveIntensity = 0;
+  pane.material = mat;
+  return mat;
+}
+
 // #1210: warming food in the microwave (ovens.js builds the cabinet, its door `mikron` and the geometry in `door.cav`).
 //  - The turntable is a life store, 'microwave', one slot: a plate (with whatever lies on it, so `carriers`) put in with the
 //    door open, like any life store; taking it out is E on the plate.
@@ -17,6 +36,7 @@ export class Microwave {
     const cav = door.cav, I = life.items;
     Object.assign(this, { life, door, cav, running: false, left: 0, preset: 1, done: false, hum: null, spin: 0, shown: '' });
     this.kind = 'microwave';
+    this.glass = litPane(cav.pane);
     // the plate's spot (a child of the parts group: it follows wherever the kitchen is)
     this.anchor = new THREE.Object3D(); this.anchor.position.set(cav.x, cav.y, cav.z);
     this.turntable = new THREE.Group(); this.turntable.position.set(cav.x, cav.y, cav.z); // a plate's anchor turns with the glass tray
@@ -82,11 +102,11 @@ export class Microwave {
     if (this.running) { this.stop(); sfx.click(pos); return; }
     if (this.why()) return;
     sfx.click(pos);
-    this.running = true; this.done = false; this.left = this.seconds / M.clock;
+    this.running = this.door.heating = true; this.done = false; this.left = this.seconds / M.clock;
     this.life.emit('microwaveStarted', { seconds: this.seconds });
   }
 
-  stop() { this.running = false; this.hum?.stop(); this.hum = null; this.draw(); }
+  stop() { this.running = this.door.heating = false; this.hum?.stop(); this.hum = null; this.draw(); }
 
   /** F / a fresh start: off. The plate stays where it is. */
   reset() { this.stop(); this.done = false; this.left = 0; this.draw(); }
@@ -125,6 +145,7 @@ export class Microwave {
       this.spin += dt * 1.2; this.turntable.rotation.y = this.spin;
       if (this.left <= 0) { this.stop(); this.done = true; sfx.microDing(pos, M.beeps); this.life.emit('microwaveDone', {}); }
     } else if (this.hum) { this.hum.stop(); this.hum = null; } // paused with the door open
+    this.glass.emissiveIntensity = live && this.running ? this.door.lamp.emissiveIntensity : 0;
     if (this.running || this.done) this.draw();
     if (this.door.isOpen && this.done) { this.done = false; this.draw(); }
   }

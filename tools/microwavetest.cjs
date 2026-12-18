@@ -22,7 +22,7 @@ setTimeout(() => { console.log('FAIL total timeout\nSOME FAILED'); process.exit(
     await page.evaluate(() => window.__app.renderer.setAnimationLoop(null));
     const shot = async (name) => {
       await page.evaluate(() => { const app = window.__app; app.frame(1 / 60); app.camera.updateMatrixWorld(); app.renderer.render(app.scene, app.camera); });
-      try { await page.screenshot({ path: `${shots}/${name}.png`, timeout: 120000 }); console.log(`  shot ${name}.png`); }
+      try { await page.screenshot({ path: `${shots}/${name}.png`, timeout: 120000, style: '#corner-qr { visibility: hidden }' }); console.log(`  shot ${name}.png`); }
       catch (e) { console.log(`  (shot ${name} skipped: ${String(e.message).split('\n')[0]})`); } // a loaded machine may not finish a software-GL capture
     };
     await page.evaluate(() => {
@@ -36,6 +36,7 @@ setTimeout(() => { console.log('FAIL total timeout\nSOME FAILED'); process.exit(
           A.camera.rotation.set(Math.atan2(d.y, Math.hypot(d.x, d.z)), Math.atan2(-d.x, -d.z), 0, 'YXZ'); A.frame(1 / 60);
           return A.focus().focused;
         },
+        light: () => ({ bulb: mw.door.lamp.emissiveIntensity, pane: cav.pane.material.emissiveIntensity }),
         turntable: () => W(cav.x, cav.y + 0.08, cav.z),
         panel: () => cav.panel.getWorldPosition(new V()).add(new V(-0.02, -0.08, 0)),
         timeBtn: () => cav.timeBtn.getWorldPosition(new V()),
@@ -44,7 +45,14 @@ setTimeout(() => { console.log('FAIL total timeout\nSOME FAILED'); process.exit(
       };
     });
     const r = (fn, arg) => page.evaluate(fn, arg);
-    await r(() => document.getElementById('start-touch')?.click()); await r(() => { for (let i = 0; i < 2; i++) window.__app.frame(0.05); });
+    await r(() => {
+      document.getElementById('start-touch')?.click();
+      for (const id of ['player-skip', 'install-skip']) {
+        const el = document.getElementById(id);
+        if (el?.getClientRects().length) el.click();
+      }
+      for (let i = 0; i < 2; i++) window.__app.frame(0.05);
+    });
 
     let s = await r(() => {
       const A = window.__app, T = window.__t, I = A.life.items, mw = A.microwave;
@@ -127,6 +135,9 @@ setTimeout(() => { console.log('FAIL total timeout\nSOME FAILED'); process.exit(
     check(s.rawHeat === null && s.rawName === 'den råa korven', 'a raw sausage on the plate does not warm', JSON.stringify({ raw: s.rawName }));
     check(s.pizza === true && s.pizzaName === 'den varma pizzan' && s.pirogHeat === null && s.pirogName === 'den inplastade pirogen', 'unwrapped frozen pizza thaws and is hot; the wrapped pirog does not heat', JSON.stringify({ pizza: s.pizzaName, pirog: s.pirogName }));
     check(s.events.includes('microwaveStarted') && s.events.includes('microwaved:warm') && s.events.includes('microwaveDone'), 'domain events fire', s.events.join());
+    const dark = ({ bulb, pane }) => bulb === 0 && pane === 0;
+    const lit = ({ bulb, pane }) => bulb > 0 && pane > 0;
+    check(dark(await r(() => window.__t.light())), 'timer finished: lamp and door glass dark');
     await shot('micro-display');
 
     // door pauses a run
@@ -136,12 +147,13 @@ setTimeout(() => { console.log('FAIL total timeout\nSOME FAILED'); process.exit(
       const h1 = I.get(ids.egg).machine.heat;
       A.use(T.look(T.door(), 0.9, 0.5)); T.run(1.5); // open: paused
       const h2 = I.get(ids.egg).machine.heat; T.run(2); const h3 = I.get(ids.egg).machine.heat;
-      const out = { h1, h2, h3, running: mw.running, open: mw.door.isOpen, left: mw.left };
+      const out = { h1, h2, h3, light: T.light(), running: mw.running, open: mw.door.isOpen, left: mw.left };
       A.use(T.look(T.door(), 0.9, 0.5)); T.run(1.5); // shut: carries on
-      T.run(1); out.h4 = I.get(ids.egg).machine.heat; out.running2 = mw.running;
+      T.run(1); out.h4 = I.get(ids.egg).machine.heat; out.running2 = mw.running; out.closed = T.light();
       return out;
     }, ids);
     check(s.open && s.running && s.h3 === s.h2 && s.h2 > s.h1 - 0.01, 'opening the door pauses the run (no heat while open)', JSON.stringify(s));
+    check(s.light.bulb > 0 && s.light.pane === 0 && lit(s.closed), 'opening keeps the bulb on, closing restores the glow', JSON.stringify(s));
     check(s.h4 > s.h3 && s.running2, 'shutting it carries on with the time left');
     // let it finish and go on with a long run: hot, then burnt
     s = await r((ids) => {
@@ -197,6 +209,25 @@ setTimeout(() => { console.log('FAIL total timeout\nSOME FAILED'); process.exit(
       mw.door.mains(true); return out;
     }, ids);
     check(s.blocked && s.text === 'Strömmen är borta', 'power cut: "Strömmen är borta"', JSON.stringify(s));
+    // #3175: the same view through the closed door during a run and after switching off.
+    for (const on of [true, false]) {
+      s = await r(() => {
+        const A = window.__app, T = window.__t, mw = A.microwave;
+        A.use(T.look(T.panel())); T.run(0.3); T.look(T.door(), 0.54, 0.05);
+        return { running: mw.running, shut: mw.door.t === 0, ...T.light() };
+      });
+      check(s.shut && s.running === on && (on ? lit(s) : dark(s)), on ? 'heating lights the lamp and pane' : 'manual stop turns both off', JSON.stringify(s));
+      await shot(on ? 'micro-heating' : 'micro-stopped');
+    }
+    s = await r(() => {
+      const A = window.__app, T = window.__t, mw = A.microwave;
+      A.use(T.look(T.panel())); T.run(0.3);
+      const before = T.light();
+      mw.door.mains(false); T.run(0.2); const cut = T.light();
+      mw.door.mains(true); T.run(0.2);
+      return { before, cut, restored: T.light(), running: mw.running };
+    });
+    check(lit(s.before) && dark(s.cut) && dark(s.restored) && !s.running, 'power cut stops heating and both lights stay off on return', JSON.stringify(s));
     await shot('micro-after');
   } catch (e) { check(false, 'harness', e.stack); }
   check(errors.length === 0, 'no page errors', errors.join(' | '));

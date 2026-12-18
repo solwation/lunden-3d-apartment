@@ -4,7 +4,7 @@ import { sfx } from './audio.js';
 // The oven and the microwave in the tall kitchen unit open with E (#58). The doors are their own
 // objects (the rest of the kitchen stays one merged mesh per material in interior.js); they live in
 // world.lids, so the cat logic and the door tests never see them. A small lamp inside lights up
-// while a door is open (own emissive material, no extra lights), not in a power cut (#612, `mains`).
+// while a door is open or the appliance runs (own emissive material), not in a power cut (#612, `mains`).
 //
 // Built for a front facing −x (the east kitchen run): `f` = x of the front face, the doors swing
 // out towards −x.
@@ -47,7 +47,7 @@ class ApplianceDoor {
     const e = this.t * this.t * (3 - 2 * this.t);
     if (this.hinge === 'bottom') this.door.rotation.z = e * this.maxAngle; // top falls towards −x
     else this.door.rotation.y = -e * this.maxAngle;                          // free edge swings to −x
-    this.lamp.emissiveIntensity = (this.t > 0.05 || this.heating) && this.powered ? 1.1 : 0; // (heating: a chicken roasting behind the shut door, #1219)
+    this.lamp.emissiveIntensity = (this.t > 0.05 || this.heating) && this.powered ? 1.1 : 0;
   }
 }
 
@@ -81,9 +81,10 @@ export function buildOvens({ f, z0, z1, yOven, yMicro, yGrille, microW }) {
   const micro = new ApplianceDoor({ name: 'mikron', pivot: new THREE.Vector3(f - 0.004, yMicro + 0.005, z0 + 0.01), hinge: 'side',
     // the hinge is beside the north wall: stop at 85° so the door stays clear of it
     maxAngle: THREE.MathUtils.degToRad(85), lamp: microLamp, sound: (p, o) => sfx.microDoor(p, o) });
+  const pane = box(0.003, microH - 0.12, doorW - 0.08, -0.0015, microH / 2, doorW / 2, glass);
   micro.door.add(
     box(t, microH, doorW, t / 2, microH / 2, doorW / 2, black),
-    box(0.003, microH - 0.12, doorW - 0.08, -0.0015, microH / 2, doorW / 2, glass),
+    pane,
     box(0.012, microH - 0.1, 0.02, -0.01, microH / 2, doorW - 0.025, steel),                 // grip
   );
   micro.tag();
@@ -142,6 +143,6 @@ export function buildOvens({ f, z0, z1, yOven, yMicro, yGrille, microW }) {
   // #1210: what microwave.js needs: the turntable's top (the plate's spot), the cavity's pick volume, the panel and its display
   const cx = (ox0 + mx1) / 2, cz = (z0 + 0.03 + mz1) / 2;
   micro.cav = { x: cx, y: yMicro + 0.05 + 0.003, z: cz, w: mx1 - ox0, h: yGrille - yMicro - 0.06, d: mz1 - z0 - 0.03, parts,
-    panel: panelBox, timeBtn, screen, screenTex, lampMat: microLamp };
+    panel: panelBox, timeBtn, screen, screenTex, pane, lampMat: microLamp };
   return { doors: [oven, micro], parts };
 }
