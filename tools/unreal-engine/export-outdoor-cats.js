@@ -3,7 +3,8 @@
 // function of the wall clock every web client runs). Kanel keeps its own courtyard patrol (export-courtyard-cat.js).
 import { OutdoorCatBrain } from '../../src/outdoorcatbrain.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
-import { BUTTERFLY_SURFACE, OUTDOOR_CATS, SEASON } from '../../src/config.js';
+import { BUTTERFLY_SURFACE, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src/config.js';
+import { catOut } from '../../src/footprinttrail.js';
 import { butterflyGeometry } from '../../src/butterflymodel.js';
 import { Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { catHabitatFree } from '../../src/cathabitat.js';
@@ -38,13 +39,20 @@ export function clipOf(walking, activity) {
   return CAT_CLIPS.findIndex((c) => c.activity === name);
 }
 
-// One baked day per season (local midnight, Europe/Stockholm, so the web's `hour()` is the time of day): a butterfly month
-// (brain.butterflyMonths) and a month without butterflies or snow. The game picks the day by its month and plays it by its
-// hour; snow months hide the cats (outdoorcats.js isOut, SEASON.snowMonths), as rain above OUTDOOR_CATS.rain does.
+// Baked days per season (local midnight, Europe/Stockholm, so the web's `hour()` is the time of day): a butterfly month
+// (brain.butterflyMonths) and a month without butterflies or snow. #2928: VARIANTS consecutive days of each (`start` is the
+// first, variant k starts k days later), since the web's days differ by date (each lap's direction, the needs per block,
+// the explorers' day); the game plays variant (day of the year mod VARIANTS) of the season's days by its hour. Rain above
+// OUTDOOR_CATS.rain hides the cats; lying snow too, except the short outings of a snow day (footprinttrail.js catOut,
+// baked as windows of the WINTER days', the spring day's routine played in them: the brain differs by month only in its
+// butterflies, and no snow month has any).
 export const BAKE_DAYS = {
   summer: { start: Date.UTC(2027, 6, 14, 22) / 1000, month: 7 },
   spring: { start: Date.UTC(2027, 3, 14, 22) / 1000, month: 4 },
 };
+export const VARIANTS = 3;
+export const WINTER = { start: Date.UTC(2028, 0, 14, 23) / 1000, month: 1 };
+export const variantDay = (day, k) => ({ start: day.start + k * 86400, month: day.month });
 const DAY = 86400, STEP = 0.5, TOL_CM = 2, TOL_DEG = 2;
 // #2926: the butterfly's flight (src/outdoorcatbrain.js bfAt / poseAt, whose numbers are literals there): about from `before`
 // s ahead of the chase to `after` s past it; height (m) base + lift·sin(rate·u + ph) + wobble·sin(wobbleRate·u), u the chase
@@ -59,16 +67,19 @@ function dayBrain(spec, id, { ground, walkable, free, trees }, day) {
   const brain = new OutdoorCatBrain(spec, id, env), poseAt = brain.poseAt.bind(brain);
   let outing = null;
   brain.poseAt = (o, e) => { outing = { o, e }; return poseAt(o, e); }; // (#2926: which outing, how far into its stop)
-  return (t) => { now = day.start + t; outing = null; const p = brain.schedulePose(true); p.outing = outing; return p; };
+  return (t) => { now = day.start + t; outing = null; const p = brain.schedulePose(true); p.outing = outing; p.kind = brain.kind; return p; };
 }
 
 /** A cat's day sampled every STEP s with schedulePose(near) and reduced to the keys linear interpolation needs; `chases`
  *  collects its butterfly's chases (#2926, see flightRows). */
 export function bakeDay(spec, id, site, day, chases = []) {
   const { ground } = site, at = dayBrain(spec, id, site, day);
-  const samples = [], seen = new Map();
+  const samples = [], seen = new Map(), seek = [];
   for (let k = 0; k * STEP <= DAY; k++) {
     const t = k * STEP, p = at(t);
+    if (p.kind === 'seek' && !p.walking) { // #2928: a stop the brain gave to company (outdoorcatbrain.js update: the full seek range)
+      if (seek.length && seek.at(-1)[1] === t - STEP) seek.at(-1)[1] = t; else seek.push([t, t]);
+    }
     const g = ground(p.x, p.z);
     const y = (Number.isFinite(g) ? g : 0) + (p.h ?? 0);
     samples.push({ t, cm: webToUnrealRounded([p.x, y, p.z]), yaw: webRotationYToUnrealYaw(p.yaw ?? 0) - 90,
@@ -76,7 +87,55 @@ export function bakeDay(spec, id, site, day, chases = []) {
     if (p.bf && p.outing?.o.bf) flight(p, t, ground, seen);
   }
   chases.push(...seen.values());
-  return reduce(samples);
+  return { ...reduce(samples), seek };
+}
+
+/** #2928: the windows (s of the day) a snow day has cat `id` out (footprinttrail.js catOut, the clock's own slots). */
+export function snowWindows(spec, id, day) {
+  const o = FOOTPRINTS.catOuting, T0 = day.start - C.epoch + spec.phase, out = [];
+  for (let slot = Math.floor(T0 / o.slot); slot * o.slot < T0 + DAY; slot++) {
+    const a = slot * o.slot, T = Math.max(a, T0);
+    if (T - a >= o.out || !catOut(spec, id, T)) continue;
+    out.push([Math.max(0, a - T0), Math.min(DAY, a + o.out - T0)]);
+  }
+  for (let t = 0; t < DAY; t += 7) { // (checked against catOut itself)
+    if (catOut(spec, id, T0 + t) !== out.some(([a, b]) => t >= a && t < b)) throw Error(`snowWindows misses catOut at ${t} s`);
+  }
+  return out;
+}
+
+// #2928: the ground the visitor layer may walk a cat on (outdoorcats.js clearWay: walkable, no drop over maxStep, and free of
+// walls and fences as its outings): a grid of WALK_CELL m round every place of the cat's baked days, WALK_MARGIN m out (seek
+// and flee stay that close: brain.seekRange, brain.reach + 3), each cell its ground in Unreal cm or WALK_BLOCKED, each row
+// kept only from its first to its last walkable cell.
+export const WALK_CELL = 0.5, WALK_MARGIN = 14, WALK_BLOCKED = -1000000;
+export function walkGrid(days, { ground, walkable, free }) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const d of days) for (const [X, Y] of d.cm) { x0 = Math.min(x0, X / 100); x1 = Math.max(x1, X / 100); z0 = Math.min(z0, Y / 100); z1 = Math.max(z1, Y / 100); }
+  const snap = (v) => Math.floor(v / WALK_CELL) * WALK_CELL;
+  x0 = snap(x0 - WALK_MARGIN); z0 = snap(z0 - WALK_MARGIN);
+  const nx = Math.ceil((x1 + WALK_MARGIN - x0) / WALK_CELL) + 1, nz = Math.ceil((z1 + WALK_MARGIN - z0) / WALK_CELL) + 1;
+  const near = new Uint8Array(nx * nz), r = Math.ceil(WALK_MARGIN / WALK_CELL), places = new Set();
+  for (const d of days) for (const [X, Y] of d.cm) places.add(Math.round((X / 100 - x0) / WALK_CELL) * nz + Math.round((Y / 100 - z0) / WALK_CELL));
+  for (const c of places) { // (only cells within the margin of a baked place: the rest stays blocked)
+    const i = Math.floor(c / nz), j = c - i * nz;
+    for (let a = Math.max(0, i - r); a <= Math.min(nx - 1, i + r); a++) for (let b = Math.max(0, j - r); b <= Math.min(nz - 1, j + r); b++) {
+      if ((a - i) ** 2 + (b - j) ** 2 <= r * r) near[a * nz + b] = 1;
+    }
+  }
+  // per row (x) only the span from its first to its last walkable cell is kept: row a's cell b is cm[start[a] + b - j0[a]]
+  const cm = [], j0 = [], start = [], len = [];
+  for (let a = 0; a < nx; a++) {
+    const row = [];
+    for (let b = 0; b < nz; b++) {
+      const x = x0 + a * WALK_CELL, z = z0 + b * WALK_CELL, g = near[a * nz + b] ? ground(x, z) : NaN;
+      row.push(Number.isFinite(g) && walkable(x, z) && free(x, z) ? Math.round(g * 100) : WALK_BLOCKED);
+    }
+    const first = row.findIndex((v) => v !== WALK_BLOCKED), last = row.findLastIndex((v) => v !== WALK_BLOCKED);
+    j0.push(Math.max(0, first)); start.push(cm.length); len.push(first < 0 ? 0 : last - first + 1);
+    if (first >= 0) cm.push(...row.slice(first, last + 1));
+  }
+  return { x0: Math.round(x0 * 100), y0: Math.round(z0 * 100), cellCm: WALK_CELL * 100, nx, ny: nz, j0, start, len, cm };
 }
 
 /** #2926: the chase of the butterfly `p.bf` (at day second `t`): its outing's `bf` on the day's clock, checked against the
@@ -205,10 +264,21 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
     const rig = catRig(spec, { zone, prefix, label: label(spec.name), clips: CAT_CLIPS, formatVersion, nameMaterial });
     const clips = rig.animations.map((a) => ({ name: a.name, seconds: a.duration }));
     models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `${spec.name}, outdoor cat ${spec.zone}` });
-    const chases = {}, days = Object.fromEntries(Object.entries(BAKE_DAYS).map(([k, d]) => [k, bakeDay(spec, id, env, d, chases[k] = [])]));
-    const flights = Object.fromEntries(Object.entries(chases).map(([k, c]) => [k, flightRows(c)]));
+    const days = {}, flights = {};
+    for (const [k, d] of Object.entries(BAKE_DAYS)) {
+      days[k] = []; flights[k] = [];
+      for (let v = 0; v < VARIANTS; v++) {
+        const chases = [];
+        days[k].push(bakeDay(spec, id, env, variantDay(d, v), chases));
+        flights[k].push(flightRows(chases));
+      }
+    }
+    const traits = { social: 0.5, shy: 0.2, ...spec.traits };
     cats.push({ name: spec.name, zone, breed: spec.breed, coat: spec.coat, area: spec.zone, kind: spec.kind, explores: !!spec.explore,
-      clips, days, fur: rig.fur, butterfly: { node: BUTTERFLY_NODES[butterflyColour(spec)], days: flights } });
+      clips, days, fur: rig.fur, butterfly: { node: BUTTERFLY_NODES[butterflyColour(spec)], days: flights },
+      social: traits.social, shy: traits.shy,
+      snow: Array.from({ length: VARIANTS }, (_, v) => snowWindows(spec, id, variantDay(WINTER, v))),
+      walk: walkGrid([...days.summer, ...days.spring], { ground: site.ground, walkable: site.walkable, free }) });
   });
   const butterflies = butterflyModel(formatVersion);
   models.push(butterflies);
@@ -217,6 +287,13 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
     clipNames: CAT_CLIPS.map((c) => c.name), stepSeconds: STEP, toleranceCm: TOL_CM, daySeconds: DAY,
     summerMonths: [...B.butterflyMonths], snowMonths: [...SEASON.snowMonths], dryWeatherMax: C.rain, drawDistanceCm: C.drawDist * 100,
     bakeDays: Object.fromEntries(Object.entries(BAKE_DAYS).map(([k, d]) => [k, { start: new Date(d.start * 1000).toISOString(), month: d.month }])),
+    variants: VARIANTS, snowDays: { start: new Date(WINTER.start * 1000).toISOString(), month: WINTER.month, slot: FOOTPRINTS.catOuting.slot, out: FOOTPRINTS.catOuting.out },
+    // #2928: the visitor layer (outdoorcatbrain.js update; outdoorcats.js step): m → cm, speeds in cm/s, times in s
+    visitor: { noticeCm: C.notice * 100, seekRangeCm: B.seekRange * 100, seekSpeedCm: B.seekSpeed * 100, seekStopCm: B.seekStop * 100,
+      seekShare: 0.55, shyRangeCm: B.shyRange * 100, shyCalm: B.shyCalm, fleeSpeedCm: B.fleeSpeed * 100, fleeStepCm: 80,
+      reachCm: (B.reach + 3) * 100, returnSpeedCm: C.returnSpeed * 100, maxReturnCm: C.maxReturn * 100, away: C.away,
+      maxStepCm: C.maxStep * 100, react: 0.25, check: 0.5, stillCmPerS: 25, noticeCool: 20, idleCool: 60, noticeFor: 45,
+      walkCellCm: WALK_CELL * 100, walkBlocked: WALK_BLOCKED },
     cats,
     // #2926: the butterflies' zone and how they look and move (outdoorcats.js: drawn only while the cat is near; butterflymodel.js)
     butterflies: { zone: BUTTERFLY_ZONE, nodes: Object.values(BUTTERFLY_NODES), triangles: butterflies.triangles,

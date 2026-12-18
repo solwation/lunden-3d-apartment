@@ -10,6 +10,11 @@ Kanel keeps its own patrol (build_courtyard_cat.py).
 along the chases baked with the day (export-outdoor-cats.js flightRows / flightAt: the web brain's own ellipse, height and
 heading sums on the day's clock), shown only while a chase has it about and the cat is out, drawn only within the web's
 `near` (outdoorcats.js: near only).
+#2928: the days vary by date (VARIANTS baked days per season, variant = day of the year mod VARIANTS, from the sky's date);
+on a snow day the cat is out in the windows of its snow-day outings (footprinttrail.js catOut, baked per variant) and plays
+the spring day then. The visitor layer (outdoorcatbrain.js update, the states it shares with the web: notice, seek, flee,
+home, and away when lost) runs per client on the local player's camera: it walks the cat on the export's walk grid (the
+web's clearWay: walkable, no drop over maxStep, no wall), and the baked day takes over again once the cat is back home.
 Logs LUNDEN_OUTDOOR_CATS_OK.
 """
 
@@ -39,18 +44,42 @@ ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 ANIMATION = BP.get_object_reference_type(u.AnimationAsset.static_class())
 SEASONS = ("summer", "spring")
+VARIANTS = 3  # export-outdoor-cats.js VARIANTS (checked against the export in build())
 DAY_VARS = {"Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC), "Rotations": pp.array(pp.ROT), "ClipIds": pp.array(pp.INT),
             "BfStarts": pp.array(pp.REAL), "BfEnds": pp.array(pp.REAL), "BfT0s": pp.array(pp.REAL), "BfT1s": pp.array(pp.REAL),
-            "BfCentres": pp.array(pp.VEC), "BfAmps": pp.array(pp.VEC), "BfRates": pp.array(pp.VEC)}
+            "BfCentres": pp.array(pp.VEC), "BfAmps": pp.array(pp.VEC), "BfRates": pp.array(pp.VEC),
+            "SeekStarts": pp.array(pp.REAL), "SeekEnds": pp.array(pp.REAL)}
 FLIGHT_VARS = ("BfBase", "BfLift", "BfRate", "BfWobble", "BfWobbleRate", "BfRiseIn", "BfRiseOut")  # FLIGHT (cm, rad/s)
+# #2928: the visitor layer's numbers (measurements `visitor`, cm, cm/s, s) and the cat's own traits
+VISITOR_VARS = {"NoticeCm": "noticeCm", "SeekRangeCm": "seekRangeCm", "SeekSpeedCm": "seekSpeedCm", "SeekStopCm": "seekStopCm",
+                "SeekShare": "seekShare", "ShyRangeCm": "shyRangeCm", "ShyCalm": "shyCalm", "FleeSpeedCm": "fleeSpeedCm",
+                "FleeStepCm": "fleeStepCm", "ReachCm": "reachCm", "ReturnSpeedCm": "returnSpeedCm", "MaxReturnCm": "maxReturnCm",
+                "AwaySeconds": "away", "MaxStepCm": "maxStepCm", "ReactEvery": "react", "CheckEvery": "check",
+                "StillCmPerS": "stillCmPerS", "NoticeCool": "noticeCool", "IdleCool": "idleCool", "NoticeFor": "noticeFor",
+                "WalkBlocked": "walkBlocked"}
+STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5}
+CHASE_CLIP, WALK_CLIP, LOOK_CLIP = 2, 0, 4  # export-outdoor-cats.js CAT_CLIPS (checked in build())
+FLEE_TURNS = (0.0, 0.6, -0.6, 1.2, -1.2)  # rad off straight away (outdoorcatbrain.js update 'flee')
 VARIABLES = {
     "Cat": ACTOR, "Figure": FIGURE, "Clips": pp.array(ANIMATION), "Sky": ACTOR,
-    **DAY_VARS, **{season.capitalize() + name: kind for season in SEASONS for name, kind in DAY_VARS.items()},
+    **DAY_VARS, **{f"{season.capitalize()}{v}{name}": kind for season in SEASONS for v in range(VARIANTS) for name, kind in DAY_VARS.items()},
     "SummerMonths": pp.array(pp.INT), "MaxRain": pp.REAL, "UseSummer": pp.BOOL, "DayLoaded": pp.BOOL,
     "ActiveClip": pp.INT, "Clock": pp.REAL, "Lo": pp.INT, "Hi": pp.INT, "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT,
     "Out": pp.BOOL, "Butterfly": ACTOR, "BfKey": pp.INT, **{name: pp.REAL for name in FLIGHT_VARS},
+    "Variant": pp.INT, "LoadedVariant": pp.INT, "Snowing": pp.BOOL, "SnowOut": pp.BOOL, "SnowClock": pp.REAL, "SnowKey": pp.INT,
+    "SnowStarts": pp.array(pp.REAL), "SnowEnds": pp.array(pp.REAL), "SeekKey": pp.INT, "SeekNow": pp.BOOL,
+    **{name: pp.REAL for name in VISITOR_VARS}, "Social": pp.REAL, "Shy": pp.REAL, "React": pp.BOOL,
+    "WalkX0": pp.REAL, "WalkY0": pp.REAL, "WalkCell": pp.REAL, "WalkNx": pp.INT, "WalkNy": pp.INT, "WalkCm": pp.array(pp.INT),
+    "WalkJ0": pp.array(pp.INT), "WalkStart": pp.array(pp.INT), "WalkLen": pp.array(pp.INT),
+    "State": pp.INT, "StateT": pp.REAL, "ReactT": pp.REAL, "CheckT": pp.REAL, "SeekCool": pp.REAL, "Still": pp.REAL,
+    "LastEye": pp.VEC, "Eye": pp.VEC, "Here": pp.VEC, "Dist": pp.REAL, "Dt": pp.REAL, "Yaw": pp.REAL, "AwayUntil": pp.REAL,
+    "SchedLoc": pp.VEC, "SchedRot": pp.ROT, "SchedClip": pp.INT, "Target": pp.VEC, "Speed": pp.REAL, "StopCm": pp.REAL,
+    "Face": pp.BOOL, "Walking": pp.BOOL, "ClearOk": pp.BOOL, "ClearN": pp.INT, "ClearZ": pp.REAL, "ClearA": pp.VEC, "ClearB": pp.VEC,
+    "Ahead": pp.REAL, "Delta": pp.VEC,
 }
-FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly")
+FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
+             "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
+             "Settle", "Move", "Behave", "Visitor")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -60,17 +89,25 @@ def op(g, name, **args):
 
 
 def load_day(bp):
-    """LoadDay: the active day's arrays become the summer or the spring day (a copy, only when the season changes)."""
+    """LoadDay: the active day's arrays become the season's day of today's variant (a copy, only when either changes)."""
     g, _ = pp.function(bp, "LoadDay")
-    rest = g.branch(g.get("UseSummer"))
-    for name in DAY_VARS:
-        g.set(name, g.get("Summer" + name))
-    other = g.fork(rest, 300)
-    for name in DAY_VARS:
-        other.set(name, other.get("Spring" + name))
-    for chain in (g, other):
+    chains = []
+    for s, season in enumerate(SEASONS):
+        chain = g if s == 0 else g.fork(spring, 300 + 900 * s)
+        if s == 0:
+            spring = chain.branch(chain.get("UseSummer"))
+        for v in range(VARIANTS):
+            c = chain if v == 0 else chain.fork(other, 300 + 900 * s + 300 * v)
+            if v < VARIANTS - 1:
+                other = c.branch(op(c, "EqualEqual_IntInt", A=c.get("Variant"), B=v))
+            for name in DAY_VARS:
+                c.set(name, c.get(f"{season.capitalize()}{v}{name}"))
+            chains.append(c)
+    for chain in chains:
         chain.set("DayLoaded", True)
+        chain.set("LoadedVariant", chain.get("Variant"))
         chain.set("ActiveClip", -1)
+        chain.set("State", STATES["route"])
 
 
 def weather_graph(bp, sky_class):
@@ -80,20 +117,43 @@ def weather_graph(bp, sky_class):
     g.set("Sky", find)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky")))
     sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
-    summer = g.pure(ARRAY + "Array_Contains", TargetArray=g.get("SummerMonths"), ItemToFind=g.get("Month", SKY, sky))
-    changed = op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("DayLoaded")),
-                 B=op(g, "NotEqual_BoolBool", A=summer, B=g.get("UseSummer")))
+    # #2928: today's variant (day of the year mod VARIANTS) and the snow day's windows
+    date = g.pure("KismetMathLibrary:MakeDateTime", Year=g.get("Year", SKY, sky), Month=g.get("Month", SKY, sky),
+                  Day=g.get("Day", SKY, sky), Hour=0, Minute=0, Second=0, Millisecond=0)
+    g.set("Variant", op(g, "Percent_IntInt", A=g.pure("KismetMathLibrary:GetDayOfYear", A=date), B=VARIANTS))
     snow = g.pure("KismetMaterialLibrary:GetScalarParameterValue",
                   Collection=snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1], ParameterName="SnowLies")
+    g.set("Snowing", op(g, "GreaterEqual_DoubleDouble", A=snow, B=0.5))
+    g.set("SnowClock", op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=g.get("Variant")), B=86400.0),
+                          B=op(g, "Multiply_DoubleDouble", A=op(g, "FClamp", Value=g.get("Hour", SKY, sky), Min=0.0, Max=23.9999), B=3600.0)))
+    g.run(ME + "SnowCheck")
+    summer = op(g, "BooleanAND", A=g.pure(ARRAY + "Array_Contains", TargetArray=g.get("SummerMonths"), ItemToFind=g.get("Month", SKY, sky)),
+                B=op(g, "Not_PreBool", A=g.get("Snowing")))
+    changed = op(g, "BooleanOR", A=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("DayLoaded")),
+                                      B=op(g, "NotEqual_BoolBool", A=summer, B=g.get("UseSummer"))),
+                 B=op(g, "NotEqual_IntInt", A=g.get("Variant"), B=g.get("LoadedVariant")))
     dry = op(g, "LessEqual_DoubleDouble", A=g.get("Rain", SKY, sky), B=g.get("MaxRain"))
-    g.set("Out", op(g, "BooleanAND", A=dry, B=op(g, "Less_DoubleDouble", A=snow, B=0.5)))
-    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=op(g, "Not_PreBool", A=g.get("Out")))
+    g.set("Out", op(g, "BooleanAND", A=dry, B=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Snowing")), B=g.get("SnowOut"))))
+    away = op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["away"])
+    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Out")), B=away))
     g.branch(changed)
     g.set("UseSummer", summer)
     g.run(ME + "LoadDay")
 
 
-def find_key(bp, name="FindKey", times="Times", result="Key"):
+def window_check(bp, name, finder, starts, ends, clock, result, closed):
+    """`result` = the clock is inside one of the windows (starts[i] ... ends[i], time-ordered; false when there are none)."""
+    g, _ = pp.function(bp, name)
+    g.set(result, False)
+    g.branch(op(g, "Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get(starts)), B=0))
+    g.run(ME + finder)
+    key = g.get(finder.replace("Find", ""))
+    upper = op(g, "LessEqual_DoubleDouble" if closed else "Less_DoubleDouble", A=g.get(clock), B=g.item(g.get(ends), key))
+    g.set(result, op(g, "BooleanAND", A=op(g, "GreaterEqual_DoubleDouble", A=g.get(clock), B=g.item(g.get(starts), g.get(finder.replace("Find", "")))),
+                     B=upper))
+
+
+def find_key(bp, name="FindKey", times="Times", result="Key", clock="Clock"):
     """FindKey: Key = the last key whose time is at most Clock (fixed-step binary search, no branch inside the loop)."""
     g, _ = pp.function(bp, name)
     count = g.pure(ARRAY + "Array_Length", TargetArray=g.get(times))
@@ -101,7 +161,7 @@ def find_key(bp, name="FindKey", times="Times", result="Key"):
     g.set("Hi", op(g, "Max", A=0, B=op(g, "Subtract_IntInt", A=count, B=1)))
     _, done = g.count(1, SEARCH_STEPS)
     g.set("Mid", op(g, "Divide_IntInt", A=op(g, "Add_IntInt", A=op(g, "Add_IntInt", A=g.get("Lo"), B=g.get("Hi")), B=1), B=2))
-    g.set("Hit", op(g, "LessEqual_DoubleDouble", A=g.item(g.get(times), g.get("Mid")), B=g.get("Clock")))
+    g.set("Hit", op(g, "LessEqual_DoubleDouble", A=g.item(g.get(times), g.get("Mid")), B=g.get(clock)))
     g.set("Lo", op(g, "SelectInt", A=g.get("Mid"), B=g.get("Lo"), bPickA=g.get("Hit")))
     g.set("Hi", op(g, "SelectInt", A=g.get("Hi"), B=op(g, "Subtract_IntInt", A=g.get("Mid"), B=1), bPickA=g.get("Hit")))
     end = g.fork(done, 400)
@@ -114,7 +174,7 @@ def butterfly_graph(bp):
     after, heading along the ellipse), shown; hidden when no chase has it about or the cat is in (rain, snow)."""
     g, _ = pp.function(bp, "AdvanceButterfly")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Butterfly")))
-    hide = [g.branch(g.get("Out")),
+    hide = [g.branch(g.get("Out")), g.branch(op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["route"])),
             g.branch(op(g, "Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("BfStarts")), B=0))]
     g.run(ME + "FindBfKey")
     key, clock = g.get("BfKey"), g.get("Clock")
@@ -166,12 +226,330 @@ def advance_graph(bp, sky_class):
     positions, rotations = g.get("Positions"), g.get("Rotations")
     where = op(g, "VLerp", A=g.item(positions, key), B=g.item(positions, after), Alpha=alpha)
     turn = op(g, "RLerp", A=g.item(rotations, key), B=g.item(rotations, after), Alpha=alpha, bShortestPath=True)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
-    clip = g.item(g.get("ClipIds"), g.get("Key"))
-    g.branch(op(g, "NotEqual_IntInt", A=clip, B=g.get("ActiveClip")))
-    g.set("ActiveClip", g.item(g.get("ClipIds"), g.get("Key")))
+    # #2928: the scheduled pose; shown only while the visitor layer leaves the cat on its day (route)
+    g.set("SchedLoc", where)
+    g.set("SchedRot", turn)
+    g.set("SchedClip", g.item(g.get("ClipIds"), g.get("Key")))
+    g.branch(op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["route"]))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("SchedLoc"), NewRotation=g.get("SchedRot"),
+          bSweep=False, bTeleport=True)
+    g.run(ME + "SetClip", Id=g.get("SchedClip"))
+
+
+def set_clip(bp):
+    """SetClip(Id): play clip Id looping when it is not the one playing."""
+    g, p = pp.function(bp, "SetClip", [("Id", pp.INT)])
+    g.branch(op(g, "NotEqual_IntInt", A=p["Id"], B=g.get("ActiveClip")))
+    g.set("ActiveClip", p["Id"])
     g.run("SkeletalMeshComponent:PlayAnimation", g.get("Figure"),
           NewAnimToPlay=g.item(g.get("Clips"), g.get("ActiveClip")), bLooping=True)
+
+
+# --- #2928: the visitor layer (outdoorcatbrain.js update) ------------------------------------------------------------------
+
+def is_state(g, name):
+    return op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES[name])
+
+
+def ground_at(bp):
+    """GroundAt(P) -> Cm: the walk grid's ground (Unreal Z) in P's cell, WalkBlocked outside the grid, outside its row's
+    kept span or where a cat may not walk (export-outdoor-cats.js walkGrid)."""
+    g, p = pp.function(bp, "GroundAt", [("P", pp.VEC)], [("Cm", pp.REAL)], pure=True)
+    part = lambda axis: g.pure("KismetMathLibrary:BreakVector", InVec=p["P"], result=axis)
+    ix = op(g, "Round", A=op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=part("X"), B=g.get("WalkX0")), B=g.get("WalkCell")))
+    iy = op(g, "Round", A=op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=part("Y"), B=g.get("WalkY0")), B=g.get("WalkCell")))
+    nx = g.get("WalkNx")
+    row = op(g, "Clamp", Value=ix, Min=0, Max=op(g, "Subtract_IntInt", A=nx, B=1))
+    j = op(g, "Subtract_IntInt", A=iy, B=g.item(g.get("WalkJ0"), row))
+    inside = op(g, "BooleanAND", A=op(g, "BooleanAND", A=op(g, "GreaterEqual_IntInt", A=ix, B=0), B=op(g, "Less_IntInt", A=ix, B=nx)),
+                B=op(g, "BooleanAND", A=op(g, "GreaterEqual_IntInt", A=j, B=0), B=op(g, "Less_IntInt", A=j, B=g.item(g.get("WalkLen"), row))))
+    last = op(g, "Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("WalkCm")), B=1)
+    index = op(g, "Clamp", Value=op(g, "Add_IntInt", A=g.item(g.get("WalkStart"), row), B=j), Min=0, Max=last)
+    cell = op(g, "Conv_IntToDouble", InInt=g.item(g.get("WalkCm"), index))
+    g.ret(Cm=op(g, "SelectFloat", A=cell, B=g.get("WalkBlocked"), bPickA=inside))
+
+
+def ground(g, point):
+    return g.pure(ME + "GroundAt", result="Cm", P=point)
+
+
+def clear(bp):
+    """Clear(A, B) -> ClearOk: outdoorcats.js clearWay on the walk grid: every WalkCell step from A to B walkable, none
+    rising or dropping more than MaxStepCm from the one before."""
+    g, p = pp.function(bp, "Clear", [("A", pp.VEC), ("B", pp.VEC)])
+    g.set("ClearA", p["A"])
+    g.set("ClearB", p["B"])
+    g.set("ClearOk", True)
+    length = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("ClearB"), B=g.get("ClearA")))
+    g.set("ClearN", op(g, "Max", A=1, B=op(g, "FCeil", A=op(g, "Divide_DoubleDouble", A=length, B=g.get("WalkCell")))))
+    g.set("ClearZ", ground(g, g.get("ClearA")))
+    k, done = g.count(1, g.get("ClearN"))
+    at = op(g, "VLerp", A=g.get("ClearA"), B=g.get("ClearB"),
+            Alpha=op(g, "Divide_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=k), B=op(g, "Conv_IntToDouble", InInt=g.get("ClearN"))))
+    here = ground(g, at)
+    bad = op(g, "BooleanOR", A=op(g, "EqualEqual_DoubleDouble", A=here, B=g.get("WalkBlocked")),
+             B=op(g, "Greater_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=here, B=g.get("ClearZ"))), B=g.get("MaxStepCm")))
+    g.set("ClearOk", op(g, "BooleanAND", A=g.get("ClearOk"), B=op(g, "Not_PreBool", A=bad)))
+    g.set("ClearZ", ground(g, at))
+    g.fork(done, 400)
+
+
+def set_state(bp):
+    """SetState(New): outdoorcatbrain.js set (the state's clocks restart); leaving the day keeps the cat's heading."""
+    g, p = pp.function(bp, "SetState", [("New", pp.INT)])
+    leaving = g.branch(is_state(g, "route"))
+    g.set("Yaw", g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", g.get("Cat")), result="Yaw"))
+    g.set("Here", g.pure("Actor:K2_GetActorLocation", g.get("Cat")))
+    rest = g.fork(leaving, 300)
+    for chain in (g, rest):
+        chain.set("State", p["New"])
+        chain.set("StateT", 0.0)
+        chain.set("CheckT", 0.0)
+
+
+def go_away(bp):
+    """GoAway: lost (a blocked or too long way home): hidden for AwaySeconds, then back on its day (outdoorcats.js 'away')."""
+    g, _ = pp.function(bp, "GoAway")
+    g.run(ME + "SetState", New=STATES["away"])
+    g.set("AwayUntil", op(g, "Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("AwaySeconds")))
+    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=True)
+
+
+def face_yaw(g, delta):
+    """The actor yaw facing along `delta` (export-outdoor-cats.js: webRotationYToUnrealYaw(atan2(dx, dz)) - 90)."""
+    part = lambda axis: g.pure("KismetMathLibrary:BreakVector", InVec=delta, result=axis)
+    return op(g, "Multiply_DoubleDouble", A=g.pure("KismetMathLibrary:DegAtan2", Y=part("X"), X=part("Y")), B=-1.0)
+
+
+def react(bp):
+    """React (every ReactEvery s, on its day or on its way home, on the ground, not chasing its butterfly): a shy cat flees
+    a visitor who is near and moving, any cat notices one within NoticeCm, a social one walks up to one within its seek
+    range on a clear way (the full range during a stop the brain gave to company, SeekShare of it otherwise)."""
+    g, _ = pp.function(bp, "ReactTo")
+    g.branch(op(g, "BooleanOR", A=is_state(g, "route"), B=is_state(g, "home")))
+    g.set("ReactT", op(g, "Subtract_DoubleDouble", A=g.get("ReactT"), B=g.get("Dt")))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("ReactT"), B=0.0))
+    g.set("ReactT", g.get("ReactEvery"))
+    here = g.get("Here")
+    below = ground(g, here)
+    g.branch(op(g, "NotEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")))
+    z = g.pure("KismetMathLibrary:BreakVector", InVec=g.get("Here"), result="Z")
+    g.branch(op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z, B=ground(g, g.get("Here")))), B=10.0))
+    g.branch(op(g, "Not_PreBool", A=op(g, "BooleanAND", A=is_state(g, "route"),
+                                        B=op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=CHASE_CLIP))))
+    shy = op(g, "BooleanAND", A=op(g, "Greater_DoubleDouble", A=g.get("Shy"), B=0.5),
+             B=op(g, "BooleanAND", A=op(g, "Less_DoubleDouble", A=g.get("Dist"), B=g.get("ShyRangeCm")),
+                  B=op(g, "Less_DoubleDouble", A=g.get("Still"), B=g.get("ShyCalm"))))
+    calm = g.branch(shy)
+    g.run(ME + "SetState", New=STATES["flee"])
+    n = g.fork(calm, 400)
+    far = n.branch(op(n, "Less_DoubleDouble", A=n.get("Dist"), B=n.get("NoticeCm")))
+    n.run(ME + "SetState", New=STATES["notice"])
+    s = n.fork(far, 700)
+    s.run(ME + "SeekCheck")
+    seek_range = op(s, "Multiply_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=s.get("SeekRangeCm"), B=s.get("Social")),
+                    B=op(s, "SelectFloat", A=1.0, B=s.get("SeekShare"), bPickA=s.get("SeekNow")))
+    s.branch(op(s, "Greater_DoubleDouble", A=seek_range, B=s.get("NoticeCm")))
+    seek_range = op(s, "Multiply_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=s.get("SeekRangeCm"), B=s.get("Social")),
+                    B=op(s, "SelectFloat", A=1.0, B=s.get("SeekShare"), bPickA=s.get("SeekNow")))
+    s.branch(op(s, "Less_DoubleDouble", A=s.get("Dist"), B=seek_range))
+    s.branch(op(s, "LessEqual_DoubleDouble", A=s.get("SeekCool"), B=0.0))
+    s.run(ME + "Clear", A=s.get("Here"), B=s.get("Eye"))
+    s.branch(s.get("ClearOk"))
+    s.run(ME + "SetState", New=STATES["seek"])
+
+
+def flee_aim(bp):
+    """FleeAim: FleeStepCm straight away from the visitor or turned a little, the first step that stays within ReachCm of
+    its scheduled place on a clear way; none: cornered, it sits and watches."""
+    g, _ = pp.function(bp, "FleeAim")
+    chain = g
+    for i, turn in enumerate(FLEE_TURNS):
+        c = chain
+        away = op(c, "Subtract_VectorVector", A=c.get("Here"), B=c.get("Eye"))
+        heading = op(c, "Add_DoubleDouble", A=c.pure("KismetMathLibrary:DegAtan2", Y=c.pure("KismetMathLibrary:BreakVector", InVec=away, result="Y"),
+                                                    X=c.pure("KismetMathLibrary:BreakVector", InVec=away, result="X")), B=turn * 57.29578)
+        step = op(c, "MakeVector", X=op(c, "Multiply_DoubleDouble", A=c.get("FleeStepCm"), B=op(c, "DegCos", A=heading)),
+                  Y=op(c, "Multiply_DoubleDouble", A=c.get("FleeStepCm"), B=op(c, "DegSin", A=heading)), Z=0.0)
+        c.set("Target", op(c, "Add_VectorVector", A=c.get("Here"), B=step))
+        c.run(ME + "Clear", A=c.get("Here"), B=c.get("Target"))
+        within = op(c, "Less_DoubleDouble", A=op(c, "VSizeXY", A=op(c, "Subtract_VectorVector", A=c.get("Target"), B=c.get("SchedLoc"))),
+                    B=c.get("ReachCm"))
+        no = c.branch(op(c, "BooleanAND", A=c.get("ClearOk"), B=within))
+        c.set("Speed", c.get("FleeSpeedCm"))
+        chain = c.fork(no, 400 + 300 * i)
+    chain.set("Target", chain.get("Here"))
+    chain.set("Face", True)
+
+
+def step_graph(bp):
+    """Step: walk toward Target at Speed, StopCm short, on the walk grid's ground, turning toward the way it goes."""
+    g, _ = pp.function(bp, "Step")
+    go = op(g, "FMin", A=g.get("Ahead"), B=op(g, "Multiply_DoubleDouble", A=g.get("Speed"), B=g.get("Dt")))
+    way = g.pure("KismetMathLibrary:Normal", A=g.get("Delta"), Tolerance=0.0001)
+    g.set("Here", op(g, "Add_VectorVector", A=g.get("Here"), B=op(g, "Multiply_VectorFloat", A=way, B=go)))
+    z = ground(g, g.get("Here"))
+    flat = lambda axis: g.pure("KismetMathLibrary:BreakVector", InVec=g.get("Here"), result=axis)
+    g.set("Here", op(g, "MakeVector", X=flat("X"), Y=flat("Y"),
+                     Z=op(g, "SelectFloat", A=flat("Z"), B=z, bPickA=op(g, "EqualEqual_DoubleDouble", A=z, B=g.get("WalkBlocked")))))
+    g.set("Yaw", g.pure("KismetMathLibrary:FixedTurn", InCurrent=g.get("Yaw"), InDesired=face_yaw(g, g.get("Delta")),
+                        InDeltaRate=op(g, "Multiply_DoubleDouble", A=g.get("Dt"), B=343.77)))  # (6 rad/s)
+    g.set("Walking", True)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("Here"),
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
+    g.run(ME + "SetClip", Id=WALK_CLIP)
+
+
+def settle(bp):
+    """Settle: standing, it looks about, and turns to the visitor when it watches them or came to them."""
+    g, _ = pp.function(bp, "Settle")
+    g.run(ME + "SetClip", Id=LOOK_CLIP)
+    g.branch(op(g, "BooleanOR", A=g.get("Face"), B=is_state(g, "seek")))
+    g.set("Yaw", g.pure("KismetMathLibrary:FixedTurn", InCurrent=g.get("Yaw"),
+                        InDesired=face_yaw(g, op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here"))),
+                        InDeltaRate=op(g, "Multiply_DoubleDouble", A=g.get("Dt"), B=171.89)))  # (3 rad/s)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("Here"),
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
+
+
+def move(bp):
+    """Move: the walk of outdoorcatbrain.js update's tail: toward Target, the way ahead checked every CheckEvery s while it
+    seeks or flees (blocked: a fleeing cat is cornered, any other goes home); otherwise it settles."""
+    g, _ = pp.function(bp, "Move")
+    g.set("Walking", False)
+    delta = op(g, "Subtract_VectorVector", A=g.get("Target"), B=g.get("Here"))
+    g.set("Delta", op(g, "MakeVector", X=g.pure("KismetMathLibrary:BreakVector", InVec=delta, result="X"),
+                      Y=g.pure("KismetMathLibrary:BreakVector", InVec=delta, result="Y"), Z=0.0))
+    g.set("Ahead", op(g, "Subtract_DoubleDouble", A=op(g, "VSizeXY", A=g.get("Delta")), B=g.get("StopCm")))
+    still = g.branch(op(g, "BooleanAND", A=op(g, "Greater_DoubleDouble", A=g.get("Speed"), B=0.0),
+                        B=op(g, "BooleanAND", A=op(g, "Greater_DoubleDouble", A=g.get("Ahead"), B=5.0),
+                             B=op(g, "Not_PreBool", A=is_state(g, "notice")))))
+    g.fork(still, 900).run(ME + "Settle")
+    homeward = g.branch(op(g, "Not_PreBool", A=is_state(g, "home")))
+    g.fork(homeward, 1200).run(ME + "Step")
+    g.set("CheckT", op(g, "Subtract_DoubleDouble", A=g.get("CheckT"), B=g.get("Dt")))
+    later = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("CheckT"), B=0.0))
+    g.fork(later, 1500).run(ME + "Step")
+    g.set("CheckT", g.get("CheckEvery"))
+    ahead = op(g, "Add_VectorVector", A=g.get("Here"), B=op(g, "Multiply_VectorFloat",
+                                                              A=g.pure("KismetMathLibrary:Normal", A=g.get("Delta"), Tolerance=0.0001),
+                                                              B=op(g, "FMin", A=g.get("Ahead"), B=150.0)))
+    g.run(ME + "Clear", A=g.get("Here"), B=ahead)
+    blocked = g.branch(g.get("ClearOk"))
+    g.run(ME + "Step")
+    b = g.fork(blocked, 1800)
+    fleeing = is_state(b, "flee")
+    b.set("Face", fleeing)
+    b.run(ME + "SetState", New=op(b, "SelectInt", A=STATES["flee"], B=STATES["home"], bPickA=is_state(b, "flee")))
+    b.run(ME + "Settle")
+
+
+def behave(bp):
+    """Behave: the state's aim (outdoorcatbrain.js update's switch), then Move."""
+    g, _ = pp.function(bp, "Behave")
+    g.set("Speed", 0.0)
+    g.set("StopCm", 0.0)
+    g.set("Face", False)
+    g.set("Target", g.get("Here"))
+    flat = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here")))
+    # notice: it watches; the visitor walks off, or it is not taken up for NoticeFor s: home (and no seeking for a while)
+    other = g.branch(is_state(g, "notice"))
+    g.set("Face", True)
+    stays = g.branch(op(g, "Greater_DoubleDouble", A=g.get("Dist"), B=op(g, "Add_DoubleDouble", A=g.get("NoticeCm"), B=150.0)))
+    g.set("SeekCool", g.get("NoticeCool"))
+    g.run(ME + "SetState", New=STATES["home"])
+    g.run(ME + "Move")
+    w = g.fork(stays, 300)
+    bored = w.branch(op(w, "Greater_DoubleDouble", A=w.get("StateT"), B=w.get("NoticeFor")))
+    w.set("SeekCool", w.get("IdleCool"))
+    w.run(ME + "SetState", New=STATES["home"])
+    w.run(ME + "Move")
+    w.fork(bored, 600).run(ME + "Move")
+    # seek: up to SeekStopCm of the visitor, then it notices them; too far: home
+    s = g.fork(other, 900)
+    other = s.branch(is_state(s, "seek"))
+    near = s.branch(op(s, "Greater_DoubleDouble", A=s.get("Dist"),
+                       B=op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=s.get("SeekRangeCm"), B=s.get("Social")), B=300.0)))
+    s.set("SeekCool", s.get("NoticeCool"))
+    s.run(ME + "SetState", New=STATES["home"])
+    s.run(ME + "Move")
+    t = s.fork(near, 1200)
+    t.set("Target", t.get("Eye"))
+    t.set("StopCm", t.get("SeekStopCm"))
+    t.set("Speed", t.get("SeekSpeedCm"))
+    flat = op(t, "VSizeXY", A=op(t, "Subtract_VectorVector", A=t.get("Eye"), B=t.get("Here")))
+    there = t.branch(op(t, "LessEqual_DoubleDouble", A=flat, B=op(t, "Add_DoubleDouble", A=t.get("SeekStopCm"), B=15.0)))
+    t.run(ME + "SetState", New=STATES["notice"])
+    t.run(ME + "Move")
+    t.fork(there, 1500).run(ME + "Move")
+    # flee: out of range home; the visitor stands still long enough: it notices them; else a step away
+    f = s.fork(other, 1800)
+    other = f.branch(is_state(f, "flee"))
+    near = f.branch(op(f, "Greater_DoubleDouble", A=f.get("Dist"), B=op(f, "Add_DoubleDouble", A=f.get("ShyRangeCm"), B=200.0)))
+    f.run(ME + "SetState", New=STATES["home"])
+    f.run(ME + "Move")
+    h = f.fork(near, 2100)
+    moving = h.branch(op(h, "GreaterEqual_DoubleDouble", A=h.get("Still"), B=h.get("ShyCalm")))
+    h.run(ME + "SetState", New=STATES["notice"])
+    h.run(ME + "Move")
+    a = h.fork(moving, 2400)
+    a.run(ME + "FleeAim")
+    a.run(ME + "Move")
+    # home: back to the scheduled place (waiting under it when the day has the cat up); lost on a long or blocked way
+    o = f.fork(other, 2700)
+    o.branch(is_state(o, "home"))
+    o.set("Target", o.get("SchedLoc"))
+    o.set("Speed", o.get("ReturnSpeedCm"))
+    gap = op(o, "VSizeXY", A=op(o, "Subtract_VectorVector", A=o.get("SchedLoc"), B=o.get("Here")))
+    walking = o.branch(op(o, "Less_DoubleDouble", A=gap, B=25.0))
+    z = o.pure("KismetMathLibrary:BreakVector", InVec=o.get("SchedLoc"), result="Z")
+    up = o.branch(op(o, "Less_DoubleDouble", A=op(o, "Abs", A=op(o, "Subtract_DoubleDouble", A=z, B=ground(o, o.get("SchedLoc")))), B=10.0))
+    o.run(ME + "SetState", New=STATES["route"])
+    u2 = o.fork(up, 3000)
+    u2.set("Speed", 0.0)
+    u2.run(ME + "Move")
+    m = o.fork(walking, 3300)
+    m.set("CheckT", op(m, "Subtract_DoubleDouble", A=m.get("CheckT"), B=m.get("Dt")))
+    later = m.branch(op(m, "LessEqual_DoubleDouble", A=m.get("CheckT"), B=0.0))
+    m.set("CheckT", m.get("CheckEvery"))
+    m.run(ME + "Clear", A=m.get("Here"), B=m.get("SchedLoc"))
+    gap = op(m, "VSizeXY", A=op(m, "Subtract_VectorVector", A=m.get("SchedLoc"), B=m.get("Here")))
+    lost = m.branch(op(m, "BooleanAND", A=m.get("ClearOk"), B=op(m, "LessEqual_DoubleDouble", A=gap, B=m.get("MaxReturnCm"))))
+    m.run(ME + "Move")
+    m.fork(lost, 3600).run(ME + "GoAway")
+    m.fork(later, 3900).run(ME + "Move")
+
+
+def visitor(bp):
+    """Visitor(Dt) (every tick after AdvanceDay): the local player's camera is the visitor; while the cat is out and React is
+    set, it reacts and acts; in rain or snow it is back on its day; away, it comes back on its day after AwaySeconds."""
+    g, p = pp.function(bp, "Visitor", [("Delta", pp.REAL)])
+    g.set("Dt", p["Delta"])
+    g.branch(g.get("DayLoaded"))
+    g.branch(g.get("React"))
+    inside = g.branch(g.get("Out"))
+    g.fork(inside, 300).set("State", STATES["route"])
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
+    back = g.branch(op(g, "Not_PreBool", A=is_state(g, "away")))
+    r = g.fork(back, 600)
+    r.branch(op(r, "GreaterEqual_DoubleDouble", A=r.pure("GameplayStatics:GetTimeSeconds"), B=r.get("AwayUntil")))
+    r.run(ME + "SetState", New=STATES["route"])
+    r.run("Actor:SetActorHiddenInGame", r.get("Cat"), bNewHidden=False)
+    g.set("Eye", g.pure("PlayerCameraManager:GetCameraLocation", camera))
+    g.set("Here", g.pure("Actor:K2_GetActorLocation", g.get("Cat")))
+    g.set("Dist", op(g, "VSize", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here"))))
+    # how long the visitor has stood still (outdoorcats.js update: under 0.25 m/s)
+    pace = op(g, "Divide_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("LastEye"))),
+              B=op(g, "FMax", A=g.get("Dt"), B=0.001))
+    g.set("Still", op(g, "SelectFloat", A=op(g, "Add_DoubleDouble", A=g.get("Still"), B=g.get("Dt")), B=0.0,
+                      bPickA=op(g, "Less_DoubleDouble", A=pace, B=g.get("StillCmPerS"))))
+    g.set("LastEye", g.get("Eye"))
+    g.set("StateT", op(g, "Add_DoubleDouble", A=g.get("StateT"), B=g.get("Dt")))
+    g.set("SeekCool", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("SeekCool"), B=g.get("Dt")), B=0.0))
+    g.run(ME + "ReactTo")
+    g.run(ME + "Behave")
+
 
 
 def control_class():
@@ -196,18 +574,35 @@ def control_class():
     pp.variables(bp, VARIABLES)
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
+    set_clip(bp)
+    ground_at(bp)
+    clear(bp)
+    set_state(bp)
+    go_away(bp)
+    find_key(bp)
+    find_key(bp, "FindBfKey", "BfStarts", "BfKey")
+    find_key(bp, "FindSnowKey", "SnowStarts", "SnowKey", "SnowClock")
+    find_key(bp, "FindSeekKey", "SeekStarts", "SeekKey")
+    window_check(bp, "SnowCheck", "FindSnowKey", "SnowStarts", "SnowEnds", "SnowClock", "SnowOut", False)
+    window_check(bp, "SeekCheck", "FindSeekKey", "SeekStarts", "SeekEnds", "Clock", "SeekNow", True)
     load_day(bp)
     weather_graph(bp, sky_class)
-    find_key(bp)
     advance_graph(bp, sky_class)
-    find_key(bp, "FindBfKey", "BfStarts", "BfKey")
     butterfly_graph(bp)
+    react(bp)
+    flee_aim(bp)
+    step_graph(bp)
+    settle(bp)
+    move(bp)
+    behave(bp)
+    visitor(bp)
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     graph.run(ME + "UpdateWeather")
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=1.0, bLooping=True)
-    pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 600)
+    tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 600)
     graph.run(ME + "AdvanceDay")
+    graph.run(ME + "Visitor", Delta=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "AdvanceButterfly")
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, "Lunden.OutdoorCatGraph", signature)
@@ -223,7 +618,8 @@ def day_values(day, flight):
             "BfStarts": [float(c["start"]) for c in flight], "BfEnds": [float(c["end"]) for c in flight],
             "BfT0s": [float(c["t0"]) for c in flight], "BfT1s": [float(c["t1"]) for c in flight],
             "BfCentres": [u.Vector(*c["centre"]) for c in flight], "BfAmps": [u.Vector(*c["amp"]) for c in flight],
-            "BfRates": [u.Vector(*c["rate"]) for c in flight]}
+            "BfRates": [u.Vector(*c["rate"]) for c in flight],
+            "SeekStarts": [float(a) for a, _ in day["seek"]], "SeekEnds": [float(b) for _, b in day["seek"]]}
 
 
 def flight_values(flight):
@@ -252,6 +648,10 @@ def build(import_dir):
     if not stamp or not glb.is_file() or stamp["export"]["sha256"] != sha256_file(glb):
         raise RuntimeError(f"Import the exact stamped {flights['zone']} assets before placing the butterflies")
     butterflies = cat_butterflies.meshes_in(f"{GENERATED_ROOT}/{flights['zone']}", flights["nodes"])
+    names = spec["clipNames"]
+    if spec["variants"] != VARIANTS or (names[CHASE_CLIP], names[WALK_CLIP], names[LOOK_CLIP]) != ("Chase", "Walk", "Look"):
+        raise RuntimeError("export-outdoor-cats.js VARIANTS or CAT_CLIPS changed: update build_outdoor_cats.py")
+    visitor_values = {name: float(spec["visitor"][key]) for name, key in VISITOR_VARS.items()}
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
@@ -262,11 +662,12 @@ def build(import_dir):
         if any(str(tag).startswith(("outdoor-cat:", "outdoor-cat-day:", "outdoor-cat-butterfly:")) for tag in actor.tags):
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace a previous outdoor cat actor")
-    keys = flight_keys = 0
+    keys = flight_keys = walk_cells = 0
     for n, cat in enumerate(spec["cats"]):
         rig, clips = rigs[cat["name"]]
-        days = {season: day_values(cat["days"][season], cat["butterfly"]["days"][season]) for season in SEASONS}
-        start, turn = days["summer"]["Positions"][0], days["summer"]["Rotations"][0]
+        days = {f"{season.capitalize()}{v}": day_values(cat["days"][season][v], cat["butterfly"]["days"][season][v])
+                for season in SEASONS for v in range(VARIANTS)}
+        start, turn = days["Summer0"]["Positions"][0], days["Summer0"]["Rotations"][0]
         figure_actor = actors.spawn_actor_from_class(u.SkeletalMeshActor, start, turn)
         figure_actor.set_actor_label(cat["name"])
         figure_actor.tags = [u.Name(f"outdoor-cat:{cat['name']}"), u.Name(f"cat-breed:{cat['breed']}"),
@@ -295,15 +696,25 @@ def build(import_dir):
         controller.set_actor_label(f"{cat['name']} day")
         controller.tags = [u.Name(f"outdoor-cat-day:{cat['name']}")]
         values = {"Cat": figure_actor, "Figure": figure, "Clips": clips, "SummerMonths": spec["summerMonths"], "Butterfly": butterfly,
-                  "MaxRain": spec["dryWeatherMax"], "ActiveClip": -1, **flight_values(flights["flight"])}
-        for season in SEASONS:
-            values.update({season.capitalize() + name: value for name, value in days[season].items()})
+                  "MaxRain": spec["dryWeatherMax"], "ActiveClip": -1, **flight_values(flights["flight"]),
+                  # #2928: snow-day windows (variant v's at v days' seconds on), the visitor layer and the walk grid
+                  "SnowStarts": [float(v * 86400 + a) for v, w in enumerate(cat["snow"]) for a, _ in w],
+                  "SnowEnds": [float(v * 86400 + b) for v, w in enumerate(cat["snow"]) for _, b in w],
+                  **visitor_values, "Social": float(cat["social"]), "Shy": float(cat["shy"]), "React": True,
+                  "WalkX0": float(cat["walk"]["x0"]), "WalkY0": float(cat["walk"]["y0"]), "WalkCell": float(cat["walk"]["cellCm"]),
+                  "WalkNx": int(cat["walk"]["nx"]), "WalkNy": int(cat["walk"]["ny"]), "WalkCm": [int(v) for v in cat["walk"]["cm"]],
+                  "WalkJ0": [int(v) for v in cat["walk"]["j0"]], "WalkStart": [int(v) for v in cat["walk"]["start"]],
+                  "WalkLen": [int(v) for v in cat["walk"]["len"]]}
+        for day, arrays in days.items():
+            values.update({day + name: value for name, value in arrays.items()})
         controller.set_editor_properties(values)
-        keys += sum(len(days[s]["Times"]) for s in SEASONS)
-        flight_keys += sum(len(days[s]["BfStarts"]) for s in SEASONS)
+        keys += sum(len(d["Times"]) for d in days.values())
+        flight_keys += sum(len(d["BfStarts"]) for d in days.values())
+        walk_cells += len(cat["walk"]["cm"])
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated courtyard interaction level")
-    u.log(f"LUNDEN_OUTDOOR_CATS_OK {len(spec['cats'])} cats, {keys} schedule keys, {flight_keys} butterfly chases")
+    u.log(f"LUNDEN_OUTDOOR_CATS_OK {len(spec['cats'])} cats, {keys} schedule keys, {flight_keys} butterfly chases, "
+          f"{walk_cells} walk cells")
 
 
 if __name__ == "__main__":

@@ -1174,6 +1174,9 @@
             "dryWeatherMax": { "type": "number", "minimum": 0, "maximum": 1 },
             "drawDistanceCm": { "type": "number", "minimum": 1 },
             "bakeDays": { "type": "object" },
+            "variants": { "type": "integer", "minimum": 1, "description": "#2928: baked days per season (consecutive dates from bakeDays; the game plays day of the year mod variants)." },
+            "snowDays": { "type": "object", "required": ["start", "month", "slot", "out"], "description": "#2928: the first snow day whose outing windows are baked (footprinttrail.js catOut) and its slot and outing length (s)." },
+            "visitor": { "type": "object", "additionalProperties": { "type": "number" }, "description": "#2928: the visitor layer's numbers (outdoorcatbrain.js update; cm, cm/s, s) and the walk grid's cell and blocked value." },
             "butterflies": { "type": "object", "additionalProperties": false,
               "description": "#2926: the butterflies the cats chase: their model zone (one node per colour), the web's wing fold and hinge, the flight's numbers (src/outdoorcatbrain.js bfAt/poseAt; m, rad/s) and the draw distance (the web's near).",
               "required": ["zone", "nodes", "triangles", "drawDistanceCm", "hingeCm", "fold", "flight", "source"],
@@ -1190,7 +1193,7 @@
               } },
             "cats": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false,
-              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "fur", "butterfly"],
+              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days", "fur", "butterfly", "social", "shy", "snow", "walk"],
               "properties": {
                 "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" },
                 "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" }, "kind": { "type": "string" },
@@ -1198,15 +1201,24 @@
                 "clips": { "type": "array", "minItems": 1, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } },
-                "days": { "type": "object", "required": ["summer", "spring"] },
+                "days": { "type": "object", "required": ["summer", "spring"], "description": "#2928: per season `variants` baked days (each: times, cm, yaw, roll, clip, and seek: the [start, end] s of its stops given to company).",
+                  "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["times", "cm", "yaw", "roll", "clip", "seek"] } } },
+                "social": { "type": "number", "minimum": 0, "maximum": 1 }, "shy": { "type": "number", "minimum": 0, "maximum": 1 },
+                "snow": { "type": "array", "description": "#2928: per variant the [start, end] s of the day the cat is out on a snow day.",
+                  "items": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } } },
+                "walk": { "type": "object", "additionalProperties": false, "required": ["x0", "y0", "cellCm", "nx", "ny", "j0", "start", "len", "cm"],
+                  "description": "#2928: the ground the visitor layer may walk it on: cell (i, j) at (x0 + i·cellCm, y0 + j·cellCm) is cm[start[i] + j - j0[i]] for j0[i] ≤ j < j0[i] + len[i] (Unreal cm, or visitor.walkBlocked), blocked elsewhere.",
+                  "properties": { "x0": { "type": "number" }, "y0": { "type": "number" }, "cellCm": { "type": "number", "minimum": 1 },
+                    "nx": { "type": "integer", "minimum": 1 }, "ny": { "type": "integer", "minimum": 1 },
+                    "j0": { "type": "array", "items": { "type": "integer" } }, "start": { "type": "array", "items": { "type": "integer" } }, "len": { "type": "array", "items": { "type": "integer" } }, "cm": { "type": "array", "items": { "type": "integer" } } } },
                 "butterfly": { "type": "object", "additionalProperties": false, "required": ["node", "days"],
                   "description": "#2926: its butterfly's node and per season its chases in time order (s of the day: about from start to end, chasing from t0 to t1; Unreal cm: the ellipse's centre on the ground and half axes; rate: w1, w2 in rad/s and the height's phase).",
                   "properties": { "node": { "type": "string" }, "days": { "type": "object", "required": ["summer", "spring"],
-                    "additionalProperties": { "type": "array", "items": { "type": "object", "additionalProperties": false,
+                    "additionalProperties": { "type": "array", "items": { "type": "array", "items": { "type": "object", "additionalProperties": false,
                       "required": ["start", "end", "t0", "t1", "centre", "amp", "rate"],
                       "properties": { "start": { "type": "number" }, "end": { "type": "number" }, "t0": { "type": "number" },
                         "t1": { "type": "number" }, "centre": { "$ref": "#/$defs/vec3" }, "amp": { "$ref": "#/$defs/vec3" },
-                        "rate": { "$ref": "#/$defs/vec3" } } } } } } }
+                        "rate": { "$ref": "#/$defs/vec3" } } } } } } } }
               }
             } }
           }

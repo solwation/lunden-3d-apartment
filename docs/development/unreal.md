@@ -7719,7 +7719,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 Results, pictures and the courtyard frame-time measurement: [#2281 verification](../verification/2281/README.md); grass,
 trunk collision and the frame time after them: [#2308 verification](../verification/2308/README.md).
 
-### Outdoor cats (#2344, #2654)
+### Outdoor cats (#2344, #2654, #2928)
 
 Kanel walks its courtyard loop with its own patrol (`export-courtyard-cat.js`, `build_courtyard_cat.py`, two clips). The
 other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
@@ -7729,8 +7729,9 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce. The
   importer runs them through `import_courtyard_cat.py` with the coat master `M_OutdoorCatCoat` (vertex colours).
 - **Routines:** the web brain is a pure function of the wall clock, so the export samples `OutdoorCatBrain.schedulePose`
-  every 0.5 s for one whole day per season (a butterfly month, July, and a month without butterflies, April; local
-  midnight, so the hour is the time of day), on main.js's ground, walkable and free tests (`outdoorCatSite` in
+  every 0.5 s for whole days per season (a butterfly month, July, and a month without butterflies, April; local
+  midnight, so the hour is the time of day; #2928: `VARIANTS` = 3 consecutive days of each, since the web's days differ by
+  date), on main.js's ground, walkable and free tests (`outdoorCatSite` in
   `export-scene.js`, the visitor's walls as for a visitor on the street), and keeps only the keys straight interpolation
   needs (2 cm, 2°, a clip change). The day holds the loops, rests and every outing: exploring, the stalk with its creep and
   pounce, the butterfly chase, the tree climb, sleeping and washing (`measurements.interaction.outdoorCats`).
@@ -7738,6 +7739,30 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   controller plays the summer day in May–September and the spring day otherwise, at the sky's `Hour` (a fixed 18-step
   binary search, then interpolation and the key's clip), and hides the cat in rain above `OUTDOOR_CATS.rain` and while
   `MPC_LundenVegetation` `SnowLies` is set (the web's `snowLies`). Cull distance is the web's `drawDist` (32 m).
+- **Varied days and snow days (#2928):** `UpdateWeather` picks variant (day of the year mod 3) of the season's days from
+  the sky's `Year`/`Month`/`Day` and loads it when the season or the variant changes. On a snow day the cat is out only in
+  its snow-day outings: the web's `catOut` (`src/footprinttrail.js`, `FOOTPRINTS.catOuting`: some 1500 s slots, the first
+  480 s, by a hash and the cat's traits) baked per variant as windows of a January day (`cats[].snow`, checked against
+  `catOut` every 7 s), played on the spring day (the brain differs by month only in its butterflies, and no snow month has
+  any). A variant is a real web day, but the game repeats three of them: the web never repeats a day. *Not ported:* the
+  paw prints the outings leave in the snow (#1773).
+  The varied days hold some 690 000 keys (about 50 MB of `Level_kvarteret_interaction`); `export-world.mjs` therefore
+  takes the measurements back from the page as one JSON string (Playwright's value-by-value hand-over of that many numbers
+  ended in "Execution context was destroyed"). Results: [#2928 verification](../verification/2928/README.md).
+- **Visitor layer (#2928):** `BP_LundenOutdoorCat` `Visitor` runs each tick for the local player's camera, as the web's
+  `OutdoorCatBrain.update` does per client: every 0.25 s on its day or on its way home, on the ground and not chasing,
+  a shy cat (`shy` > 0.5) flees a visitor within `brain.shyRange` who has not stood still for `shyCalm` s, any cat
+  notices (faces) one within `notice`, and a social one walks up to one within `seekRange · social` (× 0.55 outside the
+  stops the brain gave to company: `days[].seek`) on a clear way, stopping `seekStop` short and noticing them. Notice
+  ends when the visitor walks off or after 45 s, seek when they are out of range, flee when they are far or stand still
+  (then it notices them); then it walks `home` to where its day has it now and the baked day takes over. A blocked or
+  over-long way home makes it `away` (hidden 30 s), as the web's `lost`. The web's `clearWay` (walkable, no drop over
+  `maxStep`, and `free` as its outings) is the export's walk grid (`cats[].walk`: 0.5 m cells within 14 m of any place of
+  its days, each the ground in cm or blocked), which also gives the walking cat its height. The numbers are the export's
+  `visitor` row; `React` (instance-editable) turns the layer off for the baked-day tests. Rain and snow end a visit (the
+  cat is back on its day). *Differences:* the web keeps an explorer's clock paused during a visit (`pauseAt`), Unreal
+  walks it home to where its day has it now; the web hides a visit while the visitor is underground or has no outdoor
+  view, Unreal does not check that (a seek still needs a clear way on the grid, so a cat never walks indoors).
 - **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
   chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
@@ -7755,9 +7780,10 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   the web (`bestiaryworld.js`).
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`.
-- **Not ported (#2654):** every day in Unreal is the baked day (the web's days differ by date: lap direction, needs,
-  exploration day); the visitor's local layer (notice, seek, follow, flee, becoming the ordinary cat, fish, nuzzling,
-  chattering at birds, hunting real squirrels and birds); snow-day outings (`catOut`); the fade; the far LOD.
+- **Not ported (#2654, #2928):** of the visitor's local layer: becoming the ordinary cat when one stands close (and the
+  `follow` after it), fish, nuzzling, chattering at birds, hunting real squirrels and birds; the fade (the web fades a cat
+  in and out over `fade` s; the Unreal coat masters are opaque); the far LOD (the web draws two baked poses beyond `near`;
+  Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
 - **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
   `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
   strand clumps of the web's value noise on the pre-skinned position along the lie of the coat (`FurDir`, the web's

@@ -6,7 +6,13 @@ picture is taken from the scene's offset. A hunting scene runs the clock and mus
 after it in order. Rain above the limit and lying snow hide the cats; a spring month loads the spring day.
 #2926: each cat's butterfly is shown exactly while its baked flight has it about, at the flight's place, and hidden in rain;
 at least one scene must show one.
+#2928: the scenes play variant 0 of the season's days (the sky's date picks day of the year mod `variants`); another date
+loads another baked day; on a snow day a cat is out exactly in its snow windows; a social cat walks up to a visitor standing
+in its seek range and notices them, walks home once they leave and is back on its day; a shy cat flees a visitor who comes
+close and notices them once they stand still.
 """
+
+import datetime
 
 import json
 import math
@@ -48,6 +54,44 @@ def expected(day, second):
     k = min(1.0, max(0.0, (second - times[key]) / span))
     cm = [a + (b - a) * k for a, b in zip(day["cm"][key], day["cm"][after], strict=True)]
     return key, cm, day["clip"][key]
+
+
+def variant_date(year, month, variant, variants):
+    """A day of `month` whose day of the year mod `variants` is `variant` (BP_LundenOutdoorCat UpdateWeather)."""
+    for day in range(1, 29):
+        if datetime.date(year, month, day).timetuple().tm_yday % variants == variant:
+            return day
+    raise RuntimeError("no such day")
+
+
+def walk_cell(walk, x, y):
+    """export-outdoor-cats.js walkGrid: the ground in (x, y)'s cell (cm), None where a cat may not walk."""
+    i, j = round((x - walk["x0"]) / walk["cellCm"]), round((y - walk["y0"]) / walk["cellCm"])
+    if not 0 <= i < walk["nx"] or not 0 <= j - walk["j0"][i] < walk["len"][i]:
+        return None
+    v = walk["cm"][walk["start"][i] + j - walk["j0"][i]]
+    return None if v == walk.get("blocked", -1000000) else v
+
+
+def clear_way(walk, a, b, max_step):
+    """outdoorcats.js clearWay on the walk grid (BP_LundenOutdoorCat Clear)."""
+    n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / walk["cellCm"]))
+    z = walk_cell(walk, *a)
+    for k in range(1, n + 1):
+        g = walk_cell(walk, a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
+        if g is None or z is None or abs(g - z) > max_step:
+            return False
+        z = g
+    return True
+
+
+def resting(day, clip_names, at_least, after=0):
+    """The first stretch after `after` s where the cat sits still (Look or Wash) for `at_least` s: (start, end, cm)."""
+    for i in range(len(day["times"]) - 1):
+        t0, t1 = day["times"][i], day["times"][i + 1]
+        if t0 >= after and clip_names[day["clip"][i]] in ("Look", "Wash") and t1 - t0 >= at_least and day["cm"][i] == day["cm"][i + 1]:
+            return t0, t1, day["cm"][i]
+    raise RuntimeError("No long enough rest in the baked day")
 
 
 def flight_at(chases, flight, second):
@@ -106,6 +150,9 @@ def outdoor_cats():
             return found[0]
 
         actors = {name: (one(f"outdoor-cat:{name}"), one(f"outdoor-cat-day:{name}")) for name in cats}
+        for _, day in actors.values():  # (#2928: the baked days first, with no visitor layer)
+            day.set_editor_property("React", False)
+        year, variants = sky.get_editor_property("Year"), spec["variants"]
         flies = {name: one(f"outdoor-cat-butterfly:{name}") for name in cats}  # #2926
         for name, fly in flies.items():
             mesh = fly.static_mesh_component.static_mesh
@@ -130,8 +177,9 @@ def outdoor_cats():
             while game_time() < end:
                 yield from wait()
 
-        def set_clock(month, second, scale=0.0):
-            sky.set_editor_properties({"Month": month, "Hour": second / 3600.0, "TimeScale": scale, "Rain": 0.0})
+        def set_clock(month, second, scale=0.0, variant=0):
+            sky.set_editor_properties({"Month": month, "Day": variant_date(year, month, variant, variants), "Hour": second / 3600.0,
+                                       "TimeScale": scale, "Rain": 0.0})
 
         def pose(cat):
             figure = cat.skeletal_mesh_component
@@ -139,13 +187,17 @@ def outdoor_cats():
             here = cat.get_actor_location()
             return [figure.get_socket_location(n) - here for n in names]
 
-        def photograph(name, cat, offset_m, aim_cm=15):
-            target = cat.get_actor_location()
-            feet = target + u.Vector(offset_m[0] * 100, offset_m[1] * 100, 0)
+        def place(x, y, z):
             half = pawn.capsule_component.get_scaled_capsule_half_height()
-            pawn.set_actor_location(u.Vector(feet.x, feet.y, target.z + half + 30), False, True)
+            pawn.set_actor_location(u.Vector(x, y, z + half + 30), False, True)
             pawn.character_movement.stop_movement_immediately()
-            yield from frames(0.5)
+
+        def photograph(name, cat, offset_m, aim_cm=15, move=True):
+            target = cat.get_actor_location()
+            if move:
+                feet = target + u.Vector(offset_m[0] * 100, offset_m[1] * 100, 0)
+                place(feet.x, feet.y, target.z)
+                yield from frames(0.5)
             camera = control.player_camera_manager
             control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target + u.Vector(0, 0, aim_cm)))
             yield from frames(0.3)
@@ -165,7 +217,7 @@ def outdoor_cats():
         for scene in scenes["scenes"]:
             name, season = scene["cat"], scene["season"]
             cat, day = actors[name]
-            baked = cats[name]["days"][season]
+            baked = cats[name]["days"][season][0]
             month = 7 if season == "summer" else 4
             set_clock(month, scene["second"])
             yield from frames(1.3)  # (UpdateWeather loads the season's day once a second)
@@ -177,7 +229,7 @@ def outdoor_cats():
                 raise RuntimeError(f"{scene['label']}: {name} at {xyz(got)} with clip {active}, baked {cm} with {clip} (key {key})")
             row = {"cat": name, "season": season, "second": scene["second"], "clip": clip_names[clip], "missCm": round(miss, 2),
                    "atCm": xyz(got)}
-            shown, fly_cm = flight_at(cats[name]["butterfly"]["days"][season], spec["butterflies"]["flight"], scene["second"])
+            shown, fly_cm = flight_at(cats[name]["butterfly"]["days"][season][0], spec["butterflies"]["flight"], scene["second"])
             fly = flies[name]
             if fly.get_editor_property("hidden") == shown:
                 raise RuntimeError(f"{scene['label']}: {name}'s butterfly is {'hidden' if shown else 'shown'} against its flight")
@@ -247,14 +299,35 @@ def outdoor_cats():
                 u.MaterialLibrary.set_scalar_parameter_value(game, collection, "SnowLies", 1.0 if cover >= 0.3 else 0.0)
 
         snow(1.0)
+        # #2928: a snow day: in, except in the cat's snow windows (variant 0, the scene's second)
+        snow_windows = cats[first["cat"]]["snow"][0]
+        outside = any(a <= first["second"] < b for a, b in snow_windows)
         hidden_at = None
         end = game_time() + 20
         while game_time() < end and hidden_at is None:
-            if cat.get_editor_property("hidden"):
+            if cat.get_editor_property("hidden") != outside:
                 hidden_at = game_time()
             yield from frames(0.25)
         if hidden_at is None:
-            raise RuntimeError("The outdoor cats must stay in while snow lies")
+            raise RuntimeError(f"The outdoor cats must stay in while snow lies, out only in their snow windows ({outside})")
+        # a snow-day outing: out in a window, on the spring day's pose there
+        a, b = next((a, b) for a, b in snow_windows if b - a > 120)
+        month = 1
+        sky.set_editor_properties({"Month": month, "Day": variant_date(year, month, 0, variants), "Hour": (a + 60) / 3600.0})
+        yield from frames(2.3)
+        if cat.get_editor_property("hidden"):
+            raise RuntimeError(f"{first['cat']} must be out in its snow window {a}-{b} s")
+        _, cm, _ = expected(cats[first["cat"]]["days"]["spring"][0], a + 60)
+        miss = max(abs(p - q) for p, q in zip(xyz(cat.get_actor_location()), cm, strict=True))
+        if miss > 5:
+            raise RuntimeError(f"On its snow-day outing {first['cat']} must walk the spring day: {xyz(cat.get_actor_location())} vs {cm}")
+        result["snowOuting"] = {"window": [a, b], "second": a + 60, "missCm": round(miss, 2), "windows": len(snow_windows)}
+        inside = next(t for t in range(int(a), 86400, 30) if not any(p <= t < q for p, q in snow_windows))
+        sky.set_editor_property("Hour", inside / 3600.0)
+        yield from frames(2.3)
+        if not cat.get_editor_property("hidden"):
+            raise RuntimeError(f"{first['cat']} must be in between its snow windows ({inside} s)")
+        set_clock(7 if first["season"] == "summer" else 4, first["second"])
         snow(0.0)
         end = game_time() + 20
         while game_time() < end and cat.get_editor_property("hidden"):
@@ -264,11 +337,111 @@ def outdoor_cats():
         if weathers:
             weathers[0].set_editor_property("ForceCover", -1.0)
         _, day = actors[first["cat"]]
-        sky.set_editor_properties({"Month": 4})
+        set_clock(4, first["second"])
         yield from frames(1.3)
-        if len(day.get_editor_property("Times")) != len(cats[first["cat"]]["days"]["spring"]["times"]):
+        if len(day.get_editor_property("Times")) != len(cats[first["cat"]]["days"]["spring"][0]["times"]):
             raise RuntimeError("A spring month must load the spring day")
         result["weather"] = {"rainLimit": spec["dryWeatherMax"], "snowHidden": True, "snowSource": "BP_LundenRealWeather ForceCover" if weathers else "MPC_LundenVegetation SnowLies set by the test", "springKeys": len(day.get_editor_property("Times"))}
+        # #2928: other dates, other days: every variant loads its own baked day and the cat stands where that day has it
+        varied = {}
+        for v in range(variants):
+            set_clock(7, first["second"], variant=v)
+            yield from frames(1.3)
+            baked = cats[first["cat"]]["days"]["summer"][v]
+            _, cm, clip = expected(baked, first["second"])
+            miss = max(abs(p - q) for p, q in zip(xyz(cat.get_actor_location()), cm, strict=True))
+            if len(day.get_editor_property("Times")) != len(baked["times"]) or day.get_editor_property("Variant") != v or miss > 5:
+                raise RuntimeError(f"Variant {v} must play its own day: {len(day.get_editor_property('Times'))} keys, {miss} cm off")
+            varied[v] = {"keys": len(baked["times"]), "atCm": xyz(cat.get_actor_location()), "clip": clip_names[clip]}
+        if len({tuple(r["atCm"]) for r in varied.values()}) < 2:
+            raise RuntimeError("The varied days all put the cat in the same place at the same second")
+        result["variants"] = varied
+        # #2928: the visitor layer. A social cat at rest: the visitor stands in its seek range on a clear way.
+        vis = spec["visitor"]
+        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away"}
+
+        def visit(name, distance_m, at_least=120, lead=20):
+            """A rest of `name` with a clear spot `distance_m` from it: (start second, rest cm, spot cm)."""
+            walk = cats[name]["walk"]
+            after = 6 * 3600
+            for _ in range(400):
+                t0, t1, at = resting(cats[name]["days"]["summer"][0], clip_names, at_least, after)
+                for k in range(16):
+                    a = k * math.pi / 8
+                    spot = (at[0] + distance_m * 100 * math.cos(a), at[1] + distance_m * 100 * math.sin(a))
+                    ground_cm = walk_cell(walk, *spot)
+                    if ground_cm is not None and walk_cell(walk, at[0], at[1]) is not None and abs(walk_cell(walk, at[0], at[1]) - at[2]) < 10 \
+                            and clear_way(walk, at[:2], spot, vis["maxStepCm"]):
+                        return t0 + lead, at, (spot[0], spot[1], ground_cm)
+                after = t1
+            raise RuntimeError(f"No rest of {name} with a clear spot {distance_m} m away")
+
+        def watch(day, seconds, until=None):
+            seen, end = [], game_time() + seconds
+            while game_time() < end:
+                st = state_names[day.get_editor_property("State")]
+                if not seen or seen[-1] != st:
+                    seen.append(st)
+                if until and until(st):
+                    break
+                yield from frames(0.05)
+            return seen
+
+        def flat(a, b):
+            return math.hypot(a.x - b.x, a.y - b.y)
+
+        visitors = {}
+        social = max((c for c in cats.values()), key=lambda c: c["social"])
+        name = social["name"]
+        cat, day = actors[name]
+        second, at, spot = visit(name, 5.2)
+        set_clock(7, second)
+        place(*spot)
+        yield from frames(1.3)
+        day.set_editor_property("React", True)
+        seen = yield from watch(day, 15, lambda st: st == "notice")
+        gap = flat(cat.get_actor_location(), pawn.get_actor_location())
+        if seen[-1] != "notice" or "seek" not in seen or gap > vis["seekStopCm"] + 40:
+            raise RuntimeError(f"{name} must walk up to a visitor in its seek range and notice them: {seen}, {gap:.0f} cm")
+        shot = yield from photograph("visitor-seek", cat, None, move=False)
+        visitors["seek"] = {"cat": name, "second": second, "states": seen, "gapCm": round(gap), "shot": shot}
+        walk = cats[name]["walk"]
+        now = cat.get_actor_location()
+        far = next((x, y, walk_cell(walk, x, y)) for k in range(32) for x, y in
+                   [(now.x + 900 * math.cos(k * math.pi / 16), now.y + 900 * math.sin(k * math.pi / 16))] if walk_cell(walk, x, y) is not None)
+        place(*far)  # (9 m from the cat: past notice + 1.5 m)
+        seen = yield from watch(day, 30, lambda st: st == "route")
+        _, cm, _ = expected(cats[name]["days"]["summer"][0], sky.get_editor_property("Hour") * 3600.0)
+        yield from frames(0.3)
+        miss = max(abs(p - q) for p, q in zip(xyz(cat.get_actor_location()), cm, strict=True))
+        if seen[-1] != "route" or "home" not in seen or miss > 5:
+            raise RuntimeError(f"{name} must walk home and back onto its day once the visitor leaves: {seen}, {miss} cm off")
+        visitors["home"] = {"states": seen, "missCm": round(miss, 2)}
+        day.set_editor_property("React", False)
+        # a shy cat: the visitor comes close and keeps moving a little, then stands still
+        shy = max((c for c in cats.values()), key=lambda c: c["shy"])
+        name = shy["name"]
+        cat, day = actors[name]
+        second, at, spot = visit(name, 3.0, 45, 3)
+        set_clock(7, second)
+        place(*spot)
+        yield from frames(1.3)
+        day.set_editor_property("React", True)
+        place(spot[0] + 10, spot[1], spot[2])  # (a step: the visitor is moving)
+        start = cat.get_actor_location()
+        seen = yield from watch(day, 3, lambda st: st == "flee")
+        yield from frames(2.0)
+        moved = flat(cat.get_actor_location(), start)
+        away = flat(cat.get_actor_location(), pawn.get_actor_location()) - flat(start, pawn.get_actor_location())
+        if "flee" not in seen or away < 50:
+            raise RuntimeError(f"{name} must flee a visitor who comes close: {seen}, {away:.0f} cm further away")
+        shot = yield from photograph("visitor-flee", cat, None, move=False)
+        seen += yield from watch(day, vis["shyCalm"] + 4, lambda st: st == "notice")
+        if seen[-1] != "notice":
+            raise RuntimeError(f"{name} must notice a visitor who stands still: {seen}")
+        visitors["flee"] = {"cat": name, "second": second, "states": seen, "movedCm": round(moved), "furtherCm": round(away), "shot": shot}
+        day.set_editor_properties({"React": False, "State": 0})
+        result["visitor"] = visitors
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_OUTDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

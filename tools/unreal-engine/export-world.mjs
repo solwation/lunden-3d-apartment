@@ -120,10 +120,14 @@ async function main() {
       if (process.env.CI) throw new Error(message);
       console.warn(`WARNING: ${message}`);
     }
+    // #2928: the measurements come back as one JSON string: Playwright hands a returned object over value by value, and the
+    // outdoor cats' varied days (millions of numbers) made that too large for the page ("Execution context was destroyed")
     result = await page.evaluate(async ({ zones, commit }) => {
       const m = await import('/tools/unreal-engine/export-scene.js');
-      return m.exportWorld({ zones, commit });
+      const r = await m.exportWorld({ zones, commit });
+      return { ...r, measurements: JSON.stringify(r.measurements) };
     }, { zones, commit });
+    result.measurements = JSON.parse(result.measurements);
     result.report.skippedMerges = await page.evaluate(() => globalThis.__exportSkippedMerges ?? 0);
     if (errors.length) console.warn(`page errors (export continued):\n  ${errors.join('\n  ')}`);
   } finally {
