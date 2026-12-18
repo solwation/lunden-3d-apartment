@@ -1739,7 +1739,7 @@ run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_turbo
 
 The first slice of the ready-meal chain of G13 (#2341): L1007's microwave as `src/microwave.js` runs it, with a plate on
 the turntable. The frozen meals themselves (Billys and Gorby's out of the freezer, unwrapped, heated, eaten and kept) are
-the next slice; the microwave's sounds, lamp and turning plate are a follow-up.
+the next slice; the sounds and the turning plate came with #2934, the cavity lamp is still a follow-up.
 
 - **Export.** The door (`src/ovens.js` ApplianceDoor `mikron`, the free edge to −x up to 85°) is a storage row
   (`export-interaction-motion.js` `applianceTargets`), so the interaction level swings it with E like a cupboard (with
@@ -1759,8 +1759,12 @@ the next slice; the microwave's sounds, lamp and turning plate are a follow-up.
   plate out through it. Refusals go to `LastRefusal`, the log and the badge line (#2874).
 - **Save.** As on the web (`src/keep.js` `NOT_OPENABLE`), the microwave itself is not kept: a restart finds it off at
   60 s. The plate stays where the hand's save put it.
-- **Not ported:** the food (heat, warm / hot / burnt, the frozen meals), the hum, the ding, the click, the lamp and the
-  turning plate. The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
+- **Sounds and turntable (#2934, `micro_audio.py`).** `sfx.microHum` (100 Hz sawtooth low-passed at 420 Hz, a one-second
+  loop faded in over 0.4 s and out over 0.3 s) while it runs live, so an open door or a power cut silences it;
+  `sfx.microDing` (`MICROWAVE.beeps` 1760 Hz dings) at 0:00; `sfx.click` on the panel and the time button. The plate on the
+  turntable turns 1.2 rad/s while it runs (`Spin`). `Humming`, `Dings` and `Clicks` for the tests (they run with
+  `-nosound`).
+- **Not ported:** the food (heat, warm / hot / burnt, the frozen meals) and the cavity lamp. The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)

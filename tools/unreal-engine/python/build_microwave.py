@@ -11,11 +11,15 @@ countdown at MICROWAVE.clock display seconds per real second, paused while the d
 "End" at 0:00 until the door is opened. The hand (build_hand.py) calls UseMicrowave after the drinks' use: with a plate
 in the hand and the door open, E on the cavity puts it on the turntable. Like the web, the microwave itself is not kept
 (src/keep.js NOT_OPENABLE): a restart finds it off at the default time; the plate stays where the hand's save put it.
+#2934 (micro_audio.py): sfx.microHum while it runs live (faded in and out), sfx.microDing at 0:00 and sfx.click on the panel
+and the time button; the plate on the turntable turns 1.2 rad/s while it runs. Not yet: the cavity lamp and the door's own
+sound (the door clicks as a cupboard's).
 Build before build_hand.py.
 """
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -24,6 +28,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874
+import micro_audio  # noqa: E402  #2934
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -44,8 +49,15 @@ VARIABLES = {**{name: ACTOR for name in REFS}, "Plates": pp.array(ACTOR), "Plate
              "Clock": pp.REAL, "Preset": pp.INT, "DefaultPreset": pp.INT, "Running": pp.BOOL, "Done": pp.BOOL,
              "Left": pp.REAL, "ShutFor": pp.REAL, "DoorSeconds": pp.REAL, "LastRefusal": pp.STRING, "Shown": pp.STRING,
              "TextShut": pp.STRING, "TextPower": pp.STRING, "TextEmpty": pp.STRING, "TextFull": pp.STRING,
-             "TextRunning": pp.STRING, "TextStopFirst": pp.STRING, "TextDone": pp.STRING}
-FUNCTIONS = ("FindFixtures", "Powered", "DoorOpen", "PlateIn", "PlateHeld", "Seconds", "Refuse", "Stop", "Display",
+             "TextRunning": pp.STRING, "TextStopFirst": pp.STRING, "TextDone": pp.STRING,
+             # #2934: sfx.microHum (Humming the state, HumPlaying the loop: None with -nosound), sfx.microDing, sfx.click;
+             # Spin the turntable's turn in degrees (src/microwave.js spin)
+             "HumSound": pp.BP.get_object_reference_type(u.SoundBase), "DingSound": pp.BP.get_object_reference_type(u.SoundBase),
+             "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
+             "HumPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Live": pp.BOOL,
+             "Dings": pp.INT, "Clicks": pp.INT, "Spin": pp.REAL}
+SPIN_DEG = math.degrees(1.2)  # deg/s: src/microwave.js update, spin += dt * 1.2 (radians)
+FUNCTIONS = ("Click", "Sounds", "SpinPlate", "FindFixtures", "Powered", "DoorOpen", "PlateIn", "PlateHeld", "Seconds", "Refuse", "Stop", "Display",
              "TickMicrowave", "UseMicrowave")
 
 
@@ -141,6 +153,45 @@ def helpers(bp, me):
     g, _ = pp.function(bp, "Stop")
     g.set("Running", False)
 
+    # Click(): sfx.click at the panel (the panel and the time button, src/microwave.js press / cycle)
+    g, _ = pp.function(bp, "Click")
+    g.set("Clicks", g.op("Add_IntInt", A=g.get("Clicks"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClickSound"),
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("PanelBox")))
+
+    # Sounds(): the hum while it runs live (src/microwave.js update: hum started, or stopped while paused or off)
+    g, _ = pp.function(bp, "Sounds")
+    quiet = g.branch(both(g, g.get("Live"), g.op("Not_PreBool", A=g.get("Humming"))))
+    g.set("Humming", True)
+    spawned = g.node_of("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("HumSound"),
+                        Location=g.get("Turntable"), bAutoDestroy=False)
+    g.set("HumPlaying", pp.out(spawned, "ReturnValue"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HumPlaying")))
+    g.run("AudioComponent:FadeIn", target=g.get("HumPlaying"), FadeInDuration=micro_audio.FADE_IN, FadeVolumeLevel=1.0)
+    stop = g.fork(quiet, 500)
+    stop.branch(both(stop, stop.op("Not_PreBool", A=stop.get("Live")), stop.get("Humming")))
+    stop.set("Humming", False)
+    stop.branch(stop.pure("KismetSystemLibrary:IsValid", Object=stop.get("HumPlaying")))
+    stop.run("AudioComponent:FadeOut", target=stop.get("HumPlaying"), FadeOutDuration=micro_audio.FADE_OUT, FadeVolumeLevel=0.0)
+    stop.set("HumPlaying", None)
+
+    # SpinPlate(Delta): the plate on the turntable turns with it while it runs (src/microwave.js turntable.rotation.y)
+    g, p = pp.function(bp, "SpinPlate", [("Delta", pp.REAL)])
+    turn = g.op("Multiply_DoubleDouble", A=p["Delta"], B=SPIN_DEG)
+    g.set("Spin", g.op("Add_DoubleDouble", A=g.get("Spin"), B=turn))
+    plate, _, done = g.loop(g.get("Plates"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=plate))
+    near = g.op("Less_DoubleDouble", B=ON_TURNTABLE, A=g.op(
+        "Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=plate), V2=g.get("Turntable")))
+    g.branch(both(g, near, g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=plate), B=camera(g))))
+    parent = g.pure("Actor:GetAttachParentActor", target=plate)
+    loose = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=parent))
+    g.run("Actor:K2_AddActorWorldRotation", target=parent, DeltaRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=turn),
+          bSweep=False, bTeleport=True)
+    f = g.fork(loose, 400)
+    f.run("Actor:K2_AddActorWorldRotation", target=plate, DeltaRotation=f.op("MakeRotator", Roll=0, Pitch=0, Yaw=turn),
+          bSweep=False, bTeleport=True)
+
 
 def display(bp, me):
     """Display(): the digits (src/microwave.js draw): m:ss of the time left while running, else of the chosen time, or "End"
@@ -177,12 +228,18 @@ def tick(bp, me):
     join(g, g.exec, cut)
     live = both(g, g.get("Running"), g.op("Not_PreBool", A=g.pure(me + ":DoorOpen", result="Yes")),
                 g.op("GreaterEqual_DoubleDouble", A=g.get("ShutFor"), B=g.get("DoorSeconds")), g.pure(me + ":Powered", result="Yes"))
-    idle = g.branch(live)
+    g.set("Live", live)
+    idle = g.branch(g.get("Live"))
     g.set("Left", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("Left"), B=p["Delta"])))
+    g.run(me + ":SpinPlate", Delta=p["Delta"])  # #2934
     running = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("Left"), B=0))
     g.run(me + ":Stop")
-    g.set("Done", True)  # 0:00: the ding (src/microwave.js; no sound in Unreal yet)
+    g.set("Done", True)  # 0:00: the ding (src/microwave.js: sfx.microDing(pos, MICROWAVE.beeps), #2934)
+    g.set("Live", False)
+    g.set("Dings", g.op("Add_IntInt", A=g.get("Dings"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("DingSound"), Location=g.get("Turntable"))
     join(g, g.exec, idle, running)
+    g.run(me + ":Sounds")  # #2934
     # opening the door after a finished programme clears "End"
     end = g.branch(both(g, g.pure(me + ":DoorOpen", result="Yes"), g.get("Done")))
     g.set("Done", False)
@@ -229,12 +286,14 @@ def use(bp, me):
     g.set("Done", False)
     g.set("Left", g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.pure(me + ":Seconds", result="Value")),
                        B=g.get("Clock")))
+    g.run(me + ":Click")  # #2934
     g.ret(Used=True)
     refuse(g.fork(empty, y + 150), "TextEmpty")
     refuse(g.fork(dark, y + 300), "TextPower")
     refuse(g.fork(shut, y + 450), "TextShut")
     s = g.fork(idle, y + 600)
     s.run(me + ":Stop")
+    s.run(me + ":Click")  # #2934
     s.ret(Used=True)
     y += 800
     g = g.fork(b, y)
@@ -243,6 +302,7 @@ def use(bp, me):
     running = g.branch(g.op("Not_PreBool", A=g.get("Running")))
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Presets"))
     g.set("Preset", g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("Preset"), B=1), B=count))
+    g.run(me + ":Click")  # #2934
     g.ret(Used=True)
     refuse(g.fork(running, y + 150), "TextStopFirst")
     g.fork(c, y + 300).ret(Used=False)
@@ -305,7 +365,7 @@ def screen_material(signature):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("micro_audio.py"))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -414,6 +474,7 @@ def build_level(cls, spec, signature):
         "TextShut": spec["texts"]["shut"], "TextPower": spec["texts"]["power"], "TextEmpty": spec["texts"]["empty"],
         "TextFull": spec["texts"]["full"], "TextRunning": spec["texts"]["running"],
         "TextStopFirst": spec["texts"]["stopFirst"], "TextDone": spec["texts"]["done"],
+        **{effect + "Sound": sound for effect, sound in micro_audio.build(PROJECT).items()},  # #2934
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)
