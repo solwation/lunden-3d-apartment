@@ -24,8 +24,9 @@ DishProgramme for the active local player:
       hand's save (the racks' riding slots); their cleanliness is BPC_LundenDishes'.
   Looks   the LED on the door (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the
       floor in front while it runs with power (the web's "time on floor").
-Deviations: no sounds (sfx.dishwasher, pling) (refusals and say() lines show on the badge line, #2874),
-no coffee cups in the upper rack (they are not carry items here), no F to stop it; #2876: a finished programme counts `dishwasher` in the statistics. Build after build_save.py
+  Sounds  (#2892, dishwasher_audio.py) sfx.dishwasher's hum while it runs with power, sfx.click at the start and sfx.pling
+      with "Disken är klar" on the badge line when it is done, at the panel. Refusals show on the badge line (#2874).
+Deviations: no coffee cups in the upper rack (they are not carry items here), no F to stop it (Unreal has no F reset yet); #2876: a finished programme counts `dishwasher` in the statistics. Build after build_save.py
 and build_dishes.py, before build_hand.py.
 """
 
@@ -42,6 +43,8 @@ import say_hud  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
+import dishwasher_audio  # noqa: E402  #2892
+from dishwasher_audio import HUM_FADE_IN, HUM_FADE_OUT  # noqa: E402
 
 PATH = "/Game/Lunden/Dishwasher/BP_LundenDishwasher"
 LEVEL = "/Game/Lunden/Generated/Dishwasher/Level_l1007_dishwasher"
@@ -76,8 +79,13 @@ VARIABLES = {
     "Profile": pp.STRING, "Ready": pp.BOOL, "LastRefusal": pp.STRING, "Said": pp.STRING, "Shown": pp.STRING,
     "SaveClock": pp.REAL, "Count": pp.INT, "Dirty": pp.INT, "Mask": pp.INT, "Found": pp.INT, "Washed": pp.INT,
     "LastWashed": pp.INT, "Runs": pp.INT,
+    # #2892: sfx.dishwasher (Hum, the playing loop in HumPlaying), sfx.pling when done, sfx.click at the start
+    "HumSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+    "PlingSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+    "ClickSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+    "HumPlaying": pp.BP.get_object_reference_type(u.AudioComponent.static_class()), "Humming": pp.BOOL, "Plings": pp.INT,
 }
-FUNCTIONS = ("CountStat", "FindFixtures", "Powered", "DoorOpen", "Busy", "Bit", "DishLevel", "Wash", "Inside", "Scan", "Refuse",
+FUNCTIONS = ("SayDone", "CountStat", "FindFixtures", "Powered", "DoorOpen", "Busy", "Bit", "DishLevel", "Wash", "Inside", "Scan", "Refuse",
              "StartReason", "Key", "Commit", "ApplyLooks", "Restore", "Start", "Goal", "Finish", "Display", "TickDishwasher",
              "ThingIndex", "UseDishwasher")
 
@@ -269,6 +277,21 @@ def saving(bp, me):
     g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("LedLook"), ParameterName="Colour", Value=colour)
     join(g, g.exec, skip)
     g.run("Actor:SetActorHiddenInGame", target=g.get("Spot"), bNewHidden=g.op("Not_PreBool", A=on))
+    # #2892: DishProgramme.sounds: the hum plays while it runs with power (faded out over 0.5 s when it stops)
+    # (Humming is the state; HumPlaying the sound, None without an audio device, as in the tests' -nosound)
+    quiet = g.branch(both(g, on, g.op("Not_PreBool", A=g.get("Humming"))))
+    g.set("Humming", True)
+    spawned = g.node_of("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("HumSound"),
+                        Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Panel")), bAutoDestroy=False)
+    g.set("HumPlaying", pp.out(spawned, "ReturnValue"))
+    g.branch(valid(g, g.get("HumPlaying")))
+    g.run("AudioComponent:FadeIn", target=g.get("HumPlaying"), FadeInDuration=HUM_FADE_IN, FadeVolumeLevel=1.0)
+    stop = g.fork(quiet, 500)
+    stop.branch(both(stop, stop.op("Not_PreBool", A=on), stop.get("Humming")))
+    stop.set("Humming", False)
+    stop.branch(valid(stop, stop.get("HumPlaying")))
+    stop.run("AudioComponent:FadeOut", target=stop.get("HumPlaying"), FadeOutDuration=HUM_FADE_OUT, FadeVolumeLevel=0.0)
+    stop.set("HumPlaying", None)
 
     # Restore(): the active player's programme once the kitchen is loaded (a looping timer until then)
     g, _ = pp.function(bp, "Restore")
@@ -295,6 +318,10 @@ def saving(bp, me):
 
 def programme(bp, me):
     count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
+    # SayDone(): DishProgramme.finish's say('Disken är klar') on the badge line (#2892; a function of its own: say_hud stops
+    # its chain without a controller)
+    g, _ = pp.function(bp, "SayDone")
+    say_hud.notice(g, g.get("TextDone"))
     # Start(): only what is in the racks now is washed at the end (DishProgramme.start: ids)
     g, _ = pp.function(bp, "Start")
     g.run(me + ":Scan")
@@ -302,6 +329,8 @@ def programme(bp, me):
     g.set("Left", g.get("Seconds"))
     g.set("Phase", 1)
     g.set("Runs", g.op("Add_IntInt", A=g.get("Runs"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClickSound"),  # #2892: DishProgramme.start's sfx.click
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Panel")))
     g.run(me + ":Commit")
     g.run(me + ":ApplyLooks")
 
@@ -330,6 +359,10 @@ def programme(bp, me):
     g.set("Ids", 0)
     g.set("Said", g.get("TextDone"))
     g.run(K + "PrintString", InString=g.get("Said"), bPrintToScreen=False, bPrintToLog=True)
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("PlingSound"),  # #2892: sfx.pling(where, 0.8)
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Panel")))
+    g.set("Plings", g.op("Add_IntInt", A=g.get("Plings"), B=1))
+    g.run(me + ":SayDone")
     g.run(me + ":CountStat", Key="dishwasher", Amount=1)  # DishProgramme.finish: life.bump('dishwasher', 1) (#2876)
     g.run(me + ":Commit")
     g.run(me + ":ApplyLooks")
@@ -453,7 +486,8 @@ def linear(hex_colour):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"),
+               Path(__file__).with_name("dishwasher_audio.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -595,7 +629,7 @@ def build_level(cls, spec, signature):
         "ColourDone": linear(C["done"]), "ColourIdle": linear(C["idle"]),
         "TextPower": T["power"], "TextShut": T["shut"], "TextClean": T["clean"], "TextEmpty": T["empty"], "TextBusy": T["busy"],
         "TextDone": T["done"], "TextRunning": T["running"], "TextPaused": T["paused"], "TextLeft": T["left"], "TextTray": T["tray"],
-        "Found": -1,
+        "Found": -1, **{effect + "Sound": sound for effect, sound in dishwasher_audio.build(PROJECT).items()},
     }
     for name, value in values.items():
         actor.set_editor_property(name, value)

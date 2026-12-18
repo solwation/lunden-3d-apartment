@@ -238,6 +238,10 @@ def run():
         led = state["dw"].get_editor_property("Led")
         result["spotVisible"] = not state["dw"].get_editor_property("Spot").get_editor_property("hidden")
         check("the red spot shows on the floor", result["spotVisible"])
+        hum = dw("HumSound")
+        check("#2892: it hums while it runs (sfx.dishwasher, looping; the tests run with -nosound, so the state)",
+              dw("Humming") and hum.get_name() == "SW_LundenDishwasherHum" and hum.get_editor_property("looping")
+              and dw("PlingSound").get_name() == "SW_LundenDishwasherPling", hum=str(hum))
         yield from use(panel(), 60)
         check("E on the panel while it runs shows the time left", dw("Phase") == 1 and dw("LastRefusal").startswith(T["running"])
               and T["left"] in dw("LastRefusal"), **snapshot())
@@ -266,6 +270,7 @@ def run():
         yield from seconds(1.0)
         check("a power cut stops the clock", dw("Phase") == 1 and abs(dw("Left") - cut) < 0.05
               and state["dw"].get_editor_property("Spot").get_editor_property("hidden"), **snapshot())
+        check("#2892: and the hum", not dw("Humming"))
         power(True)
         yield from seconds(0.6)
         check("the power back, it goes on with the time left", dw("Left") < cut - 0.3, **snapshot())
@@ -283,6 +288,8 @@ def run():
         yield from seconds(1.6)
         check("at 0 only the plate inside from the start is clean, the one taken out stays dirty",
               dw("Phase") == 3 and level(PLATES[0]) == 0 and level(PLATES[1]) == 2 and dw("LastWashed") == 1, **snapshot())
+        check("#2892: done, it plings once and the hum stops", dw("Plings") == 1 and not dw("Humming"),
+              plings=dw("Plings"))
         tasks = [c for c in state["pc"].get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenTasks_C"]
         if tasks:
             result["tasks"] = {k: str(tasks[0].get_editor_property(k)) for k in ("Completed",) if k in dir(tasks[0])} or None

@@ -2596,8 +2596,12 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   `BPC_LundenDishes`'. Återställ hemmet clears both.
 - **Looks.** The LED (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the floor
   while it runs with power, both unlit `M_LundenDishwasherLight`.
-- **Deviations.** No sounds (`sfx.dishwasher`, `pling`) (the refusals and say() lines show on the badge line, #2874), no
-  coffee cups in the upper rack (no carry items here), no F to stop it, no `dishwasher` stats counter, no "Fäll ner luckan
+- **Sounds (#2892, `dishwasher_audio.py`).** `sfx.dishwasher`'s hum while it runs with power (`SW_LundenDishwasherHum`,
+  looping one 20/7 s wave of the spray arm, faded in over 1.2 s and out over 0.5 s), `sfx.click` at the start and
+  `sfx.pling(pos, 0.8)` with "Disken är klar" on the badge line when it is done, all at the panel with the storage
+  attenuation. `Humming` is the state (the tests run with `-nosound`, where no sound plays).
+- **Deviations.** The refusals and say() lines show on the badge line (#2874). No
+  coffee cups in the upper rack (no carry items here), no F to stop it (Unreal has no F reset yet), no "Fäll ner luckan
   först" text (the shut door simply covers the racks) and the wrong-rack hints only at the tray.
 
 ```text
