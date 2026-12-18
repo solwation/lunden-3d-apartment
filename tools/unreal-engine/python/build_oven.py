@@ -156,6 +156,7 @@ def variables(names):
         # web's line (tasks-contract.json chicken.retry), whether it was burnt before this tick, and how often it was renewed
         "ChickenHome": pp.VEC, "ChickenHomeRot": pp.ROT, "ChickenHomeKnown": pp.BOOL, "ChickenHomeTried": pp.BOOL,
         "ChickenItem": pp.NAME, "TextChickenRetry": pp.STRING, "ChickenWasBurnt": pp.BOOL, "ChickenRenewals": pp.INT,
+        "SausageInPan": pp.BOOL,  # #3156: a sausage lies in the frying pan (set by BP_LundenSausages, built after this)
         **{text_var(t): pp.STRING for t in TEXTS},
     }
 
@@ -401,7 +402,7 @@ def tick(bp, me, names):
           Location=g.pure("Actor:K2_GetActorLocation", target=names.hob_get(g, "Fish")))
     join(g, g.exec, fry, loud)
     # the pan holds the fish finger: no egg cracks into it, it does not go home with food in it (the hob's PanBusy)
-    g.set("PanBusy", g.get("FishInPan"), owner=hob_class, target=g.get("Hob"))
+    g.set("PanBusy", either(g, g.get("FishInPan"), g.get("SausageInPan")), owner=hob_class, target=g.get("Hob"))  # (#3156: or a sausage)
     # each kettle knows whether the bird lies on its grate (its lid stays open, the sausages are refused: BP_LundenGrill HasChicken)
     kettle, _, done = g.loop(g.get("Grills"))
     g.set("HasChicken", both(g, g.op("Greater_IntInt", A=g.get("ChickenGrill"), B=0),
@@ -730,7 +731,8 @@ def use(bp, me, names):
     g = g.fork(pack, y + 150)
     # 3b. #2874: at the pan on the hob: into its slot 0 (FishPack canFry: not with an egg in the pan); the hand lets it go there
     q = g.branch(at_pan(g))
-    free = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=names.hob_get(g, "EggState"), B=1)))
+    free = g.branch(g.op("Not_PreBool", A=either(g, g.op("EqualEqual_IntInt", A=names.hob_get(g, "EggState"), B=1),
+                                                 g.get("SausageInPan"))))  # (#3156: not on a sausage either)
     frame = g.pure("Actor:GetTransform", target=names.hob_get(g, "Pan"))
     g.ret(Place=True, PlaceLocation=g.op("TransformLocation", T=frame, Location=g.get("FishPanRel")),
           PlaceRotation=g.op("ComposeRotators", A=g.get("FishPanRelRot"),

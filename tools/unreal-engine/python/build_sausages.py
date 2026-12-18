@@ -27,7 +27,10 @@ Save (KitchenValues, the web saves the life items with their place and cooking):
 1 out, 2 on a grate, 3 in a bun, 4 eaten), .cook, .bites, .grill (1 the courtyard's, 2 the patio's), .spot; b<j>.state (0 in
 the bag, 1 out, 2 eaten), .sausage (the sausage in it + 1), .bites; .hotdogs. The hand's own save keeps the places.
 Build after build_grill.py and build_oven.py, before build_hand.py. Not ported: the sizzle, rustle and chew sounds, the pack's
-and the bag's opening and their counts shown, the pan, oven and air fryer for sausages (src/cookstores.js), the hot-dog score.
+and the bag's opening and their counts shown, the oven and air fryer for sausages (src/cookstores.js), the hot-dog score.
+#3156: a sausage in the hand, E on the frying pan (or the hob) with the pan on the hob and nothing in it, goes into the pan
+(src/eggs.js fryingPan store; "Ställ stekpannan på hällen först" / "Stekpannan är upptagen"), rides it and fries while the
+hob is on (cookRate('sausage', 'pan'), sizzling every 0.8 s); E with an empty hand on the pan takes it out. SState 5, saved.
 """
 
 import hashlib
@@ -47,6 +50,8 @@ from build_coffee import visibility_pick  # noqa: E402
 PATH = "/Game/Lunden/Kitchen/BP_LundenSausages"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_sausages"
 GRILL = "/Game/Lunden/Outdoor/BP_LundenGrill"
+HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #3156: the frying pan on the hob (build_hob.py, built before this)
+OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #3156: its tick tells the hob the pan is busy (build_oven.py SausageInPan)
 STAMP = "Lunden.SpecHash"
 LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
@@ -59,8 +64,11 @@ MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic)
 KEY = "l1007.sausages."
 LIFT_CM = 8.0  # a sausage / bun taken out of its pack appears this far over it before the hand takes it (as the egg)
 SAVE_EVERY = 5.0  # s: grilling is checkpointed this often (*guess*, as the grill's burn time)
+IN_PAN = 5  # SState (#3156): in the frying pan (src/eggs.js fryingPan store: it takes a sausage too, #1640)
+SIZZLE_EVERY = 0.8  # s: src/eggs.js update, sfx.sizzle at the pan every 0.8 s while what lies in it fries
+PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
-             "SausageOf", "BunOf", "FirstIn", "Ride", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
+             "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
              "TickSausages")
 TEXTS = ("packEmpty", "bagEmpty", "cook", "full", "chicken", "oneSausage")
 
@@ -69,6 +77,20 @@ def grill_class():
     cls = u.load_class(None, pp.class_path(GRILL))
     if not cls:
         raise RuntimeError("Build BP_LundenGrill (build_grill.py) before the sausages")
+    return cls
+
+
+def hob_class():
+    cls = u.load_class(None, pp.class_path(HOB))
+    if not cls:
+        raise RuntimeError("Build BP_LundenHob (build_hob.py) before the sausages")
+    return cls
+
+
+def oven_class():
+    cls = u.load_class(None, pp.class_path(OVEN))
+    if not cls:
+        raise RuntimeError("Build BP_LundenOven (build_oven.py) before the sausages")
     return cls
 
 
@@ -88,6 +110,10 @@ def variables(grill):
         "SausageBites": pp.INT, "BunBitesMax": pp.INT, "Texts": pp.array(pp.STRING),
         "Food1": pp.INT, "Food2": pp.INT, "Busy": pp.BOOL, "Hotdogs": pp.INT, "LastRefusal": pp.STRING,
         "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSave": pp.REAL, "Cooking": pp.BOOL,
+        # #3156: the hob (its pan) and the oven, a sausage lying / frying in the pan, the sizzle's clock and count
+        "Hob": pp.BP.get_object_reference_type(hob_class()), "Oven": pp.BP.get_object_reference_type(oven_class()),
+        "AnyInPan": pp.BOOL, "Frying": pp.BOOL, "PanSizzleT": pp.REAL, "PanSizzles": pp.INT,
+        "TextPanOff": pp.STRING, "TextPanBusy": pp.STRING,
     }
 
 
@@ -166,6 +192,12 @@ def helpers(bp, me, grill):
     kettle = g.cast(found, ["CastToActor"], u.Actor.static_class(), grill)
     g.run(AL + "Array_Add", TargetArray=g.get("Grills"), NewItem=kettle)
     g.exec = done
+    # #3156: the hob (the frying pan) and the oven
+    for var, path, cls in (("Hob", HOB, hob_class()), ("Oven", OVEN, oven_class())):
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(path))
+        none = g.branch(valid(g, found))
+        g.set(var, g.cast(found, ["CastToActor"], u.Actor.static_class(), cls))
+        join(g, g.exec, none)
     g.branch(ieq(g, g.pure(AL + "Array_Length", TargetArray=g.get("SMids")), 0))
     for parts, mids in (("SParts", "SMids"), ("BunLinks", "LinkMids")):
         part, _, done = g.loop(g.get(parts))
@@ -267,6 +299,14 @@ def helpers(bp, me, grill):
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=p["Location"], bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=p["Rotation"], bSweep=False, bTeleport=True)
 
+    # #3156: InPan() -> Index: the sausage lying in the frying pan, or -1
+    g, _ = pp.function(bp, "InPan", [], [("Index", pp.INT)])
+    state, i, done = g.loop(g.get("SState"))
+    g.branch(ieq(g, state, IN_PAN))
+    g.ret(Index=i)
+    g.exec = done
+    g.ret(Index=-1)
+
 
 FIELDS_S = (("SState", "state", pp.INT), ("SCook", "cook", pp.REAL), ("SBites", "bites", pp.INT), ("SGrill", "grill", pp.INT),
             ("SSpot", "spot", pp.INT))
@@ -352,6 +392,16 @@ def use(bp, me, grill):
         refuse(g.fork(left, y + 150), empty)
         y += 400
         g = g.fork(a, y)
+    # 1b. #3156: an empty hand on the pan with a sausage in it takes the sausage (src/life.js take; as the hob's egg)
+    hp = hob_class().get_path_name()
+    no_hob = g.branch(valid(g, g.get("Hob")))
+    k = pp.out(g.node_of(me + ":InPan"), "Index")
+    a = g.branch(both(g, g.op("Not_PreBool", A=has), same(g, hit, g.get("PanBox", hp, g.get("Hob"))),
+                      g.op("GreaterEqual_IntInt", A=k, B=0)))
+    g.ret(Used=False, GrabOverride=g.item(g.get("SBoxes"), k))
+    g = g.fork(no_hob, y)
+    join(g, g.exec, a)
+    y += 300
     # 2. a sausage in the hand
     s = g.node_of(me + ":SausageOf", Thing=held)
     i = pp.out(s, "Index")
@@ -379,6 +429,26 @@ def use(bp, me, grill):
     refuse(g.fork(free_of_bird, y + 300), "chicken")
     y += 500
     g = g.fork(on, y)
+    # 2c. #3156: on the frying pan or the hob: into the pan (src/eggs.js fryingPan store: the pan on the hob, nothing in it;
+    #     the egg, the fish finger or another sausage makes it busy: the hob's PanBusy, which the oven keeps)
+    hp = hob_class().get_path_name()
+    hob = g.get("Hob")
+    no_hob = g.branch(valid(g, hob))
+    at_pan = g.branch(either(g, same(g, hit, g.get("PanBox", hp, hob)), same(g, hit, g.get("HobBox", hp, hob))))
+    on_hob = g.branch(g.pure(hp + ":PanOnHob", target=hob, result="Yes"))
+    free = g.branch(g.op("Not_PreBool", A=either(g, ieq(g, g.get("EggState", hp, hob), 1), g.get("PanBusy", hp, hob),
+                                                 g.op("GreaterEqual_IntInt", A=g.pure(me + ":InPan", result="Index"), B=0))))
+    put(g, "SState", i, IN_PAN)
+    g.run(me + ":SaveSausages")
+    g.ret(Used=False, Place=True, PlaceLocation=g.pure(hp + ":AnchorWorld", target=hob, result="Location"),
+          PlaceRotation=g.pure("Actor:K2_GetActorRotation", target=g.get("Pan", hp, hob)))
+    for pin, name, dy in ((on_hob, "TextPanOff", 150), (free, "TextPanBusy", 300)):
+        r = g.fork(pin, y + dy)
+        r.run(me + ":Refuse", Text=r.get(name))
+        r.ret(Used=True)
+    g = g.fork(no_hob, y + 450)
+    join(g, g.exec, at_pan)
+    y += 600
     # 2b. on a bun put down: into its split (src/cooking.js addTopping: cooked first, one sausage per bun); it leaves the hand
     j = pp.out(g.node_of(me + ":BunAt", Hit=hit), "Bun")
     c = g.branch(g.op("GreaterEqual_IntInt", A=j, B=0))
@@ -446,11 +516,13 @@ def tick(bp, me, grill):
     g.set("Food1", 0)
     g.set("Food2", 0)
     g.set("Cooking", False)
+    g.set("AnyInPan", False)
+    g.set("Frying", False)
     top = g.op("Add_DoubleDouble", A=g.get("BurnAt"), B=g.get("Seconds"))
     root, i, done = g.loop(g.get("Sausages"))
     held = g.pure(me + ":Held", result="Yes", Thing=root)
     # taken off its grate into the hand (src/life.js take): out
-    taken = g.branch(both(g, ieq(g, g.item(g.get("SState"), i), 2), held))
+    taken = g.branch(both(g, either(g, ieq(g, g.item(g.get("SState"), i), 2), ieq(g, g.item(g.get("SState"), i), IN_PAN)), held))
     put(g, "SState", i, 1)
     g.run(me + ":SaveSausages")
     join(g, g.exec, taken)
@@ -469,9 +541,25 @@ def tick(bp, me, grill):
                                                    B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("Rate")))))
     g.set("Cooking", True)
     join(g, g.exec, lying, found, lit)
+    # #3156: in the frying pan: it lies at the pan's anchor (riding the pan) and fries while the pan stands on the lit hob,
+    # at cookRate('sausage', 'pan') = the grill's rate (src/eggs.js update)
+    hp = hob_class().get_path_name()
+    hob = g.get("Hob")
+    in_pan = g.branch(both(g, ieq(g, g.item(g.get("SState"), i), IN_PAN), valid(g, hob)))
+    g.set("AnyInPan", True)
+    pan = g.get("Pan", hp, hob)
+    g.run(me + ":Ride", Thing=root, Parent=pan, Rotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=0),
+          Location=g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=pan),
+                        Location=g.pure(hp + ":AnchorWorld", target=hob, result="Location")))
+    fry = g.branch(both(g, g.get("HobOn", hp, hob), g.pure(hp + ":PanOnHob", target=hob, result="Yes")))
+    put(g, "SCook", i, g.op("FMin", A=top, B=g.op("Add_DoubleDouble", A=g.item(g.get("SCook"), i),
+                                                   B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("Rate")))))
+    g.set("Cooking", True)
+    g.set("Frying", True)
+    join(g, g.exec, in_pan, fry)
     # what shows: out or on a grate (the hand shows every part of a thing it shows; the TargetPoint root and the box never)
     state = g.item(g.get("SState"), i)
-    shown = either(g, ieq(g, state, 1), ieq(g, state, 2))
+    shown = either(g, ieq(g, state, 1), ieq(g, state, 2), ieq(g, state, IN_PAN))
     g.run("Actor:SetActorHiddenInGame", target=root, bNewHidden=True)
     box = g.item(g.get("SBoxes"), i)
     g.run("Actor:SetActorHiddenInGame", target=box, bNewHidden=True)
@@ -486,6 +574,20 @@ def tick(bp, me, grill):
         "Conv_IntToDouble", InInt=g.item(g.get("SBites"), i)), B=g.op("Conv_IntToDouble", InInt=g.get("SausageBites")))))
     g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=left, Y=1, Z=1))
     g.exec = done
+    # #3156: the oven keeps the hob's PanBusy (a sausage in the pan: no egg, no fish finger, the pan not home with food);
+    # sfx.sizzle at the pan every SIZZLE_EVERY s while it fries (src/eggs.js update)
+    op = oven_class().get_path_name()
+    no_oven = g.branch(valid(g, g.get("Oven")))
+    g.set("SausageInPan", g.get("AnyInPan"), op, g.get("Oven"))
+    join(g, g.exec, no_oven)
+    quiet = g.branch(g.get("Frying"))
+    g.set("PanSizzleT", g.op("Subtract_DoubleDouble", A=g.get("PanSizzleT"), B=delta))
+    later = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("PanSizzleT"), B=0))
+    g.set("PanSizzleT", SIZZLE_EVERY)
+    g.set("PanSizzles", g.op("Add_IntInt", A=g.get("PanSizzles"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound", hp, g.get("Hob")),
+          Location=g.pure(hp + ":AnchorWorld", target=g.get("Hob"), result="Location"))
+    join(g, g.exec, quiet, later)
     # each kettle knows its sausages (its lid stays open over them; the chicken is refused: BP_LundenGrill Food)
     kettle, _, done = g.loop(g.get("Grills"))
     g.set("Food", g.op("SelectInt", A=g.get("Food1"), B=g.get("Food2"), bPickA=g.get("Saved", gp, kettle)), gp, kettle)
@@ -654,6 +756,7 @@ def build_level(cls, spec):
         "Burnt": u.LinearColor(*spec["colours"]["burnt"], 1.0),
         "SausageBites": int(spec["bites"]["sausage"]), "BunBitesMax": int(spec["bites"]["bun"]),
         "Texts": [spec["texts"][t] for t in TEXTS],
+        "TextPanOff": PAN_TEXTS["panOff"], "TextPanBusy": PAN_TEXTS["panBusy"],  # #3156
     }
     for name, value in values.items():
         control.set_editor_property(name, value)

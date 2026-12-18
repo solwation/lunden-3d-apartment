@@ -1558,8 +1558,17 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   `BPC_LundenDishes.Soil` (`src/dishes.js` #383). An empty hand aimed within 7 cm of the egg takes the egg, not the
   plate. Its plate is remembered (`EggFromPlate`), and each bite leaves the plate dirty with its crumbs (`src/cooking.js`
   `eat`, #380). Deviation: a plate with an egg on it cannot be lifted with the egg; take the egg first.
-- **Not ported** (#3156): the sausage and the caught fish in the pan (neither is cooking food in Unreal yet) and F
-  (Unreal has no F reset yet). The fried egg goes on the bread since #3156 ([the sandwich](#the-sandwich-2916)). The fish finger and the chicken at the
+- **The sausage in the pan (#3156).** `BP_LundenSausages.UseSausages` (asked before the oven and the hob): a sausage in
+  the hand, E on the frying pan or the hob lays it at the pan's anchor (src/eggs.js `fryingPan` store, which takes a
+  sausage too): "Ställ stekpannan på hällen först" while the pan is not on the hob, "Stekpannan är upptagen" with the egg,
+  the fish finger or another sausage in it. In the pan (`SState` 5, saved) it rides the pan and fries while the pan stands
+  on the lit hob at `cookRate('sausage', 'pan')` (the grill's rate), with the hob's sizzle every 0.8 s (`PanSizzles`).
+  E with an empty hand on the pan takes it out. While it lies there the oven keeps the hob's `PanBusy` (`SausageInPan`, set
+  by the sausages each tick): no egg is cracked, no fish finger goes in, the pan does not go home with food in it.
+  Deviation: the sausage lies along the pan's own axis (the web's anchor has no turn either) and the web's
+  `sausageGrilled` event has no listener in Unreal.
+- **Not ported** (#3156): the caught fish in the pan (it is not cooking food in Unreal yet) and F (Unreal has no F reset
+  yet). The fried egg goes on the bread since #3156 ([the sandwich](#the-sandwich-2916)). The fish finger and the chicken at the
   pan are under the oven (#2874).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
   sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on

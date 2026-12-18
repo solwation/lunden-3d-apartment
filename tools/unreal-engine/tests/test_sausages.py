@@ -13,7 +13,10 @@ every other step is an E press with the view on its target.
 4. The grilled sausage, E on the bun: into the bun's split, out of the hand; E takes the hot dog, four bites eat it up.
 5. A second sausage: raw, a bite is refused ("Grilla korven först"); E lays it on the courtyard grill; the chicken's kettle
    refuses sausages ("Kycklingen tar upp grillen") and the courtyard grill knows its sausage (Food).
-6. A restart keeps the sausage on the courtyard grate, the eaten ones eaten and the pack's count.
+5b. #3156: the pack set down on the kitchen counter, a third sausage: E on the hob with the pan in its drawer is refused
+   ("Ställ stekpannan på hällen först"); the pan stood on the lit hob (by script), E lays it in the pan, where it fries and
+   sizzles and the pan is busy; E with an empty hand takes it out, E lays it back.
+6. A restart keeps the sausage on the courtyard grate and the one in the pan, the eaten ones eaten and the pack's count.
 """
 
 import json
@@ -254,18 +257,71 @@ def run():
         check("the courtyard grill takes it", held() is None and list(sv("SState"))[1] == 2 and list(sv("SGrill"))[1] == 1
               and gp("courtyard", "Food") == 1, hit=result["lastAim"], state=list(sv("SState")))
         check("a kettle with the chicken on it refused it first: 'Kycklingen tar upp grillen'", chicken, **result["chickenRefusal"])
+        # 5b. #3156: a sausage in the frying pan on the hob (src/eggs.js fryingPan store, update)
+        hob = u.GameplayStatics.get_all_actors_with_tag(state["game"], "lunden:hob")[0]
+
+        def hv(name):
+            return hob.get_editor_property(name)
+
+        def kitchen(target, back=85):
+            pawn, pc = state["pawn"], state["pc"]
+            height = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(target.x - back, target.y, 1.4 + height + 2), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from seconds(0.35)
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
+            yield from seconds(0.25)
+            yield from press()
+            hit = state["hand"].get_editor_property("HitActor")
+            result["lastAim"] = {"target": [target.x, target.y, target.z], "handHit": hit.get_actor_label() if hit else None}
+
+        pack.set_actor_location(u.Vector(525, 200, 94), False, True)
+        yield from seconds(0.2)
+        yield from kitchen(sv("PackBox").get_actor_location())
+        check("a third sausage out of the pack in the kitchen (#3156)", held() == sausages[2] and list(sv("SState"))[2] == 1,
+              hit=result["lastAim"], held=str(held()))
+        state["s"].set_editor_property("LastRefusal", "")
+        yield from kitchen(hv("HobBox").get_actor_location())
+        check("the pan still in its drawer: 'Ställ stekpannan på hällen först' (#3156)", held() == sausages[2]
+              and refused("Ställ stekpannan på hällen först"), refusal=sv("LastRefusal"), hit=result["lastAim"])
+        pan = hv("Pan")
+        pan.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
+        pan.set_actor_location_and_rotation(hv("PanOnHobLocation"), hv("PanOnHobRotation"), False, True)
+        hob.set_editor_property("HobOn", True)
+        yield from seconds(0.5)
+        check("the pan stands on the lit hob (set by script)", hob.call_method("PanOnHob") and hv("HobOn"))
+        sizzles = sv("PanSizzles")
+        yield from kitchen(hv("PanBox").get_actor_location())
+        anchor = hob.call_method("AnchorWorld")
+        check("E on the pan lays the sausage in it (#3156)", held() is None and list(sv("SState"))[2] == 5
+              and (sausages[2].get_actor_location() - anchor).length() < 1.5, hit=result["lastAim"], state=list(sv("SState")),
+              off=(sausages[2].get_actor_location() - anchor).length(), refusal=sv("LastRefusal"), held=str(held()))
+        start = list(sv("SCook"))[2]
+        yield from seconds(1.5)
+        cook = list(sv("SCook"))[2] - start
+        check("it fries on the lit hob and sizzles, the pan busy (#3156)", 1.0 < cook < 2.5 * SPEC["rate"] and sv("PanSizzles") > sizzles
+              and hv("PanBusy"), cook=cook, sizzles=sv("PanSizzles"), busy=hv("PanBusy"))
+        yield from kitchen(hv("PanBox").get_actor_location())
+        yield from seconds(0.3)
+        check("E with an empty hand takes it out of the pan (#3156)", held() == sausages[2] and list(sv("SState"))[2] == 1
+              and not hv("PanBusy"), hit=result["lastAim"], state=list(sv("SState")), busy=hv("PanBusy"))
+        yield from kitchen(hv("PanBox").get_actor_location())
+        check("and E lays it back (#3156)", held() is None and list(sv("SState"))[2] == 5, hit=result["lastAim"])
+        hob.set_editor_property("HobOn", False)
+        yield from seconds(0.3)
         # 6. a restart keeps it all
         yield from stop()
         save = u.GameplayStatics.load_game_from_slot(save_isolation.SLOT, 0)
         values = save.get_editor_property("KitchenValues")
         check("the sausages were written to the profile", values.get("l1007.sausages.s1.state") == 2 and values.get("l1007.sausages.s1.grill") == 1
-              and values.get("l1007.sausages.s0.state") == 4 and values.get("l1007.sausages.hotdogs") == 1,
+              and values.get("l1007.sausages.s0.state") == 4 and values.get("l1007.sausages.hotdogs") == 1
+              and values.get("l1007.sausages.s2.state") == 5,
               s0=values.get("l1007.sausages.s0.state"), s1=values.get("l1007.sausages.s1.state"))
         yield from play()
         yield from seconds(1.0)
         sausages = list(sv("Sausages"))
         spot = u.MathLibrary.transform_location(state["courtyard"].get_actor_transform(), u.Vector(*SPEC["grills"]["courtyard"][0]))
-        check("after a restart the sausage lies on the courtyard grate again", list(sv("SState"))[:2] == [4, 2]
+        check("after a restart the sausage lies on the courtyard grate again", list(sv("SState"))[:3] == [4, 2, 5]
               and (sausages[1].get_actor_location() - spot).length() < 1.0 and not sv("SParts")[1].get_editor_property("hidden")
               and sv("SParts")[0].get_editor_property("hidden") and list(sv("BunState"))[0] == 2,
               state=list(sv("SState")), off=(sausages[1].get_actor_location() - spot).length())
