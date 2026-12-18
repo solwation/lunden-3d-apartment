@@ -36,6 +36,7 @@ import player_parts as pp
 import pad_input
 import river_fishing_drop as drop
 import river_fishing_quest as quest  # #2699
+import grill_food_effects  # #2873: the sizzle while it cooks
 from river_fishing_input import ACTOR, HAND, ME, add, controller, game_time, location, pawn, typed_component
 
 ARRAY = "KismetArrayLibrary:"
@@ -69,6 +70,7 @@ VARIABLES = {
     "PanRate": pp.REAL, "BiteCount": pp.INT, "KeepFresh": pp.BOOL, "KeptTaken": pp.array(pp.REAL), "KeptWasHeld": pp.array(pp.BOOL), "KeepReleased": pp.BOOL, "KeptAt": pp.REAL, "TintParam": pp.NAME, "RoughParam": pp.NAME, "MetalParam": pp.NAME,
     "RoughRaw": pp.REAL, "RoughCooked": pp.REAL, "MetalRaw": pp.REAL, "MetalCooked": pp.REAL, "KeepIndex": pp.INT, "KeepOldest": pp.INT,
     "KeptGrill": pp.array(pp.INT), "Grills": pp.array(ACTOR), "GrillRate": pp.REAL,  # #2873
+    "KeepSizzleT": pp.REAL, "KeepSizzles": pp.INT,  # #2873: the sizzle's clock and how many played (CaughtFish.cookTick)
 }
 EDITABLE = ("Kept", "KeptBoxes", "Lums", "Golden", "Char", "Skin", "CookDone", "CookBurn", "PanRate", "GrillRate", "BiteCount", "TintParam",
             "RoughParam", "MetalParam", "RoughRaw", "RoughCooked", "MetalRaw", "MetalCooked")
@@ -411,6 +413,7 @@ def tick_keep(bp):
     g = g.fork(listed, g.y + 200)
     ready = g.node_of(ME + "PanReady")
     dt = g.pure("GameplayStatics:GetWorldDeltaSeconds")
+    g.set("KeepSizzleT", g.op("Subtract_DoubleDouble", A=g.get("KeepSizzleT"), B=dt))  # (one clock for all catches)
     n, done = g.count(0, g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept")), B=1))
     actor, box = item(g, "Kept", n), item(g, "KeptBoxes", n)
     held = g.pure(ME + "InHand", result="Yes", Index=n)
@@ -465,6 +468,21 @@ def tick_keep(bp):
                                                        B=c.op("Multiply_DoubleDouble", A=dt, B=c.get(rate))))
         put(c, "KeptCook", n, cook)
         c.run(ME + "Paint", Index=n)
+        # #2873: cooked past a second it sizzles at itself every 0.7 + 0.4 random s, in the pan or on a grill
+        # (src/fishing.js CaughtFish.cookTick: cook > 1, not in the oven); the hob's sizzle
+        low, span = grill_food_effects.FISH_SIZZLE
+        quiet = c.branch(c.op("BooleanAND", A=c.op("Greater_DoubleDouble", A=item(c, "KeptCook", n), B=grill_food_effects.FISH_SIZZLE_AFTER),
+                              B=c.op("BooleanAND", A=c.op("LessEqual_DoubleDouble", A=c.get("KeepSizzleT"), B=0),
+                                     B=c.pure("KismetSystemLibrary:IsValid", Object=c.get("Hob")))))  # (the cast below holds)
+        c.set("KeepSizzleT", c.op("Add_DoubleDouble", A=low, B=c.op("Multiply_DoubleDouble", A=c.op("RandomFloat"), B=span)))
+        c.set("KeepSizzles", c.op("Add_IntInt", A=c.get("KeepSizzles"), B=1))
+        c.run("GameplayStatics:PlaySoundAtLocation", Sound=c.get("SizzleSound", HOB, c.cast(c.get("Hob"), ["CastToActor"], u.Actor.static_class(), hob_cls())),
+              Location=location(c, item(c, "Kept", n)))
+        join = c.at(c.g.add_branch_node())
+        pp.feed(join, "Condition", True)
+        pp.link(c.exec, pp.inp(join, "execute"))
+        pp.link(quiet, pp.inp(join, "execute"))
+        c.exec = pp.out(join, "then")
         now = game_time(c)
         c.branch(c.op("GreaterEqual_DoubleDouble", A=now, B=c.get("NextKeepSave")))
         c.set("NextKeepSave", c.op("Add_DoubleDouble", A=now, B=1))

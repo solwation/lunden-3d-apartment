@@ -38,6 +38,8 @@ import say_hud  # noqa: E402  #2874: refusals on the badge line
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from hand_inventory import placement_key  # noqa: E402  #3157: the chicken's saved place in the hand's save
+import grill_food_effects  # noqa: E402  #2873: the chicken's smoke and sizzle on a burning grill
+from coffee_steam import place as effect_place  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenOven"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"
@@ -68,6 +70,11 @@ TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", 
 LOCAL_TEXTS = {"grillFish": "Ta av fisken först – kycklingen behöver hela grillen"}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")  # #2888: the hidden chicken task's discovery
 SIZZLE_EVERY = 0.9  # s: src/fishfingers.js fry, a sizzle every 0.7–1.1 s (random on the web) once it has fried a second
+# #2873: the chicken's smoke and sizzle on a burning grill (src/chicken.js update; grill_food_effects.py)
+SMOKE_LIFT = 12.0  # cm: the smoke starts this far over the bird's origin (src/chicken.js: where() + 0.12 m)
+# an actor shown (build_curtains.py IsLampVisible: an Actor graph's own bHidden getter always means self; built before this)
+VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
+AT_HOME = 3.0  # cm: the bird let go this close to its home spot in the fridge is back there (its smoke stops)
 FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
 
@@ -127,6 +134,8 @@ class Names:
         self.hob = u.load_class(None, pp.class_path(HOB))
         self.door = u.load_class(None, DOOR)
         self.grill = u.load_class(None, pp.class_path(GRILL))
+        if not pp.ASSETS.does_asset_exist(VISIBILITY):
+            raise RuntimeError("Build the curtains' visibility library before the oven (build_curtains.py)")
         if not self.hob or not self.door or not self.grill:
             raise RuntimeError("Build BP_LundenHob (build_hob.py), BP_LundenGrill (build_grill.py) and the interaction doors before the oven")
 
@@ -159,6 +168,9 @@ def variables(names):
         "ChickenHome": pp.VEC, "ChickenHomeRot": pp.ROT, "ChickenHomeKnown": pp.BOOL, "ChickenHomeTried": pp.BOOL,
         "ChickenItem": pp.NAME, "TextChickenRetry": pp.STRING, "ChickenWasBurnt": pp.BOOL, "ChickenRenewals": pp.INT,
         "SausageInPan": pp.BOOL,  # #3156: a sausage lies in the frying pan (set by BP_LundenSausages, built after this)
+        # #2873: the chicken's smoke (its mesh, the clock, CHICKEN.smokeSeconds) and sizzle (the clock, how many played)
+        "ChickenSmoke": pp.BP.get_object_reference_type(u.StaticMeshComponent), "SmokeT": pp.REAL, "SmokeSeconds": pp.REAL,
+        "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
         **{text_var(t): pp.STRING for t in TEXTS},
     }
 
@@ -372,6 +384,7 @@ def tick(bp, me, names):
     join(g, g.exec, roast)
     # #2873: the chicken on a burning kettle's grate cooks at its grill rate (src/chicken.js update: inGrill && grill.on);
     # it lies there (riding a moved patio kettle) and its box answers, as on the tray
+    g.set("Grilling", False)
     on_grill = g.branch(g.op("Greater_IntInt", A=g.get("ChickenGrill"), B=0))
     kettle = g.pure(me + ":GrillOf", result="Grill", Index=g.get("ChickenGrill"))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=kettle))
@@ -383,11 +396,46 @@ def tick(bp, me, names):
     g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
                               B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("GrillRate")))))
     g.run(me + ":CheckpointOven")
+    g.set("Grilling", True)
+    # #2873: cooked on the burning grate it smokes (the clock held at CHICKEN.smokeSeconds) and sizzles at the bird every
+    # 0.6 + 0.3 random s (src/chicken.js update: done && grilling)
+    cooked = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds")))
+    g.set("SmokeT", g.get("SmokeSeconds"))
+    g.set("ChickenSizzleT", g.op("Subtract_DoubleDouble", A=g.get("ChickenSizzleT"), B=delta))
+    loud = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("ChickenSizzleT"), B=0))
+    low, span = grill_food_effects.CHICKEN_SIZZLE
+    g.set("ChickenSizzleT", g.op("Add_DoubleDouble", A=low, B=g.op("Multiply_DoubleDouble", A=g.op("RandomFloat"), B=span)))
+    g.set("ChickenSizzles", g.op("Add_IntInt", A=g.get("ChickenSizzles"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=names.hob_get(g, "SizzleSound"),
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Chicken")))
+    join(g, g.exec, cooked, loud)
     # #3157: the task's placed bird burns on the grate (src/chicken.js chickenBurnt; src/tasks.js failChickenCycle)
     burnt = g.branch(both(g, g.get("ChickenGrillPlaced"), g.op("Not_PreBool", A=g.get("ChickenWasBurnt")),
                           g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("BurnSeconds"))))
     g.run(me + ":ChickenBurnt")
     join(g, g.exec, on_grill, lit, burnt)
+    # #2873: away from a heat (neither grilling nor roasting) the smoke's clock runs down; the bird let go back at its home
+    # spot in the fridge stops it at once (src/chicken.js update)
+    bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Chicken"))
+    away = g.branch(g.op("Not_PreBool", A=either(g, g.get("Grilling"), both(g, g.get("IsCooking"), g.get("ChickenOnTray")))))
+    g.set("SmokeT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("SmokeT"), B=delta)))
+    join(g, g.exec, away)
+    home = g.branch(both(g, g.get("ChickenHomeKnown"), g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=g.get("Chicken"))),
+                         g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=bird, V2=g.get("ChickenHome")), B=AT_HOME)))
+    g.set("SmokeT", 0)
+    join(g, g.exec, home)
+    # drawn while the clock runs and the bird shows: the mesh at the bird, its fade min(1, clock / 4) as custom data 0
+    smoke = g.get("ChickenSmoke")
+    has = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=smoke))
+    fade = grill_food_effects.spec()["smoke"]["fade"]
+    g.run("SceneComponent:K2_SetWorldLocation", target=smoke, NewLocation=g.op("Add_VectorVector", A=bird, B=f"0,0,{SMOKE_LIFT}"),
+          bSweep=False, bTeleport=True)
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=smoke, DataIndex=0,
+          Value=g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=g.get("SmokeT"), B=fade)))
+    g.run("SceneComponent:SetVisibility", target=smoke, bPropagateToChildren=False,
+          bNewVisibility=both(g, g.op("Greater_DoubleDouble", A=g.get("SmokeT"), B=0),
+                              g.pure(pp.class_path(VISIBILITY) + ":IsLampVisible", result="Visible", Lamp=g.get("Chicken"))))
+    join(g, g.exec, has)
     # #2874: in the pan on the lit hob it fries at the pan's rate and sizzles (src/fishfingers.js fry)
     hob_class = names.hob.get_path_name()
     fry = g.branch(both(g, g.get("FishInPan"), names.hob_get(g, "HobOn"),
@@ -543,6 +591,7 @@ def fresh(g, me):
     g.set("ChickenOnTray", False)
     g.set("ChickenGrill", 0)
     g.set("ChickenGrillPlaced", False)
+    g.set("SmokeT", 0)  # (#2873: loadState stops the smoke)
     g.set("ChickenRenewals", g.op("Add_IntInt", A=g.get("ChickenRenewals"), B=1))
     g.run(me + ":SaveOven")
 
@@ -830,7 +879,7 @@ def save_functions(bp, me):
 def build_blueprint():
     names = Names()
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
-               Path(__file__).with_name("say_hud.py"))
+               Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__))  # (#2873: smoke and sizzle)
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -947,9 +996,12 @@ def build_level(cls, spec, signature):
     lamp.set_actor_scale3d(u.Vector(*[(2 * h + 0.2) / 100 for h in lamp_row["halfCm"]]))  # just over the dark lamp housing
     lamp.set_actor_hidden_in_game(True)
     attach(lamp, oven)
+    # #2873: the chicken's smoke (grill_food_effects.py), unattached: the tick moves it to the bird
+    smoke = effect_place(actors, grill_food_effects.build_assets(), "Chicken smoke", u.Vector(*spec["home"]), None, lambda *_: None)
     c, f = spec["chicken"], spec["fish"]
     values = {
-        "CavityBox": cavity_box, "Lamp": lamp,
+        "CavityBox": cavity_box, "Lamp": lamp, "ChickenSmoke": smoke,
+        "SmokeSeconds": grill_food_effects.spec()["smoke"]["seconds"],
         "DoorTag": u.Name("interact:" + spec["door"]), "TrayTag": u.Name("carry:" + spec["tray"]),
         "ChickenTag": u.Name("carry:" + c["id"]), "ChickenItem": u.Name(c["id"]), "TrayHome": u.Vector(*spec["home"]),
         "ChickenRel": u.Vector(*c["onTray"]["location"]), "ChickenRelRot": rotator(c["onTray"]["axes"]),

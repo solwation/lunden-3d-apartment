@@ -26,7 +26,8 @@ Generated/Kitchen/Level_l1007_sausages and gives it one BP_LundenSausages actor:
 Save (KitchenValues, the web saves the life items with their place and cooking): l1007.sausages.s<i>.state (0 in the pack,
 1 out, 2 on a grate, 3 in a bun, 4 eaten), .cook, .bites, .grill (1 the courtyard's, 2 the patio's), .spot; b<j>.state (0 in
 the bag, 1 out, 2 eaten), .sausage (the sausage in it + 1), .bites; .hotdogs. The hand's own save keeps the places.
-Build after build_grill.py and build_oven.py, before build_hand.py. Not ported: the sizzle, rustle and chew sounds, the pack's
+Build after build_grill.py and build_oven.py, before build_hand.py. #2873: a sausage grilling on a burning kettle sizzles at its
+grate every 0.9 s (grill_food_effects.py). Not ported: the rustle and chew sounds, the pack's
 and the bag's opening and their counts shown, the oven and air fryer for sausages (src/cookstores.js), the hot-dog score.
 #3156: a sausage in the hand, E on the frying pan (or the hob) with the pan on the hob and nothing in it, goes into the pan
 (src/eggs.js fryingPan store; "Ställ stekpannan på hällen först" / "Stekpannan är upptagen"), rides it and fries while the
@@ -44,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402
 import tracked_assets  # noqa: E402
+import grill_food_effects  # noqa: E402  #2873: the sizzle on a burning grill
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
@@ -114,6 +116,8 @@ def variables(grill):
         "Hob": pp.BP.get_object_reference_type(hob_class()), "Oven": pp.BP.get_object_reference_type(oven_class()),
         "AnyInPan": pp.BOOL, "Frying": pp.BOOL, "PanSizzleT": pp.REAL, "PanSizzles": pp.INT,
         "TextPanOff": pp.STRING, "TextPanBusy": pp.STRING,
+        # #2873: a sausage grills on a burning kettle (the last one seen), the grill sizzle's clock and count
+        "SizzleGrill": typed, "GrillSizzling": pp.BOOL, "GrillSizzleT": pp.REAL, "GrillSizzles": pp.INT,
     }
 
 
@@ -518,6 +522,7 @@ def tick(bp, me, grill):
     g.set("Cooking", False)
     g.set("AnyInPan", False)
     g.set("Frying", False)
+    g.set("GrillSizzling", False)
     top = g.op("Add_DoubleDouble", A=g.get("BurnAt"), B=g.get("Seconds"))
     root, i, done = g.loop(g.get("Sausages"))
     held = g.pure(me + ":Held", result="Yes", Thing=root)
@@ -540,6 +545,8 @@ def tick(bp, me, grill):
     put(g, "SCook", i, g.op("FMin", A=top, B=g.op("Add_DoubleDouble", A=g.item(g.get("SCook"), i),
                                                    B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("Rate")))))
     g.set("Cooking", True)
+    g.set("GrillSizzling", True)
+    g.set("SizzleGrill", kettle)
     join(g, g.exec, lying, found, lit)
     # #3156: in the frying pan: it lies at the pan's anchor (riding the pan) and fries while the pan stands on the lit hob,
     # at cookRate('sausage', 'pan') = the grill's rate (src/eggs.js update)
@@ -588,6 +595,16 @@ def tick(bp, me, grill):
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound", hp, g.get("Hob")),
           Location=g.pure(hp + ":AnchorWorld", target=g.get("Hob"), result="Location"))
     join(g, g.exec, quiet, later)
+    # #2873: while a sausage grills, sfx.sizzle at that kettle's grate every 0.9 s (src/sausages.js update)
+    still = g.branch(both(g, g.get("GrillSizzling"), valid(g, g.get("Hob")), valid(g, g.get("SizzleGrill"))))
+    g.set("GrillSizzleT", g.op("Subtract_DoubleDouble", A=g.get("GrillSizzleT"), B=delta))
+    wait = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("GrillSizzleT"), B=0))
+    g.set("GrillSizzleT", grill_food_effects.SAUSAGE_SIZZLE)
+    g.set("GrillSizzles", g.op("Add_IntInt", A=g.get("GrillSizzles"), B=1))
+    sizzling = g.get("SizzleGrill")
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound", hp, g.get("Hob")),
+          Location=g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=sizzling), Location=g.get("Grate", gp, sizzling)))
+    join(g, g.exec, still, wait)
     # each kettle knows its sausages (its lid stays open over them; the chicken is refused: BP_LundenGrill Food)
     kettle, _, done = g.loop(g.get("Grills"))
     g.set("Food", g.op("SelectInt", A=g.get("Food1"), B=g.get("Food2"), bPickA=g.get("Saved", gp, kettle)), gp, kettle)
@@ -630,7 +647,8 @@ def colour(g, cook):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("build_grill.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("build_grill.py"),
+               Path(grill_food_effects.__file__))  # (#2873: the sizzle)
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None

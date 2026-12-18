@@ -9,7 +9,8 @@ every other step is an E press with the view on its target.
 1. The bun bag put down outside the pantry: E takes a bun into the hand; E on the ground puts it down.
 2. The sausage pack outside the fridge: E takes a sausage; E on the cold patio kettle lays it on the grate (src/sausages.js:
    the grate takes a sausage whether or not the kettle burns), where it does not cook.
-3. The kettle lit, it grills (cookRate('sausage', 'grill')) and browns; out, it stops. E with an empty hand takes it off.
+3. The kettle lit, it grills (cookRate('sausage', 'grill')), sizzles (#2873) and browns; out, it stops. E with an empty hand
+   takes it off.
 4. The grilled sausage, E on the bun: into the bun's split, out of the hand; E takes the hot dog, four bites eat it up.
 5. A second sausage: raw, a bite is refused ("Grilla korven först"); E lays it on the courtyard grill; the chicken's kettle
    refuses sausages ("Kycklingen tar upp grillen") and the courtyard grill knows its sausage (Food).
@@ -201,10 +202,13 @@ def run():
         yield from seconds(1.0)
         check("on a cold grate it does not cook", list(sv("SCook"))[0] == 0, cook=list(sv("SCook"))[0])
         # 3. lit, it grills and browns; out, it stops; E takes it off
+        hissed = sv("GrillSizzles")
         state["patio"].call_method("SetOn", (True,))
         yield from seconds(2.0)
         cook = list(sv("SCook"))[0]
         check("the kettle lit, it grills", 1.5 < cook < 3 * SPEC["rate"], cook=cook)
+        check("and sizzles at the grate about every 0.9 s (#2873)", 2 <= sv("GrillSizzles") - hissed <= 3,
+              sizzles=sv("GrillSizzles") - hissed)
         setv("SCook", 0, SPEC["seconds"] - 0.3)
         yield from seconds(0.8)
         grilled = colour(0)
@@ -213,7 +217,10 @@ def run():
         state["patio"].call_method("SetOn", (False,))
         paused = list(sv("SCook"))[0]
         yield from seconds(1.0)
+        hissed = sv("GrillSizzles")
         check("the kettle out, it stops", abs(list(sv("SCook"))[0] - paused) < 0.01, cook=list(sv("SCook"))[0])
+        yield from seconds(1.0)
+        check("and its sizzle stops (#2873)", sv("GrillSizzles") == hissed, sizzles=sv("GrillSizzles") - hissed)
         yield from use("patio", sausages[0].get_actor_location() + u.Vector(0, 0, 1))
         check("E with an empty hand takes it off the grate", held() == sausages[0] and list(sv("SState"))[0] == 1 and gp("patio", "Food") == 0,
               hit=result["lastAim"])

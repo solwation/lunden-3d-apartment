@@ -10,12 +10,14 @@ The test owns a temporary save profile and puts the previous local save files ba
 3. The patio kettle: E lights it; with a second left of its burn time it goes out by itself (GRILL.burnSeconds).
 4. The whole chicken (BP_LundenOven, src/chicken.js intoGrill): taken from the fridge, refused on the patio kettle while it
    is out ("Tänd grillen först."), on its grate once it burns; it cooks golden while the kettle burns and stops when it goes
-   out; E takes it off again.
+   out; E takes it off again. Golden on the burning grate it smokes and sizzles; out, the sizzle stops and the smoke
+   lingers on with its clock running down (src/chicken.js update, grill_food_effects.py).
    #2888: with the chicken task chosen, the lit grill, the raw bird laid on it and taken off golden finish it (a pling).
    #3157: on a new day with the task chosen again, the golden bird laid on the burning kettle and then a raw bird placed
    and burnt there each start the task over ("Kycklingen blev inte gyllene. …"): a new raw bird lies at home in the fridge.
 3b. #2873: a caught fish (the station's Keep) onto the cold courtyard grill: it lies across its grate ("Tänd grillen så
-   grillas fisken"), the lid stays open, it does not cook; lit, it cooks at cookRate('caughtFish', 'grill'). With it there the
+   grillas fisken"), the lid stays open, it does not cook; lit, it cooks at cookRate('caughtFish', 'grill') and sizzles
+   (CaughtFish.cookTick), and the sizzle stops with the fire. With it there the
    chicken is refused ("Ta av fisken först – kycklingen behöver hela grillen"); E with an empty hand takes it off.
    With the chicken on the courtyard grate the fish is refused ("Kycklingen tar hela grillen"); it goes on the patio kettle,
    and a restart keeps it on that grate.
@@ -352,11 +354,14 @@ def run():
         yield from closeup("fish-raw-on-courtyard-grate", "courtyard")
         state["courtyard"].call_method("SetOn", (True,))
         start = cook()
+        hissed = sf("KeepSizzles")
         t0 = u.GameplayStatics.get_time_seconds(state["game"])
         yield from seconds(2.0)
         rate = (cook() - start) / (u.GameplayStatics.get_time_seconds(state["game"]) - t0)
         check("lit, it cooks at the grill's rate (#2873)", abs(rate - sf("GrillRate")) < 0.15 and sf("GrillRate") > 0,
               rate=rate, want=sf("GrillRate"))
+        check("and sizzles once it has cooked a second (CaughtFish.cookTick, #2873)", 1 <= sf("KeepSizzles") - hissed <= 2,
+              sizzles=sf("KeepSizzles") - hissed)
         yield from picture("fish-on-courtyard-grill", "courtyard")
         for _ in range(60):  # grilled on until cooked (FISHING.cook.done)
             if cook() >= sf("CookDone") + 0.3:
@@ -364,7 +369,10 @@ def run():
             yield from seconds(0.5)
         check("and grills until cooked (#2873)", cook() >= sf("CookDone"), cook=cook(), done=sf("CookDone"))
         state["courtyard"].call_method("SetOn", (False,))
-        yield from seconds(2.5)
+        yield from seconds(0.2)
+        hissed = sf("KeepSizzles")
+        yield from seconds(2.3)
+        check("the grill out, the fish's sizzle stops (#2873)", sf("KeepSizzles") == hissed, sizzles=sf("KeepSizzles") - hissed)
         yield from closeup("fish-grilled-on-courtyard-grate", "courtyard")
         # 4. the whole chicken from the fridge onto the patio kettle (BP_LundenOven owns its cooking)
         check("the oven found both grills", state["oven"] is not None and len(ov("Grills")) == 2, grills=len(ov("Grills")) if state["oven"] else 0)
@@ -414,17 +422,34 @@ def run():
               grill=ov("ChickenGrill"), off=(bird.get_actor_location() - grate("patio")).length(), hit=result.get("lastAim"),
               refusal=ov("LastRefusal"), held=str(held()), parent=str(bird.get_attach_parent_actor()))
         start = ov("ChickenCook")
+        hissed = ov("ChickenSizzles")
         yield from seconds(2.0)
         check("it cooks while the kettle burns", 1.5 < ov("ChickenCook") - start < 3, cook=ov("ChickenCook"), start=start)
+        smoke = ov("ChickenSmoke")
+        check("raw, it neither smokes nor sizzles (#2873)", ov("SmokeT") == 0 and ov("ChickenSizzles") == hissed
+              and smoke is not None and not smoke.is_visible(), smoke=ov("SmokeT"), sizzles=ov("ChickenSizzles") - hissed)
         state["oven"].set_editor_property("ChickenCook", OVEN["chicken"]["cookSeconds"] - 0.3)
-        yield from seconds(0.8)
+        yield from seconds(1.6)
         golden = skin()
         check("and turns golden", ov("ChickenCook") >= OVEN["chicken"]["cookSeconds"] and sum(golden) < sum(raw), raw=raw, golden=golden)
+        lift = smoke.get_world_location() - bird.get_actor_location()
+        check("golden on the burning grate it smokes, the smoke over the bird (#2873)",
+              abs(ov("SmokeT") - ov("SmokeSeconds")) < 0.01 and ov("SmokeSeconds") > 4 and smoke.is_visible()
+              and abs(lift.z - 12) < 0.5 and abs(lift.x) + abs(lift.y) < 0.5, smoke=ov("SmokeT"), visible=smoke.is_visible(), lift=str(lift))
+        check("and sizzles about every 0.6-0.9 s (#2873)", 1 <= ov("ChickenSizzles") - hissed <= 3, sizzles=ov("ChickenSizzles") - hissed)
+        daylight(13)  # #2873: the chicken's smoke against the day
+        yield from closeup("chicken-smoke-on-patio-kettle-day", "patio")
+        daylight(20)
         yield from picture("chicken-on-patio-kettle", "patio")
         state["patio"].call_method("SetOn", (False,))
         paused = ov("ChickenCook")
+        yield from seconds(0.1)
+        hissed, smoked = ov("ChickenSizzles"), ov("SmokeT")
         yield from seconds(1.0)
         check("the kettle out, it stops cooking", abs(ov("ChickenCook") - paused) < 0.01, cook=ov("ChickenCook"))
+        check("and sizzling; its smoke lingers on, the clock running down (#2873)", ov("ChickenSizzles") == hissed
+              and 0.7 < smoked - ov("SmokeT") < 1.5 and smoke.is_visible(), sizzles=ov("ChickenSizzles") - hissed,
+              ran=smoked - ov("SmokeT"))
         yield from use("patio", bird.get_actor_location() + u.Vector(0, 0, 8))
         check("E with an empty hand takes it off the grate", held() == bird and ov("ChickenGrill") == 0, hit=result["lastAim"])
         r = task_record()

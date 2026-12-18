@@ -1958,8 +1958,8 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   brödet"). With no place in view E takes a bite: three for a sausage (a raw one says "Grilla korven först"), four for a
   bun or hot dog, each shorter; the last eats it. The save keeps every sausage's and bun's state, cooking, bites, kettle
   and spot (`KitchenValues` `l1007.sausages.s<i>.*`, `b<j>.*`, `hotdogs`); the hand's save keeps their places.
-  *Not ported:* the sizzle, rustle and chew sounds, the pack's and bag's opening and counts, the eating animation,
-  sausages in the pan, oven or air fryer (`src/cookstores.js`), the hot-dog score, putting a sausage back into its pack.
+  *Not ported:* the rustle and chew sounds, the pack's and bag's opening and counts, the eating animation,
+  sausages in the oven or air fryer (`src/cookstores.js`), the hot-dog score, putting a sausage back into its pack.
 - **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
   sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
   `GRILL.sparks` sparks (a 1.2–2.7 s life, 1.6 m over the rim, spreading ±0.2 m) are one mesh of tiny quads per effect
@@ -1980,13 +1980,28 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   wait ("Ta av fisken först – kycklingen behöver hela grillen", `BP_LundenOven`; the text is the web's `src/main.js`,
   not yet in the export). Taken off cooked and not burnt it is the fish quest's cook. Saved as
   `fishing.kept.<n>.grill` (1 the courtyard's, 2 the patio's).
-- **Not ported yet:** the chicken's and the fish's smoke and sizzle on the grill.
+- **The food's smoke and sizzle** (#2873, `grill_food_effects.py`, the web bodies hashed: `python3 grill_food_effects.py
+  --check`). All three use the hob's `sizzle` (`BP_LundenHob` `SizzleSound`, `hob_audio.py`).
+  - The whole chicken (`BP_LundenOven`): cooked on a burning grate it sizzles at the bird every 0.6–0.9 s
+    (`ChickenSizzles`) and smokes: its clock `SmokeT` is held at `CHICKEN.smokeSeconds` and runs down away from a heat,
+    so the smoke lingers about a minute after the grill (it follows a carried bird).
+    - The smoke is the web's ten soft sprites (a 3 s cycle rising 0.12 → 0.87 m over the bird, 8 → 30 cm wide, opacity
+      0.6 fade sin(pi k), `0xb9bcc0`). Unreal draws them as one quad mesh, `SM_LundenChickenSmoke`, laid out by the kettle
+      smoke's material builder. Its unattached actor in the oven level is moved to the bird each tick, with the fade
+      (`min(1, SmokeT / 4)`) as custom data 0. It shows only while the bird itself shows (not stowed), read through
+      `build_curtains.py`'s `IsLampVisible`, so `build_curtains.py` runs before `build_oven.py` (as in the sync).
+    - Not ported: a running kitchen hood pulling the smoke in (`drawn`). The fridge's "door shut" condition is also
+      left out: the smoke stops once the bird is back at its home spot.
+  - A caught fish (`river_fishing_keep.py`, `KeepSizzles`) sizzles every 0.7–1.1 s once it has cooked a second, on a lit
+    grill or in the pan on the lit hob (one clock for all catches). It has no smoke, as on the web.
+  - Sausages (`BP_LundenSausages`, `GrillSizzles`): while any sausage grills, one sizzle at that kettle's grate every
+    0.9 s. They have no smoke, as on the web.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/import_world.py --zones gard-grill,l1007-sausages
 run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_oven.py and build_hand.py; lock BP_LundenGrill, M_LundenGrill*)
 run-python.ps1 tools/unreal-engine/python/build_river_fishing.py (the caught fish on the grate; after build_grill.py)
-run-python.ps1 tools/unreal-engine/python/build_oven.py
+run-python.ps1 tools/unreal-engine/python/build_oven.py          (after build_curtains.py; lock BP_LundenOven, M_LundenOvenLamp)
 run-python.ps1 tools/unreal-engine/python/build_sausages.py      (after build_grill.py and build_oven.py, before build_hand.py)
 run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
