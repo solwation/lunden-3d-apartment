@@ -265,16 +265,24 @@ def tick(bp, me):
     join(g, g.exec, end)
     g.run(me + ":Display")
     # #3175: the door's pane glows while it heats behind the shut door (src/microwave.js update: live && running)
+    # #3184: each optional fixture behind its own IsValid branch (an AND would read every pin), so a placed microwave
+    # without them (a level built before #2934/#3175) logs no Accessed None every frame
+    missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Pane")))
     g.run("Actor:SetActorHiddenInGame", target=g.get("Pane"), bNewHidden=g.op("Not_PreBool", A=g.get("Live")))
+    join(g, g.exec, missing)
     # #2934: the lamp (src/ovens.js ApplianceDoor update: the door open or heating, and the mains on; src/microwave.js:
     # "Running: ... the lamp on")
     g.set("LampOn", both(g, g.pure(me + ":Powered", result="Yes"),
                          g.op("BooleanOR", A=g.pure(me + ":DoorOpen", result="Yes"), B=g.get("Running"))))
+    missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Lamp")))
     g.run("Actor:SetActorHiddenInGame", target=g.get("Lamp"), bNewHidden=g.op("Not_PreBool", A=g.get("LampOn")))
+    join(g, g.exec, missing)
+    missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("LampLight")))
     g.run("Actor:SetActorHiddenInGame", target=g.get("LampLight"), bNewHidden=g.op("Not_PreBool", A=g.get("LampOn")))
     light = g.pure("Actor:GetComponentByClass", target=g.get("LampLight"), ComponentClass="/Script/Engine.PointLightComponent")
     g.run("LightComponent:SetIntensity", target=light,
           NewIntensity=g.op("SelectFloat", A=g.get("LampCandela"), B=0, bPickA=g.get("LampOn")))
+    join(g, g.exec, missing)
     # the cavity's box answers only with a plate in the hand and the door open (src/microwave.js pick.raycast)
     g.run("Actor:SetActorEnableCollision", target=g.get("CavityBox"),
           bNewActorEnableCollision=both(g, g.pure(me + ":PlateHeld", result="Yes"), g.pure(me + ":DoorOpen", result="Yes")))

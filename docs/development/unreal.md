@@ -1795,7 +1795,9 @@ with #2933 ([below](#frozen-meals-2933)); the sounds, the turning plate and the 
   While it heats (`Live`) the door's black pane glows through its mesh as on the web (#3175, `src/microwave.js` `litPane`):
   `export-microwave.js` writes the pane's box with the door shut and an additive unlit plane just in front of it carries
   the web's dotted warm gradient (`T_LundenMicrowavePane`, drawn by `pane_png`, x `PANE_GLOW` *guess*). A power cut puts
-  both out.
+  both out. `TickMicrowave` touches `Pane`, `Lamp` and `LampLight` each behind its own `IsValid` branch (#3184): a
+  microwave level built before them (an ImportOnly sync after a pull) leaves them None, which logged Accessed None every
+  frame and failed every PIE test in `L_Lunden`; rebuild the level with `build_microwave.py` to get the lamp and pane.
 - **Not ported:** heating other food than the frozen meals (the fried egg's and the sausage's
   `heat`). The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
 
