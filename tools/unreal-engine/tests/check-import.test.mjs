@@ -83,7 +83,11 @@ test('a full sync builds the generated world levels before compose-check', (t) =
   assert.equal(run.status, 0, run.stderr || run.stdout);
   const compose = run.stdout.indexOf('DRY-RUN [compose-check]');
   assert.ok(compose > 0, 'full sync must check the composed world');
-  const scripts = run.stdout.slice(0, compose).match(/(?<=python\/)(?:build_\w+|import_world)\.py/g) ?? [];
+  const steps = run.stdout.slice(0, compose).match(/(?<=python\/)(?:build_\w+|import_world)\.py/g) ?? [];
+  // #3188: build_hand_classes.py runs the builders it imports (build_river_fishing.py, the turbo's class) in its step
+  const hand = fs.readFileSync(new URL('../python/build_hand_classes.py', import.meta.url), 'utf8');
+  const inner = (hand.match(/^import (build_\w+)/gm) ?? []).map((line) => `${line.slice(7)}.py`);
+  const scripts = steps.flatMap((name) => (name === 'build_hand_classes.py' ? [name, ...inner] : [name]));
   const { levels } = JSON.parse(fs.readFileSync(new URL('../world-levels.json', import.meta.url), 'utf8'));
   for (const { package: map, builder } of levels) {
     if (!map.startsWith('/Game/Lunden/Generated/')) continue;
