@@ -20,3 +20,21 @@ than the hand changed in the sync (`BP_LundenSwingDoor` and `BP_LundenInteractio
 Differences: the web pictures are at noon on 21 June (`&time=14&month=6`), the Unreal ones at the editor's current
 December evening (snow, dark sky), so light and season differ by design of the test, not by a fault. Not ported (see
 docs/development/unreal.md): the black double-circle mask, the "4×" read-out, the right-click prompt and the one-time hint.
+
+## 2026-12-18: arm hidden, turbo, lowering in the menu and on death
+
+PIE `test_mailbox` (`run-tests.ps1 -WithRhi`, off screen) on `C:\LundenBuilds\opus55-2874` at `2d088476c` plus this
+change, after `build_turbo.py` and `build_hand.py` (`LUNDEN_HAND_OK`, `LUNDEN_TURBO_OK`; both `--check` exit 0):
+`LUNDEN_MAILBOX_OK`, passed (its one warning: the existing lift-display Nanite map-check and offline HTTP probes).
+
+- `unreal-binoculars-4x-overlay.png` (replaced): raised at 4× against the school wall, now without arm or hand.
+- `unreal-binoculars-4x-turbo.png`: raised at 4× with the Kaffeturbo running (banner and rainbow edge): the zoom holds
+  (vertical FOV 72/4, `BP_LundenTurbo.FovHeld`), no arm. Taken after the death check's wake, so at the start place.
+- `result.json`: also the new checks: the arm shows in the hand and is hidden raised; the game paused (the menu) lowers
+  them with a click (the camera takes the ordinary view on the next unpaused frame); `BeginRest` keeps them raised (as the web)
+  and right mouse lowers them while resting; `Die` lowers them in the blackout and after the wake they are still in the hand;
+  with the turbo on, raising gives baseFov / zoom and lowering gives the turbo's wider view back.
+
+Differences: the pictures are in the editor's December evening (dark, snow), as before; the turbo's purple edge is its
+HUD. No new web/Unreal difference: the web also hides its arm behind the mask, lets the zoom win over the turbo, lowers the
+binoculars in the menu and on death, and keeps them raised while resting.
