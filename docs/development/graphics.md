@@ -175,7 +175,7 @@ Measured against the pre-#2013 weights (male; female similar): arms-up 99th-perc
 Forward reach and crossed arms are back at the pre-#2013 values (#2013's small gains there came with the rifle cost), and the
 inner armpit of crossed arms is still unimproved. Check with `node --test tools/avatarshouldertest.mjs` (bounds against the stored
 before-table, via `tools/avatarshouldervolume.mjs`) and the pose sheets `tools/avatarshoulderbrowser.cjs` /
-`tools/verify-avatar-shoulders.html` ([#2013 images](https://github.com/solwation/lunden-3d-apartment/issues/2013), [#2022 images](../verification/2022/)).
+`tools/verify-avatar-shoulders.html` ([#2013 images](https://github.com/solwation/lunden-3d-apartment/issues/2013), [#2022 images](https://github.com/solwation/lunden-3d-apartment/tree/4759e5faddd57d3983dd5358f63e7bbff11fe41a/docs/verification/2022)).
 
 #### Sweater hem and long-hair ends (#2019)
 
