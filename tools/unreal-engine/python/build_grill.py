@@ -19,7 +19,8 @@ gard-grill level to Generated/Outdoor/Level_grills and gives it one BP_LundenGri
 
 The hand (build_hand.py, grill_hand.py) asks each BP_LundenGrill's UseGrill in TryUse. Build before build_hand.py.
 The whole chicken on the grate is BP_LundenOven's (build_oven.py: it owns the chicken's cooking; this kettle answers Owns
-and gives its Grate). Not ported yet: sausages, buns, the caught fish on the grate, smoke, sparks and the fire's sounds (#2873).
+and gives its Grate). The sausages are BP_LundenSausages' (build_sausages.py: it sets Food; the oven sets HasChicken). Not ported
+yet: the caught fish on the grate, smoke, sparks and the fire's sounds (#2873).
 """
 
 import hashlib
@@ -138,6 +139,9 @@ def variables():
         "ClosedRot": pp.ROT, "OpenDeg": pp.REAL, "LidSpeed": pp.REAL, "Candela": pp.REAL, "HeightCm": pp.REAL,
         "WidthCm": pp.REAL, "WobbleCm": pp.REAL, "BurnSeconds": pp.REAL, "EaseUp": pp.REAL, "EaseDown": pp.REAL,
         "CoalTint": pp.VEC, "Saved": pp.BOOL, "GrillName": pp.STRING,
+        # #2873: what lies on the grate, set by its owners: Food the sausages on it (BP_LundenSausages), HasChicken the whole bird
+        # (BP_LundenOven); the lid stays open over food (src/grill.js occupied, #708) and each refuses the other
+        "Food": pp.INT, "HasChicken": pp.BOOL,
         "On": pp.BOOL, "Burn": pp.REAL, "K": pp.REAL, "LidK": pp.REAL, "T": pp.REAL, "Lit": pp.INT,
         "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSave": pp.REAL,
     }
@@ -289,7 +293,9 @@ def tick(bp, me):
     on = g.op("SelectFloat", A=1, B=0, bPickA=g.get("On"))
     g.set("K", g.op("FInterpTo_Constant", Current=g.get("K"), Target=on, DeltaTime=delta,
                     InterpSpeed=g.op("SelectFloat", A=g.get("EaseUp"), B=g.get("EaseDown"), bPickA=g.get("On"))))
-    g.set("LidK", g.op("FInterpTo_Constant", Current=g.get("LidK"), Target=on, DeltaTime=delta, InterpSpeed=g.get("LidSpeed")))
+    # the lid stays open over food on the grate (src/grill.js update: lidOpen = on || occupied(), #708)
+    lid_open = g.op("SelectFloat", A=1, B=0, bPickA=either(g, g.get("On"), g.op("Greater_IntInt", A=g.get("Food"), B=0), g.get("HasChicken")))
+    g.set("LidK", g.op("FInterpTo_Constant", Current=g.get("LidK"), Target=lid_open, DeltaTime=delta, InterpSpeed=g.get("LidSpeed")))
     # the lid swings up and back about its hinge's local X (web rotation.x > 0 is Unreal roll > 0), smoothstep
     lid_ok = g.branch(valid(g, g.get("Lid")))
     lk = g.get("LidK")

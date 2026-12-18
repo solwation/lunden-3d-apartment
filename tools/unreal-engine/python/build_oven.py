@@ -62,7 +62,7 @@ STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, 
 # ChickenGrillPlaced (#2888): the raw chicken was laid on a grill for the chicken task (src/tasks.js placedBird)
 # FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
 TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff",
-         "panBusy", "chickenPan")
+         "panBusy", "chickenPan", "grillSausages")
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")  # #2888: the hidden chicken task's discovery
 SIZZLE_EVERY = 0.9  # s: src/fishfingers.js fry, a sizzle every 0.7–1.1 s (random on the web) once it has fried a second
 FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
@@ -391,6 +391,13 @@ def tick(bp, me, names):
     join(g, g.exec, fry, loud)
     # the pan holds the fish finger: no egg cracks into it, it does not go home with food in it (the hob's PanBusy)
     g.set("PanBusy", g.get("FishInPan"), owner=hob_class, target=g.get("Hob"))
+    # each kettle knows whether the bird lies on its grate (its lid stays open, the sausages are refused: BP_LundenGrill HasChicken)
+    kettle, _, done = g.loop(g.get("Grills"))
+    g.set("HasChicken", both(g, g.op("Greater_IntInt", A=g.get("ChickenGrill"), B=0),
+                          same(g, kettle, g.pure(me + ":GrillOf", result="Grill", Index=g.get("ChickenGrill"))),
+                          g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=g.get("Chicken")))),
+          names.grill.get_path_name(), kettle)
+    g.exec = done
     bake = g.branch(both(g, g.get("IsCooking"), g.get("FishOnTray")))
     g.set("FishCook", g.op("FMin", A=g.get("FishBurnt"),
                            B=g.op("Add_DoubleDouble", A=g.get("FishCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("FishRate")))))
@@ -578,13 +585,15 @@ def use(bp, me, names):
     y += 300
     fish, fish_box = names.hob_get(g, "Fish"), names.hob_get(g, "FishBox")
     # 2a. #2873: the chicken in the hand, E on a kettle grill: onto its grate if it burns (Chicken.intoGrill), else
-    #     "Tänd grillen först." (no sausages are ported yet, so the web's "Ta av korvarna först" cannot arise)
+    #     "Tänd grillen först.", or with sausages on that grate (its Food, BP_LundenSausages) "Ta av korvarna först – …"
     kettle, _, done = g.loop(g.get("Grills"))
     k = g.branch(both(g, holding(g, g.get("Chicken")), g.pure(names.grill.get_path_name() + ":Owns", target=kettle, result="Yes", Hit=hit)))
     lit = g.branch(names.grill_get(g, "On", kettle))
+    free = g.branch(g.op("LessEqual_IntInt", A=names.grill_get(g, "Food", kettle), B=0))
     spot = g.node_of(me + ":GrillSpot", Grill=kettle)
     g.ret(Place=True, PlaceLocation=pp.out(spot, "Location"), PlaceRotation=pp.out(spot, "Rotation"))
     refuse(g.fork(lit, y + 150), "grillOff")
+    refuse(g.fork(free, y + 300), "grillSausages")
     g.exec = done
     hob_class = names.hob.get_path_name()
 

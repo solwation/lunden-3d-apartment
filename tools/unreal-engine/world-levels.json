@@ -77,6 +77,13 @@
       "what": "L1007's oven: the tray slid in and out, its lamp, and the chicken and a fish finger cooked on the tray"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_sausages",
+      "owner": "#2873",
+      "builder": "build_sausages.py (after import_world.py --zones l1007-sausages, build_grill.py and build_oven.py)",
+      "streaming": "always",
+      "what": "grill sausages from the fridge's pack and hot-dog buns from the pantry's bag: grilled on the kettle grills, put in a bun and eaten"
+    },
+    {
       "package": "/Game/Lunden/Generated/Laundry/Level_l1007_laundry",
       "owner": "#2891",
       "builder": "build_laundry.py",

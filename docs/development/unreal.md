@@ -1820,8 +1820,8 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   sawtooth creak gliding 340 → 220 Hz opening, 260 → 380 Hz shutting, then the thud 0.38 s in) as `SW_LundenOvenOpen` /
   `SW_LundenOvenClose`. The microwave's door (`mikron`) gets `microDoor` the same way (`SW_LundenMicroOpen` /
   `SW_LundenMicroClose`: the latch click, the clack 0.42 s into shutting).
-- **Not ported:** fries and sausages on the tray (Unreal has neither as cooking food yet: the fries need the air
-  fryer's heap and pouring, `src/fries.js`, and the sausage is a life item, `src/sausages.js`), the caught fish,
+- **Not ported:** fries and sausages on the tray (the fries need the air fryer's heap and pouring, `src/fries.js`; the
+  sausages grill only on the kettles so far, `src/cookstores.js` puts them on the tray), the caught fish,
   breaking off and eating the chicken (#2641's group) and the kitchen towel on the handle. The lamp cannot be seen
   through the shut door: the web's window is opaque near-black glass (`src/ovens.js` `glass`), so that is not a gap.
 
@@ -1861,16 +1861,40 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   "Tänd grillen först." while the kettle is out. It cooks at `cookRate('chicken', 'grill')` while the kettle burns, browns
   and burns as in the oven, rides a rearranged patio kettle, and E with an empty hand takes it. The save keeps which kettle
   it lies on (`l1007.oven.ChickenGrill`: 1 the courtyard's, 2 the patio's).
-- **Not ported yet:** sausages and buns, the caught fish on the grate (and their refusals), the chicken's smoke and sizzle
-  on the grill, smoke, sparks and the fire's sounds (ignite, roar, crackle).
+- **Sausages and hot-dog buns** (#2873, `export-sausages.js` zone `l1007-sausages`, `measurements.json`
+  `interaction.sausages`; `BP_LundenSausages`, `build_sausages.py`, level `Generated/Kitchen/Level_l1007_sausages`).
+  The export builds `SAUSAGE.pack` sausages and `SAUSAGE.buns` buns with the web's own `src/sausagemodels.js` builders,
+  waiting hidden at the sausage pack's home in the fridge and the bun bag's in the pantry, with their held poses, each
+  bun's link (the sausage in its split) and per kettle the four spots across its grate (`src/sausages.js` anchors,
+  scaled with the kettle). E with an empty hand on the pack put down outside the fridge takes a sausage (`dispense`;
+  the web opens the pack first, Unreal treats a pack outside the fridge as open, as the egg carton), the bag outside the
+  pantry a bun; then "Korvpaketet är tomt" / "Korvbrödspåsen är tom". A sausage in the hand, E on a kettle (or on a
+  sausage on its grate) lays it on the next free spot, lit or not (the web's grate store); a full grate says "Det får
+  inte plats fler korvar på grillen/klotgrillen", the whole chicken on it "Kycklingen tar upp grillen", and the chicken
+  refuses a grate with sausages ("Ta av korvarna först – kycklingen behöver hela grillen.", `BP_LundenOven` reads the
+  kettle's `Food`; the oven tells the kettle `HasChicken`). It grills only while that kettle burns, at
+  `cookRate('sausage', 'grill')`, pale pink → browned at `SAUSAGE.seconds` → charred (`sausageColor`, a dynamic
+  material), rides a moved patio kettle, and the lid stays open over food (`occupied`, #708). E with an empty hand takes
+  it off. A grilled sausage, E on a bun put down: into its split ("Grilla korven först", "Det ligger redan en korv i
+  brödet"). With no place in view E takes a bite: three for a sausage (a raw one says "Grilla korven först"), four for a
+  bun or hot dog, each shorter; the last eats it. The save keeps every sausage's and bun's state, cooking, bites, kettle
+  and spot (`KitchenValues` `l1007.sausages.s<i>.*`, `b<j>.*`, `hotdogs`); the hand's save keeps their places.
+  *Not ported:* the sizzle, rustle and chew sounds, the pack's and bag's opening and counts, the eating animation,
+  sausages in the pan, oven or air fryer (`src/cookstores.js`), the hot-dog score, putting a sausage back into its pack.
+- **Not ported yet:** the caught fish on the grate (and its refusals), the chicken's smoke and sizzle on the grill, smoke,
+  sparks and the fire's sounds (ignite, roar, crackle).
 
 ```text
-run-python.ps1 tools/unreal-engine/python/import_world.py --zones gard-grill
+run-python.ps1 tools/unreal-engine/python/import_world.py --zones gard-grill,l1007-sausages
 run-python.ps1 tools/unreal-engine/python/build_grill.py         (before build_oven.py and build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_oven.py
+run-python.ps1 tools/unreal-engine/python/build_sausages.py      (after build_grill.py and build_oven.py, before build_hand.py)
 run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
 copy tools\unreal-engine\tests\test_grill.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_grill
+copy tools\unreal-engine\tests\test_sausages.py unreal\Lunden\Content\Python\   (the sausages, #2873)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sausages
 ```
 
 Results: [docs/verification/2873/](../verification/2873/README.md).

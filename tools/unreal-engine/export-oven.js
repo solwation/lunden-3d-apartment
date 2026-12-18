@@ -66,6 +66,7 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
       trayChicken: 'Sätt in plåten i ugnen så steks kycklingen.',
       grillOff: 'Tänd grillen först.', // #2873: src/chicken.js intoGrill
       panBusy: 'Stekpannan är upptagen', chickenPan: cookRefusal('chicken', 'pan'), // #2874: src/main.js fry targets
+      grillSausages: 'Ta av korvarna först – kycklingen behöver hela grillen.', // #2873: src/chicken.js intoGrill (#1124)
     },
     source: 'src/ovens.js buildOvens (ugnen: rack, cavity, lamp), src/oventray.js, src/chicken.js (intoOven, intoGrill, update, paint), src/fishfingers.js (intoOven, fry, paint, use), src/cookrules.js, src/main.js vesselBusy, src/config.js CHICKEN, FISH, COOKING, OVEN_TRAY',
     rates: Object.fromEntries(Object.entries(COOKING.foods).map(([k, f]) => [k, f.rate.oven ?? 0])),

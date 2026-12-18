@@ -1821,6 +1821,18 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root, zone: GRILL_ZONE, triangles, what: "the courtyard's kettle grill (src/grill.js; the patio's is furniture), lit with E" });
     measurements.interaction.grills = rows;
   }
+  if (wanted.includes('l1007') && measurements.interaction.grills) { // #2873: sausages and hot-dog buns for the grills; after them, so every earlier zone keeps its bytes
+    const packAt = loose.stored?.find((s) => s.type === 'sausagePack'), bagAt = loose.stored?.find((s) => s.type === 'bunBag');
+    const store = (id) => world.lifeStores?.find((s) => s.id === id);
+    if (!packAt || !bagAt || !store('fridge') || !store('pantry')) throw Error('Missing L1007 sausage pack, bun bag, fridge or pantry');
+    const slots = (...names) => world.lifeStores.filter((s) => names.includes(s.id)).flatMap((s) => s.slots.map((k) => k.position));
+    const { SAUSAGE_ZONE, exportSausages } = await import('./export-sausages.js');
+    const sausages = await exportSausages({ pack: packAt.id, bag: bagAt.id, packPosition: store('fridge').slots[packAt.slot].position.toArray(),
+      bagPosition: store('pantry').slots[bagAt.slot].position.toArray() }, slots('fridge', 'fridgeDrawer'), slots('pantry'),
+    FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root: sausages.root, zone: SAUSAGE_ZONE, triangles: sausages.triangles, what: 'grill sausages and hot-dog buns from the fridge and the pantry' });
+    measurements.interaction.sausages = sausages.rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

@@ -57,6 +57,7 @@ HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2642, build_hob.py
 DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2641, build_drinks.py
 MICROWAVE = "/Game/Lunden/Kitchen/BP_LundenMicrowave"  # #2640, build_microwave.py
 OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #2872, build_oven.py
+SAUSAGES = "/Game/Lunden/Kitchen/BP_LundenSausages"  # #2873, build_sausages.py
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
@@ -163,7 +164,7 @@ def oven_refresh(g, oven, thing):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
-          materials=None, contract=None, binoculars=None, hall=None):
+          materials=None, contract=None, binoculars=None, hall=None, sausages=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -486,6 +487,31 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(missing, pp.inp(converge, "execute"))
     if fish:
         h = fishing_hand.use(h, me, acted)  # #2697: a kept catch into the pan on the hob, or back into the river
+    if sausages:
+        # #2873: the grill sausages and buns (build_sausages.py UseSausages): one out of the pack or the bag, a sausage onto a
+        # kettle's grate or into a bun put down; before the oven's (the chicken's grill refusals ask the same kettle)
+        found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(SAUSAGES))
+        missing = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), sausages)
+        uses = h.run(pp.class_path(SAUSAGES) + ":UseSausages", target=typed, Hit=h.get("HitActor"),
+                     HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+        unused = h.branch(pp.out(uses, "Used"))
+        acted_reach(h)
+        h = h.fork(unused, h.y + 250)
+        placing = h.branch(pp.out(uses, "Place"))
+        h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
+        acted(h)
+        h = h.fork(placing, h.y + 200)
+        usual = h.branch(pp.out(uses, "PutBack"))
+        return_home(h)
+        h = h.fork(usual, h.y + 200)
+        grab = pp.out(uses, "GrabOverride")
+        same = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=grab))
+        h.set("HitActor", grab)  # a sausage (a bun) out of its pack (bag)
+        converge = h.named("Utilities|FlowControl|Sequence")
+        h.step(converge, exec_out="then_0")
+        pp.link(same, pp.inp(converge, "execute"))
+        pp.link(missing, pp.inp(converge, "execute"))
     if oven:
         # #2872: the oven (build_oven.py UseOven), before the hob's: the tray back into the open oven, food onto the tray, a
         # fried fish finger kept out of its pack, the cooking rule's refusals
@@ -626,6 +652,18 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         return_home(n)
         acted(n.fork(whole, 2200))
         n = n.fork(none, 2300)
+    if sausages:
+        # #2873: a bite of the sausage or the bun / hot dog (build_sausages.py EatSausages; the last bite sends it home, hidden)
+        found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(SAUSAGES))
+        missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
+        answer(n.fork(missing, 2350), False)
+        typed = n.cast(found, ["CastToActor"], u.Actor.static_class(), sausages)
+        bite = n.run(pp.class_path(SAUSAGES) + ":EatSausages", target=typed, Held=n.get("HeldActor"))
+        none = n.branch(pp.out(bite, "Used"))
+        whole = n.branch(pp.out(bite, "Gone"))
+        return_home(n)
+        acted(n.fork(whole, 2450))
+        n = n.fork(none, 2550)
     if oven:
         # #2872: a bite of the fish finger (build_oven.py EatOven; the last bite sends it home to its pack, hidden)
         found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN))
@@ -764,6 +802,18 @@ def main(argv):
         microwave = u.load_class(None, pp.class_path(MICROWAVE))  # #2640
         if not microwave:
             raise RuntimeError("Build the microwave Blueprint before the hand (build_microwave.py)")
+    sausages = m["interaction"].get("sausages")
+    if sausages and pp.ASSETS.does_asset_exist(SAUSAGES):
+        # #2873: the sausages and the buns (carry items that wait hidden at their pack's / bag's home, BP_LundenSausages
+        # shows them by state, so none goes into a pocket)
+        for row in (*sausages["sausages"], *sausages["buns"]):
+            carry["items"].append({"id": row["id"], "held": {k: v for k, v in row["held"].items() if k != "hand"}, "pocketable": False,
+                                   "grab": {"half": row["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": row["held"].get("hand"),
+                                   "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}}})
+        sausages = u.load_class(None, pp.class_path(SAUSAGES))
+        inventory.EXTRA_LEVELS.append("/Game/Lunden/Generated/Kitchen/Level_l1007_sausages")
+    else:
+        sausages = None
     oven = None
     if m["interaction"].get("oven"):
         oven = u.load_class(None, pp.class_path(OVEN))  # #2872
@@ -850,7 +900,7 @@ def main(argv):
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
-              materials=materials, contract=contract, binoculars=binoculars, hall=hall)
+              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
