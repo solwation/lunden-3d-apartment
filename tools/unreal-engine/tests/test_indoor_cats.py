@@ -11,6 +11,10 @@ overcast day: a radiator, sun: the month and hour's sun patch, no rest: the floo
 #2937: Miele (her painted tabby maps as the coat master's BaseColorTexture, her name, mieleLock until she has walked off, MieleDaily's extra chance
 until she is seen that day) and kittens (KITTEN.chance, their own model, max(furniture, KITTEN.furniture) up on furniture,
 a game on the spot after KITTEN.every s, a KITTEN.run times quicker walk off).
+
+#2938: meowing and the fish finger; purring (a pat, after the fish, renewed in the arms), the stretch on waking and before the
+tail goes up, the tail straight up (standing, turning on the spot; walking off), the flank wash and the tail round the paws,
+and the hurt cat (a Nerf dart through it: it hisses and runs, no pat, no cat behind a door for CAT_HURT.away s).
 """
 
 import json
@@ -38,6 +42,7 @@ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(900)
 WALK, LOOK, WASH, SLEEP, EAT = range(5)  # #2938: Eat
 PLAY_FIRST = 5  # #2937: a kitten's three games
+STRETCH, WRAP, FLANK, WALK_TAIL, STAND_TAIL = range(8, 13)  # #2938: the small motions
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob.BP_LundenHob_C"
 
 
@@ -144,6 +149,7 @@ def indoor_cats():
                                        "ForceKitten": kitten, "ForceMiele": miele})
             leaf.call_method("OpenDoor")
             yield from frames(0.4)
+            cat.set_editor_property("TailWait", 99.0)  # (#2938: no tail raised in the middle of a check)
 
         def set_sky(hour, month, overcast=0.0):
             sky.set_editor_properties({"Hour": hour, "Month": month, "Day": 15, "Rain": 0.0, "Snow": 0.0, "WeatherOvercast": overcast})
@@ -152,7 +158,8 @@ def indoor_cats():
             if get("Visible"):
                 cat.call_method("HideCat")
             cat.set_editor_properties({"ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1, "ForceKitten": False,
-                                       "ForceMiele": False, "MieleLock": False, "PlayWait": 99.0})
+                                       "ForceMiele": False, "MieleLock": False, "PlayWait": 99.0,
+                                       "KittenChance": 0.0})  # (a pinned grown cat stays grown; the kitten checks set their own)
 
         def figure():
             return figures[get("Figure")]
@@ -269,11 +276,116 @@ def indoor_cats():
             shot = yield from photograph("kitten-play", at + u.Vector(0, 0, 10))
             moved = (figure().get_actor_location() - at).length()
             yield from frames(spec["kitten"]["playSeconds"] + 0.4)
-            need(get("PlayT") == 0 and get("Clip") in (WASH, LOOK) and moved < 1, "after the game it sits again on the spot", clip=get("Clip"),
+            need(get("PlayT") == 0 and get("Clip") in (WASH, LOOK, WRAP, FLANK) and moved < 1, "after the game it sits again on the spot", clip=get("Clip"),
                  moved=moved)
             wait_s = get("PlayWait")
             need(0 < wait_s <= spec["kitten"]["every"][1], "the next game waits KITTEN.every", wait=wait_s)
             out["play"] = {"clip": spec["kitten"]["clipNames"][game], "nextWaitS": round(wait_s, 2), **({"shot": shot} if shot else {})}
+            reset()
+            return out
+
+        def life_checks(sc, sitting, way, clear_cm):
+            """#2938: purring, the tail up with the stretch and the turn, the flank wash, the tail round the paws, walking off tail up
+            and the hurt cat, on the fish test's floor spot with the player looking at it from its free side."""
+            out = {}
+
+            def until(ok, secs=1.0):
+                """Frames until `ok()` (a long frame after a teleport may hold a step back), at most `secs` of game time."""
+                end = game_time() + secs
+                while not ok() and game_time() < end:
+                    yield from frames(0.05)
+
+            def place():
+                reset()
+                yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, figure=0)
+                cat.set_editor_properties({"PlayWait": 99.0, "TailWait": 99.0})
+                figure().set_actor_location(sitting, False, True)
+                stand(sitting + way * min(clear_cm - 40, 160), sitting)
+                yield from frames(0.2)
+
+            # purring: a new pat purrs (PET_TIME), a pat while it purrs does not start another; in the arms, renewed
+            yield from place()
+            purrs = get("PurrCount")
+            cat.call_method("Pet")
+            yield from frames(0.1)
+            cat.call_method("Pet")
+            need(get("PurrCount") == purrs + 1 and get("PurrKind") == 0, "a pat purrs once", purrs=get("PurrCount") - purrs)
+            cat.call_method("PickUp")
+            need(get("Carried") and get("PurrKind") == 2 and get("PurrCount") == purrs + 2, "taken up it purrs", purrs=get("PurrCount") - purrs)
+            yield from frames(spec["purr"]["carrySeconds"] + 0.3)
+            need(get("PurrCount") == purrs + 3, "in the arms the purr is renewed", purrs=get("PurrCount") - purrs)
+            cat.call_method("PutBack")
+            need(not get("Carried") and get("PurrT") == 0, "put down the purr stops", t=get("PurrT"))
+            out["purr"] = {"pat": 1, "carriedRenewed": 1}
+            # the tail up after a long sit: a stretch first, then on its feet, turning on the spot
+            yield from place()
+            yaw0 = figure().get_actor_rotation().yaw
+            cat.set_editor_properties({"SitT": spec["stretchAfter"] + 5, "TailWait": 0.01})
+            yield from until(lambda: get("Clip") == STRETCH)
+            need(get("TailUp") and get("TailStretch") and get("Clip") == STRETCH, "the tail goes up with a stretch first", clip=get("Clip"),
+                 **{k: get(k) for k in ("TailUp", "TailStretch", "TailWait", "TailRaises", "SitT", "Rest", "Leaving", "Released", "Carried",
+                                        "PetT", "FishPhase", "Visible", "Ignored", "Waking", "Block", "IsKitten")})
+            cat.set_editor_property("TailWait", 99.0)
+            stretch_shot = yield from photograph("stretch", sitting + u.Vector(0, 0, 10))
+            yield from frames(spec["rest"]["stretchSeconds"] + spec["tailUp"]["turn"] + 0.3)
+            turned = abs((figure().get_actor_rotation().yaw - yaw0 + 540) % 360 - 180)
+            need(get("Clip") == STAND_TAIL and not get("TailStretch") and turned > 80, "then up, tail up, turned round", clip=get("Clip"), turned=turned)
+            tail_shot = yield from photograph("tail-up", figure().get_actor_location() + u.Vector(0, 0, 14))
+            cat.set_editor_property("TailWait", 0.01)
+            yield from until(lambda: not get("TailUp") and get("Clip") != STAND_TAIL)
+            need(not get("TailUp") and get("Clip") in (WASH, LOOK, WRAP, FLANK), "the tail down, it sits", clip=get("Clip"))
+            out["tailUp"] = {"turnedDeg": round(turned), **({"stretchShot": stretch_shot, "shot": tail_shot} if tail_shot else {})}
+            # the flank: a washing cycle after the first (FlankShare 1 here); the tail round the paws: a 'wrap' block
+            yield from place()
+            cat.set_editor_properties({"FlankShare": 1.0, "SitT": 6.5, "Block": 0, "Choice": 0, "Cycle": 0})
+            yield from until(lambda: get("Clip") == FLANK)
+            need(get("Clip") == FLANK, "washing the flank", clip=get("Clip"))
+            yield from frames(1.2)
+            flank_shot = yield from photograph("wash-flank", sitting + u.Vector(0, 0, 12))
+            cat.set_editor_properties({"FlankShare": spec["flank"], "Choice": 1})
+            yield from frames(1.5)
+            need(get("Clip") == WRAP, "the tail round the paws", clip=get("Clip"))
+            wrap_shot = yield from photograph("tail-wrap", sitting + u.Vector(0, 0, 10))
+            out["sit"] = {"flank": True, "wrap": True, **({"flankShot": flank_shot, "wrapShot": wrap_shot} if wrap_shot else {})}
+            # walking off tail up (CAT_TAIL_UP.leave; 1 here)
+            yield from place()
+            cat.set_editor_properties({"TailLeave": 1.0, "Ignored": spec["ignoredSeconds"]})
+            yield from until(lambda: get("Clip") == WALK_TAIL, 2.0)
+            need(get("Leaving") and get("Clip") == WALK_TAIL, "off it goes, tail up", clip=get("Clip"))
+            walk_shot = yield from photograph("walk-tail", figure().get_actor_location() + u.Vector(0, 0, 14))
+            cat.set_editor_property("TailLeave", spec["tailUp"]["leave"])
+            out["walkTail"] = {"clip": "WalkTail", **({"shot": walk_shot} if walk_shot else {})}
+            # hurt: a Nerf dart (one of build_nerf.py's resting darts) flies through its middle
+            yield from place()
+            darts = [a for a in get("NerfActors") if a.get_actor_location().z < -4000]
+            need(darts, "a resting Nerf dart", found=len(get("NerfActors")))
+            dart = darts[0]
+            home = dart.get_actor_location()
+            middle = figure().get_actor_location() + u.Vector(0, 0, 18)
+            side = u.Vector(-way.y, way.x, 0)
+            dart.set_actor_location(middle + side * 60, False, True)
+            yield from frames(0.1)
+            hurts = get("Hurts")
+            dart.set_actor_location(middle - side * 60, False, True)
+            yield from until(lambda: get("Hurts") > hurts, 0.5)
+            dart.set_actor_location(home, False, True)
+            need(get("Hurts") == hurts + 1 and get("Leaving") and get("HurtFlight") and abs(get("AwayFor") - spec["hurt"]["away"]) < 1,
+                 "a dart through it: it hisses and runs", hurts=get("Hurts") - hurts, away=get("AwayFor"))
+            need(abs(get("Speed") - spec["leave"]["speedCm"] * spec["hurt"]["speed"]) < 0.01, "it runs at CAT_HURT.speed", speed=get("Speed"))
+            run_speed = get("Speed")
+            hurt_shot = yield from photograph("hurt-flee", figure().get_actor_location() + u.Vector(0, 0, 12))
+            cat.call_method("Pet")
+            need(get("PetT") == 0 and get("Leaving"), "no pat while it runs from being hurt", pet=get("PetT"))
+            end = game_time() + 12
+            while get("Visible") and game_time() < end:
+                yield from frames(0.2)
+            need(not get("Visible"), "the hurt cat is gone")
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+            need(not get("Visible") and get("AwayFor") > 0, "no cat behind a door while it keeps away", away=get("AwayFor"))
+            cat.set_editor_property("AwayFor", 0.0)
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
+            need(get("Visible"), "after CAT_HURT.away a cat turns up again")
+            out["hurt"] = {"speedCm": round(run_speed, 1), "awayS": spec["hurt"]["away"], **({"shot": hurt_shot} if hurt_shot else {})}
             reset()
             return out
 
@@ -318,7 +430,7 @@ def indoor_cats():
                 near_cm = min(100.0, gap)  # within CAT_REST.wake (1.5 m), on the line back to the doorway
                 stand(u.Vector(got.x + towards.x / gap * near_cm, got.y + towards.y / gap * near_cm, door_at.z))
                 yield from frames(0.3)
-                if get("Wakes") != wakes + 1 or get("Clip") != LOOK or not get("Waking"):
+                if get("Wakes") != wakes + 1 or get("Clip") != STRETCH or not get("Waking"):
                     raise RuntimeError(f"{scene['label']}: the sleeper must wake with a stretch when the player comes near")
                 yield from frames(spec["rest"]["stretchSeconds"] + 0.4)
                 if get("Rest") != 0 or get("Clip") != WASH:
@@ -388,10 +500,10 @@ def indoor_cats():
 
         # #2938: meowing, and the fish finger on the floor: noticed, walked to, eaten (a bite at a time) with chewing
         reset()
+        meows = get("MeowCount")  # (before the door opens: its first meow may come as soon as open_from's wait ends)
         yield from open_from(first["door"], first["side"], roll=0.0, set=0, figure=0)
         cat.set_editor_property("PlayWait", 99.0)
         need(get("Visible") and get("Rest") == 0, "a cat sitting on the floor for the fish finger", rest=get("Rest"))
-        meows = get("MeowCount")
         yield from frames(spec["meow"]["found"][0] + spec["meow"]["found"][1] + 0.3)
         need(get("MeowCount") > meows, "a cat meows when it is found", meows=get("MeowCount"))
         hob, = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, HOB))
@@ -433,8 +545,10 @@ def indoor_cats():
              "the cat notices, walks to and eats the fish finger", phases=seen, eaten=get("FishEaten"))
         need(moved > 40 and get("Chews") >= chews + 3 and get("MeowCount") > meows, "it walked there, chewed and meowed",
              movedCm=moved, chews=get("Chews"), meows=get("MeowCount"))
+        need(get("PurrKind") == 1 and get("PurrCount") > 0, "after the fish finger it purrs", kind=get("PurrKind"))
         result["fish"] = {"phases": seen, "movedCm": round(moved), "chews": get("Chews") - chews, "meows": get("MeowCount") - meows,
                           **({"shot": eat_shot} if eat_shot else {})}
+        result["life"] = yield from life_checks(first, sitting, way, clear_cm)
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_INDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

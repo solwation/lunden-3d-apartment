@@ -7995,7 +7995,7 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `catRig(..., { kitten: true })`: `createCatPuppet(breed, coat, true)`, so shapeOf's big head, eyes and ears and short
   legs are in the bind pose and the clips). Cat rows: the grown cats, then Miele (`mieleIndex`), then the kittens in the
   grown cats' order (`kittenOf`). A kitten has three more clips, `PlayPounce`, `PlaySpin` and `PlayBat`, sampled from the
-  CatSpawner's own `updatePlay` on the sitting pose for `KITTEN.play` s; the controller's `ClipCount` is 7 and the grown
+  CatSpawner's own `updatePlay` on the sitting pose for `KITTEN.play` s; the controller's `ClipCount` covers them (13 with #2938's clips) and the grown
   cats repeat Look there. Miele's GLB keeps the web's painted `tabbyTextures` (the coat map on body, haunches and head, the
   tail map on the tube) over white vertex colours. She imports as the other cats (`M_OutdoorCatCoat`): the coat master is a
   copy of Interchange's glTF master, which already samples `BaseColorTexture`, and her instances keep the imported maps
@@ -8026,16 +8026,41 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `pitch` (coat × breed) × 1 ± 0.08 (`PitchMultiplier`, which also scales the length a little). It meows when found
   (0.4 – 1.2 s), on waking (0.5 – 1.5 s), sitting every 8 – 22 s, 0.5 s after being put down, not asleep, petted or
   walking off. The export's `fish` and `meow` rows (version 4) and each model's `pitch`, `voice` and `size`. The clips are
-  now Walk, Look, Wash, Sleep, Eat (a kitten's games 5 – 7). Test: the fish part of `tests/test_indoor_cats.py`
+  are Walk, Look, Wash, Sleep, Eat (a kitten's games 5 – 7). Test: the fish part of `tests/test_indoor_cats.py`
   ([#2938 verification](../verification/2938/README.md)). *Not ported:* a fish held out in the hand (#1766: Unreal's held
-  fish rides the camera), the per-step wall check on the way (the start needs a clear trace), the purr after eating, the
-  head turning before it stands up, the bestiary's `feed`, the `catFish` count.
+  fish rides the camera), the per-step wall check on the way (the start needs a clear trace), the head turning before it
+  stands up, the bestiary's `feed`, the `catFish` count.
+- **Purring, small motions and the hurt cat (#2938):** five more clips after the kitten games (`LIFE_CLIPS`, clips 8 – 12;
+  the grown cats repeat Look in the game slots, so the controller's `ClipCount` is 13 and the earlier clips keep their
+  bytes), sampled from the same renderer through new `preview` options in `export-courtyard-cat.js`: **Stretch**
+  (`stretch`: the renderer's end-of-rest `stretchPose` over `CAT_LIFE.stretch.secs`), **Wrap** (`wrap`: sitLook's tail
+  round the paws), **WashFlank** (`flank`: the washing clock started at the cat's first flank cycle, catlife `groomKind`),
+  **WalkTail** and **StandTail** (`tailUp`: `tailU` 1, the tail straight up, #262). `BP_LundenIndoorCat` plays Stretch on
+  waking; sitting, `SitStep` keeps sitChoice's three choices (`Choice`: wash, wrap, look) and `GroomStep` washes the flank in
+  `CAT_LIFE.sit.flank` of the 6 s cycles after the first; `TailStep` (src/cat.js updateTail / raiseTail / tailIdle) raises
+  the tail every `CAT_TAIL_UP.every` s for `seconds`: a stretch first after `CAT_LIFE.stretch.after` s sitting, then up on
+  its feet (StandTail) turning half to a whole way round in `turn` s; down again it sits. It walks off tail up (WalkTail)
+  at `CAT_TAIL_UP.leave`; a pat lowers the tail. Purring (`Purr`, `StopPurr`, `CarryPurr`): `cat_audio.py` bakes src/audio.js
+  `purr` per voice at the three lengths the game uses (`PURR_SECONDS`: a pat's `PET_TIME`, 3 s after the fish finger, the
+  carried renewal `MIELE.carryPurr`; `PURR_TRANSCRIBED` guards the web body; trill chirps from a seeded draw), played at the
+  cat's pitch: a new pat (not a pat while it purrs), after the meal, and in the arms as a 2D sound renewed every
+  `carryPurr` s, stopped when put down, hurt or hidden. The hurt cat (src/cat.js `hurt('dart')`; the Nerf dart is the
+  game's weapon): `HurtStep` follows build_nerf.py's actors (tag `nerf:2714`) every frame, and a step of 2 – 200 cm (a
+  flying dart, not a resting or refired one) passing within `hurt.radiusCm` (18, *guess*) × its size of the cat's middle
+  calls `Hurt`: the baked `hiss` (`HISS_TRANSCRIBED`, played at pitch 1), no purr, no fish, `StartLeave` at
+  `CAT_HURT.speed` × the leave speed, once per flight, no pat meanwhile, and `AwayFor` = `CAT_HURT.away` s in which no cat
+  turns up behind a door (`OnInteractableChanged`). The export's `purr`, `tailUp`, `flank`, `stretchAfter` and `hurt` rows
+  (version 5). Test: the `life_checks` part of `tests/test_indoor_cats.py` ([#2938 verification](../verification/2938/README.md)).
+  *Unreal differences:* the cat hides at the end of the walk instead of fading (`CAT_LEAVE.fade`: the fur is opaque); the
+  ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
+  ones, not driven by its turns (`TailMotion`); the X under the raised tail is not drawn; the dart flies on through the cat
+  and any dart counts (also another player's); no score deduction (`catShot`: Unreal has no penalties yet); no `scare`
+  (Unreal has no vacuum cleaner); a hug in the arms is not a separate action.
 - **Not ported (#2655, #2937, #2938):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
   its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
-  bestiary's kitten cards (a kitten counts on its grown card) (#3183); purring; the tail-up idle; the stretch pose and the fade (Look and a
-  hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat. The coat's strands and sheen
-  (`src/catfur.js`) are ported as for the outdoor cats (#2921). Follow-ups: #2938 (purring, small motions, the hurt cat),
-  #3183 (a kitten and a cup, Miele found, the kittens' bestiary cards).
+  bestiary's kitten cards (a kitten counts on its grown card) (#3183); the fade (a hide instead); the ears and tail life of
+  `src/catlife.js` beyond the clips (#2938's differences above). The coat's strands and sheen (`src/catfur.js`) are ported as
+  for the outdoor cats (#2921). Follow-up: #3183 (a kitten and a cup, Miele found, the kittens' bestiary cards).
 
 ### Squirrels (#2345, #2663)
 

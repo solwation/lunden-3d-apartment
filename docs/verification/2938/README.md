@@ -14,3 +14,26 @@ cat zones re-imported with the Eat clip; automation passed):
 
 Two of the runs failed in the #2937 Miele check (a random floor spot not always seen from the doorway; #3190): the test now
 puts her on the first scene's spot, which is photographed from the doorway, and passed.
+
+## Purring, small motions and the hurt cat
+
+`tests/test_indoor_cats.py` (PIE with RHI, OLW-B-W11, clone L2675-1209, export of 32859c46 + this change, the 37 indoor
+cat zones re-imported with the five new clips; automation passed), `life_checks` on the fish test's floor spot:
+
+- **Purring:** a pat purrs once (a second pat while it purrs does not start another, `PurrCount`), taken up it purrs (kind
+  2, a 2D sound) and is renewed after `MIELE.carryPurr`, put down the purr stops; after the fish finger it purrs (kind 1).
+- **Tail up:** after a sit longer than `CAT_LIFE.stretch.after` the raised tail starts with the Stretch clip, then StandTail
+  with a 116° turn on the spot; lowered, it sits again.
+- **Sitting:** a washing cycle after the first is the flank (WashFlank, `FlankShare` 1 in the test); a 'wrap' block plays
+  Wrap. Waking plays Stretch (the scene checks).
+- **Walking off tail up:** WalkTail (`TailLeave` 1 in the test).
+- **Hurt:** one of build_nerf.py's darts moved through the cat's middle in one frame: `Hurts` 1, running at 132 cm/s
+  (`CAT_LEAVE.speed` × `CAT_HURT.speed`), no pat meanwhile, gone, no cat behind the door while `AwayFor` > 0, one again
+  after it.
+
+`small-motions-unreal.jpg` (crops round the cat): the stretch, the tail up, the flank wash; the tail round the paws, walking
+off tail up, the hurt cat running.
+
+The test also stopped pinning a grown cat only by its figure: `reset()` sets `KittenChance` 0 (#3191: about one run in
+four got a kitten in a pinned scene), reads the meow count before the door opens, and waits on conditions after the
+teleports instead of fixed short waits.

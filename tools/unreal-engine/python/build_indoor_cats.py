@@ -39,6 +39,17 @@ outdoor cat takes over again (Release); petting, carrying and putting down are t
 floor it goes for the fish finger lying loose on its floor within reach (BP_LundenHob's one finger): a meow, a turn to it,
 the walk, and the Eat clip while BP_LundenOven.EatOven takes it a bite at a time, with the hob's chew. It meows in its
 voice and pitch (cat_audio.py) when found, on waking, now and then while it sits and just after being put down.
+
+#2938, the rest (src/cat.js pet, updateFish, raiseTail / updateTail / tailIdle, restBehave, groom, sitLook, leave, hurt; src/miele.js
+purr): it purrs (cat_audio.py's purr per voice and length) when a pat starts, after the fish finger and, renewed every
+MIELE.carryPurr s, in the arms. Waking it plays the Stretch clip; sitting, a 'wrap' block plays Wrap (the tail round the paws)
+and a washing block washes the flank (WashFlank) in CAT_LIFE.sit.flank of its 6 s cycles after the first. Now and then
+(CAT_TAIL_UP.every s) it raises its tail for CAT_TAIL_UP.seconds: up on its feet (StandTail), first a stretch when it had sat
+CAT_LIFE.stretch.after s, turning half to a whole way round on the spot in CAT_TAIL_UP.turn s; it walks off tail up
+(WalkTail) at CAT_TAIL_UP.leave. Hurt (src/cat.js hurt; the game's weapon is the Nerf dart): a dart that flies within
+hurt.radiusCm x its size of its middle makes it hiss and run off at CAT_HURT.speed x the leave speed; no pat then, and no
+cat turns up behind a door for CAT_HURT.away s. The fade (the figure is hidden at the end), the ears following a sound and the
+living tail spring stay as the clips have them (docs/development/unreal.md).
 """
 
 import hashlib
@@ -73,8 +84,13 @@ ANIMATION = BP.get_object_reference_type(u.AnimationAsset.static_class())
 MESH = BP.get_object_reference_type(u.SkeletalMesh.static_class())
 WALK, LOOK, WASH, SLEEP, EAT = range(5)  # clip order (export-indoor-cats.js INDOOR_CLIPS; #2938: Eat)
 PLAY_FIRST = 5  # #2937: a kitten's games are clips 5, 6, 7 (export-indoor-cats.js KITTEN_CLIPS); the grown cats repeat Look there
+STRETCH, WRAP, FLANK, WALK_TAIL, STAND_TAIL = range(8, 13)  # #2938: LIFE_CLIPS, after the games (KITTEN_CLIPS' order)
+NERF_TAG = "nerf:2714"  # #2938: build_nerf.py's darts (and the target's parts, which never fly at a cat)
+DART_STEP = (2.0, 200.0)  # cm a dart moves in a frame while it flies (30 m/s; a resting or hidden one moves less, a refired one jumps)
+PURR_KINDS = ("Pet", "Fish", "Carry")  # cat_audio.PURR_SECONDS, Purrs = kind x 4 + voice
 ADOPT_MEOW = (1.0, 2.0)  # s: src/outdoorcats.js promote's nextMeow, 1 + 2 random
 SOUND = BP.get_object_reference_type(u.SoundBase.static_class())
+AUDIO = BP.get_object_reference_type(u.AudioComponent.static_class())
 LEAVE_OFFSETS = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2]  # src/cat.js leave(): radians off "away"
 LEAVE_CLEAR = 16.0  # cm: src/cat.js leave() keeps 0.16 m from a wall
 AIM_LIFT, AIM_RADIUS = 18.0, 24.0  # cm: #2656 *guess*: the sitting cat's middle and the view ray's slack (the figure has no collision)
@@ -94,6 +110,9 @@ TUNABLES = {
     "FishFloorCm": R, "ChewEvery": R, "ChewGain": R, "MeowFound0": R, "MeowFoundSpread": R, "MeowWake0": R, "MeowWakeSpread": R,
     "MeowEvery0": R, "MeowEverySpread": R, "MeowFish0": R, "MeowFishSpread": R, "MeowAfter0": R, "MeowAfterSpread": R,
     "MeowSpread": R, "MeowReleased": R,
+    # #2938: purring, the tail up, the flank, the stretch and the hurt cat (the export's purr, tailUp, flank, stretchAfter, hurt)
+    "PurrPet": R, "PurrFish": R, "PurrCarry": R, "TailEveryMin": R, "TailEveryMax": R, "TailSecondsMin": R, "TailSecondsMax": R,
+    "TailTurn": R, "TailLeave": R, "FlankShare": R, "StretchAfter": R, "HurtSpeed": R, "HurtAway": R, "HurtRadiusCm": R,
 }
 DATA = {
     "FigureActors": pp.array(ACTOR), "Figures": pp.array(FIGURE), "AllClips": pp.array(ANIMATION), "Weights": pp.array(R),
@@ -103,6 +122,7 @@ DATA = {
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
     "KittenOf": pp.array(I), "FigureKitten": pp.array(B), "KittenNames": pp.array(S),  # #2937
     "Meows": pp.array(SOUND), "FigurePitch": pp.array(R), "FigureVoice": pp.array(I), "FigureSize": pp.array(R),  # #2938
+    "Purrs": pp.array(SOUND), "Hiss": SOUND, "NerfActors": pp.array(ACTOR), "NerfWas": pp.array(V),
 }
 STATE = {
     "Sky": ACTOR, "Visible": B, "Figure": I, "CatName": S, "CatDoor": S, "ClosedSince": B, "Rest": I, "Waking": B,
@@ -123,12 +143,18 @@ STATE = {
     "FishAt": V, "ChewT": R, "Chews": I, "FishBitesDone": I, "FishEaten": I, "FishSeen": I,
     # #2928: an outdoor cat that became this cat (src/outdoorcats.js promote: k.outdoorCat), and how often
     "OutdoorCat": S, "Adoptions": I,
+    # #2938: purring (PurrKind: 0 petted, 1 fish, 2 carried), the tail up (TailStretch: stretching first), the sitting choice
+    # (0 wash, 1 wrap, 2 look) and its washing cycle, the walk off tail up, the hurt cat
+    "PurrAudio": AUDIO, "PurrT": R, "PurrCount": I, "PurrKind": I, "TailWait": R, "TailUp": B, "TailT": R, "TailStretch": B,
+    "TurnFrom": R, "TurnBy": R, "TailRaises": I, "Stretches": I, "SitRoll": R, "Choice": I, "Cycle": I, "Flanks": I, "LeaveTail": B,
+    "AwayFor": R, "HurtFlight": B, "Hurts": I, "DartHit": B, "FlankNow": B,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
-             "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep")
+             "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep")
 EVENT = "OnInteractableChanged"
 
 
@@ -159,8 +185,10 @@ def hide_cat(bp):
     """HideCat: src/cat.js hide()."""
     g, _ = pp.function(bp, "HideCat")
     for name, value in (("Visible", False), ("CatDoor", ""), ("Leaving", False), ("Rest", 0), ("Waking", False), ("Clip", -1),
-                        ("PetT", 0.0), ("Released", False), ("Outdoor", False), ("OutdoorCat", ""), ("FishPhase", 0)):
+                        ("PetT", 0.0), ("Released", False), ("Outdoor", False), ("OutdoorCat", ""), ("FishPhase", 0),
+                        ("TailUp", False), ("HurtFlight", False)):
         g.set(name, value)
+    g.run(ME + "StopPurr")  # #2938 (main.js: the cat goes and stops purring)
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=True)
 
@@ -316,8 +344,9 @@ def place_behind(bp):
     g.set("Outdoor", False)  # (#2928: an outdoor cat that became this one is indoors now)
     g.set("CatDoor", g.item(g.get("DoorIds"), p["Door"]))
     for name, value in (("ClosedSince", False), ("Ignored", 0.0), ("Block", -1), ("Waking", False), ("Leaving", False), ("Clip", -1),
-                        ("PlayT", 0.0)):
+                        ("PlayT", 0.0), ("TailUp", False), ("HurtFlight", False)):
         g.set(name, value)
+    g.set("TailWait", op(g, "RandomFloatInRange", Min=g.get("TailEveryMin"), Max=g.get("TailEveryMax")))  # #2938: nextTailWait
     g.set("SitT", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=4.0))
     g.set("FishPhase", 0)
     g.set("NextMeow", op(g, "Add_DoubleDouble", A=g.get("MeowFound0"),
@@ -334,6 +363,7 @@ def on_changed(bp):
     g = pp.Graph(graph, pp.out(entry, "then"), bp)
     door = g.pure(ARRAY + "Array_Find", TargetArray=g.get("DoorIds"), ItemToFind=pp.out(entry, "Id"))
     g.branch(op(g, "BooleanAND", A=op(g, "GreaterEqual_IntInt", A=door, B=0), B=op(g, "Not_PreBool", A=g.get("Carried"))))  # (#2656: not from the arms)
+    g.branch(op(g, "BooleanOR", A=g.get("Visible"), B=op(g, "LessEqual_DoubleDouble", A=g.get("AwayFor"), B=0.0)))  # #2938: hurt, it keeps away
     ours = op(g, "BooleanAND", A=g.get("Visible"), B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("CatDoor"), B=pp.out(entry, "Id")))
     closed = g.branch(pp.out(entry, "IsOpen"))
     shut = g.fork(closed, 300)
@@ -374,6 +404,8 @@ def start_leave(bp):
         g.set(name, value)
     g.set("BestYaw", g.get("Away"))
     g.set("PlayT", 0.0)
+    g.set("TailUp", False)
+    g.set("LeaveTail", op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("TailLeave")))  # #2938: off it goes, tail up
     g.set("Speed", op(g, "Multiply_DoubleDouble", A=g.get("LeaveSpeedCm"),
                       B=op(g, "SelectFloat", A=g.get("KittenRun"), B=1.0, bPickA=g.get("IsKitten"))))  # #2937: a kitten scampers
     g.set("Leaves", op(g, "Add_IntInt", A=g.get("Leaves"), B=1))
@@ -400,7 +432,7 @@ def start_leave(bp):
     e = f.fork(done, 700)
     e.set("LeaveD", e.get("BestD"))
     e.set("LeaveYaw", e.get("BestYaw"))
-    e.run(ME + "PlayClip", Index=WALK)
+    e.run(ME + "PlayClip", Index=op(e, "SelectInt", A=WALK_TAIL, B=WALK, bPickA=e.get("LeaveTail")))
 
 
 def leave_step(bp):
@@ -462,6 +494,11 @@ def pet(bp):
     """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (the Look clip: the head turns), then it leaves."""
     g, _ = pp.function(bp, "Pet")
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried"))))
+    g.set("FishPhase", 0)  # (petting beats a fish finger)
+    g.set("TailUp", False)  # #2938: it sits for the pat
+    g.set("TailWait", op(g, "RandomFloatInRange", Min=g.get("TailEveryMin"), Max=g.get("TailEveryMax")))
+    g.branch(op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight"))))  # running from being hurt: no pat
+    g.run(ME + "Purr", Kind=op(g, "SelectInt", A=0, B=-1, bPickA=op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0)))  # #2938: a new pat purrs
     for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0), ("PlayT", 0.0),
                         ("FishPhase", 0)):
         g.set(name, value)
@@ -489,6 +526,9 @@ def pick_up(bp):
           bSweep=False, bTeleport=True)
     g.set("Clip", -1)
     g.run(ME + "PlayClip", Index=LOOK)
+    g.set("TailUp", False)
+    g.run(ME + "Purr", Kind=2)  # #2938: src/miele.js onTake: a purr, renewed every MIELE.carryPurr s (CarryPurr)
+    g.set("PurrT", g.get("PurrCarry"))
 
 
 def put_down(bp):
@@ -496,6 +536,7 @@ def put_down(bp):
     it sits (`on`); releasedBehave then looks at the player for MIELE.linger s."""
     g, p = pp.function(bp, "PutDown", [("Location", V), ("OnSoft", B), ("Outside", B)])
     g.branch(g.get("Carried"))
+    g.run(ME + "StopPurr")  # #2938: src/miele.js letGo
     g.run("Actor:K2_DetachFromActor", figure_actor(g), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
     yaw = face_yaw(g, p["Location"], g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)))
     g.run("Actor:K2_SetActorLocationAndRotation", figure_actor(g), NewLocation=p["Location"],
@@ -648,12 +689,15 @@ def look_of(bp):
 def step(bp):
     """Step(Dt): every frame while the cat is out: leaving, left alone (countIgnored), asleep / waking (restBehave), sitting."""
     g, p = pp.function(bp, "Step", [("Dt", R)])
+    g.set("AwayFor", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("AwayFor"), B=p["Dt"]), B=0.0))  # #2938 (also while gone)
+    g.run(ME + "HurtStep")  # #2938: a dart through it
     g.branch(g.get("Visible"))
     g.run(ME + "CheckMiele")  # #2937
     # #2656: in the arms (put down at the feet when the hand takes something), just put down, purring
     loose = g.branch(g.get("Carried"))
     busy = g.branch(g.pure(ME + "HandBusy", result="Busy"))
     g.run(ME + "PutBack")
+    g.fork(busy, 100).run(ME + "CarryPurr", Dt=p["Dt"])  # #2938
     r = g.fork(loose, 150)
     lingering = r.branch(r.get("Released"))
     r.set("ReleasedT", op(r, "Add_DoubleDouble", A=r.get("ReleasedT"), B=p["Dt"]))
@@ -695,11 +739,14 @@ def step(bp):
     z.set("NextMeow", op(z, "Add_DoubleDouble", A=z.get("MeowWake0"),
                          B=op(z, "Multiply_DoubleDouble", A=op(z, "RandomFloat"), B=z.get("MeowWakeSpread"))))  # #2938
     z.set("Wakes", op(z, "Add_IntInt", A=z.get("Wakes"), B=1))
-    z.run(ME + "PlayClip", Index=LOOK)
+    z.set("Stretches", op(z, "Add_IntInt", A=z.get("Stretches"), B=1))
+    z.run(ME + "PlayClip", Index=STRETCH)  # #2938: up, the stretch (restBehave's stretchPose), then it sits
     w = a.fork(sitting, 1200)
     fish = w.node_of(ME + "FishStep", Dt=p["Dt"])  # #2938: after a fish finger on the floor (the washing waits)
     w.branch(op(w, "Not_PreBool", A=pp.out(fish, "Busy")))
     w.run(ME + "MeowEvery", Dt=p["Dt"], Least=w.get("MeowEvery0"), Spread=w.get("MeowEverySpread"))  # now and then
+    tail = w.node_of(ME + "TailStep", Dt=p["Dt"])  # #2938: now and then the tail straight up (the washing waits)
+    w.branch(op(w, "Not_PreBool", A=pp.out(tail, "Up")))
     playing = w.node_of(ME + "PlayStep", Dt=p["Dt"])  # #2937: a kitten plays on the spot now and then (the washing waits)
     w.branch(op(w, "Not_PreBool", A=pp.out(playing, "Playing")))
     w.run(ME + "SitStep", Dt=p["Dt"])
@@ -711,12 +758,31 @@ def sit_step(bp):
     w = g
     w.set("SitT", op(w, "Add_DoubleDouble", A=w.get("SitT"), B=p["Dt"]))
     block = op(w, "FFloor", A=op(w, "Divide_DoubleDouble", A=w.get("SitT"), B=w.get("SitBlock")))
-    w.branch(op(w, "NotEqual_IntInt", A=block, B=w.get("Block")))
+    same = w.branch(op(w, "NotEqual_IntInt", A=block, B=w.get("Block")))
     w.set("Block", op(w, "FFloor", A=op(w, "Divide_DoubleDouble", A=w.get("SitT"), B=w.get("SitBlock"))))
     total = op(w, "Add_DoubleDouble", A=w.get("GroomWeight"), B=op(w, "Add_DoubleDouble", A=w.get("WrapWeight"), B=w.get("LookWeight")))
-    groom = op(w, "BooleanOR", A=op(w, "LessEqual_IntInt", A=w.get("Block"), B=0),
-               B=op(w, "Less_DoubleDouble", A=op(w, "Multiply_DoubleDouble", A=op(w, "RandomFloat"), B=total), B=w.get("GroomWeight")))
-    w.run(ME + "PlayClip", Index=op(w, "SelectInt", A=WASH, B=LOOK, bPickA=groom))
+    w.set("SitRoll", op(w, "Multiply_DoubleDouble", A=op(w, "RandomFloat"), B=total))
+    groom = op(w, "BooleanOR", A=op(w, "LessEqual_IntInt", A=w.get("Block"), B=0), B=op(w, "Less_DoubleDouble", A=w.get("SitRoll"), B=w.get("GroomWeight")))
+    wrap = op(w, "Less_DoubleDouble", A=w.get("SitRoll"), B=op(w, "Add_DoubleDouble", A=w.get("GroomWeight"), B=w.get("WrapWeight")))
+    w.set("Choice", op(w, "SelectInt", A=0, B=op(w, "SelectInt", A=1, B=2, bPickA=wrap), bPickA=groom))  # #2938: sitChoice's three
+    w.set("Cycle", -1)
+    w.run(ME + "GroomStep")
+    w.fork(same, 300).run(ME + "GroomStep")
+
+
+def groom_step(bp):
+    """GroomStep: #2938 the sitting block's clip: the tail round the paws (Wrap), looking about (Look) or washing, a 6 s cycle at a
+    time: the flank (WashFlank) in FlankShare of the cycles after the first (catlife.js groomKind), else the face (Wash)."""
+    g, _ = pp.function(bp, "GroomStep")
+    washing = g.branch(op(g, "EqualEqual_IntInt", A=g.get("Choice"), B=0))
+    cycle = op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=g.get("SitT"), B=6.0))
+    g.branch(op(g, "NotEqual_IntInt", A=cycle, B=g.get("Cycle")))
+    g.set("Cycle", op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=g.get("SitT"), B=6.0)))
+    g.set("FlankNow", both(g, op(g, "Greater_IntInt", A=g.get("Cycle"), B=0), op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("FlankShare"))))
+    g.set("Flanks", op(g, "Add_IntInt", A=g.get("Flanks"), B=op(g, "SelectInt", A=1, B=0, bPickA=g.get("FlankNow"))))
+    g.run(ME + "PlayClip", Index=op(g, "SelectInt", A=FLANK, B=WASH, bPickA=g.get("FlankNow")))
+    o = g.fork(washing, 300)
+    o.run(ME + "PlayClip", Index=op(o, "SelectInt", A=WRAP, B=LOOK, bPickA=op(o, "EqualEqual_IntInt", A=o.get("Choice"), B=1)))
 
 
 def play_step(bp):
@@ -961,6 +1027,7 @@ def fish_step(bp, hob_class, oven_class):
     more = b.branch(pp.out(bite, "Gone"))
     b.set("FishPhase", 0)
     b.set("FishEaten", op(b, "Add_IntInt", A=b.get("FishEaten"), B=1))
+    b.run(ME + "Purr", Kind=1)  # #2938: then a purr
     b.set("NextMeow", op(b, "Add_DoubleDouble", A=b.get("MeowAfter0"), B=op(b, "Multiply_DoubleDouble", A=op(b, "RandomFloat"), B=b.get("MeowAfterSpread"))))
     b.set("SitT", 0.0)  # (then it sits and washes itself)
     b.set("Block", -1)
@@ -998,6 +1065,132 @@ def fish_step(bp, hob_class, oven_class):
     i.ret(Busy=True)
 
 
+# --- #2938: purring, the tail up, the hurt cat ---------------------------------------------------------------------------
+
+def purr(bp):
+    """Purr(Kind): sfx.purr in the cat's voice and pitch (coat x breed), PURR_KINDS[Kind] long; at the cat (30 cm up), or in the
+    arms (Kind 2, MieleHeld.purr: listener-relative, a 2D sound). A purr before it stops first. Kind < 0: nothing."""
+    g, p = pp.function(bp, "Purr", [("Kind", I)])
+    g.branch(both(g, op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0), op(g, "GreaterEqual_IntInt", A=p["Kind"], B=0)))
+    g.run(ME + "StopPurr")
+    g.set("PurrKind", p["Kind"])
+    g.set("PurrCount", op(g, "Add_IntInt", A=g.get("PurrCount"), B=1))
+
+    def sound(c):
+        return c.item(c.get("Purrs"), op(c, "Add_IntInt", A=op(c, "Multiply_IntInt", A=c.get("PurrKind"), B=4),
+                                         B=c.item(c.get("FigureVoice"), c.get("Figure"))))
+
+    arms = g.branch(op(g, "NotEqual_IntInt", A=p["Kind"], B=2))
+    g.set("PurrAudio", g.pure("GameplayStatics:SpawnSoundAtLocation", Sound=sound(g),
+                              Location=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=30.0)),
+                              VolumeMultiplier=1.0, PitchMultiplier=g.item(g.get("FigurePitch"), g.get("Figure"))))
+    a = g.fork(arms, 300)
+    a.set("PurrAudio", a.pure("GameplayStatics:SpawnSound2D", Sound=sound(a), VolumeMultiplier=1.0,
+                              PitchMultiplier=a.item(a.get("FigurePitch"), a.get("Figure"))))
+
+
+def stop_purr(bp):
+    """StopPurr: MieleHeld.stopPurr (put down, taken away, hurt, hidden): the purr stops."""
+    g, _ = pp.function(bp, "StopPurr")
+    g.set("PurrT", 0.0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("PurrAudio")))
+    g.run("AudioComponent:Stop", target=g.get("PurrAudio"))
+
+
+def carry_purr(bp):
+    """CarryPurr(Dt): MieleHeld.update: in the arms the purr is renewed every MIELE.carryPurr s."""
+    g, p = pp.function(bp, "CarryPurr", [("Dt", R)])
+    g.set("PurrT", op(g, "Subtract_DoubleDouble", A=g.get("PurrT"), B=p["Dt"]))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("PurrT"), B=0.0))
+    g.run(ME + "Purr", Kind=2)
+    g.set("PurrT", g.get("PurrCarry"))
+
+
+def tail_step(bp):
+    """TailStep(Dt) -> Up: src/cat.js updateTail / raiseTail / tailIdle. Sitting idle, every CAT_TAIL_UP.every s the tail goes up
+    for CAT_TAIL_UP.seconds: up on its feet (StandTail), after a long sit (CAT_LIFE.stretch.after) a stretch first (Stretch,
+    then SitT starts over), turning half to a whole way round on the spot in CAT_TAIL_UP.turn s; down again, it sits."""
+    g, p = pp.function(bp, "TailStep", [("Dt", R)], [("Up", B)])
+    g.set("TailWait", op(g, "Subtract_DoubleDouble", A=g.get("TailWait"), B=p["Dt"]))
+    due = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("TailWait"), B=0.0))
+    down = g.branch(g.get("TailUp"))
+    g.set("TailUp", False)
+    g.set("TailWait", op(g, "RandomFloatInRange", Min=g.get("TailEveryMin"), Max=g.get("TailEveryMax")))
+    g.set("Block", -1)  # (the sitting blocks start again)
+    g.ret(Up=False)
+    r = g.fork(down, 300)
+    r.set("TailUp", True)
+    r.set("TailWait", op(r, "RandomFloatInRange", Min=r.get("TailSecondsMin"), Max=r.get("TailSecondsMax")))
+    r.set("TailT", 0.0)
+    r.set("TailStretch", op(r, "Greater_DoubleDouble", A=r.get("SitT"), B=r.get("StretchAfter")))
+    r.set("TurnFrom", r.pure("KismetMathLibrary:BreakRotator", InRot=r.pure("Actor:K2_GetActorRotation", figure_actor(r)), result="Yaw"))
+    side = op(r, "SelectFloat", A=-180.0, B=180.0, bPickA=op(r, "Less_DoubleDouble", A=op(r, "RandomFloat"), B=0.5))
+    r.set("TurnBy", op(r, "Multiply_DoubleDouble", A=side, B=op(r, "RandomFloatInRange", Min=0.5, Max=1.0)))
+    r.set("TailRaises", op(r, "Add_IntInt", A=r.get("TailRaises"), B=1))
+    r.ret(Up=True)
+    s = g.fork(due, 600)
+    sitting = s.branch(s.get("TailUp"))
+    turning = s.branch(s.get("TailStretch"))
+    s.run(ME + "PlayClip", Index=STRETCH)
+    s.set("TailT", op(s, "Add_DoubleDouble", A=s.get("TailT"), B=p["Dt"]))
+    more = s.branch(op(s, "GreaterEqual_DoubleDouble", A=s.get("TailT"), B=s.get("StretchSeconds")))
+    for name, value in (("TailStretch", False), ("TailT", 0.0), ("SitT", 0.0)):
+        s.set(name, value)
+    s.set("Stretches", op(s, "Add_IntInt", A=s.get("Stretches"), B=1))
+    s.ret(Up=True)
+    s.fork(more, 800).ret(Up=True)
+    t = s.fork(turning, 1000)
+    t.run(ME + "PlayClip", Index=STAND_TAIL)
+    t.set("TailT", op(t, "Add_DoubleDouble", A=t.get("TailT"), B=p["Dt"]))
+    k = op(t, "FClamp", Value=op(t, "Divide_DoubleDouble", A=t.get("TailT"), B=t.get("TailTurn")), Min=0.0, Max=1.0)
+    ease = op(t, "Multiply_DoubleDouble", A=op(t, "Multiply_DoubleDouble", A=k, B=k),
+              B=op(t, "Subtract_DoubleDouble", A=3.0, B=op(t, "Multiply_DoubleDouble", A=2.0, B=k)))
+    yaw = op(t, "Add_DoubleDouble", A=t.get("TurnFrom"), B=op(t, "Multiply_DoubleDouble", A=t.get("TurnBy"), B=ease))
+    t.run("Actor:K2_SetActorRotation", figure_actor(t), NewRotation=op(t, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw), bTeleportPhysics=True)
+    t.ret(Up=True)
+    s.fork(sitting, 1200).ret(Up=False)
+
+
+def hurt(bp):
+    """Hurt: src/cat.js hurt('dart'): it hisses (cat_audio.py), stops purring, leaves the fish, runs off at CAT_HURT.speed x the
+    leave speed (StartLeave), once per flight; no cat turns up behind a door for CAT_HURT.away s. Never in the arms."""
+    g, _ = pp.function(bp, "Hurt")
+    g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight")))))
+    g.run(ME + "StopPurr")
+    for name, value in (("PetT", 0.0), ("Released", False), ("FishPhase", 0), ("TailUp", False)):
+        g.set(name, value)
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("Hiss"),
+          Location=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=30.0)), VolumeMultiplier=1.0, PitchMultiplier=1.0)
+    g.run(ME + "StartLeave")
+    g.set("HurtFlight", True)
+    g.set("Speed", op(g, "Multiply_DoubleDouble", A=g.get("Speed"), B=g.get("HurtSpeed")))
+    g.set("AwayFor", g.get("HurtAway"))
+    g.set("Hurts", op(g, "Add_IntInt", A=g.get("Hurts"), B=1))
+
+
+def hurt_step(bp):
+    """HurtStep: src/toys.js Darts.impact's `h.cat`: a Nerf dart (build_nerf.py's actors, tag NERF_TAG) whose step this frame
+    (DART_STEP: flying, not lying or refired) passes within HurtRadiusCm x its size of the cat's middle hurts it. Every frame,
+    the cat out or not, so a dart's last place is always the last frame's."""
+    g, _ = pp.function(bp, "HurtStep")
+    count = g.pure(ARRAY + "Array_Length", TargetArray=g.get("NerfActors"))
+    g.run(ARRAY + "Array_Resize", TargetArray=g.get("NerfWas"), Size=count)
+    actor, i, _ = g.loop(g.get("NerfActors"))
+    size = g.item(g.get("FigureSize"), op(g, "Max", A=g.get("Figure"), B=0))
+    shown = g.pure("Actor:K2_GetActorLocation", g.item(g.get("FigureActors"), op(g, "Max", A=g.get("Figure"), B=0)))  # (no -1 index)
+    middle = op(g, "Add_VectorVector", A=shown, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=op(g, "Multiply_DoubleDouble", A=AIM_LIFT, B=size)))
+    now = g.pure("Actor:K2_GetActorLocation", target=actor)
+    was = g.item(g.get("NerfWas"), i)
+    step = op(g, "Vector_Distance", V1=now, V2=was)
+    near = op(g, "Vector_Distance", V1=op(g, "FindClosestPointOnSegment", Point=middle, SegmentStart=was, SegmentEnd=now), V2=middle)
+    g.set("DartHit", both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0),
+                          op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight"))), inside(g, step, DART_STEP[0], DART_STEP[1]),
+                          op(g, "Less_DoubleDouble", A=near, B=op(g, "Multiply_DoubleDouble", A=g.get("HurtRadiusCm"), B=size))))
+    g.run(ARRAY + "Array_Set", TargetArray=g.get("NerfWas"), Index=i, Item=g.pure("Actor:K2_GetActorLocation", target=actor), bSizeToFit=False)
+    g.branch(g.get("DartHit"))
+    g.run(ME + "Hurt")
+
+
 def control_class():
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
@@ -1028,6 +1221,11 @@ def control_class():
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     play_clip(bp)
+    stop_purr(bp)  # #2938 (called from what follows)
+    purr(bp)
+    carry_purr(bp)
+    groom_step(bp)
+    tail_step(bp)
     hide_cat(bp)
     draw_roll(bp)
     choose_set(bp, sky_class)
@@ -1035,6 +1233,8 @@ def control_class():
     place_behind(bp)
     start_leave(bp)
     leave_step(bp)
+    hurt(bp)  # #2938
+    hurt_step(bp)
     hand_busy(bp, hand_class)
     pet(bp)
     put_down(bp)
@@ -1066,6 +1266,7 @@ def control_class():
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
     graph.set("Hob", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB)))  # #2938
     graph.set("Oven", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN)))
+    graph.set("NerfActors", graph.pure("GameplayStatics:GetAllActorsWithTag", Tag=NERF_TAG, result="OutActors"))  # #2938
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(ME + "Step", Dt=pp.out(tick, "DeltaSeconds"))
     pp.compiled(bp)
@@ -1090,7 +1291,7 @@ def build(import_dir):
         want = spec["kitten"]["clipNames"] if cat.get("kitten") else spec["clipNames"]
         if [c["name"].rsplit("_", 1)[-1] for c in cat["clips"]] != want:
             raise RuntimeError(f"{cat['zone']}: clips differ from {want}")
-        rigs.append((rig, clips))
+        rigs.append((rig, clips, want))
     clip_count = len(spec["kitten"]["clipNames"])  # #2937: the grown cats and Miele repeat Look in the kittens' game slots
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
@@ -1104,7 +1305,8 @@ def build(import_dir):
                 raise RuntimeError("Could not replace a previous indoor cat actor")
     home = u.Vector(*spec["doors"][0]["centreCm"])
     figure_actors, figures, all_clips, cumulative, total = [], [], [], [], 0.0
-    for cat, (rig, clips) in zip(spec["cats"], rigs, strict=True):
+    slots = spec["kitten"]["clipNames"]  # #2938: every model's clips in the kittens' order, Look where a grown cat has no game
+    for cat, (rig, clips, names) in zip(spec["cats"], rigs, strict=True):
         a = actors.spawn_actor_from_class(u.SkeletalMeshActor, home, u.Rotator())
         a.set_actor_label("Indoor cat " + cat["name"])
         a.tags = [u.Name("indoor-cat-model:" + cat["zone"]), u.Name("cat-breed:" + cat["breed"]), u.Name("cat-coat:" + cat["coat"]),
@@ -1119,7 +1321,8 @@ def build(import_dir):
         a.set_is_temporarily_hidden_in_editor(False)
         figure_actors.append(a)
         figures.append(f)
-        all_clips.extend(list(clips) + [clips[LOOK]] * (clip_count - len(clips)))
+        by_name = dict(zip(names, clips))
+        all_clips.extend(by_name.get(name, clips[LOOK]) for name in slots)
         total += cat["weight"]
         cumulative.append(total)
     controller = actors.spawn_actor_from_class(controller_class, home, u.Rotator())
@@ -1137,6 +1340,12 @@ def build(import_dir):
         raise RuntimeError("measurements.json interaction.indoorCats lacks the Eat clip, fish or meow: re-export with this commit (#2938)")
     if tuple(mw["voices"]) != cat_audio.VOICES:
         raise RuntimeError("export-indoor-cats.js VOICES differ from cat_audio.py VOICES")
+    pu, tu, hu = spec.get("purr"), spec.get("tailUp"), spec.get("hurt")
+    life = ["Stretch", "Wrap", "WashFlank", "WalkTail", "StandTail"]
+    if not pu or not tu or not hu or kit["clipNames"][STRETCH:STAND_TAIL + 1] != life or spec["clipNames"][-len(life):] != life:
+        raise RuntimeError("measurements.json interaction.indoorCats lacks the small motions' clips, purr, tailUp or hurt: re-export with this commit (#2938)")
+    if [pu["petSeconds"], pu["fishSeconds"], pu["carrySeconds"]] != [cat_audio.PURR_SECONDS[k] for k in PURR_KINDS]:
+        raise RuntimeError("export-indoor-cats.js purr lengths differ from cat_audio.py PURR_SECONDS")
     meows = cat_audio.build(PROJECT)
     values = {
         "Appear": ch["appear"], "Steal": ch["steal"], "Vanish": ch["vanish"], "FurnitureChance": ch["furniture"], "RestChance": ch["rest"],
@@ -1172,6 +1381,12 @@ def build(import_dir):
         "Meows": [meows[v] for v in cat_audio.VOICES], "FigurePitch": [float(c["pitch"]) for c in spec["cats"]],
         "FigureVoice": [int(c["voice"]) for c in spec["cats"]], "FigureSize": [float(c["size"]) for c in spec["cats"]],
         "NextMeow": 1.0, "FishPhase": 0,
+        # #2938
+        "PurrPet": pu["petSeconds"], "PurrFish": pu["fishSeconds"], "PurrCarry": pu["carrySeconds"],
+        "Purrs": [meows["purr"][(k, v)] for k in PURR_KINDS for v in cat_audio.VOICES], "Hiss": meows["hiss"],
+        "TailEveryMin": tu["every"][0], "TailEveryMax": tu["every"][1], "TailSecondsMin": tu["seconds"][0], "TailSecondsMax": tu["seconds"][1],
+        "TailTurn": tu["turn"], "TailLeave": tu["leave"], "FlankShare": spec["flank"], "StretchAfter": spec["stretchAfter"],
+        "HurtSpeed": hu["speed"], "HurtAway": hu["away"], "HurtRadiusCm": hu["radiusCm"], "TailWait": tu["every"][0], "AwayFor": 0.0,
     }
     controller.set_editor_properties(values)
     if not levels.save_map(world, LEVEL):

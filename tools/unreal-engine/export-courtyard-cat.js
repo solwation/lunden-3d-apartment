@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BREEDS, createCatPuppet } from '../../src/cat.js';
 import { bendPoint, furState } from '../../src/catfur.js';
-import { seedOf } from '../../src/catlife.js';
+import { groomKind, seedOf } from '../../src/catlife.js';
 import { CAT_LIFE, CAT_WALK, OUTDOOR_CATS } from '../../src/config.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
 import { groundY, renderedTerrainY } from '../../src/surroundings.js';
@@ -81,10 +81,16 @@ function preview(puppet, spec, seed = 'Kanel') {
   // the clip (grooming); `spec.hop(t)`: the brain's hop for a leap or chase (outdoorcatbrain.js poseAt).
   // #2937 `spec.play`: a kitten's game on the spot (src/cat.js updatePlay: 'pounce', 'spin' or 'bat'), run by the CatSpawner's
   // own updatePlay on top of the sitting look pose, so its head, paws, hop and turn are the web's.
-  const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false, play = null } = spec;
+  // #2938 (the indoor cat's small motions, src/cat.js): `stretch` the stretch on getting up (stretchPose over the clip, as the
+  // renderer's end of a rest), `wrap` sitting with the tail round the paws (sitLook's wantWrap), `tailUp` the tail held straight
+  // up (tailU, #262), `flank` the washing clock started at this cat's first flank cycle (catlife groomKind).
+  const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false, play = null, stretch = false, wrap = false,
+    tailUp = false, flank = false } = spec;
   const cat = { puppet, t: 0, st, h: 0, restLeft: 70, restDone: 0, eatT: spec.eatT ?? 0 }; // (#2938 `eatT`: the head down to the fish)
-  const scene = { now: () => OUTDOOR_CATS.epoch + (clock ? cat.t : 0), camera: { position: new THREE.Vector3() }, still: 1 };
   puppet.initLife(seedOf(seed));
+  let from = 0;
+  if (flank) { from = 6; while (groomKind(puppet.lifeSeed, from + 1) !== 'flank') from += 6; }
+  const scene = { now: () => OUTDOOR_CATS.epoch + (clock ? from + cat.t : 0), camera: { position: new THREE.Vector3() }, still: 1 };
   puppet.stand = puppet.wantStand = Number(walk || up);
   puppet.gaitAmp = Number(walk);
   puppet.gaitPhase = 0;
@@ -101,8 +107,15 @@ function preview(puppet, spec, seed = 'Kanel') {
     };
   }
   if (Object.hasOwn(puppet, 'pose')) { delete puppet.pose; puppet.object.rotation.y = 0; } // (after a kitten's game on this puppet)
+  puppet.tailU = tailUp ? 1 : 0;
+  if (stretch || wrap || tailUp || flank) puppet.tailWrap = wrap ? 1 : 0; // (each of these clips starts as it loops)
+  if (wrap || tailUp) {
+    const pose = puppet.pose;
+    puppet.pose = function (dt) { if (wrap) this.wantWrap = 1; if (tailUp) this.tailU = 1; pose.call(this, dt); };
+  }
   return dt => {
     if (hop) cat.hop = hop(cat.t + dt);
+    if (stretch) Object.assign(cat, { st: 'route', h: 0, restDone: CAT_LIFE.stretch.after, restLeft: Math.max(0, CAT_LIFE.stretch.secs - cat.t - dt) });
     OutdoorCats.prototype.animate.call(scene, cat, dt, walk, dt * speed, activity);
     puppet.object.updateMatrixWorld(true);
   };
