@@ -2430,8 +2430,11 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
 - **Save.** `KitchenValues` keep `l1007.mess.n` and `l1007.mess.<i>.k/.x/.y/.z/.a/.o/.r/.s` (kind, place, amount, turn,
   room, surface) and `l1007.cloth.wipes`; written at once after every change, reading the profile right before writing.
   The hand's save keeps the vacuum's and the cloth's places.
+- **Sounds (#2900, `mess_audio.py`).** The run loop (`sfx.vacuum`'s whine and air, steady, attached to the vacuum, faded
+  in over 0.25 s and out over 0.35 s; the web also sweeps the whine's pitch up and down), `sfx.vacuumSlurp` at the head
+  whenever it sucks something up and `sfx.click` when it is switched on or off; `Humming`, `Slurps` and `Clicks` for the tests.
 - **Not yet (deviations).** No smears (no butter flow yet), no crumbs from eating (no eating flow; the hook is there), no
-  motor sound, slurp particles, charging LED, cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
+  slurp particles, charging LED, cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
   dustCapacity`) or emptying; the Klk door does not have to be open to take or dock it; no wall check between the head
   and a spot (the web's `crosses`); no "Rent i köket!" badge or `cleanRoom` statistics; spots are not shared with other
   players (`src/messshare.js`, #1990); the dust timer counts real play seconds. The dishcloth (#2901): E on a top puts

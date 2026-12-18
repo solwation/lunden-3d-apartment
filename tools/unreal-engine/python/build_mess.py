@@ -26,6 +26,8 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
                  wipes nothing until rinsed.
   Tick           dust every dust.every s of play; while running and held, the head (the vacuum's transform x HeadLocal)
                  sucks up spots, raises Vacuumed and completes snackClean.crumbs (src/tasks.js 'vacuumed').
+  Sounds         #2900 (mess_audio.py): the run loop attached to the vacuum while Running, faded in and out; sfx.vacuumSlurp
+                 at the head when it sucks something up; sfx.click when it is switched on or off.
 Save: the active player's KitchenValues keep l1007.mess.n and l1007.mess.<i>.k / .x / .y / .z / .a / .o / .r / .s (kind,
 place, amount, turn, room, surface) and l1007.cloth.wipes (#2901). Återställ hemmet clears KitchenValues. The hand's own save keeps the vacuum's place.
 Build before build_hand.py.
@@ -41,6 +43,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import mess_audio  # noqa: E402  #2900
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenMess"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_mess"
@@ -72,8 +75,13 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              # #2901: the dishcloth
              "ClothId": pp.NAME, "Cloth": ACTOR, "Wipes": pp.INT, "MaxWipes": pp.INT, "ClothRadiusCm": pp.REAL,
              "WorktopMin": pp.array(pp.VEC), "WorktopMax": pp.array(pp.VEC), "WashTaps": pp.array(pp.STRING),
-             "Wiped": pp.REAL, "WipeCount": pp.INT, "Rinsed": pp.INT, "OnWorktop": pp.BOOL, "WipePoint": pp.VEC}
-FUNCTIONS = ("Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup")
+             "Wiped": pp.REAL, "WipeCount": pp.INT, "Rinsed": pp.INT, "OnWorktop": pp.BOOL, "WipePoint": pp.VEC,
+             # #2900: the vacuum's sounds (mess_audio.py): Humming the state, RunPlaying the loop (None with -nosound)
+             "RunSound": pp.BP.get_object_reference_type(u.SoundBase), "SlurpSound": pp.BP.get_object_reference_type(u.SoundBase),
+             "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
+             "RunPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Slurps": pp.INT,
+             "Clicks": pp.INT}
+FUNCTIONS = ("VacuumSound", "Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup")
 
 
 def merge(g, pins, y):
@@ -120,7 +128,28 @@ def key(g, index, field):
 ARRAYS = ("Kinds", "Locs", "Amts", "Rots", "Rooms", "Surfs")
 
 
+def sound_function(bp):
+    """#2900: VacuumSound(): the run loop follows Running (attached to the vacuum, faded in and out as the web's gain)."""
+    g, _ = pp.function(bp, "VacuumSound")
+    on = g.get("Running")
+    quiet = g.branch(both(g, on, g.op("Not_PreBool", A=g.get("Humming")), valid(g, g.get("Vacuum"))))
+    g.set("Humming", True)
+    spawned = g.node_of(G + "SpawnSoundAttached", Sound=g.get("RunSound"),
+                        AttachToComponent=g.pure("Actor:K2_GetRootComponent", target=g.get("Vacuum")),
+                        LocationType="KeepRelativeOffset", bAutoDestroy=False)
+    g.set("RunPlaying", pp.out(spawned, "ReturnValue"))
+    g.branch(valid(g, g.get("RunPlaying")))
+    g.run("AudioComponent:FadeIn", target=g.get("RunPlaying"), FadeInDuration=mess_audio.FADE_IN, FadeVolumeLevel=1.0)
+    stop = g.fork(quiet, 500)
+    stop.branch(both(stop, stop.op("Not_PreBool", A=on), stop.get("Humming")))
+    stop.set("Humming", False)
+    stop.branch(valid(stop, stop.get("RunPlaying")))
+    stop.run("AudioComponent:FadeOut", target=stop.get("RunPlaying"), FadeOutDuration=mess_audio.FADE_OUT, FadeVolumeLevel=0.0)
+    stop.set("RunPlaying", None)
+
+
 def build_functions(bp, me):
+    sound_function(bp)
     # Redraw(): every spot is one plane of its kind's pool, a fuller one bigger (src/mess.js redraw)
     g, _ = pp.function(bp, "Redraw")
     thing, _, done = g.loop(g.get("Pool"))
@@ -262,6 +291,8 @@ def build_functions(bp, me):
     g.branch(g.op("Greater_DoubleDouble", A=got, B=0))
     g.set("Vacuumed", g.op("Add_DoubleDouble", A=g.get("Vacuumed"), B=got))
     g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
+    g.set("Slurps", g.op("Add_IntInt", A=g.get("Slurps"), B=1))  # src/vacuum.js update: sfx.vacuumSlurp(headPos) (#2900)
+    g.run(G + "PlaySoundAtLocation", Sound=g.get("SlurpSound"), Location=g.get("Head"))
     tasks = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
     g.branch(valid(g, tasks))
     task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
@@ -321,6 +352,8 @@ def build_functions(bp, me):
     g, p = pp.function(bp, "ToggleHeld", [("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
     other = g.branch(both(g, p["HasHeld"], valid(g, g.get("Vacuum")), g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Vacuum"))))
     g.set("Running", g.op("Not_PreBool", A=g.get("Running")))
+    g.set("Clicks", g.op("Add_IntInt", A=g.get("Clicks"), B=1))  # src/vacuum.js use: sfx.click (#2900)
+    g.run(G + "PlaySoundAtLocation", Sound=g.get("ClickSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Vacuum")))
     g.ret(Used=True)
     n = g.fork(other, 300)
     rag = n.branch(both(n, p["HasHeld"], valid(n, n.get("Cloth")), n.op("EqualEqual_ObjectObject", A=p["Held"], B=n.get("Cloth"))))
@@ -367,7 +400,7 @@ def build_functions(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -401,6 +434,7 @@ def build_blueprint():
     tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "DustTick", Dt=pp.out(tick, "DeltaSeconds"))
     g.run(me + "VacuumTick")
+    g.run(me + "VacuumSound")  # #2900
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Near": -1, "Any": -1, "At": -1, "Auto": True, "Used": [0, 0]}.items():
@@ -527,6 +561,7 @@ def build_level(cls, spec):
         "ClothId": u.Name(c["id"]), "MaxWipes": int(c["maxWipes"]), "ClothRadiusCm": float(c["radiusCm"]),
         "WorktopMin": [u.Vector(*t["min"]) for t in c["worktops"]], "WorktopMax": [u.Vector(*t["max"]) for t in c["worktops"]],
         "WashTaps": spec["washTapIds"],
+        **{e + "Sound": sound for e, sound in mess_audio.build(PROJECT).items()},  # #2900
     }
     for name, value in values.items():
         mess.set_editor_property(name, value)

@@ -230,6 +230,12 @@ def run():
         yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR, u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))  # (level: the held head rests on the floor)
         yield from press(world, pc, "LeftMouseButton")
         check("a click starts the vacuum", mess.get_editor_property("Running"))
+        yield from seconds(world, .1)
+        check("#2900: it clicks and its run loop plays (sfx.vacuum; the tests run with -nosound, so the state)",
+              mess.get_editor_property("Clicks") == 1 and mess.get_editor_property("Humming")
+              and mess.get_editor_property("RunSound").get_name() == "SW_LundenVacuumRun"
+              and mess.get_editor_property("RunSound").get_editor_property("looping"),
+              clicks=mess.get_editor_property("Clicks"), humming=mess.get_editor_property("Humming"))
         yield from seconds(world, .3)
         head = mess.get_editor_property("Head")
         report["head"] = [head.x, head.y, head.z]
@@ -255,11 +261,15 @@ def run():
         yield from seconds(world, .3)
         check("walking over the floor crumbs sucks them up", mess.get_editor_property("Vacuumed") >= before + .5,
               vacuumed=mess.get_editor_property("Vacuumed"))
+        check("#2900: sucking something up slurps", mess.get_editor_property("Slurps") >= 1, slurps=mess.get_editor_property("Slurps"))
         check("the worktop crumbs stay", len([s for s in spots(mess) if s["k"] == 0 and s["s"] == 1]) == 1)
         if RHI:
             photo(world, middle + side * 110 + u.Vector(0, 0, 90), middle, "vacuum-after")
         yield from press(world, pc, "LeftMouseButton")
         check("a click stops it", not mess.get_editor_property("Running") and hand.get_editor_property("HeldActor") == vacuum)
+        yield from seconds(world, .1)
+        check("#2900: and its sound, with a second click", not mess.get_editor_property("Humming")
+              and mess.get_editor_property("Clicks") == 2, clicks=mess.get_editor_property("Clicks"))
         kept = spots(mess)
         report["kept"] = kept
         LEVELS.editor_request_end_play()
