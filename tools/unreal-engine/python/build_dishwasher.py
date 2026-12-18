@@ -26,8 +26,12 @@ DishProgramme for the active local player:
       floor in front while it runs with power (the web's "time on floor").
   Sounds  (#2892, dishwasher_audio.py) sfx.dishwasher's hum while it runs with power, sfx.click at the start and sfx.pling
       with "Disken är klar" on the badge line when it is done, at the panel. Refusals show on the badge line (#2874).
-Deviations: no coffee cups in the upper rack (they are not carry items here), no F to stop it (Unreal has no F reset yet); #2876: a finished programme counts `dishwasher` in the statistics. Build after build_save.py
-and build_dishes.py, before build_hand.py.
+  CleanUp(Everything)
+      #2892: the chat's cleaning codes (src/cheatclean.js cleanHome: dishProg.cancel(), both codes; shared_commands.py
+      CLEANERS): a running or paused programme stops, nothing washed, idle and saved; a finished one stays done.
+Deviations: no coffee cups in the upper rack (the cups have no dirt in Unreal yet), no F to stop it (Unreal has no F
+furniture toggle; the cleaning codes are its other way to stop it); #2876: a finished programme counts `dishwasher` in the
+statistics. Build after build_save.py and build_dishes.py, before build_hand.py.
 """
 
 import hashlib
@@ -71,7 +75,7 @@ GOAL = ("resetKitchen", "dishes")  # src/tasks.js: the 'dishwasher' event with s
 VARIABLES = {
     "ItemTags": pp.array(pp.NAME), "CarryTags": pp.array(pp.NAME), "Things": pp.array(ACTOR), "ItemKinds": pp.array(pp.INT),
     "DoorTag": pp.NAME, "Door": ACTOR, "RackTags": pp.array(pp.NAME), "Racks": pp.array(ACTOR), "DoorSeconds": pp.REAL,
-    "ShutFor": pp.REAL, "Phase": pp.INT, "Left": pp.REAL, "Ids": pp.INT, "Seconds": pp.REAL,
+    "ShutFor": pp.REAL, "DoorPose": pp.BP.get_struct_type(u.Transform.static_struct()), "Phase": pp.INT, "Left": pp.REAL, "Ids": pp.INT, "Seconds": pp.REAL,
     "Panel": ACTOR, "Led": ACTOR, "Spot": ACTOR, "LedLook": MID, "SlotKinds": pp.array(pp.INT),
     "ColourOff": COLOUR, "ColourRunning": COLOUR, "ColourPaused": COLOUR, "ColourDone": COLOUR, "ColourIdle": COLOUR,
     "TextPower": pp.STRING, "TextShut": pp.STRING, "TextClean": pp.STRING, "TextEmpty": pp.STRING, "TextBusy": pp.STRING,
@@ -87,7 +91,7 @@ VARIABLES = {
 }
 FUNCTIONS = ("SayDone", "CountStat", "FindFixtures", "Powered", "DoorOpen", "Busy", "Bit", "DishLevel", "Wash", "Inside", "Scan", "Refuse",
              "StartReason", "Key", "Commit", "ApplyLooks", "Restore", "Start", "Goal", "Finish", "Display", "TickDishwasher",
-             "ThingIndex", "UseDishwasher")
+             "ThingIndex", "UseDishwasher", "CleanUp")
 
 
 def join(g, *pins):
@@ -142,12 +146,24 @@ def dishes_of(g, dishes):
 
 def fixtures(bp, me):
     # FindFixtures(): the door, the racks and the washable things (the parent of each carry box); the panel and the LED
-    # ride with the door from now on (it stands shut at the level start, where they were placed)
+    # ride with the door from now on. They were placed on the shut door; BP_LundenHomeKeep (#2840) may already have posed
+    # the door down after a restart, so the door is put to its shut pose for the attachment and back (#2892: else they
+    # kept their shut-door place on the open door and landed under the counter once it was shut).
     g, _ = pp.function(bp, "FindFixtures")
     g.set("Door", first_tagged(g, g.get("DoorTag")))
+    door_cls = u.load_class(None, DOOR)
+    nodoor = g.branch(valid(g, g.get("Door")))
+    typed = g.cast(g.get("Door"), ["CastToActor"], u.Actor.static_class(), door_cls)
+    root = g.pure("Actor:K2_GetRootComponent", target=typed)
+    g.set("DoorPose", g.pure("SceneComponent:GetRelativeTransform", target=root))
+    g.run("SceneComponent:K2_SetRelativeLocationAndRotation", target=root,
+          NewLocation=g.get("ClosedLocation", door_cls.get_path_name(), typed),
+          NewRotation=g.get("ClosedRotation", door_cls.get_path_name(), typed), bSweep=False, bTeleport=True)
     for part in ("Panel", "Led"):
         g.run("Actor:K2_AttachToActor", target=g.get(part), ParentActor=g.get("Door"), LocationRule="KeepWorld",
               RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g.run("SceneComponent:K2_SetRelativeTransform", target=root, NewTransform=g.get("DoorPose"), bSweep=False, bTeleport=True)
+    join(g, g.exec, nodoor)
     tag, k, done = g.loop(g.get("RackTags"))
     put(g, "Racks", k, first_tagged(g, tag))
     g = g.fork(done, 300)
@@ -368,6 +384,17 @@ def programme(bp, me):
     g.run(me + ":ApplyLooks")
     g.branch(g.op("Greater_IntInt", A=g.get("LastWashed"), B=0))
     g.run(me + ":Goal")
+
+    # CleanUp(Everything): #2892, src/cheatclean.js cleanHome's dishProg.cancel() (both cleaning codes): a running or paused
+    # programme stops, nothing washed (DishProgramme.cancel: idle, no time, no ids), saved; the hum and the spot go with
+    # ApplyLooks. A finished programme stays done.
+    g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(both(g, g.get("Ready"), g.pure(me + ":Busy", result="Yes")))
+    g.set("Phase", 0)
+    g.set("Left", 0.0)
+    g.set("Ids", 0)
+    g.run(me + ":Commit")
+    g.run(me + ":ApplyLooks")
 
     # Display(): the dwStatus text ("Diskar – 0:42 kvar", "Pausad – stäng luckan (0:42 kvar)", "Strömmen är borta – 0:42 kvar")
     g, _ = pp.function(bp, "Display")

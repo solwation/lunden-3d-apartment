@@ -13,6 +13,10 @@ The test owns a temporary save profile and puts the previous local save files ba
 4. Restart PIE mid-programme: phase, time left and the plate in the rack are back.
 5. At 0 only the plate that was in the rack from the start and still is is clean; the other one stays dirty;
    resetKitchen.dishes is registered. Pictures: the rack out with the dishes, the panel running.
+6. After the restart with the door left down, the shut door carries the panel in its place again (BP_LundenHomeKeep posed
+   the door open before FindFixtures). The chat's cleaning code stops a running programme (src/cheatclean.js cleanHome:
+   dishProg.cancel()): the clean plate soiled again, E starts it, `clean` through BPC_LundenSharedRoom.RunLine leaves it
+   idle with no time, no hum and no pling, saved; after a restart it is still idle.
 """
 
 import json
@@ -194,6 +198,7 @@ def run():
     try:
         yield from play()
         state["rackStart"] = front(RACK).get_actor_location()
+        state["panelStart"] = panel()
         check("a fresh dishwasher: idle, door and racks shut", dw("Phase") == 0 and not is_open(DOOR) and not is_open(RACK), **snapshot())
         # 1. load two dirty plates
         for p in PLATES:
@@ -308,6 +313,28 @@ def run():
         yield from play()
         check("after a restart the finished programme and the clean plate are kept", dw("Phase") == 3 and level(PLATES[0]) == 0
               and level(PLATES[1]) == 2, **snapshot())
+        # 6. the cleaning code stops a running programme (#2892)
+        if is_open(RACK):
+            yield from toggle(RACK, 70)
+        if is_open(DOOR):
+            yield from toggle(DOOR, 80)
+        yield from seconds(0.6)
+        check("the door is shut again", not is_open(DOOR) and not is_open(RACK))
+        check("the panel is back on the shut door after a restart with the door down (home keep posed it open first)",
+              (panel() - state["panelStart"]).length() < 1.0, panel=str(panel()), start=str(state["panelStart"]))
+        check("Soil makes the rack's plate dirty again", state["dishes"].call_method("Soil", (PLATES[0], 2)))
+        yield from use(panel(), 60)
+        check("E starts it again", dw("Phase") == 1 and bin(dw("Ids")).count("1") == 1, hit=result["lastAim"], **snapshot())
+        yield from seconds(0.6)
+        room = state["pawn"].get_component_by_class(u.load_class(None, "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C"))
+        check("the cleaning code runs", room is not None and room.call_method("RunLine", ("clean",)))
+        yield from seconds(0.6)
+        check("the cleaning code stops the programme: idle, no time, nothing washed by it, no hum, no pling",
+              dw("Phase") == 0 and dw("Left") == 0 and dw("Ids") == 0 and not dw("Humming") and dw("Plings") == 0
+              and state["dw"].get_editor_property("Spot").get_editor_property("hidden"), **snapshot())
+        yield from stop()
+        yield from play()
+        check("after a restart it is still idle", dw("Phase") == 0 and dw("Left") == 0, **snapshot())
         u.log("LUNDEN_DISHWASHER_PIE_OK")
     finally:
         try:

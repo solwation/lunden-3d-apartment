@@ -1,4 +1,5 @@
 [
+  {"id": 2060, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet stoppar städkoderna i chatten diskmaskinen om den går, och dess panel sitter kvar på luckan efter en omstart med luckan nere.", "issues": [2892]},
   {"id": 2059, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet fräser maten på grillen, och den färdiggrillade kycklingen ryker.", "issues": [2873]},
   {"id": 2058, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet rullar topplistan på startskärmen med alla tio namnen och har lite luft mellan poängen och rullisten.", "issues": [3186]},
   {"id": 2057, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet syns inte armen när du tittar i kikaren, zoomen håller även med kaffeturbo och kikaren sänks i menyn och när du dör.", "issues": [2897]},

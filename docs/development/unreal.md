@@ -2731,7 +2731,9 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   text with the time left. The door down (or still swinging) pauses it, up it goes on; a power cut (`PowerAvailable`) stops
   the clock. Nothing goes into a rack while it runs or is paused. At 0 only the things that were in the racks at the start
   (`Ids`, a bit per washable thing) and still are become clean through `BPC_LundenDishes.Commit`; when something got clean
-  `resetKitchen.dishes` is completed. The panel and the LED are attached to the door at the start, so they fold down with it.
+  `resetKitchen.dishes` is completed. The panel and the LED are attached to the door at the start, so they fold down with it;
+  the door is put to its shut pose (`ClosedLocation`/`ClosedRotation`) for the attachment and back, because
+  `BP_LundenHomeKeep` may already have posed it down after a restart (#2892: they then landed under the counter).
 - **State.** `l1007.dishwasher.<phase|left|ids>` in the active player's `KitchenValues` (phase 0 idle, 1 running, 2 paused,
   3 done), written at every change and every 3 s while it runs. The dishes' places are the hand's save, their cleanliness
   `BPC_LundenDishes`'. Återställ hemmet clears both.
@@ -2743,9 +2745,13 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   looping one 20/7 s wave of the spray arm, faded in over 1.2 s and out over 0.5 s), `sfx.click` at the start and
   `sfx.pling(pos, 0.8)` with "Disken är klar" on the badge line when it is done, all at the panel with the storage
   attenuation. `Humming` is the state (the tests run with `-nosound`, where no sound plays).
+- **Cleaning codes (#2892).** `CleanUp(Everything)` is the web's `cleanHome` `dishProg.cancel()`: both chat cleaning codes
+  stop a running or paused programme (idle, no time, nothing washed by it, saved); a finished one stays done. It sits in
+  `shared_commands.py` `CLEANERS` before `BPC_LundenDishes`. `test_dishwasher` step 6 runs `clean` through `RunLine`.
 - **Deviations.** The refusals and say() lines show on the badge line (#2874). No
-  coffee cups in the upper rack (no carry items here), no F to stop it (Unreal has no F reset yet), no "Fäll ner luckan
-  först" text (the shut door simply covers the racks) and the wrong-rack hints only at the tray.
+  coffee cups in the upper rack (the cups can be carried but have no dirt in Unreal yet), no F to stop it (Unreal has no F
+  furniture toggle; the cleaning codes stop it), no "Fäll ner luckan först" text (the shut door simply covers the racks)
+  and the wrong-rack hints only at the tray.
 
 ```text
 PLAYWRIGHT_MODULE=… BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out DIR   (then sync-import.ps1 -ExportFrom DIR)
@@ -4675,7 +4681,8 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   system in `shared_commands.py` `CLEANERS`; each system's own builder decides what it cleans and saves it. The smaller
   code: `BP_LundenMess` (every spot, the dust clock and the dishcloth's wipes), `BPC_LundenDishes` (every thing clean),
   `BP_LundenHob` (the pan clean), `BP_LundenWaste` (the bins empty with their bags, the tied bags gone; a bag in the hand
-  goes home first), `BP_LundenDrinks` (a glass that is not full emptied, the empty carton thrown away). The larger code
+  goes home first), `BP_LundenDrinks` (a glass that is not full emptied, the empty carton thrown away), `BP_LundenDishwasher`
+  (a running or paused programme stopped, nothing washed: `dishProg.cancel()`, #2892). The larger code
   also: `BP_LundenLaundry` (the machines idle, every garment clean, dry and folded) and `BPC_LundenBedCare` (every bed
   made but the one lain in). A shared Blueprint interface was the plan, but the editor's Python cannot make a Blueprint
   implement one and the project has no C++ module, so the casts sit in that one list. *Not ported (deviations):* the
