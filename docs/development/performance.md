@@ -35,6 +35,27 @@ has not been performed. [Reproduction, images, timings and limits](../verificati
 
 Raw callback interval diagnostics (#1507): [capture protocol, state classification, statistics and measurement limits](frame-intervals.md).
 
+## Fitting road strips to the terrain (#3171)
+
+While testing a longer span, `terrainCuts` reuses the already sampled
+heights on each of its five lines. The table covers only the current strip
+and expires when the function returns. Candidate cuts alternate with their
+midpoints, so the 1 cm tolerance and order of all comparisons stay the same.
+
+Run `node tools/roadcutstest.mjs b192c223b` with Node 24 and Three r170 to
+check the threshold, compare all positions, normals and UVs on 13 eastern
+roads, and time the strip builder. All 7,954 triangles matched. The number
+of height calls fell from 2,240,800 to 350,620. A Surface run under load
+took 1,492 vs 800 ms (median of seven rounds with alternating order).
+
+Two cold Chromium starts at [Sankt Lars väg](../verification/3171/road.png)
+used an 844 × 390 touch profile, DPR 1, quality 2, SwiftShader, frozen clear
+weather, lazy test mode and cloud sync disabled. Calls to the drawn terrain
+sampler during construction fell from 15,028,139 to 2,487,495. Every available
+attribute and index hash matched on site-terrain, site-asphalt and site-paving.
+The house-building step took 63.4 and 45.6 seconds in these two runs. Machine
+load varied and these times do not predict the full startup time on a phone.
+
 ## River sampling during construction and walking (#3170)
 
 The static river path is prepared once. Each segment stores its origin,
