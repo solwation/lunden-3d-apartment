@@ -3,7 +3,8 @@ tools/unreal-engine/tests/cat-fur-web.cjs (same cat-relative camera and sun). Ve
 
 Each cat's imported skeletal mesh stands in its reference pose on a temporary lit blank level; the camera and the sun are
 placed in the cat's own frame (front: body bone to nose bone, as rig_lie). Every cat is shot twice: with the fur step and with
-FurStrands / FurGloss at 0 on dynamic instances (the coat as before #2921). Needs a GPU but no window:
+FurStrands / FurGloss at 0 on dynamic instances (the coat as before #2921). With --shade a 2 x 2 m board 4 m toward the sun
+(out of view) puts the cat in its shadow, as cat-fur-web.cjs --shade; --lumen renders with Lumen (sky light in the shade). Needs a GPU but no window:
     UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<repo>/tools/unreal-engine/tests/capture_cat_fur.py <out dir> <zone>..."
         -RenderOffScreen -unattended -nosplash -nosound
 Logs LUNDEN_CAT_FUR_CAPTURE_OK.
@@ -51,7 +52,11 @@ def local(v, side, up, front, scale=1.0):
 
 
 def main(argv):
+    shade, lumen = "--shade" in argv, "--lumen" in argv  # (--lumen: Lumen GI, so the sky lights the shade as in the game)
+    ev = float(next((a[5:] for a in argv if a.startswith("--ev=")), 0))  # exposure bias (the shade is dim on this blank level)
+    argv = [a for a in argv if a not in ("--shade", "--lumen") and not a.startswith("--ev=")]
     out_dir, zones = argv[0], argv[1:]
+    tag = ("-shade" if shade else "") + ("-lumen" if lumen else "")
     os.makedirs(out_dir, exist_ok=True)
     meshes = {zone: skeletal(zone) for zone in zones}
     # the fur step's sun (MPC_LundenWeather SunDir) is the collection's default in this unsaved session, set before the
@@ -87,6 +92,11 @@ def main(argv):
         sun = spawn(u.DirectionalLight, u.Vector(0, 0, 1000), u.MathLibrary.make_rot_from_x(toward * -1.0))
         sun.light_component.set_intensity(6.0)
         sun.light_component.set_editor_property("atmosphere_sun_light", True)
+        board = None
+        if shade:  # (the shade case) a board across the sun's way, 4 m toward it, out of the view
+            board = spawn(u.StaticMeshActor, body + toward * 400.0, u.MathLibrary.make_rot_from_x(toward))
+            board.static_mesh_component.set_static_mesh(u.load_asset("/Engine/BasicShapes/Cube"))
+            board.set_actor_scale3d(u.Vector(0.05, 2, 2))
         eye = body + local(CAMERA, side, up, front, 100.0)
         rot = u.MathLibrary.find_look_at_rotation(eye, body)
         shots = {}
@@ -96,12 +106,14 @@ def main(argv):
                     mid = comp.create_dynamic_material_instance(i)
                     mid.set_scalar_parameter_value("FurStrands", 0.0)
                     mid.set_scalar_parameter_value("FurGloss", 0.0)
-            shots[state] = render_view(world, out_dir, f"{zone}-{state}-unreal", eye, rot, WIDTH, HEIGHT, FOV, 0.0, [], lumen=False)
+            shots[state] = render_view(world, out_dir, f"{zone}-{state}{tag}-unreal", eye, rot, WIDTH, HEIGHT, FOV, ev, [], lumen=lumen)
         report[zone] = {"lie": cat.rig_lie(mesh, {"dir": [0, -0.55, -1]}), "shots": shots,
                         "slots": [comp.get_material(i).get_name() for i in range(comp.get_num_materials())]}
         actor.destroy_actor()
         sun.destroy_actor()
-    Path(out_dir, "capture.json").write_text(json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8")
+        if board:
+            board.destroy_actor()
+    Path(out_dir, f"capture{tag}.json").write_text(json.dumps(report, indent=1, default=str) + "\n", encoding="utf-8")
     u.log("LUNDEN_CAT_FUR_CAPTURE_OK " + ", ".join(zones))
 
 
