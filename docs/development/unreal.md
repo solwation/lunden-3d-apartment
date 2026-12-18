@@ -1749,8 +1749,8 @@ run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_turbo
 ### Microwave (#2640)
 
 The first slice of the ready-meal chain of G13 (#2341): L1007's microwave as `src/microwave.js` runs it, with a plate on
-the turntable. The frozen meals themselves (Billys and Gorby's out of the freezer, unwrapped, heated, eaten and kept) are
-the next slice; the sounds and the turning plate came with #2934, the cavity lamp is still a follow-up.
+the turntable. The frozen meals themselves (Billys and Gorby's out of the freezer, unwrapped, heated, eaten and kept) came
+with #2933 ([below](#frozen-meals-2933)); the sounds and the turning plate came with #2934, the cavity lamp is still a follow-up.
 
 - **Export.** The door (`src/ovens.js` ApplianceDoor `mikron`, the free edge to −x up to 85°) is a storage row
   (`export-interaction-motion.js` `applianceTargets`), so the interaction level swings it with E like a cupboard (with
@@ -1775,7 +1775,8 @@ the next slice; the sounds and the turning plate came with #2934, the cavity lam
   `sfx.microDing` (`MICROWAVE.beeps` 1760 Hz dings) at 0:00; `sfx.click` on the panel and the time button. The plate on the
   turntable turns 1.2 rad/s while it runs (`Spin`). `Humming`, `Dings` and `Clicks` for the tests (they run with
   `-nosound`).
-- **Not ported:** the food (heat, warm / hot / burnt, the frozen meals) and the cavity lamp. The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
+- **Not ported:** the cavity lamp, and heating other food than the frozen meals (the fried egg's and the sausage's
+  `heat`). The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)
@@ -1788,6 +1789,46 @@ tools/browsertest.sh node tools/unreal-engine/tests/microwave-web.cjs http://loc
 ```
 
 Results: [docs/verification/2640/](../verification/2640/README.md).
+
+### Frozen meals (#2933)
+
+The ready meals of `src/cooking.js` and `src/microwave.js` for L1007: Billys pan pizzas and Gorby's pirogs out of their boxes
+in the top freezer drawer, unwrapped, laid on a plate, warmed in the microwave and eaten.
+
+- **Export.** `export-frozen-meals.js` (zone `l1007-frozen-meals`, `measurements.json` `interaction.frozenMeals`) builds
+  `FROZEN_MEALS.billys.count` pizzas and `FROZEN_MEALS.gorbys.count` pirogs with the web's own `src/frozenmealmodels.js`
+  builders, waiting hidden at their box's home: each piece's baked body (the crust, the pizza's top print) and its clear film,
+  its held pose and grab box. The rows add the freezer's box, the microwave's plates, `FROZEN_MEALS.frost`, the frost colour,
+  `MICROWAVE.heat` / `clock`, the bites and the web's texts.
+- **`BP_LundenFrozenMeals`** (`build_frozen_meals.py`, level `Generated/Kitchen/Level_l1007_frozen_meals`). E with an empty
+  hand on a box put down outside the freezer takes a wrapped piece (`dispense`; Unreal treats a box outside the freezer as
+  open, as the sausage pack); an empty box says "Billys-kartongen är tom". With the piece in the hand and no place in view, E
+  is its own action (`frozen_hand.py` in `BPC_LundenHand.TryUse`): a wrapped piece is unwrapped (`src/life.js` `open`, the
+  film does not go back on), a frozen one refuses ("Pizzan är djupfryst – värm den först"), a warm one is bitten: four
+  bites for the pizza, three for the pirog, each shorter; the last eats it. E with the piece on a plate lays it on the
+  plate's middle (`putOn`): it rides the plate (into the microwave, round on the turntable) and the plate is used
+  (`BPC_LundenDishes.Soil` 1); E with an empty hand aimed within 6 cm of it takes it off (as the egg; further out the
+  plate is taken with the piece riding it), and a bite of it dirties that plate (crumbs, #380).
+- **Heating.** On a plate on the turntable of a running microwave (`BP_LundenMicrowave.Live`), an unwrapped piece gathers
+  `MICROWAVE.clock` display seconds per second (`heatOne`, capped at burn + 30): "varm" and eatable at `heat.warm`, "het" at
+  `hot`, "bränd" at `burn` (`Microwaved` counts the thresholds, the web's `microwaved` events). Below `warm` it looks frosty
+  as `src/frozenmealmodels.js` `look` (a dynamic material per part: the crust towards the frost colour by
+  `FROZEN_MEALS.frost`, the top by 0.6 of it). The web has no burnt look for them, so neither has Unreal.
+- **Save.** `KitchenValues` `l1007.frozen.p<i>.state` (0 in its box, 1 out, 2 on a plate, 3 eaten), `open`, `heat`, `bites`,
+  `plate` and `from` (the plate it was taken from); the boxes' counts follow from the states, the hand's save keeps the
+  places. No web task counts the frozen meals (`src/tasks.js`), so nothing calls `CompleteGoal`.
+- **Not ported:** the boxes opening and showing their pieces (the web's dispense opens the box first), the rustle and chew
+  sounds, the eating animation, the hint names ("den inplastade pizzan", "(het)"), the crumbs a bite drops on the surface
+  under it (#2900), and the microwave's "Lägg maten på en tallrik först" (the web's cavity pick box answers only a plate too).
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_microwave.py
+run-python.ps1 tools/unreal-engine/python/build_frozen_meals.py  (after import_world.py --zones l1007-frozen-meals; before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
+run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_frozen_meals.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_frozen_meals
+```
 
 ### Oven and oven tray (#2872)
 

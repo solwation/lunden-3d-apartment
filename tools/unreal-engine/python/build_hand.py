@@ -50,6 +50,7 @@ import waste_hand  # noqa: E402  #2898
 import hall_hand  # noqa: E402  #2899
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
+import frozen_hand  # noqa: E402  #2933
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -164,7 +165,7 @@ def oven_refresh(g, oven, thing):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
-          materials=None, contract=None, binoculars=None, hall=None, sausages=None):
+          materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -512,6 +513,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h.step(converge, exec_out="then_0")
         pp.link(same, pp.inp(converge, "execute"))
         pp.link(missing, pp.inp(converge, "execute"))
+    if frozen:
+        h = frozen_hand.use(h, me, acted, acted_reach)  # #2933: a wrapped piece out of its box, a piece onto a plate
     if oven:
         # #2872: the oven (build_oven.py UseOven), before the hob's: the tray back into the open oven, food onto the tray, a
         # fried fish finger kept out of its pack, the cooking rule's refusals
@@ -664,6 +667,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         return_home(n)
         acted(n.fork(whole, 2450))
         n = n.fork(none, 2550)
+    if frozen:
+        n = frozen_hand.eat(n, acted, return_home)  # #2933: unwrap, the frozen refusal or a bite of the held piece
     if oven:
         # #2872: a bite of the fish finger (build_oven.py EatOven; the last bite sends it home to its pack, hidden)
         found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN))
@@ -814,6 +819,10 @@ def main(argv):
         inventory.EXTRA_LEVELS.append("/Game/Lunden/Generated/Kitchen/Level_l1007_sausages")
     else:
         sausages = None
+    frozen = frozen_hand.present(m)
+    if frozen:
+        carry["items"].extend(frozen_hand.items(m))  # #2933: the frozen meals' pieces
+        inventory.EXTRA_LEVELS.append(frozen_hand.LEVEL)
     oven = None
     if m["interaction"].get("oven"):
         oven = u.load_class(None, pp.class_path(OVEN))  # #2872
@@ -869,6 +878,8 @@ def main(argv):
         sources += (Path(waste_hand.__file__),)
     if grill_hand.present():  # #2873
         sources += (Path(grill_hand.__file__),)
+    if frozen:  # #2933
+        sources += (Path(frozen_hand.__file__),)
     remote = tv_hand.present()  # #2687
     if remote:
         sources += (Path(tv_hand.__file__),)
@@ -901,7 +912,7 @@ def main(argv):
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
-              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages)
+              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
