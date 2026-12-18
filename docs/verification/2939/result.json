@@ -1,0 +1,476 @@
+{
+  "source": "e55a77094cb795602f1ab835f7610d73d8569c67",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the mallard's controller follows its bird with the fed sex's quack",
+      "ok": true
+    },
+    {
+      "check": "no bread in the hand: refused",
+      "ok": true,
+      "refusal": "H\u00e5ll en br\u00f6dskiva utan p\u00e5l\u00e4gg",
+      "aim": {
+        "hit": "Mallard day 0",
+        "eye": [
+          -16612.155370592605,
+          20349.06266586521,
+          -582.8695195615884
+        ],
+        "pick": [
+          -16707.00143084526,
+          20282.670000064372,
+          -629.4057141709328
+        ],
+        "half": [
+          32.5,
+          45.0,
+          37.5
+        ],
+        "lastUse": 5.461612842977047,
+        "tryUse": 1,
+        "mode": "<MovementMode.MOVE_WALKING: 1>",
+        "handEye": [
+          -16612.155370592605,
+          20349.06266586521,
+          -582.8695195615884
+        ],
+        "handAhead": [
+          -0.7601226182526787,
+          -0.5320892278168868,
+          -0.3729539634618752
+        ],
+        "pawn": [
+          -16612.155370592605,
+          20349.06266586521,
+          -650.2195180357095
+        ],
+        "now": 5.461612842977047,
+        "trace": [
+          "Mallard day 0",
+          "Pick",
+          66.04581451416016
+        ],
+        "toPick": [
+          [
+            "Mallard day 0",
+            66.04580688476562
+          ]
+        ],
+        "rot": [
+          -21.89791161609425,
+          -145.00780805146178,
+          -21.89791161609425,
+          -145.00780805146178
+        ],
+        "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+        "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+      }
+    },
+    {
+      "check": "a buttered slice: refused",
+      "ok": true,
+      "refusal": "H\u00e5ll en br\u00f6dskiva utan p\u00e5l\u00e4gg"
+    },
+    {
+      "check": "beyond the reach: nothing",
+      "ok": true,
+      "aim": {
+        "hit": "Mallard day 0",
+        "eye": [
+          -16612.155370592605,
+          20349.06266586521,
+          -582.8695195615884
+        ],
+        "pick": [
+          -16707.00143084526,
+          20282.670000064372,
+          -629.4057141709328
+        ],
+        "half": [
+          32.5,
+          45.0,
+          37.5
+        ],
+        "lastUse": 7.002131752669811,
+        "tryUse": 1,
+        "mode": "<MovementMode.MOVE_WALKING: 1>",
+        "handEye": [
+          -16612.155370592605,
+          20349.06266586521,
+          -582.8695195615884
+        ],
+        "handAhead": [
+          -0.7601226182526787,
+          -0.5320892278168868,
+          -0.3729539634618752
+        ],
+        "pawn": [
+          -16612.155370592605,
+          20349.06266586521,
+          -650.2195180357095
+        ],
+        "now": 7.002131752669811,
+        "trace": [
+          "Mallard day 0",
+          "Pick",
+          66.04581451416016
+        ],
+        "toPick": [
+          [
+            "Mallard day 0",
+            66.04580688476562
+          ]
+        ],
+        "rot": [
+          -21.89791161609425,
+          -145.00780805146178,
+          -21.89791161609425,
+          -145.00780805146178
+        ],
+        "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+        "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+      }
+    },
+    {
+      "check": "E on the mallard with a plain slice feeds it a bite",
+      "ok": true,
+      "aim": {
+        "hit": "Mallard day 0",
+        "eye": [
+          -16612.155370592605,
+          20349.06266586521,
+          -582.8695195615884
+        ],
+        "pick": [
+          -16707.00143084526,
+          20282.670000064372,
+          -629.4057141709328
+        ],
+        "half": [
+          32.5,
+          45.0,
+          37.5
+        ],
+        "lastUse": 7.791272275149822,
+        "tryUse": 1,
+        "mode": "<MovementMode.MOVE_WALKING: 1>",
+        "handEye": [
+          -16612.155370592605,
+          20349.06266586521,
+          -582.8695195615884
+        ],
+        "handAhead": [
+          -0.7601226182526787,
+          -0.5320892278168868,
+          -0.3729539634618752
+        ],
+        "pawn": [
+          -16612.155370592605,
+          20349.06266586521,
+          -650.2195180357095
+        ],
+        "now": 7.791272275149822,
+        "trace": [
+          "Mallard day 0",
+          "Pick",
+          66.04581451416016
+        ],
+        "toPick": [
+          [
+            "Mallard day 0",
+            66.04580688476562
+          ]
+        ],
+        "rot": [
+          -21.89791161609425,
+          -145.00780805146178,
+          -21.89791161609425,
+          -145.00780805146178
+        ],
+        "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+        "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+      },
+      "feeds": 1,
+      "bites": 3
+    },
+    {
+      "check": "it eats (the eat clip)",
+      "ok": true,
+      "clip": 4
+    },
+    {
+      "check": "again at once: 'Ankan tuggar'",
+      "ok": true,
+      "refusal": "Ankan tuggar"
+    },
+    {
+      "check": "feed 2",
+      "ok": true,
+      "feeds": 2,
+      "refusal": "",
+      "aim": {
+        "hit": "Mallard day 0",
+        "eye": [
+          -16612.041562666567,
+          20350.62187008815,
+          -582.8912265981425
+        ],
+        "pick": [
+          -16707.00143084526,
+          20282.670000064372,
+          -629.4057141709328
+        ],
+        "half": [
+          32.5,
+          45.0,
+          37.5
+        ],
+        "lastUse": 14.257349573075771,
+        "tryUse": 1,
+        "mode": "<MovementMode.MOVE_WALKING: 1>",
+        "handEye": [
+          -16612.041562666567,
+          20350.62187008815,
+          -582.8912265981425
+        ],
+        "handAhead": [
+          -0.7554976669406638,
+          -0.540622899461223,
+          -0.3700677719355662
+        ],
+        "pawn": [
+          -16612.041562666567,
+          20350.62187008815,
+          -650.2412250722635
+        ],
+        "now": 14.257349573075771,
+        "trace": [
+          "Mallard day 0",
+          "Pick",
+          67.83845520019531
+        ],
+        "toPick": [
+          [
+            "Mallard day 0",
+            67.83845520019531
+          ]
+        ],
+        "rot": [
+          -21.7197970136909,
+          -144.4130536778576,
+          -21.7197970136909,
+          -144.4130536778576
+        ],
+        "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+        "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+      }
+    },
+    {
+      "check": "feed 3",
+      "ok": true,
+      "feeds": 3,
+      "refusal": "",
+      "aim": {
+        "hit": "Mallard day 0",
+        "eye": [
+          -16643.072074058793,
+          20350.279235180864,
+          -581.4482696440439
+        ],
+        "pick": [
+          -16707.00143084526,
+          20282.670000064372,
+          -629.4057141709328
+        ],
+        "half": [
+          32.5,
+          45.0,
+          37.5
+        ],
+        "lastUse": 22.8345333263278,
+        "tryUse": 1,
+        "mode": "<MovementMode.MOVE_WALKING: 1>",
+        "handEye": [
+          -16643.072074058793,
+          20350.279235180864,
+          -581.4482696440439
+        ],
+        "handAhead": [
+          -0.6107126416092873,
+          -0.6458662600515488,
+          -0.4581340890019331
+        ],
+        "pawn": [
+          -16643.072074058793,
+          20350.279235180864,
+          -648.798268118165
+        ],
+        "now": 22.8345333263278,
+        "trace": [
+          "Mallard day 0",
+          "Pick",
+          55.65095520019531
+        ],
+        "toPick": [
+          [
+            "Mallard day 0",
+            55.65095520019531
+          ]
+        ],
+        "rot": [
+          -27.26676906851884,
+          -133.39753097507625,
+          -27.26676906851884,
+          -133.39753097507625
+        ],
+        "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+        "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+      }
+    },
+    {
+      "check": "feed 4",
+      "ok": true,
+      "feeds": 4,
+      "refusal": "",
+      "aim": {
+        "hit": "Mallard day 0",
+        "eye": [
+          -16612.187171960944,
+          20348.626973957747,
+          -583.0730192606479
+        ],
+        "pick": [
+          -16707.00143084526,
+          20282.670000064372,
+          -629.4057141709328
+        ],
+        "half": [
+          32.5,
+          45.0,
+          37.5
+        ],
+        "lastUse": 27.90135820955038,
+        "tryUse": 1,
+        "mode": "<MovementMode.MOVE_WALKING: 1>",
+        "handEye": [
+          -16612.187171960944,
+          20348.626973957747,
+          -583.0730192606479
+        ],
+        "handAhead": [
+          -0.7618913171817155,
+          -0.5300051522657299,
+          -0.37231191140613684
+        ],
+        "pawn": [
+          -16612.187171960944,
+          20348.626973957747,
+          -650.423017734769
+        ],
+        "now": 27.90135820955038,
+        "trace": [
+          "Mallard day 0",
+          "Pick",
+          65.49781036376953
+        ],
+        "toPick": [
+          [
+            "Mallard day 0",
+            65.49781036376953
+          ]
+        ],
+        "rot": [
+          -21.858269683281687,
+          -145.17582498511928,
+          -21.858269683281687,
+          -145.17582498511928
+        ],
+        "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+        "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+      }
+    },
+    {
+      "check": "the slice's last bite uses it up",
+      "ok": true
+    },
+    {
+      "check": "the quack waits for its cooldown",
+      "ok": true,
+      "quacks": 4
+    },
+    {
+      "check": "then it goes back to its day",
+      "ok": true,
+      "clip": 2
+    }
+  ],
+  "stood": {
+    "turn": 0,
+    "reach": 90,
+    "toPickCm": 124.44591078296935,
+    "tried": 1
+  },
+  "lastAim": {
+    "hit": "Mallard day 0",
+    "eye": [
+      -16612.187171960944,
+      20348.626973957747,
+      -583.0730192606479
+    ],
+    "pick": [
+      -16707.00143084526,
+      20282.670000064372,
+      -629.4057141709328
+    ],
+    "half": [
+      32.5,
+      45.0,
+      37.5
+    ],
+    "lastUse": 27.90135820955038,
+    "tryUse": 1,
+    "mode": "<MovementMode.MOVE_WALKING: 1>",
+    "handEye": [
+      -16612.187171960944,
+      20348.626973957747,
+      -583.0730192606479
+    ],
+    "handAhead": [
+      -0.7618913171817155,
+      -0.5300051522657299,
+      -0.37231191140613684
+    ],
+    "pawn": [
+      -16612.187171960944,
+      20348.626973957747,
+      -650.423017734769
+    ],
+    "now": 27.90135820955038,
+    "trace": [
+      "Mallard day 0",
+      "Pick",
+      65.49781036376953
+    ],
+    "toPick": [
+      [
+        "Mallard day 0",
+        65.49781036376953
+      ]
+    ],
+    "rot": [
+      -21.858269683281687,
+      -145.17582498511928,
+      -21.858269683281687,
+      -145.17582498511928
+    ],
+    "pickCollision": "<CollisionEnabled.QUERY_ONLY: 1>",
+    "pickResponse": "<CollisionResponseType.ECR_BLOCK: 2>"
+  },
+  "pictures": {
+    "duck-eating.png": [
+      1014,
+      630
+    ]
+  }
+}
