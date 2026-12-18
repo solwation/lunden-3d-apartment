@@ -127,11 +127,16 @@ def build_functions(bp, me):
     say_hud.notice(g, p["Text"])  # #2874: on the badge line, as the web's life.say
 
     # Is(Thing, Id) -> Yes: the carry thing with that export id, or its pick box (whose parent is the thing)
+    # (sequential branches: a Blueprint AND reads every pin, so the tag of a missing thing or parent is never asked, #3164)
     g, p = pp.function(bp, "Is", [("Thing", ACTOR), ("Id", pp.NAME)], [("Yes", pp.BOOL)], pure=True)
-    own = g.pure("Actor:ActorHasTag", target=p["Thing"], Tag=p["Id"])
+    none = g.branch(valid(g, p["Thing"]))
+    mine = g.branch(g.op("Not_PreBool", A=g.pure("Actor:ActorHasTag", target=p["Thing"], Tag=p["Id"])))
     parent = g.pure("Actor:GetAttachParentActor", target=p["Thing"])
-    up = g.pure("Actor:ActorHasTag", target=parent, Tag=p["Id"])
-    g.ret(Yes=both(g, valid(g, p["Thing"]), g.op("BooleanOR", A=own, B=both(g, valid(g, parent), up))))
+    alone = g.branch(valid(g, parent))
+    g.ret(Yes=g.pure("Actor:ActorHasTag", target=parent, Tag=p["Id"]))
+    g.fork(none, 300).ret(Yes=False)
+    g.fork(mine, 450).ret(Yes=True)
+    g.fork(alone, 600).ret(Yes=False)
 
     # LayerCount() -> N (not "Layers": an actor property): the parts on the bread (butter, cheese slices, cucumber slices)
     g, _ = pp.function(bp, "LayerCount", [], [("N", pp.INT)], pure=True)
