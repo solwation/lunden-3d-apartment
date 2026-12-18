@@ -1,4 +1,5 @@
 [
+  {"id": 2062, "date": "2026-12-18", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet drar gräsänderna ett svagt V-svall efter sig när de simmar.", "issues": [2940]},
   {"id": 2061, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet jamar katterna hemma, och en katt går fram och äter upp en fiskpinne som ligger på golvet.", "issues": [2938]},
   {"id": 2060, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet stoppar städkoderna i chatten diskmaskinen om den går, och dess panel sitter kvar på luckan efter en omstart med luckan nere.", "issues": [2892]},
   {"id": 2059, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet fräser maten på grillen, och den färdiggrillade kycklingen ryker.", "issues": [2873]},

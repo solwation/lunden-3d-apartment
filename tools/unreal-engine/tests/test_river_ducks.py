@@ -242,7 +242,7 @@ def run():
                     "visible": wake.is_visible(), "liftCm": round(lift, 2), "offsetCm": round(math.hypot(trail.x, trail.y), 2),
                     "mesh": wake.static_mesh.get_name() if wake.static_mesh else None}
         need(wake.is_visible(), "The swimming mallard's wake is hidden")
-        need(abs(lift - spec["wake"]["liftCm"]) < .05 and wake_row["offsetCm"] < .05, f"The wake is not on the water at the bird: {wake_row}")
+        need(abs(lift - spec["wake"]["sinkCm"] - spec["wake"]["liftCm"]) < .05 and wake_row["offsetCm"] < .05, f"The wake is not on the water at the bird: {wake_row}")
         if RHI:
             wake_row["camera"] = picture(world, focal_bird.get_actor_location(), baked(day, swim["hour"] * 3600)[2],
                                          "swim-wake", behind=True)

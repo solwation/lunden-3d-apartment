@@ -294,7 +294,7 @@
             "wake": {
               "type": "object", "additionalProperties": false,
               "description": "#2940: the V wake behind a swimming bird (src/duckmotion.js wakeVertices, src/ducks.js buildWake/updateWake): the ribbon of a bird at the origin heading web +z, in cm [across, ahead], each vertex's place u along its arm and the ribbon's triangles.",
-              "required": ["source", "cm", "u", "triangles", "alpha", "liftCm", "ease", "ripple", "colour", "phasePerSecond"],
+              "required": ["source", "cm", "u", "triangles", "alpha", "liftCm", "sinkCm", "ease", "ripple", "colour", "phasePerSecond"],
               "properties": {
                 "source": { "type": "string" },
                 "cm": { "type": "array", "minItems": 4, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
@@ -302,6 +302,7 @@
                 "triangles": { "type": "array", "minItems": 3, "items": { "type": "integer", "minimum": 0 } },
                 "alpha": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
                 "liftCm": { "type": "number", "minimum": 0 },
+                "sinkCm": { "type": "number", "minimum": 0 },
                 "ease": { "type": "number", "exclusiveMinimum": 0 },
                 "ripple": { "type": "number", "minimum": 0 },
                 "colour": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },

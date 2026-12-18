@@ -7924,8 +7924,9 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   `u` along its arm and `buildWake`'s triangles. It becomes `SM_LundenDuckWake` (`Generated/SiteWorld/DuckWake`, local +Y
   ahead as the bird) under `M_LundenDuckWake`: translucent, lit per pixel (Surface ForwardShading, two-sided, no specular),
   the web's colour and its alpha strength x `alpha` x (1 - u)^1.3 x min(1, 6u + 0.2) x the travelling ripple, evaluated per
-  pixel from `u` with strength and phase in custom primitive data 0 and 1. Each bird carries one, attached `liftCm` over its
-  feet (the bird stands on the water's surface). `AdvanceDay` eases `WakeStrength` toward 1 while the bird wants its swim
+  pixel from `u` with strength and phase in custom primitive data 0 and 1. Each bird carries one, attached `liftCm` over the water: `sinkCm` + `liftCm` over its
+  feet (on water the web's bird stands `DUCKS.habitat.sink`, 12 cm, under the surface; the first attempt at feet + 1.2 cm
+  lay under the water and was hidden). `AdvanceDay` eases `WakeStrength` toward 1 while the bird wants its swim
   clip (the baked day's swim is the web's swimming and moving) at `ease` per s (dt clamped to 0.1 s, below 0.002 it is 0)
   and hides the ribbon at 0; the phase is the sky clock x `phasePerSecond` (`DUCKS.swimSpeed` x `DUCKS.phaseSwim`), so it
   is the same for every player. Deviation: the web hides an arm where the drawn ground rises over the water (`maskEvery`);

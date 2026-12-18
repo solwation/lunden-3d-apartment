@@ -109,7 +109,10 @@ export function wakeRows() {
   return {
     source: 'src/duckmotion.js wakeVertices, DuckActivity.update (wake); src/ducks.js buildWake, updateWake; DUCK_MOTION.wake',
     cm: Array.from({ length: n }, (_, v) => [roundCm(pos[v * 3] * 100), roundCm(pos[v * 3 + 2] * 100)]), u, triangles,
-    alpha: W.alpha, liftCm: W.lift * 100, ease: W.ease, ripple: W.ripple, colour: '#' + W.color.toString(16).padStart(6, '0'),
+    alpha: W.alpha, liftCm: W.lift * 100,
+    // the bird's feet stand DUCKS.habitat.sink under the water (src/duckhabitat.js surface: waterYAt - sink); the wake lies
+    // `lift` over the water (ducks.js updateWake: waterYAt + lift)
+    sinkCm: DUCKS.habitat.sink * 100, ease: W.ease, ripple: W.ripple, colour: '#' + W.color.toString(16).padStart(6, '0'),
     // b.phase grows by the distance swum x DUCKS.phaseSwim (src/duckbrain.js), at DUCKS.swimSpeed m/s
     phasePerSecond: DUCKS.swimSpeed * DUCKS.phaseSwim,
   };

@@ -10,8 +10,8 @@ export: measurements.json site.riverDucks.wake (river-duck-day.mjs wakeRows) car
 heading web +z (wakeVertices itself), each vertex's u and the web's triangles. Here it becomes SM_LundenDuckWake (local
 +Y ahead, as the bird's own frame: Interchange points the nose along local +Y) under one translucent, lit material that
 evaluates the web's alpha per pixel from u with the strength and the ripple phase as custom primitive data 0 and 1.
-river_ducks.py attaches one wake to each bird `liftCm` over its feet (the bird stands on the water's surface, as
-DuckBrain's y) and BP_LundenRiverDuck.AdvanceDay drives it. The ripple phase is the hour's clock x phasePerSecond (a bird
+river_ducks.py attaches one wake to each bird `liftCm` over the water: `sinkCm` + `liftCm` over its feet (DuckBrain's y on
+water is waterYAt - DUCKS.habitat.sink) and BP_LundenRiverDuck.AdvanceDay drives it. The ripple phase is the hour's clock x phasePerSecond (a bird
 swimming at DUCKS.swimSpeed: DuckBrain grows b.phase by the distance x DUCKS.phaseSwim), so every player sees the same.
 The bank: the web hides an arm where the drawn ground stands above the water; in Unreal the bank's own surface hides it
 (the depth test of a translucent ribbon 1.2 cm over the water), so no mask is computed.
@@ -113,8 +113,8 @@ def build_assets(wake):
 
 
 def attach(spawner, bird, mesh, wake, draw_cm):
-    """One wake per bird, `liftCm` over its feet in its own frame; hidden until it swims. Returns its mesh component."""
-    actor = spawner.spawn_actor_from_class(u.StaticMeshActor, bird.get_actor_location() + u.Vector(0, 0, wake["liftCm"]),
+    """One wake per bird on the water (`sinkCm` over its feet) and `liftCm` over it, in its own frame; hidden until it swims. Returns its mesh component."""
+    actor = spawner.spawn_actor_from_class(u.StaticMeshActor, bird.get_actor_location() + u.Vector(0, 0, wake["sinkCm"] + wake["liftCm"]),
                                            bird.get_actor_rotation())
     actor.set_actor_label(bird.get_actor_label() + " wake")
     comp = actor.static_mesh_component
