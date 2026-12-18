@@ -30,3 +30,17 @@ passed):
   closer to the visitor 3 s later, then goes home. With the visitor moved off its way it walked home; this run's way home
   ended `away` (lost, as the web's `lost`) and it was back on its baked pose 0.0 cm off after 30 s.
 - **Flee:** Snöboll as before (`route → flee → notice`, 252 cm further away).
+
+## Fish, the found badge and the hunt (third slice)
+
+`tests/test_outdoor_cats.py` (PIE with RHI, OLW-B-W11, clone L2675-1209, export of 2509cf9b + this change; automation
+passed, all earlier checks as before):
+
+- **Found and the hunt:** Sotis seen up close on its way to the visitor counts in "Hitta alla utekatter" (`HuntMask` 1:
+  bit 0 of the round, `Sightings` ≥ 1); taken, it shows the found badge once ("Katt hittad", `FoundBadges` 1). The badges
+  are HUD text: no picture.
+- **Fish:** a catch kept by `BP_LundenRiverFishing` (as one landed, `Keep`) is put down with the hand 2.5 m from Findus
+  resting at 22990 s; the visitor stands 8 m off. Findus meows, hesitates 1.62 s (its foodWait), walks there
+  (`route → food → eat`), stops 26 cm from the fish and eats it with the Eat clip: the fish at 0.76 of its size 0.6 s
+  in, 4 chews, then the catch is gone (unused, hidden), `Fed` 1, and Findus goes home (`visitor-fish-unreal.jpg`, a 2x
+  crop of the test picture).

@@ -18,10 +18,8 @@ import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordina
 
 // The indoor cat's clips (the same puppet and samplers as the outdoor cats): sitting it washes (groom) or looks about
 // (the tail round the paws / looking, catlife sitChoice), it sleeps curled up where it rests, and walks off when left alone.
-export const INDOOR_CLIPS = [...['Walk', 'Look', 'Wash', 'Sleep'].map((n) => CAT_CLIPS.find((c) => c.name === n)),
-  // #2938: eating a fish finger (src/cat.js updateFish 'eat', as outdoorcats.js animate 'eat': the head down, munching at
-  // 14 rad/s; six munches a loop)
-  { name: 'Eat', walk: false, activity: 'eat', eatT: 1, seconds: 2 * Math.PI * 6 / 14 }];
+// #2938: and eating a fish finger (src/cat.js updateFish 'eat', as outdoorcats.js animate 'eat'; the outdoor cats' Eat since #2928)
+export const INDOOR_CLIPS = ['Walk', 'Look', 'Wash', 'Sleep', 'Eat'].map((n) => CAT_CLIPS.find((c) => c.name === n));
 // #2937: a kitten's three games on the spot (src/cat.js updatePlay: 'pounce', 'spin', 'bat'), KITTEN.play s each, after the
 // ordinary clips (the game picks the first of them + one of three)
 const PLAY_CLIPS = ['pounce', 'spin', 'bat'].map((play) => ({ name: `Play${play[0].toUpperCase()}${play.slice(1)}`,

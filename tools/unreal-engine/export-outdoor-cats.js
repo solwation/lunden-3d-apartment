@@ -3,7 +3,10 @@
 // function of the wall clock every web client runs). Kanel keeps its own courtyard patrol (export-courtyard-cat.js).
 import { OutdoorCatBrain } from '../../src/outdoorcatbrain.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
-import { BUTTERFLY_SURFACE, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src/config.js';
+import { BUTTERFLY_SURFACE, CAT_FISH, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src/config.js';
+import { BREEDS, shapeOf } from '../../src/cat.js';
+import { MAX_LEVEL } from '../../src/medalcatalog.js';
+import { huntNames } from '../../src/outdoorcathunt.js';
 import { catOut } from '../../src/footprinttrail.js';
 import { butterflyGeometry } from '../../src/butterflymodel.js';
 import { Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
@@ -31,7 +34,12 @@ export const CAT_CLIPS = [
   { name: 'Sleep', walk: false, activity: 'sleep', st: 'look' },
   { name: 'Sniff', walk: false, activity: 'sniff', up: true, seconds: 2 * Math.PI / 0.8 },
   { name: 'Pounce', walk: false, activity: 'pounce', up: true, seconds: 1.4, hop: hopPounce },
+  // #2938 / #2928: eating a fish (outdoorcats.js animate 'eat', src/cat.js updateFish: the head down, munching at 14 rad/s; six
+  // munches a loop); never in a baked day, the visitor layer plays it at a raw caught fish
+  { name: 'Eat', walk: false, activity: 'eat', eatT: 1, seconds: 2 * Math.PI * 6 / 14 },
 ];
+// #2928: src/audio.js meow's voices (export-indoor-cats.js VOICES: src/cat.js voice, a rare breed has its own)
+const VOICES = ['ordinary', 'rasp', 'trill', 'kitten'];
 const GAITS = ['creep', 'chase', 'climb'], SITS = ['wash', 'sleep', 'sniff', 'pounce'];
 /** The clip for a scheduled pose (outdoorcats.js step: walking → its gait, else the sitting activity). */
 export function clipOf(walking, activity) {
@@ -273,10 +281,17 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
         flights[k].push(flightRows(chases));
       }
     }
-    const traits = { social: 0.5, shy: 0.2, ...spec.traits };
+    const traits = { social: 0.5, shy: 0.2, curious: 0.5, lazy: 0.5, ...spec.traits };
+    const breed = BREEDS.find((b) => b.name === spec.breed), coat = breed.coats.find((c) => c.name === spec.coat);
     cats.push({ name: spec.name, zone, breed: spec.breed, coat: spec.coat, area: spec.zone, kind: spec.kind, explores: !!spec.explore,
       clips, days, fur: rig.fur, butterfly: { node: BUTTERFLY_NODES[butterflyColour(spec)], days: flights },
       social: traits.social, shy: traits.shy,
+      // #2928: a fish (outdoorcats.js feed: reach x curiosity; outdoorcatbrain.js foodWait: the hesitation by personality), its
+      // meow and purr (src/audio.js: pitch coat x breed, voice), its size (CAT_FISH.stop x size), the found card (a rare breed)
+      // and its place in the hunt's round (src/outdoorcathunt.js huntNames)
+      curious: traits.curious, lazy: traits.lazy, pitch: (coat.pitch ?? 1) * (breed.pitch ?? 1),
+      voice: Math.max(0, VOICES.indexOf((breed.rare || breed.superRare) && breed.voice ? breed.voice : 'ordinary')),
+      size: shapeOf(breed, false).size, rare: !!breed.rare, hunt: huntNames().indexOf(spec.name),
       snow: Array.from({ length: VARIANTS }, (_, v) => snowWindows(spec, id, variantDay(WINTER, v))),
       walk: walkGrid([...days.summer, ...days.spring], { ground: site.ground, walkable: site.walkable, free }) });
   });
@@ -297,7 +312,17 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
       // #2928: becoming the ordinary cat within `take` of a noticing cat, back within `release`, then a social one (social ≥
       // followSocial) follows the visitor for followTime s, 2 m short (outdoorcats.js promote/demote; outdoorcatbrain.js 'follow')
       takeCm: C.take * 100, releaseCm: C.release * 100, followTime: B.followTime, followStopCm: 200, followSocial: 0.6,
-      followCool: 30, followGiveUpCm: (C.release + 6) * 100, groundSlackCm: 30 },
+      followCool: 30, followGiveUpCm: (C.release + 6) * 100, groundSlackCm: 30,
+      // #2928: a raw caught fish lying near (outdoorcats.js feed / eat, outdoorcatbrain.js 'food' / 'eat'; C.food, CAT_FISH): looked
+      // for every scan s within reach x (0.8 + 0.4 curious) on the ground (within foodGroundCm), up to maxReturn - 5 m from its
+      // place on the day; hesitates wait x its personality (at most maxWait), walks at speed, stops CAT_FISH.stop x its size
+      // short, eats for CAT_FISH.eat s with a chew every 0.6 s at 0.45 (sfx.chew), a meow when it goes for it within 2 x near
+      foodReachCm: C.food.reach * 100, foodWait: C.food.wait, foodMaxWait: C.food.maxWait, foodSpeedCm: C.food.speed * 100,
+      foodScan: C.food.scan, foodGroundCm: 15, foodHomeCm: (C.maxReturn - 5) * 100, fishStopCm: CAT_FISH.stop * 100,
+      fishEat: CAT_FISH.eat, chewEvery: 0.6, chewGain: 0.45, meowNearCm: C.near * 2 * 100 },
+    // #2928: "Hitta alla utekatter" (src/outdoorcathunt.js, outdoorcats.js onSeen): the round's cats in order (Kanel too), seen
+    // within `near` and in view; the medal's top level (src/medalcatalog.js MAX_LEVEL) for the round's badge
+    hunt: { names: huntNames(), nearCm: C.near * 100, maxLevel: MAX_LEVEL },
     cats,
     // #2926: the butterflies' zone and how they look and move (outdoorcats.js: drawn only while the cat is near; butterflymodel.js)
     butterflies: { zone: BUTTERFLY_ZONE, nodes: Object.values(BUTTERFLY_NODES), triangles: butterflies.triangles,

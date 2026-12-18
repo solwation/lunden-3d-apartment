@@ -7836,7 +7836,32 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   0.6) follows the visitor for `followTime` s, 2 m short, any other goes home. Once the ordinary cat is no longer it (it
   walked off, or a door's draw made it another cat), it is `away` for 30 s (the web's `unbind`). A day change keeps a bound
   cat bound. The numbers are the export's `visitor` row (`takeCm` … `groundSlackCm`). *Unreal difference:* no fade (the coat
-  masters are opaque), the found card and the bestiary sighting of the web's `promote` are not ported.
+  masters are opaque); the bestiary sighting of the web's `promote` is not ported.
+- **Found and the hunt (#2928):** becoming the ordinary cat shows the web's found badge once per play session (`FoundBadge`:
+  cat.onFound → stats.js catFound, "Katt hittad", a rare breed "Ovanlig katt hittad", through `say_hud.py`). "Hitta alla
+  utekatter" (src/outdoorcathunt.js): a cat seen up close, within the web's `near` (7 m) and on screen (`InView`: the
+  camera's projection inside the viewport; `WasRecentlyRendered`, so not hidden), or taken, counts once per approach
+  (`HuntSeen`, re-armed beyond `near`), Kanel through the first cat's controller (`SightExtra`, by its tag: its patrol has
+  no visitor layer). `HuntFind` keeps the round in `BPC_LundenStats` as one counter, `outdoorCatHunt` = rounds × 2^N + one
+  bit per cat found (Bump only adds, so the last find's + 1 carries the round over), and says "N av 12 utekatter
+  hittade"; the last one bumps `outdoorCatRounds` (the `outdoorcats` medal, "Kattspårare") and says "Alla 12 utekatter
+  hittade! Nivå N börjar" (Omgång past the top level). The export's `hunt` row (`names`, `nearCm`, `maxLevel`) and each
+  cat's `hunt` index. *Differences:* the web's stats keep the round's names (`outdoorCatsFound`), Unreal the bits; the
+  badges leave out the web's emoji (no Unreal notice uses one yet); `stats.cats` / `byBreed` (the web's statistics only) are not counted.
+- **Fish (#2928):** as outdoorcats.js `feed` / `eat` and the brain's `food` / `eat`, a roaming cat on the ground (on its
+  day, home, noticing, seeking, following or fleeing) within the cull distance of the visitor looks every `foodScan` s
+  for a raw caught fish lying loose (`FishFree`: a catch of `BP_LundenRiverFishing`, #2697, used, not in the hand or a
+  place of the inventory, not in the pan or on a grill, not cooked, on the walk grid's ground within `foodGroundCm`)
+  within `foodReachCm` × (0.8 + 0.4 curious), not more than `foodHomeCm` from its place on the day, on a clear way, and
+  not claimed by another cat (`outdoor-cat-food` on the catch's mesh tags, as the web's `outdoorCat` mark). It meows when
+  the visitor is within 2 × `near`, hesitates `foodWait` × its personality (foodWait's mix; a shy cat only once the visitor
+  stands still or after `foodMaxWait`), turned to the fish, walks there at `foodSpeedCm`, stops `fishStopCm` × its size
+  short and eats for `fishEat` s with the new **Eat** clip (the indoor cat's, now also in `CAT_CLIPS`), the fish shrinking
+  (actor scale) and the hob's chew every `chewEvery` s at `chewGain`. Then the catch is gone (`KeptPending` = eaten, so
+  `TickKeep` frees it as one eaten from the hand, and the room's drop journal with it), counted (`catFishFeeds`, the
+  `catfish` medal) and the cat purrs (`cat_audio.py`'s 3 s purr in its voice) and goes home. A fish taken, cooked or gone
+  first, rain, or a blocked way ends it (`LetGo`). *Not ported:* a fish held out in the hand (Unreal's held fish rides the
+  camera, as for the indoor cat), the bestiary's `feed`.
 - **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
   chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
@@ -7854,7 +7879,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   the web (`bestiaryworld.js`).
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`.
-- **Not ported (#2654, #2928):** of the visitor's local layer: fish, nuzzling, chattering at birds, hunting real squirrels
+- **Not ported (#2654, #2928):** of the visitor's local layer: nuzzling, chattering at birds, hunting real squirrels
   and birds; the fade (the web fades a cat
   in and out over `fade` s; the Unreal coat masters are opaque); the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).

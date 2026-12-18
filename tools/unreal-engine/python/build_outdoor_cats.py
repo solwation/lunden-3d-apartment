@@ -17,6 +17,11 @@ home, and away when lost) runs per client on the local player's camera: it walks
 web's clearWay: walkable, no drop over maxStep, no wall), and the baked day takes over again once the cat is back home.
 A noticing cat within `take` becomes the ordinary cat (BP_LundenIndoorCat.Adopt: petted, carried and put down as that cat)
 and takes over again where it was left alone beyond `release` (a social one follows the visitor a little first).
+#2928: a raw caught fish (BP_LundenRiverFishing's catches, #2697) lying near a roaming cat: it hesitates by its personality,
+walks there on its walk grid, eats it (the Eat clip, the fish shrinking, the hob's chew) and purrs; the catch is gone, counted
+as catFishFeeds (outdoorcats.js feed / eat, fishing.eatenByCat). Becoming the ordinary cat shows the found badge ("Katt
+hittad", cat.onFound); a cat seen up close (within `near`, in view) counts in "Hitta alla utekatter" (src/outdoorcathunt.js:
+the round's finds as one counter, the medal's outdoorCatRounds and its badge), Kanel's sightings through the first cat's.
 Logs LUNDEN_OUTDOOR_CATS_OK.
 """
 
@@ -31,6 +36,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import snow_cover
 import cat_butterflies
+import cat_audio  # #2928: the meow and the purr after a fish (as the indoor cat's, #2938)
+import hob_audio  # #2928: sfx.chew
+import say_hud  # #2928: the found badge and the hunt's badges
+import river_fishing_input as fishing_input  # #2928: the caught fish a cat may eat
+import river_fishing_keep as fishing_keep
+from build_stats import COMPONENT as STATS, SAVE as STATS_SAVE, count_function
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
 
@@ -46,6 +57,14 @@ ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 ANIMATION = BP.get_object_reference_type(u.AnimationAsset.static_class())
+SOUND = BP.get_object_reference_type(u.SoundBase.static_class())
+FISHING = fishing_input.CONTROL  # BP_LundenRiverFishing (build_river_fishing.py, built before the outdoor cats)
+FO = pp.class_path(FISHING)
+MEOW_SPREAD = 0.08  # src/audio.js meow: pitch x 1 +- 0.08 (export-indoor-cats.js meow.spread)
+FOOD_TAG = "outdoor-cat-food"  # #2928: on a catch's mesh while a cat goes for it or eats it
+EAT_CLIP = 9  # export-outdoor-cats.js CAT_CLIPS 'Eat' (checked in build())
+HUNT_KEY = "outdoorCatHunt"  # #2928: one counter for the round: rounds x 2^N + the bit of every cat found in it (N = the cats)
+ROUNDS_KEY = "outdoorCatRounds"  # src/outdoorcathunt.js: the `outdoorcats` medal's counter
 SEASONS = ("summer", "spring")
 VARIANTS = 3  # export-outdoor-cats.js VARIANTS (checked against the export in build())
 DAY_VARS = {"Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC), "Rotations": pp.array(pp.ROT), "ClipIds": pp.array(pp.INT),
@@ -63,8 +82,12 @@ VISITOR_VARS = {"NoticeCm": "noticeCm", "SeekRangeCm": "seekRangeCm", "SeekSpeed
                 # becoming the ordinary cat and back, then following (outdoorcats.js promote / demote, the brain's 'follow')
                 "TakeCm": "takeCm", "ReleaseCm": "releaseCm", "FollowTime": "followTime", "FollowStopCm": "followStopCm",
                 "FollowSocial": "followSocial", "FollowCool": "followCool", "FollowGiveUpCm": "followGiveUpCm",
-                "GroundSlackCm": "groundSlackCm"}
-STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5, "follow": 6, "bound": 7}
+                "GroundSlackCm": "groundSlackCm",
+                # a raw caught fish (outdoorcats.js feed / eat, outdoorcatbrain.js 'food' / 'eat')
+                "FoodReachCm": "foodReachCm", "FoodWait": "foodWait", "FoodMaxWait": "foodMaxWait", "FoodSpeedCm": "foodSpeedCm",
+                "FoodScan": "foodScan", "FoodGroundCm": "foodGroundCm", "FoodHomeCm": "foodHomeCm", "FishStopCm": "fishStopCm",
+                "FishEat": "fishEat", "ChewEvery": "chewEvery", "ChewGain": "chewGain", "MeowNearCm": "meowNearCm"}
+STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5, "follow": 6, "bound": 7, "food": 8, "eat": 9}
 CHASE_CLIP, WALK_CLIP, LOOK_CLIP = 2, 0, 4  # export-outdoor-cats.js CAT_CLIPS (checked in build())
 FLEE_TURNS = (0.0, 0.6, -0.6, 1.2, -1.2)  # rad off straight away (outdoorcatbrain.js update 'flee')
 VARIABLES = {
@@ -84,10 +107,23 @@ VARIABLES = {
     "Face": pp.BOOL, "Walking": pp.BOOL, "ClearOk": pp.BOOL, "ClearN": pp.INT, "ClearZ": pp.REAL, "ClearA": pp.VEC, "ClearB": pp.VEC,
     "Ahead": pp.REAL, "Delta": pp.VEC,
     "CatName": pp.STRING, "OrdinaryFigure": pp.INT, "Takes": pp.INT, "Returns": pp.INT,  # #2928: the ordinary cat
+    # #2928: a fish (its catch on BP_LundenRiverFishing, -1 none), the cat's traits and voice
+    "Curious": pp.REAL, "Lazy": pp.REAL, "Pitch": pp.REAL, "Size": pp.REAL, "DrawCm": pp.REAL,
+    "MeowSound": SOUND, "PurrSound": SOUND, "ChewSound": SOUND, "Fishing": ACTOR, "Others": pp.array(ACTOR),
+    "FishIndex": pp.INT, "FishOk": pp.BOOL, "FishSpot": pp.VEC, "FishAt": pp.VEC, "FishScale": pp.VEC, "FishT": pp.REAL,
+    "FishWait": pp.REAL, "FoodScanT": pp.REAL, "EatT": pp.REAL, "ChewT": pp.REAL, "Best": pp.INT, "BestCm": pp.REAL,
+    "BestAt": pp.VEC, "Taken": pp.BOOL, "Chews": pp.INT, "Fed": pp.INT, "Meows": pp.INT,
+    # #2928: found (cat.onFound on becoming the ordinary cat) and the hunt (src/outdoorcathunt.js)
+    "Rare": pp.BOOL, "Found": pp.BOOL, "FoundBadges": pp.INT, "LastSaid": pp.STRING, "HuntIndex": pp.INT, "HuntBits": pp.array(pp.INT),
+    "HuntTotal": pp.INT, "HuntSpan": pp.INT, "HuntMaxLevel": pp.INT, "NearCm": pp.REAL, "HuntSeen": pp.BOOL,
+    "HuntExtra": ACTOR, "HuntExtraTag": pp.NAME, "HuntExtraIndex": pp.INT, "HuntExtraSeen": pp.BOOL, "HuntValue": pp.INT,
+    "HuntMask": pp.INT, "HuntCount": pp.INT, "Sightings": pp.INT, "SeenNow": pp.BOOL,
 }
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
-             "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor")
+             "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor",
+             "Say", "CountStat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
+             "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -460,6 +496,10 @@ def behave(bp):
     g.set("StopCm", 0.0)
     g.set("Face", False)
     g.set("Target", g.get("Here"))
+    # #2928: a fish (FoodBehave)
+    rest = g.branch(op(g, "BooleanOR", A=is_state(g, "food"), B=is_state(g, "eat")))
+    g.run(ME + "FoodBehave")
+    g = g.fork(rest, 150)
     flat = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here")))
     # notice: it watches; the visitor walks off, or it is not taken up for NoticeFor s: home (and no seeking for a while)
     other = g.branch(is_state(g, "notice"))
@@ -570,6 +610,9 @@ def try_take(bp, indoor_class):
     g.run(ME + "SetState", New=STATES["bound"])
     g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=True)
     g.set("Takes", op(g, "Add_IntInt", A=g.get("Takes"), B=1))
+    # #2928: outdoorcats.js promote: found once per visit (cat.onFound: stats.js catFound's badge) and seen for the hunt
+    g.run(ME + "FoundBadge")
+    g.run(ME + "SeeOwn")
 
 
 def bound_graph(bp, indoor_class):
@@ -613,7 +656,9 @@ def visitor(bp):
     free = g.branch(op(g, "Not_PreBool", A=is_state(g, "bound")))  # (#2928: the ordinary cat now, in any weather)
     g.fork(free, 200).run(ME + "Bound")
     inside = g.branch(g.get("Out"))
-    g.fork(inside, 300).set("State", STATES["route"])
+    shelter = g.fork(inside, 300)
+    shelter.run(ME + "LetGo")  # (#2928: a fish)
+    shelter.set("State", STATES["route"])
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
     back = g.branch(op(g, "Not_PreBool", A=is_state(g, "away")))
@@ -632,10 +677,335 @@ def visitor(bp):
     g.set("LastEye", g.get("Eye"))
     g.set("StateT", op(g, "Add_DoubleDouble", A=g.get("StateT"), B=g.get("Dt")))
     g.set("SeekCool", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("SeekCool"), B=g.get("Dt")), B=0.0))
+    g.run(ME + "SightOwn")  # #2928: the hunt
+    g.run(ME + "SightExtra")
+    g.run(ME + "Feed")  # #2928: a fish
     g.run(ME + "ReactTo")
     g.run(ME + "Behave")
     g.run(ME + "TryTake")
 
+
+
+# --- #2928: fish, the found badge and the hunt (outdoorcats.js feed / eat / promote / onSeen) -------------------------------
+
+def either(g, *conditions):
+    out = conditions[0]
+    for other in conditions[1:]:
+        out = op(g, "BooleanOR", A=out, B=other)
+    return out
+
+
+def every(g, *conditions):
+    out = conditions[0]
+    for other in conditions[1:]:
+        out = op(g, "BooleanAND", A=out, B=other)
+    return out
+
+
+def valid(g, pin):
+    return g.pure("KismetSystemLibrary:IsValid", Object=pin)
+
+
+def concat(g, *parts):
+    out = parts[0]
+    for part in parts[1:]:
+        out = g.pure("KismetStringLibrary:Concat_StrStr", A=out, B=part)
+    return out
+
+
+def number(g, pin):
+    return g.pure("KismetStringLibrary:Conv_IntToString", InInt=pin)
+
+
+def food_tags(g, actor):
+    """The catch's mesh component's tags (a cat's claim; Actor.Tags would be this controller's own)."""
+    body = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent")
+    return body, g.get("ComponentTags", "/Script/Engine.ActorComponent", body)
+
+
+def fishing_of(g, fish_class):
+    """FindFishing, then the chain goes on only with BP_LundenRiverFishing there; returns it cast."""
+    g.run(ME + "FindFishing")
+    g.branch(valid(g, g.get("Fishing")))
+    return g.cast(g.get("Fishing"), ["CastToActor"], u.Actor.static_class(), fish_class)
+
+
+def fish_functions(bp, fish_class):
+    g, _ = pp.function(bp, "FindFishing")
+    g.branch(op(g, "Not_PreBool", A=valid(g, g.get("Fishing"))))
+    g.set("Fishing", g.pure("GameplayStatics:GetActorOfClass", ActorClass=fish_class.get_path_name()))
+
+    # Meow: src/audio.js meow at the cat (30 cm up) in its voice and pitch x 1 +- MEOW_SPREAD (as the indoor cat's)
+    g, _ = pp.function(bp, "Meow")
+    pitch = op(g, "Multiply_DoubleDouble", A=g.get("Pitch"), B=op(g, "RandomFloatInRange", Min=1.0 - MEOW_SPREAD, Max=1.0 + MEOW_SPREAD))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("MeowSound"),
+          Location=op(g, "Add_VectorVector", A=g.get("Here"), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=30.0)),
+          VolumeMultiplier=1.0, PitchMultiplier=pitch)
+    g.set("Meows", op(g, "Add_IntInt", A=g.get("Meows"), B=1))
+
+    # FaceTo(P): it turns on the spot toward P (3 rad/s, as outdoorcatbrain.js turnTo(..., dt * 3))
+    g, p = pp.function(bp, "FaceTo", [("P", pp.VEC)])
+    g.set("Yaw", g.pure("KismetMathLibrary:FixedTurn", InCurrent=g.get("Yaw"),
+                        InDesired=face_yaw(g, op(g, "Subtract_VectorVector", A=p["P"], B=g.get("Here"))),
+                        InDeltaRate=op(g, "Multiply_DoubleDouble", A=g.get("Dt"), B=171.89)))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("Here"),
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
+
+    # FishFree(Index) -> FishOk, FishSpot: that catch is a raw fish lying loose (fishing.feedable: used, not in the hand or
+    # a place of the inventory, not in the pan or on a grill, not cooked; river_fishing_keep.py)
+    g, p = pp.function(bp, "FishFree", [("Index", pp.INT)])
+    g.set("FishOk", False)
+    fish = fishing_of(g, fish_class)
+    i = p["Index"]
+    g.branch(every(g, op(g, "GreaterEqual_IntInt", A=i, B=0),
+                   op(g, "Less_IntInt", A=i, B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept", FO, fish)))))
+    g.branch(g.item(g.get("KeptUsed", FO, fish), i))
+    g.branch(every(g, op(g, "Not_PreBool", A=g.item(g.get("KeptPan", FO, fish), i)),
+                   op(g, "EqualEqual_IntInt", A=g.item(g.get("KeptGrill", FO, fish), i), B=0),
+                   op(g, "Less_DoubleDouble", A=g.item(g.get("KeptCook", FO, fish), i), B=g.get("CookDone", FO, fish))))
+    held = g.node_of(FO + ":InHand", target=fish, Index=i)
+    g.branch(op(g, "Not_PreBool", A=pp.out(held, "Yes")))
+    actor = g.item(g.get("Kept", FO, fish), i)
+    g.branch(op(g, "Not_PreBool", A=valid(g, g.pure("Actor:GetAttachParentActor", target=actor))))
+    g.set("FishSpot", g.pure("Actor:K2_GetActorLocation", target=actor))
+    g.set("FishOk", True)
+
+    # TakenByOther(Index) -> Taken: another cat goes for that catch already (outdoorcats.js marks it `outdoorCat`: here the
+    # catch's tag FOOD_TAG, set while a cat goes for it or eats it)
+    g, p = pp.function(bp, "TakenByOther", [("Index", pp.INT)])
+    fish = fishing_of(g, fish_class)
+    body, _ = food_tags(g, g.item(g.get("Kept", FO, fish), p["Index"]))
+    g.set("Taken", every(g, g.pure("ActorComponent:ComponentHasTag", target=body, Tag=FOOD_TAG),
+                         op(g, "NotEqual_IntInt", A=g.get("FishIndex"), B=p["Index"])))
+
+    # LetGo: outdoorcats.js letGo: it no longer goes for its fish (whole again, free for another cat)
+    g, _ = pp.function(bp, "LetGo")
+    g.branch(op(g, "GreaterEqual_IntInt", A=g.get("FishIndex"), B=0))
+    g.set("Best", g.get("FishIndex"))
+    g.set("FishIndex", -1)
+    fish = fishing_of(g, fish_class)
+    _, tags = food_tags(g, g.item(g.get("Kept", FO, fish), g.get("Best")))
+    g.run(ARRAY + "Array_RemoveItem", TargetArray=tags, Item=FOOD_TAG)
+    g.branch(every(g, op(g, "Greater_DoubleDouble", A=g.get("EatT"), B=0.0),
+                   g.item(g.get("KeptUsed", FO, fish), g.get("Best"))))
+    g.set("EatT", 0.0)
+    g.run("Actor:SetActorScale3D", g.item(g.get("Kept", FO, fish), g.get("Best")), NewScale3D=g.get("FishScale"))
+
+    # Feed: outdoorcats.js feed. A cat going for a fish keeps to it while it is a raw fish lying loose; a roaming one on
+    # the ground looks every FoodScan s for the nearest within FoodReachCm x (0.8 + 0.4 curious) on the ground, not taken,
+    # not too far from its place on the day, on a clear way: it goes for it (it hesitates FishWait s first) with a meow
+    # when the visitor is near.
+    g, _ = pp.function(bp, "Feed")
+    has = g.branch(op(g, "Less_IntInt", A=g.get("FishIndex"), B=0))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("Dist"), B=g.get("DrawCm")))
+    g.branch(either(g, *(is_state(g, name) for name in ("route", "home", "notice", "seek", "follow", "flee"))))
+    below = ground(g, g.get("Here"))
+    z = g.pure("KismetMathLibrary:BreakVector", InVec=g.get("Here"), result="Z")
+    g.branch(every(g, op(g, "NotEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")),
+                   op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z, B=below)), B=10.0)))
+    g.set("FoodScanT", op(g, "Subtract_DoubleDouble", A=g.get("FoodScanT"), B=g.get("Dt")))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("FoodScanT"), B=0.0))
+    g.set("FoodScanT", g.get("FoodScan"))
+    fish = fishing_of(g, fish_class)
+    g.set("Best", -1)
+    g.set("BestCm", op(g, "Multiply_DoubleDouble", A=g.get("FoodReachCm"),
+                       B=op(g, "Add_DoubleDouble", A=0.8, B=op(g, "Multiply_DoubleDouble", A=0.4, B=g.get("Curious")))))
+    n, done = g.count(0, op(g, "Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept", FO, fish)), B=1))
+    g.run(ME + "FishFree", Index=n)
+    g.branch(g.get("FishOk"))
+    spot = g.get("FishSpot")
+    under = ground(g, spot)
+    g.branch(every(g, op(g, "NotEqual_DoubleDouble", A=under, B=g.get("WalkBlocked")),
+                   op(g, "LessEqual_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble",
+                                                                    A=g.pure("KismetMathLibrary:BreakVector", InVec=spot, result="Z"), B=under)),
+                      B=g.get("FoodGroundCm"))))
+    away = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("FishSpot"), B=g.get("Here")))
+    g.branch(every(g, op(g, "Less_DoubleDouble", A=away, B=g.get("BestCm")),
+                   op(g, "Less_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("FishSpot"), B=g.get("SchedLoc"))),
+                      B=g.get("FoodHomeCm"))))
+    g.run(ME + "TakenByOther", Index=n)
+    g.branch(op(g, "Not_PreBool", A=g.get("Taken")))
+    g.set("BestAt", g.get("FishSpot"))
+    g.run(ME + "Clear", A=g.get("Here"), B=g.get("BestAt"))
+    g.branch(g.get("ClearOk"))
+    g.set("Best", n)
+    g.set("BestCm", op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("BestAt"), B=g.get("Here"))))
+    e = g.fork(done, 500)
+    e.branch(op(e, "GreaterEqual_IntInt", A=e.get("Best"), B=0))
+    e.set("FishIndex", e.get("Best"))
+    e.set("FishAt", e.get("BestAt"))
+    e.set("FishScale", e.pure("Actor:GetActorScale3D", target=e.item(e.get("Kept", FO, fish), e.get("Best"))))
+    _, tags = food_tags(e, e.item(e.get("Kept", FO, fish), e.get("Best")))
+    e.run(ARRAY + "Array_AddUnique", TargetArray=tags, NewItem=FOOD_TAG)
+    e.set("FishT", 0.0)
+    e.set("EatT", 0.0)
+    e.set("ChewT", 0.0)
+    # outdoorcatbrain.js foodWait: a social or curious cat comes at once, a lazy one slowly, a shy one slowest
+    mix = op(e, "Add_DoubleDouble", A=op(e, "Add_DoubleDouble", A=1.0, B=op(e, "Multiply_DoubleDouble", A=2.5, B=e.get("Shy"))),
+             B=op(e, "Subtract_DoubleDouble", A=op(e, "Multiply_DoubleDouble", A=0.8, B=e.get("Lazy")),
+                  B=op(e, "Add_DoubleDouble", A=op(e, "Multiply_DoubleDouble", A=0.8, B=e.get("Social")),
+                       B=op(e, "Multiply_DoubleDouble", A=0.5, B=e.get("Curious")))))
+    e.set("FishWait", op(e, "Multiply_DoubleDouble", A=e.get("FoodWait"), B=op(e, "FClamp", Value=mix, Min=0.25, Max=4.0)))
+    e.run(ME + "SetState", New=STATES["food"])
+    e.branch(op(e, "Less_DoubleDouble", A=e.get("Dist"), B=e.get("MeowNearCm")))
+    e.run(ME + "Meow")  # ("is that for me?")
+    # going for one: still a loose raw fish and still food or eat (the spot follows the fish); else it lets go, and home
+    h = g.fork(has, 900)
+    h.run(ME + "FishFree", Index=h.get("FishIndex"))
+    lost = h.branch(every(h, h.get("FishOk"), either(h, is_state(h, "food"), is_state(h, "eat"))))
+    h.branch(is_state(h, "food"))
+    h.set("FishAt", h.get("FishSpot"))
+    k = h.fork(lost, 1100)
+    k.run(ME + "LetGo")
+    k.branch(either(k, is_state(k, "food"), is_state(k, "eat")))
+    k.run(ME + "SetState", New=STATES["home"])
+
+    # FoodBehave: outdoorcatbrain.js 'food' (it hesitates turned to the fish, a shy cat only once the visitor stands
+    # still or after FoodMaxWait s; then it walks there, StopCm x its size short) and 'eat' (outdoorcats.js eat: head down at
+    # the fish, which shrinks, a chew every ChewEvery s; at the end the catch is gone, counted, and it purrs and goes home)
+    g, _ = pp.function(bp, "FoodBehave")
+    eating = g.branch(is_state(g, "food"))
+    ready = g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("FishT"), B=g.get("FishWait")))
+    g.set("Target", g.get("FishAt"))
+    g.set("StopCm", op(g, "Multiply_DoubleDouble", A=g.get("FishStopCm"), B=g.get("Size")))
+    g.set("Speed", g.get("FoodSpeedCm"))
+    gap = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("FishAt"), B=g.get("Here")))
+    there = g.branch(op(g, "Greater_DoubleDouble", A=gap, B=op(g, "Add_DoubleDouble", A=g.get("StopCm"), B=6.0)))
+    g.run(ME + "Move")
+    t = g.fork(there, 300)
+    t.run(ME + "SetState", New=STATES["eat"])
+    w = g.fork(ready, 500)
+    shy = every(w, op(w, "Greater_DoubleDouble", A=w.get("Shy"), B=0.5), op(w, "Less_DoubleDouble", A=w.get("Dist"), B=w.get("ShyRangeCm")),
+                op(w, "Less_DoubleDouble", A=w.get("Still"), B=w.get("ShyCalm")),
+                op(w, "LessEqual_DoubleDouble", A=w.get("StateT"), B=w.get("FoodMaxWait")))
+    w.set("FishT", op(w, "Add_DoubleDouble", A=w.get("FishT"), B=op(w, "SelectFloat", A=0.0, B=w.get("Dt"), bPickA=shy)))
+    w.run(ME + "SetClip", Id=LOOK_CLIP)
+    w.run(ME + "FaceTo", P=w.get("FishAt"))
+    e = g.fork(eating, 800)
+    e.run(ME + "SetClip", Id=EAT_CLIP)
+    e.run(ME + "FaceTo", P=e.get("FishAt"))
+    e.set("EatT", op(e, "Add_DoubleDouble", A=e.get("EatT"), B=e.get("Dt")))
+    e.set("ChewT", op(e, "Subtract_DoubleDouble", A=e.get("ChewT"), B=e.get("Dt")))
+    fish = fishing_of(e, fish_class)
+    actor = e.item(e.get("Kept", FO, fish), e.get("FishIndex"))
+    left = op(e, "FMax", A=0.05, B=op(e, "Subtract_DoubleDouble", A=1.0, B=op(e, "Divide_DoubleDouble", A=e.get("EatT"), B=e.get("FishEat"))))
+    e.run("Actor:SetActorScale3D", actor, NewScale3D=op(e, "Multiply_VectorFloat", A=e.get("FishScale"), B=left))
+    done = e.branch(op(e, "Less_DoubleDouble", A=e.get("EatT"), B=e.get("FishEat")))
+    e.branch(op(e, "LessEqual_DoubleDouble", A=e.get("ChewT"), B=0.0))
+    e.set("ChewT", e.get("ChewEvery"))
+    e.set("Chews", op(e, "Add_IntInt", A=e.get("Chews"), B=1))
+    e.run("GameplayStatics:PlaySoundAtLocation", Sound=e.get("ChewSound"), Location=e.get("FishAt"),
+          VolumeMultiplier=e.get("ChewGain"), PitchMultiplier=1.0)
+    d = e.fork(done, 1100)
+    actor = d.item(d.get("Kept", FO, fish), d.get("FishIndex"))
+    d.run("Actor:SetActorScale3D", actor, NewScale3D=d.get("FishScale"))
+    d.run("Actor:SetActorHiddenInGame", actor, bNewHidden=True)
+    _, tags = food_tags(d, actor)
+    d.run(ARRAY + "Array_RemoveItem", TargetArray=tags, Item=FOOD_TAG)
+    # fishing.eatenByCat: gone (BP_LundenRiverFishing TickKeep frees the catch, as one eaten from the hand) and counted
+    d.run(ARRAY + "Array_Set", TargetArray=d.get("KeptPending", FO, fish), Index=d.get("FishIndex"),
+          Item=fishing_keep.PENDING_EATEN, bSizeToFit=False)
+    d.set("FishIndex", -1)
+    d.set("EatT", 0.0)
+    d.set("Fed", op(d, "Add_IntInt", A=d.get("Fed"), B=1))
+    d.run(ME + "CountStat", Key="catFishFeeds", Amount=1)  # (main.js fishing.onCatFed: bump('catFishFeeds'))
+    d.run("GameplayStatics:PlaySoundAtLocation", Sound=d.get("PurrSound"),
+          Location=op(d, "Add_VectorVector", A=d.get("Here"), B=op(d, "MakeVector", X=0.0, Y=0.0, Z=20.0)),
+          VolumeMultiplier=1.0, PitchMultiplier=1.0)
+    d.run(ME + "SetState", New=STATES["home"])
+
+
+def found_functions(bp):
+    # HuntFind(Index): src/outdoorcathunt.js findOutdoorCat in BPC_LundenStats: the round is HUNT_KEY = rounds x HuntSpan + one
+    # bit per cat found (Bump only adds: the last find's + 1 carries the round over); a new find in the round says
+    # "N av M utekatter hittade", the last one counts a round (ROUNDS_KEY, the `outdoorcats` medal) and says the next level
+    g, p = pp.function(bp, "HuntFind", [("Index", pp.INT)])
+    g.branch(every(g, op(g, "GreaterEqual_IntInt", A=p["Index"], B=0), op(g, "Less_IntInt", A=p["Index"], B=g.get("HuntTotal"))))
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    comp = g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(STATS))
+    g.branch(valid(g, comp))
+    stats = pp.cast_component(g, comp, STATS)
+    loaded = pp.out(g.node_of(pp.class_path(STATS) + ":LoadStats", target=stats), "Stats")
+    g.branch(valid(g, loaded))
+    counters = g.get("Counters", pp.class_path(STATS_SAVE), loaded)
+    g.set("HuntValue", pp.out(g.node_of("/Script/Engine.BlueprintMapLibrary:Map_Find", TargetMap=counters, Key=HUNT_KEY), "Value"))
+    bit = g.item(g.get("HuntBits"), p["Index"])
+    mask = op(g, "Percent_IntInt", A=g.get("HuntValue"), B=g.get("HuntSpan"))
+    g.branch(op(g, "EqualEqual_IntInt", A=op(g, "And_IntInt", A=mask, B=bit), B=0))
+    g.set("HuntMask", op(g, "Or_IntInt", A=op(g, "Percent_IntInt", A=g.get("HuntValue"), B=g.get("HuntSpan")), B=bit))
+    g.run(ME + "CountStat", Key=HUNT_KEY, Amount=g.item(g.get("HuntBits"), p["Index"]))
+    g.set("HuntCount", 0)
+    b, _, counted = g.loop(g.get("HuntBits"))
+    g.set("HuntCount", op(g, "Add_IntInt", A=g.get("HuntCount"),
+                          B=op(g, "SelectInt", A=1, B=0, bPickA=op(g, "NotEqual_IntInt", A=op(g, "And_IntInt", A=g.get("HuntMask"), B=b), B=0))))
+    a = g.fork(counted, 600)
+    all_found = a.branch(op(a, "Less_IntInt", A=a.get("HuntCount"), B=a.get("HuntTotal")))
+    a.set("LastSaid", concat(a, number(a, a.get("HuntCount")), " av ", number(a, a.get("HuntTotal")), " utekatter hittade"))
+    a.set("Sightings", op(a, "Add_IntInt", A=a.get("Sightings"), B=1))
+    a.run(ME + "Say", Text=a.get("LastSaid"))
+    r = a.fork(all_found, 800)
+    r.run(ME + "CountStat", Key=HUNT_KEY, Amount=1)
+    r.run(ME + "CountStat", Key=ROUNDS_KEY, Amount=1)
+    nxt = op(r, "Add_IntInt", A=op(r, "Divide_IntInt", A=r.get("HuntValue"), B=r.get("HuntSpan")), B=2)
+    word = op(r, "SelectString", A="Nivå ", B="Omgång ", bPickA=op(r, "LessEqual_IntInt", A=nxt, B=r.get("HuntMaxLevel")))
+    r.set("LastSaid", concat(r, "Alla ", number(r, r.get("HuntTotal")), " utekatter hittade! ", word, number(r, nxt), " börjar"))
+    r.set("Sightings", op(r, "Add_IntInt", A=r.get("Sightings"), B=1))
+    r.run(ME + "Say", Text=r.get("LastSaid"))
+
+    # FoundBadge: cat.onFound (main.js -> stats.js catFound): "Katt hittad", a rare breed "Ovanlig katt hittad"; once per visit
+    g, _ = pp.function(bp, "FoundBadge")
+    g.branch(op(g, "Not_PreBool", A=g.get("Found")))
+    g.set("Found", True)
+    g.set("FoundBadges", op(g, "Add_IntInt", A=g.get("FoundBadges"), B=1))
+    g.set("LastSaid", op(g, "SelectString", A="Ovanlig katt hittad", B="Katt hittad", bPickA=g.get("Rare")))
+    g.run(ME + "Say", Text=g.get("LastSaid"))
+
+    # SeeOwn: this cat counts for the hunt once per approach (outdoorcats.js huntSeen)
+    g, _ = pp.function(bp, "SeeOwn")
+    g.branch(op(g, "Not_PreBool", A=g.get("HuntSeen")))
+    g.set("HuntSeen", True)
+    g.run(ME + "HuntFind", Index=g.get("HuntIndex"))
+
+    # InView(P) -> SeenNow: P is on the local player's screen (outdoorcats.js socialVisible: the camera's frustum)
+    g, p = pp.function(bp, "InView", [("P", pp.VEC)])
+    g.set("SeenNow", False)
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    shown = g.node_of("GameplayStatics:ProjectWorldToScreen", Player=pc, WorldPosition=p["P"], bPlayerViewportRelative=False)
+    at = pp.out(shown, "ScreenPosition")
+    size = g.pure("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
+    x = g.pure("KismetMathLibrary:BreakVector2D", InVec=at, result="X")
+    y = g.pure("KismetMathLibrary:BreakVector2D", InVec=at, result="Y")
+    g.set("SeenNow", every(g, pp.out(shown, "ReturnValue"), op(g, "GreaterEqual_DoubleDouble", A=x, B=0.0),
+                           op(g, "GreaterEqual_DoubleDouble", A=y, B=0.0),
+                           op(g, "LessEqual_DoubleDouble", A=x, B=g.pure("KismetMathLibrary:BreakVector2D", InVec=size, result="X")),
+                           op(g, "LessEqual_DoubleDouble", A=y, B=g.pure("KismetMathLibrary:BreakVector2D", InVec=size, result="Y"))))
+
+    # SightOwn / SightExtra: seen up close (within NearCm and in view; rendered, so not hidden), counted once per approach
+    # and re-armed only once it is beyond NearCm again (outdoorcats.js onSeen); SightExtra does the same for Kanel (found
+    # by its tag on the first cat's controller: build_courtyard_cat.py has no visitor layer)
+    for name, seen, cat, index in (("SightOwn", "HuntSeen", None, "HuntIndex"), ("SightExtra", "HuntExtraSeen", "HuntExtra", "HuntExtraIndex")):
+        g, _ = pp.function(bp, name)
+        if cat:
+            g.branch(op(g, "GreaterEqual_IntInt", A=g.get(index), B=0))
+            look = g.branch(valid(g, g.get(cat)))
+            f = g.fork(look, 300)
+            tagged = f.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=f.get("HuntExtraTag"))
+            f.branch(op(f, "Greater_IntInt", A=f.pure(ARRAY + "Array_Length", TargetArray=tagged), B=0))
+            f.set(cat, f.item(tagged, 0))
+            actor = g.get(cat)
+        else:
+            actor = g.get("Cat")
+        where = g.pure("Actor:K2_GetActorLocation", target=actor)
+        near = op(g, "Less_DoubleDouble", A=op(g, "VSize", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=where)), B=g.get("NearCm"))
+        g.set(seen, every(g, g.get(seen), near))
+        g.branch(every(g, op(g, "Not_PreBool", A=g.get(seen)), near,
+                       g.pure("Actor:WasRecentlyRendered", target=actor, Tolerance=0.25)))
+        g.run(ME + "InView", P=op(g, "Add_VectorVector", A=where, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=20.0)))
+        g.branch(g.get("SeenNow"))
+        g.set(seen, True)
+        g.run(ME + "HuntFind", Index=g.get(index))
 
 
 def control_class():
@@ -660,9 +1030,14 @@ def control_class():
     indoor_class = u.load_class(None, pp.class_path(INDOOR))
     if not indoor_class:
         raise RuntimeError("Build the indoor cat (build_indoor_cats.py) before the outdoor cats: they become it (#2928)")
+    fish_class = u.load_class(None, FO)
+    if not fish_class:
+        raise RuntimeError("Build the river fishing (build_river_fishing.py) before the outdoor cats: they eat its catches (#2928)")
     pp.variables(bp, VARIABLES)
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
+    say_hud.build(bp)  # #2928
+    count_function(bp)
     set_clip(bp)
     ground_at(bp)
     clear(bp)
@@ -683,6 +1058,8 @@ def control_class():
     step_graph(bp)
     settle(bp)
     move(bp)
+    fish_functions(bp, fish_class)
+    found_functions(bp)
     behave(bp)
     try_take(bp, indoor_class)
     bound_graph(bp, indoor_class)
@@ -740,7 +1117,8 @@ def build(import_dir):
         raise RuntimeError(f"Import the exact stamped {flights['zone']} assets before placing the butterflies")
     butterflies = cat_butterflies.meshes_in(f"{GENERATED_ROOT}/{flights['zone']}", flights["nodes"])
     names = spec["clipNames"]
-    if spec["variants"] != VARIANTS or (names[CHASE_CLIP], names[WALK_CLIP], names[LOOK_CLIP]) != ("Chase", "Walk", "Look"):
+    if spec["variants"] != VARIANTS or (names[CHASE_CLIP], names[WALK_CLIP], names[LOOK_CLIP]) != ("Chase", "Walk", "Look") \
+            or len(names) <= EAT_CLIP or names[EAT_CLIP] != "Eat":
         raise RuntimeError("export-outdoor-cats.js VARIANTS or CAT_CLIPS changed: update build_outdoor_cats.py")
     missing = [key for key in VISITOR_VARS.values() if key not in spec["visitor"]]
     if missing:
@@ -749,6 +1127,19 @@ def build(import_dir):
     # #2928: the ordinary cat's model of each cat's breed and coat (BP_LundenIndoorCat's figures are the indoor export's cats)
     indoor = json.loads((import_dir / "measurements.json").read_text(encoding="utf-8"))["interaction"].get("indoorCats") or {"cats": []}
     models = {(c["breed"], c["coat"]): i for i, c in enumerate(indoor["cats"]) if not c.get("kitten")}
+    # #2928: the hunt's round (Kanel through the first cat's controller), the meow, purr and chew
+    hunt = spec.get("hunt")
+    if not hunt or any("hunt" not in cat for cat in spec["cats"]):
+        raise RuntimeError("measurements.json outdoorCats lacks the hunt: re-export with this commit (#2928)")
+    names_in_round = hunt["names"]
+    extra = [name for name in names_in_round if name not in {cat["name"] for cat in spec["cats"]}]
+    if extra != ["Kanel"] or len(names_in_round) > 30:
+        raise RuntimeError(f"The hunt's cats beyond the outdoor cats must be Kanel alone: {extra}")
+    sounds = cat_audio.build(PROJECT)
+    chew = hob_audio.build(PROJECT)["Chew"]
+    hunt_values = {"HuntBits": [1 << i for i in range(len(names_in_round))], "HuntTotal": len(names_in_round),
+                   "HuntSpan": 1 << len(names_in_round), "HuntMaxLevel": int(hunt["maxLevel"]), "NearCm": float(hunt["nearCm"]),
+                   "HuntExtraTag": "courtyard-cat:Kanel", "ChewSound": chew, "DrawCm": float(spec["drawDistanceCm"])}
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
@@ -802,7 +1193,12 @@ def build(import_dir):
                   "WalkX0": float(cat["walk"]["x0"]), "WalkY0": float(cat["walk"]["y0"]), "WalkCell": float(cat["walk"]["cellCm"]),
                   "WalkNx": int(cat["walk"]["nx"]), "WalkNy": int(cat["walk"]["ny"]), "WalkCm": [int(v) for v in cat["walk"]["cm"]],
                   "WalkJ0": [int(v) for v in cat["walk"]["j0"]], "WalkStart": [int(v) for v in cat["walk"]["start"]],
-                  "WalkLen": [int(v) for v in cat["walk"]["len"]]}
+                  "WalkLen": [int(v) for v in cat["walk"]["len"]],
+                  # #2928: a fish, the found badge and the hunt
+                  **hunt_values, "Curious": float(cat["curious"]), "Lazy": float(cat["lazy"]), "Pitch": float(cat["pitch"]),
+                  "Size": float(cat["size"]), "Rare": bool(cat["rare"]), "FishIndex": -1, "HuntIndex": int(cat["hunt"]),
+                  "HuntExtraIndex": names_in_round.index("Kanel") if n == 0 else -1,
+                  "MeowSound": sounds[cat_audio.VOICES[cat["voice"]]], "PurrSound": sounds["purr"][("Fish", cat_audio.VOICES[cat["voice"]])]}
         for day, arrays in days.items():
             values.update({day + name: value for name, value in arrays.items()})
         controller.set_editor_properties(values)

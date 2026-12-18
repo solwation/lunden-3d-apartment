@@ -13,6 +13,8 @@ close and notices them once they stand still.
 #2928: the noticing social cat within `take` becomes the ordinary cat (BP_LundenIndoorCat: its breed and coat, sitting
 where it stood, outdoors, the outdoor cat hidden), is petted, taken up and put down outdoors, and once the visitor walks
 past `release` it takes over again there, follows them a little, then walks home onto its day.
+#2928: becoming the ordinary cat shows the found badge once and the cat counts in the hunt ("Hitta alla utekatter"); a raw
+caught fish laid on the ground near a resting cat: it goes for it, eats it (the Eat clip, chews), the catch is gone and fed.
 """
 
 import datetime
@@ -127,7 +129,7 @@ def outdoor_cats():
     authored_sky.set_editor_properties({"UseClock": False, "Hour": 12.0, "Month": 7, "Day": 15, "TimeScale": 0.0,
                                        "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
     saved = save_isolation.isolate()
-    until = time.monotonic() + 420
+    until = time.monotonic() + 540
 
     def wait():
         if time.monotonic() > until:
@@ -361,7 +363,7 @@ def outdoor_cats():
         result["variants"] = varied
         # #2928: the visitor layer. A social cat at rest: the visitor stands in its seek range on a clear way.
         vis = spec["visitor"]
-        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound"}
+        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat"}
 
         def visit(name, distance_m, at_least=120, lead=20):
             """A rest of `name` with a clear spot `distance_m` from it: (start second, rest cm, spot cm)."""
@@ -443,7 +445,12 @@ def outdoor_cats():
                                f"figure {figure_index}, {ordinary.get_editor_property('OutdoorCat')!r}")
         taken_at = kitty.get_actor_location()
         shot = yield from photograph("visitor-take", kitty, None, move=False)
-        visitors["take"] = {"states": took, "figure": figure_index, "shot": shot}
+        # #2928: the found badge once, and the cat counted in the hunt (seen up close or taken)
+        if day.get_editor_property("FoundBadges") != 1 or day.get_editor_property("Sightings") < 1 or not day.get_editor_property("HuntSeen"):
+            raise RuntimeError(f"{name} taken must show the found badge once and count in the hunt: "
+                               f"{day.get_editor_property('FoundBadges')} badges, {day.get_editor_property('Sightings')} sightings")
+        visitors["take"] = {"states": took, "figure": figure_index, "shot": shot, "said": day.get_editor_property("LastSaid"),
+                            "huntValue": day.get_editor_property("HuntValue"), "huntMask": day.get_editor_property("HuntMask")}
         # petted, taken up and put down outdoors it stays the ordinary cat; the outdoor cat waits hidden
         ordinary.call_method("Pet")
         yield from frames(0.5)
@@ -515,6 +522,66 @@ def outdoor_cats():
         if seen[-1] not in ("notice", "bound"):
             raise RuntimeError(f"{name} must notice a visitor who stands still: {seen}")
         visitors["flee"] = {"cat": name, "second": second, "states": seen, "movedCm": round(moved), "furtherCm": round(away), "shot": shot}
+        day.set_editor_properties({"React": False, "State": 0})
+        # #2928: a raw caught fish (a catch BP_LundenRiverFishing keeps, as one landed) put down by the hand 2.5 m from a
+        # resting cat that does not seek the visitor 8 m off: it goes for it, eats it and the catch is gone
+        name = min((c for c in cats.values() if c["shy"] <= 0.5), key=lambda c: c["social"])["name"]
+        cat, day = actors[name]
+        second, at, spot = visit(name, 2.5, 60, 3)
+        set_clock(7, second)
+        walk = cats[name]["walk"]
+        out = (spot[0] - at[0], spot[1] - at[1])
+        out = (out[0] / math.hypot(*out), out[1] / math.hypot(*out))
+        place(spot[0] + 120 * out[0], spot[1] + 120 * out[1], spot[2])  # (just beyond the fish, away from the cat)
+        yield from frames(0.5)
+        fishing, = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing.BP_LundenRiverFishing_C"))
+        hand = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"))
+        fishing.call_method("Keep", (0,))
+        yield from frames(0.8)
+        catch = hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
+        kept = list(fishing.get_editor_property("Kept"))
+        if catch not in kept:
+            raise RuntimeError("A kept catch must come into the hand")
+        index = kept.index(catch)
+        control.set_control_rotation(u.MathLibrary.find_look_at_rotation(control.player_camera_manager.get_camera_location(),
+                                                                         u.Vector(spot[0], spot[1], spot[2])))
+        yield from frames(0.2)
+        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", control)
+        yield from frames(0.05)
+        u.SystemLibrary.execute_console_command(game, "Input.-key E", control)
+        yield from frames(0.5)
+        lying = catch.get_actor_location()
+        if hand.get_editor_property("Held") >= 0 or catch.get_editor_property("hidden") or walk_cell(walk, lying.x, lying.y) is None \
+                or not clear_way(walk, at[:2], (lying.x, lying.y), vis["maxStepCm"]):
+            raise RuntimeError(f"The catch must lie on the cat's ground: held {hand.get_editor_property('Held')}, at {xyz(lying)}")
+        stand = next(((x, y, walk_cell(walk, x, y)) for k in range(32) for x, y in
+                      [(at[0] + 800 * math.cos(k * math.pi / 16), at[1] + 800 * math.sin(k * math.pi / 16))]
+                      if walk_cell(walk, x, y) is not None), (at[0] + 800, at[1], at[2]))
+        place(*stand)
+        size = catch.get_actor_scale3d()
+        yield from frames(1.3)
+        day.set_editor_property("React", True)
+        seen = yield from watch(day, 30, lambda st: st == "eat")
+        if seen[-1] != "eat" or "food" not in seen or day.get_editor_property("FishIndex") != index:
+            raise RuntimeError(f"{name} must go for a raw fish lying near it and eat it: {seen}, fish {day.get_editor_property('FishIndex')}")
+        gap = flat(cat.get_actor_location(), catch.get_actor_location())
+        place(spot[0] + (stand[0] - spot[0]) * 0.3, spot[1] + (stand[1] - spot[1]) * 0.3, spot[2])  # (closer for the picture)
+        yield from frames(0.6)
+        shrunk = catch.get_actor_scale3d().x / max(size.x, 1e-6)
+        shot = yield from photograph("visitor-fish", cat, None, aim_cm=5, move=False)
+        clip = day.get_editor_property("ActiveClip")
+        seen += yield from watch(day, 6, lambda st: st == "home")
+        yield from frames(0.5)
+        if seen[-1] != "home" or day.get_editor_property("Fed") != 1 or fishing.get_editor_property("KeptUsed")[index] \
+                or not catch.get_editor_property("hidden") or day.get_editor_property("Chews") < 3 or clip != clip_names.index("Eat") \
+                or not 0.05 <= shrunk < 0.95 or gap > 40:
+            raise RuntimeError(f"{name} must eat the fish up (Eat clip, chews, shrinking) and the catch be gone: {seen}, fed "
+                               f"{day.get_editor_property('Fed')}, used {fishing.get_editor_property('KeptUsed')[index]}, clip {clip}, "
+                               f"chews {day.get_editor_property('Chews')}, shrunk {shrunk:.2f}, {gap:.0f} cm from it")
+        visitors["fish"] = {"cat": name, "second": second, "states": seen, "gapCm": round(gap), "shrunk": round(shrunk, 2),
+                            "chews": day.get_editor_property("Chews"), "meows": day.get_editor_property("Meows"),
+                            "wait": round(day.get_editor_property("FishWait"), 2), "shot": shot}
+        catch.set_actor_scale3d(size)
         day.set_editor_properties({"React": False, "State": 0})
         result["visitor"] = visitors
         RESULTS.mkdir(parents=True, exist_ok=True)
