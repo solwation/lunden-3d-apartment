@@ -23,6 +23,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import asset_reuse  # #3161
 import build_network as net
 from build_drawings import ensure_asset, save
 from build_network import join, replace
@@ -85,12 +86,7 @@ def expr(m, kind, x, y, **props):
 
 
 def material():
-    if ASSETS.does_asset_exist(MATERIAL):
-        ASSETS.delete_asset(MATERIAL)
-    folder, name = MATERIAL.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Cannot create " + MATERIAL)
+    m = asset_reuse.fresh_material(MATERIAL)  # (#3161: emptied in place, not deleted: the spots' component uses it)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
     m.set_editor_property("used_with_instanced_static_meshes", True)

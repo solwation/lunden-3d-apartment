@@ -22,6 +22,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import asset_reuse  # #3161
 from build_clubhouse import LEVEL, PROJECT, master_material, rgb_linear, TAG as HOUSE_TAG
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
@@ -47,15 +48,9 @@ def objects(cls):
 
 
 def instance(name, parent, scalars=None, vectors=None):
-    """A material instance in the ClubhouseUse folder (rebuilt each run)."""
+    """A material instance in the ClubhouseUse folder (rebuilt each run: #3161 in place, its overrides cleared)."""
     path = FOLDER + "/" + name
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    mi = u.AssetToolsHelpers.get_asset_tools().create_asset(name, FOLDER, u.MaterialInstanceConstant,
-                                                            u.MaterialInstanceConstantFactoryNew())
-    if not mi:
-        raise RuntimeError("Could not create " + path)
-    MEL.set_material_instance_parent(mi, parent)
+    mi = asset_reuse.fresh_instance(path, parent)
     for key, value in (scalars or {}).items():
         MEL.set_material_instance_scalar_parameter_value(mi, key, value)
     for key, value in (vectors or {}).items():

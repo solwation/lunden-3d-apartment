@@ -876,6 +876,18 @@ its own binaries, so the editor and the packaged game load only Epic-signed code
   whose stamp is local (`build_exterior/l1007/site/vegetation.py`) and the importer's `material-map.json` hash also
   normalise CRLF to LF before hashing. `build_lighting.py` also normalises its own and its shader/helper sources to LF before hashing (#2394);
   its spec hash remains stored in the committed `BP_LundenSky`. Binary package hashes remain byte-exact.
+- **Rebuild a used asset in place, do not delete it (#3161).** Deleting an asset that other packages refer to makes
+  the commandlet gather and load its referencers (the editor then switches to the slow legacy referencer search, and
+  the logs show the zones' Datasmith meshes loading); `build_dishes.py`'s dirt material took over 25 minutes that way
+  (#2876). `asset_reuse.py` keeps the asset and empties it: `fresh_material(path)` (no expressions, the usual settings
+  back at the engine's defaults) and `fresh_instance(path, parent)` (no parameter overrides). Delete only what has to
+  go: a renamed or removed asset, an asset of another class, a copy of another material that must start from that
+  source's graph (`build_materials.py`, the TextRender copies), a mesh duplicated from a template, a generated level or
+  controller the builder replaces. Measured on OLW-B-W11 (#3161, "Execution of commandlet took", same clone back to
+  back): `build_interaction.py` 219 s → 158 s once `lift_control.py`'s two lift-button instances and two materials are
+  rebuilt in place (deleting them loaded the zones' meshes; peak memory 5.5 → 4.6 GB), `build_clubhouse_use.py` 35 s →
+  26 s, `build_picnic.py` 32 s → 29 s. Most of `build_interaction.py`'s remaining time still goes to deleting its
+  generated levels and controllers before rebuilding them.
 - **Python never ships.** The packaged game runs Blueprints and assets only. Editor Python covers import, builders
   and tests (`tools/unreal-engine/tests/test_<area>.py`, run through `PythonAutomationTest` in Play In Editor).
 - **Shared values come from data.** Read measurements, IDs and rules from the #2245 export (`measurements.json`,

@@ -636,15 +636,13 @@ def materials():
     import unreal as u
     from river_material import display_gain
     assets, mel, tools = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools()
+    import asset_reuse  # #3161
     made = {}
     for path in (DISC, SCREEN):
         if assets.does_asset_exist(path) and assets.get_metadata_tag(assets.load_asset(path), "Lunden.SpecHash") == SIGNATURE:
             made[path] = assets.load_asset(path)
             continue
-        if assets.does_asset_exist(path):
-            assets.delete_asset(path)
-        folder, name = path.rsplit("/", 1)
-        m = tools.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+        m = asset_reuse.fresh_material(path)  # (#3161: emptied in place, not deleted: the lift buttons use it)
         m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
         gain = mel.create_material_expression(m, u.MaterialExpressionConstant, -600, -200)
         gain.set_editor_property("r", display_gain())
@@ -691,11 +689,7 @@ def materials():
         assets.save_loaded_asset(m, only_if_is_dirty=False)
         made[path] = m
     for path, colour, inner, opacity in ((RING, RING_COLOUR, 1 / 1.32, 1.0), (PRESS, (0, 0, 0), -1.0, 0.6)):
-        if assets.does_asset_exist(path):
-            assets.delete_asset(path)
-        folder, name = path.rsplit("/", 1)
-        mi = tools.create_asset(name, folder, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
-        mel.set_material_instance_parent(mi, made[DISC])
+        mi = asset_reuse.fresh_instance(path, made[DISC])  # (#3161: in place, its overrides cleared)
         mel.set_material_instance_vector_parameter_value(mi, "Colour", u.LinearColor(*colour, 1.0))
         mel.set_material_instance_scalar_parameter_value(mi, "Inner", inner)
         mel.set_material_instance_scalar_parameter_value(mi, "Opacity", opacity)

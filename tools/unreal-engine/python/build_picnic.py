@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_network as net  # noqa: E402
 import pad_input  # noqa: E402
 import player_parts as pp  # noqa: E402
+import asset_reuse  # noqa: E402  #3161
 import sign_font  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 from build_clubhouse import material, rgb_linear  # noqa: E402
@@ -63,10 +64,7 @@ OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
 
 
 def translucent(path, colour, opacity, rough):
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    folder, name = path.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m = asset_reuse.fresh_material(path)  # (#3161: emptied in place, not deleted: the site's glass and wine use it)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     mel = u.MaterialEditingLibrary
     c = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, 0)

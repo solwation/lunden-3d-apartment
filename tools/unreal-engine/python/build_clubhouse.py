@@ -9,6 +9,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import asset_reuse  # #3161
 import sign_font
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
@@ -52,11 +53,8 @@ def master_material(lit=True):
         existing = ASSETS.load_asset(path)
         if existing and ASSETS.get_metadata_tag(existing, "Lunden.ClubhouseColor") == COLOR_VERSION:
             return existing
-        ASSETS.delete_asset(path)
-    name = path.rsplit("/", 1)[1]
-    result = u.AssetToolsHelpers.get_asset_tools().create_asset(name, FOLDER, u.Material, u.MaterialFactoryNew())
-    if not result:
-        raise RuntimeError(f"Could not create {path}")
+    # (#3161: a stale master is emptied in place, not deleted: every MI_Clubhouse_* instance and the levels refer to it)
+    result = asset_reuse.fresh_material(path)
     tint = MEL.create_material_expression(result, u.MaterialExpressionVectorParameter, -420, 0)
     tint.set_editor_property("parameter_name", "Tint")
     tint.set_editor_property("default_value", u.LinearColor(1, 1, 1, 1))
