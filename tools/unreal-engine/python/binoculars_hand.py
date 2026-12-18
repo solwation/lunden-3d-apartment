@@ -5,23 +5,153 @@ and lowers them. Raised, the view's vertical angle is BINOCULARS.baseFov / zoom 
 zoomStart), turned into the camera manager's horizontal DefaultFOV as build_turbo.py does (view_fov.ASPECT), looking turns
 slower (the player's LookDegrees × sensitivity / zoom, put back on lowering) and the binoculars themselves are hidden
 (their barrels would fill the view). The wheel steps the magnification while they are raised and then is the scope's only:
-the hand's tick skips its inventory keys. They always go down when they leave the hand. *Not ported yet:* the black
-double-circle mask, the "4×" read-out and the one-line hint on taking them (BINOCULARS.mask, hint).
+the hand's tick skips its inventory keys. They always go down when they leave the hand.
+WBP_LundenBinoculars (build_assets) is the web's scope overlay: while they are raised the black double-circle mask
+(M_LundenBinocularsMask: two round windows of BINOCULARS.mask radius, their centres offset either side of the middle, in
+fractions of the shorter screen side, anti-aliased over a pixel) and the "4×" read-out at the bottom; while they are in the
+hand the prompt ("Högerklick: kika" / "Högerklick: sänk kikaren", src/main.js) above it. Taking them clicks and shows
+BINOCULARS.hint on the badge line (onTake); raising, lowering and each wheel step click (sfx.click, 2D: they are at the
+eyes). *Not ported yet:* the arm and hand may show while they are raised, and the Kaffeturbo's field of view can take
+over the zoom (#2897). The mask follows the window's size when it is raised, not while it is resized.
 """
+from pathlib import Path
+
 import unreal as u
 
 import pad_input
 import player_parts as pp
+import say_hud
 import view_fov
 
 PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
+HUD = "/Game/Lunden/Player/WBP_LundenBinoculars"
+MASK = "/Game/Lunden/Player/M_LundenBinocularsMask"
+UMG = "/Script/UMG."
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 CAMERA = "/Script/Engine.PlayerCameraManager"
 VARIABLES = {"BinocularsIndex": pp.INT, "BinocularsZoomed": pp.BOOL, "BinocularsApplied": pp.BOOL, "BinocularsStep": pp.INT,
              "BinocularsStart": pp.INT, "BinocularsZooms": pp.array(pp.REAL), "BinocularsBaseFov": pp.REAL,
              "BinocularsSensitivity": pp.REAL, "BinocularsAspect": pp.REAL, "BinocularsLook": pp.REAL,
              "BinocularsActor": pp.BP.get_object_reference_type(u.Actor.static_class()),
-             "BinocularsBox": pp.BP.get_object_reference_type(u.Actor.static_class())}
-FUNCTIONS = ("ApplyBinoculars", "UpdateBinoculars")
+             "BinocularsBox": pp.BP.get_object_reference_type(u.Actor.static_class()),
+             "BinocularsHeldBefore": pp.BOOL, "BinocularsClicks": pp.INT, "BinocularsHint": pp.STRING,
+             "BinocularsRaise": pp.STRING, "BinocularsLower": pp.STRING,
+             "BinocularsClick": pp.BP.get_object_reference_type(u.SoundBase.static_class())}
+FUNCTIONS = ("EnsureBinocularsHud", "ShowBinocularsHud", "BinocularsClickNow", "BinocularsTake", "BinocularsDrop", "ApplyBinoculars", "UpdateBinoculars")
+
+
+def mask_code(radius, offset):
+    """HLSL for the mask's opacity: 1 outside both windows, 0 inside, a pixel of anti-aliasing at the rim."""
+    return (f"float2 p = (UV - 0.5) * float2(SX, SY);\n"
+            f"float d = min(length(p - float2(-{offset}, 0)), length(p - float2({offset}, 0)));\n"
+            f"float aa = max(fwidth(d), 1e-4);\n"
+            f"return saturate((d - {radius}) / aa + 0.5);")
+
+
+def build_assets(row):
+    """M_LundenBinocularsMask and WBP_LundenBinoculars (the overlay); returns the widget blueprint (saved)."""
+    from build_drawings import ensure_asset, save
+    mel = u.MaterialEditingLibrary
+    mask = row.get("mask", {"radius": 0.34, "offset": 0.16})
+    m = pp.ASSETS.load_asset(MASK) if pp.ASSETS.does_asset_exist(MASK) else None
+    if m:
+        mel.delete_all_material_expressions(m)
+    else:
+        folder, name = MASK.rsplit("/", 1)
+        m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property("material_domain", u.MaterialDomain.MD_UI)
+    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    custom = mel.create_material_expression(m, u.MaterialExpressionCustom, -400, 0)
+    custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
+    custom.set_editor_property("code", mask_code(float(mask["radius"]), float(mask["offset"])))
+    pins = []
+    for name in ("UV", "SX", "SY"):
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    custom.set_editor_property("inputs", pins)
+    uv = mel.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -800, 0)
+    mel.connect_material_expressions(uv, "", custom, "UV")
+    for i, name in enumerate(("SX", "SY")):
+        k = mel.create_material_expression(m, u.MaterialExpressionScalarParameter, -800, 150 + 120 * i)
+        k.set_editor_property("parameter_name", name)
+        k.set_editor_property("default_value", 1.0)
+        mel.connect_material_expressions(k, "", custom, name)
+    black = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, -200)
+    black.set_editor_property("constant", u.LinearColor(0, 0, 0, 1))
+    mel.connect_material_property(black, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(custom, "", u.MaterialProperty.MP_OPACITY)
+    mel.recompile_material(m)
+    save(m)
+
+    bp = ensure_asset(HUD, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+
+    def add(cls, key, parent=""):
+        widget = u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
+        if not widget:
+            raise RuntimeError("Could not create " + key)
+        return widget
+
+    def holder(key, anchors, alignment, position):
+        box = add(u.InvalidationBox, key, "Root")
+        box.set_editor_property("can_cache", False)
+        slot = box.get_editor_property("slot")
+        slot.set_anchors(u.Anchors(minimum=u.Vector2D(*anchors[:2]), maximum=u.Vector2D(*anchors[2:])))
+        slot.set_alignment(u.Vector2D(*alignment))
+        if position is None:
+            slot.set_offsets(u.Margin(0, 0, 0, 0))
+        else:
+            slot.set_position(u.Vector2D(*position))
+            slot.set_auto_size(True)
+        return box
+
+    def text(key, size, bold):
+        block = add(u.TextBlock, key + "Text", key)
+        font = block.get_editor_property("font")
+        font.set_editor_property("size", size)
+        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
+        block.set_editor_property("font", font)
+        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+        block.set_editor_property("shadow_offset", u.Vector2D(0, 1))
+        block.set_editor_property("shadow_color_and_opacity", u.LinearColor(0, 0, 0, 0.9))
+        block.set_editor_property("justification", u.TextJustify.CENTER)
+
+    if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root"):
+        add(u.CanvasPanel, "Root")
+        holder("Mask", (0, 0, 1, 1), (0, 0), None)
+        image = add(u.Image, "MaskImage", "Mask")
+        brush = image.get_editor_property("brush")
+        brush.set_editor_property("resource_object", m)
+        image.set_editor_property("brush", brush)
+        # #binoculars-zoom: 700 18px, white, shadow; the web's sits 14px from the bottom, here just above the inventory bar
+        holder("Read", (.5, 1, .5, 1), (.5, 1), (0, -62))
+        text("Read", 18, True)
+        holder("Prompt", (.5, 1, .5, 1), (.5, 1), (0, -100))  # (above the inventory, as its flashlight hint)
+        text("Prompt", 15, False)
+    if pp.BP.find_graph(bp, "Show"):
+        pp.BP.remove_function_graph(bp, "Show")
+    # Show(Zoomed, Zoom, Prompt): the mask and the read-out only while raised; the mask's windows for the screen's shape
+    g, p = pp.function(bp, "Show", [("Zoomed", pp.BOOL), ("Zoom", pp.REAL), ("Prompt", pp.STRING)])
+    prompt = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Prompt")), ["CastToTextBlock"], u.TextBlock.static_class())
+    g.run(UMG + "TextBlock:SetText", prompt, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Prompt"]))
+    for key in ("Mask", "Read"):
+        g.run(UMG + "Widget:SetVisibility", target=g.get(key), InVisibility="Collapsed")
+    g.branch(p["Zoomed"])
+    for key in ("Mask", "Read"):
+        g.run(UMG + "Widget:SetVisibility", target=g.get(key), InVisibility="HitTestInvisible")
+    size = g.pure(UMG + "WidgetLayoutLibrary:GetViewportSize")
+    w, h = g.op("BreakVector2D", InVec=size, result="X"), g.op("BreakVector2D", InVec=size, result="Y")
+    short = g.op("FMax", A=g.op("FMin", A=w, B=h), B=1.0)
+    image = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Mask")), ["CastToImage"], u.Image.static_class())
+    look = g.pure(UMG + "Image:GetDynamicMaterial", target=image)
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=look, ParameterName="SX", Value=g.op("Divide_DoubleDouble", A=w, B=short))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=look, ParameterName="SY", Value=g.op("Divide_DoubleDouble", A=h, B=short))
+    read = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Read")), ["CastToTextBlock"], u.TextBlock.static_class())
+    words = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.op("Round", A=p["Zoom"])), B="×")
+    g.run(UMG + "TextBlock:SetText", read, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
+    pp.compiled(bp)
+    save(bp)
+    return bp
 
 
 def defaults(d, items, row):
@@ -29,13 +159,64 @@ def defaults(d, items, row):
     for name, v in {"BinocularsIndex": index, "BinocularsZooms": [float(z) for z in (row or {}).get("zooms", [1.0])],
                     "BinocularsStart": int((row or {}).get("zoomStart", 0)), "BinocularsBaseFov": float((row or {}).get("baseFov", 72)),
                     "BinocularsSensitivity": float((row or {}).get("sensitivity", 1)), "BinocularsAspect": float(view_fov.ASPECT),
-                    "BinocularsStep": int((row or {}).get("zoomStart", 0))}.items():
+                    "BinocularsStep": int((row or {}).get("zoomStart", 0)),
+                    "BinocularsHint": (row or {}).get("hint", ""),
+                    "BinocularsRaise": (row or {}).get("prompt", {}).get("raise", ""),
+                    "BinocularsLower": (row or {}).get("prompt", {}).get("lower", "")}.items():
         d.set_editor_property(name, v)
+    if row:  # sfx.click, as the hob's (hob_audio.py: the web's one click sound)
+        import hob_audio
+        d.set_editor_property("BinocularsClick", hob_audio.build(PROJECT)["Click"])
 
 
 def build(bp, me):
     pp.variables(bp, VARIABLES)
+    hud_class = u.load_class(None, pp.class_path(HUD))
+    pp.variables(bp, {"BinocularsHud": pp.BP.get_object_reference_type(hud_class)})
     player = u.load_class(None, pp.class_path(PLAYER))
+    hud = pp.class_path(HUD)
+
+    # EnsureBinocularsHud(): the overlay, made once and kept behind the HUD
+    g, _ = pp.function(bp, "EnsureBinocularsHud")
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get("BinocularsHud"))))
+    made = g.named("UserInterface|CreateWidget")
+    pp.feed(made, "Class", hud)
+    pp.feed(made, "OwningPlayer", pc)
+    g.step(made)
+    g.set("BinocularsHud", pp.out(made, "ReturnValue"))
+    g.run(UMG + "UserWidget:AddToViewport", g.get("BinocularsHud"), ZOrder=-5)
+
+    # ShowBinocularsHud(Held): the overlay for the state
+    g, p = pp.function(bp, "ShowBinocularsHud", [("Held", pp.BOOL)])
+    g.run(me + ":EnsureBinocularsHud")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("BinocularsHud")))
+    g.run(UMG + "Widget:SetVisibility", g.get("BinocularsHud"), InVisibility="Collapsed")
+    g.branch(p["Held"])
+    g.run(UMG + "Widget:SetVisibility", g.get("BinocularsHud"), InVisibility="HitTestInvisible")
+    zoom = g.item(g.get("BinocularsZooms"), g.get("BinocularsStep"))
+    words = g.op("SelectString", A=g.get("BinocularsLower"), B=g.get("BinocularsRaise"), bPickA=g.get("BinocularsZoomed"))
+    g.run(hud + ":Show", g.get("BinocularsHud"), Zoomed=g.get("BinocularsZoomed"), Zoom=zoom, Prompt=words)
+
+    # BinocularsClickNow(): sfx.click at the eyes (2D), counted for the tests (they run with -nosound)
+    g, _ = pp.function(bp, "BinocularsClickNow")
+    g.set("BinocularsClicks", g.op("Add_IntInt", A=g.get("BinocularsClicks"), B=1))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("BinocularsClick"))
+
+    # BinocularsTake(): onTake: the first tick they are in the hand, a click, the overlay and the hint on the badge line
+    g, _ = pp.function(bp, "BinocularsTake")
+    g.branch(g.op("Not_PreBool", A=g.get("BinocularsHeldBefore")))
+    g.set("BinocularsHeldBefore", True)
+    g.run(me + ":BinocularsClickNow")
+    g.run(me + ":ShowBinocularsHud", Held=True)
+    say_hud.notice(g, g.get("BinocularsHint"))  # (last: it stops without a controller)
+
+    # BinocularsDrop(): out of the hand: the overlay goes
+    g, _ = pp.function(bp, "BinocularsDrop")
+    g.branch(g.get("BinocularsHeldBefore"))
+    g.set("BinocularsHeldBefore", False)
+    g.run(me + ":ShowBinocularsHud", Held=False)
 
     # ApplyBinoculars(): the view for the current state (zoomed or not)
     g, _ = pp.function(bp, "ApplyBinoculars")
@@ -70,10 +251,13 @@ def build(bp, me):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
     g.set("BinocularsActor", g.get("HeldActor"))
     g.set("BinocularsBox", g.get("HeldBox"))
+    g.run(me + ":BinocularsTake")
     unpressed = g.branch(pad_input.key(g, pc, "RightMouseButton"))
     g.set("BinocularsZoomed", g.op("Not_PreBool", A=g.get("BinocularsZoomed")))
     g.set("BinocularsStep", g.get("BinocularsStart"))  # each raising starts at the middle step
     g.run(me + ":ApplyBinoculars")
+    g.run(me + ":BinocularsClickNow")
+    g.run(me + ":ShowBinocularsHud", Held=True)
     # the wheel while raised: one notch, one step within the zooms
     w = g.fork(unpressed, g.y + 400)
     w.branch(w.get("BinocularsZoomed"))
@@ -82,10 +266,15 @@ def build(bp, me):
     down = w.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="MouseScrollDown")
     delta = w.op("Subtract_IntInt", A=w.op("Conv_BoolToInt", InBool=up), B=w.op("Conv_BoolToInt", InBool=down))
     w.branch(w.op("NotEqual_IntInt", A=delta, B=0))
-    w.set("BinocularsStep", w.op("Clamp", Value=w.op("Add_IntInt", A=w.get("BinocularsStep"), B=delta), Min=0, Max=last))
+    stepped = w.op("Clamp", Value=w.op("Add_IntInt", A=w.get("BinocularsStep"), B=delta), Min=0, Max=last)
+    w.branch(w.op("NotEqual_IntInt", A=stepped, B=w.get("BinocularsStep")))  # (stepZoom: a click only when it changed)
+    w.set("BinocularsStep", stepped)
     w.run(me + ":ApplyBinoculars")
+    w.run(me + ":BinocularsClickNow")
+    w.run(me + ":ShowBinocularsHud", Held=True)
     # out of the hand: always lowered
     a = g.fork(away, g.y + 800)
+    a.run(me + ":BinocularsDrop")
     a.branch(a.get("BinocularsApplied"))
     a.set("BinocularsZoomed", False)
     a.run(me + ":ApplyBinoculars")

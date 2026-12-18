@@ -124,6 +124,22 @@ def run():
             yield from wait()
         result.setdefault("pictures", {})[target.name] = viewport_capture.verify(target, size)
 
+    def picture_ui(file):
+        """#2897: the editor's shot with the UI (the scope's overlay is a widget; the native capture has none)."""
+        if not capture_enabled:
+            return
+        shots = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Screenshots/WindowsEditor"
+        before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
+        u.SystemLibrary.execute_console_command(state["game"], "shot showui", state["pc"])
+        for _ in range(120):
+            new = [f for f in shots.glob("*.png") if f.name not in before] if shots.exists() else []
+            if new:
+                break
+            yield from wait()
+        yield from wait()
+        if new:
+            (out / (file + ".png")).write_bytes(max(new, key=lambda f: f.stat().st_mtime).read_bytes())
+
     def hatch():
         return actor("interact:" + HATCH["id"])
 
@@ -144,6 +160,20 @@ def run():
         yield from picture("hatch-open")
         yield from press()
         check("E takes the binoculars", held() == thing, aimed=str(state["hand"].get_editor_property("HitActor")))
+        yield from seconds(0.2)
+
+        def overlay():
+            w = state["hand"].get_editor_property("BinocularsHud")
+            if not w:
+                return None
+            text = lambda key: str(w.get_editor_property(key).get_content().get_text())
+            shown = lambda key: str(w.get_editor_property(key).get_visibility())
+            return {"hud": str(w.get_visibility()), "mask": shown("Mask"), "read": text("Read"), "readShown": shown("Read"),
+                    "prompt": text("Prompt"), "clicks": state["hand"].get_editor_property("BinocularsClicks")}
+        o = overlay()
+        result["overlayHeld"] = o
+        check("#2897: taking them clicks and shows the prompt, no mask yet", o is not None and o["clicks"] == 1
+              and o["prompt"] == BINOCULAR_ROW["prompt"]["raise"] and "COLLAPSED" in o["mask"] and "COLLAPSED" not in o["hud"], overlay=o)
         yield from picture("binoculars-held")
         # the scope (binoculars_hand.py): right mouse raises at 4x, the wheel steps, right mouse lowers
         hand, cam = state["hand"], state["pc"].player_camera_manager
@@ -160,11 +190,18 @@ def run():
               and abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[start]) < 0.5
               and abs(state["pawn"].get_editor_property("LookDegrees") - looks / zooms[start]) < 1e-3,
               fov=cam.get_fov_angle(), normal=normal)
+        o = overlay()
+        result["overlay4x"] = o
+        check("#2897: raised: the mask, the 4× read-out, the lowering prompt and a click", o["read"] == f"{zooms[start]}×"
+              and "COLLAPSED" not in o["mask"] and "COLLAPSED" not in o["readShown"] and o["prompt"] == BINOCULAR_ROW["prompt"]["lower"]
+              and o["clicks"] == 2, overlay=o)
         yield from picture("binoculars-4x")
+        yield from picture_ui("binoculars-4x-overlay")
         yield from press("MouseScrollUp")
         yield from seconds(0.2)
         check("the wheel up steps to the next magnification", abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[start + 1]) < 0.5
-              and hand.get_editor_property("Held") >= 0 and held() == thing, fov=cam.get_fov_angle())
+              and hand.get_editor_property("Held") >= 0 and held() == thing and overlay()["read"] == f"{zooms[start + 1]}×"
+              and overlay()["clicks"] == 3, fov=cam.get_fov_angle(), overlay=overlay())
         yield from picture("binoculars-8x")
         yield from press("MouseScrollDown")
         yield from press("MouseScrollDown")
@@ -174,8 +211,9 @@ def run():
         yield from press("RightMouseButton")
         yield from seconds(0.2)
         check("right mouse lowers them: the ordinary view and look speed", not hand.get_editor_property("BinocularsZoomed")
-              and abs(cam.get_fov_angle() - normal) < 0.5 and abs(state["pawn"].get_editor_property("LookDegrees") - looks) < 1e-3,
-              fov=cam.get_fov_angle(), normal=normal)
+              and abs(cam.get_fov_angle() - normal) < 0.5 and abs(state["pawn"].get_editor_property("LookDegrees") - looks) < 1e-3
+              and "COLLAPSED" in overlay()["mask"] and overlay()["prompt"] == BINOCULAR_ROW["prompt"]["raise"],
+              fov=cam.get_fov_angle(), normal=normal, overlay=overlay())
         yield from seconds(0.6)  # (the hand's and HomeKeep's saves)
         yield from stop()
         yield from play()

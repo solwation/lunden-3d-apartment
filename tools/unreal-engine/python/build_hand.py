@@ -880,7 +880,7 @@ def main(argv):
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
                           + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars]
                                                       + ([hall] if hall else []), sort_keys=True).encode()).hexdigest()
-    exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET))
+    exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET, binoculars_hand.HUD))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
     icons = inventory.icon_textures(files, check)
@@ -897,6 +897,7 @@ def main(argv):
         hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
+        binoculars_hand.build_assets(binoculars or {})  # #2897: the scope's overlay (before the hand's typed reference)
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,

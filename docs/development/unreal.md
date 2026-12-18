@@ -2631,9 +2631,14 @@ The yellow letterbox on the Klockhuset's west flank (`src/mailbox.js`, `src/mail
   `build_turbo.py`), the player's `LookDegrees` is scaled by `sensitivity / zoom` and put back on lowering, the
   binoculars are hidden (`SetCarryHidden`) and the wheel steps 2/4/8 (each raising starts at 4×) instead of cycling the
   inventory. They go down whenever they leave the hand.
-- **Deviations / not yet ported.** The black double-circle mask, the "4×" read-out, the right-click prompt and the
-  one-time hint (`BINOCULARS.hint`); the arm and hand stay in the raised view; the turbo's FOV may win over the scope
-  while a coffee turbo runs; no click sound. As every move interactable of the l1007 level, the hatch's state may follow
+- **The overlay (#2897, `WBP_LundenBinoculars`).** Raised: the black double-circle mask (`M_LundenBinocularsMask`, a UI
+  material with the web's `BINOCULARS.mask` windows in fractions of the shorter screen side) and the "4×" read-out just
+  above the inventory bar (the web's sits 14 px from the bottom); in the hand: the prompt "Högerklick: kika" / "Högerklick:
+  sänk kikaren". Taking them clicks and shows `BINOCULARS.hint` on the badge line; raising, lowering and a wheel step
+  click (`sfx.click` in 2D, the hob's wave).
+- **Deviations / not yet ported.** The arm and hand stay in the raised view; the turbo's FOV may win over the scope
+  while a coffee turbo runs; the mask is fitted to the window when they are raised, not while it is resized; the prompt
+  names the mouse also on a pad. As every move interactable of the l1007 level, the hatch's state may follow
   the shared room's doors online, while the web keeps it per player only.
 
 ```text
