@@ -222,26 +222,37 @@ def run():
         check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
 
     def put_down(role):
-        """Use E from the aisle and verify the actual placement, including the height (#3153)."""
+        """Use E from the aisle and verify the actual placement, including the height (#3153).
+        #3167: E puts a held thing back home when the view ray passes its home (BPC_LundenHand.AimsHome: within the grab
+        radius + 6 cm across the ray and at most that far beyond the hit). The board's rack stands against the splashback
+        right behind the counter target, so a target whose ray passes the home is skipped for one further along the counter."""
         item = grab(role).get_attach_parent_actor()
         check(f"holding {role} before putting it down", held() == item)
-        top, target = worktop(role)
+        top, base = worktop(role)
+        surface = MEASURE["carry"]["surfaces"][top]
+        y0, y1 = surface["min"]["unreal"][1] + 15, surface["max"]["unreal"][1] - 15
         hand = st["hand"]
-        # A drawer under the counter can take the first E (#3134). Once open, its box moves
-        # out of the way. Aim again from further back without disabling collision.
-        for back in (95, 120):
-            yield from look((target.x - back, target.y), target)
-            hand.call_method("Look")
-            hand.call_method("PlaceSpot")
-            hit = hand.get_editor_property("HitActor")
-            report.setdefault("placements", []).append({"role": role, "target": list(target.to_tuple()),
-                "top": hand.get_editor_property("SpotTop"), "hit": hit.get_actor_label() if hit else None})
-            if hand.get_editor_property("SpotTop") != top or not hand.get_editor_property("PlaceValid"):
-                continue
-            yield from press()
+        target = base
+        for shift in (0, -45, -90, 45):
+            target = u.Vector(base.x, min(y1, max(y0, base.y + shift)), base.z)
+            # A drawer under the counter can take the first E (#3134). Once open, its box moves
+            # out of the way. Aim again from further back without disabling collision.
+            for back in (95, 120):
+                yield from look((target.x - back, target.y), target)
+                hand.call_method("Look")
+                hand.call_method("PlaceSpot")
+                hit = hand.get_editor_property("HitActor")
+                home = hand.call_method("AimsHome")
+                report.setdefault("placements", []).append({"role": role, "target": list(target.to_tuple()),
+                    "top": hand.get_editor_property("SpotTop"), "hit": hit.get_actor_label() if hit else None, "home": home})
+                if home or hand.get_editor_property("SpotTop") != top or not hand.get_editor_property("PlaceValid"):
+                    continue
+                yield from press()
+                if held() != item:
+                    break
+                yield from seconds(st["world"], .6)
             if held() != item:
                 break
-            yield from seconds(st["world"], .6)
         at = item.get_actor_location()
         report["placements"][-1]["at"] = list(at.to_tuple())
         check(f"E puts {role} on the worktop", held() is None and abs(at.z - target.z) < 1
@@ -341,7 +352,8 @@ def run():
               refusal=sw("LastRefusal"), egg=hob.get_editor_property("EggState"), held=str(held()), toppings=sw("Toppings"))
         check("the egg is saved with the sandwich (#3156)", saved_values().get("l1007.sandwich.e") == 1,
               saved=saved_values().get("l1007.sandwich.e"))
-        yield from look(*st["pickView"])  # (the last view whose ray hit the sandwich, from the spread)
+        # (#3167: from the aisle west of the board, over the counter's edge; the last pick view could stand in the glasses)
+        yield from look((bread.x - 55, bread.y - 10), bread)
         yield from picture("sandwich-on-board")
         eye = st["pc"].player_camera_manager.get_camera_location()
         report["view"] = {"eye": [eye.x, eye.y, eye.z]}
