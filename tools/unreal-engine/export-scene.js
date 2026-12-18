@@ -1747,6 +1747,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       measurements.zones.push({ id: zone, what: 'squirrel skeletal model and clips', status: 'exported', box: null });
     }
     measurements.site.squirrels = squirrels.rows;
+    // #2945: the small birds and corvids, one mesh per kind, and loops of the web's own flocks on this site's perches
+    const { smallBirdExport } = await import('./export-small-birds.js');
+    const birds = await smallBirdExport(world.roofs, FORMAT_VERSION);
+    glbs[`${birds.rows.zone}.glb`] = glbBase64(birds.model);
+    zoneReport.push({ zone: birds.rows.zone, nodes: birds.nodes, triangles: birds.triangles, bytes: birds.model.byteLength });
+    measurements.zones.push({ id: birds.rows.zone, what: 'small bird and corvid meshes', status: 'exported', box: null });
+    measurements.site.smallBirds = birds.rows;
     // #2664: the fish in Höje å, one mesh per species and the ring, and a loop of the web's swim and school functions
     const { riverFishExport } = await import('./export-river-fish.js');
     const fish = await riverFishExport(FORMAT_VERSION);

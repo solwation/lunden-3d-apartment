@@ -39,6 +39,7 @@ from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_edito
 import river_ducks  # noqa: E402
 import paddock_ponies  # noqa: E402
 import squirrels  # noqa: E402
+import small_birds  # noqa: E402
 import river_fish  # noqa: E402
 import river_habitat  # noqa: E402
 import river_swim  # noqa: E402
@@ -86,10 +87,11 @@ def collision_rows(export_dir):
     return (ground["collision"], measurements["spawn"].get("rest", {}).get("outdoorBlockers", []),
             measurements["site"].get("riverDucks"), measurements["site"].get("riverSwim"),
             measurements["site"].get("paddockPonies"), measurements["site"].get("squirrels"), measurements["site"].get("riverFish"),
-            measurements["site"].get("riverHabitat"), measurements["vegetation"]["trunkCollision"]["walk"])
+            measurements["site"].get("riverHabitat"), measurements["vegetation"]["trunkCollision"]["walk"],
+            measurements["site"].get("smallBirds"))
 
 
-def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None):
+def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None):
     stamps = {}
     for zone in ZONES:
         path = content / f"Lunden/Generated/{zone}/import-stamp.json"
@@ -115,6 +117,12 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "day": hashlib.sha256(json.dumps(animals, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(squirrels.__file__),
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in squirrels.zones(animals)},
+        }
+    if birds:  # #2945
+        wanted["smallBirds"] = {
+            "loops": hashlib.sha256(json.dumps(birds, sort_keys=True).encode()).hexdigest(),
+            "builder": text_sha(small_birds.__file__),
+            "models": sha(content / f"Lunden/Generated/{small_birds.ZONE}/import-stamp.json"),
         }
     if fish:
         wanted["riverFish"] = {
@@ -178,7 +186,7 @@ def walk_edge(box):
             "north": ((cx, y0 - t, z), (long_x, t, height)), "south": ((cx, y1 + t, z), (long_x, t, height))}
 
 
-def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None):
+def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     clear_zone("SiteWorld")
@@ -238,6 +246,7 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
     river_ducks.build(ducks, FOLDER, spawner)
     paddock_ponies.build(ponies, FOLDER, spawner)
     squirrels.build(animals, FOLDER, spawner)
+    small_birds.build(birds, FOLDER, spawner)
     river_fish.build(fish, FOLDER, spawner)
     river_habitat.build(habitat, FOLDER, spawner)
     courtyard_boule.build(FOLDER, spawner, scoreboard)
@@ -253,8 +262,8 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
 def main(argv):
     args = [a for a in argv if a and a != "--force"]
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
-    collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge = collision_rows(export_dir)
-    wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge)
+    collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds = collision_rows(export_dir)
+    wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds)
     if "--force" not in argv and unchanged(wanted):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
@@ -263,7 +272,7 @@ def main(argv):
                       if extras.get("name") == "boule-scoreboard"]
         if len(scoreboard) != 1:
             raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
-        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge)
+        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge, birds)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")

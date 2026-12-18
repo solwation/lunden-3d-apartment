@@ -8156,7 +8156,50 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
 - **Not ported (#2663):** sharing with web players (the web's `sq` leader model; #2946), nuts, feeding, the lure, the
   chirp and the scare from a running or rising player (#2947), the tail wave, head jerks, eating paws and the hop's
   bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
-  far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js` follow in #2945.
+  far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js`: see below (#2945).
+
+### Small birds and corvids (#2945)
+
+The web's small-bird flocks and corvids (`src/birdflock.js` SmallFlock, `src/corvids.js` CorvidFlock, drawn by `src/birds.js`)
+come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`) and live on the derived `SiteWorld` level
+(`small_birds.py`, called by `build_site.py`):
+
+- **Models:** one static mesh per kind, the web's own geometry at unit size (`sparrowGeometry`; `corvidGeometry` for the
+  jackdaw, the hooded crow and the magpie) with its vertex colours and UV0.x = 1 on the wing vertices (the web's `aWing`;
+  its side is the sign of x). `M_LundenSmallBird` is lit (#2952: the web's look is the gull shader's flat two-tone shade) and
+  does the gull shader's wing as a World Position Offset in the mesh's frame: the folded wing pulled in and swept back
+  (`fold`), the wingbeat about the wing root (`flap` × `flapAngle` × sin(time × `flapHz` × 2π + phase)) and the far
+  enlargement (`farScale` × `farEnlarge` from `scaleFrom` to `scaleTo` m); flap, fold, phase and `flapHz` are custom
+  primitive data 0–3. The actor's scale is the kind's `size`.
+- **Loops:** `small-birds-day.mjs` builds the web's flocks as `Birds.setupLife` does, on the perches `collectPerches` finds
+  with main.js `birdSources` on the export's site (tree crowns, the built world's roofs, the pergola beams and the park
+  bridge's handrails, the courtyard's gravel and lawns, the park's glades): per home area of `BIRD_LIFE.flocks` the small
+  birds and each corvid species with July's `corvidCount` (the squirrels' baked month). Each flock is stepped with nobody
+  near (1/30 s) from its constructor's start, sitting on its first group. After at least 600 s the next calm departure is
+  steered back to that group, each bird to its own first spot (a landed bird then keeps still until the last is down), and
+  the loop ends when all sit there: its last pose is its first, apart from the yaw (a sitting bird's turn is instant on the
+  web too). Sampled every 0.1 s and reduced to the keys straight interpolation needs (2 cm, 4°, fold 0.1, every flap or
+  sitting change): 8 flocks, 30 birds, 600–700 s loops, ~35 000 keys. The rotator is the gull shader's pose (yaw, then
+  `tip` by pitch and `roll` by bank in the bird's frame) as FRotator angles for the mesh's axes (`birdRotator`). Each stay
+  on a group (`settled`, its next departure `until`, the spots' centre, reach = the perch kind's `flush` distance + the spots'
+  spread, height window `flushUp`, + 3 m in a tree) is kept for the flush. `node tools/unreal-engine/small-birds-day-test.mjs`
+  checks the loops on a small synthetic site.
+- **Game:** `BP_LundenBirdFlock` (one per flock) shows its birds as `Birds.update` does: daylight from `BIRDS.day` (0.3);
+  the small birds also only below `BIRDS.rain` (MPC_LundenWeather `Rain`) and without snow (`SnowLies`), the corvids in any
+  weather; the eye within the home area's radius + `BIRD_LIFE.wake`. Its clock is `BP_LundenSky.Hour` × 3600 + its own
+  `Offset`, wrapped onto the loop. While the flock sits on a group and the eye comes within that stay's reach and height
+  window, `Offset` jumps the clock to the stay's departure (`Flushes` counts it; 1.5 s calm): the flock goes up and off,
+  locally, as on the web, where every visitor's flock is local. `BP_LundenSmallBird` (one per bird) plays its keys at its
+  flock's clock (fixed-step binary search, straight interpolation) and eases over 0.4 s from where it sat after a flush.
+  Every Windows player, and one who joins later, sees the same flock at the same place at that hour until someone flushes it.
+- **Test:** `tests/test_small_birds.py` (PIE in L_Lunden): the courtyard flock flying in, gliding down and sitting on its
+  spots at the baked poses, every other flock at its baked place, a flush when the player walks up (the birds rise and
+  leave their spots), none at night. The web pictures come from `tests/small-birds-web.cjs`, which puts the real app's
+  flock at the poses Unreal played and renders it from Unreal's eye.
+- **Deviations and not ported:** the flush leads to the loop's next group, not to one far from the threat in a tree or on a
+  roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats do not flush the birds,
+  nor stalk or chatter at them (#2654); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`);
+  the gulls (the circling flock and `GullRoost`'s landing on roof ridges and the river's banks) are not ported yet (#2945).
 
 ### Fish in Höje å (#2345, #2664)
 

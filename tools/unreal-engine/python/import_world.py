@@ -1245,11 +1245,14 @@ def main(argv):
     fish_models = {m["zone"]: m for m in [measurements["site"].get("riverFish")] if m}
     # #2665: the river's flora, mussel and drift meshes come with the site too
     habitat_models = {m["zone"]: m for m in [measurements["site"].get("riverHabitat")] if m}
+    # #2945: the small birds' and corvids' meshes come with the site too
+    bird_models = {m["zone"]: m for m in [measurements["site"].get("smallBirds")] if m}
     if zones and "omgivning" in zones:
         zones.update(duck_models)
         zones.update(squirrel_models)
         zones.update(fish_models)
         zones.update(habitat_models)
+        zones.update(bird_models)
     pony_models = {m["zone"]: m for m in measurements["site"].get("paddockPonies", {}).get("models", [])}  # #2658
     if zones and "paddock" in zones:
         zones.update(pony_models)
@@ -1327,6 +1330,13 @@ def main(argv):
             import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, river_fish.__file__,
                                  partial(river_fish.import_model, model=model, overrides=effective_overrides),
                                  partial(river_fish.fingerprint, spec=model), force, check_only)
+            continue
+        if zone in bird_models:
+            import small_birds
+            model = bird_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, small_birds.__file__,
+                                 partial(small_birds.import_model, model=model, overrides=effective_overrides),
+                                 partial(small_birds.fingerprint, spec=model), force, check_only)
             continue
         if zone in habitat_models:
             import river_habitat
