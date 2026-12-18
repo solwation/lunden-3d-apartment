@@ -7,8 +7,9 @@ The test owns a temporary save profile and puts the previous local save files ba
    each plate, E folds the door down, E rolls the lower rack out and E puts both plates into it (they ride with the rack).
    E on the door with the rack out leaves it down (the web's "Skjut in korgarna först").
 2. E on the panel with the door down is refused; rack in, door up; in a power cut the start is refused; E starts it.
-3. The door opened pauses it; one plate taken out, putting it back is refused while the programme is paused; it goes back
-   into the cabinet; door shut, it goes on. A power cut stops the clock, the power back it goes on with the time left.
+3. Opening the door pauses the programme. E takes out a plate. The paused machine refuses it and the cabinet
+   refuses the dirty plate too. F2 stows it. Closing the door resumes the programme.
+   A power cut stops the clock, the power back it goes on with the time left.
 4. Restart PIE mid-programme: phase, time left and the plate in the rack are back.
 5. At 0 only the plate that was in the rack from the start and still is is clean; the other one stays dirty;
    resetKitchen.dishes is registered. Pictures: the rack out with the dishes, the panel running.
@@ -260,7 +261,14 @@ def run():
               hit=result["lastAim"], **snapshot())
         home = u.Vector(*STORES[ITEMS[PLATES[1]]["store"]["id"]]["slots"][ITEMS[PLATES[1]]["store"]["slot"]]["location"]["unreal"])
         yield from use(home + u.Vector(0, 0, 3), 60)
-        check("it goes back into the cabinet", held() is None, hit=result["lastAim"], at=str(b.get_actor_location()))
+        # #3151: the cabinet is cleanOnly. Keep the removed plate dirty to test Finish after the restart.
+        refusal = state["dishes"].get_editor_property("LastRefusal")
+        check("the cabinet refuses the dirty plate", held() == b and refusal == "Diska den först",
+              hit=result["lastAim"], refusal=refusal)
+        yield from press("F2")
+        check("the empty second slot frees the hand and the plate stays dirty",
+              held() is None and state["hand"].get_editor_property("ActiveSlot") == 1 and level(PLATES[1]) == 2,
+              **snapshot())
         yield from toggle(RACK, 70)
         yield from toggle(DOOR, 80)
         yield from seconds(0.6)

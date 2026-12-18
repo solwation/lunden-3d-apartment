@@ -1183,7 +1183,9 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   `Apply` refuse to shut, and the HUD's use prompt shows "Skjut in lådorna först" (otherwise none, #3154) while such a
   door is aimed at. `test_storage` presses E on both doors with a drawer out and again with it in. Unlike the web, a
   drawer still sliding in no longer blocks (its `TargetOpen` is already false). *Not yet:* a drawer opens only with its
-  door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds, light and door alarm, the dishwasher's racks, the cutting board's place and the web's `cleanOnly` rule.
+  door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds,
+  light and door alarm, and the cutting board's place. The dishwasher's racks and the `cleanOnly` rule are covered below
+  (#2892, #2910).
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
@@ -2607,6 +2609,8 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   `BPC_LundenDishes`'. Återställ hemmet clears both.
 - **Looks.** The LED (dark in a power cut, red running, orange paused, green done, dim idle) and the red spot on the floor
   while it runs with power, both unlit `M_LundenDishwasherLight`.
+- **Pause test (#3151).** The open plate cabinet refuses the dirty plate taken out during a pause. F2 selects an empty
+  inventory slot so the player can close the machine. Only the plate left in the rack should come clean after restart.
 - **Sounds (#2892, `dishwasher_audio.py`).** `sfx.dishwasher`'s hum while it runs with power (`SW_LundenDishwasherHum`,
   looping one 20/7 s wave of the spray arm, faded in over 1.2 s and out over 0.5 s), `sfx.click` at the start and
   `sfx.pling(pos, 0.8)` with "Disken är klar" on the badge line when it is done, all at the panel with the storage
