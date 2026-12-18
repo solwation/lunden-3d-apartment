@@ -306,18 +306,30 @@ def run():
         check("then E puts it on the shelf", held() is None and near(g0, spot(SHELF["id"], 0), REST_CM), hit=result["lastAim"],
               at=str(g0.get_actor_location()))
         yield from picture("laundry-shelf", spot(SHELF["id"], 0), 80, face, 65.0)
-        g1 = garment(b)
-        yield from use(g1.get_actor_location())
-        yield from seconds(0.6)
-        taken = held()
-        # Known gap (#3141): back at the basket after the upstairs shelf the hand's aim can stay on the upstairs hit, so the
-        # take is recorded rather than required; the shelf's refusal of a dirty garment is the checked behaviour here.
-        result["dirtyTake"] = {"aim": result["lastAim"], "held": taken.get_actor_label() if taken else None,
+        # #3152: the basket is a stack. Aim at the highest remaining grab box, not a garment's root
+        # under the pile. Refresh the trace after moving downstairs, before sending E (#3141).
+        dirty = [i for i in range(len(G)) if i != a and lv("State")[i] == 0]
+        check("both other garments are dirty", len(dirty) == 2, **snapshot())
+        boxes = [actor("carry:" + G[i]) for i in dirty]
+        target = max((box.get_actor_location() for box in boxes), key=lambda point: point.z)
+        state["facing"] = side(target)
+        yield from stand(target)
+        hand = state["hand"]
+        hand.call_method("Look")
+        hit = hand.get_editor_property("HitActor")
+        result["dirtyTake"] = {"aim": {"target": list(target.to_tuple()), "handHit": hit.get_actor_label() if hit else None},
                                "pawn": str(state["pawn"].get_actor_location()),
                                "eye": str(state["pc"].player_camera_manager.get_camera_location())}
+        check("the view is on a dirty garment in the basket", hit in boxes, **result["dirtyTake"])
+        b = dirty[boxes.index(hit)]
+        g1 = garment(b)
+        yield from press()
+        taken = held()
+        result["dirtyTake"]["held"] = taken.get_actor_label() if taken else None
+        check("E takes the targeted dirty garment downstairs", taken == g1, **result["dirtyTake"])
         yield from into(SHELF["id"], 1, face)
-        check("a dirty garment is refused at the shelf", lv("LastRefusal") == T["washGarment"] and held() != g0
-              and lv("State")[b] == 0, **snapshot())
+        check("a dirty garment is refused at the shelf", lv("LastRefusal") == T["washGarment"] and held() == g1
+              and lv("State")[b] == 0, hit=result["lastAim"], **snapshot())
         yield from stop()
         yield from play()
         check("after a restart the folded garment is on the shelf, the other still dirty",
