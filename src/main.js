@@ -4286,17 +4286,17 @@ if (lowMemory && !params0.has('noshadowtiles')) { const st = addSceneShadowTiles
 // #1213 (phones): parked cars beyond VIEW_LOD.carNear are drawn as one coarse batch in the view (src/viewlod.js)
 // #1246: desktop too, from the larger VIEW_LOD.carNearDesktop (the 42 parked cars were ~215 k triangles in every view)
 if (!params0.has('nocarlod')) { const n = addSceneCarLods(scene, lowMemory ? VIEW_LOD.carNear : VIEW_LOD.carNearDesktop); updateCarLods(camera); if (perfEl) console.log(`car lod: ${n} sets`); }
-// Warm-up (#432, #592, src/warmup.js): compile and upload everything behind the start screen, the mirrors' variants too.
+// Warm-up (#432, #592, src/warmup.js): prepare shaders and the starting view. Hidden textures wait for first use.
 // #1498: phones use the same Detail occluders as desktop (#1459) for the steep patio corner; the site-instance packing
 // stays desktop-only (it cost ~15 ms CPU per render in the phone profile for ~15 calls).
 const colorFrustum = installTightFrustum(renderer, () => detail.occluders);
 const phoneFrustum = lowMemory ? colorFrustum : null;
 // Install outside the frustum hook so original source masks are restored before every shadow pass.
 const siteInstances = lowMemory ? null : installSiteInstanceBatch(renderer, scene, () => detail.occluders);
-const warm = new WarmUp({ renderer, scene, camera, shadowCamera: sun.shadow.camera, mirrorTarget,
+const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   compileExtras: skipWarmUp ? null : interactionOutline.warmCompiler(renderer, scene), // #1508: first-focus variants share the existing compile/readiness budget
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
-  skip: skipWarmUp, lazyHidden: lowMemory, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
+  skip: skipWarmUp, lazyHidden: true, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // phone: normals / uv / colours leave the CPU after the first upload (#628)

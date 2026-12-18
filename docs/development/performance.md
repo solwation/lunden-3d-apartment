@@ -1,5 +1,23 @@
 # Rendering performance
 
+## Startup on phones and desktops (#3169)
+
+Keep the camera's active layers and normal frustum culling during warm-up. Shadow casters still
+use the light's frustum. The phone draw list excludes invisible parent branches, and only the
+current slice has active layers during each render. The phone mirror uses the screen output path
+(#1561), so warming it separately would repeat the same shaders and uploads. Desktop keeps both
+program variants and the explicit mirror-avatar preload (#1558). Both devices leave hidden textures
+for first use. A newly visited area may therefore pay an upload cost when it first appears.
+
+The three pile rugs make more than 400,000 translucent tuft draws. Their colour canvases request
+a CPU-backed 2D context and use the selected resource profile's bitmap dimensions. All seeds, logical
+coordinates, UVs and roughness maps stay unchanged. The light profile uses 709,120 colour pixels in
+place of 4,236,841 before the upload cap. The full profile keeps its dimensions.
+
+Run `node tools/warmviewtest.mjs` with Three r170 installed or `THREE_DIR` pointing to its unpacked
+package. The test checks layer and frustum selection, hidden parent groups, mirror passes and failure
+cleanup. `tools/firstframetest.cjs` exercises the real phone loading cover and first complete view.
+
 ## Three.js r187 assessment and edge construction (#1871)
 
 Production remains pinned to r170/WebGL. The r187 meshlet pipeline needs a WebGPU

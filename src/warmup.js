@@ -1,26 +1,13 @@
 import { WARM } from './config.js';
 
-// Warm-up (#432, #592): everything the GPU will need is compiled and uploaded behind the start screen, so nothing is
-// drawn for the first time while the visitor plays. The first time the inside of the flat was drawn (opening the front
-// door after a fresh start) three compiled the shadow-depth programs and uploaded the geometry and textures of everything
-// in it in one frame — a freeze of a couple of seconds; the first mirror in view compiled ~50 programs (#592).
-// Stages, one per frame or idle slot, driven by `tick()` from the game loop:
-//  1. `WARM.frames` frames in (after lampwash has patched the materials: the programs compiled are the final ones)
-//     every material's program is compiled (compileAsync; `prepare()` first, #668: the lamp washes' own patching of materials
-//     made since the scene was built runs every 120 frames, and a patch recompiles a material under a new key — it
-//     happened to fall in the first turning frames after the warm-up, 7–20 new programs in a frame); compileAsync runs in parallel where the GPU can);
-//  2. ONE frame is drawn with every layer — the camera's and the sun's shadow camera's (DetailCuller's layer 7 too) —
-//     and no frustum culling, shadows included, which uploads the rest; the next frame draws over it;
-//  3. the mirror variants (#592): a mirror draws into a half-float render target, where three uses no tone mapping and
-//     linear output, i.e. a second program per material. They are compiled with that target bound, then one frame is
-//     drawn into it (every layer, no culling) — the shared mirror target is allocated once here;
-//  4. idle time: every texture of every material, hidden ones too (seasonal things, closed cupboards' contents), is
-//     uploaded (`renderer.initTexture`) a few at a time.
-//     On phones (`lazyHidden`, #628) this stage is skipped: what is hidden at the start (seasonal things, closed cupboards'
-//     contents) uploads when it first shows, a small hitch, instead of holding its textures in GPU memory all along.
-// #669 (phones, `sliced`): stages 1 and 3 compile `WARM.programs` new programs per frame (slices of the scene's renderables,
-//     one `renderer.compile` per `WARM.batch` objects) and the draws of stages 2 and 3 draw `WARM.drawObjects` objects (or
-//     `WARM.drawVertices` vertices) per frame — the other objects sit on a private hidden layer for that one render — instead
+// #3169: prepare the screen programs (including first-focus variants), but only upload geometry
+// and textures for the starting view and its shadows. Forcing every layer and disabling the frustum
+// uploaded the whole site before the phone could show one frame. Leave hidden textures for first use.
+// Desktop mirrors use different tone mapping and need their own programs. The phone mirror reuses
+// the screen output path (#1561), so a second compile and draw would repeat the same work.
+// #669 (phones, `sliced`): compile `WARM.programs` new programs per frame (slices of the scene's renderables,
+//     one `renderer.compile` per `WARM.batch` objects) and draw `WARM.drawObjects` objects (or
+//     `WARM.drawVertices` vertices) per frame — the other objects have no active layer for that one render — instead
 //     of ~110 programs / the whole scene in ONE frame (the iPhone crash reports: one frame of 4.4-4.7 s, lagMs, in
 //     `compiling`, then WebGL context loss). Waiting for compiled programs no longer relies on three's `compileAsync`: its
 //     poll reads `properties.get(material).currentProgram.isReady()` in a bare setTimeout, so a material disposed meanwhile
@@ -32,8 +19,8 @@ import { WARM } from './config.js';
 // Headless test browsers skip it (minutes of SwiftShader, nobody looks), `&warm` forces it.
 export class WarmUp {
   /** `mirrorTarget()` → the render target mirrors draw into (or null); `log(text)` for `&perf`; `sliced` = phones (#669). */
-  constructor({ renderer, scene, camera, shadowCamera, mirrorTarget = () => null, prepare = () => {}, compileExtras = null, skip = false, lazyHidden = false, sliced = false, log = null, onSlowFrame = () => {} }) {
-    Object.assign(this, { renderer, scene, camera, shadowCamera, mirrorTarget, prepare, compileExtras, lazyHidden, sliced, log, onSlowFrame });
+  constructor({ renderer, scene, camera, mirrorTarget = () => null, prepare = () => {}, compileExtras = null, skip = false, lazyHidden = false, sliced = false, log = null, onSlowFrame = () => {} }) {
+    Object.assign(this, { renderer, scene, camera, mirrorTarget, prepare, compileExtras, lazyHidden, sliced, log, onSlowFrame });
     this.state = skip ? 'skipped' : 'pending'; // → compiling → draw (→ drawing) → mirror → compiling → mirror-draw (→ drawing) → textures → uploading → done
     this.wait = sliced ? 1 : WARM.frames; // phones compile before their first normal render (#697)
     this.textures = null;
@@ -92,7 +79,7 @@ export class WarmUp {
       case 'drawing': return this.drawSlice();
       case 'mirror': {
         const t = this.mirrorTarget();
-        if (!t) { this.state = 'textures'; return false; }
+        if (!t || t.isXRRenderTarget) { this.state = 'textures'; return false; }
         this.startCompile(t, 'mirror-draw');
         return false;
       }
@@ -104,12 +91,26 @@ export class WarmUp {
     }
   }
 
-  /** Run `fn` with the objects marked `userData.warmDraw` (#1265: hidden until needed, e.g. the gulls, whose size is 0 while faded out
-   *  so the pass draws no pixels) visible, so their geometry is uploaded and drawn once here, not in the first frame they show. */
+  /** Explicit preloads only. In particular, the desktop mirror avatar (#1558) can be
+   * behind the starting camera. A phone slice only includes individual renderables. */
   withWarmVisible(fn, within = null) {
-    const shown = [];
-    this.scene.traverse((o) => { if (o.userData.warmDraw && !o.visible && (!within || within.includes(o))) { o.visible = true; shown.push(o); } });
-    try { return fn(); } finally { for (const o of shown) o.visible = false; }
+    const shown = [], unculled = [];
+    const show = o => {
+      if (!o.userData.warmDraw || o.visible) return;
+      o.visible = true;
+      shown.push(o);
+      o.traverseVisible(child => {
+        if (child.frustumCulled) { child.frustumCulled = false; unculled.push(child); }
+      });
+    };
+    try {
+      if (within) within.forEach(show);
+      else this.scene.traverse(show);
+      return fn();
+    } finally {
+      for (const o of unculled) o.frustumCulled = true;
+      for (const o of shown) o.visible = false;
+    }
   }
 
   /** Every mesh / line / points / sprite of the scene (hidden ones too): what there is to compile and draw. */
@@ -187,11 +188,19 @@ export class WarmUp {
     this.whenReady(slice, last ? WARM.timeout : WARM.ready).then(() => { j.waiting = false; if (last) j.finish(); });
   }
 
-  /** Draw everything once into `target` (null = the screen): the whole scene in this frame, or (sliced) slice by slice over the next frames. */
+  /** Draw the initial view into `target` (null = the screen), in slices on phones. */
   startDraw(target, next) {
     this.prepare();
-    if (!this.sliced) { this.drawAll(target); this.state = next; return true; }
-    const items = this.renderables().filter((o) => o.visible || o.userData.warmDraw), ranges = [];
+    if (!this.sliced) { this.drawView(target); this.state = next; return true; }
+    const items = [], ranges = [];
+    // The game has already selected the active detail layers. Keep hidden parents out of the
+    // slice count as well. A shadow caster outside the view may still be in the light's frustum.
+    for (const o of this.renderables()) {
+      if ((!o.visible && !o.userData.warmDraw) || !o.layers.test(this.camera.layers)) continue;
+      let parent = o.parent;
+      while (parent?.visible) parent = parent.parent;
+      if (!parent) items.push(o);
+    }
     let a = 0, verts = 0;
     for (let k = 0; k < items.length; k++) {
       const v = items[k].geometry?.attributes?.position?.count ?? 0;
@@ -209,47 +218,34 @@ export class WarmUp {
     if (range) this.drawRange(j.target, j.items, range[0], range[1]);
     if (!j || j.i >= j.ranges.length) {
       this.renderer.shadowMap.needsUpdate = true; // the real view's shadows next
-      this.log?.(`warm-up: first draw of everything${j?.target ? ' (mirror)' : ''} in ${j?.n ?? 0} slices, ${Math.round(performance.now() - (j?.t ?? 0))} ms`);
+      this.log?.(`warm-up: first view${j?.target ? ' (mirror)' : ''} in ${j?.n ?? 0} slices, ${Math.round(performance.now() - (j?.t ?? 0))} ms`);
       this.state = j?.next ?? 'textures'; this.job = null;
     }
     return !!range;
   }
 
-  /** One slice of the draw-everything render: items [a, b) of `items`; the others sit on layer 31, which the cameras skip for this render. */
+  /** Only the current slice participates in the colour and shadow passes. Leave both frusta intact. */
   drawRange(target, items, a, b) {
-    const { renderer: r, scene, camera, shadowCamera } = this, HIDE = 0x80000000, masks = items.map((o) => o.layers.mask), culled = [];
-    for (let k = 0; k < items.length; k++) if (k < a || k >= b) items[k].layers.mask = HIDE;
-    for (let k = a; k < b; k++) if (items[k].frustumCulled) { items[k].frustumCulled = false; culled.push(items[k]); }
-    const camMask = camera.layers.mask, shadowMask = shadowCamera?.layers.mask, prev = r.getRenderTarget();
-    camera.layers.mask = 0x7fffffff; if (shadowCamera) shadowCamera.layers.mask = 0x7fffffff;
+    const masks = items.map(o => o.layers.mask);
+    for (let k = 0; k < items.length; k++) if (k < a || k >= b) items[k].layers.mask = 0;
+    try {
+      this.drawView(target, items.slice(a, b));
+    } finally {
+      items.forEach((o, k) => { o.layers.mask = masks[k]; });
+    }
+  }
+
+  drawView(target, within = null) {
+    const { renderer: r, scene, camera } = this, prev = r.getRenderTarget();
     try {
       r.shadowMap.needsUpdate = !target;
       r.setRenderTarget(target);
-      this.withWarmVisible(() => r.render(scene, camera), items.slice(a, b));
+      this.withWarmVisible(() => r.render(scene, camera), within);
     } finally {
       r.setRenderTarget(prev);
-      camera.layers.mask = camMask; if (shadowCamera) shadowCamera.layers.mask = shadowMask;
-      items.forEach((o, k) => { o.layers.mask = masks[k]; });
-      for (const o of culled) o.frustumCulled = true;
+      r.shadowMap.needsUpdate = true; // redraw complete shadows before showing the scene
     }
     this.onSlowFrame();
-  }
-
-  /** Draw everything once into `target` (null = the screen): every layer, no frustum culling, the shadow map too. */
-  drawAll(target) {
-    const t = performance.now(), culled = [], { renderer: r, scene, camera, shadowCamera } = this;
-    scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-    const camMask = camera.layers.mask, shadowMask = shadowCamera?.layers.mask;
-    camera.layers.enableAll(); shadowCamera?.layers.enableAll();
-    const prev = r.getRenderTarget();
-    r.shadowMap.needsUpdate = !target;
-    r.setRenderTarget(target);
-    try { this.withWarmVisible(() => r.render(scene, camera)); } finally { r.setRenderTarget(prev); }
-    camera.layers.mask = camMask; if (shadowCamera) shadowCamera.layers.mask = shadowMask;
-    for (const o of culled) o.frustumCulled = true;
-    r.shadowMap.needsUpdate = true; // the real view's shadows next
-    this.onSlowFrame();
-    this.log?.(`warm-up: first draw of everything${target ? ' (mirror)' : ''} ${Math.round(performance.now() - t)} ms`);
   }
 
   /** Every texture any material in the scene uses (hidden objects too), minus render targets' own. */

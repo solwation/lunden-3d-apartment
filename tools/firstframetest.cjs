@@ -16,7 +16,10 @@ fs.mkdirSync(output,{recursive:true});
  // Control real game frames from the probe so frame zero and every slice can be measured separately.
  await page.route('**/src/main.js*',async route=>{
   let src=fs.readFileSync(baseline?path.join(baseline,'baseline-main.js'):path.join(__dirname,'../src/main.js'),'utf8');
-  const hook='renderer.setAnimationLoop(() => frame(clock.getDelta()));';
+  const hook=`renderer.setAnimationLoop(() => {
+  if (hitch.intervals.running) hitch.intervals.callback(performance.now(), intervalState());
+  frame(clock.getDelta());
+});`;
   if(!src.includes(hook))throw Error('startup loop hook changed');
   src=src.replace(hook,'renderer.setAnimationLoop(null);');
   await route.fulfill({contentType:'text/javascript',body:src});
@@ -65,8 +68,12 @@ fs.mkdirSync(output,{recursive:true});
  if(!counts.resumeRemoved||!counts.released)throw Error('Completed phone startup still covered');
  if(counts.renders.some(r=>!r.regular&&!r.covered))throw Error('Partial warm-up render exposed');
  await page.waitForFunction(()=>window.__app.loadingEl.hidden);
+ for (const id of ['player-skip', 'install-skip']) {
+   const button = page.locator('#' + id);
+   if (await button.isVisible()) await button.click({timeout: 60000});
+ }
  await page.evaluate(()=>window.__app.showOverlay(false));
- await page.screenshot({path:path.join(output,'after-phone-startup.png')});
+ await page.screenshot({path:path.join(output,'after-phone-startup.png'),scale:'css',timeout:90000});
  // A small turning check at the start view after warming; no new shader programs should be needed.
  const turns=await page.evaluate(()=>{const a=window.__app,rows=[];for(const yaw of [0,90,180,270,0]){
   a.player.spawn(2.875,-12,yaw*Math.PI/180);rows.push(__firstProbe.tick());}return rows;});

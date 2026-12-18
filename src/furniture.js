@@ -14,7 +14,7 @@ import { averageRgb, easeRgb } from './screenspill.js';
 import * as THREE from 'three';
 import { woodMaterial } from './woodgrain.js';
 import { freeCanvasAfterUpload } from './lowmemory.js';
-import { profilePath, profileCanvas } from './resourceprofile.js';
+import { profilePath, profileCanvas, profileCanvasSize } from './resourceprofile.js';
 import { sfx } from './audio.js';
 import { mergeStatic } from './merge.js';
 import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -3116,6 +3116,17 @@ function smallRough(rough, W, H) {
   const r = rough.getContext('2d'); r.scale(rough.width / W, rough.height / H); return r;
 }
 
+// #3169: hundreds of thousands of translucent tufts can stall the accelerated canvas command
+// queue. Use a CPU-backed bitmap for this one-shot texture and paint at the upload size from
+// the start. Keep the original coordinates and seed so the rug pattern and roughness still align.
+function pileCanvas(width, height) {
+  const map = document.createElement('canvas'), size = profileCanvasSize(width, height);
+  map.width = size.width; map.height = size.height;
+  const g = map.getContext('2d', { willReadFrequently: true });
+  g.scale(map.width / width, map.height / height);
+  return g;
+}
+
 /**
  * The grey shag rug in Sovrum 1 (#317, docs/matta-gra-sicksack-sovrum1.jpg): thin, fuzzy off-white lines in a stepped
  * zig-zag of nested open rectangles running diagonally (45°), rows offset by half a cell; over it the shag: soft light
@@ -3123,9 +3134,8 @@ function smallRough(rough, W, H) {
  * `item.line` = line width, `item.pitch` = the distance between nested lines (m).
  */
 function zigzagRugTextures(item) {
-  const ppm = 512, map = document.createElement('canvas'), rough = document.createElement('canvas');
-  map.width = Math.round(item.w * ppm); map.height = Math.round(item.d * ppm);
-  const W = map.width, H = map.height, g = map.getContext('2d'), r = smallRough(rough, W, H);
+  const ppm = 512, W = Math.round(item.w * ppm), H = Math.round(item.d * ppm);
+  const g = pileCanvas(W, H), map = g.canvas, rough = document.createElement('canvas'), r = smallRough(rough, W, H);
   g.fillStyle = item.color; g.fillRect(0, 0, W, H);
   r.fillStyle = '#e0e0e0'; r.fillRect(0, 0, W, H);
   let seed = item.seed ?? 17;
@@ -3135,7 +3145,7 @@ function zigzagRugTextures(item) {
   g.save();
   g.translate(W / 2, H / 2); g.rotate(Math.PI / 4);
   g.strokeStyle = item.stripe; g.lineWidth = item.line * ppm; g.lineCap = 'square';
-  g.shadowColor = item.stripe; g.shadowBlur = 0.006 * ppm; g.globalAlpha = 0.85; // pile, not paint: a soft, fuzzy line
+  g.shadowColor = item.stripe; g.shadowBlur = 0.006 * ppm * (map.height / H); g.globalAlpha = 0.85; // pile, not paint: a soft, fuzzy line
   const reach = Math.hypot(W, H) / 2 + A;
   g.beginPath();
   for (let j = -Math.ceil(reach / B); j <= Math.ceil(reach / B); j++) {
@@ -3194,9 +3204,8 @@ function rugTexture(item) {
  * different ways) and fine flecks; the same clouds, grey, as a roughness map (brushed-flat patches a little smoother).
  */
 function pileTextures(item) {
-  const n = 1024, map = document.createElement('canvas'), rough = document.createElement('canvas');
-  map.width = map.height = n;
-  const g = map.getContext('2d'), r = smallRough(rough, n, n);
+  const n = 1024, g = pileCanvas(n, n), map = g.canvas;
+  const rough = document.createElement('canvas'), r = smallRough(rough, n, n);
   g.fillStyle = item.color; g.fillRect(0, 0, n, n);
   r.fillStyle = '#f2f2f2'; r.fillRect(0, 0, n, n);
   let seed = item.seed ?? 31;
