@@ -1,6 +1,6 @@
 """#2835: build Lunden's "Kaffeturbo!" (src/turbo.js, TURBO in src/config.js, #217) under Content/Lunden/Generated/Turbo/.
 
-    run-python.ps1 tools/unreal-engine/python/build_turbo.py [--force | --check]
+    run-python.ps1 tools/unreal-engine/python/build_turbo.py [--force | --check | --class-only]
 
 Inputs: tools/unreal-engine/turbo-contract.json (export-turbo.mjs: TURBO, CUPS.sip, PLAYER speeds/FOV, MUSIC.game[0]
 and real src/turbo.js fixtures) and music/inertia.ogg. Everything it writes is generated (ignored by Git) and one
@@ -20,7 +20,8 @@ build_interaction.py, as build_lounge_tv.py / build_changelog_note.py / build_to
                        speed is always scaled cleanly. Leaves speed and FOV untouched when idle.
                        FovHeld (set by the hand's raised binoculars, binoculars_hand.py, #2897) keeps its FOV off the
                        camera, as src/main.js's binoculars.fov(PLAYER.fov + TURBO.fov * k): the zoom wins.
-Ends with LUNDEN_TURBO_OK.
+Ends with LUNDEN_TURBO_OK. --class-only (#3188, build_hand_classes.py) only rebuilds the stale widget and Blueprint, never
+the level or the stamp, and ends with LUNDEN_TURBO_CLASS_OK.
 """
 
 import hashlib
@@ -571,7 +572,18 @@ def main(argv):
         raise RuntimeError(f"{CONTRACT}: invalid contract (run node tools/unreal-engine/export-turbo.mjs)")
     signature = compute_signature(contract)
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
-    exact = state.get("signature") == signature and state.get("files") == packages() and level_has_turbo()
+    current = state.get("signature") == signature and state.get("files") == packages()
+    if "--class-only" in argv:
+        # #3188: the versioned hand reads BP_LundenTurbo (FovHeld), so sync-import.ps1 brings the class up to date
+        # before the first step that compiles the hand (build_hand_classes.py). The level is left alone (it may not
+        # exist yet), and so is the stamp: the ordinary step after build_interaction.py places the actor again.
+        if not current:
+            waves = turbo_audio.build(PROJECT, REPO, contract)
+            build_blueprint(contract, waves, make_widget(contract))
+            u.log("LUNDEN_TURBO rebuilt the class ahead of the hand")
+        u.log(f"LUNDEN_TURBO_CLASS_OK {signature[:16]}")
+        return
+    exact = current and level_has_turbo()
     if "--check" in argv:
         if not exact:
             raise RuntimeError("Kaffeturbo assets are missing or stale: run build_turbo.py")

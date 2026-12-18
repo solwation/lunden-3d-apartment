@@ -518,6 +518,15 @@ set it only on tracked lockable files (checked with ignored and untracked `*.uma
 also clears it on its own levels and classes, and removes a leftover package file the asset registry cannot read
 (a partial save of an aborted run), which otherwise makes `save_map` fail on that path.
 
+#3188: the versioned `BPC_LundenHand` reads two generated classes, `BP_LundenRiverFishing` (`UseCatch`/`EatCatch`) and
+`BP_LundenTurbo` (`FovHeld`, #2897). In a clone whose generated copy predates a new member, the first step that loads the
+hand failed: the hand's compile error survived run-python.ps1's #2867 recheck while either class was still old. So
+the sync's first derived step, `build_hand_classes.py`, rebuilds both in one editor before any other builder:
+`build_river_fishing.py` (needs only the imported zone; no longer in the later list) and `build_turbo.py --class-only`
+(widget and Blueprint only, without level or stamp; the ordinary `build_turbo` step after `build_interaction.py`
+places the actor). Both skip themselves when unchanged. A new generated class that the hand reads belongs there too
+(`strings -n 8 BPC_LundenHand.uasset | grep /Game/Lunden/Generated/` lists the hand's generated references).
+
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
 a Python script raises or cannot be loaded, and 255 when an Automation Test fails. A builder that recreates a Blueprint's
