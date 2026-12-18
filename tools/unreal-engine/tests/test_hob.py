@@ -190,17 +190,29 @@ def run():
         check("the glow is fully on after a second", hob("GlowK") > 0.999, glow=hob("GlowK"))
         # the egg: out of the fridge in its carton, put down on the worktop, one egg out of it
         carton_box = actor("carry:" + spec["carton"])
-        fridge_door = None
-        for row in measurements["interaction"]["carry"]["items"]:
-            if row["id"] == spec["carton"]:
-                fridge_door = actor("interact:" + row["store"]["front"])
-        fridge_front = None
-        for row in measurements["interaction"]["carry"]["items"]:
-            if row["id"] == spec["carton"]:
-                fridge_front = "storage-use:" + row["store"]["front"]
+        fridge_id = next(row["store"]["front"] for row in measurements["interaction"]["carry"]["items"]
+                         if row["id"] == spec["carton"])
+        fridge_door = actor("interact:" + fridge_id)
         if not fridge_door.get_editor_property("TargetOpen"):
-            yield from use(at(fridge_front), y=405)
-        check("the fridge is open", fridge_door.get_editor_property("TargetOpen"))
+            front = actor("storage-use:" + fridge_id)
+            target = front.get_actor_location()
+            hand = state["hand"]
+            # On a cold start HitActor can still be the hob. Refresh the trace before sending a single E.
+            for _ in range(3):
+                yield from stand(target, y=405)
+                hand.call_method("Look")
+                hit = hand.get_editor_property("HitActor")
+                result["lastAim"] = {"target": [target.x, target.y, target.z], "handHit": hit.get_actor_label() if hit else None}
+                if hit == front or hit == fridge_door or (hit and hit.get_attach_parent_actor() == fridge_door):
+                    break
+            else:
+                check("the hand aims at the fridge", False, **result["lastAim"])
+            yield from press()
+            for _ in range(10):
+                if fridge_door.get_editor_property("TargetOpen"):
+                    break
+                yield from seconds(0.1)
+        check("the fridge is open", fridge_door.get_editor_property("TargetOpen"), aim=result.get("lastAim"))
         yield from seconds(0.8)
         yield from use(carton_box.get_actor_location(), y=405)
         carton = carton_box.get_attach_parent_actor()
