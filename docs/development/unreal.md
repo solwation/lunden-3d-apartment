@@ -2758,14 +2758,20 @@ The yellow letterbox on the Klockhuset's west flank (`src/mailbox.js`, `src/mail
   LT) raises and lowers them; raised, the camera manager's DefaultFOV is the horizontal angle of `baseFov / zoom` (as
   `build_turbo.py`), the player's `LookDegrees` is scaled by `sensitivity / zoom` and put back on lowering, the
   binoculars are hidden (`SetCarryHidden`) and the wheel steps 2/4/8 (each raising starts at 4×) instead of cycling the
-  inventory. They go down whenever they leave the hand.
+  inventory. They go down whenever they leave the hand (riding the yard bicycle stows the held thing), and as on the web
+  in the menu and on death (`BinocularsBlocked`: the game paused or the mouse cursor shown, or the player's
+  `BlackoutT >= 0`; `LowerBinoculars` clicks like `setZoom(false)`), and while blocked right mouse does not raise them.
+  Resting keeps them up, as the web's `main.js` does (the issue's "vila" is the web's wake after a death). For the pause menu the
+  hand ticks when paused (`SetTickableWhenPaused` at BeginPlay), but a paused tick runs only `LowerBinoculars`. Raised, `HideScopedArm` hides both arms and hands after
+  `PoseHand` (the web's barrels go and its mask covers the corner where the arm would be), and `HoldTurboFov` sets
+  `BP_LundenTurbo.FovHeld`, so the Kaffeturbo's `ApplyPlayer` leaves the camera's FOV alone: the zoom is `baseFov / zoom`
+  whatever the turbo, as `binoculars.fov(PLAYER.fov + TURBO.fov * k)`; lowered, the turbo's next tick puts its wider view back.
 - **The overlay (#2897, `WBP_LundenBinoculars`).** Raised: the black double-circle mask (`M_LundenBinocularsMask`, a UI
   material with the web's `BINOCULARS.mask` windows in fractions of the shorter screen side) and the "4×" read-out just
   above the inventory bar (the web's sits 14 px from the bottom); in the hand: the prompt "Högerklick: kika" / "Högerklick:
   sänk kikaren". Taking them clicks and shows `BINOCULARS.hint` on the badge line; raising, lowering and a wheel step
   click (`sfx.click` in 2D, the hob's wave).
-- **Deviations / not yet ported.** The arm and hand stay in the raised view; the turbo's FOV may win over the scope
-  while a coffee turbo runs; the mask is fitted to the window when they are raised, not while it is resized; the prompt
+- **Deviations / not yet ported.** The mask is fitted to the window when they are raised, not while it is resized; the prompt
   names the mouse also on a pad. As every move interactable of the l1007 level, the hatch's state may follow
   the shared room's doors online, while the web keeps it per player only.
 

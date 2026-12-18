@@ -18,6 +18,8 @@ build_interaction.py, as build_lounge_tv.py / build_changelog_note.py / build_to
                        wider vertical FOV (+6 deg via view_fov horizontal formula), looping music (1.25x pitch in the
                        last 5 s) and HUD; ticks after BP_LundenPlayer via AddTickPrerequisiteActor so UpdateSprint's
                        speed is always scaled cleanly. Leaves speed and FOV untouched when idle.
+                       FovHeld (set by the hand's raised binoculars, binoculars_hand.py, #2897) keeps its FOV off the
+                       camera, as src/main.js's binoculars.fov(PLAYER.fov + TURBO.fov * k): the zoom wins.
 Ends with LUNDEN_TURBO_OK.
 """
 
@@ -249,7 +251,7 @@ def build_blueprint(contract, waves, widget_cls):
         "Count": pp.INT, "MusicStarts": pp.INT, "MusicStops": pp.INT, "MusicRate": pp.REAL, "MusicPlaying": pp.BOOL,
         "CurrentHorizontalFov": pp.REAL, "AppliedWalkSpeed": pp.REAL, "AppliedCrouchSpeed": pp.REAL,
         "SeenCoffeeTotal": pp.REAL, "SipTotalInWindow": pp.REAL, "Ordered": pp.BOOL, "HudVisible": pp.BOOL,
-        "ClockOverride": pp.REAL,
+        "ClockOverride": pp.REAL, "FovHeld": pp.BOOL,
         "RunningTotal": pp.REAL, "PruneCutoff": pp.REAL, "NowTime": pp.REAL, "DeltaCoffee": pp.REAL,
         "BaseSpeed": pp.REAL, "NextK": pp.REAL, "WantRate": pp.REAL,
         "MusicVoice": audio_comp_type, "HudWidget": widget_type,
@@ -413,7 +415,8 @@ def build_blueprint(contract, waves, widget_cls):
     g.set("MaxWalkSpeedCrouched", g.get("AppliedCrouchSpeed"), MOVE, move)
     # Camera FOV: horizontal(BaseVerticalFov + TurboFov * K) at AspectRatio
     cam = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
-    no_cam = g.fork(g.branch(valid(g, cam)), 1050)
+    # (#2897: not while the binoculars hold the view: their zoom is baseFov / zoom whatever the turbo, src/binoculars.js fov)
+    no_cam = g.fork(g.branch(g.op("BooleanAND", A=valid(g, cam), B=g.op("Not_PreBool", A=g.get("FovHeld")))), 1050)
     vert = g.op("Add_DoubleDouble", A=g.get("BaseVerticalFov"), B=g.op("Multiply_DoubleDouble", A=g.get("TurboFov"), B=g.get("K")))
     half_tan = g.op("DegTan", A=g.op("Multiply_DoubleDouble", A=vert, B=0.5))
     horiz = g.op("Multiply_DoubleDouble", A=g.op("DegAtan", A=g.op("Multiply_DoubleDouble", A=half_tan, B=g.get("AspectRatio"))), B=2.0)

@@ -2,7 +2,9 @@
 
 1. E on the shut hatch folds it down (an Openable 'flap': a storage row of the l1007 interaction level).
 2. E on the binoculars in the box takes them (a carry item, `furn_binoculars`); right mouse raises them (4x), the wheel
-   steps 8x and 2x, right mouse lowers them (binoculars_hand.py).
+   steps 8x and 2x, right mouse lowers them (binoculars_hand.py). Raised, the arm and hand are hidden; with the
+   Kaffeturbo running the zoom still holds (the turbo's wider view only while lowered, src/main.js binoculars.fov).
+   The menu (the game paused) and death lower them again (src/main.js); resting keeps them raised, as on the web.
 3. The play stops and starts again: the hatch is still open (BP_LundenHomeKeep, home.open.<id>) and the binoculars are
    still carried (the hand's save).
 4. E at their place puts them back in the box, E on the hatch shuts it; after a second restart it is still shut.
@@ -175,6 +177,11 @@ def run():
         check("#2897: taking them clicks and shows the prompt, no mask yet", o is not None and o["clicks"] == 1
               and o["prompt"] == BINOCULAR_ROW["prompt"]["raise"] and "COLLAPSED" in o["mask"] and "COLLAPSED" not in o["hud"], overlay=o)
         yield from picture("binoculars-held")
+
+        def arm_shown():
+            hand = state["hand"]
+            return [c.is_visible() for c in list(hand.get_editor_property("HandParts")) + list(hand.get_editor_property("HandLeftParts"))]
+        check("#2897: held and lowered, the arm and hand show", any(arm_shown()), arm=arm_shown())
         # the scope (binoculars_hand.py): right mouse raises at 4x, the wheel steps, right mouse lowers
         hand, cam = state["hand"], state["pc"].player_camera_manager
         zooms, start = BINOCULAR_ROW["zooms"], BINOCULAR_ROW["zoomStart"]
@@ -190,6 +197,7 @@ def run():
               and abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[start]) < 0.5
               and abs(state["pawn"].get_editor_property("LookDegrees") - looks / zooms[start]) < 1e-3,
               fov=cam.get_fov_angle(), normal=normal)
+        check("#2897: raised, no arm or hand", not any(arm_shown()), arm=arm_shown())
         o = overlay()
         result["overlay4x"] = o
         check("#2897: raised: the mask, the 4× read-out, the lowering prompt and a click", o["read"] == f"{zooms[start]}×"
@@ -214,6 +222,85 @@ def run():
               and abs(cam.get_fov_angle() - normal) < 0.5 and abs(state["pawn"].get_editor_property("LookDegrees") - looks) < 1e-3
               and "COLLAPSED" in overlay()["mask"] and overlay()["prompt"] == BINOCULAR_ROW["prompt"]["raise"],
               fov=cam.get_fov_angle(), normal=normal, overlay=overlay())
+        check("#2897: lowered, the arm and hand show again", any(arm_shown()), arm=arm_shown())
+        # #2897: the menu and death lower them too (src/main.js: !overlay.hidden, fall.active / onDie), with a click; resting does not
+        game, pawn = state["game"], state["pawn"]
+        rest = next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenRest_C")
+
+        def frames(n):
+            for _ in range(n):
+                yield from wait()
+
+        def raise_scope(why):
+            low = cam.get_fov_angle()
+            yield from press("RightMouseButton")
+            yield from seconds(0.3)
+            check(f"#2897: raised again before {why}", hand.get_editor_property("BinocularsZoomed"), fov=cam.get_fov_angle())
+            return low
+
+        def lowered(why, low, clicks, fov=None):
+            o = overlay()
+            fov = cam.get_fov_angle() if fov is None else fov
+            check(f"#2897: {why} lowers them", not hand.get_editor_property("BinocularsZoomed") and abs(fov - low) < 0.5
+                  and "COLLAPSED" in o["mask"] and o["clicks"] == clicks + 1, fov=fov, low=low, clicks=clicks, overlay=o,
+                  zoomed=hand.get_editor_property("BinocularsZoomed"))
+
+        low = yield from raise_scope("the menu")
+        clicks = hand.get_editor_property("BinocularsClicks")
+        u.GameplayStatics.set_game_paused(game, True)
+        yield from frames(8)  # (game time stands still while paused)
+        # (paused, the camera keeps its last view: the lowered DefaultFOV shows from the next unpaused frame)
+        lowered("the menu (the game paused)", low, clicks, cam.get_editor_property("default_fov"))
+        u.GameplayStatics.set_game_paused(game, False)
+        yield from seconds(0.3)
+        check("#2897: back from the menu, the ordinary view", not hand.get_editor_property("BinocularsZoomed")
+              and abs(cam.get_fov_angle() - low) < 0.5, fov=cam.get_fov_angle(), low=low)
+        low = yield from raise_scope("resting")  # (low: unused, resting keeps the zoom)
+        clicks = hand.get_editor_property("BinocularsClicks")
+        rest.call_method("BeginRest", (0,))  # (sit or lie on the first rest spot; StandUp below puts the player back)
+        yield from seconds(0.3)
+        check("#2897: resting (Rest.Spot)", rest.get_editor_property("Spot") == 0, spot=rest.get_editor_property("Spot"))
+        check("#2897: resting keeps them raised (the web's main.js lowers them in the menu and on death, not on a seat)",
+              hand.get_editor_property("BinocularsZoomed") and hand.get_editor_property("BinocularsClicks") == clicks,
+              clicks=hand.get_editor_property("BinocularsClicks"))
+        yield from press("RightMouseButton")
+        yield from seconds(0.3)
+        check("#2897: while resting right mouse lowers them", not hand.get_editor_property("BinocularsZoomed"))
+        result["rested"] = {"spot": rest.get_editor_property("Spot"), "alpha": rest.get_editor_property("Alpha")}
+        rest.call_method("StandUp")
+        yield from seconds(0.5)
+        check("#2897: standing up again", rest.get_editor_property("Spot") == -1, spot=rest.get_editor_property("Spot"))
+        low = yield from raise_scope("death")
+        clicks = hand.get_editor_property("BinocularsClicks")
+        pawn.call_method("Die")  # (the blackout starts; the wake revives the player at the start)
+        yield from frames(3)
+        lowered("death (the blackout)", low, clicks)
+        while pawn.get_editor_property("BlackoutT") >= 0:  # (until the blackout has faded out again)
+            yield from wait()
+        yield from seconds(0.3)
+        check("#2897: after the wake they are still in the hand and down", held() == thing
+              and not hand.get_editor_property("BinocularsZoomed"), held=str(held()))
+        # #2897: the Kaffeturbo's wider view does not take over the zoom (src/main.js binoculars.fov(PLAYER.fov + TURBO.fov * k))
+        turbo = actor("lunden:turbo")
+        turbo.call_method("Drink", (10.0,))
+        yield from seconds(1.5)
+        wide = cam.get_fov_angle()
+        check("#2897: the Kaffeturbo widens the lowered view", turbo.get_editor_property("Active") and wide > normal + 0.5,
+              fov=wide, normal=normal, k=turbo.get_editor_property("K"))
+        yield from press("RightMouseButton")
+        yield from seconds(0.5)
+        result["turboZoom"] = {"fov": cam.get_fov_angle(), "k": turbo.get_editor_property("K"), "wide": wide}
+        check("#2897: with the Kaffeturbo on, raising still gives baseFov / zoom", hand.get_editor_property("BinocularsZoomed")
+              and turbo.get_editor_property("FovHeld") and turbo.get_editor_property("K") > 0
+              and abs(vertical(cam.get_fov_angle()) - BINOCULAR_ROW["baseFov"] / zooms[start]) < 0.5, **result["turboZoom"])
+        check("#2897: raised with the Kaffeturbo on, no arm or hand", not any(arm_shown()), arm=arm_shown())
+        yield from picture_ui("binoculars-4x-turbo")
+        yield from press("RightMouseButton")
+        yield from seconds(0.5)
+        check("#2897: lowered again, the Kaffeturbo's wider view is back", not turbo.get_editor_property("FovHeld")
+              and abs(cam.get_fov_angle() - turbo.get_editor_property("CurrentHorizontalFov")) < 0.5 and cam.get_fov_angle() > normal + 0.5,
+              fov=cam.get_fov_angle(), turbo=turbo.get_editor_property("CurrentHorizontalFov"))
+        turbo.call_method("StopTurbo")
         yield from seconds(0.6)  # (the hand's and HomeKeep's saves)
         yield from stop()
         yield from play()

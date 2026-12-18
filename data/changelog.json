@@ -1,4 +1,5 @@
 [
+  {"id": 2057, "date": "2026-12-18", "platform": "unreal", "text": "I en kommande version av spelet syns inte armen när du tittar i kikaren, zoomen håller även med kaffeturbo och kikaren sänks i menyn och när du dör.", "issues": [2897]},
   {"id": 2056, "date": "2026-12-18", "text": "Topplistan på startskärmen har lite luft mellan poängen och rullisten.", "issues": [3186]},
   {"id": 2055, "date": "2026-12-18", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet kan du klappa och bära utekatterna när de kommer fram till dig, och de sociala följer efter dig en bit när du går.", "issues": [2928]},
   {"id": 2054, "date": "2026-12-18", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet ryker, gnistrar och sprakar grillarna när de brinner, och du kan grilla en fångad fisk på dem.", "issues": [2873]},

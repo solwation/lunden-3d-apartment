@@ -5,14 +5,21 @@ and lowers them. Raised, the view's vertical angle is BINOCULARS.baseFov / zoom 
 zoomStart), turned into the camera manager's horizontal DefaultFOV as build_turbo.py does (view_fov.ASPECT), looking turns
 slower (the player's LookDegrees × sensitivity / zoom, put back on lowering) and the binoculars themselves are hidden
 (their barrels would fill the view). The wheel steps the magnification while they are raised and then is the scope's only:
-the hand's tick skips its inventory keys. They always go down when they leave the hand.
+the hand's tick skips its inventory keys. They always go down when they leave the hand, and (src/main.js) in the menu and on
+death (BinocularsBlocked: the game paused or the mouse shown, or the player's BlackoutT >= 0; LowerBinoculars clicks as
+setZoom(false)); blocked, right mouse does not raise them. Resting keeps them up, as on the web. Riding the yard bicycle
+stows the held thing, so they go down as out of the hand. The hand also ticks while the game is
+paused (begin(): SetTickableWhenPaused), but paused() runs only LowerBinoculars then and skips the rest of the tick.
 WBP_LundenBinoculars (build_assets) is the web's scope overlay: while they are raised the black double-circle mask
 (M_LundenBinocularsMask: two round windows of BINOCULARS.mask radius, their centres offset either side of the middle, in
 fractions of the shorter screen side, anti-aliased over a pixel) and the "4×" read-out at the bottom; while they are in the
 hand the prompt ("Högerklick: kika" / "Högerklick: sänk kikaren", src/main.js) above it. Taking them clicks and shows
 BINOCULARS.hint on the badge line (onTake); raising, lowering and each wheel step click (sfx.click, 2D: they are at the
-eyes). *Not ported yet:* the arm and hand may show while they are raised, and the Kaffeturbo's field of view can take
-over the zoom (#2897). The mask follows the window's size when it is raised, not while it is resized.
+eyes). While they are raised the arm and hand are hidden (HideScopedArm after PoseHand: the web's barrels go and the mask
+covers the lower corner where its arm would be) and BP_LundenTurbo.FovHeld keeps the Kaffeturbo's wider view off the camera
+(HoldTurboFov: src/main.js binoculars.fov(PLAYER.fov + TURBO.fov * k) is baseFov / zoom while zoomed, the turbo's view
+otherwise; lowered, the turbo's next tick puts its view back). The mask follows the window's size when it is raised, not
+while it is resized.
 """
 from pathlib import Path
 
@@ -29,6 +36,7 @@ MASK = "/Game/Lunden/Player/M_LundenBinocularsMask"
 UMG = "/Script/UMG."
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 CAMERA = "/Script/Engine.PlayerCameraManager"
+TURBO = "/Game/Lunden/Generated/Turbo/BP_LundenTurbo"  # build_turbo.PATH (built before the hand)
 VARIABLES = {"BinocularsIndex": pp.INT, "BinocularsZoomed": pp.BOOL, "BinocularsApplied": pp.BOOL, "BinocularsStep": pp.INT,
              "BinocularsStart": pp.INT, "BinocularsZooms": pp.array(pp.REAL), "BinocularsBaseFov": pp.REAL,
              "BinocularsSensitivity": pp.REAL, "BinocularsAspect": pp.REAL, "BinocularsLook": pp.REAL,
@@ -37,7 +45,8 @@ VARIABLES = {"BinocularsIndex": pp.INT, "BinocularsZoomed": pp.BOOL, "Binoculars
              "BinocularsHeldBefore": pp.BOOL, "BinocularsClicks": pp.INT, "BinocularsHint": pp.STRING,
              "BinocularsRaise": pp.STRING, "BinocularsLower": pp.STRING,
              "BinocularsClick": pp.BP.get_object_reference_type(u.SoundBase.static_class())}
-FUNCTIONS = ("EnsureBinocularsHud", "ShowBinocularsHud", "BinocularsClickNow", "BinocularsTake", "BinocularsDrop", "ApplyBinoculars", "UpdateBinoculars")
+FUNCTIONS = ("EnsureBinocularsHud", "ShowBinocularsHud", "BinocularsClickNow", "BinocularsTake", "BinocularsDrop", "HoldTurboFov", "ApplyBinoculars", "HideScopedArm",
+             "BinocularsBlocked", "LowerBinoculars", "UpdateBinoculars")
 
 
 def mask_code(radius, offset):
@@ -218,6 +227,21 @@ def build(bp, me):
     g.set("BinocularsHeldBefore", False)
     g.run(me + ":ShowBinocularsHud", Held=False)
 
+    # HoldTurboFov(): the Kaffeturbo keeps its view off the camera while they are raised (BP_LundenTurbo.FovHeld)
+    g, _ = pp.function(bp, "HoldTurboFov")
+    if pp.ASSETS.does_asset_exist(TURBO):
+        turbo_cls = u.load_class(None, pp.class_path(TURBO))
+        turbo = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(TURBO))
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=turbo))
+        typed = g.cast(turbo, ["CastToActor"], u.Actor.static_class(), turbo_cls)
+        g.set("FovHeld", g.get("BinocularsZoomed"), pp.class_path(TURBO), typed)
+
+    # HideScopedArm(): after PoseHand: no arm or hand (either side) while they are raised
+    g, _ = pp.function(bp, "HideScopedArm")
+    g.branch(g.get("BinocularsZoomed"))
+    g.run(me + ":HideSide", Mirrored=False)
+    g.run(me + ":HideSide", Mirrored=True)
+
     # ApplyBinoculars(): the view for the current state (zoomed or not)
     g, _ = pp.function(bp, "ApplyBinoculars")
     zoom = g.op("SelectFloat", A=g.item(g.get("BinocularsZooms"), g.get("BinocularsStep")), B=1.0, bPickA=g.get("BinocularsZoomed"))
@@ -239,8 +263,29 @@ def build(bp, me):
                 B=g.get("BinocularsLook"), bPickA=g.get("BinocularsZoomed"))
     g.set("LookDegrees", look, pcls, who)
     g.set("BinocularsApplied", g.get("BinocularsZoomed"))
+    g.run(me + ":HoldTurboFov")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("BinocularsActor")))
     g.run(me + ":SetCarryHidden", Thing=g.get("BinocularsActor"), GrabBox=g.get("BinocularsBox"), Hidden=g.get("BinocularsZoomed"))
+
+    # BinocularsBlocked() -> Blocked: src/main.js lowers them in the menu (!overlay.hidden) and on death (fall.active, onDie,
+    # fall.onWake) (#2897): the game is paused or shows the mouse (a menu), or the death's blackout runs (BlackoutT >= 0).
+    # Not while resting: the web keeps them up on a bench or a bed.
+    g, _ = pp.function(bp, "BinocularsBlocked", [], [("Blocked", pp.BOOL)])
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    owner = g.pure("ActorComponent:GetOwner")
+    who = g.cast(owner, ["CastToCharacter"], u.Character.static_class(), player)
+    menu = g.op("BooleanOR", A=g.pure("GameplayStatics:IsGamePaused"), B=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))
+    dying = g.op("GreaterEqual_DoubleDouble", A=g.get("BlackoutT", pp.class_path(PLAYER), who), B=0)
+    g.ret(Blocked=g.op("BooleanOR", A=menu, B=dying))
+
+    # LowerBinoculars(): setZoom(false) while they are raised: the view back, a click, the raising prompt
+    g, _ = pp.function(bp, "LowerBinoculars")
+    g.branch(g.get("BinocularsZoomed"))
+    g.set("BinocularsZoomed", False)
+    g.run(me + ":ApplyBinoculars")
+    g.run(me + ":BinocularsClickNow")
+    g.run(me + ":ShowBinocularsHud", Held=True)
 
     # UpdateBinoculars(): every tick, before the inventory keys
     g, _ = pp.function(bp, "UpdateBinoculars")
@@ -252,6 +297,9 @@ def build(bp, me):
     g.set("BinocularsActor", g.get("HeldActor"))
     g.set("BinocularsBox", g.get("HeldBox"))
     g.run(me + ":BinocularsTake")
+    blocked = pp.out(g.run(me + ":BinocularsBlocked"), "Blocked")
+    free = g.branch(g.op("Not_PreBool", A=blocked))  # (menu, death: lowered and not raised again)
+    g.fork(free, g.y + 1200).run(me + ":LowerBinoculars")
     unpressed = g.branch(pad_input.key(g, pc, "RightMouseButton"))
     g.set("BinocularsZoomed", g.op("Not_PreBool", A=g.get("BinocularsZoomed")))
     g.set("BinocularsStep", g.get("BinocularsStart"))  # each raising starts at the middle step
@@ -280,8 +328,22 @@ def build(bp, me):
     a.run(me + ":ApplyBinoculars")
 
 
+def begin(ev):
+    """In the hand's BeginPlay: the hand also ticks while the game is paused, only for paused() (#2897)."""
+    ev.run("ActorComponent:SetTickableWhenPaused", bTickableWhenPaused=True)
+
+
+def paused(ev, me):
+    """First in the hand's tick: while the game is paused (the menu) only the scope goes down (src/main.js
+    !overlay.hidden); the rest of the tick waits, as before the hand ticked when paused. Returns the unpaused chain."""
+    stop = ev.branch(ev.op("Not_PreBool", A=ev.pure("GameplayStatics:IsGamePaused")))
+    ev.fork(stop, ev.y + 2400).run(me + ":LowerBinoculars")
+    return ev
+
+
 def tick(ev, me):
     """In the hand's tick before the inventory keys; returns the chain that goes on while the scope is not raised."""
     ev.run(me + ":UpdateBinoculars")
+    ev.run(me + ":HideScopedArm")  # (after PoseHand in the same tick: hidden before the frame is drawn)
     ev.branch(ev.op("Not_PreBool", A=ev.get("BinocularsZoomed")))
     return ev

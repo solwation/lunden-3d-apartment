@@ -709,9 +709,11 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
+    binoculars_hand.begin(ev)  # #2897: ticks when paused, only to lower the scope in the menu
     if hall:
         hall_hand.begin(ev)  # #2899
     tick_ev = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
+    ev = binoculars_hand.paused(ev, me)  # #2897: paused, only the scope goes down; the rest of the tick waits
     ev.run(me + ":UpdateInventoryHud")
     ev.run(me + ":PoseHand", Delta=pp.out(tick_ev, "DeltaSeconds"))
     ev.run(me + ":UpdatePlacement")
