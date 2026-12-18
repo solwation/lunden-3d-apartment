@@ -4,7 +4,7 @@ Runs in the hidden whole editor (it needs a GPU), on an empty level with the wor
 The viewport fills the editor's window (LevelEditor.ToggleImmersive); its size is in result.json, for menu-web.cjs.
 For another size, the uncooked game itself on L_Lunden (it opens its start menu as a player meets it):
     UnrealEditor-Cmd.exe <uproject> -game -ForceEnablePython -ExecCmds="py <this file>" -ResX=1920 -ResY=1080 -windowed -ForceRes -RenderOffScreen …
-Logs LUNDEN_MENU_CAPTURE <name>, then LUNDEN_MENU_CAPTURE_OK, and quits."""
+A second argument `board` stops after the start page's full top list (#3186). Logs LUNDEN_MENU_CAPTURE <name>, then LUNDEN_MENU_CAPTURE_OK, and quits."""
 import json
 import re
 from pathlib import Path
@@ -26,6 +26,8 @@ GAME = " -game " in u.SystemLibrary.get_command_line()
 EDITOR = None if GAME else u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = None if GAME else u.get_editor_subsystem(u.LevelEditorSubsystem)
 BOARD = "\n".join(f"{i + 1}. {name}  ·  {value}" for i, (name, value) in enumerate((("Testspelare 1", 26), ("Testspelare 2", 21), ("Testspelare 3", 9))))
+FULL_BOARD = "\n".join(f"{i + 1}. Testspelare {i + 1}  ·  {48 - 4 * i}" for i in range(10))  # #3186: more rows than 310 px hold
+ONLY_BOARD = len(sys.argv) > 2 and sys.argv[2] == "board"  # [out dir] board: only the start page's top list, full and scrolled
 result = {"views": []}
 
 
@@ -119,6 +121,13 @@ def run():
     menu.call_method("ShowBoards", ("", BOARD, ""))
     get("NameBox").set_text(u.Text("Olof"))
     yield from shot("start-online")
+    menu.call_method("ShowBoards", ("", FULL_BOARD, ""))
+    yield from shot("start-board")
+    yield from scrolled("BoardScrollHolder", "start-board-end")
+    if ONLY_BOARD:
+        u.log("LUNDEN_MENU_CAPTURE_OK " + json.dumps(result))
+        return
+    menu.call_method("ShowBoards", ("", BOARD, ""))
     get("NameBox").set_text(u.Text(""))
     menu.call_method("UseKeys", (True,))
     get("BtnSettings").set_keyboard_focus()

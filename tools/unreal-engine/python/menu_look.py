@@ -24,7 +24,8 @@ PICTURES = {**{n: n + ".png" for n in ("veil", "dialog-shadow", "board-shadow", 
 
 PAGE_WIDTH, BOARD_WIDTH, COPY_WIDTH, LIST_WIDTH, DIALOG_WIDTH = 1080, 340, 540, 430, 520
 TITLE_PX, TITLE_MIN, TITLE_VW = 76, 44, 0.056  # font-size: clamp(44px, 5.6vw, 76px)
-BOARD_ROWS = 7  # the web's list is 310 px high (max-height) before it scrolls
+BOARD_ROWS = 10  # the launcher sends at most 10 rows (BoardsBridge.cs Lines), as the web shows LEADERBOARD.show = 10
+BOARD_HEIGHT, BOARD_INSET = 310, 12  # .welcome-board .lb: max-height 310px before it scrolls, padding-right 12px (#3186)
 QUALITY_SHARE = (69.3, 79.7, 64, 78, 66, 69.3)  # the .seg buttons' measured widths (tests/menu-web.cjs, 520 px dialog)
 V, H, VIS = u.VerticalAlignment, u.HorizontalAlignment, u.SlateVisibility
 CENTER_V, CENTER_H = V.V_ALIGN_CENTER, H.H_ALIGN_CENTER
@@ -550,7 +551,13 @@ class Look:
         soft = css("#6c7662")
         self.text(self.box(body, height=19, pad=(0, 8, 0, 16)), "Några av kvarterets flitigaste upptäckare.", 12, soft, v=CENTER_V)
         self.text(body, "Hämtar topplistan …", 12, soft, line=1.6, wrap=290, box="BoardStatus", pad=(0, 0, 0, 0))
-        rows = self.column(self.holder("BoardRows", body))
+        # .lb: a list that scrolls past 310 px, with the browser's thin bar 12 px right of the values (#3186)
+        size = self.add(u.SizeBox, "BoardSize", body)
+        size.set_max_desired_height(BOARD_HEIGHT)
+        box = self.add(u.ScrollBox, "BoardScroll", self.holder("BoardScrollHolder", size.get_name()))
+        scroll_look(box)
+        box.set_editor_property("allow_overscroll", False)
+        rows = self.column(self.holder("BoardRows", "BoardScroll", pad=(0, 0, BOARD_INSET, 0)))
         for i in range(BOARD_ROWS):
             row = self.column(self.holder(f"BoardRow{i}", rows, pad=(0, 0 if i else 8, 0, 0)))
             line = self.row(self.box(row, height=40))

@@ -750,6 +750,20 @@ def ui_test():
         hidden = "COLLAPSED" in str(menu.get_editor_property("BoardRow2").get_visibility()).upper()
         if board != [["1. Åva", "26"], ["2. Bosse", "21"]] or not hidden:
             raise RuntimeError(f"The start page's top list: {board}, third row hidden {hidden}")
+        # #3186: all ten rows the launcher sends, in a list that scrolls past 310 px, 12 px between the values and its bar
+        menu.call_method("ShowBoards", ("", "\n".join(f"{i + 1}. Spelare {i + 1}  ·  {90 - i}" for i in range(10)), ""))
+        yield from frames(3)
+        holder = menu.get_editor_property("BoardScrollHolder")
+        scroll, size = holder.get_content(), holder.get_parent()
+        rows = scroll.get_child_at(0) if isinstance(scroll, u.ScrollBox) else None
+        inset = rows.get_editor_property("slot").get_editor_property("padding").right if rows else None
+        last = label(menu.get_editor_property("BoardValue9"))
+        rows and rows.force_layout_prepass()  # (no laid-out geometry under NullRHI: compare the desired height with the cap)
+        tall = rows.get_desired_size().y if rows else 0
+        cap = size.get_editor_property("max_desired_height") if size.get_editor_property("override_max_desired_height") else None
+        result["board"] = {"scroll": type(scroll).__name__, "inset": inset, "cap": cap, "rowsHeight": tall, "last": last}
+        if not rows or inset != 12 or cap != 310 or last != "81" or not 400 < tall < 440:
+            raise RuntimeError(f"The top list must scroll its ten rows with 12 px beside the bar: {result['board']}")
         before_play_controls = yield from controls(False)
         click("BtnSettings")
         yield from frames(2)
