@@ -31,6 +31,7 @@ import unreal as u
 import player_parts as pp
 from river_ducks import find_key
 import river_material
+import river_fish_catch
 
 ASSETS = u.EditorAssetLibrary
 BP = u.BlueprintEditorLibrary
@@ -299,7 +300,10 @@ def camera_location(g):
 
 def fish_graph(bp, me, sky_class):
     """Advance: the fish at the loop's key for the sky's hour, wagged, with the water line under it for the material."""
+    river_fish_catch.install(bp, me)  # #2965: a caught fish is out of the river until it comes back
     g, _ = pp.function(bp, "Advance")
+    gone = g.node_of(me + "StepGone")
+    g.branch(g.op("Not_PreBool", A=pp.out(gone, "Gone")))
     clock_into(g, sky_class)
     manager, eye = camera_location(g)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=manager))
@@ -405,7 +409,7 @@ def build(spec, folder, spawner):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the fish's clock")
     meshes = meshes_in("/Game/Lunden/Generated/" + ZONE, nodes_of(spec))
-    fish_class = controller(folder, FISH_NAME, FISH_VARS, fish_graph, sky_class)
+    fish_class = controller(folder, FISH_NAME, {**FISH_VARS, **river_fish_catch.variables()}, fish_graph, sky_class)
     ring_class = controller(folder, RINGS_NAME, RING_VARS, ring_graph, sky_class)
     by_species = {row["name"]: row["node"] for row in spec["species"]}
     draw = float(spec["drawDistanceCm"])
@@ -420,7 +424,8 @@ def build(spec, folder, spawner):
         reach = max(math.hypot(p.x - home.x, p.y - home.y) for p in points) + draw + GATE_CM
         fish = spawner.spawn_actor_from_class(u.StaticMeshActor, points[0], yaws[0])
         fish.set_actor_label(f"River fish {row['id']} {row['species']}")
-        fish.tags = [u.Name(f"river-fish:{row['id']}"), u.Name(f"river-fish-species:{by_species[row['species']]}")]
+        fish.tags = [u.Name(f"river-fish:{row['id']}"), u.Name(f"river-fish-species:{by_species[row['species']]}"),
+                     u.Name(river_fish_catch.TAG)]
         body = fish.static_mesh_component
         body.set_mobility(u.ComponentMobility.MOVABLE)
         body.set_static_mesh(meshes[by_species[row["species"]]])
@@ -435,7 +440,7 @@ def build(spec, folder, spawner):
             "Fish": fish, "Body": body, "Times": [float(t) for t in k["times"]], "Positions": points, "Yaws": yaws,
             "Speeds": [float(v) for v in k["speed"]], "Waters": [float(v) for v in k["waterCm"]],
             "LoopLength": float(spec["length"]), "Phase": float(row["wag"]), "WagDegrees": math.degrees(spec["wag"]["radians"]),
-            "WagRate": float(spec["wag"]["rate"]), "Home": home, "Reach": reach})
+            "WagRate": float(spec["wag"]["rate"]), "Home": home, "Reach": reach, "Id": int(row["id"]), "GoneUntil": -1.0})
         keys += len(k["times"])
     rings = spec["rings"]
     life = max(r["life"] for r in rings)

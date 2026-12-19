@@ -184,6 +184,10 @@ tools/unreal-engine/python/pony_share.py      (#2962) BP_LundenPaddockPony follo
                                    unreal/Launcher/SharedPaddock.cs), reports its pony as leader (`shared pd s`) and sends pats
 tools/unreal-engine/tests/test_pony_share.py  PIE: injected `pd` rows: jump, glide, hay, own and remote pats, walk home, leading; Saved/PonyShare2962
 tools/unreal-engine/tests/paddock-web-client.mjs a web player on src/paddock.js's paddock messages for unreal/Launcher.Tests/SharedPaddockTests.cs
+tools/unreal-engine/python/river_fish_catch.py (#2965) BP_LundenRiverFish leaves the river while caught (the `rfg` row of
+                                   unreal/Launcher/SharedRiverFish.cs, or the rod's own catch) and comes back; `shared rf 1|0|c`
+tools/unreal-engine/tests/test_river_fish_catch.py PIE: injected `rfg` rows and the rod's LandCatch: out, back, own catch; Saved/RiverFishCatch2965
+tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSync for unreal/Launcher.Tests/SharedRiverFishTests.cs
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
@@ -8435,8 +8439,22 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   usual. The fish therefore look deeper and dimmer than the web's, and fade at grazing angles from far banks.
 - **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
   their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
-  same fish for all Windows players, not the web's places at the same instant) and has no caught fish: its river fishing
-  (#2355, #2696, see [River fishing](#river-fishing-2355-2696-2697-2698)) lands the fish that bit but does not take it out of the river.
+  same fish for all Windows players, not the web's places at the same instant).
+- **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
+  `rf` messages (`cloudflare/riverfish.js`): `on` / `off` as the game's `shared rf 1|0` says (the first fish's `TellNear`,
+  every second: within `RIVER_FISH.sync.enter` 70 m of the nearest fish to join, beyond `leave` 90 m to leave; the web
+  measures from the river, which the 18 fish line), the room's gone list (`L`, `g`, on the room's clock) as one row
+  `rfg` + 18 × the seconds until the fish is back, and our catch as `c` { f, b } in the life the room last named.
+  `BP_LundenRiverFish.StepGone` (first in `Advance`) reads the row every 0.5 s: a gone fish is hidden and put far away
+  (no float finds it, nobody sees it) until its time is up, then it is back where the loop has it. The rod's `LandCatch`
+  (river fishing, #2355) hides the fish it landed; a fish hidden while it is in the river is our own catch: gone for
+  `RIVER_FISH.sync.respawn[0]` 300 s (the web's solo catch) and `shared rf c <id>` asks the room, which believes it only
+  when the player stands within `sync.reach` 30 m of where the web's fish is (the loop need not agree); an accepted one is
+  gone for the web players too (300–600 s). *Deviation:* the web's fish comes back as a new fish (its next life, another
+  path); the loop has only the first lives, so the same fish comes back. Checks: `dotnet test unreal/Launcher.Tests --filter
+  FullyQualifiedName~River` (the count against the web, the gone list and catches on the room's clock, and a private local
+  Worker with `tests/river-fish-web-client.mjs`: a web catch gone in the Windows row, a Windows catch gone for the web, the
+  list again after a reconnection) and `tests/test_river_fish_catch.py` (PIE: injected rows and the station's `LandCatch`).
 - **Test:** `tests/test_river_fish.py` (PIE in L_Lunden): all 18 fish with their species mesh and material; for each
   view in `site.riverFish.views` (a school or a big lone fish at its best loop moment from the nearest park path 3–25 m
   away, the first school also from the bank top, and the fish nearest the GC bridge from its footway) the first exported
@@ -8446,9 +8464,8 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
   ([#2664 verification](../verification/2664/README.md)).
-- **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), catching a given fish
-  out of the river and its respawn, the winter cover without lily pads (all #2965); the web's flattened look (replaced, see
-  above).
+- **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), the winter cover
+  without lily pads (all #2965); a catch counted in the bestiary (`catch`); the web's flattened look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
 
@@ -8507,8 +8524,8 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   simpler 1.8 m proxy, and the line is straight (the web sags it a little).
 - **Release (#2696, Unreal only).** Aimed at the water with nowhere to put it, E puts the fish back ("Du släppte tillbaka
   en gädda i ån.").
-  The web keeps every catch; the issue asked for release. Unreal does not take a caught fish out of the river yet (the
-  web does, for everybody, until its respawn: #2965), so a released fish just swims on.
+  The web keeps every catch; the issue asked for release. Since #2965 the landed fish is out of the river until it comes
+  back (for the web players too when the room believed the catch), so a released fish is not seen again before then.
 - **Hidden fishing quest (#2699).** The web's Fiskelycka (`src/fishquest.js`, #1754): nothing shows until it is done; the
   rod taken (UseFishing), a catch landed (LandCatch), a catch taken out of the pan cooked and not burnt (TickKeep) complete
   it, and the last bite of a cooked catch is the optional fourth step (EatCatch). The station's `FishStep`

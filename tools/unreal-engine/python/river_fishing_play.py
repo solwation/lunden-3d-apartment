@@ -110,6 +110,11 @@ def catch_fish(bp):
           InInt=g.item(g.get("FishCm"), g.get("Hooked"))), B=" cm!")))
     quest.step(g, "rod")  # #2699: main.js onCatch: the rod, then the catch
     quest.step(g, "catch")
+    # #2965: the landed fish leaves the river (river_fish_catch.py takes a hidden mesh for a catch and brings it back later)
+    g.run(ME + "FindFish")  # (the river's fish, as a bite found them; empty until the first look)
+    g.branch(g.pure("KismetArrayLibrary:Array_IsValidIndex", TargetArray=g.get("FishActors"), IndexToTest=g.get("Hooked")))
+    g.run("SceneComponent:SetVisibility", g.pure("Actor:GetComponentByClass", target=g.item(g.get("FishActors"), g.get("Hooked")),
+          ComponentClass="/Script/Engine.StaticMeshComponent"), bNewVisibility=False, bPropagateToChildren=False)
 
 
 def use_fishing(bp):
