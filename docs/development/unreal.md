@@ -228,7 +228,13 @@ tools/unreal-engine/python/build_lounge_tv.py  the three home TVs (#2354, #2687)
                                    button (on/off) on the set it points at, and real Ambilight: three unshadowed spot lights per set
                                    (tv:ambilight:<id>, attached to the set) following glow(t) (#2952 instead of the web's glow
                                    plane); build before build_hand.py (tv_hand.py leaves the remote's click to the TVs);
-                                   #2688: tv_shared.py shares them through the room (see "Home TVs shared with the room")
+                                   #2688: tv_shared.py shares them through the room (see "Home TVs shared with the room").
+                                   #3013: each set's power LED part (red in standby, white while the set or a shared film
+                                   is on), the held remote's LED blinking 0.18 s on every press (click or power button,
+                                   aimed or not, at most every REMOTE.cooldown; the living-room controller's OwnsRemote),
+                                   sfx.click at the remote, sfx.tvClick (rising on, falling off) and sfx.tvStatic at the set
+tools/unreal-engine/python/tv_audio.py         (#3013) the TV's click on/off and static and the remote's click from src/audio.js,
+                                   baked as mono waves (Effects class, storage attenuation) for BP_LundenLoungeTV
 tools/unreal-engine/dj-contract.mjs           (#2690) writes/--checks dj-contract.json: the DJ booth's tracks, controls, gain law,
                                    panners, labels and an applyDJ fixture from src/djstate.js, playroomdj.js and playroommusic.js
 tools/unreal-engine/python/build_dj.py        the clubhouse DJ booth (#2690): BP_LundenDj with its controls, labels and two decks in
@@ -249,6 +255,9 @@ tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune agains
                                    each set a click on, a click to another programme through snow and the power button off, each
                                    time only the aimed set changing; two programmes per set for the web/Unreal pairs;
                                    Saved/HomeTV2687
+tools/unreal-engine/tests/test_tv_signals.py  PIE (#3013): the LEDs red in standby and white when on, the remote's blink and
+                                   cooldown on a press at nothing, and on each set the rising click, static and falling click
+                                   through the counters (-nosound); LED close-ups in Saved/TvSignals3013
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679.
                                    #3000: the fixtures' sounds, the numeral material and the roll, the blocked prompt, the held

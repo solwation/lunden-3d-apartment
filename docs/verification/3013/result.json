@@ -1,0 +1,329 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "checks": [
+    {
+      "name": "one lounge set",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "one bedroom1 set",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "one bedroom3 set",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "only the living-room controller owns the remote's LED",
+      "pass": true,
+      "owners": [
+        "lounge"
+      ]
+    },
+    {
+      "name": "every set has its LED and sounds bound",
+      "pass": true
+    },
+    {
+      "name": "every LED starts red",
+      "pass": true,
+      "leds": {
+        "lounge": "imported",
+        "bedroom1": "imported",
+        "bedroom3": "imported"
+      }
+    },
+    {
+      "name": "ordinary E takes the remote",
+      "pass": true
+    },
+    {
+      "name": "the remote's LED is dark while it rests",
+      "pass": true
+    },
+    {
+      "name": "a press at nothing lights the remote's LED for 0.18 s",
+      "pass": true,
+      "glow": 2.5,
+      "lit": true,
+      "blink": 0.17999999999999972,
+      "presses": 1,
+      "held": 1,
+      "cursor": false
+    },
+    {
+      "name": "two presses outside the cooldown both count",
+      "pass": true,
+      "presses": 2,
+      "seconds": 1.5443914085626602
+    },
+    {
+      "name": "the blink ends after 0.18 s",
+      "pass": true,
+      "glow": 0.0
+    },
+    {
+      "name": "a press at nothing sounds no set",
+      "pass": true,
+      "before": {
+        "lounge": {
+          "TvClicks": 0,
+          "TvStatics": 0,
+          "LastClickOn": false,
+          "Powered": false,
+          "LedLit": false
+        },
+        "bedroom1": {
+          "TvClicks": 0,
+          "TvStatics": 0,
+          "LastClickOn": false,
+          "Powered": false,
+          "LedLit": false
+        },
+        "bedroom3": {
+          "TvClicks": 0,
+          "TvStatics": 0,
+          "LastClickOn": false,
+          "Powered": false,
+          "LedLit": false
+        }
+      },
+      "after": {
+        "lounge": {
+          "TvClicks": 0,
+          "TvStatics": 0,
+          "LastClickOn": false,
+          "Powered": false,
+          "LedLit": false
+        },
+        "bedroom1": {
+          "TvClicks": 0,
+          "TvStatics": 0,
+          "LastClickOn": false,
+          "Powered": false,
+          "LedLit": false
+        },
+        "bedroom3": {
+          "TvClicks": 0,
+          "TvStatics": 0,
+          "LastClickOn": false,
+          "Powered": false,
+          "LedLit": false
+        }
+      }
+    },
+    {
+      "name": "lounge: a click switches it on with a rising click and a white LED",
+      "pass": true,
+      "now": {
+        "TvClicks": 1,
+        "TvStatics": 0,
+        "LastClickOn": true,
+        "Powered": true,
+        "LedLit": true
+      },
+      "led": [
+        0.9046611785888672,
+        0.9046611785888672,
+        0.9046611785888672
+      ]
+    },
+    {
+      "name": "lounge: only the aimed set sounds",
+      "pass": true
+    },
+    {
+      "name": "lounge: a second click changes programme through static",
+      "pass": true,
+      "now": {
+        "TvClicks": 1,
+        "TvStatics": 1,
+        "LastClickOn": true,
+        "Powered": true,
+        "LedLit": true
+      }
+    },
+    {
+      "name": "lounge: the power button switches it off with a falling click and a red LED",
+      "pass": true,
+      "now": {
+        "TvClicks": 2,
+        "TvStatics": 1,
+        "LastClickOn": false,
+        "Powered": false,
+        "LedLit": false
+      },
+      "led": [
+        1.0,
+        0.023153366521000862,
+        0.023153366521000862
+      ]
+    },
+    {
+      "name": "lounge: the other sets stayed silent",
+      "pass": true
+    },
+    {
+      "name": "bedroom1: a click switches it on with a rising click and a white LED",
+      "pass": true,
+      "now": {
+        "TvClicks": 1,
+        "TvStatics": 0,
+        "LastClickOn": true,
+        "Powered": true,
+        "LedLit": true
+      },
+      "led": [
+        0.9046611785888672,
+        0.9046611785888672,
+        0.9046611785888672
+      ]
+    },
+    {
+      "name": "bedroom1: only the aimed set sounds",
+      "pass": true
+    },
+    {
+      "name": "bedroom1: a second click changes programme through static",
+      "pass": true,
+      "now": {
+        "TvClicks": 1,
+        "TvStatics": 1,
+        "LastClickOn": true,
+        "Powered": true,
+        "LedLit": true
+      }
+    },
+    {
+      "name": "bedroom1: the power button switches it off with a falling click and a red LED",
+      "pass": true,
+      "now": {
+        "TvClicks": 2,
+        "TvStatics": 1,
+        "LastClickOn": false,
+        "Powered": false,
+        "LedLit": false
+      },
+      "led": [
+        1.0,
+        0.023153366521000862,
+        0.023153366521000862
+      ]
+    },
+    {
+      "name": "bedroom1: the other sets stayed silent",
+      "pass": true
+    },
+    {
+      "name": "bedroom3: a click switches it on with a rising click and a white LED",
+      "pass": true,
+      "now": {
+        "TvClicks": 1,
+        "TvStatics": 0,
+        "LastClickOn": true,
+        "Powered": true,
+        "LedLit": true
+      },
+      "led": [
+        0.9046611785888672,
+        0.9046611785888672,
+        0.9046611785888672
+      ]
+    },
+    {
+      "name": "bedroom3: only the aimed set sounds",
+      "pass": true
+    },
+    {
+      "name": "bedroom3: a second click changes programme through static",
+      "pass": true,
+      "now": {
+        "TvClicks": 1,
+        "TvStatics": 1,
+        "LastClickOn": true,
+        "Powered": true,
+        "LedLit": true
+      }
+    },
+    {
+      "name": "bedroom3: the power button switches it off with a falling click and a red LED",
+      "pass": true,
+      "now": {
+        "TvClicks": 2,
+        "TvStatics": 1,
+        "LastClickOn": false,
+        "Powered": false,
+        "LedLit": false
+      },
+      "led": [
+        1.0,
+        0.023153366521000862,
+        0.023153366521000862
+      ]
+    },
+    {
+      "name": "bedroom3: the other sets stayed silent",
+      "pass": true
+    },
+    {
+      "name": "Toggle lights the LED white",
+      "pass": true,
+      "led": [
+        0.9046611785888672,
+        0.9046611785888672,
+        0.9046611785888672
+      ]
+    },
+    {
+      "name": "Toggle back gives the red LED",
+      "pass": true,
+      "led": [
+        1.0,
+        0.023153366521000862,
+        0.023153366521000862
+      ]
+    }
+  ],
+  "views": [
+    {
+      "file": "unreal-lounge-led-standby",
+      "eye": [
+        425.0,
+        868.6499999649823,
+        161.99999809265137
+      ],
+      "aim": [
+        425.0,
+        798.6499999649823,
+        60.12999806404113
+      ],
+      "rotation": [
+        -55.505085220827645,
+        -90.0
+      ],
+      "fov": 104.50486755371094
+    },
+    {
+      "file": "unreal-lounge-led-on",
+      "eye": [
+        425.0,
+        868.6499999649823,
+        161.99999809265137
+      ],
+      "aim": [
+        425.0,
+        798.6499999649823,
+        60.12999806404113
+      ],
+      "rotation": [
+        -55.505085220827645,
+        -90.0
+      ],
+      "fov": 104.50486755371094
+    }
+  ]
+}

@@ -14,6 +14,17 @@ canvas size and frame rate.
                                        not through a wall. The hand leaves the remote's click to the TVs (tv_hand.py).
   Ambilight                            real coloured spot lights behind the set (left, right, top) following the
                                        programme's glow(t) as the web's glow plane does (#2952: light instead of a plane).
+  #3013: the power LED                 the set's own LED part (the web's unlit 0xff2a2a disc under the screen) is red in
+                                       standby and white (0xf4f4f4) while the set or a shared film is on (furniture.js
+                                       tv() toggle / video); a power cut darkens it through the unlit label's PowerCut.
+  #3013: the remote's LED              every press of the held remote (click or power button, aimed at a set or not, at
+                                       most every REMOTE.cooldown) lights its LED part (0xff2020 x 2.5 emissive) for
+                                       0.18 s and plays sfx.click at the remote (Remote.press / idle); only the
+                                       living-room controller (OwnsRemote) does this, so a press blinks and clicks once.
+  #3013: the sounds                    sfx.tvClick (rising on, falling off) at the set on every switch, sfx.tvStatic on a
+                                       programme change by the remote or the wheel (tv_audio.py), through the room's
+                                       occlusion (room_audio.PLAY); TvClicks / TvStatics / LastClickOn / Presses count
+                                       them for the -nosound PIE test.
 """
 
 from hashlib import sha256
@@ -27,7 +38,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
+import room_audio
 import sign_font
+import tv_audio
 import tv_hand
 import tv_shared
 from build_network_peers import local_value
@@ -50,13 +63,20 @@ ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEdit
 ME = pp.class_path(CONTROLLER) + ":"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 FUNCTIONS = ("HasInventory", "GlowAt", "Colour", "GlowNow", "RefreshScreen", "Tune", "Toggle", "Aimed", "UseScreen",
-             "Frame") + tv_shared.FUNCTIONS
+             "Frame", "ShowLed", "TvClick", "TvStatic", "RemotePress", "RemoteShow") + tv_shared.FUNCTIONS
 HOUSING_MATERIAL = "std_141518_r35_m20"  # the set's dark panel/back housing (src/furniture.js tv(): `dark`)
 USE_REACH = 330.0                        # cm, as #2354's E on the screen
 # Ambilight (*guess*: Philips' LED strips are not measured): three unshadowed spots per set behind the panel, aimed
 # 45 degrees out from the wall's normal at the left, right and top edges ("3-sided Ambilight"), inset from the corners.
 AMBILIGHT = {"candela": 60.0, "radius": 160.0, "inner": 25.0, "outer": 60.0, "source": 1.0, "inset": 8.0, "behind": 2.0}
 SIDES = (("left", -1, 0), ("right", 1, 0), ("top", 0, 1))
+# #3013: src/furniture.js tv()'s power LED (MeshBasicMaterial 0xff2a2a, white 0xf4f4f4 while on) and src/remote.js's LED
+# (MeshStandardMaterial 0x400000, emissive 0xff2020 at emissiveIntensity 2.5 for blink = 0.18 s after each press)
+TV_LED_MATERIAL = "bas_ff2a2a_r100_m0"
+LED_STANDBY, LED_ON = "ff2a2a", "f4f4f4"
+REMOTE_LED_MATERIAL = "std_400000_r30_m0"
+REMOTE_GLOW = ("ff2020", 2.5)
+REMOTE_BLINK = 0.18  # s
 
 
 def OBJECT(cls):
@@ -75,8 +95,21 @@ def source(path):
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
+def linear(hex_, scale=1.0):
+    """An sRGB hex colour as the linear colour a glTF factor holds (times `scale`)."""
+    def channel(v):
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return [channel(int(hex_[i:i + 2], 16)) * scale for i in (0, 2, 4)]
+
+
+def colour(g, rgb):
+    return g.op("MakeColor", R=rgb[0], G=rgb[1], B=rgb[2], A=1.0)
+
+
 def signature():
-    files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE, Path(tv_shared.__file__))
+    files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE, Path(tv_shared.__file__),
+             Path(tv_audio.__file__))
     return sha256("".join(source(p) for p in files).encode() + json.dumps(AMBILIGHT, sort_keys=True).encode()).hexdigest()
 
 
@@ -270,6 +303,7 @@ def screen_graph(bp):
         "KismetStringLibrary:IsEmpty", InString=g.get("RoomVideo")))))
     thumbed = local_value(g, "Thumbed", pp.BOOL, g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.get("FilmState"), B=1),
                                                        B=g.pure("KismetSystemLibrary:IsValid", Object=g.get("Thumb"))))
+    g.run(ME + "ShowLed", Lit=g.op("BooleanOR", A=g.get("Powered"), B=film))  # #3013
     off = g.branch(g.op("BooleanOR", A=g.get("Powered"), B=film))
     face, slot = g.get("Screen"), g.get("ScreenSlot")
     dark = g.fork(off, 700)
@@ -296,6 +330,81 @@ def screen_graph(bp):
                 Value=picture.get("Thumb"))
     lights(g, "SceneComponent:SetVisibility", bNewVisibility=g.op("BooleanAND", A=g.get("Powered"), B=g.op("Not_PreBool", A=film)),
            bPropagateToChildren=False)
+
+
+def led_graph(bp):
+    """#3013 ShowLed(Lit): the set's power LED white while on, red in standby (furniture.js tv(): led colour)."""
+    g, p = pp.function(bp, "ShowLed", [("Lit", pp.BOOL)])
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Led")))
+    made = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("LedDynamic")))
+    meet = join(g)
+    make = g.fork(made, g.y + 450)
+    make.set("LedDynamic", make.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=make.get("Led"),
+                                     ElementIndex=make.get("LedSlot")))
+    pp.link(make.exec, meet)
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("LedDynamic"), ParameterName="BaseColorFactor",
+          Value=g.op("SelectColor", A=colour(g, linear(LED_ON)), B=colour(g, linear(LED_STANDBY)), bPickA=p["Lit"]))
+    g.set("LedLit", p["Lit"])
+
+
+def sound_graphs(bp):
+    """#3013 TvClick(On) / TvStatic(): sfx.tvClick / sfx.tvStatic at the set, counted for the test."""
+    g, p = pp.function(bp, "TvClick", [("On", pp.BOOL)])
+    g.set("TvClicks", g.op("Add_IntInt", A=g.get("TvClicks"), B=1))
+    g.set("LastClickOn", p["On"])
+    off = g.branch(p["On"])
+    g.run(room_audio.PLAY, Sound=g.get("ClickOnSound"),
+          Location=g.pure("SceneComponent:K2_GetComponentLocation", target=g.get("Screen")))
+    o = g.fork(off, g.y + 300)
+    o.run(room_audio.PLAY, Sound=o.get("ClickOffSound"),
+          Location=o.pure("SceneComponent:K2_GetComponentLocation", target=o.get("Screen")))
+    g, _ = pp.function(bp, "TvStatic")
+    g.set("TvStatics", g.op("Add_IntInt", A=g.get("TvStatics"), B=1))
+    g.run(room_audio.PLAY, Sound=g.get("StaticSound"),
+          Location=g.pure("SceneComponent:K2_GetComponentLocation", target=g.get("Screen")))
+
+
+def remote_graphs(bp, contract):
+    """#3013 RemotePress(): Remote.press's blink and sfx.click for every press of the held remote (aimed or not, at most
+    every REMOTE.cooldown), on the living-room controller only. RemoteShow(): the LED lit while the blink lasts."""
+    g, _ = pp.function(bp, "RemoteShow")
+    g.branch(g.get("OwnsRemote"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("RemoteLed")))
+    lit = local_value(g, "Lit", pp.BOOL, g.op("Less_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("BlinkEnd")))
+    g.branch(g.op("NotEqual_BoolBool", A=lit, B=g.get("RemoteLit")))
+    g.set("RemoteLit", lit)
+    made = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("RemoteDynamic")))
+    meet = join(g)
+    make = g.fork(made, g.y + 450)
+    make.set("RemoteDynamic", make.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=make.get("RemoteLed"),
+                                        ElementIndex=make.get("RemoteLedSlot")))
+    pp.link(make.exec, meet)
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("RemoteDynamic"), ParameterName="EmissiveFactor",
+          Value=g.op("SelectColor", A=colour(g, linear(*REMOTE_GLOW)), B=colour(g, [0, 0, 0]), bPickA=lit))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.get("RemoteDynamic"), ParameterName="EmissiveStrength",
+          Value=1.0)
+
+    g, _ = pp.function(bp, "RemotePress")
+    g.branch(g.get("OwnsRemote"))
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    g.branch(g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc)))
+    g.branch(g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")))
+    hand = actor_component(g, pawn, HAND)
+    g.branch(g.get("HomeReady", pp.class_path(HAND), hand))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HeldActor", pp.class_path(HAND), hand)))
+    g.branch(g.pure("Actor:ActorHasTag", target=g.get("HeldActor", pp.class_path(HAND), hand), Tag=g.get("RemoteTag")))
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("LastPress")),
+                  B=contract["remote"]["cooldown"]))
+    g.set("LastPress", g.pure("GameplayStatics:GetTimeSeconds"))
+    g.set("BlinkEnd", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=REMOTE_BLINK))
+    g.set("Presses", g.op("Add_IntInt", A=g.get("Presses"), B=1))
+    g.run(room_audio.PLAY, Sound=g.get("RemoteClickSound"),
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("HeldActor", pp.class_path(HAND), hand)))
+    g.run(ME + "RemoteShow")
 
 
 def tune_graph(bp, contract):
@@ -391,6 +500,7 @@ def use_graph(bp, contract):
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     hand = actor_component(g, pawn, HAND)
     g.branch(g.op("Not_PreBool", A=g.pure(ME + "HasInventory", result="HasItems", Hand=hand)))
+    g.run(ME + "TvStatic")  # #3013 (Unreal's wheel changes the programme as the remote's channel button does)
     step = g.op("SelectInt", A=1, B=n - 1, bPickA=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["next"]))
     following = local_value(g, "Following", pp.INT, g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("Channel"), B=step), B=n))
     # #2688: while the room has the TV, the change is asked of the room (tv_shared.py Share) instead of made here
@@ -400,6 +510,7 @@ def use_graph(bp, contract):
     use = g.fork(other, g.y + 450)
     toggle = use.branch(use.op("BooleanAND", A=use.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["remote"]), B=use.get("Powered")))
     # the remote's channel button: a random other programme (TVMedia.switchTv 'channel' / Screen.tune)
+    use.run(ME + "TvStatic")  # #3013: Remote.press: sfx.tvStatic on a channel change
     r = local_value(use, "R", pp.REAL, use.op("RandomFloat"))
     other_channel = use.op("Percent_IntInt", A=use.op("Add_IntInt", A=use.op("Add_IntInt", A=use.get("Channel"), B=1),
                                                        B=use.op("FFloor", A=use.op("Multiply_DoubleDouble", A=r, B=n - 1))), B=n)
@@ -408,6 +519,7 @@ def use_graph(bp, contract):
     use.fork(alone, use.y + 250).run(ME + "Tune", Pick=False, Next=0, R=r, Join=random_join(use, contract))
     # on / off (TVMedia.switchTv 'toggle': the other state, the programme as it is)
     t = use.fork(toggle, use.y + 600)
+    t.run(ME + "TvClick", On=t.op("Not_PreBool", A=t.get("Powered")))  # #3013: sfx.tvClick(at, on) for the new state
     alone = t.branch(t.get("Shared"))
     t.run(ME + "Share", On=t.op("Not_PreBool", A=t.get("Powered")), Ch=t.get("Channel"))
     t.fork(alone, t.y + 250).run(ME + "Toggle")
@@ -424,11 +536,13 @@ def frame_graph(bp, contract):
     lights(g, "LightComponent:SetLightColor", NewLightColor=g.get("Glow"), bSRGB=True)
 
 
-def input_edge(graph, down, latch, mode):
+def input_edge(graph, down, latch, mode, remote=False):
     released = graph.branch(down)
     graph.fork(released, graph.y + 280).set(latch, False)
     graph.branch(graph.op("Not_PreBool", A=graph.get(latch)))
     graph.set(latch, True)
+    if remote:
+        graph.run(ME + "RemotePress")  # #3013: the remote's own blink and click, before the set reacts
     graph.run(ME + "UseScreen", Mode=mode)
 
 
@@ -452,16 +566,27 @@ def control_class(stamp, check, contract):
                 "OffMaterial": OBJECT(u.MaterialInterface.static_class()),
                 "PlaybackMaterial": OBJECT(u.MaterialInterface.static_class()),
                 "Parts": pp.array(actor), "Lights": pp.array(OBJECT(u.LightComponent.static_class())),
-                "TvId": pp.NAME, "RemoteTag": pp.NAME, "Fps": pp.REAL, "Width": pp.REAL, "Height": pp.REAL}
+                "TvId": pp.NAME, "RemoteTag": pp.NAME, "Fps": pp.REAL, "Width": pp.REAL, "Height": pp.REAL,
+                # #3013: the LEDs, which controller owns the remote's, and the baked sounds
+                "Led": OBJECT(u.StaticMeshComponent.static_class()), "LedSlot": pp.INT,
+                "RemoteLed": OBJECT(u.StaticMeshComponent.static_class()), "RemoteLedSlot": pp.INT, "OwnsRemote": pp.BOOL,
+                "ClickOnSound": OBJECT(u.SoundBase.static_class()), "ClickOffSound": OBJECT(u.SoundBase.static_class()),
+                "StaticSound": OBJECT(u.SoundBase.static_class()), "RemoteClickSound": OBJECT(u.SoundBase.static_class())}
     pp.variables(bp, {**bindings, "Powered": pp.BOOL, "Channel": pp.INT, "Shift": pp.REAL, "SnowEnd": pp.REAL,
                       "Acc": pp.REAL, "Glow": LINEAR(), "Dynamic": OBJECT(u.MaterialInstanceDynamic.static_class()),
                       "Ignore": pp.array(actor), "PowerHeld": pp.BOOL, "WheelPulse": pp.BOOL, "ClickHeld": pp.BOOL,
-                      "AltHeld": pp.BOOL,
+                      "AltHeld": pp.BOOL, "LedLit": pp.BOOL, "LedDynamic": OBJECT(u.MaterialInstanceDynamic.static_class()),
+                      "RemoteDynamic": OBJECT(u.MaterialInstanceDynamic.static_class()), "RemoteLit": pp.BOOL,
+                      "BlinkEnd": pp.REAL, "LastPress": pp.REAL, "Presses": pp.INT, "TvClicks": pp.INT,
+                      "TvStatics": pp.INT, "LastClickOn": pp.BOOL,
                       "TableAsset": OBJECT(u.Object.static_class()),
                       **tv_shared.variables(OBJECT(u.Texture2D.static_class()), OBJECT(u.TextRenderComponent.static_class()))})
     for name in (*bindings, "Powered", "Channel", "Shift", "SnowEnd", "TableAsset", *tv_shared.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     snow = contract["tune"]["snowGlow"]
+    led_graph(bp)  # #3013 (before RefreshScreen, which calls ShowLed)
+    sound_graphs(bp)
+    remote_graphs(bp, contract)
     inventory_graph(bp)
     glow_graph(bp)
     colour_graph(bp)
@@ -486,6 +611,7 @@ def control_class(stamp, check, contract):
     g.run(ME + "ReadRoom")
     g.run(ME + "FilmPoll")
     g.run(ME + "CaptionTick")
+    g.run(ME + "RemoteShow")  # #3013
     g.run(ME + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
@@ -500,8 +626,8 @@ def control_class(stamp, check, contract):
     input_edge(wheel, wheel.op("BooleanOR", A=up, B=down), "WheelPulse",
                wheel.op("SelectInt", A=MODE["previous"], B=MODE["next"], bPickA=down))
     click = side(g)
-    input_edge(click, pad_input.key(click, pc, "LeftMouseButton", "IsInputKeyDown"), "ClickHeld", MODE["remote"])  # RT
-    input_edge(g, pad_input.key(g, pc, "RightMouseButton", "IsInputKeyDown"), "AltHeld", MODE["remotePower"])  # LT
+    input_edge(click, pad_input.key(click, pc, "LeftMouseButton", "IsInputKeyDown"), "ClickHeld", MODE["remote"], True)  # RT
+    input_edge(g, pad_input.key(g, pc, "RightMouseButton", "IsInputKeyDown"), "AltHeld", MODE["remotePower"], True)  # LT
     pp.compiled(bp)
     save(bp, stamp)
     return bp.generated_class()
@@ -580,12 +706,45 @@ def caption_actor(actors, tv, screen, housing, root, tag):
     return text
 
 
+def material_slot(actors, key, what):
+    """#3013: the one (StaticMeshComponent, slot) among `actors` whose imported source material is `key`."""
+    found = []
+    for actor in actors:
+        for face in actor.get_components_by_class(u.StaticMeshComponent):
+            if not face.static_mesh:
+                continue
+            for slot in range(face.get_num_materials()):
+                source = patio.binding_source(face, slot)
+                if source and source.get_name() == key:
+                    found.append((face, slot))
+    if len(found) != 1:
+        raise RuntimeError(f"{what}: expected one {key} slot, found {len(found)}")
+    return found[0]
+
+
+def remote_led(available, tag):
+    """#3013: the remote's LED slot: on the carried remote or a part attached to it."""
+    roots = [a for a in available if a.actor_has_tag(tag)]
+    parts = set()
+    for root in roots:
+        parts.add(root)
+        parts.update(root.get_attached_actors(recursively_include_attached_actors=True)
+                     if hasattr(root, "get_attached_actors") else [])
+        parts.update(a for a in available if a.actor_has_tag("parent:" + tag))
+    face, slot = material_slot(list(parts), REMOTE_LED_MATERIAL, "the TV remote")
+    names = {str(n) for n in MEL.get_vector_parameter_names(face.get_material(slot))}
+    if "EmissiveFactor" not in names:
+        raise RuntimeError(f"The TV remote's LED material has no EmissiveFactor ({sorted(names)})")
+    return face, slot
+
+
 def install(check):
     stamp = signature()
     contract = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
     measured = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
     remote = tv_hand.remote_tag(measured["interaction"]["carry"]["items"])
     playback = playback_material(stamp, check)
+    sounds = tv_audio.build(PROJECT, check)  # #3013
     cls = control_class(stamp, check, contract)
     loader = u.EditorLoadingAndSavingUtils
     world = loader.load_map(patio.LEVEL)
@@ -594,6 +753,7 @@ def install(check):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     available = list(actors.get_all_level_actors())
     sets = tv_sets(available, contract)
+    remote_face, remote_slot = remote_led(available, remote)
     table = find(TABLE_ASSET)
     if table is None:
         if check:
@@ -618,6 +778,12 @@ def install(check):
                     "Parts": parts, "TvId": u.Name(tv["id"]), "RemoteTag": u.Name(remote), "Fps": float(tv["fps"]),
                     "Width": float(tv["px"][0]), "Height": float(tv["px"][1]), "TableAsset": table,
                     "TableId": u.StringTableLibrary.get_table_id(table)}
+        led_face, led_slot = material_slot(parts, TV_LED_MATERIAL, f"TV {tv['id']}")  # #3013
+        owns = tv["id"] == "lounge"
+        bindings.update({"Led": led_face, "LedSlot": led_slot, "OwnsRemote": owns,
+                         "RemoteLed": remote_face if owns else None, "RemoteLedSlot": remote_slot if owns else 0,
+                         "ClickOnSound": sounds["ClickOn"], "ClickOffSound": sounds["ClickOff"],
+                         "StaticSound": sounds["Static"], "RemoteClickSound": sounds["RemoteClick"]})
         existing = [a for a in available if a.actor_has_tag(tag) and not a.actor_has_tag(LIGHT_TAG) and not a.actor_has_tag(CAPTION_TAG)]
         old_lights = [a for a in available if a.actor_has_tag(light_tag)]
         caption_tag = f"{CAPTION_TAG}:{tv['id']}"
