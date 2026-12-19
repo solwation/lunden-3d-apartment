@@ -1,0 +1,285 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "pc-home: one station of its own",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "laptop-home: one station of its own",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "pc-home: the canvas's aspect within the web's screen",
+      "pass": true,
+      "measured": {
+        "planeCm": [
+          58.2,
+          34.0
+        ],
+        "webScreenCm": [
+          80.0,
+          34.0
+        ],
+        "leanDeg": 0.0,
+        "centre": [
+          305.3,
+          1145.0,
+          429.0
+        ],
+        "furniture": "furn_gamingdesk_l1_x301_z1145"
+      }
+    },
+    {
+      "name": "pc-home: faces the room and leans as the web's lid",
+      "pass": true,
+      "lean": 0.0,
+      "web": 0.0
+    },
+    {
+      "name": "pc-home: its own canvas and words",
+      "pass": true
+    },
+    {
+      "name": "laptop-home: the canvas's aspect within the web's screen",
+      "pass": true,
+      "measured": {
+        "planeCm": [
+          27.4,
+          16.0
+        ],
+        "webScreenCm": [
+          27.4,
+          17.1
+        ],
+        "leanDeg": 20.0,
+        "centre": [
+          249.9,
+          1177.5,
+          412.8
+        ],
+        "furniture": "furn_laptop_l1_x240_z1175"
+      }
+    },
+    {
+      "name": "laptop-home: faces the room and leans as the web's lid",
+      "pass": true,
+      "lean": 20.0,
+      "web": 20.0
+    },
+    {
+      "name": "laptop-home: its own canvas and words",
+      "pass": true
+    },
+    {
+      "name": "pc-home: E opens this computer only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "laptop-home: E opens this computer only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-home: power, access and app choice name this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "laptop-home: power, access and app choice name this station only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "pc-home: moving the furniture moves its computer",
+      "pass": true,
+      "moved": [
+        [
+          40.0,
+          -30.0,
+          0.0
+        ],
+        [
+          40.0,
+          -30.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "laptop-home: moving the furniture moves its computer",
+      "pass": true,
+      "moved": [
+        [
+          40.0,
+          -30.0,
+          0.0
+        ],
+        [
+          40.0,
+          -30.0,
+          0.0
+        ]
+      ]
+    }
+  ],
+  "stations": {
+    "pc-home": {
+      "planeCm": [
+        58.2,
+        34.0
+      ],
+      "webScreenCm": [
+        80.0,
+        34.0
+      ],
+      "leanDeg": 0.0,
+      "centre": [
+        305.3,
+        1145.0,
+        429.0
+      ],
+      "furniture": "furn_gamingdesk_l1_x301_z1145"
+    },
+    "laptop-home": {
+      "planeCm": [
+        27.4,
+        16.0
+      ],
+      "webScreenCm": [
+        27.4,
+        17.1
+      ],
+      "leanDeg": 20.0,
+      "centre": [
+        249.9,
+        1177.5,
+        412.8
+      ],
+      "furniture": "furn_laptop_l1_x240_z1175"
+    }
+  },
+  "eyes": [
+    [
+      486.8,
+      486.8,
+      -27.7
+    ],
+    [
+      486.8,
+      486.8,
+      -34.0
+    ],
+    [
+      486.8,
+      486.8,
+      -27.7
+    ],
+    [
+      487.0,
+      487.0,
+      -27.8
+    ],
+    [
+      486.8,
+      486.8,
+      -34.0
+    ],
+    [
+      487.0,
+      487.0,
+      -34.0
+    ],
+    [
+      486.8,
+      486.8,
+      -27.7
+    ],
+    [
+      486.8,
+      486.8,
+      -27.7
+    ],
+    [
+      486.8,
+      486.8,
+      -34.0
+    ],
+    [
+      486.8,
+      486.8,
+      -34.0
+    ]
+  ],
+  "standAhead": [
+    "Dator Speldatorn use",
+    "Dator Laptopen use"
+  ],
+  "openAhead": [
+    "Dator Speldatorn use",
+    "Dator Laptopen use"
+  ],
+  "pitchBeforeE": [
+    -27.7,
+    -34.0,
+    -27.7,
+    -34.0
+  ],
+  "aimed": [
+    {
+      "ahead": "Dator Speldatorn use",
+      "pick": [
+        305.3,
+        1145.0,
+        429.0
+      ],
+      "collision": "<CollisionEnabled.QUERY_ONLY: 1>",
+      "vis": "<CollisionResponseType.ECR_BLOCK: 2>"
+    },
+    {
+      "ahead": "Dator Laptopen use",
+      "pick": [
+        249.9,
+        1177.5,
+        412.8
+      ],
+      "collision": "<CollisionEnabled.QUERY_ONLY: 1>",
+      "vis": "<CollisionResponseType.ECR_BLOCK: 2>"
+    },
+    {
+      "ahead": "Dator Speldatorn use",
+      "pick": [
+        305.3,
+        1145.0,
+        429.0
+      ],
+      "collision": "<CollisionEnabled.QUERY_ONLY: 1>",
+      "vis": "<CollisionResponseType.ECR_BLOCK: 2>"
+    },
+    {
+      "ahead": "Dator Laptopen use",
+      "pick": [
+        249.9,
+        1177.5,
+        412.8
+      ],
+      "collision": "<CollisionEnabled.QUERY_ONLY: 1>",
+      "vis": "<CollisionResponseType.ECR_BLOCK: 2>"
+    }
+  ],
+  "packets": [
+    "shared\tpc\tpc-home\tpower\t0\t1",
+    "shared\tpc\tpc-home\tclaim\t1",
+    "shared\tpc\tpc-home\tapp\t2\tblocks",
+    "shared\tpc\tpc-home\tapp\t3\tmenu",
+    "shared\tpc\tpc-home\trelease\t4",
+    "shared\tpc\tlaptop-home\tpower\t10\t1",
+    "shared\tpc\tlaptop-home\tclaim\t11",
+    "shared\tpc\tlaptop-home\tapp\t12\tblocks",
+    "shared\tpc\tlaptop-home\tapp\t13\tmenu",
+    "shared\tpc\tlaptop-home\trelease\t14"
+  ]
+}

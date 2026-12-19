@@ -1,4 +1,5 @@
 [
+  {"id": 2097, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du spela Klossar och Meteoriter på Speldatorn och Tillys laptop och dela dem med andra spelare, som på klubbhusets datorer.", "issues": [3024]},
   {"id": 2096, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken också ugn och mikro, kaffeturbo, bryggda kannor kaffe och matade ankor.", "issues": [2876]},
   {"id": 2095, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet lyser TV-apparaternas lampa röd i viloläge och vit när de är på, fjärrkontrollens lampa blinkar vid varje tryck, och TV:n klickar när den slås på eller av och brusar vid kanalbyte.", "issues": [3013]},
   {"id": 2094, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet lyser högtalarnas lampa vitt när musiken spelar, musiken sänks under Kaffeturbo, hörs dämpad från taket och säger till när en låt inte går att ladda.", "issues": [3017]},

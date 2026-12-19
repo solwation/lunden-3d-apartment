@@ -233,6 +233,10 @@ tools/unreal-engine/python/build_lounge_tv.py  the three home TVs (#2354, #2687)
                                    is on), the held remote's LED blinking 0.18 s on every press (click or power button,
                                    aimed or not, at most every REMOTE.cooldown; the living-room controller's OwnsRemote),
                                    sfx.click at the remote, sfx.tvClick (rising on, falling off) and sfx.tvStatic at the set
+tools/unreal-engine/python/build_home_computers.py  (#3024) the home computers Speldatorn (pc-home, the gaming desk) and
+                                   Laptopen (laptop-home): one BP_LundenLime each on the L1007 Interaction level, attached to
+                                   its furniture (home_computers.py); after build_clubhouse_blocks.py and build_lounge_tv.py;
+                                   tests/test_home_computers.py (PIE, -WithRhi)
 tools/unreal-engine/python/tv_audio.py         (#3013) the TV's click on/off and static and the remote's click from src/audio.js,
                                    baked as mono waves (Effects class, storage attenuation) for BP_LundenLoungeTV
 tools/unreal-engine/dj-contract.mjs           (#2690) writes/--checks dj-contract.json: the DJ booth's tracks, controls, gain law,
@@ -5155,8 +5159,20 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   stop at an invalid canvas, so headless tests on `L_Lunden` log no `BP_LundenLime` errors. The other two canvas draws
   have the same guard: `BPC_LundenDrawings`' desk canvases (`drawing_hand.py` `canvas_on`) and the lift indicator's
   `Show` (`lift_control.py`).
-- **Not ported.** The home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
-  computer, Ormstriden and Meteoriter/NES on Lime (their cards show; Meteoriter's picture is not decoded), the top lists.
+- **Home computers (#3024).** `build_home_computers.py` (`home_computers.py`) gives Speldatorn (`pc-home`, the gaming
+  desk's curved monitor) and Laptopen (`laptop-home`, Tilly's laptop on the vanity) the same `BP_LundenLime` on the L1007
+  Interaction level: power, control, app choice and the controller's Klossar/Meteoriter picture through the room, a local
+  Klossar computer without it. The picture plane stands on the imported set's screen glass (found by its exported
+  material, as the TVs' screens are), facing the room: in front of the curve's edges on the gaming monitor (the web's
+  `COMPUTER_MEDIA.desk.homePlaneOffset`), leaning back 20 degrees with the laptop's open lid (`LAPTOP.open`). The sizes are
+  read from `src/furniture.js` / `src/config.js`. The canvas keeps the clubhouse's 512 x 299 aspect, so on the 0.8 x 0.34 m
+  ultrawide it is 0.58 m wide in the middle (the rest of the curve stays dark glass; the web stretches its canvas over the
+  whole curve). Every part (surface, button and pick, receiver; tags `computer:<id>`, `home-computers:3024`) is attached to
+  the furniture's root, so a rearranged desk or laptop takes its computer along; the button's Open/Closed pose is its pose
+  relative to that root (the interactable sets it as a relative pose). The launcher already knew all seven
+  stations (`SharedComputers.Stations`).
+- **Not ported.** `pc-olof` (its monitor is inside the Berdi secretary's writing flap, which does not open in Unreal),
+  YouTube on a computer, Ormstriden with its server-written list, and NES (#3221).
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
   `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live
   run against a local Worker with a web player on the web's own `CinemaPlayer` and `screenshare.js`
@@ -5168,6 +5184,12 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   (`-WithRhi`, #2693): every station's screen against the web's monitor, its first picture from a standing position, E
   opening that station alone, the "Nästa" preview read back from the canvas, and power, access and app choice through
   the room naming that station only. Results: [docs/verification/2693/](../verification/2693/README.md).
+  `Launcher.Tests/SharedHomeComputersTests.cs` (#3024): live against a local Worker with a web player on the web's own
+  code, for Speldatorn and then Laptopen (both players in that room): the game's power, the web's control and Klossar
+  picture on the game's rows, the game's control and picture on the web, release and power off. `tests/test_home_computers.py`
+  (`-WithRhi`): each station's plane, aspect, facing and lean; E opens it alone, Space plays, E leaves; power, claim, app
+  and release through the room naming that station only; another player's Klossar drawn on it; moving the furniture moves
+  the station. Results: [docs/verification/3024/](../verification/3024/README.md).
 
 ## Rental e-scooters (#2703)
 
