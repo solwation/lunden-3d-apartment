@@ -5321,6 +5321,8 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   The walking tests overshot at a low frame rate anyway (#3206), so `reach()` in `test_clubhouse.py` and
   `test_clubhouse_use.py` releases W early by the last frame's travel plus the braking distance
   (`braking_deceleration_walking`). A pawn that settles more than 45 cm off walks again, within the same 10 s.
+  `test_clubhouse_use.py` gets up from the computer chair with Space, not E (#3212): seated at a computer, E is the
+  station's, as on the web (main.js: E uses what is in focus, and only with nothing in reach stands you up).
   The walk is shared in `tools/unreal-engine/tests/pie_walk.py` (#3213), which `test_billiards.py` uses too.
 - **Neon light.** The neon signs' rect lights are unshadowed with a 1.5 m reach. Each faces away from its own wall,
   and no other wall is that close in front of it.

@@ -141,7 +141,7 @@ def clubhouse_use():
         result["disco"].append(state)
         return state
 
-    def sit(item, approach, label):
+    def sit(item, approach, label, up="E"):
         index = items.index(item)
         yield from reach(approach, label + " approach")
         entry = pawn.get_actor_location()
@@ -159,18 +159,23 @@ def clubhouse_use():
         if (seated - eye).length() > 15:
             raise RuntimeError(f"The seated eye {xyz(seated)} is not at {item}'s eye {xyz(eye)}")
         yield from photo("seated-" + label)
-        yield from use()
+        if up == "E":
+            yield from use()
+        else:  # #3212: at a computer E is the station's (main.js: E uses what is in focus); Space gets you up
+            press(up)
+            yield
+            release(up)
         yield from frames(1.2)
         after = pawn.get_actor_location()
         if rest.get_editor_property("Spot") != -1 or not pawn.get_actor_enable_collision():
-            raise RuntimeError(f"E did not get up from {item}")
+            raise RuntimeError(f"{up} did not get up from {item}")
         if not pawn.character_movement.is_moving_on_ground():
             raise RuntimeError(f"Not walking after getting up from {item}: {pawn.character_movement.movement_mode}")
         gap = (after - entry).length()
         if gap > 5:
             raise RuntimeError(f"Got up from {item} at {xyz(after)}, {gap:.1f} cm from where the player stood")
         result["seats"].append({"item": item, "index": index, "entryCm": xyz(entry), "seatedEyeCm": xyz(seated),
-                                "spotEyeCm": xyz(eye), "standCm": xyz(after), "gapCm": round(gap, 3)})
+                                "spotEyeCm": xyz(eye), "standCm": xyz(after), "gapCm": round(gap, 3), "up": up})
 
     try:
         levels.editor_request_begin_play()
@@ -251,7 +256,7 @@ def clubhouse_use():
         for label, point in (("BIO aisle back", pt(-370, 95)), ("BIO passage back", pt(-600, 95)), ("hall west back", pt(-600, 330)),
                              ("hall to SPEL", pt(0, 330)), ("hall east", pt(600, 330)), ("SPEL passage", pt(600, 80))):
             yield from reach(point, label)
-        yield from sit(SEATS[1], pt(600, -30), "spel")
+        yield from sit(SEATS[1], pt(600, -30), "spel", up="SpaceBar")
 
         # 6. The exit stays reachable with ordinary W and E
         for label, point in (("SPEL passage out", pt(600, 80)), ("hall east out", pt(600, 330)), ("hall centre out", pt(0, 330)),
