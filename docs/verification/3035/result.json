@@ -1,0 +1,126 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "the stroke at the surface: one, level along the heading, at the web's speed",
+      "pass": true,
+      "v": [
+        173.05485578448904,
+        -21.41629018242447,
+        0.0
+      ],
+      "level": 1.0
+    },
+    {
+      "name": "a press inside the pause does nothing",
+      "pass": true,
+      "left": 0.24999999478459356
+    },
+    {
+      "name": "going under: the bubbles' burst and the muffling",
+      "pass": true,
+      "bubbles": 1,
+      "muffled": true
+    },
+    {
+      "name": "muffled: less of the sound over 2 kHz under the water",
+      "pass": true,
+      "surface": 0.5781474159751901,
+      "under": 0.18036444146423403,
+      "surfaceEnergy": 2697142739867.993,
+      "underEnergy": 762767132708.8687
+    },
+    {
+      "name": "a stroke up from the bed with Ctrl held: the eye rises as kickDepth",
+      "pass": true,
+      "risenCm": 57.60537425608756,
+      "webCm": 54.0,
+      "seconds": 0.5000000074505806
+    },
+    {
+      "name": "the warning: heartbeats, the roll and the eye's shake",
+      "pass": true,
+      "beats": 5,
+      "roll": 0.8512071371078491,
+      "shake": 0.6881325059952744
+    },
+    {
+      "name": "surfacing with little air: the gasp, no muffling, no roll",
+      "pass": true,
+      "gasps": 1,
+      "muffled": false,
+      "roll": 0.0
+    },
+    {
+      "name": "out of air: the death's blackout begins",
+      "pass": true,
+      "blackout": 0.05000000074505806
+    },
+    {
+      "name": "awake on land: out of the water, walking, no effects",
+      "pass": true,
+      "phase": 0
+    }
+  ],
+  "shots": {
+    "unreal-under": [
+      1280,
+      960
+    ],
+    "unreal-warning": [
+      1280,
+      960
+    ],
+    "unreal-drowning": [
+      1280,
+      960
+    ],
+    "unreal-woke": [
+      1280,
+      960
+    ]
+  },
+  "measured": {
+    "kicks": 2,
+    "surface": {
+      "highShare": 0.5781474159751901,
+      "energy": 2697142739867.993
+    },
+    "beforeDive": {
+      "Phase": 1,
+      "Depth": 0.0,
+      "MaxDepth": 134.46024530152226,
+      "Diving": false,
+      "DiveWant": false,
+      "Air": 60.0,
+      "Warn": 0.0,
+      "KickOn": false
+    },
+    "under": {
+      "highShare": 0.18036444146423403,
+      "energy": 762767132708.8687
+    },
+    "kickUpCm": {
+      "unreal": 57.60537425608756,
+      "web": 54.0
+    },
+    "warning": {
+      "beats": 5,
+      "rollDeg": 0.8512071371078491,
+      "shakeCm": 0.6881325059952744
+    },
+    "bubbles": 8,
+    "beats": 7,
+    "gasps": 1,
+    "drowned": 1
+  },
+  "final": {
+    "Phase": "0",
+    "Depth": "0.0",
+    "MaxDepth": "133.6410781533698",
+    "Diving": "False",
+    "DiveWant": "False",
+    "Air": "60.0",
+    "Warn": "0.0"
+  }
+}
