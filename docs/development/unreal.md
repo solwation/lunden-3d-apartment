@@ -242,7 +242,9 @@ tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune agains
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679.
                                    #3000: the fixtures' sounds, the numeral material and the roll, the blocked prompt, the held
-                                   cue, the meter, a pause cancelling a charge, the break's sounds and the refusal's badge
+                                   cue, the meter, a pause cancelling a charge, the break's sounds and the refusal's badge.
+                                   #3213: walks with tests/pie_walk.py (shared with test_clubhouse*.py), which brakes before
+                                   low-fps waypoints
 tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's
                                    search rules and suggestions as `interaction.cinema`
 tools/unreal-engine/export-cinema-textures.mjs bakes the web's own BIO canvases into tools/unreal-engine/cinema-textures/ (screen at
@@ -5318,6 +5320,7 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   The walking tests overshot at a low frame rate anyway (#3206), so `reach()` in `test_clubhouse.py` and
   `test_clubhouse_use.py` releases W early by the last frame's travel plus the braking distance
   (`braking_deceleration_walking`). A pawn that settles more than 45 cm off walks again, within the same 10 s.
+  The walk is shared in `tools/unreal-engine/tests/pie_walk.py` (#3213), which `test_billiards.py` uses too.
 - **Neon light.** The neon signs' rect lights are unshadowed with a 1.5 m reach. Each faces away from its own wall,
   and no other wall is that close in front of it.
 - **Deviations (#2952).**

@@ -21,6 +21,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import pie_walk
 import save_isolation
 import viewport_capture
 
@@ -105,29 +106,9 @@ def billiards():
             if (proxy.get_actor_location() - centre).length() > 0.1:
                 raise RuntimeError(f"Ordinary E moved the {key} trigger from {xyz(centre)} to {xyz(proxy.get_actor_location())}")
 
-    def reach(target, label):
-        start = feet()
-        first = elapsed()
-        flat = u.Vector(target.x, target.y, 0)
-        try:
-            press("W")
-            while True:
-                here = feet()
-                delta = flat - u.Vector(here.x, here.y, 0)
-                if delta.length() <= 22:
-                    break
-                player.set_control_rotation(u.MathLibrary.find_look_at_rotation(u.Vector(), delta))
-                if elapsed() - first > 10:
-                    raise RuntimeError(f"Ordinary W could not reach {label}: {xyz(here)} → {xyz(target)}")
-                yield from wait(label)
-        finally:
-            release("W")
-        yield from frames(.22)
-        end = feet()
-        if u.Vector(end.x - flat.x, end.y - flat.y, 0).length() > 45:
-            raise RuntimeError(f"The pawn did not stay within the walking waypoint {label}: {xyz(end)}")
-        result["walk"].append({"waypoint": label, "fromCm": xyz(start), "toCm": xyz(end)})
-        return end
+    def reach(target, label):  # #3206, #3213: the shared low-fps-safe walk
+        return (yield from pie_walk.reach(target, label, pawn=pawn, player=player, feet=feet, press=press, release=release,
+                                          wait=wait, frames=frames, elapsed=elapsed, xyz=xyz, log=result["walk"]))
 
     def photo(name, ui=False):
         if not RHI:
