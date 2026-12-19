@@ -1,4 +1,5 @@
 [
+  {"id": 2089, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet håller handen biljardkön, kön smalnar av mot en ljus spets, och medan du håller den kan du inte ta något annat.", "issues": [3000]},
   {"id": 2088, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet har biljardbollarna siffror och ränder och rullar på bordet, kön syns i handen, stötarna låter och en mätare visar kraften när du laddar.", "issues": [3000]},
   {"id": 2087, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet ställer du ner katten en bit framför fötterna, och nyårstexten står framför tv-skärmen i stället för i den.", "issues": [3208]},
   {"id": 2086, "date": "2026-12-19", "platform": "unreal", "group": "avatars", "text": "I en kommande version av spelet går det inte att prata med någon som håller ett vapen, och första hälsningen på varje spelare räknas.", "issues": [2997]},

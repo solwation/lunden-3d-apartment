@@ -9,8 +9,10 @@
   "src/billiards.js": "648f315838e052dcce5a4076ef33658df8c83797a475c8a5fec7302b73d323d4",
   "src/playroomcues.js": "7e5aada1d556969f8e7d314fb27f6bfa7912a6c638c6274325e25ad13714396f",
   "src/playroomsound.js": "a81a32cf91671d4a5a01f843cbdda0a0aaab502abd3cb8ae27169580f946d57d",
+  "src/hand.js": "a4ab8914a060f7fb0f76184e18674fe1ad4f4876133830897722c359c271ab75",
+  "tools/unreal-engine/export-hand.js": "71875c9e10ad6107841d9b1b49aa709099a9bd090274f67eb041d2dd7bc8d055",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/billiard-contract.mjs": "ef6f1b38b8ad6b0c8893c987b838cc3df9942c0ee0d6c3735bf72d5bc914e10d"
+  "tools/unreal-engine/billiard-contract.mjs": "c1d7a65218e6e7637124f65b5537c9a517bcd8de5b9456d7b568b3e22a967d9a"
  },
  "table": {
   "centre": [
@@ -1978,7 +1980,109 @@
    0.149438
   ],
   "length": 1.2,
-  "hiddenWhileAimed": true
+  "hiddenWhileAimed": true,
+  "mesh": {
+   "tipShare": 0.04,
+   "tipRadiusCm": 0.4,
+   "shaftTipRadiusCm": 0.4,
+   "buttRadiusCm": 0.9,
+   "sides": 8,
+   "tipColour": 15327172,
+   "shaftColour": 9921331
+  },
+  "hand": {
+   "curl": 0.75,
+   "mode": "grip",
+   "parts": {
+    "hand": {
+     "location": [
+      43.8582,
+      25.646,
+      -31.9637
+     ],
+     "axes": {
+      "x": [
+       -0.1218,
+       -0.9925,
+       0
+      ],
+      "y": [
+       0.9482,
+       -0.1164,
+       0.2955
+      ],
+      "z": [
+       -0.2933,
+       0.036,
+       0.9553
+      ]
+     },
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "cuff": {
+     "location": [
+      36.2014,
+      26.5859,
+      -34.35
+     ],
+     "axes": {
+      "x": [
+       -0.1218,
+       -0.9925,
+       0
+      ],
+      "y": [
+       0.9482,
+       -0.1164,
+       0.2955
+      ],
+      "z": [
+       -0.2933,
+       0.036,
+       0.9553
+      ]
+     },
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "arm": {
+     "location": [
+      -15,
+      30,
+      -50
+     ],
+     "axes": {
+      "x": [
+       -0.0665,
+       -0.9978,
+       0
+      ],
+      "y": [
+       0.9544,
+       -0.0636,
+       0.2917
+      ],
+      "z": [
+       -0.2911,
+       0.0194,
+       0.9565
+      ]
+     },
+     "scale": [
+      1,
+      0.5245,
+      1
+     ]
+    }
+   }
+  }
  },
  "sound": {
   "minSpeed": 0.08,

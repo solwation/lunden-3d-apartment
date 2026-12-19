@@ -401,7 +401,11 @@ def build(bp, me, camera, contract):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=cam))
     cam_t = _local(g, "CamT", pp.BP.get_struct_type(u.Transform.static_struct()), g.pure("Actor:GetTransform", target=cam))
     cam_loc = _local(g, "CamLoc", pp.VEC, g.pure("Actor:K2_GetActorLocation", target=_get(g, "Cam")))
-    no_held = _local(g, "NoHeld", pp.BOOL, g.op("Less_IntInt", A=g.get("Held"), B=0))
+    # #3000: a billiard cue in the hand (BP_LundenBilliards sets CueHeld) is held like a carry item, at its own pose
+    # (cue_hand.py, the entry CueHandIndex after the carry items')
+    _local(g, "PoseItem", pp.INT, g.op("SelectInt", A=g.get("Held"), B=g.op(
+        "SelectInt", A=g.get("CueHandIndex"), B=-1, bPickA=g.get("CueHeld")), bPickA=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)))
+    no_held = _local(g, "NoHeld", pp.BOOL, g.op("Less_IntInt", A=_get(g, "PoseItem"), B=0))
 
     # Cache IndoorCat and HandWashComp lazily if assets exist
     cat_cls = u.load_class(None, pp.class_path(CAT_CLASS)) if pp.ASSETS.does_asset_exist(CAT_CLASS) else None
@@ -454,11 +458,11 @@ def build(bp, me, camera, contract):
         g = g.fork(pp.out(m_h, "then"), 850)
 
     # Priority 3: Held carry item (right arm at exported pose, respecting avatar look/sleeves/accessories/wetness)
-    not_held = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0))
+    not_held = g.branch(g.op("GreaterEqual_IntInt", A=_get(g, "PoseItem"), B=0))
     g.set("ReachT", 1.0)
     g.set("ActiveHandMode", 3)
     g.run(me + ":HideSide", Mirrored=True)
-    base3 = _local(g, "Base3", pp.INT, g.op("Multiply_IntInt", A=g.get("Held"), B=3))
+    base3 = _local(g, "Base3", pp.INT, g.op("Multiply_IntInt", A=_get(g, "PoseItem"), B=3))
     rh = g.item(g.get("HandParts"), 0)
     rc = g.item(g.get("HandParts"), 1)
     ra = g.item(g.get("HandParts"), 2)
@@ -479,7 +483,7 @@ def build(bp, me, camera, contract):
           NewTransform=g.item(g.get("HandPartTransforms"), g.op("Add_IntInt", A=_get(g, "Base3"), B=2)), bSweep=False, bTeleport=True)
     g.run("SceneComponent:SetVisibility", target=ra, bNewVisibility=True, bPropagateToChildren=False)
 
-    g.run(me + ":ShowSideAccessories", Mirrored=False, RingPoseIdx=g.item(g.get("ItemRingPose"), g.get("Held")), Visible=True)
+    g.run(me + ":ShowSideAccessories", Mirrored=False, RingPoseIdx=g.item(g.get("ItemRingPose"), _get(g, "PoseItem")), Visible=True)
     g.ret()
 
     # Priority 4: Petting the indoor cat (src/cat.js petHand + src/hand.js 'pet')

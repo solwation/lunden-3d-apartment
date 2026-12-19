@@ -53,6 +53,8 @@ import hall_hand  # noqa: E402  #2899
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
 import frozen_hand  # noqa: E402  #2933
+import cue_hand  # noqa: E402  #3000
+import say_hud  # noqa: E402  #3000
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -84,7 +86,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS)
+             + hall_hand.FUNCTIONS + cue_hand.FUNCTIONS)
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -115,7 +117,8 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, cont
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
-    hand_arm.defaults(d, items, meshes, rotator, materials, contract)
+    hand_arm.defaults(d, cue_hand.with_cue(items), meshes, rotator, materials, contract)  # #3000: + the cue's arm
+    cue_hand.defaults(d, items)
     hand_stores.defaults(d, c, rotator)
     hand_place.defaults(d, c, ghost)
 
@@ -169,8 +172,10 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False,
           materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES,
+                      "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
+    say_hud.build(bp)  # #3000: Say(Text), the badge line (TryTake's refusal while the cue is held)
 
     def camera(g):
         return g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
@@ -847,7 +852,8 @@ def main(argv):
         raise RuntimeError("measurements.json interaction.carry.outdoor is missing: re-export with this commit (#2623)")
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
                Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
-               Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__))
+               Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__),
+               Path(say_hud.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     handwash = pp.ASSETS.does_asset_exist(handwash_hand.COMPONENT)
@@ -901,7 +907,7 @@ def main(argv):
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
-                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars]
+                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars, cue_hand.pose_item()]
                                                       + ([hall] if hall else []), sort_keys=True).encode()).hexdigest()
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET, binoculars_hand.HUD))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
@@ -910,7 +916,7 @@ def main(argv):
     if check:
         if stored != spec:
             raise RuntimeError(f"{PATH} is not built from these inputs (stored {stored[:16]}, want {spec[:16]})")
-        hand_arm.loaded(hand_arm.curls_of(carry["items"]))
+        hand_arm.loaded(hand_arm.curls_of(cue_hand.with_cue(carry["items"])))
         hand_place.loaded()
     elif stored == spec and "--force" not in argv:
         u.log(f"LUNDEN_HAND {PATH}: unchanged, nothing saved")
@@ -921,7 +927,7 @@ def main(argv):
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         binoculars_hand.build_assets(binoculars or {})  # #2897: the scope's overlay (before the hand's typed reference)
-        meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
+        meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(cue_hand.with_cue(carry["items"])))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf,
               materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen)

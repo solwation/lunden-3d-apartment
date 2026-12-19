@@ -37,14 +37,16 @@ the same table-local views as `tools/unreal-engine/tests/test_billiards.py`.
 
 ## Differences in the pictures
 
-- **The numeral discs' direction.** In the Unreal rack pictures the discs face the side of the table instead of its
+- **The numeral discs' direction.** In the first Unreal rack pictures the discs face the side of the table instead of its
   ends. That was the balls' rest rotation: Unreal kept them in world axes, not in the table's frame. `NewRack` now turns
-  them to the table's frame (local X along its length). That fix is built but came after run 3, so no PIE run or
-  picture shows it yet.
+  them to the table's frame (local X along its length); #3213's green run shows them facing the ends
+  ([../3213/](../3213/)).
 - **Light and colours.** The Unreal clubhouse is lighter, with a brighter felt and orange rails. #3095 collects this
   (from #2989).
-- **The arm.** The web's arm holds the cue; Unreal shows the cue without an arm. The web cue is also thinner and tapered.
-  This remains in #3000.
+- **The arm.** The web's arm holds the cue; the first Unreal pictures showed the cue without an arm, as a cylinder. The
+  second delivery adds the arm at the web's pose and the web's tapered cue with its light tip (`unreal-held-cue-arm.jpg`,
+  `unreal-held-cue-arm-crop.jpg`; while charging the hand stays closed below the view, as the web's,
+  `unreal-charging-arm.jpg`). The skin and sleeve are the visitor's own look in both versions.
 - **The meter.** It is one amber fill instead of the web's gradient, and plain words instead of key caps (documented
   deviations).
 - The editor's on-screen messages (video memory, competing directional lights, #2754 in #3095) come from the test

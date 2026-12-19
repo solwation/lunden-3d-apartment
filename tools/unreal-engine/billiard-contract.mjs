@@ -10,11 +10,13 @@ import { BilliardRules, MODE_NAMES } from '../../src/billiardrules.js';
 import { billiardScore } from '../../src/billiardscore.js';
 import { STEP, freshTable, simulateStroke, cleanDirection, restoreTable } from '../../src/billiardsync.js';
 import { webToUnreal } from './coordinates.mjs';
+import * as THREE from 'three';
+import { handPose } from './export-hand.js';
 
 const C = R.billiards, D = C.board, CL = R.clubhouse;
 const hash = (input) => createHash('sha256').update(input).digest('hex');
 export const SOURCES = ['src/config.js', 'src/billiardphysics.js', 'src/billiardrules.js', 'src/billiardscore.js', 'src/billiardsync.js',
-  'src/billiards.js', 'src/playroomcues.js', 'src/playroomsound.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/billiard-contract.mjs'];
+  'src/billiards.js', 'src/playroomcues.js', 'src/playroomsound.js', 'src/hand.js', 'tools/unreal-engine/export-hand.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/billiard-contract.mjs'];
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
 const cm = (v) => Math.round(v * 1e4) / 100;
 
@@ -70,8 +72,17 @@ function heldCue() {
   const [x, y, z] = m[1].split(',').map(Number), a = -Math.PI / 2 + Number(m[2]), b = Number(m[3]), c = Number(m[4]);
   const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
   const tip = [-cb * sc, ca * cc - sa * sb * sc, sa * cc + ca * sb * sc]; // column y of Rx(a) Ry(b) Rz(c)
+  // the model (buildCueGeometry): a tapered 8-sided shaft and a light tip, the tip a share of the length
+  const g = /tipLen = cueLength \* ([\d.]+);[\s\S]*?CylinderGeometry\(([\d.]+), ([\d.]+), tipLen, (\d+)\)[\s\S]*?0x([0-9a-f]{6})\);[\s\S]*?CylinderGeometry\(([\d.]+), ([\d.]+), cueLength - tipLen, (\d+)\)[\s\S]*?0x([0-9a-f]{6})\);/.exec(source);
+  if (!g) throw new Error('src/playroomcues.js buildCueGeometry changed');
+  const mesh = { tipShare: Number(g[1]), tipRadiusCm: cm(Number(g[2])), shaftTipRadiusCm: cm(Number(g[6])), buttRadiusCm: cm(Number(g[7])),
+    sides: Number(g[8]), tipColour: parseInt(g[5], 16), shaftColour: parseInt(g[9], 16) };
+  // the arm round it: src/hand.js Hand.update for a held thing without `grip` (round the right edge of its box, low), as
+  // export-hand.js handPose gives every carry item (#2619); the box is the shaft's
+  const model = new THREE.Mesh(new THREE.CylinderGeometry(Number(g[6]), Number(g[7]), C.cueLength, mesh.sides).translate(0, C.cueLength / 2, 0));
+  const hand = handPose({ model }, new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(a, b, c)));
   return { butt: [r6(-z * 100), r6(x * 100), r6(y * 100)], tip: [r6(-tip[2]), r6(tip[0]), r6(tip[1])], length: C.cueLength,
-    hiddenWhileAimed: /if \(this\.held && this\.billiards\?\.cue\?\.visible\)/.test(source) };
+    hiddenWhileAimed: /if \(this\.held && this\.billiards\?\.cue\?\.visible\)/.test(source), mesh, hand };
 }
 
 // #3000: what the web's onSound reports for three physics fixtures, [kind, step, speed] at the fixed step

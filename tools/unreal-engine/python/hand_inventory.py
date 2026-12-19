@@ -4,6 +4,7 @@ from pathlib import Path
 
 import unreal as u
 
+import cue_hand
 import pad_input
 import player_parts as pp
 
@@ -167,15 +168,22 @@ def build(bp, me, camera):
     g.ret(Targeted=True)
     for pin in miss, orphan, not_carry:
         g.fork(pin, 1000).ret(Targeted=False)
-    for pin in pocket_block, full:
-        g.fork(pin, 1800).ret(Targeted=True)
+    g.fork(full, 1800).ret(Targeted=True)
+    # #3000: the web's blocked holdable while the cue is held ("Lägg ifrån dig det du håller först", on the badge line)
+    b = g.fork(pocket_block, 2000)
+    cue = b.branch(b.get("CueHeld"))
+    b.run(me + ":Say", Text=cue_hand.REFUSAL)
+    b.ret(Targeted=True)
+    b.fork(cue, 2200).ret(Targeted=True)
 
 
 def can_stow(g):
     empty = g.op("Less_IntInt", A=g.get("Held"), B=0)
     # Index 0 is only used for the non-short-circuit array read when the hand is empty.
     item = g.op("Max", A=g.get("Held"), B=0)
-    return g.op("BooleanOR", A=empty, B=g.item(g.get("Pocketable"), item))
+    # #3000: a billiard cue in the hand (CueHeld, cue_hand.py) is not pocketable: nothing else is taken or selected
+    return g.op("BooleanAND", A=g.op("BooleanOR", A=empty, B=g.item(g.get("Pocketable"), item)),
+                B=g.op("Not_PreBool", A=g.get("CueHeld")))
 
 
 def restore(bp, me, camera):

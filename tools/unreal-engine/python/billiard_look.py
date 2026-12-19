@@ -142,3 +142,76 @@ def dress(mesh, ball_id, colour):
         mesh.set_default_custom_primitive_data_float(DATA_COLOUR + i, v)
     mesh.set_default_custom_primitive_data_float(DATA_NUMBER, float(ball_id))
     mesh.set_default_custom_primitive_data_float(DATA_STRIPE, 1.0 if ball_id >= 9 else 0.0)
+
+
+CUE = FOLDER + "/SM_LundenBilliardCue"
+
+
+def cue_mesh(spec, length_m, shaft_material, tip_material):
+    """#3000: the web's cue (playroomcues.js buildCueGeometry): an 8-sided shaft tapering from the butt to the tip and a
+    light tip of tipShare × the length, centred on its origin along +Z (the butt at -Z, the tip at +Z), in cm. Two
+    material slots: 0 the shaft, 1 the tip. Smooth sides and flat ends, as three's CylinderGeometry."""
+    import math
+    length = length_m * 100
+    half, join = length / 2, length / 2 - spec["tipShare"] * length
+    n = int(spec["sides"])
+    rings = ((-half, spec["buttRadiusCm"], join, spec["shaftTipRadiusCm"], 0), (join, spec["tipRadiusCm"], half, spec["tipRadiusCm"], 1))
+    stamp = hashlib.sha256(repr((spec, length_m, shaft_material.get_path_name(), tip_material.get_path_name(), 2)).encode()).hexdigest()
+    if ASSETS.does_asset_exist(CUE):
+        old = ASSETS.load_asset(CUE)
+        if ASSETS.get_metadata_tag(old, FLAG) == stamp:
+            return old
+        ASSETS.delete_asset(CUE)
+    sm = ASSETS.duplicate_asset("/Engine/BasicShapes/Plane", CUE)
+    if not sm:
+        raise RuntimeError("Could not create " + CUE)
+    sm.set_editor_property("static_materials", [u.StaticMaterial(material_interface=m, material_slot_name=u.Name(k))
+                                                for k, m in (("shaft", shaft_material), ("tip", tip_material))])
+    desc = u.StaticMesh.create_static_mesh_description(sm)
+    groups = []
+    for k in ("shaft", "tip"):
+        group = desc.create_polygon_group()
+        desc.set_polygon_group_material_slot_name(group, u.Name(k))
+        groups.append(group)
+
+    def corner(p, normal):
+        vertex = desc.create_vertex()
+        desc.set_vertex_position(vertex, p)
+        c = desc.create_vertex_instance(vertex)
+        if hasattr(desc, "set_vertex_instance_normal"):
+            desc.set_vertex_instance_normal(c, normal)
+        desc.set_vertex_instance_uv(c, u.Vector2D(0, 0))
+        return c, p
+
+    def triangle(group, a, b, c, outward):
+        # Unreal's front face: (c - a) × (b - a) along the outward normal (the order build_bedcare.py's export gives)
+        (ia, pa), (ib, pb), (ic, pc) = a, b, c
+        if (pc - pa).cross(pb - pa).dot(outward) < 0:
+            ib, ic = ic, ib
+        desc.create_triangle(group, [ia, ib, ic])
+
+    for z0, r0, z1, r1, slot in rings:
+        group = groups[slot]
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            mid = (a0 + a1) / 2
+            outward = u.Vector(math.cos(mid), math.sin(mid), 0)
+            ring = [corner(u.Vector(r * math.cos(a), r * math.sin(a), z), u.Vector(math.cos(a), math.sin(a), 0))
+                    for a in (a0, a1) for z, r in ((z0, r0), (z1, r1))]  # (a0 low, a0 high, a1 low, a1 high)
+            triangle(group, ring[0], ring[2], ring[1], outward)
+            triangle(group, ring[1], ring[2], ring[3], outward)
+        for z, r, way in ((z0, r0, -1), (z1, r1, 1)):  # the ends (the shaft's top is under the tip)
+            if slot == 0 and way > 0:
+                continue
+            normal = u.Vector(0, 0, way)
+            centre = corner(u.Vector(0, 0, z), normal)
+            for i in range(n):
+                a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+                triangle(group, centre, corner(u.Vector(r * math.cos(a0), r * math.sin(a0), z), normal),
+                         corner(u.Vector(r * math.cos(a1), r * math.sin(a1), z), normal), normal)
+    sm.build_from_static_mesh_descriptions([desc], False, False)
+    sm.set_material(0, shaft_material)
+    sm.set_material(1, tip_material)
+    ASSETS.set_metadata_tag(sm, FLAG, stamp)
+    _save(sm)
+    return sm

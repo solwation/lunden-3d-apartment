@@ -140,7 +140,10 @@ tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_L
                                    numerals, the cue in the hand, sounds and the power meter")
 tools/unreal-engine/python/billiard_look.py (#3000) M_LundenBilliardBall: the web's numerals and stripes from the sphere-local normal,
                                    the numeral atlas T_LundenBilliardNumbers (clubhouse-textures/BilliardNumbers.png, baked by
-                                   export-clubhouse-textures.mjs from the web's own canvas); colour, number and stripe as custom data
+                                   export-clubhouse-textures.mjs from the web's own canvas); colour, number and stripe as custom data;
+                                   SM_LundenBilliardCue, the web's tapered cue with its light tip
+tools/unreal-engine/python/cue_hand.py (#3000) in build_hand.py: BPC_LundenHand.CueHeld (set by BP_LundenBilliards), the arm round the
+                                   cue (CueHandIndex, the contract's held.hand) and the refusal of anything else while it is held
 tools/unreal-engine/python/billiard_audio.py (#3000) src/audio.js sfx.billiard baked into SW_LundenBilliard{Cue,Ball,Rail,Pocket}
 tools/unreal-engine/python/billiard_shared.py (#2682) the shared table in BP_LundenBilliards: ReadRoom reads the launcher's `pool` /
                                    `poolno` rows (unreal/Launcher/SharedRoom.cs, the room's T/S/no messages), adopts a table, plays
@@ -242,9 +245,9 @@ tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune agains
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679.
                                    #3000: the fixtures' sounds, the numeral material and the roll, the blocked prompt, the held
-                                   cue, the meter, a pause cancelling a charge, the break's sounds and the refusal's badge.
-                                   #3213: walks with tests/pie_walk.py (shared with test_clubhouse*.py), which brakes before
-                                   low-fps waypoints
+                                   cue, the meter, a pause cancelling a charge, the break's sounds and the refusal's badge; the
+                                   tapered cue mesh, the arm holding it and no inventory place while it is held. #3213: walks with
+                                   tests/pie_walk.py (shared with test_clubhouse*.py), which brakes before low-fps waypoints
 tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's
                                    search rules and suggestions as `interaction.cinema`
 tools/unreal-engine/export-cinema-textures.mjs bakes the web's own BIO canvases into tools/unreal-engine/cinema-textures/ (screen at
@@ -5366,9 +5369,15 @@ The rest of the web's table (`src/billiards.js`, `src/playroomcues.js`, `src/pla
 - **The cue in the hand.** Taking a cue from the rack shows `Billiard held cue`, attached to the camera manager at the
   web's heldPose (butt 42 cm ahead, 22 cm right and 32 cm down, the tip pointing ahead and a little up). It hides while the
   table's own cue shows (`BilliardCue.tick`). The rack gives a cue only to an empty hand ("Lägg ifrån dig det du håller
-  först"). *Deviations:* the hand component does not hold the cue: taking something else puts the cue back in the rack,
-  where the web's hand cannot take anything else. The figure's arm does not hold it, and the cue is a plain cylinder
-  instead of the web's tapered shaft with a light tip.
+  först"). Both cues are `SM_LundenBilliardCue` (`billiard_look.py cue_mesh`): the web's 8-sided shaft tapering from
+  0.9 cm at the butt to 0.4 cm, with a light tip of 4 % of the length (`buildCueGeometry`, parsed into the contract's
+  `held.mesh`). The hand holds it (`cue_hand.py`): the billiards set `BPC_LundenHand.CueHeld` while a cue is taken, the
+  arm closes round it at the contract's `held.hand` (`export-hand.js` handPose for the cue at its heldPose, the same
+  pose every carry item gets: round the right edge of its box, low, curl `HAND.boxCurl`), one more entry after the carry
+  items' (`CueHandIndex`), and the hand refuses everything else as the web's hand does with a cue that is not pocketable:
+  no take and no inventory place, and E on a carry item says "Lägg ifrån dig det du håller först" on the badge line.
+  *Deviation:* the web shows that refusal as the aimed thing's prompt; Unreal's takes are simple actions (#3154), so it
+  comes as the badge when E is pressed.
 - **The table's prompts.** Without a cue the table's door is blocked (`Blockers` is the hidden `billiard-cue-state`
   door, open while `HasCue` is false), so the HUD shows "Hämta en kö i stället först" (`build_ui.py` UpdateUsePrompt) and E
   does nothing, as the web's blocked target. Otherwise the table is a simple action (#3154: only the dot). A refused stroke

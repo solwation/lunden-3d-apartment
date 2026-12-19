@@ -8,7 +8,8 @@ for a fresh rack. Pictures under Saved/Billiards2679 when rendering.
 #3000: the physics' sound calls against the web's onSound for three fixtures; the balls' numeral material and their roll
 (the top turns towards the motion); the table blocked with its prompt before a cue is taken; the held cue in the view
 (hidden while the table's cue shows); the power meter while charging (and a pause cancelling the charge); the impact
-sounds of the break; the badge for the finished table's refusal.
+sounds of the break; the badge for the finished table's refusal; the tapered cue mesh, the arm holding the taken cue at the
+contract's pose and no inventory place selected while it is held.
 """
 
 import json
@@ -325,6 +326,25 @@ def billiards():
                                f"parent {held_cue.get_attach_parent_actor()}")
         local = camera.get_actor_transform().inverse_transform_location(held_cue.get_actor_location())
         result["heldCue"] = {"centreInViewCm": xyz(local)}
+        # #3000: the web's tapered cue, and the hand holds it: the arm at the contract's pose (export-hand.js handPose),
+        # nothing else taken or selected while it is held
+        mesh = held_cue.static_mesh_component.static_mesh
+        if not mesh or mesh.get_name() != "SM_LundenBilliardCue" or (held_cue.get_actor_scale3d() - u.Vector(1, 1, 1)).length() > 1e-4:
+            raise RuntimeError(f"The held cue must be the tapered cue mesh at scale 1: {mesh} {held_cue.get_actor_scale3d()}")
+        hand = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"))
+        index = hand.get_editor_property("CueHandIndex")
+        parts = list(hand.get_editor_property("HandParts"))
+        meshes = hand.get_editor_property("HandPartMeshes")
+        want = CONTRACT["held"]["hand"]["parts"]
+        off = [round((p.get_editor_property("relative_location") - u.Vector(*want[k]["location"])).length(), 3) for p, k in zip(parts, ("hand", "cuff", "arm"))]
+        result["heldCue"]["hand"] = {"cueHeld": hand.get_editor_property("CueHeld"), "index": index,
+                                     "visible": [p.is_visible() for p in parts], "offCm": off,
+                                     "meshes": [p.static_mesh.get_name() if p.static_mesh else None for p in parts]}
+        if (not hand.get_editor_property("CueHeld") or index < 0 or len(parts) != 3 or not all(p.is_visible() for p in parts[:1] + parts[2:])
+                or parts[0].static_mesh != meshes[3 * index] or max(off) > 0.5):
+            raise RuntimeError(f"The arm must hold the taken cue at the web's pose: {result['heldCue']['hand']}")
+        if hand.call_method("SelectSlot", (1,)) or hand.get_editor_property("ActiveSlot") == 1:
+            raise RuntimeError("With the cue in the hand no inventory place may be selected (TryTake shares this can_stow)")
         yield from photo("held-cue")
 
         # #3000: the rack's numerals and stripes, close (the same view as the web picture: BALLS_VIEW, table-local metres)

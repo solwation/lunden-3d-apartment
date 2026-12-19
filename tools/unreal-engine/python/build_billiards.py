@@ -188,15 +188,14 @@ def hud_graphs(bp, base, contract, door):
         "MakeRotator", Roll=turn.roll, Pitch=turn.pitch, Yaw=turn.yaw), bSweep=False, bTeleport=True)
     g.set("CueAttached", True)
 
-    # one thing in the hand: taking something else puts the cue back (deviation: the web's hand cannot take it at all)
-    g, _ = pp.function(bp, "HudPutBack")
-    g.branch(g.get("HasCue"))
+    # the hand holds the cue (cue_hand.py): its arm round it, and nothing else taken while it is held, as the web's
+    # BilliardCue (a Holdable that is not pocketable)
+    g, _ = pp.function(bp, "HudHand")
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
     g.branch(g.pure(K + "IsValid", Object=found))
     hand = pp.cast_component(g, found, HAND)
-    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0))
-    g.run(base + "ToggleCue")
+    g.set("CueHeld", g.get("HasCue"), owner=pp.class_path(HAND), target=hand)
 
     # the table's E is blocked without a cue: its door is open and its blocker (CueState) is open while HasCue is false, so
     # the HUD shows BlockedText (build_ui.py UpdateUsePrompt) and Apply refuses the press, as the web's blocked target
@@ -211,7 +210,7 @@ def hud_graphs(bp, base, contract, door):
     g.run(base + "HudBadge", Delta=p["Delta"])
     g.run(base + "HudMeter")
     g.run(base + "HudAttach")
-    g.run(base + "HudPutBack")
+    g.run(base + "HudHand")
     g.run(base + "HudPrompt")
 
 
@@ -360,7 +359,7 @@ def cue_graph(bp, base, c, table):
     start = g.pure(base + "TableToWorld", result="World", Spot=tip, Height=table["heightCm"] + c["ballR"] * 100)
     centre = physics.add(g, start, physics.mul(g, axis, c["cueLength"] * 50))
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cue"), NewLocation=centre,
-          NewRotation=g.op("MakeRotFromZ", Z=axis), bSweep=False, bTeleport=True)
+          NewRotation=g.op("MakeRotFromZ", Z=physics.mul(g, axis, -1)), bSweep=False, bTeleport=True)  # (#3000: +Z to the tip)
 
 
 def board_graph(bp, base, texts):
@@ -711,20 +710,19 @@ def install(world, actors, contract, cls, door, sounds):
     cue.set_actor_label("Billiard cue")
     cue.tags = [u.Name(TAG), u.Name("billiards:cue")]
     cue.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
-    cue.static_mesh_component.set_static_mesh(cylinder)
-    cue.static_mesh_component.set_material(0, material(0x976333))
+    # #3000: the web's tapered cue with its light tip (playroomcues.js buildCueGeometry), +Z towards the tip
+    shape = contract["held"]["mesh"]
+    cue_mesh = billiard_look.cue_mesh(shape, c["cueLength"], material(shape["shaftColour"]), material(shape["tipColour"]))
+    cue.static_mesh_component.set_static_mesh(cue_mesh)
     cue.static_mesh_component.set_collision_profile_name("NoCollision")
-    cue.set_actor_scale3d(u.Vector(.016, .016, c["cueLength"]))
     # #3000: the cue in the hand (BP_LundenBilliards attaches it to the view at play; hidden until a cue is taken)
     held = actors.spawn_actor_from_class(u.StaticMeshActor, centre + u.Vector(0, 0, height))
     held.set_actor_label("Billiard held cue")
     held.tags = [u.Name(TAG), u.Name("billiards:heldCue")]
     held.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
-    held.static_mesh_component.set_static_mesh(cylinder)
-    held.static_mesh_component.set_material(0, material(0x976333))
+    held.static_mesh_component.set_static_mesh(cue_mesh)
     held.static_mesh_component.set_collision_profile_name("NoCollision")
     held.static_mesh_component.set_editor_property("cast_shadow", False)
-    held.set_actor_scale3d(u.Vector(.016, .016, contract["held"]["length"]))
     held.set_actor_hidden_in_game(True)
     # the board (facing east into BILJARD) and its two buttons
     face = u.Vector(*board["face"])
