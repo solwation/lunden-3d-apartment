@@ -41,6 +41,20 @@ export const KICKS = [
 ];
 const RATE = [0.6, 1.4]; // (avatar.js update: swimPhase's clamp of speed / SWIM.speed)
 
+// #3228: the retargeter measures each source bone against IK_LundenWeb's rest (models/avatar-rigged.glb), which faces the
+// other way: half a turn round the vertical. A bone exported as the web has it therefore reached the Mannequin with that half
+// turn on top: the pelvis and spine turned round, so the figure lay on its back with its shoulders swapped while the arms kept
+// their global directions (the hands crossed). Every bone is exported as its web rotation followed by the same half turn in
+// its own frame (global R -> R H): the figure stands where it did, and the retargeter's rotation against its rest is the web's.
+// In local terms the hips get q H, every other bone H^-1 q H, and positions H^-1 p.
+const HALF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+const HALF_BACK = HALF.clone().invert();
+function facing(fig, name) {
+  const bone = fig.bones[name];
+  if (name === 'hips') return [bone.quaternion.clone().multiply(HALF), bone.position.clone()];
+  return [HALF_BACK.clone().multiply(bone.quaternion).multiply(HALF), bone.position.clone().applyQuaternion(HALF_BACK)];
+}
+
 /** One clip: the web figure settled at the clip's state, then one period sampled into tracks on the export skeleton. */
 export function swimClip(spec, bones) {
   const fig = new Avatar({});
@@ -51,7 +65,7 @@ export function swimClip(spec, bones) {
   for (let f = 0; f <= frames; f++) {
     if (f) fig.update(spec.seconds / frames, { swim: true, speed, dive: spec.dive });
     times.push(f * spec.seconds / frames);
-    bones.forEach((b, i) => { const src = fig.bones[b.name]; quats[i].push(...src.quaternion.toArray()); pos[i].push(...src.position.toArray()); });
+    bones.forEach((b, i) => { const [q, p] = facing(fig, b.name); quats[i].push(...q.toArray()); pos[i].push(...p.toArray()); });
     lines.push(fig.swimLine);
   }
   const tracks = bones.flatMap((b, i) => {

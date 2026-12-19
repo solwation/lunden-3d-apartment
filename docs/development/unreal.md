@@ -9215,7 +9215,11 @@ The launcher carries feet and crouch as on land (no launcher change).
   under water) for one whole period of their motions each (5 s and 100/11 s). It bakes them through the lying pose's
   Web-to-Mannequin retarget into `AS_LundenSwimTread`, `AS_LundenSwimStroke`, `AS_LundenDiveTread` and
   `AS_LundenDiveStroke` (`build_avatar_rig.py --swim-only`). `ABP_LundenAvatar` blends treading ↔ stroking by `StrokeAmt`,
-  surface ↔ under by `DiveAmt`, and all of it over the land pose by `SwimAmt`. `swim-pose.json` keeps the clips' water lines
+  surface ↔ under by `DiveAmt`, and all of it over the land pose by `SwimAmt`. *#3228:* the retargeter measures each bone
+  against `IK_LundenWeb`'s rest, which faces the other way, so `swim-pose.mjs` exports every bone as its web rotation
+  followed by half a turn round the vertical in its own frame (the hips `q H`, the others `H⁻¹ q H`, positions `H⁻¹ p`).
+  Before that, the Mannequin's pelvis and spine came out turned round: the swimmer lay on its back with its shoulders
+  swapped while the arms kept their global directions, so the hands crossed. `swim-pose.json` keeps the clips' water lines
   and the eases, and `--check` fails when `src/avatar.js`, `src/ghosts.js` or `src/config.js` change.
 - **Test:** `tests/SharedSwimTests.cs` (live, `cloudflare/dev.mjs`) puts a web player (`tests/swim-web-client.mjs`: the
   web's swimming rules and its probe on the other player) through the bank, swim, dive, surface and ashore. The game's row
@@ -9233,9 +9237,7 @@ The launcher carries feet and crouch as on land (no launcher change).
     0.7 s, the web's own `swimStroke` + `kickHand` + legs). `ABP_LundenAvatar` evaluates them at `KickT` (mixed by `DiveAmt`)
     and lays them over the crawl by `KickAmt` = `kickMix(KickT / time)`. Each clip already holds the web's own mix of the
     stroke over the crawl, so at its edges the result is kickMix² of the stroke (*deviation*, visible only in its first and
-    last tenths of a second). *Not yet right (#3228):* the Web-to-Mannequin retarget does not carry the arms' sideways
-    sweep, so the hands come together in front of the chest (11 cm apart 0.25 s in, the web's 1 m); the crawl is also
-    narrower (34 cm against 50 cm).
+    last tenths of a second).
   - *Tempo:* the crawl clips (`AS_LundenSwimStroke`, `AS_LundenDiveStroke`) run on `StrokeTime`, advanced at
     clamp(`SwimSpeed` / `SWIM.speed`, 0.6, 1.4) like the web's `swimPhase`. *Deviation:* the clips also hold the legs'
     flutter, which the web runs on its own clock; here it speeds up and slows down with the arms.
@@ -9247,7 +9249,7 @@ The launcher carries feet and crouch as on land (no launcher change).
     players; no launcher change.
   - *Test:* `tests/test_peer_swim_stroke.py` (PIE, `-WithRhi`): the crawl's clock at 1, at the clamp's 0.6 and at 110/90,
     with no stroke seen; one row with a stroke starts one (`KickAmt` over 0.9, the avatar's within 0.15), a second jump
-    inside the pause does not restart it (the hands' spread is recorded, #3228); diving shows the mask on the head bone, a stroke under the water too, and it
+    inside the pause does not restart it and the hands sweep out to the sides (over 80 cm apart, #3228); diving shows the mask on the head bone, a stroke under the water too, and it
     goes at the surface; our own Space stroke jumps the pawn's speed through the water over the web's threshold, plain
     swimming does not. `tests/peer-swim-web.cjs` (`SHOTS=swim,stroke,dive`) takes the web's pictures. Results:
     [#3036 verification](../verification/3036/README.md).

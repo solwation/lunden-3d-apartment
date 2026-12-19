@@ -6,7 +6,7 @@ The other player comes through the production receiver (BPC_LundenNetworkPeers.A
   * the crawl's clock (StrokeTime) runs at clamp(speed through the water / SWIM.speed, rate): 1 at SWIM.speed, the clamp's
     0.6 slowly, 110 / 90 faster; no stroke is seen in ordinary swimming;
   * one row whose step jumps the speed through the water (a web stroke) starts one stroke: KickT from 0, KickAmt to 1
-    (kickMix), BP_LundenAvatar gets them; a second jump within kick.again does not restart it;
+    (kickMix), BP_LundenAvatar gets them; a second jump within kick.again does not restart it; the hands sweep out to the sides as the web's (#3228);
   * crouched in the water the diving mask is shown on the look's head bone, and hidden again at the surface; a stroke
     under the water as well;
   * our own stroke (Space while swimming, #3035) as the web sees it: our pawn's motion over the room's row interval jumps
@@ -244,10 +244,9 @@ def run():
         yield
         yield
         again = peer("KickT")
+        # (#3228: the hands sweep out to the sides, the web's ~1 m apart 0.25 s in against the crawl's 50 cm)
         check("stroke_starts", mid["KickAmt"] > .9 and abs(mid["rigKickAmt"] - mid["KickAmt"]) < .15 and mid["KickT"] < .4
-              and again > mid["KickT"], again=again, **mid)
-        # (recorded, not checked: the web's hands sweep out to ~1 m apart 0.25 s in, here they come together, #3228)
-        result["samples"]["handSpreadCm"] = {"crawl": mid["crawlSpread"], "stroke": mid["spread"]}
+              and mid["spread"] > 80 and mid["crawlSpread"] < 65 and again > mid["KickT"], again=again, **mid)
         yield from run_for(1.0)
         check("stroke_ends", peer("KickAmt") == 0 and peer("KickT") > K["time"], KickT=peer("KickT"), KickAmt=peer("KickAmt"))
 

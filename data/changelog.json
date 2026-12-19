@@ -1,4 +1,5 @@
 [
+  {"id": 2110, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet simmar andra spelare på magen i Höje å, och vid ett simtag sveper armarna ut åt sidorna som de ska.", "issues": [3228]},
   {"id": 2109, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet bär andra spelare dykmask när de dyker i Höje å, deras simtag syns och deras armar simmar i takt med farten.", "issues": [3036]},
   {"id": 2108, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet tar du simtag med mellanslag, hör bubblor, hjärtslag och dämpade ljud under vattnet i Höje å, flämtar efter luft vid ytan och drunknar när luften tar slut.", "issues": [3035]},
   {"id": 2107, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet snurrar cyklarnas hjul och pedaler när du cyklar, cykeln hoppar över krön, och du får veta när det inte finns någon säker plats att kliva av.", "issues": [3033]},
