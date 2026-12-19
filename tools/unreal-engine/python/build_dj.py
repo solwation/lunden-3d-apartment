@@ -8,8 +8,8 @@ panel's frame, the gain law, the speakers' panners and room levels, the licensed
 (.ogg; CC BY 4.0, credits in music/CREDITS.md) and the clubhouse in Level_kvarteret_interaction (build_clubhouse.py: the
 booth's panel and the four djSpeaker boxes).
 
-Assets (Content/Lunden/Generated/Dj, ignored by Git): SW_<basename> for the tracks #2689's SYMFONISK channels do not import
-(the other twelve are its own Generated/Sonos/SW_<basename>, reused: build_sonos.py first), SM_LundenDj (their submix),
+Assets (Content/Lunden/Generated/Dj, ignored by Git): SW_<basename> for all 24 tracks (#3026: the twelve #2689's SYMFONISK
+channels also import get their own copy, so every DJ wave is in SM_LundenDj and none in the speakers' submix), SM_LundenDj,
 ATT_LundenDj (the web's PannerNode: inverse distance, refDistance 4 m, rolloff 0.8 as UE's inverse law) and
 BP_LundenDj, a child of the stock interaction listener, in the clubhouse's Interaction level with an E target and a
 Visibility pick over every control, the panel's labels (TextRender, flat on the panel like the web's label atlas), the
@@ -46,7 +46,7 @@ from build_drawings import ensure_asset, save  # noqa: E402
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw  # noqa: E402
 from build_network_peers import local_value, split, string_eq, STRINGS  # noqa: E402
 from build_stats import local, lget, lset  # noqa: E402
-from build_sonos import FOLDER as SONOS_FOLDER, MUSIC_CLASS, digest  # noqa: E402
+from build_sonos import MUSIC_CLASS, digest  # noqa: E402
 
 REPO = PROJECT.parents[1]
 CONTRACT_FILE = REPO / "tools/unreal-engine/dj-contract.json"
@@ -65,6 +65,8 @@ DRIFT = 1.0           # s off the room's position before a playing deck starts a
 USE_INTERVAL = .18    # one action per press when the controller repeats a dispatch (as the billiards)
 LIFT = .15            # cm: the labels over the panel, the button labels over their button (C.labelLift)
 FIELDS = 14
+VINYL_TOP, LABEL_TOP = 1.6, 2.0  # cm over the panel: the clubhouse export's djVinyl and djLabel tops (export-clubhouse.js)
+SPIN = 198.0          # deg/s: src/playroom.js updateTurntables, Math.PI * 1.1 rad/s (#1659: ~33 RPM)
 
 
 def objects(cls):
@@ -89,6 +91,8 @@ def variables():
         # the buttons' faces: their own colour, or lit (C.activeColor, emissive) while active (updateButtons)
         "PlayFaces": pp.array(objects(u.StaticMeshComponent)), "ShuffleFace": objects(u.StaticMeshComponent),
         "OffMaterials": pp.array(objects(u.MaterialInterface)), "LitMaterial": objects(u.MaterialInterface),
+        # #3026: each deck's turning record (the web's cue stripe, label dot and spindle on a pivot) and its angle (deg)
+        "Platters": pp.array(actor), "PlatterAngle": pp.array(pp.REAL),
     }
 
 
@@ -499,6 +503,23 @@ def input_graph(bp):
         h.run(ME + "Adjust", Index=index, Dir=step)
 
 
+def spin_graph(bp):
+    """#3026: Spin(DeltaSeconds): a playing deck's record turns (src/playroom.js updateTurntables: isDeckSpinning is the
+    deck's `on`); the web's +y turn is Unreal's -yaw (the export mirrors z into Y)."""
+    g, p = pp.function(bp, "Spin", [("DeltaSeconds", pp.REAL)])
+    for s in (0, 1):
+        h = side(g)
+        h.branch(h.item(h.get("On"), s))
+        platter = h.item(h.get("Platters"), s)
+        h.branch(h.pure(K + "IsValid", Object=platter))
+        angle = fmod(h, h.op("Add_DoubleDouble", A=h.item(h.get("PlatterAngle"), s),
+                             B=h.op("Multiply_DoubleDouble", A=p["DeltaSeconds"], B=SPIN)), 360.0)
+        aset(h, "PlatterAngle", s, angle)
+        h.run("Actor:K2_SetActorRotation", platter, NewRotation=h.op("MakeRotator", Roll=0.0, Pitch=0.0,
+                                                                     Yaw=h.op("Multiply_DoubleDouble", A=angle, B=-1.0)),
+              bTeleportPhysics=True)
+
+
 def use_event_graph(bp):
     """E on a control: the stock interactable's change event (as the billiards)."""
     BP.compile_blueprint(bp)
@@ -561,15 +582,17 @@ def make_controller(c):
     use_graphs(bp, c)
     room_graphs(bp, c)
     input_graph(bp)
+    spin_graph(bp)
     use_event_graph(bp)
     g = pp.events(bp)
     pp.event(g, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(A + "Array_Resize", TargetArray=g.get("Voices"), Size=8)
     g.run(ME + "Draw")
-    pp.event(g, bp, "Event Tick", "ReceiveTick", 600)
+    tick = pp.event(g, bp, "Event Tick", "ReceiveTick", 600)
     g.run(ME + "ReadRoom")
     g.run(ME + "Frame")
     g.run(ME + "Arrows")
+    g.run(ME + "Spin", DeltaSeconds=pp.out(tick, "DeltaSeconds"))
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1200)
     g.run(ME + "StopDeck", Side=0)
     g.run(ME + "StopDeck", Side=1)
@@ -588,7 +611,7 @@ def make_controller(c):
 # --- assets and the level -----------------------------------------------------------------------------------------------
 
 def waves(c):
-    """The Sonos channels' own SoundWaves where #2689 imports the track, the others here (the same .ogg, CC BY 4.0)."""
+    """Every track's SoundWave here (the .ogg, CC BY 4.0), in the Musik class and the booth's own submix SM_LundenDj."""
     submix = ensure_asset(SUBMIX, u.SoundSubmix, u.SoundSubmixFactory())
     save(submix)
     music = u.load_asset(MUSIC_CLASS)
@@ -597,13 +620,8 @@ def waves(c):
     found = []
     for t in c["tracks"]:
         name = "SW_" + t["basename"].replace("-", "_")
-        if t["sonos"]:
-            path = f"{SONOS_FOLDER}/{name}"
-            wave = u.load_asset(path) if ASSETS.does_asset_exist(path) else None
-            if not isinstance(wave, u.SoundWave):
-                raise RuntimeError(f"Run build_sonos.py first: {path} is the DJ's {t['title']} too")
-            found.append(wave)
-            continue
+        # #3026: the twelve tracks the Sonos channels also play get their own SoundWave here too: a wave has one submix,
+        # and Sonos's (SM_LundenSonos, recorded alone by test_sonos.py) must not carry the booth
         ogg, path = REPO / t["file"], f"{FOLDER}/{name}"
         wave = u.load_asset(path) if ASSETS.does_asset_exist(path) else None
         if not wave or ASSETS.get_metadata_tag(wave, "Lunden.Source") != digest(ogg):
@@ -700,6 +718,25 @@ def install(actors, c, cls, door, wave_list):
     block(actors, cube, at(0, c["crossZ"], 0.4), (c["crossSpan"], 1.8, 0.8), 0x080a0d, "crossfader slot")
     handles = [block(actors, cube, at(c["faderX"][s], c["faderZ"], 1.25), (5.5, 2.8, 2.5), 0xe6e7e9, f"gain {s} handle") for s in (0, 1)]
     cross = block(actors, cube, at(0, c["crossZ"], 1.25), (3.5, 6, 2.5), 0xe6e7e9, "crossfader handle")
+    # #3026: the tonearms (src/playroom.js: base and arm in the steel colour, static as on the web) and each deck's turning
+    # record: the web's white cue stripe, the label's white dot and the spindle on a pivot over the export's plain vinyl
+    cylinder = ASSETS.load_asset("/Engine/BasicShapes/Cylinder")
+    platters = []
+    for s in (0, 1):
+        x = c["deckX"][s]
+        block(actors, cube, at(x + 13.5, -12, 1.0), (3, 4, 2.0), 0x8b9099, f"tonearm {s} base")
+        block(actors, cube, at(x + 7.5, -8, 1.9), (11, 8, 0.4), 0x8b9099, f"tonearm {s} arm")
+        pivot = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*at(x, 0, VINYL_TOP)))
+        pivot.set_actor_label(f"DJ record {s}")
+        pivot.tags = [u.Name(TAG), u.Name("dj:record")]
+        pivot.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+        keep = u.AttachmentRule.KEEP_WORLD
+        parts = [block(actors, cube, at(x, 8, VINYL_TOP + .15), (1.4, 7, .3), 0xffffff, f"record {s} cue stripe"),
+                 block(actors, cylinder, at(x, -3.2, LABEL_TOP + .15), (1.8, 1.8, .3), 0xffffff, f"record {s} label dot"),
+                 block(actors, cylinder, at(x, 0, VINYL_TOP + .5), (2, 2, 1.0), 0xdcdcdc, f"record {s} spindle")]
+        for part in parts:
+            part.attach_to_actor(pivot, "", keep, keep, keep, False)
+        platters.append(pivot)
     # the labels (PlayroomDJ.update's atlas)
     titles, artists, plays, gains = [], [], [], []
     for s in (0, 1):
@@ -744,6 +781,7 @@ def install(actors, c, cls, door, wave_list):
         "PlayFaces": [buttons[k].static_mesh_component for k in ("play0", "play1")], "ShuffleFace": buttons["shuffle"].static_mesh_component,
         "OffMaterials": [buttons[k].static_mesh_component.get_material(0) for k in ("play0", "play1", "shuffle")],
         "LitMaterial": material(c["activeColor"], lit=False),
+        "Platters": platters, "PlatterAngle": [0.0, 0.0],
     })
 
 
@@ -753,6 +791,8 @@ def validate(actors, c, cls):
     picks = [a for a in live if any(str(t).startswith("dj:pick:") for t in a.tags)]
     if len(booths) != 1 or booths[0].get_class() != cls or len(picks) != len(c["controls"]):
         raise RuntimeError(f"Expected one DJ booth and {len(c['controls'])} picks, found {len(booths)} and {len(picks)}")
+    if len([p for p in booths[0].get_editor_property("Platters") if p and len(p.get_attached_actors()) == 3]) != 2:
+        raise RuntimeError("The DJ booth needs both decks' turning records (#3026)")
     if len(booths[0].get_editor_property("Waves")) != len(c["tracks"]) or len(booths[0].get_editor_property("SpeakerAt")) != 4:
         raise RuntimeError("The DJ booth differs from the contract")
     u.log(f"LUNDEN_DJ_OK tracks={len(c['tracks'])} controls={len(c['controls'])} speakers=4")

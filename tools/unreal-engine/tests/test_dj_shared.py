@@ -191,6 +191,21 @@ def dj_shared():
         result["localLevels"] = [v.get_editor_property("volume_multiplier") for v in voices()]
         check("deck A's level is the web's", abs(result["localLevels"][0] - expected_level(0, 1, 0, C["start"], prop("RoomLevel"))) < 1e-4,
               level=result["localLevels"][0], room=prop("RoomLevel"))
+        # #3026: deck A's record turns at the web's ~33 RPM (198 deg/s) while B's, not playing, stands still; every wave is
+        # the booth's own (its submix, not the Sonos speakers')
+        a0, b0, t0 = list(prop("PlatterAngle")), None, u.GameplayStatics.get_time_seconds(game)
+        b0 = prop("PlatterAngle")[1]
+        yield from frames(.5)
+        dt = u.GameplayStatics.get_time_seconds(game) - t0
+        turned = (prop("PlatterAngle")[0] - a0[0]) % 360
+        platters = prop("Platters")
+        result["spin"] = {"turnedDeg": round(turned, 1), "seconds": round(dt, 3), "yaw": round(platters[0].get_actor_rotation().yaw, 1),
+                          "angles": [round(v, 1) for v in prop("PlatterAngle")], "b0": b0}
+        check("deck A's record turns at the web's speed, B's stands", abs(turned - 198 * dt) < 12 and prop("PlatterAngle")[1] == b0
+              and abs(((-prop("PlatterAngle")[0] - platters[0].get_actor_rotation().yaw) + 180) % 360 - 180) < 12, **result["spin"])
+        # (the pivot's yaw is the angle's negative within one frame's turn: the two are read a tick apart)
+        submixes = {w.get_editor_property("sound_submix_object").get_name() for w in prop("Waves")}
+        check("every DJ track is in the booth's own submix", submixes == {"SM_LundenDj"}, submixes=sorted(submixes))
         # ←/→ on the aimed crossfader (Arrows → Adjust): PlayroomDJ.step. (Console-injected arrow keys do not reach
         # IsInputKeyDown in automation PIE, unlike letters, so the test calls Adjust with the aimed control as Arrows does.)
         yield from aim("cross")

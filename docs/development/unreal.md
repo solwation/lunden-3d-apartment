@@ -5583,22 +5583,31 @@ connection each 0.4 s). The game joins the same protocol:
   command and keeps one Shared row, `dj rev mode ix0 ix1 on0 on1 pos0 pos1 gain0 gain1 cross volume shuffle`
   (positions in ms now; mode 0 is the web music menu's single transport on deck A; after a welcome the room's fresh
   booth until a state comes, as the room sends nothing while its music is off).
-- **Game.** `build_dj.py` (after `build_sonos.py`, whose `Generated/Sonos` SoundWaves it reuses; the other twelve tracks
-  go into the ignored `Generated/Dj`) puts `BP_LundenDj` on the booth in the clubhouse's Interaction level with an E target
+- **Game.** `build_dj.py` (all 24 tracks as its own SoundWaves in the ignored `Generated/Dj`, in its submix `SM_LundenDj`;
+  #3026: the twelve the Sonos channels also play are copies, as a wave has one submix) puts `BP_LundenDj` on the booth in the clubhouse's Interaction level with an E target
   and Visibility pick per control, the panel's labels as flat TextRenders, the faders' handles and the buttons (active
   ones pressed). E on a control is the web's (the faders and crossfader to the view point's tenth); ←/→ steps an aimed
   control. Each deck plays in the four corner speakers (`ATT_LundenDj`, the web's inverse panner) from its position,
   looping as the web's `MusicFile`. In a room every action goes to the room and the room's state is applied when it
   comes: a deck that stays playing keeps playing, one more than a second off the room's position starts again at it
   (late join, reconnect). Out of a room the booth applies the action itself (`applyDJ`).
-- **Not ported.** DANSA (the avatars' floss dance), the spinning records, the booth's LEDs reacting to the music and the
-  web music menu's crossfade (`mx`), which shows on deck A without its fade.
+- **Records and tonearms (#3026).** Each deck's record turns at the web's ~33 RPM (`updateTurntables`, 198 degrees a
+  second, the web's +y turn as Unreal's -yaw) while that deck plays (`On`, the web's `isDeckSpinning` for the booth): a
+  pivot carries the web's white cue stripe, the label's white dot and the spindle over the clubhouse export's plain vinyl
+  and label (a plain disc's turn would not show). The tonearms (base and arm, steel) stand still, as on the web.
+- **Lights.** The web's booth has no light that follows the music's level: its music lights are the lit PLAY buttons
+  (ported in #2690) and the DANSA lamp (with DANSA, below). The podium's LED strips in the export are static on the web too.
+- **Not ported.** DANSA (the avatars' floss dance and its lamp), the web music menu's crossfade (`mx`), which shows on
+  deck A without its fade, and ←/→ driven by real key presses in PIE (console-injected arrow keys do not reach
+  `IsInputKeyDown` in automation PIE; the test calls `Adjust` as `Arrows` does); see #3026.
 - **Verification.** `Launcher.Tests/SharedDjTests.cs`: commands, rows, and a live run against a local Worker with a web
   player on the web's own `PlayroomMusic` (`tests/dj-web-client.mjs`): both decks, gain and crossfader from both sides,
   the time positions within 0.4 s, every game command one room state (no duplicate), a reconnect while the web pauses a
   deck and turns the master, the game's control after it, a late joiner and STOP. `tests/test_dj_shared.py`
   (`run-tests.ps1 -WithRhi -WithSound`) runs the booth in PIE through the bridge's `peers.csv`. Results:
   [docs/verification/2690/](../verification/2690/README.md).
+  #3026 adds to it: deck A's record turns at the web's speed while B's stands, and every DJ wave is in `SM_LundenDj`.
+  Results: [docs/verification/3026/](../verification/3026/README.md).
 
 ## The computers' game catalogue and Meteoriter (#2694)
 

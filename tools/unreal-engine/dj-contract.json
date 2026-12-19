@@ -1,7 +1,7 @@
 {
  "formatVersion": 1,
  "sources": {
-  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
   "src/djstate.js": "25e96cb13e41b577d0ba146e6f771e5279585b59e267abd835cfc9ea3ea29c96",
   "src/playroomdj.js": "6d2c65b9ca7f1544eae4c942b759cb5a1850a01872fc49d81a9f3c74617215af",
   "src/playroommusic.js": "5c3beb6120fb32740fa9ddc76b865b5fe78583bde5bb41b14d712e38eb7c80f9",
