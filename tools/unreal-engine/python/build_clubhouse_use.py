@@ -73,6 +73,9 @@ def graphs(bp, method):
         for actor, *materials in (("Panel", "PanelDim", "PanelNormal"), ("Ball", "BallOn", "BallOff")):
             mesh = chain.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", chain.get(actor))
             chain.run("PrimitiveComponent:SetMaterial", mesh, ElementIndex=0, Material=chain.get(materials[choice]))
+        # #2988: the disco spots (clubhouse_panels.py BP_LundenDiscoSpots) shine only while the disco light is on
+        chain.branch(chain.pure(K + "IsValid", Object=chain.get("Spots")))
+        chain.run("Actor:SetActorHiddenInGame", chain.get("Spots"), bNewHidden=choice == 1)
 
     g, _ = pp.function(bp, "Toggle")
     g.set("DiscoOn", g.op("Not_PreBool", A=g.get("DiscoOn")))
@@ -153,6 +156,7 @@ def make_receiver(spec):
     wanted = {"DiscoOn": pp.BOOL, "InitiallyOn": pp.BOOL, "Toggles": pp.INT, "NextUseAt": pp.REAL, "FirstSeat": pp.INT,
               "SwitchId": pp.STRING, "BallId": pp.STRING, "LampLumens": pp.REAL, "LampScaleOn": pp.REAL,
               "Lamp": objects(u.PointLight), "Panel": objects(u.StaticMeshActor), "Ball": objects(u.StaticMeshActor),
+              "Spots": objects(u.Actor),
               "PanelNormal": material, "PanelDim": material, "BallOn": material, "BallOff": material,
               "InjectedPawn": objects(u.Pawn), "SeatBase": pp.array(pp.VEC), "SeatOffset": pp.array(pp.VEC)}
     wanted.update({source: pp.array(kind) for _, source, kind in SEAT_ARRAYS})
@@ -186,6 +190,14 @@ def house_parts(actors, disco):
     return lamps[0], panels[0], balls[0]
 
 
+def spots_actor(actors):
+    """#2988: build_clubhouse.py's disco spots (clubhouse_panels.py), or None in an export without them."""
+    found = [a for a in actors.get_all_level_actors() if a.actor_has_tag("clubhouse:discoSpots")]
+    if len(found) > 1:
+        raise RuntimeError(f"Expected at most one clubhouse disco spots actor, found {len(found)}")
+    return found[0] if found else None
+
+
 def install(world, actors, spec, cls, door):
     for actor in actors.get_all_level_actors():
         if actor.actor_has_tag(TAG) and not actors.destroy_actor(actor):
@@ -217,7 +229,7 @@ def install(world, actors, spec, cls, door):
     receiver.set_editor_properties({
         "InitiallyOn": bool(disco["initiallyOn"]), "SwitchId": disco["picks"][0]["id"], "BallId": disco["picks"][1]["id"],
         "LampLumens": float(lamp.get_component_by_class(u.PointLightComponent).get_editor_property("intensity")), "LampScaleOn": float(disco["lampScale"]["on"]),
-        "Lamp": lamp, "Panel": panel, "Ball": ball, "PanelNormal": normal, "PanelDim": dim, "BallOn": ball_on, "BallOff": ball_off,
+        "Lamp": lamp, "Panel": panel, "Ball": ball, "Spots": spots_actor(actors), "PanelNormal": normal, "PanelDim": dim, "BallOn": ball_on, "BallOff": ball_off,
         "SeatEye": [u.Vector(*s["eye"]["unreal"]) for s in seats], "SeatAim": [u.Vector(*s["aim"]["unreal"]) for s in seats],
         "SeatYaw": [float(s["yaw"]) for s in seats], "SeatStartYaw": [float(s["startYaw"]) for s in seats],
         "SeatStartPitch": [float(s["startPitch"]) for s in seats], "SeatLie": [s["kind"] == "lie" for s in seats],
@@ -237,7 +249,8 @@ def validate(actors, spec, cls):
         raise RuntimeError(f"Expected one clubhouse use controller and two disco picks, found {len(receivers)}, {len(picks)}")
     r = receivers[0]
     lamp, panel, ball = house_parts(actors, spec["disco"])
-    if (r.get_editor_property("Lamp") != lamp or r.get_editor_property("Panel") != panel or r.get_editor_property("Ball") != ball):
+    if (r.get_editor_property("Lamp") != lamp or r.get_editor_property("Panel") != panel or r.get_editor_property("Ball") != ball
+            or r.get_editor_property("Spots") != spots_actor(actors)):
         raise RuntimeError("The clubhouse use controller must refer to the current BILJARD lamp, diffuser and ball: rerun after build_clubhouse.py")
     if len(r.get_editor_property("SeatEye")) != len(spec["seats"]):
         raise RuntimeError("The clubhouse seats differ from the export")

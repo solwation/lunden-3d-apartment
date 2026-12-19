@@ -114,7 +114,13 @@ tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade
 tools/unreal-engine/export-clubhouse.js       export (#2352, #2675): the clubhouse shell, rooms (hall, BIO, BILJARD with DJ podium,
                                    SPEL), furniture, posters, lights, signs and both portals as `interaction.clubhouse` boxes
 tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text signs and the local door portals into the Interaction level;
-                                   --check counts the furnishing roles and signs against the export
+                                   --check counts the furnishing roles, signs, panels and disco spots against the export
+tools/unreal-engine/export-clubhouse-textures.mjs (#2988) bakes the web's own clubhouse canvases into tools/unreal-engine/
+                                   clubhouse-textures/: the 28 poster designs (src/posterdesigns.js), the three wall neon
+                                   signs (neonSignCell) and the hall's four sign rows (src/clubhouse.js clubhouseSigns); --check
+tools/unreal-engine/python/clubhouse_panels.py (#2988, from build_clubhouse.py) the posters as lit paper planes, the neon
+                                   signs as bright unlit planes with a small coloured rect light each, and BP_LundenDiscoSpots:
+                                   one small spot light per web disco ray, traced each tick to the first surface the turning ray meets
 tools/unreal-engine/tests/test_clubhouse.py   PIE test on L_Lunden: real E through the playhouse, W walks through every room, onto the
                                    DJ podium and back out; pictures under Saved/Clubhouse2675 with -WithRhi
 tools/unreal-engine/export-clubhouse-use.js   export (#2676): `interaction.clubhouseUse`, the disco light (src/playroom.js setDisco: switch
@@ -5225,6 +5231,44 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   - E does not also seat the player on the sofa.
 
   Results: [docs/verification/2689/](../verification/2689/README.md).
+
+## Clubhouse posters, neon signs and disco spots (#2988)
+
+- **Posters.** Every wall poster in the hall, BILJARD and SPEL is the web's own design. `export-clubhouse-textures.mjs` paints
+  src/posterdesigns.js `posterDesigns()` into `clubhouse-textures/PosterNN.png`, one per design, as src/playroomposters.js
+  paints its atlas cells. `export-clubhouse.js` gives each poster of src/posterlayout.js as an `interaction.clubhouse.panels`
+  row: its texture, the slab face's centre, the Unreal yaw the face looks to and its size. `clubhouse_panels.py` puts an
+  Engine Plane there with `M_LundenClubPoster`. The poster uses the picture as base colour, roughness 0.75 (*guess*).
+- **Neon signs.** The hall's LET'S PLAY!, BIO, BILJARD and SPEL are src/clubhouse.js `clubhouseSigns` atlas rows
+  (`HallSignN.png`). The wall signs 8-BALL, GAME ON and SPEL PÅ are `neonSignCell` (`NeonSign_<name>.png`). Both carry
+  the web's own glow. They are unlit planes (`M_LundenClubNeon`, emissive × `NEON_BOOST` 3, *guess*), so the bloom glows
+  round the tubes. Each has a small rect light of its tube colour, 6 cm in front and facing into the room. The light is
+  6 cd (*guess*). The TextRender versions of these seven signs are gone. POPCORN and the four
+  NÖDUTGÅNG signs are still TextRenders.
+- **Disco spots.** src/playroom.js `disco()` puts 26 spots where fixed rays from the ball meet the room. The rays form a
+  golden-angle spiral; ray i has hue (i × 0.137) mod 1. They turn round the ball 0.35 times a second.
+  `BP_LundenDiscoSpots` (`interaction.clubhouse.disco`) does the same in its `Step` each tick: it turns the rays 126°
+  a second and line-traces each from the ball to the first surface. The trace uses the `BlockAll` profile, so the E pick
+  boxes, which block only visibility, let it through. That surface can be a wall, the floor, furniture or a player. A small real spot light of the ray's hue then sits 10 cm in front of the hit point. Its cone is the web's
+  spot size, 0.1 + 0.035 × t m across at distance t, with the inner cone at 0.55 of it. Each light is 6 cd
+  (*guess*), unshadowed, and reaches 20 cm, so the far face of a 12 cm wall stays dark: no spot shines through a wall.
+  A literal on `Multiply_VectorFloat` came out as zero (#3208), so the graph feeds such numbers as float pins.
+  The first version had 26 shadowed narrow spot lights round the ball. They made PIE so slow that the walking tests
+  overshot their waypoints. `BP_LundenClubhouseUse.Apply` hides the actor when the disco light is switched off.
+- **Neon light.** The neon signs' rect lights are unshadowed with a 1.5 m reach. Each faces away from its own wall,
+  and no other wall is that close in front of it.
+- **Deviations (#2952).**
+  - The posters are lit paper, not the web's unlit picture at the zone's tint times the room's ambient.
+  - The neon spill is real light; the web has none.
+  - The spots are real coloured light on whatever the ray meets first, furniture and players included. The web's are
+    additive quads on the room's walls, floor and ceiling only.
+  - The ball itself does not turn: it is a plain sphere, so a turn would not show.
+  - A film running in the BIO does not hide the spots. The web hides them while the film dims the room.
+  - The web's real online posters (#1670) are not fetched.
+- **Tests.** `test_clubhouse.py` takes the hall, BILJARD and SPEL pictures. `test_clubhouse_use.py` checks that the
+  spots are hidden with the disco off and shown again with it on. `build_clubhouse.py --check` counts the panels and
+  the spots actor. Both PIE tests can overshoot a walking waypoint at a low frame rate (#3206).
+  [#2988 verification](../verification/2988/)
 
 ## Clubhouse DJ booth shared with the room (#2690)
 

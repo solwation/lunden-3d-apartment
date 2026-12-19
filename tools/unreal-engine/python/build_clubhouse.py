@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import asset_reuse  # #3161
 import sign_font
+import clubhouse_panels  # #2988
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
 
@@ -264,7 +265,12 @@ def validate_scene(actors, spec, listener, door):
     if len(portals) != 2 or any(p.get_class() != door for p in portals) or {p.get_editor_property("Id") for p in portals} != {DOOR_ID, EXIT_ID}:
         raise RuntimeError("Both local clubhouse doors must use the stock interactable")
     seats = len(counted["clubhouse:chairSeat"])
-    u.log(f"LUNDEN_CLUBHOUSE_OK portals=2 seats={seats} boxes={len(spec['boxes'])} signs={len(spec['signs'])} clock=1 Kanel=1")
+    panels = [a for a in available if a.actor_has_tag(clubhouse_panels.PANEL_TAG)]
+    if len(panels) != len(spec.get("panels", [])):
+        raise RuntimeError(f"Expected {len(spec.get('panels', []))} clubhouse posters and neon signs, found {len(panels)}")
+    if spec.get("disco") and len([a for a in available if a.actor_has_tag(clubhouse_panels.SPOTS_TAG)]) != 1:
+        raise RuntimeError("Expected one clubhouse disco spots actor")
+    u.log(f"LUNDEN_CLUBHOUSE_OK portals=2 seats={seats} boxes={len(spec['boxes'])} signs={len(spec['signs'])} panels={len(panels)} clock=1 Kanel=1")
 
 
 def build(check):
@@ -290,6 +296,7 @@ def build(check):
             solid(actors, meshes["box"], row, i, shared_mats, meshes=meshes, masters=masters)
         lights(actors, spec, meshes["box"], shared_mats, masters)
         signage(actors, spec)
+        clubhouse_panels.install(actors, spec, mark)  # #2988: posters, neon signs, disco spots
         receiver = mark(actors.spawn_actor_from_class(listener, u.Vector(*spec["arrived"])),
                         "Clubhouse portal listener", "clubhouse:listener")
         receiver.set_editor_properties({"Arrival": u.Vector(*spec["arrived"]), "Outside": u.Vector(*spec["outside"])})

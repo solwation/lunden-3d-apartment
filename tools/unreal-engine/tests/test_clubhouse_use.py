@@ -156,6 +156,10 @@ def clubhouse_use():
         want = {"lampLumens": round(base * (scale if state["on"] else 1), 3),
                 "ball": receiver.get_editor_property("BallOn" if state["on"] else "BallOff").get_name(),
                 "panel": receiver.get_editor_property("PanelDim" if state["on"] else "PanelNormal").get_name()}
+        spots = receiver.get_editor_property("Spots")  # #2988: the disco light spots shine only with the disco on
+        if spots:
+            state["spotsShown"] = not spots.get_editor_property("hidden")
+            want["spotsShown"] = state["on"]
         for key, value in want.items():
             if (abs(state[key] - value) > 0.01) if key == "lampLumens" else state[key] != value:
                 raise RuntimeError(f"Disco {label}: {key} is {state[key]}, expected {value}")

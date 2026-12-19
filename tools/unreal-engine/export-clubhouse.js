@@ -4,17 +4,31 @@ import { exitSignSpots } from '../../src/clubhouseexit.js';
 import { clubhouseLayout, clubhouseSkirting, clubhouseWallBoxes } from '../../src/clubhousefinish.js';
 import { POSTER_WALLS, posterLayout } from '../../src/posterlayout.js';
 import { webRotationYToUnrealYaw, webToUnrealRounded as unreal } from './coordinates.mjs';
+import { Color } from 'three';
 
 const hexNum = (value) => (typeof value === 'number' ? value : Number.parseInt(String(value).replace(/^#/, ''), 16));
 
-// Zone poster palettes mirroring src/posterdesigns.js themes (hall mix, SPEL gaming, BILJARD pub/DJ).
-const POSTER_PALETTE = {
-  hall: [0x2c6fb8, 0xd85a4a, 0x2f8f7a, 0xe0a43b, 0x7b4fb8, 0x4580c2, 0xc94f78, 0x3b8a5a, 0xd97d38, 0x5662b8],
-  spel: [0x3ef0e2, 0xb05cff, 0xff59cc, 0x58d9ec, 0x94e76b, 0xffc369, 0x7a98ff, 0xf193be, 0x46f0ff],
-  biljard: [0x226b55, 0x8a3a46, 0xb8874d, 0x3c5a7a, 0x9c4632, 0x553b35, 0x2c6e63, 0x7e292e, 0x4c4068],
-};
+
+// #2988: a wall's facing as an Unreal yaw (the direction its poster looks into the room, POSTER_WALLS n).
+const wallYaw = (W) => (W.axis === 'x' ? (W.n > 0 ? 90 : -90) : (W.n > 0 ? 0 : 180));
 
 const BALL_COLOURS = [0xf3f0e5, 0xe8b72b, 0x265bb6, 0xb92528, 0x643d83, 0xdf762a, 0x247046, 0x7e292e, 0x17191a];
+
+// #2988: the wall neon signs' tube colour (src/posterdesigns.js neonSignCell `col`), the colour their spill light takes
+const NEON_GLOW = { biljard: 0xffb866, spel: 0x59f3ff, spelpa: 0xff7be0 };
+
+/** #2988: src/playroom.js disco(): the ball's `spots` fixed rays (a golden-angle spiral over the lower hemisphere and a little
+ *  up, hue (i x 0.137) mod 1) turning round it `spotSpin` times a second; a spot is `base + perMetre x distance` m across. */
+function discoSpots(point) {
+  const F = room.furniture.ball, N = F.spots, c = new Color();
+  const rays = Array.from({ length: N }, (_, i) => {
+    const u = (i + 0.5) / N, y = 0.3 - 1.25 * u, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    const d = [r * Math.cos(a), y, r * Math.sin(a)];
+    return { dir: [d[0], d[2], d[1]].map(v => Math.round(v * 1e5) / 1e5), colour: c.setHSL((i * 0.137) % 1, 1, 0.5).getHex() };
+  });
+  return { centre: point(F.x, F.y, F.z), yawDegreesPerSecond: Math.round(F.spotSpin * 3600) / 10, spot: { base: 0.1, perMetre: 0.035 }, rays,
+    source: 'src/playroom.js disco() rays and spot size; PLAYROOM.furniture.ball' };
+}
 
 /** The hidden clubhouse's navigable shell, rooms, furniture, lighting and signs in Unreal centimetres (#2352, #2675). */
 export function clubhouseMeasurements() {
@@ -42,6 +56,14 @@ export function clubhouseMeasurements() {
     box(role, colour, [cx - r, cx + r, cy - r, cy + r, cz - r, cz + r], blocks, { ...opts, shape: 'sphere' });
 
   const layout = clubhouseLayout();
+  // #2988: textured planes (posters, neon signs): the face's centre, the Unreal yaw it faces, its size (cm), the baked texture
+  const panels = [];
+  const panel = (kind, texture, wall, r, zone) => {
+    const W = POSTER_WALLS[wall], face = W.n > 0 ? (W.axis === 'x' ? r.z1 : r.x1) : (W.axis === 'x' ? r.z0 : r.x0);
+    const cx = W.axis === 'x' ? (r.x0 + r.x1) / 2 : face, cz = W.axis === 'x' ? face : (r.z0 + r.z1) / 2;
+    const along = W.axis === 'x' ? r.x1 - r.x0 : r.z1 - r.z0;
+    return { kind, texture, centre: point(cx, (r.y0 + r.y1) / 2, cz), yaw: wallYaw(W), sizeCm: [Math.round(along * 1000) / 10, Math.round((r.y1 - r.y0) * 1000) / 10], ...(zone ? { zone } : {}) };
+  };
   const wallBoxes = clubhouseWallBoxes(layout);
   const C = room.clubhouse;
   const dw = room.door.w / 2, dh = room.door.h;
@@ -468,19 +490,14 @@ export function clubhouseMeasurements() {
   // Shared poster layout across Hall, BILJARD and SPEL: wall posters, SPEL ceiling neon runs, interior neon sign boards, BILJARD sconces (src/posterlayout.js)
   {
     const pl = posterLayout();
-    for (const p of pl.posters) {
-      const W = POSTER_WALLS[p.wall], r = p.rect, palette = POSTER_PALETTE[W.zone] ?? POSTER_PALETTE.hall;
-      const col = palette[p.design % palette.length];
-      boxes.push(box('wallPoster', col, [r.x0, r.x1, r.y0, r.y1, r.z0, r.z1], false));
-    }
+    // #2988: each poster is the web's own design (clubhouse-textures/PosterNN.png) on a plane at the slab's outer face
+    for (const p of pl.posters) panels.push(panel('poster', `Poster${String(p.design).padStart(2, '0')}`, p.wall, p.rect, POSTER_WALLS[p.wall].zone));
     for (const run of pl.runs) {
       const r = run.rect;
       boxes.push(box('neonRun', run.color, [r.x0, r.x1, r.y0, r.y1, r.z0, r.z1], false, { emissive: true }));
     }
-    for (const s of pl.signs) {
-      const r = s.rect;
-      boxes.push(box('neonSignBoard', 0x0c0e18, [r.x0, r.x1, r.y0, r.y1, r.z0, r.z1], false));
-    }
+    // #2988: the wall neon signs are the web's cells (neonSignCell: the dark panel, the tube outline and the text with its glow)
+    for (const s of pl.signs) panels.push({ ...panel('neon', `NeonSign_${s.name}`, s.wall, s.rect), glow: NEON_GLOW[s.name] });
     for (const s of pl.sconces) {
       const r = s.rect, W = POSTER_WALLS[s.wall];
       const plate = { ...r };
@@ -552,12 +569,11 @@ export function clubhouseMeasurements() {
 
   // Signs: hall neon signs, popcorn sign, interior room neon signs, and all 4 NÖDUTGÅNG signs
   const neonColors = C.neon.colors.map(hexNum);
-  const signs = layout.signs.map((s, i) => ({
-    text: s.text,
-    at: point(s.x, s.y, s.z + (i === 0 ? 0 : .008)),
-    size: Math.round(s.h * 74),
-    facesSouth: true,
-    colour: neonColors[i % neonColors.length],
+  // #2988: the hall's neon signs are the web's atlas rows (clubhouse-textures/HallSignN.png, src/clubhouse.js clubhouseSigns), facing south
+  const signs = [];
+  layout.signs.forEach((s, i) => panels.push({
+    kind: 'neon', texture: `HallSign${i}`, centre: point(s.x, s.y, s.z + (i === 0 ? 0 : .008)), yaw: 90,
+    sizeCm: [Math.round(s.w * 1000) / 10, Math.round(s.h * 1000) / 10], glow: neonColors[i % neonColors.length],
   }));
   // Popcorn sign facing east into the entry hall
   {
@@ -571,15 +587,6 @@ export function clubhouseMeasurements() {
       yaw: 0,
       colour: neonColors[4 % neonColors.length],
     });
-  }
-  // Interior room neon signs (8-BALL, GAME ON, SPEL PÅ)
-  {
-    const ns = room.posters.neon.signs;
-    signs.push(
-      { text: '8-BALL', at: point(ns.biljard.x, ns.biljard.y, north + .022), size: 22, facesSouth: true, colour: 0xffb866 },
-      { text: 'GAME ON', at: point(ns.spel.x, ns.spel.y, north + .022), size: 26, facesSouth: true, colour: 0x59f3ff },
-      { text: 'SPEL PÅ', at: point(ns.spelpa.x, ns.spelpa.y, southPart - .022), size: 15, facesSouth: false, colour: 0xff7be0 },
-    );
   }
   // 4 green emergency-exit signs: 3 above room passages + 1 above south exit door
   {
@@ -596,7 +603,7 @@ export function clubhouseMeasurements() {
   }
 
   return {
-    version: 1, boxes, ceilingLights, signs,
+    version: 1, boxes, ceilingLights, signs, panels, disco: discoSpots(point),
     arrived: point(0, 0, z - room.standOff),
     outside: unreal([doorX, 0, z0 - room.outside]),
     entrance: { center: unreal([doorX, ridge / 2, z0 - .12]), extent: unreal([(x1 - x0) / 2, ridge / 2, .15]) },
