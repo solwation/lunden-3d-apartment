@@ -159,11 +159,11 @@ STATE = {
     "AwayFor": R, "HurtFlight": B, "Hurts": I, "DartHit": B, "FlankNow": B,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES}
-FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
+FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
-             "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say") + cat_care.FUNCTIONS
+             "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -400,11 +400,15 @@ def heading_vector(g, degrees):
 
 
 def start_leave(bp):
-    """StartLeave: src/cat.js leave(): away from the visitor, the free direction (9 tries, the longest by 30 cm), or on
-    furniture turn away where it is."""
+    """StartLeave: leave away from the visitor."""
     g, _ = pp.function(bp, "StartLeave")
-    cat = g.pure("Actor:K2_GetActorLocation", figure_actor(g))
-    rel = op(g, "Subtract_VectorVector", A=cat, B=player_location(g))
+    g.run(ME + "StartLeaveFrom", From=player_location(g))
+
+
+def start_leave_from(bp):
+    """StartLeaveFrom: pick the clearest direction away from From, or turn in place on furniture (src/cat.js leave)."""
+    g, p = pp.function(bp, "StartLeaveFrom", [("From", V)])
+    rel = op(g, "Subtract_VectorVector", A=figure_location(g), B=p["From"])
     parts = g.node_of("KismetMathLibrary:BreakVector", InVec=rel)
     g.set("Away", op(g, "DegAtan2", Y=pp.out(parts, "Y"), X=pp.out(parts, "X")))
     turn = g.pure("Actor:K2_GetActorRotation", figure_actor(g))
@@ -857,11 +861,16 @@ def release(bp):
 def meow(bp):
     """Meow: sfx.meow at the cat (30 cm up) in its voice (cat_audio.py's wave), its pitch (coat x breed) x 1 +- MeowSpread."""
     g, _ = pp.function(bp, "Meow")
+    g.run(ME + "MeowWithSpread", Spread=g.get("MeowSpread"))
+
+
+def meow_with_spread(bp):
+    g, p = pp.function(bp, "MeowWithSpread", [("Spread", R)])
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     voice = g.item(g.get("FigureVoice"), g.get("Figure"))
     pitch = op(g, "Multiply_DoubleDouble", A=g.item(g.get("FigurePitch"), g.get("Figure")),
-               B=op(g, "RandomFloatInRange", Min=op(g, "Subtract_DoubleDouble", A=1.0, B=g.get("MeowSpread")),
-                    Max=op(g, "Add_DoubleDouble", A=1.0, B=g.get("MeowSpread"))))
+               B=op(g, "RandomFloatInRange", Min=op(g, "Subtract_DoubleDouble", A=1.0, B=p["Spread"]),
+                    Max=op(g, "Add_DoubleDouble", A=1.0, B=p["Spread"])))
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("Meows"), voice),
           Location=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=30.0)),
           VolumeMultiplier=1.0, PitchMultiplier=pitch)
@@ -1121,6 +1130,18 @@ def tail_step(bp):
     s.fork(sitting, 1200).ret(Up=False)
 
 
+def scare(bp):
+    """Scare(From): the vacuum sends the cat away with a meow at 1.5 times its ordinary adult speed (src/cat.js scare)."""
+    g, p = pp.function(bp, "Scare", [("From", V)])
+    g.run(ME + "StopPurr")
+    g.set("PetT", 0.0)
+    g.set("Released", False)
+    g.run(ME + "MeowWithSpread", Spread=0.0)
+    g.run(ME + "StartLeaveFrom", From=p["From"])
+    g.set("HurtFlight", False)
+    g.set("Speed", op(g, "Multiply_DoubleDouble", A=g.get("LeaveSpeedCm"), B=1.5))
+
+
 def hurt(bp):
     """Hurt: src/cat.js hurt('dart'): it hisses (cat_audio.py), stops purring, leaves the fish, runs off at CAT_HURT.speed x the
     leave speed (StartLeave), once per flight; no cat turns up behind a door for CAT_HURT.away s. Never in the arms."""
@@ -1204,6 +1225,7 @@ def control_class():
     choose_set(bp, sky_class)
     maybe_new_cat(bp)
     place_behind(bp)
+    start_leave_from(bp)
     start_leave(bp)
     leave_step(bp)
     hurt(bp)  # #2938
@@ -1224,7 +1246,9 @@ def control_class():
     adopt(bp)
     outdoor_state(bp)
     release(bp)
+    meow_with_spread(bp)
     meow(bp)
+    scare(bp)
     meow_every(bp)
     released_meow(bp)
     fish_lying(bp, hob_class, oven_class)

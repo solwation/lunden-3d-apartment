@@ -13,6 +13,8 @@
    only its room from a fuller crumb, which stays smaller, and says "Dammbehållaren är full" once; a crumb across a wall
    from the head is left (Crosses, TakeAt with Walls). At the sink, E at Matavfall refuses the dust ("Damm ska slängas i
    restavfall"), E at Restavfall empties the bin into it (+1, "Dammsugaren tömd") and E again finds it empty.
+   The visible cat meows and flees from the running nozzle within 3.2 m horizontally and 1.5 m vertically on the same
+   side of a wall. It stays with the motor off, out of range or across a wall.
 5. Vacuum statistics: swept area (including with a full bin), one count per completed room, the swept area's
    speed cap and three-dimensional movement, and the decimal m² row in the menu.
 6. Restart: the spots as they were (count, kinds, amounts), with the coffee value and vacuum statistics kept.
@@ -268,9 +270,72 @@ def run():
         # walk out to an open floor in the hall / kitchen: the first dust candidate on the entry level far from walls
         open_floor = max((c for c in SPEC["candidates"] if abs(c["at"][2] - FLOOR) < 1),
                          key=lambda c: -abs(c["at"][0] - 300) - abs(c["at"][1] - 900))["at"]
-        yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR, u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))  # (level: the held head rests on the floor)
+        # Exercise the cat on the open kitchen floor, then return to the hall for the crumbs.
+        yield from look(world, pawn, pc, (300, 410), FLOOR, u.Vector(300, 10, FLOOR + 160))
+        # Place a real cat figure on the open floor. The motor and response still use the normal input and Tick.
+        cat = one(world, "indoor-cat")
+        cat.call_method("HideCat")
+        cat.set_editor_properties({"Figure": 0, "Visible": True, "On": 0, "NextMeow": 100.0})
+        figure = cat.get_editor_property("FigureActors")[0]
+        figure.set_actor_hidden_in_game(False)
+        cat.call_method("PlayClip", (2,))
+        voice = cat.get_editor_property("FigureVoice")[0]
+        wave = cat.get_editor_property("Meows")[voice]
+        pitch = cat.get_editor_property("FigurePitch")[0]
+        check("#2900: the cat has a meow sound for its voice and a positive coat pitch", wave is not None and pitch > 0)
+        nozzle = vacuum.get_actor_transform().transform_location(mess.get_editor_property("HeadLocal"))
+        forward = u.Vector(nozzle.x - pawn.get_actor_location().x, nozzle.y - pawn.get_actor_location().y, 0).normal()
+        side = u.Vector(-forward.y, forward.x, 0)
+        near_cat = u.Vector(nozzle.x, nozzle.y, FLOOR) + side * 85 - forward * 8
+        figure.set_actor_location(near_cat, False, True)
+        leaves = cat.get_editor_property("Leaves")
+        yield from seconds(world, .15)
+        check("#2900: the nearby cat stays while the vacuum is switched off",
+              not cat.get_editor_property("Leaving") and cat.get_editor_property("Leaves") == leaves)
+        figure.set_actor_location(nozzle + u.Vector(340, 0, 0), False, True)
         yield from press(world, pc, "LeftMouseButton")
         check("a click starts the vacuum", mess.get_editor_property("Running"))
+        check("#2900: the running vacuum leaves a cat over 3.2 m away alone",
+              not cat.get_editor_property("Leaving") and cat.get_editor_property("Leaves") == leaves)
+        head = mess.get_editor_property("Head")
+        figure.set_actor_location(head + u.Vector(10, 0, 151), False, True)
+        yield from seconds(world, .12)
+        check("#2900: the running vacuum leaves a cat 1.51 m above its nozzle alone",
+              not cat.get_editor_property("Leaving") and cat.get_editor_property("Leaves") == leaves)
+        across_wall = next((p for direction in (forward, side, forward * -1, side * -1)
+                            for gap in (175, 230, 290)
+                            if mess.call_method("Crosses", (head, p := head + direction * gap))), None)
+        need(across_wall is not None, f"No wall near the vacuum nozzle at {head}")
+        figure.set_actor_location(across_wall, False, True)
+        yield from seconds(world, .12)
+        check("#2900: the running vacuum leaves the cat alone across a wall",
+              not cat.get_editor_property("Leaving") and cat.get_editor_property("Leaves") == leaves)
+        need(not mess.call_method("Crosses", (head, near_cat)), f"A wall crosses from {head} to {near_cat}")
+        meows, hurts = (cat.get_editor_property(k) for k in ("MeowCount", "Hurts"))
+        figure.set_actor_location(near_cat, False, True)
+        yield from until(lambda: cat.get_editor_property("Leaving"), time.monotonic() + 6,
+                         "The running vacuum did not startle the nearby cat")
+        speed = cat.get_editor_property("Speed")
+        check("#2900: the running vacuum startles a cat on the same side of the walls once, with a meow",
+              cat.get_editor_property("Leaves") == leaves + 1 and cat.get_editor_property("MeowCount") == meows + 1)
+        check("#2900: the cat leaves at 1.5 times its ordinary speed without entering the injury state",
+              abs(speed - 1.5 * cat.get_editor_property("LeaveSpeedCm")) < 1e-6
+              and cat.get_editor_property("Hurts") == hurts
+              and not cat.get_editor_property("HurtFlight") and not cat.get_editor_property("AwayFor"))
+        yield from seconds(world, .55)
+        moved = figure.get_actor_location() - near_cat
+        check("#2900: the cat flees away from the nozzle and does not meow again on every tick",
+              moved.dot(near_cat - head) > 0 and cat.get_editor_property("MeowCount") == meows + 1,
+              moved=str(moved), head=str(head), cat=str(near_cat))
+        report["vacuumCat"] = {"speedCmPerSecond": speed, "meows": 1, "travelCm": round(moved.length(), 2),
+                               "nozzleToCatCm": round((near_cat - head).length(), 2), "wave": wave.get_name(), "pitch": pitch,
+                               "nozzleToCatBehindWallCm": round((across_wall - head).length(), 2)}
+        if RHI:
+            middle = (head + figure.get_actor_location()) * .5
+            photo(world, middle - forward * 135 + u.Vector(0, 0, 83), middle + u.Vector(0, 0, 18), "vacuum-cat")
+        cat.call_method("HideCat")
+        yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR,
+                        u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))
         yield from seconds(world, .1)
         check("#2900: it clicks and its run loop plays (sfx.vacuum; the tests run with -nosound, so the state)",
               mess.get_editor_property("Clicks") == 1 and mess.get_editor_property("Humming")
