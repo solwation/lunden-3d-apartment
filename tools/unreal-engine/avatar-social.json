@@ -232,6 +232,112 @@
       }
     ]
   },
+  "kiss": {
+    "phrase": 15,
+    "range": 1.35,
+    "serverRange": 1.6,
+    "duration": 2.2,
+    "contact": 0.85,
+    "release": 1.25,
+    "lean": 0.65,
+    "head": 0.5,
+    "forward": 0.12,
+    "faceGap": 0.12,
+    "mouthHeight": 1.5,
+    "line": "Puss på dig, {n}!",
+    "soundRange": 12,
+    "hum": 0.36,
+    "hearts": 10,
+    "scale": 1.8,
+    "heartLife": 1.6,
+    "heartStagger": 0.03,
+    "heartCm": 5.884994,
+    "sound": {
+      "humHz": 180,
+      "humGain": 0.3,
+      "overtoneGain": 0.08,
+      "smackHz": 850,
+      "smackQ": 2,
+      "smackGain": 0.7,
+      "smackDuration": 0.085,
+      "smackAttack": 0.003,
+      "popDuration": 0.075,
+      "popHz": [
+        480,
+        140
+      ],
+      "popGain": 0.3,
+      "soundGain": 0.7
+    },
+    "samples": [
+      {
+        "t": 0,
+        "amount": 0
+      },
+      {
+        "t": 0.4,
+        "amount": 0.455933
+      },
+      {
+        "t": 0.85,
+        "amount": 1
+      },
+      {
+        "t": 1,
+        "amount": 1
+      },
+      {
+        "t": 1.25,
+        "amount": 1
+      },
+      {
+        "t": 1.7,
+        "amount": 0.539437
+      },
+      {
+        "t": 2.15,
+        "amount": 0.008019
+      },
+      {
+        "t": 2.2,
+        "amount": 0
+      }
+    ],
+    "roles": [
+      {
+        "name": "Sarah",
+        "role": "sarah"
+      },
+      {
+        "name": "olof",
+        "role": "olof"
+      },
+      {
+        "name": "SARAH-Olof",
+        "role": null
+      },
+      {
+        "name": "Olofsdotter",
+        "role": "olof"
+      },
+      {
+        "name": "Sarahs",
+        "role": "sarah"
+      },
+      {
+        "name": "Anna",
+        "role": null
+      },
+      {
+        "name": "",
+        "role": null
+      },
+      {
+        "name": "sara",
+        "role": null
+      }
+    ]
+  },
   "carryCat": {
     "gripWidth": 0.16,
     "gripY": 1.02,

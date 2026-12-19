@@ -1530,8 +1530,11 @@ def build_first_person_rest(bp, avatar_cls):
     dressed = fn.exec_call(me + "DressRestBody")
     fn.cur, _ = fn.branch(out(dressed, "Ready"))
     body = fn.get("FirstPersonRest")
-    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=body, NewLocation=fn.params["Feet"],
-                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=fn.params["Yaw"]), bSweep=False, bTeleport=True)
+    # #2995: the own body in a hug or a kiss turns to the partner and steps in, as the mirror image (EmbraceOffset)
+    held = fn.exec_call(COMPONENT_CLASS + ":EmbraceOffset", self_=other_get(fn, body, "Look", AVATAR_CLASS),
+                        Feet=fn.params["Feet"], Yaw=fn.params["Yaw"])
+    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=body, NewLocation=out(held, "OutFeet"),
+                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=out(held, "OutYaw")), bSweep=False, bTeleport=True)
     fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=body, InSpeed=fn.params["Speed"], InCrouch=fn.params["Crouch"],
                  InAirborne=False, InPose=fn.params["Pose"])
     # #2671: keep own body's weather, outerwear and breath in lockstep with the mirror avatar
@@ -1566,10 +1569,43 @@ def build_first_person_rest(bp, avatar_cls):
     compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody"])
 
 
+def build_own_embrace(bp):
+    """#2995: the player's own figures in a hug or a kiss the room accepted (src/ghosts.js startHug / startKiss on selfGhost,
+    the mirror image and the first-person body): StartOwnEmbrace(Toward, Kiss, Reach) starts it on both looks (they do not
+    move their actors: Update places them through EmbraceOffset), StopOwnEmbrace() lets go early (updateHugs)."""
+    avatar_cls = u.load_class(None, AVATAR_CLASS)
+    me = MIRROR_CLASS + ":"
+    valid_node = "/Script/Engine.KismetSystemLibrary:IsValid"
+    for name, params in (("StartOwnEmbrace", [("Toward", VECTOR), ("Kiss", BOOL), ("Reach", REAL)]), ("StopOwnEmbrace", [])):
+        fn = Fn(bp, name, params)
+        fn.local("Looks", BP.get_array_type(BP.get_object_reference_type(u.load_class(None, COMPONENT_CLASS))))
+        mirror = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
+        fn.exec_call(A + "Array_Add", TargetArray=fn.lget("Looks"), NewItem=mirror)
+        seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+        link(fn.cur, BP.find_execute_pin(seq))
+        fn.cur = out(seq, "Then_0")
+        fn.cur, _ = fn.branch(fn.f(valid_node, Object=fn.get("FirstPersonRest")))
+        fn.exec_call(A + "Array_Add", TargetArray=fn.lget("Looks"), NewItem=other_get(fn, fn.get("FirstPersonRest"), "Look", AVATAR_CLASS))
+        fn.cur = out(seq, "Then_1")
+        loop = fn.macro("ForEachLoop", Array=fn.lget("Looks"))
+        fn.cur = out(loop, "LoopBody")
+        look = out(loop, "Array Element")
+        if name == "StopOwnEmbrace":
+            fn.exec_call(COMPONENT_CLASS + ":StopEmbrace", self_=look)
+        else:
+            kiss, hug = fn.branch(fn.params["Kiss"])
+            fn.cur = kiss
+            fn.exec_call(COMPONENT_CLASS + ":StartKiss", self_=look, Toward=fn.params["Toward"], Moves=False, Reach=fn.params["Reach"])
+            fn.cur = hug
+            fn.exec_call(COMPONENT_CLASS + ":StartHug", self_=look, Toward=fn.params["Toward"], Moves=False)
+    compiled(bp, ["StartOwnEmbrace", "StopOwnEmbrace"])
+
+
 def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
-    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody")
+    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody",
+                      "StartOwnEmbrace", "StopOwnEmbrace")
     remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
@@ -1594,6 +1630,7 @@ def build_mirror(looks):
     BP.compile_blueprint(bp)
     build_mirror_motion(bp)
     build_first_person_rest(bp, avatar_cls)
+    build_own_embrace(bp)
     build_mirror_pick(bp)
     me = MIRROR_CLASS + ":"
 
@@ -1681,8 +1718,11 @@ def build_mirror(looks):
     feet = fn.f(M + "SelectVector", A=out(rest, "Feet"), B=fn.f("Pawn:GetNavAgentLocation", self_=pawn), bPickA=active)
     body_yaw = fn.f(M + "SelectFloat", A=out(rest, "Yaw"), B=yaw, bPickA=active)
     pose = fn.f(M + "SelectInt", A=out(rest, "Pose"), B=0, bPickA=active)
-    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("Avatar"), NewLocation=feet,
-                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=body_yaw), bSweep=False, bTeleport=True)
+    # #2995: in a hug or a kiss the mirror image turns to the partner and steps in (BPC_LundenLook.EmbraceOffset)
+    held = fn.exec_call(COMPONENT_CLASS + ":EmbraceOffset", self_=other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS),
+                        Feet=feet, Yaw=body_yaw)
+    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("Avatar"), NewLocation=out(held, "OutFeet"),
+                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=out(held, "OutYaw")), bSweep=False, bTeleport=True)
     vel = fn.f("Actor:GetVelocity", self_=pawn)
     speed = fn.f(M + "VSizeXY", A=vel)
     moves = fn.f("Pawn:GetMovementComponent", self_=pawn)

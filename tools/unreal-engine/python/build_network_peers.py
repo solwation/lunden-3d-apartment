@@ -68,7 +68,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
@@ -260,6 +260,19 @@ def figure_graphs(bp, rig, look):
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.run(pp.class_path(LOOK) + ":StartHug", clothing, Toward=p["Toward"], Moves=True)
 
+    # #2995: the room's accepted kiss (src/ghosts.js startKiss): the figure turns to the partner and leans in; StopEmbrace
+    # lets go early (updateHugs / updateKisses: the partner walked off, left or drew a weapon)
+    g, p = pp.function(bp, "StartKiss", [("Toward", pp.VEC), ("Reach", pp.REAL)])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.run(pp.class_path(LOOK) + ":StartKiss", clothing, Toward=p["Toward"], Moves=True, Reach=p["Reach"])
+    g, _ = pp.function(bp, "StopEmbrace")
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.run(pp.class_path(LOOK) + ":StopEmbrace", clothing)
+
     g, p = pp.function(bp, "MoveTo", [("Feet", pp.VEC), ("Turn", pp.ROT)])
     # Same position on heartbeat/name/away updates must not restart an in-flight interpolation.
     same = g.op("BooleanAND", A=g.op("EqualEqual_VectorVector", A=g.get("TargetFeet"), B=p["Feet"], ErrorTolerance=.001),
@@ -432,6 +445,25 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":StartHug", figure, Toward=p["Toward"])
 
+    # #2995: a kiss from the room (KissPeer), letting go early (StopPeerEmbrace), and whether player Id holds a weapon
+    # (`h` 'nerf', the "i" row's Holding: src/ghosts.js g.h)
+    g, p = pp.function(bp, "KissPeer", [("Id", pp.STRING), ("Toward", pp.VEC), ("Reach", pp.REAL)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":StartKiss", figure, Toward=p["Toward"], Reach=p["Reach"])
+    g, p = pp.function(bp, "StopPeerEmbrace", [("Id", pp.STRING)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":StopEmbrace", figure)
+    g, p = pp.function(bp, "PeerArmed", [("Id", pp.STRING)], [("Armed", pp.BOOL)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.ret(Armed=string_eq(g, g.get("Holding", pp.class_path(PEER), figure), "nerf"))
+    g.fork(known, 400).ret(Armed=False)
+
     # #2672: where player Id stands (the figure's feet), for the hug's and the conversation's distance rules
     g, p = pp.function(bp, "PeerFeet", [("Id", pp.STRING)], [("Feet", pp.VEC), ("Found", pp.BOOL)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -514,7 +546,7 @@ def main(argv):
         peer_ride.defaults(defaults)  # #2704
         peer_fishing.defaults(defaults)  # #2698
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "RemoveMissing", "FindOrSpawnPeer",
-                                                       "TalkPeer", "WavePeer", "HugPeer", "PeerFeet", "PeerName"))
+                                                       "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)

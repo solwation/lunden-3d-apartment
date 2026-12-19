@@ -20,6 +20,7 @@ const { armTarget } = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js'
 const { SH, HIP } = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
 const W = await import(pathToFileURL(path.join(ROOT, 'src/conversationwire.js')).href);
 const { hugAmount } = await import(pathToFileURL(path.join(ROOT, 'src/hug.js')).href);
+const { kissAmount, kissRole } = await import(pathToFileURL(path.join(ROOT, 'src/kiss.js')).href);
 
 // src/ghosts.js animate(): `hands.R = armTarget.up(-1, (G.wave - this.waveT) * 11)` (the rate is a literal there)
 const ghosts = fs.readFileSync(path.join(ROOT, 'src/ghosts.js'), 'utf8');
@@ -49,6 +50,13 @@ const words = (re, what) => { const m = conv.match(re); if (!m) throw new Error(
 if (!/\{ reason: '[^']+' \}\), \.\.\.\(id === 'greet'/.test(ghosts)) throw new Error('avatar-social: src/ghosts.js choices() lost its too-far reason');
 const H = C.HUG;
 const hugSamples = [0, 0.35, 0.7, 1.3, 1.9, 2.25, H.duration - 0.05, H.duration].map((t) => ({ t: round6(t), amount: round6(hugAmount(t)) }));
+const K = C.KISS;
+const kissSamples = [0, 0.4, K.contact, 1.0, K.release, 1.7, K.duration - 0.05, K.duration].map((t) => ({ t: round6(t), amount: round6(kissAmount(t)) }));
+// #2995: src/kiss.js kissRole: exactly one of the words (any case) in the name; reference names with their roles
+const roleNames = ['Sarah', 'olof', 'SARAH-Olof', 'Olofsdotter', 'Sarahs', 'Anna', '', 'sara'];
+// #2995: src/ghosts.js updateHugs / updateKisses: a partner who walks off (past serverRange), leaves or draws a weapon ends it
+if (!/updateHugs\(now\) \{[\s\S]*?canHug\(from, to, HUG\.serverRange\)[\s\S]*?this\.weapon\(\) : a\.h\)/.test(ghosts))
+  throw new Error('avatar-social: src/ghosts.js updateHugs no longer lets go on distance and weapons');
 
 const out = {
   formatVersion: 1,
@@ -97,6 +105,23 @@ const out = {
     phrase: H.phrase, range: H.range, serverRange: H.serverRange, gap: H.gap, duration: H.duration, contact: H.contact,
     release: H.release, line: H.line, hands: H.hands, pole: H.pole, head: H.head,
     samples: hugSamples,
+  },
+  // #2995: src/kiss.js, src/ghosts.js startKiss / updateKisses, src/avatar.js update(kiss, kissReach, kissLift): the room's
+  // accepted kiss (KISS.phrase, a complementary Sarah/Olof pair only) for `duration` s at kissAmount; reach = (distance -
+  // faceGap) / (range - faceGap) clamped 0 … 1; at contact - hum the sound (sfx.kiss within soundRange of the eye), at
+  // contact the hearts (Hearts(KISS.hearts, KISS.scale)) and the initiator's love (+1 `love`, receipts deduplicated)
+  kiss: {
+    phrase: K.phrase, range: K.range, serverRange: K.serverRange, duration: K.duration, contact: K.contact, release: K.release,
+    lean: K.lean, head: K.head, forward: K.forward, faceGap: K.faceGap, mouthHeight: K.mouthHeight, line: K.line,
+    soundRange: K.soundRange, hum: K.hum, hearts: K.hearts, scale: K.scale,
+    // src/pingping.js Hearts: life 1.6 s, 0.03 s apart; the points' size 0.045 x scale (screen-sized: at the player's fov,
+    // as tools/unreal-engine/river-duck-day.mjs sizes the ducks' hearts)
+    heartLife: 1.6, heartStagger: 0.03, heartCm: round6(0.045 * K.scale * Math.tan(C.PLAYER.fov * Math.PI / 360) * 100),
+    sound: { humHz: K.humHz, humGain: K.humGain, overtoneGain: K.overtoneGain, smackHz: K.smackHz, smackQ: K.smackQ,
+      smackGain: K.smackGain, smackDuration: K.smackDuration, smackAttack: K.smackAttack, popDuration: K.popDuration,
+      popHz: K.popHz, popGain: K.popGain, soundGain: K.soundGain },
+    samples: kissSamples,
+    roles: roleNames.map((name) => ({ name, role: kissRole(name) })),
   },
   // #2957: src/ghostcat.js GhostCat.hands (src/config.js GHOST_CAT): a carried cat's cradle, the palms beneath its sides at
   // +-gripWidth (x the cat's size), gripY up and gripZ ahead; the left elbow towards `elbow`, the right one mirrored

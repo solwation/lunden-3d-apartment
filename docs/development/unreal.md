@@ -4805,11 +4805,44 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   the reply packet), Backspace, krama (the hug packet), the room's receipt (both hands within 3 cm of `HUG.hands`, the
   step in within 3 cm, the line once for a duplicate receipt, back on its feet after `HUG.duration`) and a hug between
   two other players (face to face, `HUG.gap` apart). Results: [docs/verification/2672/](../verification/2672/README.md).
-- **Not yet ported:** the kiss (`src/kiss.js`, Sarah/Olof only), the BIO reactions (`src/reactpose.js`, cry/laugh/scream,
-  only in the BIO, after #2677/#2678), our own figure's part of a hug (the web's mirror image and body; Unreal hugs only
-  the other players' figures, the first-person view stays), a hug let go early when a partner walks off or draws a
-  weapon (`updateHugs`), the weapon rules of the menu and the conversation (Unreal's players carry none yet), the
-  touch buttons' short labels and the score for a first greeting.
+- **Not yet ported:** the BIO reactions (`src/reactpose.js`, cry/laugh/scream, only in the BIO, after #2677/#2678), the
+  conversation's weapon reason ("gå närmare utan vapen"), the touch buttons' short labels and the score for a first
+  greeting. The kiss, our own part of a hug and the early let-go came with #2995 (below).
+
+## Avatars: the kiss, our own body in an embrace, letting go (#2995)
+
+- **The kiss** (`src/kiss.js`, `src/ghosts.js` choices / greet 'kiss' / startKiss / updateKisses). A complementary
+  Sarah/Olof pair (`KissRole`/`KissPair` on `BPC_LundenSharedRoom`: the name holds exactly one of "sarah" and "olof", any
+  case; *approximation:* without the web's NFKC normalisation) gets "pussa <namn>" after "krama" on the menu's main page,
+  "gå närmare" beyond `KISS.range` or while either holds a weapon. `SendKiss` writes `shared\tg\t<id>\t15`; the
+  launcher numbers it like the hug (`q`) and passes the room's accepted kiss as `kiss from to id`. `ReadKiss` checks the
+  receipt once (the hugs' `HugSeen`), the pair and `KISS.serverRange`, and both figures run `BPC_LundenLook.StartKiss`
+  (`avatar_social.py`): the hug's embrace at `kissAmount` (`KISS.duration`, `contact`, `release`) without the arms
+  (`HugArms` 0), the kiss cue on the face, the torso `KISS.lean` × reach forward (`GestureLeanDeg`, added to
+  `ABP_LundenLook`'s `TorsoRot` by `PushLifeMaterial`), the head `KISS.head` × reach up, and a remote figure turned to
+  the partner with its body `KISS.forward` × reach nearer (reach = (distance − `faceGap`) / (range − `faceGap`)). Nothing
+  is said. `UpdateEmbraces` plays `SW_LundenKiss` (`kiss_effects.py`: `sfx.kiss` baked, hum then smack and pop, with
+  `ATT_LundenKiss`'s inverse 1.2 m distance) `KISS.hum` s before contact at the pair's mouths (midpoint, `mouthHeight`
+  up) and at contact bursts `BP_LundenKissHearts` there (the ponies' heart, `KISS.hearts` at `KISS.scale`), both only
+  within `KISS.soundRange` of the eye (**known failure, #2995 open:** in PIE no `BP_LundenKissHearts` is spawned at contact although the eye is near; the deferred spawn in `KissEffects` needs debugging); the kisser counts `love` once (`BPC_LundenStats.Bump`, the web's `awardLove`).
+  *Not ported (deviations):* the pouting mouth (`uKiss`'s muzzle: Unreal's face has no such shape yet), the lower
+  partner's hips sinking (`kissLift`), the figures' own heights for the mouth point (150 cm × 1), and the love
+  receipts kept across sessions (one per receipt within the session).
+- **Our own body.** When we are one of the pair, `BP_LundenMirror.StartOwnEmbrace` (`build_avatar_looks.py`) starts the
+  hug or kiss on the mirror image's and the first-person body's looks without moving their actors; the mirror's
+  `Update` places both through `BPC_LundenLook.EmbraceOffset(Feet, Yaw)`, so they turn to the partner and step in from
+  where they stand, as the web poses `selfGhost`. The camera stays where the player looks (the web's does too).
+- **Letting go early** (`updateHugs` / `updateKisses`). Every accepted hug or kiss is kept as a row (`EmbFrom`, `EmbTo`,
+  `EmbStart`, `EmbKiss`, `EmbStage`, `EmbId`); `UpdateEmbraces` (every 0.1 s, from `RefreshPlayerMenu`) ends one when a
+  partner is gone, stands past the `serverRange` or holds a weapon (`BPC_LundenNetworkPeers.PeerArmed`: the peer's
+  `Holding` 'nerf'; ours: `BPC_LundenNetwork.HeldState`): `EndEmbrace` calls `StopEmbrace` on both figures (and
+  `StopOwnEmbrace`), and the next `StepHug` puts them back on their feet. The menu's hug row also needs nobody armed.
+- **Verification.** `dotnet test unreal/Launcher.Tests --filter "Greeting|Kiss"` (the packet rules and a kiss both ways
+  between the launcher's Olof and a web Sarah through a local Worker room) and `test_player_kiss.py`
+  (`run-tests.ps1 -WithRhi`): the menu row for the pair only, the kiss packet, the receipt's pose on both sides (lean,
+  head, step, no arms), sound stage, hearts (fails: see above) and one `love`, our mirror image and first-person body kissing and hugging
+  (stepped in within 6 cm), a non-pair receipt ignored, a hug ended by walking off and by a drawn blaster, and a kiss
+  between two other players. Results: [docs/verification/2995/](../verification/2995/README.md).
 
 ## Courtyard boule: the lectern's buttons (#2680)
 

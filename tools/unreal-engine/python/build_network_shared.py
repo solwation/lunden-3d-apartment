@@ -18,6 +18,7 @@ import shared_commands as commands  # #2837
 import shared_room_life as life
 import shared_greet as greet  # #2672
 import shared_social as social_menu  # #2672: the player menu, conversations and the hug
+import kiss_effects  # #2995: the kiss's sound and hearts
 
 ROOT = "/Game/Lunden/Network/Shared"
 SHARED = ROOT + "/BPC_LundenSharedRoom"
@@ -181,8 +182,8 @@ def incoming(bp):
     not_greet = g.branch(string_eq(g, kind, "g"))
     g.run(ME + "ReadGreet", Fields=fields)
     g = g.fork(not_greet, 950)
-    # #2672: the room's accepted hug, a conversation line, a line that can no longer be answered
-    for i, (tag, reader) in enumerate((("hug", "ReadHug"), ("cv", "ReadConversation"), ("cvx", "ReadConversationGone"))):
+    # #2672: the room's accepted hug, a conversation line, a line that can no longer be answered; #2995 an accepted kiss
+    for i, (tag, reader) in enumerate((("hug", "ReadHug"), ("kiss", "ReadKiss"), ("cv", "ReadConversation"), ("cvx", "ReadConversationGone"))):
         skip = g.branch(string_eq(g, kind, tag))
         g.run(ME + reader, Fields=fields)
         g = g.fork(skip, 960 + 10 * i)
@@ -308,14 +309,16 @@ def main(argv):
     home = commands.defaults(json.loads(data.read_text(encoding="utf-8")))
     social_text = (root / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     social = json.loads(social_text)
-    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + commands.chat_help().encode() + repr(commands.cleaners()).encode() + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + commands.chat_help().encode() + repr(commands.cleaners()).encode() + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + kiss_effects.spec(social["kiss"]).encode() + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     paths = (SHARED, CHANGES, WELCOME, chat.WIDGET, social_menu.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)
     if "--check" in argv or (ready and "--force" not in argv):
         if not ready:
             raise RuntimeError("Shared room assets need rebuilding")
+        kiss_effects.build(social["kiss"], root / "unreal/Lunden", check=True)
     else:
+        kiss_sound, _ = kiss_effects.build(social["kiss"], root / "unreal/Lunden")
         for path in (DOOR, INTERACTION, net.COMPONENT, net.network_events.LISTENER):
             if not ref(path):
                 raise RuntimeError("Missing shared room dependency " + path)
@@ -344,7 +347,7 @@ def main(argv):
         chat.mount(bp, row)
         lifecycle(bp, furniture)
         u.get_default_object(bp.generated_class()).set_editor_property("DoorIds", ids)
-        for name, value in {**home, **greet.defaults(social), **social_menu.defaults(social)}.items():
+        for name, value in {**home, **greet.defaults(social), **social_menu.defaults(social), "KissSound": kiss_sound}.items():
             u.get_default_object(bp.generated_class()).set_editor_property(name, value)
         for asset in (bp, change, welcome, widget, choices):
             assets.set_metadata_tag(asset, TAG, spec)

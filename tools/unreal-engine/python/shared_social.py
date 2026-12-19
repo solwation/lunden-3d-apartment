@@ -6,7 +6,7 @@ the wheel moves the mark, Backspace goes back a page. The pages:
 - main: "prata med <name>", "krama <name>" (too far: "gå närmare");
 - talk: "hälsa på <name>", "konversera" (an old room: why not), "svara" while their line to us may be answered, "tillbaka";
 - conversation: "flörta", "kallprata", "skämta", "säg hejdå" (each with Conversation.reason's words when it cannot go), "tillbaka".
-The Sarah/Olof kiss row is not offered (#2672 leaves the kiss to the web).
+#2995: a complementary Sarah/Olof pair (src/kiss.js kissPair) also gets "pussa <name>" on the main page.
 
 - RefreshPlayerMenu (a 0.1 s timer) finds the player under the view (the hand's own view ray: BP_LundenPeer's Pick
   box), builds the rows and writes them into WBP_LundenPlayerChoices under the crosshair; ReadMenuKeys (called by
@@ -19,6 +19,16 @@ The Sarah/Olof kiss row is not offered (#2672 leaves the kiss to the web).
 - The hug (src/ghosts.js greet 'hug' / startHug): SendHug asks the room (HUG.phrase, within HUG.range), the effects
   follow only the room's receipt (ReadHug: `hug from to id`, once per id, both players within HUG.serverRange): both
   figures embrace (BPC_LundenNetworkPeers.HugPeer) and the hugger says HUG.line.
+- #2995, the kiss (src/ghosts.js greet 'kiss' / startKiss / updateKisses): SendKiss asks the room (KISS.phrase, within
+  KISS.range, a Sarah/Olof pair, nobody armed); ReadKiss (`kiss from to id`, the pair within KISS.serverRange) turns
+  both figures to each other and leans them in at reach = (distance - faceGap) / (range - faceGap). No line is said.
+  KISS.hum s before contact SW_LundenKiss plays at the mouths and at contact BP_LundenKissHearts bursts its hearts there
+  (both only within KISS.soundRange of the eye); the kisser counts `love` (BPC_LundenStats, the web's awardLove).
+- #2995, our own part (src/ghosts.js selfGhost): when we are one of the pair, BP_LundenMirror.StartOwnEmbrace hugs or
+  kisses with our mirror image and first-person body.
+- #2995, letting go (src/ghosts.js updateHugs / updateKisses): UpdateEmbraces (every 0.1 s, RefreshPlayerMenu) ends a
+  running hug or kiss early when a partner is gone, stands past the serverRange or holds a weapon (`h` 'nerf': the peer's
+  Holding, our HeldState): both figures (and our own) let go at once.
 Values: tools/unreal-engine/avatar-social.json.
 """
 import unreal as u
@@ -26,8 +36,12 @@ import unreal as u
 import player_parts as pp
 import build_network as net
 from build_network_peers import local_value, string_eq, split, S, A, STRINGS
+from build_stats import count_function  # #2995: the kisser's `love`
+import room_audio  # #2995: the kiss's sound with the web's wall losses
 
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
+MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror"  # #2995: our own figures
+HEARTS = "/Game/Lunden/Network/Shared/BP_LundenKissHearts"
 WIDGET = "/Game/Lunden/Network/Shared/WBP_LundenPlayerChoices"
 HUD = "/Game/Lunden/UI/WBP_LundenHud"
 CONTROLS = "/Game/Lunden/UI/BPC_LundenUI"
@@ -36,7 +50,9 @@ K = "KismetSystemLibrary:"
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 FUNCTIONS = ("Word", "OwnFeet", "FocusPeer", "ConvReason", "UpdateConversation", "AddRow", "MenuRows", "FirstOpenRow",
              "RenderMenu", "MountChoices", "HideMenu", "RefreshPlayerMenu", "SendHug", "SendConversation", "ChoiceBack",
-             "RunChoice", "MoveChoice", "ReadMenuKeys", "ReadConversation", "ReadConversationGone", "ReadHug")
+             "RunChoice", "MoveChoice", "ReadMenuKeys", "ReadConversation", "ReadConversationGone", "ReadHug",
+             "KissRole", "KissPair", "OwnArmed", "EmbraceFeet", "Armed", "SendKiss", "ReadKiss", "StartOwn", "StopOwn",
+             "AddEmbrace", "EndEmbrace", "KissEffects", "UpdateEmbraces", "CountLove")
 MENU_KEYS = ("One", "Two", "Three", "Four", "Five")
 WHEEL = (("MouseScrollUp", -1), ("MouseScrollDown", 1), ("Gamepad_DPad_Down", 1))  # (pad_input.PAD: a wheel notch)
 VARIABLES = {
@@ -50,12 +66,20 @@ VARIABLES = {
     "ConvVersion": pp.INT, "ConvPending": pp.BOOL, "ConvPendingUntil": pp.REAL, "ConvPendingRef": pp.STRING, "ConvLast": pp.REAL,
     "IncomingFrom": pp.STRING, "IncomingId": pp.STRING, "IncomingKind": pp.STRING, "IncomingUntil": pp.REAL,
     "ConvSeen": STRINGS, "HugSeen": STRINGS,
+    # #2995: the kiss, and the hugs and kisses running (parallel rows: from, to, start, kiss, stage 0 / 1 sounded / 2
+    # hearts / 3 over, receipt)
+    "KissRange": pp.REAL, "KissServerRange": pp.REAL, "KissPhrase": pp.INT, "KissFaceGap": pp.REAL, "KissDuration": pp.REAL,
+    "KissContact": pp.REAL, "KissHum": pp.REAL, "KissSoundRange": pp.REAL, "KissMouth": pp.REAL, "HugDuration": pp.REAL,
+    "EmbFrom": STRINGS, "EmbTo": STRINGS, "EmbStart": pp.array(pp.REAL), "EmbKiss": pp.array(pp.BOOL),
+    "EmbStage": pp.array(pp.INT), "EmbId": STRINGS, "Loves": pp.INT,
+    "KissSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+    "KissHearts": pp.BP.get_object_reference_type(u.Actor.static_class()),
 }
 RECEIPTS = 64  # CONVERSATION.receipts (the kiss/hug receipts keep KISS.receipts 256 on the web; 64 is plenty here)
 
 
 def defaults(social):
-    m, c, h = social["menu"], social["conversation"], social["hug"]
+    m, c, h, k = social["menu"], social["conversation"], social["hug"], social["kiss"]
     return {"MenuReach": m["reach"] * 100.0, "HugRange": h["range"] * 100.0, "HugServerRange": h["serverRange"] * 100.0,
             "HugLine": h["line"], "HugPhrase": int(h["phrase"]), "ConvVersionWanted": int(c["version"]),
             "ConvRange": c["range"] * 100.0, "ConvEvery": float(c["every"]), "ConvReplyTime": float(c["reply"]),
@@ -63,7 +87,11 @@ def defaults(social):
             "MenuWords": {**m["labels"], **{"reason-" + k: v for k, v in m["reasons"].items()},
                           **{"notice-" + k: v for k, v in m["notices"].items()}},
             "ConvKinds": list(c["kinds"]), "ConvLabels": dict(c["labels"]), "ConvLines": dict(c["lines"]),
-            "ConvLast": -1.0e6, "MenuSel": -1}
+            "ConvLast": -1.0e6, "MenuSel": -1,
+            "KissRange": k["range"] * 100.0, "KissServerRange": k["serverRange"] * 100.0, "KissPhrase": int(k["phrase"]),
+            "KissFaceGap": k["faceGap"] * 100.0, "KissDuration": float(k["duration"]), "KissContact": float(k["contact"]),
+            "KissHum": float(k["hum"]), "KissSoundRange": k["soundRange"] * 100.0, "KissMouth": k["mouthHeight"] * 100.0,
+            "HugDuration": float(h["duration"])}
 
 
 def side(g, y):
@@ -123,6 +151,43 @@ def build(bp, me):
     g, _ = pp.function(bp, "OwnFeet", outputs=[("Feet", pp.VEC)])
     pawn = pp.owner_character(g)
     g.ret(Feet=g.pure("Pawn:GetNavAgentLocation", target=pawn))
+
+    # #2995: KissRole(Name) -> Role: src/kiss.js kissRole: "sarah" or "olof" when the name holds exactly one of the two
+    # (any case), else "" (*approximation*: the web's NFKC normalisation is left out)
+    g, p = pp.function(bp, "KissRole", [("Name", pp.STRING)], [("Role", pp.STRING)])
+    low = local_value(g, "Low", pp.STRING, g.pure(S + "ToLower", SourceString=p["Name"]))
+    sarah = local_value(g, "Sarah", pp.BOOL, g.pure(S + "Contains", SearchIn=low, Substring="sarah"))
+    olof = g.pure(S + "Contains", SearchIn=low, Substring="olof")
+    g.ret(Role=g.op("SelectString", A="", B=g.op("SelectString", A="sarah", B="olof", bPickA=sarah),
+                    bPickA=g.op("EqualEqual_BoolBool", A=sarah, B=olof)))
+
+    # KissPair(A, B) -> Pair: src/kiss.js kissPair: both have a role and the roles differ
+    g, p = pp.function(bp, "KissPair", [("A", pp.STRING), ("B", pp.STRING)], [("Pair", pp.BOOL)])
+    ra = local_value(g, "RoleA", pp.STRING, g.pure(me + "KissRole", Name=p["A"], result="Role"))
+    rb = local_value(g, "RoleB", pp.STRING, g.pure(me + "KissRole", Name=p["B"], result="Role"))
+    both = g.op("BooleanAND", A=g.op("Not_PreBool", A=net.empty(g, ra)), B=g.op("Not_PreBool", A=net.empty(g, rb)))
+    g.ret(Pair=g.op("BooleanAND", A=both, B=g.pure(S + "NotEqual_StrStr", A=ra, B=rb)))
+
+    # OwnArmed() -> Armed: a Nerf blaster in our hand (BPC_LundenNetwork.HeldState 'nerf', main.js weaponKey)
+    g, _ = pp.function(bp, "OwnArmed", outputs=[("Armed", pp.BOOL)])
+    transport = net.component(g, g.pure("ActorComponent:GetOwner"), net.COMPONENT)
+    held = pp.out(g.node_of(pp.class_path(net.COMPONENT) + ":HeldState", transport), "Held")
+    g.ret(Armed=string_eq(g, held, "nerf"))
+
+    # Armed(Id) -> Armed: player Id holds a weapon (we: OwnArmed; another player: its `h`, BPC_LundenNetworkPeers.PeerArmed)
+    g, p = pp.function(bp, "Armed", [("Id", pp.STRING)], [("Armed", pp.BOOL)])
+    other = g.branch(string_eq(g, p["Id"], g.get("RoomId")))
+    g.ret(Armed=g.pure(me + "OwnArmed", result="Armed"))
+    h = g.fork(other, g.y + 300)
+    h.ret(Armed=pp.out(h.node_of(pp.class_path(net.PEERS) + ":PeerArmed", peers(h), Id=p["Id"]), "Armed"))
+
+    # EmbraceFeet(Id) -> Feet, Found: where player Id stands (we: OwnFeet; another player: PeerFeet)
+    g, p = pp.function(bp, "EmbraceFeet", [("Id", pp.STRING)], [("Feet", pp.VEC), ("Found", pp.BOOL)])
+    other = g.branch(string_eq(g, p["Id"], g.get("RoomId")))
+    g.ret(Feet=g.pure(me + "OwnFeet", result="Feet"), Found=True)
+    h = g.fork(other, g.y + 300)
+    at = h.node_of(pp.class_path(net.PEERS) + ":PeerFeet", peers(h), Id=p["Id"])
+    h.ret(Feet=pp.out(at, "Feet"), Found=pp.out(at, "Found"))
 
     # FocusPeer() -> Id, Name, Feet, Found: the other player under the view within HOLD.reach
     g, _ = pp.function(bp, "FocusPeer", outputs=[("Id", pp.STRING), ("Name", pp.STRING), ("Found", pp.BOOL)])
@@ -190,8 +255,19 @@ def build(bp, me):
     close = g.op("BooleanAND", A=pp.out(feet, "Found"),
                  B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure(me + "OwnFeet", result="Feet"), V2=pp.out(feet, "Feet")),
                         B=g.get("HugRange")))
+    # (#2995: src/ghosts.js canHug / canKiss: nobody holds a weapon; the reason stays "gå närmare")
+    calm = g.op("Not_PreBool", A=g.op("BooleanOR", A=g.pure(me + "OwnArmed", result="Armed"),
+                                      B=g.pure(me + "Armed", Id=target, result="Armed")))
+    unarmed = local_value(g, "Unarmed", pp.BOOL, calm)
     g.run(me + "AddRow", Id="hug", Label=net.join(g, [word(g, me, "hug"), " ", who]),
-          Reason=g.op("SelectString", A="", B=word(g, me, "reason-near"), bPickA=close))
+          Reason=g.op("SelectString", A="", B=word(g, me, "reason-near"), bPickA=g.op("BooleanAND", A=close, B=unarmed)))
+    # #2995: a Sarah/Olof pair can also kiss (src/hug.js playerChoices), within KISS.range
+    g.branch(g.pure(me + "KissPair", A=g.pure(me + "OwnName", result="Name"), B=g.get("MenuName"), result="Pair"))
+    near_kiss = g.op("BooleanAND", A=pp.out(feet, "Found"),
+                     B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure(me + "OwnFeet", result="Feet"), V2=pp.out(feet, "Feet")),
+                            B=g.get("KissRange")))
+    g.run(me + "AddRow", Id="kiss", Label=net.join(g, [word(g, me, "kiss"), " ", g.get("MenuName")]),
+          Reason=g.op("SelectString", A="", B=word(g, me, "reason-near"), bPickA=g.op("BooleanAND", A=near_kiss, B=unarmed)))
     t = g.fork(not_main, g.y + 600)
     not_talk = t.branch(t.op("EqualEqual_IntInt", A=t.get("MenuPage"), B=1))
     t.run(me + "AddRow", Id="greet", Label=net.join(t, [word(t, me, "greet"), " ", t.get("MenuName")]), Reason="")
@@ -275,8 +351,11 @@ def build(bp, me):
     g.branch(g.pure(K + "IsValid", Object=g.get("ChoiceWidget")))
     g.run(UI + "Widget:SetVisibility", g.get("ChoiceWidget"), InVisibility="Collapsed")
 
+    build_embraces(bp, me)  # #2995 (and #2672's ReadHug), before RefreshPlayerMenu runs UpdateEmbraces
+
     # RefreshPlayerMenu(): every 0.1 s
     g, _ = pp.function(bp, "RefreshPlayerMenu")
+    g.run(me + "UpdateEmbraces")  # #2995
     g.run(me + "MountChoices")
     g.run(me + "UpdateConversation")
     focus = g.node_of(me + "FocusPeer")
@@ -310,9 +389,31 @@ def build(bp, me):
     close = g.op("BooleanAND", A=pp.out(feet, "Found"),
                  B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure(me + "OwnFeet", result="Feet"), V2=pp.out(feet, "Feet")),
                         B=g.get("HugRange")))
-    far_ = g.branch(close)
+    calm = g.op("Not_PreBool", A=g.op("BooleanOR", A=g.pure(me + "OwnArmed", result="Armed"), B=g.pure(me + "Armed", Id=p["Id"], result="Armed")))
+    far_ = g.branch(g.op("BooleanAND", A=close, B=calm))
     g.fork(far_, g.y + 500).ret(Sent=False)
     phrase = g.pure(S + "Conv_IntToString", InInt=g.get("HugPhrase"))
+    sent = g.node_of(me + "SendShared", Command=net.join(g, ["shared", "g", p["Id"], phrase], "\t"))
+    failed = g.branch(pp.out(sent, "Sent"))
+    g.fork(failed, g.y + 700).ret(Sent=False)
+    g.set("LastGreet", now(g))
+    g.ret(Sent=True)
+
+    # SendKiss(Id) -> Sent: #2995 src/ghosts.js greet(g, 'kiss'): the greeting pause, a Sarah/Olof pair within KISS.range,
+    # nobody armed (canKiss)
+    g, p = pp.function(bp, "SendKiss", [("Id", pp.STRING)], [("Sent", pp.BOOL)])
+    soon = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now(g), B=g.get("LastGreet")), B=g.get("GreetEvery")))
+    g.fork(soon, g.y + 300).ret(Sent=False)
+    feet = g.node_of(pp.class_path(net.PEERS) + ":PeerFeet", peers(g), Id=p["Id"])
+    named = g.node_of(pp.class_path(net.PEERS) + ":PeerName", peers(g), Id=p["Id"])
+    close = g.op("BooleanAND", A=pp.out(feet, "Found"),
+                 B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure(me + "OwnFeet", result="Feet"), V2=pp.out(feet, "Feet")),
+                        B=g.get("KissRange")))
+    pair = g.pure(me + "KissPair", A=g.pure(me + "OwnName", result="Name"), B=pp.out(named, "Name"), result="Pair")
+    calm = g.op("Not_PreBool", A=g.op("BooleanOR", A=g.pure(me + "OwnArmed", result="Armed"), B=g.pure(me + "Armed", Id=p["Id"], result="Armed")))
+    far_ = g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=close, B=pair), B=calm))
+    g.fork(far_, g.y + 500).ret(Sent=False)
+    phrase = g.pure(S + "Conv_IntToString", InInt=g.get("KissPhrase"))
     sent = g.node_of(me + "SendShared", Command=net.join(g, ["shared", "g", p["Id"], phrase], "\t"))
     failed = g.branch(pp.out(sent, "Sent"))
     g.fork(failed, g.y + 700).ret(Sent=False)
@@ -359,7 +460,7 @@ def build(bp, me):
     target = g.get("MenuTarget")
     y = g.y + 700
     for key, action in (("talk", "page1"), ("conversation", "page2"), ("back", "back"), ("greet", "greet"), ("hug", "hug"),
-                        ("reply", "reply")):
+                        ("kiss", "kiss"), ("reply", "reply")):
         skip = g.branch(string_eq(g, row, key))
         if action.startswith("page"):
             g.set("MenuPage", int(action[-1]))
@@ -370,6 +471,8 @@ def build(bp, me):
             g.run(me + "SendGreet", Id=target)
         elif action == "hug":
             g.run(me + "SendHug", Id=target)
+        elif action == "kiss":
+            g.run(me + "SendKiss", Id=target)
         else:
             g.run(me + "SendConversation", Id=g.get("MenuTarget"), Kind="reply", Ref=g.get("IncomingId"))
         g.run(me + "RefreshPlayerMenu")
@@ -463,13 +566,125 @@ def build(bp, me):
     g.set("ChatNotice", word(g, me, "notice-stale"))
     g.set("NoticeAt", g.pure("GameplayStatics:GetRealTimeSeconds"))
 
-    # ReadHug(Fields): seq, hug, from, to, id (src/ghosts.js startHug)
-    g, p = pp.function(bp, "ReadHug", [("Fields", STRINGS)])
+
+
+def build_embraces(bp, me):
+    """#2672 ReadHug, #2995 ReadKiss, our own part (StartOwn / StopOwn), the running list and its early end."""
+    mirror = pp.class_path(MIRROR)
+    mirror_class = u.load_class(None, mirror)
+    count_function(bp, "CountLove")
+
+    # StartOwn(Toward, Kiss, Reach) / StopOwn(): our own figures (BP_LundenMirror: the mirror image, the first-person body)
+    for name, params in (("StartOwn", [("Toward", pp.VEC), ("Kiss", pp.BOOL), ("Reach", pp.REAL)]), ("StopOwn", [])):
+        g, p = pp.function(bp, name, params)
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=mirror)
+        g.branch(g.pure(K + "IsValid", Object=found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), mirror_class)
+        if p:
+            g.run(mirror + ":StartOwnEmbrace", typed, Toward=p["Toward"], Kiss=p["Kiss"], Reach=p["Reach"])
+        else:
+            g.run(mirror + ":StopOwnEmbrace", typed)
+
+    # AddEmbrace(From, To, Kiss, Id): a running hug or kiss (src/ghosts.js hugs / kisses lists)
+    g, p = pp.function(bp, "AddEmbrace", [("From", pp.STRING), ("To", pp.STRING), ("Kiss", pp.BOOL), ("Id", pp.STRING)])
+    for name, value in (("EmbFrom", p["From"]), ("EmbTo", p["To"]), ("EmbStart", now(g)), ("EmbKiss", p["Kiss"]),
+                        ("EmbStage", 0), ("EmbId", p["Id"])):
+        g.run(A + "Array_Add", TargetArray=g.get(name), NewItem=value)
+
+    # EndEmbrace(Index): let go now (updateHugs: a.hug = b.hug = null): both figures, ours too
+    g, p = pp.function(bp, "EndEmbrace", [("Index", pp.INT)])
+    g.run(A + "Array_Set", TargetArray=g.get("EmbStage"), Index=p["Index"], Item=3, bSizeToFit=False)
+    a = local_value(g, "From", pp.STRING, g.item(g.get("EmbFrom"), p["Index"]))
+    b = local_value(g, "To", pp.STRING, g.item(g.get("EmbTo"), p["Index"]))
+    g.run(pp.class_path(net.PEERS) + ":StopPeerEmbrace", peers(g), Id=a)
+    g.run(pp.class_path(net.PEERS) + ":StopPeerEmbrace", peers(g), Id=b)
+    g.branch(g.op("BooleanOR", A=string_eq(g, a, g.get("RoomId")), B=string_eq(g, b, g.get("RoomId"))))
+    g.run(me + "StopOwn")
+
+    # KissEffects(Index, Age, At, Near): src/ghosts.js updateKisses: KISS.hum s before contact the sound, at contact the
+    # hearts (both only near the eye) and the kisser's love (+1 `love`, whatever the distance)
+    g, p = pp.function(bp, "KissEffects", [("Index", pp.INT), ("Age", pp.REAL), ("At", pp.VEC), ("Near", pp.BOOL)])
+    r = side(g, 300)
+    stage = lambda h: h.item(h.get("EmbStage"), p["Index"])  # noqa: E731
+    r.branch(r.op("BooleanAND", A=r.op("EqualEqual_IntInt", A=stage(r), B=0),
+                  B=r.op("GreaterEqual_DoubleDouble", A=p["Age"], B=r.op("Subtract_DoubleDouble", A=r.get("KissContact"), B=r.get("KissHum")))))
+    r.run(A + "Array_Set", TargetArray=r.get("EmbStage"), Index=p["Index"], Item=1, bSizeToFit=False)
+    r.branch(p["Near"])
+    r.branch(r.pure(K + "IsValid", Object=r.get("KissSound")))
+    r.run(room_audio.PLAY, Sound=r.get("KissSound"), Location=p["At"])
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=stage(g), B=1),
+                  B=g.op("GreaterEqual_DoubleDouble", A=p["Age"], B=g.get("KissContact"))))
+    g.run(A + "Array_Set", TargetArray=g.get("EmbStage"), Index=p["Index"], Item=2, bSizeToFit=False)
+    r = side(g, 600)
+    r.branch(string_eq(r, r.item(r.get("EmbFrom"), p["Index"]), r.get("RoomId")))
+    r.set("Loves", r.op("Add_IntInt", A=r.get("Loves"), B=1))
+    r.run(me + "CountLove", Key="love", Amount=1)
+    g.branch(p["Near"])
+    r = side(g, 900)
+    r.branch(r.op("Not_PreBool", A=r.pure(K + "IsValid", Object=r.get("KissHearts"))))
+    # (a deferred spawn: the Spawn Actor node's class pin takes no literal from Python)
+    where = r.op("MakeTransform", Location=p["At"], Rotation=r.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=0.0),
+                 Scale=r.op("MakeVector", X=1.0, Y=1.0, Z=1.0))
+    made = r.node_of("GameplayStatics:BeginDeferredActorSpawnFromClass", ActorClass=pp.class_path(HEARTS), SpawnTransform=where,
+                     CollisionHandlingOverride="AlwaysSpawn")
+    r.set("KissHearts", r.pure("GameplayStatics:FinishSpawningActor", Actor=pp.out(made, "ReturnValue"), SpawnTransform=where))
+    g.branch(g.pure(K + "IsValid", Object=g.get("KissHearts")))
+    hearts = g.cast(g.get("KissHearts"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(HEARTS)))
+    g.run(pp.class_path(HEARTS) + ":Burst", hearts, At=p["At"])
+
+    # UpdateEmbraces(): src/ghosts.js updateHugs / updateKisses, every 0.1 s: over -> done; a partner gone, past the
+    # serverRange or armed -> both let go now; a kiss's sound, hearts and love on the way
+    g, _ = pp.function(bp, "UpdateEmbraces")
+    running = local_value(g, "Running", pp.BOOL, False)
+    st, i, done = g.loop(g.get("EmbStage"))
+    g.branch(g.op("Less_IntInt", A=st, B=3))
+    kiss = local_value(g, "Kiss", pp.BOOL, g.item(g.get("EmbKiss"), i))
+    a = g.node_of(me + "EmbraceFeet", Id=g.item(g.get("EmbFrom"), i))
+    b = g.node_of(me + "EmbraceFeet", Id=g.item(g.get("EmbTo"), i))
+    fa = local_value(g, "FeetA", pp.VEC, pp.out(a, "Feet"))
+    fb = local_value(g, "FeetB", pp.VEC, pp.out(b, "Feet"))
+    age = local_value(g, "Age", pp.REAL, g.op("Subtract_DoubleDouble", A=now(g), B=g.item(g.get("EmbStart"), i)))
+    long_ = g.op("SelectFloat", A=g.get("KissDuration"), B=g.get("HugDuration"), bPickA=kiss)
+    over = g.branch(g.op("Less_DoubleDouble", A=age, B=long_))
+    o = g.fork(over, g.y + 300)
+    o.run(A + "Array_Set", TargetArray=o.get("EmbStage"), Index=i, Item=3, bSizeToFit=False)
+    armed_a = g.pure(me + "Armed", Id=g.item(g.get("EmbFrom"), i), result="Armed")
+    armed_b = g.pure(me + "Armed", Id=g.item(g.get("EmbTo"), i), result="Armed")
+    reach = g.op("SelectFloat", A=g.get("KissServerRange"), B=g.get("HugServerRange"), bPickA=kiss)
+    near = g.op("BooleanAND", A=g.op("BooleanAND", A=pp.out(a, "Found"), B=pp.out(b, "Found")),
+                B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=fa, V2=fb), B=reach))
+    stay = g.branch(g.op("BooleanAND", A=near, B=g.op("Not_PreBool", A=g.op("BooleanOR", A=armed_a, B=armed_b))))
+    e = g.fork(stay, g.y + 600)
+    e.run(me + "EndEmbrace", Index=i)
+    setter = g.at(g.g.add_set_local_variable_node("Running"))
+    g.step(setter)
+    pp.feed(setter, "Running", True)
+    g.branch(kiss)
+    # the pair's mouths (src/ghosts.js: the midpoint, KISS.mouthHeight up; *approximation*: the figures' height scale is
+    # not looked up) and whether the eye is within KISS.soundRange
+    mouth = local_value(g, "Mouth", pp.VEC, g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.op("Add_VectorVector", A=fa, B=fb), B=0.5),
+                                                  B=g.op("MakeVector", X=0.0, Y=0.0, Z=g.get("KissMouth"))))
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
+    g.run(me + "KissEffects", Index=i, Age=age, At=mouth,
+          Near=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=mouth, V2=eye), B=g.get("KissSoundRange")))
+    c = g.fork(done, g.y + 900)
+    c.branch(c.op("Not_PreBool", A=running))
+    for name in ("EmbFrom", "EmbTo", "EmbStart", "EmbKiss", "EmbStage", "EmbId"):
+        c.run(A + "Array_Clear", TargetArray=c.get(name))
+
+    # ReadHug(Fields) / ReadKiss(Fields): seq, hug|kiss, from, to, id (src/ghosts.js startHug / startKiss)
+    for name, kissing in (("ReadHug", False), ("ReadKiss", True)):
+        read_embrace(bp, me, name, kissing)
+
+
+def read_embrace(bp, me, name, kissing):
+    g, p = pp.function(bp, name, [("Fields", STRINGS)])
     f = p["Fields"]
     g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=5))
     sender = local_value(g, "From", pp.STRING, g.item(f, 2))
     hugged = local_value(g, "To", pp.STRING, g.item(f, 3))
     receipt = local_value(g, "Receipt", pp.STRING, g.item(f, 4))
+    # (the web keeps one receipt set for hugs and kisses, kissSeen)
     g.branch(g.op("Not_PreBool", A=g.pure(A + "Array_Contains", TargetArray=g.get("HugSeen"), ItemToFind=receipt)))
     g.branch(g.pure(S + "NotEqual_StrStr", A=sender, B=hugged))
     own = g.pure(me + "OwnFeet", result="Feet")
@@ -479,22 +694,45 @@ def build(bp, me):
     at_a = local_value(g, "FromFeet", pp.VEC, g.op("SelectVector", A=own, B=pp.out(a, "Feet"), bPickA=a_me))
     at_b = local_value(g, "ToFeet", pp.VEC, g.op("SelectVector", A=own, B=pp.out(b, "Feet"), bPickA=b_me))
     known = g.op("BooleanAND", A=g.op("BooleanOR", A=a_me, B=pp.out(a, "Found")), B=g.op("BooleanOR", A=b_me, B=pp.out(b, "Found")))
-    g.branch(g.op("BooleanAND", A=known, B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=at_a, V2=at_b), B=g.get("HugServerRange"))))
+    g.branch(g.op("BooleanAND", A=known, B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=at_a, V2=at_b),
+                                                     B=g.get("KissServerRange" if kissing else "HugServerRange"))))
+    named_a = g.node_of(pp.class_path(net.PEERS) + ":PeerName", peers(g), Id=sender)
+    a_name = local_value(g, "NameA", pp.STRING, g.op("SelectString", A=g.pure(me + "OwnName", result="Name"),
+                                                     B=g.op("SelectString", A=pp.out(named_a, "Name"), B="Anonym", bPickA=pp.out(named_a, "Found")), bPickA=a_me))
+    named_b = g.node_of(pp.class_path(net.PEERS) + ":PeerName", peers(g), Id=hugged)
+    b_name = local_value(g, "NameB", pp.STRING, g.op("SelectString", A=g.pure(me + "OwnName", result="Name"),
+                                                     B=g.op("SelectString", A=pp.out(named_b, "Name"), B="Anonym", bPickA=pp.out(named_b, "Found")), bPickA=b_me))
+    if kissing:  # src/kiss.js canKiss: a Sarah/Olof pair
+        g.branch(g.pure(me + "KissPair", A=a_name, B=b_name, result="Pair"))
     g.run(A + "Array_Add", TargetArray=g.get("HugSeen"), NewItem=receipt)
     r = side(g, g.y + 300)
     r.branch(r.op("Greater_IntInt", A=r.pure(A + "Array_Length", TargetArray=r.get("HugSeen")), B=RECEIPTS))
     r.run(A + "Array_Remove", TargetArray=r.get("HugSeen"), IndexToRemove=0)
-    g.run(pp.class_path(net.PEERS) + ":HugPeer", peers(g), Id=sender, Toward=at_b)
-    g.run(pp.class_path(net.PEERS) + ":HugPeer", peers(g), Id=hugged, Toward=at_a)
-    named_b = g.node_of(pp.class_path(net.PEERS) + ":PeerName", peers(g), Id=hugged)
-    b_name = g.op("SelectString", A=g.pure(me + "OwnName", result="Name"),
-                  B=g.op("SelectString", A=pp.out(named_b, "Name"), B="Anonym", bPickA=pp.out(named_b, "Found")), bPickA=b_me)
-    line = local_value(g, "Line", pp.STRING, g.pure(S + "Replace", SourceString=g.get("HugLine"), From="{n}", To=b_name, SearchCase="CaseSensitive"))
-    named_a = g.node_of(pp.class_path(net.PEERS) + ":PeerName", peers(g), Id=sender)
-    a_name = g.op("SelectString", A=g.pure(me + "OwnName", result="Name"),
-                  B=g.op("SelectString", A=pp.out(named_a, "Name"), B="Anonym", bPickA=pp.out(named_a, "Found")), bPickA=a_me)
-    g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [a_name, ": ", line]))
+    g.run(me + "AddEmbrace", From=sender, To=hugged, Kiss=kissing, Id=receipt)
+    if kissing:
+        # src/ghosts.js startKiss: reach = (the feet's distance - faceGap) / (range - faceGap), clamped 0 … 1
+        flat = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=at_b, B=at_a))
+        reach = local_value(g, "Reach", pp.REAL, g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=flat, B=g.get("KissFaceGap")),
+                                                                                B=g.op("Subtract_DoubleDouble", A=g.get("KissRange"), B=g.get("KissFaceGap"))),
+                                                         Min=0.0, Max=1.0))
+        g.run(pp.class_path(net.PEERS) + ":KissPeer", peers(g), Id=sender, Toward=at_b, Reach=reach)
+        g.run(pp.class_path(net.PEERS) + ":KissPeer", peers(g), Id=hugged, Toward=at_a, Reach=reach)
+    else:
+        reach = 0.0
+        g.run(pp.class_path(net.PEERS) + ":HugPeer", peers(g), Id=sender, Toward=at_b)
+        g.run(pp.class_path(net.PEERS) + ":HugPeer", peers(g), Id=hugged, Toward=at_a)
+    # #2995: our own figures take part (src/ghosts.js: a or b is selfGhost)
     r = side(g, g.y + 500)
+    r.branch(a_me)
+    r.run(me + "StartOwn", Toward=at_b, Kiss=kissing, Reach=reach)
+    r = side(g, g.y + 700)
+    r.branch(b_me)
+    r.run(me + "StartOwn", Toward=at_a, Kiss=kissing, Reach=reach)
+    if kissing:
+        return  # (the kiss says nothing: src/ghosts.js startKiss calls neither onHug nor onGreet)
+    line = local_value(g, "Line", pp.STRING, g.pure(S + "Replace", SourceString=g.get("HugLine"), From="{n}", To=b_name, SearchCase="CaseSensitive"))
+    g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [a_name, ": ", line]))
+    r = side(g, g.y + 900)
     r.branch(r.op("Not_PreBool", A=string_eq(r, sender, r.get("RoomId"))))
     r.run(pp.class_path(net.PEERS) + ":TalkPeer", peers(r), Id=sender, Text=line)
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("ChatLines")), B=30))

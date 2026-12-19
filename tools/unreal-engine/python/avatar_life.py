@@ -1342,7 +1342,12 @@ def _build_push_material(bp, life, helpers):
     # In SK_LundenLook bone space (facing -Y, +Z up, +X left): FRotator(Pitch=about Y, Yaw=about Z, Roll=about X)
     # So head nod (about X) is Roll, head tilt (about -Y) is Pitch, head turn (about Z) is Yaw!
     fn.set("HeadRot", fn.f(M + "MakeRotator", Roll=hr["pitch"], Pitch=hr["roll"], Yaw=hr["yaw"]))
-    fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=fn.f(M + "Multiply_DoubleDouble", A=fn.get("BreathLeanDeg"), B=-1.0), Pitch=0.0, Yaw=0.0))
+    # (#2995: the kiss leans the torso forward by GestureLeanDeg as well: on the torso bone a positive roll leans forward,
+    # measured in PIE, test_player_kiss's head position)
+    roll = fn.f(M + "Multiply_DoubleDouble", A=fn.get("BreathLeanDeg"), B=-1.0)
+    if helpers.get("gestures"):
+        roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("GestureLeanDeg"))
+    fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0))
     fn.finish()
     BP.compile_blueprint(bp)
 
