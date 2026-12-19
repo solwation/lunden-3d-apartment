@@ -180,6 +180,9 @@ tools/unreal-engine/python/squirrel_share.py  (#2946) BP_LundenSquirrel follows 
                                    unreal/Launcher/SharedSquirrels.cs) instead of the baked day; TellNear says `shared sq 1|0`
 tools/unreal-engine/tests/test_squirrel_share.py PIE: injected `sq` rows: jump, glide, clip, roll, back to the baked day; Saved/SquirrelShare2946
 tools/unreal-engine/tests/squirrel-web-client.mjs a web player on SquirrelSync for unreal/Launcher.Tests/SharedSquirrelsTests.cs
+tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
+                                   on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
+tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
 tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
                                    Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
                                    frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
@@ -8194,8 +8197,40 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
   `tests/squirrels-web.cjs`, which puts the real app's squirrel at the pose Unreal played (the key at `dayClock`),
   poses it with `Squirrels.pose` and renders the canvas from Unreal's eye (re-baking inside the app gave another day) ([#2663 verification](../verification/2663/README.md)).
-- **Not ported (#2663):** leading web players with the baked day (see above), nuts, feeding, the lure, the
-  chirp and the scare from a running or rising player (#2947), the tail wave, head jerks, eating paws and the hop's
+- **Scare (#2947, the web's #1698).** `squirrel_scare.py` (installed by `squirrels.py`).
+  - **When:** the baked day shows the squirrel out on the ground: an idle, run, flick or eat key with a surface within
+    40 cm under it (*guess*). The local player frightens it within `SQUIRRELS.touch` (1.5 m). Within its look's `shy` ×
+    `scareReach` the player frightens it when moving faster than `scareSpeed` (1.1 m/s) or after rising from a crouch
+    within `roseFor` (1.5 s) (`squirrelbrain.js scared`, `squirrels.js trackVisitor`).
+  - **Values:** the export gives these, and each look's speed, shy range and calm, as `site.squirrels.scare`
+    (`export-squirrels.js scareRows`).
+  - **Order:** `ScareCheck` runs every 0.1 s after `AdvanceDay`. `AdvanceDay` keeps the baked pose in `BakedAt` /
+    `BakedRot` and places nothing while `Off`.
+  - **`ScareStep` phases:**
+    1. Flee to the foot of the nearest trunk the squirrel climbs in its own baked day (`ClimbFrom` / `ClimbTo`: each climb
+       from the ground rising at least 1.5 m, one per trunk). It runs straight over the ground at `flee` × its speed, and a
+       trace gives its height.
+    2. Climb on that climb's own keys.
+    3. Cling at the top for `scareTime` × its `calm`, then until its day is on the ground again (in the drey: it goes in).
+    4. Climb down the same keys head first.
+    5. Run at `run` × its speed to where the hour now puts it, and rejoin the day.
+  - **Counting:** each scare counts `Scares` and calls `BPC_LundenBestiary.Record('squirrel:<name>', 'scare')` on the
+    player controller.
+  - **Shared:** while a web leader is followed (#2946), the leader's brain does the scaring.
+  - *Deviations:*
+    - Only the local player scares.
+    - The flight runs straight, with no walkable rule.
+    - The trunk is one of the squirrel's own baked climbs.
+    - The way back can end with a jump when the day has climbed a trunk meanwhile.
+  - **Test:** `tests/test_squirrel_scare.py` (PIE on a long ground stretch):
+    - A still player 3 m off does nothing; a touch frightens the squirrel.
+    - It flees to a trunk, climbs, clings, comes down head first and rejoins its day.
+    - A launched (running) player within the shy reach frightens it too.
+    - The bestiary counts both scares.
+  - **Builder note:** a value a later node of the same Blueprint function compares is kept in a variable first (`Gap`,
+    `StepCm` in `RunTo`). Comparing the pure nodes directly gave a wrong `Reached`.
+- **Not ported (#2663):** leading web players with the baked day (see above), nuts, feeding, the lure and the chirp
+  (#2947), the scare by other players, the tail wave, head jerks, eating paws and the hop's
   bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
   far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js`: see below (#2945).
 
@@ -8756,9 +8791,9 @@ and `!from`) with its `DiscoveryId`, and `BP_LundenIndoorCat.Pets` with the show
 counters at nought, so a restart or a profile change (which reloads the world) counts nothing twice, and a pat while the
 indoor cat is already gone only moves its counter. The card's state line is **Sedd**, or **Hittad** followed by the
 counted actions with src/catbinder.js `actionNames` (`Hittad · Klappningar: 2`), and the count line adds
-`Hittade: N av M`. Only petting is ported as a play action today: feeding the mallards (#2939), the squirrels' scare
-and nuts (#2947), feeding and catching a given fish (#2965) and hugging a cat have no Unreal interaction yet, so their
-cards are found once those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
+`Hittade: N av M`. Besides petting, feeding the mallards (#2939) and scaring a squirrel (#2947, `Record` from
+`squirrel_scare.py`) count. Feeding a squirrel (#2947), feeding and catching a given fish (#2965) and hugging a cat have no
+Unreal interaction yet, so their cards are found once those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
 counts a second E while it purrs and the hand is full as a new pat (`Pets`), the web counts only a fresh pat.
 Test: `tests/test_bestiary_found.py` (D3D12 PIE: Zoey and the indoor cat petted with the real E; a renewed pat is not
 counted, a fresh one is; the book's lines; PIE restarted with the same collection; a second profile without it).

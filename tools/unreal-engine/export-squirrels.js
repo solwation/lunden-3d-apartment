@@ -227,6 +227,14 @@ async function squirrelModel(bytes, spec, formatVersion) {
   return { zone, model, nodes, triangles: mesh.geometry.index.count / 3, clips: animations.map(({ name, duration }) => ({ name, seconds: duration })) };
 }
 
+/** #2947: the scare (squirrelbrain.js scared / frighten, squirrels.js trackVisitor; #1698) for the game's own layer over the
+ *  baked day (squirrel_scare.py): the thresholds in cm, and each look's speed, shy range and calm. */
+export function scareRows() {
+  return { touchCm: Math.round(C.touch * 100), reachFactor: C.scareReach, speedCmPerSec: Math.round(C.scareSpeed * 100), roseSeconds: C.roseFor,
+    calmSeconds: [...C.scareTime], fleeCmPerSec: Math.round(C.flee * 100), runCmPerSec: Math.round(C.run * 100),
+    animals: C.animals.map((spec) => ({ name: spec.name, speed: spec.speed ?? 1, shyCm: Math.round(spec.shy * 100), calm: spec.calm ?? 1 })) };
+}
+
 export async function squirrelExport(formatVersion) {
   const response = await fetch(RIG);
   if (!response.ok) throw Error(`The source squirrel rig could not be loaded (HTTP ${response.status})`);
@@ -240,7 +248,7 @@ export async function squirrelExport(formatVersion) {
     version: 2, source: 'src/squirrels.js Squirrels (pose, setupRigged, squirrelRigGeometry); src/squirrelbrain.js SquirrelBrain, NutField, linkTrees; src/squirrelclimb.js climbFrame; src/config.js SQUIRRELS',
     clipNames: SQUIRREL_CLIPS, stepSeconds: STEP, daySeconds: DAY, toleranceCm: TOL_CM, toleranceDeg: TOL_DEG, bakeSeconds,
     bakeDay: { start: new Date(BAKE_DAY.start * 1000).toISOString(), month: BAKE_DAY.month },
-    drawDistanceCm: C.drawDist * 100, haunchCm: HAUNCH * 100, snowMonths: [...SEASON.snowMonths],
+    drawDistanceCm: C.drawDist * 100, haunchCm: HAUNCH * 100, snowMonths: [...SEASON.snowMonths], scare: scareRows(),
     animals: C.animals.map((spec, i) => ({ name: spec.name, zone: models[i].zone, scale: spec.scale, home: spec.home ?? 'valley',
       clips: models[i].clips, seconds: days[i].seconds, fullKeys: days[i].fullKeys, day: days[i].day })),
   } };

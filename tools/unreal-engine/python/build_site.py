@@ -117,6 +117,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "day": hashlib.sha256(json.dumps(animals, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(squirrels.__file__),
             "share": text_sha(squirrels.squirrel_share.__file__),  # #2946
+            "scare": text_sha(squirrels.squirrel_scare.__file__),  # #2947
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in squirrels.zones(animals)},
         }
     if birds:  # #2945

@@ -11,7 +11,8 @@ BP_LundenSquirrel plays that day by the shared sky hour
 turn, the key's clip at its rate and at the clip time the hour gives, so a player who joins later sees the same
 squirrel on the same trunk. In the drey and while snow lies (MPC_LundenVegetation SnowLies, the web's winterMonth) the
 squirrel is hidden. #2946: near a web player who leads the room's shared squirrels the actor follows that player's
-squirrels instead (squirrel_share.py). Logs LUNDEN_SQUIRRELS_OK.
+squirrels instead (squirrel_share.py). #2947: a player who runs or rises near one on the ground frightens it up a trunk
+(squirrel_scare.py). Logs LUNDEN_SQUIRRELS_OK.
 """
 
 import hashlib
@@ -21,6 +22,7 @@ import unreal as u
 
 import player_parts as pp
 import snow_cover
+import squirrel_scare
 import squirrel_share
 from river_ducks import clips_in
 
@@ -41,7 +43,7 @@ VARS = {
     "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Want": pp.INT, "Out": pp.BOOL, "Snow": pp.BOOL,
     "LastPosition": pp.REAL, "Replays": pp.INT, "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
 }
-FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_share.FUNCTIONS
+FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_share.FUNCTIONS
 
 
 def zones(spec):
@@ -167,9 +169,15 @@ def advance_graph(bp, me, sky_class):
                  Min=0.0, Max=1.0)
     where = g.op("VLerp", A=g.item(g.get("Positions"), key), B=g.item(g.get("Positions"), after), Alpha=alpha)
     turn = g.op("RLerp", A=g.item(g.get("Rotations"), key), B=g.item(g.get("Rotations"), after), Alpha=alpha, bShortestPath=True)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Animal"), NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
+    # #2947: the baked pose is kept for the scare layer (squirrel_scare.py), which places the squirrel itself while Off
+    g.set("BakedAt", where)
+    g.set("BakedRot", turn)
     g.set("Want", g.item(g.get("ClipIds"), g.get("Key")))
-    g.set("Out", g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Want"), B=0), B=g.op("Not_PreBool", A=g.get("Snow"))))
+    g.set("BakedOut", g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Want"), B=0), B=g.op("Not_PreBool", A=g.get("Snow"))))
+    g.branch(g.op("Not_PreBool", A=g.get("Off")))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Animal"), NewLocation=g.get("BakedAt"), NewRotation=g.get("BakedRot"),
+          bSweep=False, bTeleport=True)
+    g.set("Out", g.get("BakedOut"))
     g.run("Actor:SetActorHiddenInGame", g.get("Animal"), bNewHidden=g.op("Not_PreBool", A=g.get("Out")))
     g.branch(g.get("Out"))
     # Again when the clip stands still: a clip started while the level still streams in reports playing but never
@@ -205,13 +213,14 @@ def control_class(folder):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the squirrels' clock")
     me = pp.class_path(path) + ":"
-    wanted = {**VARS, **squirrel_share.variables()}  # #2946
+    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_share.variables()}  # #2947, #2946
     pp.variables(bp, wanted)
     for prop in wanted:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
     find_key(bp)
     weather_graph(bp)
     advance_graph(bp, me, sky_class)
+    squirrel_scare.install(bp, me)  # #2947
     squirrel_share.install(bp, me)  # #2946
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -266,6 +275,6 @@ def build(spec, folder, spawner):
             "Times": [float(t) for t in day["times"]], "Positions": points, "Rotations": turns,
             "ClipIds": [int(c) for c in day["clip"]], "Rates": [float(r) for r in day["rate"]], "ActiveClip": -1,
             "LoopStart": float(loop["start"]) if loop else 0.0, "LoopLength": float(loop["length"]) if loop else 0.0,
-            "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index})
+            "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index, **squirrel_scare.defaults(spec, row, index)})
         keys += len(day["times"])
     u.log(f"LUNDEN_SQUIRRELS_OK {len(spec['animals'])} squirrels, {keys} day keys, {len(names)} clips")

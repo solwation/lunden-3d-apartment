@@ -1,4 +1,5 @@
 [
+  {"id": 2069, "date": "2026-12-19", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet blir ekorrarna rädda när du springer fram eller reser dig nära dem, och rusar upp i ett träd innan de vågar komma ned igen.", "issues": [2947]},
   {"id": 2068, "date": "2026-12-19", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet ser du samma ekorrar som en webbspelare i närheten, så ni ser dem klättra och springa på samma ställen.", "issues": [2946]},
   {"id": 2067, "date": "2026-12-19", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet kommer gräsänderna fram till dig när du står vid ån med en brödskiva i handen, och går tillbaka när brödet är slut.", "issues": [3179]},
   {"id": 2066, "date": "2026-12-19", "platform": "unreal", "group": "birds", "text": "I en kommande version av spelet flyger småfåglar, kajor, kråkor och skator omkring på gården och i parken, landar på sina platser och flyger upp när du kommer nära.", "issues": [2945]},
