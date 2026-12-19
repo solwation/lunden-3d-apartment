@@ -16,10 +16,11 @@ WIDGET = FOLDER + "/WBP_LundenCinema"
 ME = pp.class_path(WIDGET) + ":"
 UMG = "/Script/UMG."
 RESULTS = 8          # cloudflare/youtubesearch.js maxResults
-TREE_VERSION = "2"
+TREE_VERSION = "3"  # 3: the title is a live text (#3016: SetTitle for the home TVs' screen names)
 TREE_TAG = "Lunden.CinemaTree"
 WHITE = u.LinearColor(1, 1, 1, 1)
-METHODS = ("Begin", "End", "Ask", "Submit", "Suggest", "Pick", "SetStatus", "ShowSlot", "ShowResults", "SetControls", "OnPreviewKeyDown")
+METHODS = ("Begin", "End", "Ask", "Submit", "Suggest", "Pick", "SetStatus", "SetTitle", "ShowSlot", "ShowResults", "SetControls",
+           "OnPreviewKeyDown")
 # #2678: the controller's buttons (index.html #cinema-player: Spela, Pausa, 10 s back, 10 s ahead, Stäng av) and their requests
 CONTROLS = (("PlayButton", "Spela", "play"), ("PauseButton", "Pausa", "pause"), ("BackButton", "‹ 10 s", "back"),
             ("AheadButton", "10 s ›", "ahead"), ("OffButton", "Stäng av", "stop"))
@@ -82,7 +83,7 @@ def tree(bp, suggestions):
     size.set_width_override(880)
     add(u.VerticalBox, "Body", "CardSize")
     add(u.HorizontalBox, "Header", "Body")
-    title = text("Title", "Header", "Bion", 20, bold=True)
+    title = text("Title", "Header", "Bion", 20, bold=True, live=True)
     title.get_editor_property("slot").set_size(u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL))
     button("CloseButton", "Header", "Tillbaka till rummet")
     pad(text("Label", "Body", "Vad vill du se?", 15), top=10, bottom=4)
@@ -141,6 +142,10 @@ def functions(bp, suggestions):
 
     g, p = pp.function(bp, "SetStatus", [("Words", pp.STRING)])
     say(g, "Status", p["Words"])
+
+    # #3016: the home TVs open this dialog with their own title (TVMedia: h2 = TV_MEDIA.screens[].name)
+    g, p = pp.function(bp, "SetTitle", [("Words", pp.STRING)])
+    say(g, "Title", p["Words"])
 
     g, p = pp.function(bp, "Ask", [("Packet", pp.STRING), ("Heading", pp.STRING), ("Words", pp.STRING)])
     g.set("Request", p["Packet"])

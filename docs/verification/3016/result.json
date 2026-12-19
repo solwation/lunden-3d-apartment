@@ -1,0 +1,173 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "lounge: the screen's name",
+      "pass": true
+    },
+    {
+      "name": "bedroom1: the screen's name",
+      "pass": true
+    },
+    {
+      "name": "bedroom3: the screen's name",
+      "pass": true
+    },
+    {
+      "name": "bedroom1: the room's TV shows on this set only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "bedroom1: the crosshair is on the set",
+      "pass": true,
+      "hit": "furn_tv_l1_x280_z255__2",
+      "eye": "<Struct 'Vector' (0x000002341C2704C0) {x: 434.600009, y: 254.999995, z: 486.999993}>"
+    },
+    {
+      "name": "bedroom1: in control the programme once, then control let go",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tbedroom1\tclaim\t1",
+        "shared\ttv\tbedroom1\ttv\t2\t1\t4",
+        "shared\ttv\tbedroom1\trelease\t2"
+      ]
+    },
+    {
+      "name": "bedroom1: refused: nothing goes out, the TV stays",
+      "pass": true
+    },
+    {
+      "name": "bedroom3: the room's TV shows on this set only",
+      "pass": true,
+      "others": []
+    },
+    {
+      "name": "bedroom3: the crosshair is on the set",
+      "pass": true,
+      "hit": "furn_tv_l1_x256_z175__4",
+      "eye": "<Struct 'Vector' (0x000002341C271CD0) {x: 141.599990, y: 175.000000, z: 486.999990}>"
+    },
+    {
+      "name": "bedroom3: in control the programme once, then control let go",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tbedroom3\tclaim\t6",
+        "shared\ttv\tbedroom3\ttv\t7\t1\t4",
+        "shared\ttv\tbedroom3\trelease\t7"
+      ]
+    },
+    {
+      "name": "bedroom3: refused: nothing goes out, the TV stays",
+      "pass": true
+    },
+    {
+      "name": "ordinary E takes the remote",
+      "pass": true,
+      "held": 1,
+      "actor": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_remote_l0_x398_z1072' (0x000002370CD7C800) Class 'Actor'>"
+    },
+    {
+      "name": "the chooser is open, titled with the screen's name, and asks for control",
+      "pass": true,
+      "title": "TV · Sovrum 1"
+    },
+    {
+      "name": "the suggestions go to the launcher's search",
+      "pass": true,
+      "search": "search\tanimerad kortfilm"
+    },
+    {
+      "name": "the dialog shows the results",
+      "pass": true,
+      "status": "Välj vad alla ska se på TV-skärmen."
+    },
+    {
+      "name": "in control: the dialog says so and control is kept while it is open",
+      "pass": true,
+      "status": "Du styr TV · Sovrum 1. Filmen visas på TV-skärmen.",
+      "packets": [
+        "shared\ttv\tbedroom1\tclaim\t11"
+      ]
+    },
+    {
+      "name": "a picked film is selected, then control let go; the dialog closes",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tbedroom1\tclaim\t11",
+        "shared\ttv\tbedroom1\tselect\t12\tIAVdGTQxxR4",
+        "shared\ttv\tbedroom1\trelease\t12"
+      ]
+    },
+    {
+      "name": "the room's film is checked by the launcher",
+      "pass": true,
+      "film": "film\tIAVdGTQxxR4"
+    },
+    {
+      "name": "no second release",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tbedroom1\tclaim\t11",
+        "shared\ttv\tbedroom1\tselect\t12\tIAVdGTQxxR4",
+        "shared\ttv\tbedroom1\trelease\t12"
+      ]
+    },
+    {
+      "name": "picked before control: claimed, the choice waits",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tbedroom1\tclaim\t14",
+        "shared\ttv\tbedroom1\tclaim\t14"
+      ]
+    },
+    {
+      "name": "in control of a film: the controls are enabled",
+      "pass": true
+    },
+    {
+      "name": "Pausa with the position, then closing lets go",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tbedroom1\tclaim\t16",
+        "shared\ttv\tbedroom1\tpause\t17\t30.05",
+        "shared\ttv\tbedroom1\trelease\t17"
+      ]
+    },
+    {
+      "name": "out of a room: no dialog, the local click",
+      "pass": true,
+      "state": {
+        "Shared": false,
+        "RoomOwner": 1,
+        "Powered": true,
+        "Channel": 1,
+        "RoomVideo": "aqz-KE-bpKQ",
+        "FilmState": 1,
+        "Said": "Någon annan styr TV:n just nu.",
+        "WantsControl": false,
+        "PendingChoice": "",
+        "ChooserOpens": 3
+      },
+      "was": 4
+    }
+  ],
+  "packets": [
+    "shared\ttv\tbedroom1\tclaim\t1",
+    "shared\ttv\tbedroom1\ttv\t2\t1\t4",
+    "shared\ttv\tbedroom1\trelease\t2",
+    "shared\ttv\tbedroom3\tclaim\t6",
+    "shared\ttv\tbedroom3\ttv\t7\t1\t4",
+    "shared\ttv\tbedroom3\trelease\t7",
+    "shared\ttv\tbedroom1\tclaim\t11",
+    "shared\ttv\tbedroom1\tselect\t12\tIAVdGTQxxR4",
+    "shared\ttv\tbedroom1\trelease\t12",
+    "shared\ttv\tbedroom1\tclaim\t14",
+    "shared\ttv\tbedroom1\tclaim\t14",
+    "shared\ttv\tbedroom1\tselect\t15\taqz-KE-bpKQ",
+    "shared\ttv\tbedroom1\trelease\t15",
+    "shared\ttv\tbedroom1\tclaim\t16",
+    "shared\ttv\tbedroom1\tpause\t17\t30.05",
+    "shared\ttv\tbedroom1\trelease\t17"
+  ]
+}

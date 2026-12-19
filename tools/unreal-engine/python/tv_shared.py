@@ -19,6 +19,7 @@ import unreal as u
 
 import player_parts as pp
 import build_network as net
+import tv_chooser
 from build_network_peers import local_value, split, string_eq, STRINGS
 
 S, A, SYS, TABLE = "KismetStringLibrary:", "KismetArrayLibrary:", "KismetSystemLibrary:", "KismetStringTableLibrary:"
@@ -33,7 +34,8 @@ REFUSALS = {"owned": "Någon annan styr skärmen just nu.", "owner": "Bara den s
             "stale": "Filmen har ändrats. Försök igen.", "away": "Gå fram till TV-skärmen för att välja film.",
             "empty": "TV:n kunde inte ändras."}                # CinemaPlayer.receive's status words (place: TV-skärmen)
 FILM_LOST = "YouTube kunde inte nås. Försök igen."             # CinemaBridge.NoYouTube
-FUNCTIONS = ("SendRoom", "Say", "Refused", "Share", "FilmAsk", "FilmAnswer", "FilmPoll", "Apply", "ReadRoom", "CaptionTick")
+FUNCTIONS = ("SendRoom", "Say", "Refused", "Share", "FilmAsk", "FilmAnswer", "FilmPoll", "Apply", "ReadRoom",
+             "CaptionTick") + tv_chooser.FUNCTIONS  # #3016
 
 
 def variables(texture, text):
@@ -43,10 +45,10 @@ def variables(texture, text):
             "Notice": pp.STRING, "NoticeUntil": pp.REAL, "Bridge": pp.STRING, "TableId": pp.NAME,
             "FilmPending": pp.STRING, "FilmDeadline": pp.REAL, "FilmNextPoll": pp.REAL, "FilmState": pp.INT,
             "FilmWords": pp.STRING, "FilmTitle": pp.STRING, "Thumb": texture, "Caption": text, "Said": pp.STRING,
-            "SentRoom": STRINGS, "SawRow": pp.BOOL}
+            "SentRoom": STRINGS, "SawRow": pp.BOOL, **tv_chooser.variables()}
 
 
-EDITABLE = ("Caption", "TableId", "Bridge", "Shared", "RoomOwner", "RoomVideo", "FilmState", "Notice", "Said")
+EDITABLE = ("Caption", "TableId", "Bridge", "Shared", "RoomOwner", "RoomVideo", "FilmState", "Notice", "Said") + tv_chooser.EDITABLE
 
 
 def _int(g, value):
@@ -88,12 +90,17 @@ def say_graph(bp):
     g.set("Notice", p["Words"])
     g.set("Said", p["Words"])
     g.set("NoticeUntil", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=NOTICE_SECONDS))
+    # #3016: the open film dialog says it too (CinemaPlayer status)
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Dialog")))
+    g.branch(g.get("Open", tv_chooser.DIALOG, g.get("Dialog")))
+    g.run(tv_chooser.DIALOG + ":SetStatus", target=g.get("Dialog"), Words=p["Words"])
 
 
 def refused_graph(bp, me):
     """Refused(Why): the room said no to our command (CinemaPlayer.receive k 'no')."""
     g, p = pp.function(bp, "Refused", [("Why", pp.STRING)])
     g.set("Pending", False)
+    g.set("PendingChoice", "")  # #3016 (CinemaPlayer.receive 'no': pendingChoice dropped)
     text = REFUSALS["empty"]
     for key, value in REFUSALS.items():
         text = g.op("SelectString", A=value, B=text, bPickA=string_eq(g, p["Why"], key))
@@ -224,13 +231,23 @@ def apply_graph(bp, me, programmes):
     s.branch(s.op("BooleanAND", A=s.get("Pending"), B=s.op("EqualEqual_IntInt", A=s.get("RoomOwner"), B=2)))
     s.set("Pending", False)
     s.run(me + "Say", Words=OWNED)
-    # we never keep control (the game has no film chooser on the TVs yet): let go once
+    # #3016: a film picked before control came is selected now (CinemaPlayer.receive: pendingChoice -> choose); somebody
+    # else's control drops it
     s = side(g)
-    keep = s.branch(s.op("EqualEqual_IntInt", A=s.get("RoomOwner"), B=1))
-    s.branch(s.op("Not_PreBool", A=s.get("ReleaseSent")))
-    s.set("ReleaseSent", True)
-    s.run(me + "SendRoom", Kind="release", Args="")
-    s.fork(keep, s.y + 300).set("ReleaseSent", False)
+    s.branch(s.op("EqualEqual_IntInt", A=s.get("RoomOwner"), B=1))
+    s.branch(s.op("Not_PreBool", A=net.empty(s, s.get("PendingChoice"))))
+    s.run(me + "SendRoom", Kind="select", Args=s.get("PendingChoice"))
+    s.set("PendingChoice", "")
+    s = side(g)
+    s.branch(s.op("EqualEqual_IntInt", A=s.get("RoomOwner"), B=2))
+    s.branch(s.op("Not_PreBool", A=net.empty(s, s.get("PendingChoice"))))
+    s.set("PendingChoice", "")
+    s.run(me + "Say", Words=tv_chooser.OWNED)
+    # control is kept only while the film dialog is open or a change waits for it: else let go once (tv_chooser LetGo)
+    s = side(g)
+    s.run(me + "LetGo")
+    s = side(g)
+    s.run(me + "ChooserControls")
     g.run(me + "RefreshScreen")
 
 
@@ -314,6 +331,7 @@ def install(bp, programmes):
     refused_graph(bp, me)
     share_graph(bp, me)
     film_graphs(bp, me)
+    tv_chooser.install(bp, me)  # #3016 (Apply lets go and updates the dialog through it)
     apply_graph(bp, me, programmes)
     read_graph(bp, me)
     caption_graph(bp)

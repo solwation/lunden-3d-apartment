@@ -8,8 +8,8 @@ canvas size and frame rate.
                                        material), as the web's E on a TV.
   The wheel / the pad's D-pad down     the next or the previous programme while the set is on and the inventory is empty
                                        (an Unreal addition from #2354; the web has no wheel on the TV).
-  The held remote: click / RT          off: on; on: a random other programme through snow (Remote.press(false) without
-                                       the shared film chooser, #2678).
+  The held remote: click / RT          off: on; on: a random other programme through snow. #3016: on a set the room
+                                       shares, the film chooser instead (tv_chooser.py, Remote.press(false) -> onVideo).
   The held remote: right click / LT    on or off (Remote.useAlt), on the set the remote points at within REMOTE.reach and
                                        not through a wall. The hand leaves the remote's click to the TVs (tv_hand.py).
   Ambilight                            real coloured spot lights behind the set (left, right, top) following the
@@ -41,6 +41,7 @@ import player_parts as pp
 import room_audio
 import sign_font
 import tv_audio
+import tv_chooser
 import tv_hand
 import tv_shared
 from build_network_peers import local_value
@@ -109,7 +110,7 @@ def colour(g, rgb):
 
 def signature():
     files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE, Path(tv_shared.__file__),
-             Path(tv_audio.__file__))
+             Path(tv_audio.__file__), Path(tv_chooser.__file__))
     return sha256("".join(source(p) for p in files).encode() + json.dumps(AMBILIGHT, sort_keys=True).encode()).hexdigest()
 
 
@@ -493,6 +494,13 @@ def use_graph(bp, contract):
     remote = g.op("GreaterEqual_IntInt", A=p["Mode"], B=MODE["remote"])
     reach = g.op("SelectFloat", A=contract["remote"]["reachCm"], B=USE_REACH, bPickA=remote)
     g.branch(g.pure(ME + "Aimed", result="Hit", Reach=reach, Remote=remote))
+    # #3016: on a set the room shares, the remote's click opens the film chooser (Remote.press -> onVideo -> TVMedia.show),
+    # as does its power button while the room shows a film (TVMedia.power)
+    film = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["remotePower"]),
+                B=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=g.get("RoomVideo"))))
+    chooser = g.op("BooleanAND", A=g.get("Shared"),
+                   B=g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["remote"]), B=film))
+    g.fork(g.branch(g.op("Not_PreBool", A=chooser)), g.y + 900).run(ME + "OpenChooser")
     wheel = g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["next"]),
                  B=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["previous"]))
     other = g.branch(wheel)
@@ -610,6 +618,8 @@ def control_class(stamp, check, contract):
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
     g.run(ME + "ReadRoom")
     g.run(ME + "FilmPoll")
+    g.run(ME + "SearchPoll")  # #3016: the film chooser's search and requests
+    g.run(ME + "Relay")
     g.run(ME + "CaptionTick")
     g.run(ME + "RemoteShow")  # #3013
     g.run(ME + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
@@ -777,7 +787,7 @@ def install(check):
         bindings = {"Screen": face, "ScreenSlot": slot, "OffMaterial": off, "PlaybackMaterial": playback,
                     "Parts": parts, "TvId": u.Name(tv["id"]), "RemoteTag": u.Name(remote), "Fps": float(tv["fps"]),
                     "Width": float(tv["px"][0]), "Height": float(tv["px"][1]), "TableAsset": table,
-                    "TableId": u.StringTableLibrary.get_table_id(table)}
+                    "TableId": u.StringTableLibrary.get_table_id(table), "ScreenName": tv_chooser.NAMES[tv["id"]]}
         led_face, led_slot = material_slot(parts, TV_LED_MATERIAL, f"TV {tv['id']}")  # #3013
         owns = tv["id"] == "lounge"
         bindings.update({"Led": led_face, "LedSlot": led_slot, "OwnsRemote": owns,

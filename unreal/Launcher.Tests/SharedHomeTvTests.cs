@@ -309,6 +309,19 @@ public sealed partial class PlayerBridgeTests
             Assert.NotEqual(welcomes, (await Rows()).First(r => r.StartsWith("things\t", StringComparison.Ordinal))); // a new connection
             Assert.Equal(gameId, (await Rows())[0].Split('\t')[1]); // (the room knows the game again by its away token)
             Assert.Equal(["0", "1"], row[3..5]);
+            // 10. #3016: the game's film chooser in Sovrum 1 (tv_chooser.py): opening claims, a picked film is `select`ed in
+            // control, closing lets go; the web player in front of that TV gets the film playing, and nobody keeps control
+            await Task.Delay(1100, ct);
+            await Game("bedroom1", "claim", row[2]);
+            row = await GameTv("bedroom1", r => r[3] == "1");
+            await Game("bedroom1", "select", row[2], "IAVdGTQxxR4");
+            row = await GameTv("bedroom1", r => r[6] == "IAVdGTQxxR4" && r[3] == "1");
+            await Game("bedroom1", "release", row[2]);
+            row = await GameTv("bedroom1", r => r[3] == "0");
+            Assert.Equal(["IAVdGTQxxR4", "1"], row[6..8]);
+            var picked = await web.State("bedroom1", e => e.GetProperty("video").GetString() == "IAVdGTQxxR4"
+                && e.GetProperty("owner").ValueKind == JsonValueKind.Null, ct);
+            Assert.True(picked.GetProperty("playing").GetBoolean());
         }
         finally
         {

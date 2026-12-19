@@ -239,6 +239,11 @@ tools/unreal-engine/python/build_home_computers.py  (#3024) the home computers S
                                    tests/test_home_computers.py (PIE, -WithRhi)
 tools/unreal-engine/python/tv_audio.py         (#3013) the TV's click on/off and static and the remote's click from src/audio.js,
                                    baked as mono waves (Effects class, storage attenuation) for BP_LundenLoungeTV
+tools/unreal-engine/python/tv_chooser.py       (#3016) the home TVs' film chooser on a shared set: the remote opens WBP_LundenCinema
+                                   titled with the screen's name; claim, search, select, controls and release (see "Home
+                                   TVs shared with the room")
+tools/unreal-engine/tests/test_home_tv_chooser.py PIE (#3016): Sovrum 1 and Sovrum 3 shared through peers.csv and the chooser
+                                   in Sovrum 1 with the real remote; Saved/HomeTvChooser3016
 tools/unreal-engine/dj-contract.mjs           (#2690) writes/--checks dj-contract.json: the DJ booth's tracks, controls, gain law,
                                    panners, labels and an applyDJ fixture from src/djstate.js, playroomdj.js and playroommusic.js
 tools/unreal-engine/python/build_dj.py        the clubhouse DJ booth (#2690): BP_LundenDj with its controls, labels and two decks in
@@ -5112,12 +5117,24 @@ The game joins the same packets:
   film covers the screen with its picture from the launcher's `CinemaBridge` check (#2677) and an on-screen caption with
   the room's time position, playing or paused, and who controls; a film that cannot be shown leaves the screen dark with
   the web's YouTube error. Out of a room the sets stay local.
+- **Film chooser (#3016).** `tv_chooser.py` (installed with `tv_shared.py`): on a set the room shares, the held remote's
+  click opens the BIO's film dialog (`WBP_LundenCinema`) titled with the web's screen name ("TV · Vardagsrummet",
+  "TV · Sovrum 1", "TV · Sovrum 3"), as `Remote.press` -> `TVMedia.show`; so does its power button while the room shows a
+  film (`TVMedia.power`). Opening claims the TV and keeps control while the dialog is open; the search and suggestions go
+  to the launcher's CinemaBridge (`search`), a picked film is `select`ed in control (picked before control came, it waits
+  for it, `pendingChoice`), Spela / Pausa / 10 s / Stäng av send `play`, `pause p`, `seek p` and `stop`, and closing lets
+  control go once (`LetGo`, also after a shared on/off). The room's film then shows on every viewer's set. *Deviations:*
+  E stays the ordinary on/off in Unreal (the web's E opens the chooser in the room), and the dialog has no "Vanliga
+  TV-kanaler" button (E, the wheel and the power button do that).
 - **Verification.** `Launcher.Tests/SharedHomeTvTests.cs`: commands, the rows against `wire/hometv-shared.json` (played by
   the real RoomCinema, `tests/hometv-wire.mjs`), and a live run against a local Worker with web players on the web's own
   `CinemaPlayer` (`tests/tv-web-client.mjs`; three.js comes from `node_modules`, installed by the launcher workflow): the
   web's switch, the game's programme once (claim, tv, release, no duplicate), the game's switch-off, control held by the
   web (the game refused, then the web refused while the game controls), an approved film followed playing and paused,
-  a late joiner, a second TV in Sovrum 1 and a reconnect. `tests/test_home_tv_shared.py` (`-WithRhi`) feeds the fixture
+  a late joiner, a second TV in Sovrum 1, a reconnect and (#3016) the game's chooser packets in Sovrum 1 (claim,
+  `select`, release) reaching the web player there as a playing film. `tests/test_home_tv_chooser.py` (#3016,
+  `-WithRhi`) shares Sovrum 1 and Sovrum 3 through `peers.csv` (the room's picture on that set only, the wheel's claim,
+  `tv` and release, E refused under another player's control) and drives the chooser in Sovrum 1 with the real remote. `tests/test_home_tv_shared.py` (`-WithRhi`) feeds the fixture
   through the bridge's `peers.csv`. Results: [docs/verification/2688/](../verification/2688/README.md).
 ## Computers shared with the room (#2691)
 
