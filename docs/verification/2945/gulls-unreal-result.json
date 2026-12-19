@@ -1,0 +1,453 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "gulls": 10,
+  "checks": [
+    {
+      "gull": 0,
+      "what": "glide",
+      "kind": "roof",
+      "t": 36139.04,
+      "offCm": 4.85,
+      "turnDeg": 0.02,
+      "standing": false,
+      "cmPerS": 1026.5
+    },
+    {
+      "gull": 0,
+      "what": "stand",
+      "kind": "roof",
+      "t": 36179.18,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 0,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36347.9,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 0,
+      "what": "rise",
+      "kind": "roof",
+      "t": 36218.42,
+      "offCm": 5.15,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 1325.3
+    },
+    {
+      "gull": 0,
+      "what": "circle",
+      "kind": "roof",
+      "t": 46800,
+      "offCm": 0.01,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 879.4
+    },
+    {
+      "gull": 1,
+      "what": "glide",
+      "kind": "bank",
+      "t": 36009.2,
+      "offCm": 4.57,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 949.3
+    },
+    {
+      "gull": 1,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36037.22,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 1,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36037.22,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 1,
+      "what": "rise",
+      "kind": "bank",
+      "t": 36061.25,
+      "offCm": 7.89,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 2019.1
+    },
+    {
+      "gull": 1,
+      "what": "circle",
+      "kind": "roof",
+      "t": 46817.3,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 2,
+      "what": "glide",
+      "kind": "bank",
+      "t": 36063.11,
+      "offCm": 0.76,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 994.4
+    },
+    {
+      "gull": 2,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36119.3,
+      "offCm": 0.0,
+      "turnDeg": 0.04,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 2,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36119.3,
+      "offCm": 0.0,
+      "turnDeg": 0.04,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 2,
+      "what": "rise",
+      "kind": "bank",
+      "t": 36165,
+      "offCm": 2.72,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 2169.9
+    },
+    {
+      "gull": 2,
+      "what": "circle",
+      "kind": null,
+      "t": 46834.6,
+      "offCm": 0.01,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 704.5
+    },
+    {
+      "gull": 3,
+      "what": "glide",
+      "kind": "roof",
+      "t": 36198.53,
+      "offCm": 3.43,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 938.7
+    },
+    {
+      "gull": 3,
+      "what": "stand",
+      "kind": "roof",
+      "t": 36233.26,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 3,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36475.05,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 3,
+      "what": "rise",
+      "kind": "roof",
+      "t": 36263.75,
+      "offCm": 4.52,
+      "turnDeg": 0.03,
+      "standing": false,
+      "cmPerS": 1145.9
+    },
+    {
+      "gull": 3,
+      "what": "circle",
+      "kind": null,
+      "t": 46851.9,
+      "offCm": 0.01,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 774.4
+    },
+    {
+      "gull": 4,
+      "what": "glide",
+      "kind": "roof",
+      "t": 36114.77,
+      "offCm": 1.97,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 930.4
+    },
+    {
+      "gull": 4,
+      "what": "stand",
+      "kind": "roof",
+      "t": 36139.47,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 4,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36363.15,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 4,
+      "what": "rise",
+      "kind": "roof",
+      "t": 36163.57,
+      "offCm": 1.97,
+      "turnDeg": 0.02,
+      "standing": false,
+      "cmPerS": 1164.0
+    },
+    {
+      "gull": 4,
+      "what": "circle",
+      "kind": null,
+      "t": 46869.2,
+      "offCm": 0.01,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 911.2
+    },
+    {
+      "gull": 5,
+      "what": "glide",
+      "kind": "roof",
+      "t": 36205.35,
+      "offCm": 0.2,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 1024.4
+    },
+    {
+      "gull": 5,
+      "what": "stand",
+      "kind": "roof",
+      "t": 36250.2,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 5,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36571.93,
+      "offCm": 0.0,
+      "turnDeg": 0.01,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 5,
+      "what": "rise",
+      "kind": "roof",
+      "t": 36292.89,
+      "offCm": 3.96,
+      "turnDeg": 0.02,
+      "standing": false,
+      "cmPerS": 1391.1
+    },
+    {
+      "gull": 5,
+      "what": "circle",
+      "kind": null,
+      "t": 46886.5,
+      "offCm": 0.01,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 690.4
+    },
+    {
+      "gull": 6,
+      "what": "glide",
+      "kind": "roof",
+      "t": 36048.53,
+      "offCm": 1.31,
+      "turnDeg": 0.01,
+      "standing": false,
+      "cmPerS": 1044.8
+    },
+    {
+      "gull": 6,
+      "what": "stand",
+      "kind": "roof",
+      "t": 36091.35,
+      "offCm": 0.0,
+      "turnDeg": 0.03,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 6,
+      "what": "stand",
+      "kind": "bank",
+      "t": 36319.67,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": true,
+      "cmPerS": 0.0
+    },
+    {
+      "gull": 6,
+      "what": "rise",
+      "kind": "roof",
+      "t": 36126.85,
+      "offCm": 1.99,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 1594.1
+    },
+    {
+      "gull": 6,
+      "what": "circle",
+      "kind": null,
+      "t": 46903.8,
+      "offCm": 0.01,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 879.8
+    },
+    {
+      "gull": 7,
+      "what": "circle",
+      "kind": null,
+      "t": 46921.1,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 943.5
+    },
+    {
+      "gull": 8,
+      "what": "circle",
+      "kind": null,
+      "t": 46938.4,
+      "offCm": 0.01,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 691.8
+    },
+    {
+      "gull": 9,
+      "what": "circle",
+      "kind": null,
+      "t": 46955.7,
+      "offCm": 0.0,
+      "turnDeg": 0.0,
+      "standing": false,
+      "cmPerS": 974.5
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "standing-roof",
+      "gull": 0,
+      "t": 36179.18,
+      "camera": {
+        "eyeCm": [
+          -1494.4866445934545,
+          -166.79266481166167,
+          1432.0
+        ],
+        "targetCm": [
+          -1303.01,
+          476.1199999999999,
+          1282.0
+        ],
+        "horizontalFov": 25
+      }
+    },
+    {
+      "scene": "standing-bank",
+      "gull": 0,
+      "t": 36347.9,
+      "camera": {
+        "eyeCm": [
+          979.117991076502,
+          12875.101035956119,
+          -371.8600000000001
+        ],
+        "targetCm": [
+          1017.6899999999998,
+          12719.82,
+          -631.8600000000001
+        ],
+        "horizontalFov": 45
+      }
+    },
+    {
+      "scene": "circling",
+      "gull": 5,
+      "t": 46807,
+      "camera": {
+        "eyeCm": [
+          -11850.105425466396,
+          1889.5409329445056,
+          4626.726411318291
+        ],
+        "targetCm": [
+          -10650.105425466396,
+          3089.5409329445056,
+          4126.726411318291
+        ],
+        "horizontalFov": 30
+      }
+    }
+  ],
+  "worstCm": 7.89,
+  "worstDeg": 0.04,
+  "flush": {
+    "gull": 0,
+    "kind": "bank",
+    "riseCmAtHalf": 1065.1,
+    "awayCmAfter30s": 6727.5
+  },
+  "night": {
+    "shown": 0
+  }
+}
