@@ -1,0 +1,308 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "fixtures": {
+    "collisions": {
+      "cases": 5,
+      "worstCm": 0.0006480740697658175
+    },
+    "shots": [
+      {
+        "name": "made two",
+        "aimRim": true,
+        "fromCm": 0.0005000000000336513,
+        "velocityCmS": 0.0004472135954862051,
+        "frames": 132,
+        "worstCm": 0.0008366600264123798,
+        "scoredAt": 51,
+        "points": 2
+      },
+      {
+        "name": "missed",
+        "aimRim": false,
+        "fromCm": 0.00014142135630229575,
+        "velocityCmS": 1.2048256471374361,
+        "frames": 87,
+        "worstCm": 1.200500170762172,
+        "scoredAt": -1,
+        "points": 0
+      },
+      {
+        "name": "made three",
+        "aimRim": true,
+        "fromCm": 0.0005744562646728728,
+        "velocityCmS": 0.0008306623863416228,
+        "frames": 103,
+        "worstCm": 0.0008774964387910148,
+        "scoredAt": 81,
+        "points": 3
+      },
+      {
+        "name": "free throw",
+        "aimRim": true,
+        "fromCm": 0.0004582575694859881,
+        "velocityCmS": 0.0005999999999914962,
+        "frames": 150,
+        "worstCm": 1.2068041224655999,
+        "scoredAt": 70,
+        "points": 1
+      }
+    ],
+    "return": {
+      "frames": 420,
+      "worstCm": 0,
+      "end": [
+        670.0,
+        -990.0,
+        11.5
+      ]
+    },
+    "blocks": {
+      "blocks": 3,
+      "inside": [
+        true,
+        true,
+        true
+      ],
+      "court": false
+    }
+  },
+  "play": [
+    {
+      "step": "take",
+      "label": "from the holder",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "shot",
+      "label": "made",
+      "aim": [
+        1182.0,
+        -990.0,
+        305.0
+      ],
+      "aimRim": true,
+      "baskets": 1,
+      "points": 2,
+      "rest": [
+        1846.792,
+        -1119.864,
+        10.511
+      ],
+      "scoredAt": 0.691,
+      "returning": false,
+      "badge": "Tvåpoängare · 2 poäng",
+      "airMode": "held",
+      "caught": false,
+      "restMode": "world"
+    },
+    {
+      "step": "take",
+      "label": "where it lay after the basket",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "shot",
+      "label": "missed",
+      "aim": [
+        1130.843,
+        -818.582,
+        6.34
+      ],
+      "aimRim": false,
+      "baskets": 0,
+      "points": 0,
+      "rest": [
+        670.0,
+        -990.0,
+        11.5
+      ],
+      "scoredAt": null,
+      "returning": true,
+      "badge": null,
+      "airMode": "held",
+      "caught": false,
+      "restMode": "world"
+    },
+    {
+      "step": "laid beside the free throw line",
+      "label": "for the long throw"
+    },
+    {
+      "step": "take",
+      "label": "for the long throw",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "shot",
+      "label": "out",
+      "aim": [
+        2897.96,
+        -990.0,
+        212.631
+      ],
+      "aimRim": false,
+      "baskets": 0,
+      "points": 0,
+      "rest": [
+        670.0,
+        -990.0,
+        11.5
+      ],
+      "scoredAt": null,
+      "returning": true,
+      "badge": null,
+      "airMode": "held",
+      "caught": false,
+      "restMode": "world"
+    },
+    {
+      "step": "laid beside the free throw line",
+      "label": "at the return spot"
+    },
+    {
+      "step": "take",
+      "label": "at the return spot",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "put down",
+      "at": [
+        650.0,
+        -740.0,
+        12.8
+      ]
+    },
+    {
+      "step": "take",
+      "label": "after putting it down",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "dribble",
+      "attempt": 0,
+      "left": true,
+      "back": true,
+      "dribbles": 1,
+      "bounces": 2,
+      "seconds": 0.7
+    },
+    {
+      "step": "shot",
+      "label": "freethrow",
+      "aim": [
+        1182.0,
+        -990.0,
+        305.0
+      ],
+      "aimRim": true,
+      "baskets": 1,
+      "points": 1,
+      "rest": [
+        1053.505,
+        -1111.372,
+        12.712
+      ],
+      "scoredAt": 0.949,
+      "returning": false,
+      "badge": "Straffkast · 1 poäng",
+      "airMode": "held",
+      "caught": false,
+      "restMode": "world"
+    },
+    {
+      "step": "take",
+      "label": "for the room's put",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "room put",
+      "flying": false,
+      "at": [
+        670.0,
+        -790.0,
+        12.7
+      ],
+      "mode": "world"
+    }
+  ],
+  "shots": {
+    "made-basket": [
+      1014,
+      790
+    ],
+    "held": [
+      1014,
+      790
+    ],
+    "missed": [
+      1014,
+      790
+    ],
+    "returned": [
+      1014,
+      790
+    ],
+    "dribble": [
+      1014,
+      790
+    ],
+    "freethrow-basket": [
+      1014,
+      790
+    ]
+  },
+  "stats": {
+    "baskets": 2,
+    "twoPointers": 1,
+    "threes": 0,
+    "freeThrows": 1,
+    "basketPoints": 3,
+    "dribbles": 2
+  },
+  "sounds": {
+    "bounces": 70,
+    "swishes": 2
+  }
+}
