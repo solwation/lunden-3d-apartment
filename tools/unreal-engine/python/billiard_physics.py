@@ -4,6 +4,9 @@ Table metres, as the web: Positions/Velocities hold (x along the length, z acros
 operations follows BilliardPhysics.step: per substep every active ball is slowed, moved and bounded, then all pairs are
 resolved twice, then every active ball is bounded again and stopped below stopSpeed; after the substeps a pocketed cue
 ball is respotted once the table rests. Hypot is VSize and a division by a length divides each component, as the web.
+#3000: the web's onSound calls are the controller's Sound(Kind, Spot, Speed) (build_billiards.py, installed first): the
+stroke (0, cue), a ball against a ball (1, at their middle, the closing speed), a rail (2, the larger bounced speed) and a
+pocket (3, the ball's speed), at the same points of the step.
 """
 
 import player_parts as pp
@@ -53,6 +56,7 @@ def boundary_graph(bp, base, c):
     pocket, _, done = g.loop(g.get("Pockets"))
     near = g.op("Less_DoubleDouble", A=g.op("VSize", A=sub(g, g.item(g.get("Positions"), i), pocket)), B=c["pocketR"])
     g.branch(near)
+    g.run(base + "Sound", Kind=3, Spot=g.item(g.get("Positions"), i), Speed=g.op("VSize", A=g.item(g.get("Velocities"), i)))
     array_set(g, "Active", i, False)
     array_set(g, "Velocities", i, ZERO)
     g.run(base + "NotePocket", Id=i)
@@ -72,19 +76,25 @@ def boundary_graph(bp, base, c):
         value2 = rail.op("SelectFloat", A=limit, B=value1, bPickA=high)
         flip2 = rail.op("BooleanAND", A=high, B=rail.op("Greater_DoubleDouble", A=speed1, B=0))
         speed2 = rail.op("SelectFloat", A=f(rail, "Multiply", A=speed1, B=-bounce), B=speed1, bPickA=flip2)
-        return value2, speed2
+        # #3000: the web's impact, |v| before the flip that happened
+        impact = rail.op("FMax", A=rail.op("SelectFloat", A=rail.op("Abs", A=speed), B=0, bPickA=flip1),
+                         B=rail.op("SelectFloat", A=rail.op("Abs", A=speed1), B=0, bPickA=flip2))
+        return value2, speed2, impact
 
     hx, hz = c["length"] / 2 - c["ballR"], c["width"] / 2 - c["ballR"]
-    x2, vx2 = side(x, vx, hx)
-    z2, vz2 = side(z, vz, hz)
+    x2, vx2, ix = side(x, vx, hx)
+    z2, vz2, iz = side(z, vz, hz)
     # Pure nodes re-read the arrays at every use: keep the results before either array changes.
     place = local_value(rail, "Placed", pp.VEC, vec(rail, x2, z2))
     speed = local_value(rail, "Bounced", pp.VEC, vec(rail, vx2, vz2))
+    impact = local_value(rail, "Impact", pp.REAL, rail.op("FMax", A=ix, B=iz))
     array_set(rail, "Positions", i, place)
     array_set(rail, "Velocities", i, speed)
+    rail.branch(rail.op("Greater_DoubleDouble", A=impact, B=0))
+    rail.run(base + "Sound", Kind=2, Spot=place, Speed=impact)
 
 
-def pair_graph(bp, c):
+def pair_graph(bp, base, c):
     g, p = pp.function(bp, "CollidePair", [("I", pp.INT), ("J", pp.INT)])
     i, j = p["I"], p["J"]
     active = g.get("Active")
@@ -110,6 +120,7 @@ def pair_graph(bp, c):
     closing = local_value(g, "Closing", pp.REAL, g.op("Dot_VectorVector", A=sub(g, vb, va), B=normal))
     g.branch(g.op("Less_DoubleDouble", A=closing, B=0))
     g.set("Knocks", g.op("Add_IntInt", A=g.get("Knocks"), B=1))
+    g.run(base + "Sound", Kind=1, Spot=mul(g, add(g, pi, pj), 0.5), Speed=g.op("Multiply_DoubleDouble", A=closing, B=-1))
     impulse = f(g, "Divide", A=f(g, "Multiply", A=-(1 + c["bounce"]), B=closing), B=2)
     array_set(g, "Velocities", i, sub(g, va, mul(g, normal, impulse)))
     array_set(g, "Velocities", j, add(g, vb, mul(g, normal, impulse)))
@@ -232,13 +243,14 @@ def shoot_graph(bp, base, c):
     g.set("FirstHit", -1)
     speed = f(g, "Multiply", A=c["strokeSpeed"], B=g.op("FMin", A=1, B=g.op("FMax", A=c["minPower"], B=p["Power"])))
     array_set(g, "Velocities", 0, mul(g, div(g, p["Direction"], length), speed))
+    g.run(base + "Sound", Kind=0, Spot=g.item(g.get("Positions"), 0), Speed=speed)
     g.ret(Shot=True)
 
 
 def install(bp, base, contract):
     c = contract["constants"]
     boundary_graph(bp, base, c)
-    pair_graph(bp, c)
+    pair_graph(bp, base, c)
     integrate_graph(bp, base, c)
     settle_graph(bp, base, c)
     moving_graph(bp, c)

@@ -198,6 +198,7 @@ def read_graph(bp, base, refusals):
         text = g.op("SelectString", A=value, B=text, bPickA=string_eq(g, why, key))
     g.set("BlockReason", text)
     g.set("Dirty", True)
+    g.run(base + "Notice", Text=text)  # #3000: the room's refusal as the web's badge (billiards.js onNet -> onEvent)
     t = g.fork(other, g.y + 500)
     t.branch(t.pure(S + "StartsWith", SourceString=row, InPrefix="pool\t"))
     t.set("SawTable", True)

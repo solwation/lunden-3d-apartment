@@ -8,6 +8,11 @@ wall board's left half switches Fri lek / 8-boll and on its right half racks a n
 lines (drawBoard); a refused press or the power being charged shows on its last line, because Unreal has no badge.
 The exported static balls of build_clubhouse.py are hidden at play; this controller's own sixteen balls move.
 #2682: through the launcher's room the table is the room's (billiard_shared.py, src/billiards.js onNet); without it, local. Builds after build_clubhouse.py and build_clubhouse_use.py.
+#3000: the rest of the web's table: the balls' numerals and stripes (billiard_look.py) rolling with the balls, the impact
+sounds (billiard_audio.py, the physics' Sound calls), the taken cue held in the view (playroomcues.js heldPose; hidden
+while the table's cue shows), the HUD's power meter while charging (WBP_LundenCuePower, index.html #cue-power), the web's
+badge for a refused stroke, and the table's prompt "Hämta en kö i stället först" without a cue (its door is Blocked).
+The board's last line is the web's again: the seat or "Stöt genom att sikta på biljardbordet".
 """
 
 import hashlib
@@ -18,12 +23,16 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import billiard_audio
+import billiard_look
 import billiard_physics as physics
 import billiard_rules as rules
 import billiard_shared as share
+import inspect
 import player_parts as pp
 import sign_font
-from build_clubhouse import LEVEL, PROJECT, material
+from build_clubhouse import LEVEL, PROJECT, material, rgb_linear
+from build_drawings import ensure_asset
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
 
@@ -36,7 +45,11 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 IDS = {"table": "billiard-table", "mode": "billiard-mode", "rack": "billiard-rack", "cues": "billiard-cue-rack"}
 USE_INTERVAL_SECONDS = .18  # one action per press when the controller repeats a dispatch (as the Lime monitor)
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
-K, S, A = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:"
+K, S, A, UMG = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:", "/Script/UMG."
+METER = FOLDER + "/WBP_LundenCuePower"  # #3000: index.html #cue-power
+BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # the web's stats.js badge line (build_basketball.py)
+BADGE_SECONDS = 2.6  # (stats.js badge, as the basketball's)
+DEG = 57.29577951308232
 
 
 def objects(cls):
@@ -55,6 +68,10 @@ VARIABLES = {
     "InShot": pp.BOOL, "Acc": pp.REAL, "StrokeT": pp.REAL, "StrokePull": pp.REAL, "StrokeOrigin": pp.VEC, "StrokeDir": pp.VEC,
     "AimDir": pp.VEC, "Charging": pp.BOOL, "ChargeT": pp.REAL, "ChargeOff": pp.REAL, "HasCue": pp.BOOL, "LastPower": pp.REAL,
     "Strokes": pp.INT, "BlockReason": pp.STRING, "Dirty": pp.BOOL, "NextUseAt": pp.REAL, "Steps": pp.INT,
+    # #3000: sounds, the held cue, the HUD
+    "Sounds": pp.array(objects(u.SoundBase)), "HitTimes": pp.array(pp.REAL), "LogSounds": pp.BOOL, "SoundKinds": pp.array(pp.INT),
+    "SoundSpeeds": pp.array(pp.REAL), "SoundsPlayed": pp.INT, "HeldCue": objects(u.Actor), "CueAttached": pp.BOOL,
+    "BadgeT": pp.REAL, "BadgeText": pp.STRING, "MeterShown": pp.INT,
     **rules.VARIABLES, **share.VARIABLES,
 }
 EDITABLE = ("Rack", "RespotSpots", "Pockets", "Centre", "AxisX", "AxisZ", "BallActors", "Cue", "TablePick", "BoardText",
@@ -80,7 +97,198 @@ def draw_balls_graph(bp, base, c, table):
     g.branch(on)
     at = g.pure(base + "TableToWorld", result="World", Spot=g.item(g.get("Positions"), i),
                 Height=table["heightCm"] + c["ballR"] * 100)
+    # #3000: roll by the distance moved (billiards.js update: about the horizontal axis across the motion, distance / ballR;
+    # in Unreal's left-handed frame the axis (-dy, dx, 0) turns the top towards the motion, as the PIE test checks)
+    moved = physics.sub(g, at, g.pure("Actor:K2_GetActorLocation", target=actor))
+    dx, dy = physics.xy(g, moved)
+    distance = g.op("VSize", A=g.op("MakeVector", X=dx, Y=dy, Z=0))
+    angle = g.op("SelectFloat", A=physics.f(g, "Multiply", A=distance, B=DEG / (c["ballR"] * 100)), B=0,
+                 bPickA=g.op("Greater_DoubleDouble", A=distance, B=1e-4))
+    turn = g.op("RotatorFromAxisAndAngle", Axis=g.op("Normal", A=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=dy, B=-1), Y=dx, Z=0),
+                                                       Tolerance=1e-12), Angle=angle)
+    g.run("Actor:K2_AddActorWorldRotation", actor, DeltaRotation=turn, bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorLocation", actor, NewLocation=at, bSweep=False, bTeleport=True)
+
+
+def sound_graph(bp, base, contract):
+    """#3000: Sound(Kind, Spot, Speed): the web's onSound (billiards.js) through PlayroomSound.hit to sfx.billiard. Kind 0 cue,
+    1 ball, 2 rail, 3 pocket (billiard_audio.KINDS). LogSounds keeps every call for the tests.
+    Deviation: the web's voice budget (voices.take, voiceSeconds) is not modelled; the hit interval per kind is."""
+    s, c, table = contract["sound"], contract["constants"], contract["table"]
+    g, p = pp.function(bp, "Sound", [("Kind", pp.INT), ("Spot", pp.VEC), ("Speed", pp.REAL)])
+    order = g.named("Utilities|FlowControl|Sequence")
+    g.step(order, exec_out="then_0")
+    g.branch(g.get("LogSounds"))
+    g.run(A + "Array_Add", TargetArray=g.get("SoundKinds"), NewItem=p["Kind"])
+    g.run(A + "Array_Add", TargetArray=g.get("SoundSpeeds"), NewItem=p["Speed"])
+    g = g.fork(pp.out(order, "then_1"), g.y + 300)
+    pocket = g.op("EqualEqual_IntInt", A=p["Kind"], B=3)
+    # a ball falling into a pocket sounds even when it barely reached the lip; anything else below minSpeed is quiet
+    g.branch(g.op("BooleanOR", A=pocket, B=g.op("GreaterEqual_DoubleDouble", A=p["Speed"], B=s["minSpeed"])))
+    g.branch(g.op("Less_IntInt", A=p["Kind"], B=g.pure(A + "Array_Length", TargetArray=g.get("HitTimes"))))
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=physics.f(g, "Subtract", A=now, B=g.item(g.get("HitTimes"), p["Kind"])),
+                  B=s["hitInterval"]))
+    physics.array_set(g, "HitTimes", p["Kind"], now)
+    strength = g.op("SelectFloat", A=1, B=g.op("Sqrt", A=g.op("FMin", A=1, B=physics.f(
+        g, "Divide", A=g.op("FMax", A=0, B=p["Speed"]), B=s["strokeSpeed"]))), bPickA=pocket)
+    volume = physics.f(g, "Multiply", A=s["impactGain"], B=g.op("FMax", A=s["minGain"], B=g.op("FMin", A=1, B=strength)))
+    at = g.pure(base + "TableToWorld", result="World", Spot=p["Spot"], Height=table["heightCm"] + c["ballR"] * 100)
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("Sounds"), p["Kind"]), Location=at, VolumeMultiplier=volume)
+    g.set("SoundsPlayed", g.op("Add_IntInt", A=g.get("SoundsPlayed"), B=1))
+
+
+def notice_graph(bp):
+    """#3000: Notice(Text): the web's badge (stats.js) for a refused press, the room's refusal, or a full hand."""
+    g, p = pp.function(bp, "Notice", [("Text", pp.STRING)])
+    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=p["Text"])))
+    g.set("BadgeText", p["Text"])
+    g.set("BadgeT", BADGE_SECONDS)
+
+
+def hud_graphs(bp, base, contract, door):
+    """#3000: per frame, also while paused: the badge, the power meter (src/main.js updateCuePower), the held cue in the
+    view, a cue put back when the hand takes something else, and the table's prompt without a cue."""
+    held = contract["held"]
+    g, p = pp.function(bp, "HudBadge", [("Delta", pp.REAL)])
+    g.set("BadgeT", g.op("FMax", A=0, B=physics.f(g, "Subtract", A=g.get("BadgeT"), B=p["Delta"])))
+    g.branch(g.pure(K + "IsValid", Object=g.get("Badge")))
+    hide = g.branch(g.op("Greater_DoubleDouble", A=g.get("BadgeT"), B=0))
+    g.run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="HitTestInvisible")
+    g.run(pp.class_path(BADGE) + ":ShowLine", g.get("Badge"), Text=g.get("BadgeText"))
+    g.fork(hide, g.y + 300).run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="Collapsed")
+
+    g, _ = pp.function(bp, "HudMeter")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Meter")))
+    percent = g.op("SelectInt", A=g.op("Round", A=physics.f(g, "Multiply", A=g.pure(base + "ChargePower", result="Power"), B=100)),
+                   B=-1, bPickA=g.get("Charging"))
+    g.branch(g.op("NotEqual_IntInt", A=percent, B=g.get("MeterShown")))
+    g.set("MeterShown", percent)
+    off = g.branch(g.op("GreaterEqual_IntInt", A=g.get("MeterShown"), B=0))
+    g.run(UMG + "Widget:SetVisibility", g.get("Meter"), InVisibility="HitTestInvisible")
+    g.run(pp.class_path(METER) + ":ShowPower", g.get("Meter"), Percent=g.get("MeterShown"))
+    g.fork(off, g.y + 300).run(UMG + "Widget:SetVisibility", g.get("Meter"), InVisibility="Collapsed")
+
+    # the held cue rides on the view: playroomcues.js heldPose (camera-local; the butt, the tip's direction)
+    g, _ = pp.function(bp, "HudAttach")
+    g.branch(g.op("Not_PreBool", A=g.get("CueAttached")))
+    g.branch(g.pure(K + "IsValid", Object=g.get("HeldCue")))
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    g.branch(g.pure(K + "IsValid", Object=camera))
+    root = g.pure("Actor:K2_GetRootComponent", target=camera)
+    g.run("Actor:K2_AttachToComponent", g.get("HeldCue"), Parent=root, SocketName="None", LocationRule="SnapToTarget",
+          RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    bx, by, bz = held["butt"]
+    tx, ty, tz = held["tip"]
+    half = held["length"] * 50
+    turn = u.MathLibrary.make_rot_from_z(u.Vector(tx, ty, tz))
+    g.run("Actor:K2_SetActorRelativeLocation", g.get("HeldCue"), NewRelativeLocation=g.op(
+        "MakeVector", X=bx + tx * half, Y=by + ty * half, Z=bz + tz * half), bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorRelativeRotation", g.get("HeldCue"), NewRelativeRotation=g.op(
+        "MakeRotator", Roll=turn.roll, Pitch=turn.pitch, Yaw=turn.yaw), bSweep=False, bTeleport=True)
+    g.set("CueAttached", True)
+
+    # one thing in the hand: taking something else puts the cue back (deviation: the web's hand cannot take it at all)
+    g, _ = pp.function(bp, "HudPutBack")
+    g.branch(g.get("HasCue"))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    g.branch(g.pure(K + "IsValid", Object=found))
+    hand = pp.cast_component(g, found, HAND)
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0))
+    g.run(base + "ToggleCue")
+
+    # the table's E is blocked without a cue: its door is open and its blocker (CueState) is open while HasCue is false, so
+    # the HUD shows BlockedText (build_ui.py UpdateUsePrompt) and Apply refuses the press, as the web's blocked target
+    g, _ = pp.function(bp, "HudPrompt")
+    owner = pp.class_path(DOOR)
+    g.branch(g.pure(K + "IsValid", Object=g.get("TableDoor")))
+    g.set("TargetOpen", True, owner=owner, target=g.get("TableDoor"))
+    g.branch(g.pure(K + "IsValid", Object=g.get("CueState")))
+    g.set("TargetOpen", g.op("Not_PreBool", A=g.get("HasCue")), owner=owner, target=g.get("CueState"))
+
+    g, p = pp.function(bp, "Hud", [("Delta", pp.REAL)])
+    g.run(base + "HudBadge", Delta=p["Delta"])
+    g.run(base + "HudMeter")
+    g.run(base + "HudAttach")
+    g.run(base + "HudPutBack")
+    g.run(base + "HudPrompt")
+
+
+def meter_widget(contract):
+    """#3000: WBP_LundenCuePower, index.html #cue-power: "Kraft", a bar, "NN %" and the keys, low in the middle while a
+    stroke charges. ShowPower(Percent). Deviations: one amber fill instead of the web's green-to-orange gradient, and the
+    keyboard's words also for a pad."""
+    hud = contract["hud"]
+    signature = hashlib.sha256((inspect.getsource(meter_widget) + json.dumps(hud, sort_keys=True)).replace("\r\n", "\n").encode()
+                               + Path(pp.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    old = ASSETS.load_asset(METER) if ASSETS.does_asset_exist(METER) else None
+    if old and ASSETS.get_metadata_tag(old, FLAG) == signature:
+        return old.generated_class()
+    bp = ensure_asset(METER, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    lookup, add = u.EditorUtilityLibrary.find_source_widget_by_name, u.EditorUtilityLibrary.add_source_widget
+    if not lookup(bp, "Bar"):
+        add(bp, u.CanvasPanel, "Root", "")
+        frame = add(bp, u.Border, "Panel", "Root")
+        slot = frame.get_editor_property("slot")
+        slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, 1), maximum=u.Vector2D(.5, 1)))
+        slot.set_alignment(u.Vector2D(.5, 1))
+        slot.set_position(u.Vector2D(0, -150))  # (index.html: bottom 150 px)
+        slot.set_auto_size(True)
+        frame.set_padding(u.Margin(12, 5, 12, 5))
+        frame.set_brush_color(u.LinearColor(20 / 255, 35 / 255, 45 / 255, .8))
+        add(bp, u.HorizontalBox, "Row", "Panel")
+
+        def words(name, text, size=15):
+            block = add(bp, u.TextBlock, name, "Row")
+            font = block.get_editor_property("font")
+            font.set_editor_property("size", size)
+            block.set_editor_property("font", font)
+            block.set_text(u.Text(text))
+            block.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+            block.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+            block.get_editor_property("slot").set_padding(u.Margin(0, 0, 8, 0))
+            return block
+
+        words("Label", hud["meter"])
+        box = add(bp, u.SizeBox, "BarBox", "Row")
+        box.set_width_override(120)
+        box.set_height_override(8)
+        box.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+        box.get_editor_property("slot").set_padding(u.Margin(0, 0, 8, 0))
+        bar = add(bp, u.ProgressBar, "Bar", "BarBox")
+        bar.set_editor_property("fill_color_and_opacity", u.LinearColor(.89, .53, .02, 1))
+        bar.set_editor_property("percent", .15)
+        wrapper = add(bp, u.InvalidationBox, "PercentBox", "Row")
+        wrapper.set_editor_property("can_cache", False)
+        wrapper.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+        block = add(bp, u.TextBlock, "PercentText", "PercentBox")
+        font = block.get_editor_property("font")
+        font.set_editor_property("size", 15)
+        block.set_editor_property("font", font)
+        block.set_text(u.Text("15" + hud["percent"]))
+        block.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+        keys = words("Keys", hud["keys"], 13)
+        keys.get_editor_property("slot").set_padding(u.Margin(10, 0, 0, 0))
+    editor = (pp.GRAPH.get_graph_editor_by_name(bp, "ShowPower")
+              if "ShowPower" in [str(name) for name in BP.list_graph_names(bp)] else None)
+    if editor:
+        entry = next(n for n in editor.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
+        editor.remove_nodes([n for n in editor.list_all_nodes() if n != entry])
+        g, p = pp.Graph(editor, pp.out(entry, "then"), bp), {"Percent": pp.out(entry, "Percent")}
+    else:
+        g, p = pp.function(bp, "ShowPower", [("Percent", pp.INT)])
+    g.run(UMG + "ProgressBar:SetPercent", g.get("Bar"),
+          InPercent=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=p["Percent"]), B=100))
+    block = g.pure(UMG + "ContentWidget:GetContent", g.get("PercentBox"))
+    text = g.cast(block, ["CastToTextBlock"], u.TextBlock.static_class())
+    g.run(UMG + "TextBlock:SetText", text, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=g.pure(
+        S + "Concat_StrStr", A=g.pure(S + "Conv_IntToString", InInt=p["Percent"]), B=hud["percent"])))
+    pp.compiled(bp)
+    ASSETS.set_metadata_tag(bp, FLAG, signature)
+    if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + METER)
+    return bp.generated_class()
 
 
 def charge_graph(bp, c):
@@ -126,6 +334,13 @@ def cue_graph(bp, base, c, table):
                  B=g.op("BooleanAND", A=g.get("HasCue"), B=g.op("BooleanOR", A=p["Aimed"], B=g.get("Charging"))))
     show = g.op("BooleanOR", A=stroking, B=ready)
     g.run("Actor:SetActorHiddenInGame", g.get("Cue"), bNewHidden=g.op("Not_PreBool", A=show))
+    # #3000: the cue in the hand, hidden while the table's cue shows (playroomcues.js BilliardCue.tick)
+    held = g.op("BooleanAND", A=g.get("HasCue"), B=g.op("Not_PreBool", A=show))
+    keep = g.fork(g.branch(g.pure(K + "IsValid", Object=g.get("HeldCue"))), g.y + 300)
+    g.run("Actor:SetActorHiddenInGame", g.get("HeldCue"), bNewHidden=g.op("Not_PreBool", A=held))
+    joined = g.named("Utilities|FlowControl|Sequence")
+    g.step(joined, exec_out="then_0")
+    pp.link(keep.exec, pp.inp(joined, "execute"))
     g.branch(show)
     origin = g.op("SelectVector", A=g.get("StrokeOrigin"), B=g.item(g.get("Positions"), 0), bPickA=stroking)
     d = g.op("SelectVector", A=g.get("StrokeDir"), B=g.get("AimDir"), bPickA=stroking)
@@ -169,14 +384,11 @@ def board_graph(bp, base, texts):
 
     players = join(g, "Spelare 1: ", score(0), "    Spelare 2: ", score(1))
     total = join(g, "Sänkta bollar: ", rules.num(g, g.get("Total")), " / 15")
-    charge = join(g, "Laddar stöt: ", rules.num(g, g.op("Round", A=physics.f(
-        g, "Multiply", A=g.pure(base + "ChargePower", result="Power"), B=100))), " %")
     seat = share.seat_hint(g)
     idle = rules.pick(g, join(g, texts["seat"], rules.num(g, g.op("Add_IntInt", A=seat, B=1))),
                       "Stöt genom att sikta på biljardbordet", g.op("GreaterEqual_IntInt", A=seat, B=0))
-    hint = rules.pick(g, charge, rules.pick(g, idle, g.get("BlockReason"),
-                                            g.pure(S + "IsEmpty", InString=g.get("BlockReason"))), g.get("Charging"))
-    text = join(g, title, "\n", mode_line, "\n", rules.pick(g, players, total, eight), "\n", g.get("Message"), "\n", hint)
+    # #3000: the web's last line (drawBoard): the charge is the HUD's meter and a refusal the badge
+    text = join(g, title, "\n", mode_line, "\n", rules.pick(g, players, total, eight), "\n", g.get("Message"), "\n", idle)
     g.run("TextRenderComponent:K2_SetText", g.get("BoardText"), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=text))
     modes = rules.pick(g, texts["modes"]["eight"], texts["modes"]["free"], eight)
     g.run("TextRenderComponent:K2_SetText", g.get("ModeText"),
@@ -185,6 +397,11 @@ def board_graph(bp, base, texts):
 
 def play_graphs(bp, base, c, texts):
     g, p = pp.function(bp, "NewRack", [("NewMode", pp.INT)])
+    # #3000: the web's rotations go back to identity in the table's frame: a ball's local X along the table's length
+    # (AxisX), local Y across (AxisZ), so the numeral discs face the table's ends as in the web
+    ball, _, unturned = g.loop(g.get("BallActors"))
+    g.run("Actor:K2_SetActorRotation", ball, NewRotation=g.op("MakeRotFromX", X=g.get("AxisX")), bTeleportPhysics=True)
+    g = g.fork(unturned, g.y + 300)
     g.run(base + "ResetRack")
     g.run(base + "RulesReset", NewMode=p["NewMode"])
     g.set("InShot", False)
@@ -256,6 +473,17 @@ def play_graphs(bp, base, c, texts):
     g.run(base + "Strike", Power=g.get("LastPower"))
 
     g, _ = pp.function(bp, "ToggleCue")
+    # #3000: a cue is taken only with an empty hand (playroomcues.js takeTarget.blocked); putting it back always works
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    busy = g.fork(g.branch(g.op("BooleanOR", A=g.get("HasCue"), B=g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=found)))), g.y + 300)
+    hand = pp.cast_component(busy, found, HAND)
+    free = busy.branch(busy.op("GreaterEqual_IntInt", A=busy.get("Held", pp.class_path(HAND), hand), B=0))
+    busy.run(base + "Notice", Text=texts["hand"])
+    busy.ret()
+    joined = g.named("Utilities|FlowControl|Sequence")
+    g.step(joined, exec_out="then_0")
+    pp.link(free, pp.inp(joined, "execute"))
     g.set("HasCue", g.op("Not_PreBool", A=g.get("HasCue")))
     g.branch(g.pure(K + "IsValid", Object=g.get("RackCue")))
     g.run("Actor:SetActorHiddenInGame", g.get("RackCue"), bNewHidden=g.get("HasCue"))
@@ -337,7 +565,11 @@ def use_graph(bp, base):
         return run
 
     chain = g
-    for key, action in (("table", plain(lambda c: c.run(base + "Shoot"))),
+    def shoot(c):
+        c.run(base + "Shoot")
+        c.run(base + "Notice", Text=c.get("BlockReason"))  # #3000: main.js badge(blockReason)
+
+    for key, action in (("table", plain(shoot)),
                         ("mode", ask("m", lambda c: c.run(base + "NewRack", NewMode=c.op("Subtract_IntInt", A=1, B=c.get("Mode"))))),
                         ("rack", ask("r", lambda c: c.run(base + "NewRack", NewMode=c.get("Mode")))),
                         ("cues", plain(lambda c: c.run(base + "ToggleCue")))):
@@ -356,10 +588,26 @@ def use_graph(bp, base):
     events.run(base + "DrawBalls")
     events.run(base + "DrawCue", Aimed=False)
     events.run(base + "DrawBoard")
+    # #3000: the badge and the power meter
+    for var, path, order in (("Badge", BADGE, 2), ("Meter", METER, 3)):
+        widget = events.named("UserInterface|CreateWidget")
+        pp.feed(widget, "Class", pp.class_path(path))
+        pp.feed(widget, "OwningPlayer", events.pure("GameplayStatics:GetPlayerController", PlayerIndex=0))
+        events.step(widget)
+        events.set(var, pp.out(widget, "ReturnValue"))
+        events.run(UMG + "UserWidget:AddToViewport", events.get(var), ZOrder=order)
+        events.run(UMG + "Widget:SetVisibility", events.get(var), InVisibility="Collapsed")
+    events.set("MeterShown", -1)
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 900)
+    # #3000: the actor ticks while the game is paused only to cancel a charge (the web's Esc) and keep the HUD right
+    paused = events.branch(events.op("Not_PreBool", A=events.pure("GameplayStatics:IsGamePaused")))
     events.run(base + "ReadRoom")  # #2682
     events.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))
     events.run(base + "FinishFrame", Aimed=events.pure(base + "Aimed", result="Aimed"))
+    events.run(base + "Hud", Delta=pp.out(tick, "DeltaSeconds"))
+    still = events.fork(paused, events.y + 300)
+    still.run(base + "CancelCharge")
+    still.run(base + "Hud", Delta=0)
 
 
 def hide_graph(bp):
@@ -373,7 +621,7 @@ def make_controller(contract):
     if not parent:
         raise RuntimeError("The stock interaction listener is required")
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True).encode())
-    for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__)):
+    for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__), Path(pp.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -393,13 +641,17 @@ def make_controller(contract):
         raise RuntimeError("Could not create " + ACTOR)
     base = pp.class_path(ACTOR) + ":"
     c, table, texts = contract["constants"], contract["table"], contract["texts"]
-    pp.variables(bp, VARIABLES)
-    for name in VARIABLES:  # (the PIE test lays the table and reads the state through the instance)
+    door = u.load_class(None, pp.class_path(DOOR))
+    pp.variables(bp, {**VARIABLES, "Badge": objects(u.load_class(None, pp.class_path(BADGE))),
+                      "Meter": objects(u.load_class(None, pp.class_path(METER))), "TableDoor": objects(door), "CueState": objects(door)})
+    for name in (*VARIABLES, "Badge", "Meter", "TableDoor", "CueState"):  # (the PIE test lays the table and reads the state)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
+    world_graph(bp)
+    sound_graph(bp, base, contract)  # #3000 (the physics calls Sound)
+    notice_graph(bp)  # (Shoot, ToggleCue and the room's refusal call Notice)
     rules.install(bp, base)  # (Boundary calls NotePocket)
     physics.install(bp, base, contract)
     share.install(bp, base, contract)  # (before Strike, which asks the room)
-    world_graph(bp)
     hide_graph(bp)
     draw_balls_graph(bp, base, c, table)
     charge_graph(bp, c)
@@ -408,11 +660,13 @@ def make_controller(contract):
     board_graph(bp, base, texts)
     play_graphs(bp, base, c, texts)
     advance_tail(bp, base)
+    hud_graphs(bp, base, contract, door)
     use_graph(bp, base)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     tick = defaults.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
+    tick.set_editor_property("tick_even_when_paused", True)  # #3000
     defaults.set_editor_property("primary_actor_tick", tick)
     ASSETS.set_metadata_tag(bp, FLAG, digest.hexdigest())
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -431,16 +685,16 @@ def text(actors, at, rotation, size, label, colour=(243, 240, 229)):
     return sign_font.use(component)
 
 
-def install(world, actors, contract, cls, door):
+def install(world, actors, contract, cls, door, sounds):
     for actor in actors.get_all_level_actors():
         if actor.actor_has_tag(TAG) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
     c, table, board = contract["constants"], contract["table"], contract["board"]
     centre, ax, az = (u.Vector(*table[k]) for k in ("centre", "axisX", "axisZ"))
     sphere, cylinder, cube = (ASSETS.load_asset(f"/Engine/BasicShapes/{n}") for n in ("Sphere", "Cylinder", "Cube"))
-    shared = {}
     balls = []
     height = table["heightCm"] + c["ballR"] * 100
+    billiard_look.material(contract["look"])  # #3000: numerals and stripes
     for i, (tx, tz) in enumerate(contract["rack"]):
         colour = contract["colours"][i if i < 9 else i - 8]
         ball = actors.spawn_actor_from_class(u.StaticMeshActor, centre + ax * tx + az * tz + u.Vector(0, 0, height))
@@ -449,9 +703,7 @@ def install(world, actors, contract, cls, door):
         mesh = ball.static_mesh_component
         mesh.set_mobility(u.ComponentMobility.MOVABLE)
         mesh.set_static_mesh(sphere)
-        if colour not in shared:
-            shared[colour] = material(colour)
-        mesh.set_material(0, shared[colour])
+        billiard_look.dress(mesh, i, rgb_linear(colour))
         mesh.set_collision_profile_name("NoCollision")
         ball.set_actor_scale3d(u.Vector(1, 1, 1) * (c["ballR"] * 2))
         balls.append(ball)
@@ -463,6 +715,17 @@ def install(world, actors, contract, cls, door):
     cue.static_mesh_component.set_material(0, material(0x976333))
     cue.static_mesh_component.set_collision_profile_name("NoCollision")
     cue.set_actor_scale3d(u.Vector(.016, .016, c["cueLength"]))
+    # #3000: the cue in the hand (BP_LundenBilliards attaches it to the view at play; hidden until a cue is taken)
+    held = actors.spawn_actor_from_class(u.StaticMeshActor, centre + u.Vector(0, 0, height))
+    held.set_actor_label("Billiard held cue")
+    held.tags = [u.Name(TAG), u.Name("billiards:heldCue")]
+    held.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    held.static_mesh_component.set_static_mesh(cylinder)
+    held.static_mesh_component.set_material(0, material(0x976333))
+    held.static_mesh_component.set_collision_profile_name("NoCollision")
+    held.static_mesh_component.set_editor_property("cast_shadow", False)
+    held.set_actor_scale3d(u.Vector(.016, .016, contract["held"]["length"]))
+    held.set_actor_hidden_in_game(True)
     # the board (facing east into BILJARD) and its two buttons
     face = u.Vector(*board["face"])
     east = yaw(0)
@@ -488,7 +751,7 @@ def install(world, actors, contract, cls, door):
         "rack": (board["buttons"]["rack"], [4, board["buttonSize"][0] / 2, board["buttonSize"][1] / 2]),
         "cues": (contract["cueRack"]["center"], [c / 2 for c in contract["cueRack"]["size"]]),
     }
-    proxies = {}
+    proxies, doors = {}, {}
     for key, (centre_xyz, extent) in picks.items():
         at = u.Vector(*centre_xyz)
         button = interactable(actors, door, IDS[key], KIND_BUTTON, centre_xyz, yaw(0), TargetOpen=False,
@@ -497,6 +760,11 @@ def install(world, actors, contract, cls, door):
         proxy = visibility_pick(actors, button, f"Billiards {key} use", f"billiards:pick:{key}", centre_xyz, extent, yaw(0))
         proxy.tags = [*proxy.tags, u.Name(TAG)]
         proxies[key] = proxy
+        doors[key] = button
+    # #3000: the table is blocked without a cue: its door stays open and this door, open while there is no cue, blocks it
+    state = interactable(actors, door, "billiard-cue-state", KIND_BUTTON, picks["table"][0], yaw(0), TargetOpen=True)
+    state.tags = [*state.tags, u.Name(TAG)]
+    doors["table"].set_editor_properties({"TargetOpen": True, "Blockers": [state], "BlockedText": contract["texts"]["noCue"]})
     controller = actors.spawn_actor_from_class(cls, centre)
     controller.set_actor_label("Billiards controller")
     controller.tags = [u.Name(TAG), u.Name("billiards:controller")]
@@ -504,6 +772,7 @@ def install(world, actors, contract, cls, door):
         "Rack": [u.Vector(x, z, 0) for x, z in contract["rack"]], "RespotSpots": [u.Vector(x, z, 0) for x, z in contract["respot"]],
         "Pockets": [u.Vector(x, z, 0) for x, z in contract["pockets"]], "Centre": centre, "AxisX": ax, "AxisZ": az,
         "BallActors": balls, "Cue": cue, "TablePick": proxies["table"], "BoardText": main, "ModeText": mode_text,
+        "Sounds": sounds, "HitTimes": [-1e9] * len(sounds), "HeldCue": held, "TableDoor": doors["table"], "CueState": state,
         "NoGroups": [0, 0], "AllRemaining": [False] + [True] * 15, "NoScores": [0, 0], "Groups": [0, 0],
         "Remaining": [False] + [True] * 15, "PlayerScores": [0, 0], "Winner": -1, "Message": "Skjut fritt",
         **share.DEFAULTS,
@@ -526,6 +795,8 @@ def validate(actors, contract, cls):
 
 def build(check):
     contract = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
+    if not check:
+        meter_widget(contract)  # #3000 (the controller's Meter is of its class)
     cls = u.load_class(None, pp.class_path(ACTOR)) if check else make_controller(contract)
     door = u.load_class(None, pp.class_path(DOOR))
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
@@ -533,7 +804,7 @@ def build(check):
         raise RuntimeError("The clubhouse's Interaction level and the billiards controller are required")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     if not check:
-        install(world, actors, contract, cls, door)
+        install(world, actors, contract, cls, door, billiard_audio.build(Path(PROJECT), contract))
     validate(actors, contract, cls)
 
 

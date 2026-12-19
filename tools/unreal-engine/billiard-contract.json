@@ -1,14 +1,16 @@
 {
  "formatVersion": 1,
  "sources": {
-  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
   "src/billiardphysics.js": "55488e845850799fce742d453588feacd0cc7866f924cd96bfe0f38bf263a129",
   "src/billiardrules.js": "87d77d184ae2e49595e73998dc5e12a63e9a1520e9fc826a76e4d57df50a4c50",
   "src/billiardscore.js": "3c3fe3e9fc71056a536ebdd5f3d75260ef263478e7539ca19def5a28e193fd5d",
   "src/billiardsync.js": "19e9beaa48464a1cdc61dcc757de03b76ad2f9c160c093513cd465576aaa73c3",
   "src/billiards.js": "648f315838e052dcce5a4076ef33658df8c83797a475c8a5fec7302b73d323d4",
+  "src/playroomcues.js": "7e5aada1d556969f8e7d314fb27f6bfa7912a6c638c6274325e25ad13714396f",
+  "src/playroomsound.js": "a81a32cf91671d4a5a01f843cbdda0a0aaab502abd3cb8ae27169580f946d57d",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/billiard-contract.mjs": "6a0182b443b6c314298cc486e5fac6ab7fdd9d26566071252d42f2d162cebece"
+  "tools/unreal-engine/billiard-contract.mjs": "ef6f1b38b8ad6b0c8893c987b838cc3df9942c0ee0d6c3735bf72d5bc914e10d"
  },
  "table": {
   "centre": [
@@ -1946,5 +1948,88 @@
    "stroke": "pool\t1.2\tS\tpeer-1\t0.9998\t0.02\t0.9\t6\t1\t1\t0\t0\t0\t-1\t0111111111111111\t1111111111111111\t1121,-166,343,-3,387,-44,393,34,450,-69,443,0,443,66,505,-100,497,-32,496,29,500,95,-229,-115,553,-64,550,0,550,60,582,112\tSpelare 2: din tur\tpeer-1\t",
    "refusal": "poolno\t1.3\tturn"
   }
+ },
+ "look": {
+  "stripeY": 0.4,
+  "stripeWhite": 0.92,
+  "spotSide": 0.3,
+  "rimFade": 0.88,
+  "ink": [
+   0.02,
+   0.97
+  ],
+  "metalness": 0.05,
+  "roughness": 0.1,
+  "spotRadius": 0.5,
+  "atlasCell": 128,
+  "fontScale": 0.62,
+  "lampGloss": 0.9,
+  "lampSharp": 60
+ },
+ "held": {
+  "butt": [
+   42,
+   22,
+   -32
+  ],
+  "tip": [
+   0.988771,
+   0,
+   0.149438
+  ],
+  "length": 1.2,
+  "hiddenWhileAimed": true
+ },
+ "sound": {
+  "minSpeed": 0.08,
+  "hitInterval": 0.035,
+  "cueHz": 1450,
+  "ballHz": 2100,
+  "railHz": 480,
+  "pocketHz": 130,
+  "impactGain": 0.75,
+  "voiceSeconds": 0.12,
+  "hitDuration": 0.045,
+  "pocketDuration": 0.12,
+  "minGain": 0.25,
+  "pitchDrop": 0.6,
+  "toneGain": 0.35,
+  "pocketNoise": 0.3,
+  "hitNoise": 0.14,
+  "pocketRattleDelay": 0.045,
+  "pocketRattleDuration": 0.08,
+  "pocketRattleHz": 720,
+  "pocketRattleGain": 0.24,
+  "strokeSpeed": 3.8,
+  "fixtures": {
+   "cushion": [
+    [
+     "rail",
+     16,
+     1.939327
+    ]
+   ],
+   "pair": [
+    [
+     "ball",
+     14,
+     1.89685
+    ]
+   ],
+   "pocket": [
+    [
+     "pocket",
+     8,
+     1.16625
+    ]
+   ]
+  }
+ },
+ "hud": {
+  "meter": "Kraft",
+  "keys": "E stöt · Esc avbryt",
+  "charge": "Ladda stöt",
+  "stroke": "Stöt ",
+  "percent": " %"
  }
 }

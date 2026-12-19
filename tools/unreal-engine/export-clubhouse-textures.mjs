@@ -1,6 +1,7 @@
 // #2988. Bake the web's own clubhouse canvases for Unreal: every poster design (src/posterdesigns.js posterDesigns, one
 // atlas cell each, as src/playroomposters.js paints them), the three wall neon signs (neonSignCell: 8-BALL, GAME ON, SPEL PÅ)
-// and the hall's four neon signs (src/clubhouse.js clubhouseSigns: LET'S PLAY!, BIO, BILJARD, SPEL; each its atlas row).
+// and the hall's four neon signs (src/clubhouse.js clubhouseSigns: LET'S PLAY!, BIO, BILJARD, SPEL; each its atlas row);
+// #3000: the billiard balls' numeral atlas (BilliardNumbers).
 // Serve imports only from the checkout and the pinned local three.js package (as export-cinema-textures.mjs).
 //   PLAYWRIGHT_MODULE=… CHROME_PATH=… THREE_DIR=… node tools/unreal-engine/export-clubhouse-textures.mjs [--check]
 import fs from 'node:fs/promises';
@@ -50,6 +51,12 @@ try {
       c.getContext('2d').drawImage(atlas, C.swatch, i * row, atlas.width - C.swatch, row, 0, 0, atlas.width - C.swatch, row);
       result[`HallSign${i}`] = png(c);
     });
+    // #3000: the billiard balls' numeral atlas (src/billiards.js #1638), the web's own canvas: its material's onBeforeCompile hands
+    // the shader the atlas texture (tNum), so a stand-in shader receives it
+    const { Billiards } = await import('/src/billiards.js');
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    new Billiards().mesh.material.onBeforeCompile(shader);
+    result.BilliardNumbers = png(shader.uniforms.tNum.value.image);
     return result;
   });
   if (!check) await fs.mkdir(out, { recursive: true });

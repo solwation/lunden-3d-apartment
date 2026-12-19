@@ -135,7 +135,13 @@ tools/unreal-engine/billiard-contract.mjs     (#2679) writes/--checks billiard-c
                                    rack placement, texts, physics fixtures and a scripted 8-ball round with the web's messages
 tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
                                    billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
-                                   16 balls, a table cue, the board with mode/rack buttons and four picks; --check
+                                   16 balls, a table cue, the board with mode/rack buttons and four picks; --check. #3000: the
+                                   held cue, the impact sounds, WBP_LundenCuePower and the table's blocked prompt (see "Billiards:
+                                   numerals, the cue in the hand, sounds and the power meter")
+tools/unreal-engine/python/billiard_look.py (#3000) M_LundenBilliardBall: the web's numerals and stripes from the sphere-local normal,
+                                   the numeral atlas T_LundenBilliardNumbers (clubhouse-textures/BilliardNumbers.png, baked by
+                                   export-clubhouse-textures.mjs from the web's own canvas); colour, number and stripe as custom data
+tools/unreal-engine/python/billiard_audio.py (#3000) src/audio.js sfx.billiard baked into SW_LundenBilliard{Cue,Ball,Rail,Pocket}
 tools/unreal-engine/python/billiard_shared.py (#2682) the shared table in BP_LundenBilliards: ReadRoom reads the launcher's `pool` /
                                    `poolno` rows (unreal/Launcher/SharedRoom.cs, the room's T/S/no messages), adopts a table, plays
                                    the next stroke with the same fixed step and ends on the room's snapshot (Drift); SendPool asks
@@ -234,7 +240,9 @@ tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune agains
                                    time only the aimed set changing; two programmes per set for the web/Unreal pairs;
                                    Saved/HomeTV2687
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
-                                   8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679
+                                   8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679.
+                                   #3000: the fixtures' sounds, the numeral material and the roll, the blocked prompt, the held
+                                   cue, the meter, a pause cancelling a charge, the break's sounds and the refusal's badge
 tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's
                                    search rules and suggestions as `interaction.cinema`
 tools/unreal-engine/export-cinema-textures.mjs bakes the web's own BIO canvases into tools/unreal-engine/cinema-textures/ (screen at
@@ -5324,6 +5332,48 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   spots are hidden with the disco off and shown again with it on. `build_clubhouse.py --check` counts the panels and
   the spots actor. Both PIE tests can overshoot a walking waypoint at a low frame rate (#3206).
   [#2988 verification](../verification/2988/)
+
+## Billiards: numerals, the cue in the hand, sounds and the power meter (#3000)
+
+The rest of the web's table (`src/billiards.js`, `src/playroomcues.js`, `src/playroomsound.js`, `src/audio.js` sfx.billiard,
+`index.html` `#cue-power`, `src/main.js` updateCuePower) on top of #2679's game. `billiard-contract.mjs` adds `look` (the
+#1638 shader's constants, read from its source), `held` (BilliardCue's heldPose turned into Unreal camera space), `sound`
+(`PLAYROOM.sound` and the web's onSound calls for three physics fixtures) and `hud` (the meter's words).
+
+- **Numerals and stripes.** `billiard_look.py` builds one material, `M_LundenBilliardBall`, that draws each ball as the web's
+  stripe shader: the colour, the white caps of a stripe ball beyond 0.4 × the radius, and two numeral discs on ±local X
+  (0.5 sphere radii, where |x| > 0.3) that sample the ball's cell of the web's own 4×4 atlas and fade into the colour at the
+  rim. The colour (linear), number and stripe flag are each ball's custom primitive data, set in the level: one material, no
+  instances. A racked ball's local X runs along the table's length (`NewRack`), as the web's balls inside the table's group.
+  *Deviation (#2952):* the web's cheap overhead-lamp specular term is left out; Unreal lights the glossy ball (roughness
+  0.1) itself.
+- **The roll (the issue's "skruv").** The web has no spin in its physics; its balls turn as they roll (`update`: distance /
+  radius about the horizontal axis across the motion). `DrawBalls` does the same with `K2_AddActorWorldRotation`; in
+  Unreal's left-handed frame the axis is (−dy, dx, 0), and the PIE test checks that the top turns towards the motion.
+- **Sounds.** `billiard_audio.py` bakes `sfx.billiard`'s four impacts at out() gain 1: a triangle tone gliding to
+  `pitchDrop` × its frequency plus band-pass noise, and for a pocket the rattle after `pocketRattleDelay`. The physics port
+  calls `Sound(Kind, Spot, Speed)` where the web calls onSound: the stroke, a ball on a ball (the closing speed at their
+  middle), a rail (the bounced speed) and a pocket. `Sound` applies `PlayroomSound.hit`: nothing under `minSpeed` except a
+  pocket, one hit per kind per `hitInterval`, and the volume `impactGain` × max(`minGain`, √(speed / `strokeSpeed`)), with
+  the storage attenuation (inverse within 1.2 m, as out()). *Deviation:* the web's voice budget (`voices.take`) is not
+  modelled. `LogSounds` records every call for the tests.
+- **The cue in the hand.** Taking a cue from the rack shows `Billiard held cue`, attached to the camera manager at the
+  web's heldPose (butt 42 cm ahead, 22 cm right and 32 cm down, the tip pointing ahead and a little up). It hides while the
+  table's own cue shows (`BilliardCue.tick`). The rack gives a cue only to an empty hand ("Lägg ifrån dig det du håller
+  först"). *Deviations:* the hand component does not hold the cue: taking something else puts the cue back in the rack,
+  where the web's hand cannot take anything else. The figure's arm does not hold it, and the cue is a plain cylinder
+  instead of the web's tapered shaft with a light tip.
+- **The table's prompts.** Without a cue the table's door is blocked (`Blockers` is the hidden `billiard-cue-state`
+  door, open while `HasCue` is false), so the HUD shows "Hämta en kö i stället först" (`build_ui.py` UpdateUsePrompt) and E
+  does nothing, as the web's blocked target. Otherwise the table is a simple action (#3154: only the dot). A refused stroke
+  and the room's refusal show on the web's badge (`WBP_LundenBasketBadge`, `Notice`, 2.6 s). The board's last line is the
+  web's again: the seat or "Stöt genom att sikta på biljardbordet".
+- **The power meter.** `WBP_LundenCuePower` shows "Kraft", the bar, "NN %" and "E stöt · Esc avbryt" low in the middle
+  while a stroke charges, and goes when it is struck or cancelled. The controller ticks while the game is paused only
+  to cancel a charge (the web's Esc frees the mouse and cancels) and keep the HUD right. *Deviations:* one amber fill instead
+  of the web's green-to-orange gradient, plain words instead of key caps, and the keyboard's words also with a pad.
+- **Verification.** `test_billiards.py` (`-WithRhi`), the web pictures from `docs/verification/3000/web-capture.cjs`.
+  Results: [docs/verification/3000/](../verification/3000/README.md).
 
 ## Clubhouse DJ booth shared with the room (#2690)
 

@@ -14,7 +14,7 @@ import { webToUnreal } from './coordinates.mjs';
 const C = R.billiards, D = C.board, CL = R.clubhouse;
 const hash = (input) => createHash('sha256').update(input).digest('hex');
 export const SOURCES = ['src/config.js', 'src/billiardphysics.js', 'src/billiardrules.js', 'src/billiardscore.js', 'src/billiardsync.js',
-  'src/billiards.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/billiard-contract.mjs'];
+  'src/billiards.js', 'src/playroomcues.js', 'src/playroomsound.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/billiard-contract.mjs'];
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
 const cm = (v) => Math.round(v * 1e4) / 100;
 
@@ -47,6 +47,43 @@ function sharedFixture() {
   return { start, stroke: { by: 'peer-1', d, w, ms: r.ms }, end, driftMm: r6(drift),
     rows: { table: poolRow('1.1', 'T', '', null, 1, start, [null, null]), stroke: poolRow('1.2', 'S', 'peer-1', d, w, end, ['peer-1', null]),
       refusal: 'poolno\t1.3\tturn' } };
+}
+
+// #3000: the balls' look (src/billiards.js #1638 shader: the white caps of a stripe beyond `stripeY` x ballR, two numeral
+// discs on +/-x of `spotRadius` sphere radii where |x| > `spotSide`, faded at the rim from 1 to `rimFade`), read from its source
+const BILLIARDS_JS = fs.readFileSync(new URL('../../src/billiards.js', import.meta.url), 'utf8');
+function ballLook() {
+  const grab = (re, what) => { const m = re.exec(BILLIARDS_JS); if (!m) throw new Error('src/billiards.js ball shader changed: ' + what); return Number(m[1]); };
+  return { stripeY: grab(/abs\(vBallP\.y\)>'\+String\(c\.ballR\*([\d.]+)\)/, 'stripe'), stripeWhite: grab(/diffuseColor\.rgb=vec3\(([\d.]+)\);/, 'cap colour'),
+    spotSide: grab(/bn\.x\*side>([\d.]+)/, 'disc side'), rimFade: grab(/smoothstep\(1\.,([\d.]+),length\(q\)\)/, 'rim'),
+    ink: [grab(/mix\(vec3\(([\d.]+)\),vec3\([\d.]+\),ink\)/, 'ink'), grab(/mix\(vec3\([\d.]+\),vec3\(([\d.]+)\),ink\)/, 'paper')],
+    metalness: grab(/roughness:B\.roughness,metalness:([\d.]+)/, 'metalness'),
+    ...Object.fromEntries(['roughness', 'spotRadius', 'atlasCell', 'fontScale', 'lampGloss', 'lampSharp'].map((k) => [k, C.ball[k]])) };
+}
+
+// #3000: the held cue (src/playroomcues.js BilliardCue heldPose: camera-local metres, three.js Euler XYZ; the cue's butt at
+// its origin, the tip along +y). Unreal camera space: X ahead, Y right, Z up, in cm.
+function heldCue() {
+  const source = fs.readFileSync(new URL('../../src/playroomcues.js', import.meta.url), 'utf8');
+  const m = /heldPose: \{\s*pos: new THREE\.Vector3\(([-\d., ]+)\),\s*rot: new THREE\.Euler\(-Math\.PI \/ 2 \+ ([\d.]+), ([-\d.]+), ([-\d.]+)\)/.exec(source);
+  if (!m) throw new Error('src/playroomcues.js heldPose changed');
+  const [x, y, z] = m[1].split(',').map(Number), a = -Math.PI / 2 + Number(m[2]), b = Number(m[3]), c = Number(m[4]);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+  const tip = [-cb * sc, ca * cc - sa * sb * sc, sa * cc + ca * sb * sc]; // column y of Rx(a) Ry(b) Rz(c)
+  return { butt: [r6(-z * 100), r6(x * 100), r6(y * 100)], tip: [r6(-tip[2]), r6(tip[0]), r6(tip[1])], length: C.cueLength,
+    hiddenWhileAimed: /if \(this\.held && this\.billiards\?\.cue\?\.visible\)/.test(source) };
+}
+
+// #3000: what the web's onSound reports for three physics fixtures, [kind, step, speed] at the fixed step
+// (src/billiardphysics.js; src/playroomsound.js PlayroomSound.hit then throttles them and src/audio.js sfx.billiard sounds them)
+function soundEvents(balls, steps) {
+  const physics = new BilliardPhysics(C), events = [];
+  physics.balls.forEach((b) => Object.assign(b, { active: false, vx: 0, vz: 0 }));
+  for (const [id, x, z, vx, vz] of balls) Object.assign(physics.balls[id], { x, z, vx, vz, active: true });
+  let step = 0;
+  physics.onSound = (kind, x, z, speed) => events.push([kind, step, r6(speed)]);
+  for (; step < steps; step++) physics.step(STEP);
+  return events;
 }
 
 /** One stroke as the web's local table plays it (billiards.js strike + update, at the room's fixed STEP). */
@@ -149,6 +186,13 @@ export function contract() {
     physics: physicsFixtures,
     round: { placements: ROUND, nominalPower: 0.6, strokes: nominal },
     shared: sharedFixture(),
+    look: ballLook(),
+    held: heldCue(),
+    sound: { ...R.sound, strokeSpeed: C.strokeSpeed,
+      fixtures: { cushion: soundEvents([[0, 0.9, 0.05, 2.0, 0.4]], 120), pair: soundEvents([[0, -0.3, 0, 2.0, 0], [1, 0, 0.012, 0, 0]], 90),
+        pocket: soundEvents([[1, 0, -0.45, 0, -1.2]], 60) } },
+    // #3000: the HUD's power meter (index.html #cue-power, src/main.js updateCuePower) and the table's prompts (src/main.js)
+    hud: { meter: 'Kraft', keys: 'E stöt · Esc avbryt', charge: 'Ladda stöt', stroke: 'Stöt ', percent: ' %' },
   };
 }
 
