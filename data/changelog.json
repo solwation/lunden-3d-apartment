@@ -1,4 +1,5 @@
 [
+  {"id": 2076, "date": "2026-12-19", "platform": "unreal", "group": "ponies", "text": "I en kommande version av spelet ser du samma ponnyer i hagen som en webbspelare i närheten, och klappar du en ponny syns det hos er båda.", "issues": [2962]},
   {"id": 2075, "date": "2026-12-19", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet viftar ekorrarna med svansen, rycker med huvudet, håller maten med framtassarna och glider mjukt mellan rörelserna.", "issues": [2954]},
   {"id": 2074, "date": "2026-12-19", "platform": "unreal", "group": "ponies", "text": "I en kommande version av spelet kommer ponnyerna fram och tittar på dig när du är nära hagen, vrider huvudet mot dig och rör öron, svans och ben levande medan de står och betar.", "issues": [2950]},
   {"id": 2073, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet fylls dammsugarens dammbehållare när du suger upp smulor, en mätare visar hur full den är och du tömmer den i restavfallet under diskbänken.", "issues": [2900]},

@@ -433,6 +433,7 @@ def curious_check(bp, me, mode_is):
     g, _ = pp.function(bp, "CuriousCheck")
     g.branch(g.get("Curiosity"))
     g.branch(g.get("Started"))
+    g.branch(op(g, "Not_PreBool", A=g.get("Shared")))  # #2962: not while following a web leader (pony_share.py)
     g.branch(mode_is(g, "patrol"))
     g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0))
     g.branch(op(g, "Not_PreBool", A=g.get("Returning")))

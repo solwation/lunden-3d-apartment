@@ -31,6 +31,7 @@ import unreal as u
 import player_parts as pp
 import pony_audio
 import pony_motion
+import pony_share
 import room_audio
 import snow_cover
 
@@ -54,7 +55,7 @@ SNOW = snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1]
 WEATHER_STEP = 0.25  # s between UpdateWeather runs (the web's RainWatch runs per frame; 0.25 s is far below its 20 s)
 STARTUP = 2.0  # s after BeginPlay in which snow lying puts the ponies straight into their stalls
 MODES = ("patrol", "to-cover", "in-cover", "back", "curious", "watch", "home")  # #2950: the visitor's curiosity
-SOURCES = (Path(__file__), Path(pony_audio.__file__), Path(pony_motion.__file__))
+SOURCES = (Path(__file__), Path(pony_audio.__file__), Path(pony_motion.__file__), Path(pony_share.__file__))
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 CLIP = BP.get_object_reference_type(u.AnimationAsset.static_class())
@@ -89,7 +90,7 @@ VARS = {
 FUNCTIONS = ("PlayGait", "AdvancePatrol", "StepHay", "ShowHay", "FindHay", "StepHearts", "Burst", "Pet", "PetStep", "ReturnStep",
              "Follow", "WrapCursor", "UpdateCursor", "ReadSky", "RainWatch", "WinterEdge", "Choose", "ReadOther",
              "ChooseSpot", "StartBack", "Rejoin", "CellOf", "RoutePoint", "WalkTo", "ShelterStep", "UpdateWeather",
-             "ShowWinter", "PlaceInStall", "Claim") + pony_motion.FUNCTIONS
+             "ShowWinter", "PlaceInStall", "Claim") + pony_motion.FUNCTIONS + pony_share.FUNCTIONS
 HEART_CODE = """float2 p = (UV - 0.5) * 2.7;
 p.y = 0.2 - p.y;
 float a = p.x * p.x + p.y * p.y - 1.0;
@@ -381,13 +382,15 @@ def pet(bp):
     still petted) whinnies, sends hearts up from above its head (headPos: HeadUp up, HeadAhead towards the visitor),
     counts and discovers it (discoverCreature `pony:<name>`, #2347's hook)."""
     g, p = pp.function(bp, "Pet", [("From", V)])
+    g.run(ME + "SendPet")  # #2962: our own pat to the web leader (a no-op for a remote one)
     fresh = op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0)
     g.set("Returning", False)
     g.set("Face", p["From"])
     renewed = g.branch(fresh)
     g.set("PetT", g.get("PetSeconds"))
-    g.set("Pets", op(g, "Add_IntInt", A=g.get("Pets"), B=1))
-    g.set("Discovered", True)
+    # #2962: a pat by another player (RemotePat) shows here but neither counts nor discovers (src/paddock.js pet(i, from))
+    g.set("Pets", op(g, "Add_IntInt", A=g.get("Pets"), B=op(g, "SelectInt", A=0, B=1, bPickA=g.get("RemotePat"))))
+    g.set("Discovered", op(g, "BooleanOR", A=g.get("Discovered"), B=op(g, "Not_PreBool", A=g.get("RemotePat"))))
     loc = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
     fx, fy, _ = split(g, op(g, "Subtract_VectorVector", A=p["From"], B=loc))
     towards = op(g, "Normal", A=op(g, "MakeVector", X=fx, Y=fy, Z=0.0))
@@ -825,6 +828,12 @@ def install_tick(bp):
     graph.run(ME + "StepHearts")
     graph.run(ME + "UpdateCursor", Delta=dt)
     graph.set("GlobalAnimRateScale", 1.0, owner=ANIM_RATE, target=graph.get("Figure"))
+    # #2962: a web leader's ponies instead of the day while its snapshots come (pony_share.py)
+    graph.run(ME + "ReadShare")
+    local = graph.branch(graph.get("Shared"))
+    graph.run(ME + "FollowStep", Delta=dt)
+    graph = graph.fork(local, 300)
+    graph.run(ME + "Unshare")
     petted = graph.branch(op(graph, "Greater_DoubleDouble", A=graph.get("PetT"), B=0.0))
     graph.run(ME + "PetStep", Delta=dt)
     graph = graph.fork(petted, 500)
@@ -867,6 +876,7 @@ def begin_play(graph):
     graph.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=graph.get("Sky"))
     graph.run(ME + "UpdateWeather")
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=WEATHER_STEP, bLooping=True)
+    graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="ReportShare", Time=pony_share.REPORT_EVERY, bLooping=True)  # #2962
 
 
 def pick_box(bp):
@@ -913,8 +923,9 @@ def patrol_class(motion):
     if not bp:
         raise RuntimeError("Could not create the pony patrol")
     pick_box(bp)
-    pp.variables(bp, VARS)
-    for prop in VARS:
+    wanted = {**VARS, **pony_share.variables(pony_share.room_type())}  # #2962
+    pp.variables(bp, wanted)
+    for prop in wanted:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
     pp.compiled(bp)
     sky_class = u.load_class(None, SKY)
@@ -929,6 +940,8 @@ def patrol_class(motion):
     step_hay(bp)
     burst(bp)
     step_hearts(bp)
+    pony_share.find_room(bp)  # #2962
+    pony_share.send_pet(bp, ME)
     pet(bp)
     pet_step(bp)
     return_step(bp)
@@ -959,6 +972,12 @@ def patrol_class(motion):
     pony_motion.curious_step(bp, ME, MODES, mode_is, GAITS)
     pony_motion.bones(bp)
     pony_motion.step_motion(bp, ME, motion, MODES, GAITS)
+    # #2962: the web's shared paddock
+    pony_share.read_pet(bp, ME)
+    pony_share.read_share(bp, ME)
+    pony_share.follow_step(bp, ME, PET)
+    pony_share.unshare(bp, ME, mode_is)
+    pony_share.report_share(bp, ME, mode_is, GAITS)
     update_weather(bp)
     install_tick(bp)
     graph = pp.events(bp)
@@ -1132,7 +1151,9 @@ def build(spec, folder, spawner):
             "Started": False, "Decided": False, "Seek": False, "BackI": -1, "Covers": 0,
             "RugTag": u.Name(weather["rugs"][n]), "RugYaw": 0.0, "DecorTags": [u.Name(tag) for tag in weather["decor"]],
             # #2950
-            **pony_motion.defaults(motion, 7 + 12 * n), "ClearCells": [c == "1" for c in grid["clear"]]})
+            **pony_motion.defaults(motion, 7 + 12 * n), "ClearCells": [c == "1" for c in grid["clear"]],
+            # #2962
+            "ShareSeq": -1, "LastSharedState": -1, "PetSeen": 0, "SharedHay": -1.0, "RemotePat": False, "ShareReadAt": 0.0})
         patrols.append(patrol)
     for n, patrol in enumerate(patrols):
         patrol.set_editor_property("Other", patrols[1 - n] if len(patrols) == 2 else None)

@@ -76,6 +76,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     readonly SharedFish fish = new(fishKeys); // #2698: caught fish in the room's drop journal (SharedFish.cs)
     internal readonly SharedGraffiti Graffiti = new(graffitiFile); // #2992: the shared spray paint (SharedGraffiti.cs)
     internal readonly SharedSquirrels Squirrels = new(); // #2946: following the web's shared squirrels (SharedSquirrels.cs)
+    internal readonly SharedPaddock Paddock = new(); // #2962: the web's shared pony paddock (SharedPaddock.cs)
     // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
     // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
     // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or
@@ -147,6 +148,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             case "df": return fish.Offer(f); // #2698: the game's kept catches; Next asks the room for the difference
             case "gf": return Graffiti.Offer(f); // #2992: our new spray spots; Next sends the room what it lacks
             case "sq": return Squirrels.Offer(f); // #2946: near the squirrels or not; Next tells the room 'on' / 'off'
+            case "pd": return Paddock.Offer(f); // #2962: our ponies as leader, or a pat; Next sends them when due
             case "a" when NerfShot.Offer(f) is { } shot: command = new(shot); break; // #2715: a Nerf dart, hit or miss
             case "dj" when SharedDj.Offer(f) is { } deck: command = new(deck); break; // #2690
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
@@ -238,6 +240,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (fish.Next() is { } drop) return new(drop); // #2698
         if (Graffiti.Next() is { } paint) return new(paint); // #2992
         if (Squirrels.Next() is { } squirrels) return new(squirrels); // #2946
+        if (Paddock.Next() is { } paddock) return new(paddock); // #2962
         if (own is { Length: > 0 } && (outgoing.Count == 0 || Blocked(outgoing.Peek())) && Released(own) is { } again) return again; // #3022
         if (own is { Length: > 0 } && watched != null && (outgoing.Count == 0 || Blocked(outgoing.Peek()))
             && computers.NextFrame(own, watched) is { } frame) return new(frame);
@@ -265,7 +268,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
-        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset(); picnic.Reset(); dj.Reset(); fish.Reset(); Graffiti.Reset(); Squirrels.Reset();
+        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset(); picnic.Reset(); dj.Reset(); fish.Reset(); Graffiti.Reset(); Squirrels.Reset(); Paddock.Reset();
         pool = null; poolRefusal = null; poolAsked = -1;
     }
 
@@ -301,6 +304,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (own.Length > 0) rows.AddRange(dj.Rows()); // #2690
         if (own.Length > 0) rows.AddRange(fish.Rows()); // #2698
         if (own.Length > 0) rows.AddRange(Squirrels.Rows()); // #2946
+        if (own.Length > 0) rows.AddRange(Paddock.Rows()); // #2962
         foreach (var (id, s) in things)
         {
             bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
@@ -550,6 +554,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (kind is "w" or "df") fish.Receive(kind, m, Add); // #2698 (after the welcome's Reset)
         if (kind is "w" or "gf") Graffiti.Receive(kind, m); // #2992
         if (kind is "w" or "sq") Squirrels.Receive(kind, m); // #2946 (after the welcome's Reset)
+        if (kind is "w" or "pk") Paddock.Receive(kind, m); // #2962 (after the welcome's Reset)
     }
 
     // src/thingsync.js cleanThingState: a broadcast, or our refused request with the room's state.

@@ -180,6 +180,10 @@ tools/unreal-engine/python/squirrel_share.py  (#2946) BP_LundenSquirrel follows 
                                    unreal/Launcher/SharedSquirrels.cs) instead of the baked day; TellNear says `shared sq 1|0`
 tools/unreal-engine/tests/test_squirrel_share.py PIE: injected `sq` rows: jump, glide, clip, roll, back to the baked day; Saved/SquirrelShare2946
 tools/unreal-engine/tests/squirrel-web-client.mjs a web player on SquirrelSync for unreal/Launcher.Tests/SharedSquirrelsTests.cs
+tools/unreal-engine/python/pony_share.py      (#2962) BP_LundenPaddockPony follows a web leader's ponies (the `pd` row of
+                                   unreal/Launcher/SharedPaddock.cs), reports its pony as leader (`shared pd s`) and sends pats
+tools/unreal-engine/tests/test_pony_share.py  PIE: injected `pd` rows: jump, glide, hay, own and remote pats, walk home, leading; Saved/PonyShare2962
+tools/unreal-engine/tests/paddock-web-client.mjs a web player on src/paddock.js's paddock messages for unreal/Launcher.Tests/SharedPaddockTests.cs
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
@@ -7645,8 +7649,33 @@ walk sets the figure's `GlobalAnimRateScale`. The rug takes the root's roll. Not
 flies' skin twitch (the web's pony material uniforms; #3202). `tests/test_paddock_ponies.py` checks the approach, the
 watch, the head turning to a player who steps aside, the crossfade of a pat at a slowed clock and the walk home; the
 other paddock and bestiary tests turn `Curiosity` off.
-Not ported here: following a web leader's ponies (`pk`, the web's shared paddock) and sending pats to other clients
-(#2962); voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
+**Shared with web players (#2962, `pony_share.py`).** The web shares its paddock between the players near it (#1644,
+`src/paddock.js` `onNet` / `netTick`, room `cloudflare/paddock.js` `RoomPaddock`): the room decides presence from each
+player's feet (within `PADDOCK_SYNC.enter`, out beyond `leave`), makes the earliest the leader and relays its snapshot
+(`{ t: 'pk', k: 's', p: [[x, z, yaw, state, gone] x 2], h }`, about once a second while somebody else is present) and a
+follower's pat to the leader (`{ k: 'pet', i }`, forwarded with the patter's feet). The room has no way to step back, so a
+Windows player can lead: then its ponies are the ones shared. The launcher's `unreal/Launcher/SharedPaddock.cs` writes
+`pd follow lead others seq` + per pony `x y yaw gait state` (Unreal cm, the actor's yaw, `GAITS`, `PONY_STATES`) + the two
+hay amounts + `pet i x y` (a pat the room forwarded to us as leader, shown for 2 s with a rising number).
+`BP_LundenPaddockPony.ReadShare` reads it every 0.1 s from `AdvancePatrol`. Following (a snapshot within `NET.stale`
+3.5 s, this pony carried): `FollowStep` replaces the day as the web's `followPony` (from where it was drawn to the
+snapshot's place over `NET.every` 1 s, the heading the short way, a jump beyond `NET.jump` 6 m; the ground by a trace as
+`WalkTo`), plays the snapshot's gait (the pet clip while this player's own pat lasts) and shows the leader's hay; a pony the
+leader shows petted that is not petted here whinnies and sends its hearts up without counting (`onNet`'s `petShow`). The
+curiosity does not start while following. When the snapshots stop the pony walks home to its day (`StartHome`); under
+cover or in winter the shelter logic carries on. Leading for somebody (`lead` 1, `others` > 0): `ReportShare` sends each
+pony every second as `shared pd s <i> <x> <y> <yaw> <state> <hay>` (pet while petted, watch while watching, feed while
+grazing at its hay box, else its gait), and the launcher sends the snapshot once a second (at once on the room's `need`)
+when both ponies have reported within 3 s. A pat the room forwards turns the pony to the patter's feet
+(`RemotePat`: it shows, but neither counts nor discovers, as the web's `pet(i, from)`). This player's own pat goes out as
+`shared pd pet <i>` (`SendPet`, the first step of `Pet`); the launcher sends it only while it does not lead (a leader's
+pats are in its snapshots). *Deviations:* the grass mask (`pkg` and the room's `need` for it) is not carried (#2951), nor
+`gone` (the web never sets it now); a Windows leader shares the baked day. Checks: `dotnet test unreal/Launcher.Tests
+--filter FullyQualifiedName~Paddock` (the states, stale time and axes against the web, the follow/lead/pat state machine,
+and a private local Worker with `tests/paddock-web-client.mjs`: a late Windows arrival that follows and pats, a
+reconnection, the web player leaving and coming back to a Windows leader whose ponies it receives and whose pony it pats)
+and `tests/test_pony_share.py` (PIE with injected rows).
+Not ported here: voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
 
 ### Vegetation: trees, shrubs and hedges (#2281)
 
