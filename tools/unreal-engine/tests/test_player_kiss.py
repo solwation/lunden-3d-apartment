@@ -249,10 +249,16 @@ def run():
         mouth = (feet + sarah_at) * 0.5 + u.Vector(0, 0, K["mouthHeight"] * 100)
         kiss["eyeToMouthCm"] = round((camera.get_camera_location() - mouth).length(), 1)
         kiss["sound"] = str(shared.get_editor_property("KissSound"))
+        # the mouth point: the shorter figure's height scale x KISS.mouthHeight (src/ghosts.js look.tall)
+        talls = [float(own_mirror.get_editor_property("HeightScale")), float(avatars["p-sarah"].get_editor_property("HeightScale"))]
+        kiss["talls"] = talls
+        kiss["heartsZ"] = round(hearts.get_actor_location().z, 1) if hearts else None
+        kiss["wantHeartsZ"] = round(((feet + figures["p-sarah"].get_actor_location()) * 0.5).z + min(talls) * K["mouthHeight"] * 100, 1)
         check("kiss_pose", a > 0.95 and kiss["kiss"] and abs(kiss["cue"] - a) < 1e-6 and max(kiss["arms"]) == 0
               and abs(lean - want_lean * a) < 0.5 and kiss["headPitch"] < 0 and head_now - head_before > 20 and abs(step - kiss["wantStepCm"] * a) < 1.5 and facing > 0.99,
               json.dumps(kiss))
-        check("kiss_effects", kiss["stages"] == [2] and kiss["loves"] == 1 and kiss["hearts"] and not kiss["chat"], json.dumps(kiss))
+        check("kiss_effects", kiss["stages"] == [2] and kiss["loves"] == 1 and kiss["hearts"] and not kiss["chat"]
+              and abs(kiss["heartsZ"] - kiss["wantHeartsZ"]) < 5, json.dumps(kiss))
         check("kiss_own_figures", all(x > 0.95 and k for x, k in kiss["own"].values()), json.dumps(kiss["own"]))
         # the first-person view during the kiss: Sarah leaning in, the hearts between us
         control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), (feet + sarah_at) * 0.5 + u.Vector(0, 0, 150)))

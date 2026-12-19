@@ -42,6 +42,7 @@ import room_audio  # #2995: the kiss's sound with the web's wall losses
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
 MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror"  # #2995: our own figures
 HEARTS = "/Game/Lunden/Network/Shared/BP_LundenKissHearts"
+AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"  # #2995: the figures' HeightScale for the mouth point
 WIDGET = "/Game/Lunden/Network/Shared/WBP_LundenPlayerChoices"
 HUD = "/Game/Lunden/UI/WBP_LundenHud"
 CONTROLS = "/Game/Lunden/UI/BPC_LundenUI"
@@ -51,7 +52,7 @@ WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 FUNCTIONS = ("Word", "OwnFeet", "FocusPeer", "ConvReason", "UpdateConversation", "AddRow", "MenuRows", "FirstOpenRow",
              "RenderMenu", "MountChoices", "HideMenu", "RefreshPlayerMenu", "SendHug", "SendConversation", "ChoiceBack",
              "RunChoice", "MoveChoice", "ReadMenuKeys", "ReadConversation", "ReadConversationGone", "ReadHug",
-             "KissRole", "KissPair", "OwnArmed", "EmbraceFeet", "Armed", "SendKiss", "ReadKiss", "StartOwn", "StopOwn",
+             "KissRole", "KissPair", "OwnArmed", "EmbraceFeet", "EmbraceTall", "Armed", "SendKiss", "ReadKiss", "StartOwn", "StopOwn",
              "AddEmbrace", "EndEmbrace", "KissEffects", "UpdateEmbraces", "CountLove")
 MENU_KEYS = ("One", "Two", "Three", "Four", "Five")
 WHEEL = (("MouseScrollUp", -1), ("MouseScrollDown", 1), ("Gamepad_DPad_Down", 1))  # (pad_input.PAD: a wheel notch)
@@ -188,6 +189,26 @@ def build(bp, me):
     h = g.fork(other, g.y + 300)
     at = h.node_of(pp.class_path(net.PEERS) + ":PeerFeet", peers(h), Id=p["Id"])
     h.ret(Feet=pp.out(at, "Feet"), Found=pp.out(at, "Found"))
+
+    # EmbraceTall(Id) -> Tall: the figure's height scale (src/ghosts.js look.tall, BP_LundenAvatar.HeightScale): ours is
+    # BP_LundenMirror's Avatar, another player's its BP_LundenPeer figure; 0 when not found
+    g, p = pp.function(bp, "EmbraceTall", [("Id", pp.STRING)], [("Tall", pp.REAL)])
+    other = g.branch(string_eq(g, p["Id"], g.get("RoomId")))
+    mirror = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MIRROR))
+    g.branch(g.pure(K + "IsValid", Object=mirror))
+    typed = g.cast(mirror, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(MIRROR)))
+    body = local_value(g, "Body", pp.BP.get_object_reference_type(u.load_class(None, AVATAR)),
+                       g.get("Avatar", pp.class_path(MIRROR), typed))
+    g.branch(g.pure(K + "IsValid", Object=body))
+    g.ret(Tall=g.get("HeightScale", AVATAR, body))
+    h = g.fork(other, g.y + 400)
+    found = h.node_of("BlueprintMapLibrary:Map_Find",
+                      TargetMap=h.get("Peers", pp.class_path(net.PEERS), peers(h)), Key=p["Id"])
+    figure = local_value(h, "Figure", pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(PEER))), pp.out(found, "Value"))
+    h.branch(h.pure(K + "IsValid", Object=figure))
+    child = h.get("ChildActor", "/Script/Engine.ChildActorComponent", h.get("Figure", pp.class_path(PEER), figure))
+    typed = h.cast(child, ["CastToActor", "Cast To Actor"], u.Actor.static_class(), u.load_class(None, AVATAR))
+    h.ret(Tall=h.get("HeightScale", AVATAR, typed))
 
     # FocusPeer() -> Id, Name, Feet, Found: the other player under the view within HOLD.reach
     g, _ = pp.function(bp, "FocusPeer", outputs=[("Id", pp.STRING), ("Name", pp.STRING), ("Found", pp.BOOL)])
@@ -622,12 +643,15 @@ def build_embraces(bp, me):
     g.branch(p["Near"])
     r = side(g, 900)
     r.branch(r.op("Not_PreBool", A=r.pure(K + "IsValid", Object=r.get("KissHearts"))))
-    # (a deferred spawn: the Spawn Actor node's class pin takes no literal from Python)
-    where = r.op("MakeTransform", Location=p["At"], Rotation=r.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=0.0),
-                 Scale=r.op("MakeVector", X=1.0, Y=1.0, Z=1.0))
-    made = r.node_of("GameplayStatics:BeginDeferredActorSpawnFromClass", ActorClass=pp.class_path(HEARTS), SpawnTransform=where,
-                     CollisionHandlingOverride="AlwaysSpawn")
-    r.set("KissHearts", r.pure("GameplayStatics:FinishSpawningActor", Actor=pp.out(made, "ReturnValue"), SpawnTransform=where))
+    # (the Spawn Actor From Class node, as build_football.py: a BeginDeferredActorSpawnFromClass / FinishSpawningActor pair
+    # called directly is BlueprintInternalUseOnly and never spawned an actor)
+    action = next(str(n) for n in r.g.list_available_nodes([]) if str(n).replace(" ", "").lower().endswith("spawnactorfromclass"))
+    spawn = r.named(action)
+    pp.feed(spawn, "Class", pp.class_path(HEARTS))
+    pp.feed(spawn, "SpawnTransform", r.op("MakeTransform", Location=p["At"], Scale="1,1,1"))
+    pp.feed(spawn, "CollisionHandlingOverride", "AlwaysSpawn")
+    r.step(spawn)
+    r.set("KissHearts", pp.out(spawn, "ReturnValue"))
     g.branch(g.pure(K + "IsValid", Object=g.get("KissHearts")))
     hearts = g.cast(g.get("KissHearts"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(HEARTS)))
     g.run(pp.class_path(HEARTS) + ":Burst", hearts, At=p["At"])
@@ -660,10 +684,17 @@ def build_embraces(bp, me):
     g.step(setter)
     pp.feed(setter, "Running", True)
     g.branch(kiss)
-    # the pair's mouths (src/ghosts.js: the midpoint, KISS.mouthHeight up; *approximation*: the figures' height scale is
-    # not looked up) and whether the eye is within KISS.soundRange
-    mouth = local_value(g, "Mouth", pp.VEC, g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=g.op("Add_VectorVector", A=fa, B=fb), B=0.5),
-                                                  B=g.op("MakeVector", X=0.0, Y=0.0, Z=g.get("KissMouth"))))
+    # the pair's mouths (src/ghosts.js: the midpoint, the shorter figure's tall x KISS.mouthHeight up; a figure not found
+    # counts as 1) and whether the eye is within KISS.soundRange
+    ta = local_value(g, "TallA", pp.REAL, g.pure(me + "EmbraceTall", Id=g.item(g.get("EmbFrom"), i), result="Tall"))
+    tb = local_value(g, "TallB", pp.REAL, g.pure(me + "EmbraceTall", Id=g.item(g.get("EmbTo"), i), result="Tall"))
+    ta = g.op("SelectFloat", A=ta, B=1.0, bPickA=g.op("Greater_DoubleDouble", A=ta, B=0.1))
+    tb = g.op("SelectFloat", A=tb, B=1.0, bPickA=g.op("Greater_DoubleDouble", A=tb, B=0.1))
+    lift = g.op("Multiply_DoubleDouble", A=g.op("FMin", A=ta, B=tb), B=g.get("KissMouth"))
+    # (the midpoint by VLerp: Add_VectorVector fed into Multiply_VectorFloat read 0, so the point sat at the world origin
+    # and the eye was never near, #2659's re-promotion)
+    middle = local_value(g, "Middle", pp.VEC, g.op("VLerp", A=fa, B=fb, Alpha=0.5))
+    mouth = local_value(g, "Mouth", pp.VEC, g.op("Add_VectorVector", A=middle, B=g.op("MakeVector", X=0.0, Y=0.0, Z=lift)))
     eye = g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
     g.run(me + "KissEffects", Index=i, Age=age, At=mouth,
           Near=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=mouth, V2=eye), B=g.get("KissSoundRange")))

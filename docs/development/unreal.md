@@ -4822,12 +4822,16 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   `ABP_LundenLook`'s `TorsoRot` by `PushLifeMaterial`), the head `KISS.head` × reach up, and a remote figure turned to
   the partner with its body `KISS.forward` × reach nearer (reach = (distance − `faceGap`) / (range − `faceGap`)). Nothing
   is said. `UpdateEmbraces` plays `SW_LundenKiss` (`kiss_effects.py`: `sfx.kiss` baked, hum then smack and pop, with
-  `ATT_LundenKiss`'s inverse 1.2 m distance) `KISS.hum` s before contact at the pair's mouths (midpoint, `mouthHeight`
-  up) and at contact bursts `BP_LundenKissHearts` there (the ponies' heart, `KISS.hearts` at `KISS.scale`), both only
-  within `KISS.soundRange` of the eye (**known failure, #2995 open:** in PIE no `BP_LundenKissHearts` is spawned at contact although the eye is near; the deferred spawn in `KissEffects` needs debugging); the kisser counts `love` once (`BPC_LundenStats.Bump`, the web's `awardLove`).
-  *Not ported (deviations):* the pouting mouth (`uKiss`'s muzzle: Unreal's face has no such shape yet), the lower
-  partner's hips sinking (`kissLift`), the figures' own heights for the mouth point (150 cm × 1), and the love
-  receipts kept across sessions (one per receipt within the session).
+  `ATT_LundenKiss`'s inverse 1.2 m distance) `KISS.hum` s before contact at the pair's mouths (the feet's midpoint by
+  `VLerp`, the shorter figure's `BP_LundenAvatar.HeightScale` × `mouthHeight` up: `EmbraceTall`, ours from
+  `BP_LundenMirror.Avatar`, a peer's from its figure) and at contact spawns `BP_LundenKissHearts` there (Spawn Actor From
+  Class) and bursts it (the ponies' heart, `KISS.hearts` at `KISS.scale`), both only within `KISS.soundRange` of the
+  eye; the kisser counts `love` once (`BPC_LundenStats.Bump`, the web's `awardLove`). (The midpoint was first
+  `Add_VectorVector` fed into `Multiply_VectorFloat`, which read 0 as in #2659: the point sat at the world origin, the
+  eye was never near and no hearts came.)
+  *Not ported (deviations, #3207):* the pouting mouth (`uKiss`'s muzzle: Unreal's face has no such shape yet) and
+  the taller partner's hips sinking (`kissLift`); also the love receipts kept across sessions (one per receipt within
+  the session).
 - **Our own body.** When we are one of the pair, `BP_LundenMirror.StartOwnEmbrace` (`build_avatar_looks.py`) starts the
   hug or kiss on the mirror image's and the first-person body's looks without moving their actors; the mirror's
   `Update` places both through `BPC_LundenLook.EmbraceOffset(Feet, Yaw)`, so they turn to the partner and step in from
@@ -4840,7 +4844,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter "Greeting|Kiss"` (the packet rules and a kiss both ways
   between the launcher's Olof and a web Sarah through a local Worker room) and `test_player_kiss.py`
   (`run-tests.ps1 -WithRhi`): the menu row for the pair only, the kiss packet, the receipt's pose on both sides (lean,
-  head, step, no arms), sound stage, hearts (fails: see above) and one `love`, our mirror image and first-person body kissing and hugging
+  head, step, no arms), sound stage, the hearts at the shorter figure's mouth height and one `love`, our mirror image and first-person body kissing and hugging
   (stepped in within 6 cm), a non-pair receipt ignored, a hug ended by walking off and by a drawn blaster, and a kiss
   between two other players. Results: [docs/verification/2995/](../verification/2995/README.md).
 
