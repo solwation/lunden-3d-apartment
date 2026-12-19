@@ -17,11 +17,17 @@ globalThis.addEventListener ??= () => {};
 globalThis.removeEventListener ??= () => {};
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }), addEventListener() {},
   body: { appendChild() {} }, getElementById: () => null, querySelector: () => null };
-const { BASKET: B } = await import('../../src/config.js');
+const { BASKET: B, SITE } = await import('../../src/config.js');
 const { Basketball, Hoop } = await import('../../src/basket.js');
 
 const hash = (input) => createHash('sha256').update(input).digest('hex');
-export const SOURCES = ['src/config.js', 'src/basket.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/basket-contract.mjs'];
+export const SOURCES = ['src/config.js', 'src/basket.js', 'src/audio.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/basket-contract.mjs'];
+// #3007: the body of an sfx method of src/audio.js (as export-nerf.mjs sfxBody): basket_audio.py is transcribed from it
+const sfxBody = (name) => {
+  const m = new RegExp(`\\n {2,4}${name}\\([^)]*\\) \\{\\n([\\s\\S]*?)\\n {2,4}\\},\\n`).exec(fs.readFileSync(new URL('../../src/audio.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n'));
+  if (!m) throw new Error(`audio.js sfx.${name} not found`);
+  return hash(m[1]);
+};
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const ue = (v) => webToUnreal([v.x, v.y, v.z]).map(r4);                // a web point (m) -> Unreal cm
 const dir = (v) => [v.x, v.z, v.y].map((n) => Math.round(n * 1e6) / 1e6); // a web direction -> Unreal axes
@@ -100,9 +106,10 @@ function look(eye, at) {
 }
 
 /** onUse from `eye` looking at `at` (Math.random at its middle: no jitter), then `frames` idle steps of 1/60 s. */
-function shot(name, eye, at, frames) {
+function shot(name, eye, at, frames, free = false) {
   look(eye, at);
   ball.held = true; ball.placed = false; scored = [];
+  ball.isFreeThrow = free; // #3007: shootFreeThrow's shot (at the rim's centre, no jitter, one point)
   const random = Math.random;
   Math.random = () => 0.5;
   try { ball.onUse(); } finally { Math.random = random; }
@@ -116,7 +123,29 @@ function shot(name, eye, at, frames) {
     path.push({ c: ue(ball.model.position), v: dir(ball.v).map((n) => r4(n * 100)) });
   }
   return { name, eye: webToUnreal(eye).map(r4), forward: dir(fwd), ...start, frames, path, scoredAt, scored: [...scored],
-    flying: ball.flying };
+    flying: ball.flying, free };
+}
+
+/** #3007: useAlt (a right click) from `eye` looking level at `at`, standing still: the bounce on the ground and the catch on its
+ * way up (handBusy false here; take() is only noted). */
+function dribble(name, eye, at, frames) {
+  look(eye, at);
+  ball.held = true; ball.placed = false; ball.cool = 0; ball.camV.set(0, 0, 0);
+  let caught = -1, dribbles = 0, i = 0;
+  const take = ball.take;
+  ball.handBusy = () => false;
+  ball.take = () => { caught = i; ball.flying = false; ball.held = true; };
+  ball.onDribble = () => { dribbles += 1; };
+  ball.useAlt();
+  const start = { from: ue(ball.model.position), v: dir(ball.v).map((n) => r4(n * 100)), hand: ue(ball.hand()) };
+  const path = [];
+  for (; i < frames && caught < 0; i++) {
+    ball.idle(1 / 60);
+    path.push({ c: ue(ball.model.position), v: dir(ball.v).map((n) => r4(n * 100)) });
+  }
+  ball.take = take; ball.handBusy = () => true; ball.onDribble = null; ball.held = false;
+  return { name, eye: webToUnreal(eye).map(r4), forward: dir(new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)), ...start,
+    path, caughtAt: caught, dribbles };
 }
 
 /** The out-of-bounds return (#1036): a ball lying beyond B.return.outBounds rolls back to the court's return spot. */
@@ -154,6 +183,13 @@ export function contract() {
   const H = B.hoop, C = B.court;
   const rimSpot = hoop.rimC.clone();
   const lo = (x) => cm(x);
+  // #3007: the free throw line's E box (Hoop's ftTrigger: freeThrowLen across, 0.5 m high, 0.8 m deep, on the ground)
+  const ftZ = C.baselineLocalZ + C.freeThrowDist;
+  const ftCentre = hoop.object.localToWorld(new THREE.Vector3(0, 0.25, ftZ));
+  // #3007: isWalkable's quarter blocks (SITE.blocks below 15 m), but Hus A, B and C: their stair cores and flats are walkable
+  // (the web's core.contains and unitAt answer first); the other early answers are not ported (docs/development/unreal.md)
+  const blocks = SITE.blocks.filter((b) => !/^Hus [ABC]$/.test(b.name))
+    .map((b) => ({ name: b.name, min: webToUnreal([b.x0, -1000, b.z0]).map(r4), max: webToUnreal([b.x1, 15, b.z1]).map(r4) }));
   return {
     formatVersion: 1,
     sources: Object.fromEntries(SOURCES.map((path) => [path, hash(fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'))])),
@@ -168,6 +204,12 @@ export function contract() {
       // the board (0.7), the base (0.5) and the pole (0.6)
       maxAngle: 1.4, minFlat: 30, substep: 4, soft: 50, groundGap: 0.4, still: 6, rimInside: 2, rearm: 40,
       rimBounce: 0.55, boardBounce: 0.7, baseBounce: 0.5, poleBounce: 0.6, lost: -2000,
+      // #3007: useAlt's dribble (B.ball.dribble down, 0.25 m/s ahead plus the walk, the walk's speed clamped to 12 m/s, 0.3 s
+      // between two), idle's catch (B.ball.catch from the hand after 0.15 s in the air; a dribble only on its way up, faster
+      // than -0.5 m/s; a dribble no longer after 2.5 s), and the sounds' loudness: sfx.bounce at min(1, |vn| / 6 m/s), none
+      // under 0.05; the hoop's knock over 1 m/s at 0.8 of that; 0.3 when it is taken, 0.2 at the end of the return
+      dribble: cm(B.ball.dribble), dribbleAhead: 25, walkMax: 1200, dribbleCool: 0.3, catchAir: 0.15, catchRise: -50, dribbleEnd: 2.5,
+      soundFull: 600, soundMin: 0.05, hoopKnock: 100, hoopLoud: 0.8, takeLoud: 0.3, returnLoud: 0.2,
     },
     hoop: {
       origin: ue(hoop.object.position), axisX: axis(0), axisY: axis(1), axisZ: axis(2), rimCentre: ue(hoop.rimC),
@@ -182,13 +224,18 @@ export function contract() {
     court: { returnSpot: webToUnreal([C.returnSpot.x, B.ball.r, C.returnSpot.z]).map(r4), outBounds: B.return.outBounds,
       unrealBounds: { min: webToUnreal([B.return.outBounds.x0, 0, B.return.outBounds.z0]).map(r4), max: webToUnreal([B.return.outBounds.x1, 0, B.return.outBounds.z1]).map(r4) },
       delay: B.return.delay, farDelay: 0.2, farMargin: 50, speed: cm(B.return.speed), lowest: -1500 },
+    freeThrow: { centre: ue(ftCentre), x: axis(0), size: [cm(C.freeThrowLen), 80, 50], name: 'straffkastlinjen', verb: 'skjuta straffkast från' },
+    blocks,
+    sounds: { bounce: sfxBody('bounce'), swish: sfxBody('swish'), nerf: sfxBody('nerf') },
     texts: { two: 'Tvåpoängare · 2 poäng', three: 'Trepoängare · 3 poäng', free: 'Straffkast · 1 poäng', badgeSeconds: 2.6, use: 'Skjut' },
     fixtures: {
       shots: [
         shot('made two', [rimSpot.x - 2.6, 1.6, rimSpot.z + 0.4], [rimSpot.x, rimSpot.y, rimSpot.z], 150),
         shot('missed', [rimSpot.x - 3, 1.6, rimSpot.z - 0.2], [rimSpot.x - 0.4, 0, rimSpot.z + 1.8], 150),
         shot('made three', [rimSpot.x - 7.2, 1.6, rimSpot.z + 0.3], [rimSpot.x, rimSpot.y, rimSpot.z], 220),
+        shot('free throw', [ftCentre.x, 1.6, ftCentre.z], [rimSpot.x, rimSpot.y - 1.2, rimSpot.z + 0.6], 150, true),
       ],
+      dribbles: [dribble('standing', [rimSpot.x - 4, 1.6, rimSpot.z + 2], [rimSpot.x - 8, 1.6, rimSpot.z + 2], 120)],
       collisions: collisions(),
       returns: [returning('east of the court', [B.return.outBounds.x1 + 0.3, B.ball.r, -9.9], 420)],
     },

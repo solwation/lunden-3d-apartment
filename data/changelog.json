@@ -1,4 +1,5 @@
 [
+  {"id": 2093, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du studsa Tillys basketboll med högerklick och fånga den igen, skjuta straffkast med E vid straffkastlinjen, och korgarna hörs och räknas i statistiken.", "issues": [3007]},
   {"id": 2092, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du gå utegymmets hinderbanor – armgång, sidoklättring, balansgång och stubbar – och en hel runda ut och tillbaka ger en repetition.", "issues": [3011]},
   {"id": 2091, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet syns andra spelares biljardkö när de siktar, tavlan visar spelarnas namn och en notis kommer när ett nytt bord ställs upp.", "issues": [3002]},
   {"id": 2090, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet ser bouletavlan på gården ut som på webben, med lagkolumner, prickar för klot som är kvar, guldram och en meddelanderad.", "issues": [3001]},

@@ -24,6 +24,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import basket_audio
 import basket_flight as flight
 import inspect
 import player_parts as pp
@@ -31,6 +32,8 @@ import tracked_assets
 from build_clubhouse import LEVEL, PROJECT, material
 from build_drawings import ensure_asset, save
 from build_network_peers import local_value
+from build_nerf import import_file
+from build_stats import count_function
 from hand_inventory import LIBRARY, SAVE, MAP, placement_key
 
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "basket-contract.json"
@@ -45,6 +48,41 @@ OBJECT = BP.get_object_reference_type(u.Actor.static_class())
 
 
 BADGE_FLAG = "Lunden.BasketBadge"
+SOUNDS = FOLDER + "/Audio"
+SOUND_FLAG = "Lunden.BasketSound"
+EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
+ATTENUATION = "/Game/Lunden/Audio/ATT_LundenWindowWind"  # (as the Nerf's: the web panner's inverse model, ref 1.2 m)
+AUDIO_PARAMS = Path(__file__).resolve().parents[1] / "audio-params.json"
+
+
+def sounds(contract):
+    """#3007: sfx.bounce, sfx.swish and the shot's sfx.nerf, baked (basket_audio.py) into the Effects class."""
+    for key, sha in basket_audio.TRANSCRIBED.items():
+        if contract["sounds"][key] != sha:
+            raise RuntimeError(f"src/audio.js sfx.{key} changed: re-transcribe it in basket_audio.py, then update TRANSCRIBED")
+    stamp = hashlib.sha256(Path(basket_audio.__file__).read_bytes().replace(b"\r\n", b"\n")
+                           + Path(basket_audio.nerf_audio.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    effects = ASSETS.load_asset(EFFECTS)
+    if not effects:
+        raise RuntimeError(f"Missing sound class {EFFECTS} (build_audio.py)")
+    staging = PROJECT / "Saved" / "LundenBasketball"
+    staging.mkdir(parents=True, exist_ok=True)
+    made = {}
+    for key, samples in basket_audio.BAKED:
+        name = "SW_LundenBasket" + key
+        path = f"{SOUNDS}/{name}"
+        sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+        if not sound or ASSETS.get_metadata_tag(sound, SOUND_FLAG) != stamp:
+            wav = staging / (name + ".wav")
+            basket_audio.write(wav, samples())
+            sound = import_file(wav, SOUNDS, name)
+            if not isinstance(sound, u.SoundWave):
+                raise RuntimeError(f"Could not import {wav}")
+            sound.set_editor_property("sound_class_object", effects)
+            ASSETS.set_metadata_tag(sound, SOUND_FLAG, stamp)
+            save(sound)
+        made[key] = sound
+    return made
 
 
 def badge_widget():
@@ -133,11 +171,13 @@ def aim_graph(bp, c):
     hit, point, _ = v.trace(g, eye, v.add(g, eye, v.mul(g, ahead, c["castFar"])))
     wall = g.op("SelectVector", A=v.sub(g, point, v.mul(g, ahead, c["ballR"])), B=v.add(g, eye, v.mul(g, ahead, c["aimFar"])), bPickA=hit)
     aim = local_value(g, "AimAt", pp.VEC, g.op("SelectVector", A=nearest, B=wall, bPickA=on_rim))
+    # #3007: a free throw aims at the rim's centre (aimPoint's isFreeThrow)
+    free = g.get("FreeThrow")
+    aim = local_value(g, "AimFinal", pp.VEC, g.op("SelectVector", A=rim, B=aim, bPickA=free))
+    on_rim = local_value(g, "RimFinal", pp.BOOL, g.op("BooleanOR", A=on_rim, B=free))
     g.set("Aim", aim)
     g.set("AimRim", on_rim)
-    right, up = g.op("GetRightVector", InRot=p["View"]), g.op("GetUpVector", InRot=p["View"])
-    hx, hy, hz = c["held"]
-    start = local_value(g, "Start", pp.VEC, v.add(g, v.add(g, v.add(g, eye, v.mul(g, right, hx)), v.mul(g, up, hy)), v.mul(g, ahead, -hz)))
+    start = local_value(g, "Start", pp.VEC, v.hand_spot(g, eye, p["View"], c))
     ax, ay, az = v.brk(g, aim)
     sx, sy, sz = v.brk(g, start)
     fx, fy = v.f(g, "Subtract", A=ax, B=sx), v.f(g, "Subtract", A=ay, B=sy)
@@ -151,9 +191,10 @@ def aim_graph(bp, c):
     speed = g.op("Sqrt", A=v.f(g, "Divide", A=v.f(g, "Multiply", A=c["gravity"], B=v.f(g, "Multiply", A=d, B=d)),
                                 B=v.f(g, "Multiply", A=v.f(g, "Multiply", A=2, B=v.f(g, "Multiply", A=cos, B=cos)), B=under)))
     random = local_value(g, "Random", pp.REAL, g.op("RandomFloat"))
-    speed = local_value(g, "Speed", pp.REAL, v.f(g, "Multiply", A=g.op("FMin", A=c["maxSpeed"], B=speed),
-                                                 B=v.f(g, "Add", A=1, B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=random, B=0.5),
-                                                                              B=v.f(g, "Multiply", A=2, B=g.get("Jitter"))))))
+    raw = local_value(g, "RawSpeed", pp.REAL, speed)
+    aimed = v.f(g, "Multiply", A=g.op("FMin", A=c["maxSpeed"], B=raw),
+                B=v.f(g, "Add", A=1, B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=random, B=0.5), B=v.f(g, "Multiply", A=2, B=g.get("Jitter")))))
+    speed = local_value(g, "Speed", pp.REAL, g.op("SelectFloat", A=raw, B=aimed, bPickA=free))  # (a free throw: no cap, no jitter)
     ex, ey, _ = v.brk(g, ahead)
     flat = g.op("SelectVector", A=v.vec(g, ex, ey, 0), B=v.vec(g, fx, fy, 0), bPickA=g.op("Less_DoubleDouble", A=flat_len, B=1e-2))
     unit = g.op("Normal", A=flat, Tolerance=1e-12)
@@ -175,13 +216,54 @@ def shoot_graph(bp, base):
     vel = local_value(g, "Vel", pp.VEC, pp.out(shot, "Velocity"))
     g.run(A + "Array_AddUnique", TargetArray=g.get("Ignore"), NewItem=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
     for name, value in (("C", start), ("V", vel), ("Flying", True), ("Loose", True), ("Returning", False), ("OutTimer", 0),
-                        ("Air", 0), ("Armed", True), ("ShotOrigin", eye), ("LastShot", now)):
+                        ("Air", 0), ("Armed", True), ("ShotOrigin", eye), ("LastShot", now), ("Dribbling", False),
+                        ("ShotFree", g.get("FreeThrow")), ("FreeThrow", False)):
         g.set(name, value)
     g.set("Shots", g.op("Add_IntInt", A=g.get("Shots"), B=1))
+    flight.play(g, "ShotSound", 1)  # #3007: onUse's sfx.nerf(from)
     g.ret(Used=True, From=start)  # (the hand releases the ball there: basket_hand.py)
 
 
-def tick_graph(bp, base, badge_class):
+def dribble_graph(bp, c):
+    """#3007: DribbleHeld(Held) -> Used, From: Basketball.useAlt, a right click / the pad's LT with the ball in the hand bounces
+    it on the ground in front (B.ball.dribble down, 0.25 m/s ahead plus the walk); at most one per 0.3 s. The hand releases it
+    at From (basket_hand.py); it comes back into the hand on its way up (Fly's CatchNow).
+    Airborne(Thing) -> Busy: the ball in the air or rolling back is still its thrower's (main.js thingShare 'o0' mode).
+    Laid(Thing): the room moved it (BPC_LundenSharedThings.Place): it stops where it is put (the 'o0' lie)."""
+    v = flight
+    g, p = pp.function(bp, "DribbleHeld", [("Held", OBJECT)], [("Used", pp.BOOL), ("From", pp.VEC)])
+    now = local_value(g, "Now", pp.REAL, g.pure("GameplayStatics:GetTimeSeconds"))
+    ok = g.op("BooleanAND", A=g.op("BooleanAND", A=g.pure(K + "IsValid", Object=g.get("Ball")), B=g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Ball"))),
+              B=g.op("GreaterEqual_DoubleDouble", A=v.f(g, "Subtract", A=now, B=g.get("LastDribble")), B=c["dribbleCool"]))
+    g.fork(g.branch(ok), g.y + 300).ret(Used=False, From=g.get("C"))
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    fx, fy, _ = v.brk(g, g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera)))
+    fwd = g.op("Normal", A=v.vec(g, fx, fy, 0), Tolerance=1e-12)
+    wx, wy, _ = v.brk(g, g.get("CamV"))
+    ax, ay, _ = v.brk(g, v.add(g, v.vec(g, wx, wy, 0), v.mul(g, fwd, c["dribbleAhead"])))
+    start = local_value(g, "Start", pp.VEC, g.pure(pp.class_path(ACTOR) + ":HandSpot", result="Spot"))
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Ignore"), NewItem=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
+    for name, value in (("C", start), ("V", v.vec(g, ax, ay, -c["dribble"])), ("Flying", True), ("Loose", True), ("Returning", False),
+                        ("OutTimer", 0), ("Air", 0), ("Armed", True), ("Dribbling", True), ("LastDribble", now), ("FreeThrow", False)):
+        g.set(name, value)
+    g.ret(Used=True, From=start)
+
+    g, p = pp.function(bp, "Airborne", [("Thing", OBJECT)], [("Busy", pp.BOOL)], pure=True)
+    g.ret(Busy=g.op("BooleanAND", A=g.op("BooleanAND", A=g.pure(K + "IsValid", Object=g.get("Ball")), B=g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("Ball"))),
+                    B=g.op("BooleanAND", A=g.get("Loose"), B=g.op("BooleanOR", A=g.get("Flying"), B=g.get("Returning")))))
+
+    g, p = pp.function(bp, "Laid", [("Thing", OBJECT)])
+    g.branch(g.op("BooleanAND", A=g.pure(K + "IsValid", Object=g.get("Ball")), B=g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("Ball"))))
+    for name, value in (("Flying", False), ("Returning", False), ("V", v.vec(g, 0, 0, 0)), ("CatchNow", False), ("Dribbling", False),
+                        ("OutTimer", 0), ("Loose", True), ("C", g.pure("Actor:K2_GetActorLocation", target=g.get("Ball")))):
+        g.set(name, value)
+
+    # IsFreeLine(Hit) -> Is: E on the free throw line's box (Hoop.freeThrowTarget)
+    g, p = pp.function(bp, "IsFreeLine", [("Hit", OBJECT)], [("Is", pp.BOOL)], pure=True)
+    g.ret(Is=g.op("BooleanAND", A=g.pure(K + "IsValid", Object=p["Hit"]), B=g.op("EqualEqual_ObjectObject", A=p["Hit"], B=g.get("FreeLine"))))
+
+
+def tick_graph(bp, base, badge_class, c):
     v = flight
     g, _ = pp.function(bp, "FindBall")
     events = g
@@ -214,6 +296,26 @@ def tick_graph(bp, base, badge_class):
     join = g.named("Utilities|FlowControl|Sequence")
     g.step(join, exec_out="then_0")
     pp.link(taken.exec, pp.inp(join, "execute"))
+    # #3007: in the hand (attached to the camera, as BPC_LundenHand.Take does): onTake's sfx.bounce(0.3) as it comes in, a
+    # dribble caught on its way up counts (main.js onDribble); held, the walk's speed (tick's camV) for the next dribble
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    cam = local_value(g, "Cam", pp.VEC, g.pure("PlayerCameraManager:GetCameraLocation", target=camera))
+    inhand = local_value(g, "Holding", pp.BOOL, g.op("EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Ball")), B=camera))
+    came = g.branch(g.op("BooleanAND", A=inhand, B=g.op("Not_PreBool", A=g.get("InHand"))))
+    g.set("C", g.pure("Actor:K2_GetActorLocation", target=g.get("Ball")))
+    flight.knock(g, c["takeLoud"])
+    caught = g.branch(g.op("BooleanAND", A=g.get("Dribbling"), B=g.get("CatchNow")))
+    g.set("Dribbles", g.op("Add_IntInt", A=g.get("Dribbles"), B=1))
+    g.run(base + "CountStat", Key="dribbles", Amount=1)
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(came, pp.inp(join, "execute"))
+    pp.link(caught, pp.inp(join, "execute"))
+    g.set("InHand", inhand)
+    walk = v.mul(g, v.sub(g, cam, g.get("LastCam")), v.f(g, "Divide", A=1, B=g.op("FMax", A=dt, B=1e-4)))
+    g.set("CamV", g.op("SelectVector", A=g.op("ClampVectorSize", A=walk, Min=0, Max=c["walkMax"]), B=v.vec(g, 0, 0, 0), bPickA=inhand))
+    g.set("LastCam", cam)
+    g.set("Dribbling", g.op("BooleanAND", A=g.get("Dribbling"), B=g.op("Not_PreBool", A=inhand)))
     g.run(base + "Step", Dt=dt)
     # the net's jump after a basket (Hoop.update's swish)
     g.set("Swish", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("Swish"), B=dt)))
@@ -237,7 +339,7 @@ def tick_graph(bp, base, badge_class):
 
 def make_controller(contract, badge_class):
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True).encode())
-    for module in (Path(__file__), Path(flight.__file__)):
+    for module in (Path(__file__), Path(flight.__file__), Path(basket_audio.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -264,6 +366,9 @@ def make_controller(contract, badge_class):
     pp.variables(bp, variables)
     for name in variables:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
+    count_function(bp)  # #3007: CountStat(Key, Amount), main.js's bump for the baskets and dribbles
+    flight.sound_graph(bp, c)
+    flight.spot_graph(bp, c)
     helpers(bp, base, c)
     flight.bounce_graph(bp, c)
     flight.collide_graph(bp, c)
@@ -275,7 +380,8 @@ def make_controller(contract, badge_class):
     flight.step_graph(bp, base)
     aim_graph(bp, c)
     shoot_graph(bp, base)
-    tick_graph(bp, base, badge_class)
+    dribble_graph(bp, c)
+    tick_graph(bp, base, badge_class, c)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     tick = defaults.get_editor_property("primary_actor_tick")
@@ -300,7 +406,7 @@ def mesh_actor(actors, shape, centre, x, z, size, colour, label, collision="NoCo
     return actor
 
 
-def install(world, actors, contract, cls, ball_tag):
+def install(world, actors, contract, cls, ball_tag, baked):
     for actor in actors.get_all_level_actors():
         if (actor.actor_has_tag(TAG) or actor.actor_has_tag("basket:controller")) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
@@ -328,6 +434,17 @@ def install(world, actors, contract, cls, ball_tag):
                            [net["strandCm"], net["strandCm"], along.length()], 0xf2f2f2, f"Basket hoop net strand {i}")
         piece.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
         piece.attach_to_actor(holder, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+    # #3007: the free throw line's E box (Hoop's ftTrigger): invisible, seen only by Visibility traces (the hand's look); the
+    # ball's own traces skip it (TAG: Ignore)
+    ft = contract["freeThrow"]
+    line = mesh_actor(actors, "box", ft["centre"], ft["x"], [0, 0, 1], ft["size"], 0xffffff, "Basket free throw line")
+    line.tags = [u.Name(TAG), u.Name("basket:freethrow")]
+    comp = line.static_mesh_component
+    comp.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+    comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+    comp.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+    comp.set_editor_property("cast_shadow", False)
+    line.set_actor_hidden_in_game(True)
     controller = actors.spawn_actor_from_class(cls, u.Vector(*hoop["origin"]))
     controller.set_actor_label("Basketball controller")
     controller.tags = [u.Name("basket:controller")]  # (not TAG: the controller is no part to skip)
@@ -342,6 +459,11 @@ def install(world, actors, contract, cls, ball_tag):
         "ReturnSpot": u.Vector(*court["returnSpot"]), "BoundsMin": u.Vector(*court["unrealBounds"]["min"]),
         "BoundsMax": u.Vector(*court["unrealBounds"]["max"]), "Jitter": contract["constants"]["jitter"],
         "BallTag": u.Name(ball_tag), "Net": holder, "LastShot": -10.0,
+        # #3007
+        "FreeLine": line, "LastDribble": -10.0, "BlockMin": [u.Vector(*b["min"]) for b in contract["blocks"]],
+        "BlockMax": [u.Vector(*b["max"]) for b in contract["blocks"]], "BounceSound": baked["Bounce"], "SwishSound": baked["Swish"],
+        "ShotSound": baked["Shot"], "Attenuation": ASSETS.load_asset(ATTENUATION),
+        "Volume": json.loads(AUDIO_PARAMS.read_text(encoding="utf-8"))["masterGain"],
     })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the hoop in the Interaction level")
@@ -351,7 +473,7 @@ def validate(actors, contract, cls):
     live = actors.get_all_level_actors()
     controllers = [a for a in live if a.actor_has_tag("basket:controller")]
     parts = [a for a in live if a.actor_has_tag(TAG)]
-    want = len(contract["hoop"]["parts"]) + len(contract["hoop"]["net"]["strands"]) + 1
+    want = len(contract["hoop"]["parts"]) + len(contract["hoop"]["net"]["strands"]) + 2  # (+ the net's holder and the free throw line)
     if len(controllers) != 1 or controllers[0].get_class() != cls or len(parts) != want:
         raise RuntimeError(f"Expected one basketball controller and {want} hoop parts, found {len(controllers)}, {len(parts)}")
     u.log(f"LUNDEN_BASKETBALL_OK parts={len(parts)} shots={len(contract['fixtures']['shots'])}")
@@ -370,7 +492,7 @@ def build(check):
         raise RuntimeError("The kvarteret Interaction level and the basketball controller are required")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     if not check:
-        install(world, actors, contract, cls, ball_tag)
+        install(world, actors, contract, cls, ball_tag, sounds(contract))
     validate(actors, contract, cls)
 
 

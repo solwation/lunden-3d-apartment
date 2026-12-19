@@ -7,6 +7,9 @@ game as `th` rows of the Shared table (unreal/Launcher/SharedRoom.cs) and sends 
 component follows ThingShare: before the room's welcome and offline the player's own save decides; after it, what the
 hand does is told to the room (take / put / home) and what the room says somebody else did moves the real thing:
 held by another player, it is hidden at home and cannot be taken; lying where somebody put it, it lies there here too.
+#3007: the basketball in the air or rolling back is still its thrower's ('held', main.js's `mode` for 'o0'), so the room hears
+one put where it comes to rest, not its flight; put somewhere by the room it stops there (the 'o0' `lie`): BP_LundenBasketball's
+Airborne and Laid.
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -26,6 +29,7 @@ PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 TAG = "Lunden.SharedThingsBuild"
+BASKET = "/Game/Lunden/Basketball/BP_LundenBasketball"  # #3007 (build_basketball.py)
 ME, HC, RC = pp.class_path(PATH) + ":", pp.class_path(HAND), pp.class_path(ROOM)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MOVED, TURNED, SENT = 0.5, 0.5, 32  # cm, degrees: a put-down thing that moved this much is told again; commands kept
@@ -86,6 +90,16 @@ def build(bp, hand_cls, room_cls):
     g = g.fork(loose, 500)
     thing = g.item(g.get("Things"), p["K"])
     missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    if pp.ASSETS.does_asset_exist(BASKET):  # #3007: a ball in the air is still ours
+        ball = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(BASKET))
+        none = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=ball))
+        typed = g.cast(ball, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(BASKET)))
+        landed = g.branch(g.pure(pp.class_path(BASKET) + ":Airborne", target=typed, result="Busy", Thing=thing))
+        g.ret(Mode="held")
+        on = g.named("Utilities|FlowControl|Sequence")
+        g.step(on, exec_out="then_0")
+        pp.link(none, pp.inp(on, "execute"))
+        pp.link(landed, pp.inp(on, "execute"))
     off = g.op("Greater_DoubleDouble", A=g.op("VSize", A=g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=thing),
                                                                   B=g.item(hget(g, "HomeLocation"), h))), B=MOVED)
     turned = g.op("Not_PreBool", A=g.op("EqualEqual_RotatorRotator", A=g.pure("Actor:K2_GetActorRotation", target=thing),
@@ -135,6 +149,11 @@ def build(bp, hand_cls, room_cls):
     g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=p["Location"], NewRotation=p["Rotation"], bSweep=False, bTeleport=True)
     g.run(HC + ":SetCarryHidden", hand(g), Thing=thing, GrabBox=box, Hidden=p["Hidden"])
     g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=g.op("Not_PreBool", A=p["Hidden"]))
+    if pp.ASSETS.does_asset_exist(BASKET):  # #3007: the basketball stops where the room puts it
+        ball = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(BASKET))
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=ball))
+        typed = g.cast(ball, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(BASKET)))
+        g.run(pp.class_path(BASKET) + ":Laid", target=typed, Thing=thing)
 
     # Evict(K): out of our hand or inventory without putting it anywhere (ThingShare.release)
     g, p = pp.function(bp, "Evict", [("K", pp.INT)])

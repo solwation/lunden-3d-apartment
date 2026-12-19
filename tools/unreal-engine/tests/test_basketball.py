@@ -8,6 +8,10 @@ PIE on L_Lunden:
    basket ("Tvåpoängare · 2 poäng" on the badge, the net jumps), the ball rests; E takes it where it lies (inventory);
    a click looking away from the rim misses; a throw out over the court's east edge comes back to the return spot; E puts
    the ball down and takes it again.
+3. #3007: the free throw fixture (one point), the quarter blocks, a right click bounces the ball and it comes back into the hand
+   (a dribble, counted), E on the free throw line takes the ball from where it lies and scores one point, the statistics count
+   the baskets, the sounds are played (counted: tests run -nosound), and the shared things call a ball in the air 'held' and
+   stop it where the room puts it.
 Pictures under Saved/Basketball2685 when rendering.
 """
 
@@ -129,31 +133,51 @@ def basketball():
         parts = hit.to_tuple() if hit else None
         return parts[4].z if parts and parts[0] else 0.0
 
+    def on_line(at):
+        line = prop("FreeLine").get_actor_location()
+        half = CONTRACT["freeThrow"]["size"]
+        return abs(at.x - line.x) < half[1] / 2 + 15 and abs(at.y - line.y) < half[0] / 2 + 15 and at.z < line.z + half[2] / 2 + 15
+
     def held_index():
         return hand.get_editor_property("Held")
 
     def take_ball(label):
         """E on the ball wherever it is (its holder or the ground), from 90 cm away."""
         progress("taking the ball " + label)
+        if held_index() == index:  # (#3007: it came back past the hand and was caught, as on the web)
+            result["play"].append({"step": "take", "label": label, "caught": True})
+            return
         at = ball.get_actor_location()
+        if on_line(at):
+            # (#3007: a ball lying on the free throw line, as at the return spot, is inside the line's E box: E there shoots a
+            # free throw, as the web's raycast meets the box before the ball. The test lays it 2.5 m beside the line first.)
+            at = u.Vector(at.x, at.y + 250, ground_under(at.x, at.y + 250) + CONTRACT["constants"]["ballR"])
+            ball.set_actor_location(at, False, True)
+            put(C=at)
+            result["play"].append({"step": "laid beside the free throw line", "label": label})
         floor = ground_under(at.x + 90, at.y, at.z + 50)
         yield from stand(u.Vector(at.x + 90, at.y, floor), at)
         yield from key("E")
         if held_index() != index:
-            raise RuntimeError(f"E must take the ball ({label}): held {held_index()}, ball {xyz(ball.get_actor_location())}")
+            raise RuntimeError(f"E must take the ball ({label}): held {held_index()}, ball {xyz(ball.get_actor_location())}, "
+                               f"hit {hand.get_editor_property('HitActor')}, last {json.dumps(result['play'][-1], default=str)[-2500:]}")
         result["play"].append({"step": "take", "label": label, "slot": hand.get_editor_property("ActiveSlot"),
                                "slots": list(hand.get_editor_property("SlotItems"))})
 
-    def throw(label, eye_feet, look_at):
+    def throw(label, eye_feet, look_at, press="LeftMouseButton", then_look=None):
         progress("throwing " + label)
         yield from stand(eye_feet, look_at)
         before = prop("Shots"), prop("Baskets"), prop("Points")
-        yield from key("LeftMouseButton")
+        yield from key(press)
+        if then_look is not None:  # (the free throw: E looks down at the line, the picture up at the rim)
+            player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), then_look))
         if prop("Shots") != before[0] + 1 or held_index() != -1 or not prop("Loose"):
             raise RuntimeError(f"A click must shoot the ball ({label}): shots {prop('Shots')}, held {held_index()}")
-        seen = {"scoredAt": None, "returning": False, "badge": None}
+        seen = {"scoredAt": None, "returning": False, "badge": None, "airMode": None}
         start = elapsed()
         while prop("Flying") or prop("Returning"):
+            if seen["airMode"] is None and shared and elapsed() - start > .2:  # #3007: in the air it is still ours
+                seen["airMode"] = shared.call_method("LocalMode", (wire,))
             if prop("Baskets") != before[1] and seen["scoredAt"] is None:
                 seen["scoredAt"] = round(elapsed() - start, 3)
                 seen["badge"] = prop("BadgeText")
@@ -164,6 +188,9 @@ def basketball():
                 raise RuntimeError(f"The ball never came to rest ({label}): {xyz(ball.get_actor_location())}")
             yield from wait(label)
         yield from frames(.3)
+        seen["caught"] = held_index() == index
+        if shared:
+            seen["restMode"] = shared.call_method("LocalMode", (wire,))
         out = {"step": "shot", "label": label, "aim": xyz(prop("Aim")), "aimRim": prop("AimRim"), "baskets": prop("Baskets") - before[1],
                "points": prop("Points") - before[2], "rest": xyz(ball.get_actor_location()), **seen}
         result["play"].append(out)
@@ -190,6 +217,17 @@ def basketball():
         while not hand.get_editor_property("HomeReady"):
             yield from wait("the hand's homes")
         home = ball.get_actor_transform()
+        # #3007: the shared things (the room's 'o0') and the statistics
+        shared = next((x for x in pawn.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenSharedThings_C"), None)
+        while shared and not shared.get_editor_property("Ready"):
+            shared.call_method("Resolve")
+            yield from wait("the shared things")
+        wire = list(shared.get_editor_property("WireIds")).index("o0") if shared else -1
+
+        def counters():
+            pc = u.GameplayStatics.get_player_controller(game, 0)
+            stats = next((x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+            return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()} if stats else {}
 
         # 1. the web fixtures, called directly
         progress("checking collisions")
@@ -210,7 +248,9 @@ def basketball():
         for shot in CONTRACT["fixtures"]["shots"]:
             progress("checking flight " + shot["name"])
             view = u.MathLibrary.make_rot_from_x(vec(shot["forward"]))
+            put(FreeThrow=bool(shot.get("free")))  # #3007: shootFreeThrow's aim
             start, velocity = ctrl.call_method("AimShot", (vec(shot["eye"]), view))
+            put(FreeThrow=False)
             aim_miss, v_miss = math.dist(xyz(start), shot["from"]), math.dist(xyz(velocity), shot["v"])
             # (an aim at the rim is exact; an aim at the ground meets the car park's real surface, not the fixture's plane)
             on_rim = prop("AimRim")
@@ -218,7 +258,7 @@ def basketball():
                 raise RuntimeError(f"onUse '{shot['name']}': from {xyz(start)} vs {shot['from']}, v {xyz(velocity)} vs {shot['v']}")
             # the flight frame by frame up to the first touch of the ground (then the real car park takes over)
             put(C=vec(shot["from"]), V=vec(shot["v"]), Flying=True, Loose=True, Returning=False, OutTimer=0.0, Air=0.0, Armed=True,
-                ShotOrigin=vec(shot["eye"]))
+                ShotOrigin=vec(shot["eye"]), ShotFree=bool(shot.get("free")), Dribbling=False)
             baskets = prop("Baskets")
             ground = next((i for i, f in enumerate(shot["path"]) if f["c"][2] <= CONTRACT["constants"]["ballR"] + 1.5), len(shot["path"]))
             worst, scored_at = 0, -1
@@ -227,8 +267,11 @@ def basketball():
                 worst = max(worst, math.dist(xyz(prop("C")), shot["path"][i]["c"]))
                 if prop("Baskets") != baskets and scored_at < 0:
                     scored_at = i
-            if worst > (1.0 if on_rim else 2.0) or scored_at != shot["scoredAt"]:  # (the ground: the car park's own surface)
-                raise RuntimeError(f"Flight '{shot['name']}' differs: {worst:.3f} cm, basket at {scored_at} vs {shot['scoredAt']}")
+            want = shot["scored"][0]["points"] if shot["scored"] else 0
+            # (#3007: the free throw comes down off the rim onto the car park's real surface near the line: as the miss, 2 cm)
+            if worst > (1.0 if on_rim and not shot.get("free") else 2.0) or scored_at != shot["scoredAt"] or (scored_at >= 0 and prop("LastPoints") != want):
+                raise RuntimeError(f"Flight '{shot['name']}' differs: {worst:.3f} cm, basket at {scored_at} vs {shot['scoredAt']}, "
+                                   f"{prop('LastPoints')} points vs {want}")
             result["fixtures"]["shots"].append({"name": shot["name"], "aimRim": on_rim, "fromCm": aim_miss, "velocityCmS": v_miss, "frames": ground,
                                                 "worstCm": worst, "scoredAt": scored_at, "points": prop("LastPoints") if scored_at >= 0 else 0})
         progress("checking the return")
@@ -244,13 +287,21 @@ def basketball():
             if worst > 0.5:
                 raise RuntimeError(f"The return differs from the web by {worst:.3f} cm")
             result["fixtures"]["return"] = {"frames": len(fx["path"]), "worstCm": worst, "end": xyz(prop("C"))}
+        # #3007: isWalkable's quarter blocks
+        blocks = CONTRACT["blocks"]
+        inside = [ctrl.call_method("InBlock", (u.Vector((b["min"][0] + b["max"][0]) / 2, (b["min"][1] + b["max"][1]) / 2, 300),)) for b in blocks]
+        court = ctrl.call_method("InBlock", (prop("ReturnSpot"),))
+        if not all(inside) or court:
+            raise RuntimeError(f"The quarter blocks: inside {inside}, at the court {court}")
+        result["fixtures"]["blocks"] = {"blocks": len(blocks), "inside": inside, "court": court}
         # back to the game: the ball in its holder, no score, the real jitter
         put(Loose=False, Flying=False, Returning=False, Baskets=0, Points=0, Shots=0, BadgeT=0.0, Swish=0.0,
-            Jitter=CONTRACT["constants"]["jitter"])
+            Jitter=CONTRACT["constants"]["jitter"], Dribbles=0, FreeThrows=0, Bounces=0, Swishes=0, ShotFree=False, Dribbling=False)
         ball.set_actor_transform(home, False, True)
         yield from frames(.3)
 
         # 2. ordinary play
+        counted = counters()
         yield from take_ball("from the holder")
         rim = vec(CONTRACT["hoop"]["rimCentre"])
         made_eye = vec(CONTRACT["fixtures"]["shots"][0]["eye"])
@@ -300,6 +351,77 @@ def basketball():
             raise RuntimeError(f"E must put the ball down: {tries}")
         result["play"].append({"step": "put down", "at": xyz(ball.get_actor_location())})
         yield from take_ball("after putting it down")
+
+        # 3. #3007: the dribble: a right click on the court bounces it and it comes back up into the hand
+        progress("dribbling")
+        spot = prop("ReturnSpot")
+        feet = u.Vector(spot.x - 300, spot.y + 300, ground_under(spot.x - 300, spot.y + 300))
+        yield from stand(feet, feet + u.Vector(-500, 0, 150))
+        dribbled = None
+        for attempt in range(3):  # (#3211: a console press can be lost at a low frame rate)
+            before = prop("Dribbles"), prop("Bounces")
+            yield from key("RightMouseButton")
+            gone, start = held_index() != index, elapsed()
+            while held_index() != index and elapsed() - start < 3:
+                yield from wait("the dribble")
+            seconds = round(elapsed() - start, 2)
+            yield from frames(.2)  # (the ball's own tick counts the caught dribble after the hand has taken it)
+            dribbled = {"attempt": attempt, "left": gone, "back": held_index() == index, "dribbles": prop("Dribbles") - before[0],
+                        "bounces": prop("Bounces") - before[1], "seconds": seconds}
+            if gone:
+                break
+        result["play"].append({"step": "dribble", **dribbled})
+        if not (dribbled["left"] and dribbled["back"] and dribbled["dribbles"] == 1 and dribbled["bounces"] >= 2):
+            raise RuntimeError(f"A right click must bounce the ball back into the hand: {dribbled}")
+        # a picture of a second bounce, looking down at it (not checked: the ball comes back either way)
+        player.set_control_rotation(u.Rotator(pitch=-45, yaw=player.get_control_rotation().yaw))
+        yield from frames(.3)
+        yield from key("RightMouseButton")
+        yield from photo("dribble")
+        again = elapsed()
+        while held_index() != index and elapsed() - again < 4:
+            yield from wait("the second dribble")
+        # the free throw: E on the line takes the ball from where it lies and shoots one point
+        line = prop("FreeLine")
+        at = line.get_actor_location()
+        free, frees = None, prop("FreeThrows")
+        for attempt in range(3):
+            if held_index() == index:  # (lay it down first: the line takes it from wherever it is)
+                yield from key("LeftMouseButton")
+                while prop("Flying") or prop("Returning"):
+                    yield from wait("the ball down")
+            free = yield from throw("freethrow" if attempt == 0 else f"freethrow-{attempt + 1}",
+                                    u.Vector(at.x - 80, at.y, ground_under(at.x - 80, at.y)), at + u.Vector(0, 0, -10), press="E",
+                                    then_look=rim + u.Vector(0, 0, -60))
+            if free["baskets"]:
+                break
+        if free["baskets"] != 1 or free["points"] != 1 or free["badge"] != CONTRACT["texts"]["free"] or prop("FreeThrows") != frees + 1:
+            raise RuntimeError(f"E on the free throw line must score one: {free}, free throws {prop('FreeThrows')}")
+        # the room: a ball in the air is ours ('held'), at rest it lies ('world'); put down by the room it stops
+        if shared:
+            airs = [p.get("airMode") for p in result["play"] if p.get("step") == "shot"]
+            rests = [p.get("restMode") for p in result["play"] if p.get("step") == "shot"]
+            if any(m != "held" for m in airs if m is not None) or "world" not in rests:
+                raise RuntimeError(f"The shared mode of the ball: in the air {airs}, at rest {rests}")
+            yield from take_ball("for the room's put")
+            yield from key("LeftMouseButton")
+            yield from frames(.15)
+            landing = u.Vector(spot.x, spot.y + 200, ground_under(spot.x, spot.y + 200) + CONTRACT["constants"]["ballR"])
+            shared.call_method("Place", (wire, landing, u.Rotator(), False))
+            yield from frames(.3)
+            laid = {"flying": prop("Flying"), "at": xyz(ball.get_actor_location()), "mode": shared.call_method("LocalMode", (wire,))}
+            result["play"].append({"step": "room put", **laid})
+            if laid["flying"] or math.dist(laid["at"], xyz(landing)) > 2:
+                raise RuntimeError(f"A ball the room puts down must stop there: {laid}")
+        # the statistics (main.js onBasket, onDribble) and the sounds
+        now = counters()
+        diff = {k: now.get(k, 0) - counted.get(k, 0) for k in ("baskets", "twoPointers", "threes", "freeThrows", "basketPoints", "dribbles")}
+        result["stats"] = diff
+        if diff["baskets"] != prop("Baskets") or diff["freeThrows"] != prop("FreeThrows") or diff["dribbles"] != prop("Dribbles") or diff["basketPoints"] != prop("Points"):
+            raise RuntimeError(f"The statistics must count the baskets and the dribble: {diff}, baskets {prop('Baskets')}, points {prop('Points')}")
+        result["sounds"] = {"bounces": prop("Bounces"), "swishes": prop("Swishes")}
+        if prop("Swishes") != prop("Baskets") or prop("Bounces") < 5:
+            raise RuntimeError(f"The sounds: {result['sounds']}, baskets {prop('Baskets')}")
         progress("writing results")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_BASKETBALL_PIE_OK " + json.dumps(result, ensure_ascii=False))

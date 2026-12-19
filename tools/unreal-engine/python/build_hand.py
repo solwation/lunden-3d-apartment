@@ -478,6 +478,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = peer_hand.try_use(h, acted)  # #2672: greet another player's figure under the view ray
     if nerf:
         h = nerf_hand.try_use(h, acted_reach)  # #2714: E on the Nerf target clears its score
+    if basket:
+        h = basket_hand.try_use(h, me, acted)  # #3007: E on the free throw line shoots a free throw
     if grill_hand.present():
         h = grill_hand.try_use(h, acted_reach)  # #2873: E with an empty hand lights or puts out a kettle grill
     if coffee:
@@ -728,6 +730,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     ev.run(me + ":PoseGhost")
     if cat:
         ev = cat_hand.tick(ev, me)  # #2956: carried, the indoor cat's ring where E puts it down
+    if basket:
+        ev = basket_hand.tick(ev, me)  # #3007: the basketball's dribble and catch
     if flashlight:
         tick = ev.named("Utilities|FlowControl|Sequence")
         ev.step(tick, exec_out="then_1")

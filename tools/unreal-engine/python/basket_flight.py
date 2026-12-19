@@ -18,6 +18,9 @@ VARIABLES = {}
 def setup(actor_type):
     global ACTOR, VARIABLES
     ACTOR = actor_type
+    unreal = __import__("unreal")
+    SOUND = pp.BP.get_object_reference_type(unreal.SoundBase.static_class())
+    ATTENUATION = pp.BP.get_object_reference_type(unreal.SoundAttenuation.static_class())
     VARIABLES = {
         "C": pp.VEC, "V": pp.VEC, "Flying": pp.BOOL, "Returning": pp.BOOL, "Loose": pp.BOOL, "Air": pp.REAL, "Armed": pp.BOOL,
         "OutTimer": pp.REAL, "ShotOrigin": pp.VEC, "Contact": pp.BOOL, "Hit": pp.REAL, "Swish": pp.REAL, "BadgeT": pp.REAL,
@@ -27,6 +30,11 @@ def setup(actor_type):
         "ReturnSpot": pp.VEC, "BoundsMin": pp.VEC, "BoundsMax": pp.VEC, "Jitter": pp.REAL, "LastShot": pp.REAL,
         "Shots": pp.INT, "Baskets": pp.INT, "Points": pp.INT, "LastPoints": pp.INT, "BadgeText": pp.STRING, "Badge": pp.BP.get_object_reference_type(
             __import__("unreal").UserWidget.static_class()), "Aim": pp.VEC, "AimRim": pp.BOOL, "LcNow": pp.VEC, "LvNow": pp.VEC, "DebugQ": pp.VEC, "DebugL": pp.REAL, "Drawn": pp.INT,
+        # #3007: the dribble, the catch, the free throw, the quarter blocks and the sounds
+        "Dribbling": pp.BOOL, "CatchNow": pp.BOOL, "FreeThrow": pp.BOOL, "ShotFree": pp.BOOL, "CamV": pp.VEC, "LastCam": pp.VEC,
+        "InHand": pp.BOOL, "LastDribble": pp.REAL, "Dribbles": pp.INT, "FreeThrows": pp.INT, "Bounces": pp.INT, "Swishes": pp.INT,
+        "BlockMin": pp.array(pp.VEC), "BlockMax": pp.array(pp.VEC), "FreeLine": ACTOR, "Volume": pp.REAL,
+        "BounceSound": SOUND, "SwishSound": SOUND, "ShotSound": SOUND, "Attenuation": ATTENUATION,
     }
     return VARIABLES
 
@@ -86,6 +94,53 @@ def trace(g, start, end):
     return pp.out(node, "ReturnValue"), pp.out(hit, "ImpactPoint"), facing
 
 
+def play(g, sound, k):
+    """#3007: one of the baked sfx at the ball, at the web's gain `k` (the Nerf's inverse distance attenuation)."""
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get(sound), Location=g.get("C"),
+          VolumeMultiplier=f(g, "Multiply", A=g.get("Volume"), B=k), AttenuationSettings=g.get("Attenuation"))
+
+
+def knock(g, k):
+    """sfx.bounce(c, k): BP_LundenBasketball.Knock (none under 0.05)."""
+    g.run(pp.class_path(BASKET) + ":Knock", K=k)
+
+
+BASKET = "/Game/Lunden/Basketball/BP_LundenBasketball"
+
+
+def sound_graph(bp, c):
+    """#3007: Knock(K), sfx.bounce at the ball: a hollow thump, louder the harder; counted in Bounces (tests run -nosound)."""
+    g, p = pp.function(bp, "Knock", [("K", pp.REAL)])
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=p["K"], B=c["soundMin"]))
+    play(g, "BounceSound", p["K"])
+    g.set("Bounces", g.op("Add_IntInt", A=g.get("Bounces"), B=1))
+
+
+def hand_spot(g, eye, view, c):
+    """Basketball.hand(): the web's hand spot in front of the eye (camera-local held.x / 2, held.y, held.z)."""
+    hx, hy, hz = c["held"]
+    right, up, ahead = g.op("GetRightVector", InRot=view), g.op("GetUpVector", InRot=view), g.op("GetForwardVector", InRot=view)
+    return add(g, add(g, add(g, eye, mul(g, right, hx)), mul(g, up, hy)), mul(g, ahead, -hz))
+
+
+def spot_graph(bp, c):
+    """#3007: HandSpot() -> Spot, InBlock(P) -> In (isWalkable's SITE.blocks below 15 m)."""
+    g, _ = pp.function(bp, "HandSpot", [], [("Spot", pp.VEC)], pure=True)
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    g.ret(Spot=hand_spot(g, g.pure("PlayerCameraManager:GetCameraLocation", target=camera),
+                         g.pure("PlayerCameraManager:GetCameraRotation", target=camera), c))
+    g, p = pp.function(bp, "InBlock", [("P", pp.VEC)], [("In", pp.BOOL)], pure=True)
+    low, k, done = g.loop(g.get("BlockMin"))
+    high = g.item(g.get("BlockMax"), k)
+    px, py, pz = brk(g, p["P"])
+    ax, ay, az = brk(g, low)
+    bx, by, bz = brk(g, high)
+    between = lambda v, lo, hi: g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=v, B=lo), B=g.op("LessEqual_DoubleDouble", A=v, B=hi))
+    g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=between(px, ax, bx), B=between(py, ay, by)), B=g.op("Less_DoubleDouble", A=pz, B=bz)))
+    g.ret(In=True)
+    g.fork(done, g.y + 400).ret(In=False)
+
+
 def bounce_graph(bp, c):
     """Basketball.bounce(n, e) on V."""
     g, p = pp.function(bp, "Bounce", [("Normal", pp.VEC), ("E", pp.REAL)])
@@ -99,6 +154,7 @@ def bounce_graph(bp, c):
     along = local(g, "Along", pp.REAL, dot(g, g.get("V"), n))
     normal = mul(g, n, along)
     g.set("V", add(g, mul(g, sub(g, g.get("V"), normal), 1 - c["slip"]), normal))
+    knock(g, g.op("FMin", A=1, B=f(g, "Divide", A=f(g, "Multiply", A=vn, B=-1), B=c["soundFull"])))  # #3007: sfx.bounce
 
 
 def collide_graph(bp, c):
@@ -153,6 +209,9 @@ def collide_graph(bp, c):
     g.branch(g.op("Greater_DoubleDouble", A=g.get("Hit"), B=0))
     g.set("C", add(g, g.get("Origin"), to_world_dir(g, g.get("LcNow"))))
     g.set("V", to_world_dir(g, g.get("LvNow")))
+    # #3007: idle's knock on the hoop over 1 m/s (sfx.bounce at 0.8 of min(1, hv / 6 m/s))
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("Hit"), B=c["hoopKnock"]))
+    knock(g, f(g, "Multiply", A=g.op("FMin", A=1, B=f(g, "Divide", A=g.get("Hit"), B=c["soundFull"])), B=c["hoopLoud"]))
 
 
 def three_graph(bp, c3):
@@ -187,14 +246,26 @@ def score_graph(bp, base, c, texts):
                               B=f(g, "Multiply", A=f(g, "Subtract", A=cy, B=ry), B=f(g, "Subtract", A=cy, B=ry))))
     g.branch(g.op("LessEqual_DoubleDouble", A=inside, B=c["rimR"] - c["rimInside"]))
     g.set("Armed", False)
-    three = local(g, "IsThreeShot", pp.BOOL, g.pure(base + "IsThree", result="Three", From=g.get("ShotOrigin")))
-    points = local(g, "Got", pp.INT, g.op("SelectInt", A=3, B=2, bPickA=three))
+    # #3007: a free throw (shootFreeThrow) is one point; otherwise three from beyond the line, else two
+    free = local(g, "IsFreeShot", pp.BOOL, g.get("ShotFree"))
+    three = local(g, "IsThreeShot", pp.BOOL, g.op("BooleanAND", A=g.op("Not_PreBool", A=free),
+                                                  B=g.pure(base + "IsThree", result="Three", From=g.get("ShotOrigin"))))
+    points = local(g, "Got", pp.INT, g.op("SelectInt", A=1, B=g.op("SelectInt", A=3, B=2, bPickA=three), bPickA=free))
+    g.set("ShotFree", False)
     g.set("LastPoints", points)
     g.set("Points", g.op("Add_IntInt", A=g.get("Points"), B=points))
     g.set("Baskets", g.op("Add_IntInt", A=g.get("Baskets"), B=1))
-    g.set("BadgeText", g.op("SelectString", A=texts["three"], B=texts["two"], bPickA=three))
+    g.set("FreeThrows", g.op("Add_IntInt", A=g.get("FreeThrows"), B=g.op("SelectInt", A=1, B=0, bPickA=free)))
+    g.set("BadgeText", g.op("SelectString", A=texts["free"], B=g.op("SelectString", A=texts["three"], B=texts["two"], bPickA=three), bPickA=free))
     g.set("BadgeT", texts["badgeSeconds"])
     g.set("Swish", c["swish"])
+    play(g, "SwishSound", 1)  # sfx.swish
+    g.set("Swishes", g.op("Add_IntInt", A=g.get("Swishes"), B=1))
+    # main.js onBasket: baskets, then threes / freeThrows / twoPointers, and the points
+    g.run(base + "CountStat", Key="baskets", Amount=1)
+    g.run(base + "CountStat", Key=g.op("SelectString", A="freeThrows", B=g.op("SelectString", A="threes", B="twoPointers", bPickA=three),
+                                       bPickA=free), Amount=1)
+    g.run(base + "CountStat", Key="basketPoints", Amount=points)
 
 
 def return_graph(bp, base, c, court):
@@ -215,6 +286,8 @@ def return_graph(bp, base, c, court):
     g.set("C", vec(g, x, y, g.op("SelectFloat", A=f(g, "Add", A=gz, B=r), B=cz, bPickA=hit)))
     g.run(base + "Spin", Axis=vec(g, dy, f(g, "Multiply", A=dx, B=-1), 0), Distance=step)
     g.run(base + "PlaceBall")
+    # #3007: taken on the way when it passes the hand (the hand takes it: basket_hand.py)
+    g.set("CatchNow", g.op("Less_DoubleDouble", A=g.op("VSize", A=sub(g, g.get("C"), g.pure(base + "HandSpot", result="Spot"))), B=c["catch"]))
     a = g.fork(near, g.y + 400)
     a.set("C", a.get("ReturnSpot"))
     a.set("V", vec(a, 0, 0, 0))
@@ -222,6 +295,7 @@ def return_graph(bp, base, c, court):
     a.set("Returning", False)
     a.set("OutTimer", 0)
     a.run(base + "PlaceBall")
+    knock(a, c["returnLoud"])  # #3007: sfx.bounce(c, 0.2)
     a.run(base + "Rested")
 
 
@@ -233,7 +307,8 @@ def bounds_graph(bp, base, court):
     x1, y1, _ = brk(g, g.get("BoundsMax"))
     within = lambda v, lo, hi, m=0: g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=v, B=f(g, "Subtract", A=lo, B=m)),
                                          B=g.op("LessEqual_DoubleDouble", A=v, B=f(g, "Add", A=hi, B=m)))
-    inside = g.op("BooleanAND", A=within(cx, x0, x1), B=within(cy, y0, y1))
+    inside = g.op("BooleanAND", A=g.op("BooleanAND", A=within(cx, x0, x1), B=within(cy, y0, y1)),
+                  B=g.op("Not_PreBool", A=g.pure(base + "InBlock", result="In", P=g.get("C"))))  # #3007: SITE.blocks
     near = g.op("BooleanAND", A=within(cx, x0, x1, court["farMargin"]), B=within(cy, y0, y1, court["farMargin"]))
     deep = g.op("Less_DoubleDouble", A=cz, B=court["lowest"])
     out = g.branch(g.op("BooleanAND", A=inside, B=g.op("Not_PreBool", A=deep)))
@@ -322,6 +397,12 @@ def fly_graph(bp, base, c):
     e.run(base + "Spin", Axis=vec(e, vy, f(e, "Multiply", A=vx, B=-1), 0),
           Distance=f(e, "Multiply", A=e.op("Sqrt", A=f(e, "Add", A=f(e, "Multiply", A=vx, B=vx), B=f(e, "Multiply", A=vy, B=vy))), B=dt))
     e.run(base + "PlaceBall")
+    # #3007: into the hand again: a dribble on its way up, or a throw that comes back past it (the hand takes it: basket_hand.py)
+    _, _, vz3 = brk(e, e.get("V"))
+    near = e.op("Less_DoubleDouble", A=e.op("VSize", A=sub(e, e.get("C"), e.pure(base + "HandSpot", result="Spot"))), B=c["catch"])
+    rising = e.op("BooleanOR", A=e.op("Not_PreBool", A=e.get("Dribbling")), B=e.op("Greater_DoubleDouble", A=vz3, B=c["catchRise"]))
+    e.set("CatchNow", e.op("BooleanAND", A=near, B=e.op("BooleanAND", A=e.op("Greater_DoubleDouble", A=e.get("Air"), B=c["catchAir"]), B=rising)))
+    e.set("Dribbling", e.op("BooleanAND", A=e.get("Dribbling"), B=e.op("LessEqual_DoubleDouble", A=e.get("Air"), B=c["dribbleEnd"])))
     e.branch(e.op("BooleanAND", A=e.get("Contact"), B=e.op("Less_DoubleDouble", A=e.op("VSize", A=e.get("V")), B=c["still"])))
     e.set("Flying", False)
     e.set("V", vec(e, 0, 0, 0))
@@ -332,6 +413,7 @@ def step_graph(bp, base):
     """Basketball.idle(dt) for a ball out of the hand and its holder."""
     g, p = pp.function(bp, "Step", [("Dt", pp.REAL)])
     dt = p["Dt"]
+    g.set("CatchNow", False)  # #3007: set again below while it passes the hand
     g.branch(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=dt, B=0), B=g.get("Loose")))
     other = g.branch(g.get("Returning"))
     g.run(base + "ReturnStep", Dt=dt)

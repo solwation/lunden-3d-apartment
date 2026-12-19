@@ -36,3 +36,13 @@ test('#3008: a hit on the hoop keeps the ball\'s speed but for the bounce loss o
     assert.ok(Math.abs(Math.sqrt(speed2(c.v1)) - want) < 0.5, `${c.name}: ${Math.sqrt(speed2(c.v1))} cm/s, expected ${want}`);
   }
 });
+
+test('#3007: a free throw scores one; a dribble comes back up into the hand and counts', () => {
+  const free = contract.fixtures.shots.find((s) => s.free);
+  assert.deepEqual(free.scored, [{ points: 1, kind: 'freeThrow' }]);
+  assert.ok(free.aim.every((v, i) => Math.abs(v - contract.hoop.rimCentre[i]) < 1e-6), 'a free throw aims at the rim');
+  const [d] = contract.fixtures.dribbles;
+  assert.ok(d.caughtAt > 0 && d.dribbles === 1, `caught at ${d.caughtAt}, ${d.dribbles} dribbles`);
+  assert.equal(d.v[2], -contract.constants.dribble);
+  assert.ok(contract.blocks.length > 0 && contract.blocks.every((b) => !/^Hus [ABC]$/.test(b.name)));
+});

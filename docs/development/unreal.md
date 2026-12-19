@@ -165,12 +165,15 @@ tools/unreal-engine/basket-contract.mjs       (#2685) writes/--checks basket-con
 tools/unreal-engine/python/build_basketball.py  the hoop on the car park (kvarteret Interaction level) and BP_LundenBasketball:
                                    ShootHeld (a click with the ball in the hand, basket_hand.py in build_hand.py's
                                    TryFlashlightClick), the flight, bounces, Hoop.collide, the basket badge and the net's jump, rest
-                                   and the return (basket_flight.py); build before build_hand.py. Content/Lunden/Basketball is
+                                   and the return (basket_flight.py); #3007: the dribble, the catch, the free throw line, the
+                                   statistics, the baked sounds (basket_audio.py) and Airborne/Laid for the shared ball;
+                                   build after build_stats.py and before build_hand.py. Content/Lunden/Basketball is
                                    versioned in LFS: the committed BPC_LundenHand casts to BP_LundenBasketball, so a clone
                                    without it fails to compile the hand in build_site (#3021)
 tools/unreal-engine/tests/test_basketball.py  PIE: the contract's collisions, shots and flights frame by frame and the return, then E
                                    from the holder, a click at the rim (two points, the badge), E where it lies, a miss, a throw out
-                                   over the east edge that comes back, E down and up; Saved/Basketball2685
+                                   over the east edge that comes back, E down and up; #3007: a dribble, a free throw, the
+                                   statistics, the sounds and the shared mode; Saved/Basketball2685
 tools/unreal-engine/export-nerf.mjs        (#2714) writes/--checks nerf-params.json from src/toys.js, src/nerf.js, src/target.js and
                                    src/config.js: the dart, muzzle, recoil, target, score words, body hashes, stepNerf flights and
                                    Target.points answers; export-nerf.js exports the three blasters and the pegboard (l1007 zone)
@@ -5434,6 +5437,50 @@ The rest of the web's shared table (#1637, #1355, #1495; `src/billiards.js` cueS
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Cue` (the wire both ways over a local
   Worker with `tests/cue-web-client.mjs`, the web's own presence rules) and `tests/test_billiards_shared.py` (PIE through the
   real receiver).
+
+## Basketball: dribble, catch, free throws, statistics, sounds and the shared ball (#3007)
+
+The rest of the web's ball (`src/basket.js` `Basketball.useAlt`, `idle`'s catch, `shootFreeThrow`, `isWalkable`, `score`;
+`src/main.js` `onBasket`, `onDribble` and `thingShare.register('o0')`; `src/audio.js` sfx.bounce, sfx.swish) on top of #2685.
+`basket-contract.mjs` adds the dribble and catch constants, the free throw line's box (`freeThrow`), the quarter blocks
+(`blocks`), the sfx bodies' hashes (`sounds`) and two fixtures: a free throw (one point) and a dribble from a standing player
+(caught on its way up at frame 26).
+
+- **Dribble.** A right click or the pad's LT with the ball in the hand (`basket_hand.tick`, not paused or in a menu) calls
+  `BP_LundenBasketball.DribbleHeld`: the ball leaves the web's hand spot downwards at `B.ball.dribble` with 0.25 m/s ahead plus
+  the walk's speed (`CamV`, the camera's speed while the ball is held, at most 12 m/s), at most one per 0.3 s; the hand
+  releases it there.
+- **Catch.** `Fly` and `ReturnStep` set `CatchNow` while the ball is within `B.ball.catch` of the hand spot after 0.15 s in the
+  air (a dribble only on its way up). The hand's tick then takes it as E would (`TryTake` on its grab box, which also pockets
+  a pocketable thing in the hand, the web's `handBusy`); never with a billiard cue in the hand. A dribble caught this way counts
+  `dribbles`.
+- **Free throw.** An invisible box on the free throw line (the web's `ftTrigger`, 3.6 × 0.8 × 0.5 m, seen only by Visibility
+  traces; the ball's own traces skip it) is `FreeLine`. E on it (`basket_hand.try_use`) takes the ball from wherever it lies
+  (or selects its inventory place) and shoots it at the rim's centre without the cap and the jitter; a basket is one point,
+  "Straffkast · 1 poäng". *Deviation:* the web shoots even when the hand could not take the ball; Unreal does nothing then,
+  and there is no E hint for the line (the Nerf target has none either). As on the web, the return spot is on the line, so a
+  ball that has rolled back lies inside the box and E there shoots a free throw rather than taking it.
+- **Statistics.** `Score` counts `baskets`, one of `freeThrows`, `threes` or `twoPointers`, and `basketPoints` through
+  `CountStat` (`build_stats.count_function`), as `main.js` `onBasket`. *Not yet:* the "Korgar" and "Studsar" rows of the
+  statistics window, which need `stats-contract.json` and a locked rebuild of `BPC_LundenStats`/`WBP_LundenStats` (#3217).
+  The counters and the dribble medal are already kept.
+- **Sounds.** `basket_audio.py` bakes sfx.bounce (at gain 1; the ball plays it at the web's k: a bounce at min(1, |vn| / 6 m/s),
+  none under 0.05, a knock on the hoop over 1 m/s at 0.8 of that, 0.3 when it comes into the hand, 0.2 at the end of the return),
+  sfx.swish at a basket and the shot's sfx.nerf, with the Nerf's attenuation and the master gain. `build_basketball.py` refuses
+  to build when the web bodies' hashes differ from `TRANSCRIBED`. The tests run `-nosound`, so `Bounces` and `Swishes` count them.
+- **Out of bounds.** `Bounds` also treats the ball as outside while it is in a quarter block below 15 m (`SITE.blocks`, but Hus
+  A, B and C, whose stair cores and flats the web answers first as walkable). *Not yet:* the web's other early answers and
+  checks of `isWalkable` (the flat's levels, the garage, the visited units, walkable roofs, below the ground, the strip beside
+  the flat, and a ball resting more than 2.2 m above the ground on no roof; #3217).
+- **Shared ball.** `BPC_LundenSharedThings.LocalMode` asks `BP_LundenBasketball.Airborne`: a ball in the air or rolling back is
+  still its thrower's (`held`), so the room hears one put where it comes to rest, as the web's `mode` for `o0`; `Place` calls
+  `Laid`, so a ball the room puts down stops there (the web's `lie`). The launcher is unchanged: it relays `take` and `put` as
+  before (`SharedThingsTests`), and the room's `putReach` for `o` (60 m) lets a ball lie far from its thrower.
+
+`test_basketball` checks the free throw fixture, the blocks, a dribble and its catch with a real right click, a free throw with
+a real E on the line, the statistics' counters, the counted sounds, the shared mode in the air and at rest, and a put from the
+room that stops the ball. Building it changes `basket_flight.py`, which `build_nerf.py` hashes, so `BP_LundenNerf` is rebuilt
+with it.
 
 ## Clubhouse DJ booth shared with the room (#2690)
 
