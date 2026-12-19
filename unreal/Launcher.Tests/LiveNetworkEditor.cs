@@ -15,7 +15,9 @@ internal sealed class LiveNetworkEditor : IDisposable
 
     // #2646: `script` stages another live PIE leg (test_chores_live: the shared chores in L_Lunden). L_Lunden renders:
     // under -nullrhi its canvas monitors (BP_LundenLime, BP_LundenLift) log Blueprint errors that fail the automation run.
-    internal LiveNetworkEditor(string executable, string root, string userDir, PlayerBridge bridge, string script = "test_network_live")
+    // #2998: `environment` adds variables for the staged script (two game clients: each editor's role and the shared folder).
+    internal LiveNetworkEditor(string executable, string root, string userDir, PlayerBridge bridge, string script = "test_network_live",
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         if (!OperatingSystem.IsWindows() || Path.GetFileName(executable) != "UnrealEditor-Cmd.exe" || !File.Exists(executable))
             throw new ArgumentException("LUNDEN_TEST_UE_EDITOR must be the installed Windows UnrealEditor-Cmd.exe.");
@@ -40,6 +42,7 @@ internal sealed class LiveNetworkEditor : IDisposable
                 UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = root
             };
             info.Environment["LUNDEN_NETWORK_LIVE_DIR"] = bridge.DirectoryPath;
+            foreach (var (key, value) in environment ?? new Dictionary<string, string>()) info.Environment[key] = value;
             foreach (string arg in new[] {
                 Path.Combine(project,"Lunden.uproject"), "-EnablePlugins=PythonAutomationTest",
                 "-ExecCmds=Automation RunTests Editor.Python.Lunden." + script + "; Quit", "-TestExit=Automation Test Queue Empty",

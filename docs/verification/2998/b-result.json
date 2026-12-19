@@ -1,0 +1,62 @@
+{
+ "role": "b",
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "sees_the_other": {
+   "ok": true,
+   "detail": "{\"id\": \"d365ac3a\", \"distanceCm\": 110.0}"
+  },
+  "greeted_wave": {
+   "ok": true,
+   "detail": "mouth=0.61 lines=['Anna: Tjenare!']"
+  },
+  "wave_ends": {
+   "ok": true,
+   "detail": "{\"waveT\": 0.0, \"gameS\": 2.31, \"wallS\": 2.28, \"trace\": [1.75, 0.5]}"
+  },
+  "joke_heard": {
+   "ok": true,
+   "detail": "mouth=0.61 lines=['Anna: Tjenare!', 'Anna: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!']"
+  },
+  "reply_offered": {
+   "ok": true,
+   "detail": "rows=['greet', 'conversation', 'reply', 'back']"
+  },
+  "reply_in_chat": {
+   "ok": true,
+   "detail": "lines=['Anna: Tjenare!', 'Anna: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!', 'Bertil: Haha! Det var ett stadigt bygge till skämt!']"
+  },
+  "hug_embrace": {
+   "ok": true,
+   "detail": "{\"amount\": 1.0, \"gapCm\": 72.0} lines=['Anna: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!', 'Bertil: Haha! Det var ett stadigt bygge till skämt!', 'Anna: Kram på dig, Bertil!']"
+  },
+  "hug_lets_go": {
+   "ok": true,
+   "detail": "offset=0.0"
+  }
+ },
+ "shots": {
+  "greeted": "b-greeted.png",
+  "joke": "b-joke.png",
+  "hug": "b-hug.png"
+ },
+ "done": true,
+ "seen": {
+  "id": "d365ac3a",
+  "distanceCm": 110.0
+ },
+ "waveEnd": {
+  "waveT": 0.0,
+  "gameS": 2.31,
+  "wallS": 2.28,
+  "trace": [
+   1.75,
+   0.5
+  ]
+ },
+ "hug": {
+  "amount": 1.0,
+  "gapCm": 72.0
+ }
+}

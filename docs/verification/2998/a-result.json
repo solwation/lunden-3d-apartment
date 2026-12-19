@@ -1,0 +1,49 @@
+{
+ "role": "a",
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "sees_the_other": {
+   "ok": true,
+   "detail": "{\"id\": \"0a99abaa\", \"distanceCm\": 110.0}"
+  },
+  "menu_talk": {
+   "ok": true,
+   "detail": "rows=['greet', 'conversation', 'back']"
+  },
+  "greeting_said": {
+   "ok": true,
+   "detail": "lines=['Anna: Tjenare!']"
+  },
+  "joke_in_chat": {
+   "ok": true,
+   "detail": "lines=['Anna: Tjenare!', 'Anna: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!']"
+  },
+  "reply_heard": {
+   "ok": true,
+   "detail": "mouth=0.61 lines=['Anna: Tjenare!', 'Anna: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!', 'Bertil: Haha! Det var ett stadigt bygge till skämt!']"
+  },
+  "hug_embrace": {
+   "ok": true,
+   "detail": "{\"amount\": 1.0, \"gapCm\": 72.0} lines=['Anna: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!', 'Bertil: Haha! Det var ett stadigt bygge till skämt!', 'Anna: Kram på dig, Bertil!']"
+  },
+  "hug_lets_go": {
+   "ok": true,
+   "detail": "offset=0.0"
+  }
+ },
+ "shots": {
+  "greet": "a-greet.png",
+  "reply": "a-reply.png",
+  "hug": "a-hug.png"
+ },
+ "done": true,
+ "seen": {
+  "id": "0a99abaa",
+  "distanceCm": 110.0
+ },
+ "hug": {
+  "amount": 1.0,
+  "gapCm": 72.0
+ }
+}

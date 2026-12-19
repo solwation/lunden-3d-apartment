@@ -4811,6 +4811,16 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   the reply packet), Backspace, krama (the hug packet), the room's receipt (both hands within 3 cm of `HUG.hands`, the
   step in within 3 cm, the line once for a duplicate receipt, back on its feet after `HUG.duration`) and a hug between
   two other players (face to face, `HUG.gap` apart). Results: [docs/verification/2672/](../verification/2672/README.md).
+- **Two real game clients (#2998).** `PlayerBridgeTests.TwoGameClientsGreetTalkAndHugThroughTheLocalWorker` (opt-in:
+  `LUNDEN_TEST_UE_EDITOR` + `LUNDEN_TEST_SOCIAL_LIVE=1`, Windows `dotnet`; two editors at once, so two editor slots) starts
+  a loopback `cloudflare/dev.mjs`, two launcher `PlayerBridge`s and two editors (`LiveNetworkEditor`, each with its own
+  `-UserDir` and save slot) that run `tests/test_social_live.py` in PIE on `L_Lunden` as Anna (role `a`, at the start
+  spot) and Bertil (role `b`, 1.1 m ahead, facing her). Nothing is injected: figures, lines and receipts come through the
+  network component, the launcher and the Worker; the scripts only pace each other with marker files. Anna greets with E
+  and "hälsa på" (Bertil sees her figure wave and talk and her line), jokes (the room's receipt in both chats, her mouth
+  for Bertil), Bertil answers with "svara" on his own menu (both chats, his mouth for Anna), and Anna's hug makes the
+  other's figure embrace on both sides with the hug line once. `LUNDEN_TEST_SOCIAL_LIVE_OUT=<empty folder>` keeps both
+  sides' `result.json` and pictures. Results: [docs/verification/2998/](../verification/2998/README.md).
 - **The last web rules (#2997).** The conversation's rows say "gå närmare utan vapen" while the other player holds a
   weapon (`ConvReason`: `BPC_LundenNetworkPeers.PeerArmed`, the web's `p.armed`). With a Nerf blaster in our own hand
   (`OwnArmed`) the menu's rows do nothing but "tillbaka": no greeting, no page change, and `SendConversation` refuses
