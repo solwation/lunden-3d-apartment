@@ -196,7 +196,8 @@ def spider_suit_test():
             result["route"] = {"spawn": xyz(origin), "wall": xyz(wall[4]), "normal": xyz(wall[7]), "actor": str(wall[9].get_name()) if wall[9] else None}
             place(u.Vector(origin.x, wall_y - 150, origin.z), 90, 0)
             yield from frames(.4)
-            yield from hold("W", 2.0, 4, lambda: get("Climbing"))
+            # (W stays held until the climb is under way: let go at the wall's foot, the web stands again, climbStep)
+            yield from hold("W", 2.5, 4, lambda: get("Climbing") and feet() - origin.z > 30)
             result["grab"] = {"climbing": get("Climbing"), "wallN": xyz(get("WallN")), "at": xyz(rider.get_actor_location()),
                               "outdoor": suit.call_method("Outdoor"), "tall": str(suit.call_method("Tall", (u.Vector(0, 1, 0),)))}
             require(get("Climbing"), f"walking into the façade must hold on: {result}")
@@ -280,9 +281,13 @@ def spider_suit_test():
             result["fling"] = fling
             require(fling["flings"] >= 1 and speed > 300 and not fling["afterLanding"] and fling["walking"],
                     f"Space mid-swing must fling on with the speed and land walking: {fling}")
+            # (away from the façade: W into it would hold on again)
+            controller.set_control_rotation(u.Rotator(pitch=0, yaw=-90))
+            before = rider.get_actor_location()
             yield from hold("W", .6)
-            result["walksAfter"] = round((rider.character_movement.velocity).length(), 1)
-            require(result["walksAfter"] > 50, "W must walk again after the landing")
+            result["walksAfter"] = {"movedCm": round((rider.get_actor_location() - before).length(), 1), "climbing": get("Climbing"),
+                                    "at": xyz(rider.get_actor_location())}
+            require(result["walksAfter"]["movedCm"] > 50, f"W must walk again after the landing: {result['walksAfter']}")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_SPIDER_SUIT_PIE_OK")
     finally:

@@ -1251,7 +1251,7 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   tap or on the towel (`BPC_LundenHandWash` keeps the job and the wetness, `SetWet` the darker, glossier skin and the
   drops), 6 the reach: E with a free hand on a tap, door, cabinet, switch or appliance sends the hand out and back in
   `HAND.reachTime` (`StartReach`). `SyncLook` reads the saved look code: skin tone, top colour, short or long sleeves,
-  ring, metal, bracelet and watch. *Not ported:* the Spider-Man suit's hands and arms (#3042). `test_hand_motions`
+  ring, metal, bracelet and watch. *Not ported:* the Spider-Man suit's hands and arms (#3233). `test_hand_motions`
   (`-WithRhi`) presses E through every motion and takes the pictures that
   `docs/verification/2823/web-shots.cjs` repeats on the web; `test_hand`, `test_handwash` and `test_storage` check the held
   and washing poses.
@@ -9487,19 +9487,25 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   quarter of the speed; Space, `max` s or no closer for `stall` s let go and the speed carries on, slowing at `fling` per
   second until the landing. While it is on no fall hurts: `BP_LundenPlayer.FallFromZ` is held within `FALL.hurt` (a soft
   landing, fall.js).
-- **Status (#3042, open):** verified in PIE: E opens the drawer, the suit's pick answers only then, E on it puts it on
-  (the folded suit gone, `JumpZVelocity` 700 cm/s). **Built but not yet working:** at a solid stretch of our house's
-  façade by the spawn, `Outdoor()` and `Tall((0, 1, 0))` both return true when called from the test, yet holding W
-  into the wall for 2 s never calls `Grab` from `SuitFrame`, so the climb, the strands, the swing, the fling and the soft
-  landing are unverified. Look first at `SuitFrame`'s walking chain after the swing / climb forks (the fling and
-  `FallFromZ` part, then the W check) with a breakpoint or print per branch.
+- **Climbing in Unreal:** the web moves a point and pushes it out of the building's outline, so window frames, sills
+  and recesses never stop it. `ClimbFrame` does the same without a capsule sweep: up and down a line trace along the
+  body's axis stops only at a slab or balcony overhead or at the ground (the feet then stand on it), sideways a trace
+  from the body's middle stops only at a wall or pier across the way, and `Grip` looks for the façade at the body's
+  middle and `GRIP_CM` (60 cm, *guess*) above and below it, hugging the nearest at the radius + 1 cm. As on the web,
+  letting go of W at the wall's foot stands again (`climbStep`: `p.y <= ground && up <= 0`).
+- **Status (#3042):** verified in PIE: E opens the drawer, the suit's pick answers only then, E on it puts it on
+  (the folded suit gone, `JumpZVelocity` 700 cm/s); W into the façade holds on, W climbs at about `climb`, A moves
+  along the wall past the windows, S climbs down to the foot and walks again; a strand up the façade sticks, pulls and
+  holds on at its anchor; Space lets go from 4.4 m with no hurt; Space mid-swing flings on with the speed until the
+  landing, and W walks again.
 - **Test:** `tests/test_spider_suit.py` (PIE, `-WithRhi`): the drawer and the suit with E, the jump, a walk into our
   house's façade at the spawn, the climb rate, sideways, down to the foot, a strand up the façade (stick, pull, hold
-  on), Space and a landing without a hurt, a second strand let go of mid-swing (the fling) and walking after it. It
-  passes up to the walk into the façade today. Results: [docs/verification/3042/](../verification/3042/README.md).
-- **Not ported (#3042):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), laying it
+  on), Space and a landing without a hurt, a second strand let go of mid-swing (the fling) and walking after it.
+  Results: [docs/verification/3042/](../verification/3042/README.md).
+- **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), laying it
   down with E and F home, its keep.js state, the suit on other players (`sp`), the drawn top on the folded suit, webs
-  indoors (a splat without a swing) and the loggia slab cap over the head while climbing.
+  indoors (a splat without a swing) and the loggia slab cap over the head while climbing. **Known deviation (#3234):**
+  the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 
 ### Other players on bicycles and e-scooters (#2357, #2704)
 

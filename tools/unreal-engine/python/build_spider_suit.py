@@ -60,6 +60,7 @@ ASSETS, BP, LOADER = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.EditorLoa
 MEL, TOOLS = u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools()
 TALL_CM = 220  # *guess*: the second probe's height over the feet (above fences and hedges; the web asks its roofs)
 CHEST_CM = 90  # the first probe's height over the feet
+GRIP_CM = 60  # *guess*: on the wall, the façade is also looked for this far above and below the body's middle
 WEB_PATTERN = """float2 p = UV * 2 - 1; float r = length(p);
 if (r > 1) return Solid;
 float a = atan2(p.y, p.x), sp = 6.2831853 / 10;
@@ -207,12 +208,13 @@ def helpers(bp, C):
     info = g.node_of(pp.class_path(STEP) + ":FeetInfo", target=g.get("Step"))
     g.ret(Out=pp.out(info, "Outdoor"))
 
-    g, p = pp.function(bp, "Wall", [("From", pp.VEC), ("Dir", pp.VEC), ("Length", pp.REAL)], [("Hit", pp.BOOL), ("N", pp.VEC)])
+    g, p = pp.function(bp, "Wall", [("From", pp.VEC), ("Dir", pp.VEC), ("Length", pp.REAL)],
+                       [("Hit", pp.BOOL), ("N", pp.VEC), ("Dist", pp.REAL)])
     ok, hit = trace(g, p["From"], v(g, "Add", p["From"], r.scale(g, p["Dir"], p["Length"])))
     normal = pp.out(hit, "ImpactNormal")
     _, _, nz = split(g, normal)
     upright = n(g, "Less", g.op("Abs", A=nz), 1 - C["swing"]["wallNormal"] + .0)
-    g.ret(Hit=r.both(g, ok, upright), N=flat(g, normal))
+    g.ret(Hit=r.both(g, ok, upright), N=flat(g, normal), Dist=pp.out(hit, "Distance"))
 
     # a façade toward Dir: at chest height within the body's radius + probe, and still there TALL_CM over the feet
     g, p = pp.function(bp, "Tall", [("Dir", pp.VEC)], [("Hit", pp.BOOL), ("N", pp.VEC)])
@@ -275,14 +277,21 @@ def modes(bp, C):
 def climb(bp, C):
     """ClimbFrame(Delta, Space): player.js climbStep."""
     K = C["climb"]
-    # Hug(): the body radius + 1 cm off the wall along its normal
-    g, _ = pp.function(bp, "Hug")
-    ok, hit = trace(g, centre(g), v(g, "Subtract", centre(g), r.scale(g, g.get("WallN"), n(g, "Add", g.get("Radius"), 60.0))))
-    g.branch(ok)
-    x, y, _ = split(g, v(g, "Add", pp.out(hit, "ImpactPoint"), r.scale(g, g.get("WallN"), n(g, "Add", g.get("Radius"), 1.0))))
-    _, _, z = split(g, centre(g))
-    g.run("Actor:K2_SetActorLocation", g.get("Rider"), NewLocation=make(g, x, y, z), bSweep=True, bTeleport=True)
-
+    # Grip(Length) -> Hit, N, Dist: the nearest façade toward the wall (-WallN) at the body's middle and GRIP_CM above and
+    # below it (the web's segments are the building's outline: a window's recess at one height is not the wall's end)
+    g, p = pp.function(bp, "Grip", [("Length", pp.REAL)], [("Hit", pp.BOOL), ("N", pp.VEC), ("Dist", pp.REAL)])
+    g.set("GripDist", 1e9)
+    g.set("GripN", g.get("WallN"))
+    for dz in (0.0, GRIP_CM, -GRIP_CM):
+        from_ = v(g, "Add", centre(g), r.vertical(g, dz))
+        probe = g.run(ME + "Wall", From=from_, Dir=r.scale(g, g.get("WallN"), -1.0), Length=p["Length"])
+        g.set("GripTry", pp.out(probe, "Dist"))
+        nearer = r.both(g, pp.out(probe, "Hit"), n(g, "Less", g.get("GripTry"), g.get("GripDist")))
+        skip = g.fork(g.branch(nearer), g.y + 300)
+        g.set("GripDist", g.get("GripTry"))
+        g.set("GripN", pp.out(probe, "N"))
+        merge(g, skip)
+    g.ret(Hit=n(g, "Less", g.get("GripDist"), 1e8), N=g.get("GripN"), Dist=g.get("GripDist"))
 
     g, p = pp.function(bp, "ClimbFrame", [("Delta", pp.REAL), ("Space", pp.BOOL)])
     dt = p["Delta"]
@@ -295,9 +304,25 @@ def climb(bp, C):
     nx, ny, _ = split(g, g.get("WallN"))
     right = make(g, ny, n(g, "Multiply", nx, -1.0), 0)
     g.set("Before", centre(g))
-    move = v(g, "Add", r.vertical(g, n(g, "Multiply", g.get("Up"), n(g, "Multiply", K["upCm"], dt))),
-             r.scale(g, right, n(g, "Multiply", side, n(g, "Multiply", K["sideCm"], dt))))
-    g.run("Actor:K2_SetActorLocation", g.get("Rider"), NewLocation=v(g, "Add", g.get("Before"), move), bSweep=True, bTeleport=True)
+    # up and down as the web's climbStep: a window head, a sill or a frame a few cm proud of the façade does not stop the
+    # body (no capsule sweep), only what is over or under its middle (a trace along the axis, a radius off the façade):
+    # a slab or balcony overhead (the web's overhead cap) or the ground, where the feet then stand on it (groundAt)
+    g.set("Rise", r.vertical(g, n(g, "Multiply", g.get("Up"), n(g, "Multiply", K["upCm"], dt))))
+    g.set("RiseReach", r.vertical(g, n(g, "Multiply", g.get("Up"), n(g, "Add", n(g, "Multiply", K["upCm"], dt), g.get("Half")))))
+    met, hit = trace(g, centre(g), v(g, "Add", centre(g), g.get("RiseReach")))
+    stop = g.fork(g.branch(g.op("Not_PreBool", A=met)), g.y + 300)
+    g.run("Actor:K2_SetActorLocation", g.get("Rider"), NewLocation=v(g, "Add", centre(g), g.get("Rise")), bSweep=False, bTeleport=True)
+    stop.run("Actor:K2_SetActorLocation", stop.get("Rider"), bSweep=False, bTeleport=True,
+             NewLocation=v(stop, "Subtract", pp.out(hit, "Location"), r.vertical(stop, n(stop, "Multiply", stop.get("Up"), stop.get("Half")))))
+    merge(g, stop)
+    # sideways as the web's pushOut against the building's outline: likewise only a wall or a pier sideways at the
+    # body's middle stops it; the hug below then keeps the distance and a lost wall puts it back
+    g.set("Side", r.scale(g, right, n(g, "Multiply", side, n(g, "Multiply", K["sideCm"], dt))))
+    g.set("SideReach", r.scale(g, right, n(g, "Multiply", side, n(g, "Add", n(g, "Multiply", K["sideCm"], dt), g.get("Radius")))))
+    blocked, _ = trace(g, centre(g), v(g, "Add", centre(g), g.get("SideReach")))
+    stuck = g.fork(g.branch(g.op("Not_PreBool", A=blocked)), g.y + 300)
+    g.run("Actor:K2_SetActorLocation", g.get("Rider"), NewLocation=v(g, "Add", centre(g), g.get("Side")), bSweep=False, bTeleport=True)
+    merge(g, stuck)
     g.run("MovementComponent:StopMovementImmediately", g.get("Movement"))
     toward = r.scale(g, g.get("WallN"), -1.0)
     # over the edge: nothing of the wall at the hands' height (feet + reach), and a roof behind it within reach
@@ -324,12 +349,14 @@ def climb(bp, C):
         pp.link(other.exec, pp.inp(after, "execute"))
     g = g2
     reach = n(g, "Add", g.get("Radius"), K["probeCm"] + K["leanCm"])
-    held = g.run(ME + "Wall", From=centre(g), Dir=r.scale(g, g.get("WallN"), -1.0), Length=reach)
+    held = g.run(ME + "Grip", Length=reach)
     lost = g.fork(g.branch(pp.out(held, "Hit")), g.y + 700)
+    # hug it: the body radius + 1 cm off the nearest of it, along the old normal; then its normal (round a bend)
+    g.set("HugBy", r.scale(g, g.get("WallN"), n(g, "Subtract", pp.out(held, "Dist"), n(g, "Add", g.get("Radius"), 1.0))))
+    g.run("Actor:K2_SetActorLocation", g.get("Rider"), NewLocation=v(g, "Subtract", centre(g), g.get("HugBy")), bSweep=False, bTeleport=True)
     g.set("WallN", pp.out(held, "N"))
-    g.run(ME + "Hug")
     lost.run("Actor:K2_SetActorLocation", lost.get("Rider"), NewLocation=lost.get("Before"), bSweep=False, bTeleport=True)
-    again = lost.run(ME + "Wall", From=centre(lost), Dir=r.scale(lost, lost.get("WallN"), -1.0), Length=reach)
+    again = lost.run(ME + "Grip", Length=reach)
     gone = lost.fork(lost.branch(pp.out(again, "Hit")), lost.y + 300)
     gone.run(ME + "LetGo")
     merge(g, lost)
@@ -665,7 +692,8 @@ VARIABLES = {
     "Worn": pp.BOOL, "Climbing": pp.BOOL, "Swinging": pp.BOOL, "Flinging": pp.BOOL, "Falling": pp.BOOL, "Ignoring": pp.BOOL,
     "OnShot": pp.BOOL, "Space": pp.BOOL, "Shot": pp.BOOL, "ShotHit": pp.BOOL, "Stuck": pp.BOOL,
     "WallN": pp.VEC, "Anchor": pp.VEC, "AnchorN": pp.VEC, "V": pp.VEC, "Eye": pp.VEC, "Before": pp.VEC, "Rope": pp.VEC, "HitN": pp.VEC,
-    "GrabDir": pp.VEC, "ShotFrom": pp.VEC, "ShotTo": pp.VEC, "ShotN": pp.VEC, "StrandFrom": pp.VEC, "StrandTo": pp.VEC,
+    "GrabDir": pp.VEC, "Side": pp.VEC, "SideReach": pp.VEC, "Rise": pp.VEC, "RiseReach": pp.VEC, "HugBy": pp.VEC, "GripN": pp.VEC,
+    "GripDist": pp.REAL, "GripTry": pp.REAL, "ShotFrom": pp.VEC, "ShotTo": pp.VEC, "ShotN": pp.VEC, "StrandFrom": pp.VEC, "StrandTo": pp.VEC,
     "Len": pp.REAL, "Dist": pp.REAL, "SwingT": pp.REAL, "Best": pp.REAL, "Stall": pp.REAL, "Up": pp.REAL, "Dt": pp.REAL,
     "Half": pp.REAL, "Radius": pp.REAL, "StandJump": pp.REAL, "ShotT": pp.REAL, "ShotLen": pp.REAL, "ShotK": pp.REAL,
     "StuckAt": pp.REAL, "StrandFade": pp.REAL, "SplatAge": pp.array(pp.REAL), "NextSplat": pp.INT, "NextUseAt": pp.REAL,
