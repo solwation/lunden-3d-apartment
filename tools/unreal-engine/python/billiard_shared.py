@@ -142,8 +142,13 @@ def receive_graph(bp, base):
     adopt = g.branch(play)
     g.run(base + "PlayStroke", Row=r)
     a = g.fork(adopt, g.y + 400)
+    first = local_value(a, "First", pp.BOOL, a.op("EqualEqual_IntInt", A=a.get("Seq"), B=0))
     a.run(base + "Adopt", Row=r)
     a.set("Shared", True)
+    # #3002: a table that comes later (a new rack, a mode, a reconnect) shows its message on the badge, as billiards.js onNet's
+    # onEvent for a 'T' that is not the first
+    a.branch(a.op("BooleanAND", A=string_eq(a, a.item(r, 2), "T"), B=a.op("Not_PreBool", A=first)))
+    a.run(base + "Notice", Text=a.get("Message"))
 
 
 def send_graph(bp):

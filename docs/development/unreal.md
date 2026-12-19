@@ -148,10 +148,14 @@ tools/unreal-engine/python/billiard_audio.py (#3000) src/audio.js sfx.billiard b
 tools/unreal-engine/python/billiard_shared.py (#2682) the shared table in BP_LundenBilliards: ReadRoom reads the launcher's `pool` /
                                    `poolno` rows (unreal/Launcher/SharedRoom.cs, the room's T/S/no messages), adopts a table, plays
                                    the next stroke with the same fixed step and ends on the room's snapshot (Drift); SendPool asks
-                                   the room (`shared\tpool\tk\tq[\tdx\tdz\tw]`) for E strokes and the board's buttons
+                                   the room (`shared\tpool\tk\tq[\tdx\tdz\tw]`) for E strokes and the board's buttons; #3002: a
+                                   later table's message on the badge
+tools/unreal-engine/python/billiard_peers.py (#3002) the other players at the table: our aim as BPC_LundenNetwork.CueWire (`cq`),
+                                   their cues from BPC_LundenNetworkPeers.Cues as up to three remote cues, the seats' names on the board
 tools/unreal-engine/tests/test_billiards_shared.py  PIE: the room's table and a peer's stroke through the real receiver (peers
                                    table), our charged E-E stroke out once, a refusal, a reconnect, the seat line and the mode
-                                   button; Saved/BilliardsShared2682. The launcher's leg is unreal/Launcher.Tests/
+                                   button; #3002: our cue on the wire, another figure's remote cue, the named seat and the later
+                                   table's badge; Saved/BilliardsShared2682. The launcher's leg is unreal/Launcher.Tests/
                                    SharedBilliardsTests.cs: a whole match with web players (tests/billiard-web-client.mjs, the
                                    web's own table code) over cloudflare/dev.mjs, a late joiner and a reconnect
 tools/unreal-engine/basket-contract.mjs       (#2685) writes/--checks basket-contract.json from src/basket.js (Hoop, Basketball) run in
@@ -5405,6 +5409,32 @@ The rest of the web's table (`src/billiards.js`, `src/playroomcues.js`, `src/pla
 - **Verification.** `test_billiards.py` (`-WithRhi`), the web pictures from `docs/verification/3000/web-capture.cjs`.
   Results: [docs/verification/3000/](../verification/3000/README.md).
 
+## Billiards with other players: their cues, the seats' names and a new table's notice (#3002)
+
+The rest of the web's shared table (#1637, #1355, #1495; `src/billiards.js` cueState, updateRemoteCues, seatLabel, onNet;
+`src/main.js` state `cq`, net.name) on top of #2682:
+
+- **Our cue on the wire.** While the table's cue shows and no stroke plays, `billiard_peers.py` SendCue writes
+  `BPC_LundenNetwork.CueWire` as "dx,dz,w" (the table-local aim and the charge, 0 while only aiming), else empty. The game
+  sends it as the presence frame's sixteenth row and the launcher as the web's `cq` (`PlayerRoom.cs` `PresenceFrame`,
+  `PeerCue.Read`: about unit length, the charge 0..1, two decimals as `players.js` cleanCue). `HeldState` says `cue` while
+  `BPC_LundenHand.CueHeld` (#3000), the web's `hi`.
+- **Their cues.** The launcher gives the game one "cq" row per shown figure (shown, dx, dz, w; `PeerCue.Row`).
+  `BPC_LundenNetworkPeers.ReadCue` keeps the aiming ones in `Cues` (id -> dx, dz, w; cleared with every packet).
+  `DrawRemoteCues` lays one `Billiard remote cue` per aiming player behind our cue ball along their aim while the balls rest,
+  drawn back by their charge × `chargePull` and eased between the 5 Hz states (`dt × 8`), at most three (`REMOTE`, *guess*;
+  the table has two seats). `PlaceCue` is the table cue's placement, shared by both.
+- **Names on the board.** `SeatLabel` gives "name (Spelare n)" for a seat whose player has a name (our `DisplayName` for our
+  own seat, else `PeerName` of the figure), else "Spelare n", in the turn, the winner and the two score columns. `WatchSeats`
+  draws the board again when a name changes (a figure's name can come after the table).
+- **A new table's notice.** A `T` that is not the first (a new rack, a mode, a reconnect) shows the table's message on the
+  badge, as the web's onEvent.
+- *Deviation:* the other figures' arms do not hold their cue while they aim (`src/ghosts.js` cueRig drives the ghost's arms);
+  their figure keeps its own pose. The board keeps one line for both seats' scores where the web has two columns.
+- **Verification.** `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Cue` (the wire both ways over a local
+  Worker with `tests/cue-web-client.mjs`, the web's own presence rules) and `tests/test_billiards_shared.py` (PIE through the
+  real receiver).
+
 ## Clubhouse DJ booth shared with the room (#2690)
 
 The web's DJ booth in BILJARD (`src/playroomdj.js` PlayroomDJ, `src/playroommusic.js` PlayroomMusic, `src/djstate.js`)
@@ -9077,7 +9107,7 @@ not ported yet.
   and `ShowHeld` hides the lamp for it until its own dark lens is built.
 - **Presence.** The web shares only what is held: `hi: 'flashlight'` while the lamp is in the hand, nothing when
   pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). The game sends a fifteenth frame row (`HeldState`:
-  `flashlight` or empty, after #2698's fishing row), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
+  `flashlight` or empty, after #2698's fishing row; #3002 adds a sixteenth, the billiard cue `cq`), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
   `hi: 'rod'` wins while fishing), and the game gets one `i` row per figure.
 - **The other player's lamp.** `BP_LundenPeer` (`peer_torch.py`) shows the web ghost's lamp (`src/ghostprops.js`:
   dark body, grey head, the pale lit lens, `M_LundenPeerTorch`) in the figure's right hand (the remote rod's hand

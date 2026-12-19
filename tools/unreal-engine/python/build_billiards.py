@@ -25,6 +25,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import billiard_audio
 import billiard_look
+import billiard_peers
 import billiard_physics as physics
 import billiard_rules as rules
 import billiard_shared as share
@@ -340,6 +341,7 @@ def cue_graph(bp, base, c, table):
     joined = g.named("Utilities|FlowControl|Sequence")
     g.step(joined, exec_out="then_0")
     pp.link(keep.exec, pp.inp(joined, "execute"))
+    g.run(base + "SendCue", Show=show)  # #3002: our cue for the other players (billiards.js cueState)
     g.branch(show)
     origin = g.op("SelectVector", A=g.get("StrokeOrigin"), B=g.item(g.get("Positions"), 0), bPickA=stroking)
     d = g.op("SelectVector", A=g.get("StrokeDir"), B=g.get("AimDir"), bPickA=stroking)
@@ -350,16 +352,7 @@ def cue_graph(bp, base, c, table):
                       B=physics.f(g, "Multiply", A=g.op("Sin", A=physics.f(g, "Multiply", A=k, B=3.141592653589793)), B=c["cueTravel"]))
     charged = physics.f(g, "Multiply", A=g.pure(base + "ChargePower", result="Power"), B=c["chargePull"])
     back = g.op("SelectFloat", A=swing, B=charged, bPickA=stroking)
-    tip = physics.sub(g, origin, physics.mul(g, d, physics.f(g, "Add", A=2 * c["ballR"], B=back)))
-    dx, dz = physics.xy(g, d)
-    # the cue's axis, tip to butt (billiards.js placeCue: (-dx, .12, -dz)), in the world
-    flat = physics.add(g, physics.mul(g, physics.div(g, g.get("AxisX"), 100), g.op("Multiply_DoubleDouble", A=dx, B=-1)),
-                       physics.mul(g, physics.div(g, g.get("AxisZ"), 100), g.op("Multiply_DoubleDouble", A=dz, B=-1)))
-    axis = g.op("Normal", A=physics.add(g, flat, "0,0,0.12"), Tolerance=1e-8)
-    start = g.pure(base + "TableToWorld", result="World", Spot=tip, Height=table["heightCm"] + c["ballR"] * 100)
-    centre = physics.add(g, start, physics.mul(g, axis, c["cueLength"] * 50))
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cue"), NewLocation=centre,
-          NewRotation=g.op("MakeRotFromZ", Z=physics.mul(g, axis, -1)), bSweep=False, bTeleport=True)  # (#3000: +Z to the tip)
+    g.run(base + "PlaceCue", Target=g.get("Cue"), Origin=origin, Dir=d, Back=back)  # (billiard_peers.py, #3002)
 
 
 def board_graph(bp, base, texts):
@@ -368,7 +361,7 @@ def board_graph(bp, base, texts):
     g.run(base + "Score")
     eight = rules.eq(g, g.get("Mode"), 1)
     over = g.get("Over")
-    seat = lambda i: rules.player(g, i)
+    seat = lambda i: g.pure(base + "SeatLabel", result="Label", Index=i)  # #3002: the seat's player by name
     title = rules.pick(g, rules.pick(g, join(g, seat(g.get("Winner")), " vinner!"), join(g, "Tur: ", seat(g.get("Turn"))), over),
                        "Biljard · Fri lek", eight)
     target = g.pure(base + "Target", result="Text")
@@ -381,7 +374,7 @@ def board_graph(bp, base, texts):
         points = join(g, "Poäng: ", rules.num(g, g.item(g.get("PlayerScores"), i)), " / 7 ", label)
         return rules.pick(g, "Grupp ej vald", points, rules.eq(g, group, 0))
 
-    players = join(g, "Spelare 1: ", score(0), "    Spelare 2: ", score(1))
+    players = join(g, seat(0), ": ", score(0), "    ", seat(1), ": ", score(1))
     total = join(g, "Sänkta bollar: ", rules.num(g, g.get("Total")), " / 15")
     seat = share.seat_hint(g)
     idle = rules.pick(g, join(g, texts["seat"], rules.num(g, g.op("Add_IntInt", A=seat, B=1))),
@@ -602,7 +595,9 @@ def use_graph(bp, base):
     paused = events.branch(events.op("Not_PreBool", A=events.pure("GameplayStatics:IsGamePaused")))
     events.run(base + "ReadRoom")  # #2682
     events.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))
+    events.run(base + "WatchSeats")  # #3002: a seat's name that comes later redraws the board
     events.run(base + "FinishFrame", Aimed=events.pure(base + "Aimed", result="Aimed"))
+    events.run(base + "DrawRemoteCues", Delta=pp.out(tick, "DeltaSeconds"))  # #3002
     events.run(base + "Hud", Delta=pp.out(tick, "DeltaSeconds"))
     still = events.fork(paused, events.y + 300)
     still.run(base + "CancelCharge")
@@ -620,7 +615,8 @@ def make_controller(contract):
     if not parent:
         raise RuntimeError("The stock interaction listener is required")
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True).encode())
-    for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__), Path(pp.__file__)):
+    for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__), Path(pp.__file__),
+                   Path(billiard_peers.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -655,6 +651,7 @@ def make_controller(contract):
     draw_balls_graph(bp, base, c, table)
     charge_graph(bp, c)
     aim_graph(bp, c["reach"] * 100)
+    billiard_peers.install(bp, base, c, table)  # #3002 (before DrawCue, which calls PlaceCue and SendCue)
     cue_graph(bp, base, c, table)
     board_graph(bp, base, texts)
     play_graphs(bp, base, c, texts)
@@ -724,6 +721,17 @@ def install(world, actors, contract, cls, door, sounds):
     held.static_mesh_component.set_collision_profile_name("NoCollision")
     held.static_mesh_component.set_editor_property("cast_shadow", False)
     held.set_actor_hidden_in_game(True)
+    # #3002: the other players' cues while they aim (billiards.js remoteCues; BP_LundenBilliards places them)
+    remote = []
+    for i in range(billiard_peers.REMOTE):
+        other = actors.spawn_actor_from_class(u.StaticMeshActor, centre + u.Vector(0, 0, height))
+        other.set_actor_label(f"Billiard remote cue {i}")
+        other.tags = [u.Name(TAG), u.Name("billiards:remoteCue")]
+        other.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+        other.static_mesh_component.set_static_mesh(cue_mesh)
+        other.static_mesh_component.set_collision_profile_name("NoCollision")
+        other.set_actor_hidden_in_game(True)
+        remote.append(other)
     # the board (facing east into BILJARD) and its two buttons
     face = u.Vector(*board["face"])
     east = yaw(0)
@@ -771,6 +779,7 @@ def install(world, actors, contract, cls, door, sounds):
         "Pockets": [u.Vector(x, z, 0) for x, z in contract["pockets"]], "Centre": centre, "AxisX": ax, "AxisZ": az,
         "BallActors": balls, "Cue": cue, "TablePick": proxies["table"], "BoardText": main, "ModeText": mode_text,
         "Sounds": sounds, "HitTimes": [-1e9] * len(sounds), "HeldCue": held, "TableDoor": doors["table"], "CueState": state,
+        "RemoteCues": remote, "RemotePulls": [0.0] * billiard_peers.REMOTE,
         "NoGroups": [0, 0], "AllRemaining": [False] + [True] * 15, "NoScores": [0, 0], "Groups": [0, 0],
         "Remaining": [False] + [True] * 15, "PlayerScores": [0, 0], "Winner": -1, "Message": "Skjut fritt",
         **share.DEFAULTS,

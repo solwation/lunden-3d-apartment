@@ -15,12 +15,14 @@ namespace Lunden.Launcher;
 // Unreal cm) is the web's `hi: 'rod'` and `fb` [x, y, z, 0|1] (src/fishing.js wire); a game from before #2698 sends fewer.
 // #2713: a fifteenth row (empty, or a held-thing category such as "flashlight") is the web's `hi` (src/heldcategory.js) for
 // what is not the rod; a game from before #2713 sends fewer rows.
-internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "")
+// #3002: a sixteenth row (empty, or "dx,dz,w") is the billiard cue while aiming at the table, the web's `cq` (src/billiards.js
+// cueState: the table-local direction and the charge); a game from before #3002 sends fewer rows.
+internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "", string Cue = "")
 {
     internal bool ChangedFrom(PresenceFrame? previous)
     {
         if (previous == null || Name != previous.Name || Look != previous.Look || Posture != previous.Posture || Cat != previous.Cat
-            || Fishing != previous.Fishing || Held != previous.Held)
+            || Fishing != previous.Fishing || Held != previous.Held || Cue != previous.Cue)
             return true;
         if (Ride != previous.Ride && (Ride.Length == 0 || previous.Ride.Length == 0 || Ride[0] != previous.Ride[0] ||
             PeerRide.Turn(PeerRide.Heading(Ride), PeerRide.Heading(previous.Ride)) > 0.03))
@@ -34,12 +36,15 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     internal static PresenceFrame? Read(string body)
     {
         string[] f = body.Split('\n');
-        if (f.Length is not (11 or 12 or 13 or 14 or 15) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        if (f.Length is not (11 or 12 or 13 or 14 or 15 or 16) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
         int[]? cat = f.Length >= 12 ? HeldCat.Read(f[11]) : null;
         if (f.Length >= 12 && f[11].Length != 0 && cat == null) return null;
         string ride = f.Length >= 13 ? f[12] : "";
         string fishing = f.Length >= 14 ? f[13] : "";
-        string held = f.Length == 15 ? f[14] : "";
+        string held = f.Length >= 15 ? f[14] : "";
+        string cueText = f.Length == 16 ? f[15] : "";
+        double[]? cue = cueText.Length == 0 ? null : PeerCue.Read(cueText);
+        if (cueText.Length != 0 && cue == null) return null;
         if (held.Length != 0 && !PeerHeld.Categories.Contains(held) && held != PeerHeld.Nerf) return null;
         double[]? floatAt = null;
         if (fishing.Length != 0 && !PeerFloat.Read(fishing, out floatAt)) return null;
@@ -72,6 +77,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (fishing.Length != 0) state["hi"] = "rod";
         else if (held == PeerHeld.Nerf) state["h"] = held; // #2715: main.js `h`, the weapon (a blaster): no `hi` beside it
         else if (held.Length != 0) state["hi"] = held; // #2713: main.js `hi`
+        if (cue != null) state["cq"] = cue; // #3002: main.js `cq` (players.js cleanCue keeps two decimals)
         if (floatAt != null) state["fb"] = new object[] { Math.Round(floatAt[0] / 100, 2) + 0.0, Math.Round(floatAt[2] / 100, 2) + 0.0, Math.Round(floatAt[1] / 100, 2) + 0.0, (int)floatAt[3] };
         int digits = look.TakeWhile(char.IsAsciiDigit).Count();
         if (digits > 0)
@@ -80,7 +86,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
             if (digits < look.Length) state["ax"] = look[digits..];
         }
         string json = JsonSerializer.Serialize(state);
-        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held) : null;
+        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held, cueText) : null;
     }
 }
 
@@ -160,6 +166,40 @@ internal static class PeerFloat
     }
 }
 
+// #3002: another player's billiard cue while they aim at the table (src/billiards.js cueState, players.js cleanCue): `cq`
+// [dx, dz, w], the table-local direction (about unit length) and the charge 0..1 (0 = only aiming). The game gets one "cq" row
+// per shown figure: shown 0 / 1, dx, dz, w; BP_LundenBilliards draws the cue (billiards.js updateRemoteCues).
+internal static class PeerCue
+{
+    internal const string None = "0\t0\t0\t0";
+
+    static string N(double v) => (Math.Round(v, 2) + 0.0).ToString("0.##", CultureInfo.InvariantCulture);
+
+    static double[]? Clean(double dx, double dz, double w) =>
+        double.IsFinite(dx) && double.IsFinite(dz) && double.IsFinite(w) && Math.Abs(dx) <= 1.01 && Math.Abs(dz) <= 1.01 &&
+        Math.Abs(Math.Sqrt(dx * dx + dz * dz) - 1) < 0.1 && w is >= 0 and <= 1
+            ? [Math.Round(dx, 2) + 0.0, Math.Round(dz, 2) + 0.0, Math.Round(w, 2) + 0.0] : null;
+
+    // The game's row: "dx,dz,w" (the table-local direction and the charge)
+    internal static double[]? Read(string text)
+    {
+        string[] f = text.Split(',');
+        if (f.Length != 3) return null;
+        var v = new double[3];
+        for (int i = 0; i < 3; i++)
+            if (!double.TryParse(f[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i])) return null;
+        return Clean(v[0], v[1], v[2]);
+    }
+
+    internal static string Row(JsonElement row)
+    {
+        if (!row.TryGetProperty("cq", out var cq) || cq.ValueKind != JsonValueKind.Array || cq.GetArrayLength() != 3 ||
+            cq.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.Number) ||
+            Clean(cq[0].GetDouble(), cq[1].GetDouble(), cq[2].GetDouble()) is not { } v) return None;
+        return string.Join('\t', "1", N(v[0]), N(v[1]), N(v[2]));
+    }
+}
+
 // #2704: the vehicle under another player (src/ghosts.js setBike / bikeAt): the web's `bk` (the bicycle's heading while
 // riding, #1286) or `sc` (the e-scooter's, #2235; the room drops it when `bk` is present), in the camera-yaw convention of
 // `r`. The vehicles themselves stay local to each client, as on the web: no seat is reserved and a parked bike is not moved.
@@ -219,7 +259,7 @@ internal static class PeerBadge
 
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
-    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "")
+    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "", string Cue = PeerCue.None)
 {
     internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
         PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
@@ -242,7 +282,7 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
         return new(name, appearance, [p[0] * 100, p[2] * 100, p[1] * 100], Math.IEEERemainder(-90 - r * 180 / Math.PI, 360), pitch,
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
             row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
-            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row), PeerFloat.Row(row), PeerHeld.Row(row));
+            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row), PeerFloat.Row(row), PeerHeld.Row(row), PeerCue.Row(row));
     }
 }
 
@@ -383,6 +423,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // from before #2713 skips.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\ni\t").Append(id).Append('\t').Append(p.Held);
+            // #3002: one billiard-cue row per shown figure, six fields ("cq", id, shown, dx, dz, w), which a game from before
+            // #3002 skips.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\ncq\t").Append(id).Append('\t').Append(p.Cue);
             return result.ToString();
         }
     }

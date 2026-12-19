@@ -343,7 +343,9 @@ def figure_graphs(bp, rig, look):
 
 def receiver_graphs(bp):
     peer_type = BP.get_object_reference_type(ref(PEER))
-    pp.variables(bp, {"Peers": BP.get_map_type(pp.STRING, peer_type), "Seen": STRINGS, "SelfId": pp.STRING})
+    pp.variables(bp, {"Peers": BP.get_map_type(pp.STRING, peer_type), "Seen": STRINGS, "SelfId": pp.STRING,
+                      # #3002: the players aiming a billiard cue: id -> (dx, dz, w), the web's `cq` (BP_LundenBilliards draws them)
+                      "Cues": BP.get_map_type(pp.STRING, pp.VEC)})
     own = pp.class_path(RECEIVER) + ":"
     g, p = pp.function(bp, "FindOrSpawnPeer", [("Id", pp.STRING)], [("Figure", peer_type)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -430,6 +432,16 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":ShowHeld", figure, Key=g.item(fields, 2))
 
+    # #3002: "cq", id, shown 0 / 1, dx, dz, w: their billiard cue while aiming (PlayerRoom.cs PeerCue), kept in Cues
+    g, p = pp.function(bp, "ReadCue", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=6),
+                  B=string_eq(g, g.item(fields, 0), "cq")))
+    g.branch(g.op("BooleanAND", A=string_eq(g, g.item(fields, 2), "1"),
+                  B=g.op("Not_PreBool", A=string_eq(g, g.item(fields, 1), g.get("SelfId")))))
+    number = lambda n: g.pure(S + "Conv_StringToDouble", InString=g.item(fields, n))  # noqa: E731
+    g.run(MAP + "Map_Add", TargetMap=g.get("Cues"), Key=g.item(fields, 1), Value=g.op("MakeVector", X=number(3), Y=number(4), Z=number(5)))
+
     # #2671: a chat line from a peer opens and moves its mouth (src/ghosts.js talk -> avatar.talk), keyed by its id
     g, p = pp.function(bp, "TalkPeer", [("Id", pp.STRING), ("Text", pp.STRING)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -514,6 +526,7 @@ def receiver_graphs(bp):
     g.branch(string_eq(g, g.item(header,0), "1"))
     g.set("SelfId", g.item(header,1))
     g.run(A + "Array_Clear", TargetArray=g.get("Seen"))
+    g.run(MAP + "Map_Clear", TargetMap=g.get("Cues"))  # #3002: every packet lists every aiming player again
     row, index, done = g.loop(lines)
     g.branch(g.op("Greater_IntInt", A=index, B=0))
     g.run(own + "ReadPeer", Fields=split(g,row,"\t"))
@@ -522,6 +535,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadRide", Fields=split(g,row,"\t"))
     g.run(own + "ReadFloat", Fields=split(g,row,"\t"))
     g.run(own + "ReadHeld", Fields=split(g,row,"\t"))
+    g.run(own + "ReadCue", Fields=split(g,row,"\t"))
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -558,7 +572,7 @@ def main(argv):
         defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
         peer_ride.defaults(defaults)  # #2704
         peer_fishing.defaults(defaults)  # #2698
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "RemoveMissing", "FindOrSpawnPeer",
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):

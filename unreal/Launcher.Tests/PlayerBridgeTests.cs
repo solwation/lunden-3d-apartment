@@ -77,7 +77,8 @@ public sealed partial class PlayerBridgeTests
     static int nextPacket;
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
-        !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows)
+        !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
+        !r.StartsWith("cq\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over

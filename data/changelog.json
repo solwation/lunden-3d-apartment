@@ -1,4 +1,5 @@
 [
+  {"id": 2091, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet syns andra spelares biljardkö när de siktar, tavlan visar spelarnas namn och en notis kommer när ett nytt bord ställs upp.", "issues": [3002]},
   {"id": 2090, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet ser bouletavlan på gården ut som på webben, med lagkolumner, prickar för klot som är kvar, guldram och en meddelanderad.", "issues": [3001]},
   {"id": 2089, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet håller handen biljardkön, kön smalnar av mot en ljus spets, och medan du håller den kan du inte ta något annat.", "issues": [3000]},
   {"id": 2088, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet har biljardbollarna siffror och ränder och rullar på bordet, kön syns i handen, stötarna låter och en mätare visar kraften när du laddar.", "issues": [3000]},

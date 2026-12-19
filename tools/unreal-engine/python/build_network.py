@@ -199,7 +199,10 @@ def player(bp):
         tag = g.pure(S + "Conv_NameToString", InName=g.item(g.get("ItemTags", pp.class_path(HAND), hand), g.op("Max", A=held, B=0)))
         blaster = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=held, B=0),
                        B=g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_nerf_blaster_"))
-        g.ret(Held=g.op("SelectString", A="flashlight", B=g.op("SelectString", A="nerf", B="", bPickA=blaster),
+        # #3002: a billiard cue in the hand (BPC_LundenHand.CueHeld, cue_hand.py) is src/heldcategory.js 'cue'
+        cue = g.op("SelectString", A="cue", B=g.op("SelectString", A="nerf", B="", bPickA=blaster),
+                   bPickA=g.get("CueHeld", pp.class_path(HAND), hand))
+        g.ret(Held=g.op("SelectString", A="flashlight", B=cue,
                         bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active")))
     else:
         g.ret(Held="")
@@ -223,9 +226,12 @@ def player(bp):
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cat)
         # #2704: the thirteenth row, the ridden vehicle (unreal/Launcher/PlayerRoom.cs PeerRide)
         # #2698: the fourteenth row, the rod and the float (FishingWire, set by the river fishing station; PlayerRoom.cs PeerFloat)
-        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"], p["Fishing"], held], "\n"))
+        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"], p["Fishing"], held,
+                                       g.get("CueWire")], "\n"))
         g = g.fork(alone, 400)
-    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"], held], "\n"))
+    # #3002: the sixteenth row, the billiard cue while aiming ("dx,dz,w" or empty: CueWire, set by BP_LundenBilliards SendCue;
+    # PlayerRoom.cs PeerCue), the web's `cq`
+    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"], held, g.get("CueWire")], "\n"))
 
     # #2704: main.js `bk` / `sc`: "b,<yaw>" while this player rides a bicycle, "s,<yaw>" on an e-scooter (the ride's heading
     # as an Unreal yaw, degrees), else empty.
@@ -308,7 +314,9 @@ def build(rest, hz, listener):
                       "HeightScales": pp.array(pp.REAL), "SeedScales": pp.array(pp.REAL), "LongSitSpots": pp.array(pp.INT),
                       # #2698: "", "r" (the rod in the hand) or "r,x,y,z,bite" (the float on the water, cm): set every tick by the
                       # river fishing station (river_fishing_wire.py), the web's `hi: 'rod'` / `fb`
-                      "FishingWire": pp.STRING})
+                      "FishingWire": pp.STRING,
+                      # #3002: "" or "dx,dz,w", the billiard cue while aiming at the table (billiard_peers.py SendCue), `cq`
+                      "CueWire": pp.STRING})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)

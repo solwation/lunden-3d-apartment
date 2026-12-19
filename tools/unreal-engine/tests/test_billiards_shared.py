@@ -10,6 +10,9 @@ receiver (BPC_LundenNetwork.ReadPeers -> BP_LundenBilliards.ReadRoom):
 3. another player's stroke ('S', q + 1) is played with the same fixed-step physics and ends on the room's snapshot
    (Drift in mm), the message and turn are the room's; the same row again changes nothing;
 4. a reconnect: rows without a table make the table local; the next connection's table (seated: "Du är Spelare 1") is adopted.
+#3002: that later table shows its message on the badge; another player's figure with a "cq" row (PlayerRoom.cs PeerCue) gets
+a remote cue behind our cue ball along their aim, drawn back by their charge, and the board names the seat ("Kalle (Spelare
+2)"); our own charge goes out as BPC_LundenNetwork.CueWire "dx,dz,w" and the held cue as `hi` 'cue' (HeldState).
 Pictures under Saved/BilliardsShared2682 when rendering.
 """
 
@@ -23,6 +26,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import pie_walk
 import save_isolation
 import viewport_capture
 
@@ -107,29 +111,9 @@ def billiards_shared():
             if (proxy.get_actor_location() - centre).length() > 0.1:
                 raise RuntimeError(f"Ordinary E moved the {key} trigger from {xyz(centre)} to {xyz(proxy.get_actor_location())}")
 
-    def reach(target, label):
-        start = feet()
-        first = elapsed()
-        flat = u.Vector(target.x, target.y, 0)
-        try:
-            press("W")
-            while True:
-                here = feet()
-                delta = flat - u.Vector(here.x, here.y, 0)
-                if delta.length() <= 22:
-                    break
-                player.set_control_rotation(u.MathLibrary.find_look_at_rotation(u.Vector(), delta))
-                if elapsed() - first > 10:
-                    raise RuntimeError(f"Ordinary W could not reach {label}: {xyz(here)} → {xyz(target)}")
-                yield from wait(label)
-        finally:
-            release("W")
-        yield from frames(.22)
-        end = feet()
-        if u.Vector(end.x - flat.x, end.y - flat.y, 0).length() > 45:
-            raise RuntimeError(f"The pawn did not stay within the walking waypoint {label}: {xyz(end)}")
-        result["walk"].append({"waypoint": label, "fromCm": xyz(start), "toCm": xyz(end)})
-        return end
+    def reach(target, label):  # #3206, #3213: the shared low-fps-safe walk
+        return (yield from pie_walk.reach(target, label, pawn=pawn, player=player, feet=feet, press=press, release=release,
+                                          wait=wait, frames=frames, elapsed=elapsed, xyz=xyz, log=result["walk"]))
 
     def photo(name):
         if not RHI:
@@ -174,14 +158,15 @@ def billiards_shared():
         yield from frames(.35)
         yield from face(ball)
 
-    def room(*rows):
-        """The launcher's peers table as PlayerBridge writes it: our frame and the Shared rows (header first)."""
+    def room(*rows, figures=()):
+        """The launcher's peers table as PlayerBridge writes it: our frame (and #3002: other figures' rows) and the Shared rows
+        (header first)."""
         def esc(text):
             return text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace('"', '""')
         shared_rows = "\n".join(["1\tself\t10\t10\t0\t", *rows])
         target = BRIDGE / "peers.csv"
         tmp = target.with_suffix(".tmp")
-        frame, table_rows = esc("1\tself"), esc(shared_rows)
+        frame, table_rows = esc("\n".join(["1\tself", *figures])), esc(shared_rows)
         tmp.write_text(f'Key,SourceString\n"Packet","{frame}"\n"Shared","{table_rows}"\n', encoding="utf-8-sig")
         tmp.replace(target)
         # (a bridge set at play time has no SyncPresence timer: the production importer runs here as that timer would)
@@ -279,6 +264,12 @@ def billiards_shared():
         if not prop("Charging"):
             raise RuntimeError(f"The first E on the shared table must start charging: {prop('BlockReason')}")
         yield from frames(.5)
+        # #3002: our aim and charge on the wire while charging (billiards.js cueState as main.js sends `cq`), the cue in the hand
+        wire = network.get_editor_property("CueWire").split(",")
+        held = network.call_method("HeldState")
+        if len(wire) != 3 or abs(float(wire[0]) - 1) > 0.05 or abs(float(wire[1])) > 0.05 or not 0 < float(wire[2]) <= 1 or held != "cue":
+            raise RuntimeError(f"Our charging cue must go out as dx,dz,w and the held cue as 'cue': {wire} {held!r}")
+        result["ownCue"] = {"wire": ",".join(wire), "held": held}
         yield from use(table)
         sent = list(prop("SentPool"))
         yield from until(lambda: len(packets()) >= 1, "the stroke never reached the bridge")
@@ -331,6 +322,37 @@ def billiards_shared():
         room("\t".join(seated))
         yield from until(lambda: prop("Shared") and prop("PoolStamp") == "2.1", "the next connection's table was not adopted")
         same_table(SHARED["end"], "after the reconnect", tolerance=1e-3)
+        # #3002: a table that comes later shows its message on the badge (billiards.js onNet's onEvent for a later 'T')
+        if prop("BadgeText") != prop("Message") or prop("BadgeT") <= 0:
+            raise RuntimeError(f"The later table's message must show on the badge: {prop('BadgeText')!r} {prop('Message')!r}")
+        result["laterTable"] = {"badge": prop("BadgeText")}
+        # #3002: another player aims at the table: their figure and their cue row (dx 0.6, dz -0.8, charge 0.5)
+        ball = prop("Positions")[0]
+        figure = "\t".join(["peer-1", "Kalle", "012340100", *(f"{v:.1f}" for v in xyz(table_world(ball.x - 0.6, ball.y + 0.8))),
+                            "0", "0", "0", "0", "0", "0"])
+        room("\t".join(seated), figures=(figure, "cq\tpeer-1\t1\t0.6\t-0.8\t0.5"))
+        yield from until(lambda: prop("RemoteShown") == 1, "the other player's cue was not shown")
+        yield from frames(1.0)  # (their pull eases in)
+        remote = prop("RemoteCues")[0]
+        ax, az = (u.Vector(*CONTRACT["table"][k]) / 100 for k in ("axisX", "axisZ"))
+        aim = ax * 0.6 + az * -0.8
+        aim.normalize()
+        tip_dir = remote.get_actor_up_vector()
+        flat = u.Vector(tip_dir.x, tip_dir.y, 0)
+        flat.normalize()
+        tip = remote.get_actor_location() + tip_dir * CONTRACT["constants"]["cueLength"] * 50
+        cue_ball = table_world(ball.x, ball.y, CONTRACT["table"]["heightCm"] + CONTRACT["constants"]["ballR"] * 100)
+        back_cm = (cue_ball - tip).dot(aim) - 2 * CONTRACT["constants"]["ballR"] * 100
+        want_cm = 0.5 * CONTRACT["constants"]["chargePull"] * 100
+        result["remoteCue"] = {"shown": prop("RemoteShown"), "hidden": remote.get_editor_property("hidden"), "alongAim": round(flat.dot(aim), 4),
+                               "backCm": round(back_cm, 2), "wantBackCm": round(want_cm, 2), "board": board()}
+        if remote.get_editor_property("hidden") or flat.dot(aim) < 0.999 or abs(back_cm - want_cm) > 0.5:
+            raise RuntimeError(f"The other player's cue must lie behind our cue ball along their aim: {result['remoteCue']}")
+        if "Kalle (Spelare 2)" not in board():
+            raise RuntimeError(f"The board must name the seat's player: {board()!r}")
+        yield from photo("remote-cue")
+        room("\t".join(seated), figures=(figure, "cq\tpeer-1\t0\t0\t0\t0"))
+        yield from until(lambda: prop("RemoteShown") == 0 and remote.get_editor_property("hidden"), "the stopped aim's cue must go")
         for label, point in (("west of the table", pt(-150, -60)), ("board", pt(-200, -183))):
             yield from reach(point, label)
         yield from face(pt(-288, -183, 125))
