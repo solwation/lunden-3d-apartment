@@ -1,0 +1,133 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "buttons_built": {
+      "ok": true,
+      "detail": "2 buttons"
+    },
+    "end_played_and_collected": {
+      "ok": true,
+      "detail": "{\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [3, 0], \"mene\": 2, \"over\": false}"
+    },
+    "new_round_cancels_mid_throw": {
+      "ok": true,
+      "detail": "{\"before\": {\"phase\": \"ball\", \"turn\": 0, \"left\": [3, 3], \"scores\": [3, 0], \"mene\": 2, \"over\": false}, \"after\": {\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [3, 0], \"mene\": 2, \"over\": false}, \"ballsOutBefore\": 2, \"busyWhenPressed\": true}"
+    },
+    "new_round_matches_web_rules": {
+      "ok": true,
+      "detail": "{\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [0, 0], \"mene\": 1, \"over\": false}"
+    },
+    "cancelled_ball_stays_away": {
+      "ok": true,
+      "detail": ""
+    },
+    "new_round_keeps_score": {
+      "ok": true,
+      "detail": "{\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [3, 0], \"mene\": 2, \"over\": false}"
+    },
+    "new_game_resets": {
+      "ok": true,
+      "detail": "{\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [0, 0], \"mene\": 1, \"over\": false}"
+    },
+    "new_game_matches_web_rules": {
+      "ok": true,
+      "detail": ""
+    },
+    "finished_game_ignores_new_round": {
+      "ok": true,
+      "detail": "{\"phase\": \"over\", \"turn\": 0, \"left\": [3, 3], \"scores\": [13, 0], \"mene\": 1, \"over\": true}"
+    },
+    "finished_game_takes_new_game": {
+      "ok": true,
+      "detail": "{\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [0, 0], \"mene\": 1, \"over\": false}"
+    },
+    "board_off_buttons_ignored": {
+      "ok": true,
+      "detail": "{\"phase\": \"jack\", \"turn\": 0, \"left\": [3, 3], \"scores\": [0, 0], \"mene\": 1, \"over\": false}"
+    },
+    "circle_e_still_throws": {
+      "ok": true,
+      "detail": ""
+    }
+  },
+  "shots": {
+    "unreal-lectern-balls-out": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\BouleLectern2680\\unreal-lectern-balls-out.png",
+    "unreal-lectern-new-round": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\BouleLectern2680\\unreal-lectern-new-round.png",
+    "unreal-lectern-new-game": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\BouleLectern2680\\unreal-lectern-new-game.png"
+  },
+  "cancel": {
+    "before": {
+      "phase": "ball",
+      "turn": 0,
+      "left": [
+        3,
+        3
+      ],
+      "scores": [
+        3,
+        0
+      ],
+      "mene": 2,
+      "over": false
+    },
+    "after": {
+      "phase": "jack",
+      "turn": 0,
+      "left": [
+        3,
+        3
+      ],
+      "scores": [
+        3,
+        0
+      ],
+      "mene": 2,
+      "over": false
+    },
+    "ballsOutBefore": 2,
+    "busyWhenPressed": true
+  },
+  "ballsOut": {
+    "phase": "ball",
+    "turn": 1,
+    "left": [
+      2,
+      3
+    ],
+    "scores": [
+      3,
+      0
+    ],
+    "mene": 2,
+    "over": false
+  },
+  "newRound": {
+    "phase": "jack",
+    "turn": 0,
+    "left": [
+      3,
+      3
+    ],
+    "scores": [
+      3,
+      0
+    ],
+    "mene": 2,
+    "over": false
+  },
+  "newGame": {
+    "phase": "jack",
+    "turn": 0,
+    "left": [
+      3,
+      3
+    ],
+    "scores": [
+      0,
+      0
+    ],
+    "mene": 1,
+    "over": false
+  }
+}
