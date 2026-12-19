@@ -1804,6 +1804,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const scooterZone = scooterModel(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root: scooterZone.root, zone: scooterRows.zone, triangles: scooterZone.triangles, what: 'the web rental e-scooter model (src/scooters.js scooterGeometry) for the local scooters' });
     measurements.interaction.scooters = scooterRows;
+    // #3039: our car: its model zone (doors and wheels as their own nodes) and its routes from the garage to our door
+    if (extra.garage) {
+      const { exportCar } = await import('./export-car.js');
+      const carExport = await exportCar(world, extra.garage, groundY, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+      await writeInteractionZone({ root: carExport.root, zone: carExport.rows.zone, triangles: carExport.triangles, what: 'our car, the Renault Megane (src/car.js, models/car-megane.glb), with its doors and wheels' });
+      measurements.interaction.car = carExport.rows;
+    }
     // #2704: another player's bicycle (the ghost's own model) and the rider's lift; the scooter reuses the zone above
     const { ghostBikeModel, peerRidesMeasurements } = await import('./export-peer-rides.js');
     const ghostBikeZone = ghostBikeModel(FORMAT_VERSION, nameInteractionMaterial);

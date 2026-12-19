@@ -1,0 +1,55 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "car-pair-view": [
+      1014,
+      630
+    ],
+    "car-at-our-door": [
+      1014,
+      630
+    ],
+    "car-door-open": [
+      1014,
+      630
+    ],
+    "car-pair-view-door": [
+      1014,
+      630
+    ],
+    "car-seated": [
+      1014,
+      630
+    ],
+    "car-riding": [
+      1014,
+      630
+    ]
+  },
+  "stallErrorCm": 0.0,
+  "calls": 1,
+  "stateAfterKey": 1,
+  "arrivalErrorCm": 0.0,
+  "gateOpenedAtCm": 1098.7,
+  "pairView": {
+    "eyeCm": [
+      800.0,
+      0.0,
+      162.8
+    ],
+    "unrealYaw": -133.36,
+    "pitch": -6.36,
+    "webAt": "8.00,0.00,43.4,-6.4"
+  },
+  "doorAngle": 1.0,
+  "spot": 172,
+  "stallErrorAfterCm": 0.0,
+  "seatDriftCm": 0.0,
+  "returns": 1,
+  "spotAfter": -1,
+  "standLocalCm": [
+    -270.0,
+    40.0,
+    94.9
+  ]
+}

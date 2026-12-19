@@ -1409,8 +1409,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   `test_rest_pieces` (#2363) sits in the L1007 armchair and lies on the upstairs daybed from the entries the web
   check `tools/restpieces2363browser.cjs` found, and checks that E gets up at that entry with no landing reaction.
   *Not ported yet:* the rest prompts (#2829) and the rustle on sitting, lying and getting up (#2830).
-  *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats, the outdoor gym and the car are not
-  included. Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
+  *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats and the outdoor gym are not
+  included; the car's front seats are added at play by `BP_LundenCar` (#3039). Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
   and two cushion-box entries) have no exported node and are skipped (`spawn.rest.skipped`).
   The clubhouse's twelve chairs (8 BIO, 4 computer; #2676) are not in `spawn.rest`: `BP_LundenClubhouseUse`
   (`build_clubhouse_use.py`) appends them to these arrays at play, item `clubhouse:<web name>`, so the player Blueprint
@@ -5249,6 +5249,52 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
   stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:
   [docs/verification/2703/](../verification/2703/README.md).
+
+## Our car (#3039)
+
+The web's car is the white Renault Megane (`src/car.js`, `models/car-megane.glb` through `src/carmodel.js`). It lives in
+its stall in the garage. The key in the hall's key cabinet calls it: it backs out, drives through the garage and out of
+the garage door, which opens for it, and comes round to our door. Pressed again, the key sends it back into the stall.
+In Unreal:
+
+- **Export.** `export-car.js` builds a `new Car()` at the origin and writes the model zone `car-model`, with one node per
+  visible mesh and a row saying what it hangs on: the body, one of the four doors or one of the four wheels. It also
+  writes `interaction.car`: the doors' hinges, opening yaw and pick boxes, the wheel hubs, the front seats' eye points,
+  the size and speeds (`CAR.speed`, `brake`, `garage.slow`), the key's place in the hall and the garage door's opening.
+  The four routes are sampled by the web's own `route` and `place`: x, y, z, yaw, pitch, in the garage and distance per
+  point. The glow decal, contact shadow, reverse lamps and learner plate are left out.
+- **Game.** `build_car.py` builds `BP_LundenCar` and puts the car into `Level_kvarteret_interaction` (tag `car:3039`).
+  It hangs the copied parts on the body, four door pivots and four wheel hubs, adds a parked collision box that blocks
+  only the pawn, an E button on each door and one on the key, and places the car in its stall.
+  - `Call()` is the key. The key cabinet (`nyckelskåpet`) is one static node in Unreal, and its door does not open, so
+    the key's E box lies over the cabinet's front. From the stall the car drives the garage arrival. At our door it first shuts any open door (`LeaveWhenShut`) and then drives the garage
+    departure. While it drives, the key does nothing.
+  - `Drive()` is `update`'s speed rule: cruise, braking to the end, the slow reverse to the cusp, slow in the garage and
+    within 14 m of its door, a stop short of the door until it is up (`GateOpen`, 3 % of its swing) and a stop for the
+    visitor ahead (`Blocked`; a simplified cone along the heading instead of the web's path sweep). It also turns the
+    wheels and tells `BP_LundenGarageControl.SetVehicleState` whether the car is in the opening, wants the door, or
+    needs it opened 0–90 m ahead.
+  - `Place()` puts the car between the two exported points round `D`, with that segment's yaw and the interpolated
+    pitch and height.
+  - A door opens and shuts with E while the car stands (`DoorTarget`, eased at `dt · 7`).
+  - The two front seats join `BPC_LundenRest` once per pawn (`Inject`, with network roots and an exit beside each door).
+    They are offered while their door is open and the car stands. The driver's seat is not offered while Olof drives,
+    which is from the call until the car is back in the stall. A seated player rides along: the eye stays on the seat,
+    the view turns with the car and `ApplyLimits` follows. The player gets up beside the door, or behind or in front
+    of the car when a wall is beside it in the stall.
+- **Not ported (#3229).** Olof at the wheel and his greeting (#599, #663; the flag only keeps the driver's seat taken), the car
+  radio and screen (#268), the lamps and blinkers, the steering wheel's turn, the hum, beep and door sounds, the
+  weather in the cabin, the save across restarts, the street routes (`&car`), other players in the car, and the key
+  cabinet's door (on the web E opens it first and the key inside is pressed).
+- **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
+  - the car stands in its stall;
+  - E on the key cabinet calls the car;
+  - the garage door opens and the car stops at our door within 2 cm of the web's last point;
+  - E opens the passenger door and E sits on the seat;
+  - the key shuts the door and the car drives back into the stall with the passenger on the seat;
+  - Space gets up out of the car.
+
+  Results are in [docs/verification/3039/](../verification/3039/README.md).
 
 ## Parked bicycles to ride (#2357, #2702)
 

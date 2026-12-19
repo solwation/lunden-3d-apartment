@@ -1,0 +1,234 @@
+"""#3039: our car on the ordinary L_Lunden (-WithRhi), from the ordinary game camera.
+
+The car stands in its stall (build_car.py; export-car.js samples the web's routes). In the hall E on the key cabinet
+presses the key and calls the car; it backs out of the stall, opens the garage door and drives round to our door, where it
+stops at the web's last point. Outside: E on the passenger door opens it, E on the seat sits down; the key (called here
+as another visitor would press it) shuts the door and the car drives back into the stall with the passenger on the seat
+the whole way; Space gets up out of the car (beside its door, else behind or in front of it). Writes Saved/Car3039/result.json and pictures; logs LUNDEN_CAR_PIE_OK.
+"""
+
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import save_isolation
+import viewport_capture
+
+WORLD = "/Game/Lunden/Maps/L_Lunden"
+RESULTS = PROJECT / "Saved/Car3039"
+SPEC = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["car"]
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+u.AutomationScheduler.set_latent_command_timeout(900)
+
+
+def vec(p):
+    return u.Vector(p[0], p[1], p[2])
+
+
+def xyz(p):
+    return [round(value, 1) for value in (p.x, p.y, p.z)]
+
+
+@u.AutomationScheduler.add_latent_command
+def car_test():
+    source_world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
+    if not source_world:
+        raise RuntimeError("The composed map is required")
+    sky, = u.GameplayStatics.get_all_actors_with_tag(source_world, "lunden:sky")
+    sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 15, "Hour": 14.0, "TimeScale": 0.0,
+                               "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    isolation = save_isolation.isolate()
+    deadline = time.monotonic() + 860
+    result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}}
+    world = pawn = controller = car = None
+
+    def wait(reason):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"Timed out while {reason}: {json.dumps(result)[:1500]}")
+        yield
+
+    def now():
+        return u.GameplayStatics.get_time_seconds(world)
+
+    def frames(seconds, minimum=0):
+        end = now() + seconds
+        while minimum > 0 or now() < end:
+            minimum -= 1
+            yield from wait("waiting for game frames")
+
+    def require(ok, message):
+        if not ok:
+            raise RuntimeError(message)
+
+    def tagged(tag):
+        return u.GameplayStatics.get_all_actors_with_tag(world, tag)
+
+    def prop(name):
+        return car.get_editor_property(name)
+
+    def play():
+        LEVELS.editor_request_begin_play()
+        while True:
+            game = EDITOR.get_game_world()
+            who = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if who and u.GameplayStatics.get_all_actors_with_tag(game, "car:controller"):
+                return game, who, who.get_controller()
+            yield from wait("starting the ordinary map")
+
+    def aim(target):
+        camera = controller.player_camera_manager
+        controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target))
+        yield from frames(.15, 2)
+
+    def press(name, seconds=.1):
+        u.SystemLibrary.execute_console_command(world, f"Input.+key {name} 1", controller)
+        try:
+            yield from frames(seconds, 2)
+        finally:
+            u.SystemLibrary.execute_console_command(world, f"Input.-key {name}", controller)
+        yield from frames(.1, 2)
+
+    def stand_at(location, look):
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(location + u.Vector(0, 0, half + 3), False, True)
+        yield from frames(.3, 3)
+        yield from aim(look)
+
+    def shot(name):
+        if not RHI:
+            return
+        path = RESULTS / (name + ".png")
+        path.unlink(missing_ok=True)
+        requested = viewport_capture.request(world, path, controller, (1280, 720))
+        while not path.is_file() or path.stat().st_size < 24:
+            yield from wait(f"capturing {name}")
+        result["shots"][name] = viewport_capture.verify(path, requested)
+        yield from frames(.15, 4)
+
+    def rest():
+        return next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenRest_C")
+
+    def until(check, reason, limit):
+        end = now() + limit
+        while not check():
+            require(now() < end, f"{reason} within {limit} s of game time: {json.dumps(result)[:1500]}")
+            yield from wait(reason)
+
+    try:
+        world, pawn, controller = yield from play()
+        car, = tagged("car:controller")
+        yield from frames(.5, 5)
+        stall = vec(SPEC["routes"]["garageIn"]["points"][-1])
+        result["stallErrorCm"] = round((car.get_actor_location() - stall).length(), 2)
+        require(prop("State") == 0 and result["stallErrorCm"] < 1, f"the car must stand in its stall: {result}")
+
+        # the hall: E on the key cabinet presses the key (its door does not open in Unreal yet) and calls the car
+        key = vec(SPEC["key"]["at"])
+        yield from stand_at(u.Vector(key.x, key.y + 75, 0), key)  # (L1007's floor at 0; the cabinet faces +Y)
+        yield from press("E")
+        result["calls"] = prop("Calls")
+        result["stateAfterKey"] = prop("State")
+        require(result["calls"] == 1 and result["stateAfterKey"] == 1, f"E on the key must call the car out: {result}")
+
+        # it backs out, opens the garage door and drives to our door
+        gate_opened = []
+        control, = tagged("garage-control")
+
+        def gate_seen():
+            gate = control.get_editor_property("Gate")
+            if gate and gate.get_editor_property("TargetOpen"):
+                gate_opened.append(round(prop("D"), 1))
+            return prop("State") == 2
+        yield from until(gate_seen, "the car arriving at our door", 240)
+        end = vec(SPEC["routes"]["garageOut"]["points"][-1])
+        result["arrivalErrorCm"] = round((car.get_actor_location() - end).length(), 2)
+        result["gateOpenedAtCm"] = gate_opened[0] if gate_opened else None
+        require(result["arrivalErrorCm"] < 2 and gate_opened, f"the car must stop at our door after the garage door opened: {result}")
+
+        # the picture pair's view: from the north-east, as the web's ?at=8,0 (yaw and pitch logged for the web capture)
+        yield from stand_at(u.Vector(800, 0, end.z), car.get_actor_location() + u.Vector(0, 0, 80))
+        view = controller.get_control_rotation()
+        pitch = view.pitch - 360 if view.pitch > 180 else view.pitch
+        camera = controller.player_camera_manager.get_camera_location()
+        result["pairView"] = {"eyeCm": xyz(camera), "unrealYaw": round(view.yaw, 2), "pitch": round(pitch, 2),
+                              "webAt": f"{camera.x / 100:.2f},{camera.y / 100:.2f},{(-90 - view.yaw) % 360:.1f},{pitch:.1f}"}
+        yield from shot("car-pair-view")
+
+        # the passenger door, then the passenger seat
+        seat = next(i for i, s in enumerate(SPEC["seats"]) if not s["driver"])
+        door = SPEC["seats"][seat]["door"]
+        frame = car.get_actor_transform()
+        outside = frame.transform_location(u.Vector(SPEC["doors"][door]["hinge"][0] - 90, SPEC["seats"][seat]["side"] * 190, 0))
+        pick, = tagged(f"car:door-pick{door}")
+        yield from stand_at(outside, pick.get_actor_location())
+        yield from shot("car-at-our-door")
+        yield from press("E")
+        yield from frames(.8)
+        result["doorAngle"] = round(prop("DoorAngle")[door], 3)
+        require(prop("DoorTarget")[door] == 1 and result["doorAngle"] > .9, f"E must open the passenger door: {result}")
+        yield from shot("car-door-open")
+        yield from stand_at(u.Vector(800, 0, end.z), car.get_actor_location() + u.Vector(0, 0, 80))
+        yield from shot("car-pair-view-door")
+        yield from stand_at(outside, pick.get_actor_location())
+        eye = SPEC["seats"][seat]["eye"]
+        yield from aim(frame.transform_location(u.Vector(eye[0] + 20, eye[1], eye[2])))  # (a little forward: clear of the rear door)
+        yield from press("E")
+        yield from frames(1.0)
+        first = prop("FirstSeat")
+        result["spot"] = rest().get_editor_property("Spot")
+        require(result["spot"] == first + seat, f"E at the open door must sit in the passenger seat: {result}")
+        yield from shot("car-seated")
+
+        # the key again (another visitor): the door shuts and it drives back into the stall, the passenger aboard
+        car.call_method("Call")
+        drift = []
+
+        def riding():
+            spot_eye = car.get_actor_transform().transform_location(vec(SPEC["seats"][seat]["eye"]))
+            drift.append((controller.player_camera_manager.get_camera_location() - spot_eye).length())
+            return prop("State") == 0
+        shots = []
+
+        def ride_check():
+            done = riding()
+            if not shots and prop("State") == 3 and prop("D") > 2000:
+                shots.append(1)
+            return done
+        yield from until(lambda: prop("State") == 3, "the doors shutting before it leaves", 5)
+        midway = False
+        end_time = now() + 240
+        while not ride_check():
+            require(now() < end_time, f"the car must get back to its stall: {result}")
+            if shots and not midway:
+                midway = True
+                yield from shot("car-riding")
+            yield from wait("riding back")
+        result["stallErrorAfterCm"] = round((car.get_actor_location() - stall).length(), 2)
+        result["seatDriftCm"] = round(max(drift[5:] or [0]), 1)
+        result["returns"] = prop("Returns")
+        require(result["stallErrorAfterCm"] < 2 and result["returns"] == 1, f"the car must stop in its stall: {result}")
+        require(result["seatDriftCm"] < 25, f"the passenger must stay on the seat while it drives: {result}")
+
+        # Space gets up out of the car (in the narrow stall maybe behind it)
+        yield from press("SpaceBar")
+        yield from frames(1.0)
+        result["spotAfter"] = rest().get_editor_property("Spot")
+        local = car.get_actor_transform().inverse_transform_location(pawn.get_actor_location())
+        result["standLocalCm"] = xyz(local)
+        outside_car = abs(local.y) > SPEC["size"][1] / 2 or abs(local.x) > SPEC["size"][0] / 2
+        require(result["spotAfter"] == -1 and outside_car, f"Space must get up out of the car: {result}")
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        u.log("LUNDEN_CAR_PIE_OK " + json.dumps(result)[:1500])
+    finally:
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        if EDITOR.get_game_world():
+            LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, EDITOR)
