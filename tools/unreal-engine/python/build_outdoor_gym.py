@@ -371,11 +371,13 @@ def course(bp):
     diff = g.op("NormalizeAxis", Angle=g.op("Subtract_DoubleDouble", A=heading, B=g.get("CurrentYaw")))
     most = g.op("Multiply_DoubleDouble", A=g.get("TurnRate"), B=dt)
     turn = g.op("FClamp", Value=diff, Min=g.op("Multiply_DoubleDouble", A=most, B=-1), Max=most)
-    g.set("CurrentYaw", g.op("NormalizeAxis", Angle=g.op("Add_DoubleDouble", A=g.get("CurrentYaw"), B=turn)))
+    # (the view first: `turn` is a pure chain on CurrentYaw, so a Set before it would make the view's step read the new
+    # heading, and the last step onto a leg, smaller than the most, would turn the walker but not the view)
     pc = inputs.controller(g)
     now = g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Controller:GetControlRotation", target=pc))
     g.run("Controller:SetControlRotation", target=pc,
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=pp.out(now, "Pitch"), Yaw=g.op("Add_DoubleDouble", A=pp.out(now, "Yaw"), B=turn)))
+    g.set("CurrentYaw", g.op("NormalizeAxis", Angle=g.op("Add_DoubleDouble", A=g.get("CurrentYaw"), B=turn)))
     g.run(ME + "ApplyLimits")
 
     g, _ = pp.function(bp, "RouteEye", [], [("Eye", pp.VEC)], pure=True)

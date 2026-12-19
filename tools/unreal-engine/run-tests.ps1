@@ -12,12 +12,17 @@
   powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_fixture_material
   powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_sonos
   (-WithSound runs the silent mixer for tests that record a submix, #2689: nothing reaches the loudspeakers)
+  powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 -WithRhi -FixedFps 20 -Filter Editor.Python.Lunden.test_gym_course
+  (-FixedFps N, #3216: every frame advances game time by exactly 1/N s however slowly it renders, so a shared GPU at
+  3 FPS no longer makes walks overshoot, key presses vanish or frames exceed a game's longest step; 0 = real time)
 #>
 [CmdletBinding()]
 param(
 	[string]$Filter = 'Editor.Python.Lunden.',
 	[switch]$WithRhi,
 	[switch]$WithSound,
+	# #3216: a fixed time step of 1/FixedFps s per frame (-UseFixedTimeStep -FPS=N); 0 keeps real time
+	[int]$FixedFps = 0,
 	[string]$EngineDir,
 	# extra editor arguments for one test, e.g. a bridge directory (#2717: -LundenTodoBridge=<dir>)
 	[string]$ExtraArgs
@@ -33,6 +38,7 @@ $argsFor = { param($logPath)
 		" -ReportExportPath=$(ConvertTo-UnrealArg $report) -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -abslog=$(ConvertTo-UnrealArg $logPath)"
 	# The user works on the same PC (docs/development/unreal.md): a GPU run renders off screen and opens no window (#3139)
 	if (-not $WithRhi) { $a += ' -nullrhi' } else { $a += ' -RenderOffScreen' }
+	if ($FixedFps -gt 0) { $a += " -UseFixedTimeStep -FPS=$FixedFps" }
 	if ($ExtraArgs) { $a += ' ' + $ExtraArgs }
 	# -WithSound: the silent mixer of docs/development/unreal.md "Listening without the speakers" (#2320): the mixer runs,
 	# its final output is scaled to 0 (submix recordings are taken before that), and the hidden editor keeps its volume

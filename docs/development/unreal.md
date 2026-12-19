@@ -508,7 +508,7 @@ For a local Linux development engine, use the [separate Linux runner](#linux-dev
 powershell.exe -NoProfile -File tools/unreal-engine/check-environment.ps1
 powershell.exe -NoProfile -File tools/unreal-engine/build-editor.ps1 [-Configuration Development|DebugGame]
 powershell.exe -NoProfile -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/smoke_create_asset.py [args…]
-powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 [-Filter Editor.Python.Lunden.] [-WithRhi]
+powershell.exe -NoProfile -File tools/unreal-engine/run-tests.ps1 [-Filter Editor.Python.Lunden.] [-WithRhi] [-FixedFps 20]
 ```
 
 Run repository scripts on a Windows host whose existing policy permits them. Every engine script
@@ -584,7 +584,13 @@ path with forward slashes, because with arguments the commandlet parses `-script
 backslash is an escape (`\tools` became `<TAB>ools`); paths with spaces are not supported in that form.
 `index.json` from the Automation report has the fields `succeeded`, `succeededWithWarnings`, `failed` and `notRun`.
 `run-tests.ps1` activates Epic's prebuilt `PythonAutomationTest` editor plugin and selects
-`Editor.Python.Lunden.` by default. The fixture test loads the versioned LFS material
+`Editor.Python.Lunden.` by default. `-FixedFps N` (#3216) adds `-UseFixedTimeStep -FPS=N`: every frame advances game
+time by exactly 1/N s however long it takes to render, so a PIE test plays the same game seconds on a shared or slow GPU
+(at 3 FPS, real time let walks overshoot their goal, lost one-tick console key presses, and froze anything that ignores
+frames over a limit, such as the outdoor gym's `maxStep`). Use it for PIE tests that follow gameplay: 20 matches
+`test_gym_course.py`'s pacing. Wall-clock waits in a test still count real seconds, so give them room for a slow frame
+rate. Leave it out (0, real time) for tests that measure real time, such as audio recorded through the mixer. The fixture
+test loads the versioned LFS material
 through the editor. `run-python.ps1` and `run-tests.ps1` check the engine lock without
 requiring a C++ compiler. Use `check-environment.ps1 -SkipToolchain` for the same
 editor-only check. The scripts that start the editor store their logs and reports under `unreal/Lunden/Saved`. The smoke script creates and
@@ -5607,7 +5613,8 @@ export builds it the same way:
   walk's distance (`RouteEye`). A completed effort cycle counts only once the round is walked, then a new round starts
   (`OutdoorGym.update`, cycles before the end are lost as on the web). The HUD's status adds `· <n> % av rundan`, and the
   hint is the web's course line (`Tryck F för aktiva steg ut och tillbaka; E avslutar.`, with a pad `RT … X`) or
-  `Rundan klar! …`. The web's balance beam legs start at different heights, so the leg change has a 10 cm vertical piece
+  `Rundan klar! …`. `Course` turns the view before it sets `CurrentYaw`: the turn is a pure chain on `CurrentYaw`, so
+  the other order made the last, shorter step onto a leg turn the walker but not the view. The web's balance beam legs start at different heights, so the leg change has a 10 cm vertical piece
   whose heading the web reads as straight north; the contract keeps that as the web does.
 - **Not ported.** The visible arm pump (`src/gympump.js`), the daily-capped exercise points (`creditGym`; the Windows
   statistics have no score yet), the statistics row "Repetitioner på utegymmet" (both need the Stats assets, held by
@@ -5618,7 +5625,8 @@ export builds it the same way:
   (E, F to the top, one repetition, `gymReps` +1, E back where you stood); does step-up (eye along the board, two
   repetitions, Space); and does an interrupted bänkpress (log part way, C, nothing counted, log down, then walking
   away hides the prompt). `capture-outdoor-gym.cjs` takes the web's views of the same stations.
-  Results: [docs/verification/2686/](../verification/2686/README.md). `tests/test_gym_course.py` (`-WithRhi`) walks
+  Results: [docs/verification/2686/](../verification/2686/README.md). `tests/test_gym_course.py` (`-WithRhi -FixedFps 20`, #3216: at real time a shared GPU's frames over `maxStep` freeze
+  the walk, as on the web) walks
   armgång a full round with F (the eye along the bar to its far end, "Rundan klar!", one repetition and `gymReps` +1
   after letting go, a new round at 0 %, E back where you stood) and half of balansgång (the eye on the contract's path,
   heading and view turned together onto the middle leg, Space ends with nothing counted).

@@ -20,6 +20,17 @@ arm pump, the exercise points, the statistics row and other players' poses remai
   - Runs 2 and 3 started the same way (prompt, start, eye 0.0 cm off), but ran at about 3 FPS from the first F press,
     so the walk never moved (again the web's `maxStep` rule).
   - Not verified in PIE: the repetition at the end of a round, the new round at 0 %, and balansgång's turning view.
+- Follow-up with `run-tests.ps1 -FixedFps 20` (#3216, every frame 0.05 s of game time), on the same shared GPU at
+  about 8 FPS: the first run found a real fault, and after the fix `test_gym_course.py` passed
+  ([unreal-result.json](unreal-result.json)):
+  - armgång: start 0.0 cm off; the eye 0.0 cm off the contract at 80 % out and 0.0 cm from the bar's far end (sampled
+    every frame); "Rundan klar!" at 100 %; letting go gives one repetition, `gymReps` +1 and a new round at
+    "0 % av rundan · 1 repetition"; E ends 0.0 cm from where you stood;
+  - balansgång: half way (550 cm) the eye is 0.0 cm off the contract, the walker's heading turned 135° → 78.7° (the
+    middle leg, 78.69°) and the view turned with it to 78.7°; Space ends mid-round and nothing is counted.
+  - The fault: `Course` set `CurrentYaw` before it turned the view, and the turn is a pure chain on `CurrentYaw`, so the
+    view's step was computed again from the new heading. The last, shorter step onto a leg turned the walker but not the
+    view (stuck at 87.3° against 78.7°). The view is now turned first.
 - `capture-outdoor-gym.cjs --course`: the web's views from the same places ([web-course-states.json](web-course-states.json)).
   Half way along balansgång the web's heading is 191.31° (Unreal 78.69°, the contract's middle leg).
 
@@ -29,5 +40,10 @@ arm pump, the exercise points, the statistics row and other players' poses remai
   Unreal right ("Träna – Armgång · E").
 - [monkey-out-web-unreal.jpg](monkey-out-web-unreal.jpg): hanging from the bar part way out (web at 80 % of the way out,
   Unreal at 47 % of the round), the portal's top beam across the top of the view in both.
+- [monkey-round-done-unreal.jpg](monkey-round-done-unreal.jpg): Unreal at the end of the round, "100 % av rundan" and
+  "Rundan klar!".
+- [balance-turned-web-unreal.jpg](balance-turned-web-unreal.jpg): half way along balansgång, the view turned onto the
+  middle leg, web left, Unreal right. The web capture loads lazily without the trees; that is the capture, not a game
+  difference.
 
 The lighting differs as an intended deviation (#2952): Unreal's sun casts the trees' shadows on the grass.

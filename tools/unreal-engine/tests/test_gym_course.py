@@ -66,7 +66,15 @@ def key(world, pc, name, down):
     yield from until(lambda: pc.is_input_key_down(bound) == down, 10, name + (" down" if down else " up"))
 
 
-def press(world, pc, name):
+def press(world, pc, name, sample=None):
+    """One key press; `sample()` is called on every frame it takes (the walk moves on between presses)."""
+    for tick in _press(world, pc, name):
+        if sample:
+            sample()
+        yield tick
+
+
+def _press(world, pc, name):
     yield from key(world, pc, name, True)
     yield
     yield from key(world, pc, name, False)
@@ -95,8 +103,9 @@ def look(world, pc, point):
 
 
 def light(world, pc, on):
-    """A cheap frame between pictures (#3011): the web ignores frames over maxStep (0.25 s), and a shared GPU can push
-    a full-resolution frame past that, which would freeze the walk; pictures are taken at the ordinary resolution."""
+    """A cheap frame between pictures (#3011): fewer wall seconds per game second on a shared GPU. The web ignores frames
+    over maxStep (0.25 s), so run this test with run-tests.ps1 -FixedFps (#3216), or a slow frame freezes the walk;
+    pictures are taken at the ordinary resolution."""
     u.SystemLibrary.execute_console_command(world, "r.ScreenPercentage " + ("35" if on else "100"), pc)
 
 
@@ -168,9 +177,9 @@ def run():
         yield from shot(world, pc, "monkey-aim")
         before = gym_reps()
         yield from press(world, pc, "E")
-        yield from until(lambda: gym.get_editor_property("Station") == i, 3, "armgång started")
+        yield from until(lambda: gym.get_editor_property("Station") == i, 15, "armgång started")
         check(pawn.character_movement.movement_mode == u.MovementMode.MOVE_NONE, "no walking on the monkey bars")
-        yield from until(lambda: gym.get_editor_property("Alpha") >= 1, 3, "glide")
+        yield from until(lambda: gym.get_editor_property("Alpha") >= 1, 15, "glide")
         yield
         start = u.Vector(*monkey["eyes"][0])
         result["monkeyStartError"] = round((eye() - start).length(), 2)
@@ -179,9 +188,11 @@ def run():
         check(TEXTS["routePress"] in line(), f"course hint: {line()!r}")
         far = u.Vector(*monkey["eyes"][-1])
         nearest, mid_shot, round_cm = 1e9, False, 2 * monkey["lengthCm"]
-        for _ in range(60):
-            yield from press(world, pc, "F")
+        def closest():
+            nonlocal nearest
             nearest = min(nearest, (eye() - far).length())
+        for _ in range(60):
+            yield from press(world, pc, "F", closest)
             distance = gym.get_editor_property("Distance")
             if not mid_shot and distance >= monkey["lengthCm"] * .8:
                 mid_shot = True
@@ -191,20 +202,20 @@ def run():
                 check(error < 3, f"the eye should follow the bar, off by {error:.1f} cm")
             if gym.get_editor_property("Intent") >= round_cm - 1e-3:
                 break
-        yield from until(lambda: gym.get_editor_property("Distance") >= round_cm - 1e-3, 30, "the round walked")
-        result["monkeyFps"] = round(1 / max(u.GameplayStatics.get_world_delta_seconds(world), 1e-3), 1)
+        yield from until(lambda: gym.get_editor_property("Distance") >= round_cm - 1e-3, 60, "the round walked")
+        result["monkeyFrameSeconds"] = round(u.GameplayStatics.get_world_delta_seconds(world), 4)  # (1/20 with -FixedFps 20)
         result["monkeyFarError"] = round(nearest, 1)
         check(nearest < 12, f"the walk should reach the bar's far end, nearest {nearest:.1f} cm")
         yield
         check(TEXTS["routeDone"] in line() and f"100{TEXTS['round']}" in line(), f"HUD at the round's end: {line()!r}")
         yield from shot(world, pc, "monkey-round-done")
-        yield from until(lambda: gym.get_editor_property("Reps") == 1, 30, "one repetition after letting go")
+        yield from until(lambda: gym.get_editor_property("Reps") == 1, 60, "one repetition after letting go")
         yield
         check(f"0{TEXTS['round']} · 1 repetition" in line(), f"HUD after one round: {line()!r}")
         result["statsAfterMonkey"] = gym_reps() - before
         check(gym_reps() == before + 1, f"gymReps should rise by one, {before} -> {gym_reps()}")
         yield from press(world, pc, "E")
-        yield from until(lambda: gym.get_editor_property("Station") == -1, 3, "E ends")
+        yield from until(lambda: gym.get_editor_property("Station") == -1, 15, "E ends")
         yield
         check(pawn.character_movement.movement_mode == u.MovementMode.MOVE_WALKING, "walking again after E")
         back = (pawn.get_actor_location() - stood).length()
@@ -218,17 +229,23 @@ def run():
         yield from at_time(world, .2)
         check(line().startswith(TEXTS["aim"] + beam["label"]), f"balansgång prompt: {line()!r}")
         yield from press(world, pc, "E")
-        yield from until(lambda: gym.get_editor_property("Station") == i and gym.get_editor_property("Alpha") >= 1, 4, "balansgång")
+        yield from until(lambda: gym.get_editor_property("Station") == i and gym.get_editor_property("Alpha") >= 1, 20, "balansgång")
         yield
         yaw0, view0 = gym.get_editor_property("CurrentYaw"), pc.get_control_rotation().yaw
         check(abs(norm(yaw0 - beam["yaw"])) < .5, f"the walk starts facing along the beam ({yaw0:.1f}, {beam['yaw']})")
         counted = gym.get_editor_property("Counted")
         leg2 = beam["headings"][len(beam["eyes"]) // 2]  # (the beam's middle leg)
+        turns = []
+        def follow():
+            turns.append((round(gym.get_editor_property("Distance"), 1), round(gym.get_editor_property("CurrentYaw"), 2),
+                           round(pc.get_control_rotation().yaw, 2), round(pc.player_camera_manager.get_editor_property("view_yaw_min"), 2),
+                           round(pc.player_camera_manager.get_editor_property("view_yaw_max"), 2), round(u.GameplayStatics.get_time_seconds(world), 3)))
         for _ in range(80):
-            yield from press(world, pc, "F")
+            yield from press(world, pc, "F", follow)
             if gym.get_editor_property("Distance") > beam["lengthCm"] * .5:
                 break
         yield from at_time(world, .4)
+        result["balanceTurns"] = [t for t in turns if 330 < t[0] < 420]
         distance = gym.get_editor_property("Distance")
         yaw1, view1 = gym.get_editor_property("CurrentYaw"), pc.get_control_rotation().yaw
         error = (eye() - route_eye(beam, distance)).length()
@@ -241,7 +258,7 @@ def run():
         check(abs(norm((view1 - view0) - (yaw1 - yaw0))) < 2, f"the view should turn with the walker ({view0:.1f} -> {view1:.1f})")
         yield from shot(world, pc, "balance-turned")
         yield from press(world, pc, "SpaceBar")
-        yield from until(lambda: gym.get_editor_property("Station") == -1, 3, "Space ends")
+        yield from until(lambda: gym.get_editor_property("Station") == -1, 15, "Space ends")
         yield
         check(gym.get_editor_property("Counted") == counted, "an unfinished round must count nothing")
         result["statsTotal"] = gym_reps() - before
