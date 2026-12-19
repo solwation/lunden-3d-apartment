@@ -110,7 +110,11 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
     cup.goHome(index);
     cup.setFill(1);
     cup.model.updateWorldMatrix(true, true);
-    return { ...model(cup.model, id, [cup.coffee]), id, held, liquid: part(cup.coffee, id + '-liquid'), design: cup.design };
+    const ring = new THREE.Mesh(cup.ring.geometry, cup.ring.material);
+    ring.castShadow = false;
+    ring.matrixWorld.copy(cup.ring.matrixWorld);
+    return { ...model(cup.model, id, [cup.coffee, cup.ring]), id, held,
+      liquid: part(cup.coffee, id + '-liquid'), ring: part(ring, id + '-ring'), design: cup.design };
   });
   const rows = {
     zone: COFFEE_ZONE,

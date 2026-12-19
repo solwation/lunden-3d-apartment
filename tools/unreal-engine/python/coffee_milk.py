@@ -163,6 +163,7 @@ def build(bp, pp, u, local, me):
     fill = local(g, "ShowFill", pp.REAL, g.item(g.get("CupAmounts"), i))
     milk = local(g, "ShowMilk", pp.REAL, g.op("FClamp", Value=g.item(g.get("CupMilk"), i), Min=0, Max=fill))
     g.run("Actor:SetActorHiddenInGame", target=liquid, bNewHidden=g.op("LessEqual_DoubleDouble", A=fill, B=0.01))
+    g.run(me + "RefreshCupRing", Index=i, Fill=fill)
     # Cup.show: the disc at 0.006 + (CUPS.h - 0.02) x fill over the base; the export placed it at fill 1
     drop = g.op("Multiply_DoubleDouble", A=g.get("SurfaceSpan"), B=g.op("Subtract_DoubleDouble", A=1, B=g.op("FMin", A=1, B=fill)))
     g.run("Actor:K2_SetActorRelativeLocation", target=liquid, NewRelativeLocation=g.op(

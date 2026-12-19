@@ -29,7 +29,7 @@ DishProgramme for the active local player:
   CleanUp(Everything)
       #2892: the chat's cleaning codes (src/cheatclean.js cleanHome: dishProg.cancel(), both codes; shared_commands.py
       CLEANERS): a running or paused programme stops, nothing washed, idle and saved; a finished one stays done.
-Deviations: no coffee cups in the upper rack (the cups have no dirt in Unreal yet), no F to stop it (Unreal has no F
+Deviations: coffee cups are washed by hand; no F to stop it (Unreal has no F
 furniture toggle; the cleaning codes are its other way to stop it); #2876: a finished programme counts `dishwasher` in the
 statistics. Build after build_save.py and build_dishes.py, before build_hand.py.
 """
