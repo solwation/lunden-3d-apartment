@@ -1,0 +1,95 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "squirrel": "Vitsvansen",
+ "hour": 6.8037,
+ "checks": [
+  {
+   "check": "a still player 3 m off does not frighten it",
+   "ok": true,
+   "scares": 0
+  },
+  {
+   "check": "a touch frightens it",
+   "ok": true
+  },
+  {
+   "check": "runs to the foot of its trunk and climbs",
+   "ok": true,
+   "offFootCm": 39.37878279926863,
+   "fromBakedCm": 1057.7526236449362
+  },
+  {
+   "check": "climbs up and clings at the top",
+   "ok": true,
+   "riseCm": 534.96
+  },
+  {
+   "check": "a trunk stands where it climbs",
+   "ok": true
+  },
+  {
+   "check": "climbs down head first",
+   "ok": true
+  },
+  {
+   "check": "back on its baked day",
+   "ok": true,
+   "offBakedCm": 0.0
+  },
+  {
+   "check": "a running player frightens it",
+   "ok": true,
+   "reachCm": 975.0
+  },
+  {
+   "check": "the bestiary counts the scares",
+   "ok": true,
+   "actions": {
+    "squirrel:Vitsvansen|scare": 2
+   }
+  }
+ ],
+ "trunks": {
+  "Den stora": [
+   36,
+   37
+  ],
+  "Vitsvansen": [
+   44,
+   45
+  ],
+  "Den smala": [
+   91,
+   95
+  ],
+  "Parkekorren": [
+   56,
+   59
+  ],
+  "G\u00e5rdsekorren": [
+   0,
+   9
+  ],
+  "Tofsen": [
+   0,
+   12
+  ],
+  "Klockan": [
+   15,
+   15
+  ],
+  "R\u00f6dp\u00e4lsen": [
+   0,
+   5
+  ],
+  "Svartsvansen": [
+   15,
+   16
+  ],
+  "Ljusbuken": [
+   22,
+   22
+  ]
+ },
+ "problems": []
+}
