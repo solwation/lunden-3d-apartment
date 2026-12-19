@@ -1,0 +1,1486 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "bike": "yard-bicycle-0",
+  "shots": {
+    "unreal-yard-pedals-riding": [
+      1014,
+      630
+    ],
+    "unreal-yard-bike-side": [
+      1014,
+      630
+    ],
+    "unreal-strip-riding-side": [
+      1014,
+      630
+    ],
+    "unreal-strip-jump-side": [
+      1014,
+      630
+    ]
+  },
+  "contract": {
+    "motion": {
+      "gravityCm": 980,
+      "stillCm": 3,
+      "airDrag": 0.08,
+      "launchSpeedCm": 550,
+      "minLiftCm": 35,
+      "maxLiftCm": 300,
+      "contactGapCm": 0.001,
+      "airPitch": 5,
+      "stepCm": 5
+    },
+    "turn": {
+      "wheelRadiusCm": 35,
+      "gear": {
+        "low": 1.4,
+        "perSpeed": 0.22,
+        "high": 4
+      },
+      "crankEase": 6,
+      "freewheelDecel": 0.35,
+      "freewheelSlope": 0.06,
+      "accelTau": 0.25,
+      "slopeTau": 0.25,
+      "pitchMax": 0.5
+    }
+  },
+  "pieces": [
+    "Cykel yard-0-2 mesh 1 crank",
+    "Cykel yard-0-2 mesh 1 fixed",
+    "Cykel yard-0-2 mesh 1 front",
+    "Cykel yard-0-2 mesh 1 pedal-down",
+    "Cykel yard-0-2 mesh 1 pedal-up",
+    "Cykel yard-0-2 mesh 1 rear",
+    "Cykel yard-0-2 mesh 2 fixed",
+    "Cykel yard-0-2 mesh 3 fixed",
+    "Cykel yard-0-2 mesh 3 front",
+    "Cykel yard-0-2 mesh 3 rear",
+    "Cykel yard-0-2 mesh 4 front",
+    "Cykel yard-0-2 mesh 4 rear"
+  ],
+  "piecesOnPivots": {
+    "TriggerBox_224": 3,
+    "TriggerBox_225": 3,
+    "TriggerBox_226": 1,
+    "TriggerBox_227": 1,
+    "TriggerBox_228": 1
+  },
+  "view": {
+    "bike": [
+      -5637.0,
+      871.55,
+      1.2
+    ],
+    "rider": [
+      -5637.0,
+      871.55,
+      96.2
+    ],
+    "camera": [
+      -5637.0,
+      871.55,
+      163.55
+    ],
+    "copies": [
+      [
+        "Cykel yard-0-2 mesh 1 fixed",
+        false,
+        [
+          -5637.0,
+          871.55,
+          1.2
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 1 rear",
+        false,
+        [
+          -5637.0,
+          808.28,
+          94.37
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 1 front",
+        false,
+        [
+          -5637.0,
+          967.6,
+          31.27
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 1 crank",
+        false,
+        [
+          -5637.0,
+          876.27,
+          2.16
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 1 pedal-up",
+        false,
+        [
+          -5637.0,
+          869.3,
+          1.06
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 1 pedal-down",
+        false,
+        [
+          -5637.0,
+          873.79,
+          1.34
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 2 fixed",
+        false,
+        [
+          -5637.0,
+          871.55,
+          1.2
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 3 fixed",
+        false,
+        [
+          -5637.0,
+          871.55,
+          1.2
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 3 rear",
+        false,
+        [
+          -5637.0,
+          808.28,
+          94.37
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 3 front",
+        false,
+        [
+          -5637.0,
+          967.6,
+          31.27
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 4 rear",
+        false,
+        [
+          -5637.0,
+          808.28,
+          94.37
+        ],
+        null,
+        "True"
+      ],
+      [
+        "Cykel yard-0-2 mesh 4 front",
+        false,
+        [
+          -5637.0,
+          967.6,
+          31.27
+        ],
+        null,
+        "True"
+      ]
+    ]
+  },
+  "yard": {
+    "travelledCm": 473.2,
+    "wheelTurnedRad": -13.947,
+    "expectedRad": -13.52,
+    "crankTurnedRad": 5.232,
+    "maxPedalOffLevelDeg": 0.0,
+    "samples": [
+      {
+        "t": 1.8,
+        "feet": [
+          -5637.0,
+          310.0,
+          1.6
+        ],
+        "speed": 0.0,
+        "wheel": 0.0,
+        "crank": 0.0,
+        "crankRate": 0.0,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0
+      },
+      {
+        "t": 2.1,
+        "feet": [
+          -5637.0,
+          323.43,
+          1.6
+        ],
+        "speed": 107.3,
+        "wheel": 5.822899722952885,
+        "crank": 0.12329615550584777,
+        "crankRate": 1.039,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0
+      },
+      {
+        "t": 2.4,
+        "feet": [
+          -5637.0,
+          374.83,
+          1.6
+        ],
+        "speed": 235.1,
+        "wheel": 4.262919521354521,
+        "crank": 0.7396936831574,
+        "crankRate": 2.747,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0
+      },
+      {
+        "t": 2.7,
+        "feet": [
+          -5637.0,
+          464.25,
+          1.6
+        ],
+        "speed": 360.6,
+        "wheel": 1.618473183930682,
+        "crank": 1.8123525001272762,
+        "crankRate": 4.116,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0
+      },
+      {
+        "t": 3.0,
+        "feet": [
+          -5637.0,
+          590.84,
+          1.6
+        ],
+        "speed": 482.7,
+        "wheel": 4.197484926014993,
+        "crank": 3.23660968383333,
+        "crankRate": 5.159,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0
+      },
+      {
+        "t": 3.3,
+        "feet": [
+          -5637.0,
+          753.37,
+          1.6
+        ],
+        "speed": 596.8,
+        "wheel": 5.755574596123738,
+        "crank": 4.9295186550306855,
+        "crankRate": 5.957,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0
+      }
+    ]
+  },
+  "jump": {
+    "samples": [
+      {
+        "t": 4.5,
+        "feet": [
+          -1350.0,
+          0.0,
+          30000.0
+        ],
+        "speed": 0.0,
+        "wheel": 0.09547459742909037,
+        "crank": 1.3461951683647964,
+        "crankRate": 0.028,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 4.6,
+        "feet": [
+          -1349.46,
+          0.0,
+          30000.0
+        ],
+        "speed": 21.5,
+        "wheel": 0.06476465008542052,
+        "crank": 1.3472153794488657,
+        "crankRate": 0.0,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 4.7,
+        "feet": [
+          -1345.16,
+          0.0,
+          30000.0
+        ],
+        "speed": 64.5,
+        "wheel": 6.19445714380349,
+        "crank": 1.3812331734205443,
+        "crankRate": 0.467,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 4.8,
+        "feet": [
+          -1336.57,
+          0.0,
+          30000.0
+        ],
+        "speed": 107.3,
+        "wheel": 5.918374320381974,
+        "crank": 1.4705115349547138,
+        "crankRate": 1.039,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 4.9,
+        "feet": [
+          -1323.7,
+          0.0,
+          30000.0
+        ],
+        "speed": 150.1,
+        "wheel": 5.5200201797512785,
+        "crank": 1.6189249168875628,
+        "crankRate": 1.632,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.0,
+        "feet": [
+          -1306.56,
+          0.0,
+          30000.0
+        ],
+        "speed": 192.7,
+        "wheel": 4.999838038566501,
+        "crank": 1.8254655987904707,
+        "crankRate": 2.207,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.1,
+        "feet": [
+          -1285.17,
+          0.0,
+          30000.0
+        ],
+        "speed": 235.1,
+        "wheel": 4.35839411878361,
+        "crank": 2.086909062606266,
+        "crankRate": 2.747,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.2,
+        "feet": [
+          -1259.55,
+          0.0,
+          30000.0
+        ],
+        "speed": 277.2,
+        "wheel": 3.5963753374114864,
+        "crank": 2.399190231237323,
+        "crankRate": 3.245,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.3,
+        "feet": [
+          -1229.73,
+          0.0,
+          30000.0
+        ],
+        "speed": 319.1,
+        "wheel": 2.714586623029799,
+        "crank": 2.7580915652626805,
+        "crankRate": 3.7,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.4,
+        "feet": [
+          -1195.75,
+          0.0,
+          30000.0
+        ],
+        "speed": 360.6,
+        "wheel": 1.7139477813597717,
+        "crank": 3.1595678795761417,
+        "crankRate": 4.116,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.5,
+        "feet": [
+          -1157.63,
+          0.0,
+          30000.0
+        ],
+        "speed": 401.7,
+        "wheel": 0.5954899357345327,
+        "crank": 3.599882625614398,
+        "crankRate": 4.496,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.6,
+        "feet": [
+          -1115.42,
+          0.0,
+          30000.0
+        ],
+        "speed": 442.5,
+        "wheel": 5.64353687869131,
+        "crank": 4.075648977392843,
+        "crankRate": 4.842,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.7,
+        "feet": [
+          -1069.16,
+          0.0,
+          30000.0
+        ],
+        "speed": 482.7,
+        "wheel": 4.2929595234440825,
+        "crank": 4.5838250632821955,
+        "crankRate": 5.159,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.8,
+        "feet": [
+          -1018.89,
+          0.0,
+          30000.0
+        ],
+        "speed": 522.6,
+        "wheel": 2.8282830971270743,
+        "crank": 5.121689021645836,
+        "crankRate": 5.45,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 5.9,
+        "feet": [
+          -964.66,
+          0.0,
+          30000.0
+        ],
+        "speed": 561.9,
+        "wheel": 1.2509409683198602,
+        "crank": 5.686806917379595,
+        "crankRate": 5.716,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.0,
+        "feet": [
+          -906.63,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 5.851049193552828,
+        "crank": 6.27673403447955,
+        "crankRate": 5.957,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.1,
+        "feet": [
+          -846.95,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 4.145792025419909,
+        "crank": 0.6008971918320594,
+        "crankRate": 6.105,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.2,
+        "feet": [
+          -787.26,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 2.4405348572869903,
+        "crank": 1.2178066944658683,
+        "crankRate": 6.186,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.3,
+        "feet": [
+          -727.58,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 0.735277689154072,
+        "crank": 1.839963406016122,
+        "crankRate": 6.231,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.4,
+        "feet": [
+          -667.9,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 5.31320582820074,
+        "crank": 2.4649998468509904,
+        "crankRate": 6.256,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.5,
+        "feet": [
+          -608.21,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 3.6079486600678212,
+        "crank": 3.091616716611926,
+        "crankRate": 6.269,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.6,
+        "feet": [
+          -548.53,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 1.9026914919349027,
+        "crank": 3.7191009441497522,
+        "crankRate": 6.276,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.7,
+        "feet": [
+          -488.84,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 0.19743432380198445,
+        "crank": 4.347061187723936,
+        "crankRate": 6.28,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.8,
+        "feet": [
+          -429.16,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 4.775362462848652,
+        "crank": 4.975282674435506,
+        "crankRate": 6.283,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 6.9,
+        "feet": [
+          -369.48,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 3.0701052947157335,
+        "crank": 5.603647534419439,
+        "crankRate": 6.284,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.0,
+        "feet": [
+          -309.79,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 1.364848126582815,
+        "crank": 6.232091079322848,
+        "crankRate": 6.285,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.1,
+        "feet": [
+          -250.11,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 5.942776265629483,
+        "crank": 0.5773925002456782,
+        "crankRate": 6.285,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.2,
+        "feet": [
+          -190.42,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 4.237519097496564,
+        "crank": 1.2059029277899813,
+        "crankRate": 6.285,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.3,
+        "feet": [
+          -130.74,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 2.5322619293636457,
+        "crank": 1.8344263618636445,
+        "crankRate": 6.285,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.4,
+        "feet": [
+          -71.06,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 0.8270047612307274,
+        "crank": 2.4629569340719017,
+        "crankRate": 6.285,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.5,
+        "feet": [
+          -11.38,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.5,
+        "wheel": 5.405403073346238,
+        "crank": 3.0914682396189903,
+        "crankRate": 6.285,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 3.17,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.6,
+        "feet": [
+          48.03,
+          0.0,
+          30007.71
+        ],
+        "speed": 591.8,
+        "wheel": 3.7112725630736043,
+        "crank": 3.719282959675879,
+        "crankRate": 6.275,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 8.66,
+        "vy": 0.0,
+        "clearance": 0.0
+      },
+      {
+        "t": 7.7,
+        "feet": [
+          107.04,
+          0.0,
+          30016.56
+        ],
+        "speed": 589.6,
+        "wheel": 2.0269338585839156,
+        "crank": 4.345734036205597,
+        "crankRate": 6.262,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 8.53,
+        "vy": 0.0,
+        "clearance": 0.0
+      },
+      {
+        "t": 7.8,
+        "feet": [
+          166.0,
+          0.0,
+          30025.4
+        ],
+        "speed": 589.6,
+        "wheel": 0.3424443528187694,
+        "crank": 4.971334498779991,
+        "crankRate": 6.254,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 8.53,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 7.9,
+        "feet": [
+          224.95,
+          0.0,
+          30034.24
+        ],
+        "speed": 589.6,
+        "wheel": 4.9411401542332145,
+        "crank": 5.596468134522053,
+        "crankRate": 6.25,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 8.53,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 8.0,
+        "feet": [
+          283.91,
+          0.0,
+          30043.09
+        ],
+        "speed": 589.6,
+        "wheel": 3.2566506484680735,
+        "crank": 6.22134557026878,
+        "crankRate": 6.248,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 4.66,
+        "vy": 0.0,
+        "clearance": 0.0
+      },
+      {
+        "t": 8.1,
+        "feet": [
+          343.06,
+          0.0,
+          30048.89
+        ],
+        "speed": 590.5,
+        "wheel": 1.5661497841468823,
+        "crank": 0.5633693614396669,
+        "crankRate": 6.252,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": true,
+        "pitch": 4.58,
+        "vy": 15.2,
+        "clearance": 48.9
+      },
+      {
+        "t": 8.2,
+        "feet": [
+          401.87,
+          0.0,
+          30045.1
+        ],
+        "speed": 585.8,
+        "wheel": 6.172304282060129,
+        "crank": 1.187887828968784,
+        "crankRate": 6.242,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": true,
+        "pitch": 1.11,
+        "vy": -82.8,
+        "clearance": 45.1
+      },
+      {
+        "t": 8.3,
+        "feet": [
+          460.21,
+          0.0,
+          30031.51
+        ],
+        "speed": 581.1,
+        "wheel": 4.508636197301221,
+        "crank": 1.8108573777033188,
+        "crankRate": 6.225,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": true,
+        "pitch": -4.73,
+        "vy": -180.8,
+        "clearance": 31.5
+      },
+      {
+        "t": 8.4,
+        "feet": [
+          518.09,
+          0.0,
+          30008.12
+        ],
+        "speed": 576.5,
+        "wheel": 2.8582243617212804,
+        "crank": 2.431807376533978,
+        "crankRate": 6.204,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": true,
+        "pitch": -11.78,
+        "vy": -278.8,
+        "clearance": 8.1
+      },
+      {
+        "t": 8.5,
+        "feet": [
+          576.06,
+          0.0,
+          30000.0
+        ],
+        "speed": 593.6,
+        "wheel": 1.1900260806340128,
+        "crank": 2.9130749749385596,
+        "crankRate": 5.029,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 8.6,
+        "feet": [
+          635.66,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 5.76795421968068,
+        "crank": 3.4606177964825724,
+        "crankRate": 5.596,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 8.7,
+        "feet": [
+          695.34,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 4.062697051547762,
+        "crank": 4.044705266633888,
+        "crankRate": 5.907,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 8.8,
+        "feet": [
+          755.03,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 2.357439883414843,
+        "crank": 4.648848864998544,
+        "crankRate": 6.078,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      },
+      {
+        "t": 8.9,
+        "feet": [
+          814.71,
+          0.0,
+          30000.0
+        ],
+        "speed": 596.8,
+        "wheel": 0.6521827152819246,
+        "crank": 5.263999499803263,
+        "crankRate": 6.171,
+        "wheelPivotOffDeg": [
+          0.0,
+          0.0
+        ],
+        "pedalOffLevelDeg": [
+          0.0,
+          0.0
+        ],
+        "airborne": false,
+        "pitch": 0.0,
+        "vy": 0.0,
+        "clearance": -0.0
+      }
+    ],
+    "airFrames": 8,
+    "launchSpeedCm": 592.9,
+    "launchVyCm": 64.2,
+    "maxClearanceCm": 48.9,
+    "maxAirPitch": 4.93,
+    "minAirPitch": -11.78,
+    "landedAtX": 546.86,
+    "refusedInAir": {
+      "stillRiding": true,
+      "said": [
+        "H\u00e4r finns ingen s\u00e4ker plats att kliva av."
+      ]
+    },
+    "hopsBeforeTop": [
+      {
+        "x": 18.39,
+        "clearance": 0.4
+      }
+    ]
+  },
+  "jumpPicture": {
+    "feet": [
+      343.06,
+      0.0,
+      30048.89
+    ],
+    "pitch": 4.576410036094854,
+    "crank": 5.9906828079503285
+  },
+  "deckDismount": {
+    "stillRiding": true,
+    "said": [
+      "H\u00e4r finns ingen s\u00e4ker plats att kliva av."
+    ]
+  }
+}

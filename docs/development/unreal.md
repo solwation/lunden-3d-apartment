@@ -5272,16 +5272,35 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   both wheels (`wheelRear` / `wheelFront`) and pitches the frame between them up to `maxTilt`; E puts the rider down at
   `BICYCLE.stand` either side where the ground is safe (between the courtyard ramp's walls it keeps the rider on the
   bike, as the web) and the bike stays where it was left until the level loads again.
+- **Turning parts, crests and the line (#3033).** `bicycle_parts.py` cuts each bike's ride copy at build time: the
+  exported triangles are welded by position into connected pieces, and each piece goes whole to the rear wheel, the
+  front wheel, the crank or a pedal by the web's hub, axle and pedal positions (`bikeride.js` bikeVertexParts; the bike
+  rooms' bikes have a left arm and pedal too), or stays with the frame. The turning pieces are meshes of their own
+  (`/Game/Lunden/Generated/YardBicycle/Parts`, cut from a scratch copy because a mesh hands out its own description),
+  hung on pivots at the hubs, the crank axle and the pedal centres (the pedals on the crank). `TurnParts` follows
+  `stepBikeRide` once a frame: the wheels by the travel over the wheel radius, the crank at the cadence of the
+  auto-shifting gear, still when freewheeling, and the pedals counter-turned so they stay level. The crank turns the
+  way the wheels do (pedalling forward); the web turns it the other way (#3223). The ride now travels in `BICYCLE.step`
+  substeps, has the web's slope and air terms in its speed (`bicycleSpeed`), and takes off where the ground falls away
+  faster than gravity after rising (`bicycleTakeoff`: launchSpeed, minLift, maxLift); in the air it falls under gravity,
+  turns the frame toward its path at `airPitch` and lands on the ground below. A drop beyond `maxDrop` without a take-off
+  still stops the bike, as before (the web lets it fall). E in the air, or with no safe side, keeps the rider on and puts
+  "Här finns ingen säker plats att kliva av." on the badge (the web says it in the rider's bubble). The scooters share
+  the substeps and the speed terms but not the take-off.
 - **Not ported.** The storage cages' bikes (their cage doors and
-  `restoreOnDismount`), turning wheels and pedals (the exported parked parts are whole meshes), jumps off crests
-  (`bicycleTakeoff`), the "no safe place" line, the bell, other players' bikes.
+  `restoreOnDismount`), the steered fork and handlebar, the lean and standing climb (#3226), the bell, other players'
+  bikes.
 - **Verification.** `tests/bicycles-export.test.mjs` (the exit and pick against a rack, the contract current) and
   `tests/test_bicycles.py` (`-WithRhi`): three other yard bikes (one with the basketball in the hand, one also taken
   down the courtyard ramp): the stock pick and E, the measured exit, only that bike moving, the ride with both wheels'
   ground gap measured against a trace, the pitch on the ramp, the refused dismount between the ramp's walls, the
   dismount distance, walking again, the held thing stowed and back, and a restart putting every ridden bike back.
   `tests/test_yard_bicycle.py` (#2357) keeps the Hus L bike's route. Results:
-  [docs/verification/2702/](../verification/2702/README.md).
+  [docs/verification/2702/](../verification/2702/README.md). `tests/test_bicycle_motion.py` (#3033, `-WithRhi`): the
+  wheels turned by the distance over the wheel radius, the crank turning and the pedals level on the Hus L bike's
+  aisle, then a jump off a kicker on a test strip above the map (take-off at the ramp's top, the flight's clearance and
+  landing), E in the air and E on the narrow strip both refused with the line. Results:
+  [docs/verification/3033/](../verification/3033/README.md).
 
 ## Roof picnic shared with the room (#2700)
 

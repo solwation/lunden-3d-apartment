@@ -131,7 +131,9 @@ def yard_bicycle_test():
         parts = list(get("RideParts"))
         proof = {
             "boundToSource": bound,
-            "copiesReused": parts == copies and all(len(tagged(f"yard-bicycle:part-{i}")) == 1 for i in range(1, 5)),
+            # (#3033: each part's copy is cut into its fixed and turning pieces, all tagged with the part)
+            "copiesReused": parts == copies and all(len(tagged(f"yard-bicycle:part-{i}")) >= 1 for i in range(1, 5))
+                            and sum(len(tagged(f"yard-bicycle:part-{i}")) for i in range(1, 5)) == len(copies),
             "sourceHidden": [actor.get_editor_property("hidden") for actor in originals],
             "ridingVisible": [not actor.get_editor_property("hidden") for actor in parts],
         }
@@ -144,7 +146,7 @@ def yard_bicycle_test():
         yield from frames(.55)
         originals = [tagged(name)[0] for name in spec["parts"]]
         copies = list(get("RideParts"))
-        if len(tagged(spec["rack"])) != 1 or len(copies) != 4 or len(tagged("world-time:shared")) != 1:
+        if len(tagged(spec["rack"])) != 1 or len(copies) < 4 or len(tagged("world-time:shared")) != 1:
             raise RuntimeError("The existing rack, exact original bicycle and world clock are required")
         if any(actor.get_editor_property("hidden") for actor in originals) or not all(
                 actor.get_editor_property("hidden") for actor in copies):

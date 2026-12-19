@@ -11,6 +11,10 @@ bike: E with the view on it takes it out of its rack backwards (Player.mountBicy
 riding and comes back after a safe dismount (holdable.js stowBicycleHand / restoreBicycleHand), both wheels follow the
 ground and the frame pitches between them (Player.bikeSupport, up to maxTilt), and E puts the rider down beside it where
 there is safe ground (Player.bikeStanding); the bike stays where it was left until the level is loaded again.
+#3033: each bike's ride copy is cut into its fixed frame and the pieces that turn (bicycle_parts.py: two wheels, the
+crank and two pedals, each on a pivot at its hub / axle / pedal centre; meshes under YardBicycle/Parts), which the ride
+turns every frame (yard_bicycle_ride.py TurnParts); the ride takes off over crests and lands (bicycleTakeoff), and E
+with no safe side, or in the air, says "Här finns ingen säker plats att kliva av.".
 Ends with LUNDEN_YARD_BICYCLE_OK.
 """
 
@@ -22,6 +26,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bicycle_parts as cut
 import player_parts as pp
 import yard_bicycle_ride as ride
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, attach, box, interactable, visibility_pick, yaw
@@ -40,6 +45,7 @@ LOADER = u.EditorLoadingAndSavingUtils
 STAMP = "Lunden.YardBicycle"
 ME = ride.ME
 PITCH = -14.3  # the view's pitch on mounting (deg)
+FALL_CM = 2000  # #3033: how far below a flying bike the ground is looked for (the web's support has no limit)
 
 
 def use_blueprint(path, tag, stamp, pitch):
@@ -120,7 +126,7 @@ def mount_graph(bp, spec):
     # The source departure lies outside the rack. Only the player sweeps to it;
     # the rack's combined collision stays active throughout extraction.
     g.run("Actor:SetActorEnableCollision", g.get("Parking"), bNewActorEnableCollision=False)
-    placed = g.run(ME + "TryRideStep", Feet=start, Angle=g.get("Heading"))
+    placed = g.run(ME + "TryRideStep", Feet=start, Angle=g.get("Heading"), H=0)
     refused = g.fork(g.branch(pp.out(placed, "Safe")), 800)
     refused.run("Actor:SetActorEnableCollision", refused.get("Parking"), bNewActorEnableCollision=refused.get("LeftSource"))
     g.run(ME + "DetachModel")
@@ -151,6 +157,9 @@ def end_ride(bp):
     g.branch(g.get("Active"))
     g.set("Active", False)
     g.set("Speed", 0)
+    # #3033: a new ride starts on the ground with the crank at rest
+    for name, value in (("Airborne", False), ("Vy", 0), ("GroundVy", 0), ("CrankRate", 0), ("RideAccel", 0)):
+        g.set(name, value)
     g.run("Actor:SetActorTickEnabled", bEnabled=False)
     parked = ride.vector(g, "Add", g.get("Feet"), ride.xyz((0, 0, 55)))
     g.run("Actor:K2_SetActorLocation", g.get("Pick"), NewLocation=parked, bSweep=False, bTeleport=True)
@@ -240,14 +249,28 @@ def build_class(spec, digest, check):
         "Rider": obj(u.Character.static_class()), "Controller": obj(u.PlayerController.static_class()),
         "Movement": obj(u.CharacterMovementComponent.static_class()), "TraceIgnore": pp.array(obj(u.Actor.static_class())),
         "RideParts": pp.array(obj(u.Actor.static_class())), "OriginalParts": pp.array(obj(u.Actor.static_class())),
+        # #3033: the flight (Player.bikeStep), the substeps and the turning parts (bikeride.js stepBikeRide)
+        "Airborne": pp.BOOL, "Vy": pp.REAL, "GroundVy": pp.REAL, "StepGroundVy": pp.REAL, "Launch": pp.REAL, "StepVy": pp.REAL,
+        "StepY": pp.REAL, "StepAir": pp.BOOL, "StepAt": pp.VEC, "SubSteps": pp.INT, "SubTravel": pp.REAL, "SubTurn": pp.REAL,
+        "SubH": pp.REAL, "Blocked": pp.BOOL, "StepAngle": pp.REAL, "Wheels": pp.array(obj(u.Actor.static_class())),
+        "Crank": obj(u.Actor.static_class()), "Pedals": pp.array(obj(u.Actor.static_class())), "WheelAngle": pp.REAL,
+        "CrankAngle": pp.REAL, "CrankRate": pp.REAL, "CrankWant": pp.REAL, "RideAccel": pp.REAL, "RideSlope": pp.REAL,
         "UseId": pp.STRING, "RearGround": pp.REAL, "FrontGround": pp.REAL, "Hand": obj(u.load_class(None, pp.class_path(pp.HAND))), "Stowed": pp.BOOL, "Pitch": pp.REAL, "StowIndex": pp.INT, "StowThing": obj(u.Actor.static_class()), "StowBox": obj(u.Actor.static_class()),
     })
-    for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active"):
+    for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active",
+                 "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     end_ride(bp)
-    ground = json.loads(CONTRACT.read_text(encoding="utf-8"))["ground"]
-    ride.install(bp, {**spec, "motion": {**spec["motion"], "wheelRear": ground["wheelRearCm"], "wheelFront": ground["wheelFrontCm"],
-                                         "maxTilt": ground["maxTiltDeg"]}})
+    contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    ground, motion = contract["ground"], contract["motion"]
+    extra = {"wheelRear": ground["wheelRearCm"], "wheelFront": ground["wheelFrontCm"], "maxTilt": ground["maxTiltDeg"],
+             "gravity": motion["gravityCm"], "still": motion["stillCm"], "airDrag": motion["airDrag"], "step": motion["stepCm"],
+             "turnParts": contract["turn"]}
+    if TAG == "yard-bicycle:2357":
+        # #3033: the bicycle's take-off over a crest (the scooters' own jumps are not ported, #2703)
+        extra["launch"] = {**{k: motion[k] for k in ("launchSpeedCm", "minLiftCm", "maxLiftCm", "contactGapCm", "airPitch")},
+                           "fallCm": FALL_CM}
+    ride.install(bp, {**spec, "motion": {**spec["motion"], **extra}})
     source_model(bp)
     show_copies(bp)
     mount_graph(bp, spec)
@@ -289,7 +312,7 @@ def tags_of(bike):
     return ((lambda role: f"yard-bicycle:{role}") if first else (lambda role: f"bicycle:{bike['id']}:{role}")), first
 
 
-def place(actors, bike, motion, cls, parts, digest):
+def place(actors, bike, motion, cls, parts, pieces, digest):
     tag, first = tags_of(bike)
     label = f"Cykel {bike['webId']}"
     pose = marked(actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*bike["home"]), yaw(bike["yaw"])),
@@ -305,20 +328,30 @@ def place(actors, bike, motion, cls, parts, digest):
     parking_shape.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
     parking_shape.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN, u.CollisionResponseType.ECR_BLOCK)
     parking.set_actor_enable_collision(False)
+    # #3033: pivots at the hubs, the crank axle and the pedal centres (bicycle_parts.PIVOTS); the pedals hang on the crank
+    pivots = {}
+    for name, at in cut.PIVOTS.items():
+        pivot = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], at), yaw(bike["yaw"])),
+                       f"{label} {name}", tag("pivot-" + name))
+        pivot.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+        pivot.set_actor_enable_collision(False)
+        attach(pivot, pivots["crank"] if name.startswith("pedal") else pose)
+        pivots[name] = pivot
     clones = []
-    for index, (mesh, transform, materials) in enumerate(parts):
-        copy = marked(actors.spawn_actor_from_class(u.StaticMeshActor, transform.translation),
-                      f"{label} mesh {index + 1}", tag(f"part-{index + 1}"))
-        component = copy.static_mesh_component
-        component.set_mobility(u.ComponentMobility.MOVABLE)
-        component.set_static_mesh(mesh)
-        copy.set_actor_transform(transform, False, True)
-        component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-        for slot, material in enumerate(materials):
-            component.set_material(slot, material)
-        copy.set_actor_hidden_in_game(True)
-        attach(copy, pose)
-        clones.append(copy)
+    for index, ((_, transform, materials), split) in enumerate(zip(parts, pieces)):
+        for kind, mesh in split:
+            copy = marked(actors.spawn_actor_from_class(u.StaticMeshActor, transform.translation),
+                          f"{label} mesh {index + 1} {kind}", tag(f"part-{index + 1}"))
+            component = copy.static_mesh_component
+            component.set_mobility(u.ComponentMobility.MOVABLE)
+            component.set_static_mesh(mesh)
+            copy.set_actor_transform(transform, False, True)
+            component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+            for slot, material in enumerate(materials):
+                component.set_material(slot, material)
+            copy.set_actor_hidden_in_game(True)
+            attach(copy, pivots.get(kind, pose))
+            clones.append(copy)
     button = u.load_class(None, pp.class_path(DOOR))
     if not button:
         raise RuntimeError("Build the normal E interaction before the yard bicycle")
@@ -331,8 +364,48 @@ def place(actors, bike, motion, cls, parts, digest):
     actor.tags = [*actor.tags, u.Name(ALL), u.Name(f"bicycle:{bike['id']}"), u.Name(f"bicycle-area:{bike['area']}"), u.Name(digest)]
     actor.set_editor_properties({"Bike": pose, "Pick": pick, "Parking": parking, "RideParts": clones, "PartTags": bike["parts"],
                                  "Feet": u.Vector(*bike["home"]), "Heading": bike["yaw"], "UseId": bike["id"],
-                                 "Departure": u.Vector(*bike["departure"])})
-    return 5 + len(parts)
+                                 "Departure": u.Vector(*bike["departure"]),
+                                 "Wheels": [pivots["rear"], pivots["front"]], "Crank": pivots["crank"],
+                                 "Pedals": [pivots["pedal-up"], pivots["pedal-down"]]})
+    return actor_count(pieces)
+
+
+def actor_count(pieces):
+    """pose, parking, use, pick and controller, the pivots and one copy per piece of every part"""
+    return 5 + len(cut.PIVOTS) + sum(len(split) for split in pieces)
+
+
+def cut_parts(bikes, parts, check):
+    """#3033: each bike's parts as [(class, mesh)]: a part that does not turn keeps its imported mesh, the others are cut
+    into one mesh per class (a part shared by several yard bikes is cut once)."""
+    made, out = {}, {}
+    # every part is classified before any mesh is cut
+    splits = {(bike["id"], mesh.get_path_name()): cut.split(mesh, transform, bike["home"], bike["yaw"])
+              for bike in bikes for mesh, transform, _ in parts[bike["id"]]}
+    for bike in bikes:
+        rows = []
+        for mesh, transform, _ in parts[bike["id"]]:
+            classes = splits[(bike["id"], mesh.get_path_name())]
+            if len(classes) == 1:
+                rows.append([(next(iter(classes)), mesh)])
+                continue
+            row = []
+            for kind in cut.CLASSES:
+                if kind not in classes:
+                    continue
+                key = (mesh.get_path_name(), kind)
+                if key not in made:
+                    made[key] = (sorted(classes[kind]), cut.build_mesh(mesh, f"{ride.FOLDER}/Parts/SM_{mesh.get_name()}_{kind.replace('-', '_')}",
+                                                                       classes[kind], check))
+                elif made[key][0] != sorted(classes[kind]):
+                    raise RuntimeError(f"{bike['id']}: the shared part {mesh.get_name()} cuts differently")
+                row.append((kind, made[key][1]))
+            rows.append(row)
+        turning = {kind for row in rows for kind, _ in row}
+        if not {"rear", "front", "crank"} <= turning:
+            raise RuntimeError(f"{bike['id']}: no wheels or crank found in its parts ({sorted(turning)})")
+        out[bike["id"]] = rows
+    return out
 
 
 def build(check=False):
@@ -354,7 +427,7 @@ def build(check=False):
     parts = original_parts(actors, bikes)
     stamp = hashlib.sha256(json.dumps([spec, bikes], sort_keys=True).encode())
     stamp.update(CONTRACT.read_bytes().replace(b"\r\n", b"\n"))
-    for path in (Path(__file__), Path(ride.__file__)):
+    for path in (Path(__file__), Path(ride.__file__), Path(cut.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     for bike in bikes:
         for mesh, transform, materials in parts[bike["id"]]:
@@ -370,7 +443,9 @@ def build(check=False):
         raise RuntimeError("Build the stock world interaction level before adding the yard bicycle")
     current = [actor for actor in actors.get_all_level_actors() if actor.actor_has_tag(TAG)]
     mounts = [actor for actor in current if actor.actor_has_tag(ALL)]
-    expected = sum(5 + len(parts[b["id"]]) for b in bikes)
+    exact = (len(mounts) == len(bikes) and all(m.actor_has_tag(digest) and m.get_class() == cls for m in mounts))
+    pieces = cut_parts(bikes, parts, check or exact)
+    expected = sum(actor_count(pieces[b["id"]]) for b in bikes)
     exact = (len(current) == expected and len(mounts) == len(bikes) and all(m.actor_has_tag(digest) and m.get_class() == cls for m in mounts))
     if not exact:
         if check:
@@ -378,7 +453,7 @@ def build(check=False):
         for actor in current:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old parked bicycles")
-        placed = sum(place(actors, bike, spec["motion"], cls, parts[bike["id"]], digest) for bike in bikes)
+        placed = sum(place(actors, bike, spec["motion"], cls, parts[bike["id"]], pieces[bike["id"]], digest) for bike in bikes)
         if placed != expected:
             raise RuntimeError(f"Placed {placed} bicycle actors, expected {expected}")
         if not LOADER.save_map(world, LEVEL):

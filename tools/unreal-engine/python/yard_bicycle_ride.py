@@ -1,8 +1,16 @@
-"""Local grounded bicycle input and collision through the ordinary Lunden character."""
+"""Local grounded bicycle input and collision through the ordinary Lunden character.
+
+#3033: the ride also follows the web's speed on a slope and in the air (bikemotion.js bicycleSpeed), takes off over a
+crest (bicycleTakeoff, Player.bikeStep: travel in BICYCLE.step substeps, a flight under gravity, the frame pitched to the
+flight), turns the wheels, the crank and the pedals (bikeride.js stepBikeRide) and says the web's line when there is no
+safe place to step off (main.js standUp)."""
+
+import math
 
 import unreal as u
 
 import player_parts as pp
+import say_hud
 
 FOLDER = "/Game/Lunden/Generated/YardBicycle"
 BLUEPRINT = FOLDER + "/BP_LundenYardBicycle"
@@ -59,6 +67,31 @@ def options(g):
                 DrawDebugType="None", bIgnoreSelf=True)
 
 
+def both(g, *conditions):
+    value = conditions[0]
+    for other in conditions[1:]:
+        value = g.op("BooleanAND", A=value, B=other)
+    return value
+
+
+def pick(g, a, b, choose_a):
+    return g.op("SelectFloat", A=a, B=b, bPickA=choose_a)
+
+
+def ease(g, rate_times_step):
+    """1 - exp(-rate * dt) (bikeride.js ease)."""
+    return minus(g, 1.0, g.op("Exp", A=number(g, "Multiply", -1.0, rate_times_step)))
+
+
+def wrap(g, angle):
+    """angle modulo a full turn (rad)."""
+    turns = g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=number(g, "Divide", angle, 2 * math.pi)))
+    return minus(g, angle, number(g, "Multiply", turns, 2 * math.pi))
+
+
+NO_STAND = "Här finns ingen säker plats att kliva av."  # main.js standUp (bicycle-contract.json texts.noStand)
+
+
 def require_safe(g, safe):
     g.fork(g.branch(safe), g.y + 270).ret(Safe=False)
 
@@ -103,10 +136,16 @@ def ground_and_collision(bp, params):
 def speed_graph(bp, params):
     g, p = pp.function(bp, "RideSpeed", [("Input", pp.REAL), ("Step", pp.REAL)], [("Speed", pp.REAL)])
     v, pedal, dt = g.get("Speed"), p["Input"], p["Step"]
+    # #3033: in the air only the air drag (bicycleSpeed airborne); on the ground gravity along the slope
+    flying = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Airborne"))), 1500)
+    decay = flying.op("Exp", A=number(flying, "Multiply", -params["airDrag"], dt))
+    flying.ret(Speed=flying.op("FClamp", Value=number(flying, "Multiply", flying.get("Speed"), decay),
+                               Min=-params["reverse"], Max=params["cap"]))
+    slope = number(g, "Multiply", -params["gravity"], g.op("DegSin", A=g.get("Pitch")))
     reversing = number(g, "Less", pedal, 0)
     braking = g.op("BooleanAND", A=reversing, B=number(g, "Greater", v, 0))
     coast = g.fork(g.branch(braking), 520)
-    v_brake = number(g, "Add", v, number(g, "Multiply", number(g, "Multiply", params["brake"], pedal), dt))
+    v_brake = number(g, "Add", v, number(g, "Multiply", number(g, "Add", slope, number(g, "Multiply", params["brake"], pedal)), dt))
     g.ret(Speed=g.op("FMax", A=0, B=v_brake))
 
     head = coast.op("SelectFloat", A=params["reverse"], B=params["speed"], bPickA=reversing)
@@ -123,8 +162,11 @@ def speed_graph(bp, params):
     drag = number(coast, "Add", friction, number(coast, "Multiply", params["drag"], number(coast, "Multiply", v_next, v_next)))
     magnitude = coast.op("FMax", A=0, B=minus(coast, coast.op("Abs", A=v_next), number(coast, "Multiply", drag, dt)))
     signed = number(coast, "Multiply", magnitude, coast.op("SignOfFloat", A=v_next))
+    # (a stopped rider stays stopped until pedalling)
+    rolling = coast.op("BooleanOR", A=number(coast, "Greater", coast.op("Abs", A=signed), params["still"]), B=pedal_on)
+    sloped = number(coast, "Add", signed, pick(coast, number(coast, "Multiply", slope, dt), 0.0, rolling))
     cap = coast.op("SelectFloat", A=-params["reverse"], B=0, bPickA=reversing)
-    coast.ret(Speed=coast.op("FClamp", Value=signed, Min=cap, Max=params["cap"]))
+    coast.ret(Speed=coast.op("FClamp", Value=sloped, Min=cap, Max=params["cap"]))
 
 
 def keys(g, plus, minus_keys):
@@ -139,21 +181,58 @@ def keys(g, plus, minus_keys):
 
 
 def bike_routing(bp, params):
-    g, p = pp.function(bp, "TryRideStep", [("Feet", pp.VEC), ("Angle", pp.REAL)], [("Safe", pp.BOOL)])
-    ground = g.run(ME + "RideGround", Feet=p["Feet"], Up=params["maxRise"] + .5, Down=params["maxDrop"] + .5)
+    g, p = pp.function(bp, "TryRideStep", [("Feet", pp.VEC), ("Angle", pp.REAL), ("H", pp.REAL)], [("Safe", pp.BOOL)])
+    air = params.get("launch")
+    ground = g.run(ME + "RideGround", Feet=p["Feet"], Up=params["maxRise"] + .5,
+                   Down=air["fallCm"] if air else params["maxDrop"] + .5)
     require_safe(g, pp.out(ground, "Safe"))
     floor = pp.out(ground, "Ground")
-    clear = g.run(ME + "RideHull", Ground=floor, Angle=p["Angle"])
+    at = floor
+    if air:
+        # #3033 (Player.bikeStep, bicycleTakeoff): `H` s of travel. The ground can unload the tyres only when it falls away
+        # faster than gravity after rising at minLift or more, at launchSpeed or more; then the bike flies under gravity
+        # until it meets the ground again. A drop beyond maxDrop without a take-off stays a stop, as before.
+        support = pp.out(g.node_of(MATH + "BreakVector", InVec=floor), "Z")
+        old = pp.out(g.node_of(MATH + "BreakVector", InVec=g.get("Feet")), "Z")
+        live = number(g, "Greater", p["H"], 0)
+        h = g.op("FMax", A=p["H"], B=1e-4)
+        gravity = params["gravity"]
+        ground_vy = number(g, "Divide", minus(g, support, old), h)
+        g.set("StepGroundVy", pick(g, ground_vy, 0.0, live))
+        flying, last_vy = g.get("Airborne"), g.get("GroundVy")
+        moved = number(g, "Greater", g.op("Vector_Distance2D", V1=p["Feet"], V2=g.get("Feet")), .01)
+        # how far the ground falls below the path the tyres would follow at the last ground speed under gravity
+        coast = number(g, "Add", old, number(g, "Multiply", last_vy, h))
+        gap = minus(g, minus(g, coast, number(g, "Multiply", gravity, number(g, "Multiply", h, h))), support)
+        takeoff = both(g, live, g.op("Not_PreBool", A=flying), moved, number(g, "GreaterEqual", g.get("Speed"), air["launchSpeedCm"]),
+                       number(g, "GreaterEqual", last_vy, air["minLiftCm"]), number(g, "Greater", gap, air["contactGapCm"]),
+                       number(g, "Greater", minus(g, last_vy, g.get("StepGroundVy")), number(g, "Multiply", gravity, h)))
+        g.set("Launch", pick(g, g.op("FMin", A=air["maxLiftCm"], B=last_vy), 0.0, takeoff))
+        launched = number(g, "Greater", g.get("Launch"), 0)
+        dropped = number(g, "Greater", minus(g, old, support), params["maxDrop"] + .5)
+        aloft = g.op("BooleanOR", A=flying, B=launched)
+        require_safe(g, g.op("Not_PreBool", A=both(g, live, dropped, g.op("Not_PreBool", A=aloft))))
+        falling = both(g, live, g.op("BooleanOR", A=aloft, B=dropped))
+        start_vy = pick(g, g.get("Launch"), g.get("Vy"), launched)
+        g.set("StepVy", pick(g, minus(g, start_vy, number(g, "Multiply", gravity, h)), start_vy, falling))
+        high = g.op("FMax", A=support, B=number(g, "Add", old, number(g, "Multiply", g.get("StepVy"), h)))
+        g.set("StepY", pick(g, high, support, falling))
+        g.set("StepAir", number(g, "Greater", g.get("StepY"), number(g, "Add", support, .01)))
+        split = g.node_of(MATH + "BreakVector", InVec=floor)
+        at = g.op("MakeVector", X=pp.out(split, "X"), Y=pp.out(split, "Y"), Z=g.get("StepY"))
+        g.set("StepAt", at)
+        at = g.get("StepAt")
+    clear = g.run(ME + "RideHull", Ground=at, Angle=p["Angle"])
     require_safe(g, pp.out(clear, "Safe"))
-    moved = g.run(ME + "RideReposition", Ground=floor)
+    moved = g.run(ME + "RideReposition", Ground=at)
     require_safe(g, pp.out(moved, "Safe"))
-    g.set("Feet", floor)
+    g.set("Feet", at)
     g.set("Heading", p["Angle"])
     # #2702: both wheels on the ground, the frame pitched between them (Player.bikeSupport, up to maxTilt)
     axis = g.op("GetForwardVector", InRot=rotation(g, p["Angle"]))
     heights = []
-    for name, at in (("RearGround", params["wheelRear"]), ("FrontGround", params["wheelFront"])):
-        wheel = vector(g, "Add", floor, scale(g, axis, at))
+    for name, offset in (("RearGround", params["wheelRear"]), ("FrontGround", params["wheelFront"])):
+        wheel = vector(g, "Add", floor, scale(g, axis, offset))
         contact = g.run(ME + "RideGround", Feet=wheel, Up=params["maxRise"] + .5, Down=params["maxDrop"] + .5)
         z = pp.out(g.node_of(MATH + "BreakVector", InVec=pp.out(contact, "Ground")), "Z")
         floor_z = pp.out(g.node_of(MATH + "BreakVector", InVec=floor), "Z")
@@ -161,8 +240,19 @@ def bike_routing(bp, params):
     rise = minus(g, g.get("FrontGround"), g.get("RearGround"))
     tilt = g.op("FClamp", Value=g.op("DegAtan2", Y=rise, X=params["wheelFront"] - params["wheelRear"]),
                 Min=-params["maxTilt"], Max=params["maxTilt"])
-    g.set("Pitch", tilt)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bike"), NewLocation=floor,
+    if air:
+        # in the air the frame turns toward the flight path (atan2(vy, |speed|)) at airPitch per second
+        path = g.op("DegAtan2", Y=g.get("StepVy"), X=g.op("FMax", A=10.0, B=g.op("Abs", A=g.get("Speed"))))
+        aim = g.op("FClamp", Value=path, Min=-params["maxTilt"], Max=params["maxTilt"])
+        rate = g.op("FMin", A=1.0, B=number(g, "Multiply", air["airPitch"], g.op("FMax", A=p["H"], B=0)))
+        tilt = pick(g, g.op("Lerp", A=g.get("Pitch"), B=aim, Alpha=rate), tilt, g.get("StepAir"))
+        g.set("Pitch", tilt)
+        g.set("Airborne", g.get("StepAir"))
+        g.set("Vy", pick(g, g.get("StepVy"), 0.0, g.get("StepAir")))
+        g.set("GroundVy", pick(g, 0.0, g.get("StepGroundVy"), g.get("StepAir")))
+    else:
+        g.set("Pitch", tilt)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bike"), NewLocation=at,
           NewRotation=rotation(g, p["Angle"], g.get("Pitch")), bSweep=False, bTeleport=True)
     # #2704: the controller turns with the ride, so the network component reads the heading off it (build_network.py RideState)
     g.run("Actor:K2_SetActorRotation", NewRotation=rotation(g, p["Angle"]), bTeleportPhysics=True)
@@ -183,14 +273,31 @@ def bike_routing(bp, params):
     g.set("WantedHeading", yaw)
     average = number(g, "Multiply", number(g, "Add", g.get("Speed"), g.get("LastSpeed")), .5)
     travel = number(g, "Multiply", average, g.get("Step"))
-    axis = g.op("GetForwardVector", InRot=rotation(g, g.get("WantedHeading")))
-    point = vector(g, "Add", g.get("Feet"), scale(g, axis, travel))
-    tried = g.run(ME + "TryRideStep", Feet=point, Angle=g.get("WantedHeading"))
+    # #3033 (Player.bikeStep): the frame's travel and turn in BICYCLE.step substeps, each with its share of the time
+    turn = g.op("NormalizeAxis", Angle=minus(g, g.get("WantedHeading"), g.get("Heading")))
+    reach = (max(-params["rear"], params["front"]) + params["radius"]) * math.pi / 180
+    length = number(g, "Add", g.op("Abs", A=travel), number(g, "Multiply", g.op("Abs", A=turn), reach))
+    g.set("SubSteps", g.op("Max", A=1, B=g.op("FCeil", A=number(g, "Divide", length, params["step"]))))
+    count = g.op("Conv_IntToDouble", InInt=g.get("SubSteps"))
+    g.set("SubTravel", number(g, "Divide", travel, count))
+    g.set("SubTurn", number(g, "Divide", turn, count))
+    g.set("SubH", number(g, "Divide", g.get("Step"), count))
+    g.set("Blocked", False)
+    _, done = g.count(1, g.get("SubSteps"))
+    g.branch(g.op("Not_PreBool", A=g.get("Blocked")))
+    angle = number(g, "Add", g.get("Heading"), g.get("SubTurn"))
+    g.set("StepAngle", angle)
+    axis = g.op("GetForwardVector", InRot=rotation(g, g.get("StepAngle")))
+    point = vector(g, "Add", g.get("Feet"), scale(g, axis, g.get("SubTravel")))
+    tried = g.run(ME + "TryRideStep", Feet=point, Angle=g.get("StepAngle"), H=g.get("SubH"))
     blocked = g.fork(g.branch(pp.out(tried, "Safe")), 760)
+    # blocked: stop, try the turn on the spot (and go on falling in the air)
     blocked.set("Speed", 0)
-    blocked.run(ME + "TryRideStep", Feet=blocked.get("Feet"), Angle=blocked.get("WantedHeading"))
-    blocked.run(ME + "RideView")
+    blocked.set("Blocked", True)
+    blocked.run(ME + "TryRideStep", Feet=blocked.get("Feet"), Angle=blocked.get("StepAngle"), H=blocked.get("SubH"))
+    g = g.fork(done, 1100)
     g.run(ME + "RideView")
+    g.run(ME + "TurnParts", Delta=g.get("Step"))
 
 
 def view_and_dismount(bp, params):
@@ -217,6 +324,9 @@ def view_and_dismount(bp, params):
     g.ret(Safe=pp.out(move, "Safe"))
 
     g, _ = pp.function(bp, "Dismount")
+    # #3033: no step off in the air (Player.dismountBicycle), and the web's line when no side is safe (main.js standUp)
+    flying = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Airborne"))), g.y + 350)
+    say_hud.notice(flying, NO_STAND)
     for distance in params["stand"]:
         for side in (1, -1):
             step = g.run(ME + "TryStand", Distance=side * distance)
@@ -224,6 +334,51 @@ def view_and_dismount(bp, params):
             g.run(ME + "EndRide")
             g.ret()
             g = more
+    say_hud.notice(g, NO_STAND)
+
+
+def turn_graph(bp, params):
+    """#3033 (bikeride.js stepBikeRide, once a frame): the wheels turn with the travel, the crank at a cadence from the
+    speed through an auto-shifting gear (still when freewheeling: slow, slowing down or downhill) and the pedals stay
+    level on it. Wheels / Crank / Pedals are pivots made by build_yard_bicycle.py; a vehicle without them turns nothing.
+    The crank turns the way the wheels do (pedalling forward); the web's sign turns it backwards (#3223)."""
+    T = params["turnParts"]
+    g, p = pp.function(bp, "TurnParts", [("Delta", pp.REAL)])
+    h = p["Delta"]
+    g.branch(number(g, "Greater", h, 0))
+    g.branch(valid(g, g.get("Crank")))
+    v = g.op("FClamp", Value=number(g, "Divide", g.get("Speed"), 100.0), Min=-3.0, Max=14.0)
+    accel = g.op("FClamp", Value=number(g, "Divide", number(g, "Divide", minus(g, g.get("Speed"), g.get("LastSpeed")), 100.0), h),
+                 Min=-15.0, Max=15.0)
+    g.set("RideAccel", number(g, "Add", g.get("RideAccel"),
+                              number(g, "Multiply", minus(g, accel, g.get("RideAccel")), ease(g, number(g, "Divide", h, T["accelTau"])))))
+    slope = g.op("FClamp", Value=g.op("DegreesToRadians", A=g.get("Pitch")), Min=-T["pitchMax"], Max=T["pitchMax"])
+    g.set("RideSlope", number(g, "Add", g.get("RideSlope"),
+                              number(g, "Multiply", minus(g, slope, g.get("RideSlope")), ease(g, number(g, "Divide", h, T["slopeTau"])))))
+    radius = T["wheelRadiusCm"] / 100
+    g.set("WheelAngle", wrap(g, minus(g, g.get("WheelAngle"), number(g, "Multiply", number(g, "Divide", v, radius), h))))
+    free = g.op("BooleanOR", A=number(g, "Less", v, .3), B=g.op("BooleanOR",
+                A=number(g, "Less", g.get("RideAccel"), -T["freewheelDecel"]), B=number(g, "Less", g.get("RideSlope"), -T["freewheelSlope"])))
+    gear = T["gear"]
+    ratio = g.op("FClamp", Value=number(g, "Add", gear["low"], number(g, "Multiply", g.op("Abs", A=v), gear["perSpeed"])),
+                 Min=gear["low"], Max=gear["high"])
+    cadence = number(g, "Divide", number(g, "Divide", g.op("Abs", A=v), radius), ratio)
+    g.set("CrankWant", pick(g, 0.0, cadence, free))
+    rate = number(g, "Add", g.get("CrankRate"),
+                  number(g, "Multiply", minus(g, g.get("CrankWant"), g.get("CrankRate")), ease(g, number(g, "Multiply", T["crankEase"], h))))
+    stopping = both(g, number(g, "Less", rate, .02), number(g, "LessEqual", g.get("CrankWant"), 0))
+    g.set("CrankRate", pick(g, 0.0, rate, stopping))
+    g.set("CrankAngle", wrap(g, number(g, "Add", g.get("CrankAngle"), number(g, "Multiply", g.get("CrankRate"), h))))
+    crank = g.op("RadiansToDegrees", A=g.get("CrankAngle"))
+    g.run("Actor:K2_SetActorRelativeRotation", g.get("Crank"), NewRelativeRotation=rotation(g, 0, number(g, "Multiply", crank, -1.0)),
+          bSweep=False, bTeleport=True)
+    wheel, _, done = g.loop(g.get("Wheels"))
+    g.run("Actor:K2_SetActorRelativeRotation", wheel, NewRelativeRotation=rotation(g, 0, g.op("RadiansToDegrees", A=g.get("WheelAngle"))),
+          bSweep=False, bTeleport=True)
+    g = g.fork(done, 700)
+    pedal, _, _ = g.loop(g.get("Pedals"))
+    g.run("Actor:K2_SetActorRelativeRotation", pedal, NewRelativeRotation=rotation(g, 0, g.op("RadiansToDegrees", A=g.get("CrankAngle"))),
+          bSweep=False, bTeleport=True)
 
 
 def install(bp, spec):
@@ -231,4 +386,5 @@ def install(bp, spec):
     ground_and_collision(bp, params)
     speed_graph(bp, params)
     view_and_dismount(bp, params)
+    turn_graph(bp, params)
     bike_routing(bp, params)

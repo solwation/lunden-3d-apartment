@@ -10,7 +10,13 @@
   "restoreBicycleHand": "442668fd43c9df0e3d1bc7acdd473908f421c3e106510a53ca9cb7fa1cd06615",
   "BICYCLE": "d519f899a485ec6d4f02c22c9976a2b6f3021a547667afec2093dca04858fce8",
   "rideableRows": "9ab0c8d820b12e40533f2940861cd6136d5cbe76bbc4683dcafd0fae4927e9fb",
-  "garageRestore": "d31b47aa60f4cb92da9abf9b1521f770d9560fa89695cc7311f916cfc614b731"
+  "garageRestore": "d31b47aa60f4cb92da9abf9b1521f770d9560fa89695cc7311f916cfc614b731",
+  "bicycleSpeed": "4009afd7a7548babf5a4028439cfffb4d82c111ae1c1b2a313c35514fb52b4ef",
+  "bicycleTakeoff": "3d6dd45f9e519a7a571927adb1358d47a074cfe2291b6b83f11bfedd72d829f9",
+  "stepBikeRide": "83717b65414a681f4a051da2e25981833f4ba9bcb743d8bec4dd237113be2f75",
+  "bikeVertexParts": "031a7204d9be5b7e8c7952fd77d9b3eae9cd3572b1f9123a6dfa37ca5ddf4d8d",
+  "bikeVertexAt": "f6485493d5ca0cf303644ab21cfd61c3d45426d3e5e8652893a90c0933831f22",
+  "BIKE_RIDE": "4fe9461bf7557fb336a168de451fdf594cfe96f152e12a3d0feb8a1771548e44"
  },
  "rideable": {
   "areas": [
@@ -50,6 +56,31 @@
   "maxDropCm": 35,
   "launchSpeedCm": 550,
   "minLiftCm": 35
+ },
+ "motion": {
+  "gravityCm": 980,
+  "stillCm": 3,
+  "airDrag": 0.08,
+  "launchSpeedCm": 550,
+  "minLiftCm": 35,
+  "maxLiftCm": 300,
+  "contactGapCm": 0.001,
+  "airPitch": 5,
+  "stepCm": 5
+ },
+ "turn": {
+  "wheelRadiusCm": 35,
+  "gear": {
+   "low": 1.4,
+   "perSpeed": 0.22,
+   "high": 4
+  },
+  "crankEase": 6,
+  "freewheelDecel": 0.35,
+  "freewheelSlope": 0.06,
+  "accelTau": 0.25,
+  "slopeTau": 0.25,
+  "pitchMax": 0.5
  },
  "dismount": {
   "standCm": [

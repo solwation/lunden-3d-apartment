@@ -274,13 +274,14 @@ def bicycles_test():
             response = response[-1] if isinstance(response, tuple) and response[0] else (response if not isinstance(response, tuple) else None)
             start = response.to_tuple()[4]
             rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
-            placed = cycle.call_method("TryRideStep", (start, -90.0))
+            placed = cycle.call_method("TryRideStep", (start, -90.0, 0.0))
             require(placed, f"{area}: the bike could not stand at the ramp's top {xyz(start)}")
             yield from frames(.3)
             controller.set_control_rotation(u.Rotator(pitch=-12, yaw=-90))
             slope_samples = []
             before = len(samples)
-            yield from input_key("W", 1.6, 4, contact)
+            # (#3033: gravity along the slope speeds the bike up as on the web: 1.1 s keeps it between the ramp's walls)
+            yield from input_key("W", 1.1, 4, contact)
             slope_samples = samples[before:]
             row["slope"] = {"from": xyz(start), "to": slope_samples[-1]["feet"], "samples": slope_samples[::4],
                             "pitchRange": [min(s["pitch"] for s in slope_samples), max(s["pitch"] for s in slope_samples)],
