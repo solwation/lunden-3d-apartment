@@ -1,0 +1,29 @@
+{
+ "monkey-aim": {
+  "eye": [
+   -15579.9,
+   207.3,
+   4120.2
+  ],
+  "yaw": -45,
+  "status": ""
+ },
+ "monkey-out": {
+  "eye": [
+   -15456.1,
+   275.7,
+   4166.2
+  ],
+  "yaw": -45,
+  "status": "Armgång · 40 % av rundan · 0 repetitioner"
+ },
+ "balance-turned": {
+  "eye": [
+   -15113.2,
+   253.9,
+   4466.7
+  ],
+  "yaw": 191.31,
+  "status": "Balansgång · 25 % av rundan · 0 repetitioner"
+ }
+}

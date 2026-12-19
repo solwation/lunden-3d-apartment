@@ -21,8 +21,12 @@ Generated/utegym/Level_utegym to Generated/OutdoorGym/Level_OutdoorGym and adds 
 - E, Space or C (pad X, A or B) end the session: back where you stood, walking again, the view's limits restored and
   the log down, the session's repetitions kept only in the statistics (as main.js standUp).
 
-The four course routes (armgång, sidoklättring, balansgång, stubbar) are not ported (spec notPorted). Ends with
-LUNDEN_OUTDOOR_GYM_OK.
+#3011: the four course routes (armgång, sidoklättring, balansgång, stubbar; the export's notPorted) come from
+gym-contract.json `routes` and are stations too: each F push also moves the walk's goal one stride further out and back
+(advanceApparatus), the eye walks towards it at the web's speed along the route's sampled eyes (moveApparatus), the
+balance beam and the stumps turn the view with the walker at the web's turn rate (Rest.update followHeading), and a
+repetition counts only when the round is done (OutdoorGym.update); the HUD shows the share of the round and the web's
+course hints. Ends with LUNDEN_OUTDOOR_GYM_OK.
 """
 
 import hashlib
@@ -57,12 +61,14 @@ STAMP = DISK / "outdoor-gym-stamp.json"
 SAMPLES = 5  # eyes per station along a cycle (export-outdoor-gym.js CYCLE)
 SETTLE = .25  # s between a start and an end (*guess*: longer than a key's double read, shorter than a deliberate press)
 TINY = 1e-6  # (a ray parallel to a pick box face: its slab interval becomes huge instead of a division by zero)
-METHODS = ("InputAllowed", "ClearSight", "AimStation", "Begin", "Glide", "ApplyLimits", "End", "Push", "Decay",
-           "Pose", "Status", "ShowBoard", "TickGym", pad_input.FUNCTION)
+METHODS = ("InputAllowed", "ClearSight", "AimStation", "Begin", "Glide", "ApplyLimits", "End", "Advance", "Push", "Decay",
+           "Course", "RouteEye", "Pose", "Status", "ShowBoard", "TickGym", pad_input.FUNCTION)
+EPS_CM = 1e-6  # (the web's 1e-8 m of a finished round, in cm)
 STATE = {"Station": pp.INT, "Alpha": pp.REAL, "FromLocation": pp.VEC, "FromRotation": pp.ROT, "StandLocation": pp.VEC,
          "SavedPitchMin": pp.REAL, "SavedPitchMax": pp.REAL, "SavedYawMin": pp.REAL, "SavedYawMax": pp.REAL,
          "Level": pp.REAL, "Peaked": pp.BOOL, "Cooldown": pp.REAL, "Reps": pp.INT, "Counted": pp.INT, "Sessions": pp.INT,
-         "LogBase": pp.VEC, "LastLine": pp.STRING, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL, "BestIndex": pp.INT, "BestAlong": pp.REAL}
+         "LogBase": pp.VEC, "LastLine": pp.STRING, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL, "BestIndex": pp.INT, "BestAlong": pp.REAL,
+         "Distance": pp.REAL, "Intent": pp.REAL, "CurrentYaw": pp.REAL}  # (#3011: the walk along a route, cm; the view's yaw)
 
 
 # the HUD -------------------------------------------------------------------------------------------------------------------
@@ -232,19 +238,22 @@ def begin(bp):
     for prop, var in (("ViewPitchMin", "SavedPitchMin"), ("ViewPitchMax", "SavedPitchMax"), ("ViewYawMin", "SavedYawMin"),
                       ("ViewYawMax", "SavedYawMax")):
         g.set(var, g.get(prop, CAMERA, cam))
-    for name, value in (("Alpha", 0.0), ("Level", 0.0), ("Peaked", False), ("Cooldown", 0.0), ("Reps", 0)):
+    for name, value in (("Alpha", 0.0), ("Level", 0.0), ("Peaked", False), ("Cooldown", 0.0), ("Reps", 0), ("Distance", 0.0),
+                        ("Intent", 0.0)):
         g.set(name, value)
+    g.set("CurrentYaw", g.item(g.get("Yaw"), p["Index"]))
     g.set("Sessions", g.op("Add_IntInt", A=g.get("Sessions"), B=1))
     g.set("SwitchedAt", inputs.game_time(g))
     g.set("Station", p["Index"])
 
 
 def limits(bp):
-    """ApplyLimits(): the view clamp of the station's rest kind round its yaw (Rest.clampLook, as BPC_LundenRest)."""
+    """ApplyLimits(): the view clamp of the station's rest kind round its yaw (Rest.clampLook, as BPC_LundenRest); a
+    route that turns with the walker clamps round its current heading (CurrentYaw)."""
     g, _ = pp.function(bp, "ApplyLimits")
     spot = g.get("Station")
     lie = g.item(g.get("Lie"), spot)
-    yaw = g.item(g.get("Yaw"), spot)
+    yaw = g.get("CurrentYaw")
     half = g.op("SelectFloat", A=g.get("LieYaw"), B=g.get("SitYaw"), bPickA=lie)
     cam = camera(g)
     for prop, source in (("ViewYawMin", g.op("Subtract_DoubleDouble", A=yaw, B=half)),
@@ -296,7 +305,7 @@ def end(bp):
     g.run("Actor:K2_SetActorLocation", target=who, NewLocation=g.get("StandLocation"), bSweep=False, bTeleport=True)
     g.run("CharacterMovementComponent:SetMovementMode", target=g.get("CharacterMovement", CHARACTER, who),
           NewMovementMode="MOVE_Walking", NewCustomMode=0)
-    for name, value in (("Station", -1), ("Level", 0.0), ("Peaked", False), ("Cooldown", 0.0)):
+    for name, value in (("Station", -1), ("Level", 0.0), ("Peaked", False), ("Cooldown", 0.0), ("Distance", 0.0), ("Intent", 0.0)):
         g.set(name, value)
     g.set("SwitchedAt", inputs.game_time(g))
     g.branch(inputs.valid(g, g.get("Log")))
@@ -305,8 +314,18 @@ def end(bp):
 
 def effort(bp, cfg):
     """Push() -> Pushed and Decay(DeltaSeconds) -> Completed: src/gymeffort.js GymEffort, line for line."""
+    g, _ = pp.function(bp, "Advance")
+    # #3011: src/gymapparatus.js advanceApparatus (OutdoorGym.exert after a push): the walk's goal one stride further,
+    # at most out and back (a station without a route has RouteLength 0)
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Station"), B=0))
+    length = g.item(g.get("RouteLength"), g.get("Station"))
+    g.branch(num(g, length, "Greater", 0))
+    g.set("Intent", g.op("FMin", A=g.op("Multiply_DoubleDouble", A=length, B=2),
+                         B=g.op("Add_DoubleDouble", A=g.get("Distance"), B=g.get("Stride"))))
+
     g, _ = pp.function(bp, "Push", [], [("Pushed", pp.BOOL)])
     g.fork(g.branch(num(g, g.get("Cooldown"), "LessEqual", 1e-9)), 300).ret(Pushed=False)
+    g.run(ME + "Advance")
     g.set("Cooldown", cfg["pulseGap"])
     g.set("Level", g.op("FMin", A=1, B=g.op("Add_DoubleDouble", A=g.get("Level"), B=cfg["gain"])))
     g.fork(g.branch(num(g, g.get("Level"), "EqualEqual", 1)), 300).ret(Pushed=True)
@@ -326,6 +345,54 @@ def effort(bp, cfg):
     g.ret(Completed=1)
 
 
+def course(bp):
+    """Course(DeltaSeconds): src/gymapparatus.js moveApparatus for a route (after the effort frame, frames over maxStep
+    ignored): the walk moves Speed cm/s towards its goal; a followHeading route turns its heading towards the leg under
+    the walker (turned round on the way back) at TurnRate deg/s, and the view turns with it (Rest.update)."""
+    g, p = pp.function(bp, "Course", [("DeltaSeconds", pp.REAL)])
+    dt = p["DeltaSeconds"]
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Station"), B=0))
+    length = g.item(g.get("RouteLength"), g.get("Station"))
+    g.branch(num(g, length, "Greater", 0))
+    g.branch(num(g, dt, "Greater", 0))
+    g.branch(num(g, dt, "LessEqual", g.get("MaxStep")))
+    g.set("Distance", g.op("FMin", A=g.get("Intent"),
+                           B=g.op("Add_DoubleDouble", A=g.get("Distance"), B=g.op("Multiply_DoubleDouble", A=g.get("Speed"), B=dt))))
+    g.branch(g.item(g.get("RouteFollow"), g.get("Station")))
+    length = g.item(g.get("RouteLength"), g.get("Station"))
+    back = num(g, g.get("Distance"), "Greater", length)
+    left = g.op("SelectFloat", A=g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=length, B=2), B=g.get("Distance")),
+                B=g.get("Distance"), bPickA=back)
+    count = g.item(g.get("RouteCount"), g.get("Station"))
+    k = g.op("Clamp", Value=g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=left, B=length),
+                                                    B=g.op("Conv_IntToDouble", InInt=count))), Min=0, Max=count)
+    heading = g.item(g.get("RouteHeadings"), g.op("Add_IntInt", A=g.item(g.get("RouteFirst"), g.get("Station")), B=k))
+    heading = g.op("Add_DoubleDouble", A=heading, B=g.op("SelectFloat", A=180, B=0, bPickA=back))
+    diff = g.op("NormalizeAxis", Angle=g.op("Subtract_DoubleDouble", A=heading, B=g.get("CurrentYaw")))
+    most = g.op("Multiply_DoubleDouble", A=g.get("TurnRate"), B=dt)
+    turn = g.op("FClamp", Value=diff, Min=g.op("Multiply_DoubleDouble", A=most, B=-1), Max=most)
+    g.set("CurrentYaw", g.op("NormalizeAxis", Angle=g.op("Add_DoubleDouble", A=g.get("CurrentYaw"), B=turn)))
+    pc = inputs.controller(g)
+    now = g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Controller:GetControlRotation", target=pc))
+    g.run("Controller:SetControlRotation", target=pc,
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=pp.out(now, "Pitch"), Yaw=g.op("Add_DoubleDouble", A=pp.out(now, "Yaw"), B=turn)))
+    g.run(ME + "ApplyLimits")
+
+    g, _ = pp.function(bp, "RouteEye", [], [("Eye", pp.VEC)], pure=True)
+    # the eye at the walk's distance: the same place out and back, between the route's samples every length/count
+    length = g.item(g.get("RouteLength"), g.get("Station"))
+    distance = g.get("Distance")
+    left = g.op("SelectFloat", A=g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=length, B=2), B=distance),
+                B=distance, bPickA=num(g, distance, "Greater", length))
+    count = g.item(g.get("RouteCount"), g.get("Station"))
+    x = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=left, B=g.op("FMax", A=length, B=1)),
+             B=g.op("Conv_IntToDouble", InInt=count))
+    k = g.op("Clamp", Value=g.op("FFloor", A=x), Min=0, Max=g.op("Subtract_IntInt", A=count, B=1))
+    first = g.op("Add_IntInt", A=g.item(g.get("RouteFirst"), g.get("Station")), B=k)
+    g.ret(Eye=g.op("VLerp", A=g.item(g.get("RouteEyes"), first), B=g.item(g.get("RouteEyes"), g.op("Add_IntInt", A=first, B=1)),
+                   Alpha=g.op("FClamp", Value=g.op("Subtract_DoubleDouble", A=x, B=g.op("Conv_IntToDouble", InInt=k)), Min=0, Max=1)))
+
+
 def pose(bp):
     """Pose(): the eye follows the effort level along the export's SAMPLES eyes per station (OutdoorGym.update: straight
     for räckhäv and step-up, an arc for the sit-ups, moveApparatus), and the press's log rises with it."""
@@ -338,6 +405,9 @@ def pose(bp):
     first = g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=g.get("Station"), B=SAMPLES), B=k)
     eye = g.op("VLerp", A=g.item(g.get("Eyes"), first), B=g.item(g.get("Eyes"), g.op("Add_IntInt", A=first, B=1)),
                Alpha=g.op("Subtract_DoubleDouble", A=x, B=g.op("Conv_IntToDouble", InInt=k)))
+    # #3011: a route's eye follows the walk instead of the effort
+    eye = g.op("SelectVector", A=g.pure(ME + "RouteEye", result="Eye"), B=eye,
+               bPickA=num(g, g.item(g.get("RouteLength"), g.get("Station")), "Greater", 0))
     who = inputs.pawn(g)
     g.run("Actor:K2_SetActorLocation", target=who, bSweep=False, bTeleport=True,
           NewLocation=g.op("Subtract_VectorVector", A=eye, B=g.op("MakeVector", X=0, Y=0, Z=g.get("BaseEyeHeight", "/Script/Engine.Pawn", who))))
@@ -353,7 +423,15 @@ def status(bp, texts):
     g, _ = pp.function(bp, "Status", [], [("Line", pp.STRING)], pure=True)
     reps = g.get("Reps")
     word = g.op("SelectString", A=texts["one"], B=texts["many"], bPickA=g.op("EqualEqual_IntInt", A=reps, B=1))
-    line = g.pure("KismetStringLibrary:Concat_StrStr", A=g.item(g.get("Labels"), g.get("Station")), B=texts["separator"])
+    # #3011: a route adds ` · <n> % av rundan` (Math.round(distance / (2 length) * 100))
+    length = g.item(g.get("RouteLength"), g.get("Station"))
+    share = g.op("Round", A=g.op("Multiply_DoubleDouble", A=100, B=g.op("Divide_DoubleDouble", A=g.get("Distance"),
+                                                                       B=g.op("FMax", A=g.op("Multiply_DoubleDouble", A=length, B=2), B=1))))
+    round_ = g.pure("KismetStringLibrary:Concat_StrStr", A=texts["separator"], B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=share))
+    round_ = g.pure("KismetStringLibrary:Concat_StrStr", A=round_, B=texts["round"])
+    label = g.pure("KismetStringLibrary:Concat_StrStr", A=g.item(g.get("Labels"), g.get("Station")),
+                   B=g.op("SelectString", A=round_, B="", bPickA=num(g, length, "Greater", 0)))
+    line = g.pure("KismetStringLibrary:Concat_StrStr", A=label, B=texts["separator"])
     line = g.pure("KismetStringLibrary:Concat_StrStr", A=line, B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=reps))
     line = g.pure("KismetStringLibrary:Concat_StrStr", A=line, B=" ")
     g.ret(Line=g.pure("KismetStringLibrary:Concat_StrStr", A=line, B=word))
@@ -425,7 +503,15 @@ def tick(bp, texts):
     g.step(merge)
     pp.link(no_push, pp.inp(merge, "execute"))
     completed = pp.out(g.node_of(ME + "Decay", DeltaSeconds=p["DeltaSeconds"]), "Completed")
+    g.run(ME + "Course", DeltaSeconds=p["DeltaSeconds"])
     g.branch(g.op("Greater_IntInt", A=completed, B=0))  # (main.js onRep: completed cycles only)
+    # #3011: on a route a completed cycle counts only once the round is walked (OutdoorGym.update), then a new round starts
+    length = g.item(g.get("RouteLength"), g.get("Station"))
+    unfinished = g.op("BooleanAND", A=num(g, length, "Greater", 0),
+                      B=num(g, g.get("Distance"), "Less", g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=length, B=2), B=EPS_CM)))
+    g.branch(g.op("Not_PreBool", A=unfinished))
+    g.set("Distance", 0.0)
+    g.set("Intent", 0.0)
     g.set("Reps", g.op("Add_IntInt", A=g.get("Reps"), B=completed))
     g.set("Counted", g.op("Add_IntInt", A=g.get("Counted"), B=completed))
     stats = stats_component(g)
@@ -437,6 +523,11 @@ def tick(bp, texts):
     ready = num(r, r.get("Alpha"), "GreaterEqual", 1)
     hint = r.op("SelectString", A=texts["top"], B=pad_input.words(r, ME, texts["press"], texts["pressPad"]), bPickA=r.get("Peaked"))
     hint = r.op("SelectString", A=hint, B=texts["ready"], bPickA=ready)
+    # #3011: a route's hints (src/gymefforthud.js course), whether or not the glide is done
+    length = r.item(r.get("RouteLength"), r.get("Station"))
+    done = num(r, r.get("Distance"), "GreaterEqual", r.op("Subtract_DoubleDouble", A=r.op("Multiply_DoubleDouble", A=length, B=2), B=EPS_CM))
+    walk = r.op("SelectString", A=texts["routeDone"], B=pad_input.words(r, ME, texts["routePress"], texts["routePressPad"]), bPickA=done)
+    hint = r.op("SelectString", A=walk, B=hint, bPickA=num(r, length, "Greater", 0))
     r.run(ME + "ShowBoard", Title=pp.out(r.node_of(ME + "Status"), "Line"), Percent=r.get("Level"), Hint=hint,
           Exit=pad_input.words(r, ME, texts["exit"], texts["exitPad"]), Exercise=True, Show=True)
 
@@ -463,10 +554,22 @@ def build_blueprint(spec, contract, rest_limits, board):
         for name in METHODS:
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
-    stations = spec["stations"]
-    if any(len(s["eyes"]) != SAMPLES for s in stations):
+    if any(len(s["eyes"]) != SAMPLES for s in spec["stations"]):
         raise RuntimeError(f"Every outdoor gym station needs {SAMPLES} eyes along its cycle")
+    # #3011: the course routes follow the export's stations (their effort eyes all at the route's start, the glide's goal)
+    routes = contract["routes"]
+    stations = spec["stations"] + [{**r, "startYaw": r["yaw"], "eyes": [r["eyes"][0]] * SAMPLES, "log": None} for r in routes]
+    plain = [0] * len(spec["stations"])
+    route_eyes = [e for r in routes for e in r["eyes"]]
+    course_ = contract["course"]
     defaults = {
+        "RouteLength": [0.0] * len(plain) + [float(r["lengthCm"]) for r in routes],
+        "RouteCount": plain + [len(r["eyes"]) - 1 for r in routes],
+        "RouteFirst": plain + [sum(len(q["eyes"]) for q in routes[:i]) for i in range(len(routes))],
+        "RouteFollow": [False] * len(plain) + [bool(r["follow"]) for r in routes],
+        "RouteEyes": [u.Vector(*e) for e in route_eyes], "RouteHeadings": [float(h) for r in routes for h in r["headings"]],
+        "Stride": float(course_["strideCm"]), "Speed": float(course_["speedCm"]), "TurnRate": float(course_["turnDeg"]),
+        "MaxStep": float(contract["effort"]["maxStep"]),
         "PickCentre": [u.Vector(*s["pick"]["centre"]) for s in stations],
         "PickExtent": [u.Vector(*(v / 2 for v in s["pick"]["size"])) for s in stations],
         "PickYaw": [float(s["pick"]["yaw"]) for s in stations],
@@ -487,9 +590,11 @@ def build_blueprint(spec, contract, rest_limits, board):
              "StartPitch": pp.array(pp.REAL), "Lie": pp.array(pp.BOOL), "Labels": pp.array(pp.STRING), "Ids": pp.array(pp.STRING),
              "LogStation": pp.INT, "LogLift": pp.REAL, "Centre": pp.VEC, "NearCm": pp.REAL, "Reach": pp.REAL, "Move": pp.REAL,
              "SitYaw": pp.REAL, "SitPitchMin": pp.REAL, "SitPitchMax": pp.REAL, "LieYaw": pp.REAL, "LiePitchMin": pp.REAL,
-             "LiePitchMax": pp.REAL}
+             "LiePitchMax": pp.REAL, "RouteLength": pp.array(pp.REAL), "RouteCount": pp.array(pp.INT), "RouteFirst": pp.array(pp.INT),
+             "RouteFollow": pp.array(pp.BOOL), "RouteEyes": pp.array(pp.VEC), "RouteHeadings": pp.array(pp.REAL), "Stride": pp.REAL,
+             "Speed": pp.REAL, "TurnRate": pp.REAL, "MaxStep": pp.REAL}
     pp.variables(bp, {**kinds, **STATE, "Log": inputs.ACTOR, "Board": pp.BP.get_object_reference_type(board)})
-    for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha"):
+    for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads and plays the state)
     pad_input.add_pad_active(bp)
     inputs.input_allowed(bp)
@@ -497,12 +602,14 @@ def build_blueprint(spec, contract, rest_limits, board):
     texts = dict(contract["texts"])
     texts["pressPad"] = texts["press"].replace("Tryck F", "Tryck RT")
     texts["exitPad"] = "X / A / B: avsluta träningen"
+    texts["routePressPad"] = texts["routePress"].replace("Tryck F", "Tryck RT").replace("E avslutar", "X avslutar")
     aim_station(bp)
     begin(bp)
     limits(bp)
     glide(bp)
     end(bp)
-    effort(bp, contract["effort"])
+    effort(bp, contract["effort"])  # (Advance, Push, Decay)
+    course(bp)
     pose(bp)
     status(bp, texts)
     show_board(bp)
@@ -580,7 +687,8 @@ def main(argv):
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
-    digest = hashlib.sha256(json.dumps([spec, rest_limits, contract["effort"], contract["texts"]], sort_keys=True).encode())
+    digest = hashlib.sha256(json.dumps([spec, rest_limits, contract["effort"], contract["texts"], contract["course"], contract["routes"]],
+                                       sort_keys=True).encode())
     digest.update(imported["contentFingerprint"].encode())
     for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__):
         digest.update(Path(module).read_text(encoding="utf-8").replace("\r\n", "\n").encode())

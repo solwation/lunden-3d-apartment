@@ -5547,15 +5547,35 @@ export builds it the same way:
   B) end the session: back where you stood, walking again, the log down. An unfinished lift counts nothing. A start
   and an end need 0.25 s between them, and the actor ticks after the player controller, so one E never starts and
   ends at once.
-- **Not ported.** The course routes, the visible arm pump (`src/gympump.js`), the daily-capped exercise points
-  (`creditGym`; the Windows statistics have no score yet), the statistics row "Repetitioner på utegymmet", other
-  players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
+- **Course routes (#3011).** Armgång, sidoklättring, balansgång and steg på stubbar (the export's `notPorted`) come from
+  `gym-contract.json` `routes`, written by `gym-contract.mjs` from the web's own `OutdoorGym` (with a minimal Node page
+  for the wood grain's canvas): each route's pick box, approach point and yaw, its length, and the eye at every 5 cm of
+  the way out sampled by the web's `moveApparatus` (with the arm/net body offsets), plus, for the two routes that turn
+  with the walker (`followHeading`), the heading of the leg under each sample. `course` holds `use.stride`, `speed` and
+  `turn`. The builder appends the routes to the stations (their effort eyes all at the route's start, the glide's goal),
+  and the actor runs them as the web does: a successful F push also moves the walk's goal one stride further, at most
+  out and back (`Advance`, `advanceApparatus`); every valid frame the walk moves 100 cm/s towards it and a
+  `followHeading` route turns its heading (`CurrentYaw`, round on the way back) towards the leg's at 171.89 °/s, with
+  the view turned by the same amount and clamped round it (`Course`, `Rest.update`); the eye is the sampled eye at the
+  walk's distance (`RouteEye`). A completed effort cycle counts only once the round is walked, then a new round starts
+  (`OutdoorGym.update`, cycles before the end are lost as on the web). The HUD's status adds `· <n> % av rundan`, and the
+  hint is the web's course line (`Tryck F för aktiva steg ut och tillbaka; E avslutar.`, with a pad `RT … X`) or
+  `Rundan klar! …`. The web's balance beam legs start at different heights, so the leg change has a 10 cm vertical piece
+  whose heading the web reads as straight north; the contract keeps that as the web does.
+- **Not ported.** The visible arm pump (`src/gympump.js`), the daily-capped exercise points (`creditGym`; the Windows
+  statistics have no score yet), the statistics row "Repetitioner på utegymmet" (both need the Stats assets, held by
+  #2876's paused work), other players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness /
+  Realgymnasiet's indoor gyms.
 - **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
   sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv
   (E, F to the top, one repetition, `gymReps` +1, E back where you stood); does step-up (eye along the board, two
   repetitions, Space); and does an interrupted bänkpress (log part way, C, nothing counted, log down, then walking
   away hides the prompt). `capture-outdoor-gym.cjs` takes the web's views of the same stations.
-  Results: [docs/verification/2686/](../verification/2686/README.md).
+  Results: [docs/verification/2686/](../verification/2686/README.md). `tests/test_gym_course.py` (`-WithRhi`) walks
+  armgång a full round with F (the eye along the bar to its far end, "Rundan klar!", one repetition and `gymReps` +1
+  after letting go, a new round at 0 %, E back where you stood) and half of balansgång (the eye on the contract's path,
+  heading and view turned together onto the middle leg, Space ends with nothing counted).
+  Results: [docs/verification/3011/](../verification/3011/README.md).
 
 ## Rug textiles in the shared home (#2339, #2648)
 

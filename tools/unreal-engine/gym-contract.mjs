@@ -3,11 +3,26 @@
 // 60 Hz frames: the level, the peak and the completed repetitions after every frame), and the HUD's Swedish lines from
 // src/gymefforthud.js, src/main.js and src/gymapparatus.js (checked against the source text, so a changed line fails --check).
 // The stations' places and the view along a cycle come with the export (export-outdoor-gym.js, measurements.json
-// interaction.outdoorGym).   node tools/unreal-engine/gym-contract.mjs [--check]
+// interaction.outdoorGym). #3011: the four course routes (armgång, sidoklättring, balansgång, stubbar), which the export
+// lists as notPorted, come from here instead: the web's own OutdoorGym (src/gymapparatus.js) places each route's pick box,
+// approach point and view, and its own moveApparatus gives the eye along the way out (every STEP m) and, for the routes
+// that turn with the walker (followHeading), the heading of the leg under each sample.
+//   node tools/unreal-engine/gym-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { OUTDOOR_GYM as C } from '../../src/config.js';
-import { GymEffort } from '../../src/gymeffort.js';
+import { roundCm, webToUnrealRounded, webYawToUnrealYaw } from './coordinates.mjs';
+
+// src/outdoorgym.js pulls in the wood grain's canvas: a minimal page for Node (as fishing-contract.mjs)
+const ctx = new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) },
+  { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } });
+globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }), addEventListener() {},
+  body: { appendChild() {} }, getElementById: () => null, querySelector: () => null };
+const THREE = await import('three');
+const { OUTDOOR_GYM: C } = await import('../../src/config.js');
+const { GymEffort } = await import('../../src/gymeffort.js');
+const { OutdoorGym } = await import('../../src/outdoorgym.js');
+const { moveApparatus } = await import('../../src/gymapparatus.js');
+const { parkGround } = await import('../../src/surroundings.js');
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -24,9 +39,13 @@ const texts = {
   exit: 'E / mellanslag / C: avsluta träningen',
   one: 'repetition', many: 'repetitioner', separator: ' · ',
   aim: 'Träna – ', blocked: 'Ställ dig på marken med tomma händer först',
+  // #3011: a course route's HUD (src/gymefforthud.js, keyboard) and its share of the round in the status (src/outdoorgym.js)
+  routeDone: 'Rundan klar! Fyll kraften och släpp helt för en repetition.',
+  routePress: 'Tryck F för aktiva steg ut och tillbaka; E avslutar.', round: ' % av rundan',
 };
 const files = { ready: 'src/gymefforthud.js', top: 'src/gymefforthud.js', press: 'src/gymefforthud.js', exit: 'src/gymefforthud.js',
-  one: 'src/outdoorgym.js', many: 'src/outdoorgym.js', separator: 'src/outdoorgym.js', aim: 'src/main.js', blocked: 'src/gymapparatus.js' };
+  one: 'src/outdoorgym.js', many: 'src/outdoorgym.js', separator: 'src/outdoorgym.js', aim: 'src/main.js', blocked: 'src/gymapparatus.js',
+  routeDone: 'src/gymefforthud.js', routePress: 'src/gymefforthud.js', round: 'src/outdoorgym.js' };
 for (const [key, file] of Object.entries(files)) if (!read(file).includes(texts[key])) throw new Error(`${file} no longer says ${JSON.stringify(texts[key])}`);
 
 /** Frames of `dt` s; `presses` are the frames that start with an F press (as main.js's keydown before the frame). */
@@ -50,10 +69,38 @@ const sequences = [
 ];
 if (sequences[0].rows.at(-1).reps !== 1 || sequences[2].rows.at(-1).reps !== 2 || sequences[3].rows.at(-1).reps !== 0) throw new Error('the effort sequences changed meaning');
 
-const contract = { formatVersion: 1, sources, effort: C.effort, texts, sequences };
+// #3011: the course routes. A route is walked out and back (distance 0..2 length, src/gymapparatus.js moveApparatus): the
+// eye at `left` m along the way out is the same on the way back, and the heading turns round. Each push adds `stride` to
+// the walk's goal and the walker moves `speed` m/s towards it; a followHeading route turns its view at `turn` rad/s.
+const STEP = .05;
+const deg = (r) => Math.round(r * 180 / Math.PI * 1e6) / 1e6;
+const unreal = (v) => webToUnrealRounded([v.x, v.y, v.z]);
+const gym = new OutdoorGym({ scene: new THREE.Group(), ground: parkGround });
+const routes = gym.stations.filter((s) => s.route).map((s) => {
+  const r = s.route, count = Math.ceil(r.length / STEP - 1e-9), eyes = [], headings = [];
+  for (let k = 0; k <= count; k++) {
+    r.distance = r.intent = Math.min(r.length * (1 - 1e-9), k * r.length / count); // (at the very end the web's leg search
+    // can fall past the last leg by rounding and keep the old heading: sample just short of it)
+    s.spot.yaw = s.initialYaw;
+    moveApparatus(s, 0, 1e6, 1); // (a long frame: the heading turns all the way to the leg's; dt does not move the eye)
+    eyes.push(unreal(s.spot.pos));
+    headings.push(roundCm(webYawToUnrealYaw(deg(s.spot.yaw))));
+  }
+  r.distance = r.intent = 0; s.spot.yaw = s.initialYaw; moveApparatus(s, 0, 0, 1);
+  const pick = s.target.pickable, p = pick.geometry.parameters;
+  return { id: s.spec.id, label: s.spec.label, pose: s.pose, kind: s.spot.kind, follow: !!s.spot.followHeading,
+    pick: { centre: unreal(pick.position), size: [p.width, p.depth, p.height].map((v) => roundCm(v * 100)), yaw: deg(-pick.rotation.y) },
+    entry: webToUnrealRounded([s.entry[0], s.entryGround, s.entry[1]]),
+    yaw: roundCm(webYawToUnrealYaw(deg(s.initialYaw))), startPitch: 0, // (Rest.begin: no lookPos, a sit)
+    lengthCm: roundCm(r.length * 100), eyes, headings };
+});
+if (routes.length !== 4 || routes.some((r) => r.eyes.length < 2)) throw new Error('the outdoor gym no longer has four course routes');
+const course = { strideCm: C.use.stride * 100, speedCm: C.use.speed * 100, turnDeg: roundCm(C.use.turn * 180 / Math.PI) };
+
+const contract = { formatVersion: 2, sources, effort: C.effort, texts, sequences, course, routes };
 const file = new URL('./gym-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) throw new Error('gym-contract.json is stale: run node tools/unreal-engine/gym-contract.mjs');
-  console.log(`gym-contract: current, ${sequences.length} effort sequences from the real web game`);
-} else { fs.writeFileSync(file, text); console.log(`gym-contract: ${sequences.length} effort sequences from the real web game`); }
+  console.log(`gym-contract: current, ${sequences.length} effort sequences and ${routes.length} routes from the real web game`);
+} else { fs.writeFileSync(file, text); console.log(`gym-contract: ${sequences.length} effort sequences and ${routes.length} routes from the real web game`); }
