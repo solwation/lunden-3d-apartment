@@ -19,7 +19,9 @@ import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordina
 // The indoor cat's clips (the same puppet and samplers as the outdoor cats): sitting it washes (groom) or looks about
 // (the tail round the paws / looking, catlife sitChoice), it sleeps curled up where it rests, and walks off when left alone.
 // #2938: and eating a fish finger (src/cat.js updateFish 'eat', as outdoorcats.js animate 'eat'; the outdoor cats' Eat since #2928)
-export const INDOOR_CLIPS = ['Walk', 'Look', 'Wash', 'Sleep', 'Eat'].map((n) => CAT_CLIPS.find((c) => c.name === n));
+// #2956: asleep its eyes are shut (src/cat.js restBehave), as in the outdoor renderer's own sleep; the shared Sleep spec stays open
+export const INDOOR_CLIPS = ['Walk', 'Look', 'Wash', 'Sleep', 'Eat'].map((n) => CAT_CLIPS.find((c) => c.name === n))
+  .map((c) => (c.name === 'Sleep' ? { ...c, shut: true } : c));
 // #2937: a kitten's three games on the spot (src/cat.js updatePlay: 'pounce', 'spin', 'bat'), KITTEN.play s each, after the
 // ordinary clips (the game picks the first of them + one of three)
 const PLAY_CLIPS = ['pounce', 'spin', 'bat'].map((play) => ({ name: `Play${play[0].toUpperCase()}${play.slice(1)}`,
@@ -35,8 +37,18 @@ export const LIFE_CLIPS = [
   { ...WALK, name: 'WalkTail', tailUp: true },
   { name: 'StandTail', walk: false, activity: 'look', st: 'look', up: true, tailUp: true },
 ];
-export const GROWN_CLIPS = [...INDOOR_CLIPS, ...LIFE_CLIPS];
-export const KITTEN_CLIPS = [...INDOOR_CLIPS, ...PLAY_CLIPS, ...LIFE_CLIPS];
+// #2956: petted (src/cat.js updatePetting: eyes shut, the head up into the hand and rubbing; two rubs a loop so the tail's
+// slower sway closes too), in the arms (heldBehave: blinking every 4 s), hugged (heldBehave with the eyes shut, src/miele.js
+// onUse: cat.hugging), and just put down on the floor (releasedBehave: up on its feet), after the small motions
+const HELD_SECONDS = 4 * Math.PI; // (the head's 0.5 rad/s sway closes; its faster nods and the tail jump a little at the loop)
+export const CARE_CLIPS = [
+  { name: 'Pet', walk: false, activity: 'look', st: 'look', pet: true, shut: true, seconds: 2 * Math.PI / 1.3 },
+  { name: 'Held', walk: false, activity: 'look', st: 'look', held: true, shut: 'blink', seconds: HELD_SECONDS },
+  { name: 'Hug', walk: false, activity: 'look', st: 'look', held: true, shut: true, seconds: HELD_SECONDS },
+  { name: 'Stand', walk: false, activity: 'look', st: 'look', up: true, stand: true },
+];
+export const GROWN_CLIPS = [...INDOOR_CLIPS, ...LIFE_CLIPS, ...CARE_CLIPS];
+export const KITTEN_CLIPS = [...INDOOR_CLIPS, ...PLAY_CLIPS, ...LIFE_CLIPS, ...CARE_CLIPS];
 const CHANCES = { appear: 0.3, steal: 0.12, vanish: 0.5 }; // src/cat.js CHANCE_APPEAR / CHANCE_STEAL / CHANCE_VANISH
 const PET_SECONDS = 4.5; // #2656: src/cat.js PET_TIME (module-private there)
 const SLUG = { ö: 'o', ä: 'a', å: 'a', é: 'e', ' ': '' };
@@ -185,7 +197,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     }
   });
   return { models, extraModels, rows: {
-    version: 5, source: 'src/cat.js CatSpawner (onOpen, hurt, tailIdle, raiseTail, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
+    version: 6, source: 'src/cat.js CatSpawner (onOpen, hurt, tailIdle, raiseTail, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
     // #2656: petting, carrying and putting down (src/cat.js PET_TIME, src/miele.js MieleHeld with MIELE.held in the camera,
     // releasedBehave's MIELE.linger, CAT_OUTDOOR.stay for a cat put down outdoors), the soft places it may go down on
     carry: { petSeconds: PET_SECONDS, lingerSeconds: MIELE.linger, outdoorStay: CAT_OUTDOOR.stay,
@@ -221,5 +233,13 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       leave: CAT_TAIL_UP.leave },
     flank: CAT_LIFE.sit.flank, stretchAfter: CAT_LIFE.stretch.after,
     hurt: { speed: CAT_HURT.speed, away: CAT_HURT.away, radiusCm: 18 },
+    // #2956: a hug in the arms (src/miele.js MieleHeld.onUse / tick / update: pulled in `pull` m and squashed by `squash` in the
+    // first 0.4 of the hug, which lasts `hugTime` x 2.5 s with the eyes shut; the click's cooldown `hugTime` x 0.7; src/pingping.js
+    // Hearts(scene, 14) from the head: 0.045 m, `life` 1.6 s, 0.03 s apart), the stars round a rare breed while it is petted
+    // (src/cat.js STARS, buildStars' 0.09 m, updateStars' 1.8 s cycle) and the words when it may not go down (src/main.js)
+    hug: { pullCm: MIELE.pull * 100, squash: MIELE.squash, seconds: MIELE.hugTime * 2.5, squeeze: 0.4, cooldown: MIELE.hugTime * 0.7,
+      hearts: 14, heartCm: 4.5, heartLife: 1.6, heartStagger: 0.03 },
+    stars: { count: 28, sizeCm: 9, cycle: 1.8 },
+    refusal: { cat: 'Katten', kitten: 'Kattungen', miele: 'Miele', tail: ' får inte vara på bordet' },
   } };
 }

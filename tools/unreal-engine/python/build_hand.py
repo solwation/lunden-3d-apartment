@@ -9,7 +9,8 @@ and inventory before enabling interactions. #2619: an arm and hand hold the acti
 web's src/hand.js as exported in interaction.carry.hand). #2827: the pad's RT toggles a held flashlight as the left mouse
 button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad). #2623: outdoors
 on the ground, roofs and patios, turned in steps with R or the pad's RB, and a ghost of the thing where it will land
-(hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down. #2659: then a paddock pony
+(hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down (#2956: a click hugs it, and
+carried its ring shows where E puts it down). #2659: then a paddock pony
 under the view ray is patted (pony_hand.py), #2939: a mallard fed (duck_hand.py). #2672: then E on another player's figure runs the marked row of their
 choice menu (peer_hand.py, shared_social.py). #2685: a click
 with the basketball in the hand shoots it (basket_hand.py, build_basketball.py, which builds before this). #2714: a click
@@ -382,6 +383,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
     unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
     n = g.fork(unrelated, 650)
+    if cat:
+        n = cat_hand.click(n)  # #2956: the indoor cat in the arms is hugged
     if sandwich_hand.present():
         n = sandwich_hand.click(n)  # #2916: the sandwich's tools and food, and the empty hand's take / bite
     # #3118: HeldActor still names the last thing after it is put down, so an empty hand never reaches the things' clicks
@@ -718,6 +721,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     ev.run(me + ":PoseHand", Delta=pp.out(tick_ev, "DeltaSeconds"))
     ev.run(me + ":UpdatePlacement")
     ev.run(me + ":PoseGhost")
+    if cat:
+        ev = cat_hand.tick(ev, me)  # #2956: carried, the indoor cat's ring where E puts it down
     if flashlight:
         tick = ev.named("Utilities|FlowControl|Sequence")
         ev.step(tick, exec_out="then_1")

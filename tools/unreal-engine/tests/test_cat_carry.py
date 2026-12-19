@@ -8,6 +8,9 @@ every use is the ordinary E key (Input.+key E, the same press the keyboard gives
 3. E aimed at the sofa puts it down there (it sits; later it turns away where it is); petted and taken up again, E aimed at
    the floor puts it down there: it looks at the player for MIELE.linger s, then walks off.
 4. While the hand holds something (UseCat's HasHeld, BPC_LundenHand's Held) E only pets it, never takes it up.
+#2956: petted it plays the Pet clip (eyes shut), in the arms Held; a click (the left mouse) hugs it (the Hug clip, the squeeze,
+the hearts), and it is Held again after the hug; aiming carried shows the ring on the sofa and says the web's words at the
+table (BPC_LundenTasks' notice); put down on the floor it stands (Stand); a rare breed petted has its stars.
 5. With -LundenPlayersBridge=<dir> (a private directory holding the `cat-carry-2656-fixture` marker) the test writes the
    launcher's peers.csv itself, the rows unreal/Launcher.Tests/HeldCatTests.cs checks the launcher writes from the room:
    another player carrying a cat ("k" row), the snapshot after the socket closed, and the fresh welcome after reconnecting.
@@ -39,6 +42,12 @@ editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(900)
 WALK, LOOK, WASH, SLEEP = range(4)
+PET, HELD, HUG, STAND = range(13, 17)  # #2956: build_indoor_cats.py's care clips
+TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
+
+
+def hidden(actor):
+    return actor.get_editor_property("hidden")
 
 
 def xyz(p):
@@ -181,6 +190,8 @@ def cat_carry():
         c, n = door["centreCm"], door["normal"]
         stand(u.Vector(c[0] + n[0] * 90 * sign, c[1] + n[1] * 90 * sign, c[2]))
         yield from frames(0.3)
+        # (#2956: no kitten instead of the scene's cat: since #2937 a forced figure still became a kitten at KITTEN.chance)
+        cat.set_editor_properties({"KittenChance": 0.0, "KittenNext": False})
         cat.set_editor_properties({"ForceRoll": 0.0, "ForceSet": 0, "ForceSpot": scene["spot"], "ForceFigure": scene["figure"]})
         leaf.call_method("OpenDoor")
         yield from frames(0.4)
@@ -202,13 +213,15 @@ def cat_carry():
         aim(at + u.Vector(0, 0, 18))
         yield from frames(0.2)
         yield from press()
-        check("pet", get("Pets") == 1 and get("PetT") > 0 and get("Clip") == LOOK and not get("Carried"),
+        check("pet", get("Pets") == 1 and get("PetT") > 0 and get("Clip") == PET and not get("Carried"),
               {"pets": get("Pets"), "petT": round(get("PetT"), 2), "clip": get("Clip")})
         yield from photograph("01-pet", at + u.Vector(0, 0, 18))
         yield from press()
         attached = figure().get_attach_parent_actor()
-        check("take-up", get("Carried") and get("PickUps") == 1 and attached == camera and hand.get_editor_property("Held") < 0,
-              {"carried": get("Carried"), "parent": attached.get_name() if attached else None, "held": hand.get_editor_property("Held")})
+        check("take-up", get("Carried") and get("PickUps") == 1 and attached == camera and hand.get_editor_property("Held") < 0
+              and get("Clip") == HELD,
+              {"carried": get("Carried"), "parent": attached.get_name() if attached else None, "held": hand.get_editor_property("Held"),
+               "clip": get("Clip")})
         state = cat.call_method("HeldCatState")
         check("held-cat-state", state == f"{web[0]},{web[1]},0", {"state": state})
         net = pawn.get_component_by_class(u.load_class(None, NETWORK))
@@ -219,6 +232,21 @@ def cat_carry():
                                                     math.sin(math.radians(camera.get_camera_rotation().yaw)) * 100, -10))
         yield from photograph("02-carrying")
 
+        # #2956: a click hugs it: the Hug clip (eyes shut), squeezed, hearts; then Held again
+        purrs = get("PurrCount")
+        yield from press("LeftMouseButton")
+        hearts = [h for h in get("Hearts") if not hidden(h)]
+        scale = figure().get_actor_relative_scale3d()
+        check("hug", get("Hugs") == 1 and get("Clip") == HUG and get("HeartsLive") and get("HeartBursts") == 1 and hearts
+              and get("PurrCount") == purrs + 1 and get("Carried") and get("PickUps") == 1,
+              {"hugs": get("Hugs"), "clip": get("Clip"), "hearts": len(hearts), "hugT": round(get("HugT"), 2),
+               "scale": [round(scale.x, 3), round(scale.y, 3), round(scale.z, 3)], "purrs": get("PurrCount") - purrs})
+        yield from photograph("02b-hug")
+        yield from frames(get("HugSeconds") + 0.2)
+        scale = figure().get_actor_relative_scale3d()
+        check("hug-over", get("Clip") == HELD and get("HugT") >= 1 and abs(scale.x - 1) < 1e-3 and abs(scale.y - 1) < 1e-3,
+              {"clip": get("Clip"), "hugT": get("HugT"), "scale": [round(scale.x, 3), round(scale.y, 3), round(scale.z, 3)]})
+
         # 2. a table refuses it
         def area(t):
             return (t["max"][0] - t["min"][0]) * (t["max"][1] - t["min"][1])
@@ -228,22 +256,41 @@ def cat_carry():
                 continue
             centre = u.Vector((t["min"][0] + t["max"][0]) / 2, (t["min"][1] + t["max"][1]) / 2, t["min"][2])
             place = vantage(centre, floor0)
-            if place:
+            if not place:
+                continue
+            # (#2956: and the hand's own view reaches it: an open cupboard's use box near a vantage stopped the view ray)
+            stand(place)
+            yield from frames(0.3)
+            aim(centre)
+            yield from frames(0.2)
+            seen = hand.get_editor_property("HitDistance")
+            result.setdefault("handView", []).append([xyz(place), round(seen, 1), round((centre - camera.get_camera_location()).length(), 1)])
+            if seen >= (centre - camera.get_camera_location()).length() - 25:
                 refused = (centre, place)
                 break
-        check("vantage-table", refused is not None, {"tops": len(tops), "tried": result.get("vantage", [])[-24:]})
+        check("vantage-table", refused is not None, {"tops": len(tops), "tried": result.get("vantage", [])[-24:], "hand": result.get("handView")})
         centre, place = refused
-        stand(place)
-        yield from frames(0.3)
-        aim(centre)
-        yield from frames(0.2)
+        # #2956: aimed at the table the ring is gone and the web's words come up (src/main.js blockedText)
+        row = spec["cats"][get("Figure")]
+        words = ("Miele" if row.get("miele") else "Kattungen" if row.get("kitten") else "Katten") + " får inte vara på bordet"
+        tasks = control.get_component_by_class(u.load_class(None, TASKS))
+        said = list(tasks.get_editor_property("Said")) if tasks else []
+        check("table-words", get("AimOn") == -1 and not get("RingShown") and words in said and hidden(get("Ring")),
+              {"aimOn": get("AimOn"), "ring": get("RingShown"), "said": said[-3:], "want": words, "topAlong": get("TopAlong"),
+               "floorAlong": get("FloorAlong"), "softAlong": get("SoftAlong"), "limit": get("Limit"), "lastAim": get("LastAim"),
+               "hitDistance": hand.get_editor_property("HitDistance"), "spotTop": hand.get_editor_property("SpotTop"),
+               "spotDistance": hand.get_editor_property("SpotDistance"),
+               "hit": hand.get_editor_property("HitActor").get_actor_label() if hand.get_editor_property("HitActor") else None,
+               "eyeCm": xyz(camera.get_camera_location()), "tableCm": xyz(centre)})
         before = get("Refusals")
+        said_before = said.count(words)
         yield from press()
         yield from photograph("03-table-refused", centre)
         result["tableAim"] = {"hitDistance": hand.get_editor_property("HitDistance"), "spotTop": hand.get_editor_property("SpotTop"),
                               "spotDistance": hand.get_editor_property("SpotDistance"), "topAlong": get("TopAlong"), "floorAlong": get("FloorAlong")}
-        check("table-refused", get("Carried") and get("Refusals") == before + 1 and get("PlaceOn") == -1,
-              {"refusals": get("Refusals"), "placeOn": get("PlaceOn"), "tableCm": xyz(centre), **result["tableAim"]})
+        said = list(tasks.get_editor_property("Said")) if tasks else []
+        check("table-refused", get("Carried") and get("Refusals") == before + 1 and get("PlaceOn") == -1 and said.count(words) > said_before,
+              {"refusals": get("Refusals"), "placeOn": get("PlaceOn"), "tableCm": xyz(centre), "said": said.count(words), **result["tableAim"]})
 
         # 3a. the sofa takes it (a soft place, src/main.js `soft`): it sits there
         soft = sorted(carry["soft"], key=lambda b: b["min"][2])
@@ -262,6 +309,12 @@ def cat_carry():
         yield from frames(0.3)
         aim(centre)
         yield from frames(0.2)
+        # #2956: the ring lies on the sofa where E puts it down
+        ring = get("Ring").get_actor_location()
+        check("ring-on-the-sofa", get("AimOn") == 1 and get("RingShown") and not hidden(get("Ring")) and abs(ring.z - box["min"][2] - 0.5) < 1.5
+              and box["min"][0] - 1 <= ring.x <= box["max"][0] + 1 and box["min"][1] - 1 <= ring.y <= box["max"][1] + 1,
+              {"aimOn": get("AimOn"), "ringCm": xyz(ring), "softZ": box["min"][2]})
+        yield from photograph("03b-ring-on-the-sofa", centre)
         yield from press()
         got = figure().get_actor_location()
         check("on-the-sofa", not get("Carried") and get("PlaceOn") == 1 and get("On") == 1 and abs(got.z - box["min"][2]) < 2
@@ -316,8 +369,9 @@ def cat_carry():
         yield from frames(0.2)
         yield from press()
         got = figure().get_actor_location()
-        check("on-the-floor", not get("Carried") and get("PlaceOn") == 2 and get("Released") and abs(got.z - floor0) < 3,
-              {"placeOn": get("PlaceOn"), "atCm": xyz(got)})
+        check("on-the-floor", not get("Carried") and get("PlaceOn") == 2 and get("Released") and abs(got.z - floor0) < 3
+              and get("Clip") == STAND and hidden(get("Ring")),
+              {"placeOn": get("PlaceOn"), "atCm": xyz(got), "clip": get("Clip")})
         yield from photograph("05-put-down", got + u.Vector(0, 0, 15))
         yield from frames(carry["lingerSeconds"] + 0.3)
         check("walks-off", get("Leaving") and not get("Released"), {"leaving": get("Leaving"), "leaveD": round(get("LeaveD"), 1)})
@@ -332,6 +386,32 @@ def cat_carry():
             used = cat.call_method("UseCat", (True, eye, ahead, (mid - eye).length() + 10, max(reach, (mid - eye).length() + 10)))
         check("busy-hand-pets-only", used and not get("Carried") and get("PetT") > 0 and get("PickUps") == 2,
               {"used": used, "carried": get("Carried"), "pickUps": get("PickUps")})
+
+        # #2956: a rare breed petted has its stars round it (src/cat.js updateStars)
+        rare = next(i for i, c in enumerate(spec["cats"]) if c.get("rare") and not c.get("miele") and not c.get("kitten"))
+        cat.call_method("HideCat")
+        leaf.call_method("CloseDoor")
+        yield from frames(0.3)
+        stand(door_at)
+        yield from frames(0.3)
+        cat.set_editor_properties({"ForceRoll": 0.0, "ForceSet": 0, "ForceSpot": scene["spot"], "ForceFigure": rare, "KittenNext": False})
+        leaf.call_method("OpenDoor")
+        yield from frames(0.4)
+        cat.set_editor_properties({"ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1})
+        check("rare-cat", get("Visible") and get("Figure") >= 0 and get("FigureRare")[get("Figure")], {"figure": get("Figure"), "want": rare})
+        at = figure().get_actor_location()
+        stand(pet_place)
+        yield from frames(0.3)
+        aim(at + u.Vector(0, 0, 18))
+        yield from frames(0.2)
+        yield from press()
+        yield from frames(0.6)
+        shown = [s for s in get("Stars") if not hidden(s)]
+        check("rare-stars", get("PetT") > 0 and get("StarsOn") and len(shown) == len(get("Stars")) and get("Clip") == PET,
+              {"stars": len(shown), "petT": round(get("PetT"), 2), "cat": spec["cats"][get("Figure")]["name"]})
+        yield from photograph("05b-rare-stars", at + u.Vector(0, 0, 25))
+        yield from frames(get("PetT") + 0.3)
+        check("stars-gone", not get("StarsOn") and all(hidden(s) for s in get("Stars")), {"starsOn": get("StarsOn")})
 
         # 5. another player's carried cat, as the launcher writes it (rows checked in HeldCatTests.cs)
         if bridge:

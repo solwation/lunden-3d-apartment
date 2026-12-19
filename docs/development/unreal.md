@@ -8107,7 +8107,7 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.
 
-### Indoor cat (#2344, #2655, #2937)
+### Indoor cat (#2344, #2655, #2937, #2956)
 
 The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.js` CatSpawner) comes from
 `export-indoor-cats.js`:
@@ -8224,7 +8224,34 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
   ones, not driven by its turns (`TailMotion`); the X under the raised tail is not drawn; the dart flies on through the cat
   and any dart counts (also another player's); no score deduction (`catShot`: Unreal has no penalties yet); no `scare`
-  (Unreal has no vacuum cleaner); a hug in the arms is not a separate action.
+  (Unreal has no vacuum cleaner).
+- **Petting, the hug, the ring and the words (#2956):** four care clips after the small motions (`CARE_CLIPS`, clips 13 – 16,
+  so `ClipCount` is 17; export version 6), sampled through new `preview` options in `export-courtyard-cat.js`: **Pet**
+  (`pet`: src/cat.js updatePetting at full strength with the visitor straight ahead, the head tipped up into the hand and
+  rubbing side to side; two rubs a loop), **Held** (`held`: heldBehave, the front paws over the arm, looking up), **Hug** (the
+  same motion with the eyes shut) and **Stand** (`stand`: releasedBehave's wantStand, up on its feet). The rig has bones only
+  for the parts visible at bind time, so a shut eye (the web hides the eye and shows a thin dark `shut` line) is the eye's
+  lid pivot flattened to the line's height with the pupil stretched across it (`shutEyes`, clip()'s `shut`: true or
+  heldBehave's `'blink'`); the indoor Sleep clip now has its eyes shut too. `BP_LundenIndoorCat` (`cat_care.py`) plays Pet
+  when petted (the hand's palm strokes it, #2823), Held in the arms, Stand when put down on the floor (a bed, a sofa or
+  outdoors: Look), and a click or the pad's RT with the cat in the arms (`cat_hand.click`, first in
+  `BPC_LundenHand.TryFlashlightClick`) is the web's "Krama" (`Hug`, MieleHeld.onUse): a carried purr, the Hug clip for
+  `hug.seconds` (hugTime × 2.5) swapped at the same clip time (`SwapClip`), pulled in `pullCm` and squashed (`squash`; the
+  figure's relative location and scale) in the first `squeeze` of it, and src/pingping.js Hearts(scene, 14) from its head
+  (the ponies' `Burst`/`StepHearts` and pink heart material at the hug's 4.5 cm); a click within `cooldown` does nothing. A
+  petted rare breed (`FigureRare`: BREEDS `rare`, kittens too, not Miele) has `stars.count` stars rising in a spiral round it
+  (`StepStars`, src/cat.js updateStars: 16 – 24 cm out, 12 – 62 cm up, a `cycle` s life, twinkling, eased with the pat),
+  plane actors with the generated additive `M_LundenCatStar` turned to the camera. Carried, the hand's tick (`cat_hand.tick`)
+  gives its view answers to `AimRing`, which runs `ChooseDown` (#2656's choice, now also behind `PutDownAim`) and lays the
+  web's faint ring (`M_LundenCatRing`, src/main.js placeGhost: 3.5 – 5 cm, opacity 0.45) where E would put it down; when the
+  view turns to a table it says "Katten får inte vara på bordet" (Kattungen, Miele: the export's `refusal`) once through
+  BPC_LundenTasks' notice, and E on the table says it again. Test: `tests/test_cat_carry.py` (the hug, the ring on the sofa,
+  the words at the table, Stand on the floor, a rare cat's stars; [#2956 verification](../verification/2956/README.md)).
+  *Unreal differences:* the words are the notice badge (2.6 s), not the web's focus label that stays while aiming; the head
+  does not turn towards the visitor while petted (the clip looks straight ahead) and the clips loop (Held's faster nods jump a
+  little every 12.6 s); the hearts are the ponies' opaque pink, not the hug's dimmer additive pink; the stars are all gold
+  (the web mixes in pale pink and blue); a remote player's carried cat still shows Look; the web's choice menu stays the
+  #2656 decision (E pets, a second E takes it up).
 - **Not ported (#2655, #2937, #2938):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
   its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
   bestiary's kitten cards (a kitten counts on its grown card) (#3183); the fade (a hide instead); the ears and tail life of

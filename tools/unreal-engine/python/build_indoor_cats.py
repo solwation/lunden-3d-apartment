@@ -50,6 +50,12 @@ CAT_LIFE.stretch.after s, turning half to a whole way round on the spot in CAT_T
 hurt.radiusCm x its size of its middle makes it hiss and run off at CAT_HURT.speed x the leave speed; no pat then, and no
 cat turns up behind a door for CAT_HURT.away s. The fade (the figure is hidden at the end), the ears following a sound and the
 living tail spring stay as the clips have them (docs/development/unreal.md).
+
+#2956 (cat_care.py): the care clips (export-indoor-cats.js CARE_CLIPS): petted it plays Pet (src/cat.js updatePetting: the eyes
+shut, the head up into the hand, rubbing), in the arms Held (heldBehave, blinking), hugged Hug (eyes shut), and put down on the
+floor Stand (releasedBehave: up on its feet) until it walks off; asleep its eyes are shut. A click in the arms hugs it (the
+squeeze, a purr, hearts), a petted rare cat has stars round it, and carried a ring shows where E puts it down; a table refuses it
+with the web's words.
 """
 
 import hashlib
@@ -62,6 +68,8 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import cat_audio
+import cat_care
+import say_hud
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -85,6 +93,7 @@ MESH = BP.get_object_reference_type(u.SkeletalMesh.static_class())
 WALK, LOOK, WASH, SLEEP, EAT = range(5)  # clip order (export-indoor-cats.js INDOOR_CLIPS; #2938: Eat)
 PLAY_FIRST = 5  # #2937: a kitten's games are clips 5, 6, 7 (export-indoor-cats.js KITTEN_CLIPS); the grown cats repeat Look there
 STRETCH, WRAP, FLANK, WALK_TAIL, STAND_TAIL = range(8, 13)  # #2938: LIFE_CLIPS, after the games (KITTEN_CLIPS' order)
+PET, HELD, HUG, STAND = range(13, 17)  # #2956: CARE_CLIPS, after the small motions
 NERF_TAG = "nerf:2714"  # #2938: build_nerf.py's darts (and the target's parts, which never fly at a cat)
 DART_STEP = (2.0, 200.0)  # cm a dart moves in a frame while it flies (30 m/s; a resting or hidden one moves less, a refired one jumps)
 PURR_KINDS = ("Pet", "Fish", "Carry")  # cat_audio.PURR_SECONDS, Purrs = kind x 4 + voice
@@ -149,12 +158,12 @@ STATE = {
     "TurnFrom": R, "TurnBy": R, "TailRaises": I, "Stretches": I, "SitRoll": R, "Choice": I, "Cycle": I, "Flanks": I, "LeaveTail": B,
     "AwayFor": R, "HurtFlight": B, "Hurts": I, "DartHit": B, "FlankNow": B,
 }
-VARIABLES = {**TUNABLES, **DATA, **STATE}
+VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep")
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -189,6 +198,7 @@ def hide_cat(bp):
                         ("TailUp", False), ("HurtFlight", False)):
         g.set(name, value)
     g.run(ME + "StopPurr")  # #2938 (main.js: the cat goes and stops purring)
+    g.run(ME + "HideRing")  # #2956
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=True)
 
@@ -491,7 +501,7 @@ def face_yaw(g, at, towards):
 
 
 def pet(bp):
-    """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (the Look clip: the head turns), then it leaves."""
+    """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (#2956: the Pet clip), then it leaves."""
     g, _ = pp.function(bp, "Pet")
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried"))))
     g.set("FishPhase", 0)  # (petting beats a fish finger)
@@ -506,7 +516,7 @@ def pet(bp):
     g.set("NextMeow", op(g, "FMax", A=g.get("NextMeow"), B=op(g, "Add_DoubleDouble", A=g.get("PetSeconds"), B=2.0)))  # #2938
     g.set("Pets", op(g, "Add_IntInt", A=g.get("Pets"), B=1))
     g.set("Clip", -1)
-    g.run(ME + "PlayClip", Index=LOOK)
+    g.run(ME + "PlayClip", Index=PET)  # #2956: eyes shut, the head up into the hand (was the Look clip)
 
 
 def pick_up(bp):
@@ -525,7 +535,8 @@ def pick_up(bp):
     g.run("Actor:K2_SetActorRelativeRotation", figure_actor(g), NewRelativeRotation=op(g, "MakeRotator", Roll=g.get("HeldTilt"), Pitch=0.0, Yaw=90.0),
           bSweep=False, bTeleport=True)
     g.set("Clip", -1)
-    g.run(ME + "PlayClip", Index=LOOK)
+    g.run(ME + "PlayClip", Index=HELD)  # #2956: heldBehave (was the Look clip)
+    g.set("HugT", 1.0)
     g.set("TailUp", False)
     g.run(ME + "Purr", Kind=2)  # #2938: src/miele.js onTake: a purr, renewed every MIELE.carryPurr s (CarryPurr)
     g.set("PurrT", g.get("PurrCarry"))
@@ -547,8 +558,12 @@ def put_down(bp):
     g.set("Outdoor", p["Outside"])
     g.set("On", op(g, "SelectInt", A=1, B=0, bPickA=op(g, "BooleanOR", A=p["OnSoft"], B=p["Outside"])))
     g.set("PutDowns", op(g, "Add_IntInt", A=g.get("PutDowns"), B=1))
+    g.run("Actor:SetActorScale3D", figure_actor(g), NewScale3D=op(g, "MakeVector", X=1.0, Y=1.0, Z=1.0))  # #2956 (a hug's squeeze)
+    g.set("HugT", 1.0)
+    g.run(ME + "HideRing")
     g.set("Clip", -1)
-    g.run(ME + "PlayClip", Index=LOOK)
+    # #2956: releasedBehave's wantStand: up on its feet on the floor, sitting on a bed, a sofa or outdoors (`on`)
+    g.run(ME + "PlayClip", Index=op(g, "SelectInt", A=LOOK, B=STAND, bPickA=op(g, "BooleanOR", A=p["OnSoft"], B=p["Outside"])))
 
 
 def put_back(bp):
@@ -611,56 +626,6 @@ def note_indoor_spot(bp):
     g.set("Limit", p["Limit"])
 
 
-def put_down_aim(bp):
-    """PutDownAim(Eye, Ahead, Reach, Outdoor, OutdoorFound, OutdoorSpot): src/main.js place for a `softOnly` thing: the nearest
-    top under the view; a bed or a sofa takes the cat, a table or a worktop refuses it ("Katten får inte vara på bordet");
-    else the floor indoors, else the ground outdoors (put down outside it stays sitting there)."""
-    g, p = pp.function(bp, "PutDownAim", [("Eye", V), ("Ahead", V), ("Reach", R), ("Outdoor", B), ("OutdoorFound", B), ("OutdoorSpot", V)])
-    g.branch(g.get("Carried"))
-    g.set("SoftAlong", -1.0)
-    g.set("PlaceOn", 0)
-    _, _, az = split(g, p["Ahead"])
-    _, _, ez = split(g, p["Eye"])
-    down = g.branch(op(g, "Less_DoubleDouble", A=az, B=-0.001))
-    low, index, done = g.loop(g.get("SoftMin"))
-    x0, y0, z = split(g, low)
-    x1, y1, _ = split(g, g.item(g.get("SoftMax"), index))
-    g.set("SoftTry", op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=z, B=ez), B=az))  # (a variable, as FindSpot's Along)
-    along = g.get("SoftTry")
-    point = op(g, "Add_VectorVector", A=p["Eye"], B=op(g, "Multiply_VectorFloat", A=p["Ahead"], B=along))
-    px, py, _ = split(g, point)
-    nearer = op(g, "BooleanOR", A=op(g, "Less_DoubleDouble", A=g.get("SoftAlong"), B=0.0), B=op(g, "Less_DoubleDouble", A=along, B=g.get("SoftAlong")))
-    g.branch(both(g, inside(g, along, 0.0, op(g, "FMin", A=p["Reach"], B=g.get("Limit"))), inside(g, px, x0, x1), inside(g, py, y0, y1), nearer))
-    g.set("SoftAlong", along)
-    g.set("SoftSpot", op(g, "MakeVector", X=px, Y=py, Z=z))
-    d = g.fork(done, 700)
-    top = d.get("TopAlong")
-    soft = d.get("SoftAlong")
-    has_soft = op(d, "GreaterEqual_DoubleDouble", A=soft, B=0.0)
-    hard_first = both(d, op(d, "GreaterEqual_DoubleDouble", A=top, B=0.0),
-                      op(d, "BooleanOR", A=op(d, "Not_PreBool", A=has_soft), B=op(d, "Less_DoubleDouble", A=top, B=soft)))
-    not_table = d.branch(op(d, "Not_PreBool", A=hard_first))
-    on_soft = d.branch(has_soft)
-    d.set("PlaceOn", 1)
-    d.run(ME + "PutDown", Location=d.get("SoftSpot"), OnSoft=True, Outside=False)
-    refuse = d.fork(not_table, 1000)
-    refuse.set("Refusals", op(refuse, "Add_IntInt", A=refuse.get("Refusals"), B=1))
-    refuse.set("PlaceOn", -1)
-    f = d.fork(on_soft, 1200)
-    no_floor = f.branch(op(f, "GreaterEqual_DoubleDouble", A=f.get("FloorAlong"), B=0.0))
-    f.set("PlaceOn", 2)
-    f.run(ME + "PutDown", Location=f.get("FloorSpot"), OnSoft=False, Outside=False)
-    o = f.fork(no_floor, 1400)
-    o.branch(both(o, p["Outdoor"], p["OutdoorFound"]))
-    o.set("PlaceOn", 3)
-    o.run(ME + "PutDown", Location=p["OutdoorSpot"], OnSoft=False, Outside=True)
-    # looking up: no top, no floor; the ground outdoors only
-    u_ = g.fork(down, 1600)
-    u_.branch(both(u_, p["Outdoor"], p["OutdoorFound"]))
-    u_.set("PlaceOn", 3)
-    u_.run(ME + "PutDown", Location=p["OutdoorSpot"], OnSoft=False, Outside=True)
-
-
 def held_cat_state(bp):
     """HeldCatState -> State: src/ghostcat.js heldCatState for the presence packet: "breed,coat,kitten" (the web's BREEDS and
     coats indices, 1 for a kitten, #2937) while the cat is in the arms, else empty."""
@@ -691,14 +656,19 @@ def step(bp):
     g, p = pp.function(bp, "Step", [("Dt", R)])
     g.set("AwayFor", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("AwayFor"), B=p["Dt"]), B=0.0))  # #2938 (also while gone)
     g.run(ME + "HurtStep")  # #2938: a dart through it
+    g.run(ME + "StepHearts")  # #2956: a hug's hearts rise on after it is put down
+    g.run(ME + "StepStars", Dt=p["Dt"])  # #2956: round a petted rare cat
     g.branch(g.get("Visible"))
     g.run(ME + "CheckMiele")  # #2937
     # #2656: in the arms (put down at the feet when the hand takes something), just put down, purring
     loose = g.branch(g.get("Carried"))
     busy = g.branch(g.pure(ME + "HandBusy", result="Busy"))
     g.run(ME + "PutBack")
-    g.fork(busy, 100).run(ME + "CarryPurr", Dt=p["Dt"])  # #2938
+    arms = g.fork(busy, 100)
+    arms.run(ME + "CarryPurr", Dt=p["Dt"])  # #2938
+    arms.run(ME + "HugStep", Dt=p["Dt"])  # #2956: a hug's squeeze, its eyes open again after it
     r = g.fork(loose, 150)
+    r.run(ME + "HideRing")  # #2956 (only while carried)
     lingering = r.branch(r.get("Released"))
     r.set("ReleasedT", op(r, "Add_DoubleDouble", A=r.get("ReleasedT"), B=p["Dt"]))
     r.run(ME + "ReleasedMeow")  # #2938
@@ -1192,7 +1162,8 @@ def hurt_step(bp):
 
 
 def control_class():
-    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
+                                        for f in (__file__, cat_care.__file__))).hexdigest()  # #2956: and cat_care.py
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1221,6 +1192,8 @@ def control_class():
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     play_clip(bp)
+    say_hud.build(bp)  # #2956 (cat_care's words)
+    cat_care.build_early(bp, ME)  # #2956 (before PutDown calls HideRing)
     stop_purr(bp)  # #2938 (called from what follows)
     purr(bp)
     carry_purr(bp)
@@ -1242,7 +1215,7 @@ def control_class():
     put_back(bp)
     use_cat(bp)
     note_indoor_spot(bp)
-    put_down_aim(bp)
+    cat_care.build(bp, ME, HELD, HUG)  # #2956: the hug, stars, ring and words (PutDownAim)
     held_cat_state(bp)
     look_of(bp)
     sit_step(bp)
@@ -1342,8 +1315,10 @@ def build(import_dir):
         raise RuntimeError("export-indoor-cats.js VOICES differ from cat_audio.py VOICES")
     pu, tu, hu = spec.get("purr"), spec.get("tailUp"), spec.get("hurt")
     life = ["Stretch", "Wrap", "WashFlank", "WalkTail", "StandTail"]
-    if not pu or not tu or not hu or kit["clipNames"][STRETCH:STAND_TAIL + 1] != life or spec["clipNames"][-len(life):] != life:
+    if not pu or not tu or not hu or kit["clipNames"][STRETCH:STAND_TAIL + 1] != life or spec["clipNames"][EAT + 1:EAT + 1 + len(life)] != life:
         raise RuntimeError("measurements.json interaction.indoorCats lacks the small motions' clips, purr, tailUp or hurt: re-export with this commit (#2938)")
+    if kit["clipNames"][PET:STAND + 1] != ["Pet", "Held", "Hug", "Stand"]:
+        raise RuntimeError("measurements.json interaction.indoorCats lacks the care clips: re-export with this commit (#2956)")
     if [pu["petSeconds"], pu["fishSeconds"], pu["carrySeconds"]] != [cat_audio.PURR_SECONDS[k] for k in PURR_KINDS]:
         raise RuntimeError("export-indoor-cats.js purr lengths differ from cat_audio.py PURR_SECONDS")
     meows = cat_audio.build(PROJECT)
@@ -1388,6 +1363,8 @@ def build(import_dir):
         "TailTurn": tu["turn"], "TailLeave": tu["leave"], "FlankShare": spec["flank"], "StretchAfter": spec["stretchAfter"],
         "HurtSpeed": hu["speed"], "HurtAway": hu["away"], "HurtRadiusCm": hu["radiusCm"], "TailWait": tu["every"][0], "AwayFor": 0.0,
     }
+    import paddock_ponies
+    values.update(cat_care.place(actors, home, spec, paddock_ponies.heart_material()))  # #2956
     controller.set_editor_properties(values)
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated L1007 interaction level")

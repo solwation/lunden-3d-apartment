@@ -1,4 +1,5 @@
 [
+  {"id": 2079, "date": "2026-12-19", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet kan du krama katten i famnen med ett klick, den blundar när du klappar den och en ring visar var den hamnar när du sätter ner den.", "issues": [2956]},
   {"id": 2078, "date": "2026-12-19", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet glider gräsänderna mjukt mellan simning, dykning, putsning och sömn i stället för att byta rörelse ryckigt.", "issues": [3194]},
   {"id": 2077, "date": "2026-12-19", "platform": "unreal", "group": "fish", "text": "I en kommande version av spelet försvinner en fisk du fångar ur ån en stund, och fiskar som webbspelare fångar syns inte heller förrän de kommit tillbaka.", "issues": [2965]},
   {"id": 2076, "date": "2026-12-19", "platform": "unreal", "group": "ponies", "text": "I en kommande version av spelet ser du samma ponnyer i hagen som en webbspelare i närheten, och klappar du en ponny syns det hos er båda.", "issues": [2962]},

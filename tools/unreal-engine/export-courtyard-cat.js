@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BREEDS, createCatPuppet } from '../../src/cat.js';
 import { bendPoint, furState } from '../../src/catfur.js';
 import { groomKind, seedOf } from '../../src/catlife.js';
-import { CAT_LIFE, CAT_WALK, OUTDOOR_CATS } from '../../src/config.js';
+import { CAT_LIFE, CAT_SURFACE, CAT_WALK, OUTDOOR_CATS } from '../../src/config.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
 import { groundY, renderedTerrainY } from '../../src/surroundings.js';
 import { webToUnrealRounded } from './coordinates.mjs';
@@ -84,8 +84,11 @@ function preview(puppet, spec, seed = 'Kanel') {
   // #2938 (the indoor cat's small motions, src/cat.js): `stretch` the stretch on getting up (stretchPose over the clip, as the
   // renderer's end of a rest), `wrap` sitting with the tail round the paws (sitLook's wantWrap), `tailUp` the tail held straight
   // up (tailU, #262), `flank` the washing clock started at this cat's first flank cycle (catlife groomKind).
+  // #2956 (the indoor cat petted and carried, src/cat.js): `pet` updatePetting at full strength with the visitor straight ahead
+  // (the head tipped up into the hand, rubbing side to side), `held` heldBehave (in the arms, the front paws over the arm,
+  // looking up), `stand` releasedBehave's wantStand (up on its feet, looking ahead). The eyes are clip()'s `shut`.
   const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false, play = null, stretch = false, wrap = false,
-    tailUp = false, flank = false } = spec;
+    tailUp = false, flank = false, pet = false, held = false, stand = false } = spec;
   const cat = { puppet, t: 0, st, h: 0, restLeft: 70, restDone: 0, eatT: spec.eatT ?? 0 }; // (#2938 `eatT`: the head down to the fish)
   puppet.initLife(seedOf(seed));
   let from = 0;
@@ -113,6 +116,27 @@ function preview(puppet, spec, seed = 'Kanel') {
     const pose = puppet.pose;
     puppet.pose = function (dt) { if (wrap) this.wantWrap = 1; if (tailUp) this.tailU = 1; pose.call(this, dt); };
   }
+  if (pet || held || stand) {
+    const pose = puppet.pose;
+    let t = 0;
+    puppet.pose = function (dt) {
+      t += dt;
+      if (stand) { this.wantStand = 1; this.stand = 1; this.head.rotation.set(0, 0, 0); }
+      if (pet) {
+        const rub = Math.sin(t * 2.6);
+        this.head.rotation.set(-0.3, 0.25 * rub, 0.35 * rub);
+        this.shoulder.rotation.set(0, 0, 0);
+        this.tailGroup.rotation.y = 0.15 * Math.sin(t * 1.3);
+      }
+      if (held) {
+        this.head.rotation.set(-0.4 + 0.05 * Math.sin(t * 0.9), 0.18 * Math.sin(t * 0.5), 0.08 * Math.sin(t * 0.7));
+        this.shoulder.rotation.set(-1.15, 0, 0.12);
+        this.leftShoulder.rotation.set(-1.15, 0, -0.12);
+        this.tailGroup.rotation.y = 0.15 * Math.sin(t * 1.7);
+      }
+      pose.call(this, dt);
+    };
+  }
   return dt => {
     if (hop) cat.hop = hop(cat.t + dt);
     if (stretch) Object.assign(cat, { st: 'route', h: 0, restDone: CAT_LIFE.stretch.after, restLeft: Math.max(0, CAT_LIFE.stretch.secs - cat.t - dt) });
@@ -126,6 +150,20 @@ export function clipSeconds(spec, size) {
   return spec.walk ? 3 * CAT_WALK.stride * size / spec.speed : spec.seconds ?? 2 * Math.PI / 2.3;
 }
 
+// #2956: a shut eye (src/cat.js: the eye and pupil hidden, the thin dark `shut` line shown; the rig has only the bones of the
+// parts visible at bind time): the eye's lid pivot flattened to the line's height and the pupil stretched across the eye
+const SHUT = CAT_SURFACE.shut.scale[1] / CAT_SURFACE.eye[1];
+
+function shutEyes(puppet) {
+  const kept = puppet.eyes.map(({ eye }) => [eye.scale.y, eye.children[1].scale.x]);
+  for (const { eye } of puppet.eyes) { eye.scale.y *= SHUT; eye.children[1].scale.x = eye.children[0].scale.x; }
+  puppet.object.updateMatrixWorld(true);
+  return () => {
+    puppet.eyes.forEach(({ eye }, i) => { eye.scale.y = kept[i][0]; eye.children[1].scale.x = kept[i][1]; });
+    puppet.object.updateMatrixWorld(true);
+  };
+}
+
 function clip(puppet, bones, matrices, spec, label = 'Kanel', seed = 'Kanel') {
   const duration = clipSeconds(spec, puppet.shape.size);
   const steps = Math.ceil(duration * RATE);
@@ -134,14 +172,18 @@ function clip(puppet, bones, matrices, spec, label = 'Kanel', seed = 'Kanel') {
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   const previous = bones.map(() => new THREE.Quaternion());
   const animate = preview(puppet, spec, seed);
+  // #2956 `shut`: true, the eyes shut the whole clip (asleep, hugged, petted); 'blink', heldBehave's blink (t % 4 < 0.15)
+  const shutAt = spec.shut === 'blink' ? (t) => t % 4 < 0.15 : () => !!spec.shut;
   for (let frame = 0; frame < steps; frame++) {
     animate(frame ? duration / steps : 0);
+    const open = shutAt(times[frame]) ? shutEyes(puppet) : null;
     matrices().forEach((value, i) => {
       value.decompose(p, q, s);
       if (frame && q.dot(previous[i]) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
       previous[i].copy(q);
       data[i][0].push(...p.toArray()); data[i][1].push(...q.toArray()); data[i][2].push(...s.toArray());
     });
+    open?.();
   }
   const tracks = bones.flatMap((bone, i) => KEYS.map(([name, Track], k) => {
     const dataSize = k === 1 ? 4 : 3;
