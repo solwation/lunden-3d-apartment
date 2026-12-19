@@ -9457,13 +9457,22 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   which `import_world.py` clears). Every frame it follows `santaState`:
   - Away, sitting or asleep, with the web's two poses; "Zzzzz" rises over the sleeper. It ticks after the Sky (as New
     Year does), so it reads the same civil hour the Sky shows.
-  - The sofa seat he sits or sleeps on is taken (the web's `Santa.reserves`): `BPC_LundenRest`'s seats whose aim point
-    lies in his pick box are moved out of `PickSpot`'s reach while he is there. The controller's E also reaches the rest,
+  - His seat is taken while he sits, and the whole sofa while he sleeps (the web's `Santa.reserves`, #3057). His seat is
+    the `BPC_LundenRest` spot whose aim point lies in his sitting pick box, and the sofa is that spot's `SpotItem`. The
+    taken spots' aim points are moved out of `PickSpot`'s reach while he is there. Only the sofa's spots are touched: before #3057
+    `SeatTick` also lifted spots that other areas park far below (the car's seats at −10 km) 1 km higher every frame (the car parked them again). The controller's E also reaches the rest,
     so without this E on him also sat you down behind him.
+  - While the player rests on his seat (when he would sit) or anywhere on the sofa (when he would sleep), he stays away
+    and the TV is not his (`Santa.update`'s `rest.target === sofa` rule, `PlayerBlocks`, #3057). He comes when the
+    player gets up.
   - E (pad X) on him with empty hands: "HO HO HO" or "God jul" over his head, his laugh (`SW_LundenSantaLaugh`, the web's
     synthesis rendered to a wave) at the end, then a wrapped parcel in the hand. With busy hands he says the web's busy line.
   - The gift has its own life, apart from the tree's decorative parcels: E opens it into a toy drawn once from the pool
     ("Du fick …!"), the left button puts it down, E takes it up again, and it stays where it was put after the visit.
+  - The gifts are kept in the profile's `KitchenValues` as `l1007.santa.gift.<slot>.<field>` (used, opened, placed,
+    kind, held, x, y, z, yaw), written at every give, open, put and take (`SaveGifts`, the web's
+    `christmasGifts.saveState`, #3057). After a restart `RestoreGifts` puts each one back where it lay, opened or not,
+    and the one held back in the hand (`loadState`). Återställ hemmet clears them with the rest of `KitchenValues`.
   - While he is there the living-room TV is on and locked to Kalle Anka through the TV's own film path (the launcher's
     CinemaBridge gives the clip's picture), with the web's words when it cannot be shown. Afterwards the TV gets its power
     and programme back.
@@ -9472,9 +9481,24 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   with the web's, greets him, opens, puts down and takes up the gift, checks the TV lock and its release, and restarts the
   game asleep and on 25 December. `tests/santa-web.cjs` takes the web's pictures.
   Results: [#2710 verification](../verification/2710/README.md).
-- **Not ported (#2710):** the clip's moving picture and sound (the TV shows the clip's still), Santa's breathing, head turns,
-  waving, sipping and blush, the gifts' save across restarts, the hand's five places for a gift, the whole sofa reserved
-  while he sleeps (only the seats under him are), and his staying away while the player sits in his seat.
+- **Test (#3057):** `tests/test_santa_life.py` (PIE `-WithRhi -WithSound`, real time, the same bridge marker) sits the
+  player on his seat at 15:30 (he stays away, the TV is not his), stands up (he sits, his seat alone is taken), sits
+  beside him (he stays), visits 18:00 with the player on the sofa (away), stands up (he sleeps and every sofa spot is
+  taken, and E on a free-looking seat does not sit down). With the ambience class at 0 it records the mixer quiet and over
+  a greeting, so the laugh is heard, not only counted. It opens the gift and puts it on the floor, keeps a second one
+  wrapped in the hand, restarts the game asleep and finds both back. Results:
+  [#3057 verification](../verification/3057/README.md).
+- **The clip's moving picture and sound: the still stays (#3057).** The web plays Disney's "Toy Tinkers" from YouTube in
+  the IFrame player. As for the films (#3020), the stock Shipping runtime has no web view. The alternatives the
+  conductor named, Unreal media or baked frames, need the clip's own picture and sound in the game, and the project has
+  no licence for that: fetching the stream from YouTube is against its terms (#3020's licence row), and baking frames
+  or a media file of the short into a version tree would redistribute a copyrighted Disney film. The TV keeps the clip's
+  still and title through the launcher's CinemaBridge, as the films do. **Revisit** together with #3020's custom Shipping
+  target: a web view can then play the same embed.
+- **Not ported:** Santa's breathing, head turns, waving, sipping and blush, and his speech bubble (the export bakes each
+  pose into fixed world-frame meshes; they need the figure's parts and region weights exported, #3239),
+  the hand's five places for a gift (the gift is held by `BP_LundenSanta`, not `BPC_LundenHand`), E through the hand's
+  shared use instead of his own key read, and a late-join test with a real second client.
 
 ### The courtyard slide ride (#2358, #2708)
 

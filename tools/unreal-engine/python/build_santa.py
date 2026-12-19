@@ -18,8 +18,12 @@ ordinary Sky clock (#2349's shared world time) and follows the web:
     path (the launcher's CinemaBridge checks it and gives its picture, tv_shared.py FilmAsk) with the web's words under the
     screen: "Laddar Kalle Anka…", the clip's title, or why it cannot be shown; afterwards the TV gets its power and
     programme back.
-Not ported: the clip's moving picture and sound (the game shows the clip's still), Santa's breathing, head turns, sipping and
-blush, the gifts' save across restarts, and the hand's five places for a gift.
+#3057: the whole sofa is his while he sleeps (Santa.reserves: every rest spot of the sofa's item, his own seat while he sits),
+he stays away while the player rests where he would be (Santa.update: on the sofa while he would sleep, on his seat while he
+would sit), and the gifts are kept in the profile's KitchenValues (l1007.santa.gift.<slot>.<field>, the web's
+christmasGifts.saveState / loadState) and come back after a restart where they were, opened or not, or in the hand.
+Not ported: the clip's moving picture and sound (the game shows the clip's still; #3020, no licensed source), Santa's
+breathing, head turns, waving, sipping and blush, the hand's five places for a gift, and E through the hand's shared use.
     run-python.ps1 tools/unreal-engine/python/build_santa.py [--check]   (after import_world.py --zones santa and build_lounge_tv.py)
 Logs LUNDEN_SANTA_OK.
 """
@@ -69,7 +73,12 @@ TINY = 1e-6
 MESSAGE_S = 3.0      # s a message stays under the crosshair (the web's badge; *guess*)
 SPEECH_UP = 30.0     # cm over the head where the greeting stands (the web's speech bubble over `head`; *guess*)
 RATE = 48000
-FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
+SAVE_LIB = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE_CLASS = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+MAPS = "/Script/Engine.BlueprintMapLibrary:"
+SAVE_KEY = "l1007.santa.gift."  # + slot + "." + field, in KitchenValues (Återställ hemmet clears them, as the web's reset)
+SAVE_FIELDS = ("used", "opened", "placed", "kind", "held", "x", "y", "z", "yaw")
+FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
              "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "ShowLine", "Say", "TickSanta")
 
 
@@ -306,7 +315,11 @@ def read_clock(bp, C):
     eve = both(g, ieq(g, month, S["month"]), ieq(g, day, S["date"]))
     sitting = both(g, eve, num(g, hour, "GreaterEqual", S["arrives"]), num(g, hour, "Less", S["sleeps"]))
     sleeping = both(g, eve, num(g, hour, "GreaterEqual", S["sleeps"]), num(g, hour, "Less", S["leaves"]))
-    g.set("StateNow", g.op("SelectInt", A=1, B=g.op("SelectInt", A=2, B=0, bPickA=sleeping), bPickA=sitting))
+    raw = local_value(g, "Raw", pp.INT, g.op("SelectInt", A=1, B=g.op("SelectInt", A=2, B=0, bPickA=sleeping), bPickA=sitting))
+    # (Santa.update: away while the player rests on the sofa he would sleep on, or on the seat he would sit on)
+    blocked = local_value(g, "Blocked", pp.BOOL, pp.out(g.node_of(ME + "PlayerBlocks", State=raw), "Yes"))
+    g.set("PlayerBlocked", blocked)
+    g.set("StateNow", g.op("SelectInt", A=0, B=raw, bPickA=blocked))
     g.set("CivilHour", hour)
     year = g.get("Year", SKY, sky)
     g.set("CivilDate", g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=year, B=10000),
@@ -335,31 +348,125 @@ def apply_state(bp):
 SEAT_AWAY = 100000.0  # cm a taken seat's aim point is moved down, out of BPC_LundenRest.PickSpot's reach (and back)
 
 
+def unmoved(g, aim):
+    _, _, az = split(g, aim)
+    moved = num(g, az, "Less", -SEAT_AWAY / 2)
+    return moved, g.op("SelectVector", A=g.op("Add_VectorVector", A=aim, B=g.op("MakeVector", Z=SEAT_AWAY)), B=aim, bPickA=moved)
+
+
 def seat_tick(bp):
-    """SeatTick(): the sofa seat he sits or sleeps on is taken. The web's raycast meets him before the sofa he is a child
-    of, so E on him greets; here BPC_LundenRest.PickSpot reads E too (through the controller's UseDoor), so the seats whose
-    aim point lies in his pick box are moved out of its reach while he is there, and back when he leaves."""
+    """SeatTick(): Santa.reserves: his seat while he sits, every seat of the sofa while he sleeps. The web's raycast meets
+    him before the sofa he is a child of, so E on him greets; here BPC_LundenRest.PickSpot reads E too (through the
+    controller's UseDoor), so the taken seats' aim points are moved out of its reach while he is there, and back when he
+    leaves. His seat is the rest spot whose aim point lies in his sitting pick box; the sofa is that spot's item."""
     g, _ = pp.function(bp, "SeatTick")
     who = inputs.pawn(g)
     g.branch(inputs.valid(g, who))
     rest = inputs.typed_component(g, who, inputs.REST)
-    sleeping = ieq(g, g.get("State"), 2)
-    centre = local_value(g, "SeatCentre", pp.VEC, g.op("SelectVector", A=g.get("SleepCentre"), B=g.get("SitCentre"), bPickA=sleeping))
     ex, ey, ez = split(g, g.get("PickExtent"))
     radius = local_value(g, "SeatRadius", pp.REAL, g.op("FMax", A=ex, B=ey))
-    aim, i, _ = g.loop(g.get("SpotAim", inputs.REST, rest))
-    _, _, az = split(g, aim)
-    moved = num(g, az, "Less", -SEAT_AWAY / 2)
-    base = g.op("SelectVector", A=g.op("Add_VectorVector", A=aim, B=g.op("MakeVector", Z=SEAT_AWAY)), B=aim, bPickA=moved)
-    cx, cy, cz = split(g, centre)
+    g.set("SeatSpot", -1)
+    aim, i, done = g.loop(g.get("SpotAim", inputs.REST, rest))
+    _, base = unmoved(g, aim)
+    cx, cy, cz = split(g, g.get("SitCentre"))
     bx, by, bz = split(g, base)
     flat = g.op("VSize", A=g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=bx, B=cx), Y=g.op("Subtract_DoubleDouble", A=by, B=cy)))
-    inside = both(g, num(g, flat, "LessEqual", radius), num(g, g.op("Abs", A=g.op("Subtract_DoubleDouble", A=bz, B=cz)), "LessEqual", ez))
-    want = local_value(g, "SeatTaken", pp.BOOL, both(g, g.op("Greater_IntInt", A=g.get("State"), B=0), inside))
-    g.branch(g.op("NotEqual_BoolBool", A=want, B=moved))
-    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("SpotAim", inputs.REST, rest), Index=i,
-          Item=g.op("SelectVector", A=g.op("Subtract_VectorVector", A=base, B=g.op("MakeVector", Z=SEAT_AWAY)), B=base, bPickA=want), bSizeToFit=False)
-    g.set("SeatsMoved", g.op("Add_IntInt", A=g.get("SeatsMoved"), B=g.op("SelectInt", A=1, B=-1, bPickA=want)))
+    g.branch(both(g, ieq(g, g.get("SeatSpot"), -1), num(g, flat, "LessEqual", radius),
+                  num(g, g.op("Abs", A=g.op("Subtract_DoubleDouble", A=bz, B=cz)), "LessEqual", ez)))
+    g.set("SeatSpot", i)
+    g.set("SofaItem", g.item(g.get("SpotItem", inputs.REST, rest), i))
+    s = g.fork(done, g.y + 600)
+    rest2 = inputs.typed_component(s, inputs.pawn(s), inputs.REST)
+    aim, i, _ = s.loop(s.get("SpotAim", inputs.REST, rest2))
+    # (only the sofa's spots: other areas park their own spots far below, e.g. the car's at -10 km, and keep them there)
+    s.branch(both(s, s.pure("KismetStringLibrary:EqualEqual_StrStr", A=s.item(s.get("SpotItem", inputs.REST, rest2), i), B=s.get("SofaItem")),
+                  s.pure("KismetStringLibrary:NotEqual_StrStr", A=s.get("SofaItem"), B="")))
+    moved, base = unmoved(s, aim)
+    mine = both(s, ieq(s, s.get("State"), 1), ieq(s, i, s.get("SeatSpot")))
+    want = local_value(s, "SeatTaken", pp.BOOL, s.op("BooleanOR", A=mine, B=ieq(s, s.get("State"), 2)))
+    s.branch(s.op("NotEqual_BoolBool", A=want, B=moved))
+    s.run("KismetArrayLibrary:Array_Set", TargetArray=s.get("SpotAim", inputs.REST, rest2), Index=i,
+          Item=s.op("SelectVector", A=s.op("Subtract_VectorVector", A=base, B=s.op("MakeVector", Z=SEAT_AWAY)), B=base, bPickA=want), bSizeToFit=False)
+    s.set("SeatsMoved", s.op("Add_IntInt", A=s.get("SeatsMoved"), B=s.op("SelectInt", A=1, B=-1, bPickA=want)))
+
+
+def player_blocks(bp):
+    """PlayerBlocks(State) -> Yes: Santa.update's `rest.target === sofa` rule: the player rests on the sofa while he would
+    sleep, or on his seat while he would sit."""
+    g, p = pp.function(bp, "PlayerBlocks", [("State", pp.INT)], [("Yes", pp.BOOL)])
+    g.fork(g.branch(g.op("Greater_IntInt", A=p["State"], B=0)), 300).ret(Yes=False)
+    who = inputs.pawn(g)
+    g.fork(g.branch(inputs.valid(g, who)), 300).ret(Yes=False)
+    rest = inputs.typed_component(g, who, inputs.REST)
+    g.fork(g.branch(inputs.valid(g, rest)), 300).ret(Yes=False)
+    spot = local_value(g, "RestSpot", pp.INT, g.get("Spot", inputs.REST, rest))
+    g.fork(g.branch(both(g, g.op("GreaterEqual_IntInt", A=spot, B=0),
+                         g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("SofaItem"), B=""))), 300).ret(Yes=False)
+    item = g.item(g.get("SpotItem", inputs.REST, rest), spot)
+    on_sofa = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=item, B=g.get("SofaItem"))
+    g.ret(Yes=both(g, on_sofa, g.op("BooleanOR", A=ieq(g, p["State"], 2), B=ieq(g, spot, g.get("SeatSpot")))))
+
+
+def save_key(g, slot, field):
+    return g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=SAVE_KEY,
+                  B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=slot)), B="." + field)
+
+
+def load_save(g):
+    sg = u.load_class(None, SAVE_CLASS)
+    return local_value(g, "Saved", pp.BP.get_object_reference_type(sg), g.pure(SAVE_LIB + ":LoadSave", result="Save"))
+
+
+def save_gifts(bp):
+    """SaveGifts(): christmasGifts.saveState into the profile's KitchenValues, at every change of a gift."""
+    g, _ = pp.function(bp, "SaveGifts")
+    g.branch(g.get("Loaded"))
+    saved = load_save(g)
+    g.branch(inputs.valid(g, saved))
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerId", SAVE_CLASS, saved), B=g.get("Profile")))
+    used, i, done = g.loop(g.get("SlotUsed"))
+    anchor = g.item(g.get("GiftAnchors"), i)
+    x, y, z = split(g, g.pure("Actor:K2_GetActorLocation", anchor))
+    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", anchor), result="Yaw")
+    flag = lambda v: g.op("SelectFloat", A=1.0, B=0.0, bPickA=v)  # noqa: E731
+    values = {"used": flag(used), "opened": flag(g.item(g.get("SlotOpened"), i)), "placed": flag(g.item(g.get("SlotPlaced"), i)),
+              "kind": g.op("Conv_IntToDouble", InInt=g.item(g.get("SlotKind"), i)), "held": flag(ieq(g, g.get("Held"), i)),
+              "x": x, "y": y, "z": z, "yaw": yaw}
+    for field in SAVE_FIELDS:
+        g.run(MAPS + "Map_Add", TargetMap=g.get("KitchenValues", SAVE_CLASS, saved), Key=save_key(g, i, field), Value=values[field])
+    t = g.fork(done, g.y + 600)
+    t.run(SAVE_LIB + ":WriteSave", Save=saved)
+    t.set("Saves", t.op("Add_IntInt", A=t.get("Saves"), B=1))
+
+
+def restore_gifts(bp):
+    """RestoreGifts(): christmasGifts.loadState: each kept gift where it was (opened or not), the one held back in the hand."""
+    g, _ = pp.function(bp, "RestoreGifts")
+    g.set("Loaded", True)
+    saved = load_save(g)
+    g.branch(inputs.valid(g, saved))
+    g.set("Profile", g.get("PlayerId", SAVE_CLASS, saved))
+    _, i, done = g.loop(g.get("SlotUsed"))
+
+    def field(name):
+        return pp.out(g.node_of(MAPS + "Map_Find", TargetMap=g.get("KitchenValues", SAVE_CLASS, saved), Key=save_key(g, i, name)), "Value")
+
+    g.branch(num(g, field("used"), "Greater", .5))
+    kind = local_value(g, "Kind", pp.INT, g.op("Round", A=field("kind")))
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=kind, B=1),
+                  g.op("LessEqual_IntInt", A=kind, B=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("ToyNames")))))
+    set_item(g, "SlotUsed", i, True)
+    set_item(g, "SlotKind", i, kind)
+    set_item(g, "SlotOpened", i, num(g, field("opened"), "Greater", .5))
+    held = local_value(g, "WasHeld", pp.BOOL, both(g, num(g, field("held"), "Greater", .5), g.op("Less_IntInt", A=g.get("Held"), B=0)))
+    set_item(g, "SlotPlaced", i, not_(g, held))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), i),
+          NewLocation=g.op("MakeVector", X=field("x"), Y=field("y"), Z=field("z")),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=field("yaw")), bSweep=False, bTeleport=True)
+    g.set("Restored", g.op("Add_IntInt", A=g.get("Restored"), B=1))
+    g.run(ME + "ShowSlot", Slot=i)
+    g.branch(held)
+    g.set("Held", i)
 
 
 def aim_box(bp):
@@ -483,6 +590,7 @@ def give(bp, C, R, parts_per_slot):
     t.set("Given", t.op("Add_IntInt", A=t.get("Given"), B=1))
     t.run(ME + "ShowSlot", Slot=slot)
     t.run(ME + "HoldTick")
+    t.run(ME + "SaveGifts")
 
 
 def open_gift(bp, R):
@@ -495,6 +603,7 @@ def open_gift(bp, R):
     name = g.item(g.get("ToyNames"), g.op("Subtract_IntInt", A=g.item(g.get("SlotKind"), held), B=1))
     g.run(ME + "Say", Words=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A="Du fick ", B=name), B="!"))
     g.set("Opened", g.op("Add_IntInt", A=g.get("Opened"), B=1))
+    g.run(ME + "SaveGifts")
 
 
 def place(bp):
@@ -510,6 +619,7 @@ def place(bp):
     set_item(g, "SlotPlaced", held, True)
     g.set("Held", -1)
     g.set("Placed", g.op("Add_IntInt", A=g.get("Placed"), B=1))
+    g.run(ME + "SaveGifts")
 
 
 def take_gift(bp):
@@ -517,6 +627,7 @@ def take_gift(bp):
     set_item(g, "SlotPlaced", p["Slot"], False)
     g.set("Held", p["Slot"])
     g.run(ME + "HoldTick")
+    g.run(ME + "SaveGifts")
 
 
 def hold_tick(bp, R):
@@ -615,6 +726,9 @@ def show_line(bp):
 
 def tick(bp, C, R, laugh_s):
     g, p = pp.function(bp, "TickSanta", [("Dt", pp.REAL)])
+    kept = g.fork(g.branch(not_(g, g.get("Loaded"))), g.y + 300)
+    g.run(ME + "RestoreGifts")
+    join(g, kept)
     g.branch(pp.out(g.node_of(ME + "ReadClock"), "Ok"))
     g.run(ME + "ApplyState")
     g.run(ME + "SeatTick")
@@ -720,14 +834,18 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
         "Delivering": pp.BOOL, "Delivery": pp.REAL, "Laughed": pp.BOOL, "Greeted": pp.INT, "Laughs": pp.INT, "Given": pp.INT, "Opened": pp.INT,
         "Placed": pp.INT, "Free": pp.INT, "Best": pp.INT, "BestAlong": pp.REAL, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL,
         "SeatsMoved": pp.INT, "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
+        "SofaItem": pp.STRING, "SeatSpot": pp.INT, "PlayerBlocked": pp.BOOL, "Loaded": pp.BOOL, "Profile": pp.STRING, "Saves": pp.INT,
+        "Restored": pp.INT,
     }
     pp.variables(bp, kinds)
     for name in ("SitActors", "SleepActors", "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
                  "SlotPlaced", "SlotKind", "Greeted", "Laughs", "Given", "Opened", "Placed", "Delivering", "TvLocked", "TvWasOn", "TvStarts",
-                 "Refusals", "TvWords", "SeatsMoved", "LastLine", "CivilHour", "CivilDate", "Changes", "Message"):
+                 "Refusals", "TvWords", "SeatsMoved", "LastLine", "CivilHour", "CivilDate", "Changes", "Message", "SofaItem", "SeatSpot",
+                 "PlayerBlocked", "Saves", "Restored", "Loaded"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     inputs.input_allowed(bp)
     inputs.clear_sight(bp)
+    player_blocks(bp)
     read_clock(bp, C)
     apply_state(bp)
     seat_tick(bp)
@@ -736,6 +854,8 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     aim_gift(bp)
     find_surface(bp)
     show_slot(bp, parts_per_slot)
+    save_gifts(bp)
+    restore_gifts(bp)
     say(bp)
     greet(bp, C, R)
     hold_tick(bp, R)
@@ -771,7 +891,7 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
                         ("Reach", float(R["gift"]["reachCm"])), ("GiftSize", float(max(R["gift"]["sizeCm"]))), ("PartKind", part_kind),
                         ("ToyNames", [R["gift"]["names"][k] for k in C["gifts"]["pool"]]), ("SlotUsed", [False] * SLOTS),
                         ("SlotOpened", [False] * SLOTS), ("SlotPlaced", [False] * SLOTS), ("SlotKind", [1] * SLOTS), ("Held", -1),
-                        ("SwitchedAt", -1e9), ("LaughSound", laugh), ("State", 0)):
+                        ("SwitchedAt", -1e9), ("LaughSound", laugh), ("State", 0), ("SeatSpot", -1)):
         default.set_editor_property(name, value)
     save(bp, "pending")
     return bp.generated_class()
