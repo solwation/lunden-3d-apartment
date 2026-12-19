@@ -61,9 +61,23 @@ def seconds(world, duration):
 
 
 def press(world, pc, key="E", after=.3):
-    u.SystemLibrary.execute_console_command(world, f"Input.+key {key} 1", pc)
-    yield
-    u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
+    """One E press, as the console's Input.+key for one tick. #3211: at a low frame rate such a press is sometimes never
+    seen (the controller's use dispatcher, UseDoor, does not count it in HandUses); then it is pressed again. A press
+    that was counted is never repeated, and holding the key longer would press twice (each frame outlasts the hand's
+    REPEAT)."""
+    before = pc.get_editor_property("HandUses")
+    for _ in range(3):
+        u.SystemLibrary.execute_console_command(world, f"Input.+key {key} 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
+        end = u.GameplayStatics.get_time_seconds(world) + 1.0
+        while pc.get_editor_property("HandUses") == before and u.GameplayStatics.get_time_seconds(world) < end:
+            yield
+        if pc.get_editor_property("HandUses") != before:
+            break
+        u.log_warning(f"LUNDEN_HANDWASH_RETRY the {key} press did not reach the use dispatcher; pressed again")
+    else:
+        raise RuntimeError(f"Three {key} presses never reached the use dispatcher")
     yield from seconds(world, after)
 
 

@@ -1329,7 +1329,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   web. `handwash_hand.py` gives the component its turn in `BPC_LundenHand.TryUse` while the hand is free; `build_handwash.py`
   refuses to build when `HANDWASH`, `src/hand.js` SKIN, the swing or the just-washed rule changed. *Not ported:* the choice
   menu and the Statistik row. Checks: `tests/test_handwash.py` (PIE, normal E presses; #2908 adds the sounds, the swing
-  and the kitchen towel) and the verification of [#2653](../verification/2653/README.md) and
+  and the kitchen towel; #3211: a one-tick console E that the controller's `HandUses` did not count is pressed again,
+  at most three times, because at a low frame rate such a press was sometimes lost) and the verification of [#2653](../verification/2653/README.md) and
   [#2908](../verification/2908/README.md). Build after `build_hand.py` and `build_stats.py`, then `build_hand.py`
   again (it picks up the hook) and `build_player.py`.
 - **`BPC_LundenBedCare`** (character, row `BedCare`, `build_bedcare.py`, #2342, #2652). The web's bed care
