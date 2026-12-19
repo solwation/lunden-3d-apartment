@@ -1,0 +1,263 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+using Lunden.Launcher;
+using Xunit;
+
+namespace Lunden.Launcher.Tests;
+
+// #2946: the Windows game follows the web's shared squirrels (src/squirrelsync.js, room cloudflare/squirrels.js).
+public sealed partial class PlayerBridgeTests
+{
+    static string Node(string script)
+    {
+        var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, StandardOutputEncoding = new System.Text.UTF8Encoding(false) };
+        info.ArgumentList.Add("--input-type=module"); info.ArgumentList.Add("-e"); info.ArgumentList.Add(script);
+        using var p = Process.Start(info)!;
+        string text = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        Assert.Equal(0, p.ExitCode);
+        return text;
+    }
+
+    [Fact]
+    public void SharedSquirrelsMatchTheWebConfigAndPose()
+    {
+        using var web = JsonDocument.Parse(Node("""
+            import { SQUIRRELS as C } from './src/config.js'; import { STATES } from './src/squirrelsync.js';
+            console.log(JSON.stringify({ animals: C.animals.map((a) => [a.scale, a.speed ?? 1]), follow: C.sync.follow, states: STATES }));
+            """));
+        var root = web.RootElement;
+        Assert.Equal(root.GetProperty("animals").EnumerateArray().Select(a => (a[0].GetDouble(), a[1].GetDouble())), SharedSquirrels.Animals);
+        Assert.Equal(SharedSquirrels.FollowSeconds, root.GetProperty("follow").GetDouble());
+        Assert.Equal(root.GetProperty("states").EnumerateArray().Select(s => s.GetString()), SharedSquirrels.States);
+        // export-squirrels.js poseOf / clipOf for the same brains (the export's own functions are private: the same formulas
+        // through coordinates.mjs, so the actor's yaw is webRotationYToUnrealYaw - 90 as squirrels.py turns it)
+        using var poses = JsonDocument.Parse(Node("""
+            import { webToUnreal, webRotationYToUnrealYaw } from './tools/unreal-engine/coordinates.mjs';
+            import { SQUIRRELS as C } from './src/config.js';
+            const cases = [[0, 12.5, 3, -40, 0.5, 1.2, 0, 0, 'up'], [2, -3, 0.2, 7, -2.8, 0, 0.6, 1.4, 'flee'], [9, 1, 0, 1, 3, 0.1, 0, 0, 'eat']];
+            console.log(JSON.stringify(cases.map(([i, x, y, z, yaw, pitch, rise, run, state]) => {
+              const back = 0.065 * C.animals[i].scale, cp = Math.cos(pitch), sp = Math.sin(pitch);
+              const cm = webToUnreal([x - Math.sin(yaw) * cp * back, y - sp * back, z - Math.cos(yaw) * cp * back]);
+              return { c: [i, x, y, z, yaw, pitch, rise, run, state], cm, yaw: webRotationYToUnrealYaw(yaw) - 90, roll: -(pitch + rise * 1.05) * 180 / Math.PI };
+            })));
+            """));
+        int[] clips = [SharedSquirrels.Climb, SharedSquirrels.Run, SharedSquirrels.Eat];
+        int k = 0;
+        foreach (var row in poses.RootElement.EnumerateArray())
+        {
+            var c = row.GetProperty("c");
+            var u = SharedSquirrels.Unreal(c[0].GetInt32(), c[1].GetDouble(), c[2].GetDouble(), c[3].GetDouble(), c[4].GetDouble(), c[5].GetDouble(),
+                c[6].GetDouble(), c[7].GetDouble(), Array.IndexOf(SharedSquirrels.States, c[8].GetString()));
+            var cm = row.GetProperty("cm").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+            for (int i = 0; i < 3; i++) Assert.InRange(Math.Abs(u[i] - cm[i]), 0, .01);
+            Assert.InRange(Math.Abs(Math.IEEERemainder(u[3] - row.GetProperty("yaw").GetDouble(), 360)), 0, .01);
+            Assert.InRange(Math.Abs(u[4] - row.GetProperty("roll").GetDouble()), 0, .01);
+            Assert.Equal(clips[k++], (int)u[5]);
+        }
+        Assert.Equal(1.4 * 1.3, SharedSquirrels.Unreal(2, 0, 0, 0, 0, 0, 0, 1.4, 9)[6], 6); // a run at the look's speed
+        Assert.Equal(.6, SharedSquirrels.Unreal(0, 0, 0, 0, 0, 0, 0, .1, 4)[6], 6);
+    }
+
+    [Fact]
+    public void SharedSquirrelsFollowYieldAndForget()
+    {
+        long now = 1000;
+        var room = new SharedRoom();
+        room.Squirrels.Clock = () => now;
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+        string[] Row() => room.Snapshot("me").Split('\n').Single(r => r.StartsWith("sq\t", StringComparison.Ordinal)).Split('\t');
+        Assert.False(room.Offer("shared\tsq\tmaybe"));
+        Receive("""{"t":"w","i":"me"}""");
+        Assert.Null(room.Next());
+        Assert.Equal(4 + 70, Row().Length);
+        Assert.Equal(new[] { "sq", "0", "0", "0" }, Row()[..4]);
+        // near: 'on'; the room makes us a follower and sends its last snapshot
+        Assert.True(room.Offer("shared\tsq\t1"));
+        Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
+        Assert.Null(room.Next());
+        Receive("""{"t":"sq","k":"L","lead":false}""");
+        string Snap(double x) => "{\"t\":\"sq\",\"k\":\"s\",\"a\":[[" + x.ToString(CultureInfo.InvariantCulture) +
+            ",3,-40,0.5,1.2,0,0,3,0],null,null,null,null,null,null,null,null,[1,0,1,3,0.1,0,0,7,1]]}";
+        Receive(Snap(12.5));
+        var row = Row();
+        Assert.Equal(new[] { "sq", "1", "0", "1" }, row[..4]);
+        var first = SharedSquirrels.Unreal(0, 12.5, 3, -40, .5, 1.2, 0, 0, 3);
+        Assert.Equal(first.Select(v => (Math.Round(v, 2) + 0.0).ToString("0.##", CultureInfo.InvariantCulture)), row[4..11]);
+        Assert.All(row[11..18], c => Assert.Equal("-", c)); // never in a snapshot
+        Assert.Equal(SharedSquirrels.Eat.ToString(CultureInfo.InvariantCulture), row[4 + 9 * 7 + 5]);
+        // the next snapshot 0.5 s later 1 m east: 2 m/s, carried on for at most 0.6 s
+        now += 500; Receive(Snap(13.5));
+        now += 2000;
+        double x = double.Parse(Row()[4], CultureInfo.InvariantCulture);
+        Assert.InRange(x - SharedSquirrels.Unreal(0, 13.5 + 2 * .6, 3, -40, .5, 1.2, 0, 0, 3)[0], -.02, .02);
+        now += 1100; // over SQUIRRELS.sync.follow without a snapshot: the baked day again (the last poses stay)
+        Assert.Equal("0", Row()[1]);
+        Receive(Snap(14));
+        Assert.Equal("1", Row()[1]);
+        // told to lead with somebody else near: yield ('off'), then 'on' again after YieldMs
+        Receive("""{"t":"sq","k":"L","lead":true,"n":1}""");
+        Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
+        Assert.Equal(new[] { "sq", "0", "0", "0" }, Row()[..4]);
+        Receive("""{"t":"sq","k":"L","off":true}""");
+        Receive(Snap(15)); // (not on: a stray snapshot is not adopted)
+        Assert.Equal("0", Row()[1]);
+        now += SharedSquirrels.YieldMs - 1; Assert.Null(room.Next());
+        now += 1; Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
+        // led again soon after: the wait doubles; alone (n 0) it stays the silent solo leader
+        Receive("""{"t":"sq","k":"L","lead":true,"n":1}""");
+        Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
+        now += SharedSquirrels.YieldMs; Assert.Null(room.Next());
+        now += SharedSquirrels.YieldMs; Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
+        Receive("""{"t":"sq","k":"L","lead":true,"n":0}""");
+        Assert.Null(room.Next());
+        Assert.Equal(new[] { "sq", "0", "1", "1" }, Row()[..4]);
+        // far away: 'off'; a new welcome forgets the room's state and, near again, says 'on' on the new connection
+        Assert.True(room.Offer("shared\tsq\t0"));
+        Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
+        Assert.True(room.Offer("shared\tsq\t1"));
+        Receive("""{"t":"w","i":"me"}""");
+        Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
+        Assert.All(Row()[4..], c => Assert.Equal("-", c));
+    }
+
+    // A web leader (tools/unreal-engine/tests/squirrel-web-client.mjs: the web's own SquirrelSync) and the Windows launcher in
+    // one private local Worker (cloudflare/dev.mjs on a loopback port): the Windows player joins late and follows; first
+    // near and alone it leads silently, yields to a web player who comes later and follows them; and after a reconnection.
+    [Fact]
+    public async Task WindowsFollowsTheWebSquirrelLeaderThroughTheLocalWorker()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false,
+            CreateNoWindow = true, RedirectStandardOutput = true };
+        start.ArgumentList.Add("cloudflare/dev.mjs"); start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        using var worker = Process.Start(start)!;
+        var dir = Directory.CreateTempSubdirectory("lunden-squirrels-");
+        var endpoint = new Uri($"ws://127.0.0.1:{port}/players");
+        var webs = new List<Process>();
+        try
+        {
+            Assert.Contains("localhost", await worker.StandardOutput.ReadLineAsync(ct));
+            var seen = new List<string>();
+            var clock = Stopwatch.StartNew();
+            (Process, System.Collections.Concurrent.ConcurrentQueue<JsonElement>) Web()
+            {
+                var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
+                    RedirectStandardOutput = true, RedirectStandardInput = true,
+                    StandardOutputEncoding = new System.Text.UTF8Encoding(false), StandardInputEncoding = new System.Text.UTF8Encoding(false) };
+                info.ArgumentList.Add("tools/unreal-engine/tests/squirrel-web-client.mjs"); info.ArgumentList.Add(endpoint.ToString());
+                var p = Process.Start(info)!;
+                webs.Add(p);
+                var inbox = new System.Collections.Concurrent.ConcurrentQueue<JsonElement>();
+                p.OutputDataReceived += (_, e) => {
+                    if (string.IsNullOrEmpty(e.Data)) return;
+                    lock (seen) seen.Add($"{clock.ElapsedMilliseconds}ms {e.Data}");
+                    using var doc = JsonDocument.Parse(e.Data); inbox.Enqueue(doc.RootElement.Clone());
+                };
+                p.BeginOutputReadLine();
+                return (p, inbox);
+            }
+            await using var bridge = PlayerBridge.Open(dir.FullName, endpoint);
+            string last = "";
+            string[]? Sq()
+            {
+                try {
+                    using var stream = new FileStream(Path.Combine(bridge.DirectoryPath, "peers.csv"), FileMode.Open,
+                        FileAccess.Read, FileShare.Read | FileShare.Delete);
+                    string[] rows = (PresencePacket.Read(stream, "Shared") ?? "").Split('\n');
+                    last = string.Join(" | ", rows.Where(r => r.StartsWith("sq\t") || r.StartsWith("1\t")));
+                    return rows.FirstOrDefault(r => r.StartsWith("sq\t", StringComparison.Ordinal))?.Split('\t');
+                } catch (FileNotFoundException) { return null; }
+            }
+            string Fail() { lock (seen) return $"{clock.ElapsedMilliseconds}ms Last rows: {last}; web: {string.Join(" ", seen)}"; }
+            async Task<string[]> Row(Func<string[], bool> ready, string? command = null)
+            {
+                while (true) {
+                    if (ct.IsCancellationRequested) throw new TimeoutException(Fail());
+                    await Sync(bridge, command ?? Frame());
+                    command = null;
+                    if (Sq() is { } row && ready(row)) return row;
+                    await Task.Delay(60, CancellationToken.None);
+                }
+            }
+            async Task<JsonElement> Heard(System.Collections.Concurrent.ConcurrentQueue<JsonElement> inbox, Func<JsonElement, bool> want)
+            {
+                while (true) {
+                    if (ct.IsCancellationRequested) throw new TimeoutException(Fail());
+                    while (inbox.TryDequeue(out var m)) if (want(m)) return m;
+                    await Sync(bridge, Frame());
+                    await Task.Delay(40, CancellationToken.None);
+                }
+            }
+            static bool Ev(JsonElement m, string ev) => m.GetProperty("ev").GetString() == ev;
+            static bool Leads(JsonElement m, int n) => Ev(m, "L") && m.GetProperty("lead").GetBoolean() && m.GetProperty("n").GetInt32() == n;
+            string Cell(double v) => (Math.Round(v, 2) + 0.0).ToString("0.##", CultureInfo.InvariantCulture);
+            bool Shows(string[] r, int animal, double[] pose) =>
+                r[1] == "1" && r[4 + 7 * animal + 5] == Cell(pose[5]) && Math.Abs(double.Parse(r[4 + 7 * animal + 2], CultureInfo.InvariantCulture) - pose[2]) < .5
+                && Math.Abs(double.Parse(r[4 + 7 * animal], CultureInfo.InvariantCulture) - pose[0]) < 2;
+
+            // 1. A web player near the squirrels leads alone; one squirrel climbs a trunk (state up, nose up).
+            var (web, inbox) = Web();
+            await Heard(inbox, m => Ev(m, "welcome"));
+            web.StandardInput.WriteLine("pose 3 20 4.5 -30 1 1.3 0 0 up");
+            web.StandardInput.WriteLine("near 1");
+            await Heard(inbox, m => Leads(m, 0));
+            // 2. The Windows player connects late and comes near: it follows, the web player now leads for somebody.
+            var climbing = SharedSquirrels.Unreal(3, 20, 4.5, -30, 1, 1.3, 0, 0, 3);
+            await Row(r => r[3] == "1", "shared\tsq\t1");
+            await Heard(inbox, m => Leads(m, 1));
+            var row = await Row(r => Shows(r, 3, climbing));
+            Assert.Equal("0", row[2]);
+            // ... and the squirrel runs off along the ground (the leader's next snapshots)
+            web.StandardInput.WriteLine("pose 3 22 0 -30 1.5 0 0 1.2 flee");
+            await Row(r => Shows(r, 3, SharedSquirrels.Unreal(3, 22, 0, -30, 1.5, 0, 0, 1.2, 9)) && Math.Abs(double.Parse(r[4 + 21 + 6], CultureInfo.InvariantCulture) - 1.2 * 1.1) < .01);
+            // 3. Away from the squirrels: off, the baked day again; the web player leads alone.
+            await Sync(bridge, "shared\tsq\t0");
+            await Row(r => r[1] == "0" && r[3] == "0");
+            await Heard(inbox, m => Leads(m, 0));
+            web.StandardInput.WriteLine("quit");
+            await web.WaitForExitAsync(ct);
+            // 4. Near and alone the Windows player leads silently (its baked day); a web player comes later: the Windows
+            // player yields, the web player leads and the Windows player follows it after the yield's wait.
+            await Row(r => r[2] == "1" && r[3] == "1", "shared\tsq\t1");
+            (web, inbox) = Web();
+            await Heard(inbox, m => Ev(m, "welcome"));
+            web.StandardInput.WriteLine("pose 5 -12 0.3 40 -0.4 0 0.5 0 search");
+            web.StandardInput.WriteLine("near 1");
+            await Heard(inbox, m => Ev(m, "L") && !m.GetProperty("lead").GetBoolean());
+            await Heard(inbox, m => Leads(m, 0));
+            var sitting = SharedSquirrels.Unreal(5, -12, .3, 40, -.4, 0, .5, 0, 5);
+            await Heard(inbox, m => Leads(m, 1));
+            row = await Row(r => Shows(r, 5, sitting));
+            Assert.Equal(Cell(sitting[4]), row[4 + 35 + 4]); // sitting up: the nose-up roll
+            // 5. The Windows player reconnects: a new welcome, 'on' again, and the room's last snapshot at once.
+            await Sync(bridge, "away");
+            await Until(() => Sync(bridge, "away", "Shared"), r => !r.Any(s => s.StartsWith("sq\t")), ct);
+            await Row(r => Shows(r, 5, sitting));
+            web.StandardInput.WriteLine("quit");
+            await web.WaitForExitAsync(ct);
+            // 6. The leader is gone: within SQUIRRELS.sync.follow s the Windows player plays its baked day again.
+            await Row(r => r[1] == "0");
+        }
+        finally
+        {
+            foreach (var p in webs) if (!p.HasExited) p.Kill(entireProcessTree: true);
+            if (!worker.HasExited) worker.Kill(entireProcessTree: true);
+            await worker.WaitForExitAsync();
+            dir.Delete(true);
+        }
+    }
+}

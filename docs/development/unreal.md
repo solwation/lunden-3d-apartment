@@ -176,6 +176,10 @@ tools/unreal-engine/python/build_graffiti.py  (#2992) BP_LundenGraffiti on the I
                                    launcher's graffiti.csv as one instanced component, AddSpot for the painter; SharedGraffiti.cs
 tools/unreal-engine/tests/test_graffiti.py    PIE: graffiti.csv drawn, AddSpot's `shared gf` packet, no doubles, expiry; Saved/Graffiti2992
 tools/unreal-engine/tests/graffiti-web-client.mjs a web player on GraffitiSync for unreal/Launcher.Tests/SharedGraffitiTests.cs
+tools/unreal-engine/python/squirrel_share.py  (#2946) BP_LundenSquirrel follows a web leader's shared squirrels (the `sq` row of
+                                   unreal/Launcher/SharedSquirrels.cs) instead of the baked day; TellNear says `shared sq 1|0`
+tools/unreal-engine/tests/test_squirrel_share.py PIE: injected `sq` rows: jump, glide, clip, roll, back to the baked day; Saved/SquirrelShare2946
+tools/unreal-engine/tests/squirrel-web-client.mjs a web player on SquirrelSync for unreal/Launcher.Tests/SharedSquirrelsTests.cs
 tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
                                    Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
                                    frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
@@ -8163,12 +8167,34 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   gives (a stuck clip is played again, `Replays`), hidden in the drey and while `MPC_LundenVegetation` `SnowLies` is set
   (the web's `winterMonth`). Every Windows player therefore sees the same squirrel on the same trunk at the same hour,
   also one who joins later.
+- **Shared with web players (#2946):** the web shares its squirrels between the players near them (`src/squirrelsync.js`,
+  room `cloudflare/squirrels.js`): the earliest to arrive leads, simulates and sends the poses (`{ t: 'sq', k: 's' }` every
+  0.5 s), the others follow. Windows only follows. `squirrel_share.py` (installed by `squirrels.py`): the first squirrel's
+  `TellNear` (every second) sends `shared sq 1|0` with the web's hysteresis (within `SQUIRRELS.sync.enter` 120 m of the
+  nearest squirrel to join, beyond `leave` 160 m to leave, never while snow lies). The launcher's
+  `unreal/Launcher/SharedSquirrels.cs` tells the room `on` / `off` (again after a new welcome) and adopts the leader's
+  snapshots as `SquirrelSync.adopt` does (velocity from the last pose, capped, for 0.6 s of dead reckoning). It writes
+  `sq follow lead on` + 10 × `x y z yaw roll clip rate`: the pose `squirrels.js` `pose` shows, in Unreal cm and degrees,
+  with the clip and rate of `export-squirrels.js` `clipOf` (the looks' scale and speed are a table that
+  `SharedSquirrelsTests` checks against `src/config.js`), or `-` for an animal no snapshot carried. `follow` is 1 while a
+  snapshot came within `SQUIRRELS.sync.follow` (3 s). `BP_LundenSquirrel.Step` reads the row every 0.1 s. While it
+  follows and has this animal's pose, `FollowPose` glides there as `SquirrelSync.tick` does (1 − e^(−8 dt) of the way
+  and of the turn, a jump when 15 m off), with the roll, clip and rate as given. Otherwise the baked day plays (a jump
+  back to the hour's place, as the web's `resync`). A Windows player the room makes leader while somebody else is near
+  yields: `off`, then `on` again after 3 s (doubling to at most 60 s when it is led again soon after), so it comes back
+  as the newest player and follows. Alone it stays the silent solo leader. *Deviations:* a Windows player never leads,
+  so web players never see the baked day. The follower's dead reckoning does not stop at Höje å's bank (the web's
+  walkable rule is not in Unreal; at most 0.6 s of the leader's speed). Nuts, feeding and the lure (`n`, `D`, `t`, `p`,
+  `F`) are #2947. Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Squirrel` (the config table and
+  the pose against the web's formulas, the follow/yield/welcome state machine, and a private local Worker with a web
+  leader from `tests/squirrel-web-client.mjs`: a late Windows join, a later web join after a silent Windows leader, a
+  reconnection, the leader leaving) and `tests/test_squirrel_share.py` (PIE with injected rows).
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
   `tests/squirrels-web.cjs`, which puts the real app's squirrel at the pose Unreal played (the key at `dayClock`),
   poses it with `Squirrels.pose` and renders the canvas from Unreal's eye (re-baking inside the app gave another day) ([#2663 verification](../verification/2663/README.md)).
-- **Not ported (#2663):** sharing with web players (the web's `sq` leader model; #2946), nuts, feeding, the lure, the
+- **Not ported (#2663):** leading web players with the baked day (see above), nuts, feeding, the lure, the
   chirp and the scare from a running or rising player (#2947), the tail wave, head jerks, eating paws and the hop's
   bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
   far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js`: see below (#2945).

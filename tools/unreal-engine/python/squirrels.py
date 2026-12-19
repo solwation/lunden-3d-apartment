@@ -10,7 +10,8 @@ BP_LundenSquirrel plays that day by the shared sky hour
 (BP_LundenSky.Hour): a fixed-step binary search for the key, straight interpolation of the haunch's place and the body's
 turn, the key's clip at its rate and at the clip time the hour gives, so a player who joins later sees the same
 squirrel on the same trunk. In the drey and while snow lies (MPC_LundenVegetation SnowLies, the web's winterMonth) the
-squirrel is hidden. Logs LUNDEN_SQUIRRELS_OK.
+squirrel is hidden. #2946: near a web player who leads the room's shared squirrels the actor follows that player's
+squirrels instead (squirrel_share.py). Logs LUNDEN_SQUIRRELS_OK.
 """
 
 import hashlib
@@ -20,6 +21,7 @@ import unreal as u
 
 import player_parts as pp
 import snow_cover
+import squirrel_share
 from river_ducks import clips_in
 
 ASSETS = u.EditorAssetLibrary
@@ -39,7 +41,7 @@ VARS = {
     "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Want": pp.INT, "Out": pp.BOOL, "Snow": pp.BOOL,
     "LastPosition": pp.REAL, "Replays": pp.INT, "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
 }
-FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather")
+FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_share.FUNCTIONS
 
 
 def zones(spec):
@@ -203,19 +205,22 @@ def control_class(folder):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the squirrels' clock")
     me = pp.class_path(path) + ":"
-    pp.variables(bp, VARS)
-    for prop in VARS:
+    wanted = {**VARS, **squirrel_share.variables()}  # #2946
+    pp.variables(bp, wanted)
+    for prop in wanted:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
     find_key(bp)
     weather_graph(bp)
     advance_graph(bp, me, sky_class)
+    squirrel_share.install(bp, me)  # #2946
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
     graph.run(me + "UpdateWeather")
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=1.0, bLooping=True)
+    graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="TellNear", Time=squirrel_share.TELL_EVERY, bLooping=True)
     pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
-    graph.run(me + "AdvanceDay")
+    graph.run(me + "Step")  # #2946: the web leader's pose or the baked day
     pp.compiled(bp)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the squirrel day controller")
@@ -230,7 +235,7 @@ def build(spec, folder, spawner):
     names = spec["clipNames"]
     control = control_class(folder)
     keys = 0
-    for row in spec["animals"]:
+    for index, row in enumerate(spec["animals"]):
         rig, clips = clips_in("/Game/Lunden/Generated/" + row["zone"], names)
         day = row["day"]
         loop = day.get("loop")
@@ -240,7 +245,7 @@ def build(spec, folder, spawner):
         turns = [u.Rotator(roll=roll, pitch=0.0, yaw=yaw - 90) for yaw, roll in zip(day["yaw"], day["roll"], strict=True)]
         animal = spawner.spawn_actor_from_class(u.SkeletalMeshActor, points[0], turns[0])
         animal.set_actor_label(f"Squirrel {row['name']}")
-        animal.tags = [u.Name(f"squirrel:{row['name']}"), u.Name(f"squirrel-home:{row['home']}")]
+        animal.tags = [u.Name(f"squirrel:{row['name']}"), u.Name(f"squirrel-home:{row['home']}"), u.Name(squirrel_share.TAG)]
         figure = animal.skeletal_mesh_component
         figure.set_skeletal_mesh_asset(rig)
         figure.set_mobility(u.ComponentMobility.MOVABLE)
@@ -261,6 +266,6 @@ def build(spec, folder, spawner):
             "Times": [float(t) for t in day["times"]], "Positions": points, "Rotations": turns,
             "ClipIds": [int(c) for c in day["clip"]], "Rates": [float(r) for r in day["rate"]], "ActiveClip": -1,
             "LoopStart": float(loop["start"]) if loop else 0.0, "LoopLength": float(loop["length"]) if loop else 0.0,
-            "LoopUntil": float(loop["until"]) if loop else 0.0})
+            "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index})
         keys += len(day["times"])
     u.log(f"LUNDEN_SQUIRRELS_OK {len(spec['animals'])} squirrels, {keys} day keys, {len(names)} clips")

@@ -1,0 +1,209 @@
+"""#2946: the squirrels follow a web leader's shared squirrels (squirrel_share.py) and return to the baked day.
+
+The test is the launcher here: it feeds BPC_LundenSharedRoom packets with a `sq` row (unreal/Launcher/SharedSquirrels.cs
+writes them; SharedSquirrelsTests drives that side through a local Worker with a web leader) and checks one squirrel:
+it jumps to the leader's pose when far from it, glides to the next (squirrelsync.js tick), plays the row's clip at its
+rate with the nose-up roll, an animal the row has no pose for stays on its baked day, and when the row stops following
+(no leader, or out of the room) the squirrel is back on its baked day. The first squirrel tells the launcher whether
+the player is near (TellNear). With RHI: pictures of the followed squirrel."""
+
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+sys.path.insert(0, str(TOOLS / "python"))
+from png_export import export_png  # noqa: E402
+import save_isolation  # noqa: E402
+
+OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SquirrelShare2946"
+MAP = "/Game/Lunden/Maps/L_Lunden"
+EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+HEADER = "1\tX\t10\t10\t7\t"
+
+u.AutomationScheduler.set_latent_command_timeout(300)
+
+
+def need(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def one(world, tag):
+    actors = u.GameplayStatics.get_all_actors_with_tag(world, tag)
+    return actors[0] if len(actors) == 1 else None
+
+
+def await_value(action, timeout, message):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        value = action()
+        if value:
+            return value
+        yield
+    raise RuntimeError(message)
+
+
+def seconds(world, count):
+    end = u.GameplayStatics.get_time_seconds(world) + count
+    yield from await_value(lambda: u.GameplayStatics.get_time_seconds(world) >= end, 30, "The PIE world clock stalled")
+
+
+def row(poses, follow=1):
+    """The launcher's `sq` row: follow lead on + 10 x 7 cells (poses: index -> [x y z yaw roll clip rate])."""
+    cells = ["sq", str(follow), "0", "1"]
+    for i in range(10):
+        cells += [f"{v:g}" for v in poses[i]] if i in poses else ["-"] * 7
+    return "\t".join(cells)
+
+
+def picture(world, location, yaw, name):
+    view = one(world, "test:2946-camera")
+    heading = math.radians(yaw)
+    forward = u.Vector(math.cos(heading), math.sin(heading), 0)
+    side = u.Vector(-forward.y, forward.x, 0)
+    eye = location + forward * 40 + side * 160 + u.Vector(0, 0, 45)
+    view.set_actor_location_and_rotation(eye, u.MathLibrary.find_look_at_rotation(eye, location + u.Vector(0, 0, 8)), False, True)
+    target = u.RenderingLibrary.create_render_target2d(world, 960, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
+    target.set_editor_property("target_gamma", 2.2)
+    component = view.capture_component2d
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    component.set_editor_properties({"texture_target": target, "fov_angle": 40, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
+                                     "hidden_actors": [view, pawn], "always_persist_rendering_state": True})
+    u.AutomationLibrary.finish_loading_before_screenshot()
+    for _ in range(24):
+        component.capture_scene()
+    (OUT / (name + ".png")).unlink(missing_ok=True)
+    export_png(u.RenderingLibrary.export_render_target, world, target, OUT, name, 960, 600)
+    return {"eyeCm": [eye.x, eye.y, eye.z]}
+
+
+def on_segment(p, a, b):
+    ab, ap = b - a, p - a
+    k = 0 if ab.length() < 1e-6 else max(0, min(1, ap.dot(ab) / ab.dot(ab)))
+    return (a + ab * k - p).length()
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["site"]["squirrels"]
+    names = spec["clipNames"]
+    source_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    need(source_world, "Could not load the normal player map")
+    sky = one(source_world, "lunden:sky")
+    sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 7, "Day": 15, "Hour": 13,
+                               "TimeScale": 0, "Rain": 0, "Snow": 0, "Wet": 0})
+    if RHI:
+        view = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
+        view.tags = [u.Name("test:2946-camera")]
+        view.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
+    OUT.mkdir(parents=True, exist_ok=True)
+    original = save_isolation.isolate()
+    result = {"engine": u.SystemLibrary.get_engine_version(), "checks": []}
+    problems = []
+
+    def say(name, ok, **extra):
+        result["checks"].append({"check": name, "ok": bool(ok), **extra})
+        u.log(f"LUNDEN_SQUIRREL_SHARE {'ok' if ok else 'FAIL'} {name} {json.dumps(extra)}")
+        if not ok:
+            problems.append(name)
+
+    try:
+        LEVELS.editor_request_begin_play()
+        world = yield from await_value(EDITOR.get_game_world, 35, "The normal map did not start PIE")
+        days = []
+        for i, r in enumerate(spec["animals"]):
+            animal = yield from await_value(lambda: one(world, f"squirrel:{r['name']}"), 30, f"Squirrel {r['name']} did not stream")
+            day = one(world, f"squirrel-day:{r['name']}")
+            need(day and day.get_editor_property("Index") == i, f"Squirrel {r['name']} lacks its index {i}")
+            animal.skeletal_mesh_component.set_editor_property(
+                "visibility_based_anim_tick_option", u.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+            days.append((day, animal))
+        pawn = yield from await_value(lambda: u.GameplayStatics.get_player_character(world, 0), 25, "No normal player")
+        comps = {x.get_class().get_name(): x for x in pawn.get_components_by_class(u.ActorComponent)}
+        room = comps["BPC_LundenSharedRoom_C"]
+        u.SystemLibrary.clear_timer(room, "RefreshShared")  # this script is the launcher's table now
+        control = u.GameplayStatics.get_player_controller(world, 0)
+
+        def packet(text, joined=True):
+            room.call_method("ReceiveShared", (text if joined else "1\t\t-1\t-1\t7\t",))
+            need(room.get_editor_property("Joined") == joined, "The room component did not take the packet")
+
+        # the player stands on open ground (the squirrel 0's baked place at 13:00 may be up a tree: stand at the player start)
+        feet = pawn.get_actor_location() - u.Vector(0, 0, pawn.capsule_component.get_scaled_capsule_half_height())
+        day0, animal0 = days[0]
+        day1, animal1 = days[1]
+        here = feet + u.Vector(300, 0, 0)
+        control.set_control_rotation(u.MathLibrary.find_look_at_rotation(pawn.get_actor_location(), here))
+        # 1. The web leader's squirrel 0 runs on the ground in front of the player; squirrel 1 has no pose (nobody near it).
+        run_pose = [here.x, here.y, here.z, 90, 0, names.index("run"), 1.5]
+        packet(HEADER + "\n" + row({0: run_pose}))
+        yield from seconds(world, .5)
+        at = animal0.get_actor_location()
+        say("jumps to the leader's pose", (at - here).length() < 3 and day0.get_editor_property("Shared"), offCm=(at - here).length())
+        figure = animal0.skeletal_mesh_component
+        single = figure.get_anim_instance()
+        asset = single.get_animation_asset() if isinstance(single, u.AnimSingleNodeInstance) else None
+        say("plays the row's clip at its rate", day0.get_editor_property("ActiveClip") == names.index("run") and asset
+            and asset.get_name().endswith("run") and abs(figure.get_play_rate() - 1.5) < 1e-3 and figure.is_playing(),
+            asset=asset.get_name() if asset else None, rate=figure.get_play_rate())
+        say("turns to the row's yaw", abs(((animal0.get_actor_rotation().yaw - 90) + 180) % 360 - 180) < 1, yaw=animal0.get_actor_rotation().yaw)
+        say("an animal without a pose keeps its day", not day1.get_editor_property("Shared"))
+        say("not hidden while followed", not animal0.get_editor_property("hidden"))
+        if RHI:
+            result["runPicture"] = picture(world, at, 90, "1-followed-run")
+        # 2. The next pose 1 m on: it glides there (squirrelsync.js tick), not in one step.
+        on = here + u.Vector(0, 100, 0)
+        packet(HEADER + "\n" + row({0: [on.x, on.y, on.z, 90, 0, names.index("run"), 1.5]}))
+        before = animal0.get_actor_location()
+        yield from await_value(lambda: (animal0.get_actor_location() - before).length() > .5, 10, "The followed squirrel did not move on")
+        mid = (animal0.get_actor_location() - on).length()  # (its first step: part of the way, as long as the frame was)
+        yield from seconds(world, 1.0)
+        end = (animal0.get_actor_location() - on).length()
+        say("glides to the next pose", .5 < mid < 99 and end < 2, midCm=mid, endCm=end, frameS=u.GameplayStatics.get_world_delta_seconds(world))
+        # 3. Sitting up in the leader's scan (rise): the nose-up roll, the idle clip.
+        packet(HEADER + "\n" + row({0: [on.x, on.y, on.z, 30, -30.1, names.index("idle"), 1]}))
+        yield from seconds(world, 1.0)
+        rot = animal0.get_actor_rotation()
+        say("sits up with the row's roll", abs(rot.roll + 30.1) < 1 and day0.get_editor_property("ActiveClip") == names.index("idle")
+            and abs(((rot.yaw - 30) + 180) % 360 - 180) < 2, roll=rot.roll, yaw=rot.yaw)
+        if RHI:
+            result["sitPicture"] = picture(world, animal0.get_actor_location(), 30, "2-followed-sitting-up")
+        # 4. TellNear: the first squirrel measures the nearest squirrel to the player (it is 3 m off now)
+        yield from seconds(world, 1.2)
+        near_cm = day0.get_editor_property("NearCm")
+        nearest = min(u.Vector(a.get_actor_location().x - pawn.get_actor_location().x, a.get_actor_location().y - pawn.get_actor_location().y, 0).length()
+                      for _, a in days)
+        say("the first squirrel says the player is near", day0.get_editor_property("Near") and abs(near_cm - nearest) < 60,
+            nearCm=near_cm, nearestCm=nearest)
+        # 5. The leader is gone (follow 0): the baked day again, at the hour's place and clip.
+        packet(HEADER + "\n" + row({0: run_pose}, follow=0))
+        yield from seconds(world, .5)
+        key = day0.get_editor_property("Key")
+        positions = day0.get_editor_property("Positions")
+        back = on_segment(animal0.get_actor_location(), positions[key], positions[min(key + 1, len(positions) - 1)])
+        say("back on the baked day", not day0.get_editor_property("Shared") and back < 2, offBakedCm=back, key=key)
+        # 6. Following again, then out of the room: the baked day too.
+        packet(HEADER + "\n" + row({0: run_pose}))
+        yield from seconds(world, .5)
+        say("follows again", day0.get_editor_property("Shared") and (animal0.get_actor_location() - here).length() < 3)
+        packet("", joined=False)
+        yield from seconds(world, .5)
+        say("out of the room: the baked day", not day0.get_editor_property("Shared"))
+        result["problems"] = problems
+        (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+        u.log("LUNDEN_SQUIRREL_SHARE_TEST " + json.dumps(result))
+        if problems:
+            raise RuntimeError("LUNDEN_SQUIRREL_SHARE_TEST failed: " + "; ".join(problems))
+        u.log("LUNDEN_SQUIRREL_SHARE_TEST_OK")
+    finally:
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(original, EDITOR)
