@@ -6,14 +6,14 @@ measurements.json interaction.waste (export-waste.js) carries each bin's opening
 cabinet's own exported boxes), the web's ITEMS rules, the tied bag's held pose and hand and the drop-off containers. This
 builder makes Generated/Kitchen/Level_l1007_waste with one BP_LundenWaste actor that owns the rules of src/waste.js and
 src/cooking.js throwAway (the arrays are indexed by sort: 0 food / Matavfall, 1 package / Förpackningar, 2 rest /
-Restavfall; a part index is bin * 3 + kind):
+Restavfall; a bin part index is bin * 3 + kind and a tied bag part index is slot * 3 + kind):
   UseWaste(Hit, Held, HasHeld) -> Used, Gone
                  called by BPC_LundenHand.TryUse after the drinks (waste_hand.py). At a bin, with waste in the hand (a thing
                  with the tag `waste:<kind>` on the actor or its root component, the hook for the empty milk carton #2912 and later waste): into the bin
                  ("Det där ska inte slängas", "Sätt i en ny påse först", "<Name> → Matavfall" while LIFE.rules.strictSorting,
                  the name from the thing's root component tag name:<name> (NameOf), else "Det där",
                  the bin's fullText); Gone = the hand sends the thing home; LastThrown names it (#2912: BP_LundenDrinks watches it). With a free hand: a bin with something in it is
-                 tied up (tieBag: the bin's amount and parts move into that sort's bag, which the hand takes; the bin is left
+                 tied up (tieBag: the bin's amount and parts move into a free bag slot for that sort, which the hand takes; the bin is left
                  without a bag), a bin without a bag gets a new one off the roll (newBag). At a drop-off container: only a
                  bag ("Bara soppåsar här"), in its own category's container while sorting is strict; the bag is emptied
                  (Gone: the hand sends it home, where the tick hides it) and RubbishOut counts once; a bag with something
@@ -29,7 +29,8 @@ Restavfall; a part index is bin * 3 + kind):
                  (BP_LundenMess.WipeCount) while no bin and no bag holds anything completes resetKitchen.rubbish
                  (src/tasks.js hasRubbish).
   CleanUp(Everything) #2837: the chat's cleaning codes: the bins empty with their bags, the tied bags gone, saved.
-Save: the active player's KitchenValues keep l1007.waste.<sort>.amount / .nobag / .bag and .part.<kind> / .bagpart.<kind>
+Save: KitchenValues keep l1007.waste.<sort>.amount / .nobag / .part.<kind> and .bag / .bagpart.<kind> per bag slot.
+The first slot uses <sort> as before. Extra slots use <sort>-2 through <sort>-4.
 (missing = 0: an empty bin with its bag, as the web's restock). Återställ hemmet clears KitchenValues. The hand's own save
 keeps the bag's place. Build before build_hand.py.
 """
@@ -64,6 +65,10 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.waste."
 SORTS = ("food", "package", "rest")
 BAG_ID = "waste-bag-"
+BAGS_PER_SORT = 4
+# The first row keeps the original bag IDs, array positions and save keys.
+BAG_SLOTS = tuple((index, sort if row == 0 else f"{sort}-{row + 1}")
+                  for row in range(BAGS_PER_SORT) for index, sort in enumerate(SORTS))
 VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": pp.array(pp.REAL),
              "BagAmount": pp.array(pp.REAL), "BagParts": pp.array(pp.REAL), "Capacity": pp.array(pp.REAL),
              "Volumes": pp.array(pp.REAL), "FullTexts": pp.array(pp.STRING), "Labels": pp.array(pp.STRING),
@@ -72,7 +77,7 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              "Strict": pp.BOOL, "TextNotWaste": pp.STRING, "TextNoBag": pp.STRING, "TextOnlyBags": pp.STRING,
              "TextDropInfo": pp.STRING, "TextBagOut": pp.STRING, "LastRefusal": pp.STRING, "Profile": pp.STRING,
              "Loaded": pp.BOOL, "Throws": pp.INT, "LastThrown": ACTOR, "Ties": pp.INT, "NewBags": pp.INT, "RubbishOut": pp.INT,
-             "Bin": pp.INT, "Kind": pp.INT, "Found": pp.INT,
+             "Bin": pp.INT, "Kind": pp.INT, "Found": pp.INT, "BagSlot": pp.INT, "BagSorts": pp.array(pp.INT),
              # #2898: sfx.rustle (tie, new bag) and sfx.lid (the drop-off), counted for the tests (-nosound); OutAmount the
              # emptied bag's amount (the task goal wants one with something in it)
              "RustleSound": pp.BP.get_object_reference_type(u.SoundBase), "LidSound": pp.BP.get_object_reference_type(u.SoundBase),
@@ -96,7 +101,7 @@ VACUUM_TEXTS = {"empty": "Dammsugaren är redan tom", "rest": "Damm ska slängas
 LID_SECONDS, LID_DEGREES = 0.9, 63.025  # waste.js buildDropoff update: t -= dt / 0.9, rotation.x = -1.1 rad * sin(pi (1 - t))
 FUNCTIONS = ("RubbishGoal", "CompleteRubbish", "CountStat", "Refuse", "KindOf", "NameOf", "InPocket", "Setup", "SaveWaste",
              "ShowBins", "HideSpentBags", "SwingLids", "DishesWashed", "DishwasherRuns", "ClothWipes", "Watch", "VacuumIn",
-             "EmptyVacuum", "UseWaste", "CleanUp")
+             "EmptyVacuum", "FindFreeBag", "UseWaste", "CleanUp")
 
 
 def merge(g, pins, y):
@@ -201,10 +206,12 @@ def build_functions(bp, me, spec):
     for k, sort in enumerate(SORTS):
         store(sort + ".amount", at(g, "Amount", k))
         store(sort + ".nobag", g.op("SelectFloat", A=1.0, B=0.0, bPickA=at(g, "NoBag", k)))
-        store(sort + ".bag", at(g, "BagAmount", k))
         for j, kind in enumerate(SORTS):
             store(f"{sort}.part.{kind}", at(g, "Parts", k * 3 + j))
-            store(f"{sort}.bagpart.{kind}", at(g, "BagParts", k * 3 + j))
+    for k, (_, bag_key) in enumerate(BAG_SLOTS):
+        store(bag_key + ".bag", at(g, "BagAmount", k))
+        for j, kind in enumerate(SORTS):
+            store(f"{bag_key}.bagpart.{kind}", at(g, "BagParts", k * 3 + j))
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
     # ShowBins(): each bin's bag rim while it has a bag, its heap rising with the amount (lifemodels.js bin.show)
@@ -238,10 +245,12 @@ def build_functions(bp, me, spec):
     for k, sort in enumerate(SORTS):
         put(g, "Amount", k, g.op("FMax", A=found(sort + ".amount"), B=0))
         put(g, "NoBag", k, g.op("Greater_DoubleDouble", A=found(sort + ".nobag"), B=0.5))
-        put(g, "BagAmount", k, g.op("FMax", A=found(sort + ".bag"), B=0))
         for j, kind in enumerate(SORTS):
             put(g, "Parts", k * 3 + j, g.op("FMax", A=found(f"{sort}.part.{kind}"), B=0))
-            put(g, "BagParts", k * 3 + j, g.op("FMax", A=found(f"{sort}.bagpart.{kind}"), B=0))
+    for k, (_, bag_key) in enumerate(BAG_SLOTS):
+        put(g, "BagAmount", k, g.op("FMax", A=found(bag_key + ".bag"), B=0))
+        for j, kind in enumerate(SORTS):
+            put(g, "BagParts", k * 3 + j, g.op("FMax", A=found(f"{bag_key}.bagpart.{kind}"), B=0))
         # a tied bag that was out when the game stopped is out again (the hand's save puts it where it was)
         out = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BagAmount", k), B=0))
         pocket = g.branch(g.op("Not_PreBool", A=g.pure(me + "InPocket", result="Yes", Bag=at(g, "Bags", k))))  # (hidden there)
@@ -256,7 +265,7 @@ def build_functions(bp, me, spec):
     # HideSpentBags(): a bag with nothing in it (not tied yet, or emptied at the drop-off) is hidden and cannot be grabbed
     g, _ = pp.function(bp, "HideSpentBags")
     g.branch(g.get("Loaded"))
-    for k in range(3):
+    for k in range(len(BAG_SLOTS)):
         skip = g.branch(g.op("LessEqual_DoubleDouble", A=at(g, "BagAmount", k), B=0))
         g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=True)
         g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=True)
@@ -309,11 +318,9 @@ def build_functions(bp, me, spec):
     first = g.branch(g.op("GreaterEqual_IntInt", A=g.get("QuietSeen"), B=0))
     same = g.branch(g.op("Greater_IntInt", A=g.get("QuietNow"), B=g.get("QuietSeen")))
     g.set("QuietSeen", g.get("QuietNow"))
-    empty = g.op("LessEqual_DoubleDouble", A=at(g, "Amount", 0), B=0)
-    for k in range(3):
-        for name in ("Amount", "BagAmount"):
-            if k or name != "Amount":
-                empty = g.op("BooleanAND", A=empty, B=g.op("LessEqual_DoubleDouble", A=at(g, name, k), B=0))
+    amounts = [at(g, "Amount", k) for k in range(len(SORTS))]
+    amounts.extend(at(g, "BagAmount", k) for k in range(len(BAG_SLOTS)))
+    empty = both(g, *(g.op("LessEqual_DoubleDouble", A=amount, B=0) for amount in amounts))
     g.branch(empty)
     g.set("Quiet", g.op("Add_IntInt", A=g.get("Quiet"), B=1))
     g.run(me + "CompleteRubbish")
@@ -357,6 +364,14 @@ def build_functions(bp, me, spec):
     r = g.fork(full, 1200)
     r.run(me + "Refuse", Text=at(r, "FullTexts", r.get("Bin")))
 
+    g, p = pp.function(bp, "FindFreeBag", [("Sort", pp.INT)], [("Slot", pp.INT)])
+    for k, (sort, _) in enumerate(BAG_SLOTS):
+        miss = g.branch(both(g, g.op("EqualEqual_IntInt", A=p["Sort"], B=sort),
+                             g.op("LessEqual_DoubleDouble", A=at(g, "BagAmount", k), B=0)))
+        g.ret(Slot=k)
+        g = g.fork(miss, 300 * (k + 1))
+    g.ret(Slot=-1)
+
     # UseWaste(Hit, Held, HasHeld) -> Used, Gone
     g, p = pp.function(bp, "UseWaste", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
                        [("Used", pp.BOOL), ("Gone", pp.BOOL)])
@@ -399,10 +414,11 @@ def build_functions(bp, me, spec):
     e = g.fork(free, 1400)
     new_bag = e.branch(e.op("Not_PreBool", A=at(e, "NoBag", e.get("Bin"))))
     nothing = e.branch(e.op("Greater_DoubleDouble", A=at(e, "Amount", e.get("Bin")), B=0))
-    out = e.branch(e.op("LessEqual_DoubleDouble", A=at(e, "BagAmount", e.get("Bin")), B=0))
-    put(e, "BagAmount", e.get("Bin"), at(e, "Amount", e.get("Bin")))
+    e.set("BagSlot", pp.out(e.run(me + "FindFreeBag", Sort=e.get("Bin")), "Slot"))
+    out = e.branch(e.op("GreaterEqual_IntInt", A=e.get("BagSlot"), B=0))
+    put(e, "BagAmount", e.get("BagSlot"), at(e, "Amount", e.get("Bin")))
     j, done = e.count(0, 2)
-    put(e, "BagParts", part(e, e.get("Bin"), j), at(e, "Parts", part(e, e.get("Bin"), j)))
+    put(e, "BagParts", part(e, e.get("BagSlot"), j), at(e, "Parts", part(e, e.get("Bin"), j)))
     put(e, "Parts", part(e, e.get("Bin"), j), 0.0)
     e = e.fork(done, 1500)
     put(e, "Amount", e.get("Bin"), 0.0)  # (what was in it is in the bag now: moved, never in both)
@@ -411,17 +427,17 @@ def build_functions(bp, me, spec):
     rustle(e, p["Hit"])  # waste.js tieBag: sfx.rustle
     e.run(me + "SaveWaste")
     e.run(me + "ShowBins")
-    bag = at(e, "Bags", e.get("Bin"))
+    bag = at(e, "Bags", e.get("BagSlot"))
     e.run("Actor:K2_SetActorLocation", target=bag, NewLocation=e.pure("Actor:K2_GetActorLocation", target=p["Hit"]),
           bSweep=False, bTeleport=True)
     e.run("Actor:SetActorHiddenInGame", target=bag, bNewHidden=False)
-    e.run("Actor:SetActorHiddenInGame", target=at(e, "Necks", e.get("Bin")), bNewHidden=False)
-    e.run("Actor:SetActorEnableCollision", target=at(e, "BagBoxes", e.get("Bin")), bNewActorEnableCollision=True)
+    e.run("Actor:SetActorHiddenInGame", target=at(e, "Necks", e.get("BagSlot")), bNewHidden=False)
+    e.run("Actor:SetActorEnableCollision", target=at(e, "BagBoxes", e.get("BagSlot")), bNewActorEnableCollision=True)
     # the hand takes the bag (as BP_LundenRiverFishing hands over a catch) and this press counts as its use
     hand = e.pure("Actor:GetComponentByClass", target=e.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
     no_hand = e.branch(valid(e, hand))
     typed = pp.cast_component(e, hand, HAND_PATH)
-    e.set("HitActor", at(e, "BagBoxes", e.get("Bin")), HAND, typed)
+    e.set("HitActor", at(e, "BagBoxes", e.get("BagSlot")), HAND, typed)
     e.node_of(HAND + ":TryTake", target=typed)
     e.set("LastUse", e.pure(G + "GetTimeSeconds"), HAND, typed)
     e.ret(Used=True, Gone=False)
@@ -440,14 +456,16 @@ def build_functions(bp, me, spec):
     d.set("Found", d.pure(A + "Array_Find", TargetArray=d.get("DropBoxes"), ItemToFind=p["Hit"]))
     no_drop = d.branch(d.op("GreaterEqual_IntInt", A=d.get("Found"), B=0))
     empty = d.branch(p["HasHeld"])
-    d.set("Kind", d.pure(A + "Array_Find", TargetArray=d.get("Bags"), ItemToFind=p["Held"]))
-    not_bag = d.branch(d.op("GreaterEqual_IntInt", A=d.get("Kind"), B=0))
+    d.set("BagSlot", d.pure(A + "Array_Find", TargetArray=d.get("Bags"), ItemToFind=p["Held"]))
+    not_bag = d.branch(d.op("GreaterEqual_IntInt", A=d.get("BagSlot"), B=0))
+    spent = d.branch(d.op("Greater_DoubleDouble", A=at(d, "BagAmount", d.get("BagSlot")), B=0))
+    d.set("Kind", at(d, "BagSorts", d.get("BagSlot")))
     wrong = d.branch(d.op("BooleanOR", A=d.op("Not_PreBool", A=d.get("Strict")),
                           B=d.op("EqualEqual_IntInt", A=d.get("Kind"), B=d.get("Found"))))
-    d.set("OutAmount", at(d, "BagAmount", d.get("Kind")))
-    put(d, "BagAmount", d.get("Kind"), 0.0)
+    d.set("OutAmount", at(d, "BagAmount", d.get("BagSlot")))
+    put(d, "BagAmount", d.get("BagSlot"), 0.0)
     j, done = d.count(0, 2)
-    put(d, "BagParts", part(d, d.get("Kind"), j), 0.0)
+    put(d, "BagParts", part(d, d.get("BagSlot"), j), 0.0)
     d = d.fork(done, 2700)
     d.set("RubbishOut", d.op("Add_IntInt", A=d.get("RubbishOut"), B=1))
     d.run(me + "CountStat", Key="rubbishOut", Amount=1)  # waste.js dropBag: life.bump('rubbishOut', 1) (#2876)
@@ -458,7 +476,7 @@ def build_functions(bp, me, spec):
     d.run(me + "RubbishGoal")  # (#2898: the task's goal when the bag held something)
     d.run(me + "SaveWaste")
     d.ret(Used=True, Gone=True)
-    refuse(d.fork(not_bag, 2900), me, d.get("TextOnlyBags"))
+    refuse(merge(d, [not_bag, spent], 2900), me, d.get("TextOnlyBags"))
     r = d.fork(wrong, 3100)
     named = r.pure(S + "Concat_StrStr", A=at(r, "BagNames", r.get("Kind")), B=" → ")
     refuse(r, me, r.pure(S + "Concat_StrStr", A=named, B=at(r, "Labels", r.get("Kind"))))
@@ -486,25 +504,26 @@ def clean_up(bp, me):
     hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
     no_hand = g.branch(valid(g, hand))
     typed = pp.cast_component(g, hand, HAND_PATH)
-    for k in range(len(SORTS)):
+    for k in range(len(BAG_SLOTS)):
         other = g.branch(g.op("BooleanAND", A=g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=at(g, "Bags", k)),
                               B=g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, typed), B=0)))  # (#2898: not a pocketed one)
         held = g.get("Held", HAND, typed)
         g.run(HAND + ":Release", typed, Location=g.item(g.get("HomeLocation", HAND, typed), held),
               Rotation=g.item(g.get("HomeRotation", HAND, typed), held), Returned=True)
         g = merge(g, [g.exec, other], 300 * (k + 1))
-    g = merge(g, [g.exec, no_hand], 1200)
+    g = merge(g, [g.exec, no_hand], 300 * (len(BAG_SLOTS) + 1))
     for k in range(len(SORTS)):
         put(g, "Amount", k, 0.0)
         put(g, "NoBag", k, False)
         for j in range(len(SORTS)):
             put(g, "Parts", k * 3 + j, 0.0)
+    for k in range(len(BAG_SLOTS)):
         # (#2898: a bag in a pocket stays a bag there: emptying it would leave a hidden nothing in the hand's place)
         pocket = g.branch(g.op("Not_PreBool", A=g.pure(me + "InPocket", result="Yes", Bag=at(g, "Bags", k))))
         put(g, "BagAmount", k, 0.0)
         for j in range(len(SORTS)):
             put(g, "BagParts", k * 3 + j, 0.0)
-        g = merge(g, [g.exec, pocket], 1400 + 300 * k)
+        g = merge(g, [g.exec, pocket], 300 * (len(BAG_SLOTS) + k + 2))
     g.run(me + "ShowBins")
     g.run(me + "HideSpentBags")
     g.run(me + "SaveWaste")
@@ -622,17 +641,21 @@ def build_level(cls, spec):
         heaps[-1].set_actor_hidden_in_game(True)
         boxes.append(visibility_pick(actors, waste, f"Waste {sort} bin", "waste:bin:" + sort,
                                      (bx, by, bz + 0.88 * h), (w / 2, d / 2, max(2.0, 0.15 * h))))
-        # the tied bag of this sort, hidden in the bin until tied (its home: where the hand sends it back when emptied)
-        bag = spec["bag"]
-        body = shape(actors, f"Waste {sort} bag", "Sphere", colour_material("Bag" + sort.title(), row["bag"]),
+    # The bag actors are hidden in their home bins until a tying action uses a free slot.
+    bag = spec["bag"]
+    for index, bag_key in BAG_SLOTS:
+        row = spec["bins"][index]
+        sort, (bx, by, bz), (_, _, h) = row["sort"], row["base"], row["sizeCm"]
+        turn = rotator(row["axes"])
+        body = shape(actors, f"Waste {bag_key} bag", "Sphere", colour_material("Bag" + sort.title(), row["bag"]),
                      (bx, by, bz + h / 2), turn, bag["bodyCm"])
-        body.tags = [u.Name(BAG_ID + sort)]
-        neck = shape(actors, f"Waste {sort} bag neck", "Cylinder", colour_material("Bag" + sort.title(), row["bag"]),
+        body.tags = [u.Name(BAG_ID + bag_key)]
+        neck = shape(actors, f"Waste {bag_key} bag neck", "Cylinder", colour_material("Bag" + sort.title(), row["bag"]),
                      (bx, by, bz + h / 2 + bag["neckCm"]), turn, (7, 7, 6))
         attach(neck, body)
         for piece in (body, neck):
             piece.set_actor_hidden_in_game(True)
-        pick = visibility_pick(actors, body, f"Waste {sort} bag grab", "carry:" + BAG_ID + sort, (bx, by, bz + h / 2 + 3),
+        pick = visibility_pick(actors, body, f"Waste {bag_key} bag grab", "carry:" + BAG_ID + bag_key, (bx, by, bz + h / 2 + 3),
                                bag["pickHalfCm"])
         pick.set_actor_enable_collision(False)
         bags.append(body)
@@ -660,7 +683,9 @@ def build_level(cls, spec):
     values = {
         "BinBoxes": boxes, "Rims": rims, "Heaps": heaps, "Bags": bags, "Necks": necks, "BagBoxes": bag_boxes, "DropBoxes": drops,
         "Hinges": hinges, "HingeTurns": hinge_turns, "LidT": [0.0] * 3,
-        "Amount": [0.0] * 3, "NoBag": [False] * 3, "BagAmount": [0.0] * 3, "Parts": [0.0] * 9, "BagParts": [0.0] * 9,
+        "Amount": [0.0] * 3, "NoBag": [False] * 3, "Parts": [0.0] * 9,
+        "BagAmount": [0.0] * len(BAG_SLOTS), "BagParts": [0.0] * (len(SORTS) * len(BAG_SLOTS)),
+        "BagSorts": [index for index, _ in BAG_SLOTS],
         "Capacity": [float(b["capacity"]) for b in spec["bins"]], "FullTexts": [b["fullText"] for b in spec["bins"]],
         "Labels": [b["label"] for b in spec["bins"]], "Volumes": [float(spec["volumes"][s]) for s in SORTS],
         "BagNames": [n[0].upper() + n[1:] for n in spec["bag"]["names"]], "Strict": bool(spec["strictSorting"]),
@@ -681,15 +706,15 @@ def read_spec(path):
 
 
 def carry_items(m):
-    """The three tied bags as carry items for build_hand.py (interaction.waste.bag). Pocketable as the web's bag (#2898):
+    """The tied bag slots as carry items for build_hand.py (interaction.waste.bag). Pocketable as the web's bag (#2898):
     the waste actor hides a bag only while it is empty and leaves a pocketed one hidden (InPocket)."""
     spec = (m["interaction"].get("waste") or {})
     if not spec:
         return []
     bag, identity = spec["bag"], {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
-    return [{"id": BAG_ID + sort, "held": {k: v for k, v in bag["held"].items() if k != "hand"}, "pocketable": True,
+    return [{"id": BAG_ID + bag_key, "held": {k: v for k, v in bag["held"].items() if k != "hand"}, "pocketable": True,
              "grab": {"half": bag["pickHalfCm"]}, "icon": "\U0001F5D1️", "hand": bag["held"].get("hand"),
-             "rest": {"lift": 0, "axes": identity}} for sort in SORTS]
+             "rest": {"lift": 0, "axes": identity}} for _, bag_key in BAG_SLOTS]
 
 
 def main(argv):

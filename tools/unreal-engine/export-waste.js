@@ -64,7 +64,7 @@ export function wasteRows(sink) {
     bins, bag, containers, strictSorting: !!LIFE.rules.strictSorting,
     volumes: { food: 1, package: 2, rest: 1 }, // cooking.js volume(): ITEMS binVolume, else 1 (2 a package)
     texts: { notWaste: 'Det där ska inte slängas', noBag: 'Sätt i en ny påse först', onlyBags: 'Bara soppåsar här',
-      dropInfo: 'Här lämnar du soppåsarna', bagOut: 'Bär ut den förra påsen först' },
+      dropInfo: 'Här lämnar du soppåsarna', bagOut: 'Bär ut en påse först' },
     // #2912's hook: a carry thing is waste of a kind while it has the actor tag `waste:<kind>` (src/cooking.js wasteKind)
     hook: 'actor tag waste:food | waste:package | waste:rest',
     source: 'src/waste.js, src/cooking.js throwAway / wasteKind, src/stores.js sinkBins / binsFood / binsPack, src/interior.js bins, src/config.js ITEMS bin* / rubbishBag, LIFE_WASTE, LIFE.rules.strictSorting',

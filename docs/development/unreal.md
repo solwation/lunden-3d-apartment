@@ -2566,20 +2566,22 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   pose and hand (`ITEMS.rubbishBag.held`, rooted at the bag's body), the drop-off containers (`LIFE_WASTE.dropoff`,
   `buildDropoff`), `LIFE.rules.strictSorting`, the volumes and the refusal texts.
 - **Actor.** `BP_LundenWaste` draws each bin's bag rim and heap (engine shapes, the heap rising with the amount as
-  `lifemodels.js` `bin`), a pick box at each bin's opening, three bags (one per sort, carry items `waste-bag-<sort>`,
-  hidden while empty) and the three containers (body, coloured lid, collision, pick box).
+  `lifemodels.js` `bin`), a pick box at each bin's opening, four reusable bag slots per sort (carry items `waste-bag-<sort>`, then
+  `waste-bag-<sort>-2` through `-4`, hidden while empty) and the three containers (body, coloured lid, collision, pick box).
 - **Hand.** `waste_hand.py` calls `UseWaste(Hit, Held, HasHeld)` in `BPC_LundenHand.TryUse` after the drinks. Waste into a
   bin: a held thing is waste while it or its root component has the tag `waste:food`, `waste:package` or `waste:rest` (the hook for the
   empty milk carton, #2912, and later waste); refusals "Det där ska inte slängas", "Sätt i en ny påse först",
   "Det där → Förpackningar" (strict sorting; `NameOf` names the thing from a `name:<name>` tag on its root component, so
   the empty carton is "Den tomma mjölkkartongen → Förpackningar") and the bin's `fullText`; `Gone` sends the thing home. A free hand at a bin
-  with something in it ties the bag: the bag of that sort takes the amount and parts (moved), the hand takes it
-  (`TryTake`), the bin is left without a bag; at a bin without a bag E puts a new one in. At a container: only a bag
+  with something in it ties the bag: the first free bag slot of that sort takes the amount and parts, the hand takes it
+  (`TryTake`), the bin is left without a bag. When all four slots of a sort are out, the bin says "Bär ut en påse först". E at a bin
+  without a bag puts a new one in. At a container: only a bag
   ("Bara soppåsar här"), its own category while sorting is strict ("Förpackningspåsen → Förpackningar"), then the bag is
   emptied, sent home and hidden, and `RubbishOut` counts once; a free hand gets "Här lämnar du soppåsarna".
-- **Save.** `KitchenValues` keep `l1007.waste.<sort>.amount`, `.nobag`, `.bag`, `.part.<kind>` and `.bagpart.<kind>`
-  (missing = 0). The hand's save keeps a bag's place, also in a pocket: the bags are pocketable, and `InPocket` keeps a
-  pocketed bag hidden after a restart and out of the cleaning codes' sweep.
+- **Save.** `KitchenValues` keep `l1007.waste.<sort>.amount`, `.nobag` and `.part.<kind>` per bin, and `.bag` and
+  `.bagpart.<kind>` per bag slot (missing = 0). The original slot keeps `l1007.waste.<sort>` as its key prefix, and extra slots
+  use `l1007.waste.<sort>-2` through `-4`. The hand saves each bag's position or pocket. `InPocket` hides a pocketed bag
+  after a restart and excludes it from the cleaning codes' sweep.
 - **Task and sounds (#2898).** A bag with something in it emptied at a container completes `resetKitchen.rubbish`
   (`RubbishGoal` → `BPC_LundenTasks.CompleteGoal`, src/tasks.js 'rubbishOut'). `waste_audio.py` bakes `sfx.rustle` (a bag
   tied or a new one put in, at the bin) and `sfx.lid(p, true)` (at the container, 0.5 m up), with the storage attenuation;
@@ -2589,9 +2591,8 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
 - **Lids (#2898).** Each container's lid hangs on an empty hinge actor at its back edge (`Hinges`, closed rotation
   `HingeTurns`). A drop lifts it (`LidT` = 1); `SwingLids` drops it shut over 0.9 s (roll −63° × sin(π(1 − t)), waste.js
   `buildDropoff` update) and plays `SW_LundenWasteShut` (`sfx.lid(p, false)`, louder) as it lands (`Shuts`).
-- **Not yet (deviations).** One bag per sort can be out at a time ("Bär ut den förra påsen först"; the web makes a new
-  bag each time); no labels on the bins (#3096); the room's shared state (`src/lifeshare.js`) is not ported; the empty
-  milk carton is the only real waste so far (#2912; the drinks actor watches `Throws` / `LastThrown`).
+- **Remaining work.** Bin labels are tracked in #3096 and shared room state is in `src/lifeshare.js`. The empty milk
+  carton is the only real waste so far (#2912). The drinks actor watches `Throws` / `LastThrown`.
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.waste)

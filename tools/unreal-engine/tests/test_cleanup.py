@@ -134,7 +134,10 @@ def run():
             need(dishes.call_method("Soil", (dish, 2)), "Soil did not make the dish dirty")
             hob.set_editor_property("Dirty", True)
             waste.set_editor_property("Amount", [2.0, 1.0, 0.0])
-            waste.set_editor_property("BagAmount", [0.0, 3.0, 0.0])
+            bags = [0.0] * len(waste.get_editor_property("BagAmount"))
+            bags[1] = 3.0
+            bags[4] = 2.0
+            waste.set_editor_property("BagAmount", bags)
             waste.set_editor_property("NoBag", [False, True, False])
             cap = drinks.get_editor_property("GlassCap")
             ml = [0.0] * len(drinks.get_editor_property("GlassMl"))
@@ -159,7 +162,7 @@ def run():
         check("the dishes clean", set(dishes.get_editor_property("Levels")) == {0}, levels=list(dishes.get_editor_property("Levels")))
         check("the pan clean", not hob.get_editor_property("Dirty"))
         check("the bins empty with bags, no tied bag", list(waste.get_editor_property("Amount")) == [0, 0, 0]
-              and list(waste.get_editor_property("BagAmount")) == [0, 0, 0] and not any(waste.get_editor_property("NoBag")))
+              and not any(waste.get_editor_property("BagAmount")) and not any(waste.get_editor_property("NoBag")))
         ml = list(drinks.get_editor_property("GlassMl"))
         check("the half glass emptied, the full one kept", ml[0] == 0 and abs(ml[1] - cap) < .01, ml=ml[:2])
         check("the empty carton thrown away", drinks.get_editor_property("Away")
