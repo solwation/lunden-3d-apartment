@@ -13,14 +13,25 @@ src/diveair.js, src/divelook.js, index.html #air):
     when the camera is under the water line: the scene's own fog colour x SWIM.dive.look.tint pulled in to near … far m, the
     mask's teal wash with its darker rim, and the warning's black edges closing in. It runs in the HDR scene before
     tonemapping, in the fog's own light (#2952: the scene's exposure and tonemapper stay in charge, not a layer on top).
+#3035 (src/diveair.js, swim.js kickStart / kickStep / kickDepth, audio.js; dive_audio.py bakes the sounds):
+  * the stroke with the jump button (Space, the pad's A): one push the way the eye looks, SWIM.kick.speed fading over .time,
+    the next after .pause; under the surface with the look's vertical part (kickDepth), at the surface level; its swish;
+  * the sounds: bubbles going under and every SWIM.air.look.bubbles s under the water, heartbeats in the warning, a gasp
+    surfacing with little air left, everything muffled under the water (SM_LundenUnderwater's low-pass on SC_LundenMaster);
+  * the warning's camera shake (the roll and the eye's up-and-down; the 1.2 cm sideways offset is not carried);
+  * out of air: sfx.drown and the player's own death (BP_LundenPlayer.Die: the blackout, then a wake point), the web's
+    drowning through Fall, and on waking the web's notice.
 """
 
 import json
+import math
 from pathlib import Path
 
 import unreal as u
 
+import dive_audio
 import player_parts as pp
+import say_hud
 from build_drawings import save
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -33,7 +44,10 @@ UMG = "/Script/UMG."
 ASSETS = u.EditorAssetLibrary
 MEL = u.MaterialEditingLibrary
 TOOLS = u.AssetToolsHelpers.get_asset_tools()
-FUNCTIONS = ("DiveStep", "UpdateAir", "UpdateLook", "ShowGauge", "Drown", "StartDive")
+FUNCTIONS = ("DiveStep", "UpdateAir", "UpdateLook", "ShowGauge", "Drown", "StartDive", "Say", "KickStep", "AirSounds", "Shake", "Wake")
+PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"  # #3035: Die() and Revives (player_parts.py)
+SOUND = pp.BP.get_object_reference_type(u.SoundBase.static_class())
+MIX = pp.BP.get_object_reference_type(u.SoundMix.static_class())
 VOLUME = pp.BP.get_object_reference_type(u.PostProcessVolume.static_class())
 WIDGET = pp.BP.get_object_reference_type(u.UserWidget.static_class())
 MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
@@ -57,11 +71,34 @@ def variables(gauge_class):
     return {"Depth": pp.REAL, "DiveWant": pp.BOOL, "Diving": pp.BOOL, "MaxDepth": pp.REAL, "BedDepth": pp.REAL, "Moving": pp.BOOL,
             "Up": pp.REAL, "LastAcross": pp.REAL, "Air": pp.REAL, "AirRate": pp.REAL, "Warn": pp.REAL, "Drowned": pp.INT,
             "EyeUnder": pp.BOOL, "LookWeight": pp.REAL, "Look": VOLUME, "LookMaterial": MID, "Gauge": meter, "GaugeShown": pp.BOOL,
-            "AirUsed": pp.REAL, "UnderSeconds": pp.REAL}
+            "AirUsed": pp.REAL, "UnderSeconds": pp.REAL,
+            # #3035: the stroke, the sounds, the shake, the drowning's wake
+            "KickDir": pp.VEC, "KickT": pp.REAL, "KickLeft": pp.REAL, "KickOn": pp.BOOL, "KickV": pp.VEC, "Kicks": pp.INT,
+            "WasUnder": pp.BOOL, "Muffled": pp.BOOL, "Bub": pp.REAL, "Beat": pp.REAL, "Bubbles": pp.INT, "Beats": pp.INT, "Gasps": pp.INT,
+            "ShakeT": pp.REAL, "ShakeZ": pp.REAL, "ShakeRoll": pp.REAL, "Rolled": pp.BOOL, "Waking": pp.BOOL, "WakeFrom": pp.INT, "Woke": pp.INT,
+            "BubbleBurst": SOUND, "BubbleSounds": pp.array(SOUND), "HeartSounds": pp.array(SOUND), "GaspSound": SOUND, "DrownSound": SOUND,
+            "StrokeSound": SOUND, "StrokeUnderSound": SOUND, "UnderMix": MIX}
 
 
 EDITABLE = ("Depth", "Diving", "MaxDepth", "BedDepth", "Moving", "Up", "Air", "AirRate", "Warn", "Drowned", "EyeUnder", "LookWeight",
-            "Look", "GaugeShown", "AirUsed", "UnderSeconds")
+            "Look", "GaugeShown", "AirUsed", "UnderSeconds", "KickV", "KickOn", "KickLeft", "Kicks", "Muffled", "Bubbles", "Beats",
+            "Gasps", "ShakeZ", "ShakeRoll", "Waking", "Woke", "BubbleBurst", "BubbleSounds", "HeartSounds", "GaspSound",
+            "DrownSound", "StrokeSound", "StrokeUnderSound", "UnderMix")
+
+
+def sounds(C):
+    """#3035: the baked sounds and the muffling mix, as the station's defaults (dive_audio.py)."""
+    baked = dive_audio.build(PROJECT, C["air"]["look"]["muffle"], C["kick"])
+    return {"BubbleBurst": baked["Bubbles6"], "BubbleSounds": [baked[f"Bubbles{n}"] for n in (2, 3, 4, 5)],
+            "HeartSounds": [baked[f"Heart{round(k * 100):03d}"] for k in dive_audio.HEART_K], "GaspSound": baked["Gasp"],
+            "DrownSound": baked["Drown"], "StrokeSound": baked["Stroke"], "StrokeUnderSound": baked["StrokeUnder"], "UnderMix": baked["Mix"]}
+
+
+def side(g):
+    """A Sequence: the returned chain runs first (then_0), `g` goes on after it (then_1)."""
+    node = g.named("Utilities|FlowControl|Sequence")
+    g.step(node, exec_out="then_1")
+    return g.fork(pp.out(node, "then_0"), g.y + 450)
 
 
 # assets ---------------------------------------------------------------------------------------------------------------------
@@ -267,22 +304,159 @@ def install(bp, me, C, data, gauge_class):
     g.set("BedDepth", water_depth)
     deepest = g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=eye, B=water_depth), B=D["eyeOverBed"] * 100))
     g.set("MaxDepth", deepest)
-    step = g.op("Multiply_DoubleDouble", A=D["rate"] * 100, B=p["Delta"])
-    wanted = g.op("SelectFloat", A=g.op("Add_DoubleDouble", A=g.get("Depth"), B=step),
-                  B=g.op("Subtract_DoubleDouble", A=g.get("Depth"), B=step), bPickA=g.get("DiveWant"))
+    # kickDepth (#3035): under the surface the stroke's vertical push (cm/s, + up) moves the eye; against the crouch rule it
+    # takes that rule's place, fully while at least SWIM.kick.hold x the dive's rate
+    rate = D["rate"] * 100
+    vy = g.op("SelectFloat", A=g.pure("KismetMathLibrary:BreakVector", result="Z", InVec=g.get("KickV")), B=0.0, bPickA=g.get("Diving"))
+    against = g.op("BooleanOR",
+                   A=g.op("BooleanAND", A=g.get("DiveWant"), B=g.op("Greater_DoubleDouble", A=vy, B=0.0)),
+                   B=g.op("BooleanAND", A=g.op("Not_PreBool", A=g.get("DiveWant")), B=g.op("Less_DoubleDouble", A=vy, B=0.0)))
+    w = g.op("SelectFloat", A=g.op("FMin", A=1.0, B=g.op("Divide_DoubleDouble", A=g.op("Abs", A=vy), B=rate * C["kick"]["hold"])), B=0.0, bPickA=against)
+    rule = g.op("SelectFloat", A=rate, B=-rate, bPickA=g.get("DiveWant"))
+    speed = g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=rule, B=g.op("Subtract_DoubleDouble", A=1.0, B=w)), B=vy)
+    wanted = g.op("Add_DoubleDouble", A=g.get("Depth"), B=g.op("Multiply_DoubleDouble", A=speed, B=p["Delta"]))
     g.set("Depth", g.op("FMax", A=0.0, B=g.op("FMin", A=deepest, B=wanted)))
     g.set("Diving", g.op("Greater_DoubleDouble", A=g.get("Depth"), B=eye + under))
 
-    # Drown: full air again, the eye up, and helped up the nearest bank (river_swim's climb)
+    say_hud.build(bp)
+
+    # Drown: full air again and the eye up (diveair.js reset); sfx.drown and the player's death (#3035: main.js onDrown, a
+    # death through Fall: BP_LundenPlayer.Die's blackout and wake point). Without that pawn: helped up the nearest bank.
     g, _ = pp.function(bp, "Drown")
     g.set("Air", A["seconds"])
     g.set("Warn", 0.0)
     g.set("Depth", 0.0)
     g.set("Diving", False)
+    g.set("KickOn", False)
+    g.set("KickV", "0,0,0")
     g.set("Drowned", g.op("Add_IntInt", A=g.get("Drowned"), B=1))
-    g.set("ExitAcross", g.op("SelectFloat", A=data["bankOffsetCm"][1], B=-data["bankOffsetCm"][0],
-                             bPickA=g.op("Greater_DoubleDouble", A=g.get("LastAcross"), B=0.0)))
-    g.set("Phase", 2)
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("DrownSound"))
+    player = u.load_class(None, pp.class_path(PLAYER))
+    cast = g.named("Utilities|Casting|CastToActor")
+    if not g.g.retarget_node_class(cast, u.Actor.static_class(), player):
+        raise RuntimeError("Could not cast to BP_LundenPlayer")
+    g.step(cast)
+    pp.link(g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0), pp.inp(cast, "Object"))
+    typed = pp.cast_out(cast)
+    g.set("WakeFrom", g.get("Revives", pp.class_path(PLAYER), typed))
+    g.set("Waking", True)
+    g.run(pp.class_path(PLAYER) + ":Die", target=typed)
+    bank = g.fork(pp.out(cast, "CastFailed"), g.y + 400)
+    bank.set("ExitAcross", bank.op("SelectFloat", A=data["bankOffsetCm"][1], B=-data["bankOffsetCm"][0],
+                                   bPickA=bank.op("Greater_DoubleDouble", A=bank.get("LastAcross"), B=0.0)))
+    bank.set("Phase", 2)
+
+    # Wake: once the death's wake point is reached (Revives counts on), the web's notice (onWake's badge)
+    g, _ = pp.function(bp, "Wake")
+    g.branch(g.get("Waking"))
+    cast = g.named("Utilities|Casting|CastToActor")
+    if not g.g.retarget_node_class(cast, u.Actor.static_class(), player):
+        raise RuntimeError("Could not cast to BP_LundenPlayer")
+    g.step(cast)
+    pp.link(g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0), pp.inp(cast, "Object"))
+    typed = pp.cast_out(cast)
+    g.branch(g.op("Greater_IntInt", A=g.get("Revives", pp.class_path(PLAYER), typed), B=g.get("WakeFrom")))
+    g.set("Waking", False)
+    g.set("Woke", g.op("Add_IntInt", A=g.get("Woke"), B=1))
+    g.run(me + "Say", Text="Luften tog slut – du lever igen")
+
+    # KickStep(Delta): kickStart on Space or the pad's A while swimming (not while climbing out), then kickStep: the push's
+    # average velocity over the frame in KickV (cm/s), the way the eye looks under the surface, level at it
+    K = C["kick"]
+    g, p = pp.function(bp, "KickStep", [("Delta", pp.REAL)])
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    pressed = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="SpaceBar"),
+                   B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Bottom"))
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=pressed, B=s.op("BooleanAND", A=s.op("LessEqual_DoubleDouble", A=s.get("KickLeft"), B=0.0),
+                                                     B=s.op("EqualEqual_IntInt", A=s.get("Phase"), B=1))))
+    view = s.pure("PlayerCameraManager:GetCameraRotation", s.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
+    yaw = s.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=view)
+    level = s.op("GetForwardVector", InRot=s.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw))
+    s.set("KickDir", s.op("SelectVector", A=s.op("GetForwardVector", InRot=view), B=level, bPickA=s.get("Diving")))
+    s.set("KickT", 0.0)
+    s.set("KickLeft", float(K["pause"]))
+    s.set("KickOn", True)
+    s.set("Kicks", s.op("Add_IntInt", A=s.get("Kicks"), B=1))
+    surface = s.branch(s.get("Diving"))
+    s.run("GameplayStatics:PlaySound2D", Sound=s.get("StrokeUnderSound"))
+    surface = s.fork(surface, s.y + 250)
+    surface.run("GameplayStatics:PlaySound2D", Sound=surface.get("StrokeSound"))
+    t0 = g.get("KickT")
+    t1 = g.op("FMin", A=float(K["time"]), B=g.op("Add_DoubleDouble", A=t0, B=p["Delta"]))
+    mid = g.op("Multiply_DoubleDouble", A=g.op("Add_DoubleDouble", A=t0, B=t1), B=0.5)
+    speed = g.op("Multiply_DoubleDouble", A=K["speed"] * 100, B=g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=1.0, B=g.op("Divide_DoubleDouble", A=mid, B=float(K["time"])))))
+    avg = g.op("Divide_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=speed, B=g.op("Subtract_DoubleDouble", A=t1, B=t0)),
+               B=g.op("FMax", A=p["Delta"], B=1e-6))
+    v = g.op("SelectFloat", A=avg, B=0.0, bPickA=g.op("BooleanAND", A=g.get("KickOn"), B=g.op("Greater_DoubleDouble", A=p["Delta"], B=0.0)))
+    g.set("KickV", g.op("Multiply_VectorFloat", A=g.get("KickDir"), B=v))
+    g.set("KickLeft", g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=g.get("KickLeft"), B=p["Delta"])))
+    g.branch(g.get("KickOn"))
+    g.set("KickT", g.op("Add_DoubleDouble", A=g.get("KickT"), B=p["Delta"]))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("KickT"), B=float(K["time"])))
+    g.set("KickOn", False)
+
+    # AirSounds(Delta, Under): diveair.js update's sounds and setMuffled
+    L = A["look"]
+    g, p = pp.function(bp, "AirSounds", [("Delta", pp.REAL), ("Under", pp.BOOL)])
+    s = side(g)
+    s.branch(s.op("NotEqual_BoolBool", A=p["Under"], B=s.get("WasUnder")))
+    s.set("WasUnder", p["Under"])
+    up = s.branch(p["Under"])
+    s.run("GameplayStatics:PlaySound2D", Sound=s.get("BubbleBurst"))
+    s.set("Bubbles", s.op("Add_IntInt", A=s.get("Bubbles"), B=1))
+    s.set("Bub", float(L["bubbles"][0]))
+    s.set("Beat", 0.0)
+    up = s.fork(up, s.y + 300)
+    up.branch(up.op("Less_DoubleDouble", A=up.get("Air"), B=A["seconds"] * L["gasp"]))
+    up.run("GameplayStatics:PlaySound2D", Sound=up.get("GaspSound"))
+    up.set("Gasps", up.op("Add_IntInt", A=up.get("Gasps"), B=1))
+    s = side(g)
+    s.branch(s.op("NotEqual_BoolBool", A=p["Under"], B=s.get("Muffled")))
+    s.set("Muffled", p["Under"])
+    pop = s.branch(p["Under"])
+    s.run("GameplayStatics:PushSoundMixModifier", InSoundMixModifier=s.get("UnderMix"))
+    s.fork(pop, s.y + 250).run("GameplayStatics:PopSoundMixModifier", InSoundMixModifier=s.get("UnderMix"))
+    g.branch(p["Under"])
+    s = side(g)
+    s.set("Bub", s.op("Subtract_DoubleDouble", A=s.get("Bub"), B=p["Delta"]))
+    s.branch(s.op("LessEqual_DoubleDouble", A=s.get("Bub"), B=0.0))
+    pick = s.pure("KismetMathLibrary:RandomIntegerInRange", Min=0, Max=3)  # (2 + floor(random x 4) blips)
+    s.run("GameplayStatics:PlaySound2D", Sound=s.item(s.get("BubbleSounds"), pick), VolumeMultiplier=0.7)
+    s.set("Bubbles", s.op("Add_IntInt", A=s.get("Bubbles"), B=1))
+    s.set("Bub", s.pure("KismetMathLibrary:RandomFloatInRange", Min=float(L["bubbles"][0]), Max=float(L["bubbles"][1])))
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("Warn"), B=0.0))
+    g.set("Beat", g.op("Subtract_DoubleDouble", A=g.get("Beat"), B=p["Delta"]))
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("Beat"), B=0.0))
+    nearest = g.op("Round", A=g.op("Multiply_DoubleDouble", A=g.get("Warn"), B=float(len(dive_audio.HEART_K) - 1)))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.item(g.get("HeartSounds"), nearest))
+    g.set("Beats", g.op("Add_IntInt", A=g.get("Beats"), B=1))
+    g.set("Beat", g.op("Lerp", A=float(L["beat"][0]), B=float(L["beat"][1]), Alpha=g.get("Warn")))
+
+    # Shake(Delta): the warning's roll and the eye's up-and-down, growing with it (diveair.js update; SurfaceView adds ShakeZ)
+    g, p = pp.function(bp, "Shake", [("Delta", pp.REAL)])
+    g.set("ShakeT", g.op("Add_DoubleDouble", A=g.get("ShakeT"), B=p["Delta"]))
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    calm = g.branch(g.op("Greater_DoubleDouble", A=g.get("Warn"), B=0.0))
+    a = g.op("Multiply_DoubleDouble", A=g.get("ShakeT"), B=math.tau * L["hz"])
+    wave = g.op("Add_DoubleDouble", A=g.op("Sin", A=a), B=g.op("Multiply_DoubleDouble", A=0.5,
+                B=g.op("Sin", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=a, B=2.3), B=1.0))))
+    g.set("ShakeRoll", g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=math.degrees(L["roll"]), B=g.get("Warn")), B=wave))
+    g.set("ShakeZ", g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=L["shift"] * 100, B=g.get("Warn")),
+                         B=g.op("Sin", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=a, B=1.3), B=2.0))))
+    turn = g.pure("Controller:GetControlRotation", target=pc)
+    g.run("Controller:SetControlRotation", target=pc, NewRotation=g.op("MakeRotator", Roll=g.get("ShakeRoll"),
+          Pitch=g.pure("KismetMathLibrary:BreakRotator", result="Pitch", InRot=turn), Yaw=g.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=turn)))
+    g.set("Rolled", True)
+    c = g.fork(calm, g.y + 400)
+    c.branch(c.get("Rolled"))
+    c.set("Rolled", False)
+    c.set("ShakeRoll", 0.0)
+    c.set("ShakeZ", 0.0)
+    turn = c.pure("Controller:GetControlRotation", target=pc)
+    c.run("Controller:SetControlRotation", target=pc, NewRotation=c.op("MakeRotator", Roll=0.0,
+          Pitch=c.pure("KismetMathLibrary:BreakRotator", result="Pitch", InRot=turn), Yaw=c.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=turn)))
 
     # ShowGauge: shown under the surface and until the air is full (diveair.js show)
     g, _ = pp.function(bp, "ShowGauge")
@@ -320,15 +494,18 @@ def install(bp, me, C, data, gauge_class):
                                                                              B=g.op("Multiply_DoubleDouble", A=g.op("FMax", A=g.get("AirRate"), B=1e-6), B=float(A["warn"])))),
                 Min=0.0, Max=1.0)
     g.set("Warn", g.op("SelectFloat", A=warn, B=0.0, bPickA=under_now))
-    side = g.named("Utilities|FlowControl|Sequence")
-    g.step(side, exec_out="then_1")
-    s = g.fork(pp.out(side, "then_0"), g.y + 500)
+    g.run(me + "AirSounds", Delta=p["Delta"], Under=under_now)  # #3035
+    g.run(me + "Shake", Delta=p["Delta"])
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    s = g.fork(pp.out(seq, "then_0"), g.y + 500)
     s.branch(under_now)
     s.set("UnderSeconds", s.op("Add_DoubleDouble", A=s.get("UnderSeconds"), B=p["Delta"]))
     s.set("AirUsed", s.op("Add_DoubleDouble", A=s.get("AirUsed"), B=s.op("Multiply_DoubleDouble", A=s.get("AirRate"), B=p["Delta"])))
     s.branch(s.op("LessEqual_DoubleDouble", A=s.get("Air"), B=0.0))
     s.run(me + "Drown")
     g.run(me + "ShowGauge")
+    g.run(me + "Wake")
 
     # UpdateLook(Delta): the camera under the water line weighs the look in (the wash's fade), the fog's colour x tint, the warning
     g, p = pp.function(bp, "UpdateLook", [("Delta", pp.REAL)])

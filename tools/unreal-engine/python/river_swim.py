@@ -148,7 +148,7 @@ def finish(bp):
     g, _ = pp.function(bp, "LeaveWater")
     g.branch(g.op("NotEqual_IntInt", A=g.get("Phase"), B=DRY))
     g.set("Phase", DRY)
-    for name, value in (("Depth", 0.0), ("DiveWant", False), ("Diving", False), ("Moving", False)):  # #2706
+    for name, value in (("Depth", 0.0), ("DiveWant", False), ("Diving", False), ("Moving", False), ("KickOn", False), ("KickV", "0,0,0")):  # #2706, #3035
         g.set(name, value)
     pawn = g.get("Swimmer")
     g.branch(valid(g, pawn))
@@ -163,6 +163,7 @@ def update_eye(bp, data):
     g.set("SwimTime", sum_(g, g.get("SwimTime"), p["Delta"]))
     bob = product(g, data["bobCm"], g.op("Sin", A=product(g, g.get("SwimTime"), math.tau * data["bobHz"])))
     eye = difference(g, sum_(g, sum_(g, p["Water"], data["eyeCm"]), bob), g.get("Depth"))  # #2706: swimEye(t, depth)
+    eye = sum_(g, eye, g.get("ShakeZ"))  # #3035: the warning's shake
     g.set("BaseEyeHeight", difference(g, eye, z(g, position(g, pawn))), PAWN, pawn)
 
 
@@ -202,7 +203,9 @@ def surface(bp, data, length):
     g, p = pp.function(bp, "SwimSurface", params)
     pawn = p["Pawn"]
     raw = g.pure("Pawn:GetLastMovementInputVector", pawn)
-    stroke = normal_scale(g, g.op("ClampVectorSize", A=raw, Min=0, Max=1), data["strokeCmPerSec"])
+    g.run(ME + "KickStep", Delta=p["Delta"])  # #3035: the jump button's stroke, part of the swimmer's own (swim.js kickStep)
+    kick = g.op("Multiply_VectorVector", A=g.get("KickV"), B="1,1,0")
+    stroke = add(g, normal_scale(g, g.op("ClampVectorSize", A=raw, Min=0, Max=1), data["strokeCmPerSec"]), kick)
     # #2706: the dive (crouch held: the ordinary Crouch input's wish), the stroke for the air (moving, its upstream part)
     g.set("DiveWant", g.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", move(g, pawn)))
     size = g.op("VSize", A=stroke)
@@ -229,6 +232,8 @@ def surface(bp, data, length):
 
     g, p = pp.function(bp, "ClimbBank", params)
     g.set("DiveWant", False)  # #2706: climbing out always surfaces
+    g.set("KickOn", False)  # #3035: climbing out ends a stroke
+    g.set("KickV", "0,0,0")
     g.set("Depth", g.op("FMax", A=0.0, B=difference(g, g.get("Depth"), product(g, river_dive.contract()["dive"]["rate"] * 100, p["Delta"]))))
     g.set("Diving", g.op("Greater_DoubleDouble", A=g.get("Depth"), B=(river_dive.contract()["swim"]["eye"] + river_dive.contract()["dive"]["under"]) * 100))
     remaining = difference(g, g.get("ExitAcross"), p["Across"])
@@ -323,3 +328,4 @@ def build(data, spawner):
     station.set_actor_label("Höje å local surface swim")
     station.tags = [u.Name(TAG)]
     station.set_editor_property("Look", river_dive.place_look(spawner, look))  # #2706
+    station.set_editor_properties(river_dive.sounds(dive))  # #3035

@@ -4,7 +4,8 @@
   "src/swim.js": "ebaf68ef051b4a4af419a5e564f91a48f392be69853841ea6b9de54db3c19309",
   "src/diveair.js": "0fcedf2077a4447b3e03030681a33f5ec15ddd9b80b09589275c94e93a1d595b",
   "src/divelook.js": "ea7219bc557d12d41c9489b6506e5028b1e510bcba3fb982a84b5629f8166411",
-  "tools/unreal-engine/dive-contract.mjs": "622e55a77ad8ed6842a0cb64f76fa2ba2563b508993ab7ec46f26539c758dfb9"
+  "src/player.js": "bcf659f143dbdceeecdd2e3999ba4e89980bff973d218d9742017c71a2d8bcb9",
+  "tools/unreal-engine/dive-contract.mjs": "254dcc6503ff87c2b4dd092773844bc9e2984e082159af3e0280bc0c71e69a35"
  },
  "transcribed": {
   "diveMax": "fcb80b67a03c49dd71d09dd27fdf49956c19ccdcec01f85fd4f721890326ab8f",
@@ -18,7 +19,10 @@
   "SWIM_dive_air": "58fb51ea01e10c832072d8649fe2fe2a07ef41169f47fd6fdb5bf0a9c47b4b93",
   "diveair": "0fcedf2077a4447b3e03030681a33f5ec15ddd9b80b09589275c94e93a1d595b",
   "divelook": "ea7219bc557d12d41c9489b6506e5028b1e510bcba3fb982a84b5629f8166411",
-  "airMeter": "e0c71ce19b58ff8add6af8deb32fedf6836fc8263a088e9dd394a97ad171dbae"
+  "airMeter": "e0c71ce19b58ff8add6af8deb32fedf6836fc8263a088e9dd394a97ad171dbae",
+  "kick": "2d993cca57785b036efa9f62f72d5a62bc4e5833e894980c41997df0a645a455",
+  "SWIM_kick": "efba0ea640bd38fde6d7df32d8f6f214e3d23eaed2b921e11c496796b23b1f8c",
+  "sounds": "9f69aff91d08f78914631d456afbf1223f854cbfd20d20de3566f2a5f822e232"
  },
  "swim": {
   "eye": 0.12,
@@ -818,6 +822,129 @@
    "phase": "surface",
    "air": 60,
    "warn": 0
+  }
+ ],
+ "kick": {
+  "speed": 1.8,
+  "time": 0.8,
+  "hold": 0.5,
+  "pause": 0.6,
+  "avatar": {
+   "time": 0.7,
+   "reach": 0.5,
+   "out": 0.3,
+   "lift": 0.14,
+   "legs": 1.5,
+   "jump": 0.45,
+   "over": 1.15
+  },
+  "sound": {
+   "gain": 0.5,
+   "under": 0.7
+  }
+ },
+ "kickSequence": [
+  {
+   "t": 0.1,
+   "v": 1.59375,
+   "left": 0.5,
+   "on": true
+  },
+  {
+   "t": 0.2,
+   "v": 1.36875,
+   "left": 0.4,
+   "on": true
+  },
+  {
+   "t": 0.3,
+   "v": 1.14375,
+   "left": 0.3,
+   "on": true
+  },
+  {
+   "t": 0.4,
+   "v": 0.91875,
+   "left": 0.2,
+   "on": true
+  },
+  {
+   "t": 0.5,
+   "v": 0.69375,
+   "left": 0.1,
+   "on": true
+  },
+  {
+   "t": 0.6,
+   "v": 0.46875,
+   "left": 0,
+   "on": true
+  },
+  {
+   "t": 0.7,
+   "v": 0.24375,
+   "left": 0,
+   "on": true
+  },
+  {
+   "t": 0.8,
+   "v": 0.01875,
+   "left": 0,
+   "on": false
+  },
+  {
+   "t": 0.9,
+   "v": 0,
+   "left": 0,
+   "on": false
+  },
+  {
+   "t": 1,
+   "v": 0,
+   "left": 0,
+   "on": false
+  }
+ ],
+ "kickUpFromBed": [
+  {
+   "t": 0.1,
+   "depth": 1.35125
+  },
+  {
+   "t": 0.2,
+   "depth": 1.205
+  },
+  {
+   "t": 0.3,
+   "depth": 1.08125
+  },
+  {
+   "t": 0.4,
+   "depth": 0.98
+  },
+  {
+   "t": 0.5,
+   "depth": 0.90125
+  },
+  {
+   "t": 0.6,
+   "depth": 0.862708
+  },
+  {
+   "t": 0.7,
+   "depth": 0.891458
+  },
+  {
+   "t": 0.8,
+   "depth": 0.987708
+  },
+  {
+   "t": 0.9,
+   "depth": 1.117708
+  },
+  {
+   "t": 1,
+   "depth": 1.247708
   }
  ]
 }

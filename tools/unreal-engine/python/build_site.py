@@ -143,7 +143,8 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
         }
     if swim:
         wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__),
-                               "dive": [text_sha(river_dive.__file__), text_sha(river_dive.CONTRACT_FILE)]}  # #2706
+                               "dive": [text_sha(river_dive.__file__), text_sha(river_dive.CONTRACT_FILE),
+                                        text_sha(river_dive.dive_audio.__file__), text_sha(river_dive.say_hud.__file__)]}  # #2706, #3035
     wanted["slideRide"] = [text_sha(slide_ride.__file__), text_sha(slide_ride.CONTRACT_FILE)]  # #2708
     if ponies:
         wanted["paddockPonies"] = {

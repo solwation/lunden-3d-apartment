@@ -13,13 +13,13 @@ import { createHash } from 'node:crypto';
 import { SWIM, WALK } from '../../src/config.js';
 import { riverAt, waterYAt } from '../../src/riverbridge.js';
 import { swimBedY } from '../../src/farwalk.js';
-import { airRate, airStep, airWarning, upstreamPart, diveStep, diveMax, isDiving, swimEye, currentDir } from '../../src/swim.js';
+import { airRate, airStep, airWarning, upstreamPart, diveStep, diveMax, isDiving, swimEye, currentDir, kickState, kickStart, kickStep, kickDepth } from '../../src/swim.js';
 import { webToUnrealRounded } from './coordinates.mjs';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const body = (text, start, end) => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
-const swim = read('src/swim.js'), config = read('src/config.js'), html = read('index.html');
+const swim = read('src/swim.js'), config = read('src/config.js'), html = read('index.html'), audio = read('src/audio.js');
 const TRANSCRIBED = {
   diveMax: hash(body(swim, 'export function diveMax(', '\n}\n')),
   diveStep: hash(body(swim, 'export function diveStep(', '\n}\n')),
@@ -33,8 +33,14 @@ const TRANSCRIBED = {
   diveair: hash(read('src/diveair.js')),
   divelook: hash(read('src/divelook.js')),
   airMeter: hash(body(html, '    #air {', '#air.low .bar i { background: #e5484d; }')),
+  // #3035: the stroke with the jump button and the diver's sounds (python/river_dive.py, python/dive_audio.py)
+  kick: hash(body(swim, '// ---- #1951: a swim stroke with the jump button ----', '\n}\n') + body(swim, 'export const kickSpeed', ';\n')
+    + body(swim, 'export function kickStep(', '\n}\n') + body(swim, 'export function kickDepth(', '\n}\n')),
+  SWIM_kick: hash(body(config, '\n  kick: {', '\n  },\n')),
+  sounds: hash(['  swimStroke(', '  bubbles(', '  heartbeat(', '  gasp(', '  drown('].map((s) => body(audio, s, '\n  },\n')).join('')
+    + body(audio, 'export function setMuffled(', '\n}\n')),
 };
-const SOURCES = ['src/swim.js', 'src/diveair.js', 'src/divelook.js', 'tools/unreal-engine/dive-contract.mjs'];
+const SOURCES = ['src/swim.js', 'src/diveair.js', 'src/divelook.js', 'src/player.js', 'tools/unreal-engine/dive-contract.mjs'];
 
 // the reach (export-river-swim.js): centre-line points from its east end (START) to its west end (END)
 const START = [43, 120.8], END = [33, 120.8];
@@ -72,6 +78,15 @@ for (const [name, seconds, under, moving, up] of phases)
       warn: under ? Math.round(airWarning(air, airRate(moving, up)) * 1e6) / 1e6 : 0 });
   }
 
+// #3035: one stroke at the web's 60 Hz: its speed each 0.1 s, the pause before the next, and a stroke up from the bed with crouch
+// held (kickDepth: the push takes the sinking rule's place while it is strong enough)
+const kickSeq = []; const k = kickState(), kv = {};
+kickStart(k, 0, 0, false);
+for (let i = 1; i <= 60; i++) { kickStep(k, STEP, kv); if (i % 6 === 0) kickSeq.push({ t: Math.round(i * STEP * 1e6) / 1e6, v: Math.round(Math.hypot(kv.x, kv.y, kv.z) * 1e6) / 1e6, left: Math.round(k.left * 1e6) / 1e6, on: k.on }); }
+const kickUp = []; const ku = kickState(); let kd = mid.diveMax;
+kickStart(ku, 0, Math.PI / 2, true);
+for (let i = 1; i <= 60; i++) { kickStep(ku, STEP, kv); kd = kickDepth(kd, true, kv.y, mid.depth, STEP); if (i % 6 === 0) kickUp.push({ t: Math.round(i * STEP * 1e6) / 1e6, depth: Math.round(kd * 1e6) / 1e6 }); }
+
 const contract = {
   issue: 2706,
   sources: Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))])),
@@ -85,6 +100,7 @@ const contract = {
   look: SWIM.dive.look,
   downstream: [flow.x, flow.z],
   reach, rates, diveSequence: dive, airSequence: airSeq,
+  kick: SWIM.kick, kickSequence: kickSeq, kickUpFromBed: kickUp,
 };
 const json = JSON.stringify(contract, null, 1) + '\n', file = new URL('./dive-contract.json', import.meta.url);
 if (process.argv.includes('--check')) {

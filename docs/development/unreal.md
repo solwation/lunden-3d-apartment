@@ -90,6 +90,7 @@ tools/unreal-engine/export-mailbox.js           the yellow letterbox's hatch (a 
 tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
 tools/unreal-engine/python/hall_hand.py          #2899: the hall's jacket and shoes in BPC_LundenHand (shown once tidyHall is known, the hook pose, the task goals)
 tools/unreal-engine/python/picnic_hand.py        #3029: the roof picnic's claim on E in BPC_LundenHand.TryUse (a marker tagged lunden:use-claim with its collision flag on ends the press)
+tools/unreal-engine/python/dive_audio.py         #3035: the diver's sounds baked from src/audio.js (bubbles, heartbeat, gasp, drown, the stroke's swish) and SM_LundenUnderwater (setMuffled)
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -9161,8 +9162,34 @@ from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fa
   limit, the air still / upstream / downstream, the warning, the rise and the recovery, the meter hiding at full air, and W
   up the far bank. `tests/dive-contract.test.mjs` checks the contract; `tests/dive-web.cjs` takes the web pictures.
   Results: [#2706 verification](../verification/2706/README.md).
-- **Not ported (#2706):** the warning's camera shake, heartbeats, bubbles, muffled sound and gasp; the kick stroke (Space);
-  the specks under the surface (`RiverDriftUnder`). Other players swimming and diving: the next section (#2707).
+- **Stroke, sounds, shake and drowning (#3035).** The contract adds `SWIM.kick`, fixtures of one stroke and of a stroke up
+  from the bed (`kickStep` / `kickDepth` at 60 Hz) and hashes of `swim.js`'s stroke functions and `audio.js`'s diver sounds.
+  - *Stroke* (`KickStep`): Space or the pad's A while swimming (not climbing out) is `kickStart`: one push the way the eye
+    looks under the surface, level along the heading at it, `SWIM.kick.speed` fading linearly over `.time`, the next only
+    after `.pause`. Its average velocity over the frame (`KickV`) is part of the swimmer's own stroke (the air's rate, the
+    upstream part, `Moving`), and its vertical part works as `kickDepth` in `DiveStep`: against the crouch rule it takes
+    that rule's place, fully while at least `.hold` × the dive's rate. Each stroke plays `sfx.swimStroke` (surface or under).
+  - *Sounds* (`AirSounds`, baked by `dive_audio.py` into `Generated/DiveAudio`, 2D in the Effects class as the web's
+    `out(null)`): `sfx.bubbles(6)` going under and `bubbles(2…5)` at 0.7 every 1.6–3.6 s under the water, heartbeats every
+    `beat` (0.95 → 0.38 s) in the warning (the nearest of five baked `heartbeat(k)`), a gasp surfacing with under 35 % air.
+    Under the water everything is muffled: `SM_LundenUnderwater`, a SoundMix whose adjuster puts the web's 900 Hz low-pass
+    on `SC_LundenMaster` and its children, is pushed going under and popped at the surface (`setMuffled`).
+  - *Shake* (`Shake`): in the warning the view rolls by `roll` × warn × (sin a + ½ sin(2.3a + 1)) at `hz` (the control
+    rotation's roll) and the eye moves `shift` × warn × sin(1.3a + 2) up and down (`ShakeZ` in `SurfaceView`). *Deviation:*
+    the web's 1.2 cm sideways offset is not carried (the pawn's eye view has no sideways offset without a player rebuild).
+  - *Drowning:* out of air the swimmer gets full air back and the eye surfaces (`DiveAir.reset`), `sfx.drown` plays and
+    `BP_LundenPlayer.Die` starts the death's blackout and wake point, as the web's `onDrown` death through Fall; on the wake
+    (`Revives` counted on) the web's notice "Luften tog slut – du lever igen" (without the 🫧). Without that pawn the old
+    help up the nearest bank remains. Not carried: the cover text (as every Unreal death) and the web's death report.
+- **Test (#3035):** `tests/test_dive_effects.py` (`-WithRhi -WithSound`, the silent mixer recorded from the main submix):
+  a stroke at the surface (one, level, at the web's speed; none inside the pause, the next after it), going under (the
+  bubbles' burst, muffled: the share of the recording over 2 kHz falls from 0.58 to 0.18), a stroke up from the bed with
+  Ctrl held against `kickDepth`'s fixture (58 cm against the web's 54 cm in 0.4 s), the warning's heartbeats, roll and
+  shake, the gasp surfacing, and the drowning: the blackout, the wake on land and the notice. Results:
+  [#3035 verification](../verification/3035/README.md).
+- **Not ported:** the specks under the surface (`RiverDriftUnder`: 220 points drifting with the water between the surface
+  and the bed round the eye; they need their own exported layer of the drift path, see #3035). Other players swimming and
+  diving: the next section (#2707); their stroke and mask (#3036).
 
 ### Other players swimming and diving (#2358, #2707)
 
