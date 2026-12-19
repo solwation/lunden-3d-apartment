@@ -1,0 +1,89 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "crawl_at_speed": {
+   "ok": true,
+   "rate": 1.0000280375966355,
+   "through": 90.01565669246787,
+   "swimSpeed": 90.01547492793985,
+   "kicked": false
+  },
+  "crawl_tempo_follows_speed": {
+   "ok": true,
+   "slow": 0.5999999999999995,
+   "fast": 1.2222124812486077,
+   "kicked": false
+  },
+  "stroke_starts": {
+   "ok": true,
+   "again": 0.45000000670552254,
+   "spread": 96.65942751243655,
+   "crawlSpread": 47.99232555713023,
+   "KickT": 0.2500000037252903,
+   "KickAmt": 1.0,
+   "rigKickAmt": 1.0,
+   "rigKickT": 0.2500000037252903,
+   "through": 340.0078564380739
+  },
+  "stroke_ends": {
+   "ok": true,
+   "KickT": 1.5000000223517418,
+   "KickAmt": 0.0
+  },
+  "mask_on_diving": {
+   "ok": true,
+   "parent": "SkeletalMeshComponent_0",
+   "socket": "head",
+   "gap": 0.0,
+   "masked": true,
+   "wet": true,
+   "visible": true,
+   "dive": 0.999893661776579,
+   "crouch": true
+  },
+  "dive_stroke": {
+   "ok": true,
+   "KickT": 0.20000000298023224,
+   "KickAmt": 1.0
+  },
+  "mask_off_at_surface": {
+   "ok": true,
+   "masked": false
+  },
+  "own_stroke_seen_by_others": {
+   "ok": true,
+   "still": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "kick": [
+    0,
+    122,
+    124,
+    79,
+    34,
+    1
+   ],
+   "kicks": 1
+  }
+ },
+ "samples": {},
+ "shots": {
+  "unreal-sees-web-stroke": [
+   1280,
+   960
+  ],
+  "unreal-sees-web-diving": [
+   1280,
+   960
+  ],
+  "unreal-sees-web-dive-stroke": [
+   1280,
+   960
+  ]
+ }
+}
