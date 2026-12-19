@@ -232,6 +232,8 @@ def run():
         key("W", True)
         yield from wait_for(lambda: station.get_editor_property("Phase") == SURFACE, "W enters the river", 20)
         yield from wait_for(lambda: abs(station.get_editor_property("LastAcross")) < 140, "out into the river", 20)
+        # #3230: on until the water is deep enough to dive (the first metre from the bank is too shallow)
+        yield from wait_for(lambda: station.get_editor_property("MaxDepth") > 60, "out where it is deep enough to dive", 20)
         key("W", False)
         key("LeftControl", True)
         yield from wait_for(lambda: station.get_editor_property("Diving") and station.get_editor_property("LookWeight") > .99, "under the surface", 10)
