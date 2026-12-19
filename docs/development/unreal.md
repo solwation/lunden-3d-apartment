@@ -8977,11 +8977,14 @@ counters at nought, so a restart or a profile change (which reloads the world) c
 indoor cat is already gone only moves its counter. The card's state line is **Sedd**, or **Hittad** followed by the
 counted actions with src/catbinder.js `actionNames` (`Hittad · Klappningar: 2`), and the count line adds
 `Hittade: N av M`. Besides petting, feeding the mallards (#2939) and scaring a squirrel (#2947, `Record` from
-`squirrel_scare.py`) count. Feeding a squirrel (#2947), feeding and catching a given fish (#2965) and hugging a cat have no
-Unreal interaction yet, so their cards are found once those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
+`squirrel_scare.py`) count, and so does hugging the carried indoor cat (#2975: `BP_LundenIndoorCat.Hugs`, raised by
+`cat_care.py` `Hug`, is one `record(id, 'hug')` per new hug, `Hittad · Klappningar: 1 · Kramar: 1`). `CountPets` keeps one
+counter per doer and action (`DoerKeys`: `<actor path>|<action>`), so the cat's pats and hugs are counted apart. Feeding a
+squirrel (#2947) and feeding and catching a given fish (#2965) have no Unreal interaction yet, so their cards are found once
+those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
 counts a second E while it purrs and the hand is full as a new pat (`Pets`), the web counts only a fresh pat.
-Test: `tests/test_bestiary_found.py` (D3D12 PIE: Zoey and the indoor cat petted with the real E; a renewed pat is not
-counted, a fresh one is; the book's lines; PIE restarted with the same collection; a second profile without it).
+Test: `tests/test_bestiary_found.py` (D3D12 PIE: Zoey and the indoor cat petted with the real E; the cat taken up and
+hugged with a click; a renewed pat is not counted, a fresh one is; the book's lines; PIE restarted with the same collection; a second profile without it).
 
 **Card page and photo album (#2668).** As src/catbinder.js, a card is a button that opens its page in the book: the
 card's head, name, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js

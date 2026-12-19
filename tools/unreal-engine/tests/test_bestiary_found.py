@@ -4,8 +4,9 @@ normal map: src/bestiarystore.js record(id, action) as discoverCreature calls it
 Every pat is the real E press (Input.+key E) aimed at the animal (BPC_LundenHand.TryUse -> pony_hand.py / cat_hand.py):
 1. Zoey in the paddock: one pat makes `pony:Zoey` seen and found with one pat; a second E during the pat (it renews the
    pat, the web counts nothing) changes nothing; a fresh pat after it counts a second; the card stays one row.
-2. The indoor cat behind a real door (#2655's draw pinned as test_cat_carry.py does): one pat finds its breed/coat card.
-3. The book shows both cards as "Hittad · Klappningar: N" and the count line "Hittade: 2".
+2. The indoor cat behind a real door (#2655's draw pinned as test_cat_carry.py does): one pat finds its breed/coat card;
+   #2975: a second E takes it up and a click hugs it, counted once as the card's 'hug'.
+3. The book shows both cards as "Hittad · Klappningar: N" (the cat's with " · Kramar: 1") and the count line "Hittade: 2".
 4. PIE started again (a restart): the same collection from the profile's save, nothing counted twice.
 5. A second profile (the ordinary player selector): its own book without a found card; profile A's save is unchanged.
 Saves are isolated (save_isolation.py). Copy to Content/Python and run Editor.Python.Lunden.test_bestiary_found with
@@ -342,6 +343,18 @@ def run():
         row = live(book)
         check("cat-found", row["actions"].get(cat_id + "|pet") == 1 and cat_id in row["seen"], {"row": row})
 
+        # #2975: a second E takes it up; a click hugs it (cat_care.py Hug) and the card counts one 'hug'.
+        yield from press()
+        check("cat-carried", cat.get_editor_property("Carried"), {})
+        yield from press("LeftMouseButton")
+        check("cat-hug", cat.get_editor_property("Hugs") == 1, {"hugs": cat.get_editor_property("Hugs")})
+        yield from wait_for(lambda: live(book)["actions"].get(cat_id + "|hug"), 6, "the hug to be counted")
+        result["viewCatHug"] = yield from capture(world, pc, "cat-hug")
+        yield from settle()
+        row = live(book)
+        check("cat-hug-counted", row["actions"].get(cat_id + "|hug") == 1 and row["actions"].get(cat_id + "|pet") == 1
+              and row["found"].count(cat_id) == 1, {"row": row})
+
         # 3. The book and the save.
         saved_a = stored(profile_a)
         check("saved-at-once", saved_a == live(book), {"saved": saved_a})
@@ -349,7 +362,7 @@ def run():
         state = book_state(panel, cards)
         seen = sum(1 for r in state["cards"].values() if r["seen"])
         check("book-shows-found", state["cards"][PONY]["state"] == "Hittad · Klappningar: 2"
-              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1"
+              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1"
               and state["count"] == f"Sedda djur: {seen} av {len(cards)} · Hittade: 2 av {len(cards)}"
               and all(r["state"] == "Sedd" for i, r in state["cards"].items() if r["seen"] and i not in (PONY, cat_id)),
               {"count": state["count"], "pony": state["cards"][PONY], "cat": state["cards"][cat_id]})
@@ -368,7 +381,7 @@ def run():
         panel = yield from open_book(world, menu)
         state = book_state(panel, cards)
         check("restart-book", state["cards"][PONY]["state"] == "Hittad · Klappningar: 2"
-              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1", {"count": state["count"]})
+              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1", {"count": state["count"]})
         show_card(panel, cards, PONY)
         result["viewRestart"] = yield from capture(world, pc, "restart-found")
         button(panel, "CloseButton")

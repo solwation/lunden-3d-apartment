@@ -194,16 +194,19 @@ def record(bp, save_class):
 
 def count_pets(bp):
     """CountPets(Doer, Pets, Id, Action): the interaction's own pat counter against the last one read; every new pat is one
-    record(id, Action), as discoverCreature on a fresh pat ('pet', #2939: a mallard's 'feed'). An empty Id (the indoor cat
-    gone again) only moves the counter."""
-    g, p = pp.function(bp, "Track", [("Doer", ACTOR)])
-    g.branch(g.op("Less_IntInt", A=g.pure(ARRAY + "Array_Find", TargetArray=g.get("Doers"), ItemToFind=p["Doer"]), B=0))
-    g.run(ARRAY + "Array_Add", TargetArray=g.get("Doers"), NewItem=p["Doer"])
+    record(id, Action), as discoverCreature on a fresh pat ('pet', #2939: a mallard's 'feed', #2975: the indoor cat's 'hug').
+    An empty Id (the indoor cat gone again) only moves the counter. Each doer's action has its own counter."""
+    g, p = pp.function(bp, "Track", [("Doer", pp.STRING)])
+    g.branch(g.op("Less_IntInt", A=g.pure(ARRAY + "Array_Find", TargetArray=g.get("DoerKeys"), ItemToFind=p["Doer"]), B=0))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("DoerKeys"), NewItem=p["Doer"])
     g.run(ARRAY + "Array_Add", TargetArray=g.get("DoerPets"), NewItem=0)  # a world starts with no pats
 
     g, p = pp.function(bp, "CountPets", [("Doer", ACTOR), ("Pets", pp.INT), ("Id", pp.STRING), ("Action", pp.STRING)])
-    g.run(ME + "Track", Doer=p["Doer"])
-    g.set("DoerAt", g.pure(ARRAY + "Array_Find", TargetArray=g.get("Doers"), ItemToFind=p["Doer"]))
+    # #2975: one counter per animal and action ("<actor path>|<action>"): the indoor cat counts its Pets and its Hugs.
+    key = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure(SYS + "GetPathName", Object=p["Doer"]), B=KEY_SEPARATOR)
+    g.set("DoerKey", g.pure("KismetStringLibrary:Concat_StrStr", A=key, B=p["Action"]))
+    g.run(ME + "Track", Doer=g.get("DoerKey"))
+    g.set("DoerAt", g.pure(ARRAY + "Array_Find", TargetArray=g.get("DoerKeys"), ItemToFind=g.get("DoerKey")))
     g.set("NewPets", g.op("Subtract_IntInt", A=p["Pets"], B=g.item(g.get("DoerPets"), g.get("DoerAt"))))
     g.branch(g.op("Greater_IntInt", A=g.get("NewPets"), B=0))
     g.run(ARRAY + "Array_Set", TargetArray=g.get("DoerPets"), Index=g.get("DoerAt"), Item=p["Pets"], bSizeToFit=False)
@@ -211,7 +214,8 @@ def count_pets(bp):
 
 
 def observe_acts(bp):
-    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667), the mallards' feeds (#2939)."""
+    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667), the mallards' feeds (#2939) and the
+    indoor cat's hugs (#2975: cat_care.py Hugs, src/main.js discoverCreature(currentCatId(), 'hug'))."""
     g, _ = pp.function(bp, "ObserveActs")
     g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
     ponies = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=PONY), "OutActors")
@@ -234,6 +238,7 @@ def observe_acts(bp):
     cat = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, INDOOR_CAT))
     gone = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Figure", INDOOR_CAT, cat), B=0)), 1000)
     gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Pets", INDOOR_CAT, cat), Id="", Action="pet")
+    gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Hugs", INDOOR_CAT, cat), Id="", Action="hug")
     # The shown figure's tags (build_indoor_cats.py): cat-breed:<breed>, cat-coat:<coat> -> src/bestiary.js catEntryId (adult).
     model = g.item(g.get("FigureActors", INDOOR_CAT, cat), g.get("Figure", INDOOR_CAT, cat))
     tags = g.get("Tags", "/Script/Engine.Actor", model)
@@ -247,6 +252,7 @@ def observe_acts(bp):
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=part(2, "cat-coat:"))
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":adult")
     g.run(ME + "CountPets", Doer=cat, Pets=g.get("Pets", INDOOR_CAT, cat), Id=ident, Action="pet")
+    g.run(ME + "CountPets", Doer=cat, Pets=g.get("Hugs", INDOOR_CAT, cat), Id=ident, Action="hug")
 
 
 def in_frame(g, pc, point, limit, require):
@@ -543,7 +549,7 @@ def build_component(save_class, spec, watch):
                       "Actors": pp.array(ACTOR), "ActorIds": pp.array(pp.STRING), "ActorAims": pp.array(pp.REAL),
                       "Cursor": pp.INT, "Checks": pp.INT, "SightClear": pp.BOOL, "SightDone": pp.BOOL,
                       # #2667
-                      "Doers": pp.array(ACTOR), "DoerPets": pp.array(pp.INT), "NewPets": pp.INT, "DoerAt": pp.INT,
+                      "DoerKeys": pp.array(pp.STRING), "DoerKey": pp.STRING, "DoerPets": pp.array(pp.INT), "NewPets": pp.INT, "DoerAt": pp.INT,
                       "ActionKey": pp.STRING, "ActionAt": pp.INT, "KanelId": pp.STRING,
                       # #2668
                       "PhotoId": pp.STRING, "PhotoSlot": pp.STRING, "Matches": pp.INT, "OldestAt": pp.INT, "LastAt": pp.INT,
