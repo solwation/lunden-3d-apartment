@@ -281,14 +281,18 @@ def run():
         row = live(book)
         check("pony-found", PONY in row["seen"] and row["actions"].get(PONY + "|pet") == 1,
               {"afterSeconds": after, "row": row})
-        result["viewPonyPat"] = yield from capture(world, pc, "pony-pat")
 
-        # A second E while she is still petted renews the pat; the web neither counts nor finds it again.
+        # A second E while she is still petted renews the pat; the web neither counts nor finds it again. #3204: pressed
+        # before the shot, which can take longer than the pat (pet.seconds 2.6 s of game time) on a slow frame rate.
+        left = patrol.get_editor_property("PetT")
+        need(left > 0.3, f"Zoey's pat ran out before the renewing E ({left:.2f} s left)")
         aim(pick_centre())
         yield from press()
+        renewed = patrol.get_editor_property("Pets")
+        result["viewPonyPat"] = yield from capture(world, pc, "pony-pat")
         yield from settle()
         row = live(book)
-        check("pat-renewed-not-counted", patrol.get_editor_property("Pets") == 1 and row["actions"].get(PONY + "|pet") == 1
+        check("pat-renewed-not-counted", renewed == 1 and patrol.get_editor_property("Pets") == 1 and row["actions"].get(PONY + "|pet") == 1
               and row["found"].count(PONY) == 1 and row["seen"].count(PONY) == 1, {"row": row})
 
         # A fresh pat once she walks on counts again; the card is still one row.
