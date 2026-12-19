@@ -1,0 +1,93 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "every bin starts empty with its bag, no bag out",
+    "the bags are hidden until tied",
+    "the sink cabinet's doors open",
+    "normal E takes the cheese",
+    "strict sorting refuses a package at Matavfall, it stays in the hand",
+    "#2898: the refusal names the thing",
+    "E at F\u00f6rpackningar throws it in: amount +2, one package part, the hand free",
+    "the throw is saved at once",
+    "E with a free hand ties the bag: in the hand with the amount and parts, the bin empty without a bag",
+    "the tied bag shows",
+    "the bag is no waste for a bin",
+    "Waste package bag is put down",
+    "E at the bin without a bag puts a new one in",
+    "#2898: tying the bag and the new one rustle (sfx.rustle twice)",
+    "a second tying leaves both package bags live with their own contents",
+    "Waste package-2 bag is put down",
+    "the two tied bags have separate positions",
+    "after a restart the bins and the bag are as they were",
+    "the bag is out where it was put down",
+    "the second bag restores its separate floor position",
+    "the coffee value survives the waste's writes",
+    "E takes the bag again",
+    "#2898: the bag goes into a pocket",
+    "the kitchen's mess is there (its cloth wipes count)",
+    "#2898: a wipe while the kitchen has rubbish does not complete the rubbish goal",
+    "#2898: after a restart the pocketed bag stays hidden in its place",
+    "#2898: selected again the bag is in the hand and shows",
+    "today's set can hold resetKitchen",
+    "the food container refuses the package bag",
+    "#2898: the container's lid lifts",
+    "the package container takes it: emptied once, the hand free, the bag hidden",
+    "the emptied bag is saved",
+    "#2876: the statistics count one bag out",
+    "#2898: the container's lid sounds once and the bag with something in it completes resetKitchen.rubbish",
+    "#2898: the lid drops shut with one thud",
+    "the second package bag is still available after disposing of the first",
+    "the second bag is counted and cleared separately",
+    "#2898: a wipe with no rubbish left counts as the quiet rubbish goal (hasRubbish)",
+    "package bag 1 uses its own slot",
+    "package bag 1 can be pocketed",
+    "package bag 2 uses its own slot",
+    "package bag 2 can be pocketed",
+    "package bag 3 uses its own slot",
+    "package bag 3 can be pocketed",
+    "package bag 4 uses its own slot",
+    "package bag 4 can be pocketed",
+    "a full bag pool leaves the bin liner, its contents and all four bags intact",
+    "the first bag can be removed from its pocket",
+    "the next tie reuses the spent slot with the waiting bin contents"
+  ],
+  "doors": 4,
+  "putDown": {
+    "Waste package bag": [
+      [
+        "int_diskmaskinen_l0_x495_z140 use",
+        69
+      ],
+      [
+        "int_diskmaskinen_l0_x495_z140 use",
+        69
+      ],
+      [
+        "L1007 collision col_l0_x288_z635_ym10",
+        -1
+      ]
+    ],
+    "Waste package-2 bag": [
+      [
+        "L1007 collision col_l0_x288_z635_ym10",
+        -1
+      ]
+    ]
+  },
+  "bagPositionsCm": [
+    [
+      370.0,
+      155.0,
+      75.5
+    ],
+    [
+      450.0,
+      230.0,
+      0.09999999999999432
+    ]
+  ],
+  "lidSwing": {
+    "risenCm": 35.19020061681779,
+    "roll": -59.35041427612304
+  }
+}
