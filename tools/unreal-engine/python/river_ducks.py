@@ -33,6 +33,7 @@ import json
 
 import unreal as u
 
+import clip_fade
 import duck_audio
 import duck_lure
 import duck_wake
@@ -54,10 +55,13 @@ DEST = "/Game/Lunden/Outdoor"  # #2939: versioned, the hand names it
 CONTROL = DEST + "/" + NAME
 GRAPH_TAG = "Lunden.RiverDuckGraph"
 SANDWICH = "/Game/Lunden/Kitchen/BP_LundenSandwich"  # build_sandwich.py: the slice of bread in the hand (FeedBite)
-SOURCES = (Path(__file__), Path(pp.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__),
+SOURCES = (Path(__file__), Path(pp.__file__), Path(clip_fade.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__),
            Path(paddock_ponies.__file__), Path(duck_lure.__file__))
 ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
+FADE = 0.18  # src/ducks.js update: fadeOut(0.18) / fadeIn(0.18) between the clips (#3194)
+SLEEP_EASE = 1.8  # src/config.js DUCK_LIFE.poseEase: the sleep pose's weight eases at dt x 1.8 (#3194)
+CLIP_COUNT = 12  # export-river-ducks.js DUCK_CLIPS (build() checks it)
 VARS = {
     "Bird": ACTOR, "Figure": FIGURE, "Sky": ACTOR, "Clips": pp.array(CLIP),
     "Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC), "Yaws": pp.array(pp.ROT), "ClipIds": pp.array(pp.INT),
@@ -67,7 +71,7 @@ VARS = {
     "Disturb": pp.REAL, "DisturbSpeed": pp.REAL, "MaxSpeed": pp.REAL, "Height": pp.REAL,
     "CooldownSeconds": pp.REAL, "TakeoffSeconds": pp.REAL, "AlertSeconds": pp.REAL,
     "Takeoff": pp.REAL, "Cooldown": pp.REAL, "Alert": pp.REAL, "Takeoffs": pp.INT,
-    "LastPosition": pp.REAL, "Replays": pp.INT,
+    **clip_fade.VARS,  # #3194: the clips' times, the shown clip and the sleep overlay for the AnimBlueprint
     # #2939: feeding (src/ducks.js feed, DuckBrain.feed)
     "EatClip": pp.INT, "Eating": pp.REAL, "FeedCooldown": pp.REAL, "QuackCooldown": pp.REAL, "Feeds": pp.INT, "Quacks": pp.INT,
     "FeedReach": pp.REAL, "FeedHeight": pp.REAL, "FeedCooldownSeconds": pp.REAL, "EatSeconds": pp.REAL,
@@ -234,30 +238,28 @@ def advance_graph(bp, me, sky_class):
     g.set("Want", g.op("SelectInt", A=g.get("LureWant"), B=g.get("Want"),
                        bPickA=g.op("BooleanAND", A=g.get("Off"), B=g.op("LessEqual_DoubleDouble", A=g.get("Takeoff"), B=0.0))))
     duck_wake.graph(g, join, dt)  # #2940
-    # Again when the clip stands still: a clip started in the first moments after BeginPlay (the level still streaming
-    # in) reports playing but never advances, so a clip time equal to the last tick's plays it again.
-    now = g.pure("SkeletalMeshComponent:GetPosition", target=g.get("Figure"))
-    stuck = g.op("BooleanOR", A=g.op("EqualEqual_DoubleDouble", A=now, B=g.get("LastPosition")),
-                 B=g.op("Not_PreBool", A=g.pure("SkeletalMeshComponent:IsPlaying", target=g.get("Figure"))))
-    g.set("Replays", g.op("Add_IntInt", A=g.get("Replays"), B=g.op("SelectInt", A=1, B=0, bPickA=stuck)))
-    g.set("ActiveClip", g.op("SelectInt", A=-1, B=g.get("ActiveClip"), bPickA=stuck))
-    g.set("LastPosition", g.pure("SkeletalMeshComponent:GetPosition", target=g.get("Figure")))
+    # #3194: every clip's time on (the take-off stops at its end), the sleep overlay eased as src/ducks.js sleepWeight
+    # (at once to 0 while the bird flies, eats or follows the bread), the shown clip under it (idle while it sleeps)
+    clip_fade.advance(g, CLIP_COUNT, dt, once="TakeoffClip")
+    busy = g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0),
+                                    B=g.op("Greater_DoubleDouble", A=g.get("Eating"), B=0.0)), B=g.get("Off"))
+    sleep = g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.op("EqualEqual_IntInt", A=g.get("Want"), B=g.get("SleepClip")))
+    eased = g.op("Add_DoubleDouble", A=g.get("OverlayWeight"), B=g.op("Multiply_DoubleDouble", A=g.op(
+        "Subtract_DoubleDouble", A=sleep, B=g.get("OverlayWeight")), B=g.op("FMin", A=g.op("Multiply_DoubleDouble", A=dt, B=SLEEP_EASE), B=1.0)))
+    g.set("OverlayWeight", g.op("SelectFloat", A=0.0, B=eased, bPickA=busy))
+    g.set("ShowClip", g.op("SelectInt", A=g.get("IdleClip"), B=g.get("Want"),
+                           bPickA=g.op("EqualEqual_IntInt", A=g.get("Want"), B=g.get("SleepClip"))))
     g.branch(g.op("NotEqual_IntInt", A=g.get("Want"), B=g.get("ActiveClip")))
     g.set("ActiveClip", g.get("Want"))
-    figure = g.get("Figure")
-    looping = g.op("NotEqual_IntInt", A=g.get("ActiveClip"), B=g.get("TakeoffClip"))
-    g.run("SkeletalMeshComponent:PlayAnimation", figure, NewAnimToPlay=g.item(g.get("Clips"), g.get("ActiveClip")), bLooping=looping)
-    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=g.get("WantRate"))
     # The take-off plays from its own start; the day's clips start where the hour is inside the key (a late joiner).
     raw = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.get("Clock"), B=g.item(g.get("Times"), g.get("Key"))),
                B=g.get("WantRate"))
     length = g.op("FMax", A=g.item(g.get("Lengths"), g.get("ActiveClip")), B=0.001)
     cycles = g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=g.op("Divide_DoubleDouble", A=raw, B=length)))
     into = g.op("Subtract_DoubleDouble", A=raw, B=g.op("Multiply_DoubleDouble", A=cycles, B=length))
-    g.run("SkeletalMeshComponent:SetPosition", g.get("Figure"),
-          InPos=g.op("SelectFloat", A=g.op("Subtract_DoubleDouble", A=g.get("TakeoffSeconds"), B=g.get("Takeoff")), B=into,
-                     bPickA=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0)), bFireNotifies=False)
-    g.set("LastPosition", -1.0)
+    clip_fade.start(g, g.get("ActiveClip"), g.get("WantRate"),
+                    g.op("SelectFloat", A=g.op("Subtract_DoubleDouble", A=g.get("TakeoffSeconds"), B=g.get("Takeoff")), B=into,
+                         bPickA=g.op("Greater_DoubleDouble", A=g.get("Takeoff"), B=0.0)))
 
 
 def startle_graph(bp):
@@ -450,6 +452,7 @@ def patrol_class():
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
+    clip_fade.own(graph, graph.get("Bird"))  # #3194: the bird's AnimBlueprint reads this controller
     pick = graph.get("Pick")
     graph.run("BoxComponent:SetBoxExtent", target=pick, InBoxExtent=graph.get("PickHalf"), bUpdateOverlaps=False)
     graph.run("SceneComponent:K2_SetRelativeLocation", target=pick,
@@ -472,6 +475,8 @@ def build(spec, folder, spawner):
     if spec.get("version") != 2:
         raise RuntimeError("measurements.json site.riverDucks predates the baked day (#2662): export again")
     names = spec["clipNames"]
+    if len(names) != CLIP_COUNT:
+        raise RuntimeError(f"measurements.json site.riverDucks has {len(names)} clips, river_ducks.py CLIP_COUNT {CLIP_COUNT}")
     control = patrol_class()
     feed = spec["feed"]
     if "greet" not in spec or "wings" not in spec or any("calls" not in row for row in spec["birds"]):
@@ -484,12 +489,17 @@ def build(spec, folder, spawner):
     heart, plane = paddock_ponies.heart_material(), ASSETS.load_asset(paddock_ponies.PLANE)
     directions = [u.Vector(math.sin(i * 2.39996), math.cos(i * 2.39996), 0) for i in range(greet["hearts"])]
     rigs = {zone: clips_in("/Game/Lunden/Generated/" + zone, names) for zone in ZONES}
+    # #3194: one AnimBlueprint per skeleton (clip_fade.py): the clips cross-faded in FADE s, the sleep eased over them
+    looks = {zone: clip_fade.anim_blueprint(f"{folder}/ABP_LundenRiverDuck_{zone.replace('-', '_')}", rig,
+                                            [clips[n] for n in names], CONTROL, FADE, overlay=names.index("sleep"))
+             for zone, (rig, clips) in rigs.items()}
     take = spec["takeoff"]
     wake = spec["wake"]
     wake_mesh = duck_wake.build_assets(wake)  # #2940
     keys = 0
     for row in spec["birds"]:
-        rig, clips = rigs[ZONES[0 if row["female"] else 1]]
+        zone = ZONES[0 if row["female"] else 1]
+        rig, clips = rigs[zone]
         day = row["day"]
         points = [u.Vector(*cm) for cm in day["cm"]]
         # Interchange points the web's source nose (+z) along local Unreal +Y.
@@ -501,9 +511,9 @@ def build(spec, folder, spawner):
         figure.set_skeletal_mesh_asset(rig)
         figure.set_mobility(u.ComponentMobility.MOVABLE)
         figure.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-        figure.set_animation_mode(u.AnimationMode.ANIMATION_SINGLE_NODE)
+        figure.set_animation_mode(u.AnimationMode.ANIMATION_BLUEPRINT)
+        figure.set_anim_instance_class(looks[zone])
         figure.set_cull_distance(spec["drawDistanceCm"])
-        figure.play_animation(clips["sleep"], True)
         hearts = []
         for i in range(greet["hearts"] if row["hearts"] else 0):  # #2943: the female bursts the pair's hearts
             h = spawner.spawn_actor_from_class(u.StaticMeshActor, points[0], u.Rotator())
@@ -527,6 +537,7 @@ def build(spec, folder, spawner):
             "Lengths": [clips[name].get_play_length() for name in names],
             "Times": [float(t) for t in day["times"]], "Positions": points, "Yaws": yaws,
             "ClipIds": [int(c) for c in day["clip"]], "Rates": [float(r) for r in day["rate"]], "ActiveClip": -1,
+            "ClipTimes": [0.0] * len(names), "ClipRates": [1.0] * len(names), "ShowClip": names.index("idle"),
             "TakeoffClip": names.index("takeoff"), "SleepClip": names.index("sleep"), "IdleClip": names.index("idle"),
             "FirstPoseClip": names.index("sleep"), "Disturb": take["disturbCm"], "DisturbSpeed": take["disturbCmPerSec"],
             "MaxSpeed": take["maxCmPerSec"], "Height": take["heightCm"], "CooldownSeconds": take["cooldownSeconds"],

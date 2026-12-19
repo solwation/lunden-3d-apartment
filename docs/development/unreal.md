@@ -191,6 +191,8 @@ tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSyn
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
+tools/unreal-engine/python/clip_fade.py      (#3194) clip times on the controller + a per-skeleton AnimBlueprint that cross-fades them
+                                   (and eases an overlay clip); used by river_ducks.py (ABP_LundenRiverDuck_<zone>)
 tools/unreal-engine/python/squirrel_motion.py (#2954) BP_LundenSquirrel's clip times and life layer, ABP_LundenSquirrel_<zone>:
                                    cross-faded clips, tail wave, head jerks, flick, eating paws, hop, perch and wind sway
 tools/unreal-engine/tests/test_squirrel_motion.py PIE: tail wave, head jerks, flick, idle-to-eat fade, paws, run bounce, climb; Saved/SquirrelMotion2954
@@ -8018,14 +8020,24 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   river ground it takes about 12 s (`node tools/unreal-engine/river-duck-day-test.mjs`).
 - **Game:** `BP_LundenRiverDuck` (one per bird) plays the day at `BP_LundenSky.Hour`, the shared room time: binary search
   for the key, interpolated position and yaw, the key's clip at its play rate (a behaviour's seeded duration over the
-  clip's fixed length) and at the clip time the hour gives. A clip whose time stands still between two ticks is played again (a
-  clip started while the level still streams in reports playing but never advances; `Replays` counts it). A player who joins mid-behaviour therefore sees the same bird
+  clip's fixed length) and at the clip time the hour gives. A player who joins mid-behaviour therefore sees the same bird
   at the same moment of the same behaviour as everyone else at that hour. **Take-off** (live, `Startle`): the player
   pawn within 2.6 m, moving toward the bird faster than 2.2 m/s (below 15 m/s, within 3 m height) starts the take-off
   clip, not while a resting behaviour runs (as `DuckActivity`), with the 25 s cooldown; the bird then stays awake 15 s
   (idle instead of the roost's sleep, `restAlert`). It is local, as on the web: nothing goes over the wire.
+- **Clip fades (#3194).** The birds play through `ABP_LundenRiverDuck_<zone>` (one per skeleton, generated in
+  `SiteWorld` by `clip_fade.py`, the squirrels' pattern of #2954 made reusable), no longer single-node clips. The
+  controller keeps every clip's time (`ClipTimes`, advanced by `ClipRates`; the take-off stops at its end) and says which
+  clip shows (`ShowClip`); `AdvanceDay` starts a new clip at the hour's clip time (the take-off from its start). The
+  AnimBlueprint evaluates the clips at those times and fades between them in 0.18 s (the web's `fadeOut(0.18)` /
+  `fadeIn(0.18)`), by a Blend Poses by bool per clip. The sleep clip is an overlay: while the day sleeps, the idle clip
+  shows under it and `OverlayWeight` eases towards 1 at `DUCK_LIFE.poseEase` (1.8/s), as the web's `sleepWeight`, and drops
+  to 0 at once when the bird flies, eats or follows the bread. The AnimBlueprint reads its controller through the bird
+  actor's owner, which `BeginPlay` sets. The old replay of a clip that stood still after streaming (`Replays`) is gone:
+  the controller's clip times never stall.
 - **Test:** `tests/test_river_ducks.py` (PIE in L_Lunden): swim, dabble, preen and shake joined mid-behaviour at the
-  baked place and clip time, all four asleep before dawn, and the take-off from a run (not from a walk, cooldown). The
+  baked place and clip time (the controller's `ClipTimes`), the stroke-to-eat fade over several frames (slow motion), all
+  four asleep before dawn with the sleep pose easing in, and the take-off from a run (not from a walk, cooldown). The
   clip time it expects is timed from the PIE frame that restarted the clip, not from setting the hour: that first frame
   can be a 0.4 s hitch the restarted clip never plays (#3181). The
   web pictures come from the web's own `tools/duckmotion2126browser.cjs` and `tools/ducklife2202browser.cjs`
@@ -8091,8 +8103,7 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   `tests/test_river_ducks.py` checks the stroke's bob, a call, a greeting (the pair under 60 cm apart, hearts shown,
   picture `greeting`) and the wing sound at take-off and landing. The web also only calls within `DUCKS.near` (65 m);
   in Unreal the sound's attenuation covers that.
-- **Not ported (#2662, #2943):** clip blending (the web fades 0.18 s between clips and eases the
-  sleep pose; Unreal's single-node player cuts, #3194); wakes from food or a visitor beyond the take-off. Every
+- **Not ported (#2662, #2943):** wakes from food or a visitor beyond the take-off. Every
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.
 

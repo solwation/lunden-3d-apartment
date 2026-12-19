@@ -1,0 +1,560 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "site": "H\u00f6je \u00e5",
+  "date": [
+    2026,
+    6,
+    15
+  ],
+  "birds": [
+    {
+      "id": 0,
+      "mate": 3,
+      "sex": "female",
+      "rig": "river-duck-female",
+      "keys": 28513
+    },
+    {
+      "id": 3,
+      "mate": 0,
+      "sex": "male",
+      "rig": "river-duck-male",
+      "keys": 77044
+    },
+    {
+      "id": 2,
+      "mate": 1,
+      "sex": "female",
+      "rig": "river-duck-female",
+      "keys": 32634
+    },
+    {
+      "id": 1,
+      "mate": 2,
+      "sex": "male",
+      "rig": "river-duck-male",
+      "keys": 69934
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "swim",
+      "duck": 0,
+      "hour": 6.4573,
+      "key": 82,
+      "clip": "stroke",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 1.275,
+      "expectedClipTime": 1.275,
+      "playedS": 0.4,
+      "headingDot": 1.0,
+      "head": [
+        -17313.998466263252,
+        20694.05972740135,
+        -672.0723219613379
+      ],
+      "tail": [
+        -17377.014089590248,
+        20695.15650856874,
+        -700.3758433853206
+      ],
+      "cm": [
+        -17340.15,
+        20693.315,
+        -732.615
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "stroke",
+      "playRate": 1.0,
+      "camera": {
+        "eyeCm": [
+          -17135.1412364513,
+          20867.58894202299,
+          -600.615
+        ],
+        "yaw": -139.6327875041832,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "stroke-bob",
+      "duck": 0,
+      "bodyBobCm": 2.9
+    },
+    {
+      "scene": "fade-to-eat",
+      "duck": 0,
+      "totalCm": 2.02,
+      "biggestStepCm": 0.43,
+      "movingFrames": 11,
+      "frames": 36,
+      "show": "eat",
+      "track": [
+        [
+          0.018,
+          0.15
+        ],
+        [
+          0.052,
+          0.13
+        ],
+        [
+          0.085,
+          0.52
+        ],
+        [
+          0.121,
+          1.26
+        ],
+        [
+          0.138,
+          1.64
+        ],
+        [
+          0.154,
+          1.93
+        ],
+        [
+          0.171,
+          2.1
+        ],
+        [
+          0.187,
+          2.17
+        ],
+        [
+          0.202,
+          2.16
+        ],
+        [
+          0.217,
+          2.12
+        ],
+        [
+          0.24,
+          2.08
+        ],
+        [
+          0.255,
+          2.06
+        ],
+        [
+          0.269,
+          2.04
+        ],
+        [
+          0.279,
+          2.03
+        ],
+        [
+          0.296,
+          2.02
+        ],
+        [
+          0.313,
+          2.01
+        ],
+        [
+          0.33,
+          2.01
+        ],
+        [
+          0.347,
+          2.02
+        ]
+      ]
+    },
+    {
+      "scene": "wake",
+      "duck": 0,
+      "strength": 0.957,
+      "visible": true,
+      "liftCm": 13.2,
+      "offsetCm": 0.0,
+      "mesh": "SM_LundenDuckWake",
+      "camera": {
+        "eyeCm": [
+          -17665.21210517364,
+          20872.576339334733,
+          -502.615
+        ],
+        "yaw": -36.93121343963324,
+        "pitch": -38.026241608125815,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "dabble",
+      "duck": 0,
+      "hour": 6.5017,
+      "key": 185,
+      "clip": "dabble",
+      "rate": 1.2426,
+      "offBakedCm": 0.0,
+      "clipTime": 2.003,
+      "expectedClipTime": 2.003,
+      "playedS": 0.375,
+      "headingDot": 1.0,
+      "head": [
+        -16935.47005879849,
+        20665.217197324728,
+        -727.7766235905592
+      ],
+      "tail": [
+        -16982.81509404526,
+        20666.556205766825,
+        -672.1386848137956
+      ],
+      "cm": [
+        -16984.01,
+        20666.59,
+        -732.29
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "dabble",
+      "playRate": 1.2426,
+      "camera": {
+        "eyeCm": [
+          -16779.0012364513,
+          20840.863942022992,
+          -600.29
+        ],
+        "yaw": -139.6327875041832,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "preen",
+      "duck": 0,
+      "hour": 6.4367,
+      "key": 30,
+      "clip": "preen",
+      "rate": 1.4138,
+      "offBakedCm": 0.0,
+      "clipTime": 2.557,
+      "expectedClipTime": 2.557,
+      "playedS": 0.308,
+      "headingDot": 0.996,
+      "head": [
+        -16409.546193787897,
+        20055.60879119348,
+        -510.88438173893064
+      ],
+      "tail": [
+        -16356.344388973379,
+        20049.18225787123,
+        -537.7299989271164
+      ],
+      "cm": [
+        -16392.33,
+        20050.2,
+        -570.73
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "preen",
+      "playRate": 1.4138,
+      "camera": {
+        "eyeCm": [
+          -16597.3387635487,
+          19875.92605797701,
+          -438.73
+        ],
+        "yaw": 40.3672124958168,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "shake",
+      "duck": 0,
+      "hour": 6.4327,
+      "key": 19,
+      "clip": "shake",
+      "rate": 1.0217,
+      "offBakedCm": 0.0,
+      "clipTime": 0.719,
+      "expectedClipTime": 0.719,
+      "playedS": 0.329,
+      "headingDot": 1.0,
+      "head": [
+        -16009.719822973879,
+        20268.024717928278,
+        -648.158933320316
+      ],
+      "tail": [
+        -16009.536672943761,
+        20331.996592831292,
+        -676.1221259368037
+      ],
+      "cm": [
+        -16011.6,
+        20296.04,
+        -713.87
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "shake",
+      "playRate": 1.0217
+    },
+    {
+      "scene": "sleep-0",
+      "duck": 0,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.4,
+      "expectedClipTime": 0.4,
+      "playedS": 0.4,
+      "headingDot": 0.968,
+      "head": [
+        -16040.765350296797,
+        20105.32316361849,
+        -527.2116487854984
+      ],
+      "tail": [
+        -16048.21088402369,
+        20143.50062810861,
+        -539.5042921931686
+      ],
+      "cm": [
+        -16030.2,
+        20112.33,
+        -570.4
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "idle",
+      "playRate": 1.0,
+      "sleepWeightAtJoin": 0.87,
+      "camera": {
+        "eyeCm": [
+          -15774.2863988565,
+          20029.21424487641,
+          -438.4
+        ],
+        "yaw": 162.00721249581645,
+        "pitch": -20.20011314665084,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "sleep-3",
+      "duck": 3,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.4,
+      "expectedClipTime": 0.4,
+      "playedS": 0.4,
+      "headingDot": 0.945,
+      "head": [
+        -16112.966186990518,
+        20120.758085525966,
+        -528.5765986104475
+      ],
+      "tail": [
+        -16143.935515172034,
+        20142.313528765833,
+        -539.9780658267373
+      ],
+      "cm": [
+        -16122.76,
+        20113.2,
+        -570.48
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_male_C",
+      "show": "idle",
+      "playRate": 1.0,
+      "sleepWeightAtJoin": 1.0
+    },
+    {
+      "scene": "sleep-2",
+      "duck": 2,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.327,
+      "expectedClipTime": 0.327,
+      "playedS": 0.327,
+      "headingDot": 0.945,
+      "head": [
+        -20833.975734940566,
+        21259.43603302513,
+        -532.8987237946188
+      ],
+      "tail": [
+        -20801.91566795637,
+        21279.287668235782,
+        -544.2811755228042
+      ],
+      "cm": [
+        -20824.62,
+        21251.35,
+        -574.78
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "idle",
+      "playRate": 1.0,
+      "sleepWeightAtJoin": 1.0
+    },
+    {
+      "scene": "sleep-1",
+      "duck": 1,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.279,
+      "expectedClipTime": 0.279,
+      "playedS": 0.279,
+      "headingDot": 0.945,
+      "head": [
+        -20894.281840103165,
+        21284.246143625594,
+        -532.9787237946189
+      ],
+      "tail": [
+        -20881.26370427747,
+        21319.636304054613,
+        -544.3611755228043
+      ],
+      "cm": [
+        -20904.08,
+        21291.79,
+        -574.86
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_male_C",
+      "show": "idle",
+      "playRate": 1.0,
+      "sleepWeightAtJoin": 1.0
+    },
+    {
+      "scene": "no-wake",
+      "duck": 0,
+      "strength": 0,
+      "visible": false
+    },
+    {
+      "scene": "sleep-ease-out",
+      "duck": 0,
+      "weights": [
+        [
+          0.029,
+          0.948
+        ],
+        [
+          0.079,
+          0.865
+        ],
+        [
+          0.126,
+          0.794
+        ],
+        [
+          0.18,
+          0.72
+        ],
+        [
+          0.226,
+          0.661
+        ],
+        [
+          0.261,
+          0.621
+        ],
+        [
+          0.278,
+          0.601
+        ],
+        [
+          0.305,
+          0.572
+        ]
+      ]
+    },
+    {
+      "scene": "before-takeoff",
+      "duck": 0,
+      "hour": 6.4557,
+      "key": 82,
+      "clip": "stroke",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 1.263,
+      "expectedClipTime": 1.263,
+      "playedS": 0.263,
+      "headingDot": 1.0,
+      "head": [
+        -17814.46228728395,
+        20706.79695191059,
+        -673.737624097665
+      ],
+      "tail": [
+        -17876.774715589832,
+        20709.20182319407,
+        -701.4457197180006
+      ],
+      "cm": [
+        -17839.324184508623,
+        20707.462000076248,
+        -733.0721818206459
+      ],
+      "anim": "ABP_LundenRiverDuck_river_duck_female_C",
+      "show": "stroke",
+      "playRate": 1.0
+    },
+    {
+      "scene": "takeoff",
+      "duck": 0,
+      "bodyAboveFeetCm": 102.6,
+      "camera": {
+        "eyeCm": [
+          -17634.315420959923,
+          20881.73594209924,
+          -601.0721818206459
+        ],
+        "yaw": -139.6327875041832,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      },
+      "resumed": "stroke",
+      "wingSounds": 2
+    },
+    {
+      "scene": "call",
+      "duck": 0,
+      "hour": 10.00391,
+      "called": 1
+    },
+    {
+      "scene": "greeting",
+      "female": 0,
+      "male": 3,
+      "hour": 9.04349,
+      "apartCm": 110.8,
+      "greetings": 108,
+      "facing": [
+        1.0,
+        1.0
+      ],
+      "camera": {
+        "eyeCm": [
+          -16468.798880704522,
+          19750.15033679208,
+          -438.9549999999999
+        ],
+        "yaw": 130.36362889955697,
+        "pitch": -20.200113146650818,
+        "horizontalFov": 50
+      }
+    }
+  ]
+}

@@ -193,20 +193,25 @@ def run():
             length = patrol.get_editor_property("Lengths")[active]
             # The hour stands still (TimeScale 0): the clip started where the hour put it and has played on since.
             expected = ((clock - row["day"]["times"][key]) * rate + played * rate) % length
-            phase = figure.get_position()
+            phase = patrol.get_editor_property("ClipTimes")[active]  # (#3194: the controller's clip time, river_ducks.py)
             drift = min(abs(phase - expected), length - abs(phase - expected))
             out = {"scene": label, "duck": ident, "hour": round(clock / 3600, 4), "key": key, "clip": clip,
                    "rate": rate, "offBakedCm": round((here - where).length(), 2), "clipTime": round(phase, 3),
                    "expectedClipTime": round(expected, 3), "playedS": round(played, 3), "headingDot": round(nose_alignment(figure, yaw), 3),
                    "head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail").to_tuple()),
                    "cm": [here.x, here.y, here.z]}
-            single = figure.get_anim_instance()
-            asset = single.get_animation_asset() if isinstance(single, u.AnimSingleNodeInstance) else None
-            out["asset"] = asset.get_name() if asset else (single.get_class().get_name() if single else None)
-            out["playRate"] = figure.get_play_rate()
-            out["replays"] = patrol.get_editor_property("Replays")  # (river_ducks.py plays a clip stuck after streaming again)
+            anim = figure.get_anim_instance()
+            out["anim"] = anim.get_class().get_name() if anim else None
+            out["show"] = names[patrol.get_editor_property("ShowClip")]
+            out["playRate"] = patrol.get_editor_property("ClipRates")[active]
+            need(out["anim"] and out["anim"].startswith("ABP_LundenRiverDuck_"), f"{label}: no mallard AnimBlueprint ({out['anim']})")
+            if clip == "sleep":
+                # #3194: the sleep pose eases in (DUCK_LIFE.poseEase) over the idle clip, as the web's sleepWeight
+                out["sleepWeightAtJoin"] = round(patrol.get_editor_property("OverlayWeight"), 3)
+                yield from await_value(lambda: patrol.get_editor_property("OverlayWeight") > .95, 8, f"{label}: the sleep pose did not settle")
+                out.update({"head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail").to_tuple())})
             u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(out))
-            need(figure.is_playing() and drift < .12 * rate + .05, f"{label}: clip time {phase:.2f} s, not {expected:.2f} s")
+            need(drift < .12 * rate + .05, f"{label}: clip time {phase:.2f} s, not {expected:.2f} s")
             if RHI and picture_too:
                 out["camera"] = picture(world, here, yaw, label)
             result["scenes"].append(out)
@@ -216,13 +221,16 @@ def run():
         day = focal["day"]
         clip = names.index
         # The focal bird's clip plays on by itself (also after the level's streaming re-registered the figure).
-        f0 = one(world, f"river-duck:{focal['id']}").skeletal_mesh_component
+        p0 = one(world, f"river-duck-patrol:{focal['id']}")
+
+        def clip_time():
+            return p0.get_editor_property("ClipTimes")[max(0, p0.get_editor_property("ActiveClip"))]
         yield from look_at(one(world, f"river-duck:{focal['id']}").get_actor_location())
 
         def advancing():
-            start = f0.get_position()
+            start = clip_time()
             yield from seconds(world, .3)
-            return abs(f0.get_position() - start) > .05
+            return abs(clip_time() - start) > .05
         for _ in range(20):
             if (yield from advancing()):
                 break
@@ -240,6 +248,32 @@ def run():
         result["scenes"].append({"scene": "stroke-bob", "duck": focal["id"], "bodyBobCm": round(bob, 2)})
         need(bob > 1.5, f"The swimming mallard does not bob: {bob:.2f} cm")
         need(swim["headingDot"] > .85, f"The swimming mallard faces away from its heading: {swim['headingDot']}")
+        # #3194: the stroke to the eat clip fades over 0.18 s (src/ducks.js fadeOut / fadeIn), not in one frame (slow motion,
+        # so the fade spans many frames whatever the editor's frame time)
+        fp, ff = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}").skeletal_mesh_component
+
+        def head_local():
+            return u.MathLibrary.inverse_transform_location(ff.get_world_transform(), bone(ff, "Joint_Head"))
+        u.GameplayStatics.set_global_time_dilation(world, .1)
+        yield from seconds(world, .03)
+        start = head_local()
+        fp.set_editor_property("Eating", .6)
+        track = []
+        t0 = u.GameplayStatics.get_time_seconds(world)
+        while u.GameplayStatics.get_time_seconds(world) - t0 < .35:
+            yield
+            track.append((u.GameplayStatics.get_time_seconds(world) - t0, head_local()))
+        u.GameplayStatics.set_global_time_dilation(world, 1.0)
+        total = (track[-1][1] - start).length()
+        steps = [(b[1] - a[1]).length() for a, b in zip([(0, start)] + track, track)]
+        moving = sum(1 for x in steps if x > .05 * total)
+        fade = {"scene": "fade-to-eat", "duck": focal["id"], "totalCm": round(total, 2), "biggestStepCm": round(max(steps), 2),
+                "movingFrames": moving, "frames": len(track), "show": names[fp.get_editor_property("ShowClip")],
+                "track": [[round(t, 3), round((p - start).length(), 2)] for t, p in track[:40:2]]}
+        u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(fade))
+        result["scenes"].append(fade)
+        need(fade["show"] == "eat" and total > 1.0 and max(steps) < .6 * total and moving >= 3, f"The clips do not fade: {fade}")
+        yield from await_value(lambda: fp.get_editor_property("Eating") <= 0, 5, "The test's eating did not end")
         # #2940: the swimming bird draws its V wake (src/duckmotion.js wakeVertices), eased in, `liftCm` over the water
         focal_patrol, focal_bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")
         wake = focal_patrol.get_editor_property("Wake")
@@ -261,7 +295,7 @@ def run():
         i = span_of(day, clip("dabble"), 2)
         t = day["times"][i] + .45 * (day["times"][i + 1] - day["times"][i])
         dabble = yield from scene(focal, t, "dabble", "dabble")
-        need(dabble["asset"] and dabble["asset"].endswith("dabble"), f"The dabble clip is not on the mallard: {dabble['asset']}")
+        need(dabble["show"] == "dabble", f"The dabble clip is not shown on the mallard: {dabble['show']}")
         need(dabble["head"][2] < dabble["tail"][2] - 5, "The dabbling mallard did not tip its head under its tail")
         for kind in ("preen", "shake"):
             i = span_of(day, clip(kind), .5)
@@ -276,6 +310,20 @@ def run():
         need(not wake.is_visible(), "The sleeping mallard still draws a wake")
         result["scenes"].append({"scene": "no-wake", "duck": focal["id"], "strength": 0, "visible": wake.is_visible()})
         need(sleep["head"][2] < swim["head"][2] - swim["cm"][2] + sleep["cm"][2] - 3, "The sleeping mallard did not lower its head")
+        # #3194: the sleep pose eases out (DUCK_LIFE.poseEase 1.8/s), not in one frame: wake the focal bird's day (slow motion)
+        sp = one(world, f"river-duck-patrol:{focal['id']}")
+        u.GameplayStatics.set_global_time_dilation(world, .1)
+        set_hour(world, swim["hour"])
+        weights, t0 = [], u.GameplayStatics.get_time_seconds(world)
+        while u.GameplayStatics.get_time_seconds(world) - t0 < .3:
+            yield
+            weights.append((round(u.GameplayStatics.get_time_seconds(world) - t0, 3), round(sp.get_editor_property("OverlayWeight"), 3)))
+        u.GameplayStatics.set_global_time_dilation(world, 1.0)
+        ease = {"scene": "sleep-ease-out", "duck": focal["id"], "weights": weights[::3]}
+        u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(ease))
+        result["scenes"].append(ease)
+        between = [w for _, w in weights if .3 < w < .95]
+        need(weights[-1][1] < weights[0][1] and len(between) >= 3 and weights[-1][1] > .3, f"The sleep pose did not ease out: {ease}")
 
         # The take-off: run at a swimming duck (DUCK_MOTION.takeoff): slow does nothing, fast starts the clip and lift.
         i = span_of(day, clip("stroke"), 8)
