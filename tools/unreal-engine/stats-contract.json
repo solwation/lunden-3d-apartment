@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "098c161796b405ec4c469bf492baacd8d503596a928a86a226ea539f10f1c88e"
+    "tools/unreal-engine/stats-contract.mjs": "dea2aa167d93bd9d0db7e8c95f8769dada23cadbaea5982ff6fd0e9ab26c8e5f"
   },
   "maxLevel": 10,
   "medals": [
@@ -781,6 +781,13 @@
       "counter": "doors",
       "format": "count",
       "optional": false
+    },
+    {
+      "label": "Gardiner dragna",
+      "counter": "blinds",
+      "format": "count",
+      "optional": false,
+      "addCounter": "curtains"
     },
     {
       "label": "Tvättat händerna",

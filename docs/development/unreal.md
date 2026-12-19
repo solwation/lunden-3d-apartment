@@ -2361,6 +2361,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
   older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
   anew, and then `build_menu_views.py` gives it the menu's look again.
+- **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
+  accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
+  scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds
+  `blinds` and `curtains` (`test_window_coverings`).
 - **Vacuum (#2900).** `BP_LundenMess.Sweep` counts the running handheld vacuum's 3D nozzle travel, capped at 3 m/s
   and multiplied by a 0.25 m sweep width (`src/vacuum.js`). It measures area even over clean ground and when the bin is
   full. `FlushVacuum` writes the whole m² for the Dammsugarkung medal and leaderboard with the remaining fraction in

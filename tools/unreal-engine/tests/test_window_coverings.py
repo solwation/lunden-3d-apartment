@@ -7,6 +7,8 @@
    rattle every runnerSeconds; the blind is silent. Each stop writes l1007.window-covering.<web id>.
 3. Pictures of both at 0, 0.5 and 1 from the paired web views (tools/unreal-engine/tests/coverings-views.json).
 4. A restart (a second PIE session) puts both back where the holds left them, within 1e-4 and 1 cm.
+5. #2876: real movement counts once per accepted press, even with repeated E; pose writes and restore are silent.
+   The statistics window shows the sum of both saved counters.
 
 Stage as Content/Python/test_window_coverings.py; run-tests.ps1 -Filter Editor.Python.Lunden.test_window_coverings
 with a GPU and -RenderOffScreen. Writes Saved/Automation/window-coverings-<id>/result.json and PNGs; logs
@@ -30,6 +32,10 @@ import viewport_capture  # noqa: E402
 
 u.AutomationScheduler.set_latent_command_timeout(900)
 MAP = "/Game/Lunden/Maps/L_Lunden"
+SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
+UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 M = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
 ROWS = {row["id"]: row for row in M["interaction"]["windowCoverings"]}
 VIEWS = json.loads((TESTS / "coverings-views.json").read_text(encoding="utf-8"))
@@ -69,6 +75,8 @@ def run():
     result = {"engine": u.SystemLibrary.get_engine_version(), "export": M.get("sourceCommit"), "views": {}}
     problems = []
     state = {}
+    expected_counts = dict(blinds=0, curtains=0)
+    result["counts"] = {}
     try:
         def session():
             levels.editor_request_begin_play()
@@ -118,10 +126,23 @@ def run():
             return state["motion"][ident].get_editor_property("T")
 
         def saved():
-            game_save = u.GameplayStatics.load_game_from_slot("LundenSave", 0)
+            library = u.get_default_object(u.load_class(None, SAVE_LIBRARY))
+            slot = library.call_method("SlotName", (state["game"],))
+            game_save = u.GameplayStatics.load_game_from_slot(slot, 0)
             return dict(game_save.get_editor_property("KitchenValues")) if game_save else {}
 
-        def press(ident, seconds):
+        def check_counts(label, key=None):
+            if key:
+                expected_counts[key] += 1
+            component = state["pc"].get_component_by_class(u.load_class(None, STATS))
+            stats = component.call_method("LoadStats")
+            counters = dict(stats.get_editor_property("Counters"))
+            actual = {name: counters.get(name, 0) for name in expected_counts}
+            result["counts"][label] = actual
+            if actual != expected_counts:
+                problems.append(f"{label}: counted {actual}, expected {expected_counts}")
+
+        def press(seconds):
             pc, game = state["pc"], state["game"]
             u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
             yield
@@ -131,6 +152,7 @@ def run():
 
         yield from session()
         game, pc, motion = state["game"], state["pc"], state["motion"]
+        check_counts("fresh profile")
         # 1. every covering at the middle sample
         result["middle"] = {}
         for ident, row in ROWS.items():
@@ -174,6 +196,8 @@ def run():
                                 "png": viewport_capture.verify(OUTPUT / (name + ".png"), size)}
             m.call_method("SetPosition", (0.0,))
             yield from tick(0.2)
+            check_counts(ident + " after pose placement")
+            counter = "curtains" if row["kind"] == "curtain" else "blinds"
             # 2. aim at the active pick and use the real controller's E
             aim = None
             for index, part in enumerate(row["parts"]):
@@ -185,11 +209,10 @@ def run():
             look = aim + normal * 95
             camera.set_actor_location_and_rotation(look, u.MathLibrary.find_look_at_rotation(look, aim), False, True)
             yield from tick(0.2)
-            sounds = m.get_editor_property("Sounds")
             before = position(ident)
             changes, repeats = m.get_editor_property("Covering").get_editor_property("ChangeCount"), m.get_editor_property("Repeats")
             started = u.GameplayStatics.get_time_seconds(game)
-            yield from press(ident, HOLD)
+            yield from press(HOLD)
             held_for = u.GameplayStatics.get_time_seconds(game) - started
             after_release = position(ident)
             yield from tick(0.5)
@@ -202,12 +225,15 @@ def run():
             if abs(after_release - hold["expected"]) > row["motion"]["rate"] * 0.15 or abs(stopped - after_release) > 1e-6 \
                     or hold["moving"] or hold["saved"] is None or abs(hold["saved"] - stopped) > 1e-6:
                 problems.append(f"{ident} hold: {hold}")
+            if hold["keyRepeats"] < 1:
+                problems.append(f"{ident} hold never exercised the repeat filter")
+            check_counts(ident + " after held E", counter)
             # a tap runs back to 0 (the press reverses), another tap runs the whole way to 1
             taps = []
             for want in (0.0, 1.0):
                 sounds_before = m.get_editor_property("Sounds")
                 started = u.GameplayStatics.get_time_seconds(game)
-                yield from press(ident, 0)
+                yield from press(0)
                 limit = time.monotonic() + 60
                 while m.get_editor_property("Moving") or u.GameplayStatics.get_time_seconds(game) - started < 0.1:
                     if time.monotonic() > limit:
@@ -225,18 +251,21 @@ def run():
                         or (row["kind"] == "curtain" and abs(done["sounds"] - done["expectedSounds"]) > 1):
                     problems.append(f"{ident} tap: {done}")
                 taps.append(done)
+                check_counts(f"{ident} after tap to {want:.0f}", counter)
             record.update(hold=hold, taps=taps, end=check_at(ident, 1.0, "after taps"))
             # leave it where a hold stops for the restart
-            yield from press(ident, 0)  # runs back to 0
+            yield from press(0)  # runs back to 0
             limit = time.monotonic() + 60
             while m.get_editor_property("Moving") or position(ident) > 0:
                 if time.monotonic() > limit:
                     raise RuntimeError(ident + " did not run back to 0")
                 yield
-            yield from press(ident, 0.8 if row["kind"] == "blind" else 0.6)
+            check_counts(ident + " after tap back to start", counter)
+            yield from press(0.8 if row["kind"] == "blind" else 0.6)
             yield from tick(0.3)
             record["left"] = {"t": position(ident), "saved": saved().get("l1007.window-covering." + row["webId"]),
                               "targetOpen": m.get_editor_property("Covering").get_editor_property("TargetOpen")}
+            check_counts(ident + " before restart", counter)
             result["views"][view["id"]] = record
         left = {view["covering"]: result["views"][view["id"]]["left"]["t"] for view in VIEWS["views"]}
         levels.editor_request_end_play()
@@ -254,6 +283,42 @@ def run():
             if abs(back["restored"] - t) > 1e-4 or back["targetOpen"] != (t > 0.5):
                 problems.append(f"{ident} restart: {back}")
             result["restart"][ident] = back
+        check_counts("after pose restore")
+        world, pc = state["game"], state["pc"]
+        ui = pc.get_component_by_class(u.load_class(None, UI))
+        menu = ui.get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        yield
+        menu.get_editor_property("ExtStats").get_editor_property("on_clicked").broadcast()
+        widget_class = u.load_class(None, STATS_WIDGET)
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            widget = next((w for w in u.ObjectIterator(widget_class) if w.get_world() == world and w.is_in_viewport()), None)
+            if widget:
+                break
+            yield
+        else:
+            raise RuntimeError("The menu did not open the statistics")
+        rows = str(widget.get_editor_property("Rows").get_content().get_text()).splitlines()
+        label = "Gardiner dragna"
+        shown = next((line for line in rows if line.startswith(label)), "")
+        expected_row = f"{label}   {sum(expected_counts.values())}"
+        result["statsRow"] = shown
+        if shown != expected_row:
+            problems.append(f"Statistics shows {shown!r}, expected {expected_row!r}")
+        # Give PIE time to switch viewports and draw Slate after the restart.
+        yield from tick(0, 30)
+        u.SystemLibrary.execute_console_command(world, "DisableAllScreenMessages", pc)
+        target = OUTPUT / "statistics.png"
+        u.SystemLibrary.execute_console_command(world, f'shot showui filename="{target.as_posix()}" -nosuffix', pc)
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            if target.is_file():
+                result["statsPng"] = viewport_capture.verify(target, None)
+                break
+            yield
+        else:
+            raise RuntimeError("No statistics screenshot")
         result["problems"] = problems
         (OUTPUT / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         if problems:

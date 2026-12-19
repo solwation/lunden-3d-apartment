@@ -311,7 +311,11 @@ def component_functions(bp, save_class):
     local(g, "Got", pp.INT, "0")
     label, index, done = g.loop(g.get("RowLabels"))
     rows = g.fork(done, 500)
-    value = found(g, g.get("Counters", sg, lget(g, "Stats")), g.item(g.get("RowCounters"), index))
+    counters = g.get("Counters", sg, lget(g, "Stats"))
+    primary = found(g, counters, g.item(g.get("RowCounters"), index))
+    add_key = g.item(g.get("RowAddCounters"), index)
+    added = g.op("SelectInt", A=0, B=found(g, counters, add_key), bPickA=g.pure(S + "IsEmpty", InString=add_key))
+    value = g.op("Add_IntInt", A=primary, B=added)
     # A row the web shows only above zero (`...(stats.x ? [...] : [])`).
     fmt = g.item(g.get("RowFormats"), index)
     is_area = g.pure(S + "EqualEqual_StrStr", A=fmt, B="area")
@@ -330,7 +334,7 @@ def component_functions(bp, save_class):
     # the sub counter after the value ("Steg   N  ·  M m"); an optional one only above zero, as the web's
     # `stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : ''` (#2876)
     sub_key = g.item(g.get("RowSubCounters"), index)
-    sub_value = found(g, g.get("Counters", sg, lget(g, "Stats")), sub_key)
+    sub_value = found(g, counters, sub_key)
     hidden = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=sub_key),
                   B=g.op("BooleanAND", A=g.item(g.get("RowSubOptional"), index), B=g.op("LessEqual_IntInt", A=sub_value, B=0)))
     sub = g.op("SelectString", A="", B=cat(g, SEP, num(g, sub_value), " ", g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
@@ -608,7 +612,7 @@ def build_component(save_class, contract, ids, moves, swings):
                       "MedalSecret": pp.array(pp.BOOL), "MedalThresholds": pp.array(pp.INT), "MaxLevel": pp.INT,
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
-                      "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
+                      "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowAddCounters": STRINGS, "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
                       "RowSubOptional": pp.array(pp.BOOL), "HitchSlack": pp.REAL,
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
@@ -633,6 +637,7 @@ def build_component(save_class, contract, ids, moves, swings):
                        ("RowLabels", [r["label"] for r in contract["rows"]]), ("RowCounters", [r["counter"] for r in contract["rows"]]),
                        ("RowFormats", [r["format"] for r in contract["rows"]]),
                        ("RowOptional", [r["optional"] for r in contract["rows"]]),
+                       ("RowAddCounters", [r.get("addCounter", "") for r in contract["rows"]]),
                        ("RowSubCounters", [r.get("sub", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowSubUnits", [r.get("sub", {}).get("unit", "") for r in contract["rows"]]),
                        ("RowSubOptional", [r.get("sub", {}).get("optional", False) for r in contract["rows"]]),

@@ -34,8 +34,11 @@ const medals = MEDALS.map(m => {
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
 // and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
-// metres; `optional` when the web shows it only above zero). `area` is the vacuumed area in m² to one decimal.
-const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
+// metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains).
+// `area` is the vacuumed area in m² to one decimal.
+const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'],
+  ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
+  ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
   ['🥪', 'Mackor', 'sandwiches', { sub: { counter: 'cucumberSlices', unit: 'gurkskivor', optional: true },
@@ -55,7 +58,7 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   const at = stats.indexOf(literal);
   if (at < 0) throw new Error(`src/stats.js has no row ${label} for ${counter}`);
   const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(stats.${counter} ? [`, at);
-  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.sub ? { sub: extra.sub } : {}) } };
+  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}) } };
 });
 rows.forEach((r, i) => { if (i && r.at < rows[i - 1].at) throw new Error(`src/stats.js shows ${r.row.label} before ${rows[i - 1].row.label}`); });
 const main = read('src/main.js');
@@ -70,7 +73,7 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'appliance') { thing.toggle(); if (thing.isOpen) bump('appliances', 1, idOf(thing)); }",
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
-  "ducks.onFeed = () => bump('duckFeeds');"])
+  "ducks.onFeed = () => bump('duckFeeds');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
 // the web's longest frame: a walk never moves `teleport` m in one (build_stats.py lets a long Unreal tick move at the
 // pawn's own speed instead, #2876)
@@ -79,6 +82,7 @@ if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.
 const bumps = { 'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
   "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
   'src/dishes.js': ["life.bump('washed', 1);"], 'src/dishwasher.js': ["this.life.bump('dishwasher', 1);"],
+  'src/blinds.js': ["if (b) b.moved = false;", "if (b.t !== before)", "const first = !b.moved;", "this.onMove?.(b, first);"],
   'src/waste.js': ["life.bump('rubbishOut', 1);"] };
 for (const [path, rules] of Object.entries(bumps))
   for (const rule of rules) if (!read(path).includes(rule)) throw new Error(`${path} no longer counts with: ${rule}`);

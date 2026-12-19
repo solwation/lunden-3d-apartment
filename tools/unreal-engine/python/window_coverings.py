@@ -15,6 +15,7 @@ import struct
 import wave
 
 import unreal as u
+import build_stats
 import player_parts as pp
 import room_audio
 
@@ -41,7 +42,7 @@ RUNNER = AUDIO + "/SW_LundenCurtainRunner"
 STORAGE_ATTENUATION = "/Game/Lunden/Generated/Interaction/StorageAudio/ATT_LundenStorage"
 EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
 SAMPLE_RATE = 48000
-FUNCTIONS = ("Place", "SetPosition", "UseHeld", "SavePosition", "Restore", "RunnerTick", "Stop", "Advance")
+FUNCTIONS = ("CountStat", "CountMovement", "Place", "SetPosition", "UseHeld", "SavePosition", "Restore", "RunnerTick", "Stop", "Advance")
 
 
 def tags(actor):
@@ -154,11 +155,20 @@ def controller():
               "SaveKey": pp.STRING, "Runner": obj(u.SoundBase.static_class()), "RunnerSeconds": pp.REAL}
     state = {"T": pp.REAL, "Cover": pp.REAL, "Dir": pp.REAL, "Moving": pp.BOOL, "FullRun": pp.BOOL,
              "Pressed": pp.REAL, "SoundTimer": pp.REAL, "SoundLocation": pp.VEC, "Sounds": pp.INT,
-             "Restored": pp.BOOL, "Latched": pp.BOOL, "Repeats": pp.INT, "LastEvent": pp.REAL}
+             "Restored": pp.BOOL, "Latched": pp.BOOL, "Repeats": pp.INT, "LastEvent": pp.REAL, "CountedMovement": pp.BOOL}
     pp.variables(bp, {**config, **state})
     for name in config:
         bp_lib.set_blueprint_variable_instance_editable(bp, name, True)
     me = bp.generated_class().get_path_name() + ":"
+
+    build_stats.count_function(bp)
+    # src/blinds.js: the first actual movement of this interaction, excluding pose changes and repeat events.
+    g, pins = pp.function(bp, "CountMovement", [("Previous", pp.REAL)])
+    g.branch(g.op("Not_PreBool", A=g.get("CountedMovement")))
+    g.branch(g.op("NotEqual_DoubleDouble", A=pins["Previous"], B=g.get("T")))
+    g.set("CountedMovement", True)
+    curtain = g.pure("KismetStringLibrary:StartsWith", SourceString=g.get("SaveKey"), InPrefix=SAVE_PREFIX + "curtain")
+    g.run(me + "CountStat", Key=g.op("SelectString", A="curtains", B="blinds", bPickA=curtain), Amount=1)
 
     # Place(Position): the sampled boxes, linear between neighbouring samples
     g, pins = pp.function(bp, "Place", [("Position", pp.REAL)])
@@ -221,6 +231,7 @@ def controller():
 
     # Advance(Delta): Blinds.update's held movement at Rate per second
     g, pins = pp.function(bp, "Advance", [("Delta", pp.REAL)])
+    build_stats.local(g, "Previous", pp.REAL)
     held = g.pure(me + "UseHeld", result="Held")
     g.set("Latched", g.op("BooleanAND", A=g.get("Latched"), B=held))
     idle = g.branch(g.get("Moving"))
@@ -234,7 +245,9 @@ def controller():
     g.set("FullRun", g.op("BooleanOR", A=g.get("FullRun"), B=tapped))
     released = g.branch(g.op("BooleanOR", A=g.get("FullRun"), B=held))
     step = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("Dir"), B=g.get("Rate")), B=pins["Delta"])
-    g.run(me + "Place", Position=g.op("Add_DoubleDouble", A=g.get("T"), B=step))
+    build_stats.lset(g, "Previous", g.get("T"))
+    g.run(me + "Place", Position=g.op("Add_DoubleDouble", A=build_stats.lget(g, "Previous"), B=step))
+    g.run(me + "CountMovement", Previous=build_stats.lget(g, "Previous"))
     g.run(me + "RunnerTick", Delta=pins["Delta"])
     up = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=g.get("Dir"), B=0),
               B=g.op("GreaterEqual_DoubleDouble", A=g.get("T"), B=1))
@@ -269,6 +282,7 @@ def controller():
     g.set("FullRun", False)
     g.set("Pressed", g.pure("GameplayStatics:GetTimeSeconds"))
     g.set("SoundTimer", 0)
+    g.set("CountedMovement", False)
     g.run("Actor:SetActorTickEnabled", bEnabled=True)
 
     g = pp.events(bp)
