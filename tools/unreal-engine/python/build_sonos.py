@@ -20,6 +20,12 @@ Everything it writes is generated (Content/Lunden/Generated/Sonos, ignored by Gi
                      reading mode: walking stops); A D change channel, W S the volume, Space plays or pauses, E closes
                      (the music plays on). A finished recording gives the channel's next one. Playing, channel and
                      volume are kept per profile in the save (src/keep.js sonos).
+                     #3017: the speakers' status lights turn white while the music plays (Sonos.update sonosLed; the
+                     LED nodes of l1007.glb); Kaffeturbo ducks the music to 0.3 over 0.3 s (main.js setDuck; the
+                     car radio, laptop clips and Nest have no source in the game, and the web's vacuum never ducks,
+                     #3218); every play and channel change while playing bumps the statistics counter `songs`
+                     (sonos.onPlay); on our flat's roof every speaker is on another level and behind it (player.aloft,
+                     behindWall); a channel whose recordings cannot be loaded stays quiet and says so.
 Ends with LUNDEN_SONOS_OK.
 """
 
@@ -71,7 +77,10 @@ EYE = 162.0  # cm: the standing eye over the feet (src/config.js PLAYER), for th
 METHODS = ("Edge", "GuardRest", "InputAllowed", "ClearSight", "Gain", "ListenerLevel", "ThroughSlab", "BehindWall", "FindSpeakers",
            "AimSpeaker", "StopVoices", "StartTrack", "ApplyGains", "UpdateRooms", "Play", "Pause", "Toggle", "Next",
            "SetVolume", "OpenPanel", "ClosePanel", "Refresh", "SaveSonos", "RestoreSonos", "PanelKeys", "TickSonos",
-           pad_input.FUNCTION)
+           "SetLed", "DuckNow", "CountSong", pad_input.FUNCTION)
+STATS = "/Game/Lunden/Stats/BPC_LundenStats"  # (only its Bump: the Stats assets are not changed, #3017)
+TURBO = "/Game/Lunden/Generated/Turbo/BP_LundenTurbo"  # (its Active: the Kaffeturbo is running)
+LED_MATERIAL = "bas_4a4a4a_r100_m0"  # src/furniture.js sonosLed (MeshBasicMaterial 0x4a4a4a) as the export names it
 KEYS = {"Playing": "sonos:playing", "Channel": "sonos:channel", "Volume": "sonos:volume"}
 
 
@@ -248,8 +257,16 @@ def make_panel():
 def room_graphs(bp, c):
     floor1 = 100.0 * c["levels"][1]["floor"]
     g, _ = pp.function(bp, "ListenerLevel", [], [("Level", pp.INT)], pure=True)
-    feet = g.op("Subtract_DoubleDouble", A=split(g, inputs.eye(g))[2], B=EYE)
-    g.ret(Level=g.op("SelectInt", A=1, B=0, bPickA=num(g, feet, "GreaterEqual", floor1 - 50)))
+    ex, ey, ez = split(g, inputs.eye(g))
+    feet = g.op("Subtract_DoubleDouble", A=ez, B=EYE)
+    level = g.op("SelectInt", A=1, B=0, bPickA=num(g, feet, "GreaterEqual", floor1 - 50))
+    # #3017: main.js sonos.update(player.aloft ? -1 : ...): up on our flat's roof (player.aloft over its footprint: the
+    # feet within the margin of UNIT_TOP) every speaker is on another level
+    top = 100.0 * (c["roof"]["unitTop"] - c["roof"]["margin"])
+    over = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=ex, Min=0, Max=100.0 * c["size"]["x"], InclusiveMin=False, InclusiveMax=False),
+                B=g.op("InRange_FloatFloat", Value=ey, Min=0, Max=100.0 * c["size"]["z"], InclusiveMin=False, InclusiveMax=False))
+    aloft = g.op("BooleanAND", A=over, B=num(g, feet, "Greater", top))
+    g.ret(Level=g.op("SelectInt", A=-1, B=level, bPickA=aloft))
 
     g, p = pp.function(bp, "ThroughSlab", [("A", pp.VEC), ("B", pp.VEC)], [("Through", pp.BOOL)])
     ax, ay, az = split(g, p["A"])
@@ -277,6 +294,13 @@ def room_graphs(bp, c):
     tail.ret(Through=False)
 
     g, p = pp.function(bp, "BehindWall", [("Eye", pp.VEC), ("Level", pp.INT), ("P", pp.VEC)], [("Behind", pp.BOOL)])
+    # #3017: behindWall's first rule: up on the roof, a point of our flat (under UNIT_TOP, inside its footprint) is behind it
+    px, py, pz = split(g, p["P"])
+    inside = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=px, Min=0, Max=100.0 * c["size"]["x"], InclusiveMin=False, InclusiveMax=False),
+                  B=g.op("InRange_FloatFloat", Value=py, Min=0, Max=100.0 * c["size"]["z"], InclusiveMin=False, InclusiveMax=False))
+    roof = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=p["Level"], B=-1),
+                B=g.op("BooleanAND", A=inside, B=num(g, pz, "Less", 100.0 * c["roof"]["unitTop"])))
+    g.fork(g.branch(g.op("Not_PreBool", A=roof)), g.y + 300).ret(Behind=True)
     slab = g.fork(g.branch(g.op("Not_PreBool", A=pp.out(g.node_of(ME + "ThroughSlab", A=p["Eye"], B=p["P"]), "Through"))), 300)
     slab.ret(Behind=True)
     ax, az, _ = split(g, p["Eye"])
@@ -308,6 +332,7 @@ def music_graphs(bp, c):
     share = g.op("MultiplyMultiply_FloatFloat", Base=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Volume")),
                                                                                     B=steps), Exp=1.5)
     level = g.op("Multiply_DoubleDouble", A=c["masterGain"] * c["gain"], B=share)
+    level = g.op("Multiply_DoubleDouble", A=level, B=g.get("Duck"))  # (Sonos.gain: x this.duck)
     g.ret(Gain=g.op("SelectFloat", A=level, B=0, bPickA=g.get("Playing")))
 
     g, _ = pp.function(bp, "FindSpeakers")
@@ -331,7 +356,19 @@ def music_graphs(bp, c):
     g.run(ME + "StopVoices")
     g.run(ME + "FindSpeakers")
     count = g.item(g.get("ChannelCount"), g.get("Channel"))
-    k = g.op("Percent_IntInt", A=g.get("TrackNo"), B=count)
+    # #3017: Composer.startTrack: a recording that cannot be loaded gives the next one; when none of the channel's can,
+    # the channel stays quiet with the status line (trackName 'Musiken kunde inte laddas')
+    g.set("Unavailable", False)
+    local(g, "Found", pp.INT, "-1")
+    i, looked = g.count(0, g.op("Subtract_IntInt", A=count, B=1))
+    idx = g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("TrackNo"), B=i), B=count)
+    g.branch(g.op("Less_IntInt", A=lget(g, "Found"), B=0))
+    g.branch(inputs.valid(g, g.item(g.get("Waves"), g.op("Add_IntInt", A=g.item(g.get("ChannelFirst"), g.get("Channel")), B=idx))))
+    lset(g, "Found", idx)
+    g = g.fork(looked, 1300)
+    none = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=lget(g, "Found"), B=0)), g.y + 300)
+    none.set("Unavailable", True)
+    k = lget(g, "Found")
     g.set("TrackNo", k)
     g.set("Wave", g.op("Add_IntInt", A=g.item(g.get("ChannelFirst"), g.get("Channel")), B=k))
     g.set("TrackStarted", inputs.game_time(g))
@@ -349,7 +386,7 @@ def music_graphs(bp, c):
     g.branch(inputs.valid(g, voice))
     level = g.op("Multiply_DoubleDouble", A=g.pure(ME + "Gain", result="Gain"), B=g.item(g.get("K"), index))
     g.run(ARR + "Array_Set", TargetArray=g.get("Levels"), Index=index, Item=level, bSizeToFit=True)
-    g.run("AudioComponent:AdjustVolume", target=voice, AdjustVolumeDuration=EASE, AdjustVolumeLevel=level, FadeCurve="Linear")
+    g.run("AudioComponent:AdjustVolume", target=voice, AdjustVolumeDuration=g.get("Fade"), AdjustVolumeLevel=level, FadeCurve="Linear")
 
     g, _ = pp.function(bp, "UpdateRooms")
     g.set("RoomUpdates", g.op("Add_IntInt", A=g.get("RoomUpdates"), B=1))  # (the tests count them)
@@ -364,7 +401,17 @@ def music_graphs(bp, c):
     tail = g.fork(done, 800)
     tail.run(ME + "ApplyGains")
 
+    g, _ = pp.function(bp, "CountSong")
+    # #3017: main.js sonos.onPlay -> bump('songs', 1, ch): the counter (the score's first-time id has no Windows score)
+    g.set("Songs", g.op("Add_IntInt", A=g.get("Songs"), B=1))
+    found = g.pure("Actor:GetComponentByClass", target=inputs.controller(g), ComponentClass=pp.class_path(STATS))
+    stats = pp.cast_component(g, found, STATS)
+    g.run(pp.class_path(STATS) + ":Bump", stats, Key=c["counter"], Amount=1)
+
     g, p = pp.function(bp, "Play", [("Quiet", pp.BOOL)])
+    counted = g.fork(g.branch(g.op("Not_PreBool", A=p["Quiet"])), g.y + 300)  # (a restored play: keep.js, no count again)
+    g.run(ME + "CountSong")
+    merge(g, counted.exec)
     g.set("Playing", True)
     g.set("Plays", g.op("Add_IntInt", A=g.get("Plays"), B=1))
     g.set("TrackNo", 0)
@@ -391,6 +438,7 @@ def music_graphs(bp, c):
     g.branch(g.get("Playing"))
     g.run(ME + "StartTrack")
     g.run(ME + "ApplyGains")
+    g.run(ME + "CountSong")
 
     g, p = pp.function(bp, "SetVolume", [("Volume", pp.INT)])
     g.set("Volume", g.op("Clamp", Value=p["Volume"], Min=0, Max=int(c["steps"])))
@@ -426,6 +474,43 @@ def restore_graph(bp):
     g.set("Volume", g.op("Clamp", Value=g.op("FTrunc", A=pp.out(found["Volume"], "Value")), Min=0, Max=99))
     g.branch(num(g, pp.out(found["Playing"], "Value"), "Greater", .5))
     g.run(ME + "Play", Quiet=True)  # (keep.js: no points again)
+
+
+def led_duck_graphs(bp, c, turbo):
+    """#3017: SetLed() (Sonos.update: sonosLed white while playing, else 0x4a4a4a; the unlit LED's BaseColorFactor, set
+    only when it changes) and DuckNow() (main.js setDuck: Kaffeturbo 0.3, else 1; a change eases over 0.3 s)."""
+    g, _ = pp.function(bp, "SetLed")
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("LedKnown")),
+                  B=g.op("NotEqual_BoolBool", A=g.get("LedOn"), B=g.get("Playing"))))
+    g.set("LedKnown", True)
+    g.set("LedOn", g.get("Playing"))
+    colour = g.op("SelectVector", A=g.get("LedWhite"), B=g.get("LedDim"), bPickA=g.get("LedOn"))
+    ident, _, done = g.loop(g.get("LedIds"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", Tag=g.pure("KismetStringLibrary:Conv_StringToName", InString=ident),
+                   result="OutActors")
+    actor, _, _ = g.loop(found)
+    mesh = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent")
+    typed = g.cast(mesh, ["CastToMeshComponent"], u.MeshComponent.static_class())
+    g.run("MeshComponent:SetVectorParameterValueOnMaterials", typed, ParameterName="BaseColorFactor", ParameterValue=colour)
+    g.set("LedSets", g.op("Add_IntInt", A=g.get("LedSets"), B=1))
+
+    g, _ = pp.function(bp, "DuckNow")
+    want = 1.0
+    if turbo:
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=turbo.get_path_name())
+        on = g.branch(inputs.valid(g, found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), turbo)
+        active = g.get("Active", pp.class_path(TURBO), typed)
+        want = g.op("SelectFloat", A=c["duck"]["turbo"], B=1.0, bPickA=active)
+        g.set("DuckTarget", want)
+        merge(g, on)
+    else:
+        g.set("DuckTarget", want)
+    g.branch(num(g, g.op("Abs", A=g.op("Subtract_DoubleDouble", A=g.get("DuckTarget"), B=g.get("Duck"))), "Greater", 1e-6))
+    g.set("Duck", g.get("DuckTarget"))
+    g.set("Fade", c["duck"]["ease"])
+    g.run(ME + "ApplyGains")
+    g.set("Fade", EASE)
 
 
 # input, panel and frame ------------------------------------------------------------------------------------------------------
@@ -510,6 +595,9 @@ def panel_graphs(bp, c, texts):
     track = g.pure("KismetStringLibrary:Concat_StrStr", A=texts["now"],
                    B=g.pure("KismetStringLibrary:Concat_StrStr", A=g.item(g.get("Titles"), wave),
                             B=g.pure("KismetStringLibrary:Concat_StrStr", A=" – ", B=g.item(g.get("Artists"), wave))))
+    # #3017: trackName: a channel that cannot be loaded says so ('Spelas nu: Musiken kunde inte laddas', as render)
+    track = g.op("SelectString", A=g.pure("KismetStringLibrary:Concat_StrStr", A=texts["now"], B=texts["failed"]), B=track,
+                 bPickA=g.get("Unavailable"))
     track = g.op("SelectString", A=track, B="", bPickA=g.get("Playing"))
     volume = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr",
                     A="Volym ", B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("Volume"))),
@@ -554,6 +642,7 @@ def tick_graph(bp):
     restore = g.fork(g.branch(g.get("Restored")), 300)
     restore.run(ME + "RestoreSonos")
     merge(g, restore.exec)
+    g.run(ME + "SetLed")
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_0")
     rooms = g.fork(pp.out(seq, "then_1"), 1200)
@@ -583,6 +672,7 @@ def tick_graph(bp):
     now = inputs.game_time(r)
     r.branch(num(r, now, "GreaterEqual", r.get("NextRoom")))
     r.set("NextRoom", r.op("Add_DoubleDouble", A=now, B=ROOM_STEP))
+    r.run(ME + "DuckNow")
     r.run(ME + "UpdateRooms")
     r.branch(r.op("Greater_IntInt", A=r.pure(ARR + "Array_Length", TargetArray=r.get("Voices")), B=0))
     # (by the recording's own length: a far, quiet voice can be virtual and then says it is not playing)
@@ -593,7 +683,7 @@ def tick_graph(bp):
     r.run(ME + "ApplyGains")
 
 
-def build_blueprint(c, waves, measurements, board):
+def build_blueprint(c, waves, measurements, board, leds):
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
@@ -625,6 +715,8 @@ def build_blueprint(c, waves, measurements, board):
         "K": [1.0] * len(speakers), "Levels": [0.0] * len(speakers),
         "Faces": faces, "FaceHole": holes, "WallA": wall_a, "WallB": wall_b,
         "Volume": int(c["start"]), "Channel": 0, "SwitchedAt": -1e9, "Aimed": -1, "Held": [False] * len(EDGES), "SavedPick": -1.0,
+        "LedIds": leds, "LedWhite": u.Vector(*(srgb(c["led"]["on"] >> s_ & 255) for s_ in (16, 8, 0))),
+        "LedDim": u.Vector(*(srgb(c["led"]["off"] >> s_ & 255) for s_ in (16, 8, 0))), "Duck": 1.0, "DuckTarget": 1.0, "Fade": EASE,
     }
     kinds = {"Waves": pp.array(pp.BP.get_object_reference_type(u.SoundBase.static_class())), "Titles": pp.array(pp.STRING), "Durations": pp.array(pp.REAL),
              "Artists": pp.array(pp.STRING), "ChannelNames": pp.array(pp.STRING), "ChannelFirst": pp.array(pp.INT),
@@ -636,10 +728,13 @@ def build_blueprint(c, waves, measurements, board):
              "Plays": pp.INT, "Open": pp.BOOL, "Restored": pp.BOOL, "Ordered": pp.BOOL, "Aimed": pp.INT,
              "SwitchedAt": pp.REAL, "TrackStarted": pp.REAL, "NextRoom": pp.REAL, "SavedJump": pp.REAL,
              "BestIndex": pp.INT, "SpeakerTags": pp.array(pp.NAME), "Line": pp.STRING, "Held": pp.array(pp.BOOL), "RoomUpdates": pp.INT, "Starts": pp.INT, "SavedPick": pp.REAL,
-             "Board": pp.BP.get_object_reference_type(board)}
+             "Board": pp.BP.get_object_reference_type(board),
+             "LedIds": pp.array(pp.STRING), "LedWhite": pp.VEC, "LedDim": pp.VEC, "LedKnown": pp.BOOL, "LedOn": pp.BOOL,
+             "LedSets": pp.INT, "Duck": pp.REAL, "DuckTarget": pp.REAL, "Fade": pp.REAL, "Songs": pp.INT, "Unavailable": pp.BOOL}
     pp.variables(bp, kinds)
     for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
-                 "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted"):
+                 "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted",
+                 "Waves", "Duck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
     texts = dict(c["texts"])
     texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"
@@ -650,6 +745,7 @@ def build_blueprint(c, waves, measurements, board):
     save_graph(bp)
     music_graphs(bp, c)
     restore_graph(bp)
+    led_duck_graphs(bp, c, u.load_class(None, pp.class_path(TURBO)))
     panel_graphs(bp, c, texts)
     rest_guard_graph(bp)
     tick_graph(bp)
@@ -703,6 +799,26 @@ def packages():
             for path in sorted(DISK.iterdir()) if path.suffix in (".uasset", ".umap")} if DISK.is_dir() else {}
 
 
+def led_ids(glb, speakers):
+    """The node ids of the speakers' LED spheres in the export: a speaker's own primitives (`<id>__<n>`) with the LED's
+    material (src/furniture.js sonosLed); one per speaker."""
+    data = glb.read_bytes()
+    size = int.from_bytes(data[12:16], "little")
+    doc = json.loads(data[20:20 + size])
+    material = [i for i, m in enumerate(doc["materials"]) if m.get("name") == LED_MATERIAL]
+    if len(material) != 1:
+        raise RuntimeError(f"{glb.name} has no single {LED_MATERIAL}")
+    found = []
+    for node in doc["nodes"]:
+        name = node.get("name", "")
+        if "mesh" in node and any(name.startswith(s + "__") for s in speakers) and \
+                any(p.get("material") == material[0] for p in doc["meshes"][node["mesh"]]["primitives"]):
+            found.append(name)
+    if len(found) != len(speakers):
+        raise RuntimeError(f"Expected one status light per speaker, found {found}")
+    return sorted(found)
+
+
 def main(argv):
     paths = [arg for arg in argv if not arg.startswith("--")]
     measurements_file = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
@@ -719,6 +835,10 @@ def main(argv):
     for channel in contract["channels"]:
         for track in channel["tracks"]:
             digest_.update(digest(REPO / track["files"][0]).encode())
+    # #3017: the speakers' status lights, the LED primitives of l1007.glb under each speaker's node
+    leds = led_ids(PROJECT / "Import/l1007.glb", [items[s["webId"]]["id"] for s in contract["speakers"]])
+    digest_.update(json.dumps(leds).encode())
+    digest_.update(str(bool(u.load_class(None, pp.class_path(TURBO)))).encode())
     signature = digest_.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
     exact = state.get("signature") == signature and state.get("files") == packages()
@@ -729,7 +849,7 @@ def main(argv):
         waves = import_waves(contract)
         attenuation(contract)
         board = make_panel()
-        cls = build_blueprint(contract, waves, measurements, board)
+        cls = build_blueprint(contract, waves, measurements, board, leds)
         build_level(cls, [(u.Vector(*items[s["webId"]]["unreal"]["location"]), s["size"]) for s in contract["speakers"]])
         STAMP.write_text(json.dumps({"signature": signature, "files": packages()}, indent=1) + "\n", encoding="utf-8")
     u.log(f"LUNDEN_SONOS_OK {signature[:16]}")

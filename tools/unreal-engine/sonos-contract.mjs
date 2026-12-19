@@ -4,15 +4,16 @@
 // inverse distance law from the speaker 0.15 m over its furniture position), the room rule (Sonos.update: a speaker on
 // another level than the listener counts SONOS.floor, one behind a wall or slab SONOS.wall, main.js behindWall and
 // throughSlab for our own flat), the panel's Swedish lines, and fixtures: listeners in L1007's rooms against every
-// speaker with the room factor and the whole gain the web gives them. A changed rule fails --check.
+// speaker with the room factor and the whole gain the web gives them. #3017: the status light, the Kaffeturbo duck, the
+// statistics counter, the roof's muffling (player.aloft over our flat) and the load-failure line. A changed rule fails --check.
 //   node tools/unreal-engine/sonos-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { EXTRA_WALLS, FURNITURE, LEVELS, OPTIONS, SONOS as S, STAIR, SYMFONISK } from '../../src/config.js';
+import { EXTRA_WALLS, FURNITURE, LEVELS, OPTIONS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP } from '../../src/config.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
-const SOURCES = ['src/config.js', 'src/sonos.js', 'src/music.js', 'src/keep.js', 'music/CREDITS.md', 'data/plan.json',
+const SOURCES = ['src/config.js', 'src/sonos.js', 'src/music.js', 'src/keep.js', 'music/CREDITS.md', 'data/plan.json', 'src/vacuum.js',
   'tools/unreal-engine/audio-params.json', 'tools/unreal-engine/sonos-contract.mjs'];
 const sources = Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))]));
 
@@ -26,7 +27,36 @@ const TRANSCRIBED = {
   sonosGain: hash(body(sonos, '  get gain() {', '\n')),
   ensureBus: hash(body(sonos, '  ensureBus() {', '\n  }\n')),
   keep: hash(body(read('src/keep.js'), '  sonos: {', '\n  },\n')),
+  setDuck: hash(body(sonos, '  setDuck(f) {', '\n  }\n')),
+  play: hash(body(sonos, '  play() {', '\n  }\n')),
+  next: hash(body(sonos, '  next(d) {', '\n  }\n')),
+  startTrack: hash(body(sonos, '  startTrack(A) {', '\n  }\n')),
+  aloft: hash(body(read('src/player.js'), '  get aloft() {', '\n  }\n')),
 };
+
+// #3017: main.js's lines this port follows (the duck, the counter, the roof) and the status light (Sonos.update)
+const rules = {
+  duck: 'sonos.setDuck(turbo.active ? 0.3 : car.radio.playing && car.occupied ? CAR.music.duckHouse : clipsNear ? LAPTOP.duck : nests.talkingNear(camera.position) ? NEST.duck : (vacuum.running && vacuum.nearSonos(sonos)) ? 0.45 : 1);',
+  songs: "sonos.onPlay = (ch) => bump('songs', 1, ch);",
+  roof: 'sonos.update(player.aloft ? -1 : player.level, (p) => behindWall(p));',
+  roofWall: 'if (player.aloft && p.y < UNIT_TOP && p.x > 0 && p.x < world.size.x && p.z > 0 && p.z < world.size.z) return true;',
+  led: 'sonosLed.color.setHex(this.playing ? 0xffffff : 0x4a4a4a);',
+  aloftOver: 'return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 : p.y > groundY(p.x, p.z) + ROOFS.aloft;',
+  // src/vacuum.js nearSonos asks for `s.pos` of the speakers' interaction targets, which have none (src/furniture.js):
+  // on the web a running vacuum never ducks the music (#3218), so neither does this port
+  vacuum: 'return sonos.speakers.some((s) => s.pos && s.pos.distanceTo(p) < 6.0);',
+  noPos: "g.userData.interact = { name: item.kind === 'lamp' ? 'högtalaren i lampan' : 'högtalaren', kind: 'speaker', verb: 'spela musik på', pickable: g, object: g, level: item.level };",
+};
+const ruleHomes = { duck: 'src/main.js', songs: 'src/main.js', roof: 'src/main.js', roofWall: 'src/main.js', led: 'src/sonos.js',
+  aloftOver: 'src/player.js', vacuum: 'src/vacuum.js', noPos: 'src/furniture.js' };
+for (const [key, file] of Object.entries(ruleHomes)) if (!read(file).includes(rules[key])) throw new Error(`${file} no longer has ${key}: ${rules[key]}`);
+// the duck that has a source in the game (Kaffeturbo, BP_LundenTurbo Active); the car radio, the laptop clips and Nest have none yet
+const duck = { turbo: 0.3, ease: 0.3 };
+// Sonos.update's light (furniture.js sonosLed, MeshBasicMaterial: unlit), sRGB
+const led = { on: 0xffffff, off: 0x4a4a4a };
+// player.aloft over our flat (its footprint): the feet within `margin` m of UNIT_TOP; then every speaker is on another level
+// and behind the roof (behindWall)
+const roof = { unitTop: UNIT_TOP, margin: 0.3 };
 
 // the panel (index.html #sonos-panel), the aim labels (main.js) and the status lines (sonos.js render / trackName)
 const texts = {
@@ -119,11 +149,11 @@ const fixtures = Object.entries(listeners).map(([room, eye]) => ({
 }));
 
 const contract = {
-  formatVersion: 1, sources, transcribed: TRANSCRIBED, texts, channels,
+  formatVersion: 2, sources, transcribed: TRANSCRIBED, texts, channels,
   steps: S.steps, start: S.start, gain: S.gain, wall: S.wall, floor: S.floor, masterGain, volumes,
   panner: { model: 'inverse', refDistance: 1, rolloff: 1.1, lift },
   speakers, size, levels: LEVELS.map((L) => ({ floor: L.floor, ceiling: L.ceiling, top: L.top })), stairHole: STAIR.hole,
-  walls, fixtures,
+  walls, fixtures, duck, led, roof, counter: 'songs',
 };
 const file = new URL('./sonos-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';

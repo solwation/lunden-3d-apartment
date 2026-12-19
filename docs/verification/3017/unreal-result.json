@@ -1,0 +1,116 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "finalOutputGain": 0.0,
+ "ledOff": [
+  [
+   0.0685,
+   0.0685,
+   0.0685
+  ],
+  [
+   0.0685,
+   0.0685,
+   0.0685
+  ],
+  [
+   0.0685,
+   0.0685,
+   0.0685
+  ]
+ ],
+ "ledOn": [
+  [
+   1.0,
+   1.0,
+   1.0
+  ],
+  [
+   1.0,
+   1.0,
+   1.0
+  ],
+  [
+   1.0,
+   1.0,
+   1.0
+  ]
+ ],
+ "songs": [
+  0,
+  1,
+  2
+ ],
+ "recordings": {
+  "before-turbo": -49.28,
+  "turbo": -59.47
+ },
+ "pictures": [
+  "turbo-ducked.png",
+  "load-failed.png"
+ ],
+ "turbo": {
+  "levels": [
+   [
+    0.02575950310079759,
+    0.12879751550398794,
+    0.28621670111997316
+   ],
+   [
+    0.007727850930239276,
+    0.03863925465119638,
+    0.08586501033599195
+   ]
+  ],
+  "db": 10.19,
+  "webDb": 10.46
+ },
+ "roof": {
+  "level": -1,
+  "k": [
+   0.09000000000000001,
+   0.09000000000000001,
+   0.09000000000000001
+  ],
+  "eye": [
+   288,
+   635,
+   807
+  ]
+ },
+ "failed": {
+  "unavailable": true,
+  "voices": 0,
+  "line": "Lätt och glatt  ·  spelarSpelas nu: Musiken kunde inte laddasVolym 8 av 10\nA D byter kanal · W S volym · Mellanslag spelar/pausar · E stänger (musiken spelar vidare)true"
+ },
+ "beforeRestart": {
+  "channel": 1,
+  "volume": 5,
+  "playing": true,
+  "songs": 8
+ },
+ "afterRestart": {
+  "channel": 1,
+  "volume": 5,
+  "playing": true,
+  "songs": 8,
+  "voices": 3,
+  "led": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "problems": []
+}

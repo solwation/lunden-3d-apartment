@@ -5309,9 +5309,25 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   aimed at or the panel is open. A D change channel, W S the volume, Space plays or pauses, and E closes (the music
   plays on). The pad uses the left stick, A and X. A recording that ends gives the channel's next one. Playing, channel
   and volume are kept per profile in the save's number map.
-- **Not ported.** The speakers' status light, ducking (Kaffeturbo, laptop clips, the car, the vacuum, Nest), the
-  statistics counter `songs`, the car radio, a visited flat's and the roof's muffling, and the load-failure status.
-  The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker plays music.
+- **Life around the music (#3017).** `sonos-contract.json` also carries the rules below (`duck`, `led`, `roof`,
+  `counter`), each checked against the web's line, so `--check` fails when one changes:
+  - *Status light.* Each speaker's LED (`furniture.js` `sonosLed`, exported as the speaker's own `<id>__<n>` primitive
+    with `bas_4a4a4a_r100_m0`, found by `led_ids` in `l1007.glb`) is set to white while the music plays and back to
+    0x4a4a4a when it stops (`SetLed`: `BaseColorFactor` on the LED actor's materials, only when it changes).
+  - *Ducking.* While Kaffeturbo runs (`BP_LundenTurbo.Active`) the music ducks to 0.3, eased over 0.3 s (`DuckNow`,
+    `Sonos.setDuck`, `Gain` x `Duck`). The car radio, Tilly's laptop clips and Nest have no source in the game yet. On the
+    web a running vacuum never ducks, because `vacuum.nearSonos` asks the speaker targets for a `pos` they lack (#3218),
+    so the port does not duck for it either.
+  - *Counter.* Every play by E or Space and every channel change while playing bumps `songs` through
+    `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The row "Musik spelad" needs the Stats
+    assets and is not shown yet.
+  - *Roof.* Up on our flat's roof (`player.aloft` over its footprint: the feet within 0.3 m of `UNIT_TOP`) the listener's
+    level is -1 and every speaker counts as on another level and behind the roof (`ListenerLevel`, `BehindWall`).
+  - *Load failure.* `StartTrack` takes the channel's next loadable recording; when none can be loaded the channel stays
+    quiet and the panel says "Spelas nu: Musiken kunde inte laddas" (`Composer.startTrack`, `trackName`).
+- **Not ported.** The car radio (our car's cabin is not in the game), a visited flat's muffling (its own walls and slabs,
+  `visitunit.js`), aloft over other roofs than ours, and the laptop/Nest/car ducks. The web's E on the lamp speaker's
+  glass is the lamp; here the whole lamp speaker plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
   mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
   - every volume gain and every room factor of the five rooms equal the web's;
@@ -5321,7 +5337,10 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   - Space pauses to silence;
   - E does not also seat the player on the sofa.
 
-  Results: [docs/verification/2689/](../verification/2689/README.md).
+  Results: [docs/verification/2689/](../verification/2689/README.md). `tests/test_sonos_life.py`
+  (`-WithRhi -WithSound -FixedFps 20`) checks the status lights off and on, the counter for E and D, the Kaffeturbo duck
+  (levels and recording), the roof's factors, the load-failure line and a restart that plays the same channel and
+  volume again without counting. Results: [docs/verification/3017/](../verification/3017/README.md).
 
 ## Clubhouse posters, neon signs and disco spots (#2988)
 

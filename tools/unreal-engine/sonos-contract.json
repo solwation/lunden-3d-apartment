@@ -1,14 +1,15 @@
 {
- "formatVersion": 1,
+ "formatVersion": 2,
  "sources": {
-  "src/config.js": "ce0de4160a91795399794e5c7b5c755c78791b99e92f044e3f36b3ed102338de",
+  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
   "src/sonos.js": "a772756073f0b4fea98da9aa202133ccc9d63a5d59415394ab1f56f5ace1bde2",
   "src/music.js": "257081db51de5369d761bd2725f1f833f554044fb2648ee2d9621f35d908e007",
   "src/keep.js": "b34912eb232efdf85257fd37c8a9fc8f3bc2e7e06a90a582e2beba2fb344274d",
   "music/CREDITS.md": "5667599c53b782ee7a7f7abe7ab8377aabdd4db96c7768c03a582ef09757c2fe",
   "data/plan.json": "5b0b4a73b71dde6c3d2e00ed8de92c512ee01a8402eaa67a788d3eb4ce620de9",
+  "src/vacuum.js": "a3b11c45fa7c87dcbed6237e09a9d6d0d1c129273086c491a1e92fb1a09b2fd1",
   "tools/unreal-engine/audio-params.json": "fc20413e8b42a6857421dee1ce2e2faa3e0d21875052a1b88d6115160dbb4203",
-  "tools/unreal-engine/sonos-contract.mjs": "2870335019bce9bcd933e6c105ea76cdc8623bee13a830a58832b2288081cfdc"
+  "tools/unreal-engine/sonos-contract.mjs": "02f914f7e6a58d889c7089a1e316b2fca7b6e1ea8dd6a5b4108e56a2200bfd8b"
  },
  "transcribed": {
   "throughSlab": "72c6158791ec50de259cd6d5fffaf68d672b54ea57fff8b12aeb2785f81e551a",
@@ -16,7 +17,12 @@
   "sonosUpdate": "bfae24507c14d5343e532f65d6df2d0154abbec545855cf2641a59aed69a5afb",
   "sonosGain": "2eae5cb27c5e47cfa6b4471ab396c97585c7afc453c676849f7a0aa9733a09a1",
   "ensureBus": "938752fae3b689908a90315943e2a7af89d17ee97ce1fcd864cf4731269098dd",
-  "keep": "830a9c135b0640670977f8321332458c9ba8b41281bfc5ee1b7b8ccbf24160a9"
+  "keep": "830a9c135b0640670977f8321332458c9ba8b41281bfc5ee1b7b8ccbf24160a9",
+  "setDuck": "66168be75deec81b101838b8dac9234e68ed019a67238cab0a716ae475e2b49c",
+  "play": "a5cd43f158d95a0e09ccccd8ec06313e0f9165ed42a03d0d32372d25c7fd6fac",
+  "next": "51e36fc1eac3b4f43ab8378b1242c01762ce5ea4681f2a1c17e6631abd5dc717",
+  "startTrack": "a056b2eb724e6fd851a1c64eb64d6cf00d0cd6bb02c5ca7596ea31847317c0da",
+  "aloft": "8df2cdef79e2b7fed0c1cff0d7248d730ed0c7953e85e1a009a83cb31057bc1c"
  },
  "texts": {
   "help": "A D byter kanal · W S volym · Mellanslag spelar/pausar · E stänger (musiken spelar vidare)",
@@ -1886,5 +1892,18 @@
     }
    ]
   }
- ]
+ ],
+ "duck": {
+  "turbo": 0.3,
+  "ease": 0.3
+ },
+ "led": {
+  "on": 16777215,
+  "off": 4868682
+ },
+ "roof": {
+  "unitTop": 6.3999999999999995,
+  "margin": 0.3
+ },
+ "counter": "songs"
 }
