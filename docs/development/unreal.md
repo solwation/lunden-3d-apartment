@@ -5116,7 +5116,8 @@ The game joins the same packets:
   (claim, then `tv` and release once in control; another player's control is refused with the web's notice). An approved
   film covers the screen with its picture from the launcher's `CinemaBridge` check (#2677) and an on-screen caption with
   the room's time position, playing or paused, and who controls; a film that cannot be shown leaves the screen dark with
-  the web's YouTube error. Out of a room the sets stay local.
+  the web's YouTube error. Out of a room the sets stay local. The film itself is not played (the same decision as the
+  BIO, [Film playback](#film-playback-the-picture-stays-3020)).
 - **Film chooser (#3016).** `tv_chooser.py` (installed with `tv_shared.py`): on a set the room shares, the held remote's
   click opens the BIO's film dialog (`WBP_LundenCinema`) titled with the web's screen name ("TV · Vardagsrummet",
   "TV · Sovrum 1", "TV · Sovrum 3"), as `Remote.press` -> `TVMedia.show`; so does its power button while the room shows a
@@ -6289,14 +6290,39 @@ playroom, also to a late or reconnecting one. `SharedCinema` (hooked into `Share
   player controls, a poster or result only says "Någon annan styr skärmen just nu." and the screen keeps their film.
   Closing the dialog releases control. The screen shows the room's film picture and "Spelar/Pausad m:ss · <name> styr";
   an unavailable film shows the web's YouTube error. The room's refusals show the web's Swedish texts.
-- **Not possible yet:** the film's moving picture and sound. The stock runtime has no web view or YouTube player
-  (the WebBrowser/CEF plugin would be needed), so the screen shows the film's picture, title, state and time.
+- **Not played:** the film's moving picture and sound. The stock runtime has no web view or YouTube player, so the
+  screen shows the film's picture, title, state and time; see [Film playback](#film-playback-the-picture-stays-3020).
 - **Checks.** `dotnet test unreal/Launcher.Tests --filter Cinema` (with `THREE_DIR` pointing at a `three` package):
   commands, the rows against `tools/unreal-engine/wire/cinema-shared.json`, and a live test against `cloudflare/dev.mjs`
   where the web's own CinemaPlayer chooses, the game claims and pauses, control changes hands, the game is refused,
   a late joiner and a reconnect get the same state and no revision repeats. The PIE test `test_cinema_shared.py` writes
   the fixture's rows as the launcher would and needs the film bridge as above. Results:
   [docs/verification/2678/](../verification/2678/README.md).
+
+### Film playback: the picture stays (#3020)
+
+**Decision (2026-12-19):** the BIO's screen and the home TVs keep showing the chosen film's picture, title, the room's
+time position, playing or paused, and who controls (#2677, #2678, #2688), not the moving film. The web plays the film in
+YouTube's embedded IFrame player; Unreal's only way to do the same in the game is a web view, and that does not fit the
+content-only stock runtime:
+
+| Point | Finding (UE 5.8.4, `C:\Users\olw\Epic Games\UE_5.8`) |
+| --- | --- |
+| Plugin | The Web Browser widget (`Engine/Plugins/Runtime/WebBrowserWidget`, on top of the engine's `WebBrowser` module and CEF 128) has `"EnabledByDefault": false`; the project enables only Python, editor scripting, MCP and the default `AndroidFileServer`. |
+| Stock runtime | Epic's `UnrealGame-Win64-Shipping.exe` is built without it: its receipt lists no CEF3 dependency and the executable contains no `WebBrowser` or `libcef` symbol names. The editor has `UnrealEditor-WebBrowserWidget.dll`, so a widget would work in PIE and fail only in the packaged game. |
+| Code build | UnrealBuildTool treats a content-only project that enables a non-default code plugin as a code project (`NativeProjects.cs` `RequiresTempTargetForCodePlugin`: "WebBrowserWidget plugin is enabled"), so `release.ps1` / `release-linux.py` with `-nocompile -skipbuild` could no longer use the stock runtime. A custom `UnrealGame` target needs Visual Studio and a Linux toolchain on the build PCs and its own signing under `publisher-identity.json`. |
+| Launcher | `StockRuntime.cs` accepts only the pinned Epic files of `Unreal-5.8.4-win64.json` and rejects any other program file outside `Lunden/` ("Okänd programfil i Unreal-paketet"), so `libcef.dll` and its helpers would need a new reviewed inventory. |
+| Size | `Engine/Binaries/ThirdParty/CEF3/Win64` is 334 MB unpacked (`libcef.dll`, the Chromium `.pak` and ICU data, SwiftShader, ANGLE); Linux needs its own CEF build, which this Windows engine install has only as libraries. |
+| Performance | An off-screen Chromium per visible screen (the BIO and up to three home TVs) decodes video on the CPU and copies each frame into a texture, beside the game's own rendering. |
+| Licence | CEF and Chromium are BSD-style and Epic ships them with the engine; YouTube allows its IFrame player in apps when it is shown unmodified, so the embed itself is allowed. Fetching the stream directly (for the stock Media Framework, which the runtime does have) is against YouTube's terms and is not an option. |
+
+The licence allows a web view; the cost is the architecture. Playing the film means leaving the stock runtime for a
+compiled game target, the same step that the [pak signing decision](#pak-signing-decision-keep-benablepaksigning-off-2378)
+names as its own trigger. **Revisit** when Lunden moves to a custom C++ Shipping target for another reason: then enable
+`WebBrowserWidget`, put a `WebBrowser` widget on the screen's `WidgetComponent` that loads the web's own embed
+(the IFrame player on `youtube-nocookie.com`, `src/cinemaplayer.js`) at the room's position and follows its revisions, and measure it on
+the target hardware before shipping. Until then the picture is enough: every viewer sees which film runs, where it is in
+time and who controls, and the room's state stays the same as the web players'.
 
 ### Publisher identity (#2277)
 
