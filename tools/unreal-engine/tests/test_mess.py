@@ -9,6 +9,10 @@
    W walks it over the floor crumbs, which are sucked up (Vacuumed > 0); the worktop crumbs stay. A click stops it.
    #2900: the dock's charging LED is lit while it stands there and out once taken; every suck-up bursts the slurp bits;
    a crumb added without a room gets the nearest candidate's room; sucking up a room's last spot says "Rent i …!".
+   #2900: what it took is in its dust bin and the HUD meter shows the bin while it is in the hand; a nearly full bin takes
+   only its room from a fuller crumb, which stays smaller, and says "Dammbehållaren är full" once; a crumb across a wall
+   from the head is left (Crosses, TakeAt with Walls). At the sink, E at Matavfall refuses the dust ("Damm ska slängas i
+   restavfall"), E at Restavfall empties the bin into it (+1, "Dammsugaren tömd") and E again finds it empty.
 5. Restart: the spots as they were (count, kinds, amounts), the coffee value kept.
 Writes Saved/Mess2900/result.json (+ PNGs with a GPU); logs LUNDEN_MESS_TEST_OK.
 """
@@ -316,6 +320,76 @@ def run():
         yield from seconds(world, .1)
         check("#2900: and its sound, with a second click", not mess.get_editor_property("Humming")
               and mess.get_editor_property("Clicks") == 2, clicks=mess.get_editor_property("Clicks"))
+        # #2900: the dust bin and its meter
+        dust, cap = mess.get_editor_property("DustBin"), mess.get_editor_property("DustCapacity")
+        report["dustBin"] = dust
+        check("#2900: the dust bin holds what the vacuum took", cap == SPEC["vacuum"]["capacity"] and dust > .5
+              and abs(dust - mess.get_editor_property("Vacuumed")) < 1e-3, dust=dust, vacuumed=mess.get_editor_property("Vacuumed"))
+        check("#2900: the meter shows the bin while the vacuum is in the hand", mess.get_editor_property("MeterShown")
+              and abs(mess.get_editor_property("MeterPercent") - dust / cap) < 1e-3 and mess.get_editor_property("Meter") is not None,
+              percent=mess.get_editor_property("MeterPercent"))
+        mess.set_editor_property("DustBin", cap - .2)
+        # (back on the open floor: the walks above went on towards a wall)
+        yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR, u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))
+        yield from press(world, pc, "LeftMouseButton")
+        yield from seconds(world, .3)
+        head = mess.get_editor_property("Head")
+        forward = u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).normal()
+        mess.call_method("AddMess", (0, u.Vector(head.x, head.y, FLOOR) + forward * 70, .5, -1, 0))
+        u.SystemLibrary.execute_console_command(world, "Input.+key W 1", pc)
+        try:
+            yield from until(lambda: mess.get_editor_property("DustBin") >= cap - 1e-6, time.monotonic() + 8,
+                             f"The nearly full bin did not fill (spots {spots(mess)}, head {mess.get_editor_property('Head')}, "
+                             f"running {mess.get_editor_property('Running')}, skips {mess.get_editor_property('WallSkips')})")
+            yield from seconds(world, .4)
+        finally:
+            u.SystemLibrary.execute_console_command(world, "Input.-key W", pc)
+        rest = [s for s in floor_crumbs() if abs(s["a"] - .3) < .02]
+        check("#2900: a nearly full bin takes only its room; the rest of the crumb stays; full is said once",
+              len(rest) == 1 and mess.get_editor_property("FullSays") == 1 and mess.get_editor_property("FullSaid"),
+              crumbs=floor_crumbs(), says=mess.get_editor_property("FullSays"))
+        yield from press(world, pc, "LeftMouseButton")
+        check("#2900: the meter turns full", abs(mess.get_editor_property("MeterPercent") - 1) < 1e-6)
+        # #2900: walls (src/vacuum.js crosses): a long wall of the entry level, a crumb on its far side
+        wall = max(MEASURE["drawings"]["walls"][0], key=lambda w: (w[2] - w[0]) ** 2 + (w[3] - w[1]) ** 2)
+        mid = u.Vector((wall[0] + wall[2]) / 2, (wall[1] + wall[3]) / 2, FLOOR + 3.5)
+        along = u.Vector(wall[2] - wall[0], wall[3] - wall[1], 0).normal()
+        normal = u.Vector(-along.y, along.x, 0)
+        near, far = mid + normal * 15, mid - normal * 15
+        check("#2900: Crosses sees the wall between its sides, not along one side",
+              mess.call_method("Crosses", (near, far)) and not mess.call_method("Crosses", (near, near + along * 25)))
+        mess.set_editor_property("DustBin", 0.0)
+        mess.set_editor_property("FullSaid", False)
+        mess.call_method("AddMess", (0, u.Vector(far.x, far.y, FLOOR), .4, -1, 0))
+        count, skips = len(spots(mess)), mess.get_editor_property("WallSkips")
+        got = mess.call_method("TakeAt", (near, 35.0, False, 6.0, True))
+        check("#2900: a crumb across a wall is left", got == 0 and len(spots(mess)) == count
+              and mess.get_editor_property("WallSkips") > skips, got=got)
+        check("without the wall rule it would be taken (the cloth's take)", mess.call_method("TakeAt", (near, 35.0, False, 6.0, False)) > .3)
+        # #2900: emptying the dust bin into the bins under the sink (src/waste.js emptyVacuum)
+        mess.set_editor_property("DustBin", 2.0)
+        waste = one(world, "lunden:waste")
+        bins = MEASURE["waste"]["bins"]
+        boxes = list(waste.get_editor_property("BinBoxes"))
+        bin_floor = bins[0]["base"][2] - 12
+        report["sinkDoors"] = open_doors(world, u.Vector(*bins[1]["base"]), 70)
+        yield from seconds(world, 1.2)
+        yield from aim(world, pawn, pc, hand, boxes[0].get_actor_location(), bin_floor, lambda hit: hit == boxes[0])
+        yield from press(world, pc)
+        check("#2900: Matavfall refuses the dust", waste.get_editor_property("LastRefusal") == "Damm ska slängas i restavfall"
+              and abs(mess.get_editor_property("DustBin") - 2) < 1e-6 and hand.get_editor_property("HeldActor") == vacuum,
+              refusal=waste.get_editor_property("LastRefusal"))
+        before = list(waste.get_editor_property("Amount"))
+        yield from aim(world, pawn, pc, hand, boxes[2].get_actor_location(), bin_floor, lambda hit: hit == boxes[2])
+        yield from press(world, pc)
+        after = list(waste.get_editor_property("Amount"))
+        check("#2900: Restavfall takes it: the bin +1, the dust bin empty, the vacuum still in the hand",
+              after[2] == before[2] + 1 and mess.get_editor_property("DustBin") == 0 and waste.get_editor_property("Emptied") == 1
+              and waste.get_editor_property("LastRefusal") == "Dammsugaren tömd" and hand.get_editor_property("HeldActor") == vacuum,
+              before=before, after=after, said=waste.get_editor_property("LastRefusal"))
+        yield from press(world, pc)
+        check("#2900: an empty vacuum is not emptied again", waste.get_editor_property("LastRefusal") == "Dammsugaren är redan tom"
+              and waste.get_editor_property("Emptied") == 1)
         kept = spots(mess)
         report["kept"] = kept
         LEVELS.editor_request_end_play()

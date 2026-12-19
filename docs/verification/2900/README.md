@@ -23,6 +23,16 @@ Charging LED, slurp bits and the clean room (second slice):
   a crumb without a room takes the nearest candidate's room (here Klk), the suck-up bursts the bits, and sucking up the
   last spot of a room (Hall) says "Rent i hallen!" on the badge line.
 
+Dust bin, meter, emptying and walls (third slice):
+
+- `unreal-result-dust.json`: the same `test_mess.py` (33 checks) with the new ones: the dust bin holds what the vacuum
+  took and the HUD meter shows it while the vacuum is in the hand; a nearly full bin takes only its room from a 0.5
+  crumb (0.3 stays) and says "Dammbehållaren är full" once; the meter turns full; `Crosses` sees the longest entry-level
+  wall between its sides and not along one side; a crumb across it is left (`WallSkips`) and the cloth's take (no wall
+  rule) takes it; at the sink Matavfall refuses the dust ("Damm ska slängas i restavfall"), Restavfall takes it (+1,
+  "Dammsugaren tömd") and an empty vacuum is refused ("Dammsugaren är redan tom"). No picture: the meter is HUD, which
+  the test's scene capture does not draw (an attempt to put the widget on a world-space panel gave no usable image).
+
 Unreal: `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mess`. Web: `tools/browsertest.sh node
 tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT docs/verification/2900/unreal-result.json`.
 

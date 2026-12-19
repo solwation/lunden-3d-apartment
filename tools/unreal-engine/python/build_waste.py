@@ -18,6 +18,9 @@ Restavfall; a part index is bin * 3 + kind):
                  bag ("Bara soppåsar här"), in its own category's container while sorting is strict; the bag is emptied
                  (Gone: the hand sends it home, where the tick hides it) and RubbishOut counts once; a bag with something
                  in it completes the task goal resetKitchen.rubbish (src/tasks.js, #2898); the container's lid lifts.
+  EmptyVacuum()  #2900: E with the stick vacuum in the hand at a bin empties its dust bin there (src/waste.js
+                 emptyVacuum: "Dammsugaren är redan tom", "Sätt i en ny påse först", "Damm ska slängas i restavfall" while
+                 sorting is strict, the bin's fullText; else the bin +1, BP_LundenMess.DustBin 0, "Dammsugaren tömd").
   Sounds (#2898, waste_audio.py): sfx.rustle when a bag is tied or a new one goes in, sfx.lid at the drop-off, the
                  louder sfx.lid(p, false) when its lid lands shut again.
   HideSpentBags() every frame: a bag with nothing in it is hidden and cannot be grabbed; a pocketed bag stays hidden.
@@ -80,16 +83,20 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              "ShutSound": pp.BP.get_object_reference_type(u.SoundBase), "Shuts": pp.INT,
              # #2898: src/tasks.js: a wash, a dishwasher run or a wipe while the kitchen has no rubbish (hasRubbish)
              # completes resetKitchen.rubbish; Watch() sums those counters (QuietNow) against the last look (QuietSeen)
-             "QuietNow": pp.INT, "QuietSeen": pp.INT, "Quiet": pp.INT, "Place": pp.INT}
+             "QuietNow": pp.INT, "QuietSeen": pp.INT, "Quiet": pp.INT, "Place": pp.INT,
+             # #2900: the vacuum's dust bin emptied into a bin (src/waste.js emptyVacuum), counted for the tests
+             "Emptied": pp.INT}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes"  # its Washed (dishes.js commit: 'washed')
 DISHWASHER = "/Game/Lunden/Dishwasher/BP_LundenDishwasher"  # its Plings (DishProgramme.finish: 'dishwasher')
 MESS = "/Game/Lunden/Kitchen/BP_LundenMess"  # its WipeCount (cloth.js wipe: 'wipe')
 TAGS = "/Script/Engine.ActorComponent"
+# #2900: src/waste.js emptyVacuum's texts (its check and run)
+VACUUM_TEXTS = {"empty": "Dammsugaren är redan tom", "rest": "Damm ska slängas i restavfall", "done": "Dammsugaren tömd"}
 LID_SECONDS, LID_DEGREES = 0.9, 63.025  # waste.js buildDropoff update: t -= dt / 0.9, rotation.x = -1.1 rad * sin(pi (1 - t))
 FUNCTIONS = ("RubbishGoal", "CompleteRubbish", "CountStat", "Refuse", "KindOf", "NameOf", "InPocket", "Setup", "SaveWaste",
-             "ShowBins", "HideSpentBags", "SwingLids", "DishesWashed", "DishwasherRuns", "ClothWipes", "Watch", "UseWaste",
-             "CleanUp")
+             "ShowBins", "HideSpentBags", "SwingLids", "DishesWashed", "DishwasherRuns", "ClothWipes", "Watch", "VacuumIn",
+             "EmptyVacuum", "UseWaste", "CleanUp")
 
 
 def merge(g, pins, y):
@@ -313,6 +320,43 @@ def build_functions(bp, me, spec):
     g.fork(first, 900).set("QuietSeen", g.get("QuietNow"))
     del same  # (no new event since the last look: nothing)
 
+    # VacuumIn(Held) -> Yes: the held thing is the stick vacuum (BP_LundenMess.Vacuum, #2900)
+    mess_cls = u.load_class(None, pp.class_path(MESS))
+    g, p = pp.function(bp, "VacuumIn", [("Held", ACTOR)], [("Yes", pp.BOOL)])
+    found = g.pure(G + "GetActorOfClass", ActorClass=pp.class_path(MESS))
+    g.branch(valid(g, found))
+    typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), mess_cls)
+    g.ret(Yes=g.op("BooleanAND", A=valid(g, p["Held"]), B=g.op("EqualEqual_ObjectObject", A=p["Held"],
+                                                                 B=g.get("Vacuum", pp.class_path(MESS), typed))))
+    # EmptyVacuum(): the vacuum's dust into the aimed bin (src/waste.js emptyVacuum): refused while it is empty, the bin
+    # has no bag, sorting is strict and the bin is not Restavfall, or one more would overfill it; else the bin +1, the
+    # dust bin empty (its full note can come again), sfx.rustle and sfx.vacuumSlurp, "Dammsugaren tömd"
+    g, _ = pp.function(bp, "EmptyVacuum")
+    found = g.pure(G + "GetActorOfClass", ActorClass=pp.class_path(MESS))
+    g.branch(valid(g, found))
+    m = g.cast(found, ["CastToActor"], u.Actor.static_class(), mess_cls)
+    mess = lambda name: g.get(name, pp.class_path(MESS), m)  # noqa: E731
+    empty = g.branch(g.op("Greater_DoubleDouble", A=mess("DustBin"), B=1e-4))
+    bagless = g.branch(g.op("Not_PreBool", A=at(g, "NoBag", g.get("Bin"))))
+    strict = g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("Strict")), B=g.op("EqualEqual_IntInt", A=g.get("Bin"), B=2)))
+    full = g.branch(g.op("LessEqual_DoubleDouble", A=g.op("Add_DoubleDouble", A=at(g, "Amount", g.get("Bin")), B=1.0),
+                         B=g.op("Add_DoubleDouble", A=at(g, "Capacity", g.get("Bin")), B=1e-6)))
+    put(g, "Amount", g.get("Bin"), g.op("Add_DoubleDouble", A=at(g, "Amount", g.get("Bin")), B=1.0))
+    g.set("DustBin", 0.0, pp.class_path(MESS), m)
+    g.set("FullSaid", False, pp.class_path(MESS), m)
+    g.set("Emptied", g.op("Add_IntInt", A=g.get("Emptied"), B=1))
+    box = at(g, "BinBoxes", g.get("Bin"))
+    rustle(g, box)
+    g.run(G + "PlaySoundAtLocation", Sound=mess("SlurpSound"), Location=g.pure("Actor:K2_GetActorLocation", target=box))
+    g.run(me + "SaveWaste")
+    g.run(me + "ShowBins")
+    g.run(me + "Refuse", Text=VACUUM_TEXTS["done"])  # (the web's badge: the same line)
+    g.fork(empty, 600).run(me + "Refuse", Text=VACUUM_TEXTS["empty"])
+    g.fork(bagless, 800).run(me + "Refuse", Text=g.get("TextNoBag"))
+    g.fork(strict, 1000).run(me + "Refuse", Text=VACUUM_TEXTS["rest"])
+    r = g.fork(full, 1200)
+    r.run(me + "Refuse", Text=at(r, "FullTexts", r.get("Bin")))
+
     # UseWaste(Hit, Held, HasHeld) -> Used, Gone
     g, p = pp.function(bp, "UseWaste", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
                        [("Used", pp.BOOL), ("Gone", pp.BOOL)])
@@ -320,6 +364,11 @@ def build_functions(bp, me, spec):
     g.set("Bin", g.pure(A + "Array_Find", TargetArray=g.get("BinBoxes"), ItemToFind=p["Hit"]))
     not_bin = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bin"), B=0))
     free = g.branch(p["HasHeld"])
+    # #2900: the stick vacuum in the hand empties its dust bin into this bin (waste.js emptyVacuum)
+    vac = g.branch(g.op("Not_PreBool", A=g.pure(me + "VacuumIn", result="Yes", Held=p["Held"])))
+    v = g.fork(vac, 450)
+    v.run(me + "EmptyVacuum")
+    v.ret(Used=True, Gone=False)
     # waste in the hand into the bin (cooking.js throwAway)
     g.set("Kind", pp.out(g.run(me + "KindOf", Thing=p["Held"]), "WasteKind"))
     not_waste = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Kind"), B=0))

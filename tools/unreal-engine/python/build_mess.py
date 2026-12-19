@@ -11,9 +11,11 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
   AddMess(Kind, Location, Amount, Room, Surf) -> Spot
                  src/mess.js add: a spot of the kind within MergeCm on the same height (3 cm) grows, else a new one, else
                  (the kind full) the nearest one grows. Surf 0 floor, 1 worktop, 2 table. The hook for the eating flows.
-  TakeAt(Location, Radius, Tops) -> Amount
+  TakeAt(Location, Radius, Tops, Limit, Walls) -> Amount
                  src/vacuum.js: every floor spot (Tops: every worktop or table spot) within Radius (horizontally, 30 cm in
-                 height) is taken whole.
+                 height) is taken whole up to Limit (the vacuum's dust bin room: the last one only in part, #2900); with
+                 Walls a spot across a wall of the level is left (Crosses: src/vacuum.js crosses, the level's
+                 wallSegments from interaction.drawings.walls).
   Dust()         src/mess.js dust: one bit in a random candidate's room; a room with dust.perRoom spots grows one of them.
   ToggleHeld(Held, HasHeld) -> Used
                  BPC_LundenHand.TryFlashlightClick (a click / the pad's RT, mess_hand.py): the vacuum in the hand starts or
@@ -29,6 +31,10 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
                  wipes back to 0, saved. shared_commands.py calls it.
   Tick           dust every dust.every s of play; while running and held, the head (the vacuum's transform x HeadLocal)
                  sucks up spots, raises Vacuumed and completes snackClean.crumbs (src/tasks.js 'vacuumed').
+  Dust bin       #2900 (src/vacuum.js dustAmount, in memory as the web's): what the vacuum takes fills DustBin up to
+                 DustCapacity; a full bin takes nothing and says "Dammbehållaren är full" once (FullNote) until emptied at
+                 a bin under the sink (BP_LundenWaste.EmptyVacuum). MeterTick shows WBP_LundenVacuumMeter (index.html
+                 #vacuum-hud) at the top left while the vacuum is in the hand.
   Sounds         #2900 (mess_audio.py): the run loop attached to the vacuum while Running, faded in and out; sfx.vacuumSlurp
                  at the head when it sucks something up; sfx.click when it is switched on or off.
   Look           #2900 (src/vacuum.js): the dock's blue charging LED lights while the vacuum stands in its dock (LedTick);
@@ -105,8 +111,17 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "BitLife": pp.array(pp.REAL), "BitMax": pp.array(pp.REAL), "BitTo": pp.VEC, "BitT": pp.REAL, "BitA": pp.REAL,
              "BitR": pp.REAL, "BitCm": pp.REAL, "Bursts": pp.INT, "CleanTexts": pp.array(pp.STRING), "HadMess": pp.array(pp.INT),
              "HadN": pp.INT, "HadAt": pp.INT, "RoomN": pp.INT, "Room": pp.INT, "RoomD": pp.REAL, "Cleaned": pp.INT,
-             "LastClean": pp.STRING}
-FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
+             "LastClean": pp.STRING,
+             # #2900: the dust bin (src/vacuum.js dustAmount / dustCapacity, in memory as the web's), "Dammbehållaren är full"
+             # once (FullSaid), the HUD meter (MeterShown / MeterPercent for the tests), the wall rule (each level's wall
+             # segments, WallA / WallB with the level in Z; Level1Z the upper floor) and the take's room left (Left)
+             "DustBin": pp.REAL, "DustCapacity": pp.REAL, "FullSaid": pp.BOOL, "FullText": pp.STRING, "FullSays": pp.INT,
+             "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
+             "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
+FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "Redraw", "SaveMess", "AddMess", "Crosses",
+             "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
+METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
+UMG = "/Script/UMG."
 
 
 def merge(g, pins, y):
@@ -143,6 +158,11 @@ def length(g, array):
 
 def vz(g, vec):
     return pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=vec), "Z")
+
+
+def split(g, vec):
+    node = g.node_of("KismetMathLibrary:BreakVector", InVec=vec)
+    return pp.out(node, "X"), pp.out(node, "Y"), pp.out(node, "Z")
 
 
 def key(g, index, field):
@@ -353,8 +373,33 @@ def build_functions(bp, me):
     g.ret(Spot=g.get("At"))
     g.fork(bad, 1200).ret(Spot=-1)
 
-    # TakeAt(Location, Radius) -> Amount: floor spots near the head, taken whole (src/vacuum.js, Mess.take without a rate)
-    g, p = pp.function(bp, "TakeAt", [("Location", pp.VEC), ("Radius", pp.REAL), ("Tops", pp.BOOL)], [("Amount", pp.REAL)])
+    # Crosses(A, B) -> Yes: the line from A to B crosses a wall of A's level (src/vacuum.js crosses with the level's
+    # wallSegments, #2900): t and u strictly inside (0.001, 0.999)
+    g, p = pp.function(bp, "Crosses", [("A", pp.VEC), ("B", pp.VEC)], [("Yes", pp.BOOL)])
+    ax, ay, az = split(g, p["A"])
+    bx, by, _ = split(g, p["B"])
+    level = g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.op("Greater_DoubleDouble", A=az,
+                                                         B=g.op("Subtract_DoubleDouble", A=g.get("Level1Z"), B=40.0)))
+    c, i, done = g.loop(g.get("WallA"))
+    cx, cy, cl = split(g, c)
+    dx, dy, _ = split(g, at(g, "WallB", i))
+    g.branch(g.op("EqualEqual_DoubleDouble", A=cl, B=level))
+    sub = lambda m, n: g.op("Subtract_DoubleDouble", A=m, B=n)  # noqa: E731
+    mul = lambda m, n: g.op("Multiply_DoubleDouble", A=m, B=n)  # noqa: E731
+    d = sub(mul(sub(bx, ax), sub(dy, cy)), mul(sub(by, ay), sub(dx, cx)))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Abs", A=d), B=1e-9))
+    t = g.op("Divide_DoubleDouble", A=sub(mul(sub(cx, ax), sub(dy, cy)), mul(sub(cy, ay), sub(dx, cx))), B=d)
+    w = g.op("Divide_DoubleDouble", A=sub(mul(sub(cx, ax), sub(by, ay)), mul(sub(cy, ay), sub(bx, ax))), B=d)
+    g.branch(both(g, g.op("InRange_FloatFloat", Value=t, Min=0.001, Max=0.999, InclusiveMin=False, InclusiveMax=False),
+                  g.op("InRange_FloatFloat", Value=w, Min=0.001, Max=0.999, InclusiveMin=False, InclusiveMax=False)))
+    g.ret(Yes=True)
+    g.fork(done, 900).ret(Yes=False)
+
+    # TakeAt(Location, Radius, Tops, Limit, Walls) -> Amount: the spots near the head (src/vacuum.js, Mess.take): a spot
+    # is taken whole while the Limit allows (the vacuum's dust bin room, #2900), else that much of it is taken and the
+    # rest stays; with Walls a spot behind a wall of the level is left (src/vacuum.js crosses)
+    g, p = pp.function(bp, "TakeAt", [("Location", pp.VEC), ("Radius", pp.REAL), ("Tops", pp.BOOL), ("Limit", pp.REAL),
+                                       ("Walls", pp.BOOL)], [("Amount", pp.REAL)])
     g.set("Got", 0.0)
     g.set("N", length(g, "Locs"))
     j, done = g.count(0, g.op("Subtract_IntInt", A=g.get("N"), B=1))
@@ -364,13 +409,24 @@ def build_functions(bp, me):
                   g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, loc), B=vz(g, p["Location"]))), B=30.0),
                   g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=loc, B=p["Location"])),
                        B=p["Radius"])))
-    g.set("Got", g.op("Add_DoubleDouble", A=g.get("Got"), B=at(g, "Amts", g.get("At"))))
+    g.set("Left", g.op("Subtract_DoubleDouble", A=p["Limit"], B=g.get("Got")))
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("Left"), B=1e-6))
+    wall = g.branch(p["Walls"])  # (without Walls: straight to the take)
+    behind = g.branch(g.op("Not_PreBool", A=g.pure(me + "Crosses", result="Yes", A=p["Location"], B=at(g, "Locs", g.get("At")))))
+    walled = g.fork(behind, 250)
+    walled.set("WallSkips", walled.op("Add_IntInt", A=walled.get("WallSkips"), B=1))
+    g = merge(g, [g.exec, wall], 280)
     # #2900: the vacuum remembers the room of every floor spot it takes (src/vacuum.js hadMessRooms)
     roomless = g.branch(both(g, g.op("Not_PreBool", A=p["Tops"]), g.op("GreaterEqual_IntInt", A=at(g, "Rooms", g.get("At")), B=0)))
     g.run(A + "Array_AddUnique", TargetArray=g.get("HadMess"), NewItem=at(g, "Rooms", g.get("At")))
     g = merge(g, [g.exec, roomless], 300)
+    some = g.branch(g.op("LessEqual_DoubleDouble", A=at(g, "Amts", g.get("At")), B=g.get("Left")))
+    g.set("Got", g.op("Add_DoubleDouble", A=g.get("Got"), B=at(g, "Amts", g.get("At"))))
     for name in ARRAYS:
         g.run(A + "Array_Remove", TargetArray=g.get(name), IndexToRemove=g.get("At"))
+    r = g.fork(some, 380)  # (the bin's room taken from a fuller spot: the rest of it stays)
+    put(r, "Amts", r.get("At"), r.op("Subtract_DoubleDouble", A=at(r, "Amts", r.get("At")), B=r.get("Left")))
+    r.set("Got", p["Limit"])
     g = g.fork(done, 400)
     none = g.branch(g.op("Greater_DoubleDouble", A=g.get("Got"), B=0))
     g.set("Revision", g.op("Add_IntInt", A=g.get("Revision"), B=1))
@@ -405,6 +461,41 @@ def build_functions(bp, me):
     g.set("DustT", 0.0)
     g.run(me + "Dust")
 
+    # FullNote(): "Dammbehållaren är full" on the badge line once per filling (src/vacuum.js fullNotified, #2900)
+    g, _ = pp.function(bp, "FullNote")
+    g.branch(g.op("Not_PreBool", A=g.get("FullSaid")))
+    g.set("FullSaid", True)
+    g.set("FullSays", g.op("Add_IntInt", A=g.get("FullSays"), B=1))
+    g.run(me + "Say", Text=g.get("FullText"))
+
+    # MeterTick(): the HUD's dust-bin meter while the vacuum is in the hand (src/vacuum.js updateHud, index.html
+    # #vacuum-hud: a bar of dustAmount / dustCapacity, red with "Full!" when full), made on first need
+    g, _ = pp.function(bp, "MeterTick")
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    nohand = g.branch(valid(g, hand))
+    typed = pp.cast_component(g, hand, HAND_PATH)
+    g.set("MeterShown", both(g, g.get("Loaded"), g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, typed), B=0),
+                             valid(g, g.get("Vacuum")), g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed),
+                                                              B=g.get("Vacuum"))))
+    g = merge(g, [g.exec, nohand], 300)
+    g.set("MeterPercent", g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.get("DustBin"),
+                                                      B=g.op("FMax", A=g.get("DustCapacity"), B=1e-6)), Min=0, Max=1))
+    hidden = g.branch(g.op("BooleanOR", A=g.get("MeterShown"), B=valid(g, g.get("Meter"))))
+    made = g.branch(g.op("Not_PreBool", A=valid(g, g.get("Meter"))))
+    pc = g.pure(G + "GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    w = g.named("UserInterface|CreateWidget")
+    pp.feed(w, "Class", pp.class_path(METER))
+    pp.feed(w, "OwningPlayer", pc)
+    g.step(w)
+    g.set("Meter", pp.out(w, "ReturnValue"))
+    g.run(UMG + "UserWidget:AddToViewport", g.get("Meter"), ZOrder=4)
+    g = merge(g, [g.exec, made], 600)
+    g.branch(valid(g, g.get("Meter")))
+    g.run(pp.class_path(METER) + ":ShowMeter", g.get("Meter"), Visible=g.get("MeterShown"), Percent=g.get("MeterPercent"),
+          Full=g.op("GreaterEqual_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
+    del hidden  # (no meter yet and none wanted: nothing to do)
+
     # VacuumTick(): the running vacuum in the hand sucks up the floor spots under its head (src/vacuum.js update)
     g, _ = pp.function(bp, "VacuumTick")
     g.branch(both(g, g.get("Loaded"), g.get("Running")))
@@ -415,8 +506,15 @@ def build_functions(bp, me):
                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=g.get("Vacuum")))
     off2 = g.branch(holds)
     g.set("Head", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Vacuum")), Location=g.get("HeadLocal")))
-    got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False), "Amount")
+    # #2900: a full dust bin takes nothing ("Dammbehållaren är full" once, src/vacuum.js update)
+    room = g.branch(g.op("Less_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
+    got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False,
+                       Limit=g.op("Subtract_DoubleDouble", A=g.get("DustCapacity"), B=g.get("DustBin")), Walls=True), "Amount")
     g.branch(g.op("Greater_DoubleDouble", A=got, B=0))
+    g.set("DustBin", g.op("FMin", A=g.get("DustCapacity"), B=g.op("Add_DoubleDouble", A=g.get("DustBin"), B=got)))
+    filling = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
+    g.run(me + "FullNote")
+    g = merge(g, [g.exec, filling], 350)
     g.set("Vacuumed", g.op("Add_DoubleDouble", A=g.get("Vacuumed"), B=got))
     g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
     g.set("Slurps", g.op("Add_IntInt", A=g.get("Slurps"), B=1))  # src/vacuum.js update: sfx.vacuumSlurp(headPos) (#2900)
@@ -428,6 +526,7 @@ def build_functions(bp, me):
     task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
     g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
     merge(g, [off, off2], 600).set("Running", False)
+    g.fork(room, 800).run(me + "FullNote")
 
     # ClothClick() -> Used: the dishcloth in the hand rinses at the running wash tap or wipes the aimed top (#2901)
     g, _ = pp.function(bp, "ClothClick", outputs=[("Used", pp.BOOL)])
@@ -459,7 +558,8 @@ def build_functions(bp, me):
     w.set("WipePoint", w.get("Spot", HAND, typed))
     w.set("Wipes", w.op("Add_IntInt", A=w.get("Wipes"), B=1))
     w.set("WipeCount", w.op("Add_IntInt", A=w.get("WipeCount"), B=1))
-    got = pp.out(w.run(me + "TakeAt", Location=w.get("WipePoint"), Radius=w.get("ClothRadiusCm"), Tops=True), "Amount")
+    got = pp.out(w.run(me + "TakeAt", Location=w.get("WipePoint"), Radius=w.get("ClothRadiusCm"), Tops=True, Limit=1e9,
+                       Walls=False), "Amount")
     w.set("Wiped", w.op("Add_DoubleDouble", A=w.get("Wiped"), B=got))
     w.run(me + "SaveMess")
     w.set("OnWorktop", False)
@@ -542,6 +642,88 @@ def clean_up(bp, me):
     g.run(me + "SaveMess")
 
 
+def srgb(c):
+    c /= 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def make_meter():
+    """#2900: WBP_LundenVacuumMeter, index.html #vacuum-hud: at the top left under the badges, a dark rounded box with
+    the dust bin's bar (80 x 6 px, purple; red with "Full!" when full). ShowMeter(Visible, Percent, Full)."""
+    from build_drawings import ensure_asset, save
+    lookup, add = u.EditorUtilityLibrary.find_source_widget_by_name, u.EditorUtilityLibrary.add_source_widget
+    bp = ensure_asset(METER, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    if not lookup(bp, "Box"):
+        add(bp, u.CanvasPanel, "Root", "")
+        box = add(bp, u.InvalidationBox, "Box", "Root")
+        box.set_editor_property("can_cache", False)
+        slot = box.get_editor_property("slot")
+        slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(0, 0)))
+        slot.set_position(u.Vector2D(16, 64))
+        slot.set_auto_size(True)
+        box.set_visibility(u.SlateVisibility.COLLAPSED)
+        frame = add(bp, u.Border, "Panel", "Box")
+        frame.set_padding(u.Margin(10, 4, 10, 4))
+        frame.set_brush_color(u.LinearColor(srgb(20), srgb(35), srgb(45), 0.45))
+        add(bp, u.HorizontalBox, "Row", "Panel")
+        label = add(bp, u.TextBlock, "Label", "Row")
+        label.set_text(u.Text("Damm"))
+        for name in ("Bar", "Full"):
+            wrap = add(bp, u.InvalidationBox, name, "Row")
+            wrap.set_editor_property("can_cache", False)
+            wrap.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+            wrap.get_editor_property("slot").set_padding(u.Margin(6, 0, 0, 0))
+            if name == "Bar":
+                size = add(bp, u.SizeBox, "BarSize", "Bar")
+                size.set_width_override(80)
+                size.set_height_override(6)
+                add(bp, u.ProgressBar, "BarFill", "BarSize")
+            else:
+                full = add(bp, u.TextBlock, "FullText", "Full")
+                full.set_text(u.Text("Full!"))
+                full.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, srgb(179), srgb(179), 1)))
+        for name in ("Label", "FullText"):
+            line = lookup(bp, name)
+            font = line.get_editor_property("font")
+            font.set_editor_property("size", 11)
+            line.set_editor_property("font", font)
+        lookup(bp, "Label").set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+    bar = lookup(bp, "BarFill")
+    style = bar.get_editor_property("widget_style")
+    track = style.get_editor_property("background_image")
+    track.set_editor_property("tint_color", u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 0.3)))
+    style.set_editor_property("background_image", track)
+    bar.set_editor_property("widget_style", style)
+    pp.compiled(bp)
+    inputs_ = (("Visible", pp.BOOL), ("Percent", pp.REAL), ("Full", pp.BOOL))
+    if "ShowMeter" in map(str, pp.BP.list_graph_names(bp)):
+        editor = pp.GRAPH.get_graph_editor_by_name(bp, "ShowMeter")
+        entry = next(node for node in editor.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
+        editor.remove_nodes([node for node in editor.list_all_nodes() if node != entry])
+        g = pp.Graph(editor, pp.out(entry, "then"), bp)
+        p = {name: pp.out(entry, name) for name, _ in inputs_}
+    else:
+        g, p = pp.function(bp, "ShowMeter", inputs_)
+    off = g.fork(g.branch(p["Visible"]), 300)  # (an enum pin: one visibility call per case)
+    off.run(UMG + "Widget:SetVisibility", off.get("Box"), InVisibility="Collapsed")
+    g.run(UMG + "Widget:SetVisibility", g.get("Box"), InVisibility="SelfHitTestInvisible")
+    bar = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Bar")), ["CastToSizeBox"], u.SizeBox.static_class())
+    fill = g.cast(g.pure(UMG + "ContentWidget:GetContent", bar), ["CastToProgressBar"], u.ProgressBar.static_class())
+    g.run(UMG + "ProgressBar:SetPercent", fill, InPercent=p["Percent"])
+    # (#7a4fa0 .. #c080ff on the web: its middle; #e5484d when full)
+    purple, red = (srgb(0x9d), srgb(0x68), srgb(0xd0)), (srgb(0xe5), srgb(0x48), srgb(0x4d))
+    colour = g.op("SelectColor", A=g.op("MakeColor", R=red[0], G=red[1], B=red[2], A=1.0),
+                  B=g.op("MakeColor", R=purple[0], G=purple[1], B=purple[2], A=1.0), bPickA=p["Full"])
+    g.run(UMG + "ProgressBar:SetFillColorAndOpacity", fill, InColor=colour)
+    empty = g.fork(g.branch(p["Full"]), 700)
+    empty.run(UMG + "Widget:SetVisibility", empty.get("Full"), InVisibility="Collapsed")
+    g.run(UMG + "Widget:SetVisibility", g.get("Full"), InVisibility="SelfHitTestInvisible")
+    pp.compiled(bp)
+    pp.ASSETS.set_metadata_tag(bp, STAMP, hashlib.sha256(inspect.getsource(make_meter).encode()).hexdigest())
+    save(bp)
+    return bp.generated_class()
+
+
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"), Path(__file__).with_name("say_hud.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
@@ -552,6 +734,7 @@ def build_blueprint():
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
     if not u.load_class(None, HAND):
         raise RuntimeError("Build the hand first (build_hand.py): the vacuum is held by it")
+    meter = make_meter()  # #2900
     if bp:
         event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         event_graph.remove_nodes(list(event_graph.list_all_nodes()))
@@ -566,8 +749,9 @@ def build_blueprint():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    pp.variables(bp, VARIABLES)
-    for name in VARIABLES:
+    variables = dict(VARIABLES, Meter=pp.BP.get_object_reference_type(meter))  # #2900
+    pp.variables(bp, variables)
+    for name in variables:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_functions(bp, me)
@@ -581,6 +765,7 @@ def build_blueprint():
     g.run(me + "VacuumSound")  # #2900
     g.run(me + "LedTick")  # #2900: the charging LED
     g.run(me + "BitTick", Dt=pp.out(tick, "DeltaSeconds"))  # #2900: the slurp bits
+    g.run(me + "MeterTick")  # #2900: the dust-bin meter
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Near": -1, "Any": -1, "At": -1, "Auto": True, "Used": [0, 0]}.items():
@@ -767,6 +952,10 @@ def build_level(cls, spec):
         "ClothId": u.Name(c["id"]), "MaxWipes": int(c["maxWipes"]), "ClothRadiusCm": float(c["radiusCm"]),
         "WorktopMin": [u.Vector(*t["min"]) for t in c["worktops"]], "WorktopMax": [u.Vector(*t["max"]) for t in c["worktops"]],
         "WashTaps": spec["washTapIds"],
+        # #2900: the dust bin and the walls (interaction.drawings.walls: web x, z in cm = Unreal x, y; the level in Z)
+        "DustCapacity": float(v["capacity"]), "FullText": spec["texts"]["full"], "Level1Z": float(spec["level1Z"]),
+        "WallA": [u.Vector(s[0], s[1], level) for level, segs in enumerate(spec["walls"]) for s in segs],
+        "WallB": [u.Vector(s[2], s[3], level) for level, segs in enumerate(spec["walls"]) for s in segs],
         **{e + "Sound": sound for e, sound in mess_audio.build(PROJECT).items()},  # #2900
     }
     for name, value in values.items():
@@ -789,6 +978,10 @@ def read_spec(path):
     if len(docked) != 1 or docked[0]["unreal"]["axes"]["x"] != [1, 0, 0]:
         raise RuntimeError(f"The export has no single upright {spec['vacuum']['id']} in its dock")
     spec["dockCm"] = docked[0]["unreal"]["location"]
+    # #2900: the suction stops at walls (src/vacuum.js crosses with world.levels[level].wallSegments, the same outlines
+    # the posters use) and the head's level is the upper one above its floor less 40 cm (LEVELS[1].floor - 0.4)
+    spec["walls"] = interaction["drawings"]["walls"]
+    spec["level1Z"] = whole["plan"]["levels"][1]["unreal"]["floorZ"]
     spec["washTapIds"] = [t["id"] for t in interaction["taps"] if t["name"] in cloth["taps"] and not t["shower"]]
     if not spec["washTapIds"]:
         raise RuntimeError(f"The export has no wash tap {cloth['taps']}")

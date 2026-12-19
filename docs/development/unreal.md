@@ -2583,6 +2583,16 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   down). While it runs and is held, `VacuumTick` takes every floor spot within the radius of the head (the vacuum's
   transform × `HeadLocal`, 30 cm in height), raises `Vacuumed` and calls `BPC_LundenTasks.CompleteGoal("snackClean",
   "crumbs")` (the web's `vacuumed` event); letting go of it stops the motor.
+- **Dust bin and walls (#2900).** What the vacuum takes fills `DustBin` (in memory, as the web's `dustAmount`) up to
+  `CLEANING.vacuum.dustCapacity` (6, `interaction.mess.vacuum.capacity`): `TakeAt(…, Limit, Walls)` takes a spot whole while
+  the bin has room and only part of the last one, so a full bin takes nothing and says "Dammbehållaren är full" once
+  (`FullNote`, `FullSaid`). With Walls a spot across a wall of the head's level stays (`Crosses`: the web's `crosses` over
+  the level's `wallSegments`, the same outlines as `interaction.drawings.walls`; upper level above its floor less 40 cm;
+  `WallSkips`). `WBP_LundenVacuumMeter` (index.html `#vacuum-hud`) shows the bin at the top left while the vacuum is in
+  the hand (`MeterTick`: `MeterShown`, `MeterPercent`): a purple bar, red with "Full!" when full; it says "Damm" where the
+  web has a vacuum icon. E with the vacuum at a bin under the sink empties it (`BP_LundenWaste.EmptyVacuum`, src/waste.js
+  `emptyVacuum`): "Dammsugaren är redan tom", "Sätt i en ny påse först", "Damm ska slängas i restavfall" under strict
+  sorting, the bin's `fullText`; else the bin +1, the dust bin empty, `sfx.rustle` and `sfx.vacuumSlurp`, "Dammsugaren tömd".
 - **Dishcloth (#2901).** `furn_dishcloth` (`export-home-things.js`, the web's own `Cloth`) is a carry thing: E takes it
   from the sink's rim and puts it down or back. `interaction.mess.cloth` has its id, `maxWipes` (5), the wipe radius
   (35 cm), the wash taps (`LIFE.wash.taps`) and the kitchen worktops (main.js `life.worktopAt`: `world.cupSurfaces` with
@@ -2608,14 +2618,13 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   and counts `Cleaned` / `LastClean`. A spot added without a room (Room -1: the sandwich's crumbs) takes the room of the
   nearest dust candidate within 2 m in height (*assumption*: Unreal has no `world.roomAt`). `web_guard()` fails the build
   when the web's LED lines or `cleanRoomName` change.
-- **Not yet (deviations).** No smears (no butter smear flow yet), no cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
-  dustCapacity`) or emptying; the Klk door does not have to be open to take or dock it; no wall check between the head
-  and a spot (the web's `crosses`); no `vacuumed` / `cleanRoom` statistics; spots are not shared with other
+- **Not yet (deviations).** No smears (no butter smear flow yet), no cat scare or Sonos ducking; the Klk door does not have to be open to take or dock it
+  (the hand is locked by other work); no `vacuumed` / `cleanRoom` statistics (Stats is locked by #2876); spots are not shared with other
   players (`src/messshare.js`, #1990); the dust timer counts real play seconds. The dishcloth (#2901): E on a top puts
   it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
-  ("Disktrasan är smutsig …", "Disktrasan sköljd"), no `resetKitchen.rubbish` after a wipe (the rubbish goal is not
-  ported).
+  ("Disktrasan är smutsig …", "Disktrasan sköljd"). Since #2898 a wipe in a kitchen without rubbish completes
+  `resetKitchen.rubbish` (`BP_LundenWaste.Watch` reads `WipeCount`).
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.mess, the vacuum in the l1007 zone)
