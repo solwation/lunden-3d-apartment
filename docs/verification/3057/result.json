@@ -1,0 +1,146 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "sound": true,
+ "checks": {
+  "sofa_known": {
+   "ok": true,
+   "seat": 1,
+   "sofa": "furn_sofa_l0_x410_z1126",
+   "spots": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "moved": []
+  },
+  "away_while_on_his_seat": {
+   "ok": true,
+   "state": 0,
+   "blocked": true,
+   "locked": false,
+   "spot": 1
+  },
+  "sits_when_free": {
+   "ok": true,
+   "state": 1,
+   "moved": [
+    1
+   ],
+   "tvOn": true
+  },
+  "sits_beside_player": {
+   "ok": true,
+   "state": 1,
+   "spot": 0
+  },
+  "away_while_on_the_sofa": {
+   "ok": true,
+   "state": 0,
+   "moved": []
+  },
+  "whole_sofa_taken": {
+   "ok": true,
+   "state": 2,
+   "moved": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "spots": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "seatsMoved": 4
+  },
+  "no_seat_while_asleep": {
+   "ok": true,
+   "spot": -1
+  },
+  "recorded_laugh": {
+   "ok": true,
+   "quiet": {
+    "rms": 0.0,
+    "peak": 0.0,
+    "noData": true
+   },
+   "laugh": {
+    "rms": 0.021860191758182896,
+    "peak": 0.21728515625,
+    "frames": 49152,
+    "channels": 2
+   },
+   "laughs": 1
+  },
+  "first_gift_down": {
+   "ok": true,
+   "saves": 3,
+   "first": 0,
+   "kind": 3,
+   "at": [
+    313.875,
+    1079.543571635975,
+    48.400000043213396
+   ],
+   "yaw": 89.99999999999999
+  },
+  "second_gift_held": {
+   "ok": true,
+   "saves": 4,
+   "held": 1
+  },
+  "gifts_restored": {
+   "ok": true,
+   "restored": 2,
+   "back": [
+    313.875,
+    1079.543571635975,
+    48.40000004321337
+   ],
+   "held": 1,
+   "kept": {
+    "first": 0,
+    "kind": 3,
+    "at": [
+     313.875,
+     1079.543571635975,
+     48.400000043213396
+    ],
+    "yaw": 89.99999999999999,
+    "second": 1,
+    "secondKind": 3
+   }
+  },
+  "whole_sofa_after_restart": {
+   "ok": true,
+   "moved": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "sofa_free_after": {
+   "ok": true,
+   "moved": [],
+   "seatsMoved": 0
+  }
+ },
+ "recordings": {
+  "quiet": {
+   "rms": 0.0,
+   "peak": 0.0,
+   "noData": true
+  },
+  "laugh": {
+   "rms": 0.021860191758182896,
+   "peak": 0.21728515625,
+   "frames": 49152,
+   "channels": 2
+  }
+ }
+}

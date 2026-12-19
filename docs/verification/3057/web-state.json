@@ -1,0 +1,35 @@
+{
+ "web-his-seat": {
+  "state": "away",
+  "visible": false,
+  "resting": true,
+  "reserved": [
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "web-beside": {
+  "state": "sitting",
+  "visible": true,
+  "resting": true,
+  "reserved": [
+   false,
+   true,
+   false,
+   false
+  ]
+ },
+ "web-asleep": {
+  "state": "sleeping",
+  "visible": true,
+  "resting": false,
+  "reserved": [
+   true,
+   true,
+   true,
+   true
+  ]
+ }
+}
