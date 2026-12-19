@@ -1,0 +1,259 @@
+"""#2996: the BIO reactions (cry, laugh, scream) on our own figures and on other players', on the ordinary L_Lunden.
+
+The player ("Olof", saved name) is put in the clubhouse's BIO (the floor box of measurements.json interaction.clubhouse,
+inside BP_LundenCinema's RoomCentre / RoomExtent) and joins a room (BPC_LundenSharedRoom's launcher rows). Three other
+players arrive through the production receiver (BPC_LundenNetworkPeers.ApplyPeers) in a row in front of us. With the
+keyboard's own presses (Input.+key):
+1. InBio is true and the HUD hint was given on entering (ReactInBio);
+2. U (laugh) writes `shared\\trx\\t1`, our mirror image and first-person body laugh (ReactKind 1, CueLaugh = ReactAmt, the
+   lean and head of src/reactpose.js, both hands at the belly, the mouth open over the talking one) and our line shows in
+   the chat; I (scream) within REACT.every s sends nothing;
+3. the room's rows `rx <id> <k>` make Sarah cry, Anna laugh and "Olof B" scream (their lines in the chat; the cry bows the
+   head and puts the hands at the face, the scream's hands up beside the head); a picture of the three;
+4. after REACT.duration everything is back (ReactT < 0, the arms' weights, lean and head 0);
+5. outside the BIO, Y sends nothing.
+Run:  copy tools\\unreal-engine\\tests\\test_player_react.py unreal\\Lunden\\Content\\Python\\   (untracked copy)
+      run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_player_react
+Writes Saved/player-react-2996/result.json and, with an RHI, the viewport pictures; logs LUNDEN_PLAYER_REACT_OK.
+"""
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import save_isolation  # noqa: E402
+
+SOCIAL = json.loads((REPO / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8"))
+CLUB = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["clubhouse"]
+MAP = "/Game/Lunden/Maps/L_Lunden"
+PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
+PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
+SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C"
+MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror.BP_LundenMirror_C"
+SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+LOOK = "012340100177"
+OUT = PROJECT / "Saved/player-react-2996"
+BRIDGE = OUT / "bridge"
+EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+R = SOCIAL["react"]
+DEG = 180.0 / math.pi
+
+u.AutomationScheduler.set_latent_command_timeout(400)
+world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+result = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "look": LOOK, "checks": {}, "shots": {}}
+failures = []
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+
+
+def check(name, ok, detail=""):
+    result["checks"][name] = {"ok": bool(ok), "detail": detail}
+    u.log(f"LUNDEN_PLAYER_REACT {name}: {'ok' if ok else 'FAILED'} {detail}")
+    if not ok:
+        failures.append(f"{name}: {detail}")
+
+
+def wait_for(action, reason, timeout=30.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        found = action()
+        if found:
+            return found
+        yield
+    raise RuntimeError(reason)
+
+
+def look_of(avatar):
+    return [c for c in avatar.get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
+
+
+def peer_row(frame, pid, name, feet, yaw, pose=0):
+    f = list(frame)
+    f[3:6] = [f"{v:.2f}" for v in (feet.x, feet.y, feet.z)]
+    f[6] = f"{yaw:.2f}"
+    f[8], f[9] = "0", str(pose)
+    return "\t".join([pid, name, *f[2:9], "0", *f[9:]])
+
+
+def state(look):
+    v = lambda n: float(look.get_editor_property(n))  # noqa: E731
+    return {"t": round(v("ReactT"), 3), "kind": int(look.get_editor_property("ReactKind")), "amt": round(v("ReactAmt"), 3),
+            "cues": [round(v(n), 3) for n in ("CueCry", "CueLaugh", "CueScream")], "lean": round(v("GestureLeanDeg"), 2),
+            "head": round(v("GestureHeadPitch"), 2), "mouth": round(v("ReactMouth"), 3), "mouthValue": round(v("MouthValue"), 3),
+            "alpha": [round(v("HandLAlpha"), 3), round(v("HandRAlpha"), 3)],
+            "targetL": [round(c, 1) for c in (look.get_editor_property("HandLTarget").x, look.get_editor_property("HandLTarget").y,
+                                              look.get_editor_property("HandLTarget").z)]}
+
+
+def posed(s, kind):
+    """src/reactpose.js: the cue of the kind at the blend, the lean K.lean x amt (the laugh's own sway 0.05 rad on top),
+    the head K.head x amt within its wobble, both hands at the blend (as the web's mixHand)."""
+    K = R["kinds"][kind]
+    a = s["amt"]
+    sway = 0.05 * DEG if kind == 1 else 0.0
+    wobble = {0: 0.05, 1: 0.06, 2: 0.03}[kind] * DEG
+    return (s["kind"] == kind and a > 0.3 and abs(s["cues"][kind] - a) < 1e-3 and sum(s["cues"]) - s["cues"][kind] == 0
+            and abs(s["lean"] + K["lean"] * DEG * a) <= sway * a + 0.05 and abs(s["head"] + K["head"] * DEG * a) <= wobble * a + 0.05
+            and min(s["alpha"]) >= a - 1e-3 and s["mouth"] > 0.1 and s["mouthValue"] >= s["mouth"] - 1e-3)
+
+
+original = save_isolation.isolate()
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    try:
+        OUT.mkdir(parents=True, exist_ok=True)
+        BRIDGE.mkdir(parents=True, exist_ok=True)
+        LEVELS.editor_request_begin_play()
+        game = yield from wait_for(EDITOR.get_game_world, "No PIE world", 60.0)
+        pawn = yield from wait_for(lambda: u.GameplayStatics.get_player_character(game, 0), "No production pawn")
+        control = pawn.get_controller()
+        camera = u.GameplayStatics.get_player_camera_manager(game, 0)
+        network, receiver, shared = (pawn.get_component_by_class(u.load_class(None, p)) for p in (NETWORK, PEERS, SHARED))
+        clock = lambda: u.GameplayStatics.get_time_seconds(game)  # noqa: E731
+
+        def seconds(n):
+            end = clock() + n
+            yield from wait_for(lambda: clock() >= end, "PIE stopped advancing", n + 30)
+
+        def press(key):
+            u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", control)
+            yield from seconds(0.15)
+            u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", control)
+            yield from seconds(0.25)
+
+        def sent(text):
+            found = [f.read_text(encoding="utf-8-sig", errors="replace") for f in BRIDGE.glob("game-*.csv")]
+            return [w for w in found if text.replace("\t", "\\t") in w or text in w]
+
+        def clear_bridge():
+            for old in BRIDGE.glob("game-*.csv"):
+                old.unlink()
+
+        def shot(name):
+            if not RHI:
+                return
+            path = OUT / (name + ".png")
+            path.unlink(missing_ok=True)
+            yield from seconds(0.3)
+            u.SystemLibrary.execute_console_command(game, f'shot showui filename="{path.as_posix()}" -nosuffix', control)
+            yield from wait_for(lambda: path.is_file() and path.stat().st_size > 32, "no picture " + name)
+            result["shots"][name] = str(path)
+
+        store = u.get_default_object(u.load_class(None, SAVE))
+        store.call_method("SetLookCode", (LOOK, game))
+        store.call_method("SetPlayerName", ("Olof", game))
+        floor = next(row for row in CLUB["boxes"] if row["role"] == "floor")
+        centre = (u.Vector(*floor["min"]) + u.Vector(*floor["max"])) / 2
+        spot = u.Vector(centre.x - 600, centre.y - 160, floor["max"][2])  # the BIO's central aisle (test_cinema_shared.py)
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(spot + u.Vector(0, 0, half + 5), False, True)
+        yaw = 0.0
+        control.set_control_rotation(u.Rotator(yaw=yaw, pitch=0))
+        yield from seconds(1.5)
+        network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(BRIDGE).replace(" ", "%20"),))
+        frame = network.call_method("LocalFrame").rstrip("\n").split("\n")
+        check("own_name", frame[1] == "Olof", f"frame name={frame[1]!r}")
+        feet = pawn.get_nav_agent_location()
+        result["feet"] = [round(feet.x, 1), round(feet.y, 1), round(feet.z, 1)]
+        ahead, side = u.Rotator(yaw=yaw).get_forward_vector(), u.Rotator(yaw=yaw + 90).get_forward_vector()
+        spots = {"p-sarah": ("Sarah", feet + ahead * 220.0 - side * 90.0), "p-anna": ("Anna", feet + ahead * 220.0),
+                 "p-olof": ("Olof B", feet + ahead * 220.0 + side * 90.0)}
+        packet = "1\tself\n" + "\n".join(peer_row(frame, pid, name, p, yaw + 180.0) for pid, (name, p) in spots.items())
+        receiver.call_method("ApplyPeers", (packet,))
+        peer_class = u.load_class(None, PEER)
+        figures = yield from wait_for(lambda: (lambda d: d if len(d) == 3 else None)(
+            {a.get_editor_property("PeerId"): a for a in u.GameplayStatics.get_all_actors_of_class(game, peer_class)}), "No players")
+        avatars = {pid: a.get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor") for pid, a in figures.items()}
+        yield from wait_for(lambda: all(a and a.get_editor_property("LookCode") == LOOK for a in avatars.values()), "Looks not applied")
+        shared.call_method("ReadRoomHeader", (["1", "self", "10", "10", "", ""],))
+        mirror = yield from wait_for(lambda: next(iter(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, MIRROR))), None),
+                                     "The stock mirror did not stream")
+        own_mirror = yield from wait_for(lambda: mirror.get_editor_property("Avatar"), "No mirror figure")
+        own_body = yield from wait_for(lambda: mirror.get_editor_property("FirstPersonRest"), "No first-person body")
+        own = {"mirror": look_of(own_mirror), "body": look_of(own_body)}
+        lines = lambda: list(shared.get_editor_property("ChatLines"))  # noqa: E731
+
+        # 1. in the BIO, the hint given
+        yield from seconds(0.5)
+        check("in_bio", shared.call_method("InBio") and shared.get_editor_property("ReactInBio"),
+              f"in={shared.call_method('InBio')} hinted={shared.get_editor_property('ReactInBio')} hint={shared.get_editor_property('ReactHint')!r}")
+
+        # 2. U: our laugh; I too soon after it sends nothing
+        clear_bridge()
+        chat_before = len(lines())
+        yield from press("U")
+        laughed = sent("shared\trx\t1")
+        yield from seconds(0.8)
+        mine = {k: state(v) for k, v in own.items()}
+        result["ownLaugh"] = mine
+        check("own_laugh_sent", len(laughed) == 1 and lines()[chat_before:] == ["Olof: " + R["kinds"][1]["line"]],
+              f"sent={laughed} chat={lines()[chat_before:]}")
+        check("own_laugh_pose", all(posed(s, 1) for s in mine.values()), json.dumps(mine))
+        control.set_control_rotation(u.Rotator(yaw=yaw, pitch=-70))
+        yield from shot("unreal-react-own-laugh")
+        control.set_control_rotation(u.Rotator(yaw=yaw, pitch=0))
+        clear_bridge()
+        yield from press("I")
+        check("react_every", not sent("shared\trx\t2") and int(own["mirror"].get_editor_property("ReactKind")) == 1,
+              f"sent={sent('shared' + chr(9) + 'rx' + chr(9) + '2')}")
+
+        # 3. the room's rows: Sarah cries, Anna laughs, Olof B screams
+        chat_before = len(lines())
+        for seq, (pid, kind) in enumerate((("p-sarah", 0), ("p-anna", 1), ("p-olof", 2))):
+            shared.call_method("ReadRoomEvent", ([str(20 + seq), "rx", pid, str(kind)],))
+        yield from seconds(0.9)
+        peers = {pid: state(look_of(a)) for pid, a in avatars.items()}
+        result["peers"] = peers
+        hips = {}
+        for pid, a in avatars.items():
+            fig = look_of(a).get_editor_property("Figure")
+            sh = fig.get_socket_transform("shoulderR", u.RelativeTransformSpace.RTS_COMPONENT).translation
+            hips[pid] = round(look_of(a).get_editor_property("HandLTarget").z - sh.z, 1)
+        result["handAboveShoulderCm"] = hips
+        want = [f"{n}: {R['kinds'][k]['line']}" for n, k in (("Sarah", 0), ("Anna", 1), ("Olof B", 2))]
+        check("peer_lines", lines()[chat_before:] == want, f"chat={lines()[chat_before:]}")
+        check("peer_poses", posed(peers["p-sarah"], 0) and posed(peers["p-anna"], 1) and posed(peers["p-olof"], 2)
+              and peers["p-sarah"]["head"] > 10 and peers["p-anna"]["head"] < -10, json.dumps(peers))
+        # the hands' heights against the shoulder: the cry's at the face (hips + 0.58 m), the laugh's at the belly (+ 0.28 m),
+        # the scream's beside the head (+ 0.80 m); the web's shoulder sits at hips + 0.55 m
+        sh_hip = SOCIAL["wave"]["shoulder"][1] - R["hip"] + R["hipDrop"]
+        want_up = {pid: round((R["kinds"][k]["hands"]["L"]["at"][1] - sh_hip) * 100, 1) for pid, k in (("p-sarah", 0), ("p-anna", 1), ("p-olof", 2))}
+        result["wantHandAboveShoulderCm"] = want_up
+        check("peer_hands", all(abs(hips[p] - want_up[p]) < 12 for p in hips), f"got={hips} want={want_up}")
+        control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), feet + ahead * 220.0 + u.Vector(0, 0, 110)))
+        yield from shot("unreal-react-players")
+
+        # 4. all back after REACT.duration
+        yield from seconds(R["duration"])
+        back = {k: state(look_of(v)) for k, v in avatars.items()} | {k: state(v) for k, v in own.items()}
+        result["back"] = back
+        check("react_ends", all(s["t"] < 0 and s["amt"] == 0 and s["alpha"] == [0.0, 0.0] and s["lean"] == 0 and s["head"] == 0
+                                and sum(s["cues"]) == 0 for s in back.values()), json.dumps(back))
+
+        # 5. outside the BIO no reaction goes out
+        pawn.set_actor_location(spot + u.Vector(0, 3000, half + 5000), False, True)
+        yield from seconds(0.5)
+        clear_bridge()
+        yield from press("Y")
+        check("outside_bio", not shared.call_method("InBio") and not sent("shared\trx\t0") and not shared.get_editor_property("ReactInBio"),
+              f"in={shared.call_method('InBio')} sent={len(list(BRIDGE.glob('game-*.csv')))}")
+    except Exception as e:
+        failures.append(f"exception: {e!r}")
+        raise
+    finally:
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(original, EDITOR)
+        (OUT / "result.json").write_text(json.dumps(result, indent=1, default=str, ensure_ascii=False), encoding="utf-8")
+        if failures:
+            u.log_error("LUNDEN_PLAYER_REACT_FAILED: " + "; ".join(failures))
+        else:
+            u.log("LUNDEN_PLAYER_REACT_OK")

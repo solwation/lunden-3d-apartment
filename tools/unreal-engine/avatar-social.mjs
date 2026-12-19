@@ -21,6 +21,7 @@ const { SH, HIP } = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).h
 const W = await import(pathToFileURL(path.join(ROOT, 'src/conversationwire.js')).href);
 const { hugAmount } = await import(pathToFileURL(path.join(ROOT, 'src/hug.js')).href);
 const { kissAmount, kissRole } = await import(pathToFileURL(path.join(ROOT, 'src/kiss.js')).href);
+const { reactionPose } = await import(pathToFileURL(path.join(ROOT, 'src/reactpose.js')).href);
 
 // src/ghosts.js animate(): `hands.R = armTarget.up(-1, (G.wave - this.waveT) * 11)` (the rate is a literal there)
 const ghosts = fs.readFileSync(path.join(ROOT, 'src/ghosts.js'), 'utf8');
@@ -126,6 +127,26 @@ const out = {
   // #2957: src/ghostcat.js GhostCat.hands (src/config.js GHOST_CAT): a carried cat's cradle, the palms beneath its sides at
   // +-gripWidth (x the cat's size), gripY up and gripZ ahead; the left elbow towards `elbow`, the right one mirrored
   carryCat: { gripWidth: C.GHOST_CAT.gripWidth, gripY: C.GHOST_CAT.gripY, gripZ: C.GHOST_CAT.gripZ, elbow: C.GHOST_CAT.elbow },
+};
+
+// #2996: the BIO reactions (src/reactpose.js reactionPose, src/config.js REACT, cloudflare/players.js PLAYERS.reactions):
+// the hands' targets relative to the hips [y, z] at phase 0 (sn = 0; the small per-phase wobble of the cry's and the
+// scream's hands is left out) and reference poses the Unreal test compares with BPC_LundenLook
+const R = C.REACT;
+// (src/avatar.js update: the reaction's hips are [HIP - 0.02, CR.hipForward x crouch]; standing, crouch 0)
+if (!fs.readFileSync(path.join(ROOT, 'src/avatar.js'), 'utf8').includes('reactionPose(react.kind, react.age, [HIP - 0.02, CR.hipForward * c])'))
+  throw new Error('avatar-social: src/avatar.js no longer poses a reaction around [HIP - 0.02, CR.hipForward * c]');
+const reactionsMatch = players.match(/^\s*reactions:\s*(\d+)/m);
+if (!reactionsMatch || Number(reactionsMatch[1]) !== R.kinds.length) throw new Error('avatar-social: PLAYERS.reactions no longer matches REACT.kinds');
+out.react = {
+  duration: R.duration, ease: R.ease, every: R.every, hip: round6(HIP), hipDrop: 0.02,
+  kinds: R.kinds.map((k, i) => {
+    const p = reactionPose(i, 0, [0, 0]);
+    return { id: k.id, label: k.label, key: k.keyLabel, hz: k.hz, head: k.head, lean: k.lean, shake: k.shake, mouth: k.mouth, line: k.line,
+      hands: { L: { at: r3(p.hands[0].at), pole: r3(p.hands[0].pole) }, R: { at: r3(p.hands[1].at), pole: r3(p.hands[1].pole) } },
+      samples: [0.15, 0.9, 1.7, 3.3].map((t) => { const q = reactionPose(i, t, [0, 0]);
+        return { t, amt: round6(q.amt), lean: round6(q.lean), head: round6(q.head), mouth: round6(q.mouth) }; }) };
+  }),
 };
 
 const text = JSON.stringify(out, null, 2) + '\n';

@@ -513,6 +513,7 @@ def build(bp, me):
 
     # ReadMenuKeys() -> Taken: BPC_LundenHand's tick asks first; while the menu shows, 1-5, the wheel and Backspace are its
     g, _ = pp.function(bp, "ReadMenuKeys", outputs=[("Taken", pp.BOOL)])
+    side(g, g.y + 200).run(me + "ReadReactKeys")  # #2996: the BIO's reaction keys (shared_react.py), menu or not
     shut = g.branch(g.get("MenuOpen"))
     g.fork(shut, g.y + 300).ret(Taken=False)
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)

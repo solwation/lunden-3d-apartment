@@ -4854,6 +4854,32 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   (stepped in within 6 cm), a non-pair receipt ignored, a hug ended by walking off and by a drawn blaster, and a kiss
   between two other players. Results: [docs/verification/2995/](../verification/2995/README.md).
 
+## Avatars: the BIO reactions (#2996)
+
+- **The keys** (`src/main.js` doReact / bioHere, `REACT.kinds`). In the clubhouse's BIO (`BPC_LundenSharedRoom.InBio`: the
+  pawn inside `BP_LundenCinema`'s `RoomCentre` / `RoomExtent`) Y cries, U laughs and I screams (`ReadReactKeys`, every
+  frame from `ReadMenuKeys`, so also while the player menu shows). On entering the BIO the HUD's notice line says which key
+  does what (the web's reaction buttons; `ReactHint`). `SendReact` keeps `REACT.every` s between reactions, writes
+  `shared\trx\t<k>` (the launcher sends `{ t: 'rx', k }`; the room passes it on only from the BIO and within
+  `PLAYERS.soundRange`), shows our line in the chat and plays the reaction on our mirror image and first-person body
+  (`BP_LundenMirror.StartOwnReact`). Another player's reaction arrives as the launcher row `rx <id> <k>`: `ReadReact`
+  shows the line in the chat, moves the figure's mouth (`TalkPeer`) and runs `BPC_LundenNetworkPeers.ReactPeer`
+  (`BP_LundenPeer.StartReact`).
+- **The pose** (`src/reactpose.js` reactionPose, `avatar_social.py` `StartReact` / `StepReact` / `ReactMouthStep` on
+  `BPC_LundenLook`): `REACT.duration` s blended in and out over `REACT.ease`; the face's cue (`CueCry` / `CueLaugh` /
+  `CueScream` at the blend), the torso's lean and the head (`GestureLeanDeg` / `GestureHeadPitch`, with each kind's
+  wobble at its `hz`), both hands to the web's targets around the hips (the cry's at the face, the laugh's at the belly,
+  the scream's up beside the head) with their elbows' poles, and the open mouth over the talking one. A hug or kiss
+  holds it off, as the web's `react` is null while either runs. Values: `avatar-social.json` `react`
+  (`avatar-social.mjs`, with reference poses).
+  *Approximations:* the hips are found from the right shoulder joint (the web's standing shoulder offset) so the hands
+  follow the leaning torso; the hips' shake (`dy`) and the small per-phase wobble of the cry's and the scream's hands
+  are left out. *Not ported (#3210):* the web's third-person reaction camera (`startReactionCam`, #1869), the lines'
+  voice, the touch/gamepad buttons and the hips' shake.
+- **Verification.** `dotnet test unreal/Launcher.Tests --filter Reaction` (the packet bounds, and a reaction both ways
+  between the launcher and a web player through a local Worker room) and `test_player_react.py` (`run-tests.ps1
+  -WithRhi`). Results: [docs/verification/2996/](../verification/2996/README.md).
+
 ## Courtyard boule: the lectern's buttons (#2680)
 
 The web's lectern (`src/boule.js`) has two buttons under its scoreboard: "Ny omgång" (`newMene`, `BouleRules.restartMene`)

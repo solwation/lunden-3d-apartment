@@ -1388,8 +1388,11 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     fn.exec_call(mine("StepGaze"), Delta=d)
     if gestures:
         fn.exec_call(mine("StepGesture"), Delta=d)
+        fn.exec_call(mine("StepReact"), Delta=d)  # #2996: a BIO reaction over the gestures, before the face reads its cue
     fn.exec_call(mine("StepExpression"), Delta=d)
     fn.exec_call(mine("StepTalking"), Delta=d)
+    if gestures:
+        fn.exec_call(mine("ReactMouthStep"))  # #2996: the reaction's open mouth over the talking one
     fn.exec_call(mine("StepBreath"), Delta=d)
     fn.exec_call(mine("PushLifeMaterial"))
     fn.finish()

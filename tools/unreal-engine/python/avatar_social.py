@@ -36,7 +36,8 @@ BP = u.BlueprintEditorLibrary
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture")
+SOCIAL_FUNCTIONS = ("StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
+                    "StartReact", "StepReact", "ReactMouthStep")
 
 
 def social_vars():
@@ -49,12 +50,14 @@ def social_vars():
             "HugT": REAL, "HugAmount": REAL, "HugToward": VECTOR, "HugMoves": BOOL, "HugBase": TRANSFORM,
             "GestureHeadPitch": REAL, "CarryCat": REAL, "CarryCatScale": REAL, "CatAlpha": REAL,
             # #2995: the embrace is a kiss (no arms), its reach 0 … 1, the torso's lean forward (deg), the arms' weight
-            "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL}
+            "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL,
+            # #2996: a BIO reaction (kind 0 cry, 1 laugh, 2 scream) since ReactT s (< 0: none), its blend and mouth
+            "ReactT": REAL, "ReactKind": BP.get_basic_type_by_name("int"), "ReactAmt": REAL, "ReactMouth": REAL}
 
 
 def social_defaults():
     """No hug runs until StartHug (HugT < 0: none)."""
-    return {"HugT": -1.0, "CarryCatScale": 1.0}
+    return {"HugT": -1.0, "CarryCatScale": 1.0, "ReactT": -1.0}
 
 
 def _arm(fn, fig, socket, hand, pole_web):
@@ -194,6 +197,113 @@ def build_hug_functions(bp, social, helpers):
     BP.compile_blueprint(bp)
 
 
+def _join(fn, *pins):
+    """Join exec pins into one chain (a Sequence fed from each; the chain goes on from its first output)."""
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    for pin in pins:
+        if not pin.try_create_connection(BP.find_execute_pin(seq)):
+            raise RuntimeError("Could not join an exec pin")
+    found = [q for q in BP.list_output_pins(seq) if str(q.get_pin_name()).lower().replace(" ", "_") == "then_0"]
+    fn.cur = found[0]
+
+
+def build_react_functions(bp, social, helpers):
+    """#2996: src/reactpose.js reactionPose on BPC_LundenLook. StartReact(Kind) starts kind Kind of REACT.kinds for
+    REACT.duration s (src/ghosts.js startReact); StepReact(Delta) (after StepGesture) blends it in and out over REACT.ease:
+    the face's cue (CueCry / CueLaugh / CueScream), the torso's lean and the head (GestureLeanDeg / GestureHeadPitch, the
+    web's signs turned: there - is forward and + is up), both hands to the web's targets around the hips (hands over the
+    face, holding the belly, up beside the head) with their elbows' poles, and the open mouth (ReactMouth, which
+    ReactMouthStep lays over the talking mouth). Not while a hug or kiss runs (src/ghosts.js: react only when neither).
+    *Approximation*: the hips' shake (`dy`) and the small per-phase wobble of the cry's and the scream's hands are left
+    out; the hips are found from the right shoulder joint (the web's standing shoulder offset), so the hands follow
+    the torso as it leans."""
+    Fn = helpers["Fn"]
+    REAL, INT = helpers["REAL"], BP.get_basic_type_by_name("int")
+    R, W = social["react"], social["wave"]
+    kinds = R["kinds"]
+    deg = 180.0 / math.pi
+
+    fn = Fn(bp, "StartReact", [("Kind", INT)])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "GreaterEqual_IntInt", A=fn.params["Kind"], B=0),
+                                 fn.f(M + "Less_IntInt", A=fn.params["Kind"], B=len(kinds))))
+    fn.set("ReactKind", fn.params["Kind"])
+    fn.set("ReactT", 0.0)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "StepReact", [("Delta", REAL)])
+    fn.local("Hugging", helpers["BOOL"])
+    fn.local("Hips", BP.get_struct_type(u.Vector.static_struct()))
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReactT"), B=0.0))
+    fn.set("ReactT", fn.f(M + "Add_DoubleDouble", A=fn.get("ReactT"), B=fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25)))
+    fn.set("Hugging", fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("HugT"), B=0.0), local=True)
+    # over, or held off by a hug / kiss: no pose (the hug's own StepHug owns the lean and the head then)
+    over, on = fn.branch(fn.any(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReactT"), B=float(R["duration"])), fn.lget("Hugging")))
+    fn.cur = over
+    for cue in ("CueCry", "CueLaugh", "CueScream"):
+        fn.set(cue, 0.0)
+    fn.set("ReactAmt", 0.0)
+    fn.set("ReactMouth", 0.0)
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReactT"), B=float(R["duration"])))
+    fn.set("ReactT", -1.0)
+    fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.lget("Hugging")))
+    fn.set("GestureLeanDeg", 0.0)
+    fn.set("GestureHeadPitch", 0.0)
+    fn.finish(fresh=True)
+    fn.cur = on
+    kind_is = lambda i: fn.f(M + "EqualEqual_IntInt", A=fn.get("ReactKind"), B=i)  # noqa: E731
+    one = lambda i: fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=kind_is(i))  # noqa: E731
+    per = lambda key: f"(cc * {float(kinds[0][key])} + cl * {float(kinds[1][key])} + cs * {float(kinds[2][key])})"  # noqa: E731
+    e = FnExpr(fn, {"t": fn.get("ReactT"), "cc": one(0), "cl": one(1), "cs": one(2), "dur": float(R["duration"]),
+                    "ease": float(R["ease"]), "tau": 2.0 * math.pi, "deg": deg}).run(f"""
+        amt = smooth(0, 1, t / ease) * smooth(0, 1, (dur - t) / ease)
+        ph = t * {per("hz")} * tau
+        sn = sin(ph)
+        half = sin(ph * 0.5)
+        lean = amt * ({per("lean")} + cl * 0.05 * sn)
+        head = amt * ({per("head")} + cc * 0.05 * half + cl * 0.06 * sn + cs * 0.03 * sn)
+        m0 = cc * ({float(kinds[0]["mouth"])} + 0.2 * abs(half)) + cl * {float(kinds[1]["mouth"])} * (0.55 + 0.45 * abs(sn)) + cs * ({float(kinds[2]["mouth"])} - 0.08 * abs(sn))
+        mouth = m0 * smooth(0, 1, amt * 3)
+        leanDeg = 0 - lean * deg
+        headDeg = 0 - head * deg
+    """)
+    fn.set("ReactAmt", e["amt"])
+    fn.set("ReactMouth", e["mouth"])
+    fn.set("GestureLeanDeg", e["leanDeg"])
+    fn.set("GestureHeadPitch", e["headDeg"])
+    for i, cue in enumerate(("CueCry", "CueLaugh", "CueScream")):
+        fn.set(cue, fn.f(M + "Multiply_DoubleDouble", A=fn.get("ReactAmt"), B=one(i)))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+    # the hips (component space, cm) from the right shoulder joint: the web's shoulder sits (sx, sy - HIP, sz) from them,
+    # and the reaction's hips HIP - hipDrop
+    sx, sy, sz = W["shoulder"]
+    socket_at = lambda socket: fn.f(M + "BreakTransform", pin="Location", InTransform=fn.f(  # noqa: E731
+        "SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName=socket, TransformSpace="RTS_Component"))
+    hx, hy, hz = web_to_component(sx, sy - float(R["hip"]) + float(R["hipDrop"]), sz)
+    fn.set("Hips", fn.f(M + "Subtract_VectorVector", A=socket_at("shoulderR"), B="%f,%f,%f" % (hx, hy, hz)), local=True)
+    vec = lambda v: "%f,%f,%f" % v  # noqa: E731
+    pick = lambda vs: fn.f(M + "SelectVector", A=vec(vs[0]), bPickA=kind_is(0),  # noqa: E731
+                           B=fn.f(M + "SelectVector", A=vec(vs[1]), B=vec(vs[2]), bPickA=kind_is(1)))
+    for key, socket in (("L", "shoulderL"), ("R", "shoulderR")):
+        at = [web_to_component(*kd["hands"][key]["at"]) for kd in kinds]
+        pole = [web_to_component(*kd["hands"][key]["pole"]) for kd in kinds]
+        # (only a hand no more busy than the reaction: a wave or a carried cat keeps it, src/avatar.js `if (!hands.L)`)
+        fn.cur, busy = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get(f"Hand{key}Alpha"), B=fn.get("ReactAmt")))
+        fn.set(f"Hand{key}Target", fn.f(M + "Add_VectorVector", A=fn.lget("Hips"), B=pick(at)))
+        fn.set(f"Hand{key}Pole", fn.f(M + "Add_VectorVector", A=socket_at(socket), B=pick(pole)))
+        fn.set(f"Hand{key}Alpha", fn.get("ReactAmt"))
+        _join(fn, fn.cur, busy)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    # ReactMouthStep(): after StepTalking, the reaction's open mouth over the talking one (src/avatar.js: the max)
+    fn = Fn(bp, "ReactMouthStep", [])
+    fn.cur, _ = fn.branch(fn.f(M + "Greater_DoubleDouble", A=fn.get("ReactMouth"), B=0.0))
+    fn.set("MouthValue", fn.f(M + "FMax", A=fn.get("MouthValue"), B=fn.get("ReactMouth")))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
 def web_to_component(x, y, z):
     """A web figure-frame offset (m: x left, y up, z forward) as SK_LundenLook component space (cm: +X left, +Y forward,
     +Z up: the Figure turns -90 degrees of yaw from its actor, whose +X it faces; measured on the rig's bones, #2672)."""
@@ -208,6 +318,7 @@ def build_social_functions(bp, social, helpers):
 
     # StartWave(): the greeting's wave (src/ghosts.js Ghost.wave: waveT = GHOSTS.wave); the face smiles meanwhile
     build_hug_functions(bp, social, helpers)
+    build_react_functions(bp, social, helpers)
 
     # StepCarryCat(): #2957 the cradle's hand targets and elbow poles while the cat shows and no hug runs
     C = social["carryCat"]

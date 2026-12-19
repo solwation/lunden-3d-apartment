@@ -56,6 +56,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     // guard, src/ghosts.js kissSeq); the room echoes an accepted one to everybody with a receipt (id, at). KISS.phrase is
     // the Sarah/Olof kiss (#2995), numbered the same way; the room alone decides whether the pair may kiss.
     const int GreetPhrases = 16, HugPhrase = 14, KissPhrase = 15;
+    const int Reactions = 3; // #2996: PLAYERS.reactions (0 cry, 1 laugh, 2 scream), an index into REACT.kinds, never text
     static bool GreetTarget(string id) => id.Length is > 0 and <= 16 && !id.Any(char.IsControl);
     long embraceSeq;
     // #2672: src/conversation.js, fixed conversation lines by id (src/conversationwire.js cleanConversation): the game asks
@@ -134,6 +135,9 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && phrase < GreetPhrases:
                 command = new(phrase is HugPhrase or KissPhrase ? JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase, q = ++embraceSeq })
                     : JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase })); break;
+            // #2996: our BIO reaction (src/ghosts.js react: { t: 'rx', k }); the room checks the BIO and the pace
+            case "rx" when f.Length == 3 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int react) && react < Reactions:
+                command = new(JsonSerializer.Serialize(new { t = "rx", k = react })); break;
             case "cv" when (f.Length == 4 && ConversationKinds.Contains(f[3]) || f.Length == 5 && f[3] == "reply" && f[4].Length is > 0 and <= 80
                 && !f[4].Any(char.IsControl)) && GreetTarget(f[2]):
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
@@ -510,6 +514,9 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 if (text.Length > 0) Add("m", id, Text(m, "n", 20), text);
                 break;
             case "mx": Add("mx"); break;
+            // #2996: another player's BIO reaction (src/ghosts.js { t: 'rx' }: startReact, onReact's line)
+            case "rx" when id.Length is > 0 and <= 80 && Number(m, "k") is int rk && rk >= 0 && rk < Reactions:
+                Add("rx", id, rk.ToString(CultureInfo.InvariantCulture)); break;
             // #2672: another player's plain greeting (src/ghosts.js: their figure waves, onGreet says the line). An accepted
             // embrace carries a receipt (id, at) and stays out until the game shows hugs.
             case "g" when id.Length > 0 && !m.TryGetProperty("id", out _) && Number(m, "k") is int k && k >= 0 && k < GreetPhrases

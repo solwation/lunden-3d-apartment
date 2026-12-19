@@ -68,7 +68,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StopEmbrace",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
@@ -267,6 +267,12 @@ def figure_graphs(bp, rig, look):
         avatar = child_actor(g, rig)
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.run(pp.class_path(LOOK) + ":StartKiss", clothing, Toward=p["Toward"], Moves=True, Reach=p["Reach"])
+    # #2996: a BIO reaction from the room (src/ghosts.js startReact): kind Kind of REACT.kinds on the figure
+    g, p = pp.function(bp, "StartReact", [("Kind", pp.INT)])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.run(pp.class_path(LOOK) + ":StartReact", clothing, Kind=p["Kind"])
     g, _ = pp.function(bp, "StopEmbrace")
     if rig and look:
         avatar = child_actor(g, rig)
@@ -438,6 +444,13 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":StartWave", figure)
 
+    # #2996: another player's BIO reaction (cloudflare/players.js { t: 'rx', i, k })
+    g, p = pp.function(bp, "ReactPeer", [("Id", pp.STRING), ("Kind", pp.INT)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":StartReact", figure, Kind=p["Kind"])
+
     # #2672: a hug from the room: the figure of player Id embraces towards Toward (the partner's feet)
     g, p = pp.function(bp, "HugPeer", [("Id", pp.STRING), ("Toward", pp.VEC)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -546,7 +559,7 @@ def main(argv):
         peer_ride.defaults(defaults)  # #2704
         peer_fishing.defaults(defaults)  # #2698
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "RemoveMissing", "FindOrSpawnPeer",
-                                                       "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
+                                                       "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)
