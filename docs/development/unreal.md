@@ -5327,6 +5327,9 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   `test_clubhouse_use.py` gets up from the computer chair with Space, not E (#3212): seated at a computer, E is the
   station's, as on the web (main.js: E uses what is in focus, and only with nothing in reach stands you up).
   The walk is shared in `tools/unreal-engine/tests/pie_walk.py` (#3213), which `test_billiards.py` uses too.
+  `test_clubhouse.py` presses E through `tests/pie_input.py` (#3214): a one-tick console E that the controller's
+  `HandUses` did not count within 1 s is pressed again, at most three times (the #3211 pattern), and its latent limit is
+  420 s, as PIE can take minutes to start.
 - **Neon light.** The neon signs' rect lights are unshadowed with a 1.5 m reach. Each faces away from its own wall,
   and no other wall is that close in front of it.
 - **Deviations (#2952).**

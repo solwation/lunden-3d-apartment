@@ -9,6 +9,7 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import pie_input
 import pie_walk
 import save_isolation
 import viewport_capture
@@ -18,7 +19,7 @@ RESULTS = PROJECT / "Saved/Clubhouse2675"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(240)
+u.AutomationScheduler.set_latent_command_timeout(420)  # #3214: PIE can take minutes to start
 
 
 def xyz(vector):
@@ -31,7 +32,7 @@ def clubhouse():
     if not u.EditorLoadingAndSavingUtils.load_map(WORLD):
         raise RuntimeError("The composed map is required")
     saved = save_isolation.isolate()
-    deadline = time.monotonic() + 210
+    deadline = time.monotonic() + 400
     result = {"engine": u.SystemLibrary.get_engine_version(), "walk": [], "shots": {}}
     RESULTS.mkdir(parents=True, exist_ok=True)
 
@@ -78,9 +79,7 @@ def clubhouse():
             if actor != expected:
                 actual = actor.get_actor_label() if actor else None
                 raise RuntimeError(f"Ordinary E targets {actual} instead of {expected.get_actor_label()} at {xyz(eye)}")
-        press("E")
-        yield
-        release("E")
+        yield from pie_input.press_counted(game, player, log=result.setdefault("retries", []))  # #3214: never a lost press
         yield from frames(.26)
 
     def verify_anchors():
