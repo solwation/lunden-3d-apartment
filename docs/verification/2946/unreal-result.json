@@ -1,0 +1,77 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "jumps to the leader's pose",
+   "ok": true,
+   "offCm": 4.638303066530572e-06
+  },
+  {
+   "check": "plays the row's clip at its rate",
+   "ok": true,
+   "asset": "squirrel-den-storarun",
+   "rate": 1.5
+  },
+  {
+   "check": "turns to the row's yaw",
+   "ok": true,
+   "yaw": 89.99999999999999
+  },
+  {
+   "check": "an animal without a pose keeps its day",
+   "ok": true
+  },
+  {
+   "check": "not hidden while followed",
+   "ok": true
+  },
+  {
+   "check": "glides to the next pose",
+   "ok": true,
+   "midCm": 4.076218605044143,
+   "endCm": 0.00046012807994270867,
+   "frameS": 0.22497549653053284
+  },
+  {
+   "check": "sits up with the row's roll",
+   "ok": true,
+   "roll": -30.100000381469755,
+   "yaw": 30.01761245727542
+  },
+  {
+   "check": "the first squirrel says the player is near",
+   "ok": true,
+   "nearCm": 316.2277663455786,
+   "nearestCm": 316.2277663455786
+  },
+  {
+   "check": "back on the baked day",
+   "ok": true,
+   "offBakedCm": 0.0,
+   "key": 1938
+  },
+  {
+   "check": "follows again",
+   "ok": true
+  },
+  {
+   "check": "out of the room: the baked day",
+   "ok": true
+  }
+ ],
+ "runPicture": {
+  "eyeCm": [
+   427.5,
+   -1160.0,
+   48.35000000000002
+  ]
+ },
+ "sitPicture": {
+  "eyeCm": [
+   542.1410161513776,
+   -941.4359355295461,
+   48.35
+  ]
+ },
+ "problems": []
+}
