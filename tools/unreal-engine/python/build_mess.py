@@ -31,6 +31,11 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
                  sucks up spots, raises Vacuumed and completes snackClean.crumbs (src/tasks.js 'vacuumed').
   Sounds         #2900 (mess_audio.py): the run loop attached to the vacuum while Running, faded in and out; sfx.vacuumSlurp
                  at the head when it sucks something up; sfx.click when it is switched on or off.
+  Look           #2900 (src/vacuum.js): the dock's blue charging LED lights while the vacuum stands in its dock (LedTick);
+                 every suck-up bursts eight pale bits round the head that are drawn into it (Burst, BitTick: SlurpParticles);
+                 a room whose floor spots the vacuum took is announced on the badge line when its last spot is gone
+                 ("Rent i köket!", RoomCheck: cleanRoomName and hadMessRooms). A spot added without a room (the eating flows'
+                 Room -1) takes the room of the nearest dust candidate on its level (*assumption*: Unreal has no roomAt).
 Save: the active player's KitchenValues keep l1007.mess.n and l1007.mess.<i>.k / .x / .y / .z / .a / .o / .r / .s (kind,
 place, amount, turn, room, surface) and l1007.cloth.wipes (#2901). Återställ hemmet clears KitchenValues. The hand's own save keeps the vacuum's place.
 Build before build_hand.py.
@@ -47,6 +52,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import mess_audio  # noqa: E402  #2900
+import say_hud  # noqa: E402  #2900: the clean-room badge
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenMess"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_mess"
@@ -65,6 +71,16 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.mess."
 FLOOR_LIFT_CM = 2.0  # a floor spot is drawn this far over the level's floor height: the imported floor finish is 1.7 cm (#2900 PIE trace)
+REPO = PROJECT.parents[1]
+# #2900: src/vacuum.js led.position.set(V.x, V.dock - 0.25, V.z - 0.101) with CLEANING.vacuum.dock 1.18, in the vacuum model's
+# frame (x, -z, y in cm); its colour 0x2a6bff, emissive 0x3a8cff at 2.5, a 4 mm sphere. Guarded by web_guard().
+LED_LOCAL_CM = (0.0, -10.1, 93.0)
+LED_SOURCES = (("src/vacuum.js", "led.position.set(V.x, V.dock - 0.25, V.z - 0.101);"),
+               ("src/vacuum.js", "new THREE.SphereGeometry(0.004, 8, 6)"),
+               ("src/config.js", "vacuum: { x: 4.20, z: 6.609, dock: 1.18,"))
+# src/vacuum.js SlurpParticles.burst: eight bits 5..23 cm round the head, 1 cm up, drawn to 6 cm over it in 0.20..0.32 s
+BITS, BIT_CM = 8, 3.0  # (the web's points are 4.5 cm sprites with a soft edge; a 3 cm sphere here, shrinking as it fades)
+CLEAN_ROOM_SHA = "0031c0a613a55e73f5ad98131be28e2187fcc51aa87694d1680c94a6ceab765d"  # src/vacuum.js cleanRoomName, ported below
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
@@ -83,8 +99,14 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "RunSound": pp.BP.get_object_reference_type(u.SoundBase), "SlurpSound": pp.BP.get_object_reference_type(u.SoundBase),
              "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
              "RunPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Slurps": pp.INT,
-             "Clicks": pp.INT}
-FUNCTIONS = ("VacuumSound", "Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
+             "Clicks": pp.INT,
+             # #2900: the charging LED, the slurp bits and the clean-room badge (src/vacuum.js)
+             "Led": ACTOR, "LedOn": pp.BOOL, "DockLoc": pp.VEC, "Bits": pp.array(ACTOR), "BitFrom": pp.array(pp.VEC),
+             "BitLife": pp.array(pp.REAL), "BitMax": pp.array(pp.REAL), "BitTo": pp.VEC, "BitT": pp.REAL, "BitA": pp.REAL,
+             "BitR": pp.REAL, "BitCm": pp.REAL, "Bursts": pp.INT, "CleanTexts": pp.array(pp.STRING), "HadMess": pp.array(pp.INT),
+             "HadN": pp.INT, "HadAt": pp.INT, "RoomN": pp.INT, "Room": pp.INT, "RoomD": pp.REAL, "Cleaned": pp.INT,
+             "LastClean": pp.STRING}
+FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "Redraw", "SaveMess", "AddMess", "TakeAt", "Dust", "DustTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 
 
 def merge(g, pins, y):
@@ -151,7 +173,95 @@ def sound_function(bp):
     stop.set("RunPlaying", None)
 
 
+def clean_room_name(room):
+    """src/vacuum.js cleanRoomName (the badge when a room's last spot is vacuumed up); CLEAN_ROOM_SHA guards the port."""
+    import re
+    if not room:
+        return "Rent i rummet!"
+    for pattern, text in (("kök", "Rent i köket!"), ("vardagsrum", "Rent i vardagsrummet!"), ("hall", "Rent i hallen!"),
+                          ("tvätt", "Rent i tvättstugan!"), ("badrum|wc", "Rent i badrummet!"), ("klk", "Rent i klädkammaren!")):
+        if re.search(pattern, room, re.IGNORECASE):
+            return text
+    bedroom = re.search(r"sovrum\s*(\d)", room, re.IGNORECASE)
+    return f"Rent i sovrum {bedroom.group(1)}!" if bedroom else f"Rent i {room.lower()}!"
+
+
+def web_guard():
+    """The web lines the LED and the room badge follow; fails when they change (port them again)."""
+    for path, line in LED_SOURCES:
+        if line not in (REPO / path).read_text(encoding="utf-8"):
+            raise RuntimeError(f"{path} changed the vacuum's charging LED: {line}")
+    text = (REPO / "src/vacuum.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    start = text.index("export function cleanRoomName")
+    if hashlib.sha256(text[start:text.index("\n}\n", start) + 3].encode()).hexdigest() != CLEAN_ROOM_SHA:
+        raise RuntimeError("src/vacuum.js cleanRoomName changed: port clean_room_name again and update CLEAN_ROOM_SHA")
+
+
+def look_functions(bp, me):
+    """#2900: the charging LED, the slurp bits and the clean-room badge (src/vacuum.js)."""
+    # LedTick(): the LED lights while the vacuum stands in its dock (src/vacuum.js goHome / onTake / onPut: led.visible)
+    g, _ = pp.function(bp, "LedTick")
+    g.branch(valid(g, g.get("Led")))
+    g.branch(valid(g, g.get("Vacuum")))
+    docked = g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=g.get("Vacuum")),
+                                                 V2=g.get("DockLoc")), B=5.0)
+    g.set("LedOn", docked)
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Led"), bNewHidden=g.op("Not_PreBool", A=g.get("LedOn")))
+
+    # Burst(At): eight bits round the head, drawn into it (src/vacuum.js SlurpParticles.burst)
+    g, p = pp.function(bp, "Burst", [("At", pp.VEC)])
+    g.set("BitTo", g.op("Add_VectorVector", A=p["At"], B=g.op("MakeVector", X=0, Y=0, Z=6.0)))
+    g.set("Bursts", g.op("Add_IntInt", A=g.get("Bursts"), B=1))
+    _, i, _ = g.loop(g.get("Bits"))
+    g.set("BitA", g.op("RandomFloatInRange", Min=0, Max=360))
+    g.set("BitR", g.op("RandomFloatInRange", Min=5.0, Max=23.0))
+    g.set("BitT", g.op("RandomFloatInRange", Min=0.2, Max=0.32))
+    put(g, "BitFrom", i, g.op("Add_VectorVector", A=p["At"], B=g.op(
+        "MakeVector", X=g.op("Multiply_DoubleDouble", A=g.get("BitR"), B=g.op("DegCos", A=g.get("BitA"))),
+        Y=g.op("Multiply_DoubleDouble", A=g.get("BitR"), B=g.op("DegSin", A=g.get("BitA"))), Z=1.0)))
+    put(g, "BitLife", i, g.get("BitT"))
+    put(g, "BitMax", i, g.get("BitT"))
+
+    # BitTick(Dt): each live bit moves 80 % of the way in and all the way up, shrinking as it fades (SlurpParticles.update)
+    g, p = pp.function(bp, "BitTick", [("Dt", pp.REAL)])
+    bit, i, _ = g.loop(g.get("Bits"))
+    dead = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BitLife", i), B=0))
+    put(g, "BitLife", i, g.op("Subtract_DoubleDouble", A=at(g, "BitLife", i), B=p["Dt"]))
+    g.set("BitT", g.op("FMax", A=0.0, B=g.op("Divide_DoubleDouble", A=at(g, "BitLife", i), B=at(g, "BitMax", i))))
+    f = g.op("Subtract_DoubleDouble", A=1.0, B=g.get("BitT"))
+    near = g.op("Multiply_DoubleDouble", A=f, B=0.8)
+    start = at(g, "BitFrom", i)
+    g.run("Actor:K2_SetActorLocation", target=bit, NewLocation=g.op("Add_VectorVector", A=start, B=g.op(
+        "Multiply_VectorVector", A=g.op("Subtract_VectorVector", A=g.get("BitTo"), B=start), B=g.op("MakeVector", X=near, Y=near, Z=f))),
+          bSweep=False, bTeleport=True)
+    size = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=g.get("BitCm"), B=100.0),
+                B=g.op("Add_DoubleDouble", A=0.4, B=g.op("Multiply_DoubleDouble", A=0.6, B=g.get("BitT"))))
+    g.run("Actor:SetActorScale3D", target=bit, NewScale3D=g.op("MakeVector", X=size, Y=size, Z=size))
+    g.run("Actor:SetActorHiddenInGame", target=bit, bNewHidden=g.op("LessEqual_DoubleDouble", A=g.get("BitT"), B=0))
+    g.fork(dead, 500).run("Actor:SetActorHiddenInGame", target=bit, bNewHidden=True)
+
+    # RoomCheck(): a room the vacuum took spots from, with no spot left, is announced once (src/vacuum.js hadMessRooms)
+    g, _ = pp.function(bp, "RoomCheck")
+    g.set("HadN", length(g, "HadMess"))
+    j, done = g.count(0, g.op("Subtract_IntInt", A=g.get("HadN"), B=1))
+    g.set("HadAt", g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.get("HadN"), B=1), B=j))
+    g.set("RoomN", 0)
+    _, k, counted = g.loop(g.get("Rooms"))
+    g.branch(g.op("EqualEqual_IntInt", A=at(g, "Rooms", k), B=at(g, "HadMess", g.get("HadAt"))))
+    g.set("RoomN", g.op("Add_IntInt", A=g.get("RoomN"), B=1))
+    g = g.fork(counted, 400)
+    g.branch(g.op("EqualEqual_IntInt", A=g.get("RoomN"), B=0))
+    g.set("Room", at(g, "HadMess", g.get("HadAt")))
+    g.run(A + "Array_Remove", TargetArray=g.get("HadMess"), IndexToRemove=g.get("HadAt"))
+    g.branch(g.pure(A + "Array_IsValidIndex", TargetArray=g.get("CleanTexts"), IndexToTest=g.get("Room")))
+    g.set("LastClean", at(g, "CleanTexts", g.get("Room")))
+    g.set("Cleaned", g.op("Add_IntInt", A=g.get("Cleaned"), B=1))
+    g.run(me + "Say", Text=g.get("LastClean"))
+
+
 def build_functions(bp, me):
+    say_hud.build(bp)  # #2900: Say(Text), the clean-room badge
+    look_functions(bp, me)
     sound_function(bp)
     # Redraw(): every spot is one plane of its kind's pool, a fuller one bigger (src/mess.js redraw)
     g, _ = pp.function(bp, "Redraw")
@@ -198,6 +308,17 @@ def build_functions(bp, me):
                                        ("Surf", pp.INT)], [("Spot", pp.INT)])
     bad = g.branch(both(g, g.op("Greater_DoubleDouble", A=p["Amount"], B=0), g.op("GreaterEqual_IntInt", A=p["Kind"], B=0),
                         g.op("Less_IntInt", A=p["Kind"], B=length(g, "Max"))))
+    # #2900: a spot without a room (Room -1, the eating flows) takes the nearest dust candidate's room on its level
+    g.set("Room", p["Room"])
+    g.set("RoomD", 1e9)
+    known = g.branch(g.op("Less_IntInt", A=p["Room"], B=0))
+    cand, c, scanned = g.loop(g.get("Candidates"))
+    gap = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=cand, B=p["Location"]))
+    g.branch(g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, cand), B=vz(g, p["Location"]))), B=200.0))
+    g.branch(g.op("Less_DoubleDouble", A=gap, B=g.get("RoomD")))
+    g.set("RoomD", gap)
+    g.set("Room", at(g, "CandidateRooms", c))
+    g = merge(g, [scanned, known], 200)
     g.set("Near", -1)
     g.set("Any", -1)
     g.set("KindN", 0)
@@ -223,7 +344,7 @@ def build_functions(bp, me):
     n.run(A + "Array_Add", TargetArray=n.get("Locs"), NewItem=p["Location"])
     n.run(A + "Array_Add", TargetArray=n.get("Amts"), NewItem=n.op("FMin", A=1.0, B=p["Amount"]))
     n.run(A + "Array_Add", TargetArray=n.get("Rots"), NewItem=n.op("RandomFloatInRange", Min=0, Max=360))
-    n.run(A + "Array_Add", TargetArray=n.get("Rooms"), NewItem=p["Room"])
+    n.run(A + "Array_Add", TargetArray=n.get("Rooms"), NewItem=n.get("Room"))
     n.run(A + "Array_Add", TargetArray=n.get("Surfs"), NewItem=p["Surf"])
     g = merge(g, [g.exec, n.exec], 1000)
     g.set("Revision", g.op("Add_IntInt", A=g.get("Revision"), B=1))
@@ -244,6 +365,10 @@ def build_functions(bp, me):
                   g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=loc, B=p["Location"])),
                        B=p["Radius"])))
     g.set("Got", g.op("Add_DoubleDouble", A=g.get("Got"), B=at(g, "Amts", g.get("At"))))
+    # #2900: the vacuum remembers the room of every floor spot it takes (src/vacuum.js hadMessRooms)
+    roomless = g.branch(both(g, g.op("Not_PreBool", A=p["Tops"]), g.op("GreaterEqual_IntInt", A=at(g, "Rooms", g.get("At")), B=0)))
+    g.run(A + "Array_AddUnique", TargetArray=g.get("HadMess"), NewItem=at(g, "Rooms", g.get("At")))
+    g = merge(g, [g.exec, roomless], 300)
     for name in ARRAYS:
         g.run(A + "Array_Remove", TargetArray=g.get(name), IndexToRemove=g.get("At"))
     g = g.fork(done, 400)
@@ -296,6 +421,8 @@ def build_functions(bp, me):
     g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
     g.set("Slurps", g.op("Add_IntInt", A=g.get("Slurps"), B=1))  # src/vacuum.js update: sfx.vacuumSlurp(headPos) (#2900)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("SlurpSound"), Location=g.get("Head"))
+    g.run(me + "Burst", At=g.get("Head"))  # src/vacuum.js update: slurpParticles.burst(headPos)
+    g.run(me + "RoomCheck")  # and the clean-room badge
     tasks = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
     g.branch(valid(g, tasks))
     task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
@@ -416,7 +543,7 @@ def clean_up(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"), Path(__file__).with_name("say_hud.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -452,6 +579,8 @@ def build_blueprint():
     g.run(me + "DustTick", Dt=pp.out(tick, "DeltaSeconds"))
     g.run(me + "VacuumTick")
     g.run(me + "VacuumSound")  # #2900
+    g.run(me + "LedTick")  # #2900: the charging LED
+    g.run(me + "BitTick", Dt=pp.out(tick, "DeltaSeconds"))  # #2900: the slurp bits
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Near": -1, "Any": -1, "At": -1, "Auto": True, "Used": [0, 0]}.items():
@@ -538,6 +667,41 @@ def spot_material(kind):
     return material
 
 
+def glow_material(name, base, emissive, opacity=None):
+    """#2900: a plain look for the vacuum's LED (lit, glowing) and its slurp bits (unlit, translucent), made once."""
+    path = f"{FOLDER}/{name}"
+    signature = hashlib.sha256((inspect.getsource(glow_material) + repr((name, base, emissive, opacity))).encode()).hexdigest()
+    edit = u.MaterialEditingLibrary
+    if pp.ASSETS.does_asset_exist(path):
+        material = pp.ASSETS.load_asset(path)
+        if pp.ASSETS.get_metadata_tag(material, STAMP) == signature and "--force" not in sys.argv:
+            return material
+        edit.delete_all_material_expressions(material)
+    else:
+        folder, asset = path.rsplit("/", 1)
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
+    if not material:
+        raise RuntimeError("Could not make " + path)
+    if opacity is not None:
+        material.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+        material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+        alpha = edit.create_material_expression(material, u.MaterialExpressionConstant, -400, 200)
+        alpha.set_editor_property("r", opacity)
+        edit.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)
+    else:
+        colour = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -400, -100)
+        colour.set_editor_property("constant", u.LinearColor(*base, 1))
+        edit.connect_material_property(colour, "", u.MaterialProperty.MP_BASE_COLOR)
+    glow = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -400, 50)
+    glow.set_editor_property("constant", u.LinearColor(*emissive, 1))
+    edit.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    edit.recompile_material(material)
+    pp.ASSETS.set_metadata_tag(material, STAMP, signature)
+    if not pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
+    return material
+
+
 def build_level(cls, spec):
     maps = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -568,8 +732,33 @@ def build_level(cls, spec):
             comp.set_editor_property("cast_shadow", False)
             obj.set_actor_hidden_in_game(True)
             pool.append(obj)
+    # #2900: the dock's charging LED (src/vacuum.js: 0x2a6bff, emissive 0x3a8cff x 2.5, linear here) and the slurp bits
+    # (SlurpParticles: rgba(0.9, 0.85, 0.75) fading out)
+    sphere = u.load_asset("/Engine/BasicShapes/Sphere.Sphere")
+    dock = u.Vector(*spec["dockCm"])
+
+    def ball(label, at, cm, material):
+        obj = actors.spawn_actor_from_class(u.StaticMeshActor, at)
+        obj.set_actor_label(label)
+        comp = obj.static_mesh_component
+        comp.set_mobility(u.ComponentMobility.MOVABLE)
+        comp.set_static_mesh(sphere)
+        comp.set_material(0, material)
+        comp.set_collision_profile_name("NoCollision")
+        comp.set_editor_property("cast_shadow", False)
+        obj.set_actor_scale3d(u.Vector(cm / 100, cm / 100, cm / 100))
+        return obj
+
+    led = ball("Vacuum charging LED", dock + u.Vector(*LED_LOCAL_CM), 0.8,
+               glow_material("M_LundenVacuumLed", (0.023, 0.147, 1.0), (0.042 * 2.5, 0.262 * 2.5, 2.5)))
+    slurp = glow_material("M_LundenVacuumSlurp", None, (0.79, 0.69, 0.52), opacity=0.6)
+    bits = [ball(f"Vacuum slurp {i}", dock, BIT_CM, slurp) for i in range(BITS)]
+    for obj in bits:
+        obj.set_actor_hidden_in_game(True)
     v, c = spec["vacuum"], spec["cloth"]
     values = {
+        "Led": led, "DockLoc": dock, "Bits": bits, "BitFrom": [dock] * BITS, "BitLife": [0.0] * BITS, "BitMax": [1.0] * BITS,
+        "BitCm": BIT_CM, "CleanTexts": [clean_room_name(room) for room in spec["rooms"]],
         "Pool": pool, "PoolStart": starts, "Max": [int(n) for n in spec["max"]], "SizeCm": [float(n) for n in spec["sizeCm"]],
         "Candidates": [u.Vector(*c["at"]) for c in spec["candidates"]], "CandidateRooms": [int(c["room"]) for c in spec["candidates"]],
         "MergeCm": float(spec["mergeCm"]), "DustEvery": float(spec["dust"]["every"]), "DustPerRoom": int(spec["dust"]["perRoom"]),
@@ -594,6 +783,12 @@ def read_spec(path):
     cloth = spec.get("cloth")
     if not cloth or not cloth["worktops"]:
         raise RuntimeError("interaction.mess.cloth (#2901) is missing or has no worktops: export again")
+    # #2900: the vacuum's dock, where it stands in the export (the charging LED's frame)
+    whole = json.loads(path.read_text(encoding="utf-8"))
+    docked = [i for i in whole["furnishing"]["items"] if i["id"] == spec["vacuum"]["id"]]
+    if len(docked) != 1 or docked[0]["unreal"]["axes"]["x"] != [1, 0, 0]:
+        raise RuntimeError(f"The export has no single upright {spec['vacuum']['id']} in its dock")
+    spec["dockCm"] = docked[0]["unreal"]["location"]
     spec["washTapIds"] = [t["id"] for t in interaction["taps"] if t["name"] in cloth["taps"] and not t["shower"]]
     if not spec["washTapIds"]:
         raise RuntimeError(f"The export has no wash tap {cloth['taps']}")
@@ -602,6 +797,7 @@ def read_spec(path):
 
 def main(argv):
     paths = [arg for arg in argv if not arg.startswith("--")]
+    web_guard()  # #2900
     spec = read_spec(Path(paths[0]) if paths else PROJECT / "Import/measurements.json")
     cls = build_blueprint()
     level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_mess.umap"

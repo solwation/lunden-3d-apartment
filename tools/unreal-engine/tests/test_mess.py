@@ -7,6 +7,8 @@
    fuller spot; one on the floor in front of the player.
 4. The vacuum: the Klk door opened, the vacuum taken with E from its dock, a click starts it, its head rests on the floor,
    W walks it over the floor crumbs, which are sucked up (Vacuumed > 0); the worktop crumbs stay. A click stops it.
+   #2900: the dock's charging LED is lit while it stands there and out once taken; every suck-up bursts the slurp bits;
+   a crumb added without a room gets the nearest candidate's room; sucking up a room's last spot says "Rent i …!".
 5. Restart: the spots as they were (count, kinds, amounts), the coffee value kept.
 Writes Saved/Mess2900/result.json (+ PNGs with a GPU); logs LUNDEN_MESS_TEST_OK.
 """
@@ -23,6 +25,7 @@ sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png
 import save_isolation
+from build_mess import clean_room_name, LED_LOCAL_CM  # #2900
 
 MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
 SPEC = MEASURE["mess"]
@@ -72,7 +75,7 @@ def press(world, pc, key="E"):
     yield from seconds(world, .3)
 
 
-def photo(world, where, target, name):
+def photo(world, where, target, name, hide=()):
     view = one(world, "test:2900-camera")
     view.set_actor_location_and_rotation(where, u.MathLibrary.find_look_at_rotation(where, target), False, True)
     comp = view.capture_component2d
@@ -81,7 +84,7 @@ def photo(world, where, target, name):
     pawn = u.GameplayStatics.get_player_character(world, 0)
     comp.set_editor_properties({"texture_target": rt, "always_persist_rendering_state": True,
                                 "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
-                                "hidden_actors": [view, pawn], "fov_angle": 60.0})
+                                "hidden_actors": [view, pawn, *hide], "fov_angle": 60.0})
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(24):
         comp.capture_scene()
@@ -180,6 +183,15 @@ def run():
         need(profile_call("WriteSave", prior), "Could not seed the profile")
         world, pawn, pc, hand, mess = yield from play()
         check("no mess at the start", spots(mess) == [])
+        # #2900: the charging LED in the dock (LedTick runs on the Tick after Setup)
+        yield from seconds(world, .3)
+        led, vacuum = mess.get_editor_property("Led"), one(world, VACUUM)
+        dock = vacuum.get_actor_location()
+        led_at = led.get_actor_location()
+        report["led"] = [led_at.x, led_at.y, led_at.z]
+        check("#2900: the docked vacuum's charging LED is lit at its dock",
+              mess.get_editor_property("LedOn") and not led.get_editor_property("hidden") and
+              (led_at - (dock + u.Vector(*LED_LOCAL_CM))).length() < 1, led=report["led"], dock=str(dock))
         # 2. dust over time, by the real Tick
         mess.set_editor_property("DustEvery", 1.0)
         yield from seconds(world, 2.5)
@@ -221,9 +233,12 @@ def run():
         vacuum = one(world, VACUUM)
         report["doors"] = open_doors(world, grab.get_actor_location(), 180)
         yield from seconds(world, 1.5)
+        if RHI:
+            photo(world, led_at + u.Vector(-35, -55, 10), led_at + u.Vector(0, 0, -15), "led-dock")
         yield from aim(world, pawn, pc, hand, grab.get_actor_location(), FLOOR, lambda hit: hit == grab)
         yield from press(world, pc)
         check("normal E takes the vacuum", hand.get_editor_property("HeldActor") == vacuum)
+        check("#2900: taken, its LED goes out", not mess.get_editor_property("LedOn") and led.get_editor_property("hidden"))
         # walk out to an open floor in the hall / kitchen: the first dust candidate on the entry level far from walls
         open_floor = max((c for c in SPEC["candidates"] if abs(c["at"][2] - FLOOR) < 1),
                          key=lambda c: -abs(c["at"][0] - 300) - abs(c["at"][1] - 900))["at"]
@@ -248,6 +263,10 @@ def run():
         mess.call_method("AddMess", (0, ahead, .5, -1, 0))
         floor_crumbs = lambda: [s for s in spots(mess) if s["k"] == 0 and s["s"] == 0]  # noqa: E731
         check("the floor crumbs lie ahead", len(floor_crumbs()) == 1, spots=spots(mess))
+        rooms = list(mess.get_editor_property("Rooms"))
+        crumb_room = rooms[[s["k"] == 0 and s["s"] == 0 for s in spots(mess)].index(True)]
+        report["crumbRoom"] = SPEC["rooms"][crumb_room] if crumb_room >= 0 else crumb_room
+        check("#2900: a crumb without a room takes the nearest candidate's room", crumb_room >= 0, room=crumb_room)
         if RHI:
             side = u.Vector(-forward.y, forward.x, 0)
             middle = (u.Vector(head.x, head.y, FLOOR) + ahead) * .5
@@ -263,8 +282,35 @@ def run():
               vacuumed=mess.get_editor_property("Vacuumed"))
         check("#2900: sucking something up slurps", mess.get_editor_property("Slurps") >= 1, slurps=mess.get_editor_property("Slurps"))
         check("the worktop crumbs stay", len([s for s in spots(mess) if s["k"] == 0 and s["s"] == 1]) == 1)
+        check("#2900: the suck-up bursts the slurp bits", mess.get_editor_property("Bursts") >= 1,
+              bursts=mess.get_editor_property("Bursts"))
         if RHI:
             photo(world, middle + side * 110 + u.Vector(0, 0, 90), middle, "vacuum-after")
+            here = mess.get_editor_property("Head")
+            mess.call_method("Burst", (here,))
+            mess.set_editor_property("BitLife", [1.5] * 8)  # (the picture only: the bits live 0.2-0.32 s, held a moment here)
+            mess.set_editor_property("BitMax", [3.0] * 8)
+            yield
+            yield
+            photo(world, here - forward * 8 + u.Vector(0, 0, 65), here, "slurp-bits", hide=[vacuum])  # (from above, the vacuum hidden)
+        # #2900: the last spot of a room the vacuum took spots from: "Rent i …!" on the badge line
+        taken = set(mess.get_editor_property("Rooms"))
+        room = next(r for r, name in enumerate(SPEC["rooms"]) if r not in taken and abs(next(
+            c["at"][2] for c in SPEC["candidates"] if c["room"] == r) - FLOOR) < 1)
+        cleaned = mess.get_editor_property("Cleaned")
+        head = mess.get_editor_property("Head")
+        forward = u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).normal()
+        mess.call_method("AddMess", (0, u.Vector(head.x, head.y, FLOOR) + forward * 70, .3, room, 0))
+        u.SystemLibrary.execute_console_command(world, "Input.+key W 1", pc)
+        try:
+            yield from until(lambda: mess.get_editor_property("Cleaned") > cleaned, time.monotonic() + 8,
+                             "Sucking up a room's last spot did not announce it")
+        finally:
+            u.SystemLibrary.execute_console_command(world, "Input.-key W", pc)
+        report["clean"] = {"room": SPEC["rooms"][room], "said": mess.get_editor_property("LastClean")}
+        check("#2900: a room's last spot vacuumed up says the web's text", mess.get_editor_property("LastClean")
+              == clean_room_name(SPEC["rooms"][room]) and room not in list(mess.get_editor_property("HadMess")), **report["clean"])
+        yield from seconds(world, .3)
         yield from press(world, pc, "LeftMouseButton")
         check("a click stops it", not mess.get_editor_property("Running") and hand.get_editor_property("HeldActor") == vacuum)
         yield from seconds(world, .1)

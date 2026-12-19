@@ -2591,10 +2591,19 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
 - **Sounds (#2900, `mess_audio.py`).** The run loop (`sfx.vacuum`'s whine and air, steady, attached to the vacuum, faded
   in over 0.25 s and out over 0.35 s; the web also sweeps the whine's pitch up and down), `sfx.vacuumSlurp` at the head
   whenever it sucks something up and `sfx.click` when it is switched on or off; `Humming`, `Slurps` and `Clicks` for the tests.
-- **Not yet (deviations).** No smears (no butter flow yet), no crumbs from eating (no eating flow; the hook is there), no
-  slurp particles, charging LED, cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
+- **Look and the clean room (#2900).** The dock's blue charging LED (`led`: a 4 mm sphere 93 cm up and 10.1 cm out of the
+  dock, `LED_LOCAL_CM`, `M_LundenVacuumLed`) lights while the vacuum stands at its dock (`LedTick`: within 5 cm of its
+  exported place; `LedOn`). Every suck-up bursts eight pale bits 5–23 cm round the head that are drawn in and up 6 cm over
+  0.20–0.32 s, shrinking as they fade (`Burst`, `BitTick`, `M_LundenVacuumSlurp`; the web's `SlurpParticles`, here 3 cm
+  spheres rather than soft sprites). `TakeAt` remembers the room of every floor spot the vacuum takes (`HadMess`, the
+  web's `hadMessRooms`); when a remembered room has no spot left, `RoomCheck` says the web's `cleanRoomName` text
+  ("Rent i köket!", `CleanTexts` per exported room, ported in `clean_room_name`) on the badge line (`Say`, `say_hud.py`)
+  and counts `Cleaned` / `LastClean`. A spot added without a room (Room -1: the sandwich's crumbs) takes the room of the
+  nearest dust candidate within 2 m in height (*assumption*: Unreal has no `world.roomAt`). `web_guard()` fails the build
+  when the web's LED lines or `cleanRoomName` change.
+- **Not yet (deviations).** No smears (no butter smear flow yet), no cat scare or Sonos ducking; no dust bin capacity (`CLEANING.vacuum.
   dustCapacity`) or emptying; the Klk door does not have to be open to take or dock it; no wall check between the head
-  and a spot (the web's `crosses`); no "Rent i köket!" badge or `cleanRoom` statistics; spots are not shared with other
+  and a spot (the web's `crosses`); no `vacuumed` / `cleanRoom` statistics; spots are not shared with other
   players (`src/messshare.js`, #1990); the dust timer counts real play seconds. The dishcloth (#2901): E on a top puts
   it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
