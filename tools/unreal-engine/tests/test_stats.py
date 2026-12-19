@@ -462,6 +462,19 @@ def run():
         result["B"]["kitchen"] = kitchen
         check("#2876: oven door and hob on count appliances, a jug brews, a turbo turbo", kitchen == {
             "appliances": 2, "brews": 1, "turbo": 1, "duckFeeds": 2, "cabinets": None}, kitchen=kitchen)
+        # Exercise the same UseGrill entry point as E. Setting an existing fire when restoring the save skips the counter.
+        for which in ("courtyard", "patio"):
+            grill, = u.GameplayStatics.get_all_actors_with_tag(game, "grill:" + which)
+            pick = grill.get_editor_property("Pick")
+            grill.call_method("SetOn", (True,))
+            before, _, _ = counters(stats)
+            check(f"#2876: restoring a {which} fire does not count", before.get("grill", 0) == (0 if which == "courtyard" else 1))
+            grill.call_method("UseGrill", (pick, False))
+            grill.call_method("UseGrill", (pick, False))
+            after, _, _ = counters(stats)
+            check(f"#2876: putting out and lighting the {which} counts once",
+                  grill.get_editor_property("On") and after.get("grill", 0) == before.get("grill", 0) + 1)
+            grill.call_method("UseGrill", (pick, False))
         w = yield from window(game, pc, STATS, "Stats")
         rows = text(w, "Rows")
         result["B"]["household"] = rows
@@ -474,6 +487,8 @@ def run():
               and rows.index("Matade ankor") < rows.index("Dörrar öppnade") < rows.index("Kylskåpet öppnat")
               < rows.index("Ugn/mikro öppnad") < rows.index("Kaffeturbo") < rows.index("Mackor")
               and rows.index("Lampor tända") < rows.index("Kannor kaffe bryggda") < rows.index("Steg"), rows=rows)
+        check("#2876: B's grill row", "Grillen tänd   2\n" in rows
+              and rows.index("Lampor tända") < rows.index("Grillen tänd") < rows.index("Kannor kaffe bryggda"), rows=rows)
         yield from picture(game, "stats-b.png")
         w.remove_from_parent()
 

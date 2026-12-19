@@ -1,4 +1,5 @@
 [
+  {"id": 2100, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken när du tänder grillen på gården eller uteplatsen.", "issues": [2876]},
   {"id": 2099, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet hängs jackan upp och skorna ställs på skohyllan när hela hemmet städas.", "issues": [2837]},
   {"id": 2098, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du välja och starta en film på hemmets TV-apparater med fjärrkontrollen när du spelar med andra, och filmen syns hos alla som tittar.", "issues": [3016]},
   {"id": 2097, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du spela Klossar och Meteoriter på Speldatorn och Tillys laptop och dela dem med andra spelare, som på klubbhusets datorer.", "issues": [3024]},

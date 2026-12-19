@@ -45,6 +45,7 @@ import grill_effects  # noqa: E402  #2873
 from coffee_steam import place as effect_place  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+from build_stats import count_function  # noqa: E402
 from river_fish import custom, expr, linear  # noqa: E402
 
 PATH = "/Game/Lunden/Outdoor/BP_LundenGrill"
@@ -76,7 +77,7 @@ def candela_per_web():
     raise RuntimeError("build_lighting.py has no CANDELA_PER_WEB")
 
 
-FUNCTIONS = ("FindFixtures", "StopRoar", "SetOn", "Owns", "UseGrill", "TickGrill", "PoseFlames", "TickEffects", "RestoreGrill", "SaveGrill")
+FUNCTIONS = ("FindFixtures", "StopRoar", "SetOn", "Owns", "UseGrill", "TickGrill", "PoseFlames", "TickEffects", "RestoreGrill", "SaveGrill", "CountStat")
 SOUND = pp.BP.get_object_reference_type(u.SoundBase)
 MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent)
 
@@ -265,6 +266,10 @@ def use(bp, me):
     g.fork(skip, 300).ret(Used=False)
     mine = g.branch(g.pure(me + ":Owns", result="Yes", Hit=p["Hit"]))
     g.run(me + ":SetOn", Lit=g.op("Not_PreBool", A=g.get("On")))
+    # The web counts user toggles that light a grill. Restoring a saved fire also calls SetOn.
+    out = g.branch(g.get("On"))
+    g.run(me + ":CountStat", Key="grill", Amount=1)
+    join(g, g.exec, out)
     g.ret(Used=True)
     g.fork(mine, 600).ret(Used=False)
 
@@ -447,6 +452,7 @@ def build_blueprint():
     stop_roar(bp, me)
     set_on(bp, me)
     restore_grill(bp, me)
+    count_function(bp)
     use(bp, me)
     flames(bp, me)
     effects(bp, me)

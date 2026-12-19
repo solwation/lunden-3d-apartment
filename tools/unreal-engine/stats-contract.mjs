@@ -32,7 +32,7 @@ const medals = MEDALS.map(m => {
 // (src/dishwasher.js) and `rubbishOut` per bag left at a container (src/waste.js). #2876's third group: `appliances`
 // when the oven's or the microwave's door opens (their ApplianceDoor, kind 'appliance') or the hob is switched on,
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
-// and the row of `duckFeeds`, which the ducks already counted (#2939). A row is `optional` when the web shows
+// and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero).
 const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
@@ -43,7 +43,7 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['📋', 'Vardagsuppdrag klara', 'tasks'],
   ['🧽', 'Diskat för hand', 'washed', { sub: { counter: 'dishwasher', unit: 'omgångar i diskmaskinen', optional: true },
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
-  ['🗑', 'Soppåsar utburna', 'rubbishOut'], ['💡', 'Lampor tända', 'lights'], ['☕', 'Kannor kaffe bryggda', 'brews'],
+  ['🗑', 'Soppåsar utburna', 'rubbishOut'], ['💡', 'Lampor tända', 'lights'], ['🔥', 'Grillen tänd', 'grill'], ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
@@ -60,6 +60,7 @@ const main = read('src/main.js');
 for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isOpen) bump('taps', 1, idOf(thing));",
   "if (thing.isOpen && !thing.unit) bump('lights', 1, idOf(thing));", "if (thing.isOpen) bump('fridge', 1, idOf(thing));",
   "if (thing.isOpen) bump('cabinets', 1, idOf(thing));",
+  "else if (thing.kind === 'grill' || thing.kind === 'kettle') { thing.toggle(); if (thing.on) bump('grill'); }",
   "if (d > 0.5 || player.vy !== 0 || player.flying || player.swim) return;", "bump('metres', d);",
   "if (stride < (player.sprinting ? PLAYER.strideRun : PLAYER.strideWalk)) return;",
   "if (active() && !outside && !visit) bump('seconds', dt);", "if (lvl !== lastLevel && lvl >= 0 && lastLevel >= 0) bump('stairs');",

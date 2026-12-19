@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "9f9152f2ed8da36442379c8ed1dc32245204ea97d3712ff6614a44bb66ac5cd4"
+    "tools/unreal-engine/stats-contract.mjs": "acf687ea381d15855f7a71230f499cb9e8ae8334c00c54448fb1a55ee81fa530"
   },
   "maxLevel": 10,
   "medals": [
@@ -861,6 +861,12 @@
     {
       "label": "Lampor tända",
       "counter": "lights",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Grillen tänd",
+      "counter": "grill",
       "format": "count",
       "optional": false
     },
