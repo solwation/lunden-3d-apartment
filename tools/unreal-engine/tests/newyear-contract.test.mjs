@@ -42,3 +42,16 @@ test('the flutes and the fireworks', () => {
   assert.ok(C.fireworks.slotFree > C.fireworks.rise[1] + C.fireworks.life);
   assert.equal(C.fireworks.palette.length, 7);
 });
+
+test('#3048: the flutes as glasses, the toast and the sounds', () => {
+  const f = C.flutes;
+  assert.deepEqual(f.levels, [0.85, 0.7, 0.55, 0.4, 0.25, 0.1]); // DRINKS.pour.glass.champagne.to, less DRINKS.sip a sip
+  assert.equal(f.levelProfiles.length, f.levels.length);
+  assert.deepEqual(f.levelProfiles[0], f.liquid); // the full flute is the table's champagne
+  for (let k = 1; k < f.levels.length; k++) assert.ok(f.levelProfiles[k].at(-1)[1] < f.levelProfiles[k - 1].at(-1)[1]);
+  assert.deepEqual(f.held, { pos: [0.17, -0.2, -0.4], rot: [0.05, 0, 0] }); // things.js HELD.glass
+  assert.deepEqual(C.toast.newYear, ['Skål! Gott nytt år!', 'Gott nytt år!']);
+  assert.deepEqual(C.toast.lines, ['Skål!']);
+  assert.equal(C.sound.distance, C.fireworks.soundDistance);
+  for (const key of ['sfxFirework', 'sfxClink', 'glass', 'flute', 'toastHandler', 'TOAST']) assert.match(C.transcribed[key], /^[0-9a-f]{64}$/);
+});

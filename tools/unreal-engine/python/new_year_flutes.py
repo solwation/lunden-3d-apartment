@@ -1,0 +1,425 @@
+"""#3048: the New Year flutes as real glasses, the toast and the fireworks' sounds in BP_LundenNewYear (build_new_year.py).
+
+The web's flutes (src/newyear.js Flute, a things.js Glass, #1222) are taken, drunk from a sip at a time, toasted with
+and put down anywhere. Here BP_LundenNewYear keeps them itself, as BP_LundenPicnic keeps its glasses (#2700, #3029):
+  * E (pad X) on a flute with empty hands takes it (sfx.click); it is drawn in front of the camera at things.js
+    HELD.glass, turning with the view; E on a flat place in reach (normal z >= 0.7) puts it down there, turned as one
+    looks. While E has such a use, a TargetPoint tagged lunden:use-claim has its collision on, so BPC_LundenHand.TryUse
+    ends the press (picnic_hand.py) and a seated player stays seated. E on a door or a cabinet still works with a flute in
+    the hand. Taking another thing into the hand sends the flute home (the web pockets it; Unreal's pocket holds only
+    carry items): at home it is the full flute of the table again (Flute: "sent home ... a fresh full flute").
+  * The left button (pad RT) drinks (Glass.onUse): DRINKS.sip of the glass, at most one per the glass's cooldown, never
+    from an empty flute; the glass goes to the mouth and tips (Glass.tick: sin(pi sipT), sipT falling 1.6 a second)
+    with sfx.gulp (the drinks' baked SW_LundenDrinksGulp), and the stats count a 'champagne' sip (main.js onSip/bump).
+    The champagne shows the level of the contract's sips (one lathe per level, newyear-contract.json flutes.levels).
+  * The right button (pad LT) toasts (Glass.useAlt, main.js toastHandler): once the last toast's raise is over, a line
+    from TOAST.newYear while the flutes are out (glassesOut), else TOAST.lines, the clink (fireworks_audio.py, the web's
+    random detune as the pitch) and the glass out and up with its clink-jerk for TOAST.raise s. Our line is the web's own
+    speech bubble; Unreal shows it on the badge line (say_hud.py), as the bicycle's sayMine lines.
+  * The prompt row (the drinks' WBP_LundenDrinksHint): "Tryck E för att ta champagneglaset", "… ställa ner …", "Klicka
+    för att dricka · högerklick: skåla" (the pad's buttons while the pad was used last).
+The fireworks' sounds (fireworks.js launch / update: sfx.firework at soundPos): QueueSound(Kind, From) puts the sound
+at most FIREWORKS.soundDistance m from the camera in the shell's direction, with gain 25 / (25 + 0.6 d) (at most 1),
+x 0.45 indoors (BPC_LundenStepSurface.FeetInfo), after d / 340 s (at most 0.5); PlaySounds plays the due ones.
+Not here: the room's toast (others hear it and toast back, Olof's answer), pouring champagne from a bottle, breaking a
+flute, the dishes' "used" glass (the flutes are not washed in Unreal), F (no furniture toggle in Unreal).
+"""
+import math
+
+import unreal as u
+
+import drinks_motion
+import pad_input
+import player_parts as pp
+import river_fishing_input as inputs
+from build_network_peers import local_value
+from build_stats import local, lget, lset
+
+HAND = inputs.HAND
+PC = "/Script/Engine.PlayerController"
+A, S = "KismetArrayLibrary:", "KismetStringLibrary:"
+STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"
+FLAT = .7                 # a put needs a surface this level (normal z; *guess*, as build_picnic.py)
+NEAR = 700.0              # cm from the coffee table within which the flutes are looked for (*guess*: the living room)
+SOUND_SLOTS = 16          # pending fireworks sounds (each waits at most 0.5 s; at most ~4 launches and bursts a second)
+FUNCTIONS = ("FluteEdge", "FluteAim", "FluteAllowed", "FluteSip", "FluteToast", "FluteKeys", "FluteShow", "FluteHint",
+             "QueueSound", "PlaySounds")
+OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
+
+
+def variables():
+    actor = OBJ(u.Actor)
+    return {"Glasses": pp.array(actor), "Picks": pp.array(actor), "WineComps": pp.array(OBJ(u.StaticMeshComponent.static_class())),
+            "WineMeshes": pp.array(OBJ(u.StaticMesh.static_class())), "Places": pp.array(pp.VEC),
+            "FluteState": pp.array(pp.INT), "FluteFill": pp.array(pp.REAL), "FluteUsed": pp.array(pp.BOOL),
+            "FlutePos": pp.array(pp.VEC), "FluteYaw": pp.array(pp.REAL), "Holding": pp.INT, "SipT": pp.REAL, "ToastT": pp.REAL,
+            "NextSip": pp.REAL, "FullFill": pp.REAL, "SipAmount": pp.REAL, "Cooldown": pp.REAL, "RaiseSeconds": pp.REAL,
+            "Keys": pp.array(pp.BOOL), "Hint": pp.STRING, "Marker": actor,
+            "HintWidget": OBJ(u.load_class(None, pp.class_path(drinks_motion.WIDGET))),  # (build_drinks.py makes the widget)
+            "Claim": pp.BOOL, "Takes": pp.INT, "Puts": pp.INT, "Sips": pp.INT, "Toasts": pp.INT, "SentHome": pp.INT,
+            "LastToast": pp.STRING, "ToastLines": pp.array(pp.STRING), "PlainLines": pp.INT,
+            "GulpSound": OBJ(u.SoundBase), "ClickSound": OBJ(u.SoundBase), "ClinkSound": OBJ(u.SoundBase),
+            "FireSounds": pp.array(OBJ(u.SoundBase)), "Crackles": pp.array(pp.BOOL),
+            "SoundDue": pp.array(pp.REAL), "SoundKind": pp.array(pp.INT), "SoundWhere": pp.array(pp.VEC), "SoundGain": pp.array(pp.REAL),
+            "SoundsQueued": pp.INT, "SoundsPlayed": pp.INT, "LastSoundGain": pp.REAL, "LastSoundDelay": pp.REAL,
+            "LastSoundDistance": pp.REAL, "Indoors": pp.BOOL, "PowerOk": pp.BOOL, "PowerWaits": pp.INT}
+
+
+EDITABLE = ("Glasses", "Picks", "WineComps", "WineMeshes", "Places", "FluteState", "FluteFill", "FlutePos", "Holding", "SipT", "ToastT", "Hint", "Claim",
+            "Takes", "Puts", "Sips", "Toasts", "SentHome", "LastToast", "SoundsQueued", "SoundsPlayed", "LastSoundGain",
+            "LastSoundDelay", "LastSoundDistance", "Indoors", "PowerOk", "PowerWaits", "Marker", "Crackles")
+
+
+def defaults(C, sounds):
+    fl, F, n = C["flutes"], C["fireworks"], len(C["flutes"]["places"])
+    T = C["toast"]
+    return {"FluteState": [0] * n, "FluteFill": [float(fl["fill"])] * n, "FluteUsed": [False] * n, "FlutePos": [u.Vector()] * n,
+            "FluteYaw": [0.0] * n, "Holding": -1, "FullFill": float(fl["fill"]), "SipAmount": float(fl["sip"]),
+            "Cooldown": float(fl["cooldown"]), "RaiseSeconds": float(T["raise"]), "Keys": [False, False, False],
+            "ToastLines": list(T["lines"]) + list(T["newYear"]), "PlainLines": len(T["lines"]),
+            "GulpSound": sounds["gulp"], "ClickSound": sounds["click"], "ClinkSound": sounds["GlassClink"],
+            "FireSounds": [sounds["FireworkLaunch"], sounds["FireworkBang"], sounds["FireworkCrackle"]],
+            "Crackles": [False] * F["shells"], "SoundDue": [1e18] * SOUND_SLOTS, "SoundKind": [0] * SOUND_SLOTS,
+            "SoundWhere": [u.Vector()] * SOUND_SLOTS, "SoundGain": [0.0] * SOUND_SLOTS, "PowerOk": True}
+
+
+def _merge(g, pins, y):
+    node = g.named("Utilities|FlowControl|Sequence")
+    g.step(node, exec_out="then_0")
+    for pin in pins:
+        pp.link(pin, pp.inp(node, "execute"))
+    return g
+
+
+def _side(g):
+    node = g.named("Utilities|FlowControl|Sequence")
+    g.step(node, exec_out="then_1")
+    return g.fork(pp.out(node, "then_0"), g.y + 450)
+
+
+def _set(g, array, index, value):
+    g.run(A + "Array_Set", TargetArray=g.get(array), Index=index, Item=value, bSizeToFit=False)
+
+
+def _vec(g, v):
+    return g.op("MakeVector", X=v, Y=v, Z=v)
+
+
+def _scaled(g, vector, factor):
+    """vector x factor (a vector multiply: a number literal on Multiply_VectorFloat's B would be dropped, #3208)."""
+    return g.op("Multiply_VectorVector", A=vector, B=_vec(g, factor))
+
+
+def _add(g, *vectors):
+    result = vectors[0]
+    for v in vectors[1:]:
+        result = g.op("Add_VectorVector", A=result, B=v)
+    return result
+
+
+def _num(g, a, op, b):
+    return g.op(op + "_DoubleDouble", A=a, B=b)
+
+
+def _hand(g):
+    """The local player's BPC_LundenHand (the chain goes on only with a pawn that has one)."""
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    return inputs.typed_component(g, who, HAND)
+
+
+def edge_function(bp, me):
+    g, p = pp.function(bp, "FluteEdge", [("Index", pp.INT), ("Down", pp.BOOL)], [("Pulse", pp.BOOL)])
+    was = g.item(g.get("Keys"), p["Index"])
+    local(g, "Rising", pp.BOOL)
+    lset(g, "Rising", g.op("BooleanAND", A=p["Down"], B=g.op("Not_PreBool", A=was)))
+    g.run(A + "Array_Set", TargetArray=g.get("Keys"), Index=p["Index"], Item=p["Down"], bSizeToFit=True)
+    g.ret(Pulse=lget(g, "Rising"))
+
+
+def _pressed(g, me, index, key):
+    pc = inputs.controller(g)
+    down = g.op("BooleanOR", A=g.pure(PC + ":IsInputKeyDown", target=pc, Key=key),
+                B=g.pure(PC + ":IsInputKeyDown", target=pc, Key=pad_input.PAD[key]))
+    return local_value(g, f"Pulse{index}", pp.BOOL, pp.out(g.node_of(me + "FluteEdge", Index=index, Down=down), "Pulse"))
+
+
+def aim_function(bp):
+    """FluteAim() -> Kind (0 nothing, 1 a flute: Index, 3 a flat place: Point), what the view meets within the hand's reach."""
+    g, _ = pp.function(bp, "FluteAim", [], [("Kind", pp.INT), ("Index", pp.INT), ("Point", pp.VEC)])
+    hand = _hand(g)
+    eye = inputs.eye(g)
+    end = _add(g, eye, _scaled(g, inputs.forward(g), g.get("Reach", HAND, hand)))
+    local(g, "Skip", pp.array(OBJ(u.Actor)))
+    g.run(A + "Array_Add", TargetArray=lget(g, "Skip"), NewItem=inputs.pawn(g))
+    keep = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Holding"), B=0)), g.y + 300)
+    g.run(A + "Array_Add", TargetArray=lget(g, "Skip"), NewItem=g.item(g.get("Glasses"), g.get("Holding")))
+    g.run(A + "Array_Add", TargetArray=lget(g, "Skip"), NewItem=g.item(g.get("Picks"), g.get("Holding")))
+    _merge(g, [keep.exec], 0)
+    trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=eye, End=end, TraceChannel="TraceTypeQuery1", bTraceComplex=False,
+                      ActorsToIgnore=lget(g, "Skip"), DrawDebugType="None", bIgnoreSelf=True)
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    point = local_value(g, "Spot", pp.VEC, pp.out(hit, "ImpactPoint"))
+    normal = local_value(g, "Normal", pp.VEC, pp.out(hit, "ImpactNormal"))
+    who = local_value(g, "Struck", OBJ(u.Actor), pp.out(hit, "HitActor"))
+    g.fork(g.branch(pp.out(trace, "ReturnValue")), g.y + 400).ret(Kind=0, Index=-1, Point=point)
+    found = g.pure(A + "Array_Find", TargetArray=g.get("Picks"), ItemToFind=who)
+    g.fork(g.branch(g.op("Less_IntInt", A=found, B=0)), g.y + 500).ret(Kind=1, Index=found, Point=point)
+    flat = _num(g, pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=normal), "Z"), "GreaterEqual", FLAT)
+    g.fork(g.branch(flat), g.y + 700).ret(Kind=0, Index=-1, Point=point)
+    g.ret(Kind=3, Index=-1, Point=point)
+
+
+def allowed_function(bp):
+    """FluteAllowed() -> Allowed: a local pawn, no menu cursor, not paused (seated is fine: the web drinks seated)."""
+    g, _ = pp.function(bp, "FluteAllowed", [], [("Allowed", pp.BOOL)])
+
+    def require(condition):
+        g.fork(g.branch(condition), g.y + 400).ret(Allowed=False)
+    pc, who = inputs.controller(g), inputs.pawn(g)
+    require(inputs.valid(g, who))
+    require(inputs.valid(g, pc))
+    require(g.op("Not_PreBool", A=g.get("bShowMouseCursor", PC, pc)))
+    require(g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")))
+    g.ret(Allowed=True)
+
+
+def sip_function(bp, me):
+    """FluteSip(): Glass.onUse on the held flute."""
+    g, _ = pp.function(bp, "FluteSip")
+    i = local_value(g, "I", pp.INT, g.get("Holding"))
+    g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
+    fill = local_value(g, "Fill", pp.REAL, g.item(g.get("FluteFill"), i))
+    g.branch(_num(g, fill, "Greater", .01))
+    now = inputs.game_time(g)
+    g.branch(_num(g, now, "GreaterEqual", g.get("NextSip")))
+    g.set("NextSip", g.op("Add_DoubleDouble", A=now, B=g.get("Cooldown")))
+    _set(g, "FluteFill", i, g.op("FMax", A=0, B=_num(g, fill, "Subtract", g.get("SipAmount"))))
+    _set(g, "FluteUsed", i, True)
+    g.set("SipT", 1.0)
+    g.set("Sips", g.op("Add_IntInt", A=g.get("Sips"), B=1))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("GulpSound"))
+    g.run(me + "CountStat", Key="champagne", Amount=1)
+
+
+def toast_function(bp, me):
+    """FluteToast(): Glass.useAlt and main.js toastHandler (alone: no room): a line, the clink, the raise."""
+    g, _ = pp.function(bp, "FluteToast")
+    i = local_value(g, "I", pp.INT, g.get("Holding"))
+    g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
+    g.branch(_num(g, g.get("ToastT"), "LessEqual", 0))
+    plain, total = g.get("PlainLines"), g.pure(A + "Array_Length", TargetArray=g.get("ToastLines"))
+    out = g.get("GlassesOut")
+    first = g.op("SelectInt", A=plain, B=0, bPickA=out)
+    last = g.op("Subtract_IntInt", A=g.op("SelectInt", A=total, B=plain, bPickA=out), B=1)
+    k = local_value(g, "K", pp.INT, g.op("RandomIntegerInRange", Min=first, Max=last))  # (one draw, kept)
+    line = local_value(g, "Line", pp.STRING, g.item(g.get("ToastLines"), k))
+    g.set("ToastT", 1.0)
+    g.set("Toasts", g.op("Add_IntInt", A=g.get("Toasts"), B=1))
+    g.set("LastToast", line)
+    glass = g.item(g.get("Glasses"), i)
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClinkSound"), Location=g.pure("Actor:K2_GetActorLocation", glass),
+          VolumeMultiplier=1.0, PitchMultiplier=g.op("RandomFloatInRange", Min=.95, Max=1.05))
+    g.run(me + "Say", Text=line)
+
+
+def keys_function(bp, me, C):
+    """FluteKeys(): the prompt, the claim on E, and E / the left / the right button on the flutes."""
+    name = C["flutes"]["name"]
+    g, _ = pp.function(bp, "FluteKeys")
+    e = _pressed(g, me, 0, "E")
+    click = _pressed(g, me, 1, "LeftMouseButton")
+    alt = _pressed(g, me, 2, "RightMouseButton")
+    hand = _hand(g)
+    # another thing taken into the hand: the flute goes home, full again (the web pockets it; Flute: sent home)
+    s = _side(g)
+    s.branch(s.op("BooleanAND", A=s.op("GreaterEqual_IntInt", A=s.get("Holding"), B=0), B=s.op("GreaterEqual_IntInt", A=s.get("Held", HAND, hand), B=0)))
+    held = s.get("Holding")
+    _set(s, "FluteState", held, 0)
+    _set(s, "FluteFill", held, s.get("FullFill"))
+    _set(s, "FluteUsed", held, False)
+    s.set("Holding", -1)
+    s.set("SentHome", s.op("Add_IntInt", A=s.get("SentHome"), B=1))
+    # nothing for us unless the hand is empty and the game takes input, near the table or with a flute in the hand
+    g.set("Hint", "")
+    g.set("Claim", False)
+    g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=False)
+    g.branch(g.op("Less_IntInt", A=g.get("Held", HAND, hand), B=0))
+    g.branch(pp.out(g.node_of(me + "FluteAllowed"), "Allowed"))
+    holding = local_value(g, "Holding_", pp.BOOL, g.op("GreaterEqual_IntInt", A=g.get("Holding"), B=0))
+    near = _num(g, g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", inputs.pawn(g)), V2=g.item(g.get("Places"), 0)), "LessEqual", NEAR)
+    g.branch(g.op("BooleanOR", A=near, B=holding))
+    aim = g.node_of(me + "FluteAim")
+    kind = local_value(g, "Kind", pp.INT, pp.out(aim, "Kind"))
+    index = local_value(g, "Index", pp.INT, pp.out(aim, "Index"))
+    point = local_value(g, "Point", pp.VEC, pp.out(aim, "Point"))
+    pad = g.get("HintPad", HAND, hand)
+    press = g.op("SelectString", A="Tryck X för att ", B="Tryck E för att ", bPickA=pad)
+    full = _num(g, g.item(g.get("FluteFill"), g.op("Max", A=g.get("Holding"), B=0)), "Greater", .01)
+    drink = g.op("SelectString", A=g.op("SelectString", A="Tryck RT för att dricka · LT: skåla", B="Klicka för att dricka · högerklick: skåla", bPickA=pad),
+                 B=g.op("SelectString", A="LT: skåla", B="Högerklick: skåla", bPickA=pad), bPickA=full)
+    take = g.op("BooleanAND", A=g.op("Not_PreBool", A=holding), B=g.op("EqualEqual_IntInt", A=kind, B=1))
+    put = g.op("BooleanAND", A=holding, B=g.op("EqualEqual_IntInt", A=kind, B=3))
+    words = g.op("SelectString", A=g.pure(S + "Concat_StrStr", A=press, B="ta " + name), B=g.op("SelectString",
+                 A=g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=press, B=f"ställa ner {name} · "), B=drink),
+                 B=g.op("SelectString", A=drink, B="", bPickA=holding), bPickA=put), bPickA=take)
+    g.set("Hint", words)
+    # E is ours where it takes or puts a flute (picnic_hand.py: the hand's press ends on a claim marker with collision on)
+    claim = g.op("BooleanOR", A=take, B=put)
+    g.set("Claim", claim)
+    g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=claim)
+    s = _side(g)
+    s.branch(s.op("BooleanAND", A=click, B=holding))
+    s.run(me + "FluteSip")
+    s = _side(g)
+    s.branch(s.op("BooleanAND", A=alt, B=holding))
+    s.run(me + "FluteToast")
+    g.branch(e)
+    puts = g.fork(g.branch(take), g.y + 600)
+    _set(g, "FluteState", index, 1)
+    g.set("Holding", index)
+    g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClickSound"), Location=point)
+    puts.branch(put)
+    i = local_value(puts, "Put", pp.INT, puts.get("Holding"))
+    _set(puts, "FluteState", i, 2)
+    _set(puts, "FlutePos", i, point)
+    yaw = pp.out(puts.node_of("KismetMathLibrary:BreakRotator", InRot=puts.pure("Controller:GetControlRotation", target=inputs.controller(puts))), "Yaw")
+    _set(puts, "FluteYaw", i, yaw)
+    puts.set("Holding", -1)
+    puts.set("Puts", puts.op("Add_IntInt", A=puts.get("Puts"), B=1))
+    puts.run("GameplayStatics:PlaySoundAtLocation", Sound=puts.get("ClickSound"), Location=point)
+
+
+def show_function(bp, C):
+    """FluteShow(): each flute at home (shown while out), put down, or in front of the camera (HELD.glass, the sip, the toast)."""
+    fl = C["flutes"]
+    M = fl["motion"]
+    (hx, hy, hz), (rx, _, _) = fl["held"]["pos"], fl["held"]["rot"]
+    g, _ = pp.function(bp, "FluteShow")
+    cam = inputs.camera(g)
+    view = local_value(g, "View", pp.ROT, g.pure("PlayerCameraManager:GetCameraRotation", target=cam))
+    eye = local_value(g, "Eye", pp.VEC, g.pure("PlayerCameraManager:GetCameraLocation", target=cam))
+    fwd, right, up = (g.op(f, InRot=view) for f in ("GetForwardVector", "GetRightVector", "GetUpVector"))
+    k = local_value(g, "K", pp.REAL, g.op("Sin", A=g.op("Multiply_DoubleDouble", A=g.get("SipT"), B=math.pi)))
+    t = g.get("ToastT")
+    w = local_value(g, "W", pp.REAL, g.op("Sin", A=g.op("Multiply_DoubleDouble", A=t, B=math.pi)))
+    jerk = g.op("SelectFloat", A=M["toastJerk"] * 100, B=0, bPickA=g.op("BooleanAND", A=_num(g, t, "Less", M["toastJerkTo"]),
+                                                                       B=_num(g, t, "Greater", M["toastJerkFrom"])))
+    # web camera frame (x right, y up, z back) -> Unreal: right, up, -forward; metres -> cm
+    side = g.op("Add_DoubleDouble", A=hx * 100, B=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=k, B=M["sipOffset"][0] * 100),
+                                                         B=g.op("Multiply_DoubleDouble", A=w, B=M["toastOffset"][0] * 100)))
+    lift = g.op("Add_DoubleDouble", A=hy * 100, B=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=k, B=M["sipOffset"][1] * 100),
+                                                         B=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=w, B=M["toastOffset"][1] * 100), B=jerk)))
+    ahead = g.op("Add_DoubleDouble", A=-hz * 100, B=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=k, B=-M["sipOffset"][2] * 100),
+                                                           B=g.op("Multiply_DoubleDouble", A=w, B=-M["toastOffset"][2] * 100)))
+    hand = local_value(g, "HandAt", pp.VEC, _add(g, eye, _scaled(g, fwd, ahead), _scaled(g, right, side), _scaled(g, up, lift)))
+    looking = g.node_of("KismetMathLibrary:BreakRotator", InRot=view)
+    # the held tilt and the sip's tip about the camera's right axis (Unreal +Pitch: the top towards the viewer, as the
+    # picnic's glass); the toast's lean (rotation.z) as roll
+    pitch = g.op("Add_DoubleDouble", A=pp.out(looking, "Pitch"),
+                 B=g.op("Add_DoubleDouble", A=math.degrees(rx), B=g.op("Multiply_DoubleDouble", A=k, B=math.degrees(M["sipTip"]))))
+    turned = local_value(g, "Turned", pp.ROT, g.op("MakeRotator", Roll=g.op("Multiply_DoubleDouble", A=w, B=-math.degrees(M["toastRoll"])),
+                                                        Pitch=pitch, Yaw=pp.out(looking, "Yaw")))
+    glass, i, done = g.loop(g.get("Glasses"))
+    state = g.item(g.get("FluteState"), i)
+    held = g.op("EqualEqual_IntInt", A=state, B=1)
+    placed = g.op("EqualEqual_IntInt", A=state, B=2)
+    shown = local_value(g, "Shown", pp.BOOL, g.op("BooleanOR", A=g.op("BooleanOR", A=held, B=placed),
+                                                  B=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=state, B=0), B=g.get("GlassesOut"))))
+    where = g.op("SelectVector", A=hand, B=g.op("SelectVector", A=g.item(g.get("FlutePos"), i), B=g.item(g.get("Places"), i), bPickA=placed), bPickA=held)
+    rest = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("SelectFloat", A=g.item(g.get("FluteYaw"), i), B=0, bPickA=placed))
+    turn = g.op("SelectRotator", A=turned, B=rest, bPickA=held)
+    g.run("Actor:K2_SetActorLocationAndRotation", glass, NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorHiddenInGame", glass, bNewHidden=g.op("Not_PreBool", A=shown))
+    g.run("Actor:SetActorEnableCollision", g.item(g.get("Picks"), i), bNewActorEnableCollision=g.op("BooleanAND", A=shown, B=g.op("Not_PreBool", A=held)))
+    # the champagne: the level of the sips taken (newyear-contract.json flutes.levels, full first), hidden when empty
+    fill = g.item(g.get("FluteFill"), i)
+    meshes = g.get("WineMeshes")
+    level = g.op("Clamp", Value=g.op("Round", A=g.op("Divide_DoubleDouble", A=_num(g, g.get("FullFill"), "Subtract", fill), B=g.get("SipAmount"))),
+                 Min=0, Max=g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=meshes), B=1))
+    wine = g.item(g.get("WineComps"), i)
+    g.run("StaticMeshComponent:SetStaticMesh", wine, NewMesh=g.item(meshes, level))
+    g.run("SceneComponent:SetHiddenInGame", wine, NewHidden=g.op("Not_PreBool", A=g.op("BooleanAND", A=shown, B=_num(g, fill, "Greater", .01))),
+          bPropagateToChildren=False)
+
+
+def hint_function(bp):
+    """FluteHint(): the prompt row (the drinks' WBP_LundenDrinksHint, one of our own)."""
+    g, _ = pp.function(bp, "FluteHint")
+    make = g.fork(g.branch(inputs.valid(g, g.get("HintWidget"))), 600)
+    pc = make.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    no_pc = make.fork(make.branch(inputs.valid(make, pc)), 900)
+    w = make.named("UserInterface|CreateWidget")
+    pp.feed(w, "Class", pp.class_path(drinks_motion.WIDGET))
+    pp.feed(w, "OwningPlayer", pc)
+    make.step(w)
+    make.set("HintWidget", pp.out(w, "ReturnValue"))
+    make.run("/Script/UMG.UserWidget:AddToViewport", make.get("HintWidget"), ZOrder=2)
+    g = _merge(g, [g.exec, make.exec, no_pc.exec], 1200)
+    g.branch(inputs.valid(g, g.get("HintWidget")))
+    g.run(pp.class_path(drinks_motion.WIDGET) + ":SetHint", g.get("HintWidget"),
+          Words=g.op("SelectString", A="", B=g.get("Hint"), bPickA=g.pure("GameplayStatics:IsGamePaused")))
+
+
+def sound_functions(bp, C):
+    """QueueSound(Kind, From): fireworks.js soundPos -> a pending sound; PlaySounds(): the due ones (sfx.firework's delay)."""
+    snd = C["sound"]
+    g, p = pp.function(bp, "QueueSound", [("Kind", pp.INT), ("From", pp.VEC)])
+    cam = inputs.camera(g)
+    eye = local_value(g, "Eye", pp.VEC, g.pure("PlayerCameraManager:GetCameraLocation", target=cam))
+    v = local_value(g, "V", pp.VEC, g.op("Subtract_VectorVector", A=p["From"], B=eye))
+    d = local_value(g, "D", pp.REAL, g.op("FMax", A=g.op("Divide_DoubleDouble", A=g.op("VSize", A=v), B=100), B=.01))  # m
+    # indoors: the player's feet (BPC_LundenStepSurface.FeetInfo, as hand_place.py)
+    who = inputs.pawn(g)
+    g.set("Indoors", False)
+    g.branch(inputs.valid(g, who))
+    step = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(STEP)), STEP)
+    info = g.node_of(pp.class_path(STEP) + ":FeetInfo", target=step)
+    g.set("Indoors", g.op("Not_PreBool", A=pp.out(info, "Outdoor")))
+    gain = g.op("Multiply_DoubleDouble", A=g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=snd["near"], B=g.op("Add_DoubleDouble", A=snd["near"],
+                B=g.op("Multiply_DoubleDouble", A=d, B=snd["perMetre"])))), B=g.op("SelectFloat", A=snd["indoors"], B=1, bPickA=g.get("Indoors")))
+    at = g.op("Add_VectorVector", A=eye, B=_scaled(g, v, g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=snd["distance"], B=d))))
+    delay = g.op("FMin", A=g.op("Divide_DoubleDouble", A=d, B=snd["speed"]), B=snd["maxDelay"])
+    free = local_value(g, "SoundSlot", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("SoundDue"), ItemToFind=1e18))
+    g.branch(g.op("GreaterEqual_IntInt", A=free, B=0))
+    _set(g, "SoundDue", free, g.op("Add_DoubleDouble", A=inputs.game_time(g), B=delay))
+    _set(g, "SoundKind", free, p["Kind"])
+    _set(g, "SoundWhere", free, at)
+    _set(g, "SoundGain", free, gain)
+    g.set("LastSoundGain", gain)
+    g.set("LastSoundDelay", delay)
+    g.set("LastSoundDistance", d)
+    g.set("SoundsQueued", g.op("Add_IntInt", A=g.get("SoundsQueued"), B=1))
+
+    g, _ = pp.function(bp, "PlaySounds")
+    now = inputs.game_time(g)
+    due, i, _ = g.loop(g.get("SoundDue"))
+    g.branch(_num(g, now, "GreaterEqual", due))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("FireSounds"), g.item(g.get("SoundKind"), i)),
+          Location=g.item(g.get("SoundWhere"), i), VolumeMultiplier=g.item(g.get("SoundGain"), i))
+    _set(g, "SoundDue", i, 1e18)
+    g.set("SoundsPlayed", g.op("Add_IntInt", A=g.get("SoundsPlayed"), B=1))
+
+
+def build_functions(bp, me, C):
+    edge_function(bp, me)
+    aim_function(bp)
+    allowed_function(bp)
+    sip_function(bp, me)
+    toast_function(bp, me)
+    keys_function(bp, me, C)
+    show_function(bp, C)
+    hint_function(bp)
+    sound_functions(bp, C)
+
+
+def tick(g, me, dt):
+    """The flutes' frame (from TickNewYear): the sip's and the toast's fall, the keys, the places, the prompt, the sounds."""
+    g.set("SipT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("SipT"), B=g.op("Multiply_DoubleDouble", A=dt, B=1.6))))
+    g.set("ToastT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("ToastT"),
+                                                 B=g.op("Divide_DoubleDouble", A=dt, B=g.get("RaiseSeconds")))))
+    g.run(me + "FluteKeys")
+    g.run(me + "FluteShow")
+    g.run(me + "FluteHint")
+    g.run(me + "PlaySounds")

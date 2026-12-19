@@ -1,9 +1,13 @@
 {
  "issue": 2709,
+ "issues": [
+  2709,
+  3048
+ ],
  "sources": {
   "src/newyear.js": "e7ff0155fb20b4870b319af483f2a0da9160bc9da9b989fb463c972b17db3d09",
   "src/fireworks.js": "012479a517a6062621b7855d3e1d8d1d6dd49565f0b39e9cc00db276200c9e15",
-  "tools/unreal-engine/newyear-contract.mjs": "32d1c695c92fd1d23e86362d65c5dabe281659b4bc9056789aa17ca3ccdc2498"
+  "tools/unreal-engine/newyear-contract.mjs": "3d981540712d334faeaa00c81eb2711ff5e5010d92195eb88103fa8e68fdbf2c"
  },
  "transcribed": {
   "newYearPhase": "3aef827877fa57974fb0cf8fb5632ef14bf0ea4f19108c05978a2acd7982848d",
@@ -14,7 +18,14 @@
   "NEW_YEAR": "c2182a7ac0ffa0b9386ed02c225cd59f63b6d321c638d526e2a4ed5bce7369d8",
   "FIREWORKS": "e31a4bbf653e67fbf73630e944a215720227613c49916aaf30a8f9dc3b216e79",
   "fireworks": "012479a517a6062621b7855d3e1d8d1d6dd49565f0b39e9cc00db276200c9e15",
-  "liquidGeometry": "2d2b8e4bdcd15fceb4530a03e277fd384e67e3ae2c36e2e678b3c53f99732b26"
+  "liquidGeometry": "2d2b8e4bdcd15fceb4530a03e277fd384e67e3ae2c36e2e678b3c53f99732b26",
+  "sfxFirework": "3c2fd42d39e8ea497d2c2ddbc886677f20c3c4d0fff92a3fb51ee29b8e33f92e",
+  "sfxClink": "6c299e4adf75640277d69485e987ff4eeeab5a48910536a6ad8e49c99b9d60f4",
+  "heldGlass": "41529e712b2f0b7722fea43cc418691d231f795f6e37e930ab29f75608f81be8",
+  "glass": "e802932356ad3d7014562f8d9f13947b667c9a41cba5edab0c352db8ef213959",
+  "flute": "ad46ffd51ecd5d055f6bcd30e0bb1a34fab4aae08f915665b88d3c65c0554992",
+  "toastHandler": "eb24b49ab1bd548f198e53d18f304b1920f8be82cfb45500954732528e458827",
+  "TOAST": "299e10e923f1495c4c4c6522faada4d202035c524ede017e3d574c5e63843d79"
  },
  "newYear": {
   "count": 10,
@@ -202,7 +213,231 @@
    "colour": "#eed98a",
    "opacity": 0.6,
    "roughness": 0.15
+  },
+  "fill": 0.85,
+  "sip": 0.15,
+  "levels": [
+   0.85,
+   0.7,
+   0.55,
+   0.4,
+   0.25,
+   0.1
+  ],
+  "levelProfiles": [
+   [
+    [
+     0,
+     9.64
+    ],
+    [
+     0.01,
+     9.64
+    ],
+    [
+     2.24,
+     12.43
+    ],
+    [
+     2.604,
+     18.172
+    ],
+    [
+     2.563071,
+     19.891
+    ],
+    [
+     2.560508,
+     19.891
+    ],
+    [
+     0,
+     19.891
+    ]
+   ],
+   [
+    [
+     0,
+     9.64
+    ],
+    [
+     0.01,
+     9.64
+    ],
+    [
+     2.24,
+     12.43
+    ],
+    [
+     2.598295,
+     18.082
+    ],
+    [
+     2.595696,
+     18.082
+    ],
+    [
+     0,
+     18.082
+    ]
+   ],
+   [
+    [
+     0,
+     9.64
+    ],
+    [
+     0.01,
+     9.64
+    ],
+    [
+     2.24,
+     12.43
+    ],
+    [
+     2.483618,
+     16.273
+    ],
+    [
+     2.481134,
+     16.273
+    ],
+    [
+     0,
+     16.273
+    ]
+   ],
+   [
+    [
+     0,
+     9.64
+    ],
+    [
+     0.01,
+     9.64
+    ],
+    [
+     2.24,
+     12.43
+    ],
+    [
+     2.36894,
+     14.464
+    ],
+    [
+     2.366571,
+     14.464
+    ],
+    [
+     0,
+     14.464
+    ]
+   ],
+   [
+    [
+     0,
+     9.64
+    ],
+    [
+     0.01,
+     9.64
+    ],
+    [
+     2.24,
+     12.43
+    ],
+    [
+     2.254263,
+     12.655
+    ],
+    [
+     2.252009,
+     12.655
+    ],
+    [
+     0,
+     12.655
+    ]
+   ],
+   [
+    [
+     0,
+     9.64
+    ],
+    [
+     0.01,
+     9.64
+    ],
+    [
+     1.422452,
+     10.846
+    ],
+    [
+     1.421029,
+     10.846
+    ],
+    [
+     0,
+     10.846
+    ]
+   ]
+  ],
+  "held": {
+   "pos": [
+    0.17,
+    -0.2,
+    -0.4
+   ],
+   "rot": [
+    0.05,
+    0,
+    0
+   ]
+  },
+  "cooldown": 0.6,
+  "name": "champagneglaset",
+  "stat": "champagne",
+  "motion": {
+   "sipFall": 1.6,
+   "sipOffset": [
+    -0.14,
+    0.15,
+    0.16
+   ],
+   "sipTip": 1.1,
+   "toastOffset": [
+    0.04,
+    0.1,
+    -0.14
+   ],
+   "toastJerk": 0.02,
+   "toastJerkFrom": 0.4,
+   "toastJerkTo": 0.55,
+   "toastRoll": 0.25
   }
+ },
+ "toast": {
+  "lines": [
+   "Skål!"
+  ],
+  "newYear": [
+   "Skål! Gott nytt år!",
+   "Gott nytt år!"
+  ],
+  "raise": 0.9,
+  "clinkDetune": [
+   0.95,
+   1.05
+  ]
+ },
+ "sound": {
+  "distance": 10,
+  "volume": 0.5,
+  "near": 25,
+  "perMetre": 0.6,
+  "indoors": 0.45,
+  "speed": 340,
+  "maxDelay": 0.5
  },
  "fireworks": {
   "seconds": 180,

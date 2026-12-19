@@ -91,6 +91,8 @@ tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): res
 tools/unreal-engine/python/hall_hand.py          #2899: the hall's jacket and shoes in BPC_LundenHand (shown once tidyHall is known, the hook pose, the task goals)
 tools/unreal-engine/python/picnic_hand.py        #3029: the roof picnic's claim on E in BPC_LundenHand.TryUse (a marker tagged lunden:use-claim with its collision flag on ends the press)
 tools/unreal-engine/python/dive_audio.py         #3035: the diver's sounds baked from src/audio.js (bubbles, heartbeat, gasp, drown, the stroke's swish) and SM_LundenUnderwater (setMuffled)
+tools/unreal-engine/python/new_year_flutes.py    #3048: BP_LundenNewYear's flutes as glasses (take, sip, toast, put down), its prompt and the fireworks' sound queue
+tools/unreal-engine/python/fireworks_audio.py    #3048: sfx.firework (launch, bang, crackle) and sfx.clink baked from src/audio.js
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -9397,8 +9399,46 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   programme material back, one show per midnight passage (including a jump back and a pause over midnight), a restart in
   the greeting and on 2 January, and the ordinary `Toggle` afterwards. `tests/newyear-web.cjs` takes the web's pictures.
   Results: [#2709 verification](../verification/2709/README.md).
-- **Not ported (#2709):** the fireworks' sounds, the flutes as glasses to take and drink from (#1222), the mains /
-  furniture-hidden gate and the New Year toast lines.
+- **Flutes as glasses (#3048, `new_year_flutes.py`).** As the picnic's glasses, `BP_LundenNewYear` keeps the four flutes
+  itself (glass, champagne and a pick box that blocks only the view's trace). With empty hands, E (pad X) on a flute takes
+  it (`sfx.click`, the TV remote's baked click). It is drawn at `things.js` `HELD.glass` in the camera's frame and turns
+  with the view. E on a flat place in the hand's reach (normal z ≥ 0.7, *guess* as the picnic's) puts it down there,
+  turned as one looks. While E takes or puts a flute, the `lunden:use-claim` marker's collision is on, so
+  `BPC_LundenHand.TryUse` ends the press (`picnic_hand.py`); E on a door still opens it with a flute in the hand. The left
+  button (pad RT) drinks: `DRINKS.sip` of the glass, at most one per 0.6 s (the glass's cooldown), nothing from an empty
+  flute. The glass goes to the mouth and tips (`Glass.tick`), `sfx.gulp` plays (the drinks' baked wave) and the stats
+  count a `champagne` sip. The champagne shows the contract's level after each sip (six lathes, full first). The right
+  button (pad LT) toasts once the last raise is over (`Glass.useAlt`, `main.js` `toastHandler`): a random line from
+  `TOAST.newYear` while the flutes are out, else `TOAST.lines`, the baked `sfx.clink` at the glass (the web's 0.95–1.05
+  detune as pitch) and the glass out and up with its clink-jerk for `TOAST.raise` s. Our line is the web's own speech
+  bubble; Unreal shows it on the badge line (`say_hud.py`), as the bicycle's lines. The prompt row is a
+  `WBP_LundenDrinksHint` of its own ("Tryck E för att ta champagneglaset", "… ställa ner …", "Klicka för att dricka ·
+  högerklick: skåla", the pad's buttons when the pad was used last). Taking another thing into the hand sends the flute
+  home, full again (the web pockets it; Unreal's pockets hold only carry items, and the web's flute sent home is a fresh
+  full flute). Flutes at home show only while the glasses are out and are full again when they come out; one put down
+  stays where it is. The flutes are not saved, as on the web.
+- **Fireworks' sounds (#3048, `fireworks_audio.py`).** Each launch plays `sfx.firework(…, 'launch')` and each burst
+  `'bang'` or, for a crackling shell, `'crackle'` (the web's 14 random cracks as one seeded draw). `QueueSound` runs
+  `fireworks.js` `soundPos`: the sound stands at most `FIREWORKS.soundDistance` m from the camera in the shell's
+  direction, with gain 25 / (25 + 0.6 d) (at most 1), × 0.45 indoors (`BPC_LundenStepSurface.FeetInfo`), after d / 340 s
+  (at most 0.5). `PlaySounds` plays the due ones from 16 slots. `FIREWORKS.volume` is baked into the waves. The waves are
+  in the Effects class, so the settings' Ljudeffekter and Huvudvolym control them as the web's mute does. They carry the
+  storage attenuation (`out()`'s inverse panner within 1.2 m).
+- **Mains (#3048).** The sets switch on for New Year only while `MPC_LundenWeather` `PowerAvailable` is over 0.5 (the
+  web's `allowed`: `power.on`). The check is retried while the phase lasts, so mains back on during the countdown still
+  switch them on (#1239). The web's other half, `world.furnitureOn` (F hides the furniture and the flutes), has no
+  counterpart: Unreal has no F toggle.
+- **Test (#3048):** `tests/test_new_year_glasses.py` (PIE `-WithRhi -WithSound`, the same bridge marker as
+  `test_new_year.py`, `FIXED_FPS=0` for the recordings). It checks the mains gate in the countdown, then E on a flute
+  with the claim on, a sip (the level and the lift), a `TOAST.newYear` toast, six sips to empty and a refused seventh, and
+  a put on the coffee table. Over midnight it checks every launch's and burst's queued sound against `soundPos` and that they
+  play. With the ambience class at 0 it records the mixer: silence before midnight, the fireworks after it, silence again
+  with Ljudeffekter at 0. After 04:00 the flutes at home are gone, the one put down stays, and its toast is `TOAST.lines`.
+  It also records the camera poses for `newyear-web.cjs`-style web pictures. Results:
+  [#3048 verification](../verification/3048/README.md).
+- **Not ported:** the room's toast (other players hear it and toast back once, Olof answers from his car), a second real
+  client joining late through the same clock (#2349) (both #3238); the arm and hand round the held flute and the flutes'
+  dim look in the dark room (#3237); pouring champagne from a bottle, breaking a flute and washing a used one.
 
 ### Christmas Eve: Santa, his gifts and Kalle Anka (#2359, #2710)
 

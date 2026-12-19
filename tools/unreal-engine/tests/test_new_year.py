@@ -143,7 +143,7 @@ def new_year():
         ok = row["phase"] == PHASES[v["phase"]] and row["left"] == v["left"] and row["flutes"] == v["glasses"]
         if v["phase"]:
             ok = ok and row["year"] == v["year"]
-        visible = [not f.get_editor_property("hidden") for f in get("FluteActors")]
+        visible = [not f.get_editor_property("hidden") for f in get("Glasses")]  # (#3048: the glasses; their champagne follows)
         row["flutesVisible"] = all(visible) if v["glasses"] else not any(visible)
         texts = [not t.get_editor_property("hidden_in_game") for t in list(get("Titles")) + list(get("Digits"))]
         row["words"] = [str(t.get_editor_property("text")) for t in list(get("Titles")) + list(get("Digits"))]

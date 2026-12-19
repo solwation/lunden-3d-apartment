@@ -1,0 +1,38 @@
+{
+ "unreal-flute-held": {
+  "held": true,
+  "fill": 0.85,
+  "sipT": 0,
+  "toastT": 0,
+  "decor": [
+   false,
+   true,
+   true,
+   true
+  ]
+ },
+ "unreal-flute-sip": {
+  "held": true,
+  "fill": 0.7,
+  "sipT": 0.4998247625990189,
+  "toastT": 0,
+  "decor": [
+   false,
+   true,
+   true,
+   true
+  ]
+ },
+ "unreal-flute-toast": {
+  "held": true,
+  "fill": 0.7,
+  "sipT": 0,
+  "toastT": 0.49990813542404394,
+  "decor": [
+   false,
+   true,
+   true,
+   true
+  ]
+ }
+}

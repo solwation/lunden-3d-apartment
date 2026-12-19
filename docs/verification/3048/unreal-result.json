@@ -1,0 +1,261 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "sound": true,
+ "checks": {
+  "mains_cut_no_tvs": {
+   "ok": true,
+   "powerOk": false,
+   "engaged": false,
+   "engagements": 0,
+   "on": [
+    false,
+    false,
+    false
+   ]
+  },
+  "mains_back_tvs_on": {
+   "ok": true,
+   "powerOk": true,
+   "engaged": true,
+   "on": [
+    true,
+    true,
+    true
+   ]
+  },
+  "flutes_out": {
+   "ok": true,
+   "out": true
+  },
+  "aim_claims": {
+   "ok": true,
+   "claim": true,
+   "hint": "Tryck E f\u00f6r att ta champagneglaset"
+  },
+  "take": {
+   "ok": true,
+   "holding": 0,
+   "state": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "hint_held": {
+   "ok": true,
+   "hint": "Klicka f\u00f6r att dricka \u00b7 h\u00f6gerklick: sk\u00e5la"
+  },
+  "sip": {
+   "ok": true,
+   "full": 0.85,
+   "fill": 0.7,
+   "sipT": 1.0
+  },
+  "toast_new_year": {
+   "ok": true,
+   "line": "Gott nytt \u00e5r!",
+   "toasts": 1
+  },
+  "emptied": {
+   "ok": true,
+   "sips": 6,
+   "fill": 0.0
+  },
+  "empty_no_sip": {
+   "ok": true,
+   "sips": 6
+  },
+  "aim_floor": {
+   "ok": true,
+   "claim": true,
+   "hint": "Tryck E f\u00f6r att st\u00e4lla ner champagneglaset \u00b7 H\u00f6gerklick: sk\u00e5la"
+  },
+  "put_down": {
+   "ok": true,
+   "placed": "<Struct 'Vector' (0x0000016E7804E4F0) {x: 375.688958, y: 1074.512595, z: 47.000100}>",
+   "feet": 2.149996757507324
+  },
+  "sounds_queued": {
+   "ok": true,
+   "queued": 13,
+   "played": 11,
+   "launches": 8,
+   "bursts": 5,
+   "distance": 50.30949187023221,
+   "gain": 0.4530159481486813,
+   "expected": 0.4530159481486813,
+   "delay": 0.14796909373597708,
+   "indoors": false
+  },
+  "recorded_fireworks": {
+   "ok": true,
+   "quiet": {
+    "rms": 0.0,
+    "peak": 0.0,
+    "noData": true
+   },
+   "loud": {
+    "rms": 0.0016571636800120331,
+    "peak": 0.043243408203125,
+    "frames": 223232,
+    "channels": 2
+   },
+   "muted": {
+    "rms": 4.9051713931430787e-08,
+    "peak": 3.0517578125e-05,
+    "frames": 193536,
+    "channels": 2
+   },
+   "burstsWhileMuted": 28
+  },
+  "after_four": {
+   "ok": true,
+   "hidden": [
+    false,
+    true,
+    true,
+    true
+   ]
+  },
+  "toast_plain": {
+   "ok": true,
+   "line": "Sk\u00e5l!"
+  }
+ },
+ "shots": {
+  "unreal-flute-held": [
+   1280,
+   800
+  ],
+  "unreal-flute-sip": [
+   1280,
+   800
+  ],
+  "unreal-flute-toast": [
+   1280,
+   800
+  ],
+  "unreal-flute-put": [
+   1280,
+   800
+  ],
+  "unreal-flute-after-four": [
+   1280,
+   800
+  ]
+ },
+ "recordings": {
+  "quiet": {
+   "rms": 0.0,
+   "peak": 0.0,
+   "noData": true
+  },
+  "fireworks": {
+   "rms": 0.0016571636800120331,
+   "peak": 0.043243408203125,
+   "frames": 223232,
+   "channels": 2
+  },
+  "muted": {
+   "rms": 4.9051713931430787e-08,
+   "peak": 3.0517578125e-05,
+   "frames": 193536,
+   "channels": 2
+  }
+ },
+ "aim": {
+  "eye": "<Struct 'Vector' (0x0000016E7804E400) {x: 330.000000, y: 1180.000000, z: 161.999995}>",
+  "target": "<Struct 'Vector' (0x0000016E7804D5A0) {x: 386.000000, y: 1036.000000, z: 58.000000}>",
+  "reach": 220.0,
+  "hit": null
+ },
+ "poses": {
+  "unreal-flute-held": {
+   "eye": [
+    330.0,
+    1180.0,
+    161.99999523162842
+   ],
+   "yaw": -68.74949645996094,
+   "pitch": -5.0,
+   "sipT": 0.0,
+   "toastT": 0.0,
+   "fill": [
+    0.85,
+    0.85,
+    0.85,
+    0.85
+   ]
+  },
+  "unreal-flute-sip": {
+   "eye": [
+    330.0,
+    1180.0,
+    161.99999523162842
+   ],
+   "yaw": -68.74949645996094,
+   "pitch": -5.0,
+   "sipT": 0.4998247625990189,
+   "toastT": 0.0,
+   "fill": [
+    0.7,
+    0.85,
+    0.85,
+    0.85
+   ]
+  },
+  "unreal-flute-toast": {
+   "eye": [
+    330.0,
+    1180.0,
+    161.99999523162842
+   ],
+   "yaw": -68.74949645996094,
+   "pitch": -5.0,
+   "sipT": 0.0,
+   "toastT": 0.49990813542404394,
+   "fill": [
+    0.7,
+    0.85,
+    0.85,
+    0.85
+   ]
+  },
+  "unreal-flute-put": {
+   "eye": [
+    325.2953140755307,
+    1192.097764468479,
+    161.99999986867806
+   ],
+   "yaw": -66.80140948635182,
+   "pitch": -42.03900575867626,
+   "sipT": 0.0,
+   "toastT": 0.0,
+   "fill": [
+    0.0,
+    0.85,
+    0.85,
+    0.85
+   ]
+  },
+  "unreal-flute-after-four": {
+   "eye": [
+    330.0,
+    1180.0,
+    161.99999523162842
+   ],
+   "yaw": -66.58148288225382,
+   "pitch": -38.97280519696874,
+   "sipT": 0.0,
+   "toastT": 0.0,
+   "fill": [
+    0.0,
+    0.85,
+    0.85,
+    0.85
+   ]
+  }
+ }
+}

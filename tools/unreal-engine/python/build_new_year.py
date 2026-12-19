@@ -21,8 +21,11 @@ camera-facing quad) whose material (M_LundenFireworkSpark, additive) moves the r
 out of sight from the launch the Blueprint writes into the shell's custom primitive data (fireworks.js launch / update);
 a launch every FIREWORKS.interval s (finale: finaleInterval) into a free shell. Each burst moves one unshadowed point
 light there and lifts it by the web's flash (#2952: a real light where the web lifts its hemisphere light).
-Not ported: the fireworks' sounds, the flutes as glasses you can take and drink from (#1222), the mains / furniture-hidden
-gate (`allowed`, `shown`) and the toast lines.
+#3048 (new_year_flutes.py, fireworks_audio.py): the flutes are real glasses (E takes and puts down, the left button drinks,
+the right button toasts with the web's lines and the clink), the fireworks' launch, bang and crackle are heard from the
+web's near stand-in position after the sound's delay, and the TVs switch on for New Year only while the mains are on
+(MPC PowerAvailable, the web's `allowed`; the furniture-hidden half has no Unreal counterpart: there is no F toggle).
+Not ported: the room's toast (others hear it and toast back), a second real client joining late (#2349).
     run-python.ps1 tools/unreal-engine/python/build_new_year.py [--check]     (after build_lounge_tv.py)
 Logs LUNDEN_NEW_YEAR_OK.
 """
@@ -40,6 +43,12 @@ import patio_glass_runtime as patio
 import player_parts as pp
 import sign_font
 import river_material
+import build_stats  # noqa: E402  #3048: the champagne sip's stats count
+import drinks_motion  # noqa: E402  #3048: the baked gulp
+import fireworks_audio  # noqa: E402  #3048
+import new_year_flutes as nyf  # noqa: E402  #3048
+import say_hud  # noqa: E402  #3048: the toast's line on the badge
+import tv_audio  # noqa: E402  #3048: sfx.click on take / put
 from build_network_peers import local_value
 from river_fish import custom, expr, primitive, mask, linear
 
@@ -52,7 +61,9 @@ GLASS = FOLDER + "/M_LundenFluteGlass"
 WINE = FOLDER + "/M_LundenFluteChampagne"
 SHELL = FOLDER + "/SM_LundenFireworkShell"
 FLUTE = FOLDER + "/SM_LundenFlute"
-FILL = FOLDER + "/SM_LundenFluteChampagne"
+FILL = FOLDER + "/SM_LundenFluteChampagne"     # (#3048: + "_<level>" for the levels after each sip)
+MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
+CLAIM_TAG = "lunden:use-claim"                  # picnic_hand.py: a marker with this tag and collision on ends the hand's press
 TEMPLATE = "/Engine/BasicShapes/Plane"
 TV = "/Game/Lunden/Generated/LoungeTV/BP_LundenLoungeTV"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
@@ -76,7 +87,7 @@ FLASH_CD = 1500.0    # cd at the full flash (*guess*: about 0.5 lx on the ground
 FLASH_RADIUS = 9000.0
 BOUNDS = u.Vector(9000, 9000, 9000)  # cm: the shell meshes are moved in the shader (the courtyard area and the heights)
 FUNCTIONS = ("ReadClock", "Engage", "Release", "ShowTv", "Overlay", "Launch", "StartShow", "LaunchShells", "CountBursts", "UpdateShow", "Flutes",
-             "TickNewYear")
+             "TickNewYear", "Say", "CountStat") + nyf.FUNCTIONS
 
 SHELL_CODE = r"""
 float t = Now - Start;
@@ -135,7 +146,7 @@ def source(path):
 
 def signature():
     digest = hashlib.sha256(source(__file__).encode())
-    for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__):
+    for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__, nyf.__file__, fireworks_audio.__file__):
         digest.update(source(path).encode())
     return digest.hexdigest()
 
@@ -497,10 +508,11 @@ def launch(bp, C):
     pop = local_value(g, "Pop", pp.REAL, rnd(*F["rise"]))
     top = local_value(g, "Top", pp.VEC, g.op("MakeVector", X=add(g, x, rnd(-400, 400)), Y=add(g, y, rnd(-400, 400)), Z=rnd(*F["heightCm"])))
     colour = local_value(g, "Col", pp.VEC, g.item(g.get("Palette"), g.op("RandomIntegerInRange", Min=0, Max=len(F["palette"]) - 1)))
+    oz = local_value(g, "Oz", pp.REAL, rnd(-100, 100))
+    crackle = local_value(g, "Crackle", pp.BOOL, num(g, g.op("RandomFloat"), "Less", F["crackle"]))
     tx, ty, tz = (pp.out(n, c) for n in [g.node_of("KismetMathLibrary:BreakVector", InVec=top)] for c in ("X", "Y", "Z"))
     cr, cg, cb = (pp.out(n, c) for n in [g.node_of("KismetMathLibrary:BreakVector", InVec=colour)] for c in ("X", "Y", "Z"))
-    values = [now, x, y, rnd(-100, 100), tx, ty, tz, pop, rnd(*F["radiusCm"]), cr, cg, cb,
-              g.op("SelectFloat", A=1, B=0, bPickA=num(g, g.op("RandomFloat"), "Less", F["crackle"])), rnd(0, 100)]
+    values = [now, x, y, oz, tx, ty, tz, pop, rnd(*F["radiusCm"]), cr, cg, cb, g.op("SelectFloat", A=1, B=0, bPickA=crackle), rnd(0, 100)]
     for index, value in enumerate(values):
         g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", shell, DataIndex=index, Value=value)
     set_item(g, "Starts", i, now)
@@ -508,8 +520,10 @@ def launch(bp, C):
     set_item(g, "Tops", i, top)
     set_item(g, "Colours", i, colour)
     set_item(g, "Popped", i, False)
+    set_item(g, "Crackles", i, crackle)
     g.run("SceneComponent:SetHiddenInGame", shell, NewHidden=False, bPropagateToChildren=False)
     g.set("Launches", g.op("Add_IntInt", A=g.get("Launches"), B=1))
+    g.run(ME + "QueueSound", Kind=0, From=g.op("MakeVector", X=x, Y=y, Z=oz))  # #3048: sfx.firework(soundPos(o), 'launch')
 
 
 def start_show(bp, C):
@@ -554,6 +568,8 @@ def update_show(bp, C):
     c = b.node_of("KismetMathLibrary:BreakVector", InVec=b.item(b.get("Colours"), j))
     b.run("LightComponent:SetLightColor", light, NewLightColor=b.op("MakeColor", R=pp.out(c, "X"), G=pp.out(c, "Y"), B=pp.out(c, "Z"), A=1),
           bSRGB=False)
+    # #3048: sfx.firework(soundPos(at), crackle ? 'crackle' : 'bang')
+    b.run(ME + "QueueSound", Kind=b.op("SelectInt", A=2, B=1, bPickA=b.item(b.get("Crackles"), j)), From=top)
     f = b.fork(popped_done, b.y + 600)
     f.set("Flash", f.op("SelectFloat", A=0, B=mul(f, f.get("Flash"), f.op("Exp", A=mul(f, -F["flash"]["decay"], p["Dt"]))),
                         bPickA=num(f, f.get("Flash"), "Less", .003)))
@@ -568,18 +584,25 @@ def update_show(bp, C):
 
 
 def flutes(bp):
+    """Flutes(): glassesOut changes; #3048: the flutes at home are full again when they come out (updateFlutes: decor)."""
     g, _ = pp.function(bp, "Flutes")
     g.branch(g.op("NotEqual_BoolBool", A=g.get("GlassesOut"), B=g.get("GlassesNow")))
     g.set("GlassesOut", g.get("GlassesNow"))
-    flute, _, _ = g.loop(g.get("FluteActors"))
-    g.run("Actor:SetActorHiddenInGame", flute, bNewHidden=g.op("Not_PreBool", A=g.get("GlassesOut")))
+    g.branch(g.get("GlassesOut"))
+    state, i, _ = g.loop(g.get("FluteState"))
+    g.branch(ieq(g, state, 0))
+    set_item(g, "FluteFill", i, g.get("FullFill"))
+    set_item(g, "FluteUsed", i, False)
 
 
 def tick(bp):
     g, p = pp.function(bp, "TickNewYear", [("Dt", pp.REAL)])
     g.branch(pp.out(g.node_of(ME + "ReadClock"), "Ok"))
     g.set("Engaged", both(g, g.get("Engaged"), g.op("Greater_IntInt", A=g.get("PhaseNow"), B=0)))
-    begin = g.fork(g.branch(both(g, g.op("Greater_IntInt", A=g.get("PhaseNow"), B=0), g.op("Not_PreBool", A=g.get("Engaged")))), g.y + 300)
+    # #3048: NewYear's `allowed`: the sets switch on only while the mains are on (retried while the phase lasts, #1239)
+    g.set("PowerOk", num(g, g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC, ParameterName="PowerAvailable"), "Greater", .5))
+    begin = g.fork(g.branch(both(g, g.op("Greater_IntInt", A=g.get("PhaseNow"), B=0), g.op("Not_PreBool", A=g.get("Engaged")),
+                                 g.get("PowerOk"))), g.y + 300)
     g.run(ME + "Engage")
     join(g, begin)
     end = g.fork(g.branch(both(g, ieq(g, g.get("PhaseNow"), 0), g.op("Greater_IntInt", A=g.get("Phase"), B=0))), g.y + 300)
@@ -594,9 +617,10 @@ def tick(bp):
     join(g, shown)
     g.run(ME + "Flutes")
     g.run(ME + "UpdateShow", Dt=p["Dt"])
+    nyf.tick(g, ME, p["Dt"])  # #3048: the flutes as glasses, the toast, the prompt, the fireworks' sounds
 
 
-def build_blueprint(C, stamp):
+def build_blueprint(C, stamp, sounds):
     from build_pilot_doors import blueprint
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
@@ -614,7 +638,7 @@ def build_blueprint(C, stamp):
         "Digits": pp.array(obj(u.TextRenderComponent.static_class())), "Heights": pp.array(pp.REAL), "Aspects": pp.array(pp.REAL),
         "Mats": pp.array(obj(u.MaterialInstanceDynamic.static_class())), "ScreenMaterial": obj(u.MaterialInterface.static_class()),
         "SavedPowered": pp.array(pp.BOOL), "SavedChannel": pp.array(pp.INT), "Forced": pp.array(pp.BOOL),
-        "FluteActors": pp.array(obj(u.Actor.static_class())), "Shells": pp.array(obj(u.StaticMeshComponent.static_class())),
+        "Shells": pp.array(obj(u.StaticMeshComponent.static_class())),
         "ShellMaterial": obj(u.MaterialInterface.static_class()), "ShellMid": obj(u.MaterialInstanceDynamic.static_class()),
         "FlashLight": obj(u.PointLightComponent.static_class()), "Palette": pp.array(pp.VEC),
         "Starts": pp.array(pp.REAL), "Pops": pp.array(pp.REAL), "Tops": pp.array(pp.VEC), "Colours": pp.array(pp.VEC), "Popped": pp.array(pp.BOOL),
@@ -622,11 +646,17 @@ def build_blueprint(C, stamp):
         "GlassesOut": pp.BOOL, "Engaged": pp.BOOL, "Engagements": pp.INT, "CivilHour": pp.REAL, "CivilDate": pp.INT,
         "ShowLeft": pp.REAL, "ShowTimer": pp.REAL, "Free": pp.INT, "Shows": pp.INT, "Launches": pp.INT, "Bursts": pp.INT, "Flash": pp.REAL,
     }
+    kinds.update(nyf.variables())
     pp.variables(bp, kinds)
-    for name in ("Tvs", "Titles", "Digits", "Heights", "Aspects", "ScreenMaterial", "ShellMaterial", "SavedPowered", "FluteActors",
+    for name in nyf.EDITABLE:
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    for name in ("Tvs", "Titles", "Digits", "Heights", "Aspects", "ScreenMaterial", "ShellMaterial", "SavedPowered",
                  "Shells", "FlashLight", "Phase", "Left", "ShowYear", "Engaged", "Engagements",
                  "Forced", "SavedChannel", "SavedPowered", "GlassesOut", "Shows", "Launches", "Bursts", "ShowLeft", "Flash", "CivilHour", "CivilDate"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    say_hud.build(bp)
+    build_stats.count_function(bp)
+    nyf.build_functions(bp, ME, C)  # #3048 (before Launch and CountBursts, which queue the sounds)
     read_clock(bp, C)
     engage(bp)
     release(bp)
@@ -660,7 +690,8 @@ def build_blueprint(C, stamp):
     n = F["shells"]
     default = u.get_default_object(bp.generated_class())
     for name, value in (("Palette", [u.Vector(*c) for c in F["palette"]]), ("Starts", [-1e9] * n), ("Pops", [1e18] * n),
-                        ("Tops", [u.Vector()] * n), ("Colours", [u.Vector(1, 1, 1)] * n), ("Popped", [True] * n)):
+                        ("Tops", [u.Vector()] * n), ("Colours", [u.Vector(1, 1, 1)] * n), ("Popped", [True] * n),
+                        *nyf.defaults(C, sounds).items()):
         default.set_editor_property(name, value)
     save(bp, "pending")  # (the stamp once the level holds it too)
     return bp.generated_class()
@@ -726,9 +757,15 @@ def build_level(cls, C, tv_contract, assets):
     lc.set_editor_properties({"intensity_units": u.LightUnits.CANDELAS, "intensity": 0.0, "attenuation_radius": FLASH_RADIUS,
                               "cast_shadows": False, "source_radius": 100.0})
     lc.set_visibility(False)
-    fl = []
-    for k, place in enumerate(C["flutes"]["places"]):
-        for mesh, name in ((assets["flute"], "glass"), (assets["fill"], "champagne")):
+    # the flutes (#3048: real glasses): the glass, its champagne (the level mesh swapped by FluteShow) and a pick box that
+    # blocks only the view's trace, both attached to the glass, which BP_LundenNewYear moves
+    glasses, wines, picks = [], [], []
+    fl = C["flutes"]
+    top = max(z for _, z in fl["outer"])
+    rim = max(r for r, _ in fl["outer"])
+    for k, place in enumerate(fl["places"]):
+        made = []
+        for mesh, name in ((assets["flute"], "glass"), (assets["fills"][0], "champagne")):
             a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*place))
             a.set_actor_label(f"New Year flute {k} {name}")
             a.tags = [u.Name(PART)]
@@ -736,8 +773,31 @@ def build_level(cls, C, tv_contract, assets):
             comp.set_mobility(u.ComponentMobility.MOVABLE)
             comp.set_static_mesh(mesh)
             comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-            a.set_actor_hidden_in_game(True)
-            fl.append(a)
+            comp.set_editor_property("cast_shadow", name == "glass")
+            made.append(a)
+        glass, wine = made
+        wine.attach_to_actor(glass, u.Name(), u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        wine.static_mesh_component.set_hidden_in_game(True)
+        glass.set_actor_hidden_in_game(True)
+        box = actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*place) + u.Vector(0, 0, top / 2))
+        box.set_actor_label(f"New Year flute {k} pick")
+        box.tags = [u.Name(PART)]
+        shape = box.get_component_by_class(u.BoxComponent)
+        shape.set_mobility(u.ComponentMobility.MOVABLE)
+        shape.set_box_extent(u.Vector(rim + 1.5, rim + 1.5, top / 2 + 1.5))  # (the web's pick box: the model's box + 3 cm)
+        shape.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+        shape.set_editor_property("generate_overlap_events", False)
+        shape.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+        shape.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+        box.attach_to_actor(glass, u.Name(), u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        box.set_actor_enable_collision(False)
+        glasses.append(glass)
+        wines.append(wine.static_mesh_component)
+        picks.append(box)
+    marker = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(*fl["places"][0]))
+    marker.set_actor_label("New Year flutes use claim")
+    marker.tags = [u.Name(PART), u.Name(CLAIM_TAG)]
+    marker.set_actor_enable_collision(False)  # (the claim flag; a TargetPoint has nothing to collide with)
     actor = actors.spawn_actor_from_class(cls, u.Vector(400, 1000, 100))
     actor.set_actor_label("New Year")
     actor.tags = [u.Name(TAG)]
@@ -746,7 +806,9 @@ def build_level(cls, C, tv_contract, assets):
         "Tvs": tvs, "Titles": titles, "Digits": digits, "Heights": [sizes[i]["h"] * 100 for i in ids],
         "Aspects": [sizes[i]["w"] / sizes[i]["h"] for i in ids], "ScreenMaterial": assets["screen"],
         "SavedPowered": [False] * len(tvs), "SavedChannel": [0] * len(tvs), "Forced": [False] * len(tvs),
-        "FluteActors": fl, "Shells": shells, "ShellMaterial": assets["spark"], "FlashLight": lc})
+        "Shells": shells, "ShellMaterial": assets["spark"], "FlashLight": lc,
+        "Glasses": glasses, "WineComps": wines, "Picks": picks, "Marker": marker, "WineMeshes": assets["fills"],
+        "Places": [u.Vector(*p) for p in fl["places"]]})
     if not loader.save_map(world, patio.LEVEL):
         raise RuntimeError("Could not save " + patio.LEVEL)
     return ids
@@ -772,8 +834,13 @@ def main(argv):
     glass = glass_material(GLASS, fl["glass"], stamp, True)
     wine = glass_material(WINE, fl["champagne"], stamp, False)
     assets["flute"] = lathe(FLUTE, fl["outer"], fl["segments"], glass, stamp, False)
-    assets["fill"] = lathe(FILL, fl["liquid"], fl["liquidSegments"], wine, stamp, True)
-    cls = build_blueprint(C, stamp)
+    # #3048: one champagne lathe per level after each sip (the first, full, is the old SM_LundenFluteChampagne)
+    assets["fills"] = [lathe(FILL + (f"_{k}" if k else ""), profile, fl["liquidSegments"], wine, stamp, True)
+                       for k, profile in enumerate(fl["levelProfiles"])]
+    sounds = fireworks_audio.build(PROJECT, float(C["fireworks"]["volume"]))
+    sounds["click"] = tv_audio.build(PROJECT, False)["RemoteClick"]
+    sounds["gulp"] = drinks_motion.gulp_wave(PROJECT)
+    cls = build_blueprint(C, stamp, sounds)
     ids = build_level(cls, C, tv_contract, assets)
     save(ASSETS.load_asset(PATH), stamp)
     u.log(f"LUNDEN_NEW_YEAR_OK tvs={','.join(ids)} {stamp[:16]}")
