@@ -103,28 +103,34 @@ def clubhouse_use():
         start = feet()
         first = elapsed()
         flat = u.Vector(target.x, target.y, 0)
-        # A slow PIE frame can carry the pawn past the target after W is released.
-        # Allow one walk back under the original deadline, only for an overshoot.
-        for attempt in range(2):
+        # #3206: at a low PIE frame rate one frame carries the pawn 40-80 cm and it slides on after W is released, so
+        # W is released early by the last frame's travel plus the braking distance, and a settled pawn still more than
+        # 45 cm off walks again (towards the point, forwards or back) within the same 10 s.
+        brake = max(float(pawn.character_movement.get_editor_property("braking_deceleration_walking")), 1.0)
+        while True:
             try:
                 press("W")
+                last = feet()
                 while True:
                     here = feet()
                     delta = flat - u.Vector(here.x, here.y, 0)
-                    if delta.length() <= 22:
+                    step = u.Vector(here.x - last.x, here.y - last.y, 0).length()
+                    v = pawn.get_velocity()
+                    speed = u.Vector(v.x, v.y, 0).length()
+                    if delta.length() <= 22 + step + speed * speed / (2 * brake):
                         break
                     player.set_control_rotation(u.MathLibrary.find_look_at_rotation(u.Vector(), delta))
                     if elapsed() - first > 10:
                         raise RuntimeError(f"Ordinary W could not reach {label}: {xyz(here)} → {xyz(target)}")
+                    last = here
                     yield from wait(label)
             finally:
                 release("W")
             yield from frames(.22)
             end = feet()
-            offset = u.Vector(end.x - flat.x, end.y - flat.y, 0)
-            if offset.length() <= 45:
+            if u.Vector(end.x - flat.x, end.y - flat.y, 0).length() <= 45:
                 break
-            if attempt or offset.dot(flat - start) <= 0 or elapsed() - first >= 10:
+            if elapsed() - first >= 10:
                 raise RuntimeError(f"The pawn did not stay within the walking waypoint {label}: {xyz(end)}")
         result["walk"].append({"waypoint": label, "fromCm": xyz(start), "toCm": xyz(end)})
         return end

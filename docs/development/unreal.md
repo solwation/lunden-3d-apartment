@@ -5307,6 +5307,9 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   A literal on `Multiply_VectorFloat` came out as zero (#3208), so the graph feeds such numbers as float pins.
   The first version had 26 shadowed narrow spot lights round the ball. They made PIE so slow that the walking tests
   overshot their waypoints. `BP_LundenClubhouseUse.Apply` hides the actor when the disco light is switched off.
+  The walking tests overshot at a low frame rate anyway (#3206), so `reach()` in `test_clubhouse.py` and
+  `test_clubhouse_use.py` releases W early by the last frame's travel plus the braking distance
+  (`braking_deceleration_walking`). A pawn that settles more than 45 cm off walks again, within the same 10 s.
 - **Neon light.** The neon signs' rect lights are unshadowed with a 1.5 m reach. Each faces away from its own wall,
   and no other wall is that close in front of it.
 - **Deviations (#2952).**
