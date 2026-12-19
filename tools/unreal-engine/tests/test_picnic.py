@@ -9,7 +9,11 @@ imports and BP_LundenPicnic reads. What the game asks is read back from the brid
 3. The bottle taken, E on the other glass pours; that glass's wine follows the room's ml; the left button sips from a held
    glass; E on the board's cheese eats a portion and the room's count hides it; a refusal is shown under the board; a
    glass another player holds is hidden.
-4. At dusk the lanterns are lit (MPC Daylight under nightAt).
+4. #3029: E on the blanket asks `sit i` for the cushion nearest the view; the room's yes seats us there. Seated, E on the
+   cheese eats (after the web's biteSeconds) and keeps us seated, the bite's answer chews; a held glass's sip answer
+   gulps and lifts it to the mouth; E with nothing to use gets up and sends `stand`. Both cushions taken: "Upptaget" and
+   nothing asked; a seat the room gives us back is taken again, and one it takes away stands us up without a request.
+5. At dusk the lanterns are lit (MPC Daylight under nightAt).
 Writes Saved/Picnic2700/result.json and pictures; logs LUNDEN_PICNIC_PIE_OK.
 """
 
@@ -31,6 +35,7 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 OUT = PROJECT / "Saved/Picnic2700"
 BRIDGE = OUT / "bridge"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
+REST = "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"
 C = json.loads((REPO / "tools/unreal-engine/picnic-contract.json").read_text(encoding="utf-8"))
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -51,7 +56,8 @@ def run():
     isolation = save_isolation.isolate()
     seq = [100]
     homes = [h["location"] for h in C["homes"]]
-    state = {"r": 0, "food": [6, 6], "items": [[*homes[i], 0.0, [112.5, 112.5, 750][i], 0, 0, 0] for i in range(3)]}
+    state = {"r": 0, "food": [6, 6], "items": [[*homes[i], 0.0, [112.5, 112.5, 750][i], 0, 0, 0] for i in range(3)],
+             "seats": [[0, 0], [0, 0]]}
 
     def check(name, passed, **details):
         result["checks"].append({"name": name, "pass": bool(passed), **details})
@@ -98,7 +104,7 @@ def run():
         rows = [f"1\tself\t10\t10\t0\t", f"pk\t1\t{state['r']}\t{state['food'][0]}\t{state['food'][1]}"]
         for i, (x, y, z, yaw, ml, used, held, mine) in enumerate(state["items"]):
             rows.append("\t".join(["pko", str(i)] + [f"{v:g}" for v in (x, y, z, 0, yaw, 0, ml)] + [str(used), str(held), str(mine)]))
-        rows += ["pks\t0\t0\t0", "pks\t1\t0\t0"]
+        rows += [f"pks\t{i}\t{held}\t{mine}" for i, (held, mine) in enumerate(state["seats"])]
         if event:
             seq[0] += 1
             rows.append(f"{seq[0]}\t{event}")
@@ -297,9 +303,128 @@ def run():
         yield from until(lambda: items[0].get_editor_property("hidden"), "a glass another player holds must be hidden")
         check("with its foot, stem and wine", all(p.get_editor_property("hidden") for p in items[0].get_attached_actors())
               and len(items[0].get_attached_actors()) == 2 and list(prop("Liquids"))[0].get_editor_property("hidden"))
-        check("only the requests the game made", all(p.split("\t")[2] in ("take", "put", "pour", "sip", "bite") for p in packets()))
+        check("only the requests the game made", all(p.split("\t")[2] in ("take", "put", "pour", "sip", "bite", "sit", "stand") for p in packets()))
 
-        # 4. dusk: the lanterns
+        # 4. #3029: sitting on the cushions, eating and drinking seated, getting up; the room's seats
+        rest = pawn.get_component_by_class(u.load_class(None, REST))
+        first = prop("FirstSeat")
+        check("the cushions joined the player's rest spots, their aims parked", first >= 0
+              and list(rest.get_editor_property("SpotItem"))[first:first + 2] == [C["seatItem"]] * 2
+              and all(rest.get_editor_property("SpotAim")[first + i].z > 50000 for i in (0, 1)), first=first)
+        cushions = [b["centre"] for b in C["boxes"] if b["role"] == "cushion"]
+        yield from look(u.Vector(*cushions[1]))
+        sit_hint = "E · " + C["texts"]["sit"] + " " + C["seatName"]
+        yield from until(lambda: prop("Hint") == sit_hint and prop("Claim"), "aiming at the blanket gives no sit hint")
+        eye = pc.player_camera_manager.get_camera_location()
+        ray = pc.player_camera_manager.get_camera_rotation().get_forward_vector()
+
+        def ray_distance(p):
+            d = u.Vector(*p) - eye
+            return (d - ray * d.dot(ray)).length()
+        nearest = min((0, 1), key=lambda i: ray_distance(C["seats"][i]["eye"]))
+        before = len(packets())
+        yield from press("E")
+        yield from until(lambda: len(packets()) > before, "E on the blanket must ask to sit")
+        check("the sit request: the cushion nearest the view", packets()[-1] == f"shared\tpk\tsit\t{nearest}"
+              and rest.get_editor_property("Spot") == -1, packet=packets()[-1], nearest=nearest)
+        state["seats"][nearest] = [1, 1]
+        room("pkok\tsit")
+        yield from until(lambda: rest.get_editor_property("Spot") == first + nearest, "the room's yes must seat us")
+        yield from seconds(1.0)
+        seated_eye = pc.player_camera_manager.get_camera_location()
+        check("seated at the cushion's eye", (seated_eye - u.Vector(*C["seats"][nearest]["eye"])).length() < 15 and prop("Sits") == 1,
+              eye=[round(v, 1) for v in seated_eye.to_tuple()], want=C["seats"][nearest]["eye"])
+        result["seated"] = {"seat": nearest, "eye": [round(v, 1) for v in seated_eye.to_tuple()]}
+        yield from look(list(prop("FoodPicks"))[1].get_actor_location())
+        yield from capture("unreal-picnic-seated")
+        yield from until(lambda: prop("Hint") == "E · " + C["texts"]["charcuterie"] and prop("Claim"), "seated, the charcuterie gives no hint")
+        before = len(packets())
+        yield from press("E")
+        yield from seconds(.3)
+        check("seated, E on the food starts the bite and keeps us seated", rest.get_editor_property("Spot") == first + nearest
+              and prop("BiteIndex") == 1 and len(packets()) == before, spot=rest.get_editor_property("Spot"))
+        yield from until(lambda: len(packets()) > before, "the timed bite must ask the room", wait=3)
+        check("after biteSeconds: bite 1", packets()[-1] == "shared\tpk\tbite\t1")
+        chews = prop("Chews")
+        state["food"] = [5, 5]
+        room("pkok\tbite")
+        yield from until(lambda: prop("Chews") == chews + 1, "the bite's answer must chew")
+        glass = items[1]
+        yield from look(glass.get_actor_location())
+        yield from until(lambda: prop("Hint").startswith("E · ta"), "seated, glass 1 gives no take hint")
+        yield from press("E")
+        yield from until(lambda: packets()[-1] == "shared\tpk\ttake\t1", "seated, E on glass 1 must ask to take it")
+        state["items"][1][6:8] = [1, 1]
+        room("pkok\ttake")
+        yield from until(lambda: prop("HeldNow") == 1, "glass 1 in the hand, seated")
+        yield from look(list(prop("FoodPicks"))[0].get_actor_location())
+        yield from seconds(.5)
+        rest_z = glass.get_actor_location().z
+        yield from press("LeftMouseButton")
+        yield from until(lambda: packets()[-1] == "shared\tpk\tsip\t1", "seated, the left button must ask to sip")
+        gulps = prop("Gulps")
+        state["items"][1][4] = 37.5
+        room("pkok\tsip")
+        yield from until(lambda: prop("Gulps") == gulps + 1, "the sip's answer must gulp")
+        top, tip = 0.0, 0.0
+        end = u.GameplayStatics.get_time_seconds(game) + .8
+        shot = False
+        while u.GameplayStatics.get_time_seconds(game) < end:
+            top = max(top, glass.get_actor_location().z - rest_z)
+            tip = max(tip, glass.get_actor_rotation().pitch - pc.player_camera_manager.get_camera_rotation().pitch)
+            if not shot and RHI and top > 12:  # (the frame near the top of the lift)
+                shot = True
+                target = OUT / "unreal-picnic-sip.png"
+                target.unlink(missing_ok=True)
+                expected = viewport_capture.request(game, target, pc, (1280, 720))
+            yield from frames(1)
+        if shot:
+            while not target.exists():
+                yield from frames(1)
+            viewport_capture.verify(target, expected)
+        result["sip"] = {"liftCm": round(top, 1), "tipDeg": round(tip, 1)}
+        check("the sip lifts the glass to the mouth and tips it, then back", 10 < top < 30 and 45 < tip < 70
+              and prop("SipT") == 0 and abs(glass.get_actor_location().z - rest_z) < 1, **result["sip"])
+        yield from look(local(.3, .45, C["site"]["liftCm"] / 100))
+        yield from press("E")
+        yield from until(lambda: packets()[-1].startswith("shared\tpk\tput\t1\t"), "seated, glass 1 put down")
+        put = packets()[-1].split("\t")
+        state["items"][1] = [float(put[4]), float(put[5]), float(put[6]), float(put[7]), 37.5, 1, 0, 0]
+        room("pkok\tput")
+        yield from until(lambda: prop("HeldNow") == -1, "glass 1 stood down, seated")
+        check("still seated after taking, sipping and putting", rest.get_editor_property("Spot") == first + nearest)
+        # E with nothing to use here gets up, and the room hears `stand`
+        yield from look(u.Vector(*cushions[nearest]))
+        yield from until(lambda: prop("Hint") == "" and not prop("Claim"), "seated, the blanket must leave E to the rest")
+        yield from press("E")
+        yield from until(lambda: rest.get_editor_property("Spot") == -1, "E with nothing to use must get up")
+        yield from until(lambda: packets()[-1] == "shared\tpk\tstand", "getting up must tell the room")
+        state["seats"][nearest] = [0, 0]
+        room("pkok\tstand")
+        yield from until(lambda: not prop("Releasing"), "the room's yes ends the release")
+        # both cushions taken by others: the web's blockedText, nothing asked
+        state["seats"] = [[1, 0], [1, 0]]
+        room()
+        yield from look(u.Vector(*cushions[0]))
+        yield from until(lambda: prop("Hint") == C["texts"]["taken"], "taken cushions must say so")
+        before = len(packets())
+        yield from press("E")
+        yield from until(lambda: prop("Said") == C["texts"]["taken"], "E on taken cushions must say so")
+        check("taken: nothing asked, not seated", len(packets()) == before and rest.get_editor_property("Spot") == -1)
+        # a seat the room keeps for us (a reconnect) is taken again; one it takes away stands us up, unasked
+        state["seats"] = [[1, 0], [1, 1]]
+        room()
+        yield from until(lambda: rest.get_editor_property("Spot") == first + 1, "a seat the room gives us must seat us")
+        yield from seconds(.5)
+        state["seats"] = [[1, 0], [0, 0]]
+        room()
+        yield from until(lambda: rest.get_editor_property("Spot") == -1, "a seat the room takes away must stand us up", wait=5)
+        yield from seconds(.5)
+        check("taken away: no stand asked", len(packets()) == before and not prop("Releasing"), packets=packets()[-2:])
+        state["seats"] = [[0, 0], [0, 0]]
+        room()
+
+        # 5. dusk: the lanterns
         lanterns = list(prop("Lanterns"))
         check("daytime: no lanterns", all(l.get_editor_property("hidden") for l in lanterns))
         sky_hour(22.5)

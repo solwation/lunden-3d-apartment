@@ -5,8 +5,9 @@
   "src/roofpicnic.js": "64ea8abea03db9128ab469b12cc12d3695bf5ce563140b6ce5f2fc9d28dcbb11",
   "src/picnicclient.js": "fbb2e7642d8b2ce4545dda1a7d1f04fecc0b24e2b6b0b4974394a23812928ef5",
   "src/picnicwire.js": "59c156a0b7803e2bf639f4e1d22e4668dc39abbc0661b80bbe3224291a461a20",
+  "src/rest.js": "ba3e1643b1f51d6a558b6474f1abbe91e4055b30cae60048b032aa1f7af00d01",
   "cloudflare/picnic.js": "ba95cdda6e34679e4f5dadc4db2fb5496e44cf90c05b389db81b4c83519c0ac2",
-  "tools/unreal-engine/picnic-contract.mjs": "3476416cd26f0cac8ecd896bb75eb41399f07d9fc5df7af6101a4bf3da93a929"
+  "tools/unreal-engine/picnic-contract.mjs": "13fee2a72fbd80514b56aab3a4fca083066c28f5ee22ebeda417c510abc11ed9"
  },
  "roofPicnicConfig": "d0c53ed5432f045e6f8dc20a2849c6c5c680018d52caea1c76e0d788a9192d7b",
  "site": {
@@ -369,6 +370,54 @@
   "glow": 16758364,
   "glowRadiusCm": 85
  },
+ "seats": [
+  {
+   "eye": [
+    -15488.88,
+    11393.25,
+    1395.89
+   ],
+   "yaw": 88.36,
+   "startYaw": 108.01,
+   "startPitch": -0.33,
+   "networkRoot": {
+    "baseCm": [
+     -15488.88,
+     11393.25,
+     1323.89
+    ],
+    "perBodyScaleCm": [
+     0,
+     0,
+     -45
+    ]
+   }
+  },
+  {
+   "eye": [
+    -15612.83,
+    11396.8,
+    1395.89
+   ],
+   "yaw": 88.36,
+   "startYaw": 107.32,
+   "startPitch": -0.33,
+   "networkRoot": {
+    "baseCm": [
+     -15612.83,
+     11396.8,
+     1323.89
+    ],
+    "perBodyScaleCm": [
+     0,
+     0,
+     -45
+    ]
+   }
+  }
+ ],
+ "seatItem": "picnic:picknickfilten",
+ "seatName": "picknickfilten",
  "rules": {
   "portions": 6,
   "wine": 0.45,
@@ -380,7 +429,8 @@
   "roomReachCm": 400,
   "leaseMs": 120000,
   "everyMs": 150,
-  "biteSeconds": 0.8
+  "biteSeconds": 0.8,
+  "sitReachCm": 170
  },
  "texts": {
   "waiting": "Picknicken väntar på rummet",
@@ -389,6 +439,8 @@
   "bottle": "picknickens vinflaska",
   "cheese": "äta en bit ost",
   "charcuterie": "äta en skiva chark",
-  "nothing": "Det finns inget kvar"
+  "nothing": "Det finns inget kvar",
+  "sit": "sätta dig på",
+  "taken": "Upptaget"
  }
 }

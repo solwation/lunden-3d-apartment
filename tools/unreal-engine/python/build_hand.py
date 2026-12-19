@@ -41,6 +41,7 @@ import dishes_hand  # noqa: E402
 import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
 import duck_hand  # noqa: E402  #2939
+import picnic_hand  # noqa: E402  #3029
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
 import nerf_hand  # noqa: E402
@@ -468,6 +469,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     answer(g, True)
     h = g.fork(fresh, 700)
     h.run(me + ":Look")
+    if picnic_hand.present():
+        h = picnic_hand.try_use(h, acted)  # #3029: the roof picnic has a use for E (its claim marker): its press
     if cat:
         h = cat_hand.try_use(h, acted, me)  # #2656: the indoor cat in the arms, or petted / taken up when aimed at
     if pony:
@@ -892,6 +895,8 @@ def main(argv):
         sources += (Path(pony_hand.__file__),)
     if duck_hand.present():  # #2939
         sources += (Path(duck_hand.__file__),)
+    if picnic_hand.present():  # #3029
+        sources += (Path(picnic_hand.__file__),)
     peer = all(pp.ASSETS.does_asset_exist(p) for p in (peer_hand.PEER, peer_hand.SHARED))
     if peer:
         sources += (Path(peer_hand.__file__),)

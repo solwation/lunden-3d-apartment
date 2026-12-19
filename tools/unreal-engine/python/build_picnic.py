@@ -17,11 +17,21 @@ the always-loaded Level_kvarteret_interaction (tag picnic:2700), after build_int
   reach puts it down there (turned as one looks); the left button (pad RT) sips from a held glass. Every request goes to
   the room (`shared pk …`) and only its answer changes anything; a refusal is shown under the board for three seconds.
   Without the room the picnic stands as laid and says the web's "Picknicken väntar på rummet".
+#3029: the two cushions are the room's seats (RoofPicnic's rest target, `pks i held mine`): BP_LundenPicnic appends them
+  to the player's BPC_LundenRest spots at play with their aim points parked out of PickSpot's reach, so only the room
+  seats anybody: E on the blanket asks `sit i` for the free cushion nearest the view ray and BeginRest follows the room's
+  yes; getting up (E with nothing to use, Space, Ctrl) sends `stand`; a seat the room gives back after a reconnect is
+  taken again and one the room no longer gives stands us up. While the picnic has a use for E (its hint line), the
+  hand's TryUse sees the claim marker (tag lunden:use-claim, picnic_hand.py) and ends the press, so sitting on a
+  cushion E eats or drinks instead of getting up, as the web's focused thing comes before standUp. Eating is the web's
+  timed action (biteSeconds, then `bite`) and its answer plays sfx.chew at the food (the hob's baked chew at 0.7); a sip's
+  answer lifts the held glass to the mouth, tipped, and down again (Glass.tick) with sfx.gulp (the drinks' baked gulp).
 Ends with LUNDEN_PICNIC_OK.
 """
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -29,6 +39,8 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_network as net  # noqa: E402
+import drinks_motion  # noqa: E402  #3029: the baked sfx.gulp
+import hob_audio  # noqa: E402  #3029: the baked sfx.chew
 import pad_input  # noqa: E402
 import player_parts as pp  # noqa: E402
 import asset_reuse  # noqa: E402  #3161
@@ -59,6 +71,18 @@ NOTICE_SECONDS = 3.0               # the web's badge (*guess*)
 HELD = (50.0, 26.0, -30.0)         # cm in front, right and below the eye for a held item's foot (src/config.js CUPS held, a glass's)
 FLAT = .7                          # a put needs a surface this level (normal z; *guess*, the web's GroundPlacement maxSlope)
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
+REST = inputs.REST                 # BPC_LundenRest's class (#2300)
+SEAT_AWAY = 100000.0               # cm the cushions' aim points lie above the roof, out of BPC_LundenRest.PickSpot's reach,
+                                   # so only the room seats (up, not down: build_santa.py's SeatTick moves aims parked below)
+SEAT_SETTLE = 1.5                  # s a fresh seat waits for the room's rows before a missing seat stands us up (*guess*)
+CLAIM_TAG = "lunden:use-claim"     # picnic_hand.py: a marker with this tag and collision on ends the hand's press (#3029)
+SIP_SPEED = 1.6                    # src/things.js Glass.tick: sipT falls 1.6 a second
+SIP_OFFSET = (-.14, .15, .16)      # m (web camera x right, y up, z back) at the sip's top, Glass.tick
+SIP_TIP = 1.1                      # rad: rotation.x at the top
+CHEW_K = .7                        # src/roofpicnic.js: sfx.chew(at, .7)
+SEAT_ARRAYS = (("SpotEye", "SeatEye"), ("SpotAim", "SeatAim"), ("SpotYaw", "SeatYaw"), ("SpotStartYaw", "SeatStartYaw"),
+               ("SpotStartPitch", "SeatStartPitch"), ("SpotLie", "SeatLie"), ("SpotItem", "SeatItem"), ("SpotName", "SeatName"))
+NET_ARRAYS = (("RootBases", "SeatBase"), ("RootOffsets", "SeatOffset"))
 ASSETS = u.EditorAssetLibrary
 OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
 
@@ -134,6 +158,138 @@ def integer(g, text):
     return g.pure(S + "Conv_StringToInt", InString=text)
 
 
+def rest_of(g):
+    """The player's BPC_LundenRest (the chain goes on only with a pawn that has one)."""
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    return inputs.typed_component(g, who, REST)
+
+
+def seat_graph(bp):
+    """Seat(Index): the room gave us cushion Index: rest on it (PicnicClient enterSeat -> sitAt)."""
+    g, p = pp.function(bp, "Seat", [("Index", pp.INT)])
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("FirstSeat"), B=0))
+    rest = rest_of(g)
+    g.run(REST + ":BeginRest", target=rest, Index=g.op("Add_IntInt", A=g.get("FirstSeat"), B=p["Index"]))
+    g.set("Sits", g.op("Add_IntInt", A=g.get("Sits"), B=1))
+
+
+def answered_graph(bp):
+    """Answered(Kind): the room said yes to our request (PicnicClient.receive -> its commit)."""
+    g, p = pp.function(bp, "Answered", [("Kind", pp.STRING)])
+    s = side(g)
+    s.branch(string_eq(s, p["Kind"], "sit"))
+    s.run(ME + "Seat", Index=s.get("PendingSeat"))
+    s = side(g)
+    s.branch(string_eq(s, p["Kind"], "stand"))
+    s.set("Releasing", False)
+    s = side(g)
+    s.branch(string_eq(s, p["Kind"], "bite"))  # src/roofpicnic.js: sfx.chew(at, .7) at the food's pick
+    s.set("Chews", s.op("Add_IntInt", A=s.get("Chews"), B=1))
+    s.run("GameplayStatics:PlaySoundAtLocation", Sound=s.get("ChewSound"), VolumeMultiplier=CHEW_K,
+          Location=s.pure("Actor:K2_GetActorLocation", s.item(s.get("FoodPicks"), s.get("PendingFood"))))
+    g.branch(string_eq(g, p["Kind"], "sip"))  # Glass.onUse: sipT = 1 and sfx.gulp (its own 0.25 s lead), at the mouth
+    g.set("SipT", 1.0)
+    g.set("Gulps", g.op("Add_IntInt", A=g.get("Gulps"), B=1))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("GulpSound"))
+
+
+def inject_graph(bp):
+    """Inject(): the cushions join the player's rest spots once per pawn (as BP_LundenClubhouseUse), their aim points
+    parked out of PickSpot's reach; the network's sitting roots only while they line up with the spots."""
+    g, _ = pp.function(bp, "Inject")
+    pawn = inputs.pawn(g)
+    g.branch(inputs.valid(g, pawn))
+    g.branch(g.op("NotEqual_ObjectObject", A=pawn, B=g.get("InjectedPawn")))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=REST)
+    g.branch(inputs.valid(g, found))
+    rest = pp.cast_component(g, found, REST.split(".")[0])
+    g.set("FirstSeat", g.pure(A + "Array_Length", TargetArray=g.get("SpotEye", REST, rest)))
+    for target, source in SEAT_ARRAYS:
+        g.run(A + "Array_Append", TargetArray=g.get(target, REST, rest), SourceArray=g.get(source))
+    g.set("InjectedPawn", pawn)
+    g.set("SatOn", -1)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=NET)
+    g.branch(inputs.valid(g, found))
+    network = pp.cast_component(g, found, net.COMPONENT)
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("RootBases", NET, network)), B=g.get("FirstSeat")))
+    for target, source in NET_ARRAYS:
+        g.run(A + "Array_Append", TargetArray=g.get(target, NET, network), SourceArray=g.get(source))
+
+
+def seated_allowed_graph(bp):
+    """SeatedAllowed() -> Allowed: on our cushion the picnic's keys still work (main.js: seated, E uses what is in focus
+    within REST.reach.sit); the shared InputAllowed refuses any rest, so this is its seated counterpart: no menu cursor,
+    the hand empty."""
+    g, _ = pp.function(bp, "SeatedAllowed", [], [("Allowed", pp.BOOL)])
+    no = lambda c: g.fork(g.branch(c), g.y + 300).ret(Allowed=False)  # noqa: E731
+    no(g.op("GreaterEqual_IntInt", A=g.get("SatOn"), B=0))
+    pc, who = inputs.controller(g), inputs.pawn(g)
+    no(inputs.valid(g, pc))
+    no(inputs.valid(g, who))
+    no(g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc)))
+    hand = inputs.typed_component(g, who, inputs.HAND)
+    no(g.op("Less_IntInt", A=g.get("Held", inputs.HAND, hand), B=0))
+    g.ret(Allowed=True)
+
+
+def pick_seat_graph(bp):
+    """PickSeat() -> Index: the free cushion whose seated eye lies nearest the view ray (src/rest.js chooseSpot), or -1."""
+    g, _ = pp.function(bp, "PickSeat", [], [("Index", pp.INT)])
+    local(g, "Best", pp.INT, "-1")
+    local(g, "BestD", pp.REAL, "1e9")
+    eye, ray = inputs.eye(g), inputs.forward(g)
+    spot, i, done = g.loop(g.get("SeatEye"))
+    taken = g.op("BooleanAND", A=g.item(g.get("SeatHeld"), i), B=g.op("Not_PreBool", A=g.item(g.get("SeatMine"), i)))
+    d = g.op("GetPointDistanceToLine", Point=spot, LineOrigin=eye, LineDirection=ray)
+    g.branch(g.op("BooleanAND", A=g.op("Not_PreBool", A=taken), B=g.op("Less_DoubleDouble", A=d, B=lget(g, "BestD"))))
+    lset(g, "BestD", d)
+    lset(g, "Best", i)
+    g.fork(done, g.y + 400).ret(Index=lget(g, "Best"))
+
+
+def seating_graph(bp, c):
+    """Seating(): our rest and the room's seats kept together (PicnicClient.apply / releaseSeat / update)."""
+    g, _ = pp.function(bp, "Seating")
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("FirstSeat"), B=0))
+    rest = rest_of(g)
+    rel = g.op("Subtract_IntInt", A=g.get("Spot", REST, rest), B=g.get("FirstSeat"))
+    now = local_value(g, "SeatNow", pp.INT, g.op("SelectInt", A=rel, B=-1,
+                      bPickA=g.op("InRange_IntInt", Value=rel, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True)))
+    # up from our cushion (E, Space, Ctrl): tell the room (releaseSeat); down on it: when
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=s.op("GreaterEqual_IntInt", A=s.get("SatOn"), B=0), B=s.op("Less_IntInt", A=now, B=0)))
+    s.set("Releasing", True)
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=s.op("Less_IntInt", A=s.get("SatOn"), B=0), B=s.op("GreaterEqual_IntInt", A=now, B=0)))
+    s.set("SatAt", inputs.game_time(s))
+    g.set("SatOn", now)
+    # the seat the room says is ours
+    local(g, "RoomSeat", pp.INT, "-1")
+    flag, i, done = g.loop(g.get("SeatMine"))
+    g.branch(g.op("BooleanAND", A=flag, B=g.item(g.get("SeatHeld"), i)))
+    lset(g, "RoomSeat", i)
+    r = g.fork(done, g.y + 500)
+    r.branch(r.op("BooleanAND", A=r.get("Ready"), B=r.op("Not_PreBool", A=r.get("Pending"))))
+    ours = r.op("GreaterEqual_IntInt", A=lget(r, "RoomSeat"), B=0)
+    # releasing: `stand` while the room still seats us, else done
+    s = side(r)
+    s.branch(s.get("Releasing"))
+    free = s.branch(ours)
+    s.run(ME + "Ask", Args="stand")
+    s.fork(free, s.y + 250).set("Releasing", False)
+    # a seat the room keeps for us (a reconnect): sit on it again
+    s = side(r)
+    s.branch(s.op("BooleanAND", A=s.op("Not_PreBool", A=s.get("Releasing")),
+                  B=s.op("BooleanAND", A=ours, B=s.op("Less_IntInt", A=s.get("SatOn"), B=0))))
+    s.run(ME + "Seat", Index=lget(s, "RoomSeat"))
+    # seated on a cushion the room no longer gives us: up
+    settled = r.op("Greater_DoubleDouble", A=r.op("Subtract_DoubleDouble", A=inputs.game_time(r), B=r.get("SatAt")), B=SEAT_SETTLE)
+    r.branch(r.op("BooleanAND", A=r.op("GreaterEqual_IntInt", A=r.get("SatOn"), B=0),
+                  B=r.op("BooleanAND", A=r.op("Not_PreBool", A=ours), B=settled)))
+    r.run(REST + ":StandUp", target=rest)
+
+
 def read_graph(bp):
     """ReadRoom(): the launcher's Shared rows when they change (BPC_LundenNetwork's peers table)."""
     g, _ = pp.function(bp, "ReadRoom")
@@ -167,6 +323,13 @@ def read_graph(bp):
     s.run(A + "Array_Set", TargetArray=s.get("ItemMl"), Index=i, Item=num(s, s.item(f, 8)), bSizeToFit=True)
     s.run(A + "Array_Set", TargetArray=s.get("ItemHeld"), Index=i, Item=string_eq(s, s.item(f, 10), "1"), bSizeToFit=True)
     s.run(A + "Array_Set", TargetArray=s.get("ItemMine"), Index=i, Item=string_eq(s, s.item(f, 11), "1"), bSizeToFit=True)
+    # pks i held mine (#3029: the two cushions)
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=string_eq(s, head, "pks"), B=s.op("EqualEqual_IntInt", A=count, B=4)))
+    seat = local_value(s, "SeatRow", pp.INT, integer(s, s.item(f, 1)))
+    s.branch(s.op("InRange_IntInt", Value=seat, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True))
+    s.run(A + "Array_Set", TargetArray=s.get("SeatHeld"), Index=seat, Item=string_eq(s, s.item(f, 2), "1"), bSizeToFit=True)
+    s.run(A + "Array_Set", TargetArray=s.get("SeatMine"), Index=seat, Item=string_eq(s, s.item(f, 3), "1"), bSizeToFit=True)
     # seq pkok k / seq pkno k why: the answer to our request (each event once)
     g.branch(g.op("GreaterEqual_IntInt", A=count, B=3))
     seq = local_value(g, "Seq", pp.INT, integer(g, head))
@@ -174,8 +337,10 @@ def read_graph(bp):
     g.branch(g.op("BooleanAND", A=g.op("BooleanOR", A=ok, B=no), B=g.op("Greater_IntInt", A=seq, B=g.get("LastSeq"))))
     g.set("LastSeq", seq)
     g.set("Pending", False)
-    g.branch(no)
+    okay = g.branch(no)
     g.run(ME + "Say", Words=g.pure(S + "Concat_StrStr", A=g.item(f, 3), B=""))
+    o = g.fork(okay, g.y + 300)
+    o.run(ME + "Answered", Kind=o.item(f, 2))  # #3029: the sit, the bite's chew, the sip's lift and gulp
     # no picnic row: the room is gone (or an older room): the site as laid, nothing to ask
     d = g.fork(done, g.y + 900)
     d.branch(d.op("Not_PreBool", A=d.get("SawRow")))
@@ -216,10 +381,18 @@ def show_graph(bp, c):
     hand = g.op("Add_VectorVector", A=g.op("Add_VectorVector", A=eye, B=lift), B=g.op("Add_VectorVector",
                A=g.op("Multiply_VectorVector", A=ray, B=g.op("MakeVector", X=HELD[0], Y=HELD[0], Z=HELD[0])),
                B=g.op("Add_VectorVector", A=g.op("Multiply_VectorVector", A=right, B=g.op("MakeVector", X=HELD[1], Y=HELD[1], Z=HELD[1])), B=g.op("Multiply_VectorVector", A=up, B=g.op("MakeVector", X=HELD[2], Y=HELD[2], Z=HELD[2])))))
-    where = g.op("SelectVector", A=hand, B=base, bPickA=mine)
-    # held, it turns with the view as the web's camera child does (upright on the screen, not leaning out of its corner)
+    # #3029: a sip lifts it to the mouth and tips it (Glass.tick: sin(pi sipT) of the offset and of rotation.x)
+    k = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=g.get("SipT"), B=math.pi))
+    fwd = g.op("GetForwardVector", InRot=view)
+    sip = g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=fwd, B=g.op("Multiply_DoubleDouble", A=k, B=-SIP_OFFSET[2] * 100)),
+               B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=right, B=g.op("Multiply_DoubleDouble", A=k, B=SIP_OFFSET[0] * 100)),
+                      B=g.op("Multiply_VectorFloat", A=up, B=g.op("Multiply_DoubleDouble", A=k, B=SIP_OFFSET[1] * 100))))
+    where = g.op("SelectVector", A=g.op("Add_VectorVector", A=hand, B=sip), B=base, bPickA=mine)
+    # held, it turns with the view as the web's camera child does (upright on the screen, not leaning out of its corner);
+    # the sip's tip is Unreal's +Pitch about the camera's right axis (the top towards the viewer, as drinks_motion.py)
     looking = g.node_of("KismetMathLibrary:BreakRotator", InRot=view)
-    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("SelectFloat", A=pp.out(looking, "Pitch"), B=0, bPickA=mine),
+    tipped = g.op("Add_DoubleDouble", A=pp.out(looking, "Pitch"), B=g.op("Multiply_DoubleDouble", A=k, B=math.degrees(SIP_TIP)))
+    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("SelectFloat", A=tipped, B=0, bPickA=mine),
                 Yaw=g.op("SelectFloat", A=pp.out(looking, "Yaw"), B=g.item(g.get("ItemYaw"), i), bPickA=mine))
     g.run("Actor:K2_SetActorLocationAndRotation", item, NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
     away = local_value(g, "Away", pp.BOOL, g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine)))
@@ -265,10 +438,12 @@ def show_graph(bp, c):
 
 
 def aim_graph(bp):
-    """Aim() -> Kind (0 nothing, 1 an item, 2 the food, 3 a flat place), Index, Point: what the view meets within reach."""
+    """Aim() -> Kind (0 nothing, 1 an item, 2 the food, 3 a flat place, 4 the blanket to sit on with empty hands), Index,
+    Point: what the view meets within reach (seated: REST.reach.sit, main.js)."""
     g, _ = pp.function(bp, "Aim", [], [("Kind", pp.INT), ("Index", pp.INT), ("Point", pp.VEC)])
     eye = inputs.eye(g)
-    end = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=inputs.forward(g), B=g.get("Reach")))
+    reach = g.op("SelectFloat", A=g.get("SitReach"), B=g.get("Reach"), bPickA=g.op("GreaterEqual_IntInt", A=g.get("SatOn"), B=0))
+    end = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=inputs.forward(g), B=reach))
     local(g, "Skip", pp.array(OBJ(u.Actor)))
     g.run(A + "Array_Add", TargetArray=lget(g, "Skip"), NewItem=inputs.pawn(g))
     mine = g.get("HeldNow")
@@ -288,6 +463,8 @@ def aim_graph(bp):
     g.fork(g.branch(g.op("Less_IntInt", A=found, B=0)), g.y + 500).ret(Kind=1, Index=found, Point=point)
     food = g.pure(A + "Array_Find", TargetArray=g.get("FoodPicks"), ItemToFind=who)
     g.fork(g.branch(g.op("Less_IntInt", A=food, B=0)), g.y + 600).ret(Kind=2, Index=food, Point=point)
+    blanket = g.op("BooleanAND", A=g.op("EqualEqual_ObjectObject", A=who, B=g.get("Blanket")), B=g.op("Less_IntInt", A=mine, B=0))
+    g.fork(g.branch(g.op("Not_PreBool", A=blanket)), g.y + 650).ret(Kind=4, Index=-1, Point=point)
     flat = g.op("GreaterEqual_DoubleDouble", A=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=normal), "Z"), B=FLAT)
     g.fork(g.branch(flat), g.y + 700).ret(Kind=0, Index=-1, Point=point)
     g.ret(Kind=3, Index=-1, Point=point)
@@ -302,6 +479,7 @@ def use_graph(bp, c, texts):
     point = local_value(g, "Point", pp.VEC, pp.out(aim, "Point"))
     mine = g.get("HeldNow")
     holding = g.op("GreaterEqual_IntInt", A=mine, B=0)
+    seat = local_value(g, "SeatPick", pp.INT, pp.out(g.node_of(ME + "PickSeat"), "Index"))
     # the hint: what E does here
     labels = c["labels"]
     hint = ""
@@ -314,12 +492,26 @@ def use_graph(bp, c, texts):
                         (g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=mine, B=2), B=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=kind, B=1),
                                                                                          B=g.op("Less_IntInt", A=index, B=2))), "E · hälla vin i glaset"),
                         (g.op("BooleanAND", A=holding, B=g.op("EqualEqual_IntInt", A=kind, B=3)),
-                         g.op("SelectString", A="E · ställa ner · vänsterklick · smutta", B="E · ställa ner", bPickA=g.op("Less_IntInt", A=mine, B=2)))):
+                         g.op("SelectString", A="E · ställa ner · vänsterklick · smutta", B="E · ställa ner", bPickA=g.op("Less_IntInt", A=mine, B=2))),
+                        # #3029: the blanket while standing: the free cushion, else the web's blockedText
+                        (g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=kind, B=4), B=g.op("Less_IntInt", A=g.get("SatOn"), B=0)),
+                         g.op("SelectString", A=f"E · {texts['sit']} {c['seatName']}", B=texts["taken"],
+                              bPickA=g.op("GreaterEqual_IntInt", A=seat, B=0))),
+                        # the timed bite under way (the web's action label)
+                        (g.op("GreaterEqual_IntInt", A=g.get("BiteIndex"), B=0),
+                         g.op("SelectString", A=texts["charcuterie"] + " …", B=texts["cheese"] + " …",
+                              bPickA=g.op("EqualEqual_IntInt", A=g.get("BiteIndex"), B=1)))):
         hint = g.op("SelectString", A=words, B=hint, bPickA=cond)
     g.set("Hint", hint)
     e = local_value(g, "UseNow", pp.BOOL, pressed(g, 0, ("E", pad_input.PAD["E"])))
     sip = local_value(g, "SipNow", pp.BOOL, pressed(g, 1, ("LeftMouseButton", pad_input.PAD["LeftMouseButton"])))
-    g.branch(pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed"))
+    free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
+    seated = pp.out(g.node_of(ME + "SeatedAllowed"), "Allowed")  # (InputAllowed refuses every rest)
+    g.branch(g.op("BooleanOR", A=free, B=seated))
+    # #3029: E is ours while there is something to do here: the claim marker stops the hand (picnic_hand.py) and with it
+    # BPC_LundenRest.Use, so a seated player eats and drinks instead of getting up (main.js: a focused thing first)
+    g.set("Claim", g.pure(S + "NotEqual_StrStr", A=g.get("Hint"), B=""))
+    g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=g.get("Claim"))
     # the left button: a sip from our glass
     s = side(g)
     s.branch(s.op("BooleanAND", A=sip, B=s.op("InRange_IntInt", Value=mine, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True)))
@@ -330,9 +522,18 @@ def use_graph(bp, c, texts):
     h = g.fork(g.branch(g.op("Not_PreBool", A=holding)), g.y + 400)
     food = g.fork(g.branch(g.op("EqualEqual_IntInt", A=kind, B=1)), g.y + 300)
     g.run(ME + "Ask", Args=g.pure(S + "Concat_StrStr", A="take\t", B=istr))
-    food.branch(food.op("EqualEqual_IntInt", A=kind, B=2))
-    food.branch(food.op("Greater_IntInt", A=food.item(food.get("Food"), index), B=0))
-    food.run(ME + "Ask", Args=food.pure(S + "Concat_StrStr", A="bite\t", B=istr))
+    sit = food.fork(food.branch(food.op("EqualEqual_IntInt", A=kind, B=2)), food.y + 300)
+    food.branch(food.op("BooleanAND", A=food.op("Greater_IntInt", A=food.item(food.get("Food"), index), B=0),
+                        B=food.op("Less_IntInt", A=food.get("BiteIndex"), B=0)))
+    # the web's timed action (biteSeconds), then `bite` (TickPicnic)
+    food.set("BiteIndex", index)
+    food.set("BiteAt", food.op("Add_DoubleDouble", A=inputs.game_time(food), B=float(c["rules"]["biteSeconds"])))
+    # #3029: the blanket while standing: the free cushion nearest the view (`sit i`), else the web's blockedText
+    sit.branch(sit.op("BooleanAND", A=sit.op("EqualEqual_IntInt", A=kind, B=4), B=sit.op("Less_IntInt", A=sit.get("SatOn"), B=0)))
+    free = sit.branch(sit.op("GreaterEqual_IntInt", A=seat, B=0))
+    sit.set("PendingSeat", seat)
+    sit.run(ME + "Ask", Args=sit.pure(S + "Concat_StrStr", A="sit\t", B=sit.pure(S + "Conv_IntToString", InInt=seat)))
+    sit.fork(free, sit.y + 250).run(ME + "Say", Words=texts["taken"])
     # holding the bottle, E on a glass pours into it
     pours = h.op("BooleanAND", A=h.op("EqualEqual_IntInt", A=mine, B=2),
                  B=h.op("BooleanAND", A=h.op("EqualEqual_IntInt", A=kind, B=1), B=h.op("Less_IntInt", A=index, B=2)))
@@ -356,6 +557,20 @@ def tick_graph(bp):
     s = side(g)
     s.branch(s.op("BooleanAND", A=s.get("Pending"), B=s.op("Greater_DoubleDouble", A=s.op("Subtract_DoubleDouble", A=inputs.game_time(s), B=s.get("PendingAt")), B=4.0)))
     s.set("Pending", False)
+    # #3029: our rest and the room's seats; the sip's fall; the timed bite's end asks the room
+    s = side(g)
+    s.run(ME + "Seating")
+    s = side(g)
+    s.set("SipT", s.op("FMax", A=s.op("Subtract_DoubleDouble", A=s.get("SipT"), B=s.op("Multiply_DoubleDouble", A=p["DeltaSeconds"], B=SIP_SPEED)), B=0))
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=s.op("GreaterEqual_IntInt", A=s.get("BiteIndex"), B=0),
+                  B=s.op("GreaterEqual_DoubleDouble", A=inputs.game_time(s), B=s.get("BiteAt"))))
+    s.set("PendingFood", s.get("BiteIndex"))
+    s.set("BiteIndex", -1)
+    s.run(ME + "Ask", Args=s.pure(S + "Concat_StrStr", A="bite\t", B=s.pure(S + "Conv_IntToString", InInt=s.get("PendingFood"))))
+    # no claim on E unless UseKeys finds a use this frame
+    g.set("Claim", False)
+    g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=False)
     rest, mine = held_index(g)
     rest.set("HeldNow", mine(rest))
     near = rest.op("LessEqual_DoubleDouble", A=rest.op("Vector_Distance", V1=rest.pure("Actor:K2_GetActorLocation", who), V2=rest.get("Centre")),
@@ -370,7 +585,8 @@ def build_blueprint(c):
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
-        for name in ("Say", "Edge", "InputAllowed", "Ask", "ReadRoom", "Show", "Aim", "UseKeys", "TickPicnic", pad_input.FUNCTION):
+        for name in ("Say", "Edge", "InputAllowed", "Ask", "Seat", "Answered", "Inject", "PickSeat", "SeatedAllowed", "Seating", "ReadRoom", "Show",
+                     "Aim", "UseKeys", "TickPicnic", pad_input.FUNCTION):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
     actor = OBJ(u.Actor)
@@ -380,7 +596,16 @@ def build_blueprint(c):
              "ItemMine": pp.array(pp.BOOL), "ItemHalf": pp.array(pp.REAL), "Food": pp.array(pp.INT), "Keys": pp.array(pp.BOOL),
              "Shared": pp.BOOL, "Ready": pp.BOOL, "Pending": pp.BOOL, "PendingAt": pp.REAL, "Asked": pp.INT, "LastSeq": pp.INT,
              "LastPacket": pp.STRING, "SawRow": pp.BOOL, "Said": pp.STRING, "SaidUntil": pp.REAL, "Hint": pp.STRING,
-             "HeldNow": pp.INT, "Centre": pp.VEC, "Near": pp.REAL, "Reach": pp.REAL, "Ordered": pp.BOOL}
+             "HeldNow": pp.INT, "Centre": pp.VEC, "Near": pp.REAL, "Reach": pp.REAL, "Ordered": pp.BOOL,
+             # #3029: the seats, the claim on E, the bite and the sip
+             "Blanket": actor, "Marker": actor, "SeatEye": pp.array(pp.VEC), "SeatAim": pp.array(pp.VEC),
+             "SeatYaw": pp.array(pp.REAL), "SeatStartYaw": pp.array(pp.REAL), "SeatStartPitch": pp.array(pp.REAL),
+             "SeatLie": pp.array(pp.BOOL), "SeatItem": pp.array(pp.STRING), "SeatName": pp.array(pp.STRING),
+             "SeatBase": pp.array(pp.VEC), "SeatOffset": pp.array(pp.VEC), "SeatHeld": pp.array(pp.BOOL), "SeatMine": pp.array(pp.BOOL),
+             "FirstSeat": pp.INT, "InjectedPawn": OBJ(u.Pawn), "SatOn": pp.INT, "SatAt": pp.REAL, "Releasing": pp.BOOL,
+             "PendingSeat": pp.INT, "SitReach": pp.REAL, "Claim": pp.BOOL, "Sits": pp.INT,
+             "BiteIndex": pp.INT, "BiteAt": pp.REAL, "PendingFood": pp.INT, "SipT": pp.REAL,
+             "ChewSound": OBJ(u.SoundBase), "GulpSound": OBJ(u.SoundBase), "Chews": pp.INT, "Gulps": pp.INT}
     pp.variables(bp, kinds)
     for name in kinds:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the builder fills them; the PIE test reads them)
@@ -389,6 +614,12 @@ def build_blueprint(c):
     edge_graph(bp)
     inputs.input_allowed(bp)
     send_graph(bp, c["texts"])
+    seat_graph(bp)
+    answered_graph(bp)
+    inject_graph(bp)
+    pick_seat_graph(bp)
+    seated_allowed_graph(bp)
+    seating_graph(bp, c)
     read_graph(bp)
     show_graph(bp, c)
     aim_graph(bp)
@@ -404,6 +635,10 @@ def build_blueprint(c):
     g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=inputs.controller(g))
     g.set("Ordered", True)
     play.run(ME + "TickPicnic", DeltaSeconds=pp.out(tick_event, "DeltaSeconds"))
+    # #3029: the cushions join the player's rest spots (every half second, once per pawn)
+    pp.event(g, bp, "Event BeginPlay", "ReceiveBeginPlay", 1400)
+    g.run(ME + "Inject")
+    g.run(K + "K2_SetTimer", FunctionName="Inject", Time=0.5, bLooping=True)
     pp.compiled(bp)
     pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False)
     return bp.generated_class()
@@ -446,12 +681,15 @@ def build_site(c, cls):
             raise RuntimeError("Could not replace the previous picnic")
     cube, cyl = ASSETS.load_asset("/Engine/BasicShapes/Cube"), ASSETS.load_asset("/Engine/BasicShapes/Cylinder")
     yaw_deg = c["site"]["yaw"]
+    blanket_actor = None
     for i, b in enumerate(c["boxes"]):
         colour = b["colour"]
         if b["role"] == "blanket":
             colour = sum(round(v + (255 - v) * WEAVE) << sh for v, sh in zip(mix(colour, colour, 0), (16, 8, 0)))
-        spawn(actors, cube, material(colour), b["centre"], b["sizeCm"], b["yaw"], f"Picnic {b['role']} {i}", ["picnic:" + b["role"]],
-              "BlockAll" if b["role"] in ("blanket", "board") else "NoCollision")
+        a = spawn(actors, cube, material(colour), b["centre"], b["sizeCm"], b["yaw"], f"Picnic {b['role']} {i}", ["picnic:" + b["role"]],
+                  "BlockAll" if b["role"] in ("blanket", "board") else "NoCollision")
+        if b["role"] == "blanket":
+            blanket_actor = a
     # the woven stripes (fabric(): every 16 of 128 px a 4 px band, accent and stripe in turn at 60 %, both ways)
     blanket = next(b for b in c["boxes"] if b["role"] == "blanket")
     cloth = c["site"]["cloth"]
@@ -555,6 +793,12 @@ def build_site(c, cls):
     text.set_editor_properties({"world_size": 6.0, "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                 "text_render_color": u.Color(r=24, g=36, b=64, a=255)})
     text.set_mobility(u.ComponentMobility.MOVABLE)
+    # #3029: the claim marker the hand looks for (picnic_hand.py): its collision flag on only while the picnic has a use for E
+    marker = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(*c["site"]["centre"]))
+    marker.set_actor_label("Picnic use claim")
+    marker.tags = [u.Name(TAG), u.Name(CLAIM_TAG)]
+    marker.set_actor_enable_collision(False)  # (the claim flag; a TargetPoint has nothing to collide with)
+    seats = c["seats"]
     # the controller
     ctl = actors.spawn_actor_from_class(cls, u.Vector(*c["site"]["centre"]))
     ctl.set_actor_label("Roof picnic")
@@ -564,7 +808,16 @@ def build_site(c, cls):
         "Line": line, "ItemAt": [u.Vector(*h["location"]) for h in c["homes"]], "ItemYaw": [0.0, 0.0, 0.0],
         "ItemMl": [c["rules"]["glassMl"], c["rules"]["glassMl"], c["rules"]["bottleMl"]], "ItemHeld": [False] * 3, "ItemMine": [False] * 3,
         "ItemHalf": halves, "Food": [c["rules"]["portions"]] * 2, "Keys": [False, False], "HeldNow": -1,
-        "Centre": u.Vector(*c["site"]["centre"]), "Near": 600.0, "Reach": c["rules"]["reachCm"]})
+        "Centre": u.Vector(*c["site"]["centre"]), "Near": 600.0, "Reach": c["rules"]["reachCm"],
+        "Blanket": blanket_actor, "Marker": marker, "SitReach": c["rules"]["sitReachCm"],
+        "SeatEye": [u.Vector(*s["eye"]) for s in seats], "SeatAim": [u.Vector(s["eye"][0], s["eye"][1], s["eye"][2] + SEAT_AWAY) for s in seats],
+        "SeatYaw": [float(s["yaw"]) for s in seats], "SeatStartYaw": [float(s["startYaw"]) for s in seats],
+        "SeatStartPitch": [float(s["startPitch"]) for s in seats], "SeatLie": [False] * len(seats),
+        "SeatItem": [c["seatItem"]] * len(seats), "SeatName": [c["seatName"]] * len(seats),
+        "SeatBase": [u.Vector(*s["networkRoot"]["baseCm"]) for s in seats],
+        "SeatOffset": [u.Vector(*s["networkRoot"]["perBodyScaleCm"]) for s in seats],
+        "SeatHeld": [False] * len(seats), "SeatMine": [False] * len(seats), "FirstSeat": -1, "SatOn": -1, "PendingSeat": -1,
+        "BiteIndex": -1, "PendingFood": 0, "ChewSound": hob_audio.build(PROJECT)["Chew"], "GulpSound": drinks_motion.gulp_wave(PROJECT)})
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the picnic in Level_kvarteret_interaction")
     return len(items), len(cheese) + len(charcuterie)
@@ -574,7 +827,7 @@ def main(argv):
     c = json.loads(CONTRACT.read_text(encoding="utf-8"))
     c["labels"] = {"glass": "vinglaset", "bottle": "vinflaskan"}
     digest = hashlib.sha256(CONTRACT.read_text(encoding="utf-8").replace("\r\n", "\n").encode())
-    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, hob_audio.__file__):
         digest.update(Path(module).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     signature = digest.hexdigest()
     existing = ASSETS.load_asset(PATH) if ASSETS.does_asset_exist(PATH) else None

@@ -89,6 +89,7 @@ tools/unreal-engine/python/build_dishwasher.py    BP_LundenDishwasher (#2892): t
 tools/unreal-engine/export-mailbox.js           the yellow letterbox's hatch (a storage row) and the binoculars (a carry item, interaction.binoculars) as loose things of the l1007 zone (#2897); binoculars_hand.py is their scope in BPC_LundenHand
 tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
 tools/unreal-engine/python/hall_hand.py          #2899: the hall's jacket and shoes in BPC_LundenHand (shown once tidyHall is known, the hook pose, the task goals)
+tools/unreal-engine/python/picnic_hand.py        #3029: the roof picnic's claim on E in BPC_LundenHand.TryUse (a marker tagged lunden:use-claim with its collision flag on ends the press)
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -5309,15 +5310,36 @@ announced to everybody. In Unreal:
   `Daylight` is under `nightAt`. E on a glass or the bottle takes it, E on the board's cheese or charcuterie eats a
   portion, E on a glass while holding the bottle pours, E on a flat place in reach puts the held item there turned as one
   looks, and the left button (pad RT) sips; only the room's answer changes anything, and a refusal shows under the board.
-- **Not ported.** Sitting on the cushions (`sit` / `stand`; the rows carry the seats), eating and drinking animations and
-  sounds, the glass's tipping, the woven fabric's fine weave.
+- **Seats, eating and drinking (#3029).** The contract adds the two cushions as RoofPicnic's rest target (the blanket's
+  pick through `src/rest.js` `restTarget` at the roof: the seated eye, the way it faces, the start view toward
+  `ROOF_PICNIC.look`, the network's sitting root by `restAnchor`), `REST.reach.sit` and the words ("sätta dig på",
+  `rest.js`'s "Upptaget"). `BP_LundenPicnic.Inject` appends them to the player's `BPC_LundenRest` spots once per pawn, as
+  `BP_LundenClubhouseUse` does, with their aim points parked 1 km up, out of `PickSpot`'s reach (up, since
+  `build_santa.py`'s `SeatTick` moves aims parked below), so only the room seats anybody. E on the blanket with empty
+  hands asks `sit i` for the free cushion whose seated eye lies nearest the view ray (`chooseSpot`); the room's yes calls
+  `BeginRest`. `Seating` keeps our rest and the room's `pks` rows together: getting up (E with nothing to use, Space,
+  Ctrl) sends `stand` while the room still seats us, a seat the room gives us after a reconnect is taken again, and one
+  it no longer gives stands us up after 1.5 s (*guess*: room rows may lag the answer). Seated, the aim reaches
+  `REST.reach.sit` (1.7 m). While the picnic has a use for E (its hint line) it turns on the collision flag of a
+  `TargetPoint` tagged `lunden:use-claim`; `picnic_hand.py` ends `BPC_LundenHand.TryUse` on such a marker (found by tag, so the versioned hand
+  holds no reference to the generated picnic Blueprint), and with it the controller's `BPC_LundenRest.Use`: a seated
+  player eats, drinks and puts things down without getting up, as the web's focused thing comes before `standUp`. E on
+  the food runs the web's timed action (`biteSeconds` 0.8 s, the line shows its label) and then asks `bite`; the room's
+  yes plays `sfx.chew(at, .7)` at the food (the hob's baked `SW_LundenHobChew`). A sip's yes plays `sfx.gulp` (the
+  drinks' baked `SW_LundenDrinksGulp`, its own 0.25 s lead) and `Glass.tick`'s lift: sin(π sipT) of (−14, +15, +16) cm
+  in the camera's frame and +1.1 rad tip as Unreal +Pitch, sipT falling 1.6 a second.
+- **Not ported.** The rustle on sitting down and getting up (#2830, for every seat), the long-sit pose of a seated figure
+  (`legsUp`; peers sit as on any seat), the arm to the mouth that other players see (`sfx.mouth` / the room's `snd`,
+  #2160, not in Unreal at all: #3224), the glass's tipping when knocked, the woven fabric's fine weave.
 - **Verification.** `Launcher.Tests/SharedPicnicTests.cs`: the request JSON, and a live run against a local Worker with web
   players on the web's own `PicnicClient` (`tests/picnic-web-client.mjs`): the game lays the table (take, put, two sips,
   a pour, a refused pour, bites), a second web player reads the exact contents (places, turns, ml, used, food), the web's
   take / put / bite reach the game, and the game's held bottle survives a reconnect. `tests/test_picnic.py` (`-WithRhi`)
   feeds the launcher's rows through the bridge's `peers.csv` and reads the game's requests back: no request without the
   room, take / put at the aimed point / pour / sip / bite, the wine level, a refusal, another player's glass, the
-  lanterns at night. Results: [docs/verification/2700/](../verification/2700/README.md).
+  lanterns at night, and (#3029) sitting on the nearest cushion on the room's yes, a timed bite, a take, a sip that lifts
+  and tips the glass with its gulp and a put while seated, E getting up with `stand`, both cushions taken, and a seat
+  the room gives back and takes away. Results: [docs/verification/2700/](../verification/2700/README.md).
 
 ## Spray paint shared with the room (#2992)
 
