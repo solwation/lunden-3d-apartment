@@ -218,8 +218,14 @@ def run():
         surface = face.get_material(0)
         require(surface == prop(court, "BoardFaceMaterial") and surface.get_name() == "M_BouleScoreboard",
                 "The old baked scoreboard canvas was not replaced on the exact imported mesh")
-        text = str(scoreboard.get_component_by_class(u.TextRenderComponent).get_editor_property("text"))
-        require("Lag 1  3 : 0  Lag 2" in text and "E samla" in text, f"Scored board did not update: {text}")
+        said = lambda tag: str(one(world, tag).get_component_by_class(u.TextRenderComponent).get_editor_property("text"))  # noqa: E731
+        # #3001: the web's board: the team columns' points, the turn line and the message line (src/boule.js drawBoard)
+        text = {tag: said(tag) for tag in ("boule:headline", "boule:points:0", "boule:points:1", "boule:score", "boule:message")}
+        holes = [one(world, f"boule:dot-hole:{team}:{j}").get_editor_property("hidden") for team in range(2)
+                 for j in range(CONTRACT["constants"]["balls"])]
+        require(text == {"boule:headline": "Boule · Omgång 1 · till 13", "boule:points:0": "3", "boule:points:1": "0",
+                         "boule:score": "Tryck E på banan för nästa omgång", "boule:message": "Omgång 1: Lag 1 får 3 poäng"}
+                and not any(holes), f"Scored board did not update: {text}, holes hidden {holes}")
         if RHI:
             yield from aim(world, controller, far_target)
             yield from capture(world, controller, "scored-court")

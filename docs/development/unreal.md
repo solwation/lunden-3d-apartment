@@ -4928,8 +4928,20 @@ the board's size, the buttons' strip (`desk.buttonY`, `buttonH`), the reach (`HO
 real web rules (a new round with balls out, after a scored round and after a won game; a new game with balls out).
 
 - **Board.** `courtyard_boule.py` (`build_site.py`, SiteWorld) puts two thin buttons (`M_BouleButton`, the canvas's
-  #3d5a45) with white labels in the board's bottom strip, "Ny omgång" on the reader's left; the score text moves up
-  off the strip. `BP_LundenBoule` keeps the board's centre, normal, up and right (`DeskCentre` …).
+  #3d5a45) with white labels in the board's bottom strip, "Ny omgång" on the reader's left; the board's rows sit above
+  the strip. `BP_LundenBoule` keeps the board's centre, normal, up and right (`DeskCentre` …).
+- **The web's board (#3001).** `courtyard_boule.py` builds `drawBoard`'s canvas (512 × 330, `BOARD` keeps its rows as
+  fractions of the height) on the board's face: a gold frame (`M_BouleFrame`), the headline "Boule · Omgång N · till 13",
+  a column per team with its highlight while that team throws (`M_BouleTurn`, the canvas's gold at 0.18 over the green),
+  its name in the team colour ("vinner!" on the winner), its points and a dot per ball (filled while still to throw, a
+  ring once thrown or the round is scored: a board-green `boule:dot-hole` disc over the team disc), the turn line and the
+  message line. `UpdateBoard` writes the seven `BoardTexts` and the highlights' and holes' visibility. The message
+  line rebuilds `BouleRules.message` from the state (the jack, an invalid jack, the first boule, who lies nearest, the
+  scored or tied round, the won game); `MessagePrefix` adds "Nytt parti: " (`BeginEnd` with a new game) or
+  "Omgång N: " (`RestartRound`). Deviation: the turn line names the use key ("Tur: Lag 1 – E kasta lillen", #2818) and
+  a scored round says "Tryck E på banan för nästa omgång". The board's materials are lit paint (#2952: a real board in
+  the courtyard's light), not the web's unlit canvas, so the colours follow the shade and the sun. Text colours go in
+  by name (`unreal.Color`'s positional order is b, g, r).
 - **Use.** E (and the pad's X) first tries `UseDesk`: the view ray meets the board's plane within reach on a button
   (the web's pick boxes: half the board less 2 cm, the strip's height) and `CanPlay` allows it; otherwise E goes on to
   the throwing circle (`UseCourt`) as before.

@@ -22,7 +22,10 @@ TEXT = BP.get_object_reference_type(u.TextRenderComponent.static_class())
 MATERIAL = BP.get_object_reference_type(u.MaterialInterface.static_class())
 NANITE = u.MaterialUsage.MATUSAGE_NANITE
 VARS = {
-    "BallActors": pp.array(ACTOR), "Scoreboard": TEXT, "BoardFaceTag": pp.NAME, "BoardFaceMaterial": MATERIAL,
+    "BallActors": pp.array(ACTOR), "BoardTexts": pp.array(TEXT), "BoardFaceTag": pp.NAME, "BoardFaceMaterial": MATERIAL,
+    # #3001: the web's board (src/boule.js drawBoard): each team column's highlight, the empty marks over the ball dots
+    # (index team * balls + dot), and the message line's prefix after a new game or a restarted round (boulerules.js)
+    "Highlights": pp.array(ACTOR), "DotHoles": pp.array(ACTOR), "MessagePrefix": pp.STRING,
     "Circle": pp.VEC,
     "Positions": pp.array(pp.VEC), "Velocities": pp.array(pp.VEC), "Active": pp.array(pp.BOOL),
     "Radii": pp.array(pp.REAL), "InverseMasses": pp.array(pp.REAL), "Score": pp.array(pp.INT), "Left": pp.array(pp.INT),
@@ -36,6 +39,17 @@ VARS = {
 }
 LECTERN = CONTRACT["lectern"]
 S = "KismetStringLibrary:"
+# #3001: src/boule.js drawBoard on its 512 x 330 canvas, as fractions of the board's height from the top (y) and of its
+# height (font sizes); text sizes in Unreal are the web's pixel size times TEXT_SCALE (the sign font's em vs cap height,
+# as the button labels: 3.4 cm for the web's 0.07 x 36 cm)
+BOARD = {"headline": (.11, .075), "name": (.24, .07), "score": (.40, .2), "dots": (.55, .028), "status": (.645, .065),
+         "message": (.725, .055), "highlight": (.18, .44), "pad": .035}
+TEXT_SCALE = 1.35
+GOLD, WHITE, CREAM, MINT = (217, 195, 138), (255, 255, 255), (243, 239, 226), (188, 211, 192)
+TEAM_COLOURS = ((196, 201, 207), (201, 138, 79))  # src/boule.js TEAM_CSS
+BOARD_GREEN = (29, 43, 34)  # #1d2b22
+BUTTON_GREEN = (61, 90, 69)  # #3d5a45
+TEXTS = ("headline", "name0", "name1", "score0", "score1", "status", "message")  # BoardTexts' order
 
 
 def all_of(g, *bits):
@@ -73,24 +87,58 @@ def is_phase(g, phase):
 
 
 def board_graph(bp, base):
+    """#3001: src/boule.js drawBoard: the headline, a column per team (name, score, a dot per ball still to throw, the
+    highlight on the team to throw), the turn line and the rules' message line (src/boulerules.js `message`, rebuilt here
+    from the state: the same words at the same moments)."""
     g, _ = pp.function(bp, "UpdateBoard")
-    use = pad_input.words(g, base, "E", "X")  # #2818: the pad's X while the pad was used last
     g.set("ShownPad", pad_input.pad_active(g, base))
     score, left = g.get("Score"), g.get("Left")
-    turn = digits(g, g.op("Add_IntInt", A=g.get("Turn"), B=1))
-    headline = join(g, "BOULE · ", digits(g, g.get("EndNumber")), " · till ", digits(g, CONF["target"]))
-    scores = join(g, "\nLag 1  ", digits(g, g.item(score, 0)), " : ", digits(g, g.item(score, 1)), "  Lag 2")
-    supply = join(g, "\nKlot kvar  ", digits(g, g.item(left, 0)), " : ", digits(g, g.item(left, 1)))
-    playing = join(g, "\nLag ", turn, " · ", join(g, use, pick(g, " kasta lillen", " kasta klot", is_phase(g, rules.JACK))))
-    retry = join(g, "\nLillen fel · Lag ", turn, " kastar om")
-    status = pick(g, retry, playing, g.get("InvalidJack"))
-    tally = join(g, "\n", digits(g, g.get("RoundPoints")), " poäng · ", use, " samla")
-    complete = join(g, "\nLag ", digits(g, g.op("Add_IntInt", A=g.get("JackTeam"), B=1)), " vinner · ", use, " nytt parti")
-    status = pick(g, tally, status, is_phase(g, rules.DONE))
-    status = pick(g, complete, status, is_phase(g, rules.OVER))
-    status = pick(g, "\nKlot i rörelse", status, g.get("Busy"))
-    text = g.pure("KismetTextLibrary:Conv_StringToText", InString=join(g, headline, scores, supply, status))
-    g.run("TextRenderComponent:K2_SetText", g.get("Scoreboard"), Value=text)
+    over, done = is_phase(g, rules.OVER), is_phase(g, rules.DONE)
+    winner = g.get("JackTeam")  # ScoreEnd gives the jack to the round's winner
+    show = lambda h, index, value: h.run("TextRenderComponent:K2_SetText", h.item(h.get("BoardTexts"), index),  # noqa: E731
+                                         Value=h.pure("KismetTextLibrary:Conv_StringToText", InString=value))
+    show(g, 0, join(g, "Boule · Omgång ", digits(g, g.get("EndNumber")), " · till ", digits(g, CONF["target"])))
+    for side in range(2):
+        won = g.op("BooleanAND", A=over, B=g.op("EqualEqual_IntInt", A=winner, B=side))
+        show(g, 1 + side, join(g, f"Lag {side + 1}", pick(g, " vinner!", "", won)))
+        show(g, 3 + side, digits(g, g.item(score, side)))
+        lit = all_of(g, g.op("Not_PreBool", A=over), g.op("Not_PreBool", A=done),
+                     g.op("EqualEqual_IntInt", A=g.get("Turn"), B=side))
+        g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Highlights"), side), bNewHidden=g.op("Not_PreBool", A=lit))
+    # a dot per ball: filled while it is still to be thrown (none once the round is scored), else only its ring
+    balls = CONF["balls"]
+    dot, finished = g.count(0, 2 * balls - 1)
+    side = g.op("Divide_IntInt", A=dot, B=balls)
+    still = g.op("SelectInt", A=0, B=g.item(left, side), bPickA=g.op("BooleanOR", A=over, B=done))
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("DotHoles"), dot),
+          bNewHidden=g.op("Less_IntInt", A=g.op("Percent_IntInt", A=dot, B=balls), B=still))
+    g = g.fork(finished, g.y + 300)
+    score, left = g.get("Score"), g.get("Left")
+    over, done, jack = is_phase(g, rules.OVER), is_phase(g, rules.DONE), is_phase(g, rules.JACK)
+    turn_name = join(g, "Lag ", digits(g, g.op("Add_IntInt", A=g.get("Turn"), B=1)))
+    winner = g.get("JackTeam")
+    winner_name = join(g, "Lag ", digits(g, g.op("Add_IntInt", A=winner, B=1)))
+    # the turn line (drawBoard `what`; #2818 names the use key)
+    use = pad_input.words(g, base, "E", "X")
+    status = join(g, "Tur: ", turn_name, " – ", use, pick(g, " kasta lillen", " kasta klot", jack))
+    status = pick(g, join(g, "Tryck ", use, " på banan för nästa omgång"), status, done)
+    show(g, 5, pick(g, "Partiet är slut", status, over))
+    # the message line (src/boulerules.js)
+    nearest = g.get("NearestTeam")
+    tie = g.op("Less_IntInt", A=nearest, B=0)
+    end = digits(g, g.get("EndNumber"))
+    thrown = g.op("Less_IntInt", A=g.op("Add_IntInt", A=g.item(left, 0), B=g.item(left, 1)), B=2 * balls)
+    point = pick(g, "Lika nära", join(g, "Lag ", digits(g, g.op("Add_IntInt", A=nearest, B=1)), " ligger närmast"), tie)
+    ball = pick(g, join(g, point, " – ", turn_name, " kastar"), join(g, turn_name, " kastar första klotet"), thrown)
+    jack_line = pick(g, join(g, "Lillen hamnade fel – ", turn_name, " kastar om"),
+                     join(g, g.get("MessagePrefix"), turn_name, " kastar lillen"), g.get("InvalidJack"))
+    scored = pick(g, join(g, "Omgång ", end, ": lika – ingen poäng"),
+                  join(g, "Omgång ", end, ": ", winner_name, " får ", digits(g, g.get("RoundPoints")), " poäng"), tie)
+    won = join(g, winner_name, " vinner med ", digits(g, g.item(score, winner)), "–",
+               digits(g, g.item(score, g.op("Subtract_IntInt", A=1, B=winner))), "!")
+    message = pick(g, jack_line, ball, jack)
+    message = pick(g, scored, message, done)
+    show(g, 6, pick(g, won, message, over))
 
 
 def follow_device(bp, base):
@@ -310,6 +358,7 @@ def lectern_graph(bp, base):
     g.set("EndNumber", g.op("Subtract_IntInt", A=g.get("EndNumber"), B=g.op("SelectInt", A=0, B=1, bPickA=is_phase(g, rules.DONE))))
     g.run(base + "StopPlay")
     g.run(base + "BeginEnd", ClearScore=False)
+    g.set("MessagePrefix", join(g, "Omgång ", digits(g, g.get("EndNumber")), ": "))  # #3001: boulerules.js restartMene
     g.run(base + "UpdateBoard")
     g.run(base + "DrawBalls")
 
@@ -408,7 +457,7 @@ def control_class(folder):
     return bp.generated_class()
 
 
-def solid_material(folder, name, srgb, metallic=None):
+def solid_material(folder, name, srgb, metallic=None, roughness=.35):
     tools, edit = u.AssetToolsHelpers.get_asset_tools(), u.MaterialEditingLibrary
     material = tools.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     color = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -320, 0)
@@ -422,10 +471,11 @@ def solid_material(folder, name, srgb, metallic=None):
         edit.set_base_material_usage(material, NANITE, True)
     else:
         edit.connect_material_property(color, "", u.MaterialProperty.MP_BASE_COLOR)
-        for value, prop in ((metallic, u.MaterialProperty.MP_METALLIC), (.35, u.MaterialProperty.MP_ROUGHNESS)):
+        for value, prop in ((metallic, u.MaterialProperty.MP_METALLIC), (roughness, u.MaterialProperty.MP_ROUGHNESS)):
             scalar = edit.create_material_expression(material, u.MaterialExpressionConstant, -320, 150)
             scalar.set_editor_property("r", value)
             edit.connect_material_property(scalar, "", prop)
+        edit.set_base_material_usage(material, NANITE, True)  # (#3001: the board face is lit now, on its Nanite mesh)
     edit.recompile_material(material)
     if not ASSETS.save_loaded_asset(material, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + name)
@@ -465,7 +515,9 @@ def build(folder, spawner, scoreboard):
         ball.set_actor_hidden_in_game(True)
         balls.append(ball)
 
-    # Text hovers just over the real imported canvas at the lectern. Its normal follows the slanted board.
+    # #3001: the board as src/boule.js drawBoard paints its canvas, built on the lectern's slanted face: a painted board
+    # (lit, #2952: a real board in the courtyard's light rather than the web's unlit canvas), its gold frame, a column per
+    # team with a highlight, name, score and ball dots, the turn and message lines and the two buttons.
     x, y, z = CONTRACT["desk"]
     tilt = CONTRACT["deskTiltDeg"]
     tilt_rad = math.radians(tilt)
@@ -474,40 +526,86 @@ def build(folder, spawner, scoreboard):
     right = u.Vector(0, 1, 0)  # the reader's right (facing east)
     centre = u.Vector(x, y, z) + normal * LECTERN["faceCm"]
     width, height = LECTERN["boardCm"]
-    lift = height * LECTERN["buttonH"] / 2  # #2680: the text moves up off the buttons' strip
-    board = spawner.spawn_actor_from_class(u.TextRenderActor,
-        u.Vector(x - 3.2 * math.sin(tilt_rad), y, z + 3.2 * math.cos(tilt_rad)) + up * lift, u.Rotator(yaw=180, pitch=90 - tilt))
-    board.set_actor_label("Boule score")
-    board.tags = [u.Name("boule:score")]
-    text = board.get_component_by_class(u.TextRenderComponent)
-    text.set_editor_properties({"world_size": 4.5, "text_render_color": u.Color(250, 245, 220, 255),
-                                "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
-                                "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
-    surface = solid_material(folder, "M_BouleScoreboard", (21, 49, 35))
-    # #2680: the two buttons in the board's bottom strip (src/boule.js drawBoard: #3d5a45, white labels; "Ny omgång" left)
-    button = solid_material(folder, "M_BouleButton", (61, 90, 69))
+    facing = u.MathLibrary.make_rot_from_xz(up, normal)  # a cube's X up the slope, Z out of the board
+    reading = u.Rotator(yaw=180, pitch=90 - tilt)  # a text's face towards the reader
     cube = ASSETS.load_asset("/Engine/BasicShapes/Cube.Cube")
+    cylinder = ASSETS.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
+    paint = lambda name, colour: solid_material(folder, name, colour, 0, .8)  # noqa: E731
+    surface = paint("M_BouleScoreboard", BOARD_GREEN)
+    button, gold = paint("M_BouleButton", BUTTON_GREEN), paint("M_BouleFrame", GOLD)
+    glow = paint("M_BouleTurn", tuple(round(b * .82 + g * .18) for b, g in zip(BOARD_GREEN, GOLD)))  # rgba(gold, .18)
+    teams = [paint(f"M_BouleTeam{i + 1}", colour) for i, colour in enumerate(TEAM_COLOURS)]
+
+    def at(across, down, lift):
+        """A point on the board: `across` cm to the reader's right of the centre, `down` as a fraction of the height
+        from the top edge (the canvas's y), `lift` cm off the face."""
+        return centre + right * across + up * (height * (.5 - down)) + normal * lift
+
+    def part(label, tag, mesh, material, where, size_up, size_across, thick):
+        actor = spawner.spawn_actor_from_class(u.StaticMeshActor, where, facing)
+        actor.set_actor_label(label)
+        actor.tags = [u.Name(tag)]
+        actor.static_mesh_component.set_static_mesh(mesh)
+        actor.static_mesh_component.set_material(0, material)
+        actor.static_mesh_component.set_collision_profile_name("NoCollision")
+        actor.static_mesh_component.set_cast_shadow(False)
+        actor.set_actor_scale3d(u.Vector(size_up / 100, size_across / 100, thick / 100))
+        return actor
+
+    def words(label, tag, where, size, colour, value=""):
+        actor = spawner.spawn_actor_from_class(u.TextRenderActor, where, reading)
+        actor.set_actor_label(label)
+        actor.tags = [u.Name(tag)]
+        text = sign_font.use(actor.get_component_by_class(u.TextRenderComponent))
+        text.set_editor_properties({"text": value, "world_size": height * size * TEXT_SCALE,
+                                    "text_render_color": u.Color(r=colour[0], g=colour[1], b=colour[2], a=255),
+                                    "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
+                                    "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
+        return text
+
+    pad = width * BOARD["pad"]
+    line = pad / 3  # strokeRect(pad / 2, …) with lineWidth pad / 3
+    for side in (-1, 1):
+        part("Boule board frame", "boule:frame", cube, gold, at(0, .5 - side * (.5 - pad / 2 / height), .3),
+             line, width - pad, .4)
+        part("Boule board frame", "boule:frame", cube, gold, at(side * (width / 2 - pad / 2), .5, .3),
+             height - pad, line, .4)
+    texts = [words("Boule headline", "boule:headline", at(0, BOARD["headline"][0], 1), BOARD["headline"][1], GOLD)]
+    highlights, holes = [], []
+    radius = height * BOARD["dots"][1]
+    names, scores = [], []
+    for team in range(2):
+        across = (team - .5) * width / 2  # src/boule.js: x = w * (i + 0.5) / 2
+        top, tall = BOARD["highlight"]
+        highlights.append(part(f"Boule turn Lag {team + 1}", f"boule:turn:{team}", cube, glow, at(across, top + tall / 2, .15),
+                               height * tall, width / 2 - 2 * pad, .2))
+        names.append(words(f"Boule name Lag {team + 1}", f"boule:name:{team}", at(across, BOARD["name"][0], 1),
+                           BOARD["name"][1], TEAM_COLOURS[team], f"Lag {team + 1}"))
+        scores.append(words(f"Boule points Lag {team + 1}", f"boule:points:{team}", at(across, BOARD["score"][0], 1),
+                            BOARD["score"][1], WHITE, "0"))
+        for j in range(CONF["balls"]):
+            spot = across + (j - (CONF["balls"] - 1) / 2) * radius * 3
+            part(f"Boule dot Lag {team + 1} {j + 1}", f"boule:dot:{team}:{j}", cylinder, teams[team],
+                 at(spot, BOARD["dots"][0], .4), 2 * radius, 2 * radius, .4)
+            ring = 2 * width / 512  # lineWidth 2 on the 512-pixel canvas
+            holes.append(part(f"Boule dot hole Lag {team + 1} {j + 1}", f"boule:dot-hole:{team}:{j}", cylinder, surface,
+                              at(spot, BOARD["dots"][0], .5), 2 * (radius - ring), 2 * (radius - ring), .4))
+    texts += names + scores
+    texts.append(words("Boule turn line", "boule:score", at(0, BOARD["status"][0], 1), BOARD["status"][1], CREAM))
+    texts.append(words("Boule message", "boule:message", at(0, BOARD["message"][0], 1), BOARD["message"][1], MINT))
+    # #2680: the two buttons in the board's bottom strip (src/boule.js drawBoard: #3d5a45, white labels; "Ny omgång" left)
     buttons = []
     for i, label in enumerate(LECTERN["labels"]):
         side = -1 if i == 0 else 1
-        at = centre + right * (side * width / 4) - up * (height * LECTERN["buttonY"])
-        rotation = u.MathLibrary.make_rot_from_xz(up, normal)
-        key = spawner.spawn_actor_from_class(u.StaticMeshActor, at + normal * 0.4, rotation)
-        key.set_actor_label("Boule button " + label)
+        where = centre + right * (side * width / 4) - up * (height * LECTERN["buttonY"])
+        key = part("Boule button " + label, "boule:button", cube, button, where + normal * 0.4,
+                   height * LECTERN["buttonH"], width * .43, .6)  # (canvas: w/2 - 2 pad)
         key.tags = [u.Name("boule:button"), u.Name(f"boule:button:{i}")]
-        key.static_mesh_component.set_static_mesh(cube)
-        key.static_mesh_component.set_material(0, button)
-        key.static_mesh_component.set_collision_profile_name("NoCollision")
-        key.set_actor_scale3d(u.Vector(height * LECTERN["buttonH"] / 100, width * .43 / 100, .006))  # (canvas: w/2 - 2 pad)
-        words = spawner.spawn_actor_from_class(u.TextRenderActor, at + normal * 1.0, u.Rotator(yaw=180, pitch=90 - tilt))
-        words.set_actor_label("Boule button label " + label)
-        words.tags = [u.Name(f"boule:button-label:{i}")]
-        label_text = sign_font.use(words.get_component_by_class(u.TextRenderComponent))
-        label_text.set_editor_properties({"text": label, "world_size": 3.4, "text_render_color": u.Color(255, 255, 255, 255),
-                                          "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
-                                          "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
+        label_text = words("Boule button label " + label, f"boule:button-label:{i}", where + normal * 1.0, .07, WHITE, label)
+        label_text.set_editor_property("world_size", 3.4)
         buttons.append(key)
-    control.set_editor_properties({"BallActors": balls, "Scoreboard": text, "BoardFaceTag": u.Name(scoreboard),
+    control.set_editor_properties({"BallActors": balls, "BoardTexts": texts, "Highlights": highlights, "DotHoles": holes,
+        "BoardFaceTag": u.Name(scoreboard),
         "BoardFaceMaterial": surface, "Circle": circle, "Positions": [u.Vector()] * count,
         "Velocities": [u.Vector()] * count, "Active": [False] * count, "Radii": radii,
         "InverseMasses": [1 / mass for mass in masses], "Score": [0, 0], "Left": [CONF["balls"]] * 2, "Closest": [0, 0],

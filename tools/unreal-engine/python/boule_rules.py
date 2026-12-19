@@ -21,6 +21,8 @@ def jack_distance(g, index):
 
 def clear_graph(bp, settings):
     g, p = pp.function(bp, "BeginEnd", [("ClearScore", pp.BOOL)])
+    # #3001: the message line's prefix (src/boulerules.js reset: "Nytt parti: Lag 1 kastar lillen"; startMene: none)
+    g.set("MessagePrefix", g.op("SelectString", A="Nytt parti: ", B="", bPickA=p["ClearScore"]))
     play = g.branch(p["ClearScore"])
     g.set("EndNumber", 1)
     g.set("JackTeam", 0)
