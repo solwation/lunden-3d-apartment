@@ -22,6 +22,7 @@ import unreal as u
 
 import player_parts as pp
 import snow_cover
+import squirrel_motion
 import squirrel_scare
 import squirrel_share
 from river_ducks import clips_in
@@ -41,9 +42,9 @@ VARS = {
     "Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC), "Rotations": pp.array(pp.ROT), "ClipIds": pp.array(pp.INT),
     "Rates": pp.array(pp.REAL), "Lengths": pp.array(pp.REAL), "ActiveClip": pp.INT, "Clock": pp.REAL, "Lo": pp.INT, "Hi": pp.INT,
     "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Want": pp.INT, "Out": pp.BOOL, "Snow": pp.BOOL,
-    "LastPosition": pp.REAL, "Replays": pp.INT, "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
+    "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
 }
-FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_share.FUNCTIONS
+FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_share.FUNCTIONS + squirrel_motion.FUNCTIONS
 
 
 def zones(spec):
@@ -180,26 +181,15 @@ def advance_graph(bp, me, sky_class):
     g.set("Out", g.get("BakedOut"))
     g.run("Actor:SetActorHiddenInGame", g.get("Animal"), bNewHidden=g.op("Not_PreBool", A=g.get("Out")))
     g.branch(g.get("Out"))
-    # Again when the clip stands still: a clip started while the level still streams in reports playing but never
-    # advances (river_ducks.py), so a clip time equal to the last tick's plays it again.
-    now = g.pure("SkeletalMeshComponent:GetPosition", target=g.get("Figure"))
-    stuck = g.op("BooleanOR", A=g.op("EqualEqual_DoubleDouble", A=now, B=g.get("LastPosition")),
-                 B=g.op("Not_PreBool", A=g.pure("SkeletalMeshComponent:IsPlaying", target=g.get("Figure"))))
-    g.set("Replays", g.op("Add_IntInt", A=g.get("Replays"), B=g.op("SelectInt", A=1, B=0, bPickA=stuck)))
-    g.set("ActiveClip", g.op("SelectInt", A=-1, B=g.get("ActiveClip"), bPickA=stuck))
-    g.set("LastPosition", g.pure("SkeletalMeshComponent:GetPosition", target=g.get("Figure")))
+    # #2954: a new clip starts at the clip time the hour gives (the look's AnimBlueprint fades to it, squirrel_motion.py)
     g.branch(g.op("NotEqual_IntInt", A=g.get("Want"), B=g.get("ActiveClip")))
     g.set("ActiveClip", g.get("Want"))
-    rate = g.item(g.get("Rates"), g.get("Key"))
-    g.run("SkeletalMeshComponent:PlayAnimation", g.get("Figure"), NewAnimToPlay=g.item(g.get("Clips"), g.get("ActiveClip")), bLooping=True)
-    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=rate)
     raw = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.get("Clock"), B=g.item(g.get("Times"), g.get("Key"))),
                B=g.item(g.get("Rates"), g.get("Key")))
     length = g.op("FMax", A=g.item(g.get("Lengths"), g.get("ActiveClip")), B=0.001)
     cycles = g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=g.op("Divide_DoubleDouble", A=raw, B=length)))
     into = g.op("Subtract_DoubleDouble", A=raw, B=g.op("Multiply_DoubleDouble", A=cycles, B=length))
-    g.run("SkeletalMeshComponent:SetPosition", g.get("Figure"), InPos=into, bFireNotifies=False)
-    g.set("LastPosition", -1.0)
+    squirrel_motion.start_at(g, g.get("ActiveClip"), g.item(g.get("Rates"), g.get("Key")), into)
 
 
 def control_class(folder):
@@ -213,7 +203,7 @@ def control_class(folder):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the squirrels' clock")
     me = pp.class_path(path) + ":"
-    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_share.variables()}  # #2947, #2946
+    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_share.variables(), **squirrel_motion.VARS}  # #2947, #2946, #2954
     pp.variables(bp, wanted)
     for prop in wanted:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
@@ -222,14 +212,17 @@ def control_class(folder):
     advance_graph(bp, me, sky_class)
     squirrel_scare.install(bp, me)  # #2947
     squirrel_share.install(bp, me)  # #2946
+    squirrel_motion.install(bp, me)  # #2954
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
     graph.run(me + "UpdateWeather")
+    squirrel_motion.begin_play(graph)  # #2954: the look's AnimBlueprint reads its owner
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=1.0, bLooping=True)
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="TellNear", Time=squirrel_share.TELL_EVERY, bLooping=True)
     pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(me + "Step")  # #2946: the web leader's pose or the baked day
+    graph.run(me + "Motion")  # #2954: the clips' times, the blends' clip and the life layer
     pp.compiled(bp)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the squirrel day controller")
@@ -243,6 +236,7 @@ def build(spec, folder, spawner):
         raise RuntimeError("measurements.json site.squirrels has an unknown version: export again")
     names = spec["clipNames"]
     control = control_class(folder)
+    control_path = folder + "/" + NAME
     keys = 0
     for index, row in enumerate(spec["animals"]):
         rig, clips = clips_in("/Game/Lunden/Generated/" + row["zone"], names)
@@ -259,13 +253,16 @@ def build(spec, folder, spawner):
         figure.set_skeletal_mesh_asset(rig)
         figure.set_mobility(u.ComponentMobility.MOVABLE)
         figure.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-        figure.set_animation_mode(u.AnimationMode.ANIMATION_SINGLE_NODE)
+        # #2954: the look's AnimBlueprint (squirrel_motion.py): the clips at the controller's times, cross-faded, and the
+        # life layer's joint turns; update-rate optimisation thins it with distance (the far LOD)
+        figure.set_animation_mode(u.AnimationMode.ANIMATION_BLUEPRINT)
+        figure.set_anim_instance_class(squirrel_motion.anim_blueprint(folder, row["zone"], rig, clips, names, control_path))
+        figure.set_editor_property("enable_update_rate_optimizations", True)
         figure.set_cull_distance(spec["drawDistanceCm"])
-        # squirrels.js: the rig is scaled by the look and sits HAUNCH ahead of the group's origin (the haunch) along the body
+        # squirrels.js: the rig is scaled by the look and sits HAUNCH ahead of the group's origin (the haunch) along the body:
+        # the figure is the actor's root, so the AnimBlueprint moves the rig's root ahead (#2954, squirrel_motion.py)
         figure.set_editor_property("relative_scale3d", u.Vector(row["scale"], row["scale"], row["scale"]))
-        figure.set_editor_property("relative_location", u.Vector(0.0, spec["haunchCm"] * row["scale"], 0.0))
         figure.set_cast_shadow(False)  # (squirrels.js: no shadow caster)
-        figure.play_animation(clips["idle"], True)
         day_actor = spawner.spawn_actor_from_class(control, points[0], u.Rotator())
         day_actor.set_actor_label(f"Squirrel day {row['name']}")
         day_actor.tags = [u.Name(f"squirrel-day:{row['name']}")]
@@ -275,6 +272,7 @@ def build(spec, folder, spawner):
             "Times": [float(t) for t in day["times"]], "Positions": points, "Rotations": turns,
             "ClipIds": [int(c) for c in day["clip"]], "Rates": [float(r) for r in day["rate"]], "ActiveClip": -1,
             "LoopStart": float(loop["start"]) if loop else 0.0, "LoopLength": float(loop["length"]) if loop else 0.0,
-            "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index, **squirrel_scare.defaults(spec, row, index)})
+            "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index, **squirrel_scare.defaults(spec, row, index),
+            **squirrel_motion.defaults(spec, row, index)})
         keys += len(day["times"])
     u.log(f"LUNDEN_SQUIRRELS_OK {len(spec['animals'])} squirrels, {keys} day keys, {len(names)} clips")

@@ -27,6 +27,7 @@ has climbed one meanwhile.
 import unreal as u
 
 import player_parts as pp
+import squirrel_motion
 
 V, R, I, B = pp.VEC, pp.REAL, pp.INT, pp.BOOL
 BESTIARY = "/Game/Lunden/Bestiary/BPC_LundenBestiary"
@@ -96,15 +97,6 @@ def ground_under(bp):
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))
     g.set("GroundHit", pp.out(node, "ReturnValue"))
     g.set("GroundAt", g.pure("KismetMathLibrary:BreakVector", result="Z", InVec=pp.out(hit, "ImpactPoint")))
-
-
-def play_clip(bp):
-    g, p = pp.function(bp, "PlayClip", [("Clip", I), ("Rate", R)])
-    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=p["Rate"])
-    g.branch(g.op("NotEqual_IntInt", A=p["Clip"], B=g.get("ActiveClip")))
-    g.set("ActiveClip", p["Clip"])
-    g.run("SkeletalMeshComponent:PlayAnimation", g.get("Figure"), NewAnimToPlay=g.item(g.get("Clips"), p["Clip"]), bLooping=True)
-    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=p["Rate"])
 
 
 def pose_at(bp, me):
@@ -303,7 +295,7 @@ def scare_step(bp, me):
 
 def install(bp, me):
     ground_under(bp)
-    play_clip(bp)
+    squirrel_motion.play_clip(bp)  # #2954: the clip's time and rate for the look's AnimBlueprint
     pose_at(bp, me)
     place(bp)
     on_ground(bp, me)

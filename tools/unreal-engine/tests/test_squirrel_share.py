@@ -150,11 +150,10 @@ def run():
         at = animal0.get_actor_location()
         say("jumps to the leader's pose", (at - here).length() < 3 and day0.get_editor_property("Shared"), offCm=(at - here).length())
         figure = animal0.skeletal_mesh_component
-        single = figure.get_anim_instance()
-        asset = single.get_animation_asset() if isinstance(single, u.AnimSingleNodeInstance) else None
-        say("plays the row's clip at its rate", day0.get_editor_property("ActiveClip") == names.index("run") and asset
-            and asset.get_name().endswith("run") and abs(figure.get_play_rate() - 1.5) < 1e-3 and figure.is_playing(),
-            asset=asset.get_name() if asset else None, rate=figure.get_play_rate())
+        rates = day0.get_editor_property("ClipRates")  # (#2954: the controller's clip rate for the look's AnimBlueprint)
+        say("plays the row's clip at its rate", day0.get_editor_property("ActiveClip") == names.index("run")
+            and day0.get_editor_property("ShowClip") == names.index("run") and abs(rates[names.index("run")] - 1.5) < 1e-3,
+            rate=rates[names.index("run")])
         say("turns to the row's yaw", abs(((animal0.get_actor_rotation().yaw - 90) + 180) % 360 - 180) < 1, yaw=animal0.get_actor_rotation().yaw)
         say("an animal without a pose keeps its day", not day1.get_editor_property("Shared"))
         say("not hidden while followed", not animal0.get_editor_property("hidden"))

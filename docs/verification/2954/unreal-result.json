@@ -1,0 +1,187 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "plays through its look's AnimBlueprint",
+   "ok": true,
+   "anim": "ABP_LundenSquirrel_squirrel_vitsvansen_C"
+  },
+  {
+   "check": "the body sits HAUNCH ahead of the haunch",
+   "ok": true,
+   "rootAheadCm": 6.5
+  },
+  {
+   "check": "the tail waves while it stands still",
+   "ok": true,
+   "tipSpreadCm": 4.74,
+   "samples": 288
+  },
+  {
+   "check": "the head turns in jerks",
+   "ok": true,
+   "headRangeDeg": 68.1,
+   "jerks": 12
+  },
+  {
+   "check": "it flicks its tail now and then",
+   "ok": true,
+   "shown": [
+    0,
+    2
+   ]
+  },
+  {
+   "check": "idle to eat fades over frames",
+   "ok": true,
+   "totalCm": 9.79,
+   "biggestStepCm": 1.37,
+   "movingFrames": 14,
+   "frames": 52,
+   "track": [
+    [
+     0.015,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.086,
+     1.14
+    ],
+    [
+     0.114,
+     2.76
+    ],
+    [
+     0.131,
+     4.36
+    ],
+    [
+     0.147,
+     6.37
+    ],
+    [
+     0.164,
+     8.33
+    ],
+    [
+     0.177,
+     9.3
+    ],
+    [
+     0.189,
+     9.64
+    ],
+    [
+     0.2,
+     9.74
+    ],
+    [
+     0.211,
+     9.73
+    ],
+    [
+     0.222,
+     9.74
+    ],
+    [
+     0.232,
+     9.77
+    ],
+    [
+     0.254,
+     9.85
+    ],
+    [
+     0.266,
+     9.9
+    ],
+    [
+     0.276,
+     9.93
+    ],
+    [
+     0.288,
+     9.95
+    ],
+    [
+     0.299,
+     9.96
+    ],
+    [
+     0.31,
+     9.95
+    ],
+    [
+     0.322,
+     9.93
+    ]
+   ],
+   "state": "{'ActiveClip': 4, 'ShowClip': 4, 'EatK': 1.0, 'Life': True, 'Shared': True}"
+  },
+  {
+   "check": "the paws come up to the mouth while eating",
+   "ok": true,
+   "pawToSnoutCm": 6.35,
+   "pawAboveElbowCm": 2.13
+  },
+  {
+   "check": "the run bounces",
+   "ok": true,
+   "liftCm": 2.59,
+   "wobbleDeg": 10.92
+  },
+  {
+   "check": "the tail waves while it climbs",
+   "ok": true,
+   "tipSpreadCm": 2.24
+  }
+ ],
+ "squirrel": "Vitsvansen",
+ "eatState": {
+  "ActiveClip": 4,
+  "ShowClip": 4,
+  "EatK": 1.0,
+  "Life": true,
+  "Shared": true
+ },
+ "eat": {
+  "eyeCm": [
+   617.5,
+   -1050.0,
+   38.35000000000002
+  ]
+ },
+ "still0": {
+  "eyeCm": [
+   617.5,
+   -1050.0,
+   38.35000000000002
+  ]
+ },
+ "still1": {
+  "eyeCm": [
+   617.5,
+   -1050.0,
+   38.35000000000002
+  ]
+ },
+ "run": {
+  "eyeCm": [
+   617.5,
+   -1050.0,
+   38.35000000000002
+  ]
+ },
+ "climb": {
+  "eyeCm": [
+   617.5,
+   -1050.0,
+   38.35
+  ]
+ },
+ "problems": []
+}

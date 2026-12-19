@@ -183,6 +183,9 @@ tools/unreal-engine/tests/squirrel-web-client.mjs a web player on SquirrelSync f
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
+tools/unreal-engine/python/squirrel_motion.py (#2954) BP_LundenSquirrel's clip times and life layer, ABP_LundenSquirrel_<zone>:
+                                   cross-faded clips, tail wave, head jerks, flick, eating paws, hop, perch and wind sway
+tools/unreal-engine/tests/test_squirrel_motion.py PIE: tail wave, head jerks, flick, idle-to-eat fade, paws, run bounce, climb; Saved/SquirrelMotion2954
 tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
                                    Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
                                    frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
@@ -8192,7 +8195,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
 - **Models:** the web's `models/squirrel-rigged.glb` with each animal's `squirrelRigGeometry(spec)` (the near look: coat,
   belly, tail and tail tip as vertex colours, roughness 0.85) and the rig's five clips (idle, run, flick, climb, eat). The
   importer keeps COLOR_0 through `M_SquirrelCoat` (a skeletal copy of `M_LundenGltfVertexColor`). The look's `scale` is
-  the component's scale and the rig sits `HAUNCH` (6.5 cm × scale) ahead of the actor along the body, as `Squirrels.pose`
+  the component's scale and the rig sits `HAUNCH` (6.5 cm × scale) ahead of the actor along the body (the AnimBlueprint's root offset, #2954), as `Squirrels.pose`
   puts the group's origin at the haunch, so sitting up and climbing pivot there. No shadow (the web casts none).
 - **Day:** `squirrelDay()` builds the web's own `Squirrels` on the export's site (main.js's arguments: `treeFeet`,
   `southTreeFeet`, `treeForms` with every tree's climbing frame from `src/squirrelclimb.js`, `squirrelWalk`, the nut rule,
@@ -8214,7 +8217,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   `BP_LundenSquirrel.loop_clock` applies it before the key search. Unreal need not replay the web's day key for key.
 - **Game:** `BP_LundenSquirrel` (one per animal) plays the day at `BP_LundenSky.Hour`, as `BP_LundenRiverDuck` does:
   the loop's clock, binary search for the key, interpolated place and rotation, the key's clip at its rate and at the clip time the hour
-  gives (a stuck clip is played again, `Replays`), hidden in the drey and while `MPC_LundenVegetation` `SnowLies` is set
+  gives (#2954: the controller keeps the clip times, see below), hidden in the drey and while `MPC_LundenVegetation` `SnowLies` is set
   (the web's `winterMonth`). Every Windows player therefore sees the same squirrel on the same trunk at the same hour,
   also one who joins later.
 - **Shared with web players (#2946):** the web shares its squirrels between the players near them (`src/squirrelsync.js`,
@@ -8276,10 +8279,37 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     - The bestiary counts both scares.
   - **Builder note:** a value a later node of the same Blueprint function compares is kept in a variable first (`Gap`,
     `StepCm` in `RunTo`). Comparing the pure nodes directly gave a wrong `Reached`.
+- **Life on top of the clips (#2954, the web's #2128 `squirrellife.js` and `squirrels.js pose`).** `squirrel_motion.py`
+  (installed by `squirrels.py`).
+  - **Clips:** the figure plays its look's `ABP_LundenSquirrel_<zone>` (one per look: each zone has its own skeleton),
+    no longer single-node clips. The controller keeps every clip's time (`ClipTimes`, advanced by `ClipRates` each tick
+    and wrapped at the clip's length). `AdvanceDay` starts a new clip at the hour's clip time, `PlayClip` (the scare and
+    the shared follow) from its start. The AnimBlueprint evaluates the five clips at those times and cross-fades in
+    0.15 s (the web's `crossFadeTo(next, 0.15)`), by four bool blends on `ShowClip`. It reads the controller through the
+    squirrel actor's owner, which `BeginPlay` sets.
+  - **Flick:** a still (idle) squirrel flicks its tail every 2–7 s for 0.6 s, the flick clip over the idle one.
+  - **Life layer** (`Motion`, each tick after `Step`, within 20 m of the player, *guess*): the head's jerks (a new look
+    every 0.25–0.95 s, eased at 18/s, with the scan's small looks up and down), damped when it sits up; `tailWave` on the
+    seven tail joints (the S-wave, the hop's counter-swing, the sit-up curl, the cross wind from `MPC_LundenWeather`);
+    `eatPaws` (forearms folded to the mouth, the paws and the nibbling nod, faded in with the clip); the hop's bounce
+    and nose wobble while running; on a perch (an idle key with no ground within 40 cm under it, traced every 0.5 s) the
+    slow yaw sway and the crown's wind sway (`siteWindOffset`). The bounce, wobble and sways move the rig's root bone
+    (`RootRot` / `RootMove`, component space, about the actor's origin), which also puts the body `HAUNCH` ahead of the
+    haunch: the figure is the actor's root component, so the builder's old relative offset never applied. The joints turn additively in bone space
+    (`Transform (Modify) Bone`), as the web multiplies the bones' quaternions after the mixer: a glTF turn about x is
+    Roll +, about y Yaw − (Interchange mirrors the axes).
+  - **Far LOD:** beyond 20 m only the clips play; update-rate optimisation thins the figure's animation with distance.
+  - *Deviations:* the baked day carries the clip, rate and nose-up roll but not the brain's state, so sitting up is read
+    from a still squirrel's roll, every still squirrel looks about with the scan's jerks, there is no leap term, and the
+    crown's wind sway follows the weather's wind with the squirrel's own phase (`SQUIRREL_CLIMB.sway` at a mid-limb
+    weight, *guess*), not the swaying lobe's. The web's far look (a cheaper mesh) is not ported: the look's one mesh is
+    already small.
+  - **Test:** `tests/test_squirrel_motion.py` (PIE, a shared `sq` row puts a squirrel in front of the player): the tail
+    waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
+    to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
 - **Not ported (#2663):** leading web players with the baked day (see above), nuts, feeding, the lure and the chirp
-  (#2947), the scare by other players, the tail wave, head jerks, eating paws and the hop's
-  bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
-  far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js`: see below (#2945).
+  (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
+  below (#2945).
 
 ### Small birds, corvids and gulls (#2945)
 

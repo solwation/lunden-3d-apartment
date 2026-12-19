@@ -118,7 +118,7 @@ def tell_near(bp, me):
     t.run(RC + ":SendShared", t.get("Room"), Command=t.op("SelectString", A="shared\tsq\t1", B="shared\tsq\t0", bPickA=t.get("Near")))
 
 
-def follow_pose(bp):
+def follow_pose(bp, me):
     """FollowPose: glide to the leader's pose (squirrelsync.js tick) and play its clip at its rate."""
     g, _ = pp.function(bp, "FollowPose")
     animal = g.get("Animal")
@@ -134,11 +134,7 @@ def follow_pose(bp):
     g.run("Actor:K2_SetActorLocationAndRotation", animal, NewLocation=where,
           NewRotation=g.op("MakeRotator", Roll=g.get("SharedRoll"), Pitch=0.0, Yaw=turn), bSweep=False, bTeleport=True)
     g.run("Actor:SetActorHiddenInGame", animal, bNewHidden=g.get("Snow"))
-    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=g.get("SharedRate"))
-    g.branch(g.op("NotEqual_IntInt", A=g.get("SharedClip"), B=g.get("ActiveClip")))
-    g.set("ActiveClip", g.get("SharedClip"))
-    g.run("SkeletalMeshComponent:PlayAnimation", g.get("Figure"), NewAnimToPlay=g.item(g.get("Clips"), g.get("SharedClip")), bLooping=True)
-    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=g.get("SharedRate"))
+    g.run(me + "PlayClip", Clip=g.get("SharedClip"), Rate=g.get("SharedRate"))  # (squirrel_motion.py, #2954)
 
 
 def step(bp, me):
@@ -164,5 +160,5 @@ def install(bp, me):
     find_room(bp)
     read_share(bp, me)
     tell_near(bp, me)
-    follow_pose(bp)
+    follow_pose(bp, me)
     step(bp, me)

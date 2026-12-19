@@ -212,15 +212,14 @@ def run():
                 rate = row["day"]["rate"][key]
                 length = day_actor.get_editor_property("Lengths")[active]
                 expected = ((clock - row["day"]["times"][key]) * rate + .25 * rate) % length
-                phase = figure.get_position()
+                phase = day_actor.get_editor_property("ClipTimes")[active]  # (#2954: the controller's clip time)
                 drift = min(abs(phase - expected), length - abs(phase - expected))
                 out.update({"rate": rate, "clipTime": round(phase, 3), "expectedClipTime": round(expected, 3),
-                            "head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail_0").to_tuple()),
-                            "replays": day_actor.get_editor_property("Replays")})
-                single = figure.get_anim_instance()
-                asset = single.get_animation_asset() if isinstance(single, u.AnimSingleNodeInstance) else None
-                out["asset"] = asset.get_name() if asset else None
-                need(figure.is_playing() and drift < .12 * rate + .05, f"{label}: clip time {phase:.2f} s, not {expected:.2f} s")
+                            "head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail_0").to_tuple())})
+                anim = figure.get_anim_instance()
+                out["anim"] = anim.get_class().get_name() if anim else None
+                need(anim and anim.get_class().get_name().startswith("ABP_LundenSquirrel_"), f"{label}: no squirrel AnimBlueprint")
+                need(drift < .12 * rate + .05, f"{label}: clip time {phase:.2f} s, not {expected:.2f} s")
                 if RHI and picture_too:
                     out["camera"] = picture(world, here, yaw, label, lift)
             u.log("LUNDEN_SQUIRRELS_SCENE " + json.dumps(out))
