@@ -1130,6 +1130,14 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
 `python/player_parts.py` it imports, `tests/test_player.py`) and adds `tests/test_player_world.py` and
 `tools/unreal-engine/export-player.js`.
 
+- **Number literals on promotable operators (#3208).** Once `Multiply_VectorFloat`'s A is linked (also
+  `Divide_VectorFloat`, `Add_VectorFloat`, `Multiply_LinearColorFloat`), the promotable operator gives B the struct
+  type; a number then set on B is accepted but stored as nothing, and the product is zero. A builder therefore feeds
+  such a number as a typed pin, `g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=N)` (`drawing_hand.py` does it
+  for every number through `typed_literals`). `tests/graph-literals.test.mjs` (`node --test`) fails on a bare number
+  or constant on B. The fix is not in `player_parts.py` itself: about 30 builders and the hand hash that file into
+  their build stamps, so changing it would make all of them stale. #3208 fixed the hand-wash towel margin, the indoor
+  cat's drop spot 45 cm ahead of the feet, the New Year words' distance from the screen and the pony's remote pat point.
 - **Data from the web's own code.** `export-player.js` runs on the export page after every GLB is written (so the GLBs
   stay byte-identical) and adds three `measurements.json` blocks. `spawn.surface` samples `src/stepsurface.js`
   `stepInfo` as a 0.5 m ground raster over `WALK` (grass, paving, gravel, road; one character per cell) and 0.25 m ×
@@ -1470,7 +1478,8 @@ runs), later changes waiting behind it, reads answered meanwhile (src/cloud.js l
 clear of the changelog note on the freezer door (`overNote`). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
 Two graph pitfalls found here: a number literal set on a promotable operator's pin (vector × float, double + double)
-is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt`; and a
+is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt` (#3208
+found the same for vector × float in other builders, see above); and a
 pure node is evaluated again at every use, so a value that a later step changes (`HeldImage`, a `Map_Find` before
 `Map_Remove`) is kept in a variable first.
 

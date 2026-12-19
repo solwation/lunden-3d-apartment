@@ -577,7 +577,7 @@ def put_back(bp):
     half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=capsule)
     ahead = g.op("Normal", A=g.op("Multiply_VectorVector", A=g.pure("Actor:GetActorForwardVector", target=pawn), B=g.op("MakeVector", X=1.0, Y=1.0, Z=0.0)))
     feet = op(g, "Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=pawn), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=half))
-    g.run(ME + "PutDown", Location=op(g, "Add_VectorVector", A=feet, B=op(g, "Multiply_VectorFloat", A=ahead, B=DROP_AHEAD)),
+    g.run(ME + "PutDown", Location=op(g, "Add_VectorVector", A=feet, B=op(g, "Multiply_VectorFloat", A=ahead, B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=DROP_AHEAD))),
           OnSoft=False, Outside=False)
 
 

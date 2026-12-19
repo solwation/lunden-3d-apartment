@@ -190,7 +190,8 @@ def install(bp, hand_class):
     actor, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=tag))
     bounds = g.node_of("Actor:GetActorBounds", target=actor, bOnlyCollidingComponents=False)
     g.run(A + "Array_Add", TargetArray=g.get("TowelCentres"), NewItem=pp.out(bounds, "Origin"))
-    g.run(A + "Array_Add", TargetArray=g.get("TowelExtents"), NewItem=g.op("Add_VectorFloat", A=pp.out(bounds, "BoxExtent"), B=TOWEL_MARGIN))
+    g.run(A + "Array_Add", TargetArray=g.get("TowelExtents"), NewItem=g.op("Add_VectorFloat", A=pp.out(bounds, "BoxExtent"),
+                                                                         B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=TOWEL_MARGIN)))  # #3208: a number literal on B would be dropped (zero)
     g.run(A + "Array_Add", TargetArray=g.get("TowelActors"), NewItem=actor)
 
     # AimTowel(Eye, Ahead, Distance) -> Towel, At: the view ray meets a towel mesh's box before the first blocking hit

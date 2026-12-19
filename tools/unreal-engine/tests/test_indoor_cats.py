@@ -316,6 +316,9 @@ def indoor_cats():
             need(get("PurrCount") == purrs + 3, "in the arms the purr is renewed", purrs=get("PurrCount") - purrs)
             cat.call_method("PutBack")
             need(not get("Carried") and get("PurrT") == 0, "put down the purr stops", t=get("PurrT"))
+            # #3208: PutBack sets the cat down DROP_AHEAD (45 cm) in front of the feet, not at them (a dropped literal)
+            gap = figure().get_actor_location() - pawn.get_actor_location()
+            need(25 < u.Vector(gap.x, gap.y, 0).length() < 70, "put back in front of the feet", cm=u.Vector(gap.x, gap.y, 0).length())
             out["purr"] = {"pat": 1, "carriedRenewed": 1}
             # the tail up after a long sit: a stretch first, then on its feet, turning on the spot
             yield from place()

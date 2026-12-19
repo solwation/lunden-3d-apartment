@@ -191,7 +191,8 @@ def follow_step(bp, me, pet_gait):
     g.branch(g.get("NewPat"))
     g.branch(g.op("LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0))
     nose = g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=g.get("Bird")),
-                B=g.op("Multiply_VectorFloat", A=g.pure("Actor:GetActorRightVector", target=g.get("Bird")), B=300.0))
+                B=g.op("Multiply_VectorFloat", A=g.pure("Actor:GetActorRightVector", target=g.get("Bird")),
+                        B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=300.0)))  # #3208: a number literal on B would be dropped (zero)
     g.set("RemotePat", True)
     g.run(me + "Pet", From=nose)
     g.set("RemotePat", False)

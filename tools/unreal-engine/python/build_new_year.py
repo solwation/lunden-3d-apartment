@@ -445,7 +445,7 @@ def show_tv(bp, C):
     caption = g.get("Caption", TVC, tv)
     front = g.pure("SceneComponent:GetForwardVector", caption)
     turn = g.pure("SceneComponent:K2_GetComponentRotation", caption)
-    base = g.op("Add_VectorVector", A=pp.out(bounds, "Origin"), B=g.op("Multiply_VectorFloat", A=front, B=TEXT_OUT))
+    base = g.op("Add_VectorVector", A=pp.out(bounds, "Origin"), B=g.op("Multiply_VectorFloat", A=front, B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=TEXT_OUT)))  # #3208: a number literal on B would be dropped (zero)
     h = g.item(g.get("Heights"), i)
     O = C["overlay"]
     count = ieq(g, g.get("Phase"), 1)
