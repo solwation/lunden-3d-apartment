@@ -24,6 +24,8 @@ BP_LundenAvatar (Actor) is what other areas spawn. Its interface:
   SwimAmt, StrokeAmt, DiveAmt   #2707: 0 … 1, set by BP_LundenPeer (peer_swim.py) for a swimmer; ABP_LundenAvatar blends the
                          web's swimming clips (AS_LundenSwim*/AS_LundenDive*, node tools/unreal-engine/swim-pose.mjs; build
                          them into an existing rig with --swim-only)
+  StrokeTime, KickT, KickAmt  #3036: the crawl clips' clock (advanced by the speed through the water), the time into a swim
+                         stroke (the jump button) and how much of it shows (kickMix); set by BP_LundenPeer (peer_swim.py)
   LookCode, HeightScale, WidthScale   set by #2291's look component (HeightScale/WidthScale scale the hit zones)
   Body                   the SkeletalMeshComponent (Mannequin) the look component dresses
   HitZones/HeadPivot/HeadLower|HeadMiddle|HeadTop, HitZones/BodyPivot/BodyZone
@@ -105,6 +107,8 @@ SWIM_INPUTS = ("tools/unreal-engine/swim-pose.mjs", "tools/buildavatarglb.mjs", 
                "src/ghosts.js")
 SWIM_CLIPS = {"tread": ANIM + "/AS_LundenSwimTread", "stroke": ANIM + "/AS_LundenSwimStroke",
               "diveTread": ANIM + "/AS_LundenDiveTread", "diveStroke": ANIM + "/AS_LundenDiveStroke"}
+# #3036: one swim stroke with the jump button (swim-pose.json `kicks`), one-shot clips evaluated at KickT
+KICK_CLIPS = {"kick": ANIM + "/AS_LundenSwimKick", "diveKick": ANIM + "/AS_LundenDiveKick"}
 
 # The web rig's retarget chains (models/avatar-rigged.glb), named like the Mannequin template's auto chains.
 WEB_CHAINS = [("Spine", "torso", "torso"), ("Head", "head", "head"),
@@ -478,10 +482,14 @@ def retarget_long_sit():
     retarget_pose(LONG_SIT_GLB, LONG_SIT_INPUTS, LONG_SIT, "tools/unreal-engine/avatar-longsit.mjs", "LongSit")
 
 
-def retarget_swim():
-    """#2707: the four swimming clips, baked and retargeted as the lying pose (each one whole period long, looping)."""
-    seconds = {c["name"]: c["seconds"] for c in json.loads(SWIM_CONTRACT.read_text(encoding="utf-8"))["clips"]}
-    for name, dest in SWIM_CLIPS.items():
+def retarget_swim(only=None):
+    """#2707: the four swimming clips, baked and retargeted as the lying pose (each one whole period long, looping);
+    #3036: and the two stroke clips (one-shot). `only`: the asset paths to retarget (None: all)."""
+    contract = json.loads(SWIM_CONTRACT.read_text(encoding="utf-8"))
+    seconds = {c["name"]: c["seconds"] for c in contract["clips"] + contract["kicks"]}
+    for name, dest in {**SWIM_CLIPS, **KICK_CLIPS}.items():
+        if only is not None and dest not in only:
+            continue
         retarget_pose(SWIM_DIR / f"AvatarSwim_{name}.glb", SWIM_INPUTS, dest, "tools/unreal-engine/swim-pose.mjs",
                       "Swim" + name[0].upper() + name[1:], seconds[name])
 
@@ -726,6 +734,7 @@ BP_VARS = {
     "SitHip": VECTOR, "SitLeanDeg": REAL, "LieHip": VECTOR, "LieLeanDeg": REAL,
     "MeshDropPerCrouch": VECTOR, "MeshLeanPerCrouch": REAL,
     "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707: set by BP_LundenPeer (0 … 1, eased as the web's avatar)
+    "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL,  # #3036: set by BP_LundenPeer (the crawl's clock, the stroke)
 }
 BP_FUNCTIONS = ("SetMotion", "UpdateHitZones")
 
@@ -916,7 +925,8 @@ ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "J
             "StairLast": VECTOR, "StairHas": BOOL, "StairVz": REAL, "StairVh": REAL, "StairC": REAL,
             "StairRoll": REAL, "StairSink": REAL, "StairShrink": REAL, "StairLift": REAL,
             "FootOffL": REAL, "FootOffR": REAL, "MeshFootL": VECTOR, "MeshFootR": VECTOR,
-            "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL}  # #2707
+            "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707
+            "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL}  # #3036
 # #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
 # height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
 STAIR_FILTER = 0.25
@@ -972,7 +982,8 @@ def abp_event_graph(abp, stairs=None, scale=1.0, feet=None):
     typed = [p for p in BP.list_output_pins(cast) if str(p.get_pin_name()).startswith("As")][0]
     sets = []
     sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose",
-               "SwimAmt": "SwimAmt", "StrokeAmt": "StrokeAmt", "DiveAmt": "DiveAmt"}
+               "SwimAmt": "SwimAmt", "StrokeAmt": "StrokeAmt", "DiveAmt": "DiveAmt",
+               "StrokeTime": "StrokeTime", "KickT": "KickT", "KickAmt": "KickAmt"}  # #3036
     for i, (mine, theirs) in enumerate(sources.items()):
         getter = g.get(theirs, class_path(BP_PATH), x=800 + i * 280, y=250)
         link(typed, inp(getter, "self"))
@@ -1264,9 +1275,20 @@ def abp_anim_graph(abp):
         link(alpha, inp(node, "Alpha"))
         return node
 
-    surface = mix(clip("tread", 300, 1700), clip("stroke", 300, 1900), var("StrokeAmt", 300, 2100), 600, 1800)
-    under = mix(clip("diveTread", 300, 2300), clip("diveStroke", 300, 2500), var("StrokeAmt", 300, 2700), 600, 2400)
-    swim = mix(surface, under, var("DiveAmt", 600, 2700), 900, 2000)
+    # #3036: the crawl clips run on BP_LundenPeer's StrokeTime, advanced by the speed through the water (avatar.js swimPhase:
+    # strokeHz x clamp(speed / SWIM.speed, 0.6, 1.4)), as the walk runs on WalkTime
+    def at(clips, name, time, x, y):
+        node = anim_node(g, "Animation|Sequences|SequenceEvaluator", x, y, sequence=ASSETS.load_asset(clips[name]))
+        link(time, inp(node, "ExplicitTime"))
+        return node
+
+    surface = mix(clip("tread", 300, 1700), at(SWIM_CLIPS, "stroke", var("StrokeTime", 0, 1900), 300, 1900), var("StrokeAmt", 300, 2100), 600, 1800)
+    under = mix(clip("diveTread", 300, 2300), at(SWIM_CLIPS, "diveStroke", var("StrokeTime", 0, 2500), 300, 2500), var("StrokeAmt", 300, 2700), 600, 2400)
+    crawl = mix(surface, under, var("DiveAmt", 600, 2700), 900, 2000)
+    # #3036: one stroke with the jump button over the crawl (avatar.js kickHand mixed in by kickMix), at the figure's KickT
+    kick = mix(at(KICK_CLIPS, "kick", var("KickT", 0, 3100), 300, 3100), at(KICK_CLIPS, "diveKick", var("KickT", 0, 3300), 300, 3300),
+               var("DiveAmt", 300, 3500), 600, 3200)
+    swim = mix(crawl, kick, var("KickAmt", 900, 3300), 1000, 2600)
     water = mix(seated, swim, var("SwimAmt", 900, 2300), 1200, 100)
     link(out(water, "Pose"), inp(root, "Result"))
 
@@ -1285,7 +1307,7 @@ def spec_hash(contract_text, rows_text, glb_hash):
 
 
 def all_assets():
-    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, *SWIM_CLIPS.values(),
+    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, *SWIM_CLIPS.values(), *KICK_CLIPS.values(),
                                        ABP_PATH, BP_PATH]
 
 
@@ -1331,11 +1353,12 @@ def main(argv):
         u.log("LUNDEN_AVATAR_LONG_SIT_BUILD_OK")
         return
     if "--swim-only" in argv:  # #2707: the swimming clips, their variables and the ABP; the rest of the rig stays
-        required = [p for p in missing if p not in SWIM_CLIPS.values()]
+        clips = [*SWIM_CLIPS.values(), *KICK_CLIPS.values()]
+        required = [p for p in missing if p not in clips]
         if required:
             raise RuntimeError(f"Build the existing avatar rig before adding swimming: {required}")
-        if any(p in missing for p in SWIM_CLIPS.values()) or "--retarget" in argv:
-            retarget_swim()
+        if any(p in missing for p in clips) or "--retarget" in argv:
+            retarget_swim(None if "--retarget" in argv else missing)  # (#3036: committed clips stay as they are)
         bp = ASSETS.load_asset(BP_PATH)
         variables(bp, BP_VARS)
         BP.compile_blueprint(bp)

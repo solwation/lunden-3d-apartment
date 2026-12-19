@@ -110,6 +110,7 @@ def visual_components(bp, rig):
     peer_ride.components(component)  # #2704: the vehicle under a rider
     peer_fishing.components(component)  # #2698: rod, float and line
     peer_torch.components(component, lambda name: existing[name])  # #2713: the flashlight in the hand
+    peer_swim.components(component)  # #3036: the diving mask
     pick = component("Pick", u.BoxComponent)  # #2672: query only, blocks only the hand's view ray (Visibility)
     pick.set_editor_property("box_extent", u.Vector(*PICK_EXTENT_CM))
     pick.set_editor_property("relative_location", u.Vector(0, 0, PICK_CENTRE_Z_CM))

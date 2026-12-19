@@ -7,6 +7,10 @@
 // ABP_LundenAvatar blends them by the eased amounts BP_LundenPeer computes like the web (swimAmt, strokeAmt, diveAmt).
 // Also writes tools/unreal-engine/swim-pose.json: the clips' water lines (the web's swimLine, figure frame, metres) and the
 // numbers the receiver needs (src/ghosts.js swimProbe / sink, the eases); --check fails when the web inputs changed.
+// #3036: also the swim stroke with the jump button (avatar.js swimStroke / kickHand / kickMix): two one-shot clips, one stroke
+// from its start (kickT 0) to SWIM.kick.avatar.time at the surface and under it, which ABP_LundenAvatar evaluates at the
+// figure's KickT and mixes in by kickMix; what makes others see a stroke (ghosts.js: the jump in the speed through the water);
+// the stroke tempo's clamp (swimPhase: strokeHz x clamp(speed / SWIM.speed, 0.6, 1.4)); and the diving mask (SWIM.dive.mask).
 //   node tools/unreal-engine/swim-pose.mjs [--check] [out-dir]
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -16,12 +20,12 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { buildAvatarModel } from '../buildavatarglb.mjs';
 import { Avatar } from '../../src/avatar.js';
-import { SWIM, WALK } from '../../src/config.js';
+import { SWIM, WALK, PVP_RIFLE_HEAD } from '../../src/config.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const inputs = ['tools/unreal-engine/swim-pose.mjs', 'tools/buildavatarglb.mjs', 'src/avatar.js', 'src/config.js', 'src/olof.js', 'src/ghosts.js'];
 const sha = (data) => createHash('sha256').update(data).digest('hex');
-const SW = SWIM.avatar, DV = SWIM.dive.avatar;
+const SW = SWIM.avatar, DV = SWIM.dive.avatar, KA = SWIM.kick.avatar;
 const FPS = 30;
 const STROKE_S = 5, TREAD_S = 100 / 11; // (whole periods: see above)
 export const CLIPS = [
@@ -30,12 +34,19 @@ export const CLIPS = [
   { name: 'diveTread', stroke: 0, dive: 1, seconds: TREAD_S },
   { name: 'diveStroke', stroke: 1, dive: 1, seconds: STROKE_S },
 ];
+// #3036: one swim stroke (the jump button) while crawling, at the surface and under it (one-shot, KA.time long)
+export const KICKS = [
+  { name: 'kick', stroke: 1, dive: 0, seconds: KA.time, kick: true },
+  { name: 'diveKick', stroke: 1, dive: 1, seconds: KA.time, kick: true },
+];
+const RATE = [0.6, 1.4]; // (avatar.js update: swimPhase's clamp of speed / SWIM.speed)
 
 /** One clip: the web figure settled at the clip's state, then one period sampled into tracks on the export skeleton. */
 export function swimClip(spec, bones) {
   const fig = new Avatar({});
   const speed = spec.stroke ? SWIM.speed : 0;
   for (let i = 0; i < 6 * FPS; i++) fig.update(1 / FPS, { swim: true, speed, dive: spec.dive }); // (the eases settle)
+  if (spec.kick) fig.swimStroke(); // #3036: kickT 0, the stroke's start
   const frames = Math.round(spec.seconds * FPS), times = [], quats = bones.map(() => []), pos = bones.map(() => []), lines = [];
   for (let f = 0; f <= frames; f++) {
     if (f) fig.update(spec.seconds / frames, { swim: true, speed, dive: spec.dive });
@@ -57,6 +68,7 @@ export async function contract() {
   const hashes = Object.fromEntries(await Promise.all(inputs.map(async (name) => [name, sha((await fs.readFile(path.join(root, name), 'utf8')).replaceAll('\r\n', '\n'))])));
   const { bones } = buildAvatarModel();
   const clips = CLIPS.map((c) => { const r = swimClip(c, bones); return { ...c, line: r.line, lineRange: r.lineRange, settled: r.settled }; });
+  const M = SWIM.dive.mask;
   return {
     issue: 2707,
     sources: hashes,
@@ -67,13 +79,19 @@ export async function contract() {
     ease: { swim: SW.ease, stroke: 4, dive: DV.ease }, // (avatar.js: swimAmt at SW.ease, strokeAmt at 4/s, diveAmt at DV.ease)
     strokeSpeed: SW.strokeSpeed, speed: SWIM.speed, strokeHz: SW.strokeHz,
     clips: clips.map(({ name, stroke, dive, seconds, line, lineRange }) => ({ name, stroke, dive, seconds, line, lineRange })),
+    // #3036: the stroke (ghosts.js: a jump of more than `jump` m/s to over `over` m/s through the water starts one, avatar.js
+    // swimStroke: not again before 0.8 x SWIM.kick.pause), its two clips, the tempo's clamp and the mask (head bone frame, m)
+    kick: { time: KA.time, pause: SWIM.kick.pause, jump: KA.jump, over: KA.over, again: SWIM.kick.pause * 0.8, ease: 10, far: 8 },
+    kicks: KICKS.map(({ name, stroke, dive, seconds }) => ({ name, stroke, dive, seconds })),
+    rate: RATE,
+    mask: { ...M, strapZ: PVP_RIFLE_HEAD.skull.centre[2] },
   };
 }
 
 export async function exportClips(dir) {
   await fs.mkdir(dir, { recursive: true });
   const hashes = Object.fromEntries(await Promise.all(inputs.map(async (name) => [name, sha((await fs.readFile(path.join(root, name), 'utf8')).replaceAll('\r\n', '\n'))])));
-  for (const c of CLIPS) {
+  for (const c of [...CLIPS, ...KICKS]) {
     const { scene, bones } = buildAvatarModel();
     const { clip } = swimClip(c, bones);
     const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: [clip] });
@@ -95,6 +113,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await fs.writeFile(file, text);
     const dir = args.find((a) => !a.startsWith('--')) ?? 'unreal/Lunden/Saved/avatar-swim';
     await exportClips(dir);
-    console.log(`wrote swim-pose.json and ${CLIPS.length} clips to ${dir}`);
+    console.log(`wrote swim-pose.json and ${CLIPS.length + KICKS.length} clips to ${dir}`);
   }
 }

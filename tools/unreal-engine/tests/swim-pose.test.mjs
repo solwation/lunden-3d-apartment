@@ -26,3 +26,12 @@ test('the water line: treading highest, a diver lowest, each nearly constant thr
   for (const c of C.clips) assert.ok(c.lineRange[1] - c.lineRange[0] < 0.02, c.name);
   assert.equal(C.probe.waterDepth, 0.15);
 });
+
+test('#3036: the stroke, its clips, the tempo clamp and the mask', () => {
+  assert.deepEqual(C.kicks.map((k) => k.name), ['kick', 'diveKick']);
+  for (const k of C.kicks) assert.equal(k.seconds, C.kick.time);
+  // the stroke only shows when the speed through the water jumps over what the ordinary stroke ever gives (SWIM.speed)
+  assert.ok(C.kick.over > C.speed && C.kick.jump > 0 && C.kick.again < C.kick.pause);
+  assert.deepEqual(C.rate, [0.6, 1.4]);
+  assert.ok(C.mask.front > C.mask.back && C.mask.w > 0 && C.mask.strap > 0);
+});

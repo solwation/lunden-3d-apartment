@@ -9193,7 +9193,7 @@ from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fa
   [#3035 verification](../verification/3035/README.md).
 - **Not ported:** the specks under the surface (`RiverDriftUnder`: 220 points drifting with the water between the surface
   and the bed round the eye; they need their own exported layer of the drift path, see #3035). Other players swimming and
-  diving: the next section (#2707); their stroke and mask (#3036).
+  diving: the next section (#2707, #3036).
 
 ### Other players swimming and diving (#2358, #2707)
 
@@ -9225,8 +9225,33 @@ The launcher carries feet and crouch as on land (no launcher change).
   and the reconnect. Our own player watches from the bank, dives beside the diver and climbs out again.
   `tests/peer-swim-web.cjs` takes the web's pictures of the Unreal player. `tests/swim-pose.test.mjs` checks the contract.
   Results: [#2707 verification](../verification/2707/README.md).
-- **Not ported (#2707):** the diving mask (`SWIM.dive.mask`), the swim stroke's speed jump (`swimStroke`), the stroke's tempo
-  following the speed (`strokeHz` × speed), and swimming anywhere but the local reach (Unreal has no other swimmable water).
+- **Stroke, tempo and mask (#3036).** Still nothing new travels; `swim-pose.json` adds `kick`, `kicks`, `rate` and `mask`.
+  - *Stroke:* as `ghosts.js`, a jump in the speed through the water of more than `SWIM.kick.avatar.jump` to over `.over`
+    m/s (the ordinary stroke never passes `SWIM.speed`) is another player's jump-button stroke: `SwimStep` starts `KickT`
+    at 0 (not again within 0.8 × `SWIM.kick.pause`, `swimStroke`) against `SwimSpeed`, the web's speed eased at 10/s.
+    `swim-pose.mjs` bakes one stroke from its start at the surface and under it (`AS_LundenSwimKick`, `AS_LundenDiveKick`,
+    0.7 s, the web's own `swimStroke` + `kickHand` + legs). `ABP_LundenAvatar` evaluates them at `KickT` (mixed by `DiveAmt`)
+    and lays them over the crawl by `KickAmt` = `kickMix(KickT / time)`. Each clip already holds the web's own mix of the
+    stroke over the crawl, so at its edges the result is kickMix² of the stroke (*deviation*, visible only in its first and
+    last tenths of a second). *Not yet right (#3228):* the Web-to-Mannequin retarget does not carry the arms' sideways
+    sweep, so the hands come together in front of the chest (11 cm apart 0.25 s in, the web's 1 m); the crawl is also
+    narrower (34 cm against 50 cm).
+  - *Tempo:* the crawl clips (`AS_LundenSwimStroke`, `AS_LundenDiveStroke`) run on `StrokeTime`, advanced at
+    clamp(`SwimSpeed` / `SWIM.speed`, 0.6, 1.4) like the web's `swimPhase`. *Deviation:* the clips also hold the legs'
+    flutter, which the web runs on its own clock; here it speeds up and slows down with the arms.
+  - *Mask:* `peer_swim.py` builds `SM_LundenDiveMask` from `SWIM.dive.mask` (the skirt, the glass pane and the strap; one
+    material per colour, roughness 0.45) in the look's head bone frame: the web rig's bones carry no rotation and face -Y,
+    so web (x, y, z) m is Unreal (100 x, -100 z, 100 y) cm. `BP_LundenPeer.DiveMask` is hung on `BPC_LundenLook.Figure`'s
+    `head` bone (it follows the head's scale) and shown while diving (in the water and crouched, `setMask`).
+  - *Unreal → web:* our own stroke (#3035) moves the pawn, so the rows show the same jump to the web and to other Unreal
+    players; no launcher change.
+  - *Test:* `tests/test_peer_swim_stroke.py` (PIE, `-WithRhi`): the crawl's clock at 1, at the clamp's 0.6 and at 110/90,
+    with no stroke seen; one row with a stroke starts one (`KickAmt` over 0.9, the avatar's within 0.15), a second jump
+    inside the pause does not restart it (the hands' spread is recorded, #3228); diving shows the mask on the head bone, a stroke under the water too, and it
+    goes at the surface; our own Space stroke jumps the pawn's speed through the water over the web's threshold, plain
+    swimming does not. `tests/peer-swim-web.cjs` (`SHOTS=swim,stroke,dive`) takes the web's pictures. Results:
+    [#3036 verification](../verification/3036/README.md).
+- **Not ported:** swimming anywhere but the local reach (Unreal has no other swimmable water).
 
 ### New Year on the TVs, flutes and fireworks (#2359, #2709)
 

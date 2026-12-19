@@ -2,6 +2,8 @@
 // (`{ t: 's', i, p, r, c, av }` into src/ghosts.js Ghosts.message, five a second: its feet on the bed of the local swim reach
 // as river_swim.py keeps them, `c` while it dives) and is drawn by the web's own ghost code. The web player watches from
 // the north bank, then from under the water while both dive, then the other player standing on the far bank.
+// #3036: also one swim stroke (a row whose step jumps the speed through the water, as the jump button's stroke does), shot
+// 0.25 s into it, and the diver's mask (ghost avatar kickT / mask in the JSON).
 //   PLAYWRIGHT_MODULE=… [THREE_DIR=…] tools/browsertest.sh node tools/unreal-engine/tests/peer-swim-web.cjs http://localhost:PORT OUT_DIR
 // Writes OUT_DIR/web-sees-unreal-*.png and OUT_DIR/web-peer-swim.json (the ghost's swim, dive and sink per shot).
 const fs = require('node:fs/promises');
@@ -64,6 +66,18 @@ async function main() {
         S.wet = true; S.c = false;
         await frames(3, 0.5);
       }
+      if (what === 'stroke') { // #3036: one stroke as the jump button's (SWIM.kick: 1.8 m/s fading over 0.8 s) on top of the
+        // ordinary 0.5 m/s, five rows a second; ghosts.js sees the jump. The shot when the ghost's stroke is 0.25 s in.
+        S.wet = true; S.c = false;
+        await frames(1.2, 0.5);
+        const kicked = () => { const k = ghosts.others.get('unreal-1')?.avatar?.kickT ?? 9; return k >= 0.25 && k < 0.6; };
+        let done = false;
+        for (let r = 0; r < 8 && !done; r++) {
+          const t0 = r * 0.2, t1 = t0 + 0.2, extra = (t) => 1.8 * (t - (t * t) / 1.6); // (the push's distance after t s, until 0.8 s)
+          S.x = Math.min(42.5, S.x + 0.5 * 0.2 + (r < 4 ? extra(t1) - extra(t0) : 0)); send();
+          for (let i = 0; i < 12 && !done; i++) { step(1 / 60); ghosts.update(1 / 60); done = kicked(); if (!done) await new Promise((res) => setTimeout(res, 16)); }
+        }
+      }
       if (what === 'dive') { // it dives; the web player swims out beside it and dives too (player.js swimCheck, crouch)
         S.c = true;
         player.pos.set(40.2, swimBedY(40.2, 121.2), 121.2); player.swimCheck(); player.crouch = true;
@@ -77,14 +91,15 @@ async function main() {
       }
       const g = ghosts.others.get('unreal-1'), at = g?.root.position;
       if (at) face(at.x, at.y + (g.swimDy ?? 0) + 1.0 * (what === 'dive' ? 0.3 : 1), at.z);
+      window.__app.renderer.setAnimationLoop(null); // (one drawn frame for the shot; the rows above step the page by hand)
       window.__app.frame(1 / 60);
       return { ghost: !!g, swim: !!g?.swim, diveAmt: g?.avatar?.diveAmt ?? null, swimAmt: g?.avatar?.swimAmt ?? null, swimDy: g?.swimDy ?? null,
-        feet: at ? [at.x, at.y, at.z] : null, water: at ? waterYAt(at.x, at.z) : null, eye: camera.position.toArray() };
+        kickT: g?.avatar?.kickT ?? null, mask: !!g?.avatar?.mask?.visible, feet: at ? [at.x, at.y, at.z] : null, water: at ? waterYAt(at.x, at.z) : null, eye: camera.position.toArray() };
     }, { what, LOOK });
-    for (const what of ['swim', 'dive', 'ashore']) {
+    for (const what of (process.env.SHOTS || 'swim,dive,ashore').split(',')) {
       result[what] = await run(what);
       await page.waitForTimeout(400);
-      await page.screenshot({path: path.join(out, `web-sees-unreal-${what === 'swim' ? 'swimming' : what === 'dive' ? 'diving' : 'ashore'}.png`), timeout: 240000});
+      await page.screenshot({path: path.join(out, `web-sees-unreal-${({ swim: 'swimming', dive: 'diving', stroke: 'stroke' })[what] ?? what}.png`), timeout: 240000});
       console.log(what, JSON.stringify(result[what]));
     }
   } finally {
