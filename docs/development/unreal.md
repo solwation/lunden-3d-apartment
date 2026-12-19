@@ -2806,7 +2806,7 @@ The web's `src/hallcare.js` (HallCare, `HALL_CARE` in `src/config.js`) for the a
   selection (`TasksManager.available`, the record's `HallTidy`).
 - **Deviations.** The wardrobe rod has no front of its own here: a shut sliding door hides it from the view trace, so
   the slot is only aimed at once the door is pushed aside (the web refuses with "Öppna garderobsdörren framför kroken
-  först"). No shared state with other players (the web keeps the hall in the private home); the larger chat cleaning code does not tidy it yet (#2837).
+  först"). No shared state with other players (the web keeps the hall in the private home).
   `tests/test_hallcare.py` covers hidden → read → E onto the hook and the rack → the task done → restart.
 
 ## Laundry: basket, washer, dryer, fold and wardrobe (#2891)
@@ -4828,8 +4828,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   also: `BP_LundenLaundry` (the machines idle, every garment clean, dry and folded) and `BPC_LundenBedCare` (every bed
   made but the one lain in). A shared Blueprint interface was the plan, but the editor's Python cannot make a Blueprint
   implement one and the project has no C++ module, so the casts sit in that one list. *Not ported (deviations):* the
-  cups (no dirt in Unreal), the hall's jacket and shoes, the garments onto a free wardrobe shelf and the washed things
-  sent home (each needs the hand to move things), so the larger code's answer leaves out the hall; the web's spills,
+  cups (no dirt in Unreal), washed things sent home (needs the hand to move things), and the web's spills,
   broken glass and toilet paper have no Unreal counterpart. `test_cleanup` makes mess in every system in PIE on
   `L_Lunden` and runs both codes through `RunLine`.
 - **The player menu** (`shared_social.py` on `BPC_LundenSharedRoom`, `WBP_LundenPlayerChoices`). While the view rests on

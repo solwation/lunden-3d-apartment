@@ -195,6 +195,9 @@ def build_core(bp, me):
                   g.op("Less_IntInt", A=g.item(g.get("StoreOccupant"), k), B=0)))
     g.run(me + ":Settle", Index=i, Thing=thing, Slot=k)
 
+
+
+def build_put(bp, me):
     # RememberSlot(Index, Slot): the save keeps the slot's level-start pose (a drawer is shut again after a restart)
     g, p = pp.function(bp, "RememberSlot", [("Index", pp.INT), ("Slot", pp.INT)])
     profile = g.get("HomeProfile")
@@ -204,11 +207,10 @@ def build_core(bp, me):
     pose = g.op("MakeTransform", Location=g.item(g.get("StoreWorld"), p["Slot"]), Rotation=g.item(g.get("StoreWorldRot"), p["Slot"]))
     g.run(inventory.MAP + "Map_Add", TargetMap=g.get("HomeTransforms", inventory.SAVE, saved),
           Key=inventory.placement_key(g, g.item(g.get("ItemTags"), p["Index"])), Value=pose)
+    g.run(me + ":WriteInventory", Save=saved)
     g.run(inventory.LIBRARY + ":WriteSave", Save=saved)
 
-
-def build_put(bp, me):
-    """PutInSlot(Slot) -> Used, after Release: False at a shut front (E goes on to open it, the thing stays held)."""
+    # PutInSlot(Slot) -> Used: False at a shut front (E goes on to open it and the thing stays held).
     g, p = pp.function(bp, "PutInSlot", [("Slot", pp.INT)], [("Used", pp.BOOL)])
     k = p["Slot"]
     shut = g.branch(g.pure(me + ":FrontOpen", result="Open", Slot=k))

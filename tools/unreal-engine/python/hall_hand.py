@@ -29,7 +29,7 @@ VARIABLES = {"HallItems": pp.array(pp.INT), "HallJacket": pp.INT, "HallTidySlots
              "HallBoxes": pp.array(ACTOR), "HallBodyTag": pp.NAME, "HallBody": ACTOR, "HallBodyRel": TRANSFORM,
              "HallReady": pp.BOOL, "HallRev": pp.INT, "HallArmed": pp.BOOL, "HallShown": pp.INT, "HallHung": pp.BOOL,
              "HallTidy": pp.INT, "HallPrimed": pp.BOOL, "HallCount": pp.INT, "HallHangNow": pp.BOOL}
-FUNCTIONS = ("HallCache", "HallWatch", "CleanUp")
+FUNCTIONS = ("HallCache", "HallWatch", "TidyHall")
 
 
 def present(m):
@@ -73,8 +73,8 @@ def build(bp, me):
     g.set("HallReady", True)
 
     # Tidy only things still on their floor slots. Inventory items and already hung things stay where they are.
-    g, args = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
-    g.branch(both(g, args["Everything"], both(g, g.get("HallReady"), g.get("HallArmed"))))
+    g, _ = pp.function(bp, "TidyHall")
+    g.branch(both(g, g.get("HallReady"), g.get("HallArmed")))
     item, i, _ = g.loop(g.get("HallItems"))
     slot, j, _ = g.loop(g.get("HallTidySlots"))
     g.branch(g.op("EqualEqual_IntInt", A=g.item(g.get("ItemPlaces"), item), B=g.item(g.get("ItemHomeSlots"), item)))

@@ -6,9 +6,11 @@
    (BPC_LundenBedCare).
 2. The smaller code: everything but the laundry and the beds is clean, the full glass keeps its milk; the answer is the
    web's; the profile holds the cleaned values.
-3. The larger code: the laundry clean, dry and folded with the machines idle, every bed made.
+3. The larger code: the laundry clean, dry and folded with the machines idle, clothes go on available
+   wardrobe shelves in order and stay there in the save, every bed made.
 Logs LUNDEN_CLEANUP_TEST_OK.
 """
+import json
 from pathlib import Path
 import sys
 import time
@@ -95,37 +97,115 @@ def run():
         hall_floor = [hand.get_editor_property("ItemHomeSlots")[i] for i in hall_items]
         need(hall_places() == hall_floor, "Fresh hall items should start on the floor")
 
+        items = list(hand.get_editor_property("LaundryItems"))
+        shelves = list(hand.get_editor_property("LaundryShelves"))
+        tags = [str(hand.get_editor_property("ItemTags")[i]) for i in items]
+        world_slots = hand.get_editor_property("StoreWorld")
+        slot_rotations = hand.get_editor_property("StoreWorldRot")
+        need(len(items) == 3 and len(shelves) >= 3, "The fixture needs three garments and at least three shelves")
+
+        def actor(tag):
+            matches = u.GameplayStatics.get_all_actors_with_tag(world, tag)
+            need(len(matches) == 1, f"Expected exactly one actor tagged {tag}, found {len(matches)}")
+            return matches[0]
+
+        boxes = [actor("carry:" + tag) for tag in tags]
+        garments = [box.get_attach_parent_actor() for box in boxes]
+        measurements = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+        carry = measurements["interaction"]["carry"]
+
+        def pause(seconds):
+            settled = time.monotonic() + seconds
+            yield from until(lambda: time.monotonic() >= settled, deadline, "Camera did not settle")
+
+        def garment_places():
+            return [hand.get_editor_property("ItemPlaces")[i] for i in items]
+
+        # Leave one already on the second shelf. Take the other two, so one is held and one is in a pocket.
+        kept_shelf = shelves[1]
+        hand.call_method("Unsettle", (items[0],))
+        garments[0].set_actor_location_and_rotation(world_slots[kept_shelf], slot_rotations[kept_shelf], False, True)
+        hand.call_method("Settle", (items[0], garments[0], kept_shelf))
+        hand.call_method("RememberSlot", (items[0], kept_shelf))
+        pc = pawn.get_controller()
+        height = pawn.capsule_component.get_scaled_capsule_half_height()
+        for box in reversed(boxes[1:]):
+            target = box.get_actor_location()
+            floor = max(row["unreal"][2] for row in carry["floors"] if row["unreal"][2] <= target.z + 1)
+            back = -70 if target.x > 130 and target.z < 300 else 70
+            pawn.set_actor_location(u.Vector(target.x + back, target.y, floor + height + 2), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from pause(0.35)
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
+            yield from pause(0.25)
+            hand.call_method("Look")
+            need(hand.get_editor_property("HitActor") == box and hand.call_method("TryTake"), "Could not take a garment")
+        starting_inventory = list(hand.get_editor_property("SlotItems"))
+        need(set(items[1:]).issubset(starting_inventory) and hand.get_editor_property("Held") == items[1],
+             "The fixture needs a garment held and another pocketed")
+
         tasks = next(c for c in pawn.get_controller().get_components_by_class(u.ActorComponent)
                      if c.get_class().get_name() == "BPC_LundenTasks_C")
         tasks.call_method("Read")
         need(tasks.call_method("Choose", (["tidyHall", "makeBed", "washDish"],)), "Could not choose the hall task")
         yield from until(lambda: hand.get_editor_property("HallArmed"), deadline, "Hall items not shown")
 
+        capture = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+
+        def picture(name):
+            target = PROJECT / "Saved" / "Cleanup2837" / (name + ".png")
+            target.parent.mkdir(exist_ok=True)
+            target.unlink(missing_ok=True)
+            size = viewport_capture.request(world, target, pawn.get_controller())
+            yield from until(target.is_file, deadline, "No picture for " + name)
+            viewport_capture.verify(target, size)
+
         def hall_picture(name):
-            if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
+            if not capture:
                 return
             # Same view as test_hallcare and the web comparison in #2899.
             pc = pawn.get_controller()
             pawn.set_actor_location(u.Vector(140, 50, pawn.capsule_component.get_scaled_capsule_half_height() + 2), False, True)
             pawn.character_movement.stop_movement_immediately()
             pc.set_control_rotation(u.Rotator(pitch=-25, yaw=118, roll=0))
-            settled = time.monotonic() + 0.8
-            yield from until(lambda: time.monotonic() >= settled, deadline, "Camera did not settle")
-            target = PROJECT / "Saved" / "Cleanup2837" / (name + ".png")
-            target.parent.mkdir(exist_ok=True)
-            target.unlink(missing_ok=True)
-            size = viewport_capture.request(world, target, pc)
-            yield from until(target.is_file, deadline, "No hall picture")
-            viewport_capture.verify(target, size)
+            yield from pause(0.8)
+            yield from picture(name)
 
         def check(label, condition, **more):
             need(condition, f"{label} {more}")
             checked.append(label)
 
-        def values():
+        def profile():
             saved = u.GameplayStatics.load_game_from_slot(library.call_method("SlotName", (world,)), 0)
             need(saved, "The profile slot was not written")
-            return dict(saved.get_editor_property("KitchenValues"))
+            return saved
+
+        def values():
+            return dict(profile().get_editor_property("KitchenValues"))
+
+        def wardrobe_picture():
+            if not capture:
+                return
+            name = measurements["interaction"]["laundry"]["wardrobes"][0]
+            store = next(row for row in carry["stores"] if row["id"] == name)
+            facing = u.Vector(*store["slots"][0]["axes"]["y"])
+            at = world_slots[shelves[0]]
+            door = next(row for row in measurements["doors"] if row.get("kind") == "wardrobe"
+                        and (u.Vector(*row["closedCentre"]["unreal"]) - at).length() < 90)
+            actor("interact:" + door["id"]).call_method("OpenDoor")
+            actor("interact:light_fixture_l1_x162_z500").call_method("OpenDoor")
+            pc = pawn.get_controller()
+            move = pawn.character_movement
+            move.set_editor_property("gravity_scale", 0.0, u.PropertyAccessChangeNotifyMode.NEVER)
+            floor = max(row["unreal"][2] for row in carry["floors"] if row["unreal"][2] < at.z)
+            height = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(at.x, at.y, floor + height + 67) + facing * 80, False, True)
+            move.stop_movement_immediately()
+            yield from pause(0.8)
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), at))
+            yield
+            yield from picture("wardrobe-after")
+            move.set_editor_property("gravity_scale", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
 
         def make_mess():
             mess.call_method("AddMess", (0, pawn.get_actor_location(), 1.0, 0, 0))
@@ -171,6 +251,8 @@ def run():
         check("the laundry and the beds are left", set(laundry.get_editor_property("State")) == {2}
               and laundry.get_editor_property("Phase")[0] == 1 and len(beds.get_editor_property("Rumpled")) >= 1)
         check("smaller cleanup leaves the hall floor alone", hall_places() == hall_floor)
+        check("smaller cleanup leaves laundry where it is", garment_places() == [kept_shelf, -1, -1]
+              and list(hand.get_editor_property("SlotItems")) == starting_inventory)
         kept = values()
         check("the profile holds the clean home", kept.get("l1007.mess.n") == 0 and kept.get("l1007.cloth.wipes") == 0
               and kept.get("l1007.dishes." + dish) == 0 and kept.get("l1007.waste.food.amount") == 0, values={
@@ -185,6 +267,22 @@ def run():
         check("the laundry clean, dry and folded", set(laundry.get_editor_property("State")) == {CLEAN | FOLDED},
               state=list(laundry.get_editor_property("State")))
         check("the machines idle", set(laundry.get_editor_property("Phase")) == {0})
+        expected = [kept_shelf, shelves[0], shelves[2]]
+        check("shelved garment stays and the others take the first suitable free shelves",
+              garment_places() == expected, places=garment_places(), expected=expected)
+        check("the garments are visible at the shelf poses and no longer carried",
+              all((thing.get_actor_location() - world_slots[slot]).length() < 1 and not thing.get_editor_property("hidden")
+                  for thing, slot in zip(garments, expected))
+              and all(box.get_actor_enable_collision() for box in boxes)
+              and hand.get_editor_property("Held") == -1 and not any(i in hand.get_editor_property("SlotItems") for i in items))
+        check("only the folded meshes are visible",
+              all(not actor.get_editor_property("hidden") for actor in laundry.get_editor_property("Folds"))
+              and all(actor.get_editor_property("hidden") for parts in ("Bodies", "Dirts") for actor in laundry.get_editor_property(parts)))
+        saved = profile()
+        poses = dict(saved.get_editor_property("HomeTransforms"))
+        check("the new shelf poses and emptied inventory are saved together",
+              all((poses["L_Lunden:" + tag].translation - world_slots[slot]).length() < 1 for tag, slot in zip(tags, expected))
+              and not saved.get_editor_property("InventorySlots") and not saved.get_editor_property("HandItems"))
         away = hall_places()
         check("hall items put into separate tidy slots", len(set(away)) == 2 and
               all(slot in hand.get_editor_property("HallTidySlots") for slot in away), places=away)
@@ -196,6 +294,7 @@ def run():
         check("every bed made", not beds.get_editor_property("Rumpled"), rumpled=list(beds.get_editor_property("Rumpled")))
         kept = values()
         check("the profile holds them", not [k for k, v in kept.items() if k.startswith("l1007.bed.rumpled.") and v > .5])
+        yield from wardrobe_picture()
         u.log("LUNDEN_CLEANUP_TEST checks=" + str(len(checked)) + " " + "; ".join(checked))
         u.log("LUNDEN_CLEANUP_TEST_OK")
     finally:

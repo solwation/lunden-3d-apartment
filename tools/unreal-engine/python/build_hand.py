@@ -86,7 +86,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + cue_hand.FUNCTIONS)
+             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -716,6 +716,15 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     binoculars_hand.build(bp, me)  # #2897: the binoculars' scope (right mouse, wheel)
     if hall:
         hall_hand.build(bp, me)  # #2899: the hall's jacket and shoes (shown once tidyHall is known, the hook's pose, the task)
+    if laundry:
+        laundry_hand.build_cleanup(bp, me)
+    if hall or laundry:
+        tidy, args = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+        tidy.branch(args["Everything"])
+        if laundry:
+            tidy.run(me + ":TidyLaundry")
+        if hall:
+            tidy.run(me + ":TidyHall")
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
@@ -766,6 +775,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     binoculars_hand.defaults(u.get_default_object(bp.generated_class()), carry["items"], binoculars)
     if hall:
         hall_hand.defaults(u.get_default_object(bp.generated_class()), carry, hall)  # #2899
+    if laundry:
+        laundry_hand.defaults(u.get_default_object(bp.generated_class()), carry, laundry)
     return bp
 
 
@@ -866,8 +877,9 @@ def main(argv):
     dishes = pp.ASSETS.does_asset_exist(dishes_hand.COMPONENT)
     if dishes:
         sources += (Path(dishes_hand.__file__),)
-    laundry = laundry_hand.present()  # #2891
+    laundry = m["interaction"].get("laundry") if laundry_hand.present() else None  # #2891
     if laundry:
+        laundry = {key: laundry[key] for key in ("garments", "wardrobes")}
         sources += (Path(laundry_hand.__file__),)
     dishwasher = dishwasher_hand.present()  # #2892
     if dishwasher:
@@ -912,7 +924,7 @@ def main(argv):
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
                           + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars, cue_hand.pose_item()]
-                                                      + ([hall] if hall else []), sort_keys=True).encode()).hexdigest()
+                                                      + ([hall] if hall else []) + ([laundry] if laundry else []), sort_keys=True).encode()).hexdigest()
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET, binoculars_hand.HUD))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
