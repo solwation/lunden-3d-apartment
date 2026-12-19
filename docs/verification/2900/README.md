@@ -12,6 +12,17 @@
   starts it, the head rests on the floor, walking over the crumbs sucks them up (`Vacuumed`), the worktop crumbs stay, a
   click stops it, the spots are the same after a restart and the coffee value survives the writes.
 
+Charging LED, slurp bits and the clean room (second slice):
+
+- `unreal-led-dock.png` / `web-led-dock.png`: the docked vacuum's blue charging LED (eye 35 cm west, 55 cm north and
+  10 cm over the LED, looking 15 cm under it; the web picture from `mess-web.cjs` with the same `led` point).
+- `unreal-slurp-bits.png`: the slurp bits round the running vacuum's head, seen from 65 cm above it (for the picture the
+  bits are held for a moment; in play they live 0.20-0.32 s). No web picture: the web's bits live too briefly for its
+  still capture.
+- `unreal-result-look.json`: the same `test_mess.py` with the new checks: the LED is lit at its dock and out once taken,
+  a crumb without a room takes the nearest candidate's room (here Klk), the suck-up bursts the bits, and sucking up the
+  last spot of a room (Hall) says "Rent i hallen!" on the badge line.
+
 Unreal: `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mess`. Web: `tools/browsertest.sh node
 tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT docs/verification/2900/unreal-result.json`.
 
