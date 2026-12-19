@@ -1,4 +1,5 @@
 [
+  {"id": 2086, "date": "2026-12-19", "platform": "unreal", "group": "avatars", "text": "I en kommande version av spelet går det inte att prata med någon som håller ett vapen, och första hälsningen på varje spelare räknas.", "issues": [2997]},
   {"id": 2085, "date": "2026-12-19", "platform": "unreal", "group": "avatars", "text": "I en kommande version av spelet kan du gråta, skratta och skrika på bion med Y, U och I, och du ser när de andra gör det.", "issues": [2996]},
   {"id": 2084, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet har klubbhusets affischer webbens motiv, neonskyltarna lyser och discokulan kastar färgade ljusprickar runt rummet.", "issues": [2988]},
   {"id": 2083, "date": "2026-12-19", "platform": "unreal", "group": "avatars", "text": "I en kommande version av spelet flyger rosa hjärtan upp när Sarah och Olof pussas, i höjd med den kortares mun.", "issues": [2995]},

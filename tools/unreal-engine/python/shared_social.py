@@ -242,6 +242,10 @@ def build(bp, me):
                 B=g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=own, V2=pp.out(feet, "Feet")), B=g.get("ConvRange")))
     far_ = g.branch(near)
     (lambda h: h.ret(Reason=word(h, me, "reason-armed")))(g.fork(far_, g.y + 500))
+    # #2997: the web's `p.armed`: the other player holds a weapon (its `h`, BPC_LundenNetworkPeers.PeerArmed)
+    armed = g.node_of(pp.class_path(net.PEERS) + ":PeerArmed", peers(g), Id=p["Id"])
+    calm = g.branch(g.op("Not_PreBool", A=pp.out(armed, "Armed")))
+    (lambda h: h.ret(Reason=word(h, me, "reason-armed")))(g.fork(calm, g.y + 600))
     waiting = g.branch(g.op("Not_PreBool", A=g.get("ConvPending")))
     (lambda h: h.ret(Reason=word(h, me, "reason-pending")))(g.fork(waiting, g.y + 700))
     soon = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now(g), B=g.get("ConvLast")), B=g.get("ConvEvery")))
@@ -445,6 +449,9 @@ def build(bp, me):
     g, p = pp.function(bp, "SendConversation", [("Id", pp.STRING), ("Kind", pp.STRING), ("Ref", pp.STRING)], [("Sent", pp.BOOL)])
     blocked = g.branch(net.empty(g, g.pure(me + "ConvReason", Id=p["Id"], result="Reason")))
     g.fork(blocked, g.y + 300).ret(Sent=False)
+    # #2997: the host's `allowed` (src/main.js): never with a weapon in our own hand
+    armed = g.branch(g.op("Not_PreBool", A=g.pure(me + "OwnArmed", result="Armed")))
+    g.fork(armed, g.y + 400).ret(Sent=False)
     reply = string_eq(g, p["Kind"], "reply")
     command = net.join(g, ["shared", "cv", p["Id"], p["Kind"]], "\t")
     command = g.op("SelectString", A=net.join(g, [command, "\t", p["Ref"]]), B=command, bPickA=reply)
@@ -478,6 +485,12 @@ def build(bp, me):
     b.run(me + "RenderMenu")
     b.ret(Used=True)
     row = local_value(g, "Row", pp.STRING, g.item(g.get("MenuIds"), p["Index"]))
+    # #2997: with a weapon in our own hand only "tillbaka" runs (src/main.js greetPlayer's weaponKey guard and the
+    # conversation's `allowed`; the hug and kiss rows carry their own reason then)
+    own = g.branch(g.op("BooleanOR", A=string_eq(g, row, "back"), B=g.op("Not_PreBool", A=g.pure(me + "OwnArmed", result="Armed"))))
+    w = g.fork(own, g.y + 600)
+    w.run(me + "RenderMenu")
+    w.ret(Used=True)
     target = g.get("MenuTarget")
     y = g.y + 700
     for key, action in (("talk", "page1"), ("conversation", "page2"), ("back", "back"), ("greet", "greet"), ("hug", "hug"),

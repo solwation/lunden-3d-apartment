@@ -4811,9 +4811,16 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   the reply packet), Backspace, krama (the hug packet), the room's receipt (both hands within 3 cm of `HUG.hands`, the
   step in within 3 cm, the line once for a duplicate receipt, back on its feet after `HUG.duration`) and a hug between
   two other players (face to face, `HUG.gap` apart). Results: [docs/verification/2672/](../verification/2672/README.md).
-- **Not yet ported:** the BIO reactions (`src/reactpose.js`, cry/laugh/scream, only in the BIO, after #2677/#2678), the
-  conversation's weapon reason ("gå närmare utan vapen"), the touch buttons' short labels and the score for a first
-  greeting. The kiss, our own part of a hug and the early let-go came with #2995 (below).
+- **The last web rules (#2997).** The conversation's rows say "gå närmare utan vapen" while the other player holds a
+  weapon (`ConvReason`: `BPC_LundenNetworkPeers.PeerArmed`, the web's `p.armed`). With a Nerf blaster in our own hand
+  (`OwnArmed`) the menu's rows do nothing but "tillbaka": no greeting, no page change, and `SendConversation` refuses
+  (`src/main.js` greetPlayer's `weaponKey()` guard and the conversation's `allowed`); the hug and kiss rows already
+  carried their reason (#2995). The first greeting of each player in a session counts `greets` once (`SendGreet` →
+  `CountGreet`, `BPC_LundenStats.Bump`; `GreetedNames`, the web's `greetedPlayers` and `bump('greets', 1,
+  'player:<name>')`). *Deviations:* the Windows game has no score yet, so `SCORE.first.greets` is kept as the count only,
+  without the web's first-time badge; the touch buttons' short labels (`shortButtonLabel`) do not apply, as the Windows
+  game has no touch buttons (G08). `test_player_menu_rules.py` (`-WithRhi`) checks all three in PIE.
+  The BIO reactions came with #2996, the kiss, our own part of a hug and the early let-go with #2995 (below).
 
 ## Avatars: the kiss, our own body in an embrace, letting go (#2995)
 

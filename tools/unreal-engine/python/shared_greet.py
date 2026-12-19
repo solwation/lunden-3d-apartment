@@ -14,9 +14,10 @@ import unreal as u
 import player_parts as pp
 import build_network as net
 from build_network_peers import local_value, split, S, A, STRINGS
+from build_stats import count_function  # #2997: the first greeting's count
 
-FUNCTIONS = ("OwnName", "GreetLine", "SendGreet", "ReadGreet")
-VARIABLES = {"GreetLines": STRINGS, "GreetEvery": pp.REAL, "LastGreet": pp.REAL}
+FUNCTIONS = ("OwnName", "GreetLine", "CountGreet", "SendGreet", "ReadGreet")
+VARIABLES = {"GreetLines": STRINGS, "GreetEvery": pp.REAL, "LastGreet": pp.REAL, "GreetedNames": STRINGS}
 
 
 def defaults(social):
@@ -50,6 +51,8 @@ def build(bp, me):
     phrase = g.item(g.get("GreetLines"), p["Index"])
     g.ret(Line=g.pure(S + "Replace", SourceString=phrase, From="{n}", To=who, SearchCase="CaseSensitive"))
 
+    count_function(bp, "CountGreet")
+
     # SendGreet(Id) -> Sent
     g, p = pp.function(bp, "SendGreet", [("Id", pp.STRING)], [("Sent", pp.BOOL)])
     now = g.pure("GameplayStatics:GetTimeSeconds")
@@ -69,6 +72,13 @@ def build(bp, me):
     line = g.node_of(me + "GreetLine", Index=k, To=p["Id"])
     own = g.pure(me + "OwnName", result="Name")
     g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [own, ": ", pp.out(line, "Line")]))
+    # #2997: src/main.js greetPlayer: the first greeting of each player (by name) in a session counts `greets` once
+    # (bump('greets', 1, 'player:<name>'), SCORE.first.greets; the Windows game keeps the count, it has no score yet)
+    name = local_value(g, "Greeted", pp.STRING, pp.out(known, "Name"))
+    again = g.branch(g.op("Not_PreBool", A=g.pure(A + "Array_Contains", TargetArray=g.get("GreetedNames"), ItemToFind=name)))
+    g.fork(again, g.y + 900).ret(Sent=True)
+    g.run(A + "Array_Add", TargetArray=g.get("GreetedNames"), NewItem=name)
+    g.run(me + "CountGreet", Key="greets", Amount=1)
     g.ret(Sent=True)
 
     # ReadGreet(Fields): seq, "g", sender, to, phrase (unreal/Launcher/SharedRoom.cs); only the plain greetings (the
