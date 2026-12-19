@@ -14,6 +14,8 @@ LureStep runs in AdvanceDay before the bird is placed: while the lure holds (Lur
 day (Off), At/Yaw are its own place and heading and the clip is its own gait (eat, stroke on the water, waddle ashore,
 idle); otherwise At/Yaw are the baked pose. When the lure ends the bird goes back the same way to where the hour puts it
 in its baked day, then turns to the baked heading at `turnDegrees` a second and rejoins the day (no jump).
+#3200: without a usable grid (GridCell 0, fewer than two points a side or arrays of the wrong length: a level built from
+an export before #3179) LureStep keeps the baked pose and touches no grid, so no division by zero or empty array read.
 Deviations: the bank step's 3D stride limit (bankStep's travel along a slope) is not ported (the grid's surface gives the
 height); the web's female waits for her drake while he is far (DuckFlock speed 0): each Unreal bird comes on its own.
 """
@@ -111,6 +113,14 @@ def lure_step(bp, me, sandwich_path):
     # step here is clamped to LURE_STEP_SECONDS: still under one 50 cm grid cell at the swim speed)
     g.set("LureT", g.op("FClamp", Value=p["Delta"], Min=0.0, Max=LURE_STEP_SECONDS))
     g.set("Luring", False)
+    # #3200: no usable grid (a level built from an export before #3179 leaves GridCell 0 and the arrays empty): no lure,
+    # the baked pose, quietly. Sequential branches (#3164: a Blueprint AND/OR reads every pin).
+    cells = g.op("Multiply_IntInt", A=g.get("GridNX"), B=g.get("GridNY"))
+    nogrid = [g.branch(g.op("Greater_DoubleDouble", A=g.get("GridCell"), B=0.0)),
+              g.branch(g.op("Greater_IntInt", A=g.get("GridNX"), B=1)),
+              g.branch(g.op("Greater_IntInt", A=g.get("GridNY"), B=1)),
+              g.branch(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("GridCode")), B=cells)),
+              g.branch(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("GridZ")), B=cells))]
     g.set("LureFrom", g.op("SelectVector", A=g.get("At"), B=g.get("BakedAt"), bPickA=g.get("Off")))
     # the eye and the bread (src/duckbrain.js heldBread: the sandwich in the hand, nothing on it, bites left)
     found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=cls)
@@ -183,6 +193,11 @@ def lure_step(bp, me, sandwich_path):
     b = g.fork(back, 1300)
     b.set("At", b.get("BakedAt"))
     b.set("Yaw", b.get("BakedYaw"))
+    # #3200: without a grid the bird keeps its baked day
+    n = join(g, nogrid, 1700)
+    n.set("Off", False)
+    n.set("At", n.get("BakedAt"))
+    n.set("Yaw", n.get("BakedYaw"))
 
 
 def properties(lure, names, at, yaw):

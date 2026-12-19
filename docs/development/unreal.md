@@ -7993,6 +7993,9 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   stays where its day puts it). Deviations: the bank step's 3D stride limit (`bankStep`) is not ported; the web's duck
   waits for a far drake (`DuckFlock` speed 0), each Unreal bird comes on its own; one lure step covers up to 0.5 s of a
   slow frame (`LURE_STEP_SECONDS`; the web's brain clamps to `DUCKS.maxStep`, 0.1 s), so a slow frame does not slow it.
+  Without a usable grid (#3200: `GridCell` 0, fewer than two points a side or `GridCode`/`GridZ` not `nx`×`ny` long,
+  as in a site level built from an export before #3179) `LureStep` keeps the baked pose and reads no grid, so it never
+  divides by zero or reads an empty array (sequential branches, not AND/OR: #3164).
 - **V wake (#2940).** `duck_wake.py`: `site.riverDucks.wake` (`river-duck-day.mjs` `wakeRows`) carries the web's own
   `wakeVertices` ribbon for a bird at the origin (two arms at the Kelvin half-angle, `DUCK_MOTION.wake`), each vertex's place
   `u` along its arm and `buildWake`'s triangles. It becomes `SM_LundenDuckWake` (`Generated/SiteWorld/DuckWake`, local +Y
