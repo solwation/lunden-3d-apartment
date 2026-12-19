@@ -3,8 +3,8 @@
 1. A fresh profile: the carton full, not package waste. The carton (shortcut: MilkMl set to 30 ml, what is left after
    several glasses) is taken from the open fridge and poured into a drinking glass on the worktop until empty: it carries
    waste:package (src/milk.js wasteKind); another pour says "Mjölken är slut".
-2. The sink's doors open. E at Matavfall with the empty carton is refused ("Det där → Förpackningar", strictSorting) and
-   it stays in the hand; E at Förpackningar throws it in: the hand free, the bin's amount up, the carton away (hidden, its
+2. The sink's doors open. E at Matavfall with the empty carton is refused ("Den tomma mjölkkartongen → Förpackningar",
+   strictSorting; its name since #2898) and it stays in the hand; E at Förpackningar throws it in: the hand free, the bin's amount up, the carton away (hidden, its
    grab box without collision), full again (Milk.discard), saved at once (l1007.drinks.away 1, milk full).
 3. Restart: still away and hidden. The fridge shut and opened again with E: a full carton stands on its shelf
    (Milk.idle), no longer package waste, and E takes it; it goes back on its shelf.
@@ -259,7 +259,7 @@ def run():
         yield from at_bin(FOOD)
         yield from press(s["world"], s["pc"])
         check("Matavfall refuses the carton (strict sorting) and it stays in the hand",
-              held() == carton and s["waste"].get_editor_property("LastRefusal") == "Det där → Förpackningar"
+              held() == carton and s["waste"].get_editor_property("LastRefusal") == "Den tomma mjölkkartongen → Förpackningar"
               and list(s["waste"].get_editor_property("Amount")) == before, refusal=s["waste"].get_editor_property("LastRefusal"))
         yield from at_bin(PACKAGE)
         yield from press(s["world"], s["pc"])

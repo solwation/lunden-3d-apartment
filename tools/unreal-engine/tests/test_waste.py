@@ -2,14 +2,19 @@
 
 1. A profile with a coffee value: every bin starts empty with its bag; the bags hidden.
 2. The fridge's cheese taken with E stands in for waste: it gets the hook's tag waste:package (#2912's milk carton will
-   carry the same). E at Matavfall is refused ("Det där → Förpackningar", strictSorting) and it stays in the hand; E at
-   Förpackningar throws it in (amount +2, one package part, the hand sends it home).
+   carry the same). E at Matavfall is refused ("Det där → Förpackningar", strictSorting) and it stays in the hand; with the
+   name tag name:osten on its root component the refusal names it ("Osten → Förpackningar"); E at Förpackningar throws it
+   in (amount +2, one package part, the hand sends it home).
 3. E with a free hand at Förpackningar ties the bag: the bag of that sort is in the hand with the amount and parts, the
    bin empty and without a bag. E with the bag at Matavfall: "Det där ska inte slängas". The bag is put down; E at the
    bin without a bag puts a new one in.
 4. Restart: the bins and the bag as they were (the bag out with its amount), the coffee value kept.
-5. The bag taken again and carried to the portik: E at the food container refuses ("Förpackningspåsen → Förpackningar"),
-   E at the package container empties it (RubbishOut 1, the bag hidden, the hand free).
+5. The bag taken again and put in a pocket (another place of the hand): hidden, not in the hand. A cloth wipe now (the
+   mess's WipeCount) does not complete the rubbish goal: the kitchen has rubbish.
+6. Restart: the pocketed bag stays hidden in its place; selected again it is in the hand and shows.
+7. Carried to the portik: E at the food container refuses ("Förpackningspåsen → Förpackningar"), E at the package
+   container empties it (RubbishOut 1, the bag hidden, the hand free); its lid lifts and drops shut with one thud
+   (Shuts). A wipe now, with no rubbish left, counts as the quiet rubbish goal (Quiet 1, src/tasks.js hasRubbish).
 Writes Saved/Waste2898/result.json (+ PNGs with a GPU); logs LUNDEN_WASTE_TEST_OK.
 """
 import json
@@ -38,6 +43,7 @@ SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 CHEESE = "furn_life_fridge_0"
 COFFEE_WATER = "l1007.coffee.Water"
 FOOD, PACKAGE = 0, 1
+MESS = "/Game/Lunden/Kitchen/BP_LundenMess.BP_LundenMess_C"
 
 
 def stat_counters(world):
@@ -96,7 +102,7 @@ def photo(world, where, target, name):
     pawn = u.GameplayStatics.get_player_character(world, 0)
     comp.set_editor_properties({"texture_target": rt, "always_persist_rendering_state": True,
                                 "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
-                                "hidden_actors": [view, pawn], "fov_angle": 60.0})
+                                "hidden_actors": [view, pawn, *pawn.get_attached_actors()], "fov_angle": 60.0})
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(24):
         comp.capture_scene()
@@ -255,6 +261,14 @@ def run():
               hand.get_editor_property("HeldActor") == cheese and state(waste)["Amount"] == [0, 0, 0]
               and waste.get_editor_property("LastRefusal") == "Det där → Förpackningar",
               refusal=waste.get_editor_property("LastRefusal"))
+        # #2898: a thing with a name tag on its root component is named in the refusal (cooking.js "Gurkänden → Matavfall")
+        root = cheese.root_component
+        root.component_tags = [*root.component_tags, u.Name("name:osten")]
+        yield from press(world, pc)
+        check("#2898: the refusal names the thing", hand.get_editor_property("HeldActor") == cheese
+              and waste.get_editor_property("LastRefusal") == "Osten → Förpackningar",
+              refusal=waste.get_editor_property("LastRefusal"))
+        root.component_tags = [t for t in root.component_tags if str(t) != "name:osten"]
         yield from at_bin(world, pawn, pc, hand, waste, PACKAGE)
         yield from press(world, pc)
         s = state(waste)
@@ -307,9 +321,6 @@ def run():
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
         world, pawn, pc, hand, waste = yield from play()
         yield from seconds(world, .5)
-        # (#2898: today's set holds resetKitchen, so its rubbish goal can be completed at the drop-off)
-        tasks = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenTasks_C")
-        check("today's set can hold resetKitchen", tasks.call_method("Choose", (["resetKitchen", "washDish", "makeBed"],)))
         s, bag = state(waste), list(waste.get_editor_property("Bags"))[PACKAGE]
         check("after a restart the bins and the bag are as they were",
               s["Amount"] == [0, 0, 0] and s["NoBag"] == [False] * 3 and s["BagAmount"] == [0, 2, 0]
@@ -321,6 +332,37 @@ def run():
         yield from aim(world, pawn, pc, hand, bag_grab.get_actor_location(), front_of(bins[1]), floor, lambda hit: hit == bag_grab)
         yield from press(world, pc)
         check("E takes the bag again", hand.get_editor_property("HeldActor") == bag)
+        # #2898: the bag goes into a pocket (the hand's next place), hidden there
+        place = hand.get_editor_property("ActiveSlot")
+        held = hand.get_editor_property("Held")
+        pocketable = bool(list(hand.get_editor_property("Pocketable"))[held]) if held >= 0 else None
+        selected = hand.call_method("SelectSlot", ((place + 1) % 5,))
+        pocket = {"pocketable": pocketable, "selected": selected, "place": place, "held": str(hand.get_editor_property("HeldActor")), "hidden": hidden(bag),
+                  "inPocket": waste.call_method("InPocket", (bag,))}
+        check("#2898: the bag goes into a pocket", selected and hand.get_editor_property("Held") < 0 and hidden(bag)
+              and pocket["inPocket"], **pocket)
+        mess = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, MESS))
+        check("the kitchen's mess is there (its cloth wipes count)", len(mess) == 1)
+        yield from seconds(world, .7)
+        mess[0].set_editor_property("WipeCount", mess[0].get_editor_property("WipeCount") + 1)
+        yield from seconds(world, .8)
+        check("#2898: a wipe while the kitchen has rubbish does not complete the rubbish goal",
+              waste.get_editor_property("Quiet") == 0, quiet=waste.get_editor_property("Quiet"))
+        LEVELS.editor_request_end_play()
+        yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
+        world, pawn, pc, hand, waste = yield from play()
+        yield from seconds(world, .8)
+        bag = list(waste.get_editor_property("Bags"))[PACKAGE]
+        check("#2898: after a restart the pocketed bag stays hidden in its place", hidden(bag)
+              and state(waste)["BagAmount"] == [0, 2, 0] and waste.call_method("InPocket", (bag,)))
+        slot = list(hand.get_editor_property("SlotActors")).index(bag)
+        hand.call_method("SelectSlot", (slot,))
+        yield from seconds(world, .2)
+        check("#2898: selected again the bag is in the hand and shows", hand.get_editor_property("HeldActor") == bag
+              and not hidden(bag))
+        # (#2898: today's set holds resetKitchen, so its rubbish goal can be completed at the drop-off)
+        tasks = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenTasks_C")
+        check("today's set can hold resetKitchen", tasks.call_method("Choose", (["resetKitchen", "washDish", "makeBed"],)))
         drops, containers = list(waste.get_editor_property("DropBoxes")), SPEC["containers"]
         ground = containers[0]["base"][2]
 
@@ -343,8 +385,17 @@ def run():
             base = vec(containers[1]["base"])
             photo(world, base + front_of(containers[1]) * 260 + u.Vector(0, 0, 150), base + u.Vector(0, 0, 60), "dropoff")
         yield from at_container(PACKAGE)
-        yield from press(world, pc)
-        yield from seconds(world, .3)
+        hinge = list(waste.get_editor_property("Hinges"))[PACKAGE]
+        lid = hinge.get_attached_actors()[0]
+        closed = lid.get_actor_location().z
+        yield from press(world, pc)  # (press waits 0.3 s: the lid is about a third of the way through its swing)
+        swing = {"risenCm": lid.get_actor_location().z - closed, "roll": hinge.get_actor_rotation().roll}
+        report["lidSwing"] = swing
+        if RHI:
+            base = vec(containers[1]["base"])
+            along = u.Vector(*containers[1]["axes"]["x"])  # (from the side: the player stands in front of it)
+            photo(world, base + front_of(containers[1]) * 160 + along * 190 + u.Vector(0, 0, 150), base + u.Vector(0, 0, 90), "lid-up")
+        check("#2898: the container's lid lifts", swing["risenCm"] > 8, **swing)
         s = state(waste)
         check("the package container takes it: emptied once, the hand free, the bag hidden",
               s["BagAmount"] == [0, 0, 0] and waste.get_editor_property("RubbishOut") == 1
@@ -354,6 +405,16 @@ def run():
         check("#2898: the container's lid sounds once and the bag with something in it completes resetKitchen.rubbish",
               waste.get_editor_property("Lids") == 1 and waste.get_editor_property("LidSound").get_name() == "SW_LundenWasteLid"
               and "resetKitchen.rubbish" in task_goals(world), lids=waste.get_editor_property("Lids"), goals=task_goals(world))
+        yield from seconds(world, 1.0)
+        check("#2898: the lid drops shut with one thud", waste.get_editor_property("Shuts") == 1
+              and abs(lid.get_actor_location().z - closed) < 0.5 and list(waste.get_editor_property("LidT"))[PACKAGE] == 0
+              and waste.get_editor_property("ShutSound").get_name() == "SW_LundenWasteShut",
+              shuts=waste.get_editor_property("Shuts"), z=lid.get_actor_location().z - closed)
+        mess = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, MESS))[0]
+        mess.set_editor_property("WipeCount", mess.get_editor_property("WipeCount") + 1)
+        yield from seconds(world, .8)
+        check("#2898: a wipe with no rubbish left counts as the quiet rubbish goal (hasRubbish)",
+              waste.get_editor_property("Quiet") == 1, quiet=waste.get_editor_property("Quiet"))
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_WASTE_TEST " + json.dumps(report))
         u.log("LUNDEN_WASTE_TEST_OK")

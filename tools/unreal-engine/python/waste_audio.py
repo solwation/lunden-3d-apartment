@@ -4,8 +4,8 @@
                         at 0.16 and a falling triangle 140 → 95 Hz from 0.15 s for 0.2 s at 0.04, through out(pos, 0.8).
 - SW_LundenWasteLid     sfx.lid(p, true) (src/waste.js dropBag, the container's lid opening): 0.4 s later a high-passed
                         tick (1800 Hz, 0.04 s) at 0.2 and a 900 → 600 Hz tone of 0.06 s at 0.08, through out(p + 0.5 m, 0.8).
-                        The web's lid also swings shut with a louder tick (opening false); Unreal's containers have no
-                        moving lid yet, so only the opening plays.
+- SW_LundenWasteShut    sfx.lid(p, false) (src/waste.js buildDropoff update: the lid lands shut again): the same parts,
+                        louder (the tick at 0.35, the tone at 0.14).
 
 Both carry the storage attenuation (inverse within 1.2 m, as the web's out() panner). Not baked: the master gain and the
 room send, which the project's Effects class does in Unreal.
@@ -19,7 +19,7 @@ from lift_audio import SAMPLE_RATE, Mix, write
 FOLDER = "/Game/Lunden/Generated/Kitchen/Audio"
 SPEC_TAG = "Lunden.WasteAudioSpec"
 SPEC = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-EFFECTS = ("Rustle", "Lid")
+EFFECTS = ("Rustle", "Lid", "Shut")
 
 
 def triangle(m, start, duration, first, last, gain):
@@ -38,10 +38,11 @@ def bake(effect):
         m.noise(0, 0.4, "bandpass", 900, 0.7, 0.16, 0.1)
         triangle(m, 0.15, 0.2, 140, 95, 0.04)
         return [v * 0.8 for v in m.out]
-    if effect == "Lid":
-        m = Mix(0.48, 2899)
-        m.noise(0.4, 0.04, "highpass", 1800, gain=0.2)
-        m.tone(0.4, 0.06, 900, 600, 0.08)
+    if effect in ("Lid", "Shut"):  # sfx.lid(p, opening): the opening soft, the shutting louder
+        opening = effect == "Lid"
+        m = Mix(0.48, 2899 if opening else 2900)
+        m.noise(0.4, 0.04, "highpass", 1800, gain=0.2 if opening else 0.35)
+        m.tone(0.4, 0.06, 900, 600, 0.08 if opening else 0.14)
         return [v * 0.8 for v in m.out]
     raise ValueError(effect)
 

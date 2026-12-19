@@ -10,15 +10,21 @@ Restavfall; a part index is bin * 3 + kind):
   UseWaste(Hit, Held, HasHeld) -> Used, Gone
                  called by BPC_LundenHand.TryUse after the drinks (waste_hand.py). At a bin, with waste in the hand (a thing
                  with the tag `waste:<kind>` on the actor or its root component, the hook for the empty milk carton #2912 and later waste): into the bin
-                 ("Det där ska inte slängas", "Sätt i en ny påse först", "Det där → Matavfall" while LIFE.rules.strictSorting,
+                 ("Det där ska inte slängas", "Sätt i en ny påse först", "<Name> → Matavfall" while LIFE.rules.strictSorting,
+                 the name from the thing's root component tag name:<name> (NameOf), else "Det där",
                  the bin's fullText); Gone = the hand sends the thing home; LastThrown names it (#2912: BP_LundenDrinks watches it). With a free hand: a bin with something in it is
                  tied up (tieBag: the bin's amount and parts move into that sort's bag, which the hand takes; the bin is left
                  without a bag), a bin without a bag gets a new one off the roll (newBag). At a drop-off container: only a
                  bag ("Bara soppåsar här"), in its own category's container while sorting is strict; the bag is emptied
                  (Gone: the hand sends it home, where the tick hides it) and RubbishOut counts once; a bag with something
-                 in it completes the task goal resetKitchen.rubbish (src/tasks.js, #2898).
-  Sounds (#2898, waste_audio.py): sfx.rustle when a bag is tied or a new one goes in, sfx.lid at the drop-off.
-  HideSpentBags() every frame: a bag with nothing in it is hidden and cannot be grabbed.
+                 in it completes the task goal resetKitchen.rubbish (src/tasks.js, #2898); the container's lid lifts.
+  Sounds (#2898, waste_audio.py): sfx.rustle when a bag is tied or a new one goes in, sfx.lid at the drop-off, the
+                 louder sfx.lid(p, false) when its lid lands shut again.
+  HideSpentBags() every frame: a bag with nothing in it is hidden and cannot be grabbed; a pocketed bag stays hidden.
+  SwingLids() every frame: a lifted lid drops shut on its back hinge over 0.9 s (waste.js buildDropoff update).
+  Watch() every 0.5 s: a hand wash (BPC_LundenDishes.Washed), a finished dishwasher run (Plings) or a cloth wipe
+                 (BP_LundenMess.WipeCount) while no bin and no bag holds anything completes resetKitchen.rubbish
+                 (src/tasks.js hasRubbish).
   CleanUp(Everything) #2837: the chat's cleaning codes: the bins empty with their bags, the tied bags gone, saved.
 Save: the active player's KitchenValues keep l1007.waste.<sort>.amount / .nobag / .bag and .part.<kind> / .bagpart.<kind>
 (missing = 0: an empty bin with its bag, as the web's restock). Återställ hemmet clears KitchenValues. The hand's own save
@@ -67,9 +73,23 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              # #2898: sfx.rustle (tie, new bag) and sfx.lid (the drop-off), counted for the tests (-nosound); OutAmount the
              # emptied bag's amount (the task goal wants one with something in it)
              "RustleSound": pp.BP.get_object_reference_type(u.SoundBase), "LidSound": pp.BP.get_object_reference_type(u.SoundBase),
-             "Rustles": pp.INT, "Lids": pp.INT, "OutAmount": pp.REAL}
+             "Rustles": pp.INT, "Lids": pp.INT, "OutAmount": pp.REAL,
+             # #2898: each container's lid on a hinge at its back edge (HingeTurns: the closed rotation) lifts and drops
+             # shut (LidT 1 -> 0 over 0.9 s, waste.js buildDropoff update) with sfx.lid(p, false) as it lands (Shuts)
+             "Hinges": pp.array(ACTOR), "HingeTurns": pp.array(pp.ROT), "LidT": pp.array(pp.REAL), "Swing": pp.REAL,
+             "ShutSound": pp.BP.get_object_reference_type(u.SoundBase), "Shuts": pp.INT,
+             # #2898: src/tasks.js: a wash, a dishwasher run or a wipe while the kitchen has no rubbish (hasRubbish)
+             # completes resetKitchen.rubbish; Watch() sums those counters (QuietNow) against the last look (QuietSeen)
+             "QuietNow": pp.INT, "QuietSeen": pp.INT, "Quiet": pp.INT, "Place": pp.INT}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
-FUNCTIONS = ("RubbishGoal", "CountStat", "Refuse", "KindOf", "Setup", "SaveWaste", "ShowBins", "HideSpentBags", "UseWaste", "CleanUp")
+DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes"  # its Washed (dishes.js commit: 'washed')
+DISHWASHER = "/Game/Lunden/Dishwasher/BP_LundenDishwasher"  # its Plings (DishProgramme.finish: 'dishwasher')
+MESS = "/Game/Lunden/Kitchen/BP_LundenMess"  # its WipeCount (cloth.js wipe: 'wipe')
+TAGS = "/Script/Engine.ActorComponent"
+LID_SECONDS, LID_DEGREES = 0.9, 63.025  # waste.js buildDropoff update: t -= dt / 0.9, rotation.x = -1.1 rad * sin(pi (1 - t))
+FUNCTIONS = ("RubbishGoal", "CompleteRubbish", "CountStat", "Refuse", "KindOf", "NameOf", "InPocket", "Setup", "SaveWaste",
+             "ShowBins", "HideSpentBags", "SwingLids", "DishesWashed", "DishwasherRuns", "ClothWipes", "Watch", "UseWaste",
+             "CleanUp")
 
 
 def merge(g, pins, y):
@@ -106,14 +126,16 @@ def build_functions(bp, me, spec):
     count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump
     # RubbishGoal(): src/tasks.js: a 'rubbishOut' with amount > 0 completes resetKitchen.rubbish (#2898; a function of its
     # own: its chain stops without the tasks)
-    g, _ = pp.function(bp, "RubbishGoal")
-    g.branch(g.op("Greater_DoubleDouble", A=g.get("OutAmount"), B=0))
+    g, _ = pp.function(bp, "CompleteRubbish")  # (first: RubbishGoal and Watch call it)
     pc = g.pure(G + "GetPlayerController", PlayerIndex=0)
     g.branch(valid(g, pc))
     tasks = g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=TASKS)
     g.branch(valid(g, tasks))
     typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
     g.run(TASKS + ":CompleteGoal", target=typed, Task="resetKitchen", Goal="rubbish")
+    g, _ = pp.function(bp, "RubbishGoal")
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("OutAmount"), B=0))
+    g.run(me + "CompleteRubbish")
     # Refuse(Text): the web's blocked row (its prompt text) on the badge line (#2874), kept for tests
     g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
     g.set("LastRefusal", p["Text"])
@@ -131,6 +153,32 @@ def build_functions(bp, me, spec):
         g.ret(WasteKind=k)
         g = g.fork(other, 300 * (k + 1))
     merge(g, [g.exec, none], 1200).ret(WasteKind=-1)
+
+    # NameOf(Thing) -> Name: the thing's own name for the wrong-bin text (cooking.js throwAway "Gurkänden → Matavfall"):
+    # the tag name:<name> on its root component (#2898: BP_LundenDrinks gives the empty carton one), else "det där"
+    g, p = pp.function(bp, "NameOf", [("Thing", ACTOR)], [("Name", pp.STRING)])
+    none = g.branch(valid(g, p["Thing"]))
+    root = g.pure("Actor:K2_GetRootComponent", target=p["Thing"])
+    no_root = g.branch(valid(g, root))
+    tag, _, done = g.loop(g.get("ComponentTags", TAGS, root))
+    text = g.pure(S + "Conv_NameToString", InName=tag)
+    g.branch(g.pure(S + "StartsWith", SourceString=text, InPrefix="name:"))
+    g.ret(Name=g.pure(S + "RightChop", SourceString=text, Count=5))
+    merge(g, [done, none, no_root], 900).ret(Name="det där")
+
+    # InPocket(Bag) -> Yes: the bag is in one of the hand's places but not the one in the hand (#2898: the bags are
+    # pocketable; a pocketed bag stays hidden)
+    g, p = pp.function(bp, "InPocket", [("Bag", ACTOR)], [("Yes", pp.BOOL)])
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    no_hand = g.branch(valid(g, hand))
+    typed = pp.cast_component(g, hand, HAND_PATH)
+    g.set("Place", g.pure(A + "Array_Find", TargetArray=g.get("SlotActors", HAND, typed), ItemToFind=p["Bag"]))
+    nowhere = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Place"), B=0))
+    # (SlotActors keeps the last thing of an emptied place: the place counts only while its SlotItems entry is set)
+    empty = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("SlotItems", HAND, typed), g.get("Place")), B=0))
+    # (HeldActor keeps the last thing after a switch to an empty place: the place in the hand is the active one)
+    g.ret(Yes=g.op("NotEqual_IntInt", A=g.get("ActiveSlot", HAND, typed), B=g.get("Place")))
+    merge(g, [no_hand, nowhere, empty], 900).ret(Yes=False)
 
     # SaveWaste(): read the profile right before writing, so its other keys survive
     g, _ = pp.function(bp, "SaveWaste")
@@ -189,12 +237,14 @@ def build_functions(bp, me, spec):
             put(g, "BagParts", k * 3 + j, g.op("FMax", A=found(f"{sort}.bagpart.{kind}"), B=0))
         # a tied bag that was out when the game stopped is out again (the hand's save puts it where it was)
         out = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BagAmount", k), B=0))
+        pocket = g.branch(g.op("Not_PreBool", A=g.pure(me + "InPocket", result="Yes", Bag=at(g, "Bags", k))))  # (hidden there)
         g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=False)
         g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=False)
         g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=True)
-        g = merge(g, [g.exec, out], 200 * (k + 1))
+        g = merge(g, [g.exec, out, pocket], 200 * (k + 1))
     g.set("Loaded", True)
     g.run(me + "ShowBins")
+    g.run(K + "K2_SetTimer", FunctionName="Watch", Time=0.5, bLooping=True)  # (#2898: the hasRubbish goal)
 
     # HideSpentBags(): a bag with nothing in it (not tied yet, or emptied at the drop-off) is hidden and cannot be grabbed
     g, _ = pp.function(bp, "HideSpentBags")
@@ -205,6 +255,63 @@ def build_functions(bp, me, spec):
         g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=True)
         g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=False)
         g = merge(g, [g.exec, skip], 200 * (k + 1))
+
+    # SwingLids(): a lifted lid drops shut over 0.9 s and thuds as it lands (waste.js buildDropoff update, sfx.lid false)
+    g, _ = pp.function(bp, "SwingLids")
+    dt = g.pure(G + "GetWorldDeltaSeconds")
+    for k in range(3):
+        still = g.branch(g.op("Greater_DoubleDouble", A=at(g, "LidT", k), B=0))
+        g.set("Swing", g.op("FMax", A=g.op("Subtract_DoubleDouble", A=at(g, "LidT", k),
+                                           B=g.op("Divide_DoubleDouble", A=dt, B=LID_SECONDS)), B=0.0))
+        put(g, "LidT", k, g.get("Swing"))
+        # (the hinge's X runs along the lid's back edge, its Y to the front: a negative roll lifts the front)
+        angle = g.op("Multiply_DoubleDouble", A=-LID_DEGREES, B=g.op("Sin", A=g.op(
+            "Multiply_DoubleDouble", A=3.141592653589793, B=g.op("Subtract_DoubleDouble", A=1.0, B=g.get("Swing")))))
+        g.run("Actor:K2_SetActorRotation", target=at(g, "Hinges", k), bTeleportPhysics=True,
+              NewRotation=g.op("ComposeRotators", A=g.op("MakeRotator", Roll=angle, Pitch=0, Yaw=0), B=at(g, "HingeTurns", k)))
+        open_ = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("Swing"), B=0))
+        g.set("Shuts", g.op("Add_IntInt", A=g.get("Shuts"), B=1))
+        g.run(G + "PlaySoundAtLocation", Sound=g.get("ShutSound"), Location=g.op(
+            "Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=at(g, "Hinges", k)), B="0,0,50"))
+        g = merge(g, [g.exec, still, open_], 300 * (k + 1))
+
+    # the counters of the events that complete the rubbish goal in an empty kitchen (0 while their system is missing)
+    def counter(name, path, variable, component):
+        c, _ = pp.function(bp, name, outputs=[("Count", pp.INT)])
+        cls = pp.class_path(path)
+        if component:
+            found = c.pure("Actor:GetComponentByClass", target=c.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=cls)
+            c.branch(valid(c, found))
+            typed = pp.cast_component(c, found, path)
+        else:
+            found = c.pure(G + "GetActorOfClass", ActorClass=cls)
+            c.branch(valid(c, found))
+            typed = c.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, cls))
+        c.ret(Count=c.get(variable, cls, typed))
+
+    counter("DishesWashed", DISHES, "Washed", True)
+    counter("DishwasherRuns", DISHWASHER, "Plings", False)
+    counter("ClothWipes", MESS, "WipeCount", False)
+    # Watch() (a 0.5 s timer from Setup): src/tasks.js 'washed' / 'dishwasher' / 'wipe' with !hasRubbish() (no bin and
+    # no tied bag with an amount) completes resetKitchen.rubbish; the first look only takes the counters as they are
+    g, _ = pp.function(bp, "Watch")
+    g.branch(g.get("Loaded"))
+    g.set("QuietNow", g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.pure(me + "DishesWashed", result="Count"),
+                                                    B=g.pure(me + "DishwasherRuns", result="Count")),
+                           B=g.pure(me + "ClothWipes", result="Count")))
+    first = g.branch(g.op("GreaterEqual_IntInt", A=g.get("QuietSeen"), B=0))
+    same = g.branch(g.op("Greater_IntInt", A=g.get("QuietNow"), B=g.get("QuietSeen")))
+    g.set("QuietSeen", g.get("QuietNow"))
+    empty = g.op("LessEqual_DoubleDouble", A=at(g, "Amount", 0), B=0)
+    for k in range(3):
+        for name in ("Amount", "BagAmount"):
+            if k or name != "Amount":
+                empty = g.op("BooleanAND", A=empty, B=g.op("LessEqual_DoubleDouble", A=at(g, name, k), B=0))
+    g.branch(empty)
+    g.set("Quiet", g.op("Add_IntInt", A=g.get("Quiet"), B=1))
+    g.run(me + "CompleteRubbish")
+    g.fork(first, 900).set("QuietSeen", g.get("QuietNow"))
+    del same  # (no new event since the last look: nothing)
 
     # UseWaste(Hit, Held, HasHeld) -> Used, Gone
     g, p = pp.function(bp, "UseWaste", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
@@ -232,7 +339,11 @@ def build_functions(bp, me, spec):
     refuse(g.fork(not_waste, 600), me, g.get("TextNotWaste"))
     refuse(g.fork(bagless, 800), me, g.get("TextNoBag"))
     r = g.fork(wrong, 1000)
-    refuse(r, me, r.pure(S + "Concat_StrStr", A="Det där → ", B=at(r, "Labels", r.get("Kind"))))
+    name = r.pure(me + "NameOf", result="Name", Thing=p["Held"])  # (#2898: "Den tomma mjölkkartongen → Förpackningar")
+    named = r.pure(S + "Concat_StrStr", A=r.pure(S + "ToUpper", SourceString=r.pure(S + "GetSubstring", SourceString=name,
+                                                                                       StartIndex=0, Length=1)),
+                   B=r.pure(S + "RightChop", SourceString=name, Count=1))
+    refuse(r, me, r.pure(S + "Concat_StrStr", A=named, B=r.pure(S + "Concat_StrStr", A=" → ", B=at(r, "Labels", r.get("Kind")))))
     r = g.fork(full, 1200)
     refuse(r, me, at(r, "FullTexts", r.get("Bin")))
     # a free hand: a new bag into a bin without one (newBag), else tie up a bin with something in it (tieBag)
@@ -292,6 +403,7 @@ def build_functions(bp, me, spec):
     d.set("RubbishOut", d.op("Add_IntInt", A=d.get("RubbishOut"), B=1))
     d.run(me + "CountStat", Key="rubbishOut", Amount=1)  # waste.js dropBag: life.bump('rubbishOut', 1) (#2876)
     d.set("Lids", d.op("Add_IntInt", A=d.get("Lids"), B=1))  # waste.js dropBag: sfx.lid(the container, true)
+    put(d, "LidT", d.get("Found"), 1.0)  # (c.raw.lift: the lid lifts; SwingLids drops it shut)
     d.run(G + "PlaySoundAtLocation", Sound=d.get("LidSound"),
           Location=d.op("Add_VectorVector", A=d.pure("Actor:K2_GetActorLocation", target=p["Hit"]), B="0,0,50"))
     d.run(me + "RubbishGoal")  # (#2898: the task's goal when the bag held something)
@@ -326,7 +438,8 @@ def clean_up(bp, me):
     no_hand = g.branch(valid(g, hand))
     typed = pp.cast_component(g, hand, HAND_PATH)
     for k in range(len(SORTS)):
-        other = g.branch(g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=at(g, "Bags", k)))
+        other = g.branch(g.op("BooleanAND", A=g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=at(g, "Bags", k)),
+                              B=g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, typed), B=0)))  # (#2898: not a pocketed one)
         held = g.get("Held", HAND, typed)
         g.run(HAND + ":Release", typed, Location=g.item(g.get("HomeLocation", HAND, typed), held),
               Rotation=g.item(g.get("HomeRotation", HAND, typed), held), Returned=True)
@@ -335,10 +448,14 @@ def clean_up(bp, me):
     for k in range(len(SORTS)):
         put(g, "Amount", k, 0.0)
         put(g, "NoBag", k, False)
-        put(g, "BagAmount", k, 0.0)
         for j in range(len(SORTS)):
             put(g, "Parts", k * 3 + j, 0.0)
+        # (#2898: a bag in a pocket stays a bag there: emptying it would leave a hidden nothing in the hand's place)
+        pocket = g.branch(g.op("Not_PreBool", A=g.pure(me + "InPocket", result="Yes", Bag=at(g, "Bags", k))))
+        put(g, "BagAmount", k, 0.0)
+        for j in range(len(SORTS)):
             put(g, "BagParts", k * 3 + j, 0.0)
+        g = merge(g, [g.exec, pocket], 1400 + 300 * k)
     g.run(me + "ShowBins")
     g.run(me + "HideSpentBags")
     g.run(me + "SaveWaste")
@@ -379,9 +496,10 @@ def build_blueprint(spec):
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
     pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "HideSpentBags")
+    g.run(me + "SwingLids")  # #2898
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
-    for name, value in {"Bin": -1, "Kind": -1, "Found": -1}.items():
+    for name, value in {"Bin": -1, "Kind": -1, "Found": -1, "QuietSeen": -1, "Place": -1}.items():
         defaults.set_editor_property(name, value)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -444,7 +562,7 @@ def build_level(cls, spec):
     waste = actors.spawn_actor_from_class(cls, u.Vector(*spec["bins"][2]["base"]))
     waste.set_actor_label("L1007 waste")
     waste.tags = [u.Name("lunden:waste")]
-    boxes, rims, heaps, bags, necks, bag_boxes, drops = [], [], [], [], [], [], []
+    boxes, rims, heaps, bags, necks, bag_boxes, drops, hinges, hinge_turns = [], [], [], [], [], [], [], [], []
     for row in spec["bins"]:
         sort, (bx, by, bz), (w, d, h) = row["sort"], row["base"], row["sizeCm"]
         turn = rotator(row["axes"])
@@ -476,13 +594,23 @@ def build_level(cls, spec):
         sort, (bx, by, bz), (w, d, h) = row["sort"], row["base"], row["sizeCm"]
         turn = rotator(row["axes"])
         shape(actors, f"Waste drop-off {sort}", "Cube", grey, (bx, by, bz + (h - 7) / 2), turn, (w, d, h - 7), collide=True)
-        shape(actors, f"Waste drop-off {sort} lid", "Cube", colour_material("Lid" + sort.title(), row["lid"]),
-              (bx, by, bz + h - 4.2), turn, (w + 6, d + 6, 5.5), collide=True)
+        lid = shape(actors, f"Waste drop-off {sort} lid", "Cube", colour_material("Lid" + sort.title(), row["lid"]),
+                    (bx, by, bz + h - 4.2), turn, (w + 6, d + 6, 5.5), collide=True)
+        # #2898: the lid's hinge at its back edge (waste.js: the lid group at (0, h - 0.07, -d / 2)), an empty movable actor
+        back = [bx - row["axes"]["y"][0] * d / 2, by - row["axes"]["y"][1] * d / 2, bz - row["axes"]["y"][2] * d / 2 + h - 7]
+        hinge = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*back), turn)
+        hinge.set_actor_label(f"Waste drop-off {sort} lid hinge")
+        hinge.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+        hinge.static_mesh_component.set_collision_profile_name("NoCollision")
+        attach(lid, hinge)
+        hinges.append(hinge)
+        hinge_turns.append(turn)
         drops.append(visibility_pick(actors, waste, f"Waste drop-off {sort} use", "waste:dropoff:" + sort,
                                      (bx, by, bz + h / 2), (w / 2 + 4, d / 2 + 4, h / 2 + 2)))
     t = spec["texts"]
     values = {
         "BinBoxes": boxes, "Rims": rims, "Heaps": heaps, "Bags": bags, "Necks": necks, "BagBoxes": bag_boxes, "DropBoxes": drops,
+        "Hinges": hinges, "HingeTurns": hinge_turns, "LidT": [0.0] * 3,
         "Amount": [0.0] * 3, "NoBag": [False] * 3, "BagAmount": [0.0] * 3, "Parts": [0.0] * 9, "BagParts": [0.0] * 9,
         "Capacity": [float(b["capacity"]) for b in spec["bins"]], "FullTexts": [b["fullText"] for b in spec["bins"]],
         "Labels": [b["label"] for b in spec["bins"]], "Volumes": [float(spec["volumes"][s]) for s in SORTS],
@@ -504,13 +632,13 @@ def read_spec(path):
 
 
 def carry_items(m):
-    """The three tied bags as carry items for build_hand.py (interaction.waste.bag). Not pocketable here: the waste
-    actor shows and hides them by their amount (the web's bag goes into a pocket)."""
+    """The three tied bags as carry items for build_hand.py (interaction.waste.bag). Pocketable as the web's bag (#2898):
+    the waste actor hides a bag only while it is empty and leaves a pocketed one hidden (InPocket)."""
     spec = (m["interaction"].get("waste") or {})
     if not spec:
         return []
     bag, identity = spec["bag"], {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
-    return [{"id": BAG_ID + sort, "held": {k: v for k, v in bag["held"].items() if k != "hand"}, "pocketable": False,
+    return [{"id": BAG_ID + sort, "held": {k: v for k, v in bag["held"].items() if k != "hand"}, "pocketable": True,
              "grab": {"half": bag["pickHalfCm"]}, "icon": "\U0001F5D1️", "hand": bag["held"].get("hand"),
              "rest": {"lift": 0, "axes": identity}} for sort in SORTS]
 

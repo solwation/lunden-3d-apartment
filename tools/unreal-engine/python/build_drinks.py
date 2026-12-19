@@ -142,6 +142,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
              "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
+NAMED = "name:den tomma mjölkkartongen"  # build_waste.py NameOf (#2898): src/milk.js name at ml <= 0.5, for its wrong-bin text
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
 TAGS = "/Script/Engine.ActorComponent"
 
@@ -335,6 +336,7 @@ def build_functions(bp, me):
     # Milk.wasteKind: 'package' once empty (ml <= 0.5), else none
     full = g.branch(both(g, g.op("LessEqual_DoubleDouble", A=g.get("MilkMl"), B=0.5), g.op("Not_PreBool", A=g.get("Away"))))
     g.run(A + "Array_AddUnique", TargetArray=tags(g), NewItem=PACKAGE)
+    g.run(A + "Array_AddUnique", TargetArray=tags(g), NewItem=NAMED)  # (#2898: only read while it is waste)
     f = g.fork(full, 600)
     f.run(A + "Array_RemoveItem", TargetArray=tags(f), Item=PACKAGE)
     g = merge(g, [g.exec, f.exec], 800)
