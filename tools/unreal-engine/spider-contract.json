@@ -1,0 +1,92 @@
+{
+ "formatVersion": 1,
+ "what": "#3042: the web Spider-Man suit's climbing, web swinging, fling, jump and soft landings for the Unreal port",
+ "transcribed": {
+  "canClimb": "993c3be44e31b358c4f8307a39164b6290bf0ea39f1314fcc864df34465047ed",
+  "roofAhead": "af4321dfba8c0970b18b46435234ebe8389c54e0ef76d5e9c327062db8724f8d",
+  "letGo": "75c3271a86fe92185accb16be451d34dd20c271e7ed677490454fc5feffabe4e",
+  "climbStep": "c08c804e993fad2d0bd8618ada2392f68237e1e40a7af1f20c9428ad3c708396",
+  "attach": "8b243d2301d68aa815af762309fdd6c7d56be45b9d532ff98b124c1d3aa8b330",
+  "release": "59ab7a303f806137111a9c798fc81f50ef2cd48c03f2de2238bae3431e61a245",
+  "swingStep": "7b07fd489e9a67c44cf27b3c81810066151e3b446e7b724b7b02848e59df18b9",
+  "arrive": "5a89b1f6e226527fba5c8eb93f47cb20ce6a7d16b81ff864be2ccbcaf268f242",
+  "grab": "43fecc6fd21241c58a2d621d3382ec3eee96e2794f86d96c5e7811f17a4ea275",
+  "putOn": "96eecdc6b5dac71c0edee710edbf08853be083178c233fd0ef58af7d68775c55",
+  "shoot": "24d00f8a5b0852aa860a102e4e42fbd4ef109bfe07e7dcecd389180c54c36d6c",
+  "update": "a1c6a80af0f396cb449820493b2378416d8cf4db5c5d702dc98b6198af175882",
+  "stick": "57a1741993c5b32b12616b8fd82f6dfde9a086b947b03f724faa52448b982b7c",
+  "SPIDER": "c47f56acf8097a14c4863a6def780e2f553dbcd8e67e9b7978e6ec299e883b98",
+  "fallSuit": "fc97580534d99e49b2bc7085aa064808165c2961c2d79812167836d052604472",
+  "walkGrab": "30235a2ad51e5588d7c72e542d9fdcd67ceb1c9e8bd40febd3655cf714adef09"
+ },
+ "drawer": {
+  "room": "Sovrum 2",
+  "x": 5.05,
+  "z": 9.79,
+  "row": 1
+ },
+ "climb": {
+  "upCm": 220,
+  "sideCm": 160,
+  "minWallCm": 100,
+  "reachCm": 130,
+  "probeCm": 30,
+  "leanCm": 4,
+  "letGoCm": 8,
+  "mantleCm": 30,
+  "overEdgeCm": 25
+ },
+ "web": {
+  "rangeCm": 3500,
+  "life": 8,
+  "max": 4,
+  "speedCm": 6000,
+  "sizeCm": 120,
+  "fade": 0.5,
+  "splatFade": 1.5,
+  "palmCm": [
+   17,
+   -10,
+   -44
+  ]
+ },
+ "swing": {
+  "pullCm": 1800,
+  "reelCm": 400,
+  "speedCm": 1600,
+  "gravity": 0.4,
+  "arriveCm": 100,
+  "max": 4,
+  "stall": 0.6,
+  "fling": 0.4,
+  "closerCm": 5,
+  "keepOnArrive": 0.25,
+  "ownWall": 0.7,
+  "wallNormal": 0.7
+ },
+ "jumpCm": 700,
+ "player": {
+  "eyeCm": 162,
+  "radiusCm": 22
+ },
+ "colors": {
+  "red": 13115434,
+  "blue": 1916826
+ },
+ "fold": {
+  "wCm": 32,
+  "hCm": 7,
+  "dCm": 24
+ },
+ "later": [
+  "the arms (hand.js suit: climbing hands, the web-shooter pose, red and blue hands)",
+  "laying it down (E with nothing in focus) and F home",
+  "the suit on other players (`sp`) and its keep.js state",
+  "the drawn top (topTexture) on the folded suit",
+  "webs indoors (a splat without a swing)"
+ ],
+ "texts": {
+  "name": "Spindelmannendräkten",
+  "verb": "ta på dig"
+ }
+}

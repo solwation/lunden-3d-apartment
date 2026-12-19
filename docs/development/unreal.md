@@ -9391,7 +9391,7 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
 The web's height movements: the courtyard slide ride (`src/slidemovement.js`, #1414), the jetpack (`src/jetpack.js`, #359),
 the spider suit's wall climbing, web swinging and flinging (`src/spidersuit.js`, `player.climb` / `swing` / `fling` in
 `src/player.js`, #597/#600/#636) and sliding down steep ground (`farwalk.js` `slideAt`, #1281). #2708 ports the slide ride;
-the jetpack and the suit are separate porting issues.
+the jetpack and the suit are separate porting issues (the suit: #3042, below).
 
 - **Contract:** `slide-contract.mjs` runs the web's own `slideLayout` and `slideSample` on `COURTYARD.slide` and writes
   `slide-contract.json`: the path's nodes in web metres and Unreal cm, the two pick boxes (`slide-ladder`, `slide-top`), the
@@ -9413,6 +9413,44 @@ the jetpack and the suit are separate porting issues.
   [#2708 verification](../verification/2708/README.md).
 - **Not ported (#2708):** the 2D free-path checks from the feet to the ladder and from the run-out to the exit (the capsule
   check at the exit stands in for the last), `life.interrupt`, and a visible body on the slide for other players.
+### The Spider-Man suit (#2358, #3042)
+
+The web's Spider-Man suit (`src/spidersuit.js`, #597 / #600 / #636) lies folded in the second drawer of the MALM in
+Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbStep`), swings on webs (`attach`,
+`swingStep`, `arrive`) and flings on after letting go (`release`, `fling`). In Unreal:
+
+- **Contract:** `spider-contract.mjs` (`--check`) hashes those bodies, `SPIDER`, the walk-in grab lines of
+  `Player.update` and fall.js's suit lines, and writes `spider-contract.json`: the climb, web and swing values in cm, the
+  jump, the drawer and the words.
+- **Game:** `build_spider_suit.py` builds `BP_LundenSpiderSuit` (`/Game/Lunden/Generated/SpiderSuit`) and puts it into
+  `Level_l1007_interaction` (tag `spidersuit:597`): the folded suit (a red block with two blue folds) on the drawer's
+  pivot, its E pick (it answers only while the drawer is open, as `SpiderSuit.reachable`), the strand and
+  `SPIDER.web.max` splats (`M_LundenSpiderWeb`: unlit, see-through, the web's splat drawn from its UVs) and the
+  controller. E on the suit puts it on: the suit leaves the drawer and Space jumps `SPIDER.jump` (7 m/s). Outdoors
+  (`BPC_LundenStepSurface` `FeetInfo`) walking (W) or being flung into a façade holds on when the wall is there at chest
+  height and still 2.2 m over the feet (*guess*: the web asks its roofs whether a building is taller than `minWall`; a
+  second probe above fences and hedges stands in). On the wall W / S climb at `climb`, A / D move at `side` along it
+  (hugging it round bends), Space lets go with a small push, over the edge the player stands on a roof within `reach`, and
+  at its foot walks again. A left click with empty hands outdoors shoots a strand to what the view hits within
+  `web.range`; a splat sticks there for `web.life` s and the strand pulls the player (`pull`, gravity's `gravity` share,
+  the `speed` cap, `reel`); into another façade the player holds on, at its anchor on its façade too, else lets go with a
+  quarter of the speed; Space, `max` s or no closer for `stall` s let go and the speed carries on, slowing at `fling` per
+  second until the landing. While it is on no fall hurts: `BP_LundenPlayer.FallFromZ` is held within `FALL.hurt` (a soft
+  landing, fall.js).
+- **Status (#3042, open):** verified in PIE: E opens the drawer, the suit's pick answers only then, E on it puts it on
+  (the folded suit gone, `JumpZVelocity` 700 cm/s). **Built but not yet working:** at a solid stretch of our house's
+  façade by the spawn, `Outdoor()` and `Tall((0, 1, 0))` both return true when called from the test, yet holding W
+  into the wall for 2 s never calls `Grab` from `SuitFrame`, so the climb, the strands, the swing, the fling and the soft
+  landing are unverified. Look first at `SuitFrame`'s walking chain after the swing / climb forks (the fling and
+  `FallFromZ` part, then the W check) with a breakpoint or print per branch.
+- **Test:** `tests/test_spider_suit.py` (PIE, `-WithRhi`): the drawer and the suit with E, the jump, a walk into our
+  house's façade at the spawn, the climb rate, sideways, down to the foot, a strand up the façade (stick, pull, hold
+  on), Space and a landing without a hurt, a second strand let go of mid-swing (the fling) and walking after it. It
+  passes up to the walk into the façade today. Results: [docs/verification/3042/](../verification/3042/README.md).
+- **Not ported (#3042):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), laying it
+  down with E and F home, its keep.js state, the suit on other players (`sp`), the drawn top on the folded suit, webs
+  indoors (a splat without a swing) and the loggia slab cap over the head while climbing.
+
 ### Other players on bicycles and e-scooters (#2357, #2704)
 
 The web shares only the vehicle's heading on a rider's presence: `bk` while on a bicycle and `sc` while on an e-scooter

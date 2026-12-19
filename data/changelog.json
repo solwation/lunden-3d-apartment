@@ -1,4 +1,5 @@
 [
+  {"id": 2113, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet ligger spindeldräkten i byrålådan i Walter och Kians rum, och med den på hoppar du högre.", "issues": [3042]},
   {"id": 2112, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet hoppar elsparkcykeln över kanter, stora hopp går i slowmotion med kameran bakom, en hastighetsmätare visar farten och du står högre på den.", "issues": [3040]},
   {"id": 2111, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kallar du på bilen med nyckeln i hallen: den kör ut ur garaget till porten, du kan öppna dörrarna, sätta dig bredvid och åka med tillbaka in i garaget.", "issues": [3039]},
   {"id": 2110, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet simmar andra spelare på magen i Höje å, och vid ett simtag sveper armarna ut åt sidorna som de ska.", "issues": [3228]},
