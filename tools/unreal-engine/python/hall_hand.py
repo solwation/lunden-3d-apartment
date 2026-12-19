@@ -29,7 +29,7 @@ VARIABLES = {"HallItems": pp.array(pp.INT), "HallJacket": pp.INT, "HallTidySlots
              "HallBoxes": pp.array(ACTOR), "HallBodyTag": pp.NAME, "HallBody": ACTOR, "HallBodyRel": TRANSFORM,
              "HallReady": pp.BOOL, "HallRev": pp.INT, "HallArmed": pp.BOOL, "HallShown": pp.INT, "HallHung": pp.BOOL,
              "HallTidy": pp.INT, "HallPrimed": pp.BOOL, "HallCount": pp.INT, "HallHangNow": pp.BOOL}
-FUNCTIONS = ("HallCache", "HallWatch")
+FUNCTIONS = ("HallCache", "HallWatch", "CleanUp")
 
 
 def present(m):
@@ -71,6 +71,24 @@ def build(bp, me):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HallBody")))
     g.set("HallBodyRel", g.pure("SceneComponent:GetRelativeTransform", target=g.pure("Actor:K2_GetRootComponent", target=g.get("HallBody"))))
     g.set("HallReady", True)
+
+    # Tidy only things still on their floor slots. Inventory items and already hung things stay where they are.
+    g, args = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
+    g.branch(both(g, args["Everything"], both(g, g.get("HallReady"), g.get("HallArmed"))))
+    item, i, _ = g.loop(g.get("HallItems"))
+    slot, j, _ = g.loop(g.get("HallTidySlots"))
+    g.branch(g.op("EqualEqual_IntInt", A=g.item(g.get("ItemPlaces"), item), B=g.item(g.get("ItemHomeSlots"), item)))
+    g.branch(g.pure(me + ":Fits", result="Ok", Index=item, Slot=slot))
+    thing = g.item(g.get("HallThings"), i)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    pose = g.node_of(me + ":SlotPose", Slot=slot)
+    g.run(me + ":Unsettle", Index=item)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=pp.out(pose, "Location"),
+          NewRotation=pp.out(pose, "Rotation"), bSweep=False, bTeleport=True)
+    g.run(me + ":Settle", Index=item, Thing=thing, Slot=slot)
+    g.run(me + ":RememberSlot", Index=item, Slot=slot)
+    # HallCare.tidyAll is quiet: HallWatch refreshes the pose and availability without awarding the task.
+    hand_stores.put(g, "HallSeen", j, item)
 
     g, _ = pp.function(bp, "HallWatch")
     g.branch(both(g, g.get("HomeReady"), g.get("StoresReady")))

@@ -19,13 +19,14 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 import save_isolation
+import viewport_capture
 
 UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 MAP = "/Game/Lunden/Maps/L_Lunden"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 # shared_commands.py CLEAN and CLEANERS (not imported: it needs the build modules)
-CODES = {"clean": "Hemmet och uteplatsen städade.", "städa": "Allt städat: disk, tvätt, sängar och golven."}
+CODES = {"clean": "Hemmet och uteplatsen städade.", "städa": "Allt städat: disk, tvätt, sängar, hallen och golven."}
 SMALL, LARGE = list(CODES)
 CLEANERS = (("/Game/Lunden/Kitchen/BP_LundenMess", False), ("/Game/Lunden/Kitchen/BP_LundenHob", False),
             ("/Game/Lunden/Kitchen/BP_LundenWaste", False), ("/Game/Lunden/Kitchen/BP_LundenDrinks", False),
@@ -84,6 +85,39 @@ def run():
         mess, hob, waste, drinks = (found[n] for n in ("BP_LundenMess", "BP_LundenHob", "BP_LundenWaste", "BP_LundenDrinks"))
         laundry, dishes, beds = (found[n] for n in ("BP_LundenLaundry", "BPC_LundenDishes", "BPC_LundenBedCare"))
 
+        hand = pawn.get_component_by_class(cls("/Game/Lunden/Player/BPC_LundenHand"))
+        yield from until(lambda: hand and hand.get_editor_property("HallReady"), deadline, "Hall did not load")
+        hall_items = list(hand.get_editor_property("HallItems"))
+
+        def hall_places():
+            return [hand.get_editor_property("ItemPlaces")[i] for i in hall_items]
+
+        hall_floor = [hand.get_editor_property("ItemHomeSlots")[i] for i in hall_items]
+        need(hall_places() == hall_floor, "Fresh hall items should start on the floor")
+
+        tasks = next(c for c in pawn.get_controller().get_components_by_class(u.ActorComponent)
+                     if c.get_class().get_name() == "BPC_LundenTasks_C")
+        tasks.call_method("Read")
+        need(tasks.call_method("Choose", (["tidyHall", "makeBed", "washDish"],)), "Could not choose the hall task")
+        yield from until(lambda: hand.get_editor_property("HallArmed"), deadline, "Hall items not shown")
+
+        def hall_picture(name):
+            if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
+                return
+            # Same view as test_hallcare and the web comparison in #2899.
+            pc = pawn.get_controller()
+            pawn.set_actor_location(u.Vector(140, 50, pawn.capsule_component.get_scaled_capsule_half_height() + 2), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            pc.set_control_rotation(u.Rotator(pitch=-25, yaw=118, roll=0))
+            settled = time.monotonic() + 0.8
+            yield from until(lambda: time.monotonic() >= settled, deadline, "Camera did not settle")
+            target = PROJECT / "Saved" / "Cleanup2837" / (name + ".png")
+            target.parent.mkdir(exist_ok=True)
+            target.unlink(missing_ok=True)
+            size = viewport_capture.request(world, target, pc)
+            yield from until(target.is_file, deadline, "No hall picture")
+            viewport_capture.verify(target, size)
+
         def check(label, condition, **more):
             need(condition, f"{label} {more}")
             checked.append(label)
@@ -133,11 +167,13 @@ def run():
               and drinks.get_editor_property("MilkMl") == drinks.get_editor_property("MilkFull"))
         check("the laundry and the beds are left", set(laundry.get_editor_property("State")) == {2}
               and laundry.get_editor_property("Phase")[0] == 1 and len(beds.get_editor_property("Rumpled")) >= 1)
+        check("smaller cleanup leaves the hall floor alone", hall_places() == hall_floor)
         kept = values()
         check("the profile holds the clean home", kept.get("l1007.mess.n") == 0 and kept.get("l1007.cloth.wipes") == 0
               and kept.get("l1007.dishes." + dish) == 0 and kept.get("l1007.waste.food.amount") == 0, values={
                   k: v for k, v in kept.items() if k.startswith(("l1007.mess.n", "l1007.cloth", "l1007.dishes.", "l1007.waste.food"))})
 
+        yield from hall_picture("hall-before")
         make_mess()
         check("the larger code runs at home", room.call_method("RunLine", (" /" + LARGE.upper() + " ",)))
         check("its answer", room.get_editor_property("ChatNotice") == CODES[LARGE])
@@ -146,6 +182,14 @@ def run():
         check("the laundry clean, dry and folded", set(laundry.get_editor_property("State")) == {CLEAN | FOLDED},
               state=list(laundry.get_editor_property("State")))
         check("the machines idle", set(laundry.get_editor_property("Phase")) == {0})
+        away = hall_places()
+        check("hall items put into separate tidy slots", len(set(away)) == 2 and
+              all(slot in hand.get_editor_property("HallTidySlots") for slot in away), places=away)
+        yield from until(lambda: hand.get_editor_property("HallHung"), deadline, "The tidied jacket did not hang")
+        yield from hall_picture("hall-after")
+        record = tasks.call_method("LoadTasks")
+        check("shortcut awards no hall goals", not any(str(g).startswith("tidyHall.")
+              for g in record.get_editor_property("Goals")))
         check("every bed made", not beds.get_editor_property("Rumpled"), rumpled=list(beds.get_editor_property("Rumpled")))
         kept = values()
         check("the profile holds them", not [k for k, v in kept.items() if k.startswith("l1007.bed.rumpled.") and v > .5])

@@ -16,9 +16,8 @@ answer is shown as the chat's notice:
   plan, but the editor's Python cannot make a Blueprint implement one and the project has no C++ module; the casts sit
   here, in one list.) The smaller code: crumbs and dust, the dishcloth, the dishes and glasses, the pan, the bins and bags,
   the glasses' drinks and the empty milk carton, and both stop the dishwasher's programme (cleanHome's dishProg.cancel,
-  #2892, before the dishes); the larger one also the laundry and the beds. Not yet: the cups (no dirt
-  in Unreal), the hall's jacket and shoes and sending washed things home (both need the hand to move things), so the
-  larger code's answer leaves out the hall.
+  #2892, before the dishes); the larger one also the laundry and the beds, and puts the hall's floor items away. Not yet: the cups
+  (no dirt in Unreal) and sending washed things home.
 A code whose feature Unreal does not have yet says so (LATER), and anything else gets the web's own refusal.
 """
 from pathlib import Path
@@ -41,14 +40,14 @@ LIGHTS = {"lights on": (True, "Hemmets lampor tända."), "lights off": (False, "
 FREE = "handsfree"
 LATER = ("jetpack", "spiderman")
 HELP = "help"
-# #2837: src/main.js cheats' two cleaning codes -> (Everything, the answer: src/cheatclean.js, the larger without the hall)
-CLEAN = {"clean": (False, "Hemmet och uteplatsen städade."), "städa": (True, "Allt städat: disk, tvätt, sängar och golven.")}
+# #2837: src/main.js cheats' two cleaning codes -> (Everything, the answer: src/cheatclean.js)
+CLEAN = {"clean": (False, "Hemmet och uteplatsen städade."), "städa": (True, "Allt städat: disk, tvätt, sängar, hallen och golven.")}
 # (Blueprint, on the pawn): the systems with a CleanUp(Everything) of their own (the level actors, then the pawn's components)
 CLEANERS = (("/Game/Lunden/Kitchen/BP_LundenMess", False), ("/Game/Lunden/Kitchen/BP_LundenHob", False),
             ("/Game/Lunden/Kitchen/BP_LundenWaste", False), ("/Game/Lunden/Kitchen/BP_LundenDrinks", False),
             ("/Game/Lunden/Laundry/BP_LundenLaundry", False), ("/Game/Lunden/Dishwasher/BP_LundenDishwasher", False),
             ("/Game/Lunden/Dishes/BPC_LundenDishes", True),
-            ("/Game/Lunden/BedCare/BPC_LundenBedCare", True))
+            ("/Game/Lunden/BedCare/BPC_LundenBedCare", True), (HAND, True))
 CODES = (*HOURS, *LIGHTS, FREE, HELP, *CLEAN, *LATER)
 UNKNOWN = "Okänt kommando."  # src/cheats.js UNKNOWN
 NOT_YET = "Det går inte i den här versionen än."
