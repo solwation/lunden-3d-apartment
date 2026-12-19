@@ -15,7 +15,7 @@ nothing goes over the wire, as on the web). BP_LundenSmallBird (one per bird) pu
 (fixed-step binary search, straight interpolation; eased from where it was over BLEND_SECONDS after a flush) and hands flap, fold
 and its wing phase to the material. M_LundenSmallBird is lit (#2952) with the web's vertex colours and does the gull shader's
 wing (birds.js vert) as a World Position Offset: the folded wing swept back along the body, the wingbeat about the wing root and
-the far enlargement. Logs LUNDEN_SMALL_BIRDS_OK.
+the far enlargement. Logs LUNDEN_SMALL_BIRDS_OK. The gulls (#2945, gulls.py) use the same material and zone.
 """
 
 import hashlib
@@ -24,6 +24,7 @@ import math
 
 import unreal as u
 
+import gulls
 import player_parts as pp
 import river_material
 import snow_cover
@@ -93,7 +94,9 @@ def bird_material(folder, spec):
         "Centre": (expr(m, u.MaterialExpressionObjectPositionWS, -1100, 700), ""),
         "Eye": (expr(m, u.MaterialExpressionCameraPositionWS, -1100, 800), ""),
         "Root": const("root", 900), "FlapAngle": const("flapAngle", 1000), "FarScale": const("farScale", 1100),
-        "Enlarge": const("enlarge", 1200), "ScaleFrom": const("scaleFromCm", 1300), "ScaleTo": const("scaleToCm", 1400),
+        # #2945: the far enlargement per bird (custom data 4; the gulls 1), the small birds' BIRD_LIFE.farEnlarge by default
+        "Enlarge": (expr(m, u.MaterialExpressionScalarParameter, -1100, 1200, parameter_name="Enlarge", use_custom_primitive_data=True,
+                         primitive_data_index=4, default_value=float(wing["enlarge"])), ""), "ScaleFrom": const("scaleFromCm", 1300), "ScaleTo": const("scaleToCm", 1400),
     }, -600, 600, u.CustomMaterialOutputType.CMOT_FLOAT3)
     world = expr(m, u.MaterialExpressionTransform, -300, 600,
                  transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
@@ -346,3 +349,6 @@ def build(spec, folder, spawner):
             birds += 1
             keys += len(b["times"])
     u.log(f"LUNDEN_SMALL_BIRDS_OK {len(spec['flocks'])} flocks, {birds} birds, {keys} loop keys")
+    if "gulls" not in spec or "gull" not in by_kind:
+        raise RuntimeError("measurements.json site.smallBirds predates the gulls (#2945): export again")
+    gulls.build(spec["gulls"], folder, spawner, meshes[by_kind["gull"]], controller, sky_class)

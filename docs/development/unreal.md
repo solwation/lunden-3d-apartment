@@ -8253,7 +8253,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
   far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js`: see below (#2945).
 
-### Small birds and corvids (#2945)
+### Small birds, corvids and gulls (#2945)
 
 The web's small-bird flocks and corvids (`src/birdflock.js` SmallFlock, `src/corvids.js` CorvidFlock, drawn by `src/birds.js`)
 come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`) and live on the derived `SiteWorld` level
@@ -8264,8 +8264,9 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   its side is the sign of x). `M_LundenSmallBird` is lit (#2952: the web's look is the gull shader's flat two-tone shade) and
   does the gull shader's wing as a World Position Offset in the mesh's frame: the folded wing pulled in and swept back
   (`fold`), the wingbeat about the wing root (`flap` × `flapAngle` × sin(time × `flapHz` × 2π + phase)) and the far
-  enlargement (`farScale` × `farEnlarge` from `scaleFrom` to `scaleTo` m); flap, fold, phase and `flapHz` are custom
-  primitive data 0–3. The actor's scale is the kind's `size`.
+  enlargement (`farScale` × the bird's enlarge from `scaleFrom` to `scaleTo` m); flap, fold, phase, `flapHz` and the enlarge
+  are custom primitive data 0–4 (the enlarge defaults to the small birds' `farEnlarge`; the gulls set 1, as `writePose`).
+  The actor's scale is the kind's `size`. The gull is one more kind (`gullGeometry`, the near model).
 - **Loops:** `small-birds-day.mjs` builds the web's flocks as `Birds.setupLife` does, on the perches `collectPerches` finds
   with main.js `birdSources` on the export's site (tree crowns, the built world's roofs, the pergola beams and the park
   bridge's handrails, the courtyard's gravel and lawns, the park's glades): per home area of `BIRD_LIFE.flocks` the small
@@ -8293,8 +8294,26 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   flock at the poses Unreal played and renders it from Unreal's eye.
 - **Deviations and not ported:** the flush leads to the loop's next group, not to one far from the threat in a tree or on a
   roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats do not flush the birds,
-  nor stalk or chatter at them (#2654); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`);
-  the gulls (the circling flock and `GullRoost`'s landing on roof ridges and the river's banks) are not ported yet (#2945).
+  nor stalk or chatter at them (#2654); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`).
+- **Gulls:** the web's gull is a pure function of its page clock: ten circle `BIRDS.center` on seeded radii, heights and
+  speeds (`birds.js` vert: bob, bank sway, the glide gate on the flap), three of them high (hidden under a cloudy sky,
+  `SKYLAYER.cloudy`); the seven low ones land now and then (`GullRoost`: a seeded period and offset, a glide from the circle
+  point at the cycle's start to a spot, a stand with the wings folded and the head turning, a rise back into the turning
+  circle) on `gullSpots`: roof ridges of the built world within `BIRD_LIFE.gull.area` and main.js's river bank points
+  (every 9 m on dry ground, now also in the export's `birdSources`). `gull-day.mjs` builds the app's own `Birds` on the
+  export's site and writes `site.smallBirds.gulls`: the seeds and every landing cycle of one day (t0, touchdown, take-off,
+  end, the circle point at t0, the spot, the glide heading), ~2 900 cycles, plus `checks` (poses from the web's own
+  `GullRoost.pose` and circle). `gulls.py` builds `BP_LundenGull` (one per gull, with a gull mesh actor): at
+  `BP_LundenSky.Hour` × 3600 (the web's page clock becomes the sky's day clock, so every Windows player sees each gull at the
+  same place) it evaluates the circle, finds the cycle (binary search on t0) and the glide, stand or rise as `GullRoost.pose`
+  does, turns the pose into a rotator (`Orient`: the bill and up vectors, `MakeRotFromYZ`), and flushes a gull from 1.5 s
+  before its touchdown until its take-off when the eye comes within `gull.flush` (9 m) across and 6 m in height: it rises
+  away from the eye back into its circle over `gull.takeoff` s and skips that cycle (locally, as on the web). Shown as
+  `Birds.update`: daylight, below `BIRDS.rain`, no snow, the eye within `BIRDS.far` of the centre.
+  `node tools/unreal-engine/gull-day-test.mjs` checks the rows on a synthetic site; `tests/test_gulls.py` (PIE) puts every
+  gull at each web check pose (place and the bill/up axes), flushes a gull standing on the bank and finds none at night;
+  `tests/gulls-web.cjs` renders the web halves at the same moment from the same eye. Deviations: no fade in or out, the
+  near model at every distance (no `lodNear` switch), no gull calls; the flush threat is the eye only (no cats).
 
 ### Fish in Höje å (#2345, #2664)
 

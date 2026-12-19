@@ -124,6 +124,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
         wanted["smallBirds"] = {
             "loops": hashlib.sha256(json.dumps(birds, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(small_birds.__file__),
+            "gulls": text_sha(small_birds.gulls.__file__),
             "models": sha(content / f"Lunden/Generated/{small_birds.ZONE}/import-stamp.json"),
         }
     if fish:
