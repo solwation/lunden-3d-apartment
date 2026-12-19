@@ -125,6 +125,30 @@ def at(g, array, index):
     return g.item(g.get(array), index)
 
 
+def show_bag(g, k, hidden, y):
+    """Bag slot k's body and neck hidden or shown and its grab box off or on, each only while its actor is valid
+    (#3227: sequential IsValid branches, since a Blueprint AND reads every pin)."""
+    for n, (array, call, pin, value) in enumerate((("Bags", "Actor:SetActorHiddenInGame", "bNewHidden", hidden),
+                                                   ("Necks", "Actor:SetActorHiddenInGame", "bNewHidden", hidden),
+                                                   ("BagBoxes", "Actor:SetActorEnableCollision",
+                                                    "bNewActorEnableCollision", not hidden))):
+        thing = at(g, array, k)
+        gone = g.branch(valid(g, thing))
+        g.run(call, target=thing, **{pin: value})
+        g = merge(g, [g.exec, gone], y + 50 * n)
+    return g
+
+
+def level_fits(g):
+    """#3227: the placed actor's arrays have this Blueprint's sizes. A waste level built before the bag slots grew
+    (build_waste.py rebuilds it on the next sync) would read past them every frame; returns the False exec pins."""
+    slots = len(BAG_SLOTS)
+    sizes = (("Bags", slots), ("Necks", slots), ("BagBoxes", slots), ("BagAmount", slots), ("BagSorts", slots),
+             ("BagParts", len(SORTS) * slots), ("Hinges", len(SORTS)), ("HingeTurns", len(SORTS)), ("LidT", len(SORTS)))
+    return [g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get(name)), B=size))
+            for name, size in sizes]
+
+
 def part(g, bin_pin, kind):
     return g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=bin_pin, B=3), B=kind)
 
@@ -237,6 +261,10 @@ def build_functions(bp, me, spec):
     g.set("Profile", g.get("PlayerId", SAVE, saved))
     g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
     g.run(K + "K2_ClearTimer", FunctionName="Setup")
+    # (#3227: a stale level leaves the waste off, with one line in the log, instead of errors every frame)
+    merge(g, level_fits(g), 1600).run(K + "PrintString", bPrintToScreen=False, bPrintToLog=True,
+                                      InString="BP_LundenWaste: the waste level is older than the Blueprint; "
+                                               "rebuild it with build_waste.py. The waste stays off.")
     values = g.get("KitchenValues", SAVE, saved)
 
     def found(key):
@@ -254,10 +282,8 @@ def build_functions(bp, me, spec):
         # a tied bag that was out when the game stopped is out again (the hand's save puts it where it was)
         out = g.branch(g.op("Greater_DoubleDouble", A=at(g, "BagAmount", k), B=0))
         pocket = g.branch(g.op("Not_PreBool", A=g.pure(me + "InPocket", result="Yes", Bag=at(g, "Bags", k))))  # (hidden there)
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=False)
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=False)
-        g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=True)
-        g = merge(g, [g.exec, out, pocket], 200 * (k + 1))
+        g = show_bag(g, k, False, 200 * (k + 1))
+        g = merge(g, [g.exec, out, pocket], 200 * (k + 1) + 150)
     g.set("Loaded", True)
     g.run(me + "ShowBins")
     g.run(K + "K2_SetTimer", FunctionName="Watch", Time=0.5, bLooping=True)  # (#2898: the hasRubbish goal)
@@ -267,13 +293,12 @@ def build_functions(bp, me, spec):
     g.branch(g.get("Loaded"))
     for k in range(len(BAG_SLOTS)):
         skip = g.branch(g.op("LessEqual_DoubleDouble", A=at(g, "BagAmount", k), B=0))
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Bags", k), bNewHidden=True)
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Necks", k), bNewHidden=True)
-        g.run("Actor:SetActorEnableCollision", target=at(g, "BagBoxes", k), bNewActorEnableCollision=False)
-        g = merge(g, [g.exec, skip], 200 * (k + 1))
+        g = show_bag(g, k, True, 200 * (k + 1))
+        g = merge(g, [g.exec, skip], 200 * (k + 1) + 150)
 
     # SwingLids(): a lifted lid drops shut over 0.9 s and thuds as it lands (waste.js buildDropoff update, sfx.lid false)
     g, _ = pp.function(bp, "SwingLids")
+    g.branch(g.get("Loaded"))  # (#3227: not before Setup has checked the level's arrays)
     dt = g.pure(G + "GetWorldDeltaSeconds")
     for k in range(3):
         still = g.branch(g.op("Greater_DoubleDouble", A=at(g, "LidT", k), B=0))

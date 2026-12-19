@@ -2588,6 +2588,10 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   `.bagpart.<kind>` per bag slot (missing = 0). The original slot keeps `l1007.waste.<sort>` as its key prefix, and extra slots
   use `l1007.waste.<sort>-2` through `-4`. The hand saves each bag's position or pocket. `InPocket` hides a pocketed bag
   after a restart and excludes it from the cleaning codes' sweep.
+- **Stale level guard (#3227).** `Setup` checks that the placed actor's arrays have the Blueprint's sizes (12 bag slots,
+  3 lids). A `Level_l1007_waste` built before the slots grew leaves the waste off with one log line instead of reading
+  past the arrays every frame; the next sync rebuilds the level from its stamp. `SwingLids` waits for `Loaded`, and
+  `HideSpentBags` and the load touch each bag, neck and grab box only after its own `IsValid` branch.
 - **Task and sounds (#2898).** A bag with something in it emptied at a container completes `resetKitchen.rubbish`
   (`RubbishGoal` → `BPC_LundenTasks.CompleteGoal`, src/tasks.js 'rubbishOut'). `waste_audio.py` bakes `sfx.rustle` (a bag
   tied or a new one put in, at the bin) and `sfx.lid(p, true)` (at the container, 0.5 m up), with the storage attenuation;
