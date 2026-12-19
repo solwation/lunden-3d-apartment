@@ -6626,7 +6626,7 @@ Git checks text out with CRLF (`core.autocrlf=true`). Binary sources (`models/*.
 **Import on the Windows PC** (`tools/unreal-engine/sync-import.ps1`, headless, no window):
 
 ```text
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\unreal-engine\sync-import.ps1 [-ExportFrom <dir>] [-ImportOnly] [-Zones a,b] [-DryRun]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\unreal-engine\sync-import.ps1 [-ExportFrom <dir>] [-ImportOnly] [-Zones a,b] [-ChecksOnly] [-SeparateChecks] [-DryRun]
 ```
 
 1. keeps `unreal/Lunden/Import/` when `check-export.mjs` says it is current; otherwise takes `-ExportFrom <dir>`, the
@@ -6648,6 +6648,16 @@ Any failing step stops with exit 1 and its name; each Unreal step's log is under
 that has to save a versioned asset (for example `BP_LundenSky` when the lamps changed) needs its LFS lock and leaves
 the worktree changed; commit it before a release. `-ImportOnly`/`-Zones` run steps 1, 2 and 5 only and mark the sync
 stamp partial; they still run the seasons step.
+#2981: a full sync runs its final checks (each builder's `--check`, `compose_world.py --check` and the quick
+`import_world.py --check`, 33 in all) in one editor instead of one editor start each: `python/run_checks.py` runs each
+script as `__main__` with `sys.argv = [script, '--check']`, in the old order. Each check keeps its own step name in the
+sync stamp and in the step times (plus `checks-editor` for the whole editor). The first check that raises, exits
+non-zero or logs a Python error stops the chain (`LUNDEN_CHECK_FAILED <name>`); `run_checks.py` writes its progress to
+`unreal/Lunden/Saved/Lunden/check-batch.json` after every check, and `sync-import.ps1` reads it to fail naming that check
+(or the one running when the editor died or timed out) and to list the checks not run, before the stamp and the release
+gate. `-SeparateChecks` keeps the old one-editor-per-check path; `-ChecksOnly` runs only the checks on an already synced
+checkout (no seasons, import or builders, no stamp, no gate), for timing or re-checking. `-ImportOnly`/`-Zones` keep
+their separate `import_world.py --check`.
 #3059: the builders of committed assets `BP_LundenCoffee` (`build_coffee.py`), `BP_LundenHob` (`build_hob.py`),
 `BP_LundenBasketball` and `WBP_LundenBasketBadge` (`build_basketball.py`) stamp them with the signature of their scripts
 and save only when it differs. Without the asset's LFS lock (the file read-only) a differing stamp does not stop the

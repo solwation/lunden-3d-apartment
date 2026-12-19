@@ -14,7 +14,10 @@
      Then the derived levels, each skipping itself when its inputs are unchanged: build_l1007.py, build_exterior.py,
      build_site.py, build_lighting.py, build_facade.py, build_vegetation.py, build_interaction.py, build_courtyard_cat.py, build_indoor_cats.py (before the outdoor cats, which become it), build_outdoor_cats.py, build_world_clock.py, build_real_weather.py, build_room_notices.py, build_graffiti.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_basketball.py, build_nerf.py, build_cinema.py, build_curtains.py, build_window_mirror.py, build_cabinet_washes.py, build_rug_pool.py, build_indoor_halos.py, build_surface_ao.py, build_patio_glass.py, build_silvia.py, build_coffee.py, build_hob.py, build_waste.py, build_drinks.py, build_turbo.py, build_microwave.py, build_mess.py, build_sandwich.py, build_grill.py, build_oven.py, build_sausages.py, build_frozen_meals.py, build_laundry.py, build_dishwasher.py, build_lounge_tv.py, build_new_year.py, build_santa.py, build_flashlight.py, build_outdoor_gym.py, build_sonos.py, build_dj.py, build_yard_bicycle.py, build_scooters.py, build_peer_rides.py, build_picnic.py, build_changelog_note.py, build_todo_notes.py, build_task_note.py.
   4. build_rest_exit.py refreshes the authored rest component; compose_world.py --check checks L_Lunden and START.
-  5. Quick tests: import_world.py --check (stamps, content fingerprints, ids, collision, fixture positions).
+  4b. The final checks (each builder's --check, compose_world.py --check) and 5. the quick tests: import_world.py --check
+     (stamps, content fingerprints, ids, collision, fixture positions). #2981: a full sync runs these 33 checks in one
+     editor (run_checks.py), in order, instead of one editor start each; the first failing check stops the chain and
+     the sync fails naming it (the others are listed as not run). -SeparateChecks keeps one editor per check.
   6. Writes unreal/Lunden/Content/Lunden/Generated/sync-stamp.json and runs the release gate (check-import.mjs).
   Every Unreal step runs through run-python.ps1 (UnrealEditor-Cmd -unattended -nullrhi -nosplash). Any failure stops
   with exit 1 and names the step; the log of each step is under unreal/Lunden/Saved/Logs. #2727: the script waits for
@@ -39,6 +42,11 @@
 .PARAMETER StepTimeoutMinutes
   The longest an Unreal step may run (default 60; the zone import three times that). A step past it is stopped with its
   editor (not the shared zenserver / UnrealTraceServer) and the sync fails naming it.
+.PARAMETER SeparateChecks
+  #2981: run the final checks with one editor start each, as before (slower; for comparing or isolating a check).
+.PARAMETER ChecksOnly
+  #2981: run only the final checks and import_world.py --check on an already synced checkout (no seasons, import or
+  builders); writes no sync stamp and runs no release gate. Combines with -SeparateChecks and -DryRun.
 .PARAMETER DryRun
   Print what would run; no export, no Unreal.
 .EXAMPLE
@@ -54,7 +62,11 @@ param(
     [string]$EngineDir,
     # #2727: the longest an Unreal step may run before it is stopped and the sync fails naming it (the zone import gets
     # three times as long: a fresh checkout imports every zone)
-    [int]$StepTimeoutMinutes = 60
+    [int]$StepTimeoutMinutes = 60,
+    # #2981: run the final checks the old way, one editor start each (the default runs them in one editor)
+    [switch]$SeparateChecks,
+    # #2981: run only the final checks (steps 4b and 5) on an already synced checkout; no sync stamp, no release gate
+    [switch]$ChecksOnly
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -169,6 +181,49 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     if ($run.Code -ne 0) { Fail $name "run-python.ps1 $script exited $($run.Code); see the log named above" }
 }
 
+function Invoke-UnrealChecks([object[]]$checks) {
+    # #2981: the final checks in one editor (run_checks.py runs each script --check as __main__, in this order) instead
+    # of one editor start each. Every check keeps its own step name (stamp, step times); the first failing check stops
+    # the chain and the sync fails naming it, from run_checks.py's report.
+    foreach ($c in $checks) { $steps.Add($c[0]) }
+    if ($DryRun) {
+        foreach ($c in $checks) { Write-Host "DRY-RUN [$($c[0])] (one editor: run_checks.py) tools/unreal-engine/python/$($c[1]) --check" }
+        return
+    }
+    Write-Host "[checks] run-python.ps1 -Summary tools/unreal-engine/python/run_checks.py ($($checks.Count) checks in one editor: $(@($checks | ForEach-Object { $_[0] }) -join ', '))"
+    $low = Test-StepFreeSpace 'checks' $project.Dir
+    if ($low) { Fail $checks[0][0] $low }
+    $report = Join-Path $project.Dir 'Saved\Lunden\check-batch.json'
+    Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+    $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), '-Summary', 'tools/unreal-engine/python/run_checks.py') +
+        @($checks | ForEach-Object { "$($_[0])=$($_[1])" })
+    if ($EngineDir) { $runArgs += @('-EngineDir', $EngineDir) }
+    Push-Location $root
+    try { $run = Invoke-StepProcess $ps $runArgs ($StepTimeoutMinutes * 60) } finally { Pop-Location }
+    $rows = @()
+    $done = $false
+    if (Test-Path -LiteralPath $report) {
+        try { $parsed = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json; $rows = @($parsed.checks); $done = [bool]$parsed.done } catch { $rows = @() }
+    }
+    foreach ($row in $rows) { if ($null -ne $row.seconds) { $times.Add("$($row.name) $(Format-Duration $row.seconds)") } }
+    $times.Add("checks-editor $(Format-Duration $run.Seconds)")
+    Write-Host "[checks] finished in $(Format-Duration $run.Seconds) (exit $($run.Code)); $(@($rows | Where-Object { $_.ok -eq $true }).Count) of $($checks.Count) checks passed"
+    $bad = @($rows | Where-Object { $_.ok -eq $false }) | Select-Object -First 1
+    $running = @($rows | Where-Object { $null -eq $_.ok }) | Select-Object -First 1
+    $reached = @($rows | ForEach-Object { $_.name })
+    $notRun = @($checks | ForEach-Object { $_[0] } | Where-Object { $reached -notcontains $_ })
+    $rest = if ($notRun.Count) { "; not run: $($notRun -join ', ')" } else { '' }
+    $current = if ($bad) { $bad.name } elseif ($running) { $running.name } elseif ($notRun.Count) { $notRun[0] } else { 'checks' }
+    if ($run.TimedOut) {
+        Fail $current "the check editor (run_checks.py) did not finish within $StepTimeoutMinutes minutes; stopped it while '$current' ran$rest; see the log named above"
+    }
+    if ($run.Code -eq $UnrealExit.DiskFull) { Fail $current "the disk was full or nearly full during '$current' (run_checks.py exited $($run.Code))$rest" }
+    if ($bad) { Fail $bad.name "$($bad.script) --check failed in the check editor: $($bad.error)$rest; see the log named above" }
+    if ($run.Code -ne 0 -and $running) { Fail $running.name "the check editor stopped during $($running.script) --check (run_checks.py exited $($run.Code))$rest; see the log named above" }
+    if ($run.Code -ne 0) { Fail $current "run_checks.py exited $($run.Code) after $(@($rows | Where-Object { $_.ok -eq $true }).Count) passed checks$rest; see the log named above" }
+    if (-not $done -or $notRun.Count) { Fail $current "run_checks.py exited 0 without finishing every check (report $report)$rest" }
+}
+
 # 1. the export
 Write-Host "[export] $importDir"
 $steps.Add('export')
@@ -217,58 +272,50 @@ $env:LUNDEN_SKIP_LFS_CHECK = '1' # (checked once here; each step's run-python.ps
 $build = {
     # 2. the season collection the imported materials read (#2380; skips itself when unchanged), then the zones
     #    (unchanged ones are skipped by import_world.py itself)
-    Invoke-UnrealStep 'seasons' 'build_seasons.py'
     $zoneArgs = @()
     if ($Zones) { $zoneArgs = @('--zones', $Zones) }
-    Invoke-UnrealStep 'import' 'import_world.py' $zoneArgs
+    if (-not $ChecksOnly) {
+        Invoke-UnrealStep 'seasons' 'build_seasons.py'
+        Invoke-UnrealStep 'import' 'import_world.py' $zoneArgs
+    }
     if (-not $ImportOnly) {
         # 3. derived levels (each skips when unchanged), 4. the world map
         # #3188: BPC_LundenHand (versioned) calls UseCatch/EatCatch on the generated fishing Blueprint and reads the
         # generated turbo's FovHeld; build both before any step loads the hand (the turbo's level placement follows
         # build_interaction in the ordinary build_turbo step).
-        Invoke-UnrealStep 'hand-classes' 'build_hand_classes.py'
-        foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_indoor_cats', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_graffiti', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_waste', 'build_drinks', 'build_turbo', 'build_microwave', 'build_mess', 'build_sandwich', 'build_grill', 'build_oven', 'build_sausages', 'build_frozen_meals', 'build_laundry', 'build_dishwasher', 'build_lounge_tv', 'build_new_year', 'build_santa', 'build_flashlight', 'build_outdoor_gym', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_task_note') {
+        if (-not $ChecksOnly) { Invoke-UnrealStep 'hand-classes' 'build_hand_classes.py' }
+        if (-not $ChecksOnly) { foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_indoor_cats', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_graffiti', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_waste', 'build_drinks', 'build_turbo', 'build_microwave', 'build_mess', 'build_sandwich', 'build_grill', 'build_oven', 'build_sausages', 'build_frozen_meals', 'build_laundry', 'build_dishwasher', 'build_lounge_tv', 'build_new_year', 'build_santa', 'build_flashlight', 'build_outdoor_gym', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_task_note') {
             Invoke-UnrealStep $b "$b.py"
+        } }
+        if (-not $ChecksOnly) { Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py' }
+        # 4b. the final checks (#2981: in one editor, in this order; -SeparateChecks starts one editor each)
+        $checks = @(
+            @('rest-exit-check', 'build_rest_exit.py'), @('indoor-halo-check', 'build_indoor_halos.py'), @('surface-ao-check', 'build_surface_ao.py'),
+            @('compose-check', 'compose_world.py'), @('clubhouse-check', 'build_clubhouse.py'), @('clubhouse-blocks-check', 'build_clubhouse_blocks.py'),
+            @('clubhouse-use-check', 'build_clubhouse_use.py'), @('billiards-check', 'build_billiards.py'), @('cinema-check', 'build_cinema.py'),
+            @('basketball-check', 'build_basketball.py'), @('nerf-check', 'build_nerf.py'), @('world-clock-check', 'build_world_clock.py'),
+            @('real-weather-check', 'build_real_weather.py'), @('room-notices-check', 'build_room_notices.py'), @('graffiti-check', 'build_graffiti.py'),
+            @('lounge-tv-check', 'build_lounge_tv.py'), @('new-year-check', 'build_new_year.py'), @('santa-check', 'build_santa.py'),
+            @('silvia-check', 'build_silvia.py'), @('flashlight-check', 'build_flashlight.py'), @('river-fishing-check', 'build_river_fishing.py'),
+            @('outdoor-gym-check', 'build_outdoor_gym.py'), @('sonos-check', 'build_sonos.py'), @('dj-check', 'build_dj.py'),
+            @('yard-bicycle-check', 'build_yard_bicycle.py'), @('scooters-check', 'build_scooters.py'), @('peer-rides-check', 'build_peer_rides.py'),
+            @('picnic-check', 'build_picnic.py'), @('changelog-note-check', 'build_changelog_note.py'), @('todo-notes-check', 'build_todo_notes.py'),
+            @('task-note-check', 'build_task_note.py'), @('turbo-check', 'build_turbo.py')
+        )
+        if ($SeparateChecks) {
+            foreach ($c in $checks) { Invoke-UnrealStep $c[0] $c[1] @('--check') }
+        } else {
+            # 5. quick tests, as the last check of the same editor
+            Invoke-UnrealChecks ($checks + , @('import-check', 'import_world.py'))
+            return
         }
-        Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py'
-        Invoke-UnrealStep 'rest-exit-check' 'build_rest_exit.py' @('--check')
-        Invoke-UnrealStep 'indoor-halo-check' 'build_indoor_halos.py' @('--check')
-        Invoke-UnrealStep 'surface-ao-check' 'build_surface_ao.py' @('--check')
-        Invoke-UnrealStep 'compose-check' 'compose_world.py' @('--check')
-        Invoke-UnrealStep 'clubhouse-check' 'build_clubhouse.py' @('--check')
-        Invoke-UnrealStep 'clubhouse-blocks-check' 'build_clubhouse_blocks.py' @('--check')
-        Invoke-UnrealStep 'clubhouse-use-check' 'build_clubhouse_use.py' @('--check')
-        Invoke-UnrealStep 'billiards-check' 'build_billiards.py' @('--check')
-        Invoke-UnrealStep 'cinema-check' 'build_cinema.py' @('--check')
-        Invoke-UnrealStep 'basketball-check' 'build_basketball.py' @('--check')
-        Invoke-UnrealStep 'nerf-check' 'build_nerf.py' @('--check')
-        Invoke-UnrealStep 'world-clock-check' 'build_world_clock.py' @('--check')
-        Invoke-UnrealStep 'real-weather-check' 'build_real_weather.py' @('--check')
-        Invoke-UnrealStep 'room-notices-check' 'build_room_notices.py' @('--check')
-        Invoke-UnrealStep 'graffiti-check' 'build_graffiti.py' @('--check')
-        Invoke-UnrealStep 'lounge-tv-check' 'build_lounge_tv.py' @('--check')
-        Invoke-UnrealStep 'new-year-check' 'build_new_year.py' @('--check')
-        Invoke-UnrealStep 'santa-check' 'build_santa.py' @('--check')
-        Invoke-UnrealStep 'silvia-check' 'build_silvia.py' @('--check')
-        Invoke-UnrealStep 'flashlight-check' 'build_flashlight.py' @('--check')
-        Invoke-UnrealStep 'river-fishing-check' 'build_river_fishing.py' @('--check')
-        Invoke-UnrealStep 'outdoor-gym-check' 'build_outdoor_gym.py' @('--check')
-        Invoke-UnrealStep 'sonos-check' 'build_sonos.py' @('--check')
-        Invoke-UnrealStep 'dj-check' 'build_dj.py' @('--check')
-        Invoke-UnrealStep 'yard-bicycle-check' 'build_yard_bicycle.py' @('--check')
-        Invoke-UnrealStep 'scooters-check' 'build_scooters.py' @('--check')
-        Invoke-UnrealStep 'peer-rides-check' 'build_peer_rides.py' @('--check')
-        Invoke-UnrealStep 'picnic-check' 'build_picnic.py' @('--check')
-        Invoke-UnrealStep 'changelog-note-check' 'build_changelog_note.py' @('--check')
-        Invoke-UnrealStep 'todo-notes-check' 'build_todo_notes.py' @('--check')
-        Invoke-UnrealStep 'task-note-check' 'build_task_note.py' @('--check')
-        Invoke-UnrealStep 'turbo-check' 'build_turbo.py' @('--check')
     }
     # 5. quick tests
     Invoke-UnrealStep 'import-check' 'import_world.py' (@('--check') + $zoneArgs)
 }
 if ($DryRun) { & $build } else { Invoke-WithWritableUnrealPackages $root $build }
 if ($DryRun) { Write-Host "DRY-RUN steps: $($steps -join ', ')"; exit $UnrealExit.Ok }
+if ($ChecksOnly) { Write-StepTimes; Write-Host 'LUNDEN_SYNC_CHECKS_OK (checks only: no sync stamp written, no release gate)'; exit $UnrealExit.Ok }
 
 # 6. record the sync, then the release gate
 $stampArgs = @((Join-Path $tools 'check-import.mjs'), '--write-sync-stamp', '--steps', ($steps -join ','))
