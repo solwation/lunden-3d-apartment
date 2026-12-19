@@ -6,6 +6,7 @@
     "the sink cabinet's doors open",
     "normal E takes the cheese",
     "strict sorting refuses a package at Matavfall, it stays in the hand",
+    "#2898: the refusal names the thing",
     "E at F\u00f6rpackningar throws it in: amount +2, one package part, the hand free",
     "the throw is saved at once",
     "E with a free hand ties the bag: in the hand with the amount and parts, the bin empty without a bag",
@@ -13,23 +14,39 @@
     "the bag is no waste for a bin",
     "the bag is put down",
     "E at the bin without a bag puts a new one in",
+    "#2898: tying the bag and the new one rustle (sfx.rustle twice)",
     "after a restart the bins and the bag are as they were",
     "the bag is out where it was put down",
     "the coffee value survives the waste's writes",
     "E takes the bag again",
+    "#2898: the bag goes into a pocket",
+    "the kitchen's mess is there (its cloth wipes count)",
+    "#2898: a wipe while the kitchen has rubbish does not complete the rubbish goal",
+    "#2898: after a restart the pocketed bag stays hidden in its place",
+    "#2898: selected again the bag is in the hand and shows",
+    "today's set can hold resetKitchen",
     "the food container refuses the package bag",
+    "#2898: the container's lid lifts",
     "the package container takes it: emptied once, the hand free, the bag hidden",
-    "the emptied bag is saved"
+    "the emptied bag is saved",
+    "#2876: the statistics count one bag out",
+    "#2898: the container's lid sounds once and the bag with something in it completes resetKitchen.rubbish",
+    "#2898: the lid drops shut with one thud",
+    "#2898: a wipe with no rubbish left counts as the quiet rubbish goal (hasRubbish)"
   ],
   "doors": 4,
   "putDown": [
     [
       "int_diskmaskinen_l0_x495_z140 use",
-      65
+      69
     ],
     [
       "L1007 collision col_l0_x288_z635_ym10",
       -1
     ]
-  ]
+  ],
+  "lidSwing": {
+    "risenCm": 36.06036224030079,
+    "roll": -62.067508697509766
+  }
 }
