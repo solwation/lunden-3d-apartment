@@ -5312,6 +5312,56 @@ In Unreal:
 
   Results are in [docs/verification/3039/](../verification/3039/README.md).
 
+## The jetpack (#3041)
+
+The web's jetpack (`src/jetpack.js`, #359; its flight is `src/player.js` update's jet branch, `JETPACK` and `jetThin` in
+`src/config.js`) hangs on a hook in the portik's small room. E puts it on your back, Space lifts, C / Ctrl pushes down
+faster, WASD steer across, and E with nothing else to use stands it down where you stand. In Unreal:
+
+- **Contract.** `jetpack-contract.mjs` (`--check`) writes `jetpack-contract.json` from the web's own code: every triangle of
+  `packGeometry` (grouped by paint colour) and `flameGeometry` in Unreal cm, the hook's bars, the sign's words, the home
+  pose, the pick box, the flames' place on the back, every `JETPACK` number in cm and main.js's words. It also samples three
+  flights every 0.05 s on open level ground with the web's own `Jetpack.prototype.lift` and `jetThin` and a transcription
+  of the jet branch: `climb` (Space 3 s, then 1.5 s let go), `cruise` (Space 2 s, then Space and W 2 s) and `hop` (Space
+  0.6 s and the soft landing). The transcribed bodies are hashed, so a web change fails `--check`.
+- **Game.** `build_jetpack.py` (after `build_car.py` in `sync-import.ps1`) builds `SM_LundenJetpack` (one mesh, a material
+  slot per paint colour of `M_LundenJetpack`: roughness 0.45, metalness 0.35), `SM_LundenJetpackFlames` with the additive
+  `M_LundenJetpackFlame` (the nozzle-to-tip gradient, the opacity in custom primitive data 0), the heat bar
+  `WBP_LundenJetpackHeat` and `BP_LundenJetpack`. It puts the hook, the sign, the pack with its E button and the flames into
+  `Level_kvarteret_interaction` (tag `jetpack:3041`).
+  - E on the pack puts it on (`putOn`): the hands stay free, `JumpMaxCount` is 0 so Space is only the thrust, and the heat
+    bar shows.
+  - `Fly` runs every frame while it is worn. It ticks after the controller's keys and before the movement component.
+    `Jetpack.lift` gives the thrust and the heat (it cuts out at 1 until `resume`). Off the ground, or lifting, the
+    character is in `MOVE_Flying` with its braking friction at 0 and the volume's fluid friction made up for. The graph
+    integrates the web's vertical rule (thin air by the height over what is under the feet, the climb and sink caps, the
+    ceiling) and steers towards `JETPACK.speed` with `JETPACK.accel`'s inertia, from the WASD / stick input it consumes
+    before the movement component reads it. Walls and roofs take the speed: the next frame starts from the velocity the
+    movement component actually moved by.
+  - Landing hands the last centimetre to an ordinary fall whose start is set so the player's own fall damage gets the
+    web's impact² / 2g.
+  - Indoors (the step surface's `indoor`) there is no thrust, and the web's "Här inne går det inte att flyga" shows once
+    (under a stairwell's or the garage's roof "Inte inomhus").
+  - E with nothing to use, standing outside, stands it down a step in front of the feet when that is level and clear,
+    else at the feet. The E counts only when the hand and the rest spots did not take it the same frame (a pick box in the
+    view ray takes it too).
+  - A death (the player's `Revives`) sends it home to its hook. Each take-off counts `flights`, each whole metre of rise
+    `jetpackMetres`.
+- **Not ported (#3232).** The smoke, the roar and the warning beeps, the orange glow at the bottom of the view, the touch
+  buttons, the sign's gull, other players' jetpacks, the save across restarts, the lift out of the river, F sending it
+  home, the `jetpack` cheat and the help page's row.
+- **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:
+  - the pack hangs on its hook, and E on it puts it on;
+  - in the courtyard, the real keys fly the contract's three flights, compared with the web's samples frame by frame (feet
+    height, distance along the cruise's clear direction), with soft landings in between;
+  - the hop lands with the web's impact and fall drop and no damage;
+  - the flames show while it thrusts;
+  - E stands it down in front of the feet, and E puts it on again;
+  - indoors gives no flight and one hint;
+  - a death sends it home.
+
+  Results are in [docs/verification/3041/](../verification/3041/README.md).
+
 ## Parked bicycles to ride (#2357, #2702)
 
 The web lets the player ride every parked bicycle in the yard racks (`src/streetlife.js`), the courtyard rack
@@ -9391,7 +9441,7 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
 The web's height movements: the courtyard slide ride (`src/slidemovement.js`, #1414), the jetpack (`src/jetpack.js`, #359),
 the spider suit's wall climbing, web swinging and flinging (`src/spidersuit.js`, `player.climb` / `swing` / `fling` in
 `src/player.js`, #597/#600/#636) and sliding down steep ground (`farwalk.js` `slideAt`, #1281). #2708 ports the slide ride;
-the jetpack and the suit are separate porting issues (the suit: #3042, below).
+the jetpack is #3041 ([The jetpack](#the-jetpack-3041)) and the suit #3042 (below).
 
 - **Contract:** `slide-contract.mjs` runs the web's own `slideLayout` and `slideSample` on `COURTYARD.slide` and writes
   `slide-contract.json`: the path's nodes in web metres and Unreal cm, the two pick boxes (`slide-ladder`, `slide-top`), the
