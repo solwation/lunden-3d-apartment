@@ -13,7 +13,7 @@ import { bicycleSpeed } from '../../src/bikemotion.js';
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const body = (text, start, end = '\n}\n') => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
-const scooters = read('src/scooters.js'), motion = read('src/scootermotion.js'), bike = read('src/bikemotion.js'), config = read('src/config.js');
+const scooters = read('src/scooters.js'), motion = read('src/scootermotion.js'), bike = read('src/bikemotion.js'), config = read('src/config.js'), main = read('src/main.js');
 const TRANSCRIBED = {
   buildScooters: hash(body(scooters, 'export function buildScooters(')),
   scooterGeometry: hash(body(scooters, 'export function scooterGeometry() {')),
@@ -21,8 +21,16 @@ const TRANSCRIBED = {
   scooterProfile: hash(body(motion, 'export const scooterProfile', '\n')),
   bicycleSpeed: hash(body(bike, 'export function bicycleSpeed(')),
   SCOOTER: hash(body(config, 'export const SCOOTER = {', '\n};\n')),
+  // #3040: the take-off, the jump's slow motion and chase camera, the speedometer and the frame that drives them
+  scooterTakeoff: hash(body(motion, 'export const scooterTakeoff', '\n')),
+  bicycleTakeoff: hash(body(bike, 'export function bicycleTakeoff(')),
+  slowMoStep: hash(body(motion, 'export function slowMoStep(')),
+  chaseCamera: hash(body(motion, 'export function chaseCamera(')),
+  buildSpeedo: hash(body(scooters, 'function buildSpeedo() {')),
+  scooterFrame: hash(body(main, 'function scooterFrame(dt) {')),
+  scooterChase: hash(body(main, 'function scooterChase() {')),
 };
-const texts = { name: 'elsparkcykeln', verb: 'köra' };
+const texts = { name: 'elsparkcykeln', verb: 'köra', unit: ' km/h', untuned: 'Max 20', tuned: 'Trimmad · max 90' };
 for (const key of Object.keys(texts)) if (!scooters.includes(`'${texts[key]}'`)) throw new Error(`src/scooters.js no longer says ${texts[key]}`);
 
 // the web's speed (cm/s) on flat ground at 60 steps a second: W held from rest for 4 s, then released for 2 s;
@@ -41,9 +49,17 @@ const contract = {
   profile: { speedCm: r1(P.speed), reverseCm: r1(P.reverse), pedalCm: r1(P.motion.pedal), brakeCm: r1(P.motion.brake), capCm: r1(P.motion.maxSpeed),
     rollingCm: r1(P.motion.rolling), coastCm: r1(P.motion.coast), drag: P.motion.drag, kmh: Math.round(P.speed * 3.6) },
   view: { eyeCm: r1(S.eye), cameraBackCm: r1(S.cameraBack), pitchDeg: Math.round(S.pitch * 180 / Math.PI * 1000) / 1000 },
+  // #3040: the scooter's own take-off terms (the rest of bicycleTakeoff is the bicycle's: bicycle-contract.json motion)
+  launch: { launchSpeedCm: r1(P.motion.launchSpeed), maxLiftCm: r1(P.motion.maxLift) },
+  // the slow motion of a big jump (slowMoStep) and its chase camera (chaseCamera, main.js scooterChase)
+  jump: { minCm: r1(S.jump.min), slowmoCm: r1(S.jump.slowmo), scale: S.jump.scale, ease: S.jump.ease, maxCm: S.jump.maxCm },
+  chase: { backCm: r1(S.chase.back), upCm: r1(S.chase.up), lookCm: r1(S.chase.look) },
+  // the speedometer (buildSpeedo): bottom centre 16 px up, whole km/h, the line under it upper case
+  speedo: { bottomPx: 16, valuePx: 30, unitPx: 14, linePx: 11, background: [10, 24, 22, .72], text: '#e9fff9', ring: [22, 168, 143, .8],
+    untunedColor: '#9fe8d8', tunedColor: '#ffb199' },
   placement: { count: S.count, spacingCm: r1(S.spacing), stepCm: r1(S.step), area: S.area },
   fixtures: { pedalling, topCm: r1(top), coasting, braking: { seconds: braking[0][0], distanceCm: braking[0][1] } },
-  later: ['tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner)', 'jump slow motion and chase camera', 'speedometer', 'other players\' scooters'],
+  later: ['tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner, Screwdriver)', 'the jump statistics (scooterJumps, scooterJumpCm, scooterMetres, scooterTopKmh)'],
   texts,
 };
 const target = new URL('./scooter-contract.json', import.meta.url);

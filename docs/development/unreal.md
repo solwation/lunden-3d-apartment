@@ -5243,12 +5243,28 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   E pick and the controller. E mounts it where it stands (no rack; the web's extraction starts at 0 m); W/S, A/D ride and
   brake it; a held thing is stowed and comes back; both wheels follow the ground; E puts the rider down beside it and it
   stays there until the level loads again.
-- **Not ported.** Tuning with the screwdriver at the hatch (SCOOTER.tuned, 90 km/h), the jump slow motion and chase
-  camera, the speedometer, the standing rider's higher eye (the ride keeps the walking camera), other players' scooters.
+- **Jumps, slow motion, chase camera, speedometer and eye (#3040).** `scooter_ride.py` adds to `BP_LundenScooter` what
+  `main.js` scooterFrame / scooterChase add to the bicycle's ride. The scooter takes off over crests as the bicycle
+  (#3033), with its own launch speed and lift cap (`scooter-contract.json` launch). Once a flight is `jump.slowmo` clear
+  of the ground (`Clear`, the web's `r.clear`) the slow motion latches until the landing (`SlowOn`); `SlowK` eases toward
+  it at `jump.ease` per second of real time and `RideFrame` scales only this ride's step by
+  `1 + (jump.scale - 1) * SlowK`, so the world keeps its time (slowMoStep). While `SlowK > 0` the `ChaseCamera`
+  component is the view target, blended from the first-person eye by smoothstep(SlowK) to `chase.back` behind the
+  scooter and `chase.up` over its ground, looking at `chase.look` (chaseCamera). `WBP_LundenSpeedo` (buildSpeedo) shows
+  the whole km/h at the bottom centre with "MAX 20" under it while riding. The eye stands at `SCOOTER.eye` (1.72 m) over
+  the ground (`BaseEyeHeight` while riding, the walking eye back after); the web's 2 cm `cameraBack` is left out.
+- **Not ported.** Tuning with the screwdriver at the hatch (SCOOTER.tuned, 90 km/h, "Trimmad · max 90" on the
+  speedometer; Unreal has no screwdriver yet), the scooter statistics and the record-jump badge (`scooterJumps`,
+  `scooterJumpCm`, `scooterMetres`, `scooterTopKmh`).
 - **Verification.** `tests/test_scooters.py` (`-WithRhi`): the scooter with the longest open pavement, mounted with the
   basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
   stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:
   [docs/verification/2703/](../verification/2703/README.md).
+  `tests/test_scooter_motion.py` (#3040, `-WithRhi`): the eye over the ground and the speedometer's words on the
+  pavement, then a take-off off a kicker over a lower test deck: the slow motion starting at `jump.slowmo` clearance, the
+  ride's step at `jump.scale` of the frame, the chase camera's position, the first-person view back after the landing,
+  and the walking eye and hidden speedometer after the dismount. Results:
+  [docs/verification/3040/](../verification/3040/README.md).
 
 ## Our car (#3039)
 
@@ -5337,7 +5353,7 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   turns the frame toward its path at `airPitch` and lands on the ground below. A drop beyond `maxDrop` without a take-off
   still stops the bike, as before (the web lets it fall). E in the air, or with no safe side, keeps the rider on and puts
   "Här finns ingen säker plats att kliva av." on the badge (the web says it in the rider's bubble). The scooters share
-  the substeps and the speed terms but not the take-off.
+  the substeps, the speed terms and (#3040) the take-off.
 - **Not ported.** The storage cages' bikes (their cage doors and
   `restoreOnDismount`), the steered fork and handlebar, the lean and standing climb (#3226), the bell, other players'
   bikes.

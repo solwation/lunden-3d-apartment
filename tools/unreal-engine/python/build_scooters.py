@@ -11,7 +11,9 @@ wheel base and ground contact the web scooter shares with the bicycle). Generate
 the ride copy, the pose, the parked body, the E pick and the controller. E with the view on a scooter mounts it where it
 stands (no rack: the web's extraction starts at distance 0); W/S, A/D ride it at the scooter's motor, cap and brake; a
 held thing is stowed and comes back after the dismount; E puts the rider down beside it and it stays there until the
-level loads again. Ends with LUNDEN_SCOOTERS_OK.
+level loads again. #3040 (scooter_ride.py): the scooter takes off over crests with its own launch speed and lift, a big
+jump slows its ride down and shows the chase camera, the speedometer shows while riding, and the eye stands at
+SCOOTER.eye. Ends with LUNDEN_SCOOTERS_OK.
 """
 
 import hashlib
@@ -25,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import yard_bicycle_ride as ride  # noqa: E402
 import build_yard_bicycle as yb  # noqa: E402
+import scooter_ride  # noqa: E402
 from build_interaction import DOOR, KIND_BUTTON, attach, box, interactable, visibility_pick, yaw  # noqa: E402
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -98,11 +101,11 @@ def build(check=False):
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     mesh, materials = model(spec)
     stamp = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
-    for path in (CONTRACT, yb.CONTRACT, Path(__file__), Path(yb.__file__), Path(ride.__file__)):
+    for path in (CONTRACT, yb.CONTRACT, Path(__file__), Path(yb.__file__), Path(ride.__file__), Path(scooter_ride.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     stamp.update(json.dumps([mesh.get_path_name(), [m.get_path_name() if m else None for m in materials]]).encode())
     digest = stamp.hexdigest()
-    yb.use_blueprint(BLUEPRINT, TAG, STAMP, contract["view"]["pitchDeg"])
+    yb.use_blueprint(BLUEPRINT, TAG, STAMP, contract["view"]["pitchDeg"], contract)
     cls = yb.build_class({"motion": spec["motion"]}, digest, check)
     world = LOADER.load_map(LEVEL)
     if not world:

@@ -1,0 +1,333 @@
+"""#3040: the e-scooter's standing eye, speedometer, take-off, jump slow motion and chase camera on the ordinary L_Lunden
+(-WithRhi).
+
+A pavement scooter (build_scooters.py, scooter_ride.py) is mounted through the stock pick and E: the eye stands
+SCOOTER.eye over the ground (scooter-contract.json view.eyeCm) and the speedometer shows whole km/h of the ride's speed
+with the untuned line ("MAX 20"). Then it is set on a test strip high above the map (an upper deck ending in a kicker
+over a lower deck 4 m down, spawned for this test only): W from rest; over the kicker's top it takes off (the bicycle's
+bicycleTakeoff with the scooter's launch speed and lift cap); once a flight is jump.slowmo clear of the ground the slow
+motion latches (slowMoStep): SlowK eases toward 1 and the ride's own step shrinks to 1 + (scale - 1) * SlowK of the frame
+while the world's clock runs on; the chase camera (chaseCamera) takes the view, chase.back behind the scooter and
+chase.up over its ground; on the landing the slow motion ends, eases out and the first-person view comes back. E on the
+lower deck puts the rider down: the walking eye back and the speedometer gone. Writes Saved/ScooterMotion3040/result.json
+and pictures; logs LUNDEN_SCOOTER_MOTION_PIE_OK.
+"""
+
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import save_isolation
+import viewport_capture
+
+WORLD = "/Game/Lunden/Maps/L_Lunden"
+RESULTS = PROJECT / "Saved/ScooterMotion3040"
+MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+SPEC = MEASUREMENTS["interaction"]["scooters"]
+CONTRACT = json.loads((PROJECT.parents[1] / "tools/unreal-engine/scooter-contract.json").read_text(encoding="utf-8"))
+BIKE = json.loads((PROJECT.parents[1] / "tools/unreal-engine/bicycle-contract.json").read_text(encoding="utf-8"))
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+ACTORS = u.get_editor_subsystem(u.EditorActorSubsystem)
+u.AutomationScheduler.set_latent_command_timeout(420)
+TOP = 30000  # the upper deck's top (cm), high over the map's middle
+UPPER = (-1500, 300)
+LOWER = (300, 3200, 400)  # start, end, how far below the upper deck
+HALF_WIDTH = (80, 300)  # the upper deck's and the lower deck's half width
+RAMP = (0, 300, 45)  # start x, length, rise (its top at the upper deck's end)
+
+
+def xyz(p):
+    return [round(value, 2) for value in (p.x, p.y, p.z)]
+
+
+def cube(name, centre, size, pitch=0.0):
+    mesh = u.load_asset("/Engine/BasicShapes/Cube.Cube")
+    actor = ACTORS.spawn_actor_from_class(u.StaticMeshActor, centre, u.Rotator(pitch=pitch))
+    actor.set_actor_label(name)
+    actor.static_mesh_component.set_static_mesh(mesh)
+    actor.set_actor_scale3d(u.Vector(size[0] / 100, size[1] / 100, size[2] / 100))
+    actor.tags = [u.Name("test:3040")]
+    return actor
+
+
+def strip():
+    made = [cube("3040 upper deck", u.Vector((UPPER[0] + UPPER[1]) / 2, 0, TOP - 20), (UPPER[1] - UPPER[0], 2 * HALF_WIDTH[0], 40)),
+            cube("3040 lower deck", u.Vector((LOWER[0] + LOWER[1]) / 2, 0, TOP - LOWER[2] - 20), (LOWER[1] - LOWER[0], 2 * HALF_WIDTH[1], 40))]
+    x0, length, rise = RAMP
+    angle = math.degrees(math.atan2(rise, length))
+    run = math.hypot(length, rise)
+    centre_z = TOP + rise / 2 - 5 / math.cos(math.radians(angle)) + .5
+    made.append(cube("3040 kicker", u.Vector(x0 + length / 2, 0, centre_z), (run, 2 * HALF_WIDTH[0], 10), angle))
+    # a flat lip over the kicker's top end: the tilted box's end face overhangs there, and a trace straight down onto it
+    # finds a wall (the ride's ground must be upright); the web's kicker has no such face
+    made.append(cube("3040 lip", u.Vector(x0 + length, 0, TOP + rise + .5 - 5), (8, 2 * HALF_WIDTH[0], 10)))
+    camera = ACTORS.spawn_actor_from_class(u.CameraActor, u.Vector(450, 900, TOP - 150), u.Rotator(pitch=4, yaw=-90))
+    camera.set_actor_label("3040 side camera")
+    camera.tags = [u.Name("test:3040"), u.Name("test:3040:camera")]
+    camera.camera_component.set_editor_property("field_of_view", 80)
+    made.append(camera)
+    return made
+
+
+@u.AutomationScheduler.add_latent_command
+def scooter_motion_test():
+    source_world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
+    if not source_world:
+        raise RuntimeError("The composed map is required")
+    sky, = u.GameplayStatics.get_all_actors_with_tag(source_world, "lunden:sky")
+    sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 15, "Hour": 14.0, "TimeScale": 0.0,
+                               "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    isolation = save_isolation.isolate()
+    test_actors = strip()
+    deadline = time.monotonic() + 400
+    J, C = CONTRACT["jump"], CONTRACT["chase"]
+    result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}, "contract": {k: CONTRACT[k] for k in ("view", "launch", "jump", "chase")}}
+    world = rider = controller = None
+
+    def wait(reason):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"Timed out while {reason}: {json.dumps(result)[:1500]}")
+        yield
+
+    def now():
+        return u.GameplayStatics.get_time_seconds(world)
+
+    def frames(seconds, minimum=0):
+        end = now() + seconds
+        while minimum > 0 or now() < end:
+            minimum -= 1
+            yield from wait("waiting for game frames")
+
+    def require(ok, message):
+        if not ok:
+            raise RuntimeError(message)
+
+    def tagged(tag):
+        return u.GameplayStatics.get_all_actors_with_tag(world, tag)
+
+    def play():
+        LEVELS.editor_request_begin_play()
+        while True:
+            game = EDITOR.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn and u.GameplayStatics.get_all_actors_with_tag(game, "scooter:controller"):
+                return game, pawn, pawn.get_controller()
+            yield from wait("starting the ordinary map")
+
+    def press(name, seconds, minimum=0, observe=None):
+        u.SystemLibrary.execute_console_command(world, f"Input.+key {name} 1", controller)
+        try:
+            for frame in frames(seconds, minimum):
+                if observe and observe():
+                    break
+                yield frame
+        finally:
+            u.SystemLibrary.execute_console_command(world, f"Input.-key {name}", controller)
+        yield from frames(.1, 2)
+
+    def capture(name):
+        """The viewport with the HUD (the speedometer is a widget)."""
+        if not RHI:
+            return
+        path = RESULTS / (name + ".png")
+        path.unlink(missing_ok=True)
+        u.SystemLibrary.execute_console_command(world, f'shot showui filename="{path.as_posix()}" -nosuffix', controller)
+        while not path.is_file() or path.stat().st_size < 24:
+            yield from wait(f"capturing {name}")
+        result["shots"][name] = viewport_capture.verify(path, None)
+
+    def shot(name):
+        yield from capture(name)
+        yield from frames(.15, 4)
+
+    def free(origin, direction, length=1200):
+        hit = u.SystemLibrary.line_trace_single(world, origin + u.Vector(0, 0, 40), origin + u.Vector(0, 0, 40) + direction * length,
+                                               u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [rider], u.DrawDebugTrace.NONE, True)
+        data = hit.to_tuple() if hit else None
+        return length if not data or not data[0] else data[2] * length
+
+    def speedo(cycle):
+        widget = cycle.get_editor_property("Speedo")
+        if not widget:
+            return None
+        texts = {}
+        for name in ("Value", "Line"):
+            texts[name + "Text"] = str(widget.get_editor_property(name).get_content().get_text())
+        texts["visible"] = str(widget.get_visibility())
+        return texts
+
+    try:
+        world, rider, controller = yield from play()
+        with viewport_capture.scripted_look(controller):
+            yield from frames(.6)
+            stand_eye = rider.get_editor_property("base_eye_height")
+            # a scooter with room behind it (as test_scooters.py)
+            best = None
+            for row in SPEC["scooters"]:
+                home = u.Vector(*row["home"])
+                ahead = u.Vector(math.cos(math.radians(row["yaw"])), math.sin(math.radians(row["yaw"])), 0)
+                run = free(home + ahead * 60, ahead)
+                behind = free(home - ahead * 60, ahead * -1, 240) + 60
+                if behind > 200 and (best is None or run > best[0]):
+                    best = (run, row, ahead)
+            require(best, "no scooter has room behind it to stand")
+            run, row, ahead = best
+            result["scooter"] = {"id": row["id"], "freeAheadCm": round(run, 1)}
+            cycle, = tagged(f"scooter:{row['id']}")
+            get = cycle.get_editor_property
+            home = u.Vector(*row["home"])
+            half = rider.capsule_component.get_scaled_capsule_half_height()
+            rider.set_actor_location(home - ahead * 130 + u.Vector(0, 0, half + 12), False, True)
+            rider.character_movement.stop_movement_immediately()
+            yield from frames(.6)
+            controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(
+                controller.player_camera_manager.get_camera_location(), u.Vector(*row["pick"])))
+            yield from frames(.15)
+            yield from press("E", .075)
+            yield from frames(.15)
+            require(get("Active"), "E did not mount the scooter")
+
+            # 1. the standing eye and the speedometer on the pavement
+            controller.set_control_rotation(u.Rotator(pitch=CONTRACT["view"]["pitchDeg"], yaw=get("Heading")))
+            yield from press("W", min(1.6, run / 600))
+            eye = controller.player_camera_manager.get_camera_location().z - get("Feet").z
+            shown = speedo(cycle)
+            kmh = round(abs(get("Speed")) * .036)
+            result["pavement"] = {"eyeOverGroundCm": round(eye, 2), "speed": round(get("Speed"), 1), "kmh": kmh, "speedo": shown,
+                                  "standEye": stand_eye, "ridingEye": rider.get_editor_property("base_eye_height")}
+            require(abs(eye - CONTRACT["view"]["eyeCm"]) < 1.5, f"the eye must stand SCOOTER.eye over the ground: {result['pavement']}")
+            require(shown and "VISIBLE" in shown["visible"].upper() and "COLLAPSED" not in shown["visible"].upper(),
+                    f"the speedometer must show while riding: {shown}")
+            require(shown["LineText"] == CONTRACT["texts"]["untuned"].upper(),
+                    f"the speedometer's words: {shown}")
+            require(abs(int(shown["ValueText"]) - kmh) <= 1, f"the speedometer must show the ride's km/h: {result['pavement']}")
+            result["pavement"]["pose"] = {"feet": xyz(get("Feet")), "heading": get("Heading"), "pitch": controller.get_control_rotation().pitch}
+            yield from shot("unreal-scooter-speedo")
+            # the chase camera's pose here, as the web's picture of it: SlowK set to 1 and the game nearly stopped for the picture
+            cycle.set_editor_property("SlowK", 1.0)
+            u.SystemLibrary.execute_console_command(world, "slomo 0.02", controller)
+            yield from frames(0, 2)
+            u.SystemLibrary.execute_console_command(world, "pause", controller)
+            yield from capture("unreal-scooter-chase-pavement")
+            result["pavement"]["chase"] = {"slowK": get("SlowK"), "chaseOn": get("ChaseOn"), "feet": xyz(get("Feet")), "heading": get("Heading"),
+                                           "camera": xyz(controller.player_camera_manager.get_camera_location())}
+            u.SystemLibrary.execute_console_command(world, "pause", controller)
+            u.SystemLibrary.execute_console_command(world, "slomo 1", controller)
+            while get("SlowK") > 0 or get("ChaseOn"):
+                yield from wait("the pavement chase easing out")
+
+            # 2. the test strip: the take-off off the kicker, the slow motion and the chase camera
+            start = u.Vector(UPPER[0] + 150, 0, TOP)
+            rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
+            require(cycle.call_method("TryRideStep", (start, 0.0, 0.0)), "the scooter could not stand on the test deck")
+            cycle.set_editor_property("Speed", 0.0)
+            controller.set_control_rotation(u.Rotator(pitch=-10, yaw=0))
+            yield from frames(.3)
+            samples = []
+            pictured = {}
+
+            def watch():
+                cam = controller.player_camera_manager
+                target = controller.get_view_target()
+                s = {"t": round(now(), 3), "feet": xyz(get("Feet")), "speed": round(get("Speed"), 1), "airborne": get("Airborne"),
+                     "clear": round(get("Clear"), 1), "slowOn": get("SlowOn"), "slowK": round(get("SlowK"), 4), "step": round(get("Step"), 5),
+                     "chase": get("ChaseOn"), "viewIsScooter": target == cycle, "camera": xyz(cam.get_camera_location()),
+                     "heading": round(get("Heading"), 2)}
+                samples.append(s)
+                if s["slowK"] > .97 and s["chase"] and "chase" not in pictured:
+                    pictured["chase"] = s
+                return False
+
+            yield from press("W", 9.0, 10, lambda: watch() or (samples and samples[-1]["feet"][0] > LOWER[0] + 300
+                                                                and not samples[-1]["airborne"] and not samples[-1]["slowOn"]
+                                                                and samples[-1]["slowK"] == 0))
+            for _ in range(10):
+                watch()
+                yield from frames(.05, 1)
+            launch = next((i for i, s in enumerate(samples) if s["airborne"] and s["feet"][0] >= RAMP[0] + RAMP[1] - 40), None)
+            air = [s for s in samples[launch:] if s["airborne"]] if launch is not None else []
+            slow = [s for s in samples if s["slowOn"]]
+            deep = [s for s in samples if s["slowK"] > .97]
+            frame = 1 / 20  # (-FixedFps 20)
+            steps = [round(s["step"] / frame, 3) for s in deep]
+            result["jump"] = {"launchAt": samples[launch] if launch is not None else None, "airFrames": len(air),
+                              "maxClearCm": max((s["clear"] for s in air), default=0), "slowFrames": len(slow),
+                              "firstSlow": slow[0] if slow else None, "deepStepShare": steps[:8],
+                              "chaseSample": pictured.get("chase"), "end": samples[-1], "samples": samples[::3]}
+            j = result["jump"]
+            require(launch is not None and samples[launch - 1]["speed"] >= CONTRACT["launch"]["launchSpeedCm"] - 30,
+                    f"the scooter must take off over the kicker: {json.dumps(j)[:1500]}")
+            require(slow and slow[0]["clear"] >= J["slowmoCm"] and slow[0]["airborne"],
+                    f"the slow motion must start once the flight is jump.slowmo clear: {json.dumps(j)[:1500]}")
+            require(deep and all(abs(v - J["scale"]) < .03 for v in steps),
+                    f"the ride's own step must shrink to jump.scale of the frame: {json.dumps(j)[:1500]}")
+            c = pictured.get("chase")
+            require(c and c["viewIsScooter"], f"the chase camera must take the view in the slow motion: {json.dumps(j)[:1500]}")
+            h = math.radians(c["heading"])
+            want = [c["feet"][0] - math.cos(h) * C["backCm"], c["feet"][1] - math.sin(h) * C["backCm"], c["feet"][2] + C["upCm"]]
+            result["jump"]["chaseOffCm"] = round(math.dist(want, c["camera"]), 1)
+            # (smoothstep(SlowK) > .999 at SlowK .97; the feet are read a frame apart from the camera)
+            require(result["jump"]["chaseOffCm"] < 40, f"the chase camera must stand behind and over the scooter: {json.dumps(j)[:1500]}")
+            end = samples[-1]
+            require(not end["airborne"] and not end["slowOn"] and end["slowK"] == 0 and not end["chase"] and not end["viewIsScooter"],
+                    f"the landing must end the slow motion and give the first-person view back: {end}")
+            require(abs(end["feet"][2] - (TOP - LOWER[2])) < 3, f"the scooter must land on the lower deck: {end}")
+
+            # pictures: the chase camera mid-flight and a side view of the flight (the same strip again)
+            for name in ("unreal-scooter-chase", "unreal-scooter-jump-side"):
+                rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
+                cycle.call_method("TryRideStep", (start, 0.0, 0.0))
+                cycle.set_editor_property("Speed", 0.0)
+                controller.set_control_rotation(u.Rotator(pitch=-10, yaw=0))
+                yield from frames(.3)
+                u.SystemLibrary.execute_console_command(world, "Input.+key W 1", controller)
+                try:
+                    if name.endswith("side"):
+                        while not (get("Airborne") and get("Feet").x > RAMP[0] + RAMP[1] + 120):
+                            yield from wait("the pictured flight")
+                    else:
+                        while not (get("SlowK") > .97 and get("ChaseOn")):
+                            yield from wait("the chase camera")
+                    u.SystemLibrary.execute_console_command(world, "slomo 0.02", controller)
+                finally:
+                    u.SystemLibrary.execute_console_command(world, "Input.-key W", controller)
+                if name.endswith("side"):
+                    camera, = tagged("test:3040:camera")
+                    controller.set_view_target_with_blend(camera, 0)
+                    yield from frames(.004, 3)
+                yield from shot(name)
+                u.SystemLibrary.execute_console_command(world, "slomo 1", controller)
+                if name.endswith("side"):
+                    controller.set_view_target_with_blend(rider, 0)
+                while get("Airborne") or get("SlowK") > 0:
+                    yield from wait("landing after the picture")
+                yield from frames(.3)
+
+            # 3. E on the lower deck: the walking eye back, the speedometer gone
+            yield from press("E", .075)
+            yield from frames(.2)
+            gone = speedo(cycle)
+            result["dismount"] = {"active": get("Active"), "eye": rider.get_editor_property("base_eye_height"), "standEye": stand_eye,
+                                  "speedo": gone, "viewIsRider": controller.get_view_target() == rider}
+            require(not get("Active"), f"E on the wide deck must put the rider down: {result['dismount']}")
+            require(abs(result["dismount"]["eye"] - stand_eye) < .01 and result["dismount"]["viewIsRider"],
+                    f"the walking eye and view must come back: {result['dismount']}")
+            require(gone and "COLLAPSED" in gone["visible"].upper(), f"the speedometer must hide after the ride: {gone}")
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        u.log("LUNDEN_SCOOTER_MOTION_PIE_OK")
+    finally:
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        if EDITOR.get_game_world():
+            LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, EDITOR)
+        for actor in test_actors:
+            ACTORS.destroy_actor(actor)

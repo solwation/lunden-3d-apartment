@@ -27,6 +27,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bicycle_parts as cut
+import scooter_ride
 import player_parts as pp
 import yard_bicycle_ride as ride
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, attach, box, interactable, visibility_pick, yaw
@@ -46,15 +47,17 @@ STAMP = "Lunden.YardBicycle"
 ME = ride.ME
 PITCH = -14.3  # the view's pitch on mounting (deg)
 FALL_CM = 2000  # #3033: how far below a flying bike the ground is looked for (the web's support has no limit)
+SCOOTER = None  # #3040: the e-scooters' contract (build_scooters.py): their take-off, slow motion, chase camera, speedometer, eye
 
 
-def use_blueprint(path, tag, stamp, pitch):
+def use_blueprint(path, tag, stamp, pitch, scooter=None):
     """#2703: build another vehicle family's controller (build_scooters.py) with this ride: its Blueprint, actor tag,
-    metadata stamp and mounting view pitch. The graphs read these module values while they are built."""
-    global ME, TAG, STAMP, PITCH
+    metadata stamp and mounting view pitch (#3040: and the scooter contract). The graphs read these module values while
+    they are built."""
+    global ME, TAG, STAMP, PITCH, SCOOTER
     ride.BLUEPRINT = path
     ride.ME = ME = pp.class_path(path) + ":"
-    TAG, STAMP, PITCH = tag, stamp, pitch
+    TAG, STAMP, PITCH, SCOOTER = tag, stamp, pitch, scooter
 
 
 def marked(actor, name, role):
@@ -145,6 +148,8 @@ def mount_graph(bp, spec):
     g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading"), PITCH))
     g.set("Speed", 0)
     g.set("Active", True)
+    if SCOOTER:
+        g.run(ME + "ScooterMount")  # #3040: the standing rider's eye
     if TAG == "yard-bicycle:2357":
         # #2823: show both hands gripping the bicycle handlebar (src/hand.js bikeArms; scooters stay hand-free)
         g.run(hand_path + ":SetBike", g.get("Hand"), Bike=g.get("Bike"))
@@ -157,8 +162,10 @@ def end_ride(bp):
     g.branch(g.get("Active"))
     g.set("Active", False)
     g.set("Speed", 0)
+    if SCOOTER:
+        g.run(ME + "ScooterEnd")  # #3040: no slow motion or chase camera, the walking eye, the speedometer hidden
     # #3033: a new ride starts on the ground with the crank at rest
-    for name, value in (("Airborne", False), ("Vy", 0), ("GroundVy", 0), ("CrankRate", 0), ("RideAccel", 0)):
+    for name, value in (("Airborne", False), ("Vy", 0), ("GroundVy", 0), ("CrankRate", 0), ("RideAccel", 0), ("Clear", 0)):
         g.set(name, value)
     g.run("Actor:SetActorTickEnabled", bEnabled=False)
     parked = ride.vector(g, "Add", g.get("Feet"), ride.xyz((0, 0, 55)))
@@ -215,6 +222,8 @@ def events(bp, spec):
     tick = pp.event(g, bp, "Event Tick", "ReceiveTick", 540)
     g.branch(g.get("Active"))
     g.run(ME + "RideFrame", Delta=pp.out(tick, "DeltaSeconds"))
+    if SCOOTER:
+        g.run(ME + "ScooterFrame", Delta=pp.out(tick, "DeltaSeconds"))  # #3040 (main.js scooterFrame, real time)
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1060)
     g.run(ME + "EndRide")
 
@@ -256,20 +265,24 @@ def build_class(spec, digest, check):
         "Crank": obj(u.Actor.static_class()), "Pedals": pp.array(obj(u.Actor.static_class())), "WheelAngle": pp.REAL,
         "CrankAngle": pp.REAL, "CrankRate": pp.REAL, "CrankWant": pp.REAL, "RideAccel": pp.REAL, "RideSlope": pp.REAL,
         "UseId": pp.STRING, "RearGround": pp.REAL, "FrontGround": pp.REAL, "Hand": obj(u.load_class(None, pp.class_path(pp.HAND))), "Stowed": pp.BOOL, "Pitch": pp.REAL, "StowIndex": pp.INT, "StowThing": obj(u.Actor.static_class()), "StowBox": obj(u.Actor.static_class()),
+        "Clear": pp.REAL, "StepClear": pp.REAL,  # #3040
     })
     for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active",
                  "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
+    if SCOOTER:
+        scooter_ride.install(bp, SCOOTER, scooter_ride.make_widget(SCOOTER))
     end_ride(bp)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     ground, motion = contract["ground"], contract["motion"]
     extra = {"wheelRear": ground["wheelRearCm"], "wheelFront": ground["wheelFrontCm"], "maxTilt": ground["maxTiltDeg"],
              "gravity": motion["gravityCm"], "still": motion["stillCm"], "airDrag": motion["airDrag"], "step": motion["stepCm"],
              "turnParts": contract["turn"]}
-    if TAG == "yard-bicycle:2357":
-        # #3033: the bicycle's take-off over a crest (the scooters' own jumps are not ported, #2703)
-        extra["launch"] = {**{k: motion[k] for k in ("launchSpeedCm", "minLiftCm", "maxLiftCm", "contactGapCm", "airPitch")},
-                           "fallCm": FALL_CM}
+    # #3033: the bicycle's take-off over a crest; #3040: a scooter's with its own launch speed and lift cap
+    extra["launch"] = {**{k: motion[k] for k in ("launchSpeedCm", "minLiftCm", "maxLiftCm", "contactGapCm", "airPitch")},
+                       "fallCm": FALL_CM, **(SCOOTER["launch"] if SCOOTER else {})}
+    if SCOOTER:
+        extra["slowScale"] = SCOOTER["jump"]["scale"]
     ride.install(bp, {**spec, "motion": {**spec["motion"], **extra}})
     source_model(bp)
     show_copies(bp)

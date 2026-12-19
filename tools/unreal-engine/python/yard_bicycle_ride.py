@@ -3,7 +3,9 @@
 #3033: the ride also follows the web's speed on a slope and in the air (bikemotion.js bicycleSpeed), takes off over a
 crest (bicycleTakeoff, Player.bikeStep: travel in BICYCLE.step substeps, a flight under gravity, the frame pitched to the
 flight), turns the wheels, the crank and the pedals (bikeride.js stepBikeRide) and says the web's line when there is no
-safe place to step off (main.js standUp)."""
+safe place to step off (main.js standUp).
+#3040: the e-scooters take off with their own launch speed and lift cap, and their jump's slow motion scales the step
+(scooter_ride.py)."""
 
 import math
 
@@ -218,6 +220,8 @@ def bike_routing(bp, params):
         high = g.op("FMax", A=support, B=number(g, "Add", old, number(g, "Multiply", g.get("StepVy"), h)))
         g.set("StepY", pick(g, high, support, falling))
         g.set("StepAir", number(g, "Greater", g.get("StepY"), number(g, "Add", support, .01)))
+        # (#3040: how far clear of the ground a flight is, Player.bikeStep r.clear: the scooter's slow motion reads it)
+        g.set("StepClear", pick(g, minus(g, g.get("StepY"), support), 0.0, g.get("StepAir")))
         split = g.node_of(MATH + "BreakVector", InVec=floor)
         at = g.op("MakeVector", X=pp.out(split, "X"), Y=pp.out(split, "Y"), Z=g.get("StepY"))
         g.set("StepAt", at)
@@ -250,6 +254,7 @@ def bike_routing(bp, params):
         g.set("Airborne", g.get("StepAir"))
         g.set("Vy", pick(g, g.get("StepVy"), 0.0, g.get("StepAir")))
         g.set("GroundVy", pick(g, 0.0, g.get("StepGroundVy"), g.get("StepAir")))
+        g.set("Clear", g.get("StepClear"))
     else:
         g.set("Pitch", tilt)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bike"), NewLocation=at,
@@ -261,7 +266,12 @@ def bike_routing(bp, params):
     g, p = pp.function(bp, "RideFrame", [("Delta", pp.REAL)])
     g.branch(valid(g, g.get("Rider")))
     g.branch(valid(g, g.get("Controller")))
-    step = g.op("FClamp", Value=p["Delta"], Min=0, Max=params["maxDt"])
+    delta = p["Delta"]
+    if "slowScale" in params:
+        # #3040 (main.js: player.update(dt * scooterSlow.scale)): a big scooter jump's slow motion slows only this ride
+        slow = number(g, "Add", 1.0, number(g, "Multiply", params["slowScale"] - 1.0, g.get("SlowK")))
+        delta = number(g, "Multiply", delta, slow)
+    step = g.op("FClamp", Value=delta, Min=0, Max=params["maxDt"])
     g.set("Step", step)
     g.set("LastSpeed", g.get("Speed"))
     pedal = keys(g, ("W", "Up"), ("S", "Down"))

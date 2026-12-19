@@ -1,0 +1,1565 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "unreal-scooter-speedo": [
+      1280,
+      960
+    ],
+    "unreal-scooter-chase-pavement": [
+      1280,
+      960
+    ],
+    "unreal-scooter-chase": [
+      1280,
+      960
+    ],
+    "unreal-scooter-jump-side": [
+      1280,
+      960
+    ]
+  },
+  "contract": {
+    "view": {
+      "eyeCm": 172,
+      "cameraBackCm": 2,
+      "pitchDeg": -18.335
+    },
+    "launch": {
+      "launchSpeedCm": 350,
+      "maxLiftCm": 400
+    },
+    "jump": {
+      "minCm": 12,
+      "slowmoCm": 100,
+      "scale": 0.3,
+      "ease": 6,
+      "maxCm": 2000
+    },
+    "chase": {
+      "backCm": 420,
+      "upCm": 150,
+      "lookCm": 90
+    }
+  },
+  "scooter": {
+    "id": "scooter-0",
+    "freeAheadCm": 1200
+  },
+  "pavement": {
+    "eyeOverGroundCm": 172.0,
+    "speed": 296.8,
+    "kmh": 11,
+    "speedo": {
+      "ValueText": "11",
+      "LineText": "MAX 20",
+      "visible": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>"
+    },
+    "standEye": 67.3499984741211,
+    "ridingEye": 77.0,
+    "pose": {
+      "feet": [
+        2049.58,
+        6900.65,
+        -299.2
+      ],
+      "heading": -86.9469985961914,
+      "pitch": -18.334999084472656
+    },
+    "chase": {
+      "slowK": 0.9880717122987598,
+      "chaseOn": true,
+      "feet": [
+        2053.34,
+        6830.19,
+        -299.2
+      ],
+      "heading": -86.9469985961914,
+      "camera": [
+        2030.98,
+        7249.42,
+        -149.19
+      ]
+    }
+  },
+  "jump": {
+    "launchAt": {
+      "t": 9.602,
+      "feet": [
+        312.86,
+        0.0,
+        30047.53
+      ],
+      "speed": 550.3,
+      "airborne": true,
+      "clear": 447.5,
+      "slowOn": true,
+      "slowK": 0.2592,
+      "step": 0.05,
+      "chase": true,
+      "viewIsScooter": true,
+      "camera": [
+        242.85,
+        0.0,
+        30215.87
+      ],
+      "heading": 0.0
+    },
+    "airFrames": 62,
+    "maxClearCm": 450.0,
+    "slowFrames": 62,
+    "firstSlow": {
+      "t": 9.602,
+      "feet": [
+        312.86,
+        0.0,
+        30047.53
+      ],
+      "speed": 550.3,
+      "airborne": true,
+      "clear": 447.5,
+      "slowOn": true,
+      "slowK": 0.2592,
+      "step": 0.05,
+      "chase": true,
+      "viewIsScooter": true,
+      "camera": [
+        242.85,
+        0.0,
+        30215.87
+      ],
+      "heading": 0.0
+    },
+    "deepStepShare": [
+      0.326,
+      0.319,
+      0.314,
+      0.31,
+      0.308,
+      0.306,
+      0.304,
+      0.303
+    ],
+    "chaseSample": {
+      "t": 10.152,
+      "feet": [
+        455.18,
+        0.0,
+        30032.16
+      ],
+      "speed": 538.9,
+      "airborne": true,
+      "clear": 432.2,
+      "slowOn": true,
+      "slowK": 0.9727,
+      "step": 0.01629,
+      "chase": true,
+      "viewIsScooter": true,
+      "camera": [
+        36.11,
+        0.0,
+        30182.21
+      ],
+      "heading": 0.0
+    },
+    "end": {
+      "t": 14.402,
+      "feet": [
+        1718.92,
+        0.0,
+        29600.0
+      ],
+      "speed": 485.2,
+      "airborne": false,
+      "clear": 0.0,
+      "slowOn": false,
+      "slowK": 0.0,
+      "step": 0.05,
+      "chase": false,
+      "viewIsScooter": false,
+      "camera": [
+        1718.92,
+        0.0,
+        29772.0
+      ],
+      "heading": 0.0
+    },
+    "samples": [
+      {
+        "t": 5.152,
+        "feet": [
+          -1350.0,
+          0.0,
+          30000.0
+        ],
+        "speed": 0.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1350.0,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 5.302,
+        "feet": [
+          -1349.0,
+          0.0,
+          30000.0
+        ],
+        "speed": 20.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1349.0,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 5.452,
+        "feet": [
+          -1343.75,
+          0.0,
+          30000.0
+        ],
+        "speed": 50.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1343.75,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 5.602,
+        "feet": [
+          -1334.0,
+          0.0,
+          30000.0
+        ],
+        "speed": 80.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1334.0,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 5.752,
+        "feet": [
+          -1319.76,
+          0.0,
+          30000.0
+        ],
+        "speed": 109.9,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1319.76,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 5.902,
+        "feet": [
+          -1301.02,
+          0.0,
+          30000.0
+        ],
+        "speed": 139.9,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1301.02,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.052,
+        "feet": [
+          -1277.79,
+          0.0,
+          30000.0
+        ],
+        "speed": 169.8,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1277.79,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.202,
+        "feet": [
+          -1250.08,
+          0.0,
+          30000.0
+        ],
+        "speed": 199.7,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1250.08,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.352,
+        "feet": [
+          -1217.88,
+          0.0,
+          30000.0
+        ],
+        "speed": 229.6,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1217.88,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.502,
+        "feet": [
+          -1181.21,
+          0.0,
+          30000.0
+        ],
+        "speed": 259.4,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1181.21,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.652,
+        "feet": [
+          -1140.07,
+          0.0,
+          30000.0
+        ],
+        "speed": 289.1,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1140.07,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.802,
+        "feet": [
+          -1094.47,
+          0.0,
+          30000.0
+        ],
+        "speed": 318.9,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1094.47,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 6.952,
+        "feet": [
+          -1044.42,
+          0.0,
+          30000.0
+        ],
+        "speed": 348.5,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -1044.42,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 7.102,
+        "feet": [
+          -989.92,
+          0.0,
+          30000.0
+        ],
+        "speed": 378.1,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -989.92,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 7.252,
+        "feet": [
+          -930.99,
+          0.0,
+          30000.0
+        ],
+        "speed": 407.6,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -930.99,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 7.402,
+        "feet": [
+          -867.64,
+          0.0,
+          30000.0
+        ],
+        "speed": 437.1,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -867.64,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 7.552,
+        "feet": [
+          -799.88,
+          0.0,
+          30000.0
+        ],
+        "speed": 466.4,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -799.88,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 7.702,
+        "feet": [
+          -727.71,
+          0.0,
+          30000.0
+        ],
+        "speed": 495.7,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -727.71,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 7.852,
+        "feet": [
+          -651.16,
+          0.0,
+          30000.0
+        ],
+        "speed": 524.9,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -651.16,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.002,
+        "feet": [
+          -570.24,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -570.24,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.152,
+        "feet": [
+          -487.11,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -487.11,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.302,
+        "feet": [
+          -403.97,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -403.97,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.452,
+        "feet": [
+          -320.84,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -320.84,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.602,
+        "feet": [
+          -237.7,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -237.7,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.752,
+        "feet": [
+          -154.56,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -154.56,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 8.902,
+        "feet": [
+          -71.43,
+          0.0,
+          30000.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          -71.43,
+          0.0,
+          30172.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.052,
+        "feet": [
+          11.65,
+          0.0,
+          30002.39
+        ],
+        "speed": 551.9,
+        "airborne": true,
+        "clear": 0.1,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          11.65,
+          0.0,
+          30174.39
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.202,
+        "feet": [
+          93.99,
+          0.0,
+          30014.6
+        ],
+        "speed": 547.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          93.99,
+          0.0,
+          30186.6
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.352,
+        "feet": [
+          176.04,
+          0.0,
+          30026.91
+        ],
+        "speed": 547.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          176.04,
+          0.0,
+          30198.91
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.502,
+        "feet": [
+          258.08,
+          0.0,
+          30039.21
+        ],
+        "speed": 547.0,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          258.08,
+          0.0,
+          30211.21
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.652,
+        "feet": [
+          335.35,
+          0.0,
+          30049.54
+        ],
+        "speed": 548.5,
+        "airborne": true,
+        "clear": 449.5,
+        "slowOn": true,
+        "slowK": 0.4512,
+        "step": 0.04093,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          156.0,
+          0.0,
+          30212.15
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.802,
+        "feet": [
+          383.98,
+          0.0,
+          30048.25
+        ],
+        "speed": 544.6,
+        "airborne": true,
+        "clear": 448.2,
+        "slowOn": true,
+        "slowK": 0.7769,
+        "step": 0.02554,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          17.38,
+          0.0,
+          30201.05
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 9.952,
+        "feet": [
+          418.13,
+          0.0,
+          30042.69
+        ],
+        "speed": 541.8,
+        "airborne": true,
+        "clear": 442.7,
+        "slowOn": true,
+        "slowK": 0.9093,
+        "step": 0.01929,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          7.88,
+          0.0,
+          30193.2
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 10.102,
+        "feet": [
+          446.4,
+          0.0,
+          30035.08
+        ],
+        "speed": 539.6,
+        "airborne": true,
+        "clear": 435.1,
+        "slowOn": true,
+        "slowK": 0.9631,
+        "step": 0.01674,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          28.07,
+          0.0,
+          30185.16
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 10.252,
+        "feet": [
+          472.22,
+          0.0,
+          30025.75
+        ],
+        "speed": 537.5,
+        "airborne": true,
+        "clear": 425.8,
+        "slowOn": true,
+        "slowK": 0.985,
+        "step": 0.01571,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          52.5,
+          0.0,
+          30175.77
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 10.402,
+        "feet": [
+          497.01,
+          0.0,
+          30014.64
+        ],
+        "speed": 535.5,
+        "airborne": true,
+        "clear": 414.6,
+        "slowOn": true,
+        "slowK": 0.9939,
+        "step": 0.01529,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          77.06,
+          0.0,
+          30164.65
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 10.552,
+        "feet": [
+          521.33,
+          0.0,
+          30001.67
+        ],
+        "speed": 533.6,
+        "airborne": true,
+        "clear": 401.7,
+        "slowOn": true,
+        "slowK": 0.9975,
+        "step": 0.01512,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          101.34,
+          0.0,
+          30151.67
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 10.702,
+        "feet": [
+          545.4,
+          0.0,
+          29986.77
+        ],
+        "speed": 531.7,
+        "airborne": true,
+        "clear": 386.8,
+        "slowOn": true,
+        "slowK": 0.999,
+        "step": 0.01505,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          125.4,
+          0.0,
+          30136.77
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 10.852,
+        "feet": [
+          569.33,
+          0.0,
+          29969.91
+        ],
+        "speed": 529.7,
+        "airborne": true,
+        "clear": 369.9,
+        "slowOn": true,
+        "slowK": 0.9996,
+        "step": 0.01502,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          149.33,
+          0.0,
+          30119.91
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.002,
+        "feet": [
+          593.14,
+          0.0,
+          29951.08
+        ],
+        "speed": 527.8,
+        "airborne": true,
+        "clear": 351.1,
+        "slowOn": true,
+        "slowK": 0.9998,
+        "step": 0.01501,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          173.14,
+          0.0,
+          30101.08
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.152,
+        "feet": [
+          616.86,
+          0.0,
+          29930.28
+        ],
+        "speed": 525.9,
+        "airborne": true,
+        "clear": 330.3,
+        "slowOn": true,
+        "slowK": 0.9999,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          196.86,
+          0.0,
+          30080.28
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.302,
+        "feet": [
+          640.48,
+          0.0,
+          29907.49
+        ],
+        "speed": 524.1,
+        "airborne": true,
+        "clear": 307.5,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          220.48,
+          0.0,
+          30057.49
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.452,
+        "feet": [
+          664.03,
+          0.0,
+          29882.72
+        ],
+        "speed": 522.2,
+        "airborne": true,
+        "clear": 282.7,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          244.03,
+          0.0,
+          30032.72
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.602,
+        "feet": [
+          687.48,
+          0.0,
+          29855.97
+        ],
+        "speed": 520.3,
+        "airborne": true,
+        "clear": 256.0,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          267.48,
+          0.0,
+          30005.97
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.752,
+        "feet": [
+          710.85,
+          0.0,
+          29827.23
+        ],
+        "speed": 518.4,
+        "airborne": true,
+        "clear": 227.2,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          290.85,
+          0.0,
+          29977.23
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 11.902,
+        "feet": [
+          734.14,
+          0.0,
+          29796.51
+        ],
+        "speed": 516.6,
+        "airborne": true,
+        "clear": 196.5,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          314.14,
+          0.0,
+          29946.51
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.052,
+        "feet": [
+          757.34,
+          0.0,
+          29763.8
+        ],
+        "speed": 514.7,
+        "airborne": true,
+        "clear": 163.8,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          337.34,
+          0.0,
+          29913.8
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.202,
+        "feet": [
+          780.46,
+          0.0,
+          29729.11
+        ],
+        "speed": 512.9,
+        "airborne": true,
+        "clear": 129.1,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          360.46,
+          0.0,
+          29879.11
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.352,
+        "feet": [
+          803.5,
+          0.0,
+          29692.44
+        ],
+        "speed": 511.0,
+        "airborne": true,
+        "clear": 92.4,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          383.5,
+          0.0,
+          29842.44
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.502,
+        "feet": [
+          826.46,
+          0.0,
+          29653.78
+        ],
+        "speed": 509.2,
+        "airborne": true,
+        "clear": 53.8,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          406.46,
+          0.0,
+          29803.78
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.652,
+        "feet": [
+          849.33,
+          0.0,
+          29613.13
+        ],
+        "speed": 507.3,
+        "airborne": true,
+        "clear": 13.1,
+        "slowOn": true,
+        "slowK": 1.0,
+        "step": 0.015,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          429.33,
+          0.0,
+          29763.13
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.802,
+        "feet": [
+          885.03,
+          0.0,
+          29600.0
+        ],
+        "speed": 517.4,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.4066,
+        "step": 0.03079,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          733.2,
+          0.0,
+          29764.05
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 12.952,
+        "feet": [
+          947.12,
+          0.0,
+          29600.0
+        ],
+        "speed": 540.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.1653,
+        "step": 0.04219,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          916.49,
+          0.0,
+          29770.4
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 13.102,
+        "feet": [
+          1022.37,
+          0.0,
+          29600.0
+        ],
+        "speed": 554.3,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0672,
+        "step": 0.04682,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          1016.93,
+          0.0,
+          29771.72
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 13.252,
+        "feet": [
+          1102.53,
+          0.0,
+          29600.0
+        ],
+        "speed": 554.3,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0273,
+        "step": 0.04871,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          1101.61,
+          0.0,
+          29771.95
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 13.402,
+        "feet": [
+          1184.46,
+          0.0,
+          29600.0
+        ],
+        "speed": 554.3,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0111,
+        "step": 0.04948,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          1184.3,
+          0.0,
+          29771.99
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 13.552,
+        "feet": [
+          1267.1,
+          0.0,
+          29600.0
+        ],
+        "speed": 554.3,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0045,
+        "step": 0.04979,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          1267.08,
+          0.0,
+          29772.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 13.702,
+        "feet": [
+          1350.04,
+          0.0,
+          29600.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0018,
+        "step": 0.04991,
+        "chase": true,
+        "viewIsScooter": true,
+        "camera": [
+          1350.04,
+          0.0,
+          29772.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 13.852,
+        "feet": [
+          1433.1,
+          0.0,
+          29600.0
+        ],
+        "speed": 554.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.04996,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          1433.1,
+          0.0,
+          29772.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 14.052,
+        "feet": [
+          1541.42,
+          0.0,
+          29600.0
+        ],
+        "speed": 529.1,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          1541.42,
+          0.0,
+          29772.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 14.202,
+        "feet": [
+          1619.37,
+          0.0,
+          29600.0
+        ],
+        "speed": 510.2,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          1619.37,
+          0.0,
+          29772.0
+        ],
+        "heading": 0.0
+      },
+      {
+        "t": 14.352,
+        "feet": [
+          1694.5,
+          0.0,
+          29600.0
+        ],
+        "speed": 491.5,
+        "airborne": false,
+        "clear": 0.0,
+        "slowOn": false,
+        "slowK": 0.0,
+        "step": 0.05,
+        "chase": false,
+        "viewIsScooter": false,
+        "camera": [
+          1694.5,
+          0.0,
+          29772.0
+        ],
+        "heading": 0.0
+      }
+    ],
+    "chaseOffCm": 0.9
+  },
+  "dismount": {
+    "active": false,
+    "eye": 67.3499984741211,
+    "standEye": 67.3499984741211,
+    "speedo": {
+      "ValueText": "12",
+      "LineText": "MAX 20",
+      "visible": "<SlateVisibility.COLLAPSED: 1>"
+    },
+    "viewIsRider": true
+  }
+}

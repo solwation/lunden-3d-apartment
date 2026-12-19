@@ -7,7 +7,14 @@
   "scooterSpots": "adc7952d02e25ae8aaad235c8d90eb65ff8c0ffe59c89343851d98fa2d04e818",
   "scooterProfile": "2e018635c8df8fffb085b63f74d69d574f75430705e25068ef4b6d4b4865c6a9",
   "bicycleSpeed": "4009afd7a7548babf5a4028439cfffb4d82c111ae1c1b2a313c35514fb52b4ef",
-  "SCOOTER": "9d472d74f1856a6ccf0782dfe0373aabdcbaad7fb4198f0b1e8a90278801b76e"
+  "SCOOTER": "9d472d74f1856a6ccf0782dfe0373aabdcbaad7fb4198f0b1e8a90278801b76e",
+  "scooterTakeoff": "ec2acb9407e42dadf67cb63e9e3e6510d0ba209fdcd17eecd436f99d784e21bb",
+  "bicycleTakeoff": "3d6dd45f9e519a7a571927adb1358d47a074cfe2291b6b83f11bfedd72d829f9",
+  "slowMoStep": "9aab558ef3df6adcb9f10e0a82b86bb74901f010704b660747311879cc322602",
+  "chaseCamera": "6acf406cbd71a9a8b049c8946739d08a7ad2b5b69ff2b6eb04693270dc9a54fb",
+  "buildSpeedo": "831675d57b3726fda6f63d2f50fe70fc7bd7e850c927edd3d2f0ffb0b498cd9e",
+  "scooterFrame": "ee82dfcbb0a0146ef76a665c65b3379983a848c6e471d33ff37e9d7dc1b52ecd",
+  "scooterChase": "467364c164b4697e68fbe6c1b83ccf96826aedcdfe535774053be00e094f0059"
  },
  "profile": {
   "speedCm": 555.6,
@@ -24,6 +31,43 @@
   "eyeCm": 172,
   "cameraBackCm": 2,
   "pitchDeg": -18.335
+ },
+ "launch": {
+  "launchSpeedCm": 350,
+  "maxLiftCm": 400
+ },
+ "jump": {
+  "minCm": 12,
+  "slowmoCm": 100,
+  "scale": 0.3,
+  "ease": 6,
+  "maxCm": 2000
+ },
+ "chase": {
+  "backCm": 420,
+  "upCm": 150,
+  "lookCm": 90
+ },
+ "speedo": {
+  "bottomPx": 16,
+  "valuePx": 30,
+  "unitPx": 14,
+  "linePx": 11,
+  "background": [
+   10,
+   24,
+   22,
+   0.72
+  ],
+  "text": "#e9fff9",
+  "ring": [
+   22,
+   168,
+   143,
+   0.8
+  ],
+  "untunedColor": "#9fe8d8",
+  "tunedColor": "#ffb199"
  },
  "placement": {
   "count": 22,
@@ -95,13 +139,14 @@
   }
  },
  "later": [
-  "tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner)",
-  "jump slow motion and chase camera",
-  "speedometer",
-  "other players' scooters"
+  "tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner, Screwdriver)",
+  "the jump statistics (scooterJumps, scooterJumpCm, scooterMetres, scooterTopKmh)"
  ],
  "texts": {
   "name": "elsparkcykeln",
-  "verb": "köra"
+  "verb": "köra",
+  "unit": " km/h",
+  "untuned": "Max 20",
+  "tuned": "Trimmad · max 90"
  }
 }
