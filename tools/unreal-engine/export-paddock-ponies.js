@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HOLD, PADDOCK, PLAYER } from '../../src/config.js';
+import { HOLD, PADDOCK, PLAYER, PONY_MOTION, SITE_WIND, WIND } from '../../src/config.js';
 import { Paddock } from '../../src/paddock.js';
 import { centre, insideFence } from '../../src/paddockgeo.js';
 import { parkGround, treeFeet } from '../../src/surroundings.js';
@@ -14,7 +14,7 @@ import { WINTER_DECOR, rugId } from './export-paddock.js';
 const PONY_RIG = new URL('../../models/pony-rigged.glb', import.meta.url);
 export const PONY_ZONE_PREFIX = 'paddock-pony-';
 // The clips the sampled states play (src/paddock.js write(): walk → walk, graze/feed → graze, else idle), and #2659's
-// pet, which the visitor's pat plays. watch belongs to the visitor's curiosity and is not ported yet.
+// pet, which the visitor's pat plays. The rig has no watch clip: a watching pony plays idle, as the web's fallback (#2950).
 const CLIPS = ['idle', 'walk', 'graze', 'pet'];
 const SAMPLE_HZ = 5;
 const STEPS_PER_SAMPLE = 4; // 20 Hz simulation, the web's frame step capped at 0.1 s
@@ -109,6 +109,7 @@ export function ponyPatrol() {
       feed: feedRows(paddock),
       pet: petRows(),
       weather: weatherRows(paddock),
+      motion: motionRows(paddock),
       source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony, PaddockFeed) on parkGround/treeFeet; models/pony-rigged.glb',
     };
   }
@@ -250,6 +251,30 @@ export function weatherRows(paddock) {
       clear: Array.from(ok, (v) => (v ? '1' : '0')).join('') },
     routes,
     source: 'src/paddockshelter.js shelterSpots/RainWatch, src/paddock.js shelterTick/shelterDecide/restInShed/clear (#1316, #1352)',
+  };
+}
+
+/** #2950: what the baked day leaves out and Unreal runs live. `curious`: the visitor within `rangeCm` sends a pony to the
+ *  waypoint nearest the visitor (`waypoints`, src/paddock.js decide: not within `apartCm` of the other pony's goal; a walk
+ *  only when it is more than `arriveCm` away), where it watches for `watchSeconds` (min, max) and turns its body to the
+ *  visitor at `watchTurnDegrees` a second; its walk follows `hop` (straight when the way is clear, else the clear waypoint
+ *  within `hopCm` nearest the goal) on the route grid's clear cells. `look`: the head turn (src/paddock.js animate: target
+ *  `pet`/`watch` x the visitor's bearing clamped to `maxDegrees`, eased at `ease` per second, half in the neck and half in
+ *  the head). `fadeSeconds`: the crossfade between clips (write(): fadeOut/fadeIn 0.2). `legs`: the slow grazing step's
+ *  leg swing (ponyOffsets, animate: amp and phase from the step's speed). `pony`: PONY_MOTION (#2127, src/ponymotion.js).
+ *  `wind`: src/sitewind.js siteWindOffset's sway and gust and src/windsim.js's power curve, for the tail. */
+function motionRows(paddock) {
+  const R = PADDOCK.pony, deg = (rad) => roundCm(rad * 180 / Math.PI);
+  return {
+    curious: { rangeCm: PADDOCK.curious * 100, apartCm: roundCm(R.gap * 2.5 * 100), arriveCm: 120, watchSeconds: [5, 11],
+      watchTurnDegrees: deg(0.8), hopCm: 3000, waypoints: paddock.waypoints.map(([x, z]) => webToUnrealRounded([x, parkGround(x, z), z])) },
+    look: { pet: 1, watch: 0.6, maxDegrees: deg(0.8), ease: 3, neck: 0.5 },
+    fadeSeconds: 0.2,
+    legs: { stride: 0.95, swing: 0.16, knee: 0.16, hoof: 0.1, minSpeed: 0.15, speed: R.speed, ease: 4 },
+    pony: PONY_MOTION,
+    wind: { power: WIND.power, lean: SITE_WIND.lean, side: SITE_WIND.side, harmonic: SITE_WIND.harmonic, freq: SITE_WIND.crown.freq,
+      gust: SITE_WIND.gust, phase: SITE_WIND.phase, weight: 0.2, maxDisplacement: SITE_WIND.maxDisplacement },
+    source: 'src/paddock.js decide/stepPony/animate/write/ponyOffsets, src/ponymotion.js, src/sitewind.js siteWindOffset (#2127, #2950)',
   };
 }
 

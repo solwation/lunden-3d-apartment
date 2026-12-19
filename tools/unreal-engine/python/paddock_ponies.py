@@ -30,6 +30,7 @@ import unreal as u
 
 import player_parts as pp
 import pony_audio
+import pony_motion
 import room_audio
 import snow_cover
 
@@ -52,11 +53,12 @@ SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 SNOW = snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1]
 WEATHER_STEP = 0.25  # s between UpdateWeather runs (the web's RainWatch runs per frame; 0.25 s is far below its 20 s)
 STARTUP = 2.0  # s after BeginPlay in which snow lying puts the ponies straight into their stalls
-MODES = ("patrol", "to-cover", "in-cover", "back")
-SOURCES = (Path(__file__), Path(pony_audio.__file__))
+MODES = ("patrol", "to-cover", "in-cover", "back", "curious", "watch", "home")  # #2950: the visitor's curiosity
+SOURCES = (Path(__file__), Path(pony_audio.__file__), Path(pony_motion.__file__))
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 CLIP = BP.get_object_reference_type(u.AnimationAsset.static_class())
+ANIM_RATE = "/Script/Engine.SkeletalMeshComponent"  # #2950: GlobalAnimRateScale (the clips now play in the pony's ABP)
 R, I, B, V = pp.REAL, pp.INT, pp.BOOL, pp.VEC
 VARS = {
     "Bird": ACTOR,
@@ -82,11 +84,12 @@ VARS = {
     "ChainP": V, "Eta": R, "BornAt": R, "Step": R, "Heading": R, "Covers": I,
     "Rug": ACTOR, "RugTag": pp.NAME, "RugYaw": R, "Decor": pp.array(ACTOR), "DecorTags": pp.array(pp.NAME),
     "HeartsLive": B, "HeartNow": R, "HeartDelay": pp.array(R), "HeartPhase": pp.array(R), "HeartFade": R, "HeartT": R, "HeartWobble": R, "HeartOut": R, "HeartDrift": R, "PickHalf": V, "PickLift": R, "PickAhead": R,
+    **pony_motion.VARS, **pony_motion.seq_vars(),  # #2950
 }
 FUNCTIONS = ("PlayGait", "AdvancePatrol", "StepHay", "ShowHay", "FindHay", "StepHearts", "Burst", "Pet", "PetStep", "ReturnStep",
              "Follow", "WrapCursor", "UpdateCursor", "ReadSky", "RainWatch", "WinterEdge", "Choose", "ReadOther",
              "ChooseSpot", "StartBack", "Rejoin", "CellOf", "RoutePoint", "WalkTo", "ShelterStep", "UpdateWeather",
-             "ShowWinter", "PlaceInStall", "Claim")
+             "ShowWinter", "PlaceInStall", "Claim") + pony_motion.FUNCTIONS
 HEART_CODE = """float2 p = (UV - 0.5) * 2.7;
 p.y = 0.2 - p.y;
 float a = p.x * p.x + p.y * p.y - 1.0;
@@ -235,9 +238,7 @@ def lerp_sample(g):
 
 def play_gait(g, gait):
     g.branch(op(g, "NotEqual_IntInt", A=g.get("ActiveGait"), B=gait))
-    g.set("ActiveGait", gait)
-    g.run("SkeletalMeshComponent:PlayAnimation", target=g.get("Figure"), NewAnimToPlay=g.item(g.get("Clips"), gait),
-          bLooping=True)
+    g.set("ActiveGait", gait)  # #2950: the pony's Animation Blueprint crossfades to the gait's clip
 
 
 def step_hay(bp):
@@ -505,6 +506,7 @@ def read_sky(bp, sky_class):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky")))
     sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
     g.set("RainNow", g.get("Rain", SKY, sky))
+    g.set("MonthNow", g.get("Month", SKY, sky))  # #2950: the flies' months
     day = op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=g.get("Month", SKY, sky), B=31), B=g.get("Day", SKY, sky))
     g.set("KeyNow", op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=day), B=24.0),
                        B=op(g, "Conv_IntToDouble", InInt=op(g, "FFloor", A=g.get("Hour", SKY, sky)))))
@@ -804,6 +806,7 @@ def update_weather(bp):
     g.run(ME + "WinterEdge")
     g.run(ME + "Choose")
     g.run(ME + "ShowWinter")
+    g.run(ME + "CuriousCheck")  # #2950
 
 
 def follow(bp):
@@ -821,7 +824,7 @@ def install_tick(bp):
     dt = parameters["Delta"]
     graph.run(ME + "StepHearts")
     graph.run(ME + "UpdateCursor", Delta=dt)
-    graph.run("SkeletalMeshComponent:SetPlayRate", target=graph.get("Figure"), Rate=1.0)
+    graph.set("GlobalAnimRateScale", 1.0, owner=ANIM_RATE, target=graph.get("Figure"))
     petted = graph.branch(op(graph, "Greater_DoubleDouble", A=graph.get("PetT"), B=0.0))
     graph.run(ME + "PetStep", Delta=dt)
     graph = graph.fork(petted, 500)
@@ -839,11 +842,13 @@ def install_tick(bp):
     graph.run(ME + "PlayGait", Gait=op(graph, "SelectInt", A=0, B=gait, bPickA=waiting))
     catching = both(graph, op(graph, "Greater_DoubleDouble", A=graph.get("Lag"), B=0.0),
                     op(graph, "EqualEqual_IntInt", A=gait, B=GAITS.index("walk")))
-    graph.run("SkeletalMeshComponent:SetPlayRate", target=graph.get("Figure"),
-              Rate=op(graph, "SelectFloat", A=op(graph, "Add_DoubleDouble", A=1.0, B=graph.get("CatchUp")), B=1.0, bPickA=catching))
+    graph.set("GlobalAnimRateScale", op(graph, "SelectFloat", A=op(graph, "Add_DoubleDouble", A=1.0, B=graph.get("CatchUp")), B=1.0,
+                                         bPickA=catching), owner=ANIM_RATE, target=graph.get("Figure"))
     a = graph.fork(away, 1300)
     a.set("Returning", False)
-    a.run(ME + "ShelterStep", Delta=dt)
+    sheltering = a.branch(mode_is(a, "curious", "watch", "home"))  # #2950: the visitor's curiosity
+    a.run(ME + "CuriousStep", Delta=dt)
+    a.fork(sheltering, 1500).run(ME + "ShelterStep", Delta=dt)
 
 
 def begin_play(graph):
@@ -887,8 +892,11 @@ def pick_box(bp):
     box.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
 
 
-def patrol_class():
-    signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in SOURCES)).hexdigest()
+def patrol_class(motion):
+    """#2950: `motion` (site.paddockPonies.motion without its waypoints) is folded into StepMotion's graph, so it is part
+    of the signature."""
+    rows = json.dumps({k: v for k, v in motion.items() if k != "curious"}, sort_keys=True).encode()
+    signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in SOURCES) + rows).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, GRAPH_TAG) == signature:
         return existing.generated_class()
@@ -940,6 +948,17 @@ def patrol_class():
     choose_spot(bp)
     choose(bp)
     shelter_step(bp)
+    # #2950: curiosity and the live motion
+    pony_motion.clear_way(bp, ME)
+    pony_motion.hop(bp, ME)
+    pony_motion.claim_goal(bp, mode_is)
+    pony_motion.decide_from(bp, ME, MODES)
+    pony_motion.decide(bp, ME, own_class)
+    pony_motion.start_home(bp, ME, MODES, sample_at)
+    pony_motion.curious_check(bp, ME, mode_is)
+    pony_motion.curious_step(bp, ME, MODES, mode_is, GAITS)
+    pony_motion.bones(bp)
+    pony_motion.step_motion(bp, ME, motion, MODES, GAITS)
     update_weather(bp)
     install_tick(bp)
     graph = pp.events(bp)
@@ -948,6 +967,7 @@ def patrol_class():
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(ME + "AdvancePatrol", Delta=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "Follow")
+    graph.run(ME + "StepMotion", Delta=pp.out(tick, "DeltaSeconds"))  # #2950
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, GRAPH_TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -1027,7 +1047,10 @@ def build(spec, folder, spawner):
     spot_points = [u.Vector(*spot["cm"]) for spot in weather["spots"]]
     spot_yaws = [(spot["yaw"] - 90.0) if spot["yaw"] is not None else 0.0 for spot in weather["spots"]]
     spot_faces = [spot["yaw"] is not None for spot in weather["spots"]]
-    control = patrol_class()
+    motion = spec.get("motion")
+    if not motion:
+        raise RuntimeError("measurements.json site.paddockPonies lacks motion: re-export with this commit (#2950)")
+    control = patrol_class(motion)
     heart = heart_material()
     plane = ASSETS.load_asset(PLANE)
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -1055,9 +1078,13 @@ def build(spec, folder, spawner):
         figure.set_skeletal_mesh_asset(rig)
         figure.set_mobility(u.ComponentMobility.MOVABLE)
         figure.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-        figure.set_animation_mode(u.AnimationMode.ANIMATION_SINGLE_NODE)
         figure.set_cull_distance(spec["drawDistanceCm"])
-        figure.play_animation(clips[samples[0]["gait"]], True)
+        # #2950: the clips crossfade and the bones move in the pony's own Animation Blueprint (pony_motion.py)
+        zone = next(model["zone"] for model in spec["models"] if model["name"] == row["name"])
+        abp = pony_motion.anim_blueprint(f"{GENERATED}/ABP_LundenPony_{row['name']}", rig.get_editor_property("skeleton"), rig,
+                                         clips, control, zone + "-", motion["fadeSeconds"], GAITS)
+        figure.set_animation_mode(u.AnimationMode.ANIMATION_BLUEPRINT)
+        figure.set_anim_instance_class(abp.generated_class())
         hearts = []
         for i in range(count):
             h = spawner.spawn_actor_from_class(u.StaticMeshActor, points[0], u.Rotator())
@@ -1103,7 +1130,9 @@ def build(spec, folder, spawner):
             "SeekDelay": weather["seekDelay"][n], "ReleaseDelay": weather["releaseDelay"][n],
             "WinterDelay": weather["winterDelay"][n], "Wanted": False, "Winter": False, "WinterSeen": False,
             "Started": False, "Decided": False, "Seek": False, "BackI": -1, "Covers": 0,
-            "RugTag": u.Name(weather["rugs"][n]), "RugYaw": 0.0, "DecorTags": [u.Name(tag) for tag in weather["decor"]]})
+            "RugTag": u.Name(weather["rugs"][n]), "RugYaw": 0.0, "DecorTags": [u.Name(tag) for tag in weather["decor"]],
+            # #2950
+            **pony_motion.defaults(motion, 7 + 12 * n), "ClearCells": [c == "1" for c in grid["clear"]]})
         patrols.append(patrol)
     for n, patrol in enumerate(patrols):
         patrol.set_editor_property("Other", patrols[1 - n] if len(patrols) == 2 else None)

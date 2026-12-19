@@ -95,6 +95,7 @@ def paddock_petting():
         other = one(game, "paddock-pony-patrol:Princess")
         for each in (patrol, other):  # #2660: the pats and the hay are checked on the local cursor and hay clock
             each.set_editor_property("ClockDriven", False)
+            each.set_editor_property("Curiosity", False)  # #2950: the pats are checked on the baked day
         hay = patrol.get_editor_property("Hay")
         frames = rows["Zoey"]["frames"]
 
@@ -194,9 +195,12 @@ def paddock_petting():
             RESULTS.mkdir(parents=True, exist_ok=True)
             path = RESULTS / (name + ".png")
             path.unlink(missing_ok=True)
+            # #2950: the game clock (nearly) stands while the viewport is captured, so a slow capture does not eat the pat
+            u.GameplayStatics.set_global_time_dilation(game, 0.0001)
             expected = viewport_capture.request(game, path, control)
             while not path.is_file() or path.stat().st_size < 32:
                 yield from wait("capturing " + name)
+            u.GameplayStatics.set_global_time_dilation(game, 1.0)
             view = camera.get_camera_rotation()
             result["shots"][name] = {"size": viewport_capture.verify(path, expected), "eyeCm": xyz(camera.get_camera_location()),
                                      "yaw": round(view.yaw, 2), "pitch": round(view.pitch, 2), "fov": round(camera.get_fov_angle(), 2),

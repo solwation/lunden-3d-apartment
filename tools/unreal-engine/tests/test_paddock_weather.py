@@ -93,6 +93,8 @@ def paddock_weather():
                    and len(p.get_editor_property("Decor")) == len(weather["decor"]) for p in patrols):
                 break
             yield from wait("the paddock, its hay, rugs and winter decor streaming in")
+        for p in patrols:
+            p.set_editor_property("Curiosity", False)  # #2950: the player stands near; the weather walks are checked alone
         control = pawn.get_controller()
         camera = control.player_camera_manager
         u.SystemLibrary.execute_console_command(game, "DisableAllScreenMessages", control)

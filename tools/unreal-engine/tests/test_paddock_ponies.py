@@ -3,6 +3,11 @@
 Plays PIE on L_Lunden at a fixed summer noon, finds both ponies and their patrols, follows a walking and a grazing
 stretch of the exported web simulation, measures speed, heading, gait, clip and ground contact, and (with an RHI)
 saves a picture of each from a recorded camera so the same view can be taken in the web.
+
+#2950: then the visitor's curiosity: with the player near, a pony walks to the waypoint nearest the player and watches;
+the player steps aside and the head turns towards them before the body does; a pat crossfades the clip (the snout
+passes through in-between places over several frames at a slowed clock); the player leaves and it walks home and
+rejoins its day. Pictures: the watching pony with its head turned.
 """
 
 import json
@@ -25,7 +30,8 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
-GAIT = {"idle": 0, "walk": 1, "graze": 2}
+GAIT = {"idle": 0, "walk": 1, "graze": 2, "pet": 3}
+MODE = {"patrol": 0, "curious": 4, "watch": 5, "home": 6}
 # (pony, gait, how many seconds of that gait in a row the stretch needs, the measured seconds)
 STRETCHES = (("Zoey", "walk", 4, 2.0), ("Princess", "walk", 4, 2.0), ("Princess", "graze", 4, 2.0), ("Zoey", "idle", 3, 1.5))
 WIDTH, HEIGHT, FOV = 960, 600, 50
@@ -108,7 +114,99 @@ def web_speed(frames, start, span):
     return math.hypot(b[0] - a[0], b[1] - a[1]) / (span / 5)
 
 
-u.AutomationScheduler.set_latent_command_timeout(240)
+def bone_at(figure, suffix):
+    name = next(str(figure.get_bone_name(i)) for i in range(figure.get_num_bones()) if str(figure.get_bone_name(i)).endswith(suffix))
+    return figure.get_socket_location(name)
+
+
+def flat(a, b):
+    return math.hypot(a.x - b.x, a.y - b.y)
+
+
+def curiosity(world, pawn, actors, spec):
+    """#2950: approach, watch, head turn, crossfade, home."""
+    pony, patrol = actors["Zoey"]
+    _, other = actors["Princess"]
+    other.set_editor_property("Rate", 0.0)
+    figure = pony.skeletal_mesh_component
+    C = spec["motion"]["curious"]
+    waypoints = [u.Vector(*w) for w in C["waypoints"]]
+    at = pony.get_actor_location()
+    # stand 2 m beyond a waypoint 12-20 m from the pony: the waypoint nearest the player is then a walk away
+    spot = min((w for w in waypoints if 1200 < flat(w, at) < 2000), key=lambda w: abs(flat(w, at) - 1600))
+    away = (spot - at)
+    away.z = 0
+    stand = spot + away * (200 / away.length()) + u.Vector(0, 0, 200)
+    pawn.set_actor_location(stand, False, True)
+    yield from seconds(world, 0.5)  # the camera has followed the player before the pony looks
+    patrol.set_editor_property("Curiosity", True)
+    out = {"from": [at.x, at.y, at.z], "player": [stand.x, stand.y, stand.z]}
+    yield from seconds(world, 1.0)
+    start_mode = patrol.get_editor_property("Mode")
+    need(start_mode in (MODE["curious"], MODE["watch"]), f"The pony did not become curious: mode {start_mode}")
+    end = u.GameplayStatics.get_time_seconds(world) + 45
+    while patrol.get_editor_property("Mode") != MODE["watch"] and u.GameplayStatics.get_time_seconds(world) < end:
+        yield
+    here = pony.get_actor_location()
+    goal = patrol.get_editor_property("Goal")
+    eye = pawn.get_actor_location()
+    nearest = min(waypoints, key=lambda w: flat(w, eye))
+    need(patrol.get_editor_property("Mode") == MODE["watch"], "The curious pony never arrived to watch")
+    seen = patrol.get_editor_property("Eye")
+    need(flat(goal, nearest) < 1 and flat(here, goal) < 60, f"It watches {flat(here, goal):.0f} cm from its goal, "
+         f"{flat(goal, nearest):.0f} cm from the waypoint nearest the player (player {eye}, the pony saw {seen})")
+    out.update({"walkedCm": flat(at, here), "toPlayerCm": [flat(at, eye), flat(here, eye)], "goal": [goal.x, goal.y, goal.z]})
+    need(flat(here, eye) < flat(at, eye) - 500, "The pony did not come nearer the player")
+    yield from seconds(world, 4.0)  # it has turned its body to the player
+    # the player steps aside, 70 degrees off its nose: the head turns before the body
+    nose = pony.get_actor_right_vector()
+    left = pony.get_actor_forward_vector()
+    side = here + (nose * math.cos(math.radians(70)) + left * math.sin(math.radians(70))) * 500 + u.Vector(0, 0, 200)
+    head0 = bone_at(figure, "Joint_Head") - here
+    patrol.set_editor_property("WatchLeft", 30.0)  # it keeps watching (not deciding on a new place) while this is measured
+    pawn.set_actor_location(side, False, True)
+    yaw, lateral = 0.0, 0.0
+    end = u.GameplayStatics.get_time_seconds(world) + 1.0
+    while u.GameplayStatics.get_time_seconds(world) < end:  # the head leads, the body follows and takes the turn over
+        yield
+        now_yaw = patrol.get_editor_property("MoHeadYaw")
+        if now_yaw > yaw:
+            yaw, lateral = now_yaw, (bone_at(figure, "Joint_Head") - pony.get_actor_location() - head0).dot(left)
+    out.update({"headYawDeg": math.degrees(yaw), "headSideCm": lateral, "watchLeft": patrol.get_editor_property("WatchLeft")})
+    need(yaw > 0.15 and lateral > 2, f"The head did not turn to the player's side: yaw {math.degrees(yaw):.1f} deg, {lateral:.1f} cm")
+    if RHI:
+        out["camera"] = picture(world, pony.get_actor_location(), pony.get_actor_rotation().yaw + 90 - 60, "zoey-watching", [pawn])
+    # a pat at a slowed clock: the clip change crossfades over several frames
+    u.GameplayStatics.set_global_time_dilation(world, 0.1)
+    snout = lambda: bone_at(figure, "Joint_Snout") - pony.get_actor_location()
+    s0 = snout()
+    patrol.call_method("Pet", (pawn.get_actor_location(),))
+    track = []
+    for _ in range(40):
+        yield
+        track.append(snout())
+    u.GameplayStatics.set_global_time_dilation(world, 1.0)
+    total = (track[-1] - s0).length()
+    inside = [k for k, p in enumerate(track) if 0.1 * total < (p - s0).length() < 0.9 * total]
+    out.update({"petGait": patrol.get_editor_property("ActiveGait"), "snoutMoveCm": total, "inBetweenFrames": len(inside)})
+    need(patrol.get_editor_property("ActiveGait") == GAIT["pet"], "The pat did not play the pet clip")
+    need(total > 3 and len(inside) >= 3, f"No crossfade: the snout moved {total:.1f} cm with {len(inside)} in-between frames")
+    # the player leaves: once the watch has run out it walks home and rejoins its day
+    far = pony.get_actor_location() + nose * 8000 + u.Vector(0, 0, 3000)
+    pawn.set_actor_location(far, False, True)
+    pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FLYING)
+    end = u.GameplayStatics.get_time_seconds(world) + 90
+    modes = set()
+    while patrol.get_editor_property("Mode") != MODE["patrol"] and u.GameplayStatics.get_time_seconds(world) < end:
+        modes.add(patrol.get_editor_property("Mode"))
+        yield
+    out["homeModes"] = sorted(modes)
+    need(patrol.get_editor_property("Mode") == MODE["patrol"] and MODE["home"] in modes, f"It did not walk home: modes {sorted(modes)}")
+    u.log("LUNDEN_PADDOCK_CURIOSITY " + json.dumps(out))
+    return out
+
+
+u.AutomationScheduler.set_latent_command_timeout(480)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -144,6 +242,7 @@ def run():
             patrol = one(world, f"paddock-pony-patrol:{name}")
             need(patrol and patrol.get_editor_property("Bird") == pony, f"Pony {name} is missing its patrol")
             patrol.set_editor_property("ClockDriven", False)  # #2660: the stretches set the cursor themselves
+            patrol.set_editor_property("Curiosity", False)  # #2950: the player stands near; the curiosity has its own part
             rig = pony.skeletal_mesh_component.get_editor_property("skeletal_mesh_asset")
             need(rig and models[name] in rig.get_path_name(), f"Pony {name} carries another pony's rig")
             actors[name] = (pony, patrol)
@@ -168,8 +267,9 @@ def run():
             frame = frames[math.floor(cursor)]
             figure = pony.skeletal_mesh_component
             need(patrol.get_editor_property("ActiveGait") == GAIT[gait], f"{name}: the {gait} clip was not selected")
-            phase = figure.get_position()
-            need(figure.is_playing() and phase > .01, f"{name}: the skeletal clip did not play during {gait}")
+            anim = figure.get_anim_instance()  # #2950: the clips play in the pony's own Animation Blueprint
+            need(anim and "ABP_LundenPony_" + name in anim.get_class().get_name(), f"{name}: not driven by its Animation Blueprint")
+            phase = anim.get_class().get_name()
             moved = math.hypot(last.x - start.x, last.y - start.y)
             speed = moved / (t1 - t0)
             expected = web_speed(frames, index + 1, max(1, round((t1 - t0) * 5)))
@@ -199,6 +299,7 @@ def run():
             u.log(f"LUNDEN_PADDOCK_PONY {json.dumps(row)}")
         for _, patrol in actors.values():
             patrol.set_editor_property("Rate", float(spec["sampleHz"]))
+        result["curiosity"] = yield from curiosity(world, pawn, actors, spec)
         (OUT / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_PADDOCK_PONIES_PIE_OK " + json.dumps({k: result[k] for k in ("ponies", "states")}))
     finally:

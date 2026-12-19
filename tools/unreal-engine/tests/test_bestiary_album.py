@@ -276,6 +276,7 @@ def run():
         other = one(world, "paddock-pony-patrol:Princess")
         for each in (patrol, other):
             each.set_editor_property("ClockDriven", False)
+            each.set_editor_property("Curiosity", False)  # #2950: the pats are checked on the baked day
         other.set_editor_property("Rate", 0.0)
         pony = patrol.get_editor_property("Bird")
         frames = rows["Zoey"]["frames"]

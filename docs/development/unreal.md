@@ -7621,10 +7621,29 @@ plus 0.6 m off the shelter's back and side walls and the trough); the export fol
 does not arrive. The walks follow the ground by a trace on the camera channel (the pick boxes answer only the view ray).
 `tests/test_paddock_weather.py` checks the clock and a reconnect, a shower with the walk on clear ground, the way back and
 winter with rugs and decor, and takes the pictures ([#2660 verification](../verification/2660/README.md)).
+**Curiosity, head turn and live motion (#2950, `pony_motion.py`).** `export-paddock-ponies.js` `motionRows` adds
+`site.paddockPonies.motion`: the curiosity (`PADDOCK.curious`, the paddock's 290 waypoints, the watch times and turn),
+the head turn, the 0.2 s clip fade, the grazing step's leg swing, `PONY_MOTION` (#2127) and the site wind's sway and
+power curve. On its day (not at the hay, petted, sheltering or in winter) and with the visitor within `curious` the
+patrol decides as the web's `decide`: the waypoint nearest the visitor (`apartCm` from the other pony's goal, read by
+`ClaimGoal`), walked to by the web's `hop` (straight when the way is clear on the route grid's clear cells, `ClearWay`,
+else the clear waypoint within 30 m nearest the goal); there it watches (idle clip, as the web's missing watch clip)
+and turns its body to the visitor at 0.8 rad/s, decides again after 5–11 s, and when the visitor has gone walks home
+to where its day has got to (`StartHome`, as from rain cover) and rejoins it (modes `curious`, `watch`, `home`). The
+choice is local to each client, like a pat. `StepMotion` runs src/ponymotion.js `stepPonyMotion` and src/paddock.js
+`animate` every frame (weight shift and resting hind leg, chewing, ears, the flies' tail swats and flattened ears in
+the summer months, the tail's spring chain in `MPC_LundenWeather` WindX/Y with src/sitewind.js's sway and gust, the head
+turn to a petting or watched visitor, and the slow grazing step's leg swing from the pony's own speed over the ground);
+`Bones` turns the numbers into one rotator per bone (the web's local axes x/y/z are Unreal's X/Z/Y on the imported
+skeleton, a mirror, so every angle changes sign). `build_site.py` generates `ABP_LundenPony_<name>` per pony skeleton in
+`Generated/PaddockPonies`: the four clips through Blend Poses by bool at the web's 0.2 s fade (each restarts as it comes
+in), then Transform (Modify) Bone additive in bone space per bone, reading the patrol whose `Bird` owns it; the catch-up
+walk sets the figure's `GlobalAnimRateScale`. The rug takes the root's roll. Not ported: the mane in the wind and the
+flies' skin twitch (the web's pony material uniforms; #3202). `tests/test_paddock_ponies.py` checks the approach, the
+watch, the head turning to a player who steps aside, the crossfade of a pat at a slowed clock and the walk home; the
+other paddock and bestiary tests turn `Curiosity` off.
 Not ported here: following a web leader's ponies (`pk`, the web's shared paddock) and sending pats to other clients
-(#2962); the visitor's
-curiosity and watching, the head turn, the procedural ear, tail, weight-shift and mane motion (#2127), the crossfade
-between clips and the legs during slow grazing steps (#2950); voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
+(#2962); voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
 
 ### Vegetation: trees, shrubs and hedges (#2281)
 
