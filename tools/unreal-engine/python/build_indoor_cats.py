@@ -640,15 +640,15 @@ def held_cat_state(bp):
 
 
 def look_of(bp):
-    """LookOf(Breed, Coat) -> Mesh, Clip, Found: the model of the web's breed and coat indices and its Look clip (a remote
-    player's carried cat, build_network_peers.py)."""
-    g, p = pp.function(bp, "LookOf", [("Breed", I), ("Coat", I)], [("Mesh", MESH), ("Clip", ANIMATION), ("Found", B)])
+    """LookOf(Breed, Coat) -> Mesh, Clip, Size, Found: the model of the web's breed and coat indices, its Held clip and its
+    size (a remote player's carried cat and the cradle of their arms, build_network_peers.py; #2957: was the Look clip)."""
+    g, p = pp.function(bp, "LookOf", [("Breed", I), ("Coat", I)], [("Mesh", MESH), ("Clip", ANIMATION), ("Size", R), ("Found", B)])
     breed, index, done = g.loop(g.get("WebBreed"))
     g.branch(both(g, op(g, "EqualEqual_IntInt", A=breed, B=p["Breed"]), op(g, "EqualEqual_IntInt", A=g.item(g.get("WebCoat"), index), B=p["Coat"])))
     mesh = g.pure("SkeletalMeshComponent:GetSkeletalMeshAsset", g.item(g.get("Figures"), index))
-    clip = g.item(g.get("AllClips"), op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=index, B=g.get("ClipCount")), B=LOOK))
-    g.ret(Mesh=mesh, Clip=clip, Found=True)
-    g.fork(done, 500).ret(Found=False)
+    clip = g.item(g.get("AllClips"), op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=index, B=g.get("ClipCount")), B=HELD))
+    g.ret(Mesh=mesh, Clip=clip, Size=g.item(g.get("FigureSize"), index), Found=True)
+    g.fork(done, 500).ret(Size=1.0, Found=False)
 
 
 def step(bp):

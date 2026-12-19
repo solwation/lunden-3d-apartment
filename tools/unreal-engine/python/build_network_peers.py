@@ -68,7 +68,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
@@ -172,14 +172,25 @@ def figure_graphs(bp, rig, look):
     for line, value in (("ScoreTag", p["Score"]), ("LifeTag", p["Life"])):
         g.run("TextRenderComponent:K2_SetText", g.get(line), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=value))
 
+    # #2957: the avatar's arms round a carried cat (src/ghostcat.js GhostCat.hands): BPC_LundenLook's CarryCat and the cat's
+    # size for the cradle's width (avatar_social.py StepCarryCat)
+    g, p = pp.function(bp, "CradleCat", [("On", pp.BOOL), ("Scale", pp.REAL)])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.set("CarryCatScale", p["Scale"], pp.class_path(LOOK), clothing)
+        g.set("CarryCat", g.op("SelectFloat", A=1.0, B=0.0, bPickA=p["On"]), pp.class_path(LOOK), clothing)
+
     # #2656: the carried cat's look (src/ghostcat.js GhostCat.set): the web's breed and coat indices, -1 for none. A kitten
-    # shows the grown cat of its breed and coat; a look without an Unreal model (Miele) shows none.
+    # shows the grown cat of its breed and coat; a look without an Unreal model (Miele) shows none. #2957: its Held clip
+    # (src/cat.js createHeldCatVisual's held pose), held in the figure's arms (CradleCat).
     g, p = pp.function(bp, "ShowHeldCat", [("Breed", pp.INT), ("Coat", pp.INT), ("Kitten", pp.BOOL)])
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=p["Breed"], B=g.get("CatBreed")),
                                          B=g.op("EqualEqual_IntInt", A=p["Coat"], B=g.get("CatCoat")))))
     g.set("CatBreed", p["Breed"])
     g.set("CatCoat", p["Coat"])
     g.run("SceneComponent:SetVisibility", g.get("HeldCat"), bNewVisibility=False, bPropagateToChildren=False)
+    g.run(pp.class_path(PEER) + ":CradleCat", On=False, Scale=1.0)
     cat = ref(CAT)
     if cat:
         g.branch(g.op("GreaterEqual_IntInt", A=p["Breed"], B=0))
@@ -191,6 +202,7 @@ def figure_graphs(bp, rig, look):
         g.run("SkeletalMeshComponent:SetSkeletalMeshAsset", g.get("HeldCat"), NewMesh=pp.out(look_of, "Mesh"))
         g.run("SkeletalMeshComponent:PlayAnimation", g.get("HeldCat"), NewAnimToPlay=pp.out(look_of, "Clip"), bLooping=True)
         g.run("SceneComponent:SetVisibility", g.get("HeldCat"), bNewVisibility=True, bPropagateToChildren=False)
+        g.run(pp.class_path(PEER) + ":CradleCat", On=True, Scale=pp.out(look_of, "Size"))
 
     g, p = pp.function(bp, "Dress", [("Code", pp.STRING)])
     code = g.op("SelectString", A=PLAIN_LOOK, B=p["Code"], bPickA=string_eq(g,p["Code"],""))

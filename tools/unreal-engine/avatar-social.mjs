@@ -1,5 +1,5 @@
 // #2672: pure web -> Unreal contract for greeting another player and the greeter's wave (src/ghosts.js greet / wave,
-// src/avatar.js armTarget.up, src/config.js GHOSTS, HUG, KISS; cloudflare/players.js PLAYERS.greetPhrases).
+// src/avatar.js armTarget.up, src/config.js GHOSTS, HUG, KISS; cloudflare/players.js PLAYERS.greetPhrases). #2957: GHOST_CAT.
 //
 //   node tools/unreal-engine/avatar-social.mjs [--check]
 //
@@ -98,6 +98,9 @@ const out = {
     release: H.release, line: H.line, hands: H.hands, pole: H.pole, head: H.head,
     samples: hugSamples,
   },
+  // #2957: src/ghostcat.js GhostCat.hands (src/config.js GHOST_CAT): a carried cat's cradle, the palms beneath its sides at
+  // +-gripWidth (x the cat's size), gripY up and gripZ ahead; the left elbow towards `elbow`, the right one mirrored
+  carryCat: { gripWidth: C.GHOST_CAT.gripWidth, gripY: C.GHOST_CAT.gripY, gripZ: C.GHOST_CAT.gripZ, elbow: C.GHOST_CAT.elbow },
 };
 
 const text = JSON.stringify(out, null, 2) + '\n';

@@ -1,0 +1,580 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "cat-on-the-floor": {
+      "ok": true,
+      "spot": 308
+    },
+    "pet": {
+      "ok": true,
+      "pets": 1,
+      "petT": 4.02,
+      "clip": 13
+    },
+    "take-up": {
+      "ok": true,
+      "carried": true,
+      "parent": "BP_LundenCameraManager_C_0",
+      "held": -1,
+      "clip": 14
+    },
+    "held-cat-state": {
+      "ok": true,
+      "state": "1,0,0"
+    },
+    "presence-frame": {
+      "ok": true,
+      "rows": 15,
+      "cat": "1,0,0"
+    },
+    "hug": {
+      "ok": true,
+      "hugs": 1,
+      "clip": 15,
+      "hearts": 1,
+      "hugT": 0.19,
+      "scale": [
+        1.036,
+        0.881,
+        0.982
+      ],
+      "purrs": 1
+    },
+    "hug-over": {
+      "ok": true,
+      "clip": 14,
+      "hugT": 1.0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "vantage-table": {
+      "ok": true,
+      "tops": 32,
+      "tried": [
+        [
+          636,
+          271,
+          -0.0,
+          75,
+          137
+        ],
+        [
+          571,
+          336,
+          120.0,
+          0,
+          137
+        ],
+        [
+          479,
+          336,
+          -0.0,
+          null,
+          137
+        ],
+        [
+          461,
+          187,
+          -0.0,
+          null,
+          147
+        ],
+        [
+          496,
+          1286,
+          -1.0,
+          null,
+          156
+        ]
+      ],
+      "hand": [
+        [
+          [
+            479.2,
+            335.5,
+            0.0
+          ],
+          38.7,
+          138.4
+        ],
+        [
+          [
+            460.9,
+            186.9,
+            0.0
+          ],
+          97.3,
+          148.0
+        ],
+        [
+          [
+            495.5,
+            1286.0,
+            0.0
+          ],
+          220.0,
+          158.0
+        ]
+      ]
+    },
+    "table-words": {
+      "ok": true,
+      "aimOn": -1,
+      "ring": false,
+      "said": [
+        "Katten får inte vara på bordet",
+        "Katten får inte vara på bordet"
+      ],
+      "want": "Katten får inte vara på bordet",
+      "topAlong": 175.75354822913198,
+      "floorAlong": -1.0,
+      "softAlong": -1.0,
+      "limit": 225.0,
+      "lastAim": -1,
+      "hitDistance": 220.0,
+      "spotTop": 24,
+      "spotDistance": 175.75354822913198,
+      "hit": null,
+      "eyeCm": [
+        495.5,
+        1286.0,
+        162.8
+      ],
+      "tableCm": [
+        384.6,
+        1240.1,
+        60.0
+      ]
+    },
+    "table-refused": {
+      "ok": true,
+      "refusals": 1,
+      "placeOn": -1,
+      "tableCm": [
+        384.6,
+        1240.1,
+        60.0
+      ],
+      "said": 3,
+      "hitDistance": 220.0,
+      "spotTop": 24,
+      "spotDistance": 158.04468414384175,
+      "topAlong": 158.04468414384175,
+      "floorAlong": -1.0
+    },
+    "vantage-sofa": {
+      "ok": true,
+      "soft": 3
+    },
+    "ring-on-the-sofa": {
+      "ok": true,
+      "aimOn": 1,
+      "ringCm": [
+        347.7,
+        1148.0,
+        44.5
+      ],
+      "softZ": 44
+    },
+    "on-the-sofa": {
+      "ok": true,
+      "placeOn": 1,
+      "atCm": [
+        364.0,
+        1154.8,
+        44.0
+      ],
+      "softZ": 44,
+      "name": null
+    },
+    "sofa-turns-away": {
+      "ok": true,
+      "leaving": true,
+      "leaveD": 0.0
+    },
+    "take-up-again": {
+      "ok": true,
+      "pickUps": 2,
+      "pets": 2,
+      "petT": 0.0,
+      "visible": true,
+      "leaving": false,
+      "held": -1
+    },
+    "floor-in-view": {
+      "ok": true,
+      "eye": [
+        474.9,
+        1200.7,
+        162.0
+      ]
+    },
+    "on-the-floor": {
+      "ok": true,
+      "placeOn": 2,
+      "atCm": [
+        420.0,
+        1070.0,
+        1.4
+      ],
+      "clip": 16
+    },
+    "walks-off": {
+      "ok": true,
+      "leaving": true,
+      "leaveD": 300.0
+    },
+    "busy-hand-pets-only": {
+      "ok": true,
+      "used": true,
+      "carried": false,
+      "pickUps": 2
+    },
+    "rare-cat": {
+      "ok": true,
+      "figure": 14,
+      "want": 14
+    },
+    "rare-stars": {
+      "ok": true,
+      "stars": 28,
+      "petT": 3.38,
+      "cat": "perser vit"
+    },
+    "stars-gone": {
+      "ok": true,
+      "starsOn": false
+    },
+    "peer-cradle": {
+      "ok": true,
+      "carryCat": 1.0,
+      "alphaL": 1.0,
+      "alphaR": 1.0,
+      "handsToCatCm": [
+        16.0,
+        16.0
+      ],
+      "apartCm": 32.0,
+      "clip": "innekatt-huskatt-rodrandigIk_Held"
+    },
+    "peer-arms-down": {
+      "ok": true,
+      "carryCat": 0.0,
+      "alphaL": 0.0,
+      "alphaR": 0.0,
+      "handsToCatCm": [
+        37.3,
+        50.8
+      ],
+      "apartCm": 60.8,
+      "clip": "innekatt-huskatt-rodrandigIk_Held"
+    },
+    "peer-cat": {
+      "ok": true,
+      "look": [
+        0,
+        1
+      ],
+      "cat": "huskatt rödrandig",
+      "noModelBreed": 8
+    }
+  },
+  "shots": {
+    "01-pet": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        408.2,
+        611.8,
+        162.0
+      ],
+      "yaw": -1.27,
+      "pitch": -52.62,
+      "fov": 104.5,
+      "catCm": [
+        518.2,
+        609.4,
+        0.0
+      ]
+    },
+    "02-carrying": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        408.2,
+        611.8,
+        162.0
+      ],
+      "yaw": -1.27,
+      "pitch": -5.71,
+      "fov": 104.5,
+      "catCm": [
+        453.7,
+        610.8,
+        114.2
+      ]
+    },
+    "02b-hug": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        408.2,
+        611.8,
+        162.0
+      ],
+      "yaw": -1.27,
+      "pitch": -5.71,
+      "fov": 104.5,
+      "catCm": [
+        453.7,
+        610.8,
+        114.2
+      ]
+    },
+    "03-table-refused": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        495.5,
+        1286.0,
+        162.8
+      ],
+      "yaw": -157.5,
+      "pitch": -40.6,
+      "fov": 104.5,
+      "catCm": [
+        486.3,
+        1282.2,
+        97.7
+      ]
+    },
+    "03b-ring-on-the-sofa": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -157.5,
+      "pitch": -44.52,
+      "fov": 104.5,
+      "catCm": [
+        469.8,
+        1198.6,
+        96.3
+      ]
+    },
+    "04-on-the-sofa": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -157.5,
+      "pitch": -40.64,
+      "fov": 104.5,
+      "catCm": [
+        364.0,
+        1154.8,
+        44.0
+      ]
+    },
+    "05-put-down": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -112.78,
+      "pitch": -45.77,
+      "fov": 104.5,
+      "catCm": [
+        420.0,
+        1070.0,
+        1.4
+      ]
+    },
+    "05b-rare-stars": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        408.2,
+        611.8,
+        162.0
+      ],
+      "yaw": -1.27,
+      "pitch": -51.24,
+      "fov": 104.5,
+      "catCm": [
+        518.2,
+        609.4,
+        0.0
+      ]
+    },
+    "06-other-player-carries": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -112.78,
+      "pitch": -14.0,
+      "fov": 104.5,
+      "catCm": [
+        519.6,
+        624.2,
+        0.0
+      ]
+    },
+    "07-after-reconnect": {
+      "size": [
+        1014,
+        790
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -112.78,
+      "pitch": -14.0,
+      "fov": 104.5,
+      "catCm": [
+        519.6,
+        624.2,
+        0.0
+      ]
+    }
+  },
+  "cat": {
+    "name": "siames siames",
+    "web": [
+      1,
+      0
+    ],
+    "atCm": [
+      518.2,
+      609.4,
+      0.0
+    ]
+  },
+  "vantage": [
+    [
+      636,
+      271,
+      -0.0,
+      75,
+      137
+    ],
+    [
+      571,
+      336,
+      120.0,
+      0,
+      137
+    ],
+    [
+      479,
+      336,
+      -0.0,
+      null,
+      137
+    ],
+    [
+      461,
+      187,
+      -0.0,
+      null,
+      147
+    ],
+    [
+      496,
+      1286,
+      -1.0,
+      null,
+      156
+    ],
+    [
+      475,
+      1201,
+      -0.0,
+      null,
+      167
+    ]
+  ],
+  "handView": [
+    [
+      [
+        479.2,
+        335.5,
+        0.0
+      ],
+      38.7,
+      138.4
+    ],
+    [
+      [
+        460.9,
+        186.9,
+        0.0
+      ],
+      97.3,
+      148.0
+    ],
+    [
+      [
+        495.5,
+        1286.0,
+        0.0
+      ],
+      220.0,
+      158.0
+    ]
+  ],
+  "tableAim": {
+    "hitDistance": 220.0,
+    "spotTop": 24,
+    "spotDistance": 158.04468414384175,
+    "topAlong": 158.04468414384175,
+    "floorAlong": -1.0
+  },
+  "cradle": {
+    "carryCat": 1.0,
+    "alphaL": 1.0,
+    "alphaR": 1.0,
+    "handsToCatCm": [
+      16.0,
+      16.0
+    ],
+    "apartCm": 32.0,
+    "clip": "innekatt-huskatt-rodrandigIk_Held"
+  }
+}

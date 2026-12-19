@@ -388,6 +388,7 @@ def cat_carry():
               {"used": used, "carried": get("Carried"), "pickUps": get("PickUps")})
 
         # #2956: a rare breed petted has its stars round it (src/cat.js updateStars)
+        back, view = pawn.get_actor_location(), control.get_control_rotation()  # (#2957: section 5 is seen from here)
         rare = next(i for i, c in enumerate(spec["cats"]) if c.get("rare") and not c.get("miele") and not c.get("kitten"))
         cat.call_method("HideCat")
         leaf.call_method("CloseDoor")
@@ -412,6 +413,9 @@ def cat_carry():
         yield from photograph("05b-rare-stars", at + u.Vector(0, 0, 25))
         yield from frames(get("PetT") + 0.3)
         check("stars-gone", not get("StarsOn") and all(hidden(s) for s in get("Stars")), {"starsOn": get("StarsOn")})
+        pawn.set_actor_location(back, False, True)
+        control.set_control_rotation(view)
+        yield from frames(0.3)
 
         # 5. another player's carried cat, as the launcher writes it (rows checked in HeldCatTests.cs)
         if bridge:
@@ -456,6 +460,36 @@ def cat_carry():
             write(snapshot(f"{look[0]}\t{look[1]}\t0"))
             while not shown(want):
                 yield from wait("showing the other player's carried cat")
+
+            def clip_name(comp):
+                for read in (lambda: comp.get_editor_property("animation_data").get_editor_property("anim_to_play"),
+                             lambda: comp.get_anim_instance().get_animation_asset()):
+                    try:
+                        asset = read()
+                    except Exception:  # (the Python binding of the single-node player varies)
+                        continue
+                    if asset:
+                        return asset.get_name()
+                return ""
+
+            def cradle():
+                """#2957: the figure's look component (BPC_LundenLook) and its arms round the cat."""
+                found = peers()["asa"]
+                child, = [c for c in found.get_components_by_class(u.ChildActorComponent) if c.get_name() == "Figure"]
+                avatar_look = child.get_editor_property("child_actor").get_editor_property("Look")
+                body = avatar_look.get_editor_property("Figure")
+                mid = held(found).get_world_location()
+                hands = [body.get_socket_location(s) for s in ("handL", "handR")]
+                return avatar_look, {"carryCat": avatar_look.get_editor_property("CarryCat"), "alphaL": round(avatar_look.get_editor_property("HandLAlpha"), 2),
+                                     "alphaR": round(avatar_look.get_editor_property("HandRAlpha"), 2),
+                                     "handsToCatCm": [round((h - mid).length(), 1) for h in hands], "apartCm": round((hands[0] - hands[1]).length(), 1),
+                                     "clip": clip_name(held(found))}
+            yield from frames(0.6)
+            _, arms = cradle()
+            result["cradle"] = arms
+            # the cat's Held clip; both IK weights up; each hand within 25 cm of the cat's origin (between the palms), apart
+            check("peer-cradle", arms["carryCat"] == 1 and arms["alphaL"] > 0.95 and arms["alphaR"] > 0.95 and arms["clip"].endswith("_Held")
+                  and max(arms["handsToCatCm"]) < 25 and arms["apartCm"] > 15, arms)
             aim(to + u.Vector(0, 0, 110))
             yield from photograph("06-other-player-carries", to + u.Vector(0, 0, 110))
             write("1\t")  # the launcher's snapshot after the socket closed
@@ -468,6 +502,9 @@ def cat_carry():
             write(snapshot("-1\t-1\t0"))
             while not shown(None):
                 yield from wait("hiding the cat once it is put down")
+            yield from frames(0.4)
+            _, arms = cradle()
+            check("peer-arms-down", arms["carryCat"] == 0 and arms["alphaL"] == 0 and arms["alphaR"] == 0, arms)
             # #2937: every web breed has a model now (Miele too): a breed index past BREEDS shows none
             unknown = spec["carry"]["webBreeds"]
             write(snapshot(f"{unknown}\t0\t0"))

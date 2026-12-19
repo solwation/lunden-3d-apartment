@@ -12,6 +12,11 @@ HUG.hands (L and R, elbows towards HUG.pole), the head bows HUG.head rad, the fa
 remote player's figure) the figure turns to the partner and steps half the way in, as the web moves only the drawn body
 (the feet's network position stays): the avatar actor's transform relative to what carries it, put back afterwards.
 Values: tools/unreal-engine/avatar-social.json (node tools/unreal-engine/avatar-social.mjs).
+
+#2957, a carried cat (src/ghostcat.js GhostCat.hands, src/ghosts.js animate): while CarryCat is 1 (BP_LundenPeer.ShowHeldCat)
+both hands go to the cat's cradle, the palms beneath its sides at +-carryCat.gripWidth x CarryCatScale (the cat's size),
+gripY up and gripZ ahead, the elbows towards carryCat.elbow (StepCarryCat), eased in and out as the wave. A hug takes both
+hands, a wave the right one (the web assigns the cat's hands first, then the wave's and the hug's over them).
 """
 import math
 
@@ -23,7 +28,7 @@ BP = u.BlueprintEditorLibrary
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("StartWave", "StartHug", "StepHug", "StepGesture")
+SOCIAL_FUNCTIONS = ("StartWave", "StartHug", "StepHug", "StepCarryCat", "StepGesture")
 
 
 def social_vars():
@@ -34,12 +39,12 @@ def social_vars():
     return {"WaveT": REAL, "WaveAlpha": REAL, "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,
             "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL,
             "HugT": REAL, "HugAmount": REAL, "HugToward": VECTOR, "HugMoves": BOOL, "HugBase": TRANSFORM,
-            "GestureHeadPitch": REAL}
+            "GestureHeadPitch": REAL, "CarryCat": REAL, "CarryCatScale": REAL, "CatAlpha": REAL}
 
 
 def social_defaults():
     """No hug runs until StartHug (HugT < 0: none)."""
-    return {"HugT": -1.0}
+    return {"HugT": -1.0, "CarryCatScale": 1.0}
 
 
 def _arm(fn, fig, socket, hand, pole_web):
@@ -146,6 +151,21 @@ def build_social_functions(bp, social, helpers):
     # StartWave(): the greeting's wave (src/ghosts.js Ghost.wave: waveT = GHOSTS.wave); the face smiles meanwhile
     build_hug_functions(bp, social, helpers)
 
+    # StepCarryCat(): #2957 the cradle's hand targets and elbow poles while the cat shows and no hug runs
+    C = social["carryCat"]
+    fn = Fn(bp, "StepCarryCat", [])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("CatAlpha"), B=0.0),
+                                 fn.f(M + "LessEqual_DoubleDouble", A=fn.get("HugAmount"), B=0.0)))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+    ex, ey, ez = C["elbow"]
+    for socket, key, side in (("shoulderL", "L", 1.0), ("shoulderR", "R", -1.0)):
+        _, elbow = _arm(fn, fn.get("Figure"), socket, (0.0, 0.0, 0.0), (side * ex, ey, ez))
+        x = fn.f(M + "Multiply_DoubleDouble", A=fn.get("CarryCatScale"), B=side * float(C["gripWidth"]) * 100.0)
+        fn.set(f"Hand{key}Target", fn.f(M + "MakeVector", X=x, Y=float(C["gripZ"]) * 100.0, Z=float(C["gripY"]) * 100.0))
+        fn.set(f"Hand{key}Pole", elbow)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
     fn = Fn(bp, "StartWave", [])
     fn.set("WaveT", float(W["seconds"]))
     fn.set("CueWave", 1.0)
@@ -165,10 +185,15 @@ def build_social_functions(bp, social, helpers):
     fn.set("WaveT", FnExpr(fn, {"w": fn.get("WaveT"), "dt": fn.lget("Dt")}).run("n = max(w - dt, 0)")["n"])
     fn.set("WaveAlpha", FnExpr(fn, {"w": fn.get("WaveT"), "a": fn.get("WaveAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
         "n = select(w > 0, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
-    # the arms' IK weights: the hug's envelope on both hands, else the wave on the right
+    fn.set("CatAlpha", FnExpr(fn, {"c": fn.get("CarryCat"), "a": fn.get("CatAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
+        "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
+    # the arms' IK weights: the hug's envelope on both hands, else the wave on the right, else a carried cat's cradle (#2957)
     hugging = fn.f(M + "Greater_DoubleDouble", A=fn.get("HugAmount"), B=0.0)
-    fn.set("HandRAlpha", fn.f(M + "SelectFloat", A=fn.get("HugAmount"), B=fn.get("WaveAlpha"), bPickA=hugging))
-    fn.set("HandLAlpha", fn.get("HugAmount"))
+    waving = fn.f(M + "Greater_DoubleDouble", A=fn.get("WaveAlpha"), B=0.0)
+    right = fn.f(M + "SelectFloat", A=fn.get("WaveAlpha"), B=fn.get("CatAlpha"), bPickA=waving)
+    fn.set("HandRAlpha", fn.f(M + "SelectFloat", A=fn.get("HugAmount"), B=right, bPickA=fn.f(M + "Greater_DoubleDouble", A=fn.get("HugAmount"), B=0.0)))
+    fn.set("HandLAlpha", fn.f(M + "SelectFloat", A=fn.get("HugAmount"), B=fn.get("CatAlpha"), bPickA=hugging))
+    fn.exec_call(mine("StepCarryCat"))
     done, rest = fn.branch(fn.lget("Ended"))
     fn.cur = done
     fn.set("CueWave", 0.0)

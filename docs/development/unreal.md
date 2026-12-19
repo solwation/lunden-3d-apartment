@@ -8153,10 +8153,15 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   (`k, id, breed, coat, kitten`, -1 for none; older games skip five-field rows). `BP_LundenPeer.ShowHeldCat` shows the
   model of that breed and coat (`LookOf`) with its Look clip on its `HeldCat` component at `GHOST_CAT`'s cradle (1.02 m
   up, 0.38 m ahead, looking back at the carrier); a kitten shows the grown model (`LookOf` has no kitten argument), Miele
-  her own model (#2937). `HeldCatState` sends 1 as the third field for a kitten.
+  her own model (#2937). Since #2957 it plays the Held clip (#2956) and the figure holds it: `CradleCat` sets
+  `BPC_LundenLook.CarryCat` and `CarryCatScale` (the cat's size, `LookOf`'s `Size`), and `StepCarryCat`
+  (`avatar_social.py`, run by `StepGesture`) puts both hands where src/ghostcat.js `GhostCat.hands` does: the palms beneath
+  its sides at ±`GHOST_CAT.gripWidth` × size, `gripY` up and `gripZ` ahead, the elbows towards `elbow` (the right one
+  mirrored), through `ABP_LundenLook`'s two-bone arm IK, eased in and out over 0.15 s like the wave. A hug takes both hands
+  and a wave the right one, as the web assigns them over the cat's (`avatar-social.json` `carryCat`). `HeldCatState` sends 1 as the third field for a kitten.
   Tests: `tests/test_cat_carry.py` (PIE with real E presses: pet, take up, a table refused, the sofa, the floor, a busy
   hand, and with `-LundenPlayersBridge=<dir>` holding `cat-carry-2656-fixture` another player's cat before and after a
-  reconnect), `HeldCatTests` (the wire and a local Worker, both ways and across reconnects; opt-in
+  reconnect, #2957: in their arms, the hands at the cat, and the arms down once it is put down), `HeldCatTests` (the wire and a local Worker, both ways and across reconnects; opt-in
   `LUNDEN_TEST_BROWSER_PEERS=1` runs `tests/held-cat-web.cjs`, the web's own Ghosts client in a page)
   ([#2656 verification](../verification/2656/README.md)).
 - **Miele and kittens (#2937):** `exportIndoorCats().extraModels()` (written after Santa, so every earlier zone keeps its
@@ -8250,7 +8255,7 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   *Unreal differences:* the words are the notice badge (2.6 s), not the web's focus label that stays while aiming; the head
   does not turn towards the visitor while petted (the clip looks straight ahead) and the clips loop (Held's faster nods jump a
   little every 12.6 s); the hearts are the ponies' opaque pink, not the hug's dimmer additive pink; the stars are all gold
-  (the web mixes in pale pink and blue); a remote player's carried cat still shows Look; the web's choice menu stays the
+  (the web mixes in pale pink and blue); the web's choice menu stays the
   #2656 decision (E pets, a second E takes it up).
 - **Not ported (#2655, #2937, #2938):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
   its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the

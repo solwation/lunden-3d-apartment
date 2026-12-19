@@ -231,5 +231,15 @@
         "amount": 0
       }
     ]
+  },
+  "carryCat": {
+    "gripWidth": 0.16,
+    "gripY": 1.02,
+    "gripZ": 0.38,
+    "elbow": [
+      0.6,
+      -0.6,
+      -0.5
+    ]
   }
 }
