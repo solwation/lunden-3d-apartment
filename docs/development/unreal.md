@@ -2361,6 +2361,11 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
   older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
   anew, and then `build_menu_views.py` gives it the menu's look again.
+- **Vacuum (#2900).** `BP_LundenMess.Sweep` counts the running handheld vacuum's 3D nozzle travel, capped at 3 m/s
+  and multiplied by a 0.25 m sweep width (`src/vacuum.js`). It measures area even over clean ground and when the bin is
+  full. `FlushVacuum` writes the whole m² for the Dammsugarkung medal and leaderboard with the remaining fraction in
+  the player's stats slot. The optional "Dammsugit" row includes the fraction and shows one decimal. `RoomCheck`
+  counts `cleanRoom` once when a room the vacuum has taken dirt from has no spots left (`test_mess`).
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
@@ -2702,7 +2707,7 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   nearest dust candidate within 2 m in height (*assumption*: Unreal has no `world.roomAt`). `web_guard()` fails the build
   when the web's LED lines or `cleanRoomName` change.
 - **Not yet (deviations).** No smears (no butter smear flow yet), no cat scare or Sonos ducking; the Klk door does not have to be open to take or dock it
-  (the hand is locked by other work); no `vacuumed` / `cleanRoom` statistics (Stats is locked by #2876); spots are not shared with other
+  (the hand is locked by other work); spots are not shared with other
   players (`src/messshare.js`, #1990); the dust timer counts real play seconds. The dishcloth (#2901): E on a top puts
   it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
@@ -2711,7 +2716,7 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.mess, the vacuum in the l1007 zone)
-run-python.ps1 tools/unreal-engine/python/build_mess.py [--force | --check]   then build_hand.py and compose_world.py
+run-python.ps1 tools/unreal-engine/python/build_mess.py [--force | --check]   after build_stats.py, then build_hand.py and compose_world.py
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_mess
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_cloth   (#2901: take, rinse at the tap, wipe the worktop, the goal, restart)
 node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR   (#2901: the dishcloth is a carry item)

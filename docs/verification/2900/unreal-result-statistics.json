@@ -1,0 +1,293 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "no mess at the start",
+    "no vacuum statistics at the start",
+    "#2900: the docked vacuum's charging LED is lit at its dock",
+    "dust appears over time",
+    "the dust grows: more spots or fuller ones",
+    "dust lies on a floor",
+    "two crumbs close together on the worktop merge into one fuller spot",
+    "the crumbs are saved at once",
+    "normal E takes the vacuum",
+    "#2900: taken, its LED goes out",
+    "a click starts the vacuum",
+    "#2900: it clicks and its run loop plays (sfx.vacuum; the tests run with -nosound, so the state)",
+    "the head rests on the floor in front",
+    "#2900: the running vacuum with a stationary head adds no area",
+    "the floor crumbs lie ahead",
+    "#2900: a crumb without a room takes the nearest candidate's room",
+    "walking over the floor crumbs sucks them up",
+    "#2900: walking with the running vacuum records swept area",
+    "#2900: sucking something up slurps",
+    "the worktop crumbs stay",
+    "#2900: the suck-up bursts the slurp bits",
+    "#2900: a room's last spot vacuumed up says the web's text",
+    "#2900: the last spot counts a room exactly once",
+    "a click stops it",
+    "#2900: and its sound, with a second click",
+    "#2900: the dust bin holds what the vacuum took",
+    "#2900: the meter shows the bin while the vacuum is in the hand",
+    "#2900: moving with the motor off adds no area and clears the previous head position",
+    "#2900: a nearly full bin takes only its room; the rest of the crumb stays; full is said once",
+    "#2900: the running vacuum records area even with the bin full",
+    "#2900: the meter turns full",
+    "#2900: Crosses sees the wall between its sides, not along one side",
+    "#2900: a crumb across a wall is left",
+    "without the wall rule it would be taken (the cloth's take)",
+    "#2900: Matavfall refuses the dust",
+    "#2900: Restavfall takes it: the bin +1, the dust bin empty, the vacuum still in the hand",
+    "#2900: an empty vacuum is not emptied again",
+    "#2900: 50 cm of vertical head movement sweeps .125 m\u00b2",
+    "#2900: a 6 m move in 1 s caps at .75 m\u00b2",
+    "after a restart the spots are as they were",
+    "the coffee value survives the mess's writes",
+    "#2900: whole m\u00b2, fraction and clean-room counter survive the restart",
+    "#2900: the menu shows the vacuumed area to one decimal"
+  ],
+  "led": [
+    420.0,
+    650.8,
+    93.0
+  ],
+  "dust": {
+    "early": [
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          250.0,
+          790.0,
+          0.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          470.0,
+          470.0,
+          325.0
+        ]
+      }
+    ],
+    "late": [
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          250.0,
+          790.0,
+          0.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          470.0,
+          470.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          110.0,
+          270.0,
+          0.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          510.0,
+          470.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          30.0,
+          570.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          430.0,
+          450.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          230.0,
+          870.0,
+          325.0
+        ]
+      },
+      {
+        "k": 1,
+        "a": 0.35,
+        "s": 0,
+        "at": [
+          150.0,
+          510.0,
+          0.0
+        ]
+      }
+    ]
+  },
+  "floorUnderDust": [
+    "True",
+    "False",
+    "0.7450000047683716",
+    "59.599998474121094",
+    "<Struct 'Vector' (0x0000026E71892F40) {x: 150.000000, y: 510.000000, z: 0.400000}>",
+    "<Struct 'Vector' (0x0000026E71892EF0) {x: 150.000000, y: 510.000000, z: 0.400000}>"
+  ],
+  "worktop": [
+    525.12,
+    157.652,
+    93
+  ],
+  "doors": 10,
+  "head": [
+    328.68000101995915,
+    684.4740637110785,
+    13.85314426018423
+  ],
+  "crumbRoom": "Klk",
+  "clean": {
+    "room": "Tv\u00e4tt",
+    "said": "Rent i tv\u00e4ttstugan!"
+  },
+  "dustBin": 0.8,
+  "sinkDoors": 4,
+  "kept": [
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        250.0,
+        790.0,
+        0.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        470.0,
+        470.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        110.0,
+        270.0,
+        0.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        510.0,
+        470.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        30.0,
+        570.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        430.0,
+        450.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        230.0,
+        870.0,
+        325.0
+      ]
+    },
+    {
+      "k": 1,
+      "a": 0.35,
+      "s": 0,
+      "at": [
+        150.0,
+        510.0,
+        0.0
+      ]
+    },
+    {
+      "k": 0,
+      "a": 0.5,
+      "s": 1,
+      "at": [
+        525.1,
+        157.7,
+        93.0
+      ]
+    },
+    {
+      "k": 0,
+      "a": 0.3,
+      "s": 0,
+      "at": [
+        339.0,
+        615.2,
+        0.0
+      ]
+    }
+  ],
+  "vacuumStats": {
+    "wholeM2": 1,
+    "remainderM2": 0.4403968446501372,
+    "cleanRoom": 2,
+    "row": "Dammsugit   1.4 m\u00b2"
+  }
+}

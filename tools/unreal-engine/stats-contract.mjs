@@ -34,7 +34,7 @@ const medals = MEDALS.map(m => {
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
 // and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
-// metres; `optional` when the web shows it only above zero).
+// metres; `optional` when the web shows it only above zero). `area` is the vacuumed area in m² to one decimal.
 const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'], ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
@@ -43,7 +43,9 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['📋', 'Vardagsuppdrag klara', 'tasks'],
   ['🧽', 'Diskat för hand', 'washed', { sub: { counter: 'dishwasher', unit: 'omgångar i diskmaskinen', optional: true },
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
-  ['🗑', 'Soppåsar utburna', 'rubbishOut'], ['💡', 'Lampor tända', 'lights'], ['🔥', 'Grillen tänd', 'grill'], ['☕', 'Kannor kaffe bryggda', 'brews'],
+  ['🗑', 'Soppåsar utburna', 'rubbishOut'],
+  ['🧹', 'Dammsugit', 'vacuumed', { format: 'area', literal: "['🧹 Dammsugit', `${stats.vacuumed.toFixed(1)} m²`]" }],
+  ['💡', 'Lampor tända', 'lights'], ['🔥', 'Grillen tänd', 'grill'], ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];

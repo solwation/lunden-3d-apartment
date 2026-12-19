@@ -57,6 +57,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import build_stats  # noqa: E402  #2900
 import mess_audio  # noqa: E402  #2900
 import say_hud  # noqa: E402  #2900: the clean-room badge
 
@@ -87,6 +88,8 @@ LED_SOURCES = (("src/vacuum.js", "led.position.set(V.x, V.dock - 0.25, V.z - 0.1
 # src/vacuum.js SlurpParticles.burst: eight bits 5..23 cm round the head, 1 cm up, drawn to 6 cm over it in 0.20..0.32 s
 BITS, BIT_CM = 8, 3.0  # (the web's points are 4.5 cm sprites with a soft edge; a 3 cm sphere here, shrinking as it fades)
 CLEAN_ROOM_SHA = "0031c0a613a55e73f5ad98131be28e2187fcc51aa87694d1680c94a6ceab765d"  # src/vacuum.js cleanRoomName, ported below
+SWEEP_SPEED_M_S = 3.0
+SWEEP_WIDTH_M = 0.25
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
@@ -94,7 +97,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "Candidates": pp.array(pp.VEC), "CandidateRooms": pp.array(pp.INT), "MergeCm": pp.REAL, "DustEvery": pp.REAL,
              "DustPerRoom": pp.INT, "DustAmount": pp.REAL, "DustT": pp.REAL, "Auto": pp.BOOL, "VacuumId": pp.NAME,
              "Vacuum": ACTOR, "HeadLocal": pp.VEC, "Head": pp.VEC, "RadiusCm": pp.REAL, "Running": pp.BOOL,
-             "Vacuumed": pp.REAL, "Takes": pp.INT, "Profile": pp.STRING, "Loaded": pp.BOOL, "Revision": pp.INT,
+             "Vacuumed": pp.REAL, "LastHead": pp.VEC, "HadHead": pp.BOOL, "Takes": pp.INT, "Profile": pp.STRING, "Loaded": pp.BOOL, "Revision": pp.INT,
              "Near": pp.INT, "NearD": pp.REAL, "Any": pp.INT, "KindN": pp.INT, "Got": pp.REAL, "N": pp.INT, "At": pp.INT,
              "Pick": pp.INT, "FloorLiftCm": pp.REAL,
              # #2901: the dishcloth
@@ -119,7 +122,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
 FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "Redraw", "SaveMess", "AddMess", "Crosses",
-             "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
+             "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
 UMG = "/Script/UMG."
 
@@ -215,6 +218,11 @@ def web_guard():
     start = text.index("export function cleanRoomName")
     if hashlib.sha256(text[start:text.index("\n}\n", start) + 3].encode()).hexdigest() != CLEAN_ROOM_SHA:
         raise RuntimeError("src/vacuum.js cleanRoomName changed: port clean_room_name again and update CLEAN_ROOM_SHA")
+    for rule in ("headPos.distanceTo(this.lastHeadPos)", f"Math.min(d, {SWEEP_SPEED_M_S:.1f} * dt) * {SWEEP_WIDTH_M}",
+                 "if (swept > 0) bump('vacuumed', swept);", "this.mess.total({ room: rm, level: lvl }) === 0",
+                 "bump('cleanRoom', 1, rk);"):
+        if rule not in text:
+            raise RuntimeError(f"src/vacuum.js changed the vacuum statistics: {rule}")
 
 
 def look_functions(bp, me):
@@ -262,6 +270,7 @@ def look_functions(bp, me):
 
     # RoomCheck(): a room the vacuum took spots from, with no spot left, is announced once (src/vacuum.js hadMessRooms)
     g, _ = pp.function(bp, "RoomCheck")
+    g.branch(g.get("HadHead"))  # VacuumTick clears it when the motor or holding stops.
     g.set("HadN", length(g, "HadMess"))
     j, done = g.count(0, g.op("Subtract_IntInt", A=g.get("HadN"), B=1))
     g.set("HadAt", g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.get("HadN"), B=1), B=j))
@@ -277,6 +286,7 @@ def look_functions(bp, me):
     g.set("LastClean", at(g, "CleanTexts", g.get("Room")))
     g.set("Cleaned", g.op("Add_IntInt", A=g.get("Cleaned"), B=1))
     g.run(me + "Say", Text=g.get("LastClean"))
+    g.run(me + "CountStat", Key="cleanRoom", Amount=1)
 
 
 def build_functions(bp, me):
@@ -496,9 +506,19 @@ def build_functions(bp, me):
           Full=g.op("GreaterEqual_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
     del hidden  # (no meter yet and none wanted: nothing to do)
 
-    # VacuumTick(): the running vacuum in the hand sucks up the floor spots under its head (src/vacuum.js update)
-    g, _ = pp.function(bp, "VacuumTick")
-    g.branch(both(g, g.get("Loaded"), g.get("Running")))
+    # Sweep(Dt): src/vacuum.js counts the nozzle's 3D travel with a speed cap, even with no dirt or space in the bin.
+    g, p = pp.function(bp, "Sweep", [("Dt", pp.REAL)])
+    g.branch(g.get("HadHead"))
+    travel_cm = g.op("VSize", A=g.op("Subtract_VectorVector", A=g.get("Head"), B=g.get("LastHead")))
+    travel_m = g.op("Divide_DoubleDouble", A=travel_cm, B=100)
+    cap = g.op("Multiply_DoubleDouble", A=p["Dt"], B=SWEEP_SPEED_M_S)
+    swept = g.op("Multiply_DoubleDouble", A=g.op("FMin", A=travel_m, B=cap), B=SWEEP_WIDTH_M)
+    g.branch(g.op("Greater_DoubleDouble", A=swept, B=0))
+    g.run(build_stats.ME + "AddVacuumArea", build_stats.local_stats(g), Area=swept)
+
+    # VacuumTick(Dt): the running vacuum in the hand sucks up the floor spots under its head (src/vacuum.js update)
+    g, p = pp.function(bp, "VacuumTick", [("Dt", pp.REAL)])
+    idle = g.branch(both(g, g.get("Loaded"), g.get("Running")))
     hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
     off = g.branch(valid(g, hand))
     typed = pp.cast_component(g, hand, HAND_PATH)
@@ -506,6 +526,9 @@ def build_functions(bp, me):
                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=g.get("Vacuum")))
     off2 = g.branch(holds)
     g.set("Head", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Vacuum")), Location=g.get("HeadLocal")))
+    g.run(me + "Sweep", Dt=p["Dt"])
+    g.set("LastHead", g.get("Head"))
+    g.set("HadHead", True)
     # #2900: a full dust bin takes nothing ("Dammbehållaren är full" once, src/vacuum.js update)
     room = g.branch(g.op("Less_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
     got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False,
@@ -520,12 +543,13 @@ def build_functions(bp, me):
     g.set("Slurps", g.op("Add_IntInt", A=g.get("Slurps"), B=1))  # src/vacuum.js update: sfx.vacuumSlurp(headPos) (#2900)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("SlurpSound"), Location=g.get("Head"))
     g.run(me + "Burst", At=g.get("Head"))  # src/vacuum.js update: slurpParticles.burst(headPos)
-    g.run(me + "RoomCheck")  # and the clean-room badge
     tasks = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
     g.branch(valid(g, tasks))
     task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
     g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
-    merge(g, [off, off2], 600).set("Running", False)
+    stopped = merge(g, [off, off2], 600)
+    stopped.set("Running", False)
+    merge(g, [idle, stopped.exec], 700).set("HadHead", False)
     g.fork(room, 800).run(me + "FullNote")
 
     # ClothClick() -> Used: the dishcloth in the hand rinses at the running wash tap or wipes the aimed top (#2901)
@@ -582,6 +606,7 @@ def build_functions(bp, me):
     g, p = pp.function(bp, "ToggleHeld", [("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
     other = g.branch(both(g, p["HasHeld"], valid(g, g.get("Vacuum")), g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Vacuum"))))
     g.set("Running", g.op("Not_PreBool", A=g.get("Running")))
+    g.set("HadHead", False)
     g.set("Clicks", g.op("Add_IntInt", A=g.get("Clicks"), B=1))  # src/vacuum.js use: sfx.click (#2900)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("ClickSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Vacuum")))
     g.ret(Used=True)
@@ -754,6 +779,7 @@ def build_blueprint():
     for name in variables:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
+    build_stats.count_function(bp)
     build_functions(bp, me)
     clean_up(bp, me)  # #2837
     g = pp.events(bp)
@@ -761,7 +787,8 @@ def build_blueprint():
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
     tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "DustTick", Dt=pp.out(tick, "DeltaSeconds"))
-    g.run(me + "VacuumTick")
+    g.run(me + "VacuumTick", Dt=pp.out(tick, "DeltaSeconds"))
+    g.run(me + "RoomCheck")  # as on the web, also checks remembered rooms on frames without suction
     g.run(me + "VacuumSound")  # #2900
     g.run(me + "LedTick")  # #2900: the charging LED
     g.run(me + "BitTick", Dt=pp.out(tick, "DeltaSeconds"))  # #2900: the slurp bits

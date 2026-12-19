@@ -13,7 +13,9 @@
    only its room from a fuller crumb, which stays smaller, and says "Dammbehållaren är full" once; a crumb across a wall
    from the head is left (Crosses, TakeAt with Walls). At the sink, E at Matavfall refuses the dust ("Damm ska slängas i
    restavfall"), E at Restavfall empties the bin into it (+1, "Dammsugaren tömd") and E again finds it empty.
-5. Restart: the spots as they were (count, kinds, amounts), the coffee value kept.
+5. Vacuum statistics: swept area (including with a full bin), one count per completed room, the swept area's
+   speed cap and three-dimensional movement, and the decimal m² row in the menu.
+6. Restart: the spots as they were (count, kinds, amounts), with the coffee value and vacuum statistics kept.
 Writes Saved/Mess2900/result.json (+ PNGs with a GPU); logs LUNDEN_MESS_TEST_OK.
 """
 import json
@@ -40,6 +42,9 @@ OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) /
 MAP = "/Game/Lunden/Maps/L_Lunden"
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
+UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 VACUUM = SPEC["vacuum"]["id"]
 COFFEE_WATER = "l1007.coffee.Water"
 FLOOR = min(c["at"][2] for c in SPEC["candidates"])  # the entry level's floor
@@ -145,6 +150,20 @@ def run():
         need(saved, "The profile slot was not written")
         return dict(saved.get_editor_property("KitchenValues"))
 
+    def stats_for(pc):
+        stats = pc.get_component_by_class(u.load_class(None, STATS))
+        need(stats, "The production controller is missing statistics")
+        return stats
+
+    def vacuum_stats(stats):
+        save = stats.call_method("LoadStats")
+        counters = dict(save.get_editor_property("Counters"))
+        return counters.get("vacuumed", 0), save.get_editor_property("VacuumRemainder"), counters.get("cleanRoom", 0)
+
+    def swept_area(stats):
+        whole, fraction, _ = vacuum_stats(stats)
+        return whole + fraction + stats.get_editor_property("PendingVacuum")
+
     def spots(mess):
         locs = list(mess.get_editor_property("Locs"))
         return [{"k": k, "a": round(a, 3), "s": s, "at": [round(v.x, 1), round(v.y, 1), round(v.z, 1)]}
@@ -186,7 +205,10 @@ def run():
         prior.set_editor_property("KitchenValues", {COFFEE_WATER: .25})
         need(profile_call("WriteSave", prior), "Could not seed the profile")
         world, pawn, pc, hand, mess = yield from play()
+        stats = stats_for(pc)
         check("no mess at the start", spots(mess) == [])
+        check("no vacuum statistics at the start", vacuum_stats(stats) == (0, 0, 0)
+              and "Dammsugit" not in stats.call_method("Describe")[0])
         # #2900: the charging LED in the dock (LedTick runs on the Tick after Setup)
         yield from seconds(world, .3)
         led, vacuum = mess.get_editor_property("Led"), one(world, VACUUM)
@@ -261,6 +283,10 @@ def run():
         check("the head rests on the floor in front", abs(head.z - FLOOR) < 15 and
               u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).length() > 50,
               head=report["head"], pawn=str(pawn.get_actor_location()))
+        idle_area = swept_area(stats)
+        yield from seconds(world, .3)
+        check("#2900: the running vacuum with a stationary head adds no area",
+              abs(swept_area(stats) - idle_area) < 1e-5)
         # crumbs on the floor ahead of the head, then walk over them with W
         forward = u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).normal()
         ahead = u.Vector(head.x, head.y, FLOOR) + forward * 70
@@ -284,6 +310,7 @@ def run():
         yield from seconds(world, .3)
         check("walking over the floor crumbs sucks them up", mess.get_editor_property("Vacuumed") >= before + .5,
               vacuumed=mess.get_editor_property("Vacuumed"))
+        check("#2900: walking with the running vacuum records swept area", swept_area(stats) > idle_area + .05)
         check("#2900: sucking something up slurps", mess.get_editor_property("Slurps") >= 1, slurps=mess.get_editor_property("Slurps"))
         check("the worktop crumbs stay", len([s for s in spots(mess) if s["k"] == 0 and s["s"] == 1]) == 1)
         check("#2900: the suck-up bursts the slurp bits", mess.get_editor_property("Bursts") >= 1,
@@ -302,6 +329,7 @@ def run():
         room = next(r for r, name in enumerate(SPEC["rooms"]) if r not in taken and abs(next(
             c["at"][2] for c in SPEC["candidates"] if c["room"] == r) - FLOOR) < 1)
         cleaned = mess.get_editor_property("Cleaned")
+        rooms_cleaned = vacuum_stats(stats)[2]
         head = mess.get_editor_property("Head")
         forward = u.Vector(head.x - pawn.get_actor_location().x, head.y - pawn.get_actor_location().y, 0).normal()
         mess.call_method("AddMess", (0, u.Vector(head.x, head.y, FLOOR) + forward * 70, .3, room, 0))
@@ -315,6 +343,8 @@ def run():
         check("#2900: a room's last spot vacuumed up says the web's text", mess.get_editor_property("LastClean")
               == clean_room_name(SPEC["rooms"][room]) and room not in list(mess.get_editor_property("HadMess")), **report["clean"])
         yield from seconds(world, .3)
+        check("#2900: the last spot counts a room exactly once", vacuum_stats(stats)[2] == rooms_cleaned + 1,
+              before=rooms_cleaned, after=vacuum_stats(stats)[2])
         yield from press(world, pc, "LeftMouseButton")
         check("a click stops it", not mess.get_editor_property("Running") and hand.get_editor_property("HeldActor") == vacuum)
         yield from seconds(world, .1)
@@ -328,9 +358,12 @@ def run():
         check("#2900: the meter shows the bin while the vacuum is in the hand", mess.get_editor_property("MeterShown")
               and abs(mess.get_editor_property("MeterPercent") - dust / cap) < 1e-3 and mess.get_editor_property("Meter") is not None,
               percent=mess.get_editor_property("MeterPercent"))
+        off_area = swept_area(stats)
         mess.set_editor_property("DustBin", cap - .2)
         # (back on the open floor: the walks above went on towards a wall)
         yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR, u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))
+        check("#2900: moving with the motor off adds no area and clears the previous head position",
+              abs(swept_area(stats) - off_area) < 1e-5 and not mess.get_editor_property("HadHead"))
         yield from press(world, pc, "LeftMouseButton")
         yield from seconds(world, .3)
         head = mess.get_editor_property("Head")
@@ -341,6 +374,7 @@ def run():
             yield from until(lambda: mess.get_editor_property("DustBin") >= cap - 1e-6, time.monotonic() + 8,
                              f"The nearly full bin did not fill (spots {spots(mess)}, head {mess.get_editor_property('Head')}, "
                              f"running {mess.get_editor_property('Running')}, skips {mess.get_editor_property('WallSkips')})")
+            full_area = swept_area(stats)
             yield from seconds(world, .4)
         finally:
             u.SystemLibrary.execute_console_command(world, "Input.-key W", pc)
@@ -348,6 +382,7 @@ def run():
         check("#2900: a nearly full bin takes only its room; the rest of the crumb stays; full is said once",
               len(rest) == 1 and mess.get_editor_property("FullSays") == 1 and mess.get_editor_property("FullSaid"),
               crumbs=floor_crumbs(), says=mess.get_editor_property("FullSays"))
+        check("#2900: the running vacuum records area even with the bin full", swept_area(stats) > full_area + .01)
         yield from press(world, pc, "LeftMouseButton")
         check("#2900: the meter turns full", abs(mess.get_editor_property("MeterPercent") - 1) < 1e-6)
         # #2900: walls (src/vacuum.js crosses): a long wall of the entry level, a crumb on its far side
@@ -390,6 +425,16 @@ def run():
         yield from press(world, pc)
         check("#2900: an empty vacuum is not emptied again", waste.get_editor_property("LastRefusal") == "Dammsugaren är redan tom"
               and waste.get_editor_property("Emptied") == 1)
+        # Exercise the exact conversion and cap independently of frame rate and player movement.
+        area = swept_area(stats)
+        mess.set_editor_properties({"HadHead": True, "LastHead": u.Vector(), "Head": u.Vector(0, 0, 50)})
+        mess.call_method("Sweep", (1.0,))
+        check("#2900: 50 cm of vertical head movement sweeps .125 m²", abs(swept_area(stats) - area - .125) < 1e-6)
+        area = swept_area(stats)
+        mess.set_editor_property("Head", u.Vector(600, 0, 0))
+        mess.call_method("Sweep", (1.0,))
+        check("#2900: a 6 m move in 1 s caps at .75 m²", abs(swept_area(stats) - area - .75) < 1e-6)
+        expected_area, expected_rooms = swept_area(stats), vacuum_stats(stats)[2]
         kept = spots(mess)
         report["kept"] = kept
         LEVELS.editor_request_end_play()
@@ -400,6 +445,33 @@ def run():
         check("after a restart the spots are as they were", [(s["k"], s["a"], s["s"]) for s in again]
               == [(s["k"], s["a"], s["s"]) for s in kept], kept=kept, again=again)
         check("the coffee value survives the mess's writes", abs(saved_values().get(COFFEE_WATER, 0) - .25) < .001)
+        whole, fraction, rooms = vacuum_stats(stats_for(pc))
+        report["vacuumStats"] = {"wholeM2": whole, "remainderM2": fraction, "cleanRoom": rooms}
+        check("#2900: whole m², fraction and clean-room counter survive the restart",
+              whole > 0 and 0 < fraction < 1 and abs(whole + fraction - expected_area) < 1e-6 and rooms == expected_rooms,
+              **report["vacuumStats"])
+        ui = pc.get_component_by_class(u.load_class(None, UI))
+        menu = ui.get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        yield
+        menu.get_editor_property("ExtStats").get_editor_property("on_clicked").broadcast()
+        widget_class = u.load_class(None, STATS_WIDGET)
+
+        def stats_window():
+            return next((w for w in u.ObjectIterator(widget_class) if w.get_world() == world and w.is_in_viewport()), None)
+
+        shown = yield from until(stats_window, time.monotonic() + 15, "The menu did not open the statistics")
+        rows = str(shown.get_editor_property("Rows").get_content().get_text())
+        expected_row = f"Dammsugit   {whole + fraction:.1f} m²"
+        check("#2900: the menu shows the vacuumed area to one decimal", expected_row in rows, rows=rows)
+        report["vacuumStats"]["row"] = expected_row
+        if RHI:
+            shots = PROJECT / "Saved/Screenshots/WindowsEditor"
+            before = set(shots.glob("*.png"))
+            u.SystemLibrary.execute_console_command(world, "shot showui")
+            shot = yield from until(lambda: next(iter(set(shots.glob("*.png")) - before), None),
+                                    time.monotonic() + 45, "No statistics screenshot")
+            (OUT / "vacuum-statistics.png").write_bytes(shot.read_bytes())
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_MESS_TEST " + json.dumps(report))
         u.log("LUNDEN_MESS_TEST_OK")

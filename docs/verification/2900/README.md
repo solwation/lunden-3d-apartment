@@ -33,6 +33,13 @@ Dust bin, meter, emptying and walls (third slice):
   "Dammsugaren tömd") and an empty vacuum is refused ("Dammsugaren är redan tom"). No picture: the meter is HUD, which
   the test's scene capture does not draw (an attempt to put the widget on a world-space panel gave no usable image).
 
+Vacuum statistics:
+
+- `unreal-vacuum-statistics.png` shows the regular Statistics menu after restarting PIE, with "Dammsugit 1.4 m²".
+- `unreal-result-statistics.json` records all 43 checks from the RHI `test_mess.py` run (`-FixedFps 20`). It covers the nozzle's motion while the motor runs,
+  including with a full bin, the 3 m/s cap and vertical motion, the room counter and the saved whole and fractional m².
+  The source contract checks the web's `Dammsugit` row, and the Mess builder checks the sweep and room rules.
+
 Unreal: `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mess`. Web: `tools/browsertest.sh node
 tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT docs/verification/2900/unreal-result.json`.
 
