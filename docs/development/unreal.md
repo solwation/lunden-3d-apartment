@@ -5995,8 +5995,7 @@ The rest of the web's shared table (#1637, #1355, #1495; `src/billiards.js` cueS
 
 The rest of the web's ball (`src/basket.js` `Basketball.useAlt`, `idle`'s catch, `shootFreeThrow`, `isWalkable`, `score`;
 `src/main.js` `onBasket`, `onDribble` and `thingShare.register('o0')`; `src/audio.js` sfx.bounce, sfx.swish) on top of #2685.
-`basket-contract.mjs` adds the dribble and catch constants, the free throw line's box (`freeThrow`), the quarter blocks
-(`blocks`), the sfx bodies' hashes (`sounds`) and two fixtures: a free throw (one point) and a dribble from a standing player
+`basket-contract.mjs` adds the dribble and catch constants, the free throw line's box (`freeThrow`), the sfx bodies' hashes (`sounds`) and two fixtures: a free throw (one point) and a dribble from a standing player
 (caught on its way up at frame 26).
 
 - **Dribble.** A right click or the pad's LT with the ball in the hand (`basket_hand.tick`, not paused or in a menu) calls
@@ -6021,16 +6020,19 @@ The rest of the web's ball (`src/basket.js` `Basketball.useAlt`, `idle`'s catch,
   none under 0.05, a knock on the hoop over 1 m/s at 0.8 of that, 0.3 when it comes into the hand, 0.2 at the end of the return),
   sfx.swish at a basket and the shot's sfx.nerf, with the Nerf's attenuation and the master gain. `build_basketball.py` refuses
   to build when the web bodies' hashes differ from `TRANSCRIBED`. The tests run `-nosound`, so `Bounces` and `Swishes` count them.
-- **Out of bounds.** `Bounds` also treats the ball as outside while it is in a quarter block below 15 m (`SITE.blocks`, but Hus
-  A, B and C, whose stair cores and flats the web answers first as walkable). *Not yet:* the web's other early answers and
-  checks of `isWalkable` (the flat's levels, the garage, the visited units, walkable roofs, below the ground, the strip beside
-  the flat, and a ball resting more than 2.2 m above the ground on no roof; #3217).
+- **Out of bounds (#3217).** The export samples the web's own `Basketball.isWalkable` on its world with the garage and the
+  stairwells (`export-basket-walk.js`, `measurements.interaction.basketWalk`): every 0.5 m of `B.return.outBounds` and 0.25 m
+  from -15 m to 40 m, merged into boxes (code 1 out, code 2 out only for a resting ball; about 450 boxes), with probes and the
+  web's answers there. `build_basketball.py` puts them in an 8 m bucket index and `WebOut(P, Resting)` looks the ball up, so
+  `Bounds` follows all of it: the quarter blocks, the flat's levels, the garage, the visited flats, walkable roofs, under the
+  ground, the strip beside the flat and a ball resting more than 2.2 m above the ground on no roof. Resting is the web's
+  `!flying || |v| < 0.1 m/s`. Cells are 0.5 m, so an edge may answer up to 25 cm off.
 - **Shared ball.** `BPC_LundenSharedThings.LocalMode` asks `BP_LundenBasketball.Airborne`: a ball in the air or rolling back is
   still its thrower's (`held`), so the room hears one put where it comes to rest, as the web's `mode` for `o0`; `Place` calls
   `Laid`, so a ball the room puts down stops there (the web's `lie`). The launcher is unchanged: it relays `take` and `put` as
   before (`SharedThingsTests`), and the room's `putReach` for `o` (60 m) lets a ball lie far from its thrower.
 
-`test_basketball` checks the free throw fixture, the blocks, a dribble and its catch with a real right click, a free throw with
+`test_basketball` checks the free throw fixture, `WebOut` against the web's probes (and a lying ball's return), a dribble and its catch with a real right click, a free throw with
 a real E on the line, the statistics' counters, the counted sounds, the shared mode in the air and at rest, and a put from the
 room that stops the ball. Building it changes `basket_flight.py`, which `build_nerf.py` hashes, so `BP_LundenNerf` is rebuilt
 with it.

@@ -8,7 +8,7 @@ PIE on L_Lunden:
    basket ("Tvåpoängare · 2 poäng" on the badge, the net jumps), the ball rests; E takes it where it lies (inventory);
    a click looking away from the rim misses; a throw out over the court's east edge comes back to the return spot; E puts
    the ball down and takes it again.
-3. #3007: the free throw fixture (one point), the quarter blocks, a right click bounces the ball and it comes back into the hand
+3. #3007: the free throw fixture (one point), #3217 the web's isWalkable (WebOut), a right click bounces the ball and it comes back into the hand
    (a dribble, counted), E on the free throw line takes the ball from where it lies and scores one point, the statistics count
    the baskets, the sounds are played (counted: tests run -nosound), and the shared things call a ball in the air 'held' and
    stop it where the room puts it.
@@ -287,13 +287,25 @@ def basketball():
             if worst > 0.5:
                 raise RuntimeError(f"The return differs from the web by {worst:.3f} cm")
             result["fixtures"]["return"] = {"frames": len(fx["path"]), "worstCm": worst, "end": xyz(prop("C"))}
-        # #3007: isWalkable's quarter blocks
-        blocks = CONTRACT["blocks"]
-        inside = [ctrl.call_method("InBlock", (u.Vector((b["min"][0] + b["max"][0]) / 2, (b["min"][1] + b["max"][1]) / 2, 300),)) for b in blocks]
-        court = ctrl.call_method("InBlock", (prop("ReturnSpot"),))
-        if not all(inside) or court:
-            raise RuntimeError(f"The quarter blocks: inside {inside}, at the court {court}")
-        result["fixtures"]["blocks"] = {"blocks": len(blocks), "inside": inside, "court": court}
+        # #3217: the rest of isWalkable (the export's sampled boxes, measurements.interaction.basketWalk): WebOut answers as the
+        # web at its probes (out, and out for a resting ball), the return spot is walkable, and Bounds starts the return
+        # of a ball lying where the web says it is out (a quarter block, a building) but not of one on a walkable roof
+        walk = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["basketWalk"]
+        wrong = [(q["kind"], q["at"], got) for q in walk["probes"]
+                 for got in [(ctrl.call_method("WebOut", (u.Vector(*q["at"]), False)), ctrl.call_method("WebOut", (u.Vector(*q["at"]), True)))]
+                 if got != (q["out"], q["outResting"])]
+        court = ctrl.call_method("WebOut", (prop("ReturnSpot"), True))
+        if wrong or court or not any(q["kind"].startswith("roof") for q in walk["probes"]):
+            raise RuntimeError(f"WebOut differs from the web's isWalkable: {wrong}, at the court {court}")
+        lying = {}
+        for q in [next(q for q in walk["probes"] if q["out"])] + [q for q in walk["probes"] if q["kind"].startswith("roof")][:1]:
+            put(C=u.Vector(*q["at"]), V=u.Vector(0, 0, 0), Flying=False, Returning=False, OutTimer=0.0)
+            ctrl.call_method("Bounds", (1.0,))
+            lying[q["kind"]] = prop("Returning")
+            if prop("Returning") != q["outResting"]:
+                raise RuntimeError(f"A ball lying at {q} must {'come back' if q['outResting'] else 'stay'}: returning {prop('Returning')}")
+        result["fixtures"]["walk"] = {"boxes": len(walk["boxes"]), "probes": len(walk["probes"]), "lying": lying}
+        put(Returning=False, OutTimer=0.0)
         # back to the game: the ball in its holder, no score, the real jitter
         put(Loose=False, Flying=False, Returning=False, Baskets=0, Points=0, Shots=0, BadgeT=0.0, Swish=0.0,
             Jitter=CONTRACT["constants"]["jitter"], Dribbles=0, FreeThrows=0, Bounces=0, Swishes=0, ShotFree=False, Dribbling=False)

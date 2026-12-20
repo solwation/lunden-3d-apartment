@@ -53,6 +53,7 @@ import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
 import { exportMailbox, binocularsRow, MAILBOX_ID, BINOCULARS_ID } from './export-mailbox.js';
 import { exportBow, BOW_BOX_ID, BOW_ID, BOW_ARROW_ID } from './export-bow.js';
+import { basketWalk } from './export-basket-walk.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportSillPots, exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
@@ -612,6 +613,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const bowl = new FruitBowl(loose.root, camera);
     const ball = new Basketball(loose.root, camera, { marks: null, hoop: {}, world });
     const holder = ball.holderMovable();
+    loose.ball = ball; // (#3217: its isWalkable is sampled for measurements.interaction.basketWalk)
     loose.carryables.push(bowl.carryable, ball);
     loose.holdables.push(ball);
     loose.of.set(bowl.group, { type: 'fruitbowl', name: 'fruktskålen', webId: null, source: 'src/config.js#FRUIT' });
@@ -1495,6 +1497,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
     atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, leafIds: wateringLeafIds, sillPots: loose.sillPots, taps: measurements.interaction.taps });
   if (loose.flashlight) measurements.interaction.flashlight = flashlightRow(loose.flashlight, lightsInfo.materialKeys);
+  if (loose.ball) measurements.interaction.basketWalk = basketWalk(loose.ball, world, extra, C.BASKET.return.outBounds); // #3217
   if (loose.mailbox) measurements.interaction.binoculars = binocularsRow(); // #2897
   // #2855: the poster rules src/posters.js spot() keeps that are not in the geometry: each level's wall outlines (onWall,
   // DRAWING.wallGap; Unreal x = web x, y = web z, in cm), the material keys of a surface whose underside takes a drawing

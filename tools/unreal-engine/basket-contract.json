@@ -5,7 +5,7 @@
   "src/basket.js": "5936eb46fb1db9b7b128ca3306965138a93ecaa26e5a8cea79f66f367c3aca27",
   "src/audio.js": "68c7835eba80198313cb294863548111903b96bdb65c3e094116e1aee1f8e9ae",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/basket-contract.mjs": "6574691412d266ce4d64dcc171334c9eb57b64454b15179760a17c5b77ed2a76"
+  "tools/unreal-engine/basket-contract.mjs": "965f70792ef457d77cf5882b0348c7976004001d9d2f2d69a360a7e944b9c1b4"
  },
  "constants": {
   "ballR": 11.5,
@@ -1441,47 +1441,6 @@
   "name": "straffkastlinjen",
   "verb": "skjuta straffkast från"
  },
- "blocks": [
-  {
-   "name": "HepCat Store",
-   "min": [
-    2820,
-    -1080,
-    -100000
-   ],
-   "max": [
-    3640,
-    1000,
-    1500
-   ]
-  },
-  {
-   "name": "HepCat Store, the white middle",
-   "min": [
-    2790,
-    -260,
-    -100000
-   ],
-   "max": [
-    3640,
-    180,
-    1500
-   ]
-  },
-  {
-   "name": "Villa",
-   "min": [
-    -6300,
-    6770,
-    -100000
-   ],
-   "max": [
-    -4730,
-    8410,
-    1500
-   ]
-  }
- ],
  "sounds": {
   "bounce": "52f716ba1e1354b604c48a73245be6135bd35bfa6188f22299aaa553d449e3b9",
   "swish": "8100ea28ef96611e5de2ec7da3e5a87408b0b45d94940200748e8959e457e985",

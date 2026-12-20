@@ -97,7 +97,7 @@ function volumes(world, core, garage) {
 }
 
 /** Equal-code cells of one sampled volume merged into boxes: runs along x, rectangles over z, boxes over y. */
-function mergeCells(codes, nx, nz, ny) {
+export function mergeCells(codes, nx, nz, ny) {
   const boxes = [];
   let open = new Map(); // "x0,x1,z0,z1,code" -> box, extended layer by layer in y
   for (let k = 0; k < ny; k++) {

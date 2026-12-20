@@ -44,5 +44,4 @@ test('#3007: a free throw scores one; a dribble comes back up into the hand and 
   const [d] = contract.fixtures.dribbles;
   assert.ok(d.caughtAt > 0 && d.dribbles === 1, `caught at ${d.caughtAt}, ${d.dribbles} dribbles`);
   assert.equal(d.v[2], -contract.constants.dribble);
-  assert.ok(contract.blocks.length > 0 && contract.blocks.every((b) => !/^Hus [ABC]$/.test(b.name)));
 });

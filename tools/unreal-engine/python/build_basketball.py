@@ -406,7 +406,36 @@ def mesh_actor(actors, shape, centre, x, z, size, colour, label, collision="NoCo
     return actor
 
 
-def install(world, actors, contract, cls, ball_tag, baked):
+WALK_BUCKET = 800.0  # cm: the plan cell of WebOut's bucket index (as BPC_LundenStepSurface's)
+
+
+def walk_index(measured):
+    """#3217: measurements.interaction.basketWalk (export-basket-walk.js, the web's isWalkable sampled) as WebOut's arrays:
+    the boxes' centres, extents and codes and, per WALK_BUCKET cell of the plan, the boxes that overlap it."""
+    w = measured["interaction"].get("basketWalk")
+    if not w or not w.get("boxes"):
+        raise RuntimeError("The export has no basketWalk (re-export with export-basket-walk.js, #3217)")
+    boxes = w["boxes"]
+    o = w["bounds"]  # (web m: x -> Unreal X, z -> Unreal Y)
+    x0, y0 = o["x0"] * 100.0, o["z0"] * 100.0
+    nx = int((o["x1"] * 100.0 - x0) // WALK_BUCKET) + 1
+    ny = int((o["z1"] * 100.0 - y0) // WALK_BUCKET) + 1
+    cells = [[] for _ in range(nx * ny)]
+    for n, b in enumerate(boxes):
+        for j in range(int((b[1] - y0) // WALK_BUCKET), min(ny - 1, int((b[4] - y0 - 1e-6) // WALK_BUCKET)) + 1):
+            for i in range(int((b[0] - x0) // WALK_BUCKET), min(nx - 1, int((b[3] - x0 - 1e-6) // WALK_BUCKET)) + 1):
+                cells[j * nx + i].append(n)
+    start, items = [], []
+    for c in cells:
+        start.append(len(items))
+        items.extend(c)
+    return {"WalkCentre": [u.Vector((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2) for b in boxes],
+            "WalkExtent": [u.Vector((b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2) for b in boxes],
+            "WalkCode": list(w["codes"]), "WalkTop": w["y1"] * 100.0, "WalkX0": x0, "WalkY0": y0, "WalkCell": WALK_BUCKET,
+            "WalkNX": nx, "WalkNY": ny, "WalkStart": start, "WalkCount": [len(c) for c in cells], "WalkItems": items}
+
+
+def install(world, actors, contract, cls, ball_tag, baked, walk):
     for actor in actors.get_all_level_actors():
         if (actor.actor_has_tag(TAG) or actor.actor_has_tag("basket:controller")) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
@@ -460,8 +489,8 @@ def install(world, actors, contract, cls, ball_tag, baked):
         "BoundsMax": u.Vector(*court["unrealBounds"]["max"]), "Jitter": contract["constants"]["jitter"],
         "BallTag": u.Name(ball_tag), "Net": holder, "LastShot": -10.0,
         # #3007
-        "FreeLine": line, "LastDribble": -10.0, "BlockMin": [u.Vector(*b["min"]) for b in contract["blocks"]],
-        "BlockMax": [u.Vector(*b["max"]) for b in contract["blocks"]], "BounceSound": baked["Bounce"], "SwishSound": baked["Swish"],
+        "FreeLine": line, "LastDribble": -10.0, "BounceSound": baked["Bounce"], "SwishSound": baked["Swish"],
+        **walk,  # #3217
         "ShotSound": baked["Shot"], "Attenuation": ASSETS.load_asset(ATTENUATION),
         "Volume": json.loads(AUDIO_PARAMS.read_text(encoding="utf-8"))["masterGain"],
     })
@@ -492,7 +521,7 @@ def build(check):
         raise RuntimeError("The kvarteret Interaction level and the basketball controller are required")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     if not check:
-        install(world, actors, contract, cls, ball_tag, sounds(contract))
+        install(world, actors, contract, cls, ball_tag, sounds(contract), walk_index(measured))
     validate(actors, contract, cls)
 
 

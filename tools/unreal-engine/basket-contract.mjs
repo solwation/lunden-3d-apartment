@@ -17,7 +17,7 @@ globalThis.addEventListener ??= () => {};
 globalThis.removeEventListener ??= () => {};
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }), addEventListener() {},
   body: { appendChild() {} }, getElementById: () => null, querySelector: () => null };
-const { BASKET: B, SITE } = await import('../../src/config.js');
+const { BASKET: B } = await import('../../src/config.js');
 const { Basketball, Hoop } = await import('../../src/basket.js');
 
 const hash = (input) => createHash('sha256').update(input).digest('hex');
@@ -186,10 +186,6 @@ export function contract() {
   // #3007: the free throw line's E box (Hoop's ftTrigger: freeThrowLen across, 0.5 m high, 0.8 m deep, on the ground)
   const ftZ = C.baselineLocalZ + C.freeThrowDist;
   const ftCentre = hoop.object.localToWorld(new THREE.Vector3(0, 0.25, ftZ));
-  // #3007: isWalkable's quarter blocks (SITE.blocks below 15 m), but Hus A, B and C: their stair cores and flats are walkable
-  // (the web's core.contains and unitAt answer first); the other early answers are not ported (docs/development/unreal.md)
-  const blocks = SITE.blocks.filter((b) => !/^Hus [ABC]$/.test(b.name))
-    .map((b) => ({ name: b.name, min: webToUnreal([b.x0, -1000, b.z0]).map(r4), max: webToUnreal([b.x1, 15, b.z1]).map(r4) }));
   return {
     formatVersion: 1,
     sources: Object.fromEntries(SOURCES.map((path) => [path, hash(fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'))])),
@@ -225,7 +221,6 @@ export function contract() {
       unrealBounds: { min: webToUnreal([B.return.outBounds.x0, 0, B.return.outBounds.z0]).map(r4), max: webToUnreal([B.return.outBounds.x1, 0, B.return.outBounds.z1]).map(r4) },
       delay: B.return.delay, farDelay: 0.2, farMargin: 50, speed: cm(B.return.speed), lowest: -1500 },
     freeThrow: { centre: ue(ftCentre), x: axis(0), size: [cm(C.freeThrowLen), 80, 50], name: 'straffkastlinjen', verb: 'skjuta straffkast från' },
-    blocks,
     sounds: { bounce: sfxBody('bounce'), swish: sfxBody('swish'), nerf: sfxBody('nerf') },
     texts: { two: 'Tvåpoängare · 2 poäng', three: 'Trepoängare · 3 poäng', free: 'Straffkast · 1 poäng', badgeSeconds: 2.6, use: 'Skjut' },
     fixtures: {

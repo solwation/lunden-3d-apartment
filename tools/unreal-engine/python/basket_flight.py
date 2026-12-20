@@ -33,7 +33,11 @@ def setup(actor_type):
         # #3007: the dribble, the catch, the free throw, the quarter blocks and the sounds
         "Dribbling": pp.BOOL, "CatchNow": pp.BOOL, "FreeThrow": pp.BOOL, "ShotFree": pp.BOOL, "CamV": pp.VEC, "LastCam": pp.VEC,
         "InHand": pp.BOOL, "LastDribble": pp.REAL, "Dribbles": pp.INT, "FreeThrows": pp.INT, "Bounces": pp.INT, "Swishes": pp.INT,
-        "BlockMin": pp.array(pp.VEC), "BlockMax": pp.array(pp.VEC), "FreeLine": ACTOR, "Volume": pp.REAL,
+        "FreeLine": ACTOR, "Volume": pp.REAL,
+        # #3217: the web's isWalkable sampled by the export (export-basket-walk.js), in a bucket index as BPC_LundenStepSurface
+        "WalkCentre": pp.array(pp.VEC), "WalkExtent": pp.array(pp.VEC), "WalkCode": pp.array(pp.INT), "WalkTop": pp.REAL,
+        "WalkX0": pp.REAL, "WalkY0": pp.REAL, "WalkCell": pp.REAL, "WalkNX": pp.INT, "WalkNY": pp.INT,
+        "WalkStart": pp.array(pp.INT), "WalkCount": pp.array(pp.INT), "WalkItems": pp.array(pp.INT),
         "BounceSound": SOUND, "SwishSound": SOUND, "ShotSound": SOUND, "Attenuation": ATTENUATION,
     }
     return VARIABLES
@@ -124,21 +128,33 @@ def hand_spot(g, eye, view, c):
 
 
 def spot_graph(bp, c):
-    """#3007: HandSpot() -> Spot, InBlock(P) -> In (isWalkable's SITE.blocks below 15 m)."""
+    """#3007: HandSpot() -> Spot; #3217: WebOut(P, Resting) -> Out (the web's isWalkable, sampled)."""
     g, _ = pp.function(bp, "HandSpot", [], [("Spot", pp.VEC)], pure=True)
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.ret(Spot=hand_spot(g, g.pure("PlayerCameraManager:GetCameraLocation", target=camera),
                          g.pure("PlayerCameraManager:GetCameraRotation", target=camera), c))
-    g, p = pp.function(bp, "InBlock", [("P", pp.VEC)], [("In", pp.BOOL)], pure=True)
-    low, k, done = g.loop(g.get("BlockMin"))
-    high = g.item(g.get("BlockMax"), k)
+    # #3217: WebOut(P, Resting) -> Out: the first box of P's bucket that holds P and is out (code 1, or code 2 for a resting
+    # ball); none (or P above the sampled top) is walkable. Outside the buckets: out (BoundsMin/Max answer that first).
+    g, p = pp.function(bp, "WebOut", [("P", pp.VEC), ("Resting", pp.BOOL)], [("Out", pp.BOOL)], pure=True)
     px, py, pz = brk(g, p["P"])
-    ax, ay, az = brk(g, low)
-    bx, by, bz = brk(g, high)
-    between = lambda v, lo, hi: g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=v, B=lo), B=g.op("LessEqual_DoubleDouble", A=v, B=hi))
-    g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=between(px, ax, bx), B=between(py, ay, by)), B=g.op("Less_DoubleDouble", A=pz, B=bz)))
-    g.ret(In=True)
-    g.fork(done, g.y + 400).ret(In=False)
+    cells = []
+    for v, origin, count in ((px, "WalkX0", "WalkNX"), (py, "WalkY0", "WalkNY")):
+        i = g.op("FFloor", A=f(g, "Divide", A=f(g, "Subtract", A=v, B=g.get(origin)), B=g.get("WalkCell")))
+        cells.append((i, g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=i, B=0), B=g.op("Less_IntInt", A=i, B=g.get(count)))))
+    outside = g.branch(g.op("BooleanAND", A=cells[0][1], B=cells[1][1]))
+    above = g.branch(g.op("Less_DoubleDouble", A=pz, B=g.get("WalkTop")))
+    bucket = g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=cells[1][0], B=g.get("WalkNX")), B=cells[0][0])
+    first = g.item(g.get("WalkStart"), bucket)
+    last = g.op("Subtract_IntInt", A=g.op("Add_IntInt", A=first, B=g.item(g.get("WalkCount"), bucket)), B=1)
+    index, done = g.count(first, last)
+    box = g.item(g.get("WalkItems"), index)
+    code = g.item(g.get("WalkCode"), box)
+    g.branch(g.op("IsPointInBox", Point=p["P"], BoxOrigin=g.item(g.get("WalkCentre"), box), BoxExtent=g.item(g.get("WalkExtent"), box)))
+    g.branch(g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=code, B=1), B=p["Resting"]))
+    g.ret(Out=True)
+    g.fork(done, g.y + 400).ret(Out=False)
+    g.fork(above, g.y + 700).ret(Out=False)
+    g.fork(outside, g.y + 1000).ret(Out=True)
 
 
 def bounce_graph(bp, c):
@@ -300,7 +316,8 @@ def return_graph(bp, base, c, court):
 
 
 def bounds_graph(bp, base, court):
-    """idle's walkable check (B.return.outBounds and the -15 m floor; #2685 leaves out the web's building tests)."""
+    """idle's walkable check: B.return.outBounds, the -15 m floor and (#3217) the rest of isWalkable through WebOut, for a
+    resting ball (`!this.flying || v.length() < 0.1`) too."""
     g, p = pp.function(bp, "Bounds", [("Dt", pp.REAL)], [("Stop", pp.BOOL)])
     cx, cy, cz = brk(g, g.get("C"))
     x0, y0, _ = brk(g, g.get("BoundsMin"))
@@ -308,7 +325,9 @@ def bounds_graph(bp, base, court):
     within = lambda v, lo, hi, m=0: g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=v, B=f(g, "Subtract", A=lo, B=m)),
                                          B=g.op("LessEqual_DoubleDouble", A=v, B=f(g, "Add", A=hi, B=m)))
     inside = g.op("BooleanAND", A=g.op("BooleanAND", A=within(cx, x0, x1), B=within(cy, y0, y1)),
-                  B=g.op("Not_PreBool", A=g.pure(base + "InBlock", result="In", P=g.get("C"))))  # #3007: SITE.blocks
+                  B=g.op("Not_PreBool", A=g.pure(base + "WebOut", result="Out", P=g.get("C"),
+                                                 Resting=g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("Flying")),
+                                                              B=g.op("Less_DoubleDouble", A=g.op("VSize", A=g.get("V")), B=10)))))  # #3217
     near = g.op("BooleanAND", A=within(cx, x0, x1, court["farMargin"]), B=within(cy, y0, y1, court["farMargin"]))
     deep = g.op("Less_DoubleDouble", A=cz, B=court["lowest"])
     out = g.branch(g.op("BooleanAND", A=inside, B=g.op("Not_PreBool", A=deep)))
