@@ -9766,6 +9766,9 @@ not ported yet.
   Not ported yet: the burn marks, sizzle, the cut target and the cat's hiss (#96, #179, #288), cutting glass (#263, #3240),
   the lawn target rising for the saber and other players seeing it (#3246). Test: `tests/test_saber.py`
   (`-WithRhi`). Results: [#3064 verification](../verification/3064/README.md).
+  The builder makes the saber's meshes, materials and sounds before it opens the level, and after placing the saber again
+  it opens a blank map and collects garbage before the editor exits (#3249: an in-place rebuild with the level open crashed
+  the editor now and then in its shutdown purge, exit 3 after `LUNDEN_SABER_OK`).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.

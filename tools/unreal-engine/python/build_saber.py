@@ -574,6 +574,12 @@ def build(check=False):
                 raise RuntimeError("BP_LundenSaber is missing or stale: run build_saber.py")
     else:
         cls = make_controller(digest)
+        # #3249: the assets are (re)built before the level is loaded, as the jetpack's: with the level open a stale mesh
+        # was deleted and the sounds re-imported under the old saber's actors, and the editor intermittently crashed in
+        # its shutdown purge after a rebuild in place. Each asset keeps its own stamp, so a current one is left as it is.
+        audio = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(C["hum"]).encode()).hexdigest()
+        mats = materials(C, digest)
+        built = (mats, *meshes(C, mats, digest), sounds(C, audio))
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
     if not world:
         raise RuntimeError("Build the L1007 interaction level (build_interaction.py) before the saber")
@@ -588,14 +594,15 @@ def build(check=False):
         for actor in current:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old saber")
-        audio = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(C["hum"]).encode()).hexdigest()
-        mats = materials(C, digest)
-        hilt_mesh, core_mesh, glow_mesh = meshes(C, mats, digest)
-        placed = place(actors, cls, C, mats, hilt_mesh, core_mesh, glow_mesh, sounds(C, audio), digest)
+        placed = place(actors, cls, C, *built, digest)
         if placed != expected:
             raise RuntimeError(f"Placed {placed} saber actors, expected {expected}")
         if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
             raise RuntimeError("Could not save the saber")
+        # (#3249: the replaced actors and assets are purged now, with the editor whole, not in its shutdown purge)
+        del world, current, mounts, built
+        u.EditorLoadingAndSavingUtils.new_blank_map(False)
+        u.SystemLibrary.collect_garbage()
     u.log(f"LUNDEN_SABER_OK digest={digest[:16]} check={check}")
 
 
