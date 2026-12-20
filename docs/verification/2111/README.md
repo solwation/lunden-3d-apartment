@@ -6,10 +6,10 @@ utseendefälten okända och ignoreras. Samma utseende (frö 2) med variationen a
 
 | Bild | Visar |
 |---|---|
-| [fore-efter-spegel-hud1.png](fore-efter-spegel-hud1.png) | Spegelns egen förhandsvisning (`AvatarPreview`, ansiktsnärbild, 330 × 465 px), ljus hy: före överst, efter under; av / låg / hög |
-| [fore-efter-spegel-hud4.png](fore-efter-spegel-hud4.png) | Samma med mörkare hy: variationen syns knappt (diskret, multiplicerar albedot) |
-| [fore-efter-narbild-hud1.png](fore-efter-narbild-hud1.png) | Spegelavstånd (~0,95 m, 960 × 600): av / låg / hög sida vid sida, ljus hy |
-| [fore-efter-narbild-hud4.png](fore-efter-narbild-hud4.png) | Samma, mörkare hy |
+| [fore-efter-spegel-hud1.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2111/fore-efter-spegel-hud1.png) | Spegelns egen förhandsvisning (`AvatarPreview`, ansiktsnärbild, 330 × 465 px), ljus hy: före överst, efter under; av / låg / hög |
+| [fore-efter-spegel-hud4.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2111/fore-efter-spegel-hud4.png) | Samma med mörkare hy: variationen syns knappt (diskret, multiplicerar albedot) |
+| [fore-efter-narbild-hud1.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2111/fore-efter-narbild-hud1.png) | Spegelavstånd (~0,95 m, 960 × 600): av / låg / hög sida vid sida, ljus hy |
+| [fore-efter-narbild-hud4.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2111/fore-efter-narbild-hud4.png) | Samma, mörkare hy |
 
 Enskilda rutor: `preview-*.png`, `mirror-*.png` (efter) och `before/` (före). Mätdata: [skinvar.json](skinvar.json).
 

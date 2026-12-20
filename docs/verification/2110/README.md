@@ -24,11 +24,11 @@ calls unchanged (2 per view). Cost: about 1 µs per outdoor avatar and frame in 
 browser's `Ghost.animate` medians (≈18–30 µs under SwiftShader) are within run-to-run noise. No uniform, texture, mesh, draw call or
 network field added. Full numbers: [browser.json](browser.json).
 
-![Long hair: calm, storm at three moments, indoors; before/after](long-hair.png)
+![Long hair: calm, storm at three moments, indoors; before/after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2110/long-hair.png)
 
-![Storm detail: before/after at 6.0 s and 8.3 s](storm-detail.png)
+![Storm detail: before/after at 6.0 s and 8.3 s](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2110/storm-detail.png)
 
-![Bun: calm, storm at three moments, indoors; before/after](bun.png)
+![Bun: calm, storm at three moments, indoors; before/after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2110/bun.png)
 
 ## Checks
 

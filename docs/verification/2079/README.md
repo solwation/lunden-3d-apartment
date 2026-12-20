@@ -78,9 +78,9 @@ Browser peak758MiB under the4GiB wrapper limit. Detailed values/cameras/check ha
 
 Each panel keeps its native1120:800 aspect; no cropping or rescaling. Only paired sheets are retained.
 
-- [Report-like southbound view from GC bridge](report.jpg): clear comparison of the former wall and graded connection.
-- [Side view](side.jpg): unchanged bridge and extended local tie-in, existing plateau/buildings retained.
-- [Near transition](transition.jpg): shared road/walking transition, no abrupt five-metre wall.
+- [Report-like southbound view from GC bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2079/report.jpg): clear comparison of the former wall and graded connection.
+- [Side view](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2079/side.jpg): unchanged bridge and extended local tie-in, existing plateau/buildings retained.
+- [Near transition](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2079/transition.jpg): shared road/walking transition, no abrupt five-metre wall.
 
 ## Source binding and downstream
 

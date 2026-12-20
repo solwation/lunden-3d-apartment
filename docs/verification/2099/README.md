@@ -10,13 +10,13 @@ history gives wet 0.51, puddles 0.80). Before = the ground modules from bc217d9 
 
 | View | Before | After |
 |---|---|---|
-| Street, dry (pixel-identical) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-street.jpg) | ![](dry-street.jpg) |
-| Courtyard, dry | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-courtyard.jpg) | ![](dry-courtyard.jpg) |
-| Street, raining | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/rain-street.jpg) | ![](rain-street.jpg) |
-| Courtyard, raining | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/rain-courtyard.jpg) | ![](rain-courtyard.jpg) |
-| Street, after rain (before = dry) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-street.jpg) | ![](afterrain-street.jpg) |
-| Courtyard, after rain (before = dry) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-courtyard.jpg) | ![](afterrain-courtyard.jpg) |
-| Street from 3.5 m, raining / after rain | ![](rain-street-high.jpg) | ![](afterrain-street-high.jpg) |
+| Street, dry (pixel-identical) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-street.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/dry-street.jpg) |
+| Courtyard, dry | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-courtyard.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/dry-courtyard.jpg) |
+| Street, raining | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/rain-street.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/rain-street.jpg) |
+| Courtyard, raining | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/rain-courtyard.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/rain-courtyard.jpg) |
+| Street, after rain (before = dry) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-street.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/afterrain-street.jpg) |
+| Courtyard, after rain (before = dry) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8c3e0ad4a5b31453cc564ad46c45175ca4ea75e0/docs/verification/2099/before/dry-courtyard.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/afterrain-courtyard.jpg) |
+| Street from 3.5 m, raining / after rain | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/rain-street-high.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2099/afterrain-street-high.jpg) |
 
 Checks
 - `node --test tools/wetgroundtest.mjs`: 3/3 – rain soaks then fills puddles, drying is gradual and monotonic (dry again after

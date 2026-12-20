@@ -17,11 +17,11 @@ och ett svagt stänkband 0,3 m över loftgångens, terrassens och loggiornas gol
 
 | Vy | Före | Efter |
 |---|---|---|
-| Hus L, loftgången nära (norrfasad i skugga): korn, strimma under blecket, stänkband | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husL-loftgang.jpg) | ![](husL-loftgang.jpg) |
-| Hus L, takterrassen i sol: indragen gårdsvåning | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husL-terrass.jpg) | ![](husL-terrass.jpg) |
-| Hus L från gatan (gatuavstånd) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husL-gata.jpg) | ![](husL-gata.jpg) |
-| Hus A, nordvästra loggiorna från gården | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husA-loggia.jpg) | ![](husA-loggia.jpg) |
-| Hus C på avstånd | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husC-gata.jpg) | ![](husC-gata.jpg) |
+| Hus L, loftgången nära (norrfasad i skugga): korn, strimma under blecket, stänkband | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husL-loftgang.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2095/husL-loftgang.jpg) |
+| Hus L, takterrassen i sol: indragen gårdsvåning | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husL-terrass.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2095/husL-terrass.jpg) |
+| Hus L från gatan (gatuavstånd) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husL-gata.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2095/husL-gata.jpg) |
+| Hus A, nordvästra loggiorna från gården | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husA-loggia.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2095/husA-loggia.jpg) |
+| Hus C på avstånd | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8fed7eca0c5f451040d8057d3aa921967daa948a/docs/verification/2095/before/husC-gata.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2095/husC-gata.jpg) |
 
 Medelton i bild (RGB-medel över putsytan, före → efter): Hus L gata 181,8/183,4/182,3 → 181,5/183,5/182,0;
 terrass 222,3/220,1/211,1 → 222,2/220,2/210,9; Hus A loggia 169,8/168,8/166,9 → 169,9/168,9/167,0 (alla < 0,2 %).

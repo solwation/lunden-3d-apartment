@@ -10,11 +10,11 @@ squirrel modules served by the harness (`before/`).
 
 | | before | after |
 |---|---|---|
-| hopping (0.035 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-hop.png) | ![](park-hop.png) |
-| leap (0.05 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-leap.png) | ![](park-leap.png) |
-| scan (0.25 s/frame; before: `search`) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-scan.png) | ![](park-scan.png) |
-| eating (0.12 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-eat.png) | ![](park-eat.png) |
-| digging (0.06 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-dig.png) | ![](park-dig.png) |
+| hopping (0.035 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-hop.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/park-hop.png) |
+| leap (0.05 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-leap.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/park-leap.png) |
+| scan (0.25 s/frame; before: `search`) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-scan.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/park-scan.png) |
+| eating (0.12 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-eat.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/park-eat.png) |
+| digging (0.06 s/frame) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/park-dig.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/park-dig.png) |
 
 After: the tail swings in an S that counters each hop and opens out in the leap, curls tighter sitting up; the eating squirrel holds the
 nut in its folded front paws at the mouth and turns it (before: paws raised, nut still on the ground, nothing in the paws); the scanning
@@ -23,10 +23,10 @@ head holds and snaps between looks. Tail joint changes over six frames (`browser
 
 ## Close-ups (`tools/squirrelvisualtest.html`, three looks)
 
-Fluffier plume (wider profile, ragged hair-lock outline, same vertices): ![](closeup-tail-side.png) ![](closeup-tail-back.png)
+Fluffier plume (wider profile, ragged hair-lock outline, same vertices): ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/closeup-tail-side.png) ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/closeup-tail-back.png)
 before: ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/closeup-tail-side.png)
 
-Eating: ![](closeup-eat.png) before: ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/closeup-eat.png)
+Eating: ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2128/closeup-eat.png) before: ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/11cf56246c64fae05b3ba92d65c67c844fd1747c/docs/verification/2128/before/closeup-eat.png)
 
 ## Checks
 

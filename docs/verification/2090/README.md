@@ -11,8 +11,8 @@ kvalitetsbytet i sig.
 
 | Vy | Före | Efter |
 |---|---|---|
-| Närmaste parkerade bilar, dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7360421118a45b9d727628c36db17e070458815e/docs/verification/2090/bilar-dag-before.png) | ![](bilar-dag-after.png) |
-| Tänt rum, natt (lamp-wash) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7360421118a45b9d727628c36db17e070458815e/docs/verification/2090/rum-natt-before.png) | ![](rum-natt-after.png) |
+| Närmaste parkerade bilar, dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7360421118a45b9d727628c36db17e070458815e/docs/verification/2090/bilar-dag-before.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2090/bilar-dag-after.png) |
+| Tänt rum, natt (lamp-wash) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7360421118a45b9d727628c36db17e070458815e/docs/verification/2090/rum-natt-before.png) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2090/rum-natt-after.png) |
 
 - `node tools/lampwash2090test.mjs` (three 0.170.0 som `three`): 2/2 (före åtgärden: 1 fel, `uLampData declared once`).
 - `THREE_DIR=… node tools/lampwash2090browser.cjs http://localhost:8290 docs/verification/2090`: före 3 redefinition-fel

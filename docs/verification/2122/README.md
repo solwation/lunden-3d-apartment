@@ -14,13 +14,13 @@ Tonen följer ytans egen luminans, så medeltonen står kvar.
 
 | Vy | Före | Efter |
 |---|---|---|
-| Hus L norrfasad nära (tegel, fogar) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husL-nara.jpg) | ![](husL-nara.jpg) |
-| Hus L från gatan (avstånd) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husL-gata.jpg) | ![](husL-gata.jpg) |
-| Hus A norrsida från gården | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husA-nord.jpg) | ![](husA-nord.jpg) |
-| Hus B norrsida | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husB-nord.jpg) | ![](husB-nord.jpg) |
-| Hus C norrsida | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husC-nord.jpg) | ![](husC-nord.jpg) |
+| Hus L norrfasad nära (tegel, fogar) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husL-nara.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2122/husL-nara.jpg) |
+| Hus L från gatan (avstånd) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husL-gata.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2122/husL-gata.jpg) |
+| Hus A norrsida från gården | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husA-nord.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2122/husA-nord.jpg) |
+| Hus B norrsida | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husB-nord.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2122/husB-nord.jpg) |
+| Hus C norrsida | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c609309103089f6a955ae1d34c0724c686d63f8c/docs/verification/2122/before/husC-nord.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2122/husC-nord.jpg) |
 
-Telefonprofil (`&lowmem`), Hus B: [husB-nord-telefon.jpg](husB-nord-telefon.jpg) — ingen mossa, inget nytt program.
+Telefonprofil (`&lowmem`), Hus B: [husB-nord-telefon.jpg](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2122/husB-nord-telefon.jpg) — ingen mossa, inget nytt program.
 
 Medelton i bild över fasadytan (RGB-summa, före → efter): Hus L nära −0,49 %, Hus A −0,08 %, Hus B −0,33 %, Hus C −0,28 %.
 

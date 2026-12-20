@@ -12,14 +12,14 @@ month switched in the page with `applySeason` (`tools/leaflitter2105browser.cjs`
 
 | View | Before (November) | After |
 |---|---|---|
-| Courtyard, September | | ![](courtyard-sep.jpg) |
-| Courtyard, October | | ![](courtyard-oct.jpg) |
-| Courtyard, November | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/44bc8ad827cec2fd8357c7d22e9b80258ddd5f94/docs/verification/2105/before/courtyard-nov.jpg) | ![](courtyard-nov.jpg) |
-| Courtyard, January (snow: no leaves) | | ![](courtyard-jan.jpg) |
-| Park lawn, October | | ![](park-oct.jpg) |
-| Park lawn, November | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/44bc8ad827cec2fd8357c7d22e9b80258ddd5f94/docs/verification/2105/before/park-nov.jpg) | ![](park-nov.jpg) |
-| Street (forecourt asphalt, verge), October | | ![](street-oct.jpg) |
-| Street, November | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/44bc8ad827cec2fd8357c7d22e9b80258ddd5f94/docs/verification/2105/before/street-nov.jpg) | ![](street-nov.jpg) |
+| Courtyard, September | | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/courtyard-sep.jpg) |
+| Courtyard, October | | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/courtyard-oct.jpg) |
+| Courtyard, November | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/44bc8ad827cec2fd8357c7d22e9b80258ddd5f94/docs/verification/2105/before/courtyard-nov.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/courtyard-nov.jpg) |
+| Courtyard, January (snow: no leaves) | | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/courtyard-jan.jpg) |
+| Park lawn, October | | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/park-oct.jpg) |
+| Park lawn, November | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/44bc8ad827cec2fd8357c7d22e9b80258ddd5f94/docs/verification/2105/before/park-nov.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/park-nov.jpg) |
+| Street (forecourt asphalt, verge), October | | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/street-oct.jpg) |
+| Street, November | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/44bc8ad827cec2fd8357c7d22e9b80258ddd5f94/docs/verification/2105/before/street-nov.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2105/street-nov.jpg) |
 
 Checks
 - `node --test tools/leaflittertest.mjs`: 4/4 – amount per month (none Mar–Aug and in the snow months, even if an autumn share

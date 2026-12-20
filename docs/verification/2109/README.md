@@ -25,9 +25,9 @@ Straight walking/running: head / torso yaw and roll within 0.004 rad of before; 
 curve is the existing body-lags-the-view effect of `Ghost.body`; the new lead comes on top.) Zero page / console errors in both
 phases. Full numbers: [browser.json](browser.json).
 
-![Walking curve, before/after](walk-curve.png)
+![Walking curve, before/after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2109/walk-curve.png)
 
-![Running curve, before/after](run-curve.png)
+![Running curve, before/after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2109/run-curve.png)
 
 ## Checks
 

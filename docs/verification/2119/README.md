@@ -10,12 +10,12 @@ a faint flash of small splashes on the wet asphalt/paving film, fading out with 
 
 | View | Before | After |
 |---|---|---|
-| Street near, raining | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e30ed6f0dbbc173828e70920b6a2a430ea95cdaf/docs/verification/2119/before/rain-street.jpg) | ![](rain-street-0.jpg) |
-| Puddle detail, raining (after: four frames ~0.6 s apart) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e30ed6f0dbbc173828e70920b6a2a430ea95cdaf/docs/verification/2119/before/rain-street-zoom.jpg) | ![](rain-street-zoom-sequence.jpg) |
-| Courtyard near, raining (puddle left, splashes on the paving right) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e30ed6f0dbbc173828e70920b6a2a430ea95cdaf/docs/verification/2119/before/rain-courtyard.jpg) | ![](rain-courtyard.jpg) |
-| Street near, after the rain (no rings) | – | ![](afterrain-street.jpg) |
+| Street near, raining | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e30ed6f0dbbc173828e70920b6a2a430ea95cdaf/docs/verification/2119/before/rain-street.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-street-0.jpg) |
+| Puddle detail, raining (after: four frames ~0.6 s apart) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e30ed6f0dbbc173828e70920b6a2a430ea95cdaf/docs/verification/2119/before/rain-street-zoom.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-street-zoom-sequence.jpg) |
+| Courtyard near, raining (puddle left, splashes on the paving right) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e30ed6f0dbbc173828e70920b6a2a430ea95cdaf/docs/verification/2119/before/rain-courtyard.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-courtyard.jpg) |
+| Street near, after the rain (no rings) | – | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/afterrain-street.jpg) |
 
-Sequence frames: [0](rain-street-0.jpg) · [1](rain-street-1.jpg) · [2](rain-street-2.jpg) · [3](rain-street-3.jpg).
+Sequence frames: [0](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-street-0.jpg) · [1](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-street-1.jpg) · [2](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-street-2.jpg) · [3](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2119/rain-street-3.jpg).
 
 Checks
 - `node --test tools/rainripplestest.mjs`: 4/4 – `rippleStep` follows rain only (not hail/snow), eases in/out and reaches exactly 0

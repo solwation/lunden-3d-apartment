@@ -33,11 +33,11 @@ Winter is unchanged by design (the map is removed under snow).
 
 ## Sheets (before left, after right)
 
-![Courtyard walk view, summer](walk-summer.jpg)
-![Yard south of Hus C, summer](walk-houseC.jpg)
-![Park lawn, walk height](park-summer.jpg)
-![Far view over the park](far-summer.jpg)
-![Courtyard walk view, winter (unchanged: map removed under snow)](walk-winter.jpg)
+![Courtyard walk view, summer](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2086/walk-summer.jpg)
+![Yard south of Hus C, summer](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2086/walk-houseC.jpg)
+![Park lawn, walk height](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2086/park-summer.jpg)
+![Far view over the park](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2086/far-summer.jpg)
+![Courtyard walk view, winter (unchanged: map removed under snow)](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2086/walk-winter.jpg)
 
 Houses: A/B courtyard and C yard checked in the browser; Hus L and all other lawns share the same map and material
 (world.js, surroundings.js, streetlife.js, sitebackdrop.js), no house-specific geometry is involved.

@@ -28,10 +28,10 @@ not consume this bridge-only helper and are outside the scope.
 
 All three final paired sheets were opened: **before left, after right**.
 
-- [Pillar](pillar.jpg): a macro view of an actual lit road-bridge pier corner, about
+- [Pillar](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2076/pillar.jpg): a macro view of an actual lit road-bridge pier corner, about
   42 cm from the target. This is the relevant concrete surface, not a sample plane.
-- [Walking](walking.jpg): the existing east walking lane, railings and deck edge.
-- [Full](full.jpg): both bridges, abutments and the road piers, with the water batch.
+- [Walking](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2076/walking.jpg): the existing east walking lane, railings and deck edge.
+- [Full](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2076/full.jpg): both bridges, abutments and the road piers, with the water batch.
 
 Each half is the complete native1120×800 capture at DPR1, placed without scaling in
 an aspect-correct2240×835 sheet (35px label band). No raw before images are retained.

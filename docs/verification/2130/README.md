@@ -12,9 +12,9 @@ in the lee of a lily patch. Images are native 1280×800 captures (JPEG q85). Raw
 
 | | Before | After |
 |---|---|---|
-| 0 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/school-0.jpg) | ![](school-0.jpg) |
-| +1.5 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/school-1.jpg) | ![](school-1.jpg) |
-| +3 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/school-2.jpg) | ![](school-2.jpg) |
+| 0 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/school-0.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/school-0.jpg) |
+| +1.5 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/school-1.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/school-1.jpg) |
+| +3 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/school-2.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/school-2.jpg) |
 
 Before, the three perch swim their own paths (two of them are off screen). After, they keep slots by the
 leader and turn with it. The faint ring in the after frame at 0 s is an ordinary shared rise, now drawn where its fish was drawn.
@@ -23,9 +23,9 @@ leader and turn with it. The faint ring in the after frame at 0 s is an ordinary
 
 | | Before | After |
 |---|---|---|
-| −0.15 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/take-0.jpg) | ![](take-0.jpg) |
-| +0.6 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/take-1.jpg) | ![](take-1.jpg) |
-| +1.6 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/take-2.jpg) | ![](take-2.jpg) |
+| −0.15 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/take-0.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/take-0.jpg) |
+| +0.6 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/take-1.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/take-1.jpg) |
+| +1.6 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/take-2.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/take-2.jpg) |
 
 After, the take's rings (up to 1.9 m, brighter than an ordinary rise's) spread on the water and are clearly seen from the
 deck through the railing; before, nothing happens at that moment.
@@ -34,7 +34,7 @@ deck through the railing; before, nothing happens at that moment.
 
 | Before | After |
 |---|---|
-| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/hold.jpg) | ![](hold.jpg) |
+| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e2e28f35c0432d5235bab7745c36809ac601eb14/docs/verification/2130/before/hold.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2130/hold.jpg) |
 
 After, the trout stands still just downstream of the pads, head against the current, near the surface; before it was
 off screen on its own path.

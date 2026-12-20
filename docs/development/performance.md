@@ -1482,7 +1482,7 @@ geometry and the ones other than the instance's collapse to a point in the verte
 widens trousers, narrows a female figure's shoulders and swings legs and arms about hip and shoulder; the fragment shader picks sleeve / hem colours
 per pixel and applies `outgoingLight *= uLight` plus the street-lamp term of `src/avatarlight.js`, so the brightness no longer jumps at the LOD
 switch at night. Still ONE draw call and the #1966 dither. `tools/ghostfar2164.html` + `tools/ghostfar2164browser.cjs` (eight looks at 38 – 80 m through
-a telephoto lens, near vs far brightness; before/after in `docs/verification/2164/`): 8 far figures = 1 draw call, 2 146 → 5 442 submitted triangles;
+a telephoto lens, near vs far brightness; before/after in [`docs/verification/2164/`](https://github.com/solwation/lunden-3d-apartment/tree/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2164)): 8 far figures = 1 draw call, 2 146 → 5 442 submitted triangles;
 the shirt's mean luminance of far vs real figure at night went from +43 % (no lamp) / -14 % (lamp) to +1 – 2 %, by day from -19 % to +2 – 4 %.
 Not measured on an Iris 640 or a phone.
 

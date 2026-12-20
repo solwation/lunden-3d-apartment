@@ -12,9 +12,9 @@ production code. Both phases run `tools/duckmotion2126browser.cjs` against the r
 
 | | Before | After |
 |---|---|---|
-| Swim, frame 0 | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/361ad4fe8fc2b27ee8d318c9f401063b9a9cf8a2/docs/verification/2126/before/swim-0.jpg) | ![](swim-0.jpg) |
-| Swim, +0.25 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/361ad4fe8fc2b27ee8d318c9f401063b9a9cf8a2/docs/verification/2126/before/swim-1.jpg) | ![](swim-1.jpg) |
-| Swim, +0.5 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/361ad4fe8fc2b27ee8d318c9f401063b9a9cf8a2/docs/verification/2126/before/swim-2.jpg) | ![](swim-2.jpg) |
+| Swim, frame 0 | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/361ad4fe8fc2b27ee8d318c9f401063b9a9cf8a2/docs/verification/2126/before/swim-0.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/swim-0.jpg) |
+| Swim, +0.25 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/361ad4fe8fc2b27ee8d318c9f401063b9a9cf8a2/docs/verification/2126/before/swim-1.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/swim-1.jpg) |
+| Swim, +0.5 s | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/361ad4fe8fc2b27ee8d318c9f401063b9a9cf8a2/docs/verification/2126/before/swim-2.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/swim-2.jpg) |
 
 The before/after swim frames come from the same seeded route but at different flock times (989 vs 1555 steps,
 because resting behaviours pause wandering), so the companions differ. The after frames show the faint V wake
@@ -24,9 +24,9 @@ After only, forced on duck 0 (head turned toward the observer for preening):
 
 | Dabbling (1.6 s) | Preening (1.8 s) |
 |---|---|
-| ![](dabble.jpg) | ![](preen.jpg) |
+| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/dabble.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/preen.jpg) |
 | **Shaking (0.35 s)** | **Take-off (0.55 s)** |
-| ![](shake.jpg) | ![](takeoff.jpg) |
+| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/shake.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2126/takeoff.jpg) |
 
 Dabbling clearly shows tail up, head under the waterline. Preening turns the head back over the shoulder. A single
 shake frame shows little (the roll oscillates at 9 Hz); take-off shows the bird lifted ~0.5 m, nose up, feet hanging;

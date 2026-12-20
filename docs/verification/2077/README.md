@@ -11,9 +11,9 @@ De tre fotona i #128 har öppnats: `gatan-tegelmur-trad-trafikljus.jpg`, `korsni
 
 ## Egna matchade resultatbilder
 
-![Före vänster, efter höger; normal gatuhöjd överst, närvy nederst](corner-paired.png)
+![Före vänster, efter höger; normal gatuhöjd överst, närvy nederst](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2077/corner-paired.png)
 
-![Före vänster, efter höger; norra respektive södra anslutningen](joins-paired.png)
+![Före vänster, efter höger; norra respektive södra anslutningen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2077/joins-paired.png)
 
 Båda arken har öppnats och granskats: den friliggande rektangeln i gräset är ersatt av en sammanhängande del av den befintliga trottoaren, med kanter som följer gräsgräns och kantsten. Varje panel bevarar hela den nativa 1100×720-bilden i skala 1×1 utan beskärning eller ändrade proportioner. Samma kameror/ljus används före och efter. Normal-/anslutningsvyerna har ögonhöjd 1,65 m över den lokala gatan; närvyn är uttryckligen en låg detaljvy 0,75 m.
 

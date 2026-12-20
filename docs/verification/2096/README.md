@@ -7,11 +7,11 @@ SwiftShader. Before = `src/courtyard.js`/`src/riverpark.js` from 80b8ba4 served 
 
 | View | Before | After |
 |---|---|---|
-| Boule court + gravel strip, walk view | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/walk-boule.jpg) | ![](walk-boule.jpg) |
-| Boule court close | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/close-boule.jpg) | ![](close-boule.jpg) |
-| Park gravel path, walk view | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/walk-park.jpg) | ![](walk-park.jpg) |
-| Courtyard from above (far) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/far-courtyard.jpg) | ![](far-courtyard.jpg) |
-| Winter (snow) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/walk-winter.jpg) | ![](walk-winter.jpg) |
+| Boule court + gravel strip, walk view | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/walk-boule.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2096/walk-boule.jpg) |
+| Boule court close | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/close-boule.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2096/close-boule.jpg) |
+| Park gravel path, walk view | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/walk-park.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2096/walk-park.jpg) |
+| Courtyard from above (far) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/far-courtyard.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2096/far-courtyard.jpg) |
+| Winter (snow) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b0581f3528fb38df5e2a7ac029736678234b4661/docs/verification/2096/before/walk-winter.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2096/walk-winter.jpg) |
 
 Checks
 - `node --test tools/gravelsurfacetest.mjs`: 3/3 – deterministic map, linear mean = 0.6 within 0.002 per channel, visible

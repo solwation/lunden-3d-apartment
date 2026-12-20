@@ -28,15 +28,15 @@ Summer/winter retain existing registered paving colours. The house and pavement 
 
 ## Inspected final images
 
-![Near comparison](near.jpg)
+![Near comparison](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2078/near.jpg)
 
-![Normal walking view](normal.jpg)
+![Normal walking view](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2078/normal.jpg)
 
-![North gable connection](north.jpg)
+![North gable connection](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2078/north.jpg)
 
-![South gable connection](south.jpg)
+![South gable connection](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2078/south.jpg)
 
-![Snow policy](winter.jpg)
+![Snow policy](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2078/winter.jpg)
 
 Public adaptation is tracked separately as solwation/kvarteret-lunden#300. Transfer only neutral source-identity/config/geometry consumers, with own public checks/images; never original photos/report image/full config/history. Owned server, Chrome processes and wrapper lock stopped after verification.
 

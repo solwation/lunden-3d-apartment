@@ -8,9 +8,9 @@ SwiftShader, 640 × 480 native tiles at half size in the sheets (before row abov
 | Sheet | Shows |
 |---|---|
 | [fore-efter-rest.png](fore-efter-rest.png) | a free hand at rest (dark skin): nails with a paler edge on all five digits, creases at the joints, rounder tips |
-| [fore-efter-cup.png](fore-efter-cup.png) | the cylinder grip round a cup: the tendons on the back of the hand show, knuckles rise |
-| [fore-efter-nerf.png](fore-efter-nerf.png) | the pistol grip: the straight index finger keeps flat creases, the closed fingers' nails follow the curl |
-| [fore-efter-talk.png](fore-efter-talk.png) | an open talking gesture: palm lighter with two soft creases, nails and the end-joint lines on the back |
+| [fore-efter-cup.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2106/fore-efter-cup.png) | the cylinder grip round a cup: the tendons on the back of the hand show, knuckles rise |
+| [fore-efter-nerf.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2106/fore-efter-nerf.png) | the pistol grip: the straight index finger keeps flat creases, the closed fingers' nails follow the curl |
+| [fore-efter-talk.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2106/fore-efter-talk.png) | an open talking gesture: palm lighter with two soft creases, nails and the end-joint lines on the back |
 | [body-talk.png](body-talk.png) / [before/body-talk.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af250a991a786c2458fa8a525d6290f97db68644/docs/verification/2106/before/body-talk.png) | game distance: the fine marks have faded out, nothing shimmers |
 
 Checks: `node --test tools/avatarhandtest.mjs` (4 tests: deterministic and mirrored placement, nail/crease order on each finger,

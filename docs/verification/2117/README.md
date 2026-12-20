@@ -22,14 +22,14 @@ errors in both phases. Full numbers: [browser.json](browser.json).
 
 Windy hour, after (rain slants downwind, east-north-east) and its motion image:
 
-![Windy hour after](windy.jpg)
-![Windy hour motion after](windy-motion.jpg)
+![Windy hour after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2117/windy.jpg)
+![Windy hour motion after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2117/windy-motion.jpg)
 
 Before, same hour: ![Windy hour before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7430fd6fbeb8aca27af7aa96518581d2db7c6832/docs/verification/2117/before/windy.jpg) ![Windy hour motion before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7430fd6fbeb8aca27af7aa96518581d2db7c6832/docs/verification/2117/before/windy-motion.jpg)
 
-Calm hour after / before: ![Calm motion after](calm-motion.jpg) ![Calm motion before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7430fd6fbeb8aca27af7aa96518581d2db7c6832/docs/verification/2117/before/calm-motion.jpg) ([frame](calm.jpg))
+Calm hour after / before: ![Calm motion after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2117/calm-motion.jpg) ![Calm motion before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7430fd6fbeb8aca27af7aa96518581d2db7c6832/docs/verification/2117/before/calm-motion.jpg) ([frame](calm.jpg))
 
-Future day (the draw) after / before: ![Future motion after](future-motion.jpg) ![Future motion before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7430fd6fbeb8aca27af7aa96518581d2db7c6832/docs/verification/2117/before/future-motion.jpg) ([frame](future.jpg))
+Future day (the draw) after / before: ![Future motion after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2117/future-motion.jpg) ![Future motion before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7430fd6fbeb8aca27af7aa96518581d2db7c6832/docs/verification/2117/before/future-motion.jpg) ([frame](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2117/future.jpg))
 
 Review fix: above power 0.6 `windPower` now saturates softly towards 0.8 (12 m/s: 0.93 → 0.76; ≤ ~7.5 m/s unchanged) and the
 per-card flutter stops growing above power 0.6 (`SITE_WIND.crown.flutterCap`), so a gale reads as a strong gust. The windy view was

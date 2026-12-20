@@ -86,8 +86,8 @@ improvement is claimed. Texture versions stay1after both rendered views.
 Both2400×838paired sheets preserve each panel's native1200×800pixels/aspect, with38px labels.
 Only paired sheets are retained, no raw before-images.
 
-- [Near panels](near.jpg): readable cell separations and subdued fine busbars; original dark-blue palette.
-- [Complete roof](roof.jpg): original twelve field strips, placement/tilt/lift and house silhouette retained;
+- [Near panels](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2083/near.jpg): readable cell separations and subdued fine busbars; original dark-blue palette.
+- [Complete roof](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2083/roof.jpg): original twelve field strips, placement/tilt/lift and house silhouette retained;
   detail stays intentionally very faint at this distance.
 
 ## Source binding

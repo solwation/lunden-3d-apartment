@@ -18,7 +18,7 @@ After:
 
 ![after](sequence.jpg)
 
-![the flush, full frame](flush.jpg)
+![the flush, full frame](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2129/flush.jpg)
 
 ## Checks
 

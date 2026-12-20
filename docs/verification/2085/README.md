@@ -97,11 +97,11 @@ texture sampling, or per-frame texture upload.
 
 ## Inspected comparison sheets
 
-![Close,512](512-close.jpg)
-![Ordinary near,512](512-normal.jpg)
-![Autumn,512](512-autumn.jpg)
-![Distant LOD,512; colour detail is intentionally not distinguishable here](512-lod.jpg)
-![Ordinary near,256low-memory profile](256-normal.jpg)
+![Close,512](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2085/512-close.jpg)
+![Ordinary near,512](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2085/512-normal.jpg)
+![Autumn,512](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2085/512-autumn.jpg)
+![Distant LOD,512; colour detail is intentionally not distinguishable here](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2085/512-lod.jpg)
+![Ordinary near,256low-memory profile](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2085/256-normal.jpg)
 
 ## Integrationsgranskning
 

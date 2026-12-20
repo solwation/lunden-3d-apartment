@@ -18,12 +18,12 @@ reflexintensiteten är oförändrad.
 
 | Vy | Före | Efter |
 |---|---|---|
-| Hus L gatusida, dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/husL-gata-dag-before.jpg) | ![](husL-gata-dag-after.jpg) |
-| Hus L gatusida, natt | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/husL-gata-natt-before.jpg) | ![](husL-gata-natt-after.jpg) |
-| Granne Hus A från gården, dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/granne-A-dag-before.jpg) | ![](granne-A-dag-after.jpg) |
-| Granne Hus A, natt | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/granne-A-natt-before.jpg) | ![](granne-A-natt-after.jpg) |
-| Skolan över gatan (88457612), dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/skola-dag-before.jpg) | ![](skola-dag-after.jpg) |
-| Skolan, natt | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/skola-natt-before.jpg) | ![](skola-natt-after.jpg) |
+| Hus L gatusida, dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/husL-gata-dag-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2087/husL-gata-dag-after.jpg) |
+| Hus L gatusida, natt | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/husL-gata-natt-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2087/husL-gata-natt-after.jpg) |
+| Granne Hus A från gården, dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/granne-A-dag-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2087/granne-A-dag-after.jpg) |
+| Granne Hus A, natt | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/granne-A-natt-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2087/granne-A-natt-after.jpg) |
+| Skolan över gatan (88457612), dag | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/skola-dag-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2087/skola-dag-after.jpg) |
+| Skolan, natt | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/47d8827e694d7b62983db3b6943c44f054dd0bb0/docs/verification/2087/skola-natt-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2087/skola-natt-after.jpg) |
 
 Dag: rutorna skiftar lite i blått/grått och är ljusare upptill (pixeldiff mot före: Hus A max 18,
 skolan max 15 av 255 på glaset). Natt: glaset är mörkt som förut (diff ≤ 3); L1007:s upplysta,

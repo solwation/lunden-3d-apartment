@@ -14,10 +14,10 @@ fragment coordinates; trilinear mips and anisotropy 4 soften the grain at distan
 
 Both sheets show **before on the left, after on the right**:
 
-- [Aggregate paired](aggregate-paired.png): near (25 cm camera height), walking (1.6 m),
+- [Aggregate paired](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2072/aggregate-paired.png): near (25 cm camera height), walking (1.6 m),
   far (7 m). Small grain is readable nearby and becomes quiet at distance, with subdued
   broad tone rather than painted repair patches. No obvious repeat grid in these views.
-- [Winter paired](winter-paired.png): exactly the same rendered PNG SHA256 before/after.
+- [Winter paired](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2072/winter-paired.png): exactly the same rendered PNG SHA256 before/after.
   The original snow colour, roughness and road boundary remain intact.
 
 The browser uses the real `surroundingsParts` consumer up to its existing 0.15 yield, then

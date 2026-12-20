@@ -16,10 +16,10 @@ från takplanen (#348, avsiktlig). Ej påverkade (syns oförändrade i bilderna 
 
 | Vy | Före | Efter |
 |---|---|---|
-| Hus L ovanifrån, sommar | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-ovan-sommar.jpg) | ![](tak-L-ovan-sommar.jpg) |
-| Hus L ovanifrån, vinter | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-ovan-vinter.jpg) | ![](tak-L-ovan-vinter.jpg) |
-| På taket mot öster, sommar | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-sommar.jpg) | ![](tak-L-sommar.jpg) |
-| På taket mot öster, vinter | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-vinter.jpg) | ![](tak-L-vinter.jpg) |
+| Hus L ovanifrån, sommar | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-ovan-sommar.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2093/tak-L-ovan-sommar.jpg) |
+| Hus L ovanifrån, vinter | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-ovan-vinter.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2093/tak-L-ovan-vinter.jpg) |
+| På taket mot öster, sommar | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-sommar.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2093/tak-L-sommar.jpg) |
+| På taket mot öster, vinter | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/9da798a2ef81f6a1c6e8e80a9c084c8af9448e9c/docs/verification/2093/before/tak-L-vinter.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2093/tak-L-vinter.jpg) |
 
 Körning: `THREE_DIR=… BASE_REV=9a35a62 VIEWS='{"tak-L":[-38,5.5,-90,-18,12.75],"tak-L-ovan":[-15,-9,180,-42,26]}'
 node tools/roofsurface2088browser.cjs http://127.0.0.1:8293 <ut>` (1280×800, inga sidfel; `browser.json`).

@@ -26,9 +26,9 @@ At constant speed the term stays below 0.02 rad (sprint) and 0.013 rad (walk) on
 1.5 s after the stop. The page and console logged no errors. `Ghost.animate` cost stayed within the noise. Full numbers:
 [browser.json](browser.json).
 
-![Sprint: start, steady run, sudden stop, over-swing; before/after](sprint-start-stop.png)
+![Sprint: start, steady run, sudden stop, over-swing; before/after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2159/sprint-start-stop.png)
 
-![Walk: start, steady walk, stop, over-swing; before/after](walk-start-stop.png)
+![Walk: start, steady walk, stop, over-swing; before/after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2159/walk-start-stop.png)
 
 Reproduce: `python3 -m http.server 8234` in the checkout, then
 `PLAYWRIGHT_MODULE=… THREE_DIR=… tools/browsertest.sh node tools/avataraccel2159browser.cjs http://127.0.0.1:8234 docs/verification/2159 cea65011`.

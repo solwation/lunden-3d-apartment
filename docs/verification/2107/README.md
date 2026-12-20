@@ -11,10 +11,10 @@ Only the sheets, the after rest views and the before rest views (`before/`) are 
 |---|---|
 | [fore-efter-rest.png](fore-efter-rest.png) | all four front / back / side at rest: the garments keep their colours and cut; at this distance the details only shade faintly (prefiltered, no shimmer) |
 | [fore-efter-walk.png](fore-efter-walk.png) | the same mid-stride: the details ride with skinning (bind-pose coordinates) |
-| [fore-efter-tee-jeans.png](fore-efter-tee-jeans.png) | T-shirt: ribbed crew collar, set-in armhole seam, twin-stitched hem; jeans: waistband under the hem, curved front pockets, back yoke, centre-back seam and patch pockets |
-| [fore-efter-sweater-jeans.png](fore-efter-sweater-jeans.png) | sweater: wider ribbed collar, ribbed hem band and cuffs |
-| [fore-efter-hoodie-wide.png](fore-efter-hoodie-wide.png) | hoodie: ribbed hem band and cuffs (the hood covers the collar, the long hem the waistband); wide trousers: back pockets, no yoke |
-| [fore-efter-vest-shorts.png](fore-efter-vest-shorts.png) | vest: bound neck and armholes; shorts: waistband, pockets and a stitched leg hem |
+| [fore-efter-tee-jeans.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2107/fore-efter-tee-jeans.png) | T-shirt: ribbed crew collar, set-in armhole seam, twin-stitched hem; jeans: waistband under the hem, curved front pockets, back yoke, centre-back seam and patch pockets |
+| [fore-efter-sweater-jeans.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2107/fore-efter-sweater-jeans.png) | sweater: wider ribbed collar, ribbed hem band and cuffs |
+| [fore-efter-hoodie-wide.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2107/fore-efter-hoodie-wide.png) | hoodie: ribbed hem band and cuffs (the hood covers the collar, the long hem the waistband); wide trousers: back pockets, no yoke |
+| [fore-efter-vest-shorts.png](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2107/fore-efter-vest-shorts.png) | vest: bound neck and armholes; shorts: waistband, pockets and a stitched leg hem |
 
 Checks: `node --test tools/avatarseamtest.mjs` (5 tests: garment kinds and edges from the look, seams on their landmarks and none on the
 plain panels, ribs / hems / bindings per garment, deterministic and mirrored in x, uniforms and the splice into the real physical shader)

@@ -4,9 +4,9 @@ Source `c01298f0b73dd41e992e8cf45ed9430f11b10dcd` compared with `6e1576aa078b707
 
 The actual `World.M.fence` material is exposed only by the test's route; production `buildExterior` receives it and builds the real ground-floor and roof-terrace screen batches from the production plan. This does not build the full World. A fixed sun and hemisphere light, NeutralToneMapping, MSAA, DPR1, SwiftShader and 1100×720 frames apply equally before and after. No illustrative replacement wall or material is used.
 
-![Ground screens, before left / after right, near above / normal below](ground-paired.png)
+![Ground screens, before left / after right, near above / normal below](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2075/ground-paired.png)
 
-![Roof screens, before left / after right, near above / normal below](roof-paired.png)
+![Roof screens, before left / after right, near above / normal below](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2075/roof-paired.png)
 
 Each panel preserves the complete native 1100×720 frame without stretching or cropping. Both sheets were opened and inspected. Painted boards have quieter curved fibres and a small joint edge response; the cream frame stays plain. Roof near views include the existing plants/parasol; these were not changed. Lighting and board tint assumptions remain the established #1786 palette, not a measured repaint.
 

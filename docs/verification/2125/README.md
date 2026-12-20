@@ -5,10 +5,10 @@ Base `36005ad1`. Component views of the actual consumers, same script in both ph
 own `update(dt)` at 30 fps indoors, and the real `OutdoorCats` near puppet and merged far LOD driven by `OutdoorCats.animate` outdoors,
 one directional sun with shadows and a hemisphere light. Each sheet: top row before, bottom row after, native 400×300 frames.
 
-- [Indoor sequence](indoor-sequence.jpg): face wash (unchanged), flank lick, tail wrapped round the paws, ears to a door opened on its
+- [Indoor sequence](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2125/indoor-sequence.jpg): face wash (unchanged), flank lick, tail wrapped round the paws, ears to a door opened on its
   left (`onOpen` → `hear`), getting up after a long sit (stretch at 0.9 s / 1.6 s), then the existing tail-up turn.
-- [Coat in sunlight](fur-sequence.jpg): ginger tabby, black and grey; strand clumps along the lie of the coat and the strand sheen.
-- [Outdoor sequence](outdoor-sequence.jpg): walking, stalking low towards a squirrel, crouching in ambush, resting with the tail round
+- [Coat in sunlight](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2125/fur-sequence.jpg): ginger tabby, black and grey; strand clumps along the lie of the coat and the strand sheen.
+- [Outdoor sequence](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2125/outdoor-sequence.jpg): walking, stalking low towards a squirrel, crouching in ambush, resting with the tail round
   the paws (sitting habit on the shared clock), grooming, stretching over the last seconds of a scheduled rest, far LOD.
 
 ## Checks
@@ -37,7 +37,7 @@ before runs serve that base revision's `cat.js`, `outdoorcats.js`, `outdoorcatbr
 | `&lowmem` | 80 / 80 | 2 / 2 | 2 (2 linked, 2 `…\|catfur1\|lampwash`) | 0 |
 
 The cat's two programs (coat and vertex-coloured surface) are replaced, not added, so phones (`&lowmem`) get no extra variant.
-The real view, before and after: [normal](real-normal.jpg), [&lowmem](real-lowmem.jpg). At this distance a black cat changes only a little.
+The real view, before and after: [normal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2125/real-normal.jpg), [&lowmem](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2125/real-lowmem.jpg). At this distance a black cat changes only a little.
 
 ## Cost and limits
 

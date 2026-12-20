@@ -48,11 +48,11 @@ Injected pre-chunk shader source increases: main +100 vertex/+703 fragment bytes
 
 Each sheet is 2240×1672: two native 1120×800 cells per row, two rows with 36px labels. No crop or squeezed aspect. All three final sheets opened and inspected. Close/walking glints show the normal pattern; the two join views retain the older terrain/context and mattness; the far/opaque-underside pair is intentionally unchanged. No further retake after these checks passed.
 
-![Near and walking height](surface.jpg)
+![Near and walking height](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2082/surface.jpg)
 
-![Both actual continuation joins](joins.jpg)
+![Both actual continuation joins](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2082/joins.jpg)
 
-![Far fade and opaque underside](range-under.jpg)
+![Far fade and opaque underside](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2082/range-under.jpg)
 
 Component limits: not the complete World/weather/fog/underwater-wash/animation scene, physical flow simulation or device benchmark. Shader still uses the older Standard lighting and opaque two-sided water. Existing geometry/context irregularities seen at remote joins are unchanged and outside this material task. All own server/Chrome processes and wrapper locks stopped after verification. Neutral public adaptation remains separate #303, after accepted source publication.
 

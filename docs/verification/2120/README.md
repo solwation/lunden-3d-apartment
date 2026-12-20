@@ -6,11 +6,11 @@ Varje bild: före till vänster, efter till höger.
 
 | Bild | Visar |
 |---|---|
-| [fore-efter-court-17.jpg](fore-efter-court-17.jpg) | Hus A:s södra fasad från gården kl. 17: före lyser en tredjedel likadant, efter bara de tidiga |
-| [fore-efter-court-20.jpg](fore-efter-court-20.jpg) | Kl. 20: de flesta tända, i varmt, neutralt och svalt ljus |
-| [fore-efter-court-23.jpg](fore-efter-court-23.jpg) | Kl. 23: ungefär hälften kvar |
-| [fore-efter-court-02.jpg](fore-efter-court-02.jpg) | Kl. 02: före helt mörkt, efter några nattugglor |
-| [fore-efter-wide-17.jpg](fore-efter-wide-17.jpg) … [wide-02](fore-efter-wide-02.jpg) | Bred gatuvy mot Hus A–C och villan; blått tv-sken i några fönster kl. 20/23 |
+| [fore-efter-court-17.jpg](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2120/fore-efter-court-17.jpg) | Hus A:s södra fasad från gården kl. 17: före lyser en tredjedel likadant, efter bara de tidiga |
+| [fore-efter-court-20.jpg](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2120/fore-efter-court-20.jpg) | Kl. 20: de flesta tända, i varmt, neutralt och svalt ljus |
+| [fore-efter-court-23.jpg](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2120/fore-efter-court-23.jpg) | Kl. 23: ungefär hälften kvar |
+| [fore-efter-court-02.jpg](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2120/fore-efter-court-02.jpg) | Kl. 02: före helt mörkt, efter några nattugglor |
+| [fore-efter-wide-17.jpg](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2120/fore-efter-wide-17.jpg) … [wide-02](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2120/fore-efter-wide-02.jpg) | Bred gatuvy mot Hus A–C och villan; blått tv-sken i några fönster kl. 20/23 |
 
 Mätdata: [browser-before.json](browser-before.json), [browser-after.json](browser-after.json) (735 fönsterquads).
 

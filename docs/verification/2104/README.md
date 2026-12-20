@@ -10,9 +10,9 @@ Browser: `tools/lamphalo2104browser.cjs` (headless Chromium, SwiftShader, Octobe
 
 | View | Before | After |
 |---|---|---|
-| Night, near (Sankt Lars väg, looking west) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/01e9dbd9890a798056a8751bc149f773faedb0a2/docs/verification/2104/before/natt-nara.jpg) | ![](natt-nara.jpg) |
-| Night, at a distance (round the corner) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/01e9dbd9890a798056a8751bc149f773faedb0a2/docs/verification/2104/before/natt-avstand.jpg) | ![](natt-avstand.jpg) |
-| Noon, same as near (halos hidden) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/01e9dbd9890a798056a8751bc149f773faedb0a2/docs/verification/2104/before/dag-nara.jpg) | ![](dag-nara.jpg) |
+| Night, near (Sankt Lars väg, looking west) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/01e9dbd9890a798056a8751bc149f773faedb0a2/docs/verification/2104/before/natt-nara.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2104/natt-nara.jpg) |
+| Night, at a distance (round the corner) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/01e9dbd9890a798056a8751bc149f773faedb0a2/docs/verification/2104/before/natt-avstand.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2104/natt-avstand.jpg) |
+| Noon, same as near (halos hidden) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/01e9dbd9890a798056a8751bc149f773faedb0a2/docs/verification/2104/before/dag-nara.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2104/dag-nara.jpg) |
 
 Measured (`browser.json`): scene lights 9 → 9 in every view; night draw calls +1 (176 → 177 near, 358 → 359 far),
 +384 triangles (192 quads), +1–2 programs (the halo and the pool core programs); textures unchanged (the shared groundglow

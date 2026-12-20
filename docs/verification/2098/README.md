@@ -18,11 +18,11 @@ kedjas och körs före bänkens färgsteg, så dess mättnadsmask ser fortfarand
 
 | Vy | Före | Efter |
 |---|---|---|
-| Parkbänk vid boulebanan, nära | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c96d77ed32fe3408bd244c018528d777b9eb43ce/docs/verification/2098/before/gard-bank-nara-before.jpg) | ![](gard-bank-nara-after.jpg) |
-| Parkbänkarna på några meters håll | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c96d77ed32fe3408bd244c018528d777b9eb43ce/docs/verification/2098/before/gard-bank-before.jpg) | ![](gard-bank-after.jpg) |
-| Busskurens bänk | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c96d77ed32fe3408bd244c018528d777b9eb43ce/docs/verification/2098/before/busskur-bank-before.jpg) | ![](busskur-bank-after.jpg) |
+| Parkbänk vid boulebanan, nära | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c96d77ed32fe3408bd244c018528d777b9eb43ce/docs/verification/2098/before/gard-bank-nara-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2098/gard-bank-nara-after.jpg) |
+| Parkbänkarna på några meters håll | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c96d77ed32fe3408bd244c018528d777b9eb43ce/docs/verification/2098/before/gard-bank-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2098/gard-bank-after.jpg) |
+| Busskurens bänk | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/c96d77ed32fe3408bd244c018528d777b9eb43ce/docs/verification/2098/before/busskur-bank-before.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2098/busskur-bank-after.jpg) |
 
-Detalj (före | efter): ![](detalj-gard.jpg) ![](detalj-busskur.jpg)
+Detalj (före | efter): ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2098/detalj-gard.jpg) ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2098/detalj-busskur.jpg)
 
 ## Kontroller
 
