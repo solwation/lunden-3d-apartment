@@ -53,20 +53,29 @@
       ]
     },
     {
-      "Spots": 21,
-      "Skipped": 13,
+      "step": "no points",
+      "total": 0,
+      "firing": false,
+      "sprays": 0,
+      "refusals": 1,
+      "after": 100
+    },
+    {
+      "Spots": 27,
+      "Skipped": 7,
       "Misses": 0,
       "Sprays": 34,
       "Hisses": 6,
+      "Payments": 2,
       "step": "red stroke",
       "can": 0,
       "firingAfter": false,
-      "count": 21,
+      "count": 27,
       "lastCan": 0,
       "lastSent": true,
       "lastSpot": [
-        2190.2,
-        6647.2,
+        2186.8,
+        6649.7,
         -290.0
       ],
       "lastNormal": [
@@ -75,18 +84,19 @@
         1.0
       ],
       "sizes": [
-        29.14,
-        32.12,
-        33.13,
-        26.52,
-        26.84,
-        29.78,
-        33.44
+        30.7,
+        29.69,
+        33.54,
+        30.78,
+        34.25,
+        32.16,
+        31.9
       ],
       "seconds": 1.8,
+      "pointsPaid": 2,
       "sizeBand": [
         26.2,
-        35.5
+        35.4
       ]
     },
     {
@@ -95,6 +105,7 @@
       "Misses": 0,
       "Sprays": 26,
       "Hisses": 5,
+      "Payments": 2,
       "step": "blue stroke",
       "can": 1,
       "firingAfter": false,
@@ -102,8 +113,8 @@
       "lastCan": 1,
       "lastSent": true,
       "lastSpot": [
-        2178.9,
-        6564.2,
+        2179.1,
+        6565.8,
         -299.2
       ],
       "lastNormal": [
@@ -112,15 +123,16 @@
         1.0
       ],
       "sizes": [
-        34.34,
-        30.66,
-        32.02,
-        31.41,
-        27.55,
-        32.19,
-        35.44
+        32.66,
+        26.48,
+        29.34,
+        34.26,
+        31.13,
+        32.74,
+        29.55
       ],
       "seconds": 1.4,
+      "pointsPaid": 2,
       "sizeBand": [
         26.3,
         35.5
@@ -219,5 +231,5 @@
       "fov": 104.5
     }
   },
-  "packets": 39
+  "packets": 45
 }

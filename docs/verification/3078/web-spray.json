@@ -1,5 +1,5 @@
 {
-  "spots": 38,
+  "spots": 44,
   "views": {
     "01-cabinet-shut": {
       "open": false,
@@ -11,7 +11,7 @@
         false,
         false
       ],
-      "painted": 38,
+      "painted": 44,
       "at": [
         20.4,
         -1.37,
@@ -28,7 +28,7 @@
         true,
         true
       ],
-      "painted": 38,
+      "painted": 44,
       "at": [
         20.4,
         -1.37,
@@ -45,7 +45,7 @@
         false,
         false
       ],
-      "painted": 38,
+      "painted": 44,
       "at": [
         21.05,
         -1.37,
@@ -53,5 +53,5 @@
       ]
     }
   },
-  "merged": 38
+  "merged": 44
 }
