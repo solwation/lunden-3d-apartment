@@ -1,4 +1,5 @@
 [
+  {"id": 2170, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet hörs luftfritösens fläkt när den värmer. Tre pip talar om när tiden är slut.", "issues": [2341]},
   {"id": 2169, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet ligger harpungeväret och pilbågen helt inne i sina dynboxar.", "issues": [3250]},
   {"id": 2168, "date": "2026-12-20", "text": "Pilbågen ryms nu helt i dynboxen vid Hus C:s trappa.", "issues": [3250]},
   {"id": 2167, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar statistikmenyn hur länge du har varit under ytan när du dyker i Höje å.", "issues": [2876]},

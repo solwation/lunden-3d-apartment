@@ -1,0 +1,98 @@
+{
+  "source": "0b30fac66f118f1e0ee2f45d6a3d53eea29725d1",
+  "exportHash": "d4ee4e84cde979385e906732da1800d7684dc1849d91b31590113e0c8a52d3e4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "shut idle fryer has no fan",
+      "ok": true
+    },
+    {
+      "check": "E panel starts the audible fan and counts down",
+      "ok": true,
+      "left": 17.929248601198196
+    },
+    {
+      "check": "E basket pauses the timer and releases the fan",
+      "ok": true,
+      "left": 17.65630480274558
+    },
+    {
+      "check": "closing the basket resumes heating and the fan",
+      "ok": true,
+      "left": 15.909045904874802
+    },
+    {
+      "check": "mains loss pauses the timer and the fan",
+      "ok": true,
+      "left": 15.909045904874802
+    },
+    {
+      "check": "mains restored resumes the fan and timer",
+      "ok": true,
+      "left": 14.243119306862354
+    },
+    {
+      "check": "running fryer persisted before restart",
+      "ok": true,
+      "saved": 14.872585710138083
+    },
+    {
+      "check": "reload of a running fryer resumes its timer and fan",
+      "ok": true,
+      "left": 12.919946003705263
+    },
+    {
+      "check": "natural finish shows End and releases the fan",
+      "ok": true
+    },
+    {
+      "check": "finished fryer stays idle",
+      "ok": true
+    },
+    {
+      "check": "finished state persists without restarting its fan",
+      "ok": true
+    },
+    {
+      "check": "another normal E start runs the fan",
+      "ok": true
+    },
+    {
+      "check": "manual E stop releases the fan without the End state",
+      "ok": true
+    }
+  ],
+  "recordings": {
+    "pauses": {
+      "E start": 1.547,
+      "E open basket": 3.938,
+      "basket open": 4.438,
+      "E shut basket": 6.188,
+      "basket shut": 6.641,
+      "power off": 8.297,
+      "power on": 10.047,
+      "end of recording": 11.719
+    },
+    "natural-finish": {
+      "natural finish": 12.938,
+      "end of recording": 15.141
+    },
+    "reload-and-cancel": {
+      "E restart": 1.875,
+      "E cancel": 4.016,
+      "manual stop": 4.454,
+      "end of recording": 6.047
+    }
+  },
+  "lastAim": {
+    "target": "<Struct 'Vector' (0x0000021A1252DAF0) {x: 516.010000, y: 514.410000, z: 125.080000}>",
+    "hit": "Air fryer panel"
+  },
+  "pictures": {
+    "fryer-finished.png": [
+      1014,
+      550
+    ]
+  }
+}

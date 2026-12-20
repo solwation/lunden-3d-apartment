@@ -40,6 +40,7 @@ from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from hand_inventory import placement_key  # noqa: E402  #3157: the chicken's saved place in the hand's save
 import grill_food_effects  # noqa: E402  #2873: the chicken's smoke and sizzle on a burning grill
+import fryer_audio  # noqa: E402
 import fryer_fries  # noqa: E402
 import oven_airfryer  # noqa: E402  #2341: shares the fish finger and the oven's existing hand functions
 from coffee_steam import place as effect_place  # noqa: E402
@@ -962,7 +963,8 @@ def build_blueprint():
     names = Names()
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
                Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__),  # (#2873: smoke and sizzle)
-               Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__), Path(fryer_fries.__file__))
+               Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__), Path(fryer_fries.__file__),
+               Path(fryer_audio.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -1108,6 +1110,7 @@ def build_level(cls, spec, signature):
         "DoorSeconds": float(spec["doorSeconds"]),
         **{text_var(t): {**LOCAL_TEXTS, **spec["texts"]}[t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
         **oven_airfryer.place(actors, oven, spec["airFryer"], linear, rotator),
+        **fryer_audio.build(PROJECT),
         **fryer_fries.place_tray(actors, u.Vector(*spec["home"]), spec["fries"], spec["airFryer"]["fries"]["heap"], rotator),
     }
     for name, value in values.items():

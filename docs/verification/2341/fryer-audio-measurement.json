@@ -1,0 +1,41 @@
+{
+  "toneHz": 2350,
+  "clipSeconds": {
+    "pauses": 11.7,
+    "natural-finish": 15.11,
+    "reload-and-cancel": 6.02
+  },
+  "naturalFinishSeconds": 12.938,
+  "peakAmplitude": 0.007799,
+  "thresholdAmplitude": 0.00078,
+  "beepCount": {
+    "pauses": 0,
+    "natural-finish": 3,
+    "reload-and-cancel": 0
+  },
+  "beepPeakSeconds": [
+    13.06,
+    13.38,
+    13.7
+  ],
+  "beepSpacingSeconds": [
+    0.32,
+    0.32
+  ],
+  "fanBandRms": {
+    "idle": 7.6e-05,
+    "started": 0.001801,
+    "basket paused": 7.8e-05,
+    "basket resumed": 0.001785,
+    "power paused": 8.5e-05,
+    "power resumed": 0.001816
+  },
+  "passed": true,
+  "excerpt": {
+    "sourceTake": "natural-finish.wav",
+    "startSeconds": 11.06,
+    "sampleRateHz": 48000,
+    "channels": 2,
+    "sampleFrames": 175200
+  }
+}

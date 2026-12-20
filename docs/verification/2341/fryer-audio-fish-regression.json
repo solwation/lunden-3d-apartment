@@ -1,0 +1,138 @@
+{
+  "source": "0b30fac66f118f1e0ee2f45d6a3d53eea29725d1",
+  "exportHash": "d4ee4e84cde979385e906732da1800d7684dc1849d91b31590113e0c8a52d3e4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "pre-fryer profile written",
+      "ok": true
+    },
+    {
+      "check": "pre-fryer save retains oven state with a shut, idle fryer",
+      "ok": true,
+      "cook": 2.5,
+      "left": 0.0,
+      "running": false
+    },
+    {
+      "check": "E slides the original basket out and leaves the oven door shut",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000001EC1638F3F0) {x: 510.359989, y: 508.760009, z: 94.800001}>",
+      "parent": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_oven.Level_l1007_oven:PersistentLevel.TargetPoint_0' (0x000001EBF286AF00) Class 'TargetPoint'>"
+    },
+    {
+      "check": "the basket's visible meshes travel with it",
+      "ok": true,
+      "meshes": 8,
+      "travel": "<Struct 'Vector' (0x000001EC1638F3A0) {x: -14.140000, y: -14.140000, z: 0.000000}>"
+    },
+    {
+      "check": "E on the panel with the basket open enforces the interlock",
+      "ok": true,
+      "refusal": "Skjut in korgen f\u00f6rst"
+    },
+    {
+      "check": "E takes the existing fish finger from its freezer pack",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_3' (0x000001EBF389C800) Class 'TargetPoint'>"
+    },
+    {
+      "check": "E places that fish on the basket's crisper plate",
+      "ok": true,
+      "held": "None",
+      "seated": true,
+      "at": "<Struct 'Vector' (0x000001EC1638F440) {x: 494.803651, y: 501.688932, z: 98.500000}>"
+    },
+    {
+      "check": "E shuts the basket and carries the fish with it",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000001EC1638F490) {x: 524.499989, y: 522.900009, z: 94.800001}>"
+    },
+    {
+      "check": "E starts the displayed cycle and heats the shared fish independently of the oven",
+      "ok": true,
+      "left": 19.548129200935364,
+      "panel": "200\u00b0C  0:20",
+      "cook": 0.16267348766326903
+    },
+    {
+      "check": "opening the separate oven does not pause the closed fryer",
+      "ok": true
+    },
+    {
+      "check": "opening the basket pauses the timer and fish while the oven remains open",
+      "ok": true,
+      "paused": [
+        16.165300600230694,
+        1.3804917839169504
+      ]
+    },
+    {
+      "check": "the paused fryer and existing oven state have distinct persistent fields",
+      "ok": true,
+      "left": 16.165300600230694
+    },
+    {
+      "check": "the saved paused cycle, the seated fish and the oven's existing data survive a restart",
+      "ok": true,
+      "left": 16.165300600230694,
+      "cook": 1.3804917839169504
+    },
+    {
+      "check": "closing the basket resumes heating",
+      "ok": true,
+      "left": 16.037560902535915,
+      "cook": 1.4264780750870707
+    },
+    {
+      "check": "a power cut darkens the panel and suspends the timer and cooking",
+      "ok": true,
+      "paused": [
+        16.037560902535915,
+        1.4264780750870707
+      ]
+    },
+    {
+      "check": "a power cut darkens the separate oven lamp without changing its open door",
+      "ok": true
+    },
+    {
+      "check": "power resumes the cycle and the fish reaches golden as the display says End",
+      "ok": true,
+      "cook": 7.2000000000000055,
+      "panel": "End"
+    },
+    {
+      "check": "opening the finished basket clears End",
+      "ok": true
+    },
+    {
+      "check": "E takes the same cooked fish out of the basket",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_3' (0x000001ED6F22F000) Class 'TargetPoint'>",
+      "cook": 7.2000000000000055
+    },
+    {
+      "check": "E on the panel stops an active cycle with the oven door still open",
+      "ok": true
+    }
+  ],
+  "lastAim": {
+    "target": "<Struct 'Vector' (0x000001EC1638FF30) {x: 516.010000, y: 514.410000, z: 125.080000}>",
+    "handHit": "Air fryer panel",
+    "where": [
+      490,
+      440
+    ]
+  },
+  "pictures": {
+    "air-fryer-countdown.png": [
+      1014,
+      550
+    ],
+    "golden-fish-finger-in-air-fryer.png": [
+      1014,
+      550
+    ]
+  }
+}

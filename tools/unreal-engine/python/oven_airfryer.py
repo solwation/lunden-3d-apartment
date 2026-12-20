@@ -2,8 +2,10 @@
 
 import unreal as u
 
+import fryer_audio
 import fryer_fries
 import player_parts as pp
+import room_audio
 from build_coffee import visibility_pick
 from build_pilot_doors import attach
 
@@ -11,7 +13,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 DIGITS = pp.BP.get_object_reference_type(u.TextRenderComponent)
 STATE = {"FryerOpen": pp.BOOL, "FryerRunning": pp.BOOL, "FryerLeft": pp.REAL, "FryerDone": pp.BOOL,
          "FishInFryer": pp.BOOL, **fryer_fries.STATE}
-FUNCTIONS = ("FindFryer", "FryerDisplay", "TickFryer", "RefreshFryerFish", "UseFryer", *fryer_fries.FUNCTIONS)
+FUNCTIONS = ("FindFryer", "FryerDisplay", "FryerFan", "TickFryer", "RefreshFryerFish", "UseFryer", *fryer_fries.FUNCTIONS)
 USE_RESULTS = [("Used", pp.BOOL), ("Place", pp.BOOL), ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT),
                ("GrabOverride", ACTOR)]
 KL = "KismetStringLibrary:"
@@ -21,6 +23,9 @@ def variables():
     return {
         **fryer_fries.variables(),
         **{name: ACTOR for name in ("FryerBasket", "FryerAnchor", "FryerHandle", "FryerTray", "FryerPanel")},
+        "FryerFanSound": pp.BP.get_object_reference_type(u.SoundBase),
+        "FryerDoneSound": pp.BP.get_object_reference_type(u.SoundBase),
+        "FryerFanVoice": pp.BP.get_object_reference_type(u.AudioComponent), "FryerFanOn": pp.BOOL,
         "FryerDigits": DIGITS, "FryerBasketTag": pp.NAME, "FryerHome": pp.VEC, "FryerOut": pp.VEC,
         "FryerFishSeat": pp.VEC, "FryerFishRotation": pp.ROT,
         **{name: pp.REAL for name in ("FryerSlide", "FryerTravel", "FryerCycle", "FryerClock", "FryerRate")},
@@ -76,6 +81,26 @@ def display(bp, me):
           Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=g.get("FryerShown")))
 
 
+def fan(bp):
+    g, p = pp.function(bp, "FryerFan", [("Active", pp.BOOL)])
+    # Only a heat transition starts or fades a voice, including when a saved run resumes.
+    g.branch(g.op("NotEqual_BoolBool", A=p["Active"], B=g.get("FryerFanOn")))
+    g.set("FryerFanOn", p["Active"])
+    idle = g.branch(p["Active"])
+    voice = g.pure("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("FryerFanSound"),
+                   Location=g.get("FryerHome"), bAutoDestroy=True)
+    g.set("FryerFanVoice", voice)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FryerFanVoice")))
+    g.run("AudioComponent:FadeIn", target=g.get("FryerFanVoice"), FadeInDuration=fryer_audio.FAN_IN,
+          FadeVolumeLevel=1.0, StartTime=0.0, FadeCurve="Linear")
+
+    g = g.fork(idle, 700)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FryerFanVoice")))
+    g.run("AudioComponent:FadeOut", target=g.get("FryerFanVoice"), FadeOutDuration=fryer_audio.FAN_OUT,
+          FadeVolumeLevel=0.0, FadeCurve="Linear")
+    g.step(g.g.add_set_member_variable_node("FryerFanVoice"))
+
+
 def tick(bp, me, names, oven):
     g, p = pp.function(bp, "TickFryer", [("Delta", pp.REAL)])
     missing = g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get("FryerBasket"))))
@@ -103,6 +128,7 @@ def tick(bp, me, names, oven):
 
     active = oven.both(g, g.get("FryerRunning"), g.op("Not_PreBool", A=g.get("FryerOpen")),
                        g.op("Less_DoubleDouble", A=k, B=0.02), g.pure(me + ":Powered", result="Yes"))
+    g.run(me + ":FryerFan", Active=active)
     paused = g.branch(active)
     cooking = g.branch(g.get("FishInFryer"))
     elapsed = g.op("FMin", A=p["Delta"], B=g.get("FryerLeft"))
@@ -115,6 +141,8 @@ def tick(bp, me, names, oven):
     pending = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("FryerLeft"), B=0))
     g.set("FryerRunning", False)
     g.set("FryerDone", True)
+    g.run(me + ":FryerFan", Active=False)
+    g.run(room_audio.PLAY, Sound=g.get("FryerDoneSound"), Location=g.get("FryerHome"))
     g.run(me + ":SaveOven")
     h = g.fork(pending, 800)
     h.run(me + ":CheckpointOven")
@@ -220,6 +248,7 @@ def build(bp, me, names, oven):
     fryer_fries.build(bp, me, oven)
     find(bp, me)
     display(bp, me)
+    fan(bp)
     tick(bp, me, names, oven)
     refresh(bp, me, names, oven)
     use(bp, me, names, oven)
