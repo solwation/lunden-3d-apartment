@@ -138,7 +138,8 @@ def look_extra(g, trace_node, hit):
     g.set("HitNormal", pp.out(hit, "ImpactNormal"))
 
 
-def build(bp, me, camera):
+def build(bp, me, camera, veto=None):
+    """`veto`: the name of a hand function returning Veto (bool) that hides the ghost while true (#3220: tv_hand.py)."""
     # IsWet(Point) -> Wet: main.js `dry` negated: within half the river's width of a sample and not WaterClearance above
     # its water (the water surface has no collision, so a trace meets the river bed under it)
     g, p = pp.function(bp, "IsWet", [("Point", pp.VEC)], [("Wet", pp.BOOL)])
@@ -288,8 +289,11 @@ def build(bp, me, camera):
     g, _ = pp.function(bp, "PoseGhost")
     g.run(me + ":MakeGhost")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("GhostRoot")))
-    g.set("GhostOn", both(g, g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0), g.get("PlaceValid"),
-                          g.pure("KismetSystemLibrary:IsValid", Object=g.get("HeldActor"))))
+    shown = [g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0), g.get("PlaceValid"),
+             g.pure("KismetSystemLibrary:IsValid", Object=g.get("HeldActor"))]
+    if veto:  # #3220: e.g. the TV remote aimed at a TV shows no ghost (src/main.js remoteAim hides the place target)
+        shown.append(g.op("Not_PreBool", A=pp.out(g.node_of(me + ":" + veto), "Veto")))
+    g.set("GhostOn", both(g, *shown))
     kept = g.branch(both(g, g.get("GhostOn"), g.op("NotEqual_IntInt", A=g.get("Held"), B=g.get("GhostItem"))))
     g.set("GhostItem", g.get("Held"))
     part, index, cleared = g.loop(g.get("GhostParts"))

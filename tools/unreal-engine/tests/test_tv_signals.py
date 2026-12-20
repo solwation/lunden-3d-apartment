@@ -267,6 +267,12 @@ def run():
         yield from seconds(0.6)
         check("Toggle lights the LED white", near(led(owner), WHITE), led=led(owner))
         yield from capture("unreal-lounge-led-on", aim)
+        # #3220: the remote aimed at the set shows no put-down ghost (src/main.js remoteAim); at the floor it does
+        check("no ghost while the remote aims at the TV", hand.get_editor_property("Held") >= 0
+              and not hand.get_editor_property("GhostOn"), ghost=hand.get_editor_property("GhostOn"))
+        pc.set_control_rotation(u.Rotator(roll=0, pitch=-80, yaw=camera.get_camera_rotation().yaw))
+        yield from frames(10)
+        check("the ghost shows again at the floor", hand.get_editor_property("GhostOn"), ghost=hand.get_editor_property("GhostOn"))
         owner.call_method("Toggle")
         yield from frames(3)
         check("Toggle back gives the red LED", near(led(owner), RED), led=led(owner))

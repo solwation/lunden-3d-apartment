@@ -93,7 +93,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -356,7 +356,9 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
     hand_arm.build(bp, me, camera, contract)
-    hand_place.build(bp, me, camera)
+    if remote:
+        tv_hand.build(bp, carry["items"])  # #3220: RemoteOnTv, the ghost's veto while the remote aims at a TV
+    hand_place.build(bp, me, camera, veto="RemoteOnTv" if remote else None)
 
     # Release(Location, Rotation, Returned)
     g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT), ("Returned", pp.BOOL)])
@@ -962,7 +964,7 @@ def main(argv):
         sources += (Path(fryer_fries.__file__),)
     remote = tv_hand.present()  # #2687
     if remote:
-        sources += (Path(tv_hand.__file__),)
+        sources += (Path(tv_hand.__file__), tv_hand.CONTRACT)  # #3220: the remote's reach
     hall = m["interaction"].get("hallCare")  # #2899
     if hall:
         sources += (Path(hall_hand.__file__),)

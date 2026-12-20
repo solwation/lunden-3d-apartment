@@ -1296,7 +1296,10 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   runs every tick while something is held: R and the pad's RB (free in `build_gamepad.py`'s scheme) turn the thing one
   `turn` step while there is a spot, and the turn starts at 0 for each new thing. Unreal's yaw turns the other way round,
   so one R is −45°. `PoseGhost()` shows the held thing's mesh components in `M_LundenPlaceGhost` (unlit white, opacity
-  0.35 as `ghostMat`) at the exact pose E puts it down with. A turned rug (`yaw`) is handled by `FindSpot`. *Not ported:* the
+  0.35 as `ghostMat`) at the exact pose E puts it down with. #3220: while the TV remote aims at a home TV (any
+  `BP_LundenLoungeTV`'s `Aimed` within the remote's reach, `tv_hand.py` `RemoteOnTv`) there is no ghost, as the web's
+  `remoteAim` clears the place target; the ghost on the TV's foot had looked like a light spot. A turned rug (`yaw`) is
+  handled by `FindSpot`. *Not ported:* the
   ghost's edge outline (`ghostOutlineMat`), the ghost at a home or store slot (`homeMatrix`, `preview`), steeper walkable
   roofs (`walkRoof`), rugs moved at runtime (rearranging, #2339) and
   the touch ⟳ button (no touch in Unreal). The web's prompt names no turn key, so no pad prompt is needed. `test_place`
