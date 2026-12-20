@@ -1,0 +1,749 @@
+"""#3066: the harpoon gun in its cushion box on the south shore of Höje å (#1953; the web's src/harpoon.js Harpoon, a Holdable,
+src/harpoonflight.js, patio.js dynbox with `inside: 'harpoon'`).
+
+    run-python.ps1 tools/unreal-engine/python/build_harpoon.py [--check]
+
+Inputs: tools/unreal-engine/harpoon-contract.json (harpoon-contract.mjs, from the web's own modules: the gun's, the spear's and
+the box's triangles, the lid's storage row, the home pose, the carry row, HARPOON's numbers) and audio-params.json (the master
+gain). Committed (Git LFS, Content/Lunden/Harpoon; BPC_LundenHand calls the controller): BP_LundenHarpoon.
+Generated (Content/Lunden/Generated/Harpoon): the meshes, their materials and the two baked sounds. In Level_l1007_interaction
+(tag harpoon:3066): the box, its lid (a storage row `furn_harpoon_lid`, so E opens and shuts it like a cupboard's front), the
+gun (the carry thing `furn_harpoon`, its grab box `carry:furn_harpoon`), the spear docked on it, the line, the fish the spear
+brings back and the controller.
+
+The hand (build_hand.py, harpoon_hand.py) takes, pockets and puts it back as a carry item. BP_LundenHarpoon follows the web:
+  - in the box it is seen and can be taken only while the lid is open (Harpoon.target / idle: the gun and its grab box);
+  - taken (Holdable.take, Harpoon.onTake) the click; put down, back or pocketed (Harpoon.onPut / abort) the spear is back;
+  - a click or the pad's RT with it in the hand (ShootHeld, `clickIsUse`: the click never puts it down) shoots the spear
+    (Harpoon.shoot: from HARPOON ahead/down in front of the eye along the view, at `speed`, the thwip, bubbles under water),
+    unless the spear is out (harpoonflight.js fireSpear);
+  - the spear's flight (stepSpear): in Höje å's water (BP_LundenRiverFishing.RiverProject: within the river's half width and
+    under its water line) slowed by `drag` and sinking `sink`, in the air falling with `gravity`; tied to the gun: at `line`
+    from the muzzle or after `flight` s it turns back; its point's step meets a river fish (spearHit against each fish's
+    place, radius hit.fish + hit.len x its length) or something solid (a Camera-channel trace past Höje å's surface; the
+    web's ray test and the terrain): a fish is struck (Harpoon.strike: it comes back on the spear, it leaves the river as the
+    rod's catch does, the splash), a solid surface holds it `stuck` s (stickSpear, the splat), then it is reeled back at
+    `reel` (reelSpear, its point away from the gun); back in the gun (Harpoon.landed) a fish is laid at the player's feet as
+    a kept catch (BP_LundenRiverFishing.KeepLaid, Fishing.landSpeared) with the web's words;
+  - the line from the muzzle to the spear while it is out.
+Not ported: the shark and the attacking shark (not in Unreal yet, #2664), the room's refusal of a catch ("Fisken slet sig"
+and HARPOON.verdict: the catch is believed as the rod's, river_fish_catch.py), the bank spot for a swimmer (Fishing.spearSpot:
+no swimming reach by the box in Unreal), the second fish target just over the surface (the web draws its fish there; Unreal
+draws them where they swim, #2952) and the box as a seat or a put-down surface.
+"""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import basket_flight as v  # noqa: E402
+import lift_audio  # noqa: E402
+import player_parts as pp  # noqa: E402
+import tracked_assets  # noqa: E402
+from build_interaction import DOOR, GRAB_MIN, attach, build_storage, visibility_pick  # noqa: E402
+from build_jetpack import build_mesh, fresh_material, wire  # noqa: E402
+from build_nerf import import_file  # noqa: E402
+from build_network_peers import local_value  # noqa: E402
+from river_fish import expr, linear  # noqa: E402
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+CONTRACT_FILE = PROJECT.parents[1] / "tools/unreal-engine/harpoon-contract.json"
+AUDIO_PARAMS = PROJECT.parents[1] / "tools/unreal-engine/audio-params.json"
+ACTOR = "/Game/Lunden/Harpoon/BP_LundenHarpoon"
+GEN = "/Game/Lunden/Generated/Harpoon"
+SURFACE = GEN + "/M_LundenHarpoonSurface"
+GUN_MESH, SPEAR_MESH = GEN + "/SM_LundenHarpoonGun", GEN + "/SM_LundenHarpoonSpear"
+BOX_MESH, LID_MESH = GEN + "/SM_LundenHarpoonBox", GEN + "/SM_LundenHarpoonLid"
+LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
+FISHING = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing"
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
+ATTENUATION = "/Game/Lunden/Audio/ATT_LundenWindowWind"  # (window_audio.py: the web panner's inverse model, ref 1.2 m)
+CLICK, SPLAT = "/Game/Lunden/Nerf/Audio/SW_LundenNerfClick", "/Game/Lunden/Nerf/Audio/SW_LundenNerfSplat"  # (sfx.click, sfx.splat)
+BUBBLES = "/Game/Lunden/Generated/DiveAudio/SW_LundenDiveBubbles3"  # sfx.bubbles(3, …) (dive_audio.py)
+RIVER_MATERIALS = "/Game/Lunden/Generated/RiverMaterials/"  # Höje å's surface (build_bestiary.py: a ray passes it)
+FLAG = "Lunden.Harpoon"
+TAG = "harpoon:3066"
+ITEM = "furn_harpoon"
+LID = "furn_harpoon_lid"
+LINE_COLOUR = "#f2f0e2"  # the web's LineBasicMaterial
+LINE_RADIUS = 0.15  # cm: the line's thickness (the web draws a 1 px line; *guess*)
+BUBBLE_LEVEL = 0.5  # Harpoon.shoot: sfx.bubbles(3, 0.5)
+SOLID_PASSES = 3  # traces past Höje å's surface per step (Unreal only: the web leaves the water mesh out of its ray test)
+ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
+K, A = "KismetSystemLibrary:", "KismetArrayLibrary:"
+OBJECT = BP.get_object_reference_type(u.Actor.static_class())
+MESH_ACTOR = BP.get_object_reference_type(u.StaticMeshActor.static_class())
+SR = lift_audio.SAMPLE_RATE
+
+# the web bodies this file transcribes (harpoon-contract.json transcribed); a changed body fails the build until re-transcribed
+TRANSCRIBED = {}
+
+
+def contract():
+    C = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
+    if C.get("issue") != 3066:
+        raise RuntimeError(f"{CONTRACT_FILE}: not the #3066 harpoon contract (run harpoon-contract.mjs)")
+    for key, sha in TRANSCRIBED.items():
+        if C["transcribed"].get(key) != sha:
+            raise RuntimeError(f"The web's {key} changed: re-transcribe it in build_harpoon.py, then update TRANSCRIBED")
+    return C
+
+
+def rotator(axes):
+    return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
+
+
+def along_x(axes):
+    """The spear's mesh lies along +X here (the web's along +z, Unreal Y): its frame turned so X' = Y, Y' = -X."""
+    return {"x": axes["y"], "y": [-c for c in axes["x"]], "z": axes["z"]}
+
+
+def spear_tris(tris):
+    turn = lambda p: [p[1], -p[0], p[2]]  # noqa: E731 (a rotation: det 1)
+    return [[*map(turn, t[:3]), *map(turn, t[3:6])] for t in tris]
+
+
+# ---------- the sounds (src/audio.js sfx.thwip / sfx.splash; the click, the splat and the bubbles are baked already) ----------
+
+def thwip():
+    """sfx.thwip: band-passed noise (2600 Hz, Q 2.5) over 0.12 s at 0.3 (attack 4 ms) and a sine 900 -> 2200 Hz over 0.1 s at
+    0.05; out(pos, 0.7)."""
+    m = lift_audio.Mix(0.16, 3066)
+    m.noise(0, 0.12, "bandpass", 2600, 2.5, 0.3, attack=0.004)
+    m.tone(0, 0.1, 900, 2200, 0.05)
+    return [x * 0.7 for x in m.out]
+
+
+def splash():
+    """sfx.splash: low-passed noise (1400 Hz, Q 0.7) over 0.7 s at 0.5 (attack 20 ms), high-passed noise (3000 Hz) from 20 ms
+    over 0.35 s at 0.18 (attack 10 ms), a sine 140 -> 55 Hz over 0.25 s at 0.5 and four rising blips (420 + r300 -> 900 + r500
+    Hz, 80 ms at 0.05) from 0.25 s, 90 ms apart (+ r40 ms); out(pos, 1). The random numbers baked once (seed 30661)."""
+    m = lift_audio.Mix(0.75, 30661)
+    m.noise(0, 0.7, "lowpass", 1400, 0.7, 0.5, attack=0.02)
+    m.noise(0.02, 0.35, "highpass", 3000, 1.0, 0.18, attack=0.01)
+    m.tone(0, 0.25, 140, 55, 0.5)
+    for i in range(4):
+        m.tone(0.25 + i * 0.09 + m.rng.random() * 0.04, 0.08, 420 + m.rng.random() * 300, 900 + m.rng.random() * 500, 0.05)
+    return m.out
+
+
+def sounds(stamp):
+    effects = ASSETS.load_asset(EFFECTS)
+    if not effects:
+        raise RuntimeError(f"Missing sound class {EFFECTS} (build_audio.py)")
+    staging = PROJECT / "Saved" / "LundenHarpoon"
+    staging.mkdir(parents=True, exist_ok=True)
+    made = {}
+    for key, samples in (("Thwip", thwip), ("Splash", splash)):
+        name = "SW_LundenHarpoon" + key
+        path = f"{GEN}/{name}"
+        sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+        if not sound or ASSETS.get_metadata_tag(sound, FLAG) != stamp:
+            wav = staging / (name + ".wav")
+            lift_audio.write(wav, samples())
+            sound = import_file(wav, GEN, name)
+            if not isinstance(sound, u.SoundWave):
+                raise RuntimeError(f"Could not import {wav}")
+            sound.set_editor_property("sound_class_object", effects)
+            _save(sound, stamp)
+        made[key] = sound
+    for key, path in (("Click", CLICK), ("Splat", SPLAT), ("Bubbles", BUBBLES)):
+        made[key] = ASSETS.load_asset(path)
+        if not made[key]:
+            raise RuntimeError(f"Missing {path} (build_nerf.py / build_site.py first)")
+    return made
+
+
+# ---------- materials and meshes ----------
+
+def _stamped(path, stamp):
+    return ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), FLAG) == stamp
+
+
+def _save(asset, stamp):
+    ASSETS.set_metadata_tag(asset, FLAG, stamp)
+    if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + asset.get_path_name())
+
+
+def materials(C, stamp):
+    """M_LundenHarpoonSurface (lit: Colour, Roughness, Metallic) and an instance per colour: the gun's and the spear's
+    parts (the web's one vertex-coloured MeshStandardMaterial, roughness .55, metalness .15), the box's two tones and the line."""
+    if not _stamped(SURFACE, stamp):
+        m = fresh_material(SURFACE)
+        wire(expr(m, u.MaterialExpressionVectorParameter, -500, 0, parameter_name="Colour", default_value=u.LinearColor(1, 1, 1, 1)),
+             u.MaterialProperty.MP_BASE_COLOR, "RGB")
+        wire(expr(m, u.MaterialExpressionScalarParameter, -500, 200, parameter_name="Roughness", default_value=0.5), u.MaterialProperty.MP_ROUGHNESS)
+        wire(expr(m, u.MaterialExpressionScalarParameter, -500, 300, parameter_name="Metallic", default_value=0.0), u.MaterialProperty.MP_METALLIC)
+        MEL.recompile_material(m)
+        _save(m, stamp)
+    surface = ASSETS.load_asset(SURFACE)
+    look = C["model"]["look"]
+    looks = {c: {"colour": c, "roughness": look["roughness"], "metalness": look["metalness"]}
+             for c in {*C["model"]["gun"], *C["model"]["spear"]}}
+    looks.update({k: dict(l) for k, l in C["box"]["looks"].items()})
+    looks["line"] = {"colour": LINE_COLOUR, "roughness": 0.9, "metalness": 0}
+    made = {}
+    for key, l in looks.items():
+        name = "MI_LundenHarpoon" + key.lstrip("#").capitalize()
+        path = f"{GEN}/{name}"
+        if _stamped(path, stamp):
+            made[key] = ASSETS.load_asset(path)
+            continue
+        mi = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else u.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, GEN, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+        mi.set_editor_property("parent", surface)
+        MEL.set_material_instance_vector_parameter_value(mi, "Colour", linear(l["colour"]))
+        MEL.set_material_instance_scalar_parameter_value(mi, "Roughness", float(l["roughness"]))
+        MEL.set_material_instance_scalar_parameter_value(mi, "Metallic", float(l["metalness"]))
+        _save(mi, stamp)
+        made[key] = mi
+    return made
+
+
+def meshes(C, mats, stamp):
+    M, B = C["model"], C["box"]
+    return {
+        "gun": build_mesh(GUN_MESH, [(c.lstrip("#"), mats[c], tris) for c, tris in M["gun"].items()], stamp),
+        "spear": build_mesh(SPEAR_MESH, [(c.lstrip("#"), mats[c], spear_tris(tris)) for c, tris in M["spear"].items()], stamp),
+        "box": build_mesh(BOX_MESH, [(k, mats[k], tris) for k, tris in B["body"].items()], stamp),
+        "lid": build_mesh(LID_MESH, [(k, mats[k], tris) for k, tris in B["lid"]["triangles"].items()], stamp),
+    }
+
+
+# ---------- BP_LundenHarpoon ----------
+
+def variables(hand_class, fishing_class, door_class):
+    snd = BP.get_object_reference_type(u.SoundBase.static_class())
+    return {
+        # constants (instance-editable, set by place from the contract)
+        "Gun": OBJECT, "GunPick": OBJECT, "Spear": MESH_ACTOR, "Line": MESH_ACTOR, "Carried": MESH_ACTOR,
+        "Lid": BP.get_object_reference_type(door_class), "HomeLocation": pp.VEC, "Muzzle": pp.VEC, "SpearHome": pp.VEC,
+        "SpearHomeRot": pp.ROT, "CarriedLocation": pp.VEC, "CarriedRot": pp.ROT, "SpearLen": pp.REAL, "Speed": pp.REAL,
+        "Drag": pp.REAL, "Sink": pp.REAL, "Gravity": pp.REAL, "LineLen": pp.REAL, "FlightMax": pp.REAL, "StuckTime": pp.REAL,
+        "Reel": pp.REAL, "HitFish": pp.REAL, "HitLen": pp.REAL, "Ahead": pp.REAL, "Down": pp.REAL, "UseGap": pp.REAL,
+        "Depth": pp.REAL, "LineRadius": pp.REAL, "SayFirst": pp.STRING, "SayLast": pp.STRING,
+        "ClickSound": snd, "ThwipSound": snd, "BubblesSound": snd, "SplashSound": snd, "SplatSound": snd, "Volume": pp.REAL,
+        "Attenuation": BP.get_object_reference_type(u.SoundAttenuation.static_class()),
+        # state
+        "Hand": BP.get_object_reference_type(hand_class), "Fishing": BP.get_object_reference_type(fishing_class),
+        "Held": pp.BOOL, "Shown": pp.BOOL, "Phase": pp.INT, "P": pp.VEC, "Vel": pp.VEC, "PT": pp.REAL, "FiredAt": pp.REAL,
+        "Catch": pp.INT, "BestFish": pp.INT, "BestK": pp.REAL,
+        # test log
+        "Shots": pp.INT, "Hits": pp.INT, "Sticks": pp.INT, "Landings": pp.INT, "Takes": pp.INT, "Puts": pp.INT, "Asks": pp.INT,
+        "Wets": pp.INT, "LastStick": pp.VEC, "LastCatchCm": pp.INT,
+    }
+
+
+READY, OUT, STUCK, BACK = range(4)
+
+
+def play(g, sound, at, k=1.0):
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get(sound), Location=at,
+          VolumeMultiplier=v.f(g, "Multiply", A=g.get("Volume"), B=k), AttenuationSettings=g.get("Attenuation"))
+
+
+def side(g, y):
+    """A Sequence: returns the branch run first (then_0, drawn on row y); `g` goes on after it (then_1)."""
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    return g.fork(pp.out(seq, "then_0"), y)
+
+
+def phase_is(g, value):
+    return g.op("EqualEqual_IntInt", A=g.get("Phase"), B=value)
+
+
+def location(g, name):
+    return g.pure("Actor:K2_GetActorLocation", target=g.get(name))
+
+
+def graphs(bp, base, hand_cp, fishing_cp, door_cp):
+    # FindHand(): the local player's hand, and this controller ticks after it (the gun is where the hand holds it)
+    g, _ = pp.function(bp, "FindHand")
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure(K + "IsValid", Object=pawn))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=hand_cp)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    g.set("Hand", pp.cast_component(g, found, HAND))
+    g.run("Actor:AddTickPrerequisiteComponent", PrerequisiteComponent=g.get("Hand"))
+
+    # FindFishing(): the river's fishing station (Level_RiverFishing, always streamed): the fish, the river, the catches
+    g, _ = pp.function(bp, "FindFishing")
+    g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Fishing"))))
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=fishing_cp)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    g.set("Fishing", g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, fishing_cp)))
+
+    # MuzzleAt() -> At: where the line is tied (Harpoon.muzzle)
+    g, _ = pp.function(bp, "MuzzleAt", [], [("At", pp.VEC)])
+    g.ret(At=g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Gun")), Location=g.get("Muzzle")))
+
+    # Wet(Point) -> Yes: Harpoon.wet: under Höje å's water line within its half width (the fishing station's river line)
+    g, p = pp.function(bp, "Wet", [("Point", pp.VEC)], [("Yes", pp.BOOL)])
+    g.run(base + "FindFishing")
+    g.fork(g.branch(g.pure(K + "IsValid", Object=g.get("Fishing"))), g.y + 300).ret(Yes=False)
+    river = g.node_of(fishing_cp + ":RiverProject", target=g.get("Fishing"), Point=p["Point"])
+    _, _, z = v.brk(g, p["Point"])
+    g.ret(Yes=g.op("BooleanAND", A=g.op("LessEqual_DoubleDouble", A=pp.out(river, "Abs"), B=pp.out(river, "Half")),
+                    B=g.op("Less_DoubleDouble", A=z, B=pp.out(river, "Water"))))
+
+    # SpearTo(At, Dir): the spear's tail at At, its point along Dir
+    g, p = pp.function(bp, "SpearTo", [("At", pp.VEC), ("Dir", pp.VEC)])
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Spear"), NewLocation=p["At"],
+          NewRotation=g.op("MakeRotFromX", X=p["Dir"]), bSweep=False, bTeleport=True)
+
+    # LineTo(From, To): the line (a thin cylinder) between the muzzle and the spear
+    g, p = pp.function(bp, "LineTo", [("From", pp.VEC), ("To", pp.VEC)])
+    d = local_value(g, "D", pp.VEC, v.sub(g, p["To"], p["From"]))
+    length = local_value(g, "Length", pp.REAL, g.op("VSize", A=d))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Line"),
+          NewLocation=v.mul(g, v.add(g, p["From"], p["To"]), 0.5), NewRotation=g.op("MakeRotFromZ", Z=d), bSweep=False, bTeleport=True)
+    r = v.f(g, "Divide", A=g.get("LineRadius"), B=50.0)
+    g.run("Actor:SetActorScale3D", target=g.get("Line"), NewScale3D=v.vec(g, r, r, v.f(g, "Divide", A=length, B=100.0)))
+
+    # Dock(): Harpoon.dock: the spear back on the gun, the line and what it carried gone
+    g, _ = pp.function(bp, "Dock")
+    g.run("Actor:K2_AttachToActor", target=g.get("Spear"), ParentActor=g.get("Gun"), SocketName="", LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g.run("Actor:K2_SetActorRelativeLocation", target=g.get("Spear"), NewRelativeLocation=g.get("SpearHome"), bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("Spear"), NewRelativeRotation=g.get("SpearHomeRot"), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Line"), bNewHidden=True)
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Carried"), bNewHidden=True)
+
+    # Abort(): Harpoon.abort (put away with the spear out: it is simply back; a catch not yet landed is given up)
+    g, _ = pp.function(bp, "Abort")
+    out = side(g, g.y + 300)
+    out.branch(out.op("NotEqual_IntInt", A=out.get("Phase"), B=READY))
+    out.set("Phase", READY)
+    out.run(base + "Dock")
+    g.set("Catch", -1)
+
+    # Shoot() -> Shot: Harpoon.shoot and fireSpear
+    g, _ = pp.function(bp, "Shoot", [], [("Shot", pp.BOOL)])
+    g.fork(g.branch(g.get("Held")), g.y + 300).ret(Shot=False)
+    g.fork(g.branch(phase_is(g, READY)), g.y + 450).ret(Shot=False)
+    g.fork(g.branch(g.op("Less_IntInt", A=g.get("Catch"), B=0)), g.y + 600).ret(Shot=False)
+    cam = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", cam)
+    fwd = local_value(g, "Fwd", pp.VEC, g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", cam)))
+    o = local_value(g, "O", pp.VEC, v.sub(g, v.add(g, eye, v.mul(g, fwd, g.get("Ahead"))), v.vec(g, 0.0, 0.0, g.get("Down"))))
+    g.set("P", o)
+    g.set("Vel", v.mul(g, fwd, g.get("Speed")))
+    g.set("Phase", OUT)
+    g.set("PT", 0.0)
+    g.set("FiredAt", g.pure("GameplayStatics:GetTimeSeconds"))
+    g.set("Shots", g.op("Add_IntInt", A=g.get("Shots"), B=1))
+    g.run("Actor:K2_DetachFromActor", target=g.get("Spear"), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run(base + "SpearTo", At=o, Dir=fwd)
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Line"), bNewHidden=False)
+    g.run(base + "LineTo", From=g.pure(base + "MuzzleAt", result="At"), To=o)
+    play(g, "ThwipSound", o)
+    wet = side(g, g.y + 750)
+    wet.branch(wet.pure(base + "Wet", result="Yes", Point=o))
+    wet.set("Wets", wet.op("Add_IntInt", A=wet.get("Wets"), B=1))
+    wet.run("GameplayStatics:PlaySound2D", Sound=wet.get("BubblesSound"),
+            VolumeMultiplier=v.f(wet, "Multiply", A=wet.get("Volume"), B=BUBBLE_LEVEL))
+    g.ret(Shot=True)
+
+    # ShootHeld(Held) -> Used: BPC_LundenHand.TryFlashlightClick (a click / the pad's RT, harpoon_hand.py). The gun in the hand
+    # always takes the click (clickIsUse); a click within UseGap of a shot is not another (Harpoon.use).
+    g, p = pp.function(bp, "ShootHeld", [("Held", OBJECT)], [("Used", pp.BOOL)])
+    g.set("Asks", g.op("Add_IntInt", A=g.get("Asks"), B=1))
+    g.fork(g.branch(g.op("EqualEqual_ObjectObject", A=p["Held"], B=g.get("Gun"))), g.y + 300).ret(Used=False)
+    since = v.f(g, "Subtract", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("FiredAt"))
+    g.fork(g.branch(g.op("Greater_DoubleDouble", A=since, B=g.get("UseGap"))), g.y + 450).ret(Used=True)
+    g.run(base + "Shoot")
+    g.ret(Used=True)
+
+    # FishHit(From, To): spearHit over the river's fish shown now (each at its place, radius HitFish + HitLen x its length):
+    # BestFish (or -1) and BestK, the share of the step where it is met first
+    g, p = pp.function(bp, "FishHit", [("From", pp.VEC), ("To", pp.VEC)])
+    g.set("BestFish", -1)
+    g.set("BestK", 2.0)
+    g.run(base + "FindFishing")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Fishing")))
+    fishing = g.get("Fishing")
+    g.run(fishing_cp + ":FindFish", target=fishing)
+    seg = local_value(g, "Seg", pp.VEC, v.sub(g, p["To"], p["From"]))
+    l2 = local_value(g, "L2", pp.REAL, v.dot(g, seg, seg))
+    fish, i, _ = g.loop(g.get("FishActors", fishing_cp, g.get("Fishing")))
+    g.branch(g.pure(K + "IsValid", Object=fish))
+    mesh = g.pure("Actor:GetComponentByClass", target=fish, ComponentClass="/Script/Engine.StaticMeshComponent")
+    g.branch(g.pure("SceneComponent:IsVisible", target=mesh))
+    w = v.sub(g, g.pure("Actor:K2_GetActorLocation", target=fish), p["From"])
+    k = local_value(g, "Kf", pp.REAL, g.op("SelectFloat", A=g.op("FClamp", Value=v.f(g, "Divide", A=v.dot(g, w, seg), B=g.op("FMax", A=l2, B=1e-6)), Min=0.0, Max=1.0),
+                                             B=0.0, bPickA=g.op("Greater_DoubleDouble", A=l2, B=0.0)))
+    miss = g.op("VSize", A=v.sub(g, w, v.mul(g, seg, k)))
+    cm = g.op("Conv_IntToDouble", InInt=g.item(g.get("FishCm", fishing_cp, g.get("Fishing")), i))
+    radius = v.f(g, "Add", A=g.get("HitFish"), B=v.f(g, "Multiply", A=g.get("HitLen"), B=cm))
+    g.branch(g.op("LessEqual_DoubleDouble", A=miss, B=radius))
+    g.branch(g.op("Less_DoubleDouble", A=k, B=g.get("BestK")))
+    g.set("BestFish", i)
+    g.set("BestK", k)
+
+    # SolidHit(From, To) -> Hit, K, Point: the first solid surface on the step (a complex Camera-channel trace: the pick boxes
+    # are Visibility-only), past Höje å's surface (the web's ray test leaves the water out) and the gun, spear, line and pawn
+    g, p = pp.function(bp, "SolidHit", [("From", pp.VEC), ("To", pp.VEC)], [("Hit", pp.BOOL), ("K", pp.REAL), ("Point", pp.VEC)])
+    if not g.g.add_local_variable("Ignored", pp.array(OBJECT), ""):
+        raise RuntimeError("Could not add the harpoon trace ignore list")
+    ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignored")), "Ignored")
+    for name in ("Gun", "Spear", "Line", "Carried"):
+        g.run(A + "Array_Add", TargetArray=ignored, NewItem=g.get(name))
+    g.run(A + "Array_Add", TargetArray=ignored, NewItem=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
+    length = local_value(g, "Len", pp.REAL, g.op("FMax", A=g.op("VSize", A=v.sub(g, p["To"], p["From"])), B=1e-6))
+    _, done = g.count(1, SOLID_PASSES)
+    g.fork(done, g.y + 900).ret(Hit=False, K=2.0, Point=p["To"])
+    trace = g.node_of(K + "LineTraceSingle", Start=p["From"], End=p["To"], TraceChannel="TraceTypeQuery2", bTraceComplex=True,
+                      ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+    g.fork(g.branch(pp.out(trace, "ReturnValue")), g.y + 300).ret(Hit=False, K=2.0, Point=p["To"])
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    material = g.pure("PrimitiveComponent:GetMaterial", target=pp.out(hit, "HitComponent"), ElementIndex=0)
+    base_path = g.pure(K + "GetPathName", Object=g.pure("MaterialInterface:GetBaseMaterial", target=material))
+    water = g.op("BooleanAND", A=g.pure(K + "IsValid", Object=material),
+                 B=g.pure("KismetStringLibrary:Contains", SearchIn=base_path, Substring=RIVER_MATERIALS))
+    solid = g.branch(water)
+    g.run(A + "Array_Add", TargetArray=ignored, NewItem=pp.out(hit, "HitActor"))
+    s = g.fork(solid, g.y + 600)
+    s.ret(Hit=True, K=v.f(s, "Divide", A=pp.out(hit, "Distance"), B=length), Point=pp.out(hit, "ImpactPoint"))
+
+    # Strike(Index): Harpoon.strike: back with the fish on the spear; it leaves the river (the rod's LandCatch hides it the same way)
+    g, p = pp.function(bp, "Strike", [("Index", pp.INT)])
+    g.set("Hits", g.op("Add_IntInt", A=g.get("Hits"), B=1))
+    g.set("Phase", BACK)
+    g.set("PT", 0.0)
+    g.set("Catch", p["Index"])
+    fishing = g.get("Fishing")
+    species = g.item(g.get("FishSpecies", fishing_cp, fishing), p["Index"])
+    cm = g.item(g.get("FishCm", fishing_cp, g.get("Fishing")), p["Index"])
+    g.set("LastCatchCm", cm)
+    carried = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", g.get("Carried"))
+    g.run("StaticMeshComponent:SetStaticMesh", target=carried, NewMesh=g.item(g.get("SpeciesMeshes", fishing_cp, g.get("Fishing")), species))
+    s = v.f(g, "Divide", A=g.op("Conv_IntToDouble", InInt=cm), B=100.0)
+    g.run("Actor:SetActorRelativeScale3D", target=g.get("Carried"), NewRelativeScale=v.vec(g, s, s, s))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Carried"), bNewHidden=False)
+    fish = g.item(g.get("FishActors", fishing_cp, g.get("Fishing")), p["Index"])
+    g.run("SceneComponent:SetVisibility", target=g.pure("Actor:GetComponentByClass", target=fish, ComponentClass="/Script/Engine.StaticMeshComponent"),
+          bNewVisibility=False, bPropagateToChildren=False)
+    play(g, "SplashSound", g.get("P"))
+
+    # Landed(): Harpoon.landed and Fishing.landSpeared: the spear in the gun; a fish it brought lies at the player's feet
+    g, _ = pp.function(bp, "Landed")
+    g.run(base + "Dock")
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Catch"), B=0))
+    g.branch(g.pure(K + "IsValid", Object=g.get("Fishing")))
+    fishing = g.get("Fishing")
+    g.run(fishing_cp + ":KeepLaid", target=fishing, Hooked=g.get("Catch"))
+    g.set("Catches", g.op("Add_IntInt", A=g.get("Catches", fishing_cp, g.get("Fishing")), B=1), fishing_cp, g.get("Fishing"))
+    word = g.item(g.get("SpeciesWord", fishing_cp, g.get("Fishing")), g.item(g.get("FishSpecies", fishing_cp, g.get("Fishing")), g.get("Catch")))
+    cm = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("FishCm", fishing_cp, g.get("Fishing")), g.get("Catch")))
+    words = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=g.get("SayFirst"), B=word),
+                   B=g.pure("KismetStringLibrary:Concat_StrStr", A=", ", B=g.pure("KismetStringLibrary:Concat_StrStr", A=cm, B=g.get("SayLast"))))
+    g.run(fishing_cp + ":Say", target=g.get("Fishing"), Words=words)
+    play(g, "SplashSound", g.pure("Actor:K2_GetActorLocation", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)))
+    g.set("Landings", g.op("Add_IntInt", A=g.get("Landings"), B=1))
+    g.set("Catch", -1)
+
+    # Out(Dt, M): one frame on the way out (stepSpear, then what the point's step met)
+    g, p = pp.function(bp, "Out", [("Dt", pp.REAL), ("M", pp.VEC)])
+    dt = p["Dt"]
+    dir0 = g.op("Normal", A=g.get("Vel"), Tolerance=1e-4)
+    tip0 = local_value(g, "Tip0", pp.VEC, v.add(g, g.get("P"), v.mul(g, dir0, g.get("SpearLen"))))
+    wet = local_value(g, "IsWet", pp.BOOL, g.pure(base + "Wet", result="Yes", Point=g.get("P")))
+    w = side(g, g.y + 300)
+    dry = w.branch(wet)
+    k = w.op("Exp", A=v.f(w, "Multiply", A=v.f(w, "Multiply", A=w.get("Drag"), B=-1.0), B=dt))
+    x, y, z = v.brk(w, w.get("Vel"))
+    w.set("Vel", v.vec(w, v.f(w, "Multiply", A=x, B=k), v.f(w, "Multiply", A=y, B=k),
+                       v.f(w, "Subtract", A=v.f(w, "Multiply", A=z, B=k), B=v.f(w, "Multiply", A=w.get("Sink"), B=dt))))
+    air = w.fork(dry, w.y + 150)
+    air.set("Vel", v.sub(air, air.get("Vel"), v.vec(air, 0.0, 0.0, v.f(air, "Multiply", A=air.get("Gravity"), B=dt))))
+    g.set("P", v.add(g, g.get("P"), v.mul(g, g.get("Vel"), dt)))
+    g.set("PT", v.f(g, "Add", A=g.get("PT"), B=dt))
+    d = local_value(g, "Away", pp.VEC, v.sub(g, g.get("P"), p["M"]))
+    dist = local_value(g, "Dist", pp.REAL, g.op("VSize", A=d))
+    tied = side(g, g.y + 450)
+    tied.branch(tied.op("GreaterEqual_DoubleDouble", A=dist, B=tied.get("LineLen")))
+    tied.set("P", v.add(tied, p["M"], v.mul(tied, d, v.f(tied, "Divide", A=tied.get("LineLen"), B=dist))))
+    taut = local_value(g, "Taut", pp.BOOL, g.op("BooleanOR", A=g.op("GreaterEqual_DoubleDouble", A=dist, B=g.get("LineLen")),
+                                                  B=g.op("GreaterEqual_DoubleDouble", A=g.get("PT"), B=g.get("FlightMax"))))
+    back = side(g, g.y + 600)
+    back.branch(taut)
+    back.set("Phase", BACK)
+    back.set("PT", 0.0)
+    dir1 = local_value(g, "Dir1", pp.VEC, g.op("Normal", A=g.get("Vel"), Tolerance=1e-4))
+    tip1 = local_value(g, "Tip1", pp.VEC, v.add(g, g.get("P"), v.mul(g, dir1, g.get("SpearLen"))))
+    g.run(base + "FishHit", From=tip0, To=tip1)
+    solid = g.node_of(base + "SolidHit", From=tip0, To=tip1)
+    hit_solid, k_solid = pp.out(solid, "Hit"), pp.out(solid, "K")
+    struck = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("BestFish"), B=0),
+                  B=g.op("LessEqual_DoubleDouble", A=g.get("BestK"), B=k_solid))
+    other = g.branch(struck)
+    g.run(base + "Strike", Index=g.get("BestFish"))
+    o = g.fork(other, g.y + 750)
+    o.branch(hit_solid)
+    o.set("Phase", STUCK)  # (stickSpear; it met the ground in the line's last step: it still sticks)
+    o.set("PT", 0.0)
+    o.set("Vel", v.vec(o, 0.0, 0.0, 0.0))
+    o.set("P", v.add(o, pp.out(solid, "Point"), v.mul(o, dir1, v.f(o, "Subtract", A=o.get("Depth"), B=o.get("SpearLen")))))
+    o.set("LastStick", pp.out(solid, "Point"))
+    o.set("Sticks", o.op("Add_IntInt", A=o.get("Sticks"), B=1))
+    play(o, "SplatSound", pp.out(solid, "Point"))
+    # (the spear placed after either outcome: the event graph's Step places it every frame from P)
+
+    # Step(Dt): Harpoon.step, held (the spear out, stuck or on its way back; the line)
+    g, p = pp.function(bp, "Step", [("Dt", pp.REAL)])
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Phase"), B=READY))
+    m = local_value(g, "M", pp.VEC, g.pure(base + "MuzzleAt", result="At"))
+    out = side(g, g.y + 300)
+    out.branch(phase_is(out, OUT))
+    out.run(base + "Out", Dt=p["Dt"], M=m)
+    out.run(base + "SpearTo", At=out.get("P"), Dir=out.op("Normal", A=out.get("Vel"), Tolerance=1e-4))
+    stuck = side(g, g.y + 450)
+    stuck.branch(phase_is(stuck, STUCK))
+    stuck.set("PT", v.f(stuck, "Add", A=stuck.get("PT"), B=p["Dt"]))
+    stuck.branch(stuck.op("GreaterEqual_DoubleDouble", A=stuck.get("PT"), B=stuck.get("StuckTime")))
+    stuck.set("Phase", BACK)
+    stuck.set("PT", 0.0)
+    reel = side(g, g.y + 600)
+    reel.branch(phase_is(reel, BACK))
+    to = local_value(reel, "To", pp.VEC, v.sub(reel, m, reel.get("P")))
+    dist = local_value(reel, "Gap", pp.REAL, reel.op("VSize", A=to))
+    reel.set("PT", v.f(reel, "Add", A=reel.get("PT"), B=p["Dt"]))
+    going = reel.branch(reel.op("LessEqual_DoubleDouble", A=dist, B=v.f(reel, "Multiply", A=reel.get("Reel"), B=p["Dt"])))
+    reel.set("Phase", READY)
+    reel.run(base + "Landed")
+    on = reel.fork(going, reel.y + 150)
+    on.set("Vel", v.mul(on, to, v.f(on, "Divide", A=on.get("Reel"), B=on.op("FMax", A=dist, B=1e-6))))
+    on.set("P", v.add(on, on.get("P"), v.mul(on, on.get("Vel"), p["Dt"])))
+    on.run(base + "SpearTo", At=on.get("P"), Dir=v.sub(on, on.get("P"), m))  # (its point away from the gun)
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Phase"), B=READY))
+    g.run(base + "LineTo", From=m, To=g.get("P"))
+
+    # Idle(): Harpoon.idle / target: in the box, the gun is seen and can be taken only while the lid is open
+    # (only at home: put down elsewhere or in a pocket it is the hand's, which hides a pocketed thing itself)
+    g, _ = pp.function(bp, "Idle")
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance", V1=location(g, "Gun"), V2=g.get("HomeLocation")), B=2.0))
+    show = local_value(g, "Show", pp.BOOL, g.get("TargetOpen", door_cp, g.get("Lid")))
+    g.branch(g.op("NotEqual_BoolBool", A=show, B=g.get("Shown")))
+    g.set("Shown", show)
+    hide = g.op("Not_PreBool", A=show)
+    for name in ("Gun", "Spear"):
+        g.run("Actor:SetActorHiddenInGame", target=g.get(name), bNewHidden=hide)
+    g.run("Actor:SetActorEnableCollision", target=g.get("GunPick"), bNewActorEnableCollision=show)
+
+    # TakeOn() / PutOff(): Holdable.take with Harpoon.onTake (the click), Harpoon.onPut (abort)
+    g, _ = pp.function(bp, "TakeOn")
+    g.set("Held", True)
+    g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
+    g.run(base + "Dock")  # (the hand shows the taken thing with everything attached to it: the fish's mesh hides again)
+    play(g, "ClickSound", location(g, "Gun"))
+    g, _ = pp.function(bp, "PutOff")
+    g.set("Held", False)
+    g.set("Puts", g.op("Add_IntInt", A=g.get("Puts"), B=1))
+    g.run(base + "Abort")
+
+    # Frame(Dt): taken, out of the hand, held (Step) or not (Idle)
+    g, p = pp.function(bp, "Frame", [("Dt", pp.REAL)])
+    f = side(g, g.y + 300)
+    f.branch(f.op("Not_PreBool", A=f.pure(K + "IsValid", Object=f.get("Hand"))))
+    f.run(base + "FindHand")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Hand")))
+    hand = g.get("Hand")
+    held_now = local_value(g, "HeldNow", pp.BOOL, g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", hand_cp, hand), B=0),
+                                                        B=g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", hand_cp, g.get("Hand")), B=g.get("Gun"))))
+    t = side(g, g.y + 450)
+    t.branch(t.op("BooleanAND", A=held_now, B=t.op("Not_PreBool", A=t.get("Held"))))
+    t.run(base + "TakeOn")
+    o = side(g, g.y + 600)
+    o.branch(o.op("BooleanAND", A=o.op("Not_PreBool", A=held_now), B=o.get("Held")))
+    o.run(base + "PutOff")
+    idle = g.branch(g.get("Held"))
+    g.run(base + "Step", Dt=p["Dt"])
+    g.fork(idle, g.y + 750).run(base + "Idle")
+
+    events = pp.events(bp)
+    pp.event(events, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
+    events.set("FiredAt", -10.0)
+    events.set("Catch", -1)
+    events.set("Shown", True)
+    events.run(base + "Dock")
+    tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
+    events.run(base + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
+
+
+def make_controller(digest):
+    existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
+    if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest:
+        return existing.generated_class()
+    if existing and tracked_assets.keep_committed(ACTOR, ASSETS.get_metadata_tag(existing, FLAG), digest, "harpoon"):
+        return existing.generated_class()
+    if existing:  # rebuild in place: the saved level holds an instance
+        names = [str(n) for n in BP.list_graph_names(existing)]
+        if "EventGraph" in names:
+            editor = pp.GRAPH.get_graph_editor_by_name(existing, "EventGraph")
+            editor.remove_nodes([n for n in editor.list_all_nodes() if n.get_class().get_name() != "K2Node_FunctionEntry"])
+        for name in names:
+            if name not in ("EventGraph", "UserConstructionScript"):
+                BP.remove_function_graph(existing, name)
+    bp = existing or BP.create_blueprint_asset_with_parent(ACTOR, u.Actor.static_class())
+    if not bp:
+        raise RuntimeError("Could not create " + ACTOR)
+    hand_class = u.load_class(None, pp.class_path(HAND))
+    if not hand_class:
+        raise RuntimeError("BPC_LundenHand is required (build_hand.py once, then again after this builder)")
+    fishing_class = u.load_class(None, pp.class_path(FISHING))
+    if not fishing_class:
+        raise RuntimeError("BP_LundenRiverFishing is required (build_river_fishing.py before this builder)")
+    door_class = u.load_class(None, pp.class_path(DOOR))
+    if not door_class:
+        raise RuntimeError("BP_LundenSwingDoor is required (build_interaction.py before this builder)")
+    vars_ = variables(hand_class, fishing_class, door_class)
+    pp.variables(bp, vars_)
+    for name in vars_:
+        BP.set_blueprint_variable_instance_editable(bp, name, True)
+    graphs(bp, pp.class_path(ACTOR) + ":", pp.class_path(HAND), pp.class_path(FISHING), pp.class_path(DOOR))
+    pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    tick = defaults.get_editor_property("primary_actor_tick")
+    tick.set_editor_property("start_with_tick_enabled", True)
+    defaults.set_editor_property("primary_actor_tick", tick)
+    _save(bp, digest)
+    return bp.generated_class()
+
+
+# ---------- the level ----------
+
+def mesh_actor(actors, label, role, mesh, location, rotation, scale=(1, 1, 1), shadow=True, material=None):
+    a = actors.spawn_actor_from_class(u.StaticMeshActor, location, rotation)
+    a.set_actor_label(label)
+    a.tags = [u.Name(TAG), u.Name(f"{TAG}:{role}")]
+    comp = a.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    if material:
+        comp.set_material(0, material)
+    comp.set_collision_profile_name("NoCollision")  # (the gun, the spear and the line must not catch the hand's view ray)
+    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    comp.set_editor_property("cast_shadow", shadow)
+    a.set_actor_scale3d(u.Vector(*scale))
+    return a
+
+
+def place(actors, cls, C, door_cls, mats, made, sounds_, digest):
+    B, M, H = C["box"], C["model"], C["harpoon"]
+    box = mesh_actor(actors, "Harpunens dynbox", "box", made["box"], u.Vector(*B["pose"]["location"]), rotator(B["pose"]["axes"]))
+    box.static_mesh_component.set_collision_profile_name("BlockAll")  # (the box stands on the shore: the walker and the spear meet it)
+    box.static_mesh_component.set_collision_enabled(u.CollisionEnabled.QUERY_AND_PHYSICS)
+    row = B["lid"]["row"]
+    leaf = mesh_actor(actors, "Harpunens dynbox lock", "lid", made["lid"], u.Vector(*B["lid"]["pose"]["location"]), rotator(B["lid"]["pose"]["axes"]))
+    pivots = build_storage(actors, door_cls, {LID: leaf}, [row])
+    lid = pivots[LID]
+    # the lid stops the spear (the web's ray test meets it) but not the hand's view ray (its own use box is the hand's)
+    comp = leaf.static_mesh_component
+    comp.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+    comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+    comp.set_collision_response_to_channel(u.CollisionChannel.ECC_CAMERA, u.CollisionResponseType.ECR_BLOCK)
+    for a in [lid, *lid.get_attached_actors()]:
+        if not a.actor_has_tag(TAG):
+            a.tags = [*a.tags, u.Name(TAG)]
+    home = C["home"]
+    turn = rotator(home["axes"])
+    gun = mesh_actor(actors, "Harpungeväret", "model", made["gun"], u.Vector(*home["location"]), turn)
+    gun.tags = [*gun.tags, u.Name(ITEM)]
+    grab = C["carry"]["grab"]
+    centre = u.MathLibrary.transform_location(gun.get_actor_transform(), u.Vector(*grab["centre"]))
+    pick = visibility_pick(actors, gun, ITEM + " grab", "carry:" + ITEM, (centre.x, centre.y, centre.z),
+                           [max(h, GRAB_MIN) for h in grab["half"]], turn)
+    pick.tags = [*pick.tags, u.Name(TAG)]
+    docked = M["docked"]
+    spear_rot = rotator(along_x(docked["axes"]))
+    spear = mesh_actor(actors, "Harpunens spjut", "spear", made["spear"],
+                       u.MathLibrary.transform_location(gun.get_actor_transform(), u.Vector(*docked["location"])),
+                       u.MathLibrary.compose_rotators(spear_rot, turn), shadow=False)
+    attach(spear, gun)
+    line = mesh_actor(actors, "Harpunens lina", "line", ASSETS.load_asset("/Engine/BasicShapes/Cylinder"), u.Vector(*home["location"]),
+                      u.Rotator(), (0.003, 0.003, 0.01), shadow=False, material=mats["line"])
+    line.set_actor_hidden_in_game(True)
+    carried = H["carried"]
+    # the fish's place on the spear: the web's spear frame (along +z) turned as the spear's mesh (along +X)
+    c_loc = carried["location"]
+    fish = mesh_actor(actors, "Harpunens fångst", "carried", ASSETS.load_asset("/Engine/BasicShapes/Cube"),
+                      spear.get_actor_location(), spear.get_actor_rotation(), (0.1, 0.1, 0.1), shadow=False)
+    fish.set_actor_hidden_in_game(True)
+    attach(fish, spear)
+    fish_rel = u.Vector(c_loc[1], -c_loc[0], c_loc[2])
+    fish_rot = rotator(along_x(carried["axes"]))
+    master = json.loads(AUDIO_PARAMS.read_text(encoding="utf-8"))["masterGain"]
+    ctl = actors.spawn_actor_from_class(cls, u.Vector(*home["location"]))
+    ctl.set_actor_label("Harpoon controller")
+    ctl.tags = [u.Name(TAG), u.Name("harpoon:controller"), u.Name(digest)]
+    texts = C["texts"]
+    ctl.set_editor_properties({
+        "Gun": gun, "GunPick": pick, "Spear": spear, "Line": line, "Carried": fish, "Lid": lid,
+        "HomeLocation": u.Vector(*home["location"]), "Muzzle": u.Vector(*M["muzzle"]), "SpearHome": u.Vector(*docked["location"]),
+        "SpearHomeRot": spear_rot, "CarriedLocation": fish_rel, "CarriedRot": fish_rot,
+        "SpearLen": H["spear"], "Speed": H["speed"], "Drag": H["drag"], "Sink": H["sink"], "Gravity": H["gravity"],
+        "LineLen": H["line"], "FlightMax": H["flight"], "StuckTime": H["stuck"], "Reel": H["reel"], "HitFish": H["hitFish"],
+        "HitLen": H["hitLen"], "Ahead": H["ahead"], "Down": H["down"], "UseGap": H["useGap"], "Depth": H["depth"],
+        "LineRadius": LINE_RADIUS, "SayFirst": "Du harpunerade en ", "SayLast": " cm! Den ligger vid dina fötter.",
+        "ClickSound": sounds_["Click"], "ThwipSound": sounds_["Thwip"], "BubblesSound": sounds_["Bubbles"],
+        "SplashSound": sounds_["Splash"], "SplatSound": sounds_["Splat"], "Volume": master,
+        "Attenuation": ASSETS.load_asset(ATTENUATION), "FiredAt": -10.0, "Catch": -1, "Shown": True,
+    })
+    if texts["name"] != "harpungeväret":
+        raise RuntimeError("harpoon.js renamed the gun: check the words")
+    # the carried fish: relative to the spear (set here once; Strike sets its mesh and size)
+    fish.set_actor_relative_location(fish_rel, False, True)
+    fish.set_actor_relative_rotation(fish_rot, False, True)
+    return len([a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG)])
+
+
+def build(check=False):
+    C = contract()
+    stamp = hashlib.sha256(json.dumps(C, sort_keys=True).encode())
+    for path in (Path(__file__), Path(lift_audio.__file__)):
+        stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    digest = stamp.hexdigest()
+    if check:
+        cls = u.load_class(None, pp.class_path(ACTOR))
+        if not cls or ASSETS.get_metadata_tag(ASSETS.load_asset(ACTOR), FLAG) != digest:
+            if not (cls and tracked_assets.locked_out(ACTOR)):
+                raise RuntimeError("BP_LundenHarpoon is missing or stale: run build_harpoon.py")
+    else:
+        cls = make_controller(digest)
+        # (#3249: the assets are made before the level is opened, as the saber's)
+        audio = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        mats = materials(C, digest)
+        made = meshes(C, mats, digest)
+        sounds_ = sounds(audio)
+    door_cls = u.load_class(None, pp.class_path(DOOR))
+    world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
+    if not world:
+        raise RuntimeError("Build the L1007 interaction level (build_interaction.py) before the harpoon")
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    current = [a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG)]
+    mounts = [a for a in current if a.actor_has_tag("harpoon:controller")]
+    exact = len(mounts) == 1 and mounts[0].actor_has_tag(digest) and mounts[0].get_class() == cls
+    if not exact:
+        if check:
+            raise RuntimeError("Level_l1007_interaction must hold the exact harpoon: run build_harpoon.py")
+        for actor in current:
+            if not actors.destroy_actor(actor):
+                raise RuntimeError("Could not replace the old harpoon")
+        placed = place(actors, cls, C, door_cls, mats, made, sounds_, digest)
+        if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
+            raise RuntimeError("Could not save the harpoon")
+        u.log(f"LUNDEN_HARPOON_PLACED {placed}")
+        del world, current, mounts
+        u.EditorLoadingAndSavingUtils.new_blank_map(False)
+        u.SystemLibrary.collect_garbage()
+    u.log(f"LUNDEN_HARPOON_OK digest={digest[:16]} check={check}")
+
+
+if __name__ == "__main__":
+    build("--check" in sys.argv[1:])

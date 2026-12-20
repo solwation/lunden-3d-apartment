@@ -215,6 +215,14 @@ tools/unreal-engine/python/build_saber.py     (#3064) the lightsaber on the Nerf
                                    off; build after build_interaction.py and before build_hand.py. Content/Lunden/Saber is versioned
 tools/unreal-engine/tests/test_saber.py       PIE: E takes the saber (lit), a click swings it once inside the cooldown, the arm follows and
                                    settles, a fast look swings it, E hangs it back switched off; Saved/Saber3064
+tools/unreal-engine/harpoon-contract.mjs    (#3066) writes/--checks harpoon-contract.json from src/harpoon.js, harpoonflight.js and patio.js
+                                   dynbox: the gun's, spear's and box's triangles, the lid's storage row, home, carry row, HARPOON, hashes
+tools/unreal-engine/python/build_harpoon.py   (#3066) the harpoon gun in its cushion box by Höje å (Level_l1007_interaction) and
+                                   BP_LundenHarpoon: the lid opens with E, the gun shows and is taken, a click (harpoon_hand.py in
+                                   TryFlashlightClick) shoots the spear on its line, a river fish struck lies at the feet; build after
+                                   build_interaction.py and build_river_fishing.py, before build_hand.py. Content/Lunden/Harpoon is versioned
+tools/unreal-engine/tests/test_harpoon.py     PIE: shut box hides the gun, E opens and takes, a shot into Höje å sticks in the bed and is
+                                   reeled back, a fish struck comes back on the spear and is kept, E puts back, E shuts; Saved/Harpoon3066
 tools/unreal-engine/python/drawing_panel.py   (#2854) WBP_LundenDrawPanel for BPC_LundenDrawings' drawing mode: the nine crayons,
                                    Sudda allt, Ta teckningen, Klar; a click sets `Action` (the component reads it)
 tools/drawingpaper2854browser.cjs             a fresh browser reads the desk paper test_drawings left on a loopback Worker
@@ -9797,6 +9805,37 @@ not ported yet.
   drawing (the imported spare arrow is static, so it only gives the mesh and hides). Results: [#3065 verification](../verification/3065/README.md). Not ported: the bow coming
   4 cm towards the eye while drawn, the right click's tap shot (`Bow.use` at `BOW.tap`), arrows in shared fights
   (`combat.js` `'bow'`) and the box as a seat.
+- **Harpoon gun (#3066).** `harpoon-contract.mjs` (`--check`; `tests/harpoon-contract.test.mjs`) builds the web's own
+  `Harpoon` in the cushion box FURNITURE places on Höje å's south shore (`dynbox` with `inside: 'harpoon'`, yaw `rot` + π on
+  `item.y`; the world's box is furniture outside every zone the export takes) and writes `harpoon-contract.json`: the gun's and
+  the spear's triangles by vertex colour, the box's body and lid by material, the box's and the shut lid's poses, the lid as a
+  storage row (`storageMotion`, the row an exported Openable gives), the gun's home, the spear's place on it and the muzzle,
+  the carry row, HARPOON in cm and SHA-256 of the transcribed bodies. `build_harpoon.py` places in `Level_l1007_interaction`
+  (tag `harpoon:3066`) the box (complex collision: the spear meets it), the lid as `furn_harpoon_lid` (`build_storage`: E opens
+  and shuts it like a cupboard front; its mesh also blocks the Camera channel, so the spear meets it as on the web), the gun as
+  the carry thing `furn_harpoon` (`carry:furn_harpoon`), the spear docked on it, the line (a 1.5 mm cylinder, *guess* for the
+  web's 1 px line), the fish the spear brings back and `BP_LundenHarpoon`; `harpoon_hand.items()` adds the carry row to the
+  hand (🔱, pocketable). At home the gun and its grab box show only while the lid is open (`Idle`, Harpoon.target). A click
+  or the pad's RT with it in the hand (`ShootHeld`, the click always taken; within 0.4 s of a shot nothing) shoots the spear
+  (`Shoot`: 35 cm ahead of the eye and 10 cm lower along the view at 24 m/s, the thwip, `SW_LundenDiveBubbles3` at 0.5 when
+  that point is under water); a second shot waits until it is back. Each frame (`Out`, `Step`) follows harpoonflight.js: in
+  Höje å (`BP_LundenRiverFishing.RiverProject`: within the river's half width, under its water line) the velocity decays by
+  e^(-1.1 dt) and sinks 0.5 m/s², in the air it falls with g; at 10 m from the muzzle (held there) or after 2.5 s it turns
+  back; the point's step (tail + 80 cm) is tested against the river's fish shown (`FishActors`, radius 20 cm + 0.4 × the
+  fish's length, the first along the step) and against a complex Camera-channel trace that passes Höje å's surface
+  (`RiverMaterials`, as the bestiary's sight) and ignores the gun, spear, line, fish and pawn: a fish first is struck
+  (`Strike`: it leaves the river as the rod's catch does, so `river_fish_catch.py` tells the room; the species' catch mesh
+  at its length rides on the spear; the splash), a surface first holds the spear 5 cm deep for 0.35 s (the splat), then it is
+  reeled back at 14 m/s, its point away from the gun. Back in the gun (`Landed`) a struck fish becomes a kept catch at the
+  player's feet (`KeepLaid`, `river_fishing_keep.py`: Keep without the hand's take, so the gun stays in the hand), `Catches`
+  counts it and the station says "Du harpunerade en <art>, <cm> cm! Den ligger vid dina fötter." with the splash. Put down,
+  back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: there is no shark in Unreal yet, so
+  neither the weekly nor the attacking shark can be struck; the room's refusal ("Fisken slet sig från harpunen", the 3 s
+  verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
+  bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
+  draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
+  Like the web, the gun lies with its muzzle 20 cm out through the box's end (#3250). Test: `tests/test_harpoon.py`
+  (`-WithRhi`). Results: [#3066 verification](../verification/3066/README.md).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
@@ -9825,7 +9864,7 @@ not ported yet.
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies #3245 |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights and tap shot left |
-| Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |
+| Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the shark later |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cans not ported (#3078) |

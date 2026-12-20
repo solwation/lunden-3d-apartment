@@ -58,7 +58,7 @@ PAN_LIFT = 3.0  # cm above the pan's origin a catch lies in it (the web: the pan
 PAN_YAW = 78.5  # degrees: the web's yaw PI/2 - 0.2 in the pan
 MID = u.MaterialInstanceDynamic.static_class()
 FIELDS = ("used", "sp", "cm", "cook", "bites", "pan", "grill", "id")
-METHODS = ("FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "UseCatch", "EatCatch", "TickKeep",
+METHODS = ("FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
            "RestoreKeep", "SaveKeep") + drop.METHODS
 VARIABLES = {
     **drop.VARIABLES,
@@ -221,10 +221,11 @@ def pp_vec(g, x, y, z):
     return g.op("MakeVector", X=x, Y=y, Z=z)
 
 
-def keep(bp):
+def keep(bp, name="Keep", take=True):
     """Keep(Hooked): the landed fish takes a free catch (or the oldest one neither held nor stowed: Fishing.addFish) and goes
-    into the hand."""
-    g, p = pp.function(bp, "Keep", [("Hooked", pp.INT)])
+    into the hand. KeepLaid(Hooked) (#3066, take False): the same catch laid at the player's feet and left there, as the
+    harpoon's Fishing.landSpeared (the gun stays in the hand)."""
+    g, p = pp.function(bp, name, [("Hooked", pp.INT)])
     count = g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept")), B=1)
     g.set("KeepIndex", g.pure(ARRAY + "Array_Find", TargetArray=g.get("KeptUsed"), ItemToFind=False))
     free = g.branch(g.op("Less_IntInt", A=g.get("KeepIndex"), B=0))
@@ -260,6 +261,10 @@ def keep(bp):
     g.run(ME + "LandNearPlayer", Item=actor, Side=50)
     g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=False)
     box_on(g, i, True)
+    if not take:
+        g.set("KeptAt", game_time(g))
+        g.run(ME + "SaveKeep")
+        return
     h = hand(g)
     g.set("HitActor", item(g, "KeptBoxes", i), HAND, h)
     g.node_of(pp.class_path("/Game/Lunden/Player/BPC_LundenHand") + ":TryTake", target=h)
@@ -607,6 +612,7 @@ def build(bp, words):
     drop.build(bp)  # #2698
     restore_keep(bp)
     keep(bp)
+    keep(bp, "KeepLaid", take=False)  # #3066: the harpoon's catch
     use_catch(bp, words)
     eat_catch(bp, words)
     tick_keep(bp)

@@ -1,0 +1,278 @@
+"""Open the cushion box by Höje å, take the harpoon gun, shoot the spear, strike a fish and put the gun back (#3066,
+src/harpoon.js, src/harpoonflight.js).
+
+Copy to Content/Python and run run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_harpoon.
+
+PIE on L_Lunden at 13:00 (the sky's clock stopped, so the river's fish stand still), real input where the web has one:
+1. The box stands on the south shore with its lid shut: the gun in it is hidden and its grab box off (Harpoon.target).
+2. E on the lid opens it: the gun shows; E on the gun takes it (the controller counts the take).
+3. A click shoots the spear along the view into the river: the spear leaves the gun with the line, flies (in the water
+   slowed), turns back at the line's end or sticks in the bed, and is reeled into the gun again (Phase 0, docked).
+   A second shot is refused while the spear is out.
+4. A shot put on a course through a fish (the controller's state set as Harpoon.shoot would from 2 m before it, the player
+   hovering over the water) strikes it: the fish leaves the river, comes back on the spear and lies at the player's feet as
+   a kept catch, with the web's words.
+5. E aimed at its home puts the gun back; E on the lid shuts it and the gun is hidden again.
+Pictures under Saved/Harpoon3066 when rendering.
+"""
+
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import save_isolation
+import viewport_capture
+
+WORLD = "/Game/Lunden/Maps/L_Lunden"
+RESULTS = PROJECT / "Saved/Harpoon3066"
+C = json.loads((REPO / "tools/unreal-engine/harpoon-contract.json").read_text(encoding="utf-8"))
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+FISHING = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing.BP_LundenRiverFishing_C"
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+u.AutomationScheduler.set_latent_command_timeout(400)
+
+
+def xyz(v):
+    return [round(v.x, 1), round(v.y, 1), round(v.z, 1)]
+
+
+@u.AutomationScheduler.add_latent_command
+def harpoon():
+    world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
+    if not world:
+        raise RuntimeError("The composed map is required")
+    for sky in u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C")):
+        for name, value in {"UseClock": False, "Hour": 13, "TimeScale": 0}.items():
+            sky.set_editor_property(name, value)
+    saved = save_isolation.isolate()
+    deadline = time.monotonic() + 380
+    result = {"engine": u.SystemLibrary.get_engine_version(), "play": [], "shots": {}}
+    RESULTS.mkdir(parents=True, exist_ok=True)
+
+    def wait(reason):
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Timed out while {reason}: {json.dumps(result, default=str)[:3000]}")
+        yield
+
+    def elapsed():
+        return u.GameplayStatics.get_time_seconds(game)
+
+    def frames(seconds):
+        end = elapsed() + seconds
+        while elapsed() < end:
+            yield from wait("waiting for game frames")
+
+    def key(name, settle=.25):
+        u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", player)
+        yield
+        u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", player)
+        yield from frames(settle)
+
+    def prop(name):
+        return ctrl.get_editor_property(name)
+
+    def photo(name):
+        if not RHI:
+            return
+        target = RESULTS / (name + ".png")
+        target.unlink(missing_ok=True)
+        requested = viewport_capture.request(game, target, player, (1280, 720))
+        while not target.is_file() or target.stat().st_size < 24:
+            yield from wait(f"capturing {name}")
+        cam = player.player_camera_manager
+        eye, ahead = cam.get_camera_location(), cam.get_camera_rotation().get_forward_vector()
+        result["shots"][name] = {"size": list(viewport_capture.verify(target, requested)), "eye": xyz(eye), "look": xyz(eye + ahead * 100),
+                                 "fov": round(cam.get_fov_angle(), 2), "phase": prop("Phase"), "spear": xyz(prop("P"))}
+
+    def held():
+        return hand.get_editor_property("Held")
+
+    def look_at(point):
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), point))
+
+    def until_ready(limit, sample=None):
+        end = elapsed() + limit
+        while prop("Phase") != 0:
+            if elapsed() > end:
+                raise RuntimeError(f"The spear must come back within {limit} s: phase {prop('Phase')} at {xyz(prop('P'))}")
+            if sample:
+                sample()
+            yield from wait("the spear's way out and back")
+
+    try:
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            ctrls = u.GameplayStatics.get_all_actors_with_tag(game, "harpoon:controller") if game else []
+            if pawn and ctrls:
+                break
+            yield from wait("starting normal PIE")
+        ctrl, = ctrls
+        player = pawn.get_controller()
+        hand = pawn.get_component_by_class(u.load_class(None, HAND))
+        while not hand.get_editor_property("HomeReady"):
+            yield from wait("the hand's homes")
+        gun, spear, lid = prop("Gun"), prop("Spear"), prop("Lid")
+        index = list(hand.get_editor_property("ItemTags")).index(C["carry"]["id"])
+        home = gun.get_actor_transform()
+
+        # 1. stand on the land side of the box (its front, the web's +z: the contract's box axis y) and look at it
+        box = C["box"]["pose"]
+        front = u.Vector(*box["axes"]["y"])
+        centre = u.Vector(*box["location"]) + u.Vector(0, 0, C["box"]["inner"]["hb"] / 2)
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        stand = u.Vector(*box["location"]) + front * 75  # (close enough to see into the box)
+        pawn.set_actor_location(u.Vector(stand.x, stand.y, box["location"][2] + half + 40), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(1.0)
+        look_at(centre)
+        yield from frames(.5)
+        shut = {"step": "shut", "gunHidden": gun.get_editor_property("hidden"), "shown": prop("Shown"),
+                "pickCollides": prop("GunPick").get_actor_enable_collision(), "lidOpen": lid.get_editor_property("TargetOpen"),
+                "home": xyz(home.translation), "pawn": xyz(pawn.get_actor_location())}
+        result["play"].append(shut)
+        if not shut["gunHidden"] or shut["pickCollides"] or shut["lidOpen"]:
+            raise RuntimeError(f"With the lid shut the gun must be hidden and out of reach: {shut}")
+        yield from photo("box-shut")
+
+        # 2. E on the lid opens it, E on the gun takes it
+        yield from key("E", 1.0)
+        opened = {"step": "open", "lidOpen": lid.get_editor_property("TargetOpen"), "gunHidden": gun.get_editor_property("hidden"),
+                  "pickCollides": prop("GunPick").get_actor_enable_collision()}
+        result["play"].append(opened)
+        if not opened["lidOpen"] or opened["gunHidden"] or not opened["pickCollides"]:
+            raise RuntimeError(f"E on the lid must open it and show the gun: {opened}")
+        look_at(u.MathLibrary.transform_location(home, u.Vector(*C["carry"]["grab"]["centre"])))
+        yield from frames(.3)
+        yield from photo("box-open")
+        yield from key("E", .3)
+        if held() != index or prop("Takes") != 1 or not prop("Held"):
+            raise RuntimeError(f"E must take the gun: held {held()} (want {index}), takes {prop('Takes')}")
+
+        # 3. shoot into the river (away from the land side, down at the water)
+        player.set_control_rotation(u.Rotator(roll=0, pitch=-20, yaw=u.MathLibrary.make_rot_from_x(front * -1).yaw))
+        yield from frames(.4)
+        yield from photo("held")
+        asked = prop("Asks")
+        yield from key("LeftMouseButton", .03)
+        if prop("Asks") == asked:  # (an injected click is sometimes lost: as test_saber.py)
+            result["injectedClickRetries"] = 1
+            yield from key("LeftMouseButton", .03)
+        if prop("Shots") != 1 or prop("Phase") == 0:
+            raise RuntimeError(f"A click must shoot the spear: shots {prop('Shots')}, phase {prop('Phase')}, asks {prop('Asks')}, "
+                               f"held {held()} / {prop('Held')}, fired {prop('FiredAt')}, catch {prop('Catch')}")
+        refused = ctrl.call_method("Shoot")
+        refused = refused[0] if isinstance(refused, tuple) else refused
+        track = {"maxGap": 0.0, "phases": [], "wetSpeeds": [], "drySpeeds": []}
+        fishing = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, FISHING))
+
+        def sample():
+            p, ph = prop("P"), prop("Phase")
+            gap = (p - gun.get_actor_location()).length()
+            track["maxGap"] = max(track["maxGap"], round(gap, 1))
+            if not track["phases"] or track["phases"][-1] != ph:
+                track["phases"].append(ph)
+            if ph == 1:
+                wet = ctrl.call_method("Wet", (p,))
+                (track["wetSpeeds"] if (wet[0] if isinstance(wet, tuple) else wet) else track["drySpeeds"]).append(round(prop("Vel").length()))
+        yield from frames(.12)
+        line_shown = not prop("Line").get_editor_property("hidden")
+        yield from photo("shot")
+        yield from until_ready(6, sample)
+        flown = {"step": "shot", "refusedSecond": not bool(refused), "lineShown": line_shown, "track": track,
+                 "sticks": prop("Sticks"), "lastStick": xyz(prop("LastStick")), "wets": prop("Wets"),
+                 "docked": spear.get_attach_parent_actor() == gun, "lineHidden": prop("Line").get_editor_property("hidden")}
+        flown["wetSpeeds"] = track["wetSpeeds"][:3] + track["wetSpeeds"][-3:]
+        wet_at = ctrl.call_method("Wet", (prop("LastStick") + u.Vector(0, 0, 3),))
+        flown["stuckUnderWater"] = bool(wet_at[0] if isinstance(wet_at, tuple) else wet_at)
+        flown["drySpeeds"] = track["drySpeeds"][:3]
+        del track["wetSpeeds"], track["drySpeeds"]
+        result["play"].append(flown)
+        if not flown["refusedSecond"] or not line_shown or not flown["docked"] or not flown["lineHidden"] or 3 not in track["phases"] \
+                or track["maxGap"] > C["harpoon"]["line"] + 150:
+            raise RuntimeError(f"The spear must fly on its line and be reeled back into the gun: {flown}")
+
+        # 4. a fish struck: hover 2.5 m over the nearest fish shown and put the spear on a course through it
+        fish_actors = list(fishing.get_editor_property("FishActors")) if fishing else []
+        if not fish_actors:
+            fishing.call_method("FindFish")
+            fish_actors = list(fishing.get_editor_property("FishActors"))
+        shown = [(i, f) for i, f in enumerate(fish_actors) if f and f.get_component_by_class(u.StaticMeshComponent).is_visible()]
+        if not shown:
+            raise RuntimeError("No river fish shown to strike")
+        i, fish = min(shown, key=lambda p: (p[1].get_actor_location() - stand).length())
+        target = fish.get_actor_location()
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FLYING)
+        pawn.set_actor_location(target + u.Vector(0, 0, 250 + half), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.5)
+        look_at(target)
+        yield from frames(.3)
+        kept_before = sum(1 for k in fishing.get_editor_property("KeptUsed") if k)
+        catches = fishing.get_editor_property("Catches")
+        down = (target - player.player_camera_manager.get_camera_location()).normal()
+        ctrl.set_editor_property("P", target - down * (C["harpoon"]["spear"] + 200))
+        ctrl.set_editor_property("Vel", down * C["harpoon"]["speed"])
+        ctrl.set_editor_property("PT", 0.0)
+        spear.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
+        ctrl.set_editor_property("Phase", 1)
+        while prop("Phase") == 1:
+            yield from wait("the spear's strike")
+        struck = {"step": "strike", "fish": i, "target": xyz(target), "hits": prop("Hits"), "catch": prop("Catch"),
+                  "carriedShown": not prop("Carried").get_editor_property("hidden"), "fishHidden": not fish.get_component_by_class(u.StaticMeshComponent).is_visible(),
+                  "cm": prop("LastCatchCm")}
+        result["play"].append(struck)
+        if struck["hits"] != 1 or struck["catch"] != i or not struck["carriedShown"] or not struck["fishHidden"]:
+            raise RuntimeError(f"The spear must strike the fish and bring it back: {struck}")
+        reel = prop("Reel")
+        ctrl.set_editor_property("Reel", 60.0)  # (for the picture only: the spear comes back at 14 m/s)
+        yield from frames(.15)
+        yield from photo("fish-on-spear")
+        ctrl.set_editor_property("Reel", reel)
+        yield from until_ready(4)
+        kept_after = sum(1 for k in fishing.get_editor_property("KeptUsed") if k)
+        landed = {"step": "landed", "landings": prop("Landings"), "kept": kept_after - kept_before, "catches": fishing.get_editor_property("Catches") - catches,
+                  "notice": str(fishing.get_editor_property("Notice")), "carriedHidden": prop("Carried").get_editor_property("hidden"), "held": held()}
+        result["play"].append(landed)
+        if landed["landings"] != 1 or landed["kept"] != 1 or landed["catches"] != 1 or not landed["notice"].startswith("Du harpunerade en ") \
+                or not landed["carriedHidden"] or held() != index:
+            raise RuntimeError(f"Back in the gun the fish must lie at the player's feet as a catch: {landed}")
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+        look_at(pawn.get_actor_location() - u.Vector(0, 0, half))
+        yield from frames(.4)
+
+        # 5. back to the box: E at its home puts it back, E on the lid shuts it
+        pawn.set_actor_location(u.Vector(stand.x, stand.y, box["location"][2] + half + 40), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(1.0)
+        look_at(home.translation)
+        yield from frames(.3)
+        yield from key("E", .4)
+        back = {"step": "put back", "held": held(), "puts": prop("Puts"), "at": xyz(gun.get_actor_location())}
+        result["play"].append(back)
+        if held() != -1 or prop("Puts") != 1 or (gun.get_actor_location() - home.translation).length() > 1:
+            raise RuntimeError(f"E at its home must put the gun back in the box: {back}")
+        pick = [a for a in lid.get_attached_actors() if any(str(t).startswith("storage-use:") for t in a.tags)]
+        look_at(pick[0].get_actor_location() if pick else centre)
+        yield from frames(.3)
+        yield from key("E", 1.0)
+        closed = {"step": "shut again", "lidOpen": lid.get_editor_property("TargetOpen"), "gunHidden": gun.get_editor_property("hidden"),
+                  "pickCollides": prop("GunPick").get_actor_enable_collision()}
+        result["play"].append(closed)
+        if closed["lidOpen"] or not closed["gunHidden"] or closed["pickCollides"]:
+            raise RuntimeError(f"E on the open lid must shut it over the gun: {closed}")
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        u.log("LUNDEN_HARPOON_PIE_OK " + json.dumps(result, ensure_ascii=False))
+    finally:
+        if editor.get_game_world():
+            levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(saved, editor)
