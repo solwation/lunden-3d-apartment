@@ -51,6 +51,7 @@ PIXELS = (840, 594)  # DRAWING.px and px * h / w
 EYE = 30.0  # DRAWING.eye: the drawing view hangs 0.3 m over the sheet, looking straight down with north up
 PX_PER_CM = PIXELS[0] / SHEET[0]  # 20 canvas pixels per centimetre (also px * h / w over h)
 EDGE = "#eeede9"  # Drawing.clear(): strokeRect rgba(0,0,0,0.05) over the paper colour
+LOCAL_PAPER = "LundenDeskPaper.png"
 JPEG_PAPER, JPEG_TAKEN = 85, 90  # cloud.js PUT /paper toDataURL('image/jpeg', 0.85); Drawing.take() 0.9
 REACH = 220.0  # HOLD.reach
 LIFT, STEP = 0.3, 0.06  # DRAWING.lift, DRAWING.step
@@ -68,7 +69,7 @@ BLANK_LINEAR = 0.18  # its 24 (of 765) sRGB steps off the paper colour, as a lin
 FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send",
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
              "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "BeginDraw", "EndDraw",
-             "TakeDrawing", "DrawTick", "ApplyPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
+             "TakeDrawing", "DrawTick", "ApplyPaper", "LoadLocalPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
              "WhenText")
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec "  # main.js MONTHS, four characters apart
 FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
@@ -183,6 +184,14 @@ def build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_pa
         _build(bp, me, drawing_path, door_tags, panel_path, poster_path, ball_path)
     finally:
         pp.Graph.op = original
+
+
+def local_paper_mode(g):
+    return g.pure(S + "IsEmpty", InString=g.get("BridgePath"))
+
+
+def local_paper_path(g):
+    return join(g, [g.pure("BlueprintPathsLibrary:ProjectSavedDir"), LOCAL_PAPER])
 
 
 def merge(g, *execs):
@@ -436,11 +445,19 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.branch(g.pure("KismetStringTableLibrary:ExportTableToCSVFile", TableId=table,
                     Filename=join(g, [g.get("BridgePath"), "/drawing-request-", n, ".csv"])))
 
-    # SavePaper(): Drawing.save(): a changed desk sheet goes to the shared world as the web's PUT /paper; PaperT is
-    # its time, so an older shared paper in a later snapshot does not put the previous sheet back (cloud.js PAPER_T).
+    # SavePaper(): with no drawing bridge, keep the desk sheet in this game's Saved directory. Otherwise send
+    # the web's PUT /paper; PaperT keeps older shared snapshots from replacing the new sheet.
     g, _ = pp.function(bp, "SavePaper")
     g.branch(g.get("DeskDirty"))
     g.set("DeskDirty", False)
+    shared = g.branch(local_paper_mode(g))
+    options = g.named("Utilities|Struct|MakeImageWriteOptions")
+    pp.feed(options, "Format", "PNG")
+    pp.feed(options, "bOverwriteFile", True)
+    pp.feed(options, "bAsync", False)
+    g.run("/Script/ImageWriteQueue.ImageWriteBlueprintLibrary:ExportToDisk", Texture=g.get("Desk"),
+          Filename=local_paper_path(g), Options=pp.out(options, "ImageWriteOptions"))
+    g = g.fork(shared, 400)
     g.run(me + "Now")
     g.set("PaperT", g.pure(S + "Conv_StringToDouble", InString=g.get("Stamp")))
     g.run(me + "Send", Packet=join(g, [escaped("put-paper\t"), g.get("Stamp")]), Image=g.get("Desk"), Quality=JPEG_PAPER)
@@ -526,6 +543,16 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.branch(g.op("Greater_DoubleDouble", A=off, B=BLANK_LINEAR))
     g.set("Inked", True)
     g.fork(rows_done, 900).ret(Blank=g.op("Not_PreBool", A=g.get("Inked")))
+
+    # The desk has already been prepared. Leave its blank sheet in place if the local image is absent or unreadable.
+    g, _ = pp.function(bp, "LoadLocalPaper")
+    g.branch(local_paper_mode(g))
+    filename = local_paper_path(g)
+    g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=filename))
+    picture = g.pure(R + "ImportFileAsTexture2D", Filename=filename)
+    g.branch(g.pure(K + "IsValid", Object=picture))
+    g.run(me + "DeskFrom", Texture=picture)
+    g.set("DeskBlank", g.pure(me + "IsBlank", result="Blank"))
 
     # PixelAt() -> Hit, P: the desk canvas pixel under the mouse pointer (Drawing.pixelAt), through the drawing view.
     g, _ = pp.function(bp, "PixelAt", [], [("Hit", pp.BOOL), ("P", V2)])
@@ -615,7 +642,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g, _ = pp.function(bp, "TakeSheet")
     g.run(me + "Prepare")
     g.run(me + "CopyToSheet")
-    g.run(me + "ClearDesk", Save=False)
+    g.run(me + "ClearDesk", Save=local_paper_mode(g))
     figure = spawn(g)
     g.run(image + "ShowTexture", target=figure, Texture=g.get("Sheet"))
     guid = g.pure(S + "ToLower", SourceString=g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=g.pure("KismetGuidLibrary:NewGuid")))
@@ -1079,9 +1106,11 @@ def reading(bp, me, drawing_path, poster_path, ball_path):
 
 
 def desk_sheet(g, drawing_path):
-    """On begin play: the blank sheet on the desk (lying face up)."""
+    """On begin play: the sheet on the desk, with the local picture when running without the launcher."""
     image = pp.class_path(drawing_path) + ":"
-    g.run(pp.class_path("/Game/Lunden/Drawings/BPC_LundenDrawings") + ":Prepare")
+    viewer = pp.class_path("/Game/Lunden/Drawings/BPC_LundenDrawings") + ":"
+    g.run(viewer + "Prepare")
+    g.run(viewer + "LoadLocalPaper")
     action = next(str(node) for node in g.g.list_available_nodes([])
                   if str(node).replace(" ", "").lower().endswith("spawnactorfromclass"))
     node = g.named(action)
