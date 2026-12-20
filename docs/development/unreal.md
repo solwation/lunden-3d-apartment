@@ -2969,6 +2969,7 @@ The yellow letterbox on the Klockhuset's west flank (`src/mailbox.js`, `src/mail
 ```text
 PLAYWRIGHT_MODULE=… BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out DIR   (then sync-import.ps1 -ExportFrom DIR)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_hand.py
+build_turbo.py too after a local build_interaction.py (the test's Kaffeturbo steps need its lunden:turbo actor; #3067)
 copy tools\unreal-engine\tests\test_mailbox.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_mailbox -WithRhi
 ```
@@ -9826,7 +9827,7 @@ not ported yet.
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights and tap shot left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
-| Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Not ported |
+| Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cans not ported (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Not ported |
 | Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); other weapons and the shark later |
