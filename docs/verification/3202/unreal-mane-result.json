@@ -1,0 +1,64 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "pony": "Zoey",
+ "checks": [
+  {
+   "check": "the mane follows the wind",
+   "ok": true,
+   "values": {
+    "ManeX": 0.00144,
+    "ManeZ": 0.00062,
+    "ManeRipple": 0.012,
+    "TwitchAmp": 0.0,
+    "TwitchX": 0.0,
+    "TwitchY": 0.0,
+    "TwitchZ": 0.0
+   }
+  },
+  {
+   "check": "the mane is still in a calm",
+   "ok": true,
+   "values": {
+    "ManeX": 0.0,
+    "ManeZ": -0.0,
+    "ManeRipple": 0.0,
+    "TwitchAmp": 0.0,
+    "TwitchX": 0.0,
+    "TwitchY": 0.0,
+    "TwitchZ": 0.0
+   }
+  },
+  {
+   "check": "a fly twitches the skin on the swatting side",
+   "ok": true,
+   "values": {
+    "ManeX": 0.0,
+    "ManeZ": -0.0,
+    "ManeRipple": 0.0,
+    "TwitchAmp": 0.0041,
+    "TwitchX": -0.24355,
+    "TwitchY": 1.04702,
+    "TwitchZ": 0.11745
+   },
+   "swatSide": -1.0
+  },
+  {
+   "check": "the twitch is short",
+   "ok": true,
+   "after": 0.0
+  },
+  {
+   "check": "the coat material moves the mane",
+   "ok": true,
+   "changedPixels": 6451,
+   "box": [
+    0,
+    249,
+    43,
+    333
+   ]
+  }
+ ],
+ "diffPixels": 6451,
+ "problems": []
+}
