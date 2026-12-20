@@ -210,6 +210,20 @@ def run():
             u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
             yield from advance(world, .1)
 
+        def click(counted):
+            """#3261: a click held for one frame of game time, as a real click is, pressed again (at most three times) while
+            `counted()` has not seen it. A console Input.+key let go in the tick it was pressed (press()'s single yield
+            can end within the same frame) never reached the controller's LeftMouseButton (UsePrimaryClick); the
+            tests/pie_input.py press_counted pattern of #3214. Held < the hug's cooldown, so one click never hugs twice."""
+            for attempt in range(3):
+                u.SystemLibrary.execute_console_command(world, "Input.+key LeftMouseButton 1", pc)
+                yield from advance(world, .04)
+                u.SystemLibrary.execute_console_command(world, "Input.-key LeftMouseButton", pc)
+                yield from advance(world, .1)
+                if counted():
+                    return attempt + 1
+            return 3
+
         def aim(target):
             pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target))
 
@@ -354,8 +368,8 @@ def run():
         # #2975: a second E takes it up; a click hugs it (cat_care.py Hug) and the card counts one 'hug'.
         yield from press()
         check("cat-carried", cat.get_editor_property("Carried"), {})
-        yield from press("LeftMouseButton")
-        check("cat-hug", cat.get_editor_property("Hugs") == 1, {"hugs": cat.get_editor_property("Hugs")})
+        clicks = yield from click(lambda: cat.get_editor_property("Hugs") > 0)
+        check("cat-hug", cat.get_editor_property("Hugs") == 1, {"hugs": cat.get_editor_property("Hugs"), "clicks": clicks})
         yield from wait_for(lambda: live(book)["actions"].get(cat_id + "|hug"), 6, "the hug to be counted")
         result["viewCatHug"] = yield from capture(world, pc, "cat-hug")
         yield from settle()

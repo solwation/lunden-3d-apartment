@@ -10159,7 +10159,9 @@ squirrel (#2947) and feeding and catching a given fish (#2965) have no Unreal in
 those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
 counts a second E while it purrs and the hand is full as a new pat (`Pets`), the web counts only a fresh pat.
 Test: `tests/test_bestiary_found.py` (D3D12 PIE: Zoey and the indoor cat petted with the real E; the cat taken up and
-hugged with a click; a renewed pat is not counted, a fresh one is (#3204: the renewing E comes before the shot, which a slow frame rate made outlast the 2.6 s pat); the book's lines; PIE restarted with the same collection; a second profile without it).
+hugged with a click (#3261: held for one frame of game time and pressed again while `Hugs` has not counted it, at most
+three times; a console LeftMouseButton let go in the tick it was pressed never reached the controller's `UsePrimaryClick`);
+the pinned cat is a kitten with its own card (#3183); a renewed pat is not counted, a fresh one is (#3204: the renewing E comes before the shot, which a slow frame rate made outlast the 2.6 s pat); the book's lines; PIE restarted with the same collection; a second profile without it).
 
 **Card page and photo album (#2668).** As src/catbinder.js, a card is a button that opens its page in the book: the
 card's head, name, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js
