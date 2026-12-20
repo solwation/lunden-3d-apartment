@@ -1,0 +1,43 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "fixture_saved": {
+      "ok": true,
+      "detail": "LundenStats-842219FA45D9EF9DCE6F08BF28B835EC"
+    },
+    "raw_matches_web": {
+      "ok": true,
+      "detail": "Unreal 133.14, web 133.14 (target 4.0)"
+    },
+    "total_matches_web": {
+      "ok": true,
+      "detail": "Unreal 133, web 133"
+    },
+    "hud_line": {
+      "ok": true,
+      "detail": "'Poäng 133'"
+    },
+    "hit_adds": {
+      "ok": true,
+      "detail": "138, 'Poäng 138  +5'"
+    },
+    "penalty_taken": {
+      "ok": true,
+      "detail": "take 2, total 136, 'Poäng 136  −2 Träffad!'"
+    },
+    "distinct_things": {
+      "ok": true,
+      "detail": "doors 6, things 4"
+    }
+  },
+  "shots": {
+    "unreal-score-plus": "Poäng 138  +5",
+    "unreal-score-minus": "Poäng 136  −2 Träffad!"
+  },
+  "slot": "LundenStats-842219FA45D9EF9DCE6F08BF28B835EC",
+  "raw": 133.14,
+  "total": 133,
+  "credited": 4.0,
+  "want": 133.14
+}
