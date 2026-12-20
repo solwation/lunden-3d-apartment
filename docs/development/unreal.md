@@ -1786,8 +1786,8 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   by the sausages each tick): no egg is cracked, no fish finger goes in, the pan does not go home with food in it.
   Deviation: the sausage lies along the pan's own axis (the web's anchor has no turn either) and the web's
   `sausageGrilled` event has no listener in Unreal.
-- **Not ported** (#3156): the caught fish in the pan (it is not cooking food in Unreal yet) and F (Unreal has no F reset
-  yet). The fried egg goes on the bread since #3156 ([the sandwich](#the-sandwich-2916)). The fish finger and the chicken at the
+- **Not ported** (#3156): F (Unreal has no F reset yet). The caught fish goes into the pan and fries there since #2697
+  ([river fishing](#river-fishing-2355-2696-2697-2698): `UseCatch`, `test_river_catch`). The fried egg goes on the bread since #3156 ([the sandwich](#the-sandwich-2916)). The fish finger and the chicken at the
   pan are under the oven (#2874).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
   sandwich and the waste call `say_hud.notice` at the end of their `Refuse(Text)`, so their refusals and say lines show on
