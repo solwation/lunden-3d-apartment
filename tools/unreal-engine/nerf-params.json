@@ -710,6 +710,66 @@
    }
   }
  },
+ "bow": {
+  "held": {
+   "x": 0.09,
+   "y": -0.06,
+   "z": -0.7
+  },
+  "heldScale": 0.6,
+  "drawTime": 0.9,
+  "minDraw": 0.15,
+  "speed": [
+   14,
+   42
+  ],
+  "tap": 0.5,
+  "gravity": 9.81,
+  "len": 0.72,
+  "stick": 20,
+  "flight": 6,
+  "arrows": 12,
+  "pull": 0.32,
+  "grip": [
+   0,
+   -0.02,
+   -0.005
+  ],
+  "loose": {
+   "ahead": 0.35,
+   "down": 0.08
+  },
+  "depth": 0.06,
+  "tapGuard": 0.4,
+  "trajectory": [
+   [
+    0,
+    6.32418,
+    -6.72
+   ],
+   [
+    0,
+    10.75596,
+    -13.44
+   ],
+   [
+    0,
+    14.79534,
+    -20.16
+   ],
+   [
+    0,
+    18.44232,
+    -26.88
+   ],
+   [
+    0,
+    21.6969,
+    -33.6
+   ]
+  ],
+  "trajectoryAbout": "stepArrow from (0, 1.5, 0) at BOW.speed[1] along (0, 0.6, -0.8), 20 ms steps; the point every 0.2 s"
+ },
  "combat": {
   "hitRadius": 0.4,
   "body": [
@@ -851,6 +911,38 @@
    "sha256": "750f74d030b9f50a1b826b4c29ba0933972522eaa5c85f8112b4ba7f2b85b55e",
    "lines": 20
   },
+  "Bow.loose": {
+   "sha256": "233208394df74585e55cfb28ab885ea58901e2aca22635a2ad7f31db4013ed5a",
+   "lines": 13
+  },
+  "Bow.tick": {
+   "sha256": "86230ad92002e02ef13c299e84f3ab0de2e67fb85cd9a6debb902e126cb6386d",
+   "lines": 3
+  },
+  "Bow.trigger": {
+   "sha256": "7190839b4dc9267cac8925ed0eee24075b704d28fe5378bf858ae20a08eb0b33",
+   "lines": 5
+  },
+  "Bow.use": {
+   "sha256": "41965d19b8fe40dc886b5f87cad6fc49d9bd3caa225042d4eaaf7650552a12ae",
+   "lines": 4
+  },
+  "Bow.setString": {
+   "sha256": "f87e4549c77a21233177b9b81d87c544278410216abc9b0867a01e083de27691",
+   "lines": 6
+  },
+  "Arrows.fire": {
+   "sha256": "e59bbc352549d31fca8feeceb53035a8185d65a1ecb9b5b8fc8a5d6ecde39885",
+   "lines": 9
+  },
+  "Arrows.update": {
+   "sha256": "975cbff587d4c9bed0b2998f5635f9422e6f59a7023d8aaef6460ca399e45786",
+   "lines": 23
+  },
+  "stepArrow": {
+   "sha256": "10f51d8317c21e8b73292778dfd66c6976b69967e6d81a0810e6d0c421a2d817",
+   "lines": 6
+  },
   "Marks.add": {
    "sha256": "4f897e38c422c57a63e551655f959e72c22a9990ec44a521709522bf6fb38392",
    "lines": 18
@@ -879,6 +971,10 @@
   },
   "click": {
    "sha256": "40bf9442e158712891583b78ce89271bdfbec4c3b64a52d4213c0e1439e00261",
+   "lines": 4
+  },
+  "thwip": {
+   "sha256": "2746b70fcc689a19bb44706bf190f77fd1020658f0668be2c396b62974a457b2",
    "lines": 4
   },
   "about": "src/audio.js; build_nerf.py transcribes nerf, pling (at the two pitches), splat; click is lift_audio.bake(\"Click\")"

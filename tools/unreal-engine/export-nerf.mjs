@@ -33,7 +33,8 @@ globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => n
 const src = (f) => pathToFileURL(path.join(root, 'src', f)).href;
 const text = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').replace(/\r\n/g, '\n'); // (a Windows checkout has CRLF)
 const THREE = await import('three');
-const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT, MARKS } = await import(src('config.js'));
+const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT, MARKS, BOW } = await import(src('config.js'));
+const { stepArrow } = await import(src('bowflight.js'));
 const { stepNerf, nerfFloor } = await import(src('nerf.js'));
 const { groundY } = await import(src('surroundings.js'));
 const { chooseTargetSpot, advanceTarget, initialTarget } = await import(src('targetmove.js'));
@@ -79,6 +80,10 @@ const badge = need(/badge\(`([^$`]*)\$\{pts\}`/, 'target.js', 'hit badge');
 const targetSplash = need(/target\.hit\(h\.point, d\.from\); this\.marks\.add\('splash', h, \{ color: d\.color, force: true, size: ([\d.]+) \}\)/, 'toys.js', 'impact target splash');
 // #3063: the wands' use (Holdable options in the Wand constructor)
 const wandUse = need(/backVerb: 'hänga tillbaka trollstaven på'[\s\S]*?swing: ([\d.]+), cooldown: ([\d.]+), useLabel: '([^']+)'/, 'toys.js', 'Wand cooldown');
+// #3065: the bow's loose (Bow.loose: from 0.35 m in front of the eye, 0.08 down) and the arrow's stuck depth (Arrows.update)
+const bowLoose = need(/o\.addScaledVector\(d, ([\d.]+)\)\.y -= ([\d.]+);/, 'bow.js', 'Bow.loose origin');
+const bowDepth = need(/addScaledVector\(a\.v\.clone\(\)\.normalize\(\), ([\d.]+) - B\.len\)/, 'bow.js', 'Arrows.update depth');
+const bowTap = need(/performance\.now\(\) - this\.releasedAt < (\d+)\) return;/, 'bow.js', 'Bow.use guard');
 const pitch = need(/sfx\.pling\(p, [^?]+\? ([\d.]+) : ([\d.]+)\)/, 'target.js', 'hit pling pitch');
 
 // The web's own answers. stepNerf at the dart's 20 ms steps from a muzzle 1.5 m above the ground floor, three directions.
@@ -143,6 +148,12 @@ const data = {
   marks: { splash: MARKS.kinds.splash, targetSize: Number(targetSplash[1]), fade: MARKS.fade, max: MARKS.max },
   // #3063: the wands (TOYS.wands, the Wand's swing / cooldown / use word) and their magic marks (MARKS.kinds.star, MARKS.magic)
   wands: { ...TOYS.wands, swing: Number(wandUse[1]), cooldown: Number(wandUse[2]), useLabel: wandUse[3], star: MARKS.kinds.star, magic: MARKS.magic },
+  // #3065: the bow and its arrows (src/config.js BOW; Bow.loose's origin, Arrows.update's stuck depth, Bow.use's guard) and
+  // stepArrow's answer for one shot at full draw, 20 ms steps over a second (bow_archery.py; test_bow.py)
+  bow: { ...BOW, loose: { ahead: Number(bowLoose[1]), down: Number(bowLoose[2]) }, depth: Number(bowDepth[1]), tapGuard: Number(bowTap[1]) / 1000,
+    trajectory: (() => { const p = new THREE.Vector3(0, 1.5, 0), vel = new THREE.Vector3(0, 0.6, -0.8).multiplyScalar(BOW.speed[1]), out = [];
+      for (let i = 1; i <= 50; i++) { stepArrow(p, vel, 0.02); if (i % 10 === 0) out.push([p.x, p.y, p.z]); }
+      return out; })(), trajectoryAbout: 'stepArrow from (0, 1.5, 0) at BOW.speed[1] along (0, 0.6, -0.8), 20 ms steps; the point every 0.2 s' },
   // #2715: the fight between armed players (src/combat.js): the body a dart meets, another player's dart's life, the red flash
   // and the hit marker's time; nerf_shared.py
   combat: { hitRadius: COMBAT.hitRadius, body: COMBAT.body, shotLife: COMBAT.shotLife, flash: COMBAT.flash,
@@ -165,9 +176,13 @@ const data = {
     'Sparkles.burst': classMethod('toys.js', 'Sparkles', 'burst(at, color'), 'Sparkles.update': classMethod('toys.js', 'Sparkles', 'update(dt) {'),
     'Marks.magic': method('marks.js', 'magic(hit, eye) {'), 'Flutter.spawn': classMethod('marks.js', 'Flutter', 'spawn(hit, color) {'),
     'Flutter.update': classMethod('marks.js', 'Flutter', 'update(dt) {'),
+    'Bow.loose': classMethod('bow.js', 'Bow', 'loose(k) {'), 'Bow.tick': classMethod('bow.js', 'Bow', 'tick(dt) {'),
+    'Bow.trigger': classMethod('bow.js', 'Bow', 'trigger(on) {'), 'Bow.use': classMethod('bow.js', 'Bow', 'use() {'),
+    'Bow.setString': classMethod('bow.js', 'Bow', 'setString(k) {'), 'Arrows.fire': classMethod('bow.js', 'Arrows', 'fire(o, v'),
+    'Arrows.update': classMethod('bow.js', 'Arrows', 'update(dt) {'), stepArrow: method('bowflight.js', 'export function stepArrow(', ''),
     'Marks.add': method('marks.js', 'add(kind, { point, normal, object }'), 'Marks.update': method('marks.js', 'update(dt) {\n    this.clock'.split('\n')[0]),
   },
-  sounds: { playerHit: sfxBody('playerHit'), nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
+  sounds: { playerHit: sfxBody('playerHit'), nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'), thwip: sfxBody('thwip'),
     about: 'src/audio.js; build_nerf.py transcribes nerf, pling (at the two pitches), splat; click is lift_audio.bake("Click")' },
   flights,
   hits,

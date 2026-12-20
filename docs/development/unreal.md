@@ -192,6 +192,12 @@ tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in B
                                    decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
 tools/unreal-engine/tests/test_wands.py       PIE: E on wand 0, a click at a wall (sparkles, stars, pling, `magic`), the cooldown, a fast
                                    look, magic at the target, E to hang it back; Saved/Wands3063
+tools/unreal-engine/export-bow.js             (#3065) the bow's cushion box by Hus C's NW stair (patio.js dynbox, its lid a storage row),
+                                   the quiver, the bow (a carry thing) and a spare arrow (the nocked one, the arrows' mesh)
+tools/unreal-engine/python/bow_archery.py     (#3065) the bow in BP_LundenNerf: FireHeld draws (BowTrigger), letting go looses (BowLoose),
+                                   the arrows' stepArrow flight, sticking and target hits (ArrowStep), the string (BowString)
+tools/unreal-engine/tests/test_bow.py         PIE: E opens the box and takes the bow, a full draw at the target, a click, an arrow in the
+                                   sky, a half draw at a wall, E puts it back; Saved/Bow3065
 tools/unreal-engine/tests/test_nerf.py        PIE: the contract's flights and points, then E on a blaster, a scoring click at the target,
                                    the cooldown, a splat on the score board, E on the target, E to hang it back; Saved/Nerf2714
 tools/unreal-engine/python/nerf_shared.py     (#2715) shared Nerf in BP_LundenNerf: Foes, PredictTarget (the dart's path against armed
@@ -9769,6 +9775,27 @@ not ported yet.
   The builder makes the saber's meshes, materials and sounds before it opens the level, and after placing the saber again
   it opens a blank map and collects garbage before the editor exits (#3249: an in-place rebuild with the level open crashed
   the editor now and then in its shutdown purge, exit 3 after `LUNDEN_SABER_OK`).
+- **Bow and arrows (#3065).** The web's bow lies in a second cushion box at the foot of Hus C's NW stair (FURNITURE
+  `dynbox` with `inside: 'bow'`), furniture outside every zone that takes furniture. `export-bow.js` builds the same box
+  with `dynbox` at the world box's pose and the `Bow` on it as `main.js` does, and adds them as loose things of the
+  `l1007` zone (as the letterbox): the box `furn_bow_box` (its lid `dynboxens lock` a storage row, 88° in 0.625 s), the
+  quiver (the lid's contents, always exported: the shut lid hides it), the bow `furn_bow` (a carry thing, its row after
+  the wands', icon 🏹) and a spare arrow `furn_bow_arrow`. So E on the lid opens the box, E on the bow takes it and E on
+  the box puts it back, as on the web while the lid is open. `nerf-params.json` `bow` carries `BOW`, `Bow.loose`'s
+  origin (0.35 m ahead of the eye, 0.08 m down), `Arrows.update`'s stuck depth (0.06 m) and a `stepArrow` trajectory;
+  `bodies` hashes `Bow.loose` / `tick` / `trigger` / `use` / `setString`, `Arrows.fire` / `update` and `stepArrow`, and
+  `sounds` `sfx.thwip` (`bow_archery.TRANSCRIBED`, `SOUNDS`). `FireHeld` with the bow calls `BowTrigger` (the draw starts);
+  `BowFrame` draws it over `BOW.drawTime` s, and when neither the left mouse button nor the pad's RT is down any more
+  `BowLoose` looses at the draw: under `BOW.minDraw` nothing, else an arrow at 14 + 28 × draw m/s along the view with the
+  thwip (`SW_LundenNerfThwip`). The 12 arrows (`BOW.arrows`, actors of the spare arrow's mesh, tag `nerf:bow`) fly on
+  `stepArrow` (gravity, then the step) for at most `BOW.flight` s; the first Visibility surface the point's step meets
+  (past the pawn, darts, blasters, wands, the bow and the arrows) holds it 6 cm deep for `BOW.stick` s with the splat, and
+  a hit on the target scores (`HitTarget` from where it was loosed) and the arrow rides with the target. Held, the bow is
+  scaled to `BOW.heldScale` (`Bow.onTake`) and the target rises. The web's string is a `Line`; here two thin cylinders
+  from the bow's tips to the nock, set every frame from the bow's actor, and a 13th arrow actor is the nocked one while
+  drawing (the imported spare arrow is static, so it only gives the mesh and hides). Results: [#3065 verification](../verification/3065/README.md). Not ported: the bow coming
+  4 cm towards the eye while drawn, the right click's tap shot (`Bow.use` at `BOW.tap`), arrows in shared fights
+  (`combat.js` `'bow'`) and the box as a seat.
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
@@ -9796,7 +9823,7 @@ not ported yet.
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies #3245 |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
-| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Not ported |
+| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights and tap shot left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Not ported |

@@ -52,6 +52,7 @@ import { exportVacuum, messRows, VACUUM_ID } from './export-mess.js';
 import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
 import { exportMailbox, binocularsRow, MAILBOX_ID, BINOCULARS_ID } from './export-mailbox.js';
+import { exportBow, BOW_BOX_ID, BOW_ID, BOW_ARROW_ID } from './export-bow.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
 import { exportSillPots, exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
@@ -721,6 +722,16 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.holdables.push(...late);
     loose.of.set(mailbox.binoculars.model, { id: BINOCULARS_ID, type: 'binoculars', name: mailbox.binoculars.name, webId: null, source: 'src/binoculars.js#Binoculars; src/config.js#BINOCULARS', zone: 'l1007' });
     loose.mailbox = mailbox;
+    // #3065: the bow's cushion box by Hus C's NW stair, its lid, the quiver, the bow (its carry row after the wands') and a spare arrow
+    const bow = await exportBow(world, new THREE.PerspectiveCamera());
+    if (bow) {
+      loose.root.add(bow.root);
+      loose.of.set(bow.box, { id: BOW_BOX_ID, type: 'bow-box', name: 'dynboxen', webId: null, source: bow.source, zone: 'l1007' });
+      loose.of.set(bow.arrow, { id: BOW_ARROW_ID, type: 'bow-arrow', name: 'pilen', webId: null, source: 'src/bow.js#arrowGeometry; src/config.js#BOW', zone: 'l1007' });
+      loose.of.set(bow.bow.model, { id: BOW_ID, type: 'bow', name: bow.bow.name, webId: null, source: bow.source, zone: 'l1007' });
+      loose.holdables.push(bow.bow);
+      loose.bow = bow;
+    }
   }
   // #2893: the window boards' pots, one node per pot instead of the web's merged meshes, so each can be watered
   if (wanted.includes('l1007') && world.sillPlants?.userData.pots) {
@@ -1207,7 +1218,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : []), ...(loose.bow ? storageTargets([loose.bow.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {

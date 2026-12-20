@@ -50,6 +50,7 @@ import lift_audio
 import nerf_audio
 import nerf_shared
 import wand_magic
+import bow_archery
 import player_parts as pp
 import tracked_assets
 from build_clubhouse import LEVEL, PROJECT, material
@@ -75,6 +76,8 @@ BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # (the web's stats.js b
 FLAG = "Lunden.Nerf"
 TAG = "nerf:2714"
 SPARK_TAG = "nerf:spark"  # #3063: the wands' sparkles (wand_magic.py)
+BOW_TAG = "nerf:bow"  # #3065: the arrows and the bow's string (bow_archery.py)
+ARROW_MESH = "/Game/Lunden/Generated/l1007/StaticMeshes/furn_bow_arrow"  # (export-bow.js: the spare arrow, imported with l1007)
 STAR_TEXTURE = FOLDER + "/T_LundenWandStar"
 STAR_MATERIAL = FOLDER + "/M_LundenWandStar"
 SPARK_MATERIAL = FOLDER + "/M_LundenWandSpark"
@@ -98,7 +101,10 @@ def params():
     for key, sha in COMBAT_TRANSCRIBED.items():
         if P["combat"][key]["sha256"] != sha:
             raise RuntimeError(f"The web's combat.js / nerf.js {key} changed: re-transcribe it in nerf_shared.py, then update COMBAT_TRANSCRIBED")
-    for key, sha in {**TRANSCRIBED, **wand_magic.TRANSCRIBED}.items():  # (#3063: the wands' bodies in wand_magic.py)
+    for key, sha in bow_archery.SOUNDS.items():  # (#3065: the bow's thwip)
+        if P["sounds"][key]["sha256"] != sha:
+            raise RuntimeError(f"The web's sfx.{key} changed: re-transcribe it in bow_archery.py, then update SOUNDS")
+    for key, sha in {**TRANSCRIBED, **wand_magic.TRANSCRIBED, **bow_archery.TRANSCRIBED}.items():  # (#3063: the wands' bodies in wand_magic.py; #3065 the bow's)
         if P["bodies"][key]["sha256"] != sha:
             raise RuntimeError(f"The web's {key} changed: re-transcribe it in build_nerf.py, then update TRANSCRIBED")
     return P
@@ -320,7 +326,8 @@ def sounds(stamp):
     made = {}
     for key, samples in (("Shot", nerf_audio.nerf), ("PlingBull", lambda: nerf_audio.pling(2)), ("Pling", lambda: nerf_audio.pling(1.2)),
                          ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click")),
-                         ("PlayerHit", nerf_audio.player_hit), ("PlingWand", lambda: nerf_audio.pling(1))):  # (#3063: the wands' pling, pitched at play)
+                         ("PlayerHit", nerf_audio.player_hit), ("PlingWand", lambda: nerf_audio.pling(1)),  # (#3063: the wands' pling, pitched at play)
+                         ("Thwip", bow_archery.thwip)):  # (#3065: the bow's loose)
         name = "SW_LundenNerf" + key
         path = f"{SOUNDS}/{name}"
         sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -396,6 +403,7 @@ def variables(sg_class, badge_class):
         "Marks": pp.array(DECAL), "TargetMarks": pp.array(DECAL), "Surface": OBJECT,
         **nerf_shared.variables(snd, OBJECT),
         **wand_magic.variables(snd, OBJECT, COLOR, DECAL),  # #3063: the wands
+        **bow_archery.variables(snd, OBJECT),  # #3065: the bow and its arrows
         # test log
         "Shots": pp.INT, "Splats": pp.INT, "Painted": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
     }
@@ -560,6 +568,7 @@ def graphs(bp, base, sg_class, badge_class):
     nerf_shared.graphs(bp, base)  # #2715: Foes, Meets, PredictTarget, SendShot, FireRemote, OnHit, OnHurt, ReadShared, ExpireRemote
 
     wand_magic.graphs(bp, base, DECAL)  # #3063: FindWands, SparkBegin, Burst, SparkStep, Star, StarOn, Magic, Wave, WandFrame
+    bow_archery.graphs(bp, base)  # #3065: FindBow, ArrowBegin, PlaceArrow, FireArrow, ArrowStep, BowLoose, BowTrigger, BowString, BowFrame
 
     # FireHeld(Held, HasHeld) -> Used: Blaster.onUse (#3063: a wand in the hand waves, Wand.onUse)
     g, p = pp.function(bp, "FireHeld", [("Held", OBJECT), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
@@ -567,6 +576,9 @@ def graphs(bp, base, sg_class, badge_class):
     g.branch(p["HasHeld"])
     blaster = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=p["Held"]))
     w = g.fork(blaster, g.y + 300)
+    bow = w.node_of(base + "BowTrigger", Held=p["Held"])  # #3065: the bow in the hand draws (Bow.trigger)
+    drawn = w.branch(w.op("Not_PreBool", A=pp.out(bow, "Used")))
+    w.fork(drawn, w.y + 600).ret(Used=True)
     not_wand = w.branch(w.pure(A + "Array_Contains", TargetArray=w.get("Wands"), ItemToFind=p["Held"]))
     w.ret(Used=pp.out(w.node_of(base + "Wave", Held=p["Held"], Speed=0.0), "Used"))
     w.fork(not_wand, w.y + 300).ret(Used=False)
@@ -913,7 +925,8 @@ def frame_graph(bp, base):
         typed = pp.cast_component(g, hand, HAND)
         show = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), typed), B=0),
                     B=g.op("BooleanOR", A=g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)),
-                           B=g.pure(A + "Array_Contains", TargetArray=g.get("Wands"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed))))  # (#3063: a wand too)
+                           B=g.op("BooleanOR", A=g.pure(A + "Array_Contains", TargetArray=g.get("Wands"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)),  # (#3063: a wand too)
+                                  B=g.op("EqualEqual_ObjectObject", A=g.get("BowActor"), B=g.get("HeldActor", pp.class_path(HAND), typed)))))  # (#3065: the bow)
     else:
         show = False
     show = g.op("BooleanAND", A=show, B=g.op("Not_PreBool", A=g.get("Pending")))  # (#3062: Target.update, a travelling board sinks)
@@ -948,6 +961,7 @@ def frame_graph(bp, base):
     g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=hidden)
     g = g.fork(done, g.y + 300)
     g.run(base + "WandFrame", Dt=dt)  # #3063: the sparkles, the wave, a fast look, the take / put plings
+    g.run(base + "BowFrame", Dt=dt)  # #3065: the draw, the loose, the string, the arrows
     # the badge
     g.set("BadgeT", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("BadgeT"), B=dt)))
     g.branch(g.pure(K + "IsValid", Object=g.get("Badge")))
@@ -963,6 +977,7 @@ def frame_graph(bp, base):
     events.run(base + "LoadScore")
     events.run(base + "DrawBoard")
     events.run(base + "SparkBegin")  # #3063
+    events.run(base + "ArrowBegin")  # #3065
     # the darts' state, one per dart actor
     dart, _, done = events.loop(events.get("Darts"))
     body = events
@@ -1050,7 +1065,7 @@ def hex_linear(c):
 
 def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
     for actor in actors.get_all_level_actors():
-        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller") or actor.actor_has_tag(SPARK_TAG)) and not actors.destroy_actor(actor):
+        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller") or actor.actor_has_tag(SPARK_TAG) or actor.actor_has_tag(BOW_TAG)) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
     T = P["target"]
     ground_cm = T["ground"] * 100  # (src/surroundings.js groundY at the target, from the contract)
@@ -1151,6 +1166,19 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "MagicSpread": W["magic"]["spread"] * 100, "MagicColors": [hex_linear(c) for c in W["magic"]["colors"]],
         "PlingWandSound": sounds_["PlingWand"],
     })
+    # #3065: the bow (src/config.js BOW, Bow.loose's origin, Arrows.update's depth), its arrows' pool and its string
+    B = P["bow"]
+    arrow_mesh = ASSETS.load_asset(ARROW_MESH)
+    if not isinstance(arrow_mesh, u.StaticMesh):
+        raise RuntimeError(f"Missing the bow's arrow mesh {ARROW_MESH}: import the l1007 zone (export-bow.js)")
+    arrows, strings, nocked = bow_archery.install(actors, mesh_actor, arrow_mesh, B["arrows"], BOW_TAG)
+    controller.set_editor_properties({
+        "BowTag": u.Name("furn_bow"), "SpareTag": u.Name("furn_bow_arrow"), "NockActor": nocked, "Arrows": arrows, "StringActors": strings,
+        "BowDrawTime": B["drawTime"], "BowMinDraw": B["minDraw"], "BowSpeed0": B["speed"][0] * 100, "BowSpeed1": B["speed"][1] * 100,
+        "BowGravity": B["gravity"] * 100, "ArrowLen": B["len"] * 100, "ArrowStick": B["stick"], "ArrowFlight": B["flight"],
+        "BowPull": B["pull"] * 100, "BowHeldScale": B["heldScale"], "LooseAhead": B["loose"]["ahead"] * 100,
+        "LooseDown": B["loose"]["down"] * 100, "ArrowDepth": B["depth"] * 100, "ThwipSound": sounds_["Thwip"],
+    })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the Nerf target in the Interaction level")
 
@@ -1172,7 +1200,8 @@ def validate(actors, P, cls):
 def build(check):
     P = params()
     digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
-    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__)):
+    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__),
+                   Path(bow_archery.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     digest = digest.hexdigest()
     if check:
