@@ -13,7 +13,7 @@ const items = new Map(measurements.furnishing.items.map((i) => [i.id, i]));
 const glb = fs.readFileSync(path.join(dir, 'l1007.glb')), doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
 const nodes = doc.nodes.map((n) => n.name);
 const W = TOYS.wands, cold = ['furn_fridge_chicken', 'furn_freezer_fishfingers', 'furn_freezer_fries', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)];
-const ids = ['furn_wand_0', 'furn_wand_1', 'furn_wand_2', 'furn_unicorn_headband', 'furn_airfryer', 'furn_dishcloth', ...cold];
+const ids = ['furn_wand_0', 'furn_wand_1', 'furn_wand_2', 'furn_unicorn_headband', 'furn_airfryer', 'furn_airfryer_basket', 'furn_dishcloth', ...cold];
 for (const id of ids) {
   assert.ok(items.has(id), `${id} is missing from measurements.json`);
   assert.ok(nodes.some((n) => n === id || n?.startsWith(`${id}__`)), `${id} is missing from l1007.glb`);
@@ -21,6 +21,13 @@ for (const id of ids) {
 const at = (id) => items.get(id).web.position, near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.002, `${what}: ${a} != ${b}`);
 W.z.forEach((z, i) => { near(at(`furn_wand_${i}`)[2], z, `wand ${i} z`); near(at(`furn_wand_${i}`)[1], LEVELS[W.level].floor + W.y - 0.17, `wand ${i} y`); });
 near(at('furn_airfryer')[0], AIRFRYER.x, 'air fryer x'); near(at('furn_airfryer')[2], AIRFRYER.z, 'air fryer z');
+const fryer = measurements.interaction.airFryer;
+assert.equal(fryer.basket, 'furn_airfryer_basket');
+assert.equal(fryer.cycleSeconds, AIRFRYER.seconds);
+assert.equal(fryer.slideSeconds, AIRFRYER.basket.in);
+assert.equal(fryer.fish.rate, AIRFRYER.rate);
+near(Math.hypot(...fryer.out.map((cm, i) => (cm - fryer.home[i]) / 100)), AIRFRYER.basket.out, 'basket travel');
+assert.ok(fryer.handle.centre[2] < fryer.panel.centre[2] && fryer.fish.location[2] > 0);
 for (const id of [...cold, 'furn_dishcloth']) assert.ok(at(id)[0] > 3.3 && at(id)[1] > 0.1 && at(id)[1] < 2.1, `${id} stands in the kitchen: ${at(id)}`);
 // the air fryer is off: no part of it may glow (its display's emissive mask does not travel)
 for (const n of doc.nodes) if (n.name?.startsWith('furn_airfryer') && n.mesh != null) for (const p of doc.meshes[n.mesh].primitives) {

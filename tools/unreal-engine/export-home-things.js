@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KITCHEN } from '../../src/config.js';
 import { wateringRandom } from './export-watering.js';
+import { AIRFRYER_BASKET_ID, airFryerRows } from './export-airfryer.js';
 
 // #2857, #2861, #2862, #2907: L1007 things main.js builds next to the world, so the world's own export never sees them: the
 // star wands and the unicorn headband on Sovrum 3's east wall, the air fryer and the dishcloth in the kitchen, and the
@@ -11,7 +12,7 @@ import { wateringRandom } from './export-watering.js';
 const SEED = 2857;
 export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
 /** #2872: the OvenTray and the Chicken the last export built (export-oven.js reads the tray's spot and the bird's skins). */
-export const homeThings = { ovenTray: null, chicken: null };
+export const homeThings = { ovenTray: null, chicken: null, airFryer: null };
 
 /** [{ object, id, type, name, source, seed, holdable? }]: one exported node (with its parts) per thing, in world space. */
 export async function exportHomeThings(world) {
@@ -55,6 +56,11 @@ export async function exportHomeThings(world) {
     // its display is off at home: the mask that keeps the rest of the panel dark (emissiveMap) does not travel, so nor may the glow
     fryer.object.traverse((o) => { if (o.material?.emissiveMap) { o.material = o.material.clone(); o.material.emissive.set(0); o.material.emissiveMap = null; } });
     add('furn_airfryer', 'airfryer', 'airfryern', 'src/airfryer.js; src/config.js#AIRFRYER', fryer.object);
+    homeThings.airFryer = airFryerRows(fryer);
+    const basket = new THREE.Group();
+    basket.position.copy(fryer.basket.getWorldPosition(new THREE.Vector3()));
+    basket.updateMatrixWorld(true);
+    basket.attach(fryer.basket);
     // #2901: the dishcloth is the web's Holdable (src/cloth.js): taken, put down and back like the chicken; wiping is BP_LundenMess's
     const cloth = new Cloth(new THREE.Group(), camera, world);
     cloth.model.updateWorldMatrix(true, true);
@@ -93,6 +99,7 @@ export async function exportHomeThings(world) {
     add(OVEN_TRAY_ID, 'oventray', 'ugnsplåten', 'src/oventray.js; src/config.js#OVEN_TRAY', tray.model, tray);
     homeThings.ovenTray = tray;
     hooks.forEach((hook, i) => add(`furn_wand_hook_${i}`, 'wand-hook', 'kroken', `src/toys.js#Wand parts; src/config.js#TOYS.wands (${i})`, hook, null, SEED + 300 + i));
+    add(AIRFRYER_BASKET_ID, 'airfryer-basket', 'korgen i airfryern', 'src/airfryer.js; src/config.js#AIRFRYER.basket', basket, null, SEED + 310);
     return things;
   } finally {
     Math.random = sceneRandom;

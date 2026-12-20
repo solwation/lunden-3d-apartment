@@ -29,6 +29,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import unreal as u
 
@@ -39,6 +40,7 @@ from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from hand_inventory import placement_key  # noqa: E402  #3157: the chicken's saved place in the hand's save
 import grill_food_effects  # noqa: E402  #2873: the chicken's smoke and sizzle on a burning grill
+import oven_airfryer  # noqa: E402  #2341: shares the fish finger and the oven's existing hand functions
 from coffee_steam import place as effect_place  # noqa: E402
 from build_stats import count_function, penalize_function  # noqa: E402  #3129: bump('burnt') and penalize('burnt')
 
@@ -62,7 +64,7 @@ ON_TRAY = 3.0  # cm: food let go this close to its spot on the tray lies on it (
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
 # ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
 STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
-         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL, "ChickenGrillPlaced": pp.BOOL}
+         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL, "ChickenGrillPlaced": pp.BOOL, **oven_airfryer.STATE}
 # ChickenGrillPlaced (#2888): the raw chicken was laid on a grill for the chicken task (src/tasks.js placedBird)
 # FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
 TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff",
@@ -77,7 +79,7 @@ SMOKE_LIFT = 12.0  # cm: the smoke starts this far over the bird's origin (src/c
 VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 AT_HOME = 3.0  # cm: the bird let go this close to its home spot in the fridge is back there (its smoke stops)
 FUNCTIONS = ("Say", "CountStat", "PenalizeScore", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
-             "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
+             "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven", *oven_airfryer.FUNCTIONS)
 
 
 def text_var(name):
@@ -85,7 +87,8 @@ def text_var(name):
 
 
 def key(name):
-    return "l1007.oven." + name
+    prefix = "l1007.airfryer." if name in oven_airfryer.STATE else "l1007.oven."
+    return prefix + name
 
 
 def join(g, *pins):
@@ -175,6 +178,7 @@ def variables(names):
         # #3129: whether the chicken and the fish finger were burnt before this tick's cooking (their onBurnt: a deduction)
         "ChickenBurntBefore": pp.BOOL, "FishBurntBefore": pp.BOOL,
         **{text_var(t): pp.STRING for t in TEXTS},
+        **oven_airfryer.variables(),
     }
 
 
@@ -392,9 +396,11 @@ def tick(bp, me, names):
     gone = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
     g.set("FishOnTray", False)
     g.set("FishInPan", False)
+    g.set("FishInFryer", False)
     g.set("FishCook", 0)
     g.set("FishBitten", 0)
     join(g, g.exec, gone)
+    g.run(me + ":TickFryer", Delta=delta)
     # src/chicken.js update / src/fishfingers.js fry: what lies on the tray in the cooking oven cooks at its oven rate
     roast = g.branch(both(g, g.get("IsCooking"), g.get("ChickenOnTray")))
     g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
@@ -675,6 +681,7 @@ def refresh(bp, me, names):
     thing = p["Thing"]
     g.run(me + ":RefreshChickenGrill", Thing=thing)
     g.run(me + ":RefreshFishPan", Thing=thing)
+    g.run(me + ":RefreshFryerFish", Thing=thing)
     for var, rel, flag, y in (("Chicken", "ChickenRel", "ChickenOnTray", 0), ("Fish", "FishRel", "FishOnTray", 900)):
         food = g.get(var) if var == "Chicken" else names.hob_get(g, var)
         other = g.branch(same(g, thing, food))
@@ -696,6 +703,10 @@ def use(bp, me, names):
     hit, held, has = p["Hit"], p["Held"], p["HasHeld"]
     landed = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hit))
     g.fork(landed, 300).ret(Used=False)
+    fryer = g.run(me + ":UseFryer", Hit=hit, Held=held, HasHeld=has)
+    other_appliance = g.branch(pp.out(fryer, "Handled"))
+    g.ret(**{name: pp.out(fryer, name) for name, _ in oven_airfryer.USE_RESULTS})
+    g = g.fork(other_appliance, 650)
 
     def refuse(h, text):
         h.run(me + ":Refuse", Text=h.get(text_var(text)))
@@ -847,6 +858,7 @@ def eat(bp, me, names):
     g.set("FishBitten", 0)
     g.set("FishCook", 0)
     g.set("FishOnTray", False)
+    g.set("FishInFryer", False)
     g.set("FishOut", False, names.hob.get_path_name(), g.get("Hob"))
     g.run(pp.class_path(HOB) + ":SaveHob", target=g.get("Hob"))
     g.run(me + ":SaveOven")
@@ -903,7 +915,7 @@ def build_blueprint():
     names = Names()
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
                Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__),  # (#2873: smoke and sizzle)
-               Path(__file__).with_name("build_stats.py"))  # (#3129: CountStat and PenalizeScore)
+               Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -937,6 +949,8 @@ def build_blueprint():
     save_functions(bp, me)
     restart_hooks(bp, me)
     paint(bp, me)
+    oven_airfryer.build(bp, me, names, SimpleNamespace(join=join, both=both, either=either, same=same,
+                                                      burn_check=burn_check, ON_TRAY=ON_TRAY))
     tick(bp, me, names)
     refresh(bp, me, names)
     use(bp, me, names)
@@ -1042,6 +1056,7 @@ def build_level(cls, spec, signature):
         "White": u.LinearColor(1, 1, 1, 1), "Golden": linear(f["golden"]), "Dark": linear(f["dark"]),
         "DoorSeconds": float(spec["doorSeconds"]),
         **{text_var(t): {**LOCAL_TEXTS, **spec["texts"]}[t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
+        **oven_airfryer.place(actors, oven, spec["airFryer"]),
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)
@@ -1054,6 +1069,7 @@ def main(argv):
     measurements = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
     interaction = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]
     spec = dict(interaction["oven"])
+    spec["airFryer"] = interaction["airFryer"]
     door = next((row for row in interaction["storage"] if row["id"] == spec["door"]), None)
     if not door:
         raise RuntimeError("measurements.json has no storage row for the oven's door " + spec["door"])
