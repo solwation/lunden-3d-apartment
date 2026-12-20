@@ -1,4 +1,5 @@
 [
+  {"id": 2139, "date": "2026-12-20", "text": "Harpungeväret ryms nu helt i dynboxen vid Höje å.", "issues": [3250]},
   {"id": 2138, "date": "2026-12-20", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet tonar innekatten ut när den går sin väg i stället för att bara försvinna.", "issues": [3192]},
   {"id": 2137, "date": "2026-12-20", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet firas det med hjärtan och poäng när du hittar Miele, och en kattunge skuttar mot dig efter en klapp.", "issues": [3183]},
   {"id": 2136, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet lyfts dubbelsängen med när sovrumsmattan får lång lugg.", "issues": [3182]},

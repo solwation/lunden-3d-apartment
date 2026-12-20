@@ -820,7 +820,7 @@ src/bow.js             the bow (#690, BOW): our own recurve bow (one vertex-colo
                        speed; combat.js `aimArc` judges a hit along the arc, the others see the arrow in the same pool.
                        tools/bowtest.cjs (one page; frames driven by hand), combattest's bow step
 src/harpoon.js         the harpoon gun (#1953, HARPOON, all *guess*): a band speargun (one vertex-coloured mesh, the spear a second one, a Line to it
-                       while it is out) in a third cushion box on the south shore of Höje å (patio.js `dynbox` inside 'harpoon'); seen / takeable
+                       while it is out) centred with its docked spear in a third cushion box on the south shore of Höje å (patio.js `dynbox` inside 'harpoon'); seen / takeable
                        only while the lid is open, E on the box puts it back (as the bow). A click / the touch action button (`trigger`,
                        `clickIsUse`) shoots the spear along the view, also while diving. Rules in src/harpoonflight.js (pure;
                        `node --test src/harpoonflight.test.mjs`): drag and a slight sink in the water, gravity in the air; it turns back

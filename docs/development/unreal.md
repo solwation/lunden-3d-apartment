@@ -10035,7 +10035,9 @@ not ported yet.
   verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
   bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
-  Like the web, the gun lies with its muzzle 20 cm out through the box's end (#3250). Test: `tests/test_harpoon.py`
+  The web and the contract centre the loaded gun in the box (#3250). The contract test checks every vertex of the gun
+  and docked spear against the inner walls, bottom and lid. Rebuild the Unreal assets with the new home before testing
+  in the editor with `tests/test_harpoon.py`
   (`-WithRhi`). Results: [#3066 verification](../verification/3066/README.md).
 - **AK-47 (#3069).** `rifle-contract.mjs` (`--check`; `tests/rifle-contract.test.mjs`) builds the web's own `Rifle` (a
   Trinket) in the NORDLI chest's wide bottom drawer as FURNITURE (`rifle: true`) and `nordli` / `addDrawer` lay it out, and writes

@@ -76,11 +76,12 @@ export class Harpoon extends Holdable {
     const info = box.userData.box;
     box.updateWorldMatrix(true, true);
     // lying flat in the box, along it, on the bottom (box frame: x along, y up, z front): on its side, the muzzle towards one end
+    // The loaded gun spans -0.75 m (spear tip) to +0.15 m (stock) along the box. Centre that span (#3250).
     const at = (x, y, z) => box.localToWorld(new THREE.Vector3(x, y, z));
     const qHome = box.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, Math.PI / 2, 'YXZ')));
     super(scene, camera, {
       name: 'harpungeväret', verb: 'ta', backName: 'dynboxen', backVerb: 'lägga tillbaka harpungeväret i', model,
-      home: { pos: at(-0.22, 0.1, 0.02), rot: new THREE.Euler().setFromQuaternion(qHome) },
+      home: { pos: at(0.30, 0.1, 0.02), rot: new THREE.Euler().setFromQuaternion(qHome) },
       heldPose: { pos: new THREE.Vector3(H.held.x, H.held.y, H.held.z), rot: new THREE.Euler(0, 0, 0) },
       pick: { pos: at(0, info.hb * 0.6, 0), size: [info.L * 0.9, info.hb, info.D * 0.8] },
       cooldown: 0, useLabel: 'Skjut', grip: H.grip,
