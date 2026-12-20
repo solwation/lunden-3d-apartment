@@ -1,0 +1,223 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "bridge": true,
+  "play": [
+    {
+      "step": "shut",
+      "hidden": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "picks": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": false,
+      "pawn": [
+        2040.0,
+        6600.0,
+        -204.6
+      ],
+      "door": [
+        1975.0,
+        6630.0,
+        -307.0
+      ]
+    },
+    {
+      "step": "open",
+      "open": true,
+      "hidden": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "picks": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "Spots": 21,
+      "Skipped": 13,
+      "Misses": 0,
+      "Sprays": 34,
+      "Hisses": 6,
+      "step": "red stroke",
+      "can": 0,
+      "firingAfter": false,
+      "count": 21,
+      "lastCan": 0,
+      "lastSent": true,
+      "lastSpot": [
+        2190.2,
+        6647.2,
+        -290.0
+      ],
+      "lastNormal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "sizes": [
+        29.14,
+        32.12,
+        33.13,
+        26.52,
+        26.84,
+        29.78,
+        33.44
+      ],
+      "seconds": 1.8,
+      "sizeBand": [
+        26.2,
+        35.5
+      ]
+    },
+    {
+      "Spots": 18,
+      "Skipped": 8,
+      "Misses": 0,
+      "Sprays": 26,
+      "Hisses": 5,
+      "step": "blue stroke",
+      "can": 1,
+      "firingAfter": false,
+      "count": 18,
+      "lastCan": 1,
+      "lastSent": true,
+      "lastSpot": [
+        2178.9,
+        6564.2,
+        -299.2
+      ],
+      "lastNormal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "sizes": [
+        34.34,
+        30.66,
+        32.02,
+        31.41,
+        27.55,
+        32.19,
+        35.44
+      ],
+      "seconds": 1.4,
+      "sizeBand": [
+        26.3,
+        35.5
+      ]
+    },
+    {
+      "step": "shut again",
+      "open": false,
+      "hidden": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "picks": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "takes": 2,
+      "puts": 2
+    }
+  ],
+  "shots": {
+    "01-cabinet-shut": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        2040.0,
+        6600.0,
+        -137.2
+      ],
+      "look": [
+        1982.5,
+        6600.0,
+        -219.0
+      ],
+      "fov": 104.5
+    },
+    "02-cabinet-open": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        2040.0,
+        6600.0,
+        -137.2
+      ],
+      "look": [
+        1980.6,
+        6603.2,
+        -217.6
+      ],
+      "fov": 104.5
+    },
+    "03-red-held": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        2105.0,
+        6600.0,
+        -137.2
+      ],
+      "look": [
+        2149.5,
+        6628.7,
+        -222.0
+      ],
+      "fov": 104.5
+    },
+    "04-two-strokes": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        2105.0,
+        6600.0,
+        -137.2
+      ],
+      "look": [
+        2169.3,
+        6600.0,
+        -213.8
+      ],
+      "fov": 104.5
+    }
+  },
+  "packets": 39
+}

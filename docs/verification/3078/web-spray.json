@@ -1,0 +1,57 @@
+{
+  "spots": 38,
+  "views": {
+    "01-cabinet-shut": {
+      "open": false,
+      "cans": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "painted": 38,
+      "at": [
+        20.4,
+        -1.37,
+        66
+      ]
+    },
+    "02-cabinet-open": {
+      "open": true,
+      "cans": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "painted": 38,
+      "at": [
+        20.4,
+        -1.37,
+        66
+      ]
+    },
+    "04-two-strokes": {
+      "open": false,
+      "cans": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "painted": 38,
+      "at": [
+        21.05,
+        -1.37,
+        66
+      ]
+    }
+  },
+  "merged": 38
+}
