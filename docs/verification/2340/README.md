@@ -25,3 +25,15 @@ Launcherproven gav 2 av 2 godkända på Windows och Worker-proven 5 av 5 godkän
 Den publicerade exporten från utgångspunkten passerade `check-export.mjs` med 17 filer och 9 717 unika noder. Spelarens värden och de 144 delade dörrarnas id:n är identiska mellan den exakta exporten och den varma provmiljön. Fem av provmiljöns GLB-zoner kom från tidigare verifierade delbyggen. Provet täcker den ordinarie ritningsvisaren i PIE. Ett komplett paketerat installationsprov återstår.
 
 ![Syntetisk blå teckning i spelarvyn, placerad framför kameran av den isolerade testfixturen](native-shared-drawing.png)
+
+## Kritans ljud vid ritbordet den 20 december 2026
+
+I Windows-spelet ger en punkt inget skrapljud. När musen dras över arket följer ljudstyrkan dragets längd per bildruta. Kritan kan höras på nytt efter 120 ms. De fem ljuden har filterfrekvenser mellan 2 800 och 4 300 Hz. Webbens filter rör sig steglöst mellan samma ändvärden.
+
+Provet använde ritbordet i Sovrum 3 i den vanliga spelkartan, Unreal Engine 5.8.4 med D3D12 på Windows, från källbasen `61dee5931622dfe14e85e7faf5dc9205fa306290`. Spelaren öppnade ritläget med E och drog kritan över ett tomt ark. Testet använde en isolerad sparplats, körde utan nätbrygga och spelade in kritan genom ljudmixern med högtalarutgången tystad. Kör kommandot för ritpaketen ovan och kör `tools/unreal-engine/run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_crayon` med `test_crayon.py` i projektets `Content/Python`.
+
+PCM-topparna var 0 för en punkt, 580 för det korta draget och 1 536 för det långa på en skala till 32 767. Samma värden uppmättes vid två körningar. Spelprovet passerade med befintliga kartvarningar, bland annat om flera riktade ljus. Webbens fem synkprov passerade också.
+
+[Båda dragen som WAV, kort följt av långt](crayon-strokes.wav). Utdraget behåller den starkare främre kanalens samplingsvärden utan nivåjustering.
+
+![Det syntetiska blå kritstrecket på ritbordet](crayon.png)

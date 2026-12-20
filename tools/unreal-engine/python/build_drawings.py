@@ -534,6 +534,7 @@ def main(args=()):
     defaults.set_editor_property("CeilingKeys", list(rules["ceilingKeys"]))
     defaults.set_editor_property("LevelFloors", [float(l["unreal"]["floorZ"]) for l in m["plan"]["levels"]])
     defaults.set_editor_property("Dab", dab)  # #2854
+    defaults.set_editor_property("CrayonSounds", [waves[f"Crayon{i}"] for i in range(5)])
     defaults.set_editor_property("PaperSound", waves["Paper"])  # #3068: sfx.paper when the reading panel opens
     defaults.set_editor_property("PaperAttenuation", ASSETS.load_asset(paper_ball.ATTENUATION))
     save(bp)

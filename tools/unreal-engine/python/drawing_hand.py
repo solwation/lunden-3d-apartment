@@ -100,6 +100,7 @@ def variables(drawing_type, panel_class, poster_class=None, ball_class=None):
         "Desk": rt, "Dab": pp.BP.get_object_reference_type(u.Texture2D.static_class()), "Drawing": pp.BOOL,
         "DeskBlank": pp.BOOL, "DeskDirty": pp.BOOL, "Colour": colour, "ColourIndex": pp.INT, "Last": V2, "HasLast": pp.BOOL,
         "Down": pp.BOOL, "Pixel": V2, "PixelHit": pp.BOOL, "PaperT": pp.REAL, "DabSize": pp.REAL, "Inked": pp.BOOL,
+        "CrayonSounds": pp.array(pp.BP.get_object_reference_type(u.SoundBase.static_class())), "ScratchWait": pp.REAL,
         "DrawCamera": pp.BP.get_object_reference_type(u.CameraActor.static_class()),
         "DrawPanel": pp.BP.get_object_reference_type(panel_class), "PanelAction": pp.INT, "Strokes": pp.INT,
         "PaperPuts": pp.INT, "PaperGets": pp.INT, "OriginPos": pp.VEC, "OriginRight": pp.VEC, "OriginNormal": pp.VEC,
@@ -579,6 +580,14 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("DeskBlank", False)
     g.set("DeskDirty", True)
 
+    g.branch(both(g, g.op("Greater_DoubleDouble", A=length, B=1), g.op("LessEqual_DoubleDouble", A=g.get("ScratchWait"), B=0)))
+    speed = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=length, B=30), Min=0, Max=1)
+    band = g.op("Round", A=g.op("Multiply_DoubleDouble", A=speed, B=4))
+    gain = g.op("Add_DoubleDouble", A=0.05, B=g.op("Multiply_DoubleDouble", A=0.08, B=speed))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("CrayonSounds"), band), Location=vec(g, DESK),
+          VolumeMultiplier=g.op("Multiply_DoubleDouble", A=0.6, B=gain), AttenuationSettings=g.get("PaperAttenuation"))
+    g.set("ScratchWait", 0.12)
+
     def hold(h, figure):
         h.run("Actor:K2_AttachToActor", target=figure, ParentActor=camera(h), LocationRule="SnapToTarget",
               RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
@@ -845,6 +854,8 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     # (E, Esc or pad X done, T take, 1-9 a crayon) and the left mouse button drawing (main.js pointerdown / pointermove
     # / pointerup).
     g, _ = pp.function(bp, "DrawTick")
+    elapsed = g.pure("GameplayStatics:GetWorldDeltaSeconds")
+    g.set("ScratchWait", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("ScratchWait"), B=elapsed)))
     pc = controller(g)
     # the pause menu (Esc) took the mouse away: the drawing ends, as main.js endDraw('Escape')
     kept = g.branch(g.get("bShowMouseCursor", PC, pc))

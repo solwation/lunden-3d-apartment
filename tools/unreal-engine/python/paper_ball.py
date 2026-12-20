@@ -230,14 +230,24 @@ def rustle():
     return [x * 0.7 for x in m.out]
 
 
+def crayon(speed):
+    """sfx.crayon: dry, 120 ms band-passed noise. Playback sets the stroke gain continuously."""
+    mix = Mix(0.12, 2340)
+    mix.noise(0, 0.12, "bandpass", 2800 + 1500 * speed, 0.9, 1.0, attack=0.01)
+    return mix.out
+
+
 def sounds(staging):
     effects = ASSETS.load_asset(EFFECTS)
     attenuation = ASSETS.load_asset(ATTENUATION)
     if not effects or not attenuation:
         raise RuntimeError(f"Missing {EFFECTS} or {ATTENUATION} (build_audio.py, window_audio.py)")
     made = {}
-    for key, samples in (("Crumple", crumple), ("Bounce", bounce), ("Paper", rustle)):
-        path = SOUNDS[key]
+    recipes = [(key, SOUNDS[key], bake) for key, bake in (("Crumple", crumple), ("Bounce", bounce), ("Paper", rustle))]
+    for i in range(5):
+        name = f"Crayon{i}"
+        recipes.append((name, ROOT + "/SW_Lunden" + name, lambda speed=i / 4: crayon(speed)))
+    for key, path, samples in recipes:
         sound = fresh(path)
         if not sound:
             name = path.rsplit("/", 1)[1]
