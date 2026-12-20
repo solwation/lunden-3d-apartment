@@ -1,0 +1,148 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "play": [
+    {
+      "step": "take",
+      "takes": 1,
+      "blade": 1.0,
+      "coreHidden": false,
+      "scale": 1.0,
+      "colour": [
+        1.0,
+        0.03,
+        0.03
+      ],
+      "attached": true
+    },
+    {
+      "step": "click",
+      "swings": 1,
+      "k": 0.5,
+      "level": 1,
+      "swingT": 0.825,
+      "turnDeg": 49.82,
+      "armOffsetCm": 4.89,
+      "restArmCm": 0.0,
+      "again": true,
+      "mid": [
+        -70.61,
+        -7.97,
+        65.09
+      ],
+      "rest": [
+        -58.11,
+        -7.68,
+        102.13
+      ],
+      "held": 100,
+      "table": [
+        [
+          -58.1,
+          -7.7,
+          102.1
+        ],
+        [
+          -65.4,
+          -5.3,
+          84.4
+        ],
+        [
+          -70.4,
+          -7.6,
+          66.7
+        ],
+        [
+          -71.1,
+          -12.5,
+          49.4
+        ],
+        [
+          -67.0,
+          -17.6,
+          32.4
+        ]
+      ],
+      "world": [
+        -75.21,
+        -10.05,
+        65.81
+      ],
+      "parent": "BP_LundenCameraManager_C_0"
+    },
+    {
+      "step": "settled",
+      "swingT": 0.0,
+      "armOffsetCm": 0.0,
+      "rotDiff": 0.0
+    },
+    {
+      "step": "fast look",
+      "swings": 1,
+      "k": 1.0,
+      "level": 3
+    },
+    {
+      "step": "aim home",
+      "aims": "True",
+      "hit": 101.73,
+      "home": [
+        281.2,
+        925.0,
+        498.2
+      ],
+      "eye": [
+        376.2,
+        940.005,
+        487.0
+      ],
+      "homeKnown": true,
+      "grab": 15.0,
+      "hitActor": "L1007 collision col_l1_x269_z992_y465/StaticMeshActor_32"
+    },
+    {
+      "step": "hang back",
+      "held": -1,
+      "puts": 1,
+      "at": [
+        281.2,
+        925.0,
+        498.2
+      ],
+      "coreHidden": true,
+      "glowHidden": true,
+      "lit": false
+    }
+  ],
+  "shots": {
+    "hooks": {
+      "size": [
+        1014,
+        790
+      ]
+    },
+    "held": {
+      "size": [
+        1014,
+        790
+      ]
+    },
+    "swing": {
+      "size": [
+        1014,
+        790
+      ]
+    },
+    "aim-home": {
+      "size": [
+        1014,
+        790
+      ]
+    },
+    "back": {
+      "size": [
+        1014,
+        790
+      ]
+    }
+  }
+}

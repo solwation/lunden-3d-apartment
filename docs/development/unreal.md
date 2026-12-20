@@ -201,6 +201,14 @@ tools/unreal-engine/tests/test_nerf_shared.py PIE over the real bridge: the weap
                                    with `to`, a miss, no foe unarmed, its dart, our hit, our hurt; Saved/NerfShared2715
 tools/unreal-engine/tests/nerf-shared-web.cjs the web side: the real page sees the Unreal player armed, its dart, our receipt and hurt
 tools/unreal-engine/tests/nerf-web-client.mjs a web player for unreal/Launcher.Tests/NerfSharedTests.cs (local cloudflare/dev.mjs)
+tools/unreal-engine/saber-contract.mjs      (#3064) writes/--checks saber-contract.json from src/saber.js, src/holdable.js and src/audio.js:
+                                   the saber's triangles, hooks, home, carry row, swing poses, hum numbers and body hashes
+tools/unreal-engine/python/build_saber.py     (#3064) the lightsaber on the Nerf pegboard (Level_l1007_interaction) and BP_LundenSaber:
+                                   taken it lights in a random SABER colour with the hum, a click (saber_hand.py in
+                                   TryFlashlightClick) or a fast look swings it with the hand following, out of the hand it goes
+                                   off; build after build_interaction.py and before build_hand.py. Content/Lunden/Saber is versioned
+tools/unreal-engine/tests/test_saber.py       PIE: E takes the saber (lit), a click swings it once inside the cooldown, the arm follows and
+                                   settles, a fast look swings it, E hangs it back switched off; Saved/Saber3064
 tools/unreal-engine/python/drawing_panel.py   (#2854) WBP_LundenDrawPanel for BPC_LundenDrawings' drawing mode: the nine crayons,
                                    Sudda allt, Ta teckningen, Klar; a click sets `Action` (the component reads it)
 tools/drawingpaper2854browser.cjs             a fresh browser reads the desk paper test_drawings left on a loopback Worker
@@ -9733,6 +9741,31 @@ not ported yet.
   edge from 1 − Fresnel, glow 4, one dynamic material each, hidden when dead; they stay pinker than the web's, #3247).
   Results: [#3063 verification](../verification/3063/README.md). Not yet: the magic butterflies (#3245), the
   cat's hiss and the glass magic breaks (#3240).
+- **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
+  writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
+  of the blade's core and glow in the blade's frame (Unreal cm), the looks, the two pegboard hooks, the home pose, the carry
+  row as `export-scene.js` `carryData` gives a Holdable (held pose, rest, grab box, the hand round the hilt), the held pose's
+  axes for 21 steps of the swing (`Saber.tick`), the hum's numbers and SHA-256 of the transcribed bodies (`buildSaber`, the
+  constructor, `onTake` / `onPut` / `onUse` / `tick`, `Holdable.use` / `update`, `sfx.saberOn` / `saberOff` / `saberHum` /
+  `saberSwing`; `build_saber.TRANSCRIBED`). The saber is not part of the world export: `build_saber.py` places it in
+  `Level_l1007_interaction` (tag `saber:3064`) as a carry thing `furn_saber` (its grab box `carry:furn_saber`, the blade's
+  core and glow attached at the hilt's top), the four hook blocks and `BP_LundenSaber`; `saber_hand.items()` adds the carry row
+  to the hand after the exported ones, so E takes it, E at its home hangs it back and it goes into a pocket (⚔️). Taken
+  (`TakeOn`): the glow's `Colour` is one of `SABER.colors` at random, the blade grows over 0.25 s, `SW_LundenSaberOn` plays
+  and the looping `SW_LundenSaberHum` (two sawtooths at 90 / 92.5 Hz through the 420 Hz low-pass, a 0.4 s seamless loop) fades
+  in over 0.3 s, then follows the view's turn speed: pitch × 1 + 0.44 k and level × 1 + k for k = min(1, speed / 8 rad/s)
+  with a 0.05 s time constant (the web bends each oscillator's frequency). A click or the pad's RT (`SwingHeld`, the click is
+  always taken) or a turn faster than 4 rad/s (`HeldFrame`) calls `Use`: at most once per 0.3 s, `SwingT` = 1 and the whoosh
+  baked at k 0.35 / 0.5 / 0.75 / 1 nearest to min(1, speed / 12) (a click is 0.5). Each frame `SwingT` falls 3.5 a second
+  and the held pose follows the contract's poses at k = sin(π SwingT) (interpolated); the controller ticks after
+  `BPC_LundenHand` and moves the right arm's three parts from the hand's own pose by the same turn, so the hand stays on the
+  hilt (src/hand.js poses it on the grip every frame). Out of the hand (`PutOff`: put down, hung back or pocketed) the hum fades
+  out over 0.2 s, `SW_LundenSaberOff` plays and the blade goes. Where it differs: the web's blade is unlit with
+  `toneMapped: false`; Unreal lifts the core (emissive 4) and the additive glow (× 2) so they read as light under the
+  tonemapper and bloom (#2952); a pocketed saber goes off here, while the web's pocket keeps it lit and humming (no hooks run).
+  Not ported yet: the burn marks, sizzle, the cut target and the cat's hiss (#96, #179, #288), cutting glass (#263, #3240),
+  the lawn target rising for the saber and other players seeing it (#3246). Test: `tests/test_saber.py`
+  (`-WithRhi`). Results: [#3064 verification](../verification/3064/README.md).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
@@ -9759,7 +9792,7 @@ not ported yet.
 | Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062); the shared room's move left |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies #3245 |
-| Lightsaber | `src/saber.js` | On the Nerf pegboard | Not ported |
+| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Not ported |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |

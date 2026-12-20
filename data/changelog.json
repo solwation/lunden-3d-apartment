@@ -1,4 +1,5 @@
 [
+  {"id": 2122, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet hänger ljussabeln på spikbrädan, tänds med ett surr när du tar den och går att svinga.", "issues": [3064]},
   {"id": 2121, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet går trollstavarna i Sovrum 3 att ta, och de gnistrar, plingar och trollar fram stjärnor där du tittar.", "issues": [3063]},
   {"id": 2120, "date": "2026-12-20", "text": "Nerf-pilar flyger nu också i parken, så måltavlan går att träffa där den har flyttat sig.", "issues": [3241], "group": "nerf"},
   {"id": 2119, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet flyttar sig Nerf-måltavlan till en ny plats i parken efter var 50:e poäng.", "issues": [3062], "group": "nerf"},
