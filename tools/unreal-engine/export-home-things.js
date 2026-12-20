@@ -26,7 +26,7 @@ export async function exportHomeThings(world) {
     const fridge = fridges.find((l) => !l.freezer), freezer = fridges.find((l) => l.freezer);
     if (!fridge || !freezer) throw Error('Missing L1007 fridge or freezer');
     const things = [];
-    const add = (id, type, name, source, object, holdable) => things.push({ object, id, type, name, source, seed: SEED + things.length, ...(holdable && { holdable }) });
+    const add = (id, type, name, source, object, holdable, seed = SEED + things.length) => things.push({ object, id, type, name, source, seed, ...(holdable && { holdable }) });
     /** A Holdable at home: its model with the parts that stay on the wall (a wand's hook), without its invisible pick box. */
     const atHome = (h) => {
       const g = new THREE.Group();
@@ -37,7 +37,17 @@ export async function exportHomeThings(world) {
       g.attach(h.model);
       return g;
     };
-    for (const i of [0, 1, 2]) add(`furn_wand_${i}`, 'wand', 'trollstaven', `src/toys.js#Wand; src/config.js#TOYS.wands (${i})`, atHome(new Wand(new THREE.Group(), camera, i, null)));
+    // #3063: a wand is the web's Holdable (taken, waved, hung back; the magic is build_nerf.py's): its model is the node, its
+    // hook a still node of its own (added last, on its own seed, so the things after keep theirs)
+    const hooks = [];
+    for (const i of [0, 1, 2]) {
+      const wand = new Wand(new THREE.Group(), camera, i, null), hook = new THREE.Group();
+      wand.model.updateWorldMatrix(true, true);
+      for (const p of wand.holder.children.filter((c) => c.visible && c !== wand.model)) hook.attach(p);
+      hooks.push(hook);
+      add(`furn_wand_${i}`, 'wand', 'trollstaven', `src/toys.js#Wand; src/config.js#TOYS.wands (${i})`, wand.model, wand);
+      things.at(-1).late = true; // (export-scene.js: after the other carry things, so their carry indices stay)
+    }
     add('furn_unicorn_headband', 'headband', 'enhörningsdiademet', 'src/toys.js#headband; src/config.js#TOYS.wands.headband', headband());
 
     const fryer = new AirFryer(KITCHEN.baseTop + KITCHEN.worktop);
@@ -82,6 +92,7 @@ export async function exportHomeThings(world) {
     tray.model.updateWorldMatrix(true, true);
     add(OVEN_TRAY_ID, 'oventray', 'ugnsplåten', 'src/oventray.js; src/config.js#OVEN_TRAY', tray.model, tray);
     homeThings.ovenTray = tray;
+    hooks.forEach((hook, i) => add(`furn_wand_hook_${i}`, 'wand-hook', 'kroken', `src/toys.js#Wand parts; src/config.js#TOYS.wands (${i})`, hook, null, SEED + 300 + i));
     return things;
   } finally {
     Math.random = sceneRandom;

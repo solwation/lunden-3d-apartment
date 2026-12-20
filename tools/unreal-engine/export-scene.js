@@ -705,10 +705,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.ownRandom ??= new Map();
     for (const [i, s] of stored.entries()) loose.ownRandom.set(s.holdable.model, 2615 + i);
     // #2857, #2861, #2862, #2907: the wands, the air fryer, the dishcloth and the cold food main.js builds next to the world
+    const late = []; // #3063: the wands' carry rows go last
     for (const t of await exportHomeThings(world)) {
       t.object.updateWorldMatrix(true, true);
       loose.root.attach(t.object); // (#2847: a beer's model hangs in its shelf, at the fridge's pose)
-      if (t.holdable) loose.holdables.push(t.holdable); // #2847: taken, put down and back like the remote
+      if (t.holdable) (t.late ? late : loose.holdables).push(t.holdable); // #2847: taken, put down and back like the remote
       loose.ownRandom.set(t.object, t.seed);
       loose.of.set(t.object, { id: t.id, type: t.type, name: t.name, webId: null, source: t.source });
     }
@@ -717,6 +718,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.root.add(mailbox.root);
     loose.of.set(mailbox.group, { id: MAILBOX_ID, type: 'mailbox-hatch', name: mailbox.lid.name, webId: null, source: 'src/mailbox.js#buildMailbox; src/config.js#MAILBOX', zone: 'l1007' });
     loose.holdables.push(mailbox.binoculars);
+    loose.holdables.push(...late);
     loose.of.set(mailbox.binoculars.model, { id: BINOCULARS_ID, type: 'binoculars', name: mailbox.binoculars.name, webId: null, source: 'src/binoculars.js#Binoculars; src/config.js#BINOCULARS', zone: 'l1007' });
     loose.mailbox = mailbox;
   }

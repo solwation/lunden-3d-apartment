@@ -49,6 +49,7 @@ import basket_flight as v
 import lift_audio
 import nerf_audio
 import nerf_shared
+import wand_magic
 import player_parts as pp
 import tracked_assets
 from build_clubhouse import LEVEL, PROJECT, material
@@ -73,6 +74,10 @@ ATTENUATION = "/Game/Lunden/Audio/ATT_LundenWindowWind"  # (window_audio.py: the
 BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # (the web's stats.js badge line, build_basketball.py)
 FLAG = "Lunden.Nerf"
 TAG = "nerf:2714"
+SPARK_TAG = "nerf:spark"  # #3063: the wands' sparkles (wand_magic.py)
+STAR_TEXTURE = FOLDER + "/T_LundenWandStar"
+STAR_MATERIAL = FOLDER + "/M_LundenWandStar"
+SPARK_MATERIAL = FOLDER + "/M_LundenWandSpark"
 SLOT = "LundenNerfTarget"
 BADGE_SECONDS = 2.6  # (stats.js badge, as the basketball's)
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
@@ -93,7 +98,7 @@ def params():
     for key, sha in COMBAT_TRANSCRIBED.items():
         if P["combat"][key]["sha256"] != sha:
             raise RuntimeError(f"The web's combat.js / nerf.js {key} changed: re-transcribe it in nerf_shared.py, then update COMBAT_TRANSCRIBED")
-    for key, sha in TRANSCRIBED.items():
+    for key, sha in {**TRANSCRIBED, **wand_magic.TRANSCRIBED}.items():  # (#3063: the wands' bodies in wand_magic.py)
         if P["bodies"][key]["sha256"] != sha:
             raise RuntimeError(f"The web's {key} changed: re-transcribe it in build_nerf.py, then update TRANSCRIBED")
     return P
@@ -315,7 +320,7 @@ def sounds(stamp):
     made = {}
     for key, samples in (("Shot", nerf_audio.nerf), ("PlingBull", lambda: nerf_audio.pling(2)), ("Pling", lambda: nerf_audio.pling(1.2)),
                          ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click")),
-                         ("PlayerHit", nerf_audio.player_hit)):
+                         ("PlayerHit", nerf_audio.player_hit), ("PlingWand", lambda: nerf_audio.pling(1))):  # (#3063: the wands' pling, pitched at play)
         name = "SW_LundenNerf" + key
         path = f"{SOUNDS}/{name}"
         sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -390,6 +395,7 @@ def variables(sg_class, badge_class):
         "SplashLife": pp.REAL, "SplashFade": pp.REAL, "MaxMarks": pp.INT, "Colors": pp.array(COLOR), "FireColor": COLOR, "DColor": pp.array(COLOR),
         "Marks": pp.array(DECAL), "TargetMarks": pp.array(DECAL), "Surface": OBJECT,
         **nerf_shared.variables(snd, OBJECT),
+        **wand_magic.variables(snd, OBJECT, COLOR, DECAL),  # #3063: the wands
         # test log
         "Shots": pp.INT, "Splats": pp.INT, "Painted": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
     }
@@ -553,12 +559,17 @@ def graphs(bp, base, sg_class, badge_class):
 
     nerf_shared.graphs(bp, base)  # #2715: Foes, Meets, PredictTarget, SendShot, FireRemote, OnHit, OnHurt, ReadShared, ExpireRemote
 
-    # FireHeld(Held, HasHeld) -> Used: Blaster.onUse
+    wand_magic.graphs(bp, base, DECAL)  # #3063: FindWands, SparkBegin, Burst, SparkStep, Star, StarOn, Magic, Wave, WandFrame
+
+    # FireHeld(Held, HasHeld) -> Used: Blaster.onUse (#3063: a wand in the hand waves, Wand.onUse)
     g, p = pp.function(bp, "FireHeld", [("Held", OBJECT), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
     g.set("Asks", g.op("Add_IntInt", A=g.get("Asks"), B=1))  # (test log: every click with something in the hand)
     g.branch(p["HasHeld"])
     blaster = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=p["Held"]))
-    g.fork(blaster, g.y + 300).ret(Used=False)
+    w = g.fork(blaster, g.y + 300)
+    not_wand = w.branch(w.pure(A + "Array_Contains", TargetArray=w.get("Wands"), ItemToFind=p["Held"]))
+    w.ret(Used=pp.out(w.node_of(base + "Wave", Held=p["Held"], Speed=0.0), "Used"))
+    w.fork(not_wand, w.y + 300).ret(Used=False)
     now = g.pure("GameplayStatics:GetTimeSeconds")
     ready = g.branch(g.op("GreaterEqual_DoubleDouble", A=v.f(g, "Subtract", A=now, B=g.get("LastFire")), B=g.get("Cooldown")))
     g.fork(ready, g.y + 300).ret(Used=True)  # (a click within the cooldown is the blaster's, not a put-down)
@@ -901,7 +912,8 @@ def frame_graph(bp, base):
     if hand_ok:
         typed = pp.cast_component(g, hand, HAND)
         show = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), typed), B=0),
-                    B=g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)))
+                    B=g.op("BooleanOR", A=g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)),
+                           B=g.pure(A + "Array_Contains", TargetArray=g.get("Wands"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed))))  # (#3063: a wand too)
     else:
         show = False
     show = g.op("BooleanAND", A=show, B=g.op("Not_PreBool", A=g.get("Pending")))  # (#3062: Target.update, a travelling board sinks)
@@ -935,6 +947,7 @@ def frame_graph(bp, base):
     part, _, done = g.loop(g.get("TargetParts"))
     g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=hidden)
     g = g.fork(done, g.y + 300)
+    g.run(base + "WandFrame", Dt=dt)  # #3063: the sparkles, the wave, a fast look, the take / put plings
     # the badge
     g.set("BadgeT", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("BadgeT"), B=dt)))
     g.branch(g.pure(K + "IsValid", Object=g.get("Badge")))
@@ -949,6 +962,7 @@ def frame_graph(bp, base):
     events.run(base + "FindBlasters")
     events.run(base + "LoadScore")
     events.run(base + "DrawBoard")
+    events.run(base + "SparkBegin")  # #3063
     # the darts' state, one per dart actor
     dart, _, done = events.loop(events.get("Darts"))
     body = events
@@ -1012,7 +1026,7 @@ def make_controller(P, digest, sg_class, badge_class):
 # ---------- the level ----------
 
 def mesh_actor(actors, shape, centre, x, z, size, colour, label, tags, mat=None, collision="NoCollision", movable=True):
-    mesh = ASSETS.load_asset("/Engine/BasicShapes/" + {"box": "Cube", "cylinder": "Cylinder", "plane": "Plane"}[shape])
+    mesh = ASSETS.load_asset("/Engine/BasicShapes/" + {"box": "Cube", "cylinder": "Cylinder", "plane": "Plane", "sphere": "Sphere"}[shape])
     rotation = u.MathLibrary.make_rot_from_xz(u.Vector(*x), u.Vector(*z))
     actor = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*centre), rotation)
     actor.set_actor_label(label)
@@ -1034,9 +1048,9 @@ def hex_linear(c):
     return u.LinearColor(lin(c >> 16 & 255), lin(c >> 8 & 255), lin(c & 255), 1)
 
 
-def install(world, actors, P, cls, sounds_, face_mat, splash_mat):
+def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
     for actor in actors.get_all_level_actors():
-        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller")) and not actors.destroy_actor(actor):
+        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller") or actor.actor_has_tag(SPARK_TAG)) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
     T = P["target"]
     ground_cm = T["ground"] * 100  # (src/surroundings.js groundY at the target, from the contract)
@@ -1126,6 +1140,17 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat):
         "SplashLife": P["marks"]["splash"]["life"], "SplashFade": P["marks"]["fade"], "MaxMarks": P["marks"]["max"],
         "Colors": [hex_linear(c) for c in N["colors"]], "FireColor": hex_linear(N["colors"][0]),
     })
+    # #3063: the wands (TOYS.wands, the Wand's swing and cooldown; MARKS.kinds.star, MARKS.magic) and the sparkles' pool
+    W = P["wands"]
+    controller.set_editor_properties({
+        "WandTags": [u.Name("furn_wand_%d" % i) for i in range(len(W["colors"]))], "WandColors": [hex_linear(c) for c in W["colors"]],
+        "WandSwing": W["swing"], "WandCooldown": W["cooldown"], "WandReach": W["reach"] * 100, "LastWave": -10.0,
+        "StarLocal": u.Vector(*wand_magic.STAR_LOCAL), "SparkGlow": wand_magic.SPARK_GLOW,
+        "SparkActors": wand_magic.install(actors, mesh_actor, wand_mats[1], SPARK_TAG), "StarMaterial": wand_mats[0],
+        "StarSize": W["star"]["size"] * 100, "StarLife": W["star"]["life"], "MagicStars": W["magic"]["stars"],
+        "MagicSpread": W["magic"]["spread"] * 100, "MagicColors": [hex_linear(c) for c in W["magic"]["colors"]],
+        "PlingWandSound": sounds_["PlingWand"],
+    })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the Nerf target in the Interaction level")
 
@@ -1147,7 +1172,7 @@ def validate(actors, P, cls):
 def build(check):
     P = params()
     digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
-    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__)):
+    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     digest = digest.hexdigest()
     if check:
@@ -1169,7 +1194,12 @@ def build(check):
         audio = hashlib.sha256(b"".join(m.read_bytes().replace(b"\r\n", b"\n") for m in (Path(nerf_audio.__file__), Path(lift_audio.__file__)))).hexdigest()
         face = hashlib.sha256(json.dumps([P["target"]["rings"], 2714]).encode()).hexdigest()
         splash = hashlib.sha256(json.dumps([P["marks"], 3061, Path(__file__).read_bytes().replace(b"\r\n", b"\n").count(b"splash")]).encode()).hexdigest()
-        install(world, actors, P, cls, sounds(audio), face_material(P, face), splash_material(splash))
+        wand = hashlib.sha256(json.dumps([P["wands"], 3063]).encode() + Path(wand_magic.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        staging = PROJECT / "Saved" / "LundenNerf"
+        staging.mkdir(parents=True, exist_ok=True)
+        wand_mats = (wand_magic.star_material(STAR_MATERIAL, STAR_TEXTURE, staging, import_file, save, FLAG, wand),
+                     wand_magic.spark_material(SPARK_MATERIAL, save, FLAG, wand))
+        install(world, actors, P, cls, sounds(audio), face_material(P, face), splash_material(splash), wand_mats)
     validate(actors, P, cls)
 
 

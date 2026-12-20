@@ -187,6 +187,11 @@ tools/unreal-engine/python/build_nerf.py      the Nerf target on the lawn (kvart
                                    badge and sounds (nerf_audio.py), the paint splashes as decals (#3061), the move after 50 points and
                                    the day score (#3062); build after build_basketball.py (its badge widget) and before
                                    build_hand.py. Content/Lunden/Nerf is versioned in LFS: the committed BPC_LundenHand calls it
+tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in BP_LundenNerf: FireHeld waves a held wand (Wave: cooldown,
+                                   Burst of sparkles from the star, the pling at 1-1.6, Wand.tick's turn, Magic: the view's ray, star
+                                   decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
+tools/unreal-engine/tests/test_wands.py       PIE: E on wand 0, a click at a wall (sparkles, stars, pling, `magic`), the cooldown, a fast
+                                   look, magic at the target, E to hang it back; Saved/Wands3063
 tools/unreal-engine/tests/test_nerf.py        PIE: the contract's flights and points, then E on a blaster, a scoring click at the target,
                                    the cooldown, a splat on the score board, E on the target, E to hang it back; Saved/Nerf2714
 tools/unreal-engine/python/nerf_shared.py     (#2715) shared Nerf in BP_LundenNerf: Foes, PredictTarget (the dart's path against armed
@@ -8423,7 +8428,8 @@ the world's walk never sees them. `export-home-things.js` builds the web's own c
 `l1007` as still furniture: `furn_wand_0..2` and `furn_unicorn_headband` (Sovrum 3), `furn_airfryer`, `furn_dishcloth`,
 `furn_fridge_chicken`, `furn_fridge_beer_0..3`, `furn_freezer_fishfingers` and `furn_freezer_fries`. The beers come from
 `data/beer-shelf-default.json` (the web refreshes its shelf daily from the cloud). Taking and using them belongs to the
-porting issues (#3063, #2847; the dishcloth is a carry thing since #2901). Check an export with `node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR`.
+porting issues (#3063, #2847; the dishcloth is a carry thing since #2901, the wands since #3063: their models are
+carry things whose rows come last in the carry list, their hooks still nodes `furn_wand_hook_0..2`). Check an export with `node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR`.
 
 `tests/check_site_details.py` (commandlet, `run-python.ps1`) reads these keys and the river keys from `Import/*.glb` and
 fails when any of them falls back to another material in the world levels: the rails, letters and hedges must keep
@@ -9709,6 +9715,24 @@ not ported yet.
   Övre plan above its split, else the lower of Entréplan's floor and the ground under the muzzle (the first Visibility
   surface straight below, past the darts, the pawn and the blasters; the web uses `groundY`), so darts fly and score
   there. `Fire`, `FireRemote` and `PredictTarget` all use it.
+- **Star wands (#3063).** `export-home-things.js` exports each wand's model as a carry thing (`furn_wand_0..2`, after the
+  other carry rows so their indices stay) and its hook as a still node, so the hand takes, carries, pockets and hangs it
+  back. `nerf-params.json` `wands` carries `TOYS.wands`, the `Wand`'s swing (5 rad/s), cooldown (0.25 s) and use word,
+  `MARKS.kinds.star` and `MARKS.magic`; `bodies` hashes `Wand.onUse` / `tick` / `onTake`, `Sparkles` and `Marks.magic`
+  (`wand_magic.TRANSCRIBED`). `FireHeld` with a wand calls `Wave`: within the cooldown nothing; else `Burst` (18
+  sparkles from the star, `StarLocal` 33 cm up the wand, in its colour mixed with up to 60 % white, flying at
+  ±0.6 / 0–0.9 m/s, falling 0.6 m/s², living 0.6–1.2 s, fading over the last 0.5 s), the pling (`SW_LundenNerfPlingWand`,
+  `sfx.pling` baked at pitch 1 and played with a 1–1.6 pitch multiplier, so a higher pling is also a little shorter),
+  the wave (the held pose turned −0.7 rad about the view's right axis and 0.4 rad about its forward axis × sin(πk), k falling
+  3 per s) and `Magic`: a Visibility ray `TOYS.wands.reach` m from the eye, star decals (`M_LundenWandStar`, the web's
+  star texture, unlit-looking through Emissive) in the magic colours, the first at the hit and the others within the
+  spread on the same surface (normal within 0.95), riding with the target, none on a moving thing; `magic` counted and
+  a hit on the target scored from the eye. `WandFrame` waves a held wand when the view turns faster than the swing, and
+  plings at 1.4 on taking and 0.9 on putting away. The target rises while a wand is held. The web's sparkles are an
+  additive `Points` cloud of 5 cm soft dots; Unreal uses 80 unlit additive 5 cm spheres (`M_LundenWandSpark`, a soft
+  edge from 1 − Fresnel, glow 4, one dynamic material each, hidden when dead; they stay pinker than the web's, #3247).
+  Results: [#3063 verification](../verification/3063/README.md). Not yet: the magic butterflies (#3245), the
+  cat's hiss and the glass magic breaks (#3240).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
@@ -9734,7 +9758,7 @@ not ported yet.
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
 | Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062); the shared room's move left |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
-| Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Not ported |
+| Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies #3245 |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Not ported |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Not ported |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Not ported |

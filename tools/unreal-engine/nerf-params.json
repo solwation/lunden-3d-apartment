@@ -659,6 +659,57 @@
   "fade": 3,
   "max": 60
  },
+ "wands": {
+  "level": 1,
+  "x": 2.61,
+  "y": 1.45,
+  "z": [
+   2.85,
+   3.2,
+   3.55
+  ],
+  "colors": [
+   16743120,
+   10189823,
+   6281215
+  ],
+  "held": {
+   "x": 0.2,
+   "y": -0.22,
+   "z": -0.42
+  },
+  "headband": {
+   "z": 3.9
+  },
+  "reach": 8,
+  "grip": [
+   0,
+   0.08,
+   0
+  ],
+  "swing": 5,
+  "cooldown": 0.25,
+  "useLabel": "Trolla",
+  "star": {
+   "size": 0.07,
+   "life": 18
+  },
+  "magic": {
+   "stars": 6,
+   "spread": 0.18,
+   "colors": [
+    16743120,
+    11566079,
+    16765770,
+    4251856
+   ],
+   "flutter": {
+    "n": 12,
+    "life": 15,
+    "size": 0.09
+   }
+  }
+ },
  "combat": {
   "hitRadius": 0.4,
   "body": [
@@ -763,6 +814,42 @@
   },
   "localDay": {
    "sha256": "a87a779a0352971997f9d3c4a7a5a211c09376078c4b41d3d2eec105e9158c51"
+  },
+  "Wand.onUse": {
+   "sha256": "0dd161e7acc119acba84dbd8509ffb92b96f2646fbda9fcf312c63fde0a36cae",
+   "lines": 16
+  },
+  "Wand.tick": {
+   "sha256": "be8901587aca67e54611d382c539d66704ffd2f511bc797ee9d5e8b3d172edab",
+   "lines": 5
+  },
+  "Wand.onTake": {
+   "sha256": "7f7ad4a69c3a8263ec9fccd5a8b3f92563b5c8586bd11fde1a68e67b49dd1e27",
+   "lines": 19
+  },
+  "Sparkles.constructor": {
+   "sha256": "631da27d66380f56278985992aa29edfe2cc6be764fe329fd9d870c210d43c64",
+   "lines": 16
+  },
+  "Sparkles.burst": {
+   "sha256": "5d56988eaa589bc2eaf496b90bd46215b394dcd738289afe8ee16b7b5c8c70e5",
+   "lines": 9
+  },
+  "Sparkles.update": {
+   "sha256": "540c073efaff6d619bee433f768dd95a20600343ee3860b9e2ce8a92e79e1241",
+   "lines": 10
+  },
+  "Marks.magic": {
+   "sha256": "5f92244e2b879d352ed737f48ad1f668cd74a7551d83cebd89c43034baac808b",
+   "lines": 16
+  },
+  "Flutter.spawn": {
+   "sha256": "d8ced2250878e5e1754ea8742f798c80968c357b854937b484599d3a71af7421",
+   "lines": 10
+  },
+  "Flutter.update": {
+   "sha256": "750f74d030b9f50a1b826b4c29ba0933972522eaa5c85f8112b4ba7f2b85b55e",
+   "lines": 20
   },
   "Marks.add": {
    "sha256": "4f897e38c422c57a63e551655f959e72c22a9990ec44a521709522bf6fb38392",

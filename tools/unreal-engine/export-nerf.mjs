@@ -51,6 +51,16 @@ const method = (file, head, indent = '  ') => {
   const body = rest.slice(0, end + indent.length + 2);
   return { sha256: hash(body), lines: body.split('\n').length };
 };
+// #3063: a method of a class (the first `  head` after `class Name`), for methods several classes share a name with
+const classMethod = (file, cls, head) => {
+  const all = text(file), from = all.indexOf(`\nclass ${cls} `) >= 0 ? all.indexOf(`\nclass ${cls} `) : all.indexOf(`\nexport class ${cls} `);
+  if (from < 0) fail(`${file} class ${cls}`);
+  const at = all.indexOf('\n  ' + head, from);
+  if (at < 0) fail(`${file} ${cls}.${head}`);
+  const rest = all.slice(at + 1), end = rest.indexOf('\n  }');
+  const body = rest.slice(0, end + 4);
+  return { sha256: hash(body), lines: body.split('\n').length };
+};
 const sfxBody = (name) => {
   const m = new RegExp(`\\n {2,4}${name}\\([^)]*\\) \\{\\n([\\s\\S]*?)\\n {2,4}\\},\\n`).exec(text('audio.js')) ?? fail(`audio.js sfx.${name}`);
   return { sha256: hash(m[1]), lines: m[1].split('\n').length };
@@ -67,6 +77,8 @@ const rise = need(/const k = Math\.max\(0, Math\.min\(1, this\.k \+ \(show \? dt
 const badge = need(/badge\(`([^$`]*)\$\{pts\}`/, 'target.js', 'hit badge');
 // #3061: Darts.impact's paint splash: the target's smaller one (size) and the ordinary one (MARKS.kinds.splash)
 const targetSplash = need(/target\.hit\(h\.point, d\.from\); this\.marks\.add\('splash', h, \{ color: d\.color, force: true, size: ([\d.]+) \}\)/, 'toys.js', 'impact target splash');
+// #3063: the wands' use (Holdable options in the Wand constructor)
+const wandUse = need(/backVerb: 'hänga tillbaka trollstaven på'[\s\S]*?swing: ([\d.]+), cooldown: ([\d.]+), useLabel: '([^']+)'/, 'toys.js', 'Wand cooldown');
 const pitch = need(/sfx\.pling\(p, [^?]+\? ([\d.]+) : ([\d.]+)\)/, 'target.js', 'hit pling pitch');
 
 // The web's own answers. stepNerf at the dart's 20 ms steps from a muzzle 1.5 m above the ground floor, three directions.
@@ -129,6 +141,8 @@ const data = {
   targetMove: { cases: moveCases, advance, credits },
   // #3061: the darts' paint splashes (src/marks.js Marks.add / update, the 'splash' kind): size (m), life and fade (s), the pool
   marks: { splash: MARKS.kinds.splash, targetSize: Number(targetSplash[1]), fade: MARKS.fade, max: MARKS.max },
+  // #3063: the wands (TOYS.wands, the Wand's swing / cooldown / use word) and their magic marks (MARKS.kinds.star, MARKS.magic)
+  wands: { ...TOYS.wands, swing: Number(wandUse[1]), cooldown: Number(wandUse[2]), useLabel: wandUse[3], star: MARKS.kinds.star, magic: MARKS.magic },
   // #2715: the fight between armed players (src/combat.js): the body a dart meets, another player's dart's life, the red flash
   // and the hit marker's time; nerf_shared.py
   combat: { hitRadius: COMBAT.hitRadius, body: COMBAT.body, shotLife: COMBAT.shotLife, flash: COMBAT.flash,
@@ -146,6 +160,11 @@ const data = {
     facesShooter: { sha256: hash(need(/export const facesShooter = [^\n]+/, 'targetmove.js', 'facesShooter')[0]) },
     creditTarget: method('targetscore.js', 'export function creditTarget(', ''), targetScoreOf: method('targetscore.js', 'export function targetScoreOf(', ''),
     localDay: { sha256: hash(need(/export const localDay = [^\n]+/, 'targetscore.js', 'localDay')[0]) },
+    'Wand.onUse': classMethod('toys.js', 'Wand', 'onUse(speed) {'), 'Wand.tick': classMethod('toys.js', 'Wand', 'tick(dt) {'),
+    'Wand.onTake': classMethod('toys.js', 'Wand', 'onTake()'), 'Sparkles.constructor': classMethod('toys.js', 'Sparkles', 'constructor(scene) {'),
+    'Sparkles.burst': classMethod('toys.js', 'Sparkles', 'burst(at, color'), 'Sparkles.update': classMethod('toys.js', 'Sparkles', 'update(dt) {'),
+    'Marks.magic': method('marks.js', 'magic(hit, eye) {'), 'Flutter.spawn': classMethod('marks.js', 'Flutter', 'spawn(hit, color) {'),
+    'Flutter.update': classMethod('marks.js', 'Flutter', 'update(dt) {'),
     'Marks.add': method('marks.js', 'add(kind, { point, normal, object }'), 'Marks.update': method('marks.js', 'update(dt) {\n    this.clock'.split('\n')[0]),
   },
   sounds: { playerHit: sfxBody('playerHit'), nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
