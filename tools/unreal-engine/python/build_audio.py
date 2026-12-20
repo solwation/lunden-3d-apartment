@@ -59,6 +59,7 @@ PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky"
 SPEC_TAG = "Lunden.SpecHash"
 STAMP = REPO / "unreal/Lunden/Content/Lunden/Audio/build-stamp.json"  # the inputs' hash, readable without loading assets
+SOUTH_TREES = "mesh_south-trunks"  # #3267: export-scene.js names the south backdrop's trunks `south-trunks`
 CLASSES = {  # name: (parent, 2D reverb send) -- the web sends every effect to the room (audio.js out()), not the beds
     "SC_LundenMaster": (None, 0.0),
     "SC_LundenEffects": ("SC_LundenMaster", 1.0),
@@ -988,9 +989,12 @@ def defaults(bp, P, trees, sounds, wind, bed, reverbs):
 # Main ---------------------------------------------------------------------------------------------------------------------
 
 def tree_feet(measurements):
-    """The exported trees' feet (vegetation.trees, every kind: src/surroundings.js treeFeet and aoTrees as export-scene.js
-    lists them), plan cm, without repeats. *Approximation:* the web's treeNearness reads treeFeet alone."""
-    return sorted({(float(t["foot"]["unreal"][0]), float(t["foot"]["unreal"][1])) for t in measurements["vegetation"]["trees"]})
+    """The exported trees' feet (vegetation.trees: src/surroundings.js treeFeet and aoTrees as export-scene.js lists them),
+    plan cm, without repeats. *Approximation:* the web's treeNearness reads treeFeet alone. #3267: the south backdrop's
+    woodland and big trees (`southTreeFeet`, their `south-trunks` instances, in vegetation.trees since #3199 for the
+    squirrels' climbs) are not in the web's treeNearness (src/main.js passes treeFeet), so they stay out here too."""
+    return sorted({(float(t["foot"]["unreal"][0]), float(t["foot"]["unreal"][1])) for t in measurements["vegetation"]["trees"]
+                   if not t["id"].startswith(SOUTH_TREES)})
 
 
 def spec_hash(P, trees, sashes, ways):

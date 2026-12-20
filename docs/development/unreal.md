@@ -3433,7 +3433,9 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   them with `SetFloatParameter`, and the MetaSounds ease to them over `WIND_SOUND.ease` / `AMBIENT_BED.ease`.
   `Indoors` is `not FeetInfo.Outdoor` (a flat, stairwell or garage), which applies the web's one indoor model: lower
   gain and a lower low-pass ceiling. *Approximations:* the ease is linear (`InterpTo`) where the web's
-  `setTargetAtTime` is exponential. Tree nearness uses every exported tree, where the web uses `treeFeet` alone. A
+  `setTargetAtTime` is exponential. Tree nearness uses the exported site trees (`treeFeet` and `aoTrees`), where the web uses `treeFeet` alone;
+  the south backdrop's trees, exported since #3199 for the squirrels, stay out as on the web (`SOUTH_TREES`, #3267:
+  counting them changed `build-stamp.json`'s input hash and stopped a fresh `sync-import` at `build_mess`). A
   moving cut-off uses the engine's Q-to-bandwidth node, which leaves out the small `w0 / sin w0` correction.
 - **Wind through an open sash** (#2320). The audio builder uses the existing interaction IDs, top pivots and lower
   rail positions from the window export. Each open sash has a stationary mono `MS_LundenWindowWind` at its centre.
