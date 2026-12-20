@@ -28,6 +28,9 @@ import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
 
 VIEWER = "/Game/Lunden/Drawings/BPC_LundenDrawings.BPC_LundenDrawings_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
+UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 FIGURE = "/Game/Lunden/Drawings/BP_LundenDrawing.BP_LundenDrawing_C"
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -68,6 +71,13 @@ def run():
         result["checks"].append({"check": label, "ok": bool(ok), **details})
         if not ok:
             raise RuntimeError(f"{label}: {details}")
+
+    def stats(label, drawn, posted, thrown):
+        component = state["pc"].get_component_by_class(u.load_class(None, STATS))
+        saved = component.call_method("LoadStats")
+        counters = {str(key): int(value) for key, value in saved.get_editor_property("Counters").items()}
+        actual = {key: counters.get(key, 0) for key in ("drawn", "posted", "thrown")}
+        check(label, actual == dict(drawn=drawn, posted=posted, thrown=thrown), counters=actual)
 
     def press(key="E"):
         pc, game = state["pc"], state["game"]
@@ -140,7 +150,7 @@ def run():
         return [a for a in u.GameplayStatics.get_all_actors_of_class(state["game"], u.load_class(None, FIGURE))
                 if a.get_editor_property("SourceImage") and not a.get_editor_property("hidden")]
 
-    def tape_new(label):
+    def tape_new(label, prior_drawn, prior_posted, prior_thrown):
         """E at the desk, a picture, T, and E on the first valid wall spot round Sovrum 3."""
         viewer = state["viewer"]
         aim(-90, 0)
@@ -153,10 +163,17 @@ def run():
         viewer.call_method("ClearDesk", (False,))
         for a, b in HOUSE:
             viewer.call_method("Stroke", (u.Vector2D(*a), u.Vector2D(*b)))
-        viewer.call_method("TakeDrawing")
+        stats(label + ": strokes are pending while the panel is open", prior_drawn, prior_posted, prior_thrown)
+        yield from act(viewer.get_editor_property("DrawPanel"), 11)
         check(label + ": T takes the sheet", viewer.get_editor_property("Holding"))
+        stats(label + ": taking the changed paper commits one draw", prior_drawn + 1, prior_posted, prior_thrown)
         yield from seconds(0.3)
         drawing = viewer.get_editor_property("HeldId")
+        aim(90, -85)
+        yield from seconds(0.3)
+        yield from press()
+        check(label + ": an invalid surface leaves the sheet in hand", viewer.get_editor_property("Holding"))
+        stats(label + ": the failed placement does not count", prior_drawn + 1, prior_posted, prior_thrown)
         for yaw in state.get("yaws", [90, 75, 105, 60, 120] + list(range(0, 360, 15))):  # (the south wall first: the
             # ball comes back off it onto the open floor, not under the bunk bed)
             aim(yaw, 0)
@@ -170,6 +187,8 @@ def run():
         yield from press()
         check(label + ": E on the wall tapes it up", not viewer.get_editor_property("Holding")
               and drawing in viewer.get_editor_property("Drawings"), yaw=state["yaws"][0])
+        stats(label + ": successful tape saves the replacement paper and counts the poster",
+              prior_drawn + 2, prior_posted + 1, prior_thrown)
         figure = viewer.get_editor_property("Drawings")[drawing]
         at, up = figure.get_actor_location(), figure.get_actor_up_vector()
         result.setdefault("taped", []).append({"at": [at.x, at.y, at.z], "normal": [up.x, up.y, up.z]})
@@ -226,18 +245,36 @@ def run():
             u.SystemLibrary.execute_console_command(game, "viewmode lit", pc)
         yield from seconds(1.0)
 
+        aim(-90, 0)
+        yield from seconds(0.3)
+        aim_at(DESK)
+        yield from seconds(0.3)
+        yield from press()
+        check("E opens the clean desk", viewer.get_editor_property("Drawing"))
+        yield from act(viewer.get_editor_property("DrawPanel"), 12)
+        stats("opening and closing an unchanged sheet does not count", 0, 0, 0)
+
         # 1-3: tape up, read, throw away
-        first = yield from tape_new("first")
+        first = yield from tape_new("first", 0, 0, 0)
+        remote = bridge / "drawing-paper-remote.png"
+        source = viewer.get_editor_property("Drawings")[first].get_editor_property("SourceImage")
+        shutil.copyfile(source, remote)
+        gets = viewer.get_editor_property("PaperGets")
+        viewer.call_method("ApplyPaper", (["paper", remote.name, str(int(time.time() * 1000) + 60_000)],))
+        check("a newer shared paper is applied", viewer.get_editor_property("PaperGets") == gets + 1)
+        stats("receiving shared paper does not count", 2, 1, 0)
         panel, when = yield from open_panel("first", first)
         local = time.localtime(int(viewer.get_editor_property("Drawings")[first].get_editor_property("TapeSeed")) / 1000)
         months = "jan feb mar apr maj jun jul aug sep okt nov dec".split()
         expected = f"Ritad {local.tm_mday} {months[local.tm_mon - 1]} {local.tm_hour:02d}:{local.tm_min:02d}"
         check("the panel says when it was drawn, as main.js drawnAt", when == expected, when=when, expected=expected)
+        stats("opening the poster does not count", 2, 1, 0)
         yield from picture_ui("poster-panel")
         eye = pc.player_camera_manager.get_camera_location()
         result["eye"] = [eye.x, eye.y, eye.z]
         before = viewer.get_editor_property("DeleteCount")
         yield from act(panel, 1)  # "Släng" (S)
+        stats("Släng counts one throw", 2, 1, 1)
         ball = viewer.get_editor_property("LastBall")
         check("Släng closes the panel and gives the input back", viewer.get_editor_property("Viewing") == ""
               and not panel.is_in_viewport() and not pc.get_editor_property("bShowMouseCursor"))
@@ -299,20 +336,57 @@ def run():
         check("after DRAWING.ballSeconds it is gone", gone is None or not u.SystemLibrary.is_valid(gone))
 
         # 4: take down and close
-        second = yield from tape_new("second")
+        second = yield from tape_new("second", 2, 1, 1)
         panel, _ = yield from open_panel("second", second)
         yield from act(panel, 2)  # "Ta ner" (T)
         check("Ta ner brings the drawing into the view", viewer.get_editor_property("Holding")
               and viewer.get_editor_property("HeldId") == second and viewer.get_editor_property("Viewing") == "")
+        stats("taking a poster down does not count", 4, 2, 1)
         aim(state["yaws"][0], 0)
         yield from seconds(0.2)
         yield from press()
         check("taped up again", second in viewer.get_editor_property("Drawings"))
+        stats("taping the same poster again counts a fresh placement", 4, 3, 1)
         panel, _ = yield from open_panel("third", second)
         deleted = len(deletes())
         yield from act(panel, 3)  # × (E)
         check("× only closes the panel", viewer.get_editor_property("Viewing") == "" and not panel.is_in_viewport()
               and second in viewer.get_editor_property("Drawings") and len(deletes()) == deleted)
+        stats("closing the poster does not count", 4, 3, 1)
+
+        levels.editor_request_end_play()
+        while editor.get_game_world():
+            yield from wait()
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pc = u.GameplayStatics.get_player_controller(game, 0) if game else None
+            if pc and pc.get_component_by_class(viewer_class):
+                break
+            yield from wait()
+        state.update(game=game, pc=pc)
+        yield from seconds(1)
+        stats("the three counters are restored after restarting PIE", 4, 3, 1)
+
+        menu = pc.get_component_by_class(u.load_class(None, UI)).get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        for _ in range(4):
+            yield from wait()
+        menu.get_editor_property("ExtStats").get_editor_property("on_clicked").broadcast()
+        widget_class = u.load_class(None, STATS_WIDGET)
+        widget = None
+        while not widget:
+            yield from wait()
+            widget = next((w for w in u.ObjectIterator(widget_class)
+                           if w.get_world() == game and w.is_in_viewport()), None)
+        rows = str(widget.get_editor_property("Rows").get_content().get_text()).splitlines()
+        expected = ["Teckningar uppsatta   3", "Teckningar slängda   1", "Teckningar ritade   4"]
+        check("the statistics menu displays the saved counters", all(row in rows for row in expected),
+              rows=[row for row in rows if row.startswith("Teckningar")])
+        widget.get_editor_property("Rows").get_parent().scroll_to_end()
+        for _ in range(30):
+            yield from wait()
+        yield from picture_ui("drawing-stats")
         u.log("LUNDEN_PAPER_BALLS_OK " + json.dumps(result["checks"], ensure_ascii=False))
     finally:
         try:

@@ -68,7 +68,7 @@ BLANK_LINEAR = 0.18  # its 24 (of 765) sRGB steps off the paper colour, as a lin
 
 FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send",
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
-             "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "BeginDraw", "EndDraw",
+             "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "SaveLocalPaper", "CountStat", "BeginDraw", "EndDraw",
              "TakeDrawing", "DrawTick", "ApplyPaper", "LoadLocalPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
              "WhenText")
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec "  # main.js MONTHS, four characters apart
@@ -445,18 +445,22 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.branch(g.pure("KismetStringTableLibrary:ExportTableToCSVFile", TableId=table,
                     Filename=join(g, [g.get("BridgePath"), "/drawing-request-", n, ".csv"])))
 
-    # SavePaper(): with no drawing bridge, keep the desk sheet in this game's Saved directory. Otherwise send
-    # the web's PUT /paper; PaperT keeps older shared snapshots from replacing the new sheet.
-    g, _ = pp.function(bp, "SavePaper")
-    g.branch(g.get("DeskDirty"))
-    g.set("DeskDirty", False)
-    shared = g.branch(local_paper_mode(g))
+    g, _ = pp.function(bp, "SaveLocalPaper")
     options = g.named("Utilities|Struct|MakeImageWriteOptions")
     pp.feed(options, "Format", "PNG")
     pp.feed(options, "bOverwriteFile", True)
     pp.feed(options, "bAsync", False)
     g.run("/Script/ImageWriteQueue.ImageWriteBlueprintLibrary:ExportToDisk", Texture=g.get("Desk"),
           Filename=local_paper_path(g), Options=pp.out(options, "ImageWriteOptions"))
+
+    # SavePaper(): with no drawing bridge, keep the desk sheet in this game's Saved directory. Otherwise send
+    # the web's PUT /paper; PaperT keeps older shared snapshots from replacing the new sheet.
+    g, _ = pp.function(bp, "SavePaper")
+    g.branch(g.get("DeskDirty"))
+    g.set("DeskDirty", False)
+    g.run(me + "CountStat", Key="drawn", Amount=1)  # Drawing.save() / onDrawn (#2876)
+    shared = g.branch(local_paper_mode(g))
+    g.run(me + "SaveLocalPaper")
     g = g.fork(shared, 400)
     g.run(me + "Now")
     g.set("PaperT", g.pure(S + "Conv_StringToDouble", InString=g.get("Stamp")))
@@ -642,13 +646,16 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g, _ = pp.function(bp, "TakeSheet")
     g.run(me + "Prepare")
     g.run(me + "CopyToSheet")
-    g.run(me + "ClearDesk", Save=local_paper_mode(g))
+    g.run(me + "ClearDesk", Save=False)
     figure = spawn(g)
     g.run(image + "ShowTexture", target=figure, Texture=g.get("Sheet"))
     guid = g.pure(S + "ToLower", SourceString=g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=g.pure("KismetGuidLibrary:NewGuid")))
     g.set("HeldId", join(g, ["ue-", guid]))
     g.set("HeldImage", "")
     hold(g, figure)
+    # Drawing.take() remembers the blank replacement locally but leaves it dirty until the next save.
+    g.branch(local_paper_mode(g))
+    g.run(me + "SaveLocalPaper")
 
     # TapeUp(): the held sheet onto the found spot (FindSpot), up at once and sent as the web's PUT.
     g, _ = pp.function(bp, "TapeUp")
@@ -710,6 +717,8 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("PutCount", g.op("Add_IntInt", A=g.get("PutCount"), B=1))
     g.set("Holding", False)
     g.set("HeldFigure", None)
+    g.run(me + "SavePaper")
+    g.run(me + "CountStat", Key="posted", Amount=1)
     g.set("LastSnapshot", "")  # a shared paper skipped while the sheet was held is read again
 
     # TakeDown(): the aimed taped drawing into the view; it keeps its id and image (a move sends no new image).
@@ -1079,6 +1088,7 @@ def reading(bp, me, drawing_path, poster_path, ball_path):
     g.set("LastBall", pp.out(node, "ReturnValue"))
     g.run(pp.class_path(ball_path) + ":Throw", target=g.get("LastBall"), Picture=thrown)
     g.set("Throws", g.op("Add_IntInt", A=g.get("Throws"), B=1))
+    g.run(me + "CountStat", Key="thrown", Amount=1)
 
     # PosterTick(): the panel's buttons and keys (S throw, T take down, E / Esc / pad X or B / × close).
     g, _ = pp.function(bp, "PosterTick")

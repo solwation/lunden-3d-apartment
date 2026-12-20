@@ -1666,7 +1666,10 @@ X or B close. `PosterTick` reads the panel's `Action` on the component's tick, a
   web's flat collision segments stop it at the bed's edge (Unreal may be better, #2952). The crumpling sheet shows the
   picture without its tape strips. Every ball has the same lumps; the web seeds new ones for each ball. The panel
   follows the game's UI scale, so in a small window it is smaller than the web's.
-- **Not ported:** the stats' "Teckning slängd" (`bump('thrown')`; the Unreal stats count no drawings yet).
+- **Statistics (#2876).** After building `build_stats.py`, build `build_drawings.py` to connect the drawing counters.
+  `SavePaper` counts changed paper when kept, including the blank replacement saved at taping. `TapeUp` counts
+  each accepted placement and `ThrowPoster` counts each throw from the reading panel. Loading paper or posters
+  does not add to the counters. `test_paper_balls` checks the three rows after restarting PIE.
 - **Test:** `tests/test_paper_balls.py` (PIE, `-WithRhi`, no launcher). Its drawing bridge is a private temporary folder,
   so the DELETE is the request file the launcher would send. It covers:
   - taping a drawing in Sovrum 3, the panel and its date, and Släng with its DELETE;

@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "948f0c387ba5f43039041f17aa5bd740e8ed343d5ed61296ac1b0e76dde97d39"
+    "tools/unreal-engine/stats-contract.mjs": "27013e2932a4af01c4c032671900a56824f01205c49a969c7bf115368d596155"
   },
   "maxLevel": 10,
   "medals": [
@@ -878,6 +878,18 @@
       "optional": false
     },
     {
+      "label": "Teckningar uppsatta",
+      "counter": "posted",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Teckningar slängda",
+      "counter": "thrown",
+      "format": "count",
+      "optional": false
+    },
+    {
       "label": "Grillen tänd",
       "counter": "grill",
       "format": "count",
@@ -897,6 +909,12 @@
     {
       "label": "Kannor kaffe bryggda",
       "counter": "brews",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Teckningar ritade",
+      "counter": "drawn",
       "format": "count",
       "optional": false
     },

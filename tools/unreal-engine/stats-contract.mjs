@@ -36,7 +36,8 @@ const medals = MEDALS.map(m => {
 // `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
-// `area` is the vacuumed area in m² to one decimal.
+// `area` is the vacuumed area in m² to one decimal. The drawing counters follow
+// local saves of changed paper, accepted placements, and the reading panel's throw.
 const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
   ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
@@ -49,10 +50,13 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
   ['🗑', 'Soppåsar utburna', 'rubbishOut'],
   ['🧹', 'Dammsugit', 'vacuumed', { format: 'area', literal: "['🧹 Dammsugit', `${stats.vacuumed.toFixed(1)} m²`]" }],
-  ['💡', 'Lampor tända', 'lights'], ['🔥', 'Grillen tänd', 'grill'],
+  ['💡', 'Lampor tända', 'lights'],
+  ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
+  ['🔥', 'Grillen tänd', 'grill'],
   ['🎯', 'Träffar på spelare', 'pvpHits', { sub: { counter: 'pvpRangePoints', unit: 'avståndspoäng', optional: true },
     literal: "['🎯 Träffar på spelare', `${stats.pvpHits ?? 0}`, stats.pvpRangePoints ? `${stats.pvpRangePoints} avståndspoäng` : '']" }],
   ['☕', 'Kannor kaffe bryggda', 'brews'],
+  ['🖍', 'Teckningar ritade', 'drawn'],
   ['📺', 'Tv / dator på', 'tv', { addCounter: 'pc', literal: "['📺 Tv / dator på', `${stats.tv + stats.pc}`]" }],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
@@ -86,7 +90,11 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
 // pawn's own speed instead, #2876)
 if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.js no longer limits a frame to 0.05 s');
 // #2876: the features that count their own uses (life.bump)
-const bumps = { 'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
+const bumps = {
+  'src/main.js': ["drawing.onDrawn = () => bump('drawn')", "heldDrawing.release(); drawing.save(); bump('posted')",
+    "balls.throwAway(tex, paperOnly(tex));\n  bump('thrown');"],
+  'src/drawing.js': ["if (this.dirty) { this.dirty = false; this.onSaved?.(); this.onDrawn?.(); }", "this.dirty = !quiet;"],
+ 'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
   "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
   'src/dishes.js': ["life.bump('washed', 1);"], 'src/dishwasher.js': ["this.life.bump('dishwasher', 1);"],
   'src/blinds.js': ["if (b) b.moved = false;", "if (b.t !== before)", "const first = !b.moved;", "this.onMove?.(b, first);"],

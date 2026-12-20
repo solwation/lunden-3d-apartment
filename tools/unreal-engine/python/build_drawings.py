@@ -486,6 +486,8 @@ def main(args=()):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     install_doors(bp, tags)
     install_viewer(bp, drawing_class)
+    from build_stats import count_function  # build_stats reuses this module's asset helpers
+    count_function(bp)
     drawing_hand.build(bp, VIEW, DRAWING, tags, drawing_panel.WIDGET, poster_panel.WIDGET, paper_ball.BALL)
     install_snapshot(bp)
     install_exchange(bp)

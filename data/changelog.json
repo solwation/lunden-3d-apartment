@@ -1,4 +1,5 @@
 [
+  {"id": 2158, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar statistiken hur många teckningar du har ritat, satt upp och slängt.", "issues": [2876]},
   {"id": 2157, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet uppdateras kärlen under diskbänken i Windows när någon sorterar sopor eller byter påse i webbspelet i samma rum.", "issues": [2898]},
   {"id": 2156, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet varvar dammsugaren upp när du startar den och ned när du stänger av den.", "issues": [2900]},
   {"id": 2155, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du laga en fiskpinne från frysen i airfryern. När du drar ut korgen pausar timern tills du skjuter in den igen.", "issues": [2341]},

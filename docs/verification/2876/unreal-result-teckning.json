@@ -1,0 +1,521 @@
+{
+  "checks": [
+    {
+      "check": "E opens the clean desk",
+      "ok": true
+    },
+    {
+      "check": "opening and closing an unchanged sheet does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 0,
+        "posted": 0,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "first: E at the desk starts the drawing mode",
+      "ok": true
+    },
+    {
+      "check": "first: strokes are pending while the panel is open",
+      "ok": true,
+      "counters": {
+        "drawn": 0,
+        "posted": 0,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "first: T takes the sheet",
+      "ok": true
+    },
+    {
+      "check": "first: taking the changed paper commits one draw",
+      "ok": true,
+      "counters": {
+        "drawn": 1,
+        "posted": 0,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "first: an invalid surface leaves the sheet in hand",
+      "ok": true
+    },
+    {
+      "check": "first: the failed placement does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 1,
+        "posted": 0,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "first: E on the wall tapes it up",
+      "ok": true,
+      "yaw": 0
+    },
+    {
+      "check": "first: successful tape saves the replacement paper and counts the poster",
+      "ok": true,
+      "counters": {
+        "drawn": 2,
+        "posted": 1,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "a newer shared paper is applied",
+      "ok": true
+    },
+    {
+      "check": "receiving shared paper does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 2,
+        "posted": 1,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "first: E on the taped drawing opens its reading panel",
+      "ok": true,
+      "when": "Ritad 20 dec 19:04"
+    },
+    {
+      "check": "the panel says when it was drawn, as main.js drawnAt",
+      "ok": true,
+      "when": "Ritad 20 dec 19:04",
+      "expected": "Ritad 20 dec 19:04"
+    },
+    {
+      "check": "opening the poster does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 2,
+        "posted": 1,
+        "thrown": 0
+      }
+    },
+    {
+      "check": "Släng counts one throw",
+      "ok": true,
+      "counters": {
+        "drawn": 2,
+        "posted": 1,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "Släng closes the panel and gives the input back",
+      "ok": true
+    },
+    {
+      "check": "Släng takes the drawing off the wall for everyone (DELETE)",
+      "ok": true,
+      "deletes": [
+        "Key,SourceString,DevNotes\n\"Packet\",\"delete\\tue-d856ef3048308672b202b3abc7aa1460\",\"\""
+      ]
+    },
+    {
+      "check": "Släng crumples a paper ball in front of the eye",
+      "ok": true,
+      "phase": 0
+    },
+    {
+      "check": "after 0.6 s the ball flies (off the hand)",
+      "ok": true,
+      "at": [
+        232.1250005532056,
+        202.0,
+        482.499995931983
+      ]
+    },
+    {
+      "check": "it bounces on the floor (at most three times) and lies there",
+      "ok": true,
+      "bounces": 2,
+      "rest": [
+        106.08562367507255,
+        202.0,
+        328.6
+      ]
+    },
+    {
+      "check": "thrown at the wall it was read on, it comes back off it into the room (0.35 of the speed)",
+      "ok": true,
+      "cm": 126.0
+    },
+    {
+      "check": "its last second shrinks it away",
+      "ok": true,
+      "scale": 0.3
+    },
+    {
+      "check": "after DRAWING.ballSeconds it is gone",
+      "ok": true
+    },
+    {
+      "check": "second: E at the desk starts the drawing mode",
+      "ok": true
+    },
+    {
+      "check": "second: strokes are pending while the panel is open",
+      "ok": true,
+      "counters": {
+        "drawn": 2,
+        "posted": 1,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "second: T takes the sheet",
+      "ok": true
+    },
+    {
+      "check": "second: taking the changed paper commits one draw",
+      "ok": true,
+      "counters": {
+        "drawn": 3,
+        "posted": 1,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "second: an invalid surface leaves the sheet in hand",
+      "ok": true
+    },
+    {
+      "check": "second: the failed placement does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 3,
+        "posted": 1,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "second: E on the wall tapes it up",
+      "ok": true,
+      "yaw": 0
+    },
+    {
+      "check": "second: successful tape saves the replacement paper and counts the poster",
+      "ok": true,
+      "counters": {
+        "drawn": 4,
+        "posted": 2,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "second: E on the taped drawing opens its reading panel",
+      "ok": true,
+      "when": "Ritad 20 dec 19:04"
+    },
+    {
+      "check": "Ta ner brings the drawing into the view",
+      "ok": true
+    },
+    {
+      "check": "taking a poster down does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 4,
+        "posted": 2,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "taped up again",
+      "ok": true
+    },
+    {
+      "check": "taping the same poster again counts a fresh placement",
+      "ok": true,
+      "counters": {
+        "drawn": 4,
+        "posted": 3,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "third: E on the taped drawing opens its reading panel",
+      "ok": true,
+      "when": "Ritad 20 dec 19:04"
+    },
+    {
+      "check": "× only closes the panel",
+      "ok": true
+    },
+    {
+      "check": "closing the poster does not count",
+      "ok": true,
+      "counters": {
+        "drawn": 4,
+        "posted": 3,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "the three counters are restored after restarting PIE",
+      "ok": true,
+      "counters": {
+        "drawn": 4,
+        "posted": 3,
+        "thrown": 1
+      }
+    },
+    {
+      "check": "the statistics menu displays the saved counters",
+      "ok": true,
+      "rows": [
+        "Teckningar uppsatta   3",
+        "Teckningar slängda   1",
+        "Teckningar ritade   4"
+      ]
+    }
+  ],
+  "taped": [
+    {
+      "at": [
+        260.36998291015624,
+        200.0,
+        486.99999618530273
+      ],
+      "normal": [
+        -1.0000000000000007,
+        -3.069822174239789e-11,
+        -6.104017291619357e-10
+      ]
+    },
+    {
+      "at": [
+        260.36998291015624,
+        200.0,
+        486.99999618530273
+      ],
+      "normal": [
+        -1.0000000000000004,
+        -4.6481984927737585e-11,
+        7.506202326368339e-10
+      ]
+    }
+  ],
+  "eye": [
+    150.0,
+    200.0,
+    486.99999618530273
+  ],
+  "pictures": {
+    "crumple.png": [
+      1014,
+      550
+    ],
+    "ball-on-floor.png": [
+      1014,
+      550
+    ],
+    "ball-on-floor-south.png": [
+      1014,
+      550
+    ],
+    "ball-on-floor-se.png": [
+      1014,
+      550
+    ]
+  },
+  "track": [
+    [
+      224.3,
+      202.0,
+      478.2,
+      0
+    ],
+    [
+      216.4,
+      202.0,
+      471.5,
+      0
+    ],
+    [
+      208.5,
+      202.0,
+      462.4,
+      0
+    ],
+    [
+      200.6,
+      202.0,
+      450.8,
+      0
+    ],
+    [
+      192.7,
+      202.0,
+      436.7,
+      0
+    ],
+    [
+      184.9,
+      202.0,
+      420.2,
+      0
+    ],
+    [
+      177.0,
+      202.0,
+      401.3,
+      0
+    ],
+    [
+      169.1,
+      202.0,
+      379.9,
+      0
+    ],
+    [
+      161.2,
+      202.0,
+      356.0,
+      0
+    ],
+    [
+      153.4,
+      202.0,
+      329.7,
+      0
+    ],
+    [
+      145.5,
+      202.0,
+      328.6,
+      1
+    ],
+    [
+      141.2,
+      202.0,
+      337.1,
+      1
+    ],
+    [
+      136.8,
+      202.0,
+      343.1,
+      1
+    ],
+    [
+      132.5,
+      202.0,
+      346.7,
+      1
+    ],
+    [
+      128.2,
+      202.0,
+      347.8,
+      1
+    ],
+    [
+      123.8,
+      202.0,
+      346.5,
+      1
+    ],
+    [
+      119.5,
+      202.0,
+      342.7,
+      1
+    ],
+    [
+      115.2,
+      202.0,
+      336.5,
+      1
+    ],
+    [
+      110.8,
+      202.0,
+      328.6,
+      2
+    ],
+    [
+      108.5,
+      202.0,
+      329.4,
+      2
+    ],
+    [
+      106.1,
+      202.0,
+      328.6,
+      2
+    ]
+  ],
+  "rest": [
+    106.08562367507255,
+    202.0,
+    328.6
+  ],
+  "restBall": {
+    "bounds": [
+      105.88400522235837,
+      202.2585666413401,
+      328.6312536151614,
+      6.867128539969315,
+      7.52691082683441,
+      6.639782241108378
+    ],
+    "scale": 1.0948488442841156,
+    "unit": 1.0948488442841156,
+    "visible": true,
+    "hidden": false,
+    "mesh": "SM_LundenPaperBall"
+  },
+  "floorViews": {
+    "ball-on-floor": {
+      "eye": [
+        216.08562367507255,
+        202.0,
+        486.99999618530273
+      ],
+      "clear": true,
+      "blocker": null
+    },
+    "ball-on-floor-south": {
+      "eye": [
+        106.08562367507255,
+        322.0,
+        486.99999618530273
+      ],
+      "clear": true,
+      "blocker": null
+    },
+    "ball-on-floor-se": {
+      "eye": [
+        186.08562367507255,
+        292.0,
+        486.99999618530273
+      ],
+      "clear": true,
+      "blocker": null
+    }
+  },
+  "lowViews": {
+    "ball-on-floor-low": {
+      "eye": [
+        176.08562367507255,
+        227.0,
+        337.0
+      ],
+      "at": [
+        106.08562367507255,
+        202.0,
+        328.6
+      ]
+    }
+  }
+}
