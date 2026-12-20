@@ -1075,6 +1075,13 @@ def build(spec, folder, spawner):
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     whinnies = pony_audio.build(project, pat["pitch"])
     rigs = {model["name"]: clips_in("/Game/Lunden/Generated/" + model["zone"]) for model in spec["models"]}
+    for model in spec["models"]:  # #3202: the mane in the wind and the flies' skin twitch on each coat (pony_motion.py)
+        path = f"/Game/Lunden/Generated/{model['zone']}/{COAT}"
+        master = ASSETS.load_asset(path)
+        if not master:
+            raise RuntimeError(f"{path} is missing: import the pony zone again")
+        if pony_motion.coat_motion(master, motion) and not ASSETS.save_loaded_asset(master, only_if_is_dirty=False):
+            raise RuntimeError("Could not save " + path)
     hay_turn = math.ceil(180 / pat["turnDegrees"] * spec["sampleHz"])
     count = pat["hearts"]
     directions = [u.Vector(math.sin(i * 2.39996), math.cos(i * 2.39996), 0) for i in range(count)]

@@ -20,7 +20,12 @@ Axes: the GLB's bones all rest unrotated and Interchange maps the web's local (x
 (X, Z, Y) (probed on the imported skeleton): a mirror, so a web rotation by a about x / y / z is a rotation by -a about
 Unreal X / Z / Y.
 
-Not ported (#3202): the mane in the wind and the flies' skin twitch (uniforms of the web's pony material).
+#3202: the mane in the wind and the flies' skin twitch (the web's `uPonyMane`/`uPonyTwitch` in src/paddock.js
+patchPonyMotion): StepMotion writes ManeX/ManeZ/ManeRipple and the fly's TwitchAmp/X/Y/Z as the figure's custom primitive
+data (COAT_DATA), and coat_motion gives each pony's generated M_PonyCoat the web's vertex shader as world position offset:
+on the bind pose (Pre-Skinned Position, Normal), in the mesh's frame, turned into world space after skinning (the web
+moves the bind pose before skinning, so on a lowered neck its offset leans with the neck; here it stays in the body's
+frame: a few cm, not visible). The ripple and the shiver run on the material's game time.
 """
 
 import ast
@@ -55,6 +60,24 @@ VARS = {
     "LastAt": V, "HasLast": B, "Here": V, "Fwd": V, "Nose": V, "MonthNow": I, "Moved": R, "WindX": R, "WindY": R,
     **{bone_var(b): pp.ROT for b in BONES},
 }
+# #3202: the coat's custom primitive data, in order (coat_motion's inputs)
+COAT_DATA = ("ManeX", "ManeZ", "ManeRipple", "TwitchAmp", "TwitchX", "TwitchY", "TwitchZ")
+COAT_LABEL = "Lunden pony mane and twitch (#3202, src/paddock.js patchPonyMotion)"
+# src/paddock.js patchPonyMotion's vertex shader on the bind pose in web metres (x left, y up, z nose; Interchange's mesh
+# frame is X = x, Y = z, Z = y in cm): the mane and forelock (the palette's 0.2-0.4 UV band above the withers and ahead of
+# the shoulder) follow the wind with a travelling ripple; the coat (UV below 0.2) shivers along its normal round the fly.
+COAT_CODE = """float3 w = float3(P.x, P.z, P.y) * 0.01;
+float3 n = float3(N.x, N.z, N.y);
+float hair = step(0.2, UV.x) * step(UV.x, 0.4) * step(1.15, w.y) * step(0.35, w.z);
+float rip = sin(Time * 6.3 + w.z * 15.0);
+float rip2 = cos(Time * 4.7 + w.z * 11.0 + w.y * 7.0);
+float3 d = float3(0, 0, 0);
+d.xz = hair * (float2(ManeX, ManeZ) + ManeRipple * float2(rip, rip2));
+d.y = hair * 0.25 * length(float2(ManeX, ManeZ));
+float3 dv = w - float3(TwitchX, TwitchY, TwitchZ);
+float coat = 1.0 - step(0.2, UV.x);
+d += n * (coat * TwitchAmp * exp(-dot(dv, dv) / Radius2) * sin(Time * 55.0));
+return float3(d.x, d.z, d.y) * 100.0;"""
 FUNCTIONS = ("ClearWay", "Hop", "ClaimGoal", "Decide", "DecideFrom", "StartHome", "CuriousCheck", "CuriousStep", "StepMotion", "Bones")
 SEQ_PREFIX = "Mo"
 
@@ -210,6 +233,14 @@ FlyT = select(FlyFire, flyP0 + R1 * (flyP1 - flyP0), FlyT)
 SwatSide = select(FlyFire, select(R2 < 0.5, -1, 1), SwatSide)
 TwitchT = select(FlyFire, flySecs, TwitchT)
 Swat = select(FlyFire and R3 < 0.6, swatSecs, Swat)
+# #3202: where the fly landed (the pony's bind space, m: x its left, y up, z its nose): the shoulder, or the rump when it swats
+R4 = rand()
+R5 = rand()
+R6 = rand()
+TwitchX = select(FlyFire, SwatSide * (0.2 + R4 * 0.06), TwitchX)
+TwitchY = select(FlyFire, 0.95 + R5 * 0.2, TwitchY)
+TwitchZ = select(FlyFire, select(R3 < 0.6, -0.35 - R6 * 0.25, 0.1 + R6 * 0.25), TwitchZ)
+TwitchAmp = TwitchA * flyTwitch
 # the site wind at the pony, in its own frame (wx: towards its left, wz: towards its nose)
 WindSpeed = sqrt(Wx * Wx + Wy * Wy)
 WindP = min(1, pow(max(0, WindSpeed / windFull), windGamma))
@@ -226,6 +257,10 @@ OLen = sqrt(Ox * Ox + Oy * Oy)
 OScale = select(OLen > windCap, windCap / max(OLen, 0.000001), 1)
 WLeft = (Ox * Lx + Oy * Ly) * OScale
 WNose = (Ox * Nx + Oy * Ny) * OScale
+# #3202: the mane's wind (src/ponymotion.js m.mane, for the coat material's world position offset)
+ManeX = clamp(WLeft * maneWind, 0 - maneMax, maneMax)
+ManeZ = clamp(WNose * maneWind, 0 - maneMax, maneMax)
+ManeRipple = maneRipple * min(1, Power * 1.5)
 # the tail: a damped spring chain (base, mid, tip)
 SwatTerm = select(Swat > 0, sin((1 - Swat / swatSecs) * 3.14159265) * swatAmp * SwatSide, 0)
 Sway = tailSway * sin(T * 0.9) * select(Standing, 1, 0.4)
@@ -275,6 +310,7 @@ def constants(spec):
         "shiftP0": sh["period"][0], "shiftP1": sh["period"][1], "shiftEase": sh["ease"], "chewHz": ch["hz"],
         "earP0": ea["period"][0], "earP1": ea["period"][1], "earTurn": ea["turn"], "earBack": ea["back"], "earEase": ea["ease"],
         "flyP0": fl["interval"][0], "flyP1": fl["interval"][1], "flySecs": fl["secs"], "swatSecs": fl["swatSecs"], "swatAmp": fl["swat"],
+        "flyTwitch": fl["twitch"], "maneWind": M["mane"]["wind"], "maneMax": M["mane"]["max"], "maneRipple": M["mane"]["ripple"],
         "windFull": W["power"]["full"], "windGamma": W["power"]["gamma"], "windKnee": W["power"]["knee"], "windTop": W["power"]["top"],
         "phase0": W["phase"][0], "phase1": W["phase"][1], "gustDepth": W["gust"]["depth"], "gustFreq": W["gust"]["freq"],
         "gustWave": W["gust"]["wave"], "windLean": W["lean"], "windSide": W["side"], "windHarmonic": W["harmonic"],
@@ -572,6 +608,9 @@ def step_motion(bp, me, spec, modes, gaits):
     seq = Seq(g, {**constants(spec), **bone_constants(spec)}, ext)
     seq.run("Speed = select(Moved < 100, Moved / 100 / max(dt, 0.001), 0)")
     seq.run(all_text())
+    # #3202: the coat material's mane and twitch (coat_motion) read them as the figure's custom primitive data
+    for index, name in enumerate(COAT_DATA):
+        g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Figure"), DataIndex=index, Value=g.get(SEQ_PREFIX + name))
     g.set("LastAt", g.get("Here"))
     g.set("HasLast", True)
     g.run(me + "Bones")
@@ -720,3 +759,61 @@ def anim_blueprint(path, skeleton, mesh, clips, control_class, prefix, fade, gai
     if not ASSETS.save_loaded_asset(abp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + path)
     return abp
+
+
+# The coat's motion (#3202) ---------------------------------------------------------------------------------------------
+
+def coat_motion(master, spec):
+    """Give a pony's generated coat master (paddock_ponies.py M_PonyCoat, a copy of M_LundenGltfVertexColor) the web's
+    mane and twitch as world position offset, reading COAT_DATA from the figure's custom primitive data. Kept when the
+    node is already there with this code and radius; returns whether the material changed."""
+    mel = u.MaterialEditingLibrary
+    radius2 = float(spec["pony"]["flies"]["radius"]) ** 2
+    code = COAT_CODE.replace("Radius2", f"{radius2:.6f}")
+    current = mel.get_material_property_input_node(master, u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    if current is not None:
+        node = current
+        if isinstance(node, u.MaterialExpressionTransform):
+            ins = [e for e in mel.get_inputs_for_material_expression(master, node) if e]
+            node = ins[0] if ins else None
+        if isinstance(node, u.MaterialExpressionCustom) and node.get_editor_property("description") == COAT_LABEL:
+            if node.get_editor_property("code") == code:
+                return False
+            node.set_editor_property("code", code)
+            mel.recompile_material(master)
+            return True
+        raise RuntimeError(f"{master.get_path_name()} already has another world position offset")
+
+    def expr(kind, x, y, **props):
+        e = mel.create_material_expression(master, kind, x, y)
+        for key, value in props.items():
+            e.set_editor_property(key, value)
+        return e
+
+    sources = {"P": expr(u.MaterialExpressionPreSkinnedPosition, -1400, 900),
+               "N": expr(u.MaterialExpressionPreSkinnedNormal, -1400, 1000),
+               "UV": expr(u.MaterialExpressionTextureCoordinate, -1400, 1100, coordinate_index=0),
+               "Time": expr(u.MaterialExpressionTime, -1400, 1200)}
+    for i, name in enumerate(COAT_DATA):
+        sources[name] = expr(u.MaterialExpressionScalarParameter, -1400, 1300 + 100 * i, parameter_name="Pony" + name,
+                             use_custom_primitive_data=True, primitive_data_index=i, default_value=0.0)
+    node = expr(u.MaterialExpressionCustom, -900, 1100, description=COAT_LABEL, code=code,
+                output_type=u.CustomMaterialOutputType.CMOT_FLOAT3)
+    pins = []
+    for name in sources:
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    for name, source in sources.items():
+        if not mel.connect_material_expressions(source, "", node, name):
+            raise RuntimeError(f"Pony coat: cannot connect {name}")
+    world = expr(u.MaterialExpressionTransform, -600, 1100,
+                 transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                 transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    if not mel.connect_material_expressions(node, "", world, ""):
+        raise RuntimeError("Pony coat: cannot turn the offset into world space")
+    if not mel.connect_material_property(world, "", u.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+        raise RuntimeError("Pony coat: cannot wire the world position offset")
+    mel.recompile_material(master)
+    return True

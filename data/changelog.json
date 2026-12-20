@@ -1,4 +1,5 @@
 [
+  {"id": 2148, "date": "2026-12-20", "platform": "unreal", "group": "ponies", "text": "I en kommande version av spelet fladdrar ponnyernas man i vinden och skinnet rycker när en fluga landar.", "issues": [3202]},
   {"id": 2147, "date": "2026-12-19", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet får kaffekoppen en brun ring när du dricker ur den. Du kan tömma och diska koppen vid kökskranen innan du ställer tillbaka den.", "issues": [2910]},
   {"id": 2146, "date": "2026-12-20", "text": "Pedalerna snurrar åt rätt håll när du cyklar framåt.", "issues": [3223]},
   {"id": 2145, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet töms också dammsugarens behållare när hemmet städas. Mätaren visar direkt hur mycket plats som finns kvar.", "issues": [2837]},

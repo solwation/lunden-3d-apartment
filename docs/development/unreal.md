@@ -8461,8 +8461,17 @@ turn to a petting or watched visitor, and the slow grazing step's leg swing from
 skeleton, a mirror, so every angle changes sign). `build_site.py` generates `ABP_LundenPony_<name>` per pony skeleton in
 `Generated/PaddockPonies`: the four clips through Blend Poses by bool at the web's 0.2 s fade (each restarts as it comes
 in), then Transform (Modify) Bone additive in bone space per bone, reading the patrol whose `Bird` owns it; the catch-up
-walk sets the figure's `GlobalAnimRateScale`. The rug takes the root's roll. Not ported: the mane in the wind and the
-flies' skin twitch (the web's pony material uniforms; #3202). `tests/test_paddock_ponies.py` checks the approach, the
+walk sets the figure's `GlobalAnimRateScale`. The rug takes the root's roll. **Mane and skin twitch (#3202):** `StepMotion` also
+computes the web's `m.mane` (the local wind times `mane.wind`, clamped to `mane.max`, and the ripple from the wind's
+power) and, when a fly lands, its place in the pony's bind space (the shoulder or, when the tail swats, the rump, on
+the swatting side) and the twitch's size, and writes the seven numbers as the figure's custom primitive data.
+`pony_motion.coat_motion` gives each pony's generated `M_PonyCoat` src/paddock.js `patchPonyMotion`'s vertex shader as
+a Custom node on Pre-Skinned Position/Normal and UV 0 (the mane/forelock palette band above the withers and ahead of
+the shoulder follows the wind with a travelling ripple; the coat shivers along its normal round the fly), turned from
+the mesh's frame into world space for World Position Offset. The web moves the bind pose before skinning, so on a
+lowered neck its few centimetres lean with the neck; here they stay in the body's frame. `tests/test_pony_mane.py`
+(PIE) checks the mane values in a wind and a calm, a fly's twitch on the swatting side and, with RHI, that the coat
+material moves the mane pixels (two captures with the custom data set by hand). `tests/test_paddock_ponies.py` checks the approach, the
 watch, the head turning to a player who steps aside, the crossfade of a pat at a slowed clock and the walk home; the
 other paddock and bestiary tests turn `Curiosity` off.
 **Shared with web players (#2962, `pony_share.py`).** The web shares its paddock between the players near it (#1644,
