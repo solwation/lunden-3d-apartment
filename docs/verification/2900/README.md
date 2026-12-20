@@ -48,6 +48,19 @@ The cat and the running vacuum:
   at 1.5 times its ordinary adult speed and triggers one meow with the loaded sound wave and a positive pitch. The run
   used `-nosound`.
 
+Vacuum motor pitch:
+
+- `unreal-vacuum-motor.wav` contains the two active channels of the Windows PIE mixer recording at 48 kHz.
+  `unreal-vacuum-motor.png` plots the right channel. Teal marks ordinary left clicks and amber marks direct calls
+  through the production sound graph. Markers show when input was dispatched, with the audible response following.
+- `unreal-result-motor.json` records 61 checks from `run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_mess`.
+  E takes the vacuum from its dock. Left clicks start, stop and restart it. In this run the restart came 265 ms after
+  the stop while the previous voice was still playing. A direct graph check also stops and restarts in one frame,
+  confirms the new voice outlives the old one, and stops a separate voice during its attack.
+- The web recipe sets 160 Hz for onset, 580 Hz for steady running, and 80 Hz for the end of release, with 350 ms
+  pitch ramps. In the Unreal recording, example readings along the first rise are about 211, 287 and 399 Hz.
+  The steady note measures 579.9 Hz and example readings along the first fall are about 375, 225 and 139 Hz.
+
 Unreal: `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mess`. Web: `tools/browsertest.sh node
 tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT docs/verification/2900/unreal-result.json`.
 

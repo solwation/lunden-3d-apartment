@@ -35,7 +35,7 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
                  DustCapacity; a full bin takes nothing and says "Dammbehållaren är full" once (FullNote) until emptied at
                  a bin under the sink (BP_LundenWaste.EmptyVacuum). MeterTick shows WBP_LundenVacuumMeter (index.html
                  #vacuum-hud) at the top left while the vacuum is in the hand.
-  Sounds         #2900 (mess_audio.py): the run loop attached to the vacuum while Running, faded in and out; sfx.vacuumSlurp
+  Sounds         #2900 (mess_audio.py): the attached motor sweeps in pitch as it starts and stops; sfx.vacuumSlurp
                  at the head when it sucks something up; sfx.click when it is switched on or off.
   Look           #2900 (src/vacuum.js): the dock's blue charging LED lights while the vacuum stands in its dock (LedTick);
                  every suck-up bursts eight pale bits round the head that are drawn into it (Burst, BitTick: SlurpParticles);
@@ -106,7 +106,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "ClothId": pp.NAME, "Cloth": ACTOR, "Wipes": pp.INT, "MaxWipes": pp.INT, "ClothRadiusCm": pp.REAL,
              "WorktopMin": pp.array(pp.VEC), "WorktopMax": pp.array(pp.VEC), "WashTaps": pp.array(pp.STRING),
              "Wiped": pp.REAL, "WipeCount": pp.INT, "Rinsed": pp.INT, "OnWorktop": pp.BOOL, "WipePoint": pp.VEC,
-             # #2900: the vacuum's sounds (mess_audio.py): Humming the state, RunPlaying the loop (None with -nosound)
+             # #2900: the vacuum's sounds (mess_audio.py): Humming the state, RunPlaying the current motor voice (None with -nosound)
              "RunSound": pp.BP.get_object_reference_type(u.SoundBase), "SlurpSound": pp.BP.get_object_reference_type(u.SoundBase),
              "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
              "RunPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Slurps": pp.INT,
@@ -179,22 +179,20 @@ ARRAYS = ("Kinds", "Locs", "Amts", "Rots", "Rooms", "Surfs")
 
 
 def sound_function(bp):
-    """#2900: VacuumSound(): the run loop follows Running (attached to the vacuum, faded in and out as the web's gain)."""
+    """Start a new attached motor voice, or trigger release on the current voice."""
     g, _ = pp.function(bp, "VacuumSound")
     on = g.get("Running")
     quiet = g.branch(both(g, on, g.op("Not_PreBool", A=g.get("Humming")), valid(g, g.get("Vacuum"))))
     g.set("Humming", True)
     spawned = g.node_of(G + "SpawnSoundAttached", Sound=g.get("RunSound"),
                         AttachToComponent=g.pure("Actor:K2_GetRootComponent", target=g.get("Vacuum")),
-                        LocationType="KeepRelativeOffset", bAutoDestroy=False)
+                        LocationType="KeepRelativeOffset", bAutoDestroy=True)
     g.set("RunPlaying", pp.out(spawned, "ReturnValue"))
-    g.branch(valid(g, g.get("RunPlaying")))
-    g.run("AudioComponent:FadeIn", target=g.get("RunPlaying"), FadeInDuration=mess_audio.FADE_IN, FadeVolumeLevel=1.0)
     stop = g.fork(quiet, 500)
     stop.branch(both(stop, stop.op("Not_PreBool", A=on), stop.get("Humming")))
     stop.set("Humming", False)
     stop.branch(valid(stop, stop.get("RunPlaying")))
-    stop.run("AudioComponent:FadeOut", target=stop.get("RunPlaying"), FadeOutDuration=mess_audio.FADE_OUT, FadeVolumeLevel=0.0)
+    stop.run("AudioComponent:SetFloatParameter", target=stop.get("RunPlaying"), InName=mess_audio.STOP, InFloat=1.0)
     stop.set("RunPlaying", None)
 
 
@@ -1050,6 +1048,7 @@ def read_spec(path):
 def main(argv):
     paths = [arg for arg in argv if not arg.startswith("--")]
     web_guard()  # #2900
+    mess_audio.web_guard(REPO)
     spec = read_spec(Path(paths[0]) if paths else PROJECT / "Import/measurements.json")
     cls = build_blueprint()
     level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_mess.umap"

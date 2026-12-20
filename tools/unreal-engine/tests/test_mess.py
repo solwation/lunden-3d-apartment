@@ -34,6 +34,7 @@ sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png
 import save_isolation
 from build_mess import clean_room_name, LED_LOCAL_CM  # #2900
+from mess_audio import MOTOR
 
 MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
 SPEC = MEASURE["mess"]
@@ -84,6 +85,86 @@ def press(world, pc, key="E"):
     yield
     u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
     yield from seconds(world, .3)
+
+
+def motor_audio(world, pc, mess, check):
+    """Record click-driven transitions and check that each voice owns its release tail."""
+    mixer = u.AudioMixerLibrary
+    events = []
+
+    def playing(voice):
+        return voice is not None and u.SystemLibrary.is_valid(voice) and voice.is_playing()
+
+    def listen(duration):
+        end = time.monotonic() + duration
+        yield from until(lambda: time.monotonic() >= end, end + 5, "PIE stalled during audio recording")
+
+    def record(name, source):
+        events.append({"event": name, "source": source, "seconds": round(time.monotonic() - started, 4)})
+
+    def switch(name, running):
+        record(name, "left click")
+        u.SystemLibrary.execute_console_command(world, "Input.+key LeftMouseButton 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(world, "Input.-key LeftMouseButton", pc)
+        yield from until(lambda: mess.get_editor_property("Humming") == running, time.monotonic() + 2,
+                         f"{name} did not reach the audio controller")
+        return mess.get_editor_property("RunPlaying")
+
+    def controller(name, running):
+        record(name, "audio controller")
+        mess.set_editor_property("Running", running)
+        mess.call_method("VacuumSound")
+        return mess.get_editor_property("RunPlaying")
+
+    path = OUT / "vacuum-motor.wav"
+    path.unlink(missing_ok=True)
+    mixer.start_recording_output(world, 12.0)
+    started = time.monotonic()
+    try:
+        yield from listen(.35)
+        first = yield from switch("start", True)
+        check("#2900: the motor voice starts through ordinary input", playing(first))
+        yield from listen(.8)
+        check("#2900: the motor keeps playing before an ordinary stop", playing(first))
+        yield from switch("stop", False)
+        yield  # let Enhanced Input see the button release before the next press
+        second = yield from switch("restart", True)
+        ordinary_restart = {"betweenClicksSeconds": round(events[-1]["seconds"] - events[-2]["seconds"], 4),
+                            "oldVoiceStillPlaying": playing(first)}
+        check("#2900: an ordinary restart starts a new playing voice", second != first and playing(second),
+              **ordinary_restart)
+        yield from listen(.8)
+        check("#2900: the old tail ends while the restarted motor keeps running", not playing(first) and playing(second))
+        yield from switch("second stop", False)
+        yield from listen(.6)
+        check("#2900: the restarted voice also finishes", not playing(second))
+
+        # Prove overlap on the production graph without depending on two input ticks fitting in the release time.
+        previous = controller("overlap start", True)
+        yield from listen(.6)
+        controller("overlap stop", False)
+        concurrent = controller("overlap restart", True)
+        check("#2900: immediate stop and restart through VacuumSound keep both voices playing",
+              concurrent != previous and playing(previous) and playing(concurrent))
+        yield from listen(.6)
+        check("#2900: the old overlapping voice finishes while the new voice keeps playing",
+              not playing(previous) and playing(concurrent))
+        controller("overlap finish", False)
+        yield from listen(.6)
+        check("#2900: the overlapping voice also finishes", not playing(concurrent))
+
+        short_run = controller("short start", True)
+        yield from listen(.07)
+        controller("early stop", False)
+        check("#2900: the short-run motor starts to release on stop", playing(short_run))
+        yield from listen(.65)
+        check("#2900: the short-run voice finishes", not playing(short_run))
+    finally:
+        mixer.stop_recording_output(world, u.AudioRecordingExportType.WAV_FILE, "vacuum-motor", str(OUT))
+        (OUT / "vacuum-motor-events.json").write_text(json.dumps(events, indent=2) + "\n", encoding="utf-8")
+    yield from until(lambda: path.is_file() and path.stat().st_size > 44, time.monotonic() + 8, "Missing vacuum audio")
+    return {"events": events, "ordinaryRestart": ordinary_restart}
 
 
 def photo(world, where, target, name, hide=()):
@@ -337,11 +418,11 @@ def run():
         yield from look(world, pawn, pc, (open_floor[0], open_floor[1]), FLOOR,
                         u.Vector(open_floor[0], open_floor[1] - 400, FLOOR + 160))
         yield from seconds(world, .1)
-        check("#2900: it clicks and its run loop plays (sfx.vacuum; the tests run with -nosound, so the state)",
+        motor = mess.get_editor_property("RunSound")
+        check("#2900: the click starts the generated vacuum motor",
               mess.get_editor_property("Clicks") == 1 and mess.get_editor_property("Humming")
-              and mess.get_editor_property("RunSound").get_name() == "SW_LundenVacuumRun"
-              and mess.get_editor_property("RunSound").get_editor_property("looping"),
-              clicks=mess.get_editor_property("Clicks"), humming=mess.get_editor_property("Humming"))
+              and isinstance(motor, u.MetaSoundSource) and motor.get_path_name().startswith(MOTOR + "."),
+              clicks=mess.get_editor_property("Clicks"), humming=mess.get_editor_property("Humming"), motor=str(motor))
         yield from seconds(world, .3)
         head = mess.get_editor_property("Head")
         report["head"] = [head.x, head.y, head.z]
@@ -415,6 +496,8 @@ def run():
         yield from seconds(world, .1)
         check("#2900: and its sound, with a second click", not mess.get_editor_property("Humming")
               and mess.get_editor_property("Clicks") == 2, clicks=mess.get_editor_property("Clicks"))
+        if "-nosound" not in u.SystemLibrary.get_command_line().lower():
+            report["motorAudio"] = yield from motor_audio(world, pc, mess, check)
         # #2900: the dust bin and its meter
         dust, cap = mess.get_editor_property("DustBin"), mess.get_editor_property("DustCapacity")
         report["dustBin"] = dust

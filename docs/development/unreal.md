@@ -2851,9 +2851,11 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
 - **Save.** `KitchenValues` keep `l1007.mess.n` and `l1007.mess.<i>.k/.x/.y/.z/.a/.o/.r/.s` (kind, place, amount, turn,
   room, surface) and `l1007.cloth.wipes`; written at once after every change, reading the profile right before writing.
   The hand's save keeps the vacuum's and the cloth's places.
-- **Sounds (#2900, `mess_audio.py`).** The run loop (`sfx.vacuum`'s whine and air, steady, attached to the vacuum, faded
-  in over 0.25 s and out over 0.35 s; the web also sweeps the whine's pitch up and down), `sfx.vacuumSlurp` at the head
-  whenever it sucks something up and `sfx.click` when it is switched on or off; `Humming`, `Slurps` and `Clicks` for the tests.
+- **Sounds (#2900, `mess_audio.py`).** The vacuum's attached motor MetaSound follows `sfx.vacuum`. The whine rises
+  exponentially from 160 to 580 Hz in 0.35 s. When switched off, it falls from its current frequency to 80 Hz in 0.35 s.
+  The airflow stays band-passed at 1100 Hz. The combined gain rises in 0.25 s and falls in 0.35 s. A restart can overlap
+  the previous voice's tail without interrupting it. Suction still plays `sfx.vacuumSlurp` at the head, and switching the
+  motor plays `sfx.click`. The tests use `Humming`, `Slurps` and `Clicks`.
 - **Look and the clean room (#2900).** The dock's blue charging LED (`led`: a 4 mm sphere 93 cm up and 10.1 cm out of the
   dock, `LED_LOCAL_CM`, `M_LundenVacuumLed`) lights while the vacuum stands at its dock (`LedTick`: within 5 cm of its
   exported place; `LedOn`). Every suck-up bursts eight pale bits 5–23 cm round the head that are drawn in and up 6 cm over
@@ -2864,10 +2866,11 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   and counts `Cleaned` / `LastClean`. A spot added without a room (Room -1: the sandwich's crumbs) takes the room of the
   nearest dust candidate within 2 m in height (*assumption*: Unreal has no `world.roomAt`). `web_guard()` fails the build
   when the web's LED lines or `cleanRoomName` change.
-- **Not yet (deviations).** No smears (no butter smear flow yet), no cat scare or Sonos ducking; the Klk door does not have to be open to take or dock it
-  (the hand is locked by other work); spots are not shared with other
-  players (`src/messshare.js`, #1990); the dust timer counts real play seconds. The dishcloth (#2901): E on a top puts
-  it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
+- **Cat reaction (#2900).** The indoor cat meows and runs away from the nozzle when a running vacuum is held within
+  3.2 m horizontally and 1.5 m vertically. Walls block the reaction. `test_mess` covers the reaction with ordinary input.
+- **Not yet (deviations).** No smears (no butter smear flow yet). Sonos ducking is tracked in #3017. The Klk door does
+  not have to be open to take or dock it. Sharing spots with other players remains open (#1990, `src/messshare.js`).
+  The dust timer counts real play seconds. The dishcloth (#2901): E on a top puts it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
   ("Disktrasan är smutsig …", "Disktrasan sköljd"). Since #2898 a wipe in a kitchen without rubbish completes
   `resetKitchen.rubbish` (`BP_LundenWaste.Watch` reads `WipeCount`).
@@ -2876,6 +2879,7 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
 node tools/unreal-engine/export-world.mjs (interaction.mess, the vacuum in the l1007 zone)
 run-python.ps1 tools/unreal-engine/python/build_mess.py [--force | --check]   after build_stats.py, then build_hand.py and compose_world.py
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_mess
+run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_mess  (captures Saved/Mess2900/vacuum-motor.wav)
 run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_cloth   (#2901: take, rinse at the tap, wipe the worktop, the goal, restart)
 node tools/unreal-engine/tests/home-things-export.mjs EXPORT_DIR   (#2901: the dishcloth is a carry item)
 ```
@@ -9103,8 +9107,8 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   shader's strands and sheen (#2921) are left out for that second.
   *Unreal differences:* the ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
   ones, not driven by its turns (`TailMotion`); the X under the raised tail is not drawn; the dart flies on through the cat
-  and any dart counts (also another player's); the hurt costs `catShot:dart` / `kittenShot:dart` off the score total (#3129); no `scare`
-  (Unreal has no vacuum cleaner).
+  and any dart counts (also another player's); the hurt costs `catShot:dart` / `kittenShot:dart` off the score total (#3129).
+  The running stick vacuum triggers `scare` as described under [Crumbs, dust and the stick vacuum](#crumbs-dust-and-the-stick-vacuum-2900).
 - **Petting, the hug, the ring and the words (#2956):** four care clips after the small motions (`CARE_CLIPS`, clips 13 – 16,
   so `ClipCount` is 17; export version 6), sampled through new `preview` options in `export-courtyard-cat.js`: **Pet**
   (`pet`: src/cat.js updatePetting at full strength with the visitor straight ahead, the head tipped up into the hand and
