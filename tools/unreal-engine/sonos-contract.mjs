@@ -156,9 +156,20 @@ const contract = {
   walls, fixtures, duck, led, roof, counter: 'songs',
 };
 const file = new URL('./sonos-contract.json', import.meta.url);
+const stored = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : '';
+// #3263: ** 1.5 can differ by one floating-point step across JS engines. Keep that
+// last bit of the saved volume curve, including on regeneration. Everything else
+// (including the source hashes and each volume index) still compares byte for byte.
+let previous;
+try { previous = JSON.parse(stored)?.volumes; }
+catch (error) { if (!(error instanceof SyntaxError)) throw error; } // missing or broken: regenerate below
+for (const row of volumes) {
+  const saved = previous?.[row.volume]?.gain;
+  if (Number.isFinite(saved) && Math.abs(row.gain - saved) <= Number.EPSILON * row.gain) row.gain = saved;
+}
 const text = JSON.stringify(contract, null, 1) + '\n';
 if (process.argv.includes('--check')) {
-  if (fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) throw new Error('sonos-contract.json is stale: run node tools/unreal-engine/sonos-contract.mjs');
+  if (stored !== text) throw new Error('sonos-contract.json is stale: run node tools/unreal-engine/sonos-contract.mjs');
   console.log(`sonos-contract: current, ${channels.length} channels, ${speakers.length} speakers, ${fixtures.length} rooms`);
 } else {
   fs.writeFileSync(file, text);
