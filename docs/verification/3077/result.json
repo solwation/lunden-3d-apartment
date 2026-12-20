@@ -1,0 +1,243 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "component_on_pawn": {
+      "ok": true,
+      "detail": "combat <Object '/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0.Combat' (0x0000024D4A468880) Class 'BPC_LundenCombat_C'>, stats <Object '/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayerController_C_0.Stats' (0x0000024DA3724400) Class 'BPC_LundenStats_C'>"
+    },
+    "full_offline_no_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": false,
+        "text": "",
+        "active": false,
+        "armed": false,
+        "foes": 0,
+        "lives": 10,
+        "max": 10,
+        "widget": "<SlateVisibility.COLLAPSED: 1>",
+        "healed": 0,
+        "healAt": -1.0
+      }
+    },
+    "missing_life_shows_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": true,
+        "text": "❤ 5/10",
+        "active": false,
+        "armed": false,
+        "foes": 0,
+        "lives": 5,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 0,
+        "healAt": 3.0
+      }
+    },
+    "offline_heals_to_full": {
+      "ok": true,
+      "detail": {
+        "shown": false,
+        "text": "",
+        "active": false,
+        "armed": false,
+        "foes": 0,
+        "lives": 10,
+        "max": 10,
+        "widget": "<SlateVisibility.COLLAPSED: 1>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    },
+    "armed_alone_no_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": false,
+        "text": "",
+        "active": false,
+        "armed": true,
+        "foes": 0,
+        "lives": 10,
+        "max": 10,
+        "widget": "<SlateVisibility.COLLAPSED: 1>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    },
+    "fight_shows_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": true,
+        "text": "❤ 10/10",
+        "active": true,
+        "armed": true,
+        "foes": 1,
+        "lives": 10,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    },
+    "unarmed_foe_no_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": false,
+        "text": "",
+        "active": false,
+        "armed": true,
+        "foes": 0,
+        "lives": 10,
+        "max": 10,
+        "widget": "<SlateVisibility.COLLAPSED: 1>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    },
+    "hit_counts_points": {
+      "ok": true,
+      "detail": "delta {'pvpHits': 1, 'pvpRangePoints': 2, 'penalties.pvpHurt': 0}, nerf hits 1"
+    },
+    "stats_row": {
+      "ok": true,
+      "detail": "'Träffar på spelare   1  ·  2 avståndspoäng'"
+    },
+    "hurt_counts_penalty": {
+      "ok": true,
+      "detail": "delta {'pvpHits': 1, 'pvpRangePoints': 2, 'penalties.pvpHurt': 1}"
+    },
+    "hurt_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": true,
+        "text": "❤ 9/10",
+        "active": true,
+        "armed": true,
+        "foes": 1,
+        "lives": 9,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    },
+    "online_no_local_heal": {
+      "ok": true,
+      "detail": {
+        "shown": true,
+        "text": "❤ 9/10",
+        "active": true,
+        "armed": true,
+        "foes": 1,
+        "lives": 9,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    },
+    "unarmed_missing_life_hearts": {
+      "ok": true,
+      "detail": {
+        "shown": true,
+        "text": "❤ 9/10",
+        "active": false,
+        "armed": false,
+        "foes": 1,
+        "lives": 9,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 5,
+        "healAt": -1.0
+      }
+    }
+  },
+  "shots": {
+    "unreal-hearts-offline": {
+      "size": [
+        1280,
+        800
+      ],
+      "hearts": {
+        "shown": true,
+        "text": "❤ 5/10",
+        "active": false,
+        "armed": false,
+        "foes": 0,
+        "lives": 5,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 0,
+        "healAt": 3.0
+      },
+      "camera": [
+        994.9,
+        2570.0,
+        161.0
+      ]
+    },
+    "unreal-hearts-fight": {
+      "size": [
+        1280,
+        800
+      ],
+      "hearts": {
+        "shown": true,
+        "text": "❤ 10/10",
+        "active": true,
+        "armed": true,
+        "foes": 1,
+        "lives": 10,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 5,
+        "healAt": -1.0
+      },
+      "camera": [
+        994.9,
+        2570.0,
+        161.0
+      ]
+    },
+    "unreal-hearts-hurt": {
+      "size": [
+        1280,
+        800
+      ],
+      "hearts": {
+        "shown": true,
+        "text": "❤ 9/10",
+        "active": false,
+        "armed": false,
+        "foes": 1,
+        "lives": 9,
+        "max": 10,
+        "widget": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "healed": 5,
+        "healAt": -1.0
+      },
+      "camera": [
+        371.2,
+        906.0,
+        487.0
+      ]
+    }
+  },
+  "fallLives": 5,
+  "localFrame": [
+    "1",
+    "",
+    "",
+    "994.9",
+    "2570.0",
+    "1.15",
+    "0.0",
+    "15.429505",
+    "0",
+    "0",
+    "0.0"
+  ],
+  "statsRow": "Träffar på spelare   1  ·  2 avståndspoäng"
+}
