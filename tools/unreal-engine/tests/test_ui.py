@@ -114,6 +114,11 @@ hinge_class = u.load_class(None, "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSw
 hinge = actors.spawn_actor_from_class(hinge_class, u.Vector(150, 800, 150))
 hinge.tags = ["ui-prompt-target"]
 hinge.set_editor_property("Kind", 1)  # a switch changes state without moving the traced surface
+# #3189: an open door elsewhere that refuses the target's shutting while it is open (Blockers, #2849): a refusal is the
+# prompt that still shows (#3154 leaves a simple action's crosshair clear)
+blocker = actors.spawn_actor_from_class(hinge_class, u.Vector(150, 1400, 150))
+blocker.tags = ["ui-prompt-blocker"]
+blocker.set_editor_property("Kind", 1)
 plug = actors.spawn_actor_from_class(u.StaticMeshActor, hinge.get_actor_location())
 plug.static_mesh_component.set_static_mesh(cube)
 plug.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
@@ -515,6 +520,7 @@ def ui_test():
         camera, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-camera")
         target, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-target")
         occluder, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-occluder")
+        blocker, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-blocker")
         pc.set_view_target_with_blend(camera)
         prompt = hud.get_editor_property("UsePrompt")
         prompt_results = {}
@@ -574,7 +580,17 @@ def ui_test():
             check_map("afterPause", False, "missing")
             yield from tap_key("K")
             check_map("keyShowsAgain", True, "missing")
+            # #3154: the simple door leaves the crosshair clear; its refusal (open, a blocker open) is what the prompt shows,
+            # so reach, occlusion and the pause are checked on the refusal
+            check_prompt("simpleInReach", False)
+            target.set_editor_property("TargetOpen", True)
+            blocker.set_editor_property("TargetOpen", True)
+            target.set_editor_property("Blockers", [blocker])
+            target.set_editor_property("BlockedText", "Stäng den andra först")
             check_prompt("inReach", True)
+            words = label(hud.get_editor_property("UsePromptLabel"))
+            if words != "Stäng den andra först":
+                raise RuntimeError(f"The refusal prompt says {words!r}")
             count = target.get_editor_property("ChangeCount")
             camera.set_actor_location(u.Vector(-120, 800, 150), False, True)
             yield from frames(3)
@@ -599,6 +615,11 @@ def ui_test():
             click("BtnPlay")
             yield from frames(3)
             check_prompt("resumed", True)
+            yield from tap_key("E")
+            if target.get_editor_property("ChangeCount") != count or not target.get_editor_property("TargetOpen"):
+                raise RuntimeError("E shut the door its blocker holds open")
+            target.set_editor_property("Blockers", [])  # (a simple door again: hidden, and E shuts it)
+            check_prompt("simpleAgain", False)
             yield from tap_key("E")
             if target.get_editor_property("ChangeCount") != count + 1:
                 raise RuntimeError("E did not activate the target suggested by the prompt")

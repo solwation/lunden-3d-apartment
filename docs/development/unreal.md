@@ -3277,7 +3277,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   a bed, the desk sheet or a thing to take, leave the crosshair clear: the use prompt stays hidden. A door's refusal
   ("Skjut in lådorna först") still shows. While resting the prompt names the way up, "Mellanslag – res dig" ("A – res dig"
   on the pad), and at a door it adds that to "Använd". `test_rest_pieces.py` (-WithRhi) checks `RestPrompt`'s words and
-  the hidden prompt for the keyboard and the pad. `test_gamepad_prompts` checks the hidden prompt at the fuse box. The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
+  the hidden prompt for the keyboard and the pad. `test_gamepad_prompts` checks the hidden prompt at the fuse box. `test_ui` (#3189) checks it hidden at a plain switch
+  door and checks reach, occlusion and the pause on that door's refusal (open, held by an open blocker). The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
   `rest-cover:` plate over each closed drawer under a rest spot (#2977: the bed's two and the daybed's one); without it
   E at the bed's edge opened the drawer through the mattress. `test_avatar_lie.py` sits there with one press.
   #3134: likewise a `top-cover:` plate over each closed drawer whose use box ends at most 15 cm under a placement top
