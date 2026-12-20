@@ -1,4 +1,5 @@
 [
+  {"id": 2165, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du också hälla pommes från fryspåsen på ugnsplåten, tillaga dem i ugnen och ta upp dem med E.", "issues": [2341]},
   {"id": 2164, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar fjärrkontrollen ingen vit ruta där den skulle läggas ner när du riktar den mot en TV.", "issues": [3220]},
   {"id": 2163, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet ser du smulor och damm i Windows när någon i webbspelet lämnar dem eller städar bort dem i samma rum.", "issues": [2900]},
   {"id": 2162, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar statistikmenyn hur långt du har cyklat på en vanlig cykel.", "issues": [2876]},

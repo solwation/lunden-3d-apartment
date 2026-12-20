@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { KITCHEN } from '../../src/config.js';
+import { cookRate } from '../../src/cookrules.js';
+import { webToUnrealRounded } from './coordinates.mjs';
 import { wateringRandom } from './export-watering.js';
 import { AIRFRYER_BASKET_ID, FRIES_BAG_ID, airFryerRows, friesRows } from './export-airfryer.js';
 
@@ -11,7 +13,7 @@ import { AIRFRYER_BASKET_ID, FRIES_BAG_ID, airFryerRows, friesRows } from './exp
 const SEED = 2857;
 export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
 /** #2872: the OvenTray and the Chicken the last export built (export-oven.js reads the tray's spot and the bird's skins). */
-export const homeThings = { ovenTray: null, chicken: null, airFryer: null };
+export const homeThings = { ovenTray: null, chicken: null, airFryer: null, ovenFries: null };
 
 /** [{ object, id, type, name, source, seed, holdable? }]: one exported node (with its parts) per thing, in world space. */
 export async function exportHomeThings(world) {
@@ -49,6 +51,17 @@ export async function exportHomeThings(world) {
     const fries = new Fries(new THREE.Group(), camera, freezer, fryer);
     homeThings.airFryer = airFryerRows(fryer);
     homeThings.airFryer.fries = friesRows(fries, new FriesBunch(fries));
+    homeThings.ovenFries = {
+      rate: cookRate('fries', 'oven'),
+      // main.js vessels.oven places the same heap around the tray's spot.
+      offset: webToUnrealRounded([0, 0.003 - fryer.plateY, -fries.cz]),
+      centre: webToUnrealRounded([0, 0.014, 0]),
+      texts: { full: 'Det får inte plats mer på ugnsplåten', frozen: 'Pommesen är frysta – sätt in plåten och stäng ugnsluckan',
+        onTray: 'Pommesen ligger redan på ugnsplåten', inFryer: 'Pommesen ligger redan i airfryern',
+        fish: 'Det ligger redan fiskpinnar på ugnsplåten', chicken: 'Det ligger redan kycklingen på ugnsplåten',
+        busy: 'Det ligger redan pommes frites på ugnsplåten' },
+      source: 'src/main.js vessels.oven and vesselBusy; src/fries.js pourTargetFor and takeTarget; src/cookrules.js',
+    };
     fries.load.removeFromParent(); // the generated oven level instantiates the heap at runtime
     const basket = new THREE.Group();
     basket.position.copy(fryer.basket.getWorldPosition(new THREE.Vector3()));

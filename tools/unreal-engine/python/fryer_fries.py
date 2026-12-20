@@ -1,4 +1,4 @@
-"""L1007 air-fryer fries: the authored freezer bag, the basket load, and a serving in the standard hand."""
+"""L1007 fries: one freezer bag and serving, with the basket and oven tray using their own heat."""
 import unreal as u
 
 import player_parts as pp
@@ -12,19 +12,25 @@ MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic)
 COLOR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 STATE = {"FriesPoursUsed": pp.INT, "FriesCount": pp.INT, "FriesCook": pp.REAL,
          "FriesServed": pp.INT, "FriesServedCook": pp.REAL}
-FUNCTIONS = ("FindFriesBag", "PaintFries", "ShowFries", "TickFries", "PourFries", "ServeFries", "EatFries")
+TRAY_STATE = {"TrayFriesCount": pp.INT, "TrayFriesCook": pp.REAL}
+LOAD_FUNCTIONS = ("ShowFries", "PaintFries", "TickFries", "PourFries", "ServeFries")
+FUNCTIONS = ("FindFriesBag", "FindTrayFries", "ShowFriesServing", "PaintFriesServing", "EatFries",
+             *(vessel + name for vessel in ("", "Tray") for name in LOAD_FUNCTIONS))
+TRAY_TEXTS = {key: "TrayFries" + key[0].upper() + key[1:]
+              for key in ("full", "frozen", "onTray", "inFryer", "fish", "chicken", "busy")}
 TEXTS = {"empty": "FriesEmpty", "fish": "FriesFish", "full": "FriesFull", "heated": "FriesHeated",
          "frozen": "FriesFrozen", "warming": "FriesWarming", "busy": "FriesBusy"}
 
 
 def variables():
     return {
-        **{v: ACTOR for v in ("FriesBag", "FriesBunch", "FriesBunchBox")},
+        **{v: ACTOR for v in ("FriesBag", "FriesBunch", "FriesBunchBox", "TrayFriesAnchor", "TrayFriesBox")},
         "FriesBagTag": pp.NAME, "FriesHeap": pp.array(COMPONENT), "FriesSticks": pp.array(COMPONENT),
+        "TrayFriesHeap": pp.array(COMPONENT), "TrayFriesMid": MID, "TrayFriesOffset": pp.VEC, "TrayFriesRate": pp.REAL,
         "FriesHeapMid": MID, "FriesBunchMid": MID, "FriesPalette": pp.array(COLOR),
         **{v: pp.INT for v in ("FriesPortions", "FriesPour", "FriesCapacity", "FriesServing")},
         **{v: pp.REAL for v in ("FriesRate", "FriesGolden", "FriesBurnAt", "FriesBurnt")},
-        **{v: pp.STRING for v in TEXTS.values()},
+        **{v: pp.STRING for v in (*TEXTS.values(), *TRAY_TEXTS.values())},
     }
 
 
@@ -43,88 +49,116 @@ def build(bp, me, oven):
     g.set("FriesBag", g.pure("Actor:GetAttachParentActor", target=box))
     bag_shape(g)
 
-    g, p = pp.function(bp, "ShowFries", [("Serving", pp.BOOL)])
-    serving = g.branch(p["Serving"])
-    # The four serving sticks keep their own visibility when the hand shows the whole actor after a pocket swap.
-    for h, meshes, count, material in ((g, "FriesSticks", "FriesServed", "FriesBunchMid"),
-                                        (g.fork(serving, 550), "FriesHeap", "FriesCount", "FriesHeapMid")):
-        need_mid = h.branch(h.op("Not_PreBool", A=h.pure("KismetSystemLibrary:IsValid", Object=h.get(material))))
-        h.set(material, h.pure("PrimitiveComponent:CreateDynamicMaterialInstance",
-                               target=h.item(h.get(meshes), 0), ElementIndex=0))
-        oven.join(h, h.exec, need_mid)
-        part, i, done = h.loop(h.get(meshes))
-        h.run("PrimitiveComponent:SetMaterial", target=part, ElementIndex=0, Material=h.get(material))
-        h.run("SceneComponent:SetVisibility", target=part, bNewVisibility=h.op("Less_IntInt", A=i, B=h.get(count)),
-              bPropagateToChildren=False)
-        h.exec = done
+    show(bp, oven, "ShowFriesServing", "FriesSticks", "FriesServed", "FriesBunchMid")
+    paint(bp, "PaintFriesServing", "FriesServedCook", "FriesBunchMid")
+    build_load(bp, me, oven, tray=False)
+    build_load(bp, me, oven, tray=True)
 
-    g, p = pp.function(bp, "PaintFries", [("Serving", pp.BOOL)])
-    cook = g.op("SelectFloat", A=g.get("FriesServedCook"), B=g.get("FriesCook"), bPickA=p["Serving"])
+    g, _ = pp.function(bp, "FindTrayFries")
+    tray, anchor = g.get("Tray"), g.get("TrayFriesAnchor")
+    g.branch(oven.both(g, *(g.pure("KismetSystemLibrary:IsValid", Object=a) for a in (tray, anchor))))
+    g.run(me + ":Ride", Thing=anchor, Parent=tray, Location=g.get("TrayFriesOffset"),
+          Rotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=0))
+    g.run(me + ":TrayShowFries")
+    g.run(me + ":TrayPaintFries")
+
+    g, _ = pp.function(bp, "EatFries", outputs=[("Gone", pp.BOOL)])
+    g.set("FriesServed", g.op("Max", A=0, B=g.op("Subtract_IntInt", A=g.get("FriesServed"), B=1)))
+    g.run(me + ":ShowFriesServing")
+    g.run(me + ":SaveOven")
+    g.ret(Gone=g.op("EqualEqual_IntInt", A=g.get("FriesServed"), B=0))
+
+
+def show(bp, oven, name, meshes, count, material):
+    g, _ = pp.function(bp, name)
+    need_mid = g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get(material))))
+    g.set(material, g.pure("PrimitiveComponent:CreateDynamicMaterialInstance",
+                           target=g.item(g.get(meshes), 0), ElementIndex=0))
+    oven.join(g, g.exec, need_mid)
+    part, i, _ = g.loop(g.get(meshes))
+    g.run("PrimitiveComponent:SetMaterial", target=part, ElementIndex=0, Material=g.get(material))
+    # Keep the visibility per component when the hand shows the whole serving after a pocket swap.
+    g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=g.op("Less_IntInt", A=i, B=g.get(count)),
+          bPropagateToChildren=False)
+
+
+def paint(bp, name, heat, material):
+    g, _ = pp.function(bp, name)
+    cook = g.get(heat)
     tan = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=cook, B=g.get("FriesGolden")), Min=0, Max=1)
     dark = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=cook, B=g.get("FriesBurnAt")),
                                     B=g.op("Subtract_DoubleDouble", A=g.get("FriesBurnt"), B=g.get("FriesBurnAt"))), Min=0, Max=1)
     palette = g.get("FriesPalette")
     golden = g.op("LinearColorLerp", A=g.item(palette, 0), B=g.item(palette, 1), Alpha=tan)
     colour = g.op("LinearColorLerp", A=golden, B=g.item(palette, 2), Alpha=dark)
-    basket = g.branch(p["Serving"])
-    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FriesBunchMid")))
-    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("FriesBunchMid"), ParameterName="BaseColorFactor", Value=colour)
-    h = g.fork(basket, 450)
-    h.branch(h.pure("KismetSystemLibrary:IsValid", Object=h.get("FriesHeapMid")))
-    h.run("MaterialInstanceDynamic:SetVectorParameterValue", target=h.get("FriesHeapMid"), ParameterName="BaseColorFactor", Value=colour)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get(material)))
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get(material), ParameterName="BaseColorFactor", Value=colour)
 
-    g, p = pp.function(bp, "TickFries", [("Elapsed", pp.REAL)])
-    g.branch(g.op("Greater_IntInt", A=g.get("FriesCount"), B=0))
-    g.set("FriesCook", g.op("FMin", A=g.get("FriesBurnt"), B=g.op("Add_DoubleDouble", A=g.get("FriesCook"),
-                           B=g.op("Multiply_DoubleDouble", A=p["Elapsed"], B=g.get("FriesRate")))))
-    g.run(me + ":PaintFries", Serving=False)
 
-    g, _ = pp.function(bp, "PourFries")
-    after = g.op("Add_IntInt", A=g.get("FriesCount"), B=g.get("FriesPour"))
-    checks = [
-        (g.op("Less_IntInt", A=g.get("FriesPoursUsed"), B=g.get("FriesPortions")), "FriesEmpty"),
-        (g.op("Not_PreBool", A=g.get("FishInFryer")), "FriesFish"),
-        (g.op("LessEqual_IntInt", A=after, B=g.get("FriesCapacity")), "FriesFull"),
-        (g.op("LessEqual_DoubleDouble", A=g.get("FriesCook"), B=0), "FriesHeated"),
-    ]
+def build_load(bp, me, oven, tray):
+    prefix = "Tray" if tray else ""
+    count, heat, rate = (prefix + "Fries" + key for key in ("Count", "Cook", "Rate"))
+    other_count = "FriesCount" if tray else "TrayFriesCount"
+    show_name, paint_name, tick_name, pour_name, serve_name = (prefix + name for name in LOAD_FUNCTIONS)
+    material = "TrayFriesMid" if tray else "FriesHeapMid"
+    show(bp, oven, show_name, prefix + "FriesHeap", count, material)
+    paint(bp, paint_name, heat, material)
+
+    g, p = pp.function(bp, tick_name, [("Elapsed", pp.REAL)])
+    g.branch(g.op("Greater_IntInt", A=g.get(count), B=0))
+    g.set(heat, g.op("FMin", A=g.get("FriesBurnt"), B=g.op("Add_DoubleDouble", A=g.get(heat),
+                        B=g.op("Multiply_DoubleDouble", A=p["Elapsed"], B=g.get(rate)))))
+    g.run(me + ":" + paint_name)
+    if tray:
+        g.run(me + ":CheckpointOven")
+
+    g, _ = pp.function(bp, pour_name)
+    after = g.op("Add_IntInt", A=g.get(count), B=g.get("FriesPour"))
+    checks = [(g.op("Less_IntInt", A=g.get("FriesPoursUsed"), B=g.get("FriesPortions")), "FriesEmpty")]
+    if tray:
+        checks.extend((
+            (g.pure(me + ":TrayOpen", result="Yes"), "TextOpen"),
+            (g.op("Not_PreBool", A=g.get("FishOnTray")), "TrayFriesFish"),
+            (g.op("Not_PreBool", A=g.get("ChickenOnTray")), "TrayFriesChicken"),
+        ))
+    else:
+        checks.append((g.op("Not_PreBool", A=g.get("FishInFryer")), "FriesFish"))
+    checks.extend((
+        (g.op("EqualEqual_IntInt", A=g.get(other_count), B=0), "TrayFriesInFryer" if tray else "TrayFriesOnTray"),
+        (g.op("LessEqual_IntInt", A=after, B=g.get("FriesCapacity")), "TrayFriesFull" if tray else "FriesFull"),
+        (g.op("LessEqual_DoubleDouble", A=g.get(heat), B=0), "FriesHeated"),
+    ))
     for i, (condition, message) in enumerate(checks):
         refusal = g.fork(g.branch(condition), 350 + i * 230)
         refusal.run(me + ":Refuse", Text=refusal.get(message))
         refusal.ret()
-    g.set("FriesCount", after)
+    g.set(count, after)
     g.set("FriesPoursUsed", g.op("Add_IntInt", A=g.get("FriesPoursUsed"), B=1))
     bag_shape(g)
-    g.run(me + ":ShowFries", Serving=False)
-    g.run(me + ":PaintFries", Serving=False)
+    g.run(me + ":" + show_name)
+    g.run(me + ":" + paint_name)
     g.run(me + ":SaveOven")
 
-    g, _ = pp.function(bp, "ServeFries", outputs=[("Grab", ACTOR)])
-    ready = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("FriesCook"), B=g.get("FriesGolden")))
+    g, _ = pp.function(bp, serve_name, outputs=[("Grab", ACTOR)])
+    ready = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get(heat), B=g.get("FriesGolden")))
     h = g.fork(ready, 450)
-    h.run(me + ":Refuse", Text=h.op("SelectString", A=h.get("FriesWarming"), B=h.get("FriesFrozen"),
-                                   bPickA=h.op("Greater_DoubleDouble", A=h.get("FriesCook"), B=0)))
+    h.run(me + ":Refuse", Text=h.op("SelectString", A=h.get("FriesWarming"), B=h.get("TrayFriesFrozen" if tray else "FriesFrozen"),
+                                   bPickA=h.op("Greater_DoubleDouble", A=h.get(heat), B=0)))
     h.ret(Grab=None)
     free = g.branch(g.op("EqualEqual_IntInt", A=g.get("FriesServed"), B=0))
     h = g.fork(free, 700)
     h.run(me + ":Refuse", Text="Ät upp pommesen du tagit först")
     h.ret(Grab=None)
-    g.set("FriesServed", g.op("Min", A=g.get("FriesServing"), B=g.get("FriesCount")))
-    g.set("FriesServedCook", g.get("FriesCook"))
-    g.set("FriesCount", g.op("Subtract_IntInt", A=g.get("FriesCount"), B=g.get("FriesServed")))
-    g.set("FriesCook", g.op("SelectFloat", A=0, B=g.get("FriesCook"),
-                            bPickA=g.op("EqualEqual_IntInt", A=g.get("FriesCount"), B=0)))
-    g.run(me + ":ShowFries", Serving=False)
-    g.run(me + ":ShowFries", Serving=True)
-    g.run(me + ":PaintFries", Serving=True)
+    g.set("FriesServed", g.op("Min", A=g.get("FriesServing"), B=g.get(count)))
+    g.set("FriesServedCook", g.get(heat))
+    g.set(count, g.op("Subtract_IntInt", A=g.get(count), B=g.get("FriesServed")))
+    g.set(heat, g.op("SelectFloat", A=0, B=g.get(heat), bPickA=g.op("EqualEqual_IntInt", A=g.get(count), B=0)))
+    g.run(me + ":" + show_name)
+    g.run(me + ":ShowFriesServing")
+    g.run(me + ":PaintFriesServing")
     g.run(me + ":SaveOven")
     g.run("Actor:SetActorEnableCollision", target=g.get("FriesBunchBox"), bNewActorEnableCollision=True)
     g.ret(Grab=g.get("FriesBunchBox"))
-
-    g, _ = pp.function(bp, "EatFries", outputs=[("Gone", pp.BOOL)])
-    g.set("FriesServed", g.op("Max", A=0, B=g.op("Subtract_IntInt", A=g.get("FriesServed"), B=1)))
-    g.run(me + ":ShowFries", Serving=True)
-    g.run(me + ":SaveOven")
-    g.ret(Gone=g.op("EqualEqual_IntInt", A=g.get("FriesServed"), B=0))
 
 
 def bag_shape(g):
@@ -147,36 +181,54 @@ def place(actors, anchor, row, linear, rotator):
                           (home.x + b["half"][0], home.y, home.z), b["half"])
     box.set_actor_enable_collision(False)
 
-    mesh = u.load_asset("/Engine/BasicShapes/Cube")
-    material = u.load_asset("/InterchangeAssets/gltf/M_Default")
-    if material is None:
-        raise RuntimeError("The Interchange glTF surface material is required for the fries")
-
-    def sticks(parent, rows):
-        transform = parent.get_actor_transform()
-        components = []
-        for i, stick in enumerate(rows, 1):
-            at = u.MathLibrary.transform_location(transform, u.Vector(*stick["centre"]))
-            angle = u.MathLibrary.compose_rotators(rotator(stick["axes"]), parent.get_actor_rotation())
-            actor = actors.spawn_actor_from_class(u.StaticMeshActor, at, angle)
-            actor.set_actor_label(f"{parent.get_actor_label()} fry {i}")
-            component = actor.static_mesh_component
-            component.set_mobility(u.ComponentMobility.MOVABLE)
-            component.set_static_mesh(mesh)
-            component.set_material(0, material)
-            component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-            component.set_visibility(False)
-            actor.set_actor_scale3d(u.Vector(*(v / 100 for v in stick["size"])))
-            attach(actor, parent)
-            components.append(component)
-        return components
-
     return {
         "FriesBagTag": u.Name("carry:" + row["bag"]), "FriesBunch": bunch, "FriesBunchBox": box,
-        "FriesHeap": sticks(anchor, row["heap"]), "FriesSticks": sticks(bunch, b["sticks"]),
+        "FriesHeap": sticks(actors, anchor, row["heap"], rotator), "FriesSticks": sticks(actors, bunch, b["sticks"], rotator),
         "FriesPortions": row["portions"], "FriesPour": row["pour"], "FriesCapacity": row["capacity"],
         "FriesServing": row["serving"], "FriesRate": row["rate"], "FriesGolden": float(row["golden"]),
         "FriesBurnAt": float(row["burnAt"]), "FriesBurnt": float(row["burnt"]),
         "FriesPalette": [linear(f"{colour:06x}") for colour in row["colours"]],
         **{prop: row["texts"][key] for key, prop in TEXTS.items()},
     }
+
+
+
+def place_tray(actors, home, row, heap, rotator):
+    anchor = actors.spawn_actor_from_class(u.TargetPoint, home + u.Vector(*row["offset"]))
+    anchor.set_actor_label("Oven tray fries")
+    anchor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+    centre = home + u.Vector(*row["centre"])
+    box = visibility_pick(actors, anchor, "Oven tray fries pick", "oven:fries", (centre.x, centre.y, centre.z), (10, 8, 2))
+    box.set_actor_enable_collision(False)
+    return {
+        "TrayFriesAnchor": anchor, "TrayFriesBox": box, "TrayFriesOffset": u.Vector(*row["offset"]),
+        "TrayFriesRate": float(row["rate"]), "TrayFriesHeap": sticks(actors, anchor, heap, rotator),
+        **{prop: row["texts"][key] for key, prop in TRAY_TEXTS.items()},
+    }
+
+
+def sticks(actors, parent, rows, rotator):
+    mesh = u.load_asset("/Engine/BasicShapes/Cube")
+    material = u.load_asset("/InterchangeAssets/gltf/M_Default")
+    if material is None:
+        raise RuntimeError("The Interchange glTF surface material is required for the fries")
+
+    transform = parent.get_actor_transform()
+    components = []
+    for i, stick in enumerate(rows, 1):
+        at = u.MathLibrary.transform_location(transform, u.Vector(*stick["centre"]))
+        angle = u.MathLibrary.compose_rotators(rotator(stick["axes"]), parent.get_actor_rotation())
+        actor = actors.spawn_actor_from_class(u.StaticMeshActor, at, angle)
+        actor.set_actor_label(f"{parent.get_actor_label()} fry {i}")
+        component = actor.static_mesh_component
+        component.set_mobility(u.ComponentMobility.MOVABLE)
+        component.set_static_mesh(mesh)
+        component.set_material(0, material)
+        component.set_visibility(False)
+        actor.set_actor_scale3d(u.Vector(*(v / 100 for v in stick["size"])))
+        attach(actor, parent)
+        # The vessel and serving pick boxes own the E trace, including where hidden sticks lie.
+        component.set_collision_profile_name("NoCollision")
+        actor.set_actor_enable_collision(False)
+        components.append(component)
+    return components

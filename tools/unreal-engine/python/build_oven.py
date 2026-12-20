@@ -64,7 +64,7 @@ IN_OVEN = 2.0  # cm: the tray this close to its rack spot is in the oven (*guess
 ON_TRAY = 3.0  # cm: food let go this close to its spot on the tray lies on it (*guess*)
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
 # ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
-STATE = {"ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
+STATE = {**fryer_fries.TRAY_STATE, "ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
          "ChickenGrill": pp.INT, "FishInPan": pp.BOOL, "ChickenGrillPlaced": pp.BOOL, **oven_airfryer.STATE}
 # ChickenGrillPlaced (#2888): the raw chicken was laid on a grill for the chicken task (src/tasks.js placedBird)
 # FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
@@ -367,6 +367,7 @@ def tick(bp, me, names):
     hob = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hob")))
     m = g.fork(ready, 2400)
     m.run(me + ":FindFixtures")
+    m.run(me + ":FindTrayFries")
     h = g.fork(hob, 2600)
     h.run(me + ":FindHob")
     grills = g.branch(g.op("GreaterEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Grills")), B=2))
@@ -402,6 +403,11 @@ def tick(bp, me, names):
     g.set("FishBitten", 0)
     join(g, g.exec, gone)
     g.run(me + ":TickFryer", Delta=delta)
+    tray_food = g.branch(g.get("IsCooking"))
+    g.run(me + ":TrayTickFries", Elapsed=delta)
+    join(g, g.exec, tray_food)
+    g.run("Actor:SetActorEnableCollision", target=g.get("TrayFriesBox"), bNewActorEnableCollision=both(
+        g, g.op("Greater_IntInt", A=g.get("TrayFriesCount"), B=0), g.pure(me + ":TrayOpen", result="Yes")))
     # src/chicken.js update / src/fishfingers.js fry: what lies on the tray in the cooking oven cooks at its oven rate
     roast = g.branch(both(g, g.get("IsCooking"), g.get("ChickenOnTray")))
     g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
@@ -533,7 +539,8 @@ def tick(bp, me, names):
     # the open oven's cavity box answers only with the tray or food in the hand (src/main.js aimsIntoOven)
     food = either(g, tray_held, g.pure(me + ":Held", result="Yes", Thing=g.get("Chicken")), g.pure(me + ":Held", result="Yes", Thing=fish),
                   g.pure(me + ":Held", result="Yes", Thing=names.hob_get(g, "RawEgg")),
-                  g.pure(me + ":Held", result="Yes", Thing=names.hob_get(g, "Egg")))
+                  g.pure(me + ":Held", result="Yes", Thing=names.hob_get(g, "Egg")),
+                  g.pure(me + ":Held", result="Yes", Thing=g.get("FriesBag")))
     g.run("Actor:SetActorEnableCollision", target=g.get("CavityBox"),
           bNewActorEnableCollision=both(g, food, g.pure(me + ":DoorOpen", result="Yes")))
     hidden(g, g.get("CavityBox"), True)
@@ -729,7 +736,25 @@ def use(bp, me, names):
         h.ret(Place=True, PlaceLocation=h.op("TransformLocation", T=frame, Location=h.get(rel)),
               PlaceRotation=h.op("ComposeRotators", A=h.get(rot), B=h.pure("Actor:K2_GetActorRotation", target=h.get("Tray"))))
 
-    y = 500
+    def fries_pick(h):
+        box = h.get("TrayFriesBox")
+        # In some views the existing tray's grab box answers before the lower fries box.
+        aimed = h.pure(me + ":Aimed", result="Yes", Target=h.pure("Actor:K2_GetActorLocation", target=box), Radius=12)
+        return either(h, same(h, hit, box), both(h, same(h, hit, h.get("TrayBox")), aimed))
+
+    def refuse_fries(h):
+        h.run(me + ":Refuse", Text=h.get("TrayFriesBusy"))
+        h.ret(Used=True)
+
+    # The raised pick box leaves the tray edges available to take or to return the tray with its load.
+    bare_hand = g.branch(both(g, g.op("Not_PreBool", A=has), fries_pick(g), g.op("Greater_IntInt", A=g.get("TrayFriesCount"), B=0),
+                              g.pure(me + ":TrayOpen", result="Yes")))
+    serving = pp.out(g.run(me + ":TrayServeFries"), "Grab")
+    refused = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=serving))
+    g.ret(GrabOverride=serving)
+    g.fork(refused, 850).ret(Used=True)
+    g = g.fork(bare_hand, 1050)
+    y = 1050
     # 0. an empty hand aimed at food on the tray takes the food, not the tray (on the web the ray meets the food's own mesh
     #    first; in Unreal the tray's grab box holds the thin fish finger's): within FOOD_AIM of it
     for food_box, flag, radius in (("FishBox", "FishOnTray", FISH_AIM), ("ChickenBox", "ChickenOnTray", CHICKEN_AIM)):
@@ -797,9 +822,21 @@ def use(bp, me, names):
     n.fork(kept, y + 450).ret(Used=True)
     g = g.fork(k, y + 150)
     y += 300
+    # The bag stays in hand. A bare oven refuses before the shared bag or either recipe changes.
+    on_tray = either(g, at_tray(g, fish_box, g.get("FishOnTray")), fries_pick(g),
+                     both(g, same(g, hit, g.get("ChickenBox")), g.get("ChickenOnTray")))
+    try_tray = g.branch(both(g, holding(g, g.get("FriesBag")), either(g, on_tray, same(g, hit, g.get("CavityBox")))))
+    no_tray = g.branch(on_tray)
+    g.run(me + ":TrayPourFries")
+    g.ret(Used=True)
+    refuse(g.fork(no_tray, y + 100), "tray")
+    g = g.fork(try_tray, y + 200)
+    y += 300
     # 2. the chicken in the hand: onto the tray (Chicken.intoOven; vesselBusy('oven', 'chicken')), or the bare oven refused
     b = g.branch(holding(g, g.get("Chicken")))
-    t = g.branch(at_tray(g, fish_box, g.get("FishOnTray")))
+    t = g.branch(either(g, at_tray(g, fish_box, g.get("FishOnTray")), fries_pick(g)))
+    fries = g.branch(g.op("EqualEqual_IntInt", A=g.get("TrayFriesCount"), B=0))
+    refuse_fries(g.fork(fries, y + 100))
     shut = g.branch(g.pure(me + ":TrayOpen", result="Yes"))
     busy = g.branch(g.op("Not_PreBool", A=g.get("FishOnTray")))
     g.set("LastSay", g.op("SelectString", A=g.get("TextCloseChicken"), B=g.get("TextTrayChicken"),
@@ -832,7 +869,9 @@ def use(bp, me, names):
     refuse(g.fork(free, y + 300), "panBusy")
     g = g.fork(q, y + 450)
     y += 600
-    t = g.branch(at_tray(g, g.get("ChickenBox"), g.get("ChickenOnTray")))
+    t = g.branch(either(g, at_tray(g, g.get("ChickenBox"), g.get("ChickenOnTray")), fries_pick(g)))
+    fries = g.branch(g.op("EqualEqual_IntInt", A=g.get("TrayFriesCount"), B=0))
+    refuse_fries(g.fork(fries, y + 150))
     shut = g.branch(g.pure(me + ":TrayOpen", result="Yes"))
     busy = g.branch(g.op("Not_PreBool", A=g.get("ChickenOnTray")))
     onto_tray(g, "FishRel", "FishRelRot")
@@ -846,7 +885,7 @@ def use(bp, me, names):
     g = g.fork(c, y)
     # 4. an egg (raw or fried) at the tray or into the oven: the cooking rule says where eggs go (src/cookrules.js)
     d = g.branch(either(g, holding(g, names.hob_get(g, "RawEgg")), holding(g, names.hob_get(g, "Egg"))))
-    e = g.branch(either(g, same(g, hit, g.get("TrayBox")), same(g, hit, g.get("CavityBox"))))
+    e = g.branch(either(g, same(g, hit, g.get("TrayBox")), same(g, hit, g.get("CavityBox")), fries_pick(g)))
     refuse(g, "egg")
     g.fork(e, y + 150).ret(Used=False)
     g.fork(d, y + 300).ret(Used=False)
@@ -1069,6 +1108,7 @@ def build_level(cls, spec, signature):
         "DoorSeconds": float(spec["doorSeconds"]),
         **{text_var(t): {**LOCAL_TEXTS, **spec["texts"]}[t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
         **oven_airfryer.place(actors, oven, spec["airFryer"], linear, rotator),
+        **fryer_fries.place_tray(actors, u.Vector(*spec["home"]), spec["fries"], spec["airFryer"]["fries"]["heap"], rotator),
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)

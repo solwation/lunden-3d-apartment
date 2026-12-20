@@ -19,7 +19,7 @@ const relative = (o) => ({ location: swap(o.position).map((n) => roundCm(100 * n
 
 /** door: the oven's ApplianceDoor (world.lids `ugnen`, with `rack`); doorId: its exported storage id; tray / chicken: the
  *  home things' OvenTray and Chicken (export-home-things.js homeThings); ids: { tray, chicken, fish } carry ids. */
-export function ovenRows(door, doorId, tray, chicken, ids) {
+export function ovenRows(door, doorId, tray, chicken, ids, fries) {
   if (!door?.rack || !doorId) throw Error('Missing the L1007 oven or its exported door');
   if (!tray || !chicken) throw Error('Missing the oven tray or the chicken (export-home-things.js)');
   const parts = door.parts;
@@ -58,6 +58,11 @@ export function ovenRows(door, doorId, tray, chicken, ids) {
       burnAt: FISH.fry.burnAt, burnt: FISH.fry.burnt, golden: new THREE.Color(FISH.fry.golden).getHexString(),
       dark: new THREE.Color(FISH.fry.dark).getHexString(), bites: FISH.bites,
       inPan: relative(fried), panRate: cookRate('fishFinger', 'pan'), // #2874: fried in the pan on the lit hob
+    },
+    fries: {
+      ...fries,
+      offset: relative({ position: tray.spot, quaternion: new THREE.Quaternion() }).location.map((v, i) => roundCm(v + fries.offset[i])),
+      centre: relative({ position: tray.spot, quaternion: new THREE.Quaternion() }).location.map((v, i) => roundCm(v + fries.centre[i])),
     },
     texts: {
       tray: 'Lägg maten på ugnsplåten', open: 'Öppna ugnen först', heldTray: 'Ställ ner ugnsplåten först',

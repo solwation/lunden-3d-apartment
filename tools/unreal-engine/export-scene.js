@@ -1679,7 +1679,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const ovenDoor = world.lids.find((l) => l.kind === 'appliance' && l.name === 'ugnen' && l.rack);
     const [{ ovenRows }, { homeThings, OVEN_TRAY_ID }] = await Promise.all([import('./export-oven.js'), import('./export-home-things.js')]);
     measurements.interaction.oven = ovenRows(ovenDoor, interactionNodes.get(ovenDoor?.door), homeThings.ovenTray, homeThings.chicken,
-      { tray: OVEN_TRAY_ID, chicken: 'furn_fridge_chicken', fish: measurements.interaction.hob.fish.id });
+      { tray: OVEN_TRAY_ID, chicken: 'furn_fridge_chicken', fish: measurements.interaction.hob.fish.id }, homeThings.ovenFries);
     measurements.interaction.airFryer = homeThings.airFryer;
     // #2908: the kitchen towel on the oven door (src/handwash.js kitchenTowel): its mesh nodes, which BPC_LundenHandWash dries
     // the hands on as on the bathroom towels, and the door's node they hang in

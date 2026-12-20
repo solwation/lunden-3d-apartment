@@ -1,0 +1,179 @@
+{
+  "source": "0b30fac66f118f1e0ee2f45d6a3d53eea29725d1",
+  "exportHash": "d4ee4e84cde979385e906732da1800d7684dc1849d91b31590113e0c8a52d3e4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "old air-fryer profile has no tray fries fields",
+      "ok": true
+    },
+    {
+      "check": "old profile restores the fryer fields and starts the tray empty",
+      "ok": true
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true
+    },
+    {
+      "check": "E takes the existing tray out of its rack",
+      "ok": true
+    },
+    {
+      "check": "E places the tray away from the oven",
+      "ok": true
+    },
+    {
+      "check": "E takes the original fries bag out of the freezer",
+      "ok": true
+    },
+    {
+      "check": "the empty cavity rejects a pour before using any of the bag",
+      "ok": true
+    },
+    {
+      "check": "E pours 18 frozen fries onto the placed tray",
+      "ok": true,
+      "count": 18,
+      "pours": 2
+    },
+    {
+      "check": "the bag refuses a second vessel while the tray still has fries",
+      "ok": true
+    },
+    {
+      "check": "E returns the bag to the freezer",
+      "ok": true
+    },
+    {
+      "check": "E takes the same fish finger",
+      "ok": true
+    },
+    {
+      "check": "a tray with fries refuses the fish without placing or cooking it",
+      "ok": true
+    },
+    {
+      "check": "the fish returns to its pack",
+      "ok": true
+    },
+    {
+      "check": "E refuses a serving while the fries are frozen",
+      "ok": true
+    },
+    {
+      "check": "the tray can be carried with the fries attached",
+      "ok": true
+    },
+    {
+      "check": "E slides the loaded tray back onto the rack",
+      "ok": true
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true
+    },
+    {
+      "check": "normal oven heat cooks at its own rate and leaves the fryer data alone",
+      "ok": true,
+      "ovenCook": 2.2099065601825716,
+      "fryerCook": 0.0,
+      "fryerLeft": 9.0
+    },
+    {
+      "check": "the load stops cooking when the mains goes off",
+      "ok": true
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true
+    },
+    {
+      "check": "normal save records the tray fries without changing the fryer count",
+      "ok": true,
+      "paused": 2.2099065601825716,
+      "saved": 2.2099065601825716
+    },
+    {
+      "check": "restart restores the load at the same tray and temperature",
+      "ok": true
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true
+    },
+    {
+      "check": "a warmed tray refuses more frozen fries before touching the bag",
+      "ok": true
+    },
+    {
+      "check": "the bag returns so the hand can serve",
+      "ok": true
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true
+    },
+    {
+      "check": "the oven fries are golden and the fryer is still unused",
+      "ok": true,
+      "cook": 17.816728159785264
+    },
+    {
+      "check": "E takes four fries and leaves the rest on the oven tray",
+      "ok": true,
+      "serving": 4,
+      "tray": 14
+    },
+    {
+      "check": "the serving in hand and the oven tray count both survive restart",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 3 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 2 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 1 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 0 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "the empty serving releases the hand without changing either load",
+      "ok": true
+    }
+  ],
+  "lastAim": {
+    "target": [
+      490.0,
+      440.0,
+      320.0
+    ],
+    "handHit": "L1007 collision col_l1_x288_z285_y313",
+    "where": [
+      490,
+      440
+    ]
+  },
+  "pictures": {
+    "golden-fries-on-oven-tray.png": [
+      1014,
+      550
+    ],
+    "served-fries-from-oven-tray.png": [
+      1014,
+      550
+    ]
+  }
+}

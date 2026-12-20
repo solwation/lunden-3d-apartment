@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 globalThis.window ??= globalThis;
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { TOYS, LEVELS, AIRFRYER, FRIES } = await import('../../../src/config.js');
+const { TOYS, LEVELS, AIRFRYER, FRIES, OVEN_TRAY } = await import('../../../src/config.js');
 const { cookRate } = await import('../../../src/cookrules.js');
 const dir = process.argv[2];
 assert.ok(dir, 'give the export directory');
@@ -61,4 +61,11 @@ const tray = carried.get('furn_oven_tray'), oven = measurements.interaction.oven
 assert.ok(tray?.held && tray.grab?.half?.[0] > 10 && !tray.pocketable, `the oven tray is not a carry item: ${JSON.stringify(tray)?.slice(0, 200)}`);
 assert.ok(oven?.tray === 'furn_oven_tray' && oven.chicken?.skins?.length === 2 && oven.fish?.rate > 0
   && measurements.interaction.storage.some((r) => r.id === oven.door), `the oven rows are incomplete: ${JSON.stringify(oven)?.slice(0, 300)}`);
+assert.equal(oven.fries.rate, cookRate('fries', 'oven'));
+assert.ok(oven.fries.rate < fries.rate && oven.fries.offset.length === 3 && oven.fries.offset.every(Number.isFinite));
+for (const stick of fries.heap) {
+  const centre = stick.centre.map((v, i) => v + oven.fries.offset[i]);
+  assert.ok(Math.abs(centre[0] / 100) < OVEN_TRAY.w / 2 && Math.abs(centre[1] / 100) < OVEN_TRAY.d / 2 && centre[2] > 0,
+    `fries must sit inside the oven tray: ${centre}`);
+}
 console.log(`HOME_THINGS_EXPORT_OK ${ids.length} things`);
