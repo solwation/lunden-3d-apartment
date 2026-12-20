@@ -1,0 +1,31 @@
+{
+  "url": "http://127.0.0.1:19240",
+  "revision": 1,
+  "plantState": {
+    "pos": [
+      0.8,
+      0,
+      11
+    ],
+    "quat": [
+      0,
+      -0.92388,
+      0,
+      0.382683
+    ],
+    "revision": 1
+  },
+  "rugState": {
+    "textile": {
+      "choice": "rug-sand",
+      "revision": 1
+    }
+  },
+  "plantWorldCm": [
+    80,
+    1100,
+    0
+  ],
+  "plantYawDeg": -135.00008786395014,
+  "rugShown": "rug-sand"
+}
