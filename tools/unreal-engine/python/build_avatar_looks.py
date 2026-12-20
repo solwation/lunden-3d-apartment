@@ -1163,6 +1163,10 @@ MIRROR = LOOKS + "/BP_LundenMirror"
 MIRROR_CLASS = MIRROR + ".BP_LundenMirror_C"
 MIRROR_MATERIAL = LOOKS + "/M_LundenMirror"
 MIRROR_LEVEL = LOOKS + "/Level_LundenMirror"
+# #3210 src/main.js updateReactionCam: the camera's glide (s, its `ease`) and when it starts back (REACT.duration - ease)
+_REACT = json.loads((Path(__file__).resolve().parents[1] / "avatar-social.json").read_text(encoding="utf-8"))["react"]
+REACT_CAM_EASE = 0.35
+REACT_CAM_END = float(_REACT["duration"]) - REACT_CAM_EASE
 MENU = LOOKS + "/WBP_LundenLookMenu"
 MENU_CLASS = MENU + ".WBP_LundenLookMenu_C"
 PLAIN_LOOK = "012340100"  # *assumption*: a player without a saved code (the web seeds one from the name/id) wears the samples' plain look
@@ -1516,6 +1520,36 @@ def build_first_person_rest(bp, avatar_cls):
             fn.finish(fresh=True)
     BP.compile_blueprint(bp)
 
+    # ShowWholeSelf(Show): #3210 the reaction camera sees our whole body (src/main.js ghosts.showSelf): the head, the
+    # shoulders and the torso shown; afterwards the first-person hiding comes back (SetSelfTorso applies again)
+    fn = Fn(bp, "ShowWholeSelf", [("Show", BOOL)])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "NotEqual_BoolBool", A=fn.params["Show"], B=fn.get("SelfAllShown")),
+                                 fn.f(valid_node, Object=fn.get("FirstPersonRest"))))
+    fn.set("SelfAllShown", fn.params["Show"])
+    fn.set("SelfTorsoHidden", False)
+    look = other_get(fn, fn.get("FirstPersonRest"), "Look", AVATAR_CLASS)
+    loop = fn.macro("ForEachLoop", Array=other_get(fn, look, "PieceComps", COMPONENT_CLASS))
+    for body in ("loop", "figure"):
+        if body == "loop":
+            fn.cur = out(loop, "LoopBody")
+            mesh = out(loop, "Array Element")
+        else:
+            fn.cur = out(loop, "Completed")
+            mesh = other_get(fn, look, "Figure", COMPONENT_CLASS)
+        show, hide = fn.branch(fn.params["Show"])
+        fn.cur = show
+        for bone in ("torso", "head", "shoulderL", "shoulderR"):
+            fn.exec_call("SkinnedMeshComponent:UnHideBoneByName", self_=mesh, BoneName=bone)
+        fn.exec_call("PrimitiveComponent:SetHiddenInSceneCapture", self_=mesh, bValue=False)
+        shown_end = fn.cur
+        fn.cur = hide
+        fn.exec_call(me + "HideRestUpperBody", Mesh=mesh)
+        if body == "figure":
+            fn.finish(fresh=True)
+            fn.cur = shown_end
+            fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
     # #2669: the same first-person body sits, lies (#2348) and, rooted behind the eye, stands and walks (#2145)
     fn = Fn(bp, "UpdateRestBody", [("Pawn", BP.get_object_reference_type(u.Pawn.static_class())),
                                   ("Visible", BOOL), ("Feet", VECTOR), ("Yaw", REAL), ("Pose", INT),
@@ -1563,10 +1597,12 @@ def build_first_person_rest(bp, avatar_cls):
     fn.cur = out(ow_loop, "LoopBody")
     fn.exec_call(me + "HideRestUpperBody", Mesh=out(ow_loop, "Array Element"))
     fn.cur = out(ow_seq, "Then_1")
-    fn.exec_call(me + "SetSelfTorso", Hide=fn.f(M + "NotEqual_IntInt", A=fn.params["Pose"], B=2))
+    fn.exec_call(me + "SetSelfTorso", Hide=fn.all(fn.f(M + "NotEqual_IntInt", A=fn.params["Pose"], B=2),
+                                                  fn.f(M + "Not_PreBool", A=fn.get("ReactCamOn"))))
+    fn.exec_call(me + "ShowWholeSelf", Show=fn.get("ReactCamOn"))  # #3210
     fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=False)
     fn.finish(fresh=True)
-    compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody"])
+    compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf", "UpdateRestBody"])
 
 
 def build_own_embrace(bp):
@@ -1576,10 +1612,54 @@ def build_own_embrace(bp):
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     me = MIRROR_CLASS + ":"
     valid_node = "/Script/Engine.KismetSystemLibrary:IsValid"
+
+    # StartReactCam(): #3210 src/main.js startReactionCam: the camera glides REACT_CAM.ease s out to `dist` in front of us
+    # (`side` to the right, a little above the aim) and looks back at our body (1.35 m over the feet standing, 0.95
+    # seated) for the reaction; Update glides it back as the reaction ends
+    fn = Fn(bp, "StartReactCam", [])
+    pawn = fn.f("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    pc = fn.f("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    fn.cur, _ = fn.branch(fn.all(fn.f(valid_node, Object=pawn), fn.f(valid_node, Object=pc)))
+    made, spawn = fn.branch(fn.f(valid_node, Object=fn.get("ReactCam")))
+    fn.cur = spawn
+    names = [str(n) for n in fn.g.list_available_nodes([])]
+    node = fn.place(fn.g.create_node_from_name(next(n for n in names if n.replace(" ", "").lower().endswith("spawnactorfromclass")),
+                                               u.Vector2D(0, 0), []))
+    fn.wire(node, {"Class": "/Script/Engine.CameraActor", "SpawnTransform": fn.f(M + "MakeTransform", Scale="1,1,1")})
+    fn.then(node)
+    fn.set("ReactCam", out(node, "ReturnValue"))
+    joined = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(joined))
+    link(made, BP.find_execute_pin(joined))
+    fn.cur = out(joined, "Then_0")
+    rest = fn.exec_call(me + "RestTransform", Pawn=pawn)
+    seated = out(rest, "Active")
+    yaw = fn.f(M + "SelectFloat", A=out(rest, "Yaw"), B=fn.f(M + "BreakRotator", pin="Yaw", InRot=fn.f("Pawn:GetControlRotation", self_=pawn)),
+               bPickA=seated)
+    feet = fn.f(M + "SelectVector", A=out(rest, "Feet"), B=fn.f("Pawn:GetNavAgentLocation", self_=pawn), bPickA=seated)
+    turn = fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw)
+    aim = fn.f(M + "Add_VectorVector", A=feet, B=fn.f(M + "MakeVector", X=0.0, Y=0.0,
+                                                     Z=fn.f(M + "SelectFloat", A=95.0, B=135.0, bPickA=seated)))
+    at = fn.f(M + "Add_VectorVector", A=aim, B=fn.f(M + "Add_VectorVector",
+              A=fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "GetForwardVector", InRot=turn), B=130.0),
+              B=fn.f(M + "Add_VectorVector", A=fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "GetRightVector", InRot=turn), B=25.0),
+                     B="0,0,6")))
+    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("ReactCam"), NewLocation=at,
+                 NewRotation=fn.f(M + "FindLookAtRotation", Start=at, Target=aim), bSweep=False, bTeleport=True)
+    fn.exec_call("CameraComponent:SetFieldOfView", self_=other_get(fn, fn.get("ReactCam"), "CameraComponent", "/Script/Engine.CameraActor"),
+                 InFieldOfView=fn.f("PlayerCameraManager:GetFOVAngle", self_=fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)))
+    fn.exec_call("PlayerController:SetViewTargetWithBlend", self_=pc, NewViewTarget=fn.get("ReactCam"),
+                 BlendTime=float(REACT_CAM_EASE), BlendFunc="VTBlend_EaseInOut", BlendExp=2.0)
+    fn.set("ReactCamOn", True)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
     for name, params in (("StartOwnEmbrace", [("Toward", VECTOR), ("Kiss", BOOL), ("Reach", REAL)]), ("StopOwnEmbrace", []),
                          ("StartOwnReact", [("Kind", BP.get_basic_type_by_name("int"))])):
         fn = Fn(bp, name, params)
         fn.local("Looks", BP.get_array_type(BP.get_object_reference_type(u.load_class(None, COMPONENT_CLASS))))
+        if name == "StartOwnReact":
+            fn.exec_call(me + "StartReactCam")  # #3210
         mirror = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
         fn.exec_call(A + "Array_Add", TargetArray=fn.lget("Looks"), NewItem=mirror)
         seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
@@ -1601,20 +1681,22 @@ def build_own_embrace(bp):
             fn.exec_call(COMPONENT_CLASS + ":StartKiss", self_=look, Toward=fn.params["Toward"], Moves=False, Reach=fn.params["Reach"])
             fn.cur = hug
             fn.exec_call(COMPONENT_CLASS + ":StartHug", self_=look, Toward=fn.params["Toward"], Moves=False)
-    compiled(bp, ["StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact"])
+    compiled(bp, ["StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact"])
 
 
 def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
-    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody",
-                      "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact")
+    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
+                      "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact")
     remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
                    "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL, "SelfLastOuterWorn": BOOL,
+                   # #3210: the reaction camera (src/main.js startReactionCam) and our whole body shown meanwhile
+                   "ReactCam": BP.get_object_reference_type(u.CameraActor), "ReactCamOn": BOOL, "SelfAllShown": BOOL,
                    "LongSitSpots": INTS,
                    "Reflected": VECTOR,
                    # #2904: the other glasses and the one in use (build_mirror_pick)
@@ -1743,8 +1825,21 @@ def build_mirror(looks):
                 B=other_get(fn, fn.get("Avatar"), "HeightScale", AVATAR_CLASS))
     behind = fn.f(M + "Subtract_VectorVector", A=feet, B=fn.f(M + "Multiply_VectorFloat", B=back,
                   A=fn.f(M + "GetForwardVector", InRot=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw))))
-    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing),
-                 Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=active), Yaw=body_yaw, Pose=pose, Speed=speed, Crouch=crouch)
+    # (#3210: under the reaction camera the body stands on our feet, not behind the eye, and always shows)
+    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing, fn.get("ReactCamOn")),
+                 Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=fn.any(active, fn.get("ReactCamOn"))), Yaw=body_yaw, Pose=pose,
+                 Speed=speed, Crouch=crouch)
+    # #3210 src/main.js updateReactionCam: back to the eye over the last REACT_CAM_EASE s of the reaction (or when it ended)
+    cam_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(cam_seq))
+    fn.cur = out(cam_seq, "Then_0")
+    react_t = other_get(fn, other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), "ReactT", COMPONENT_CLASS)
+    fn.cur, _ = fn.branch(fn.all(fn.get("ReactCamOn"), fn.any(fn.f(M + "Less_DoubleDouble", A=react_t, B=0.0),
+                                                            fn.f(M + "GreaterEqual_DoubleDouble", A=react_t, B=float(REACT_CAM_END)))))
+    fn.set("ReactCamOn", False)
+    fn.exec_call("PlayerController:SetViewTargetWithBlend", self_=fn.f("GameplayStatics:GetPlayerController", PlayerIndex=0),
+                 NewViewTarget=pawn, BlendTime=float(REACT_CAM_EASE), BlendFunc="VTBlend_EaseInOut", BlendExp=2.0)
+    fn.cur = out(cam_seq, "Then_1")
     cam = fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     loc = fn.f("PlayerCameraManager:GetCameraLocation", self_=cam)
     rot = fn.f("PlayerCameraManager:GetCameraRotation", self_=cam)

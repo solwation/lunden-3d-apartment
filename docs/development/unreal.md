@@ -5150,12 +5150,22 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   holds it off, as the web's `react` is null while either runs. Values: `avatar-social.json` `react`
   (`avatar-social.mjs`, with reference poses).
   *Approximations:* the hips are found from the right shoulder joint (the web's standing shoulder offset) so the hands
-  follow the leaning torso; the hips' shake (`dy`) and the small per-phase wobble of the cry's and the scream's hands
-  are left out. *Not ported (#3210):* the web's third-person reaction camera (`startReactionCam`, #1869), the lines'
-  voice, the touch/gamepad buttons and the hips' shake.
+  follow the leaning torso; the small per-phase wobble of the cry's and the scream's hands is left out. Before #3207
+  the heads turned the wrong way (the cry looked up, the laugh down); see the kiss's head below.
+- **The reaction camera and the hips' shake (#3210).** Our own reaction (`BP_LundenMirror.StartOwnReact`) runs
+  `StartReactCam` (`src/main.js` startReactionCam): a `CameraActor` (`ReactCam`) 1.3 m in front of us and 0.25 m to the
+  right, 6 cm over the aim (1.35 m over the feet standing, 0.95 m seated on a rest spot), looking back at it; the view
+  glides there with `SetViewTargetWithBlend` over 0.35 s (ease in and out) and the mirror's `Update` glides it back to
+  the pawn over the reaction's last 0.35 s (`updateReactionCam`). Meanwhile the first-person body shows whole
+  (`ShowWholeSelf`: the head, shoulders and torso unhidden; `ghosts.showSelf`) and stands on our feet, not behind the
+  eye. The hips shake by the web's `dy` (`StepReact`'s `ReactDy`, through `PushKissDrop` into
+  `BP_LundenAvatar.KissDrop`, the crouch's pelvis offset). *Deviation:* the web also ends the camera early when we
+  leave the BIO, start drawing or rearrange; Unreal lets it run its 3.5 s. *Not ported (still #3210):* the lines' voice
+  and the touch/gamepad buttons.
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter Reaction` (the packet bounds, and a reaction both ways
   between the launcher and a web player through a local Worker room) and `test_player_react.py` (`run-tests.ps1
-  -WithRhi`). Results: [docs/verification/2996/](../verification/2996/README.md).
+  -WithRhi`; #3210 adds the reaction camera there and back, our whole body, the heads' direction on the bones and the
+  hips' shake). Results: [docs/verification/2996/](../verification/2996/README.md), [docs/verification/3210/](../verification/3210/README.md).
 
 ## Courtyard boule: the lectern's buttons (#2680)
 

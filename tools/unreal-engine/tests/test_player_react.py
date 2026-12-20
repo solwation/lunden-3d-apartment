@@ -12,6 +12,9 @@ keyboard's own presses (Input.+key):
    head and puts the hands at the face, the scream's hands up beside the head); a picture of the three;
 4. after REACT.duration everything is back (ReactT < 0, the arms' weights, lean and head 0);
 5. outside the BIO, Y sends nothing.
+#3210: our own reaction moves the camera (BP_LundenMirror.ReactCam, the view target) out 1.3 m in front of us with our
+whole body shown, and back after the reaction; the hips shake (ReactDy into BP_LundenAvatar.KissDrop); the cry's head
+goes down against the torso and the laugh's back (#3207's sign of GestureHeadPitch, measured on the bones).
 Run:  copy tools\\unreal-engine\\tests\\test_player_react.py unreal\\Lunden\\Content\\Python\\   (untracked copy)
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_player_react
 Writes Saved/player-react-2996/result.json and, with an RHI, the viewport pictures; logs LUNDEN_PLAYER_REACT_OK.
@@ -198,6 +201,18 @@ def run():
         check("own_laugh_sent", len(laughed) == 1 and lines()[chat_before:] == ["Olof: " + R["kinds"][1]["line"]],
               f"sent={laughed} chat={lines()[chat_before:]}")
         check("own_laugh_pose", all(posed(s, 1) for s in mine.values()), json.dumps(mine))
+        # #3210: the reaction camera: the view on BP_LundenMirror's ReactCam, ~1.3 m in front of us, our whole body shown
+        rc = mirror.get_editor_property("ReactCam")
+        cam_at = camera.get_camera_location()
+        pfeet = pawn.get_nav_agent_location()
+        ahead_cm = u.Vector.dot(cam_at - pfeet, u.Rotator(yaw=yaw).get_forward_vector())
+        result["reactCam"] = {"on": bool(mirror.get_editor_property("ReactCamOn")), "view": str(control.get_view_target().get_name()),
+                              "aheadCm": round(ahead_cm, 1), "upCm": round(cam_at.z - pfeet.z, 1),
+                              "whole": bool(mirror.get_editor_property("SelfAllShown"))}
+        check("react_camera", rc is not None and result["reactCam"]["on"] and control.get_view_target() == rc
+              and abs(ahead_cm - 130) < 10 and abs(result["reactCam"]["upCm"] - 141) < 10 and result["reactCam"]["whole"],
+              json.dumps(result["reactCam"]))
+        yield from shot("unreal-react-camera")
         control.set_control_rotation(u.Rotator(yaw=yaw, pitch=-70))
         yield from shot("unreal-react-own-laugh")
         control.set_control_rotation(u.Rotator(yaw=yaw, pitch=0))
@@ -207,12 +222,37 @@ def run():
               f"sent={sent('shared' + chr(9) + 'rx' + chr(9) + '2')}")
 
         # 3. the room's rows: Sarah cries, Anna laughs, Olof B screams
+        def rots(a):
+            fig = look_of(a).get_editor_property("Figure")
+            return {b: fig.get_socket_transform(b, u.RelativeTransformSpace.RTS_COMPONENT).rotation for b in ("torso", "head")}
+
+        def head_over_torso(rest, now):
+            up = {}
+            for b in rest:
+                f = now[b].rotate_vector(rest[b].unrotate_vector(u.Vector(0, 1, 0)))
+                up[b] = math.degrees(math.asin(max(-1.0, min(1.0, f.z))))
+            return round(up["head"] - up["torso"], 2)
+        rest_rot = {pid: rots(a) for pid, a in avatars.items()}
         chat_before = len(lines())
         for seq, (pid, kind) in enumerate((("p-sarah", 0), ("p-anna", 1), ("p-olof", 2))):
             shared.call_method("ReadRoomEvent", ([str(20 + seq), "rx", pid, str(kind)],))
         yield from seconds(0.9)
         peers = {pid: state(look_of(a)) for pid, a in avatars.items()}
         result["peers"] = peers
+        # #3210: the cry's head down against the torso, the laugh's back (+ up); the hips shake (ReactDy -> KissDrop)
+        tilt = {pid: head_over_torso(rest_rot[pid], rots(a)) for pid, a in avatars.items()}
+        result["headOverTorsoDeg"] = tilt
+        check("peer_heads", tilt["p-sarah"] < -10 and tilt["p-anna"] > 10, json.dumps(tilt))
+        shake = []
+        for _ in range(6):
+            sl = look_of(avatars["p-sarah"])
+            dy = float(sl.get_editor_property("ReactDy"))
+            drop = float(avatars["p-sarah"].get_editor_property("KissDrop"))
+            shake.append([round(dy * 100, 3), round(drop, 3), round(-dy * 100 / sl.get_editor_property("FigureScale").z, 3)])
+            yield
+        result["sarahShakeCm"] = shake
+        check("peer_hips_shake", max(abs(x[0]) for x in shake) > 0.3 * R["kinds"][0]["shake"] * 100
+              and all(abs(x[1] - x[2]) < 0.02 for x in shake), json.dumps(shake))
         hips = {}
         for pid, a in avatars.items():
             fig = look_of(a).get_editor_property("Figure")
@@ -236,6 +276,11 @@ def run():
         yield from seconds(R["duration"])
         back = {k: state(look_of(v)) for k, v in avatars.items()} | {k: state(v) for k, v in own.items()}
         result["back"] = back
+        result["reactCamBack"] = {"on": bool(mirror.get_editor_property("ReactCamOn")), "view": str(control.get_view_target().get_name()),
+                                  "whole": bool(mirror.get_editor_property("SelfAllShown")),
+                                  "drop": float(avatars["p-sarah"].get_editor_property("KissDrop"))}
+        check("react_camera_back", not result["reactCamBack"]["on"] and control.get_view_target() == pawn
+              and not result["reactCamBack"]["whole"] and result["reactCamBack"]["drop"] == 0, json.dumps(result["reactCamBack"]))
         check("react_ends", all(s["t"] < 0 and s["amt"] == 0 and s["alpha"] == [0.0, 0.0] and s["lean"] == 0 and s["head"] == 0
                                 and sum(s["cues"]) == 0 for s in back.values()), json.dumps(back))
 

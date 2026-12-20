@@ -53,6 +53,8 @@ def social_vars():
             "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL,
             # #3207: how far (world cm, >= 0) the kiss lowers this figure's hips at full kiss (the web's kissLift x tall)
             "KissLift": REAL,
+            # #3210: the BIO reaction's hips shake (m, + up: src/reactpose.js `dy`), through PushKissDrop
+            "ReactDy": REAL,
             # #2996: a BIO reaction (kind 0 cry, 1 laugh, 2 scream) since ReactT s (< 0: none), its blend and mouth
             "ReactT": REAL, "ReactKind": BP.get_basic_type_by_name("int"), "ReactAmt": REAL, "ReactMouth": REAL}
 
@@ -132,7 +134,8 @@ def build_hug_functions(bp, social, helpers):
     fn = Fn(bp, "PushKissDrop", [])
     me = helpers["cast"](fn, owner(fn), avatar_cls)
     drop = FnExpr(fn, {"l": fn.get("KissLift"), "k": fn.get("CueKiss"),
-                       "s": fn.f(M + "BreakVector", pin="Z", InVec=fn.get("FigureScale"))}).run("d = l * k / max(s, 0.1)")["d"]
+                       "dy": fn.get("ReactDy"),
+                       "s": fn.f(M + "BreakVector", pin="Z", InVec=fn.get("FigureScale"))}).run("d = (l * k - dy * 100) / max(s, 0.1)")["d"]
     helpers["other_set"](fn, me, "KissDrop", avatar_path, drop)
     fn.finish()
     BP.compile_blueprint(bp)
@@ -263,8 +266,8 @@ def build_react_functions(bp, social, helpers):
     web's signs turned: there - is forward and + is up), both hands to the web's targets around the hips (hands over the
     face, holding the belly, up beside the head) with their elbows' poles, and the open mouth (ReactMouth, which
     ReactMouthStep lays over the talking mouth). Not while a hug or kiss runs (src/ghosts.js: react only when neither).
-    *Approximation*: the hips' shake (`dy`) and the small per-phase wobble of the cry's and the scream's hands are left
-    out; the hips are found from the right shoulder joint (the web's standing shoulder offset), so the hands follow
+    #3210: the hips shake by `dy` (ReactDy through PushKissDrop: BP_LundenAvatar.KissDrop, the crouch's pelvis offset).
+    *Approximation*: the small per-phase wobble of the cry's and the scream's hands is left out; the hips are found from the right shoulder joint (the web's standing shoulder offset), so the hands follow
     the torso as it leans."""
     Fn = helpers["Fn"]
     REAL, INT = helpers["REAL"], BP.get_basic_type_by_name("int")
@@ -293,6 +296,8 @@ def build_react_functions(bp, social, helpers):
         fn.set(cue, 0.0)
     fn.set("ReactAmt", 0.0)
     fn.set("ReactMouth", 0.0)
+    fn.set("ReactDy", 0.0)
+    fn.exec_call(helpers["mine"]("PushKissDrop"))  # #3210: the hips back
     fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReactT"), B=float(R["duration"])))
     fn.set("ReactT", -1.0)
     fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.lget("Hugging")))
@@ -315,9 +320,12 @@ def build_react_functions(bp, social, helpers):
         mouth = m0 * smooth(0, 1, amt * 3)
         leanDeg = 0 - lean * deg
         headDeg = 0 - head * deg
+        dy = amt * (cc * {float(kinds[0]["shake"])} * sn + cl * {float(kinds[1]["shake"])} * abs(sn) + cs * {float(kinds[2]["shake"])} * sn)
     """)
     fn.set("ReactAmt", e["amt"])
     fn.set("ReactMouth", e["mouth"])
+    fn.set("ReactDy", e["dy"])  # #3210: the hips shake (src/reactpose.js dy)
+    fn.exec_call(helpers["mine"]("PushKissDrop"))
     fn.set("GestureLeanDeg", e["leanDeg"])
     fn.set("GestureHeadPitch", e["headDeg"])
     for i, cue in enumerate(("CueCry", "CueLaugh", "CueScream")):
