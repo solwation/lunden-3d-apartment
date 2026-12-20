@@ -2910,8 +2910,18 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   when the web's LED lines or `cleanRoomName` change.
 - **Cat reaction (#2900).** The indoor cat meows and runs away from the nozzle when a running vacuum is held within
   3.2 m horizontally and 1.5 m vertically. Walls block the reaction. `test_mess` covers the reaction with ordinary input.
+- **Shared crumbs and dust (#2900).** The Launcher receives the room's existing `lm` snapshots and absolute deltas
+  (`MessShare` in `src/lifeshare.js`). Its file bridge publishes the confirmed spots in Unreal axes and centimetres. The shared view
+  occupies the same render pool, survives a short presence gap, and leaves the solo arrays and save alone. An explicit
+  disconnect restores the solo view. A Windows sandwich bite sends 0.25 as a positive `lm` delta, using the web export's
+  `interaction.mess.per.bite`, the same floor level and nearby-spot radius. Sharing requires the downward trace point to
+  be inside the web apartment's rectangle and within 2 cm of either floor height. A missed trace cannot publish the origin.
+  The Windows solo bite still adds 1.0. The Launcher batches additions within a connection and discards
+  queued work on reconnect. After a send it waits for the room's authoritative state and never replays an uncertain
+  addition. The web can add to or remove that same room spot. Windows worktop crumbs, automatic dust, suction and
+  wiping have no outgoing shared delta yet.
 - **Not yet (deviations).** No smears (no butter smear flow yet). Sonos ducking is tracked in #3017. The Klk door does
-  not have to be open to take or dock it. Sharing spots with other players remains open (#1990, `src/messshare.js`).
+  not have to be open to take or dock it.
   The dust timer counts real play seconds. The dishcloth (#2901): E on a top puts it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
   ("Disktrasan är smutsig …", "Disktrasan sköljd"). Since #2898 a wipe in a kitchen without rubbish completes

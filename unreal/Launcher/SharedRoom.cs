@@ -144,6 +144,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && !f[4].Any(char.IsControl)) && GreetTarget(f[2]):
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
+            case "lm": return mess.Offer(f); // #2900
             case "wb" when waste.Offer(f) is { } bag: command = new(bag); break; // #2898
             case "bl" when boule.Offer(f) is { } play: // #2681
                 command = new(play); break;
@@ -251,6 +252,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (Squirrels.Next() is { } squirrels) return new(squirrels); // #2946
         if (Paddock.Next() is { } paddock) return new(paddock); // #2962
         if (RiverFish.Next() is { } river) return new(river); // #2965
+        if (mess.Next(Clock()) is { } crumb) return new(crumb); // #2900
         if (own is { Length: > 0 } && (outgoing.Count == 0 || Blocked(outgoing.Peek())) && Released(own) is { } again) return again; // #3022
         if (own is { Length: > 0 } && watched != null && (outgoing.Count == 0 || Blocked(outgoing.Peek()))
             && computers.NextFrame(own, watched) is { } frame) return new(frame);

@@ -1,0 +1,98 @@
+{
+  "issue": 2900,
+  "base": "4f9d2802a",
+  "revision": "69bfec640fd3b517bec3c0a71bc30a6331514403",
+  "windows": {
+    "rhi": "D3D12",
+    "ordinary_pickup_and_bites": 3,
+    "worker_confirmed_first_bite": [
+      "crumb",
+      0,
+      3,
+      0,
+      3.7,
+      "floor",
+      null,
+      0.25,
+      4.189
+    ],
+    "worker_confirmed_merged_bites": [
+      "crumb",
+      0,
+      3,
+      0,
+      3.7,
+      "floor",
+      null,
+      0.5,
+      4.189
+    ],
+    "rejected_gated_floor_positions": 3,
+    "solo_bite_amount": 1,
+    "browser_dust_retained": true,
+    "transient_presence_retains_view": true,
+    "new_connection_token": true,
+    "browser_removal_received": true,
+    "local_slot_unchanged_in_room": true,
+    "solo_bite_after_disconnect_saved": true,
+    "no_local_render_layer_in_room": true
+  },
+  "browser": {
+    "crumb": [
+      "crumb",
+      0,
+      3,
+      0,
+      3.7,
+      "floor",
+      null,
+      0.25,
+      4.189
+    ],
+    "dust": [
+      "dust",
+      0,
+      3.27,
+      0,
+      3.84,
+      "floor",
+      null,
+      0.86,
+      3.268
+    ],
+    "browserOriginatedCrumb": false,
+    "merged": [
+      "crumb",
+      0,
+      3,
+      0,
+      3.7,
+      "floor",
+      null,
+      0.5,
+      4.189
+    ],
+    "removed": [
+      "crumb",
+      0,
+      3,
+      0,
+      3.7,
+      "floor",
+      null,
+      0,
+      0
+    ]
+  },
+  "confirmed_room_amounts": [
+    0.25,
+    0.5,
+    0
+  ],
+  "launcher_tests_passed": 2,
+  "worker_web_tests_passed": 21,
+  "launcher_bridge_test_passed": 1,
+  "blueprints_checked": 2,
+  "editor_exit": 255,
+  "automation_fail_baseline_diagnostics": "KeepLaid (4 unique)"
+}

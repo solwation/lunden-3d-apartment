@@ -51,12 +51,14 @@ import hashlib
 import inspect
 import json
 from pathlib import Path
+import re
 import sys
 
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+from build_network import join  # noqa: E402
 import build_stats  # noqa: E402  #2900
 import mess_audio  # noqa: E402  #2900
 import say_hud  # noqa: E402  #2900: the clean-room badge
@@ -101,6 +103,7 @@ FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 SHARED_SPOT = (("Kinds", pp.INT), ("Locs", pp.VEC), ("Amts", pp.REAL), ("Rots", pp.REAL), ("Surfs", pp.INT))
 VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "SharedMessActive": pp.BOOL, "SharedMessSession": pp.STRING, "SharedMessPacket": pp.STRING,
+             "SharedMessToken": pp.STRING,
              "Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
              "Max": pp.array(pp.INT), "SizeCm": pp.array(pp.REAL), "Used": pp.array(pp.INT), "Here": pp.array(pp.INT),
@@ -131,7 +134,7 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "DustBin": pp.REAL, "DustCapacity": pp.REAL, "FullSaid": pp.BOOL, "FullText": pp.STRING, "FullSays": pp.INT,
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
-FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "SaveMess", "AddMess", "Crosses",
+FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "SendSharedCrumb", "SaveMess", "AddMess", "Crosses",
              "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
 UMG = "/Script/UMG."
@@ -305,18 +308,24 @@ def look_functions(bp, me):
     g.run(me + "CountStat", Key="cleanRoom", Amount=1)
 
 
-def shared_mess_functions(bp, me):
+def shared_mess_functions(bp, me, shared_crumb):
     # The Launcher publishes absolute room state. These arrays never enter the solo save.
     g, p = pp.function(bp, "ApplySharedMess", [("Packet", pp.STRING)])
     g.branch(g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=g.get("SharedMessPacket")))
     g.set("SharedMessPacket", p["Packet"])
     g.set("SharedMessActive", g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=""))
+    g.set("SharedMessToken", "")
     for name, _ in SHARED_SPOT:
         g.run(A + "Array_Clear", TargetArray=g.get("Shared" + name))
     rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
     row, _, done = g.loop(rows)
     fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
-    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=8))
+    count = g.pure(A + "Array_Length", TargetArray=fields)
+    not_token = g.branch(g.op("EqualEqual_IntInt", A=count, B=3))
+    g.branch(both(g, string_eq(g, g.item(fields, 0), "mess-ready"), string_eq(g, g.item(fields, 1), "1")))
+    g.set("SharedMessToken", g.item(fields, 2))
+    g = g.fork(not_token, 350)
+    g.branch(g.op("EqualEqual_IntInt", A=count, B=8))
     g.branch(string_eq(g, g.item(fields, 0), "mess"))
     kind = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 1))
     g.branch(both(g, g.op("GreaterEqual_IntInt", A=kind, B=0), g.op("Less_IntInt", A=kind, B=length(g, "Max"))))
@@ -354,7 +363,30 @@ def shared_mess_functions(bp, me):
     merge(g, [no_pawn, no_network, offline, no_component], 900).run(me + "ApplySharedMess", Packet="")
 
 
-def build_functions(bp, me):
+    # Only ordinary floor crumbs cross from Windows. SendShared checks joined/away before writing a packet.
+    g, p = pp.function(bp, "SendSharedCrumb", [("Location", pp.VEC)])
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedMessToken"), B=""))
+    actor = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass=ROOM)
+    g.branch(valid(g, found))
+    room = pp.cast_component(g, found, ROOM_PATH)
+    x, y, z = split(g, p["Location"])
+    upper = g.op("Greater_DoubleDouble", A=z, B=g.op("Subtract_DoubleDouble", A=g.get("Level1Z"), B=40.0))
+    floor = g.op("SelectFloat", A=g.get("Level1Z"), B=0.0, bPickA=upper)
+    level = g.op("SelectString", A="1", B="0", bPickA=upper)
+    x0, x1, y0, y1 = shared_crumb["floorBoxCm"]
+    above_floor = g.op("Abs", A=g.op("Subtract_DoubleDouble", A=z, B=floor))
+    # A missed sandwich trace passes the zero vector. Strict lower bounds reject it.
+    g.branch(both(g, g.op("Greater_DoubleDouble", A=x, B=x0), g.op("LessEqual_DoubleDouble", A=x, B=x1),
+                  g.op("Greater_DoubleDouble", A=y, B=y0), g.op("LessEqual_DoubleDouble", A=y, B=y1),
+                  g.op("LessEqual_DoubleDouble", A=above_floor, B=FLOOR_LIFT_CM)))
+    cm = [g.pure(S + "Conv_DoubleToString", InDouble=n) for n in (x, y, floor)]
+    cm.append(str(shared_crumb["bite"]))
+    packet = join(g, ["shared", "lm", g.get("SharedMessToken"), level, *cm], "\t")
+    g.run(ROOM + ":SendShared", target=room, Command=packet)
+
+
+def build_functions(bp, me, shared_crumb):
     say_hud.build(bp)  # #2900: Say(Text), the clean-room badge
     look_functions(bp, me)
     sound_function(bp)
@@ -387,7 +419,7 @@ def build_functions(bp, me):
         draw.run(me + "DrawSpot", Kind=at(draw, prefix + "Kinds", i), Location=loc, Amount=at(draw, prefix + "Amts", i),
                  Rotation=at(draw, prefix + "Rots", i), Surface=at(draw, prefix + "Surfs", i))
 
-    shared_mess_functions(bp, me)
+    shared_mess_functions(bp, me, shared_crumb)
 
     # SaveMess(): read the profile right before writing, so its other keys survive
     g, _ = pp.function(bp, "SaveMess")
@@ -411,9 +443,16 @@ def build_functions(bp, me):
     # AddMess(Kind, Location, Amount, Room, Surf) -> Spot (src/mess.js add)
     g, p = pp.function(bp, "AddMess", [("Kind", pp.INT), ("Location", pp.VEC), ("Amount", pp.REAL), ("Room", pp.INT),
                                        ("Surf", pp.INT)], [("Spot", pp.INT)])
-    bad = g.branch(both(g, g.op("Not_PreBool", A=g.get("SharedMessActive")),
-                        g.op("Greater_DoubleDouble", A=p["Amount"], B=0), g.op("GreaterEqual_IntInt", A=p["Kind"], B=0),
+    bad = g.branch(both(g, g.op("Greater_DoubleDouble", A=p["Amount"], B=0),
+                        g.op("GreaterEqual_IntInt", A=p["Kind"], B=0),
                         g.op("Less_IntInt", A=p["Kind"], B=length(g, "Max"))))
+    g.run(me + "SyncSharedMess")
+    solo = g.branch(g.get("SharedMessActive"))
+    unsupported = g.branch(both(g, g.op("EqualEqual_IntInt", A=p["Kind"], B=0),
+                                g.op("EqualEqual_IntInt", A=p["Surf"], B=0)))
+    g.run(me + "SendSharedCrumb", Location=p["Location"])
+    merge(g, [g.exec, unsupported, bad], 1300).ret(Spot=-1)
+    g = g.fork(solo, 500)
     # #2900: a spot without a room (Room -1, the eating flows) takes the nearest dust candidate's room on its level
     g.set("Room", p["Room"])
     g.set("RoomD", 1e9)
@@ -457,7 +496,6 @@ def build_functions(bp, me):
     g.run(me + "Redraw")
     g.run(me + "SaveMess")
     g.ret(Spot=g.get("At"))
-    g.fork(bad, 1200).ret(Spot=-1)
 
     # Crosses(A, B) -> Yes: the line from A to B crosses a wall of A's level (src/vacuum.js crosses with the level's
     # wallSegments, #2900): t and u strictly inside (0.001, 0.999)
@@ -849,10 +887,11 @@ def make_meter():
     return bp.generated_class()
 
 
-def build_blueprint():
+def build_blueprint(shared_crumb):
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"), Path(__file__).with_name("say_hud.py"),
-               Path(__file__).with_name("build_network_peers.py"))
-    signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
+               Path(__file__).with_name("build_network_peers.py"), Path(__file__).with_name("build_network.py"))
+    signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
+                               + json.dumps(shared_crumb, sort_keys=True).encode()).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
         return bp.generated_class()
@@ -888,7 +927,7 @@ def build_blueprint():
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_stats.count_function(bp)
-    build_functions(bp, me)
+    build_functions(bp, me, shared_crumb)
     clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
@@ -1129,7 +1168,13 @@ def main(argv):
     web_guard()  # #2900
     mess_audio.web_guard(REPO)
     spec = read_spec(Path(paths[0]) if paths else PROJECT / "Import/measurements.json")
-    cls = build_blueprint()
+    # src/mess.js has the canonical apartment rectangle. Unreal uses centimetres and maps web Z to Y.
+    floor_box = re.search(r"box: \{ x0: ([\d.]+), x1: ([\d.]+), z0: ([\d.]+), z1: ([\d.]+) \}",
+                          (REPO / "src/mess.js").read_text(encoding="utf-8"))
+    if not floor_box:
+        raise RuntimeError("src/mess.js floorSpot box changed: update the shared crumb floor bounds")
+    shared_crumb = {"floorBoxCm": [float(x) * 100 for x in floor_box.groups()], "bite": float(spec["per"]["bite"])}
+    cls = build_blueprint(shared_crumb)
     level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_mess.umap"
     stamp = level.with_name("build-stamp-mess.json")
     inputs = {"blueprint": pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), STAMP),
