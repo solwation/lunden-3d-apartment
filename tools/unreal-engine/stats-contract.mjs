@@ -35,7 +35,7 @@ const medals = MEDALS.map(m => {
 // and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. #3077: `pvpHits` per hit on another player and the award over its base in
 // `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
-// metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains).
+// metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
 // `area` is the vacuumed area in m² to one decimal.
 const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
@@ -53,6 +53,7 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['🎯', 'Träffar på spelare', 'pvpHits', { sub: { counter: 'pvpRangePoints', unit: 'avståndspoäng', optional: true },
     literal: "['🎯 Träffar på spelare', `${stats.pvpHits ?? 0}`, stats.pvpRangePoints ? `${stats.pvpRangePoints} avståndspoäng` : '']" }],
   ['☕', 'Kannor kaffe bryggda', 'brews'],
+  ['📺', 'Tv / dator på', 'tv', { addCounter: 'pc', literal: "['📺 Tv / dator på', `${stats.tv + stats.pc}`]" }],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
@@ -69,6 +70,8 @@ const main = read('src/main.js');
 for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isOpen) bump('taps', 1, idOf(thing));",
   "if (thing.isOpen && !thing.unit) bump('lights', 1, idOf(thing));", "if (thing.isOpen) bump('fridge', 1, idOf(thing));",
   "if (thing.isOpen) bump('cabinets', 1, idOf(thing));",
+  "if(tvMedia.show(thing))return;", "const on = shared ? !thing.isOpen : thing.toggle();", "if (on) bump('tv', 1, idOf(thing));",
+  "if(computerHub.show(thing))return;const on = thing.toggle(); if (on) bump('pc', 1, idOf(thing));",
   "else if (thing.kind === 'grill' || thing.kind === 'kettle') { thing.toggle(); if (thing.on) bump('grill'); }",
   "if (d > 0.5 || player.vy !== 0 || player.flying || player.swim) return;", "bump('metres', d);",
   "if (stride < (player.sprinting ? PLAYER.strideRun : PLAYER.strideWalk)) return;",

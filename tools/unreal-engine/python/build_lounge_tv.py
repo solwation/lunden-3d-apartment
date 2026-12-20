@@ -35,6 +35,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_stats
 import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
@@ -64,7 +65,7 @@ ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEdit
 ME = pp.class_path(CONTROLLER) + ":"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 FUNCTIONS = ("HasInventory", "GlowAt", "Colour", "GlowNow", "RefreshScreen", "Tune", "Toggle", "Aimed", "UseScreen",
-             "Frame", "ShowLed", "TvClick", "TvStatic", "RemotePress", "RemoteShow") + tv_shared.FUNCTIONS
+             "Frame", "ShowLed", "TvClick", "TvStatic", "RemotePress", "RemoteShow", "CountTvStart") + tv_shared.FUNCTIONS
 HOUSING_MATERIAL = "std_141518_r35_m20"  # the set's dark panel/back housing (src/furniture.js tv(): `dark`)
 USE_REACH = 330.0                        # cm, as #2354's E on the screen
 # Ambilight (*guess*: Philips' LED strips are not measured): three unshadowed spots per set behind the panel, aimed
@@ -530,7 +531,13 @@ def use_graph(bp, contract):
     t.run(ME + "TvClick", On=t.op("Not_PreBool", A=t.get("Powered")))  # #3013: sfx.tvClick(at, on) for the new state
     alone = t.branch(t.get("Shared"))
     t.run(ME + "Share", On=t.op("Not_PreBool", A=t.get("Powered")), Ch=t.get("Channel"))
-    t.fork(alone, t.y + 250).run(ME + "Toggle")
+    local = t.fork(alone, t.y + 250)
+    local.run(ME + "Toggle")
+    # src/main.js use(): only the direct interaction that switched the set on. The remote,
+    # room updates and Santa's film can also call Toggle without earning this statistic.
+    local.branch(local.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["power"]))
+    local.branch(local.get("Powered"))
+    local.run(ME + "CountTvStart")
 
 
 def frame_graph(bp, contract):
@@ -604,6 +611,9 @@ def control_class(stamp, check, contract):
     toggle_graph(bp, contract)
     tv_shared.install(bp, len(contract["programmes"]))  # #2688 (before UseScreen, which shares through it)
     aimed_graph(bp)
+    stats, _ = pp.function(bp, "CountTvStart")
+    stats.run(build_stats.ME + "BumpThing", build_stats.local_stats(stats), Key="tv",
+              Id=stats.pure("KismetStringLibrary:Conv_NameToString", InName=stats.get("TvId")))
     use_graph(bp, contract)
     frame_graph(bp, contract)
     g = pp.events(bp)

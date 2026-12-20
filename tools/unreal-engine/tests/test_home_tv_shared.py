@@ -178,6 +178,13 @@ def run():
             yield from frames(1)
         pc = pawn.get_controller()
         camera = pc.player_camera_manager
+        stats = pc.get_component_by_class(u.load_class(None, "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"))
+
+        def tv_count():
+            saved = stats.call_method("LoadStats")
+            return next((int(value) for key, value in saved.get_editor_property("Counters").items() if str(key) == "tv"), 0)
+
+        before_tv_count = tv_count()
         network = pawn.get_component_by_class(u.load_class(None, NETWORK))
         sky, = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky")
         sky.set_editor_properties({"UseClock": False, "TimeScale": 0.0, "Year": 2026, "Month": 6, "Day": 15,
@@ -226,6 +233,7 @@ def run():
         yield from press("E")
         yield from until(lambda: prop("Said") == "Någon annan styr TV:n just nu.", "E while the web player controls must be refused")
         check("refused here: nothing goes out, the TV stays", len(packets()) == 3 and prop("Powered") and prop("Channel") == 5)
+        check("shared power, room updates and refused E did not count", tv_count() == before_tv_count)
         yield from capture("unreal-shared-refused")
         room(9)
         yield from until(lambda: prop("Said") == "Någon annan styr skärmen just nu.", "the room's refusal did not show")
@@ -266,6 +274,7 @@ def run():
         check("switched off by the web player: standby", panel.get_material(prop("ScreenSlot")) == prop("OffMaterial"))
         yield from capture("unreal-shared-web-off")
         result["packets"] = packets()
+        check("room reconnect and restored TV state did not count", tv_count() == before_tv_count)
         u.log("LUNDEN_HOME_TV_SHARED_OK")
     finally:
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

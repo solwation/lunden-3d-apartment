@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "776f62af04c07c3bff8b638dae74abccf13e3dd8fcd2758b957615caa07c1775"
+    "tools/unreal-engine/stats-contract.mjs": "948f0c387ba5f43039041f17aa5bd740e8ed343d5ed61296ac1b0e76dde97d39"
   },
   "maxLevel": 10,
   "medals": [
@@ -899,6 +899,13 @@
       "counter": "brews",
       "format": "count",
       "optional": false
+    },
+    {
+      "label": "Tv / dator på",
+      "counter": "tv",
+      "format": "count",
+      "optional": false,
+      "addCounter": "pc"
     },
     {
       "label": "Steg",
