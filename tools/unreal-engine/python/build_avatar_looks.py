@@ -689,9 +689,9 @@ def srgb_linear(hex_colour):
     return u.LinearColor(out[0], out[1], out[2], 1.0)
 
 
-def build_material(life):
+def build_material(life, social):
     avatar_life.build_puff_material(life)
-    return avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life)
+    return avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
 
 
 def import_glb(src, skeleton):
@@ -2155,7 +2155,7 @@ def main(argv):
         log(f"unchanged, nothing saved (spec {spec[:12]})")
         u.log("LUNDEN_AVATAR_LOOKS_OK")
         return
-    mat = build_material(life)
+    mat = build_material(life, social)
     import_pieces(parts, mat)
     core = ASSETS.load_asset(PIECES + "/" + parts["core"])
     build_ik_rig(core)

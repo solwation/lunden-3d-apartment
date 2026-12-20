@@ -735,6 +735,9 @@ BP_VARS = {
     "MeshDropPerCrouch": VECTOR, "MeshLeanPerCrouch": REAL,
     "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707: set by BP_LundenPeer (0 … 1, eased as the web's avatar)
     "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL,  # #3036: set by BP_LundenPeer (the crawl's clock, the stroke)
+    # #3207: how far the kiss lowers the taller partner's hips (cm on the standard figure; BPC_LundenLook.StepHug, the
+    # web's kissLift); added to the pelvis offset, the feet stay on the ground by the crouch's two-bone IK
+    "KissDrop": REAL,
 }
 BP_FUNCTIONS = ("SetMotion", "UpdateHitZones")
 
@@ -1141,7 +1144,10 @@ def stair_sets(g, typed, dt, owner, K, scale, x, F):
     hips = r("Multiply_DoubleDouble", A=r("Add_DoubleDouble", A=var("FootOffL"), B=var("FootOffR")), B=F["hipFollow"] * 0.5)
     getter = g.get("MeshPelvisOffset", class_path(BP_PATH), x=col[0], y=900)
     link(typed, inp(getter, "self"))
-    drop = r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=hips, B=var("StairSink")), B=1.0 / scale))
+    kiss = g.get("KissDrop", class_path(BP_PATH), x=col[0], y=1000)  # #3207
+    link(typed, inp(kiss, "self"))
+    sink = r("Add_DoubleDouble", A=var("StairSink"), B=out(kiss, "KissDrop"))
+    drop = r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=hips, B=sink), B=1.0 / scale))
     sets.append(setter("PelvisOffset", r("Add_VectorVector", A=out(getter, "MeshPelvisOffset"), B=drop)))
     getter = g.get("MeshSpineLean", class_path(BP_PATH), x=col[0], y=900)
     link(typed, inp(getter, "self"))

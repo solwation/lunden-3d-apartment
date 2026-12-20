@@ -224,7 +224,9 @@ function glb(piece) {
       const fp = Math.round(at.facePart.array[i]);
       const bare = at.bare.array[i] > 0.5 ? 1 : 0;
       const headRole = Math.round(at.suitRole.array[i]) === 2 ? 1 : 0;
-      col.set([at.color.array[i * 3], at.color.array[i * 3 + 1], at.color.array[i * 3 + 2], 1], (o + i) * 4);
+      // COLOR_0.a: #3207 one less the kiss's pout weight (src/avatar.js `pucker`, 8 bits as the web's): 1 where nothing pouts,
+      // so every piece without lips keeps its bytes; M_LundenLook narrows and pushes the lips by 1 - a at the kiss cue
+      col.set([at.color.array[i * 3], at.color.array[i * 3 + 1], at.color.array[i * 3 + 2], 1 - (at.pucker ? at.pucker.array[i] / 255 : 0)], (o + i) * 4);
       // #3100: four UV sets at most (a skeletal mesh keeps MAX_TEXCOORDS = 4); the shade is the colour's red (UV1.x).
       uv.set([r, at.position.array[i * 3 + 2]], (o + i) * 2); // UV0: the colour region (src/avatar.js REGION), #2671 bind pos z
       uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where

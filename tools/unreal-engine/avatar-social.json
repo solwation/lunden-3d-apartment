@@ -245,6 +245,8 @@
     "faceGap": 0.12,
     "mouthHeight": 1.5,
     "line": "Puss på dig, {n}!",
+    "pucker": 0.018,
+    "narrow": 0.4,
     "soundRange": 12,
     "hum": 0.36,
     "hearts": 10,

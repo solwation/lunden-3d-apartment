@@ -36,7 +36,7 @@ BP = u.BlueprintEditorLibrary
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
+SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep")
 
 
@@ -51,6 +51,8 @@ def social_vars():
             "GestureHeadPitch": REAL, "CarryCat": REAL, "CarryCatScale": REAL, "CatAlpha": REAL,
             # #2995: the embrace is a kiss (no arms), its reach 0 … 1, the torso's lean forward (deg), the arms' weight
             "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL,
+            # #3207: how far (world cm, >= 0) the kiss lowers this figure's hips at full kiss (the web's kissLift x tall)
+            "KissLift": REAL,
             # #2996: a BIO reaction (kind 0 cry, 1 laugh, 2 scream) since ReactT s (< 0: none), its blend and mouth
             "ReactT": REAL, "ReactKind": BP.get_basic_type_by_name("int"), "ReactAmt": REAL, "ReactMouth": REAL}
 
@@ -92,10 +94,54 @@ def build_hug_functions(bp, social, helpers):
     owner = lambda fn: fn.f("ActorComponent:GetOwner")
     root = lambda fn: fn.f("Actor:K2_GetRootComponent", self_=owner(fn))
 
+    # FindKissLift(Toward): #3207 src/ghosts.js startKiss `lift`: the taller of the pair lowers its hips by the difference
+    # of the two mouths (feet + tall x KISS.mouthHeight). The partner is the other BP_LundenAvatar nearest to `Toward` (its
+    # feet): a peer's figure, or our first-person body / mirror image when a peer kisses us (both have our height).
+    mouth = float(K["mouthHeight"]) * 100.0
+    avatar_path = helpers["AVATAR_CLASS"]
+    avatar_cls = u.load_class(None, avatar_path)
+    fn = Fn(bp, "FindKissLift", [("Toward", VECTOR)])
+    fn.local("Best", REAL, "1e12")
+    fn.local("BestTall", REAL, "0")
+    fn.set("KissLift", 0.0)
+    me = helpers["cast"](fn, owner(fn), avatar_cls)
+    everyone = fn.exec_call("GameplayStatics:GetAllActorsOfClass", ActorClass=avatar_path)
+    loop = fn.macro("ForEachLoop", Array=helpers["out"](everyone, "OutActors"))
+    fn.cur = helpers["out"](loop, "LoopBody")
+    cand = helpers["out"](loop, "Array Element")
+    fn.cur, _ = fn.branch(fn.f(M + "NotEqual_ObjectObject", A=cand, B=owner(fn)))
+    typed = helpers["cast"](fn, cand, avatar_cls)
+    gap = fn.f(M + "Subtract_VectorVector", A=fn.f("Actor:K2_GetActorLocation", self_=typed), B=fn.params["Toward"])
+    d2 = FnExpr(fn, {"dx": fn.f(M + "BreakVector", pin="X", InVec=gap), "dy": fn.f(M + "BreakVector", pin="Y", InVec=gap)}).run(
+        "d = dx * dx + dy * dy")["d"]
+    fn.cur, _ = fn.branch(fn.f(M + "Less_DoubleDouble", A=d2, B=fn.lget("Best")))
+    fn.set("Best", d2, local=True)
+    fn.set("BestTall", helpers["other_get"](fn, typed, "HeightScale", avatar_path), local=True)
+    fn.cur = helpers["out"](loop, "Completed")
+    fn.cur, _ = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.lget("Best"), B=1e11))
+    lift = FnExpr(fn, {"az": fn.f(M + "BreakVector", pin="Z", InVec=fn.f("Actor:K2_GetActorLocation", self_=me)),
+                       "at": helpers["other_get"](fn, me, "HeightScale", avatar_path),
+                       "bz": fn.f(M + "BreakVector", pin="Z", InVec=fn.params["Toward"]), "bt": fn.lget("BestTall"),
+                       "m": mouth}).run("l = max(0, (az + at * m) - (bz + bt * m))")["l"]
+    fn.set("KissLift", lift)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # PushKissDrop(): #3207 src/avatar.js update: hipY + kissLift x kiss, on the standard figure's scale (BP_LundenAvatar.
+    # KissDrop, which ABP_LundenAvatar adds to the crouch's pelvis offset; the feet stay planted)
+    fn = Fn(bp, "PushKissDrop", [])
+    me = helpers["cast"](fn, owner(fn), avatar_cls)
+    drop = FnExpr(fn, {"l": fn.get("KissLift"), "k": fn.get("CueKiss"),
+                       "s": fn.f(M + "BreakVector", pin="Z", InVec=fn.get("FigureScale"))}).run("d = l * k / max(s, 0.1)")["d"]
+    helpers["other_set"](fn, me, "KissDrop", avatar_path, drop)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
     # StartHug(Toward, Moves) / StartKiss(Toward, Moves, Reach): src/ghosts.js startHug / startKiss for one side: the wave
     # stops, the embrace starts towards `Toward` (the partner's feet, world cm). One already running keeps its rest transform.
     for name, kiss in (("StartHug", False), ("StartKiss", True)):
         fn = Fn(bp, name, [("Toward", VECTOR), ("Moves", BOOL)] + ([("Reach", REAL)] if kiss else []))
+        fn.exec_call(helpers["mine"]("FindKissLift"), Toward=fn.params["Toward"]) if kiss else fn.set("KissLift", 0.0)
         for fresh in (True, False):
             if fresh:
                 fn.cur, running = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("HugT"), B=0.0))
@@ -147,6 +193,7 @@ def build_hug_functions(bp, social, helpers):
     fn.set("HugArms", 0.0)
     fn.set("CueHug", 0.0)
     fn.set("CueKiss", 0.0)
+    fn.exec_call(helpers["mine"]("PushKissDrop"))  # #3207: back on its hips
     fn.set("GestureHeadPitch", 0.0)
     fn.set("GestureLeanDeg", 0.0)
     fn.cur, _ = fn.branch(fn.get("HugMoves"))
@@ -159,7 +206,9 @@ def build_hug_functions(bp, social, helpers):
     fn.set("HugArms", fn.f(M + "SelectFloat", A=0.0, B=fn.get("HugAmount"), bPickA=fn.get("HugKiss")))
     fn.set("CueHug", fn.get("HugArms"))
     fn.set("CueKiss", fn.f(M + "SelectFloat", A=fn.get("HugAmount"), B=0.0, bPickA=fn.get("HugKiss")))
-    # the head: the hug bows HUG.head, the kiss tips it up KISS.head x reach (GestureHeadPitch is subtracted: + bows)
+    fn.exec_call(helpers["mine"]("PushKissDrop"))  # #3207: the taller one's hips sink
+    # the head: the hug bows HUG.head, the kiss tips it up KISS.head x reach (GestureHeadPitch: + bows; #3207 measured in
+    # PIE, test_player_kiss's head tilt: before #3207 it was applied the other way, so the kiss's head went down)
     deg = 180.0 / math.pi
     head = FnExpr(fn, {"a": fn.get("HugAmount"), "k": fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=fn.get("HugKiss")),
                        "reach": fn.get("KissReach")}).run(

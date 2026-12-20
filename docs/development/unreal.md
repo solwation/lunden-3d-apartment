@@ -5090,9 +5090,8 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   eye; the kisser counts `love` once (`BPC_LundenStats.Bump`, the web's `awardLove`). (The midpoint was first
   `Add_VectorVector` fed into `Multiply_VectorFloat`, which read 0 as in #2659: the point sat at the world origin, the
   eye was never near and no hearts came.)
-  *Not ported (deviations, #3207):* the pouting mouth (`uKiss`'s muzzle: Unreal's face has no such shape yet) and
-  the taller partner's hips sinking (`kissLift`); also the love receipts kept across sessions (one per receipt within
-  the session).
+  The pout, the head and the hips came with #3207 (below). *Not ported:* the love receipts kept across sessions (one per
+  receipt within the session).
 - **Our own body.** When we are one of the pair, `BP_LundenMirror.StartOwnEmbrace` (`build_avatar_looks.py`) starts the
   hug or kiss on the mirror image's and the first-person body's looks without moving their actors; the mirror's
   `Update` places both through `BPC_LundenLook.EmbraceOffset(Feet, Yaw)`, so they turn to the partner and step in from
@@ -5108,6 +5107,29 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   head, step, no arms), sound stage, the hearts at the shorter figure's mouth height and one `love`, our mirror image and first-person body kissing and hugging
   (stepped in within 6 cm), a non-pair receipt ignored, a hug ended by walking off and by a drawn blaster, and a kiss
   between two other players. Results: [docs/verification/2995/](../verification/2995/README.md).
+
+## Avatars: the kiss's pout, head and hips (#3207)
+
+- **The pout** (`src/avatar.js` `uKiss` and the vertex weight `pucker`). `avatar-parts.mjs` writes one less the
+  weight into the pieces' vertex colour alpha (`COLOR_0.a`, 8 bits as the web's; 1 where nothing pouts, so only the
+  twelve pieces with lips or muzzle skin changed). `M_LundenLook`'s world position offset narrows the head's x by
+  `KISS.narrow` and pushes it `KISS.pucker` forward, times the scalar parameter `Kiss` (`CueKiss`, from
+  `PushLifeMaterial`) and the weight. Values: `avatar-social.json` `kiss.pucker` / `kiss.narrow`.
+- **The head.** `GestureHeadPitch` (+ bows) was applied with the wrong sign since #2672: the kiss's head went 23
+  degrees further down instead of up (measured on the bones in PIE: torso -27.6, head -51.5 degrees). It is now added
+  to the head's pitch, so the kiss tips the head up `KISS.head` x reach against the lean as the web does; the hug's bow
+  and the BIO reactions' heads (the cry down, the laugh back) turned the right way with it.
+- **The hips** (`src/ghosts.js` startKiss `lift`, `src/avatar.js` `kissLift`). `BPC_LundenLook.FindKissLift` (from
+  `StartKiss`) takes the partner as the other `BP_LundenAvatar` nearest to the partner's feet and keeps
+  `KissLift` = the taller mouth's height over the other's (feet + height scale x `KISS.mouthHeight`, world cm, 0 for the
+  shorter). `PushKissDrop` (each `StepHug`) writes `KissLift` x `CueKiss` / the figure's scale to
+  `BP_LundenAvatar.KissDrop`; `ABP_LundenAvatar` adds it to the crouch's pelvis offset, and the crouch's two-bone IK
+  keeps the feet on the ground, so the knees bend. *Deviation:* the web multiplies `look.tall`, which is 1 for a chosen
+  height (only the seeded `s` tag sets it), so two figures of chosen heights do not lower on the web; Unreal uses the
+  figure's real height scale, as the hearts' height already does.
+- **Verification.** `test_player_kiss.py` adds the head's tilt against the torso's (`KISS.head` x reach up within 3
+  degrees), the material's `Kiss`, Sarah's small lift against us and Olof B's (195 cm) lowered hips bone, and a close
+  picture. Results: [docs/verification/3207/](../verification/3207/README.md).
 
 ## Avatars: the BIO reactions (#2996)
 

@@ -1,7 +1,7 @@
 # #3207: the kiss's pout, head and hips (Unreal)
 
 `tools/unreal-engine/tests/test_player_kiss.py` (PIE with RHI on L_Lunden, OLW-B-W11, UE 5.8.4, fixed 20 fps) passed all
-18 checks after `build_avatar_rig.py --swim-only` and `build_avatar_looks.py`:
+17 checks after `build_avatar_rig.py --swim-only` and `build_avatar_looks.py`:
 
 - `kiss_head_up`: Sarah's torso -27.8 degrees, her head -10.2 (+ up, against the rest pose): the head now tips up 17.6
   degrees against the lean (want `KISS.head` x reach 22.8, within 6; the rest is the gaze). Before #3207 the head went

@@ -14,6 +14,9 @@ presses (Input.+key) and the view on each:
    first-person body as well; back after HUG.duration;
 4. updateHugs: a hug ended early when Sarah walks off past HUG.serverRange, and when she draws a Nerf blaster (`h`);
 5. Sarah and Olof B kiss (picture from the side, with the hearts).
+#3207: the kiss's head tips up against the lean (the head's tilt against the torso's, measured on the bones), the pout's
+material parameter, and the taller partner's hips sinking (Olof B is 195 cm: his KissLift, BP_LundenAvatar.KissDrop and
+his hips bone lower by the mouths' difference; a close picture of the pair's faces).
 Run:  copy tools\\unreal-engine\\tests\\test_player_kiss.py unreal\\Lunden\\Content\\Python\\   (untracked copy)
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_player_kiss
 Writes Saved/player-kiss-2995/result.json and, with an RHI, the viewport pictures; logs LUNDEN_PLAYER_KISS_OK.
@@ -41,6 +44,7 @@ SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_
 MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror.BP_LundenMirror_C"
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 LOOK = "012340100177"
+LOOK_TALL = "012340100195"  # #3207: Olof B, 195 cm
 OUT = PROJECT / "Saved/player-kiss-2995"
 BRIDGE = OUT / "bridge"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -79,8 +83,8 @@ def look_of(avatar):
     return [c for c in avatar.get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
 
 
-def peer_row(frame, pid, name, feet, yaw, pose=0):
-    f = list(frame)
+def peer_row(frame, pid, name, feet, yaw, pose=0, look=None):
+    f = [look if look and v == LOOK else v for v in frame]
     f[3:6] = [f"{v:.2f}" for v in (feet.x, feet.y, feet.z)]
     f[6] = f"{yaw:.2f}"
     f[8], f[9] = "0", str(pose)
@@ -162,14 +166,14 @@ def run():
             at = dict(spots)
             if moved:
                 at = {**at, **moved}
-            packet = "1\tself\n" + "\n".join(peer_row(frame, pid, name, p, yaw + 180.0) for pid, (name, p) in at.items())
+            packet = "1\tself\n" + "\n".join(peer_row(frame, pid, name, p, yaw + 180.0, look=LOOK_TALL if pid == "p-olof" else None) for pid, (name, p) in at.items())
             receiver.call_method("ApplyPeers", (packet,))
         apply()
         peer_class = u.load_class(None, PEER)
         figures = yield from wait_for(lambda: (lambda d: d if len(d) == 3 else None)(
             {a.get_editor_property("PeerId"): a for a in u.GameplayStatics.get_all_actors_of_class(game, peer_class)}), "No players")
         avatars = {pid: a.get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor") for pid, a in figures.items()}
-        yield from wait_for(lambda: all(a and a.get_editor_property("LookCode") == LOOK for a in avatars.values()), "Looks not applied")
+        yield from wait_for(lambda: all(a and a.get_editor_property("LookCode") in (LOOK, LOOK_TALL) for a in avatars.values()), "Looks not applied")
         shared.call_method("ReadRoomHeader", (["1", "self", "10", "10", "", ""],))
         shared.call_method("ReadRoomEvent", (["conv", "1"],))
         mirror = yield from wait_for(lambda: next(iter(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, MIRROR))), None),
@@ -213,6 +217,18 @@ def run():
         towards_us.z = 0
         towards_us = towards_us.normal()
         sarah_fig = sarah.get_editor_property("Figure")
+        def tilts(look):
+            """#3207: how far (deg, + up) the torso's and the head's forward turned from where they were (component space)."""
+            fig = look.get_editor_property("Figure")
+            return {b: fig.get_socket_transform(b, u.RelativeTransformSpace.RTS_COMPONENT).rotation for b in ("torso", "head")}
+
+        def tilt_from(rest, now):
+            out = {}
+            for b in rest:
+                f = now[b].rotate_vector(rest[b].unrotate_vector(u.Vector(0, 1, 0)))  # (the figure's component faces +Y)
+                out[b] = round(math.degrees(math.asin(max(-1.0, min(1.0, f.z)))), 2)
+            return out
+        rest_rot = tilts(sarah)
         head_before = u.Vector.dot(sarah_fig.get_socket_location("head") - avatars["p-sarah"].get_actor_location(), towards_us)
         chat_before = len(lines())
         shared.call_method("ReadRoomEvent", (["8", "kiss", "self", "p-sarah", "self:900"],))
@@ -241,6 +257,12 @@ def run():
                 "own": {k: [float(v.get_editor_property("HugAmount")), bool(v.get_editor_property("HugKiss"))] for k, v in own_looks.items()},
                 "chat": lines()[chat_before:]}
         result["kiss"] = kiss
+        kiss["tiltUpDeg"] = tilt_from(rest_rot, tilts(sarah))
+        kiss["wantHeadOverTorsoDeg"] = round(K["head"] * reach * kiss["amount"] * 180 / math.pi, 2)
+        kiss["pout"] = float(sarah.get_editor_property("Mat").get_scalar_parameter_value("Kiss"))
+        kiss["lift"] = {"sarah": float(sarah.get_editor_property("KissLift")),
+                        "sarahDrop": float(avatars["p-sarah"].get_editor_property("KissDrop")),
+                        "own": [float(v.get_editor_property("KissLift")) for v in own_looks.values()]}
         a = kiss["amount"]
         kiss["heartsActor"] = str(hearts.get_path_name()) if hearts else None
         spawned = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, "/Game/Lunden/Network/Shared/BP_LundenKissHearts.BP_LundenKissHearts_C"))
@@ -259,6 +281,14 @@ def run():
               json.dumps(kiss))
         check("kiss_effects", kiss["stages"] == [2] and kiss["loves"] == 1 and kiss["hearts"] and not kiss["chat"]
               and abs(kiss["heartsZ"] - kiss["wantHeartsZ"]) < 5, json.dumps(kiss))
+        # #3207: the head tips up KISS.head x reach against the torso's lean (web src/avatar.js poseOlof), the pout at the
+        # kiss cue, and Sarah (1.1 % taller than us) lowers her hips by the mouths' difference, ours not
+        t = kiss["tiltUpDeg"]
+        want_lift = (talls[1] - talls[0]) * K["mouthHeight"] * 100
+        check("kiss_head_up", t["torso"] < -0.8 * want_lean * a and abs((t["head"] - t["torso"]) - kiss["wantHeadOverTorsoDeg"]) < 6
+              and abs(kiss["pout"] - a) < 0.01, json.dumps(kiss))
+        check("kiss_lift", abs(kiss["lift"]["sarah"] - max(0.0, want_lift)) < 0.6 and kiss["lift"]["sarahDrop"] > 0
+              and max(kiss["lift"]["own"]) == 0, json.dumps(kiss["lift"]) + f" want={want_lift:.2f}")
         check("kiss_own_figures", all(x > 0.95 and k for x, k in kiss["own"].values()), json.dumps(kiss["own"]))
         # the first-person view during the kiss: Sarah leaning in, the hearts between us
         control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), (feet + sarah_at) * 0.5 + u.Vector(0, 0, 150)))
@@ -323,6 +353,8 @@ def run():
 
         # 5. Sarah and Olof B kiss, seen from the side
         a0, b0 = avatars["p-sarah"].get_actor_location(), avatars["p-olof"].get_actor_location()
+        olof_fig = look_of(avatars["p-olof"]).get_editor_property("Figure")
+        hips_before = olof_fig.get_socket_location("hips").z - b0.z
         middle = (a0 + b0) * 0.5
         pawn.set_actor_location(middle - ahead * 230.0 + u.Vector(0, 0, half + 3), False, True)
         yield
@@ -335,12 +367,29 @@ def run():
         facing = [u.Vector.dot(avatars[x].get_actor_forward_vector(), (o - avatars[x].get_actor_location()).normal())
                   for x, o in (("p-sarah", b1), ("p-olof", a1))]
         olof = look_of(avatars["p-olof"])
+        hips_now = olof_fig.get_socket_location("hips").z - b1.z
+        tall_b, tall_s = float(avatars["p-olof"].get_editor_property("HeightScale")), float(avatars["p-sarah"].get_editor_property("HeightScale"))
+        want = (b0.z + tall_b * K["mouthHeight"] * 100) - (a0.z + tall_s * K["mouthHeight"] * 100)
+        result["pairLift"] = {"talls": [tall_s, tall_b], "want": round(want, 2), "olof": float(olof.get_editor_property("KissLift")),
+                              "sarah": float(sarah.get_editor_property("KissLift")), "drop": float(avatars["p-olof"].get_editor_property("KissDrop")),
+                              "hipsCm": [round(hips_before, 2), round(hips_now, 2)]}
+        check("pair_lift", want > 8 and abs(result["pairLift"]["olof"] - want) < 1.0 and result["pairLift"]["sarah"] == 0
+              and abs((hips_before - hips_now) - want * float(olof.get_editor_property("CueKiss"))) < 2.5, json.dumps(result["pairLift"]))
         result["pair"] = {"facing": [round(f, 3) for f in facing], "amounts": [float(sarah.get_editor_property("CueKiss")),
                                                                               float(olof.get_editor_property("CueKiss"))],
                           "loves": shared.get_editor_property("Loves")}
         yield from shot("unreal-kiss-players")
         check("pair_kiss", min(facing) > 0.99 and min(result["pair"]["amounts"]) > 0.95 and result["pair"]["loves"] == loves_before,
               json.dumps(result["pair"]))
+        # #3207: once more, closer: the pair's faces (the pout, Olof B's lowered hips) from the side
+        yield from seconds(K["duration"])
+        pawn.set_actor_location(middle - ahead * 75.0 + u.Vector(0, 0, half + 3), False, True)
+        yield
+        control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), middle + u.Vector(0, 0, 138.0)))
+        yield from seconds(1.0)
+        shared.call_method("ReadRoomEvent", (["15", "kiss", "p-olof", "p-sarah", "p-olof:4"],))
+        yield from wait_for(lambda: float(sarah.get_editor_property("HugAmount")) > 0.999, "The second kiss did not reach contact", 10)
+        yield from shot("unreal-kiss-close")
     except Exception as e:
         failures.append(f"exception: {e!r}")
         raise

@@ -114,6 +114,8 @@ const out = {
   kiss: {
     phrase: K.phrase, range: K.range, serverRange: K.serverRange, duration: K.duration, contact: K.contact, release: K.release,
     lean: K.lean, head: K.head, forward: K.forward, faceGap: K.faceGap, mouthHeight: K.mouthHeight, line: K.line,
+    // #3207: the pout (src/avatar.js uKiss x the vertex weight `pucker`: x narrowed by `narrow`, pushed forward `pucker` m)
+    pucker: K.pucker, narrow: K.narrow,
     soundRange: K.soundRange, hum: K.hum, hearts: K.hearts, scale: K.scale,
     // src/pingping.js Hearts: life 1.6 s, 0.03 s apart; the points' size 0.045 x scale (screen-sized: at the player's fov,
     // as tools/unreal-engine/river-duck-day.mjs sizes the ducks' hearts)

@@ -169,7 +169,7 @@ def _vector_param(mat, name, rgba, x, y):
     return p
 
 
-def build_look_material(mat_path, region_params, life):
+def build_look_material(mat_path, region_params, life, social_kiss):
     """M_LundenLook: region colours + wet/snow/exertion BaseColor & Roughness + blink/gaze/mouth/expr/chest WPO."""
     if ASSETS.does_asset_exist(mat_path):
         ASSETS.delete_asset(mat_path)
@@ -198,6 +198,7 @@ def build_look_material(mat_path, region_params, life):
         "Blink", "GazeX", "GazeY", "Mouth",
         "ExprSmile", "ExprSurprise", "ExprGrimace",
         "BreathChest", "BreathBelly", "BreathShoulder",
+        "Kiss",  # #3207: the kiss's pout (src/avatar.js uKiss), CueKiss
     ]
     s_nodes = {n: _scalar_param(mat, n, 0.0, -1000, 800 + i * 60) for i, n in enumerate(s_names)}
 
@@ -384,6 +385,13 @@ if (headRole > 0.5 || facePart > 0.5) {{
       p.y = ey + (p.y - ey) * (1.0 - dot(exprV, {_f3(X['squint'])})) * (1.0 + ExprSurprise * {_f(X['widen'])});
     }}
   }}
+  if (Kiss > 0.001) {{
+    // #3207 the pout (src/avatar.js uKiss): the lips and the muzzle skin with them narrowed and pushed forward by the
+    // vertex weight `pucker` (avatar-parts.mjs: one less the vertex colour's alpha)
+    float pk = Kiss * saturate(1.0 - Pout);
+    p.x *= 1.0 - pk * {_f(social_kiss['narrow'])};
+    p.z += pk * {_f(social_kiss['pucker'])};
+  }}
   dHead = p - p0;
 }}
 if (headRole < 0.5 && BreathChest + BreathBelly + BreathShoulder > 0.00001) {{
@@ -405,8 +413,11 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     w_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
     w_inputs = ["UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
-                "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ"]
+                "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout"]
     _custom_inputs(w_node, w_inputs)
+    vc = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 520)  # #3207: alpha = 1 - pucker
+    MATS.connect_material_expressions(vc, "A", w_node, "Pout")
+    MATS.connect_material_expressions(s_nodes["Kiss"], "", w_node, "Kiss")
     for i in (0, 2, 3):
         MATS.connect_material_expressions(uvs[i], "", w_node, f"UV{i}")
     for n in ("Blink", "GazeX", "GazeY", "Mouth", "ExprSmile", "ExprSurprise", "ExprGrimace",
@@ -1311,6 +1322,7 @@ def _build_push_material(bp, life, helpers):
         ("Blink", "BlinkValue"), ("GazeX", "GazeX"), ("GazeY", "GazeY"), ("Mouth", "MouthValue"),
         ("ExprSmile", "ExprSmile"), ("ExprSurprise", "ExprSurprise"), ("ExprGrimace", "ExprGrimace"),
         ("BreathChest", "BreathChest"), ("BreathBelly", "BreathBelly"), ("BreathShoulder", "BreathShoulder"),
+        ("Kiss", "CueKiss"),  # #3207
     ):
         fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=mat, ParameterName=pname, Value=fn.get(vname))
 
@@ -1328,6 +1340,7 @@ def _build_push_material(bp, life, helpers):
     #   +Yaw (about +Z up) turns left -> GazeYaw > 0 turns left (in web +x left, +z fwd -> atan2(x, z) > 0 is left!)
     #   Wait: BaseHeadYaw from PlayerRoom.cs is UE yaw (+right), so negate BaseHeadYaw to match left-positive, OR keep consistent:
     #   Pitch about +X (left axis): rotating -Y (fwd) toward +Z (up) is +Pitch in left-handed UE? Wait: verified in PIE probe!
+    # (#3207: GestureHeadPitch, + bows, is added: a positive pitch here tips the head down, measured on the bones in PIE)
     hr = FnExpr(fn, {
         "gy": fn.get("GazeYaw"), "gp": fn.get("GazePitch"),
         "by": fn.get("BaseHeadYaw"), "bp": fn.get("BaseHeadPitch"),
@@ -1336,7 +1349,7 @@ def _build_push_material(bp, life, helpers):
         "gh": fn.get("GestureHeadPitch") if helpers.get("gestures") else 0.0,
     }).run("""
         yaw = by - gy * rad2deg
-        pitch = clamp(bp + gp * rad2deg + tp - bln - gh, -65, 65)
+        pitch = clamp(bp + gp * rad2deg + tp - bln + gh, -65, 65)
         roll = tr
     """)
     # In SK_LundenLook bone space (facing -Y, +Z up, +X left): FRotator(Pitch=about Y, Yaw=about Z, Roll=about X)
