@@ -70,6 +70,7 @@ SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
 HAND = pp.class_path(HAND_PATH)
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
+CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")
 TAP = pp.class_path("/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor")  # #2901: the kitchen tap (build_dishes.py)
 CLOTH_KEY = "l1007.cloth.wipes"
 MAP = "/Script/Engine.BlueprintMapLibrary:"
@@ -90,6 +91,7 @@ BITS, BIT_CM = 8, 3.0  # (the web's points are 4.5 cm sprites with a soft edge; 
 CLEAN_ROOM_SHA = "0031c0a613a55e73f5ad98131be28e2187fcc51aa87694d1680c94a6ceab765d"  # src/vacuum.js cleanRoomName, ported below
 SWEEP_SPEED_M_S = 3.0
 SWEEP_WIDTH_M = 0.25
+CAT_RANGE_CM, CAT_HEIGHT_CM = 320.0, 150.0
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
@@ -122,7 +124,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
 FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "Redraw", "SaveMess", "AddMess", "Crosses",
-             "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
+             "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
 UMG = "/Script/UMG."
 
@@ -223,6 +225,14 @@ def web_guard():
                  "bump('cleanRoom', 1, rk);"):
         if rule not in text:
             raise RuntimeError(f"src/vacuum.js changed the vacuum statistics: {rule}")
+    for rule in ("this.cat.visible && !this.cat.leaving && !this.cat.held",
+                 f"Math.abs(cp.y - headPos.y) < {CAT_HEIGHT_CM / 100:g} && dist < {CAT_RANGE_CM / 100:g}",
+                 "!segs.some((sg) => crosses(headPos.x, headPos.z, cp.x, cp.z, sg))", "this.cat.scare(headPos)"):
+        if rule not in text:
+            raise RuntimeError(f"src/vacuum.js changed the cat reaction: {rule}")
+    cat = (REPO / "src/cat.js").read_text(encoding="utf-8")
+    if "this.leaving.speed = CAT_LEAVE.speed * 1.5;" not in cat:
+        raise RuntimeError("src/cat.js changed the scared cat's speed")
 
 
 def look_functions(bp, me):
@@ -516,6 +526,22 @@ def build_functions(bp, me):
     g.branch(g.op("Greater_DoubleDouble", A=swept, B=0))
     g.run(build_stats.ME + "AddVacuumArea", build_stats.local_stats(g), Area=swept)
 
+    # VacuumCat: a loose, visible cat on the same side of the walls reacts to the running nozzle (src/vacuum.js).
+    g, _ = pp.function(bp, "VacuumCat")
+    found = g.pure(G + "GetActorOfClass", ActorClass=CAT)
+    cat = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, CAT))
+    g.branch(both(g, g.get("Visible", CAT, cat), g.op("Not_PreBool", A=g.get("Leaving", CAT, cat)),
+                  g.op("Not_PreBool", A=g.get("Carried", CAT, cat)),
+                  g.op("GreaterEqual_IntInt", A=g.get("Figure", CAT, cat), B=0)))
+    figure = g.item(g.get("FigureActors", CAT, cat), g.get("Figure", CAT, cat))
+    position = g.pure("Actor:K2_GetActorLocation", target=figure)
+    gap = g.op("Subtract_VectorVector", A=position, B=g.get("Head"))
+    g.branch(both(g, g.op("Less_DoubleDouble", A=g.op("Abs", A=vz(g, gap)), B=CAT_HEIGHT_CM),
+                  g.op("Less_DoubleDouble", A=g.op("VSizeXY", A=gap), B=CAT_RANGE_CM)))
+    wall = g.pure(me + "Crosses", result="Yes", A=g.get("Head"), B=position)
+    g.branch(g.op("Not_PreBool", A=wall))
+    g.run(CAT + ":Scare", target=cat, From=g.get("Head"))
+
     # VacuumTick(Dt): the running vacuum in the hand sucks up the floor spots under its head (src/vacuum.js update)
     g, p = pp.function(bp, "VacuumTick", [("Dt", pp.REAL)])
     idle = g.branch(both(g, g.get("Loaded"), g.get("Running")))
@@ -529,6 +555,7 @@ def build_functions(bp, me):
     g.run(me + "Sweep", Dt=p["Dt"])
     g.set("LastHead", g.get("Head"))
     g.set("HadHead", True)
+    g.run(me + "VacuumCat")
     # #2900: a full dust bin takes nothing ("Dammbehållaren är full" once, src/vacuum.js update)
     room = g.branch(g.op("Less_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
     got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False,
@@ -759,6 +786,8 @@ def build_blueprint():
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
     if not u.load_class(None, HAND):
         raise RuntimeError("Build the hand first (build_hand.py): the vacuum is held by it")
+    if not u.load_class(None, CAT):
+        raise RuntimeError("Build the indoor cat first (build_indoor_cats.py): the vacuum can scare it")
     meter = make_meter()  # #2900
     if bp:
         event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")

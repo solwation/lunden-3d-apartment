@@ -2488,7 +2488,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   and multiplied by a 0.25 m sweep width (`src/vacuum.js`). It measures area even over clean ground and when the bin is
   full. `FlushVacuum` writes the whole m² for the Dammsugarkung medal and leaderboard with the remaining fraction in
   the player's stats slot. The optional "Dammsugit" row includes the fraction and shows one decimal. `RoomCheck`
-  counts `cleanRoom` once when a room the vacuum has taken dirt from has no spots left (`test_mess`).
+  counts `cleanRoom` once when a room the vacuum has taken dirt from has no spots left (`test_mess`). The running vacuum also
+  startles a visible, loose cat within 320 cm horizontally and 150 cm vertically when no wall segment crosses the
+  line from the nozzle to the cat. The cat meows and leaves away from the nozzle at 1.5 times the adult leave speed.
+  `test_mess` starts the vacuum with normal input and checks the distance, walls and harmless flight.
 - **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
   (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
   value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has

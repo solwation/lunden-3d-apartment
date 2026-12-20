@@ -40,6 +40,14 @@ Vacuum statistics:
   including with a full bin, the 3 m/s cap and vertical motion, the room counter and the saved whole and fractional m².
   The source contract checks the web's `Dammsugit` row, and the Mess builder checks the sweep and room rules.
 
+The cat and the running vacuum:
+
+- `unreal-vacuum-cat.png` shows the cat after moving away from the nozzle during the normal E and left-click test.
+- `unreal-result-cat.json` records all 51 checks from the rendered `test_mess.py` run at 20 fixed fps. The cat stays with
+  the motor off, out of horizontal or vertical range, or behind a wall. In range on the same side of the wall, it leaves
+  at 1.5 times its ordinary adult speed and triggers one meow with the loaded sound wave and a positive pitch. The run
+  used `-nosound`.
+
 Unreal: `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_mess`. Web: `tools/browsertest.sh node
 tools/unreal-engine/tests/mess-web.cjs http://localhost:PORT OUT docs/verification/2900/unreal-result.json`.
 
