@@ -223,6 +223,14 @@ tools/unreal-engine/python/build_harpoon.py   (#3066) the harpoon gun in its cus
                                    build_interaction.py and build_river_fishing.py, before build_hand.py. Content/Lunden/Harpoon is versioned
 tools/unreal-engine/tests/test_harpoon.py     PIE: shut box hides the gun, E opens and takes, a shot into Höje å sticks in the bed and is
                                    reeled back, a fish struck comes back on the spear and is kept, E puts back, E shuts; Saved/Harpoon3066
+tools/unreal-engine/rifle-contract.mjs      (#3069) writes/--checks rifle-contract.json from src/rifle.js and furniture.js nordli: the
+                                   rifle's and magazine's triangles, the flash, home in the drawer, carry row, RIFLE, the hold, hashes
+tools/unreal-engine/python/build_rifle.py     (#3069) the AK-47 in the NORDLI chest's wide bottom drawer (Level_l1007_interaction) and
+                                   BP_LundenRifle: E takes it from the open drawer, a click (rifle_hand.py in TryFlashlightClick)
+                                   fires, held it fires automatically, empty it reloads and drops the magazine, holes and the target;
+                                   build after build_interaction.py and build_nerf.py, before build_hand.py. Content/Lunden/Rifle is versioned
+tools/unreal-engine/tests/test_rifle.py       PIE: the rifle in the shut drawer, E opens and takes, one shot makes a hole, held it fires at
+                                   RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts; Saved/Rifle3069
 tools/unreal-engine/python/drawing_panel.py   (#2854) WBP_LundenDrawPanel for BPC_LundenDrawings' drawing mode: the nine crayons,
                                    Sudda allt, Ta teckningen, Klar; a click sets `Action` (the component reads it)
 tools/drawingpaper2854browser.cjs             a fresh browser reads the desk paper test_drawings left on a loopback Worker
@@ -9884,6 +9892,39 @@ not ported yet.
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
   Like the web, the gun lies with its muzzle 20 cm out through the box's end (#3250). Test: `tests/test_harpoon.py`
   (`-WithRhi`). Results: [#3066 verification](../verification/3066/README.md).
+- **AK-47 (#3069).** `rifle-contract.mjs` (`--check`; `tests/rifle-contract.test.mjs`) builds the web's own `Rifle` (a
+  Trinket) in the NORDLI chest's wide bottom drawer as FURNITURE (`rifle: true`) and `nordli` / `addDrawer` lay it out, and writes
+  `rifle-contract.json`: the steel, wood and magazine triangles (the magazine in its own frame), the magazine's and the muzzle
+  flash's places, the rifle's home (world) and the drawer's anchor, the carry row, RIFLE in cm, the hold's and the reload's
+  literals (`Rifle.tick`), MARKS.kinds.hole and SHA-256 of the transcribed bodies. The zone export already draws the web's rifle
+  in that drawer as still furniture (`furn_nordli_l1_x450_z524__78` under the drawer `__79`): `build_rifle.py` checks that copy
+  lies at the contract's home (1 cm), hides it and turns its collision off, and places in `Level_l1007_interaction` (tag
+  `rifle:3069`) the carry thing `furn_rifle` (`carry:furn_rifle`) in its exact place on the drawer's pivot, the magazine and the
+  flash on it (two crossed 12 cm quads and a flat 6 x 16 cm one: an unlit additive two-sided material with the web's star canvas
+  redrawn in Python, emissive x 4, *guess* for Unreal's daylight exposure), six pooled dropped magazines and `BP_LundenRifle`. It trims the
+  drawer's own E box to its front 3 cm, as the export does for the drawers that hold the utensils and the pan (`frontDepth`), so
+  a look into the open drawer meets the rifle. `rifle_hand.py` gives the hand the carry row (🔫, pocketable as the web's
+  `isRifle`) stored in that drawer: one riding slot that takes only the rifle (`hand_stores.py`, as the pan's), so it rides
+  out and in with the drawer, E into the open drawer puts it back and a shut drawer is opened first. In the drawer its grab box
+  answers only while the drawer is open (`Idle`). Taken or put down it clicks (`Trinket.onTake` / `onPut`; pocketing is silent).
+  A click or the pad's RT with it in the hand (`ShootHeld`) pulls the trigger: one shot at once, and while the left mouse button
+  or RT stays down (`Hold`) automatic fire at 600 rpm (the time between shots carried over, as `fireT`). A shot (`Shoot`) takes
+  a round, shows the flash 0.045 s turned at random about the barrel, kicks the rifle 4 cm back and 0.06 rad up (decaying at
+  14/s, from the pose the hand gave it, as the blasters' recoil), plays the crack (`sfx.gunshot` baked, ATT_LundenWindowWind),
+  counts `shots` (`BPC_LundenStats`) and traces from the eye along the view with up to 0.012 rad of scatter for 60 m (complex,
+  Camera channel, past Höje å's surface, ignoring the pawn, the rifle and the dropped magazines): a still surface gets a bullet
+  hole (a deferred decal of marks.js's hole drawing, 3 cm ± 25 %, turned at random, 90 s with the last 3 s fading, at most 60);
+  the Nerf target scores (`BP_LundenNerf.HitTarget` from the eye) and its hole rides with it and goes when it sinks (added to
+  `TargetMarks`); a moving thing gets none (as the darts' splashes). Held, the rifle raises the target (`BP_LundenNerf.Raisers`,
+  which the rifle joins). Empty, 0.25 s after the last shot the reload runs 1.6 s: the magazine goes 9 cm down over 0.35 s and
+  drops (`sfx.magOut`; a pooled magazine falls from its place with a little scatter, spinning, to the first surface below and
+  lies flat on its side with the clatter for 120 s), a fresh one comes up from 12 cm below from 0.75 s and clicks in at 1.2 s
+  (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
+  blips in `magOut` / `magIn` are baked as squares. Where it differs: the cat's hiss and flight (`cat.hurt`), glass and bottles
+  shattering (#263, `breaking.js`: #3240), fights with the rifle in a shared room (`combat.js` `'rifle'`) and the room's shared
+  copy of it (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
+  is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
+  web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
@@ -9913,7 +9954,7 @@ not ported yet.
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights and tap shot left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the shark later |
-| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
+| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat, glass and fights later |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cans not ported (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |

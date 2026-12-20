@@ -1,0 +1,233 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "play": [
+    {
+      "step": "shut",
+      "onDrawer": true,
+      "home": [
+        449.1,
+        512.0,
+        337.0
+      ],
+      "contractHome": [
+        449.1,
+        512,
+        337
+      ],
+      "zoneCopyHidden": [
+        true
+      ],
+      "pickCollides": false,
+      "drawerOpen": false,
+      "frontPick": true
+    },
+    {
+      "step": "open",
+      "drawerOpen": true,
+      "moved": [
+        0.0,
+        -30.0,
+        -0.0
+      ],
+      "pickCollides": true
+    },
+    {
+      "step": "one shot at the target",
+      "shots": 1,
+      "ammo": 29,
+      "hits": 1,
+      "holes": 1,
+      "hit": [
+        1244.9,
+        2572.9,
+        141.3
+      ],
+      "face": [
+        1244.9,
+        2570.0,
+        140.0
+      ],
+      "targetHits": 1,
+      "nerfHits": 1,
+      "points": 40,
+      "targetMarks": 1,
+      "kick": 0.3,
+      "firingAfterRelease": false,
+      "shotsAfterRelease": 1
+    },
+    {
+      "step": "automatic",
+      "rate": 10.0,
+      "shots": 30,
+      "ammo": 0,
+      "holes": 30,
+      "hit": [
+        994.6,
+        2568.7,
+        0.6
+      ],
+      "actor": "mesh_l0_xm2640_z3230_ym42",
+      "reloads": 1,
+      "ammoAfter": 30,
+      "dropped": 1,
+      "landed": 1,
+      "dropAt": [
+        695.2,
+        2595.4,
+        0.5
+      ],
+      "dropShown": true,
+      "magShown": true
+    },
+    {
+      "step": "put back",
+      "held": -1,
+      "puts": 1,
+      "onDrawer": true,
+      "at": [
+        449.1,
+        482.0,
+        337.0
+      ]
+    },
+    {
+      "step": "shut again",
+      "drawerOpen": false,
+      "at": [
+        449.1,
+        512.0,
+        337.0
+      ],
+      "fromHome": 0.0,
+      "pickCollides": false
+    }
+  ],
+  "shots": {
+    "drawer-open": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        467.9,
+        454.8,
+        487.0
+      ],
+      "look": [
+        469.7,
+        478.8,
+        390.0
+      ],
+      "fov": 104.5,
+      "ammo": 30
+    },
+    "held": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        644.9,
+        2570.0,
+        161.0
+      ],
+      "look": [
+        744.8,
+        2570.0,
+        157.5
+      ],
+      "fov": 104.5,
+      "ammo": 30
+    },
+    "flash": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        644.9,
+        2570.0,
+        161.0
+      ],
+      "look": [
+        744.8,
+        2570.0,
+        157.5
+      ],
+      "fov": 104.5,
+      "ammo": 30
+    },
+    "target": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        644.9,
+        2570.0,
+        161.0
+      ],
+      "look": [
+        744.8,
+        2570.0,
+        157.5
+      ],
+      "fov": 104.5,
+      "ammo": 29
+    },
+    "reload": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        644.9,
+        2570.0,
+        161.0
+      ],
+      "look": [
+        735.9,
+        2570.0,
+        119.5
+      ],
+      "fov": 104.5,
+      "ammo": 0
+    },
+    "holes": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        644.9,
+        2570.0,
+        161.0
+      ],
+      "look": [
+        735.8,
+        2569.7,
+        119.3
+      ],
+      "fov": 104.5,
+      "ammo": 30
+    },
+    "dropped-magazine": {
+      "size": [
+        1014,
+        790
+      ],
+      "eye": [
+        644.9,
+        2570.0,
+        161.0
+      ],
+      "look": [
+        674.5,
+        2584.9,
+        66.6
+      ],
+      "fov": 104.5,
+      "ammo": 30
+    }
+  }
+}

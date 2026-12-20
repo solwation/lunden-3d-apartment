@@ -381,6 +381,7 @@ def variables(sg_class, badge_class):
         "RiseSeconds": pp.REAL, "Depth": pp.REAL, "Ground": pp.REAL, "FaceCentre": pp.VEC, "FaceNormal": pp.VEC,
         "BoardWords": pp.array(pp.STRING), "BadgeWords": pp.STRING, "Volume": pp.REAL,
         "Darts": pp.array(OBJECT), "Tips": pp.array(OBJECT), "TargetRoot": OBJECT, "TargetParts": pp.array(OBJECT),
+        "Raisers": pp.array(OBJECT),  # #3069: other weapons that raise the target while held (the rifle adds itself)
         "BoardLines": pp.array(BP.get_object_reference_type(u.TextRenderActor.static_class())), "BlasterTags": pp.array(pp.NAME), "Blasters": pp.array(OBJECT),
         "ShotSound": snd, "PlingBullSound": snd, "PlingSound": snd, "SplatSound": snd, "ClickSound": snd,
         "Attenuation": BP.get_object_reference_type(u.SoundAttenuation.static_class()),
@@ -917,7 +918,7 @@ def frame_graph(bp, base):
     rel = r.node_of("KismetMathLibrary:BreakRotator", InRot=r.get("RelativeRotation", "/Script/Engine.SceneComponent", root))
     r.run("SceneComponent:K2_SetRelativeRotation", root, NewRotation=r.op("MakeRotator", Roll=pp.out(rel, "Roll"), Yaw=pp.out(rel, "Yaw"),
           Pitch=v.f(r, "Add", A=r.get("KickPitch"), B=v.f(r, "Multiply", A=r.get("Kick"), B=r.get("RecoilPitch")))), bSweep=False, bTeleport=True)
-    # the target rises while a blaster is in the hand (Target.update)
+    # the target rises while a blaster is in the hand (Target.update), or a wand, the bow or a Raiser (#3069: the rifle)
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
     hand_ok = u.load_class(None, pp.class_path(HAND))
@@ -926,7 +927,8 @@ def frame_graph(bp, base):
         show = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), typed), B=0),
                     B=g.op("BooleanOR", A=g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)),
                            B=g.op("BooleanOR", A=g.pure(A + "Array_Contains", TargetArray=g.get("Wands"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)),  # (#3063: a wand too)
-                                  B=g.op("EqualEqual_ObjectObject", A=g.get("BowActor"), B=g.get("HeldActor", pp.class_path(HAND), typed)))))  # (#3065: the bow)
+                                  B=g.op("BooleanOR", A=g.op("EqualEqual_ObjectObject", A=g.get("BowActor"), B=g.get("HeldActor", pp.class_path(HAND), typed)),  # (#3065: the bow)
+                                         B=g.pure(A + "Array_Contains", TargetArray=g.get("Raisers"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed))))))  # (#3069: the rifle)
     else:
         show = False
     show = g.op("BooleanAND", A=show, B=g.op("Not_PreBool", A=g.get("Pending")))  # (#3062: Target.update, a travelling board sinks)
