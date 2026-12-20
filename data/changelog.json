@@ -1,4 +1,5 @@
 [
+  {"id": 2141, "date": "2026-12-20", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet står de gamla träden söder om ån på plats, så ekorren där klättrar i riktiga stammar i stället för i luften.", "issues": [3199]},
   {"id": 2140, "date": "2026-12-20", "text": "Saker du bär med dig syns kvar i handen när du går ut på gården.", "issues": [3251]},
   {"id": 2139, "date": "2026-12-20", "text": "Harpungeväret ryms nu helt i dynboxen vid Höje å.", "issues": [3250]},
   {"id": 2138, "date": "2026-12-20", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet tonar innekatten ut när den går sin väg i stället för att bara försvinna.", "issues": [3192]},

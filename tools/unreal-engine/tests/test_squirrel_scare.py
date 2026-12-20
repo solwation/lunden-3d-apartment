@@ -110,7 +110,7 @@ def picture(world, location, name, back=1.0):
 def run():
     spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["site"]["squirrels"]
     # the squirrel with the longest ground stretch in its loop
-    found = [(row, ground_stretch(row["day"])) for row in spec["animals"] if row["home"] != "south"]  # (the south trees: see trunk_near)
+    found = [(row, ground_stretch(row["day"])) for row in spec["animals"]]
     row, (g0, g1) = max(((r, s) for r, s in found if s), key=lambda rs: rs[1][1] - rs[1][0])
     clock = (g0 + g1) / 2
     name = row["name"]
@@ -194,7 +194,8 @@ def run():
         say("climbs up and clings at the top", top.z > foot.z + 140 and day.get_editor_property("ActiveClip") == 0, riseCm=top.z - foot.z)
         trunk = trunk_near(world, foot, [pawn])
         say("a trunk stands where it climbs", trunk)
-        # every squirrel's trunks: how many of its baked climbs have a trunk in Unreal (the south group's: see the bug note)
+        # every squirrel's trunks: how many of its baked climbs have solid trunk collision (none in the home block, as on
+        # the web; test_squirrel_trees.py checks the drawn trunks, #3199)
         result["trunks"] = {}
         for other in spec["animals"]:
             od = one(world, f"squirrel-day:{other['name']}")

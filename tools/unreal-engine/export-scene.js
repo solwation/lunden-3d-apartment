@@ -25,7 +25,7 @@ import { beersOut, cushionsOut, snowmanOut, Patio, parasolProfiles } from '../..
 import { buildWorld } from '../../src/world.js';
 import { showerStream, showerSprayMaterial } from '../../src/shower-stream.js';
 import { buildStringLights, updateStringLights, updateParasols } from '../../src/patio.js';
-import { groundY, renderedTerrainY, treeFeet, aoTrees } from '../../src/surroundings.js';
+import { groundY, renderedTerrainY, treeFeet, southTreeFeet, aoTrees } from '../../src/surroundings.js';
 import { riverPath, riverAt, waterYAt } from '../../src/riverbridge.js';
 import { gridGround } from '../../src/elevation.js';
 import { leafAtlas, leafMaterial, windLeafMaterial } from '../../src/foliage.js';
@@ -166,9 +166,15 @@ const SITE_SKIP = { test({ object: o, kind }) {
 const VEGETATION_NAME = /^(tree-crowns|tree-trunks|tree-birches|courtyard-shrubs|park-shore-growth|front-boxwood)|hedge/;
 const LEAF_VARIANTS = new Map([['foliage-leaves-wind', 'perennial'], ['foliage-leaves-lod', 'crown'], ['foliage-leaves', 'still']]);
 const BACKDROP_NAME = /^(south-|east-|west-|north-|edge-|hepcat-|school-|football)| far$/;
+/** #3199: the south backdrop's trees (src/southbackdrop.js `south-trunks`/`south-crowns`: the woodland, the big trees
+ *  between the hospital pavilions and the edge rows, one instance each). The zone's box keeps those on the drawn terrain
+ *  (the walkable south, where the web's squirrels climb `southTreeFeet` and src/farwalk.js blocks the walker); the edge
+ *  rows beyond it stay out. The other backdrops' trees stay web-only. */
+const SOUTH_TREES_NAME = /^south-(trunks|crowns)$/;
 const VEGETATION = { test({ object: o, kind }) {
   if (kind === 'furniture') return false;
   if (o.isInstancedMesh && o.geometry?.type === 'CircleGeometry') return false; // fallen leaves
+  if (o.isInstancedMesh && SOUTH_TREES_NAME.test(o.name ?? '')) return true;
   let named = false;
   for (let q = o; q; q = q.parent) { const n = q.name ?? ''; if (BACKDROP_NAME.test(n)) return false; if (VEGETATION_NAME.test(n)) named = true; }
   if (named) return true;
@@ -1452,7 +1458,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const a of byZone.get('vegetation') ?? []) {
     const ms = [a.object.material ?? []].flat();
     for (const m of ms) {
-      if (!(/^tree-crowns /.test(a.object.name ?? '') || m === leafMaterial() || m === windLeafMaterial().material)) continue;
+      if (!(/^(tree-crowns |south-crowns$)/.test(a.object.name ?? '') || m === leafMaterial() || m === windLeafMaterial().material)) continue;
       const key = matCache.get(m)?.name;
       if (!key) continue; // the geometry may have been omitted from the GLB
       leafKeys.add(key);
@@ -2155,8 +2161,8 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
   for (const z of Object.values(roots)) z.root.updateMatrixWorld(true);
   const byWeb = {};
   for (const n of nodes) { const k = (n.userData.name ?? '(unnamed)').replace(/ -?\d+\|-?\d+$/, ''); byWeb[k] = (byWeb[k] ?? 0) + 1; }
-  const trunks = nodes.filter((n) => /^tree-(trunks|birches) /.test(n.userData.name ?? ''));
-  const lobes = nodes.filter((n) => /^tree-crowns /.test(n.userData.name ?? ''));
+  const trunks = nodes.filter((n) => /^(tree-(trunks|birches) |south-trunks$)/.test(n.userData.name ?? ''));
+  const lobes = nodes.filter((n) => /^(tree-crowns |south-crowns$)/.test(n.userData.name ?? ''));
   const key = (x, z) => `${Math.round(x * 100)}|${Math.round(z * 100)}`;
   const trunkAt = new Map(trunks.map((n) => [key(n.position.x, n.position.z), n]));
   const trees = [], missing = [];
@@ -2164,6 +2170,13 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
     const t = trunkAt.get(key(f.x, f.z));
     if (!t || Math.abs(t.position.y - f.y) > 0.01) return missing.push(i);
     trees.push({ foot: f, r: aoTrees[i]?.r ?? 1, trunk: t, top: boxOf(t).max.y, lobes: 0 });
+  });
+  // #3199: the south backdrop's woodland and big trees (`southTreeFeet`, crown radius `r`): their exported `south-trunks`
+  // instances; those beyond the drawn terrain are not exported (counted as missing like the site's)
+  southTreeFeet.forEach((f, i) => {
+    const t = trunkAt.get(key(f.x, f.z));
+    if (!t || Math.abs(t.position.y - f.y) > 0.01) return missing.push(`south ${i}`);
+    trees.push({ foot: f, r: f.r ?? 1, trunk: t, top: boxOf(t).max.y, lobes: 0 });
   });
   let loose = 0;
   for (const l of lobes) {
@@ -2180,7 +2193,7 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
       height: r4(h), heightClass: Math.round(h / HEDGE_CLASS_M) });
   }
   return {
-    source: 'tools/unreal-engine/export-scene.js vegetationData; src/surroundings.js treeFeet, aoTrees (trees), hedge/boxwood nodes',
+    source: 'tools/unreal-engine/export-scene.js vegetationData; src/surroundings.js treeFeet, aoTrees, southTreeFeet (trees, #3199), hedge/boxwood nodes',
     lobeReach: LOBE_REACH, treeClassM: TREE_CLASS_M, hedgeClassM: HEDGE_CLASS_M, byWebName: byWeb, look: vegetationLook(leafKeys, stillLeafKeys),
     seeds: vegetationSeeds(roots.vegetation.root, lobeSeeds),
     perennialColors: Object.fromEntries([...perennialColors].sort(([a], [b]) => a.localeCompare(b))),

@@ -5,7 +5,8 @@
 The exporter puts the vegetation that #2280's ground zones leave out (SITE_SKIP) into its own zone, `vegetation`: the
 site's trees as one node per trunk and per crown lobe (the web's `tree-trunks|birches|crowns <cell>` InstancedMeshes),
 the river park's understory, the pavement shrubs, the courtyard plantings and pergola vines, the river bank's growth and
-the entrance boxwood. import_world.py imports it like any zone (Generated/vegetation/, one actor per node, a handful of
+the entrance boxwood, and (#3199) the south backdrop's trees on the drawn terrain (`south-trunks|crowns`).
+import_world.py imports it like any zone (Generated/vegetation/, one actor per node, a handful of
 shared meshes); that level belongs to the importer and is never edited here. This builder turns it into foliage:
 
 1. Materials (versioned, /Game/Lunden/Vegetation/): `M_LundenFoliage`, a two-sided masked leaf master whose per-instance
@@ -587,9 +588,9 @@ def package_files():
 
 
 def role_of(node_id):
-    if node_id.startswith(("mesh_tree-trunks", "mesh_tree-birches")):
+    if node_id.startswith(("mesh_tree-trunks", "mesh_tree-birches", "mesh_south-trunks")):  # #3199: the south backdrop's
         return "trunk"
-    if node_id.startswith("mesh_tree-crowns"):
+    if node_id.startswith(("mesh_tree-crowns", "mesh_south-crowns")):
         return "crown"
     return "other"
 

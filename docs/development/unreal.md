@@ -270,6 +270,7 @@ tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSyn
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
+tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk; Saved/SquirrelTrees3199
 tools/unreal-engine/python/clip_fade.py      (#3194) clip times on the controller + a per-skeleton AnimBlueprint that cross-fades them
                                    (and eases an overlay clip); used by river_ducks.py (ABP_LundenRiverDuck_<zone>)
 tools/unreal-engine/python/squirrel_motion.py (#2954) BP_LundenSquirrel's clip times and life layer, ABP_LundenSquirrel_<zone>:
@@ -8504,6 +8505,15 @@ the twelve crown colour and cover rows from `SEASON.trees`, the blossom months, 
 `SITE_WIND` and `WIND.power`. The GLB embeds the ordinary and birch bark colour and roughness textures, with
 the web's UV repeat. Interchange keeps these materials on the generated trunks.
 
+**South backdrop trees (#3199).** The zone also takes the south backdrop's `south-trunks`/`south-crowns` instances
+(`src/southbackdrop.js`: a four-sided trunk and one far crown lobe per tree) whose centre lies on the drawn terrain, so
+the woodland and the big trees between the hospital pavilions that the web's squirrels climb (`southTreeFeet`, Rödpälsen's
+home area) and that `src/farwalk.js` blocks the walker at stand in Unreal too. `vegetationData` lists them among the
+trees (kind `tree` or `big`, crown radius from the foot's `r`), so they get the same trunk collision cubes; the edge rows
+and the south feet beyond the terrain stay out (`notExported`). The other backdrops' trees remain web-only. At the
+#3199 export: 67 south trees (40 woodland, 27 big, 65 of them blocking), 30 south feet beyond the terrain; the zone
+grew to 4,298 nodes and 344,434 triangles (2.7 MB). `build_vegetation.py` gives the new meshes the trunk and crown roles.
+
 **Builder.** Run `build_seasons.py` and import the `vegetation` and `l1007-uteplats` zones before `build_vegetation.py`.
 
 - `M_LundenFoliage` reads the month that `BPC_LundenSeasons.ApplySeason` publishes to `MPC_LundenVegetation`.
@@ -9169,6 +9179,13 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     - It flees to a trunk, climbs, clings, comes down head first and rejoins its day.
     - A launched (running) player within the shy reach frightens it too.
     - The bestiary counts both scares.
+- **Trees (#3199).** The squirrels climb the trees the web gives them: the site's `treeFeet` and, for Rödpälsen in the
+  south, the south backdrop's woodland and big trees (`southTreeFeet`). Those were web-only until #3199, so Rödpälsen
+  climbed thin air; the zone `vegetation` now takes them ([below](#vegetation-trees-shrubs-and-hedges-2281)).
+  `tests/test_squirrel_trees.py` (PIE) checks that each squirrel's every baked climb from the ground (the scare layer's
+  `ClimbFrom`) starts within 2 m of a trunk foliage instance. The courtyard's and the green's trees stand inside the
+  home block, where neither the web nor Unreal gives a trunk collision, so a line trace (as in `test_squirrel_scare.py`)
+  finds nothing there; they are drawn.
   - **Builder note:** a value a later node of the same Blueprint function compares is kept in a variable first (`Gap`,
     `StepCm` in `RunTo`). Comparing the pure nodes directly gave a wrong `Reached`.
 - **Life on top of the clips (#2954, the web's #2128 `squirrellife.js` and `squirrels.js pose`).** `squirrel_motion.py`
