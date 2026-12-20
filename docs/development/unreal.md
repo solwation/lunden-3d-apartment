@@ -1524,7 +1524,8 @@ drawings up (`python/drawing_hand.py`). The component polls E and the pad's X it
 - holding a sheet, aiming at a valid wall: it is up at once (local first, `LocalUpdated` keeps an older snapshot from
   moving it back) and the bridge sends `PUT /drawings/<id>`. A new sheet goes with its PNG (`drawing-input-<n>.png`,
   the web's 300 KiB limit is checked by the launcher), a moved one without an image;
-- hand empty, aiming at a taped drawing: it comes down into the view and keeps its id;
+- hand empty, aiming at a taped drawing: its reading panel (#3068, below); "Ta ner" brings it down into the view and it
+  keeps its id;
 - holding a sheet, aiming at the desk: it lies on the desk again and is saved as the shared paper
   (`HeldDrawing.putBack`). A drawing taken down is first thrown away for everyone (`DELETE /drawings/<id>`), or, when
   the desk already holds a drawing, goes back up where it was (`Rehang`, nothing sent).
@@ -1603,6 +1604,53 @@ restart: a web sheet `PUT` on the Worker reaches the desk; E opens the mode (vie
 and "Sudda allt"; a picture; "Klar" sends a JPEG 840 × 594 within 300 KiB; T and E at the desk put it back as the
 paper again. `tools/drawingpaper2854browser.cjs` then reads that paper in a fresh browser (`pullPaper`) and
 photographs the web's drawing mode over it.
+
+### Reading panel and paper balls (#3068)
+
+E on a taped drawing with the hand empty opens its reading panel, as `main.js` `showPoster` (#177). The panel is
+`WBP_LundenPosterPanel` (`python/poster_panel.py`, index.html `#poster-panel`). It shows the drawing large on its white
+card, "Ritad <dag> <mån> <hh:mm>" in local time from the drawing's `time` (`WhenText`, as `drawnAt`) and the row "Släng",
+"Ta ner" and "S slänger · T tar ner · E stänger", with × in the corner. It plays `sfx.paper` at the drawing. Like the
+drawing mode's panel it runs with UI-only input and takes its own keys: S throws, T takes down, and E, Esc or the pad's
+X or B close. `PosterTick` reads the panel's `Action` on the component's tick, and the pause menu closes the panel.
+
+- **Släng** (`ThrowPoster`, `throwPoster`): the drawing leaves the wall and the shared world (`DELETE /drawings/<id>`
+  through the bridge, as the desk's throw-away). `BP_LundenPaperBall` (`python/paper_ball.py`, `src/paperball.js`
+  `PaperBalls`) is then spawned with the drawing's picture:
+  - **Crumple.** For 0.6 s the ball rides on the camera at the web's hand. The sheet shrinks and twists while the lumpy
+    ball grows (`SM_LundenPaperBall`: the web's `ballGeometry`, flat faces, one fixed lump pattern).
+  - **Flight.** It leaves along the view at `DRAWING.throwSpeed` plus 1.6 m/s up, spinning at up to ±4 rad/s. It falls
+    at 9.8 m/s². The first surface its horizontal step crosses that stops the player (a trace with the Pawn profile) mirrors
+    it back at 0.35 of the speed. The web's collision segments are the player's own walls and fixed furniture.
+  - **Landing.** The floor under it is the first surface that holds the player, straight down from `PLAYER.stepUp`
+    above it (the web's `groundAt`). It bounces at most three times while it falls faster than 0.6 m/s (vertical
+    × −0.38, along × 0.55, spin halved, `sfx.ballBounce`), then lies still.
+  - **Gone.** The last second of `DRAWING.ballSeconds` (180 s) shrinks it away. Balls are not saved.
+
+  `sfx.crumple` plays at the start. The three sounds are baked from `src/audio.js` with `lift_audio.Mix`
+  (`SW_LundenPaperCrumple`, `SW_LundenPaperBounce`, `SW_LundenPaperRustle`, Effects class).
+- **Ta ner** is the earlier take-down (`TakeDown`). **×** only closes the panel.
+- **Deviations.** The ball can roll under furniture with room beneath it, such as the bunk bed in Sovrum 3, where the
+  web's flat collision segments stop it at the bed's edge (Unreal may be better, #2952). The crumpling sheet shows the
+  picture without its tape strips. Every ball has the same lumps; the web seeds new ones for each ball. The panel
+  follows the game's UI scale, so in a small window it is smaller than the web's.
+- **Not ported:** the stats' "Teckning slängd" (`bump('thrown')`; the Unreal stats count no drawings yet).
+- **Test:** `tests/test_paper_balls.py` (PIE, `-WithRhi`, no launcher). Its drawing bridge is a private temporary folder,
+  so the DELETE is the request file the launcher would send. It covers:
+  - taping a drawing in Sovrum 3, the panel and its date, and Släng with its DELETE;
+  - the crumple on the camera, the flight off the wall it was read on and back into the room, the bounces and the rest
+    on the floor;
+  - the shrink and the removal;
+  - Ta ner and ×.
+
+  `test_drawings` takes drawings down through the panel's "Ta ner" since #3068. Results:
+  [#3068 verification](../verification/3068/README.md).
+
+```text
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_drawings.py
+copy tools\unreal-engine\tests\test_paper_balls.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_paper_balls -WithRhi
+```
 
 ### Outdoor seats (#2604)
 
@@ -9868,7 +9916,7 @@ not ported yet.
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Not ported (fight weapon) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cans not ported (#3078) |
-| Paper balls | `src/paperball.js` | Thrown drawings | Not ported |
+| Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
 | Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); other weapons and the shark later |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)

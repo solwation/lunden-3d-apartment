@@ -11,7 +11,9 @@ player's use (E or pad X, polled by the component's tick like the web's single u
   on the desk while the mode is off and the hand is empty (src/cloud.js pullPaper);
 - holding a sheet, aiming at a valid wall: it is taped up there at once (local first) and sent to the launcher's
   drawing bridge as the web's PUT /drawings/<id> (a new sheet with its PNG, a moved one without an image);
-- hand free, aiming at a taped drawing: it comes down into the view (src/posters.js take down keeps its id);
+- hand free, aiming at a taped drawing: its reading panel (#3068, main.js showPoster, poster_panel.py): S or "Släng"
+  throws it away for everyone (DELETE /drawings/<id>) and it is crumpled into a paper ball and thrown (paper_ball.py),
+  T or "Ta ner" brings it down into the view (src/posters.js take down keeps its id), E, Esc or × closes;
 - holding a sheet, aiming at the desk: it lies on the desk again and becomes the shared paper (HeldDrawing.putBack).
   A drawing taken down is removed from the shared world first (DELETE /drawings/<id>), or, when the desk already holds
   a drawing, goes back up where it was.
@@ -66,7 +68,9 @@ BLANK_LINEAR = 0.18  # its 24 (of 765) sRGB steps off the paper colour, as a lin
 FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send",
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
              "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "BeginDraw", "EndDraw",
-             "TakeDrawing", "DrawTick", "ApplyPaper", "Rehang")
+             "TakeDrawing", "DrawTick", "ApplyPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
+             "WhenText")
+MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec "  # main.js MONTHS, four characters apart
 FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
 
 
@@ -87,7 +91,7 @@ def escaped(text):
 V2 = pp.BP.get_struct_type(u.Vector2D.static_struct())
 
 
-def variables(drawing_type, panel_class):
+def variables(drawing_type, panel_class, poster_class=None, ball_class=None):
     rt = pp.BP.get_object_reference_type(u.TextureRenderTarget2D.static_class())
     colour = pp.BP.get_struct_type(u.LinearColor.static_struct())
     prim = pp.BP.get_object_reference_type(u.PrimitiveComponent.static_class())
@@ -111,7 +115,13 @@ def variables(drawing_type, panel_class):
             # #2855 (build_drawings.py sets them from measurements.json interaction.drawings and plan.levels)
             "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC), "WallGap": pp.REAL, "MaxPosted": pp.INT,
             "CeilingKeys": pp.array(pp.STRING), "LevelFloors": pp.array(pp.REAL), "Ceiling": pp.BOOL, "Top": pp.VEC,
-            "SpotLevel": pp.INT, "Full": pp.BOOL, "Refusal": pp.STRING, "Near": pp.BOOL}
+            "SpotLevel": pp.INT, "Full": pp.BOOL, "Refusal": pp.STRING, "Near": pp.BOOL,
+            # #3068: the reading panel and the thrown drawings' paper balls
+            "Viewing": pp.STRING, "PosterAction": pp.INT, "Throws": pp.INT,
+            "PosterPanel": pp.BP.get_object_reference_type(poster_class or u.UserWidget.static_class()),
+            "LastBall": pp.BP.get_object_reference_type(ball_class or u.Actor.static_class()),
+            "PaperSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+            "PaperAttenuation": pp.BP.get_object_reference_type(u.SoundAttenuation.static_class())}
 
 
 def clear(g, name):
@@ -165,11 +175,11 @@ def typed_literals(original):
     return op
 
 
-def build(bp, me, drawing_path, door_tags, panel_path):
+def build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_path=None):
     original = pp.Graph.op
     pp.Graph.op = typed_literals(original)
     try:
-        _build(bp, me, drawing_path, door_tags, panel_path)
+        _build(bp, me, drawing_path, door_tags, panel_path, poster_path, ball_path)
     finally:
         pp.Graph.op = original
 
@@ -184,7 +194,7 @@ def merge(g, *execs):
     return node
 
 
-def _build(bp, me, drawing_path, door_tags, panel_path):
+def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_path=None):
     image = pp.class_path(drawing_path) + ":"
     panel = pp.class_path(panel_path) + ":"
     hand_class = u.load_class(None, pp.class_path(HAND)) if pp.ASSETS.does_asset_exist(HAND) else None
@@ -908,6 +918,9 @@ def _build(bp, me, drawing_path, door_tags, panel_path):
     g.set("DeskDirty", False)
     g.set("PaperGets", g.op("Add_IntInt", A=g.get("PaperGets"), B=1))
 
+    if poster_path:  # #3068: the reading panel and the paper balls (TryUse calls OpenPoster)
+        reading(bp, me, drawing_path, poster_path, ball_path)
+
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
     g.run(me + "Look")
@@ -924,7 +937,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path):
     free = e.branch(e.pure(me + "HandFree", result="Free"))
     e.run(me + "AimedDrawing")
     none = e.branch(e.op("Not_PreBool", A=e.pure(S + "IsEmpty", InString=e.get("Aimed"))))
-    e.run(me + "TakeDown")
+    e.run(me + ("OpenPoster" if poster_path else "TakeDown"))  # #3068: its reading panel (Släng / Ta ner / Stäng)
     e.ret(Used=True)
     f = e.fork(none, 1100)
     away = f.branch(f.pure(me + "AimedDesk", result="Aims"))
@@ -932,6 +945,126 @@ def _build(bp, me, drawing_path, door_tags, panel_path):
     f.ret(Used=True)
     f.fork(away, 1300).ret(Used=False)
     e.fork(free, 1500).ret(Used=False)
+
+
+def reading(bp, me, drawing_path, poster_path, ball_path):
+    """#3068: E on a taped drawing opens its reading panel (main.js showPoster); "Släng" throws it away (throwPoster:
+    posters.remove for everyone, then PaperBalls.throwAway), "Ta ner" takes it down (takeDownPoster), × closes."""
+    image = pp.class_path(drawing_path) + ":"
+    poster = pp.class_path(poster_path)
+    PC = "/Script/Engine.PlayerController"
+    figure_type = pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(drawing_path)))
+
+    def controller(h):
+        return h.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+
+    def picture(h, figure):
+        """The drawing's own file as a texture (the figure's SourceImage: every taped drawing has one)."""
+        return local_value(h, "Picture", pp.BP.get_object_reference_type(u.Texture2D.static_class()),
+                           h.pure(R + "ImportFileAsTexture2D", Filename=h.get("SourceImage", pp.class_path(drawing_path), figure)))
+
+    # WhenText(Time) -> When: main.js drawnAt: "Ritad 17 dec 14:03" in the local time of the record's time (ms).
+    g, p = pp.function(bp, "WhenText", [("Time", pp.REAL)], [("When", pp.STRING)])
+    seconds = g.op("FFloor64", A=g.op("Divide_DoubleDouble", A=p["Time"], B=1000.0))
+    utc = g.op("FromUnixTimestamp", UnixTime=seconds)
+    local = local_value(g, "Local", pp.BP.get_struct_type(u.DateTime.static_struct()),
+                        g.op("Add_DateTimeTimespan", A=utc, B=g.op("Subtract_DateTimeDateTime", A=g.pure("KismetMathLibrary:Now"),
+                                                                     B=g.pure("KismetMathLibrary:UtcNow"))))
+
+    def two(h, value):  # padStart(2, '0'): 107 -> "07"
+        return h.pure(S + "RightChop", SourceString=h.pure(S + "Conv_IntToString", InInt=h.op("Add_IntInt", A=value, B=100)), Count=1)
+    month = g.op("Subtract_IntInt", A=g.op("GetMonth", A=local), B=1)
+    name = g.pure(S + "GetSubstring", SourceString=MONTHS, StartIndex=g.op("Multiply_IntInt", A=month, B=4), Length=3)
+    g.ret(When=join(g, ["Ritad ", g.pure(S + "Conv_IntToString", InInt=g.op("GetDay", A=local)), " ", name, " ",
+                        two(g, g.op("GetHour", A=local)), ":", two(g, g.op("GetMinute", A=local))]))
+
+    # OpenPoster(): showPoster(p): the panel with the aimed drawing, UI-only input, sfx.paper at the drawing.
+    g, _ = pp.function(bp, "OpenPoster")
+    figure = local_value(g, "Figure", figure_type,
+                         pp.out(g.node_of(M + "Map_Find", TargetMap=g.get("Drawings"), Key=g.get("Aimed")), "Value"))
+    g.branch(g.pure(K + "IsValid", Object=figure))
+    g.set("Viewing", g.get("Aimed"))
+    shown = picture(g, figure)
+    pc = controller(g)
+    made = g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("PosterPanel"))))
+    widget = g.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", poster)
+    pp.feed(widget, "OwningPlayer", pc)
+    g.step(widget)
+    g.set("PosterPanel", pp.out(widget, "ReturnValue"))
+    merge(g, made)
+    panel = g.get("PosterPanel")
+    g.branch(g.pure(K + "IsValid", Object=panel))
+    g.run("/Script/UMG.UserWidget:AddToViewport", target=panel, ZOrder=6)
+    g.set("Action", 0, poster, panel)
+    g.run(poster + ":Show", target=panel, Picture=shown,
+          When=g.pure(me + "WhenText", result="When", Time=g.get("TapeSeed", pp.class_path(drawing_path), figure)))
+    close = g.get("Close", poster, panel)
+    g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=pc, InWidgetToFocus=close,
+          InMouseLockMode="DoNotLock", bFlushInput=True)
+    g.set("bShowMouseCursor", True, PC, pc)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=close)
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("PaperSound"),
+          Location=g.pure("Actor:K2_GetActorLocation", target=figure), AttenuationSettings=g.get("PaperAttenuation"))
+
+    # ClosePoster(): showPoster(null).
+    g, _ = pp.function(bp, "ClosePoster")
+    g.set("Viewing", "")
+    pc = controller(g)
+    shown = g.branch(g.pure(K + "IsValid", Object=g.get("PosterPanel")))
+    g.run("/Script/UMG.Widget:RemoveFromParent", target=g.get("PosterPanel"))
+    merge(g, shown)
+    g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_GameOnly", PlayerController=pc, bFlushInput=True)
+    g.set("bShowMouseCursor", False, PC, pc)
+
+    # ThrowPoster(): throwPoster: off the wall and out of the shared world (DELETE), crumpled and thrown.
+    g, _ = pp.function(bp, "ThrowPoster")
+    gone = local_value(g, "Gone", pp.STRING, g.get("Viewing"))
+    figure = local_value(g, "Figure", figure_type,
+                         pp.out(g.node_of(M + "Map_Find", TargetMap=g.get("Drawings"), Key=gone), "Value"))
+    g.run(me + "ClosePoster")
+    g.branch(g.pure(K + "IsValid", Object=figure))
+    thrown = picture(g, figure)
+    g.run(M + "Map_Remove", TargetMap=g.get("Drawings"), Key=gone)
+    g.run(M + "Map_Remove", TargetMap=g.get("LocalUpdated"), Key=gone)
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Removed"), NewItem=gone)
+    g.run(me + "Send", Packet=join(g, [escaped("delete\t"), gone]), Quality=JPEG_TAKEN)
+    g.set("DeleteCount", g.op("Add_IntInt", A=g.get("DeleteCount"), B=1))
+    g.run("Actor:K2_DestroyActor", target=figure)
+    action = next(str(node) for node in g.g.list_available_nodes([])
+                  if str(node).replace(" ", "").lower().endswith("spawnactorfromclass"))
+    node = g.named(action)
+    pp.feed(node, "Class", pp.class_path(ball_path))
+    pp.feed(node, "SpawnTransform", g.op("MakeTransform", Scale="1,1,1"))
+    pp.feed(node, "CollisionHandlingOverride", "AlwaysSpawn")
+    g.step(node)
+    g.set("LastBall", pp.out(node, "ReturnValue"))
+    g.run(pp.class_path(ball_path) + ":Throw", target=g.get("LastBall"), Picture=thrown)
+    g.set("Throws", g.op("Add_IntInt", A=g.get("Throws"), B=1))
+
+    # PosterTick(): the panel's buttons and keys (S throw, T take down, E / Esc / pad X or B / × close).
+    g, _ = pp.function(bp, "PosterTick")
+    pc = controller(g)
+    kept = g.branch(g.get("bShowMouseCursor", PC, pc))  # the pause menu took the mouse away: closed, as showPoster(null)
+    g.fork(kept, 300).run(me + "ClosePoster")
+    g.set("PosterAction", 0)
+    shown = g.branch(g.pure(K + "IsValid", Object=g.get("PosterPanel")))
+    g.set("PosterAction", g.get("Action", poster, g.get("PosterPanel")))
+    g.set("Action", 0, poster, g.get("PosterPanel"))
+    merge(g, shown)
+
+    def asked(h, action):
+        return h.op("EqualEqual_IntInt", A=h.get("PosterAction"), B=action)
+    other = g.branch(g.op("Not_PreBool", A=asked(g, 3)))
+    g.fork(other, 500).run(me + "ClosePoster")
+    other = g.branch(g.op("Not_PreBool", A=asked(g, 1)))
+    g.fork(other, 650).run(me + "ThrowPoster")
+    g.branch(asked(g, 2))
+    g.set("Aimed", g.get("Viewing"))
+    g.run(me + "ClosePoster")
+    free = g.branch(g.pure(me + "HandFree", result="Free"))  # takeDownPoster: into the (empty) hand
+    g.run(me + "TakeDown")
+    merge(g, free)
 
 
 def desk_sheet(g, drawing_path):

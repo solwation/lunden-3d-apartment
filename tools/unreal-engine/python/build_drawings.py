@@ -14,6 +14,8 @@ from build_network import join, replace
 from build_network_peers import local_value, split
 import drawing_hand
 import drawing_panel
+import paper_ball
+import poster_panel
 
 ROOT = "/Game/Lunden/Drawings"
 VIEWER = ROOT + "/BPC_LundenDrawings"
@@ -470,6 +472,8 @@ def main(args=()):
     drawing_class = figure(material())
     dab = dab_texture()
     panel_class = drawing_panel.build(drawing_hand.CRAYONS)
+    poster_class = poster_panel.build()  # #3068: the reading panel
+    ball_class, waves = paper_ball.build()  # #3068: a thrown drawing's paper ball
     bp = pp.fresh_component(VIEWER, FUNCTIONS)
     drawing_type = pp.BP.get_object_reference_type(drawing_class)
     table_type = pp.BP.get_object_reference_type(u.Object.static_class())
@@ -477,12 +481,12 @@ def main(args=()):
                       "Sequence": pp.INT, "DelayTicks": pp.INT, "WaitTicks": pp.INT, "Seen": STRINGS,
                       "Drawings": pp.BP.get_map_type(pp.STRING, drawing_type),
                       "RequestTableAsset": table_type, "ResponseTableAsset": table_type,
-                      "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type, panel_class)})
+                      "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type, panel_class, poster_class, ball_class)})
     for name in ("WallA", "WallB", "WallGap", "MaxPosted", "CeilingKeys", "LevelFloors"):  # #2855 (tests vary them)
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     install_doors(bp, tags)
     install_viewer(bp, drawing_class)
-    drawing_hand.build(bp, VIEW, DRAWING, tags, drawing_panel.WIDGET)
+    drawing_hand.build(bp, VIEW, DRAWING, tags, drawing_panel.WIDGET, poster_panel.WIDGET, paper_ball.BALL)
     install_snapshot(bp)
     install_exchange(bp)
     g = pp.events(bp)
@@ -502,6 +506,10 @@ def main(args=()):
     playing = g.branch(g.get("Drawing"))
     g.run(VIEW + "DrawTick")
     g = g.fork(playing, 1500)
+    # #3068: the reading panel takes the input while it is open
+    reading = g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Viewing"))))
+    g.run(VIEW + "PosterTick")
+    g = g.fork(reading, 1900)
     pressed = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="E"),
                    B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Left"))
     g.branch(drawing_hand.both(g, pressed, g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
@@ -526,6 +534,8 @@ def main(args=()):
     defaults.set_editor_property("CeilingKeys", list(rules["ceilingKeys"]))
     defaults.set_editor_property("LevelFloors", [float(l["unreal"]["floorZ"]) for l in m["plan"]["levels"]])
     defaults.set_editor_property("Dab", dab)  # #2854
+    defaults.set_editor_property("PaperSound", waves["Paper"])  # #3068: sfx.paper when the reading panel opens
+    defaults.set_editor_property("PaperAttenuation", ASSETS.load_asset(paper_ball.ATTENUATION))
     save(bp)
     u.log("LUNDEN_DRAWINGS_VIEWER_OK")
 

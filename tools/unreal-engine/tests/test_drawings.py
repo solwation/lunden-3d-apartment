@@ -147,6 +147,9 @@ def image_bytes(drawing_id):
 
 def use(viewer):
     result = viewer.call_method("TryUse")
+    if viewer.get_editor_property("Viewing"):  # #3068: E on a taped drawing opens its reading panel; "Ta ner" (T)
+        viewer.get_editor_property("PosterPanel").set_editor_property("Action", 2)
+        viewer.call_method("PosterTick")
     return bool(result[0] if isinstance(result, tuple) else result)
 
 

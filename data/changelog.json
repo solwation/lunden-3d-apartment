@@ -1,4 +1,5 @@
 [
+  {"id": 2125, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kan du läsa en uppsatt teckning med E och slänga den: den knycklas till en pappersboll som studsar iväg och blir liggande en stund.", "issues": [3068]},
   {"id": 2124, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet ligger harpungeväret i dynboxen vid Höje å, och du kan skjuta spjutet efter fiskarna i ån.", "issues": [3066]},
   {"id": 2123, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet ligger pilbågen i dynboxen vid Hus C:s trappa och går att spänna och skjuta med, och pilarna fastnar där de träffar.", "issues": [3065]},
   {"id": 2122, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet hänger ljussabeln på spikbrädan, tänds med ett surr när du tar den och går att svinga.", "issues": [3064]},
