@@ -2893,7 +2893,7 @@ row of `player-extensions.json`.
   event completes. `--check` fails when `src/dishes.js` or the script changed; the script also fails when the wash lines
   it follows change. The builder takes the washable things from `measurements.json` (the carry items whose `store.type`
   is washable: the three plates, the three drinking glasses and the utensil drawer's knife, butter knife and cheese
-  slicer) and the tap ids by the contract's names.
+  slicer; the coffee cups come from `interaction.coffee.cups`) and the tap ids by the contract's names.
 - **State.** `BPC_LundenDishes` (character row `Dishes`) keeps `Levels` (0 clean, 1 used, 2 dirty) in the active
   player's `KitchenValues` as `l1007.dishes.<carry id>`; a missing key is clean, as the web's restock gives. Every change
   is written at once (`Commit` reads the profile right before writing, so the coffee, watering and lift keys survive).
@@ -2925,15 +2925,19 @@ row of `player-extensions.json`.
   for a glass with milk (`l1007.drinks.<id>` in the save) at the running tap (since #2914 the drinks actor pours a
   drink out with E before this is asked). The web's quiet rows (a shut tap, a
   clean thing) stay the tap's: E turns it on or off.
-- **Not yet (deviations).** The coffee cups (`BP_LundenCoffee`, no `dirty` ring after a sip yet) and the wine glasses
-  (shown in the cabinet since #3146, not carry items) are not washable here; no scraping into the bin, no shared state
-  with other players (the web keeps the dishes in the private home, so there is none to share). The laundry's garments
-  (`laundryClothes`, start dirty) are not dishes and are left out.
+- **Coffee cups (#2910).** A sip calls `Soil` using the cup's carry id. The ring mesh inside the cup comes from
+  `src/cups.js` and shows while the cup is used and its fill is below the web's threshold. The exported ring uses the web stain blended over that design’s porcelain as a lit opaque colour. E at the basin pours out
+  any remaining drink before E can wash the cup under the running tap. The open coffee cupboard refuses a used cup
+  and returns a clean one to its shelf. The hand still controls hiding the cup and its parts in a pocket.
+- **Remaining work.** Wine glasses are decorative since #3146. Scraping into the bin and dishwasher slots for coffee
+  cups are separate flows. The web keeps the dishes in the private home. The laundry's garments (`laundryClothes`,
+  start dirty) use the washing machine.
 
 ```text
 node tools/unreal-engine/dishes-contract.mjs [--check]
 node tools/unreal-engine/tasks-contract.mjs [--check]   (then build_tasks.py: the contract lists the two goals as signals)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_dishes.py [--force | --check]
+for the cups, import l1007-coffee from a current export and run build_coffee.py after build_dishes.py
 then build_hand.py and build_player.py, which add the hook and the Dishes row
 copy tools\unreal-engine\tests\test_dishes.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishes -WithRhi -WithSound
@@ -3044,7 +3048,7 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   stop a running or paused programme (idle, no time, nothing washed by it, saved); a finished one stays done. It sits in
   `shared_commands.py` `CLEANERS` before `BPC_LundenDishes`. `test_dishwasher` step 6 runs `clean` through `RunLine`.
 - **Deviations.** The refusals and say() lines show on the badge line (#2874). No
-  coffee cups in the upper rack (the cups can be carried but have no dirt in Unreal yet), no F to stop it (Unreal has no F
+  coffee cups in the upper rack (wash them by hand), no F to stop it (Unreal has no F
   furniture toggle; the cleaning codes stop it), no "Fäll ner luckan först" text (the shut door simply covers the racks)
   and the wrong-rack hints only at the tray.
 

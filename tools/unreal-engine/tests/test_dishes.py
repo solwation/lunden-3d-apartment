@@ -11,6 +11,8 @@
 the dirty plate at its open cabinet is refused ("Diska den först") and the plate stays in the hand; the scrub moves the
 plate in the hand and plays the scrub sound (Heard), and puts it back after. After the restart a second, soiled glass is
 refused at the running tap while the save gives it milk ("Häll ut mjölken först"), then washed clean, its film gone.
+#2910: a sip soils a coffee cup, the cupboard refuses it, and its dirty state survives a reload. Pour it out at the
+sink before washing and returning it. The paired cup close-ups show the ring before and after the wash.
 Writes Saved/Dishes2651/result.json (+ PNGs with a GPU); logs LUNDEN_DISHES_TEST_OK.
 """
 import json
@@ -42,6 +44,7 @@ PLATE, GLASS, GLASS2 = "furn_life_plates_2", "furn_life_glasses_1", "furn_life_g
 KEY = "l1007.dishes."
 MILK = "l1007.drinks."
 COFFEE_WATER = "l1007.coffee.Water"
+CUP = MEASURE["coffee"]["cups"][0]["id"]
 PICK = ["washDish", "resetKitchen", "makeBed"]
 
 
@@ -85,16 +88,21 @@ def press(world, pc, key="E"):
     yield from seconds(world, .3)
 
 
-def photo(world, where, target, name):
+def photo(world, where, target, name, hide_avatar=False):
     view = one(world, "test:2651-camera")
     view.set_actor_location_and_rotation(where, u.MathLibrary.find_look_at_rotation(where, target), False, True)
     comp = view.capture_component2d
     rt = u.RenderingLibrary.create_render_target2d(world, 960, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
     rt.set_editor_property("target_gamma", 2.2)
     pawn = u.GameplayStatics.get_player_character(world, 0)
+    hidden = [view, pawn]
+    if hide_avatar:
+        avatar = u.load_class(None, "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C")
+        if avatar:
+            hidden.extend(u.GameplayStatics.get_all_actors_of_class(world, avatar))
     comp.set_editor_properties({"texture_target": rt, "always_persist_rendering_state": True,
                                 "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
-                                "hidden_actors": [view, pawn], "fov_angle": 55.0})
+                                "hidden_actors": hidden, "fov_angle": 55.0})
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(24):
         comp.capture_scene()
@@ -157,6 +165,17 @@ def run():
         tags = [str(t) for t in dishes.get_editor_property("ItemTags")]
         return list(dishes.get_editor_property("Levels"))[tags.index(ident)]
 
+    def ring_shown(world):
+        ring = one(world, "dishRing:" + CUP)
+        return not ring.get_editor_property("hidden") and ring.root_component.is_visible()
+
+    def cup_photo(world, name):
+        ring = one(world, "dishRing:" + CUP)
+        centre, _ = ring.get_actor_bounds(False)
+        cup = one(world, CUP)
+        view = centre + cup.get_actor_up_vector() * 35 + cup.get_actor_right_vector() * 10
+        photo(world, view, centre, name, hide_avatar=True)
+
     def tinted(dishes, ident):
         """#2910: whether the thing shows its dirt (lifemodels.js smear / film overlays shown at the dirty level)."""
         tags = [str(t) for t in dishes.get_editor_property("ItemTags")]
@@ -186,7 +205,8 @@ def run():
 
     try:
         prior = profile_call("LoadSave")
-        prior.set_editor_property("KitchenValues", {COFFEE_WATER: .25, KEY + GLASS: 2.0})
+        prior.set_editor_property("KitchenValues", {COFFEE_WATER: .25, KEY + GLASS: 2.0,
+                                                    "l1007.coffee.cup.0": .6, "l1007.coffee.milk.0": .2})
         need(profile_call("WriteSave", prior), "Could not seed the profile")
         world, pawn, pc, hand, dishes, tasks = yield from play()
         washable = [str(t) for t in dishes.get_editor_property("ItemTags")]
@@ -260,11 +280,67 @@ def run():
         check("E at the open cabinet puts the clean plate back", hand.get_editor_property("Held") < 0)
         if RHI:
             photo(world, shelf + u.Vector(-75, -35, 13), shelf, "plates-washed")
+        cupboard = one(world, "coffee:cabinet")
+        cup = one(world, CUP)
+        grab_cup = one(world, "carry:" + CUP)
+        yield from aim(world, pawn, pc, hand, cupboard.get_actor_location(), lambda hit: hit == cupboard)
+        yield from press(world, pc)
+        yield from aim(world, pawn, pc, hand, grab_cup.get_actor_location(), lambda hit: hit == grab_cup)
+        yield from press(world, pc)
+        check("E takes a clean coffee cup from the cupboard", hand.get_editor_property("HeldActor") == cup
+              and level(dishes, CUP) == 0 and not ring_shown(world))
+        yield from press(world, pc, "LeftMouseButton")
+        coffee = one(world, "lunden:coffee")
+        check("a normal sip soils and saves the cup while the drink hides the ring",
+              level(dishes, CUP) == 1 and saved_values().get(KEY + CUP) == 1
+              and 0.01 < list(coffee.get_editor_property("CupAmounts"))[0] < .6 and not ring_shown(world))
+        yield from aim(world, pawn, pc, hand, cupboard.get_actor_location(), lambda hit: hit == cupboard)
+        yield from press(world, pc)
+        check("the open coffee cupboard refuses the used cup", hand.get_editor_property("HeldActor") == cup
+              and dishes.get_editor_property("LastRefusal") == "Diska den först" and coffee.get_editor_property("CabinetOpen"))
+        counter = u.Vector(*MEASURE["hob"]["pan"]["onHob"]["location"]) + u.Vector(0, 75, 0)
+        yield from look(world, pawn, pc, (430, counter.y), counter)
+        yield from press(world, pc)
+        check("the held cup can be put down", hand.get_editor_property("Held") < 0)
         LEVELS.editor_request_end_play()
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
         world, pawn, pc, hand, dishes, tasks = yield from play()
         check("after a restart the plate is clean, the glass still dirty and tinted",
               level(dishes, PLATE) == 0 and level(dishes, GLASS) == 2 and tinted(dishes, GLASS) and not tinted(dishes, PLATE))
+        cup = one(world, CUP)
+        grab_cup = one(world, "carry:" + CUP)
+        coffee = one(world, "lunden:coffee")
+        check("the cup restores used, with its remaining drink and ring covered",
+              level(dishes, CUP) == 1 and list(coffee.get_editor_property("CupAmounts"))[0] > .01 and not ring_shown(world))
+        yield from aim(world, pawn, pc, hand, grab_cup.get_actor_location(), lambda hit: hit == grab_cup)
+        yield from press(world, pc)
+        check("E takes the used cup from the worktop", hand.get_editor_property("HeldActor") == cup)
+        cup_tap, tap = one(world, "tap-use:" + tap_row["id"]), one(world, "interact:" + tap_row["id"])
+        tap.call_method("CloseDoor")
+        yield from aim(world, pawn, pc, hand, cup_tap.get_actor_location(), lambda hit: hit == cup_tap)
+        yield from press(world, pc)
+        check("E at the basin pours out both coffee and milk, revealing the ring without washing",
+              list(coffee.get_editor_property("CupAmounts"))[0] == 0 and list(coffee.get_editor_property("CupMilk"))[0] == 0
+              and level(dishes, CUP) == 1 and ring_shown(world) and not dishes.get_editor_property("Scrubbing"))
+        if RHI:
+            cup_photo(world, "coffee-cup-used")
+        yield from press(world, pc)
+        check("E with the empty used cup opens the tap", tap.get_editor_property("TargetOpen"))
+        yield from press(world, pc)
+        check("the existing wash starts its timed scrub for the cup", dishes.get_editor_property("Scrubbing") and ring_shown(world))
+        yield from seconds(world, CONTRACT["washSeconds"] + .4)
+        check("after scrubbing the cup is saved clean and the ring is gone", level(dishes, CUP) == 0
+              and saved_values().get(KEY + CUP) == 0 and not ring_shown(world) and dishes.get_editor_property("Washed") == 1)
+        if RHI:
+            cup_photo(world, "coffee-cup-washed")
+        cupboard = one(world, "coffee:cabinet")
+        yield from aim(world, pawn, pc, hand, cupboard.get_actor_location(), lambda hit: hit == cupboard)
+        if not coffee.get_editor_property("CabinetOpen"):
+            yield from press(world, pc)
+            yield from aim(world, pawn, pc, hand, cupboard.get_actor_location(), lambda hit: hit == cupboard)
+        yield from press(world, pc)
+        check("the clean cup returns to the open cupboard through normal E", hand.get_editor_property("Held") < 0
+              and cup.get_actor_location().distance(u.Vector(*MEASURE["coffee"]["cups"][0]["position"])) < 2)
         glasses = one(world, "interact:" + next(i["store"]["front"] for i in MEASURE["carry"]["items"] if i["id"] == GLASS))
         glasses.call_method("OpenDoor")
         yield from seconds(world, 1.0)
@@ -301,7 +377,7 @@ def run():
         yield from press(world, pc)
         yield from seconds(world, CONTRACT["washSeconds"] + .4)
         check("the empty glass is washed clean, its film gone", level(dishes, GLASS2) == 0 and not tinted(dishes, GLASS2)
-              and dishes.get_editor_property("Washed") == 1)
+              and dishes.get_editor_property("Washed") == 2)
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_DISHES_TEST " + json.dumps(report))
         u.log("LUNDEN_DISHES_TEST_OK")

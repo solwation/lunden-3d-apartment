@@ -43,6 +43,7 @@ import say_hud  # noqa: E402  #2874
 import dishes_audio
 import hand_stores
 import room_audio
+import tracked_assets
 from build_stats import count_function  # noqa: E402  #2876
 
 ROOT = "/Game/Lunden/Dishes"
@@ -55,6 +56,7 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 DIRT = ROOT + "/M_LundenDishDirt"
 SOLID = ROOT + "/M_LundenDishDirtSolid"
 INTERACTION = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
+COFFEE = "/Game/Lunden/Generated/Kitchen/Level_l1007_coffee"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 CONTRACT = REPO / "tools/unreal-engine/dishes-contract.json"
@@ -71,7 +73,7 @@ PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 STRINGS = pp.array(pp.STRING)
 FUNCTIONS = ("CountStat", "Key", "Find", "Refuse", "CollectLooks", "ApplyLooks", "Restore", "Commit", "Soil", "Unscrub", "Scrub", "Finish",
-             "TryUse", "CleanUp")
+             "TryUse", "CleanUp", "ApplyCupRings", "CoverCupRing")
 WASH_FIRST = "Diska den först"  # life.js store check (LIFE.rules.washFirst)
 MILK_FIRST = "Häll ut mjölken först"  # dishes.js wash check: `Häll ut ${the(drink)} först` (milk is the only drink here)
 SCRUB_TICK = 1 / 60  # s between the scrub's poses (the web poses it every frame)
@@ -184,6 +186,9 @@ def read_spec(path):
     for item in items:
         if types[item["type"]]["start"] != "clean":
             raise RuntimeError(f"{item['id']} would not start clean: Levels' missing value is clean")
+    cups = interaction.get("coffee", {}).get("cups", [])
+    cup_indices = list(range(len(items), len(items) + len(cups)))
+    items.extend({"id": cup["id"], "name": "koppen", "type": "coffeeCup"} for cup in cups)
     taps = [t["id"] for t in interaction["taps"] if t["name"] in contract["taps"] and not t["shower"]]
     if len(taps) != len(contract["taps"]):
         raise RuntimeError(f"The export does not name the wash taps {contract['taps']}")
@@ -192,7 +197,8 @@ def read_spec(path):
     if not clean_only & {store["id"] for store, _ in flat}:  # (the board's rack is no store in the export yet)
         raise RuntimeError(f"The export has none of the cleanOnly stores {sorted(clean_only)}")
     return {"items": items, "taps": taps, "seconds": contract["washSeconds"], "goals": contract["goals"],
-            "slotCleanOnly": [store["id"] in clean_only for store, _ in flat],
+            "slotCleanOnly": [store["id"] in clean_only for store, _ in flat], "cupIndices": cup_indices,
+            "cupRingBelowFill": contract["cupRingBelowFill"],
             "overlays": [[i, list(o[1]), list(o[2]), list(o[3]), o[4], o[0]] for i, item in enumerate(items) for o in dirt(item["type"])]}
 
 
@@ -232,9 +238,9 @@ def build_functions(bp):
 
     # CollectLooks(): lifemodels.js's dirt as hidden overlays on each washable thing's actor (once)
     g, _ = pp.function(bp, "CollectLooks")
-    for var in ("Overlays", "OverlayOf"):
+    for var in ("Overlays", "OverlayOf", "CupRings", "CupRingOf"):
         g.run(A + "Array_Clear", TargetArray=g.get(var))
-    _, k, _ = g.loop(g.get("OvItem"))
+    _, k, done = g.loop(g.get("OvItem"))
     tag = g.item(g.get("ItemTags"), g.item(g.get("OvItem"), k))
     root, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=tag))
     place = g.op("MakeTransform", Location=g.item(g.get("OvLocation"), k), Scale=g.item(g.get("OvScale"), k))
@@ -254,20 +260,48 @@ def build_functions(bp):
           Value=pp.out(g.node_of("KismetMathLibrary:BreakColor", InColor=colour), "A"))
     g.run(A + "Array_Add", TargetArray=g.get("Overlays"), NewItem=mesh)
     g.run(A + "Array_Add", TargetArray=g.get("OverlayOf"), NewItem=k)
+    g = g.fork(done, 700)
+    cup, _, _ = g.loop(g.get("CupIndices"))
+    cup_id = g.pure(S + "Conv_NameToString", InName=g.item(g.get("ItemTags"), cup))
+    ring_tag = g.pure(S + "Conv_StringToName", InString=g.pure(S + "Concat_StrStr", A="dishRing:", B=cup_id))
+    ring, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=ring_tag))
+    g.run(A + "Array_Add", TargetArray=g.get("CupRings"), NewItem=ring)
+    g.run(A + "Array_Add", TargetArray=g.get("CupRingOf"), NewItem=cup)
+
+    # Component visibility combines dirt and drink. The hand owns the actor's hidden flag while pocketed.
+    g, _ = pp.function(bp, "ApplyCupRings")
+    ring, i, _ = g.loop(g.get("CupRings"))
+    item = g.item(g.get("CupRingOf"), i)
+    used = g.op("Greater_IntInt", A=g.item(g.get("Levels"), item), B=0)
+    exposed = g.op("Not_PreBool", A=g.item(g.get("CupCovered"), item))
+    g.run("SceneComponent:SetVisibility", target=g.pure("Actor:K2_GetRootComponent", target=ring),
+          bNewVisibility=g.op("BooleanAND", A=used, B=exposed), bPropagateToChildren=False)
+
+    g, p = pp.function(bp, "CoverCupRing", [("Cup", ACTOR), ("Fill", pp.REAL)])
+    item = pp.out(g.run(ME + "Find", Thing=p["Cup"]), "Index")
+    g.branch(g.op("GreaterEqual_IntInt", A=item, B=0))
+    covered = g.op("GreaterEqual_DoubleDouble", A=p["Fill"], B=g.get("CupRingBelowFill"))
+    g.run(A + "Array_Set", TargetArray=g.get("CupCovered"), Index=item, Item=covered, bSizeToFit=False)
+    g.run(ME + "ApplyCupRings")
 
     # ApplyLooks(): an overlay shows while its thing is at its level (crumbs: used, the smears and the film: dirty)
     g, _ = pp.function(bp, "ApplyLooks")
-    part, i, _ = g.loop(g.get("Overlays"))
+    part, i, done = g.loop(g.get("Overlays"))
     o = g.item(g.get("OverlayOf"), i)
     level = g.item(g.get("Levels"), g.item(g.get("OvItem"), o))
     g.run("SceneComponent:SetVisibility", target=part, bPropagateToChildren=False,
           bNewVisibility=g.op("EqualEqual_IntInt", A=level, B=g.item(g.get("OvShow"), o)))
+    g.fork(done, 500).run(ME + "ApplyCupRings")
 
     # Restore(): the active player's levels once the kitchen is loaded (a looping timer until then)
     g, _ = pp.function(bp, "Restore")
     level = g.pure(G + "GetStreamingLevel", PackageName=INTERACTION)
     g.branch(is_valid(g, level))
     g.branch(g.pure("LevelStreaming:IsLevelVisible", target=level))
+    coffee = g.pure(G + "GetStreamingLevel", PackageName=COFFEE)
+    no_coffee = g.branch(is_valid(g, coffee))
+    g.branch(g.pure("LevelStreaming:IsLevelVisible", target=coffee))
+    g = merge(g, [g.exec, no_coffee], 350)
     loaded = g.pure(PROFILE + ":LoadSave", result="Save")
     g.branch(is_valid(g, loaded))
     g.set("Profile", g.get("PlayerId", DATA, loaded))
@@ -278,7 +312,14 @@ def build_functions(bp):
     mark = g.node_of(MAP + "Map_Find", TargetMap=values, Key=g.pure(ME + "Key", result="Key", Index=i))
     saved = g.op("Clamp", Value=g.op("Round", A=pp.out(mark, "Value")), Min=0, Max=2)
     g.run(A + "Array_Set", TargetArray=g.get("Levels"), Index=i, Item=saved, bSizeToFit=False)
-    g.exec = done
+    g = g.fork(done, 650)
+    cup, cup_number, done = g.loop(g.get("CupIndices"))
+    fill_key = g.pure(S + "Concat_StrStr", A="l1007.coffee.cup.",
+                      B=g.pure(S + "Conv_IntToString", InInt=cup_number))
+    fill = pp.out(g.node_of(MAP + "Map_Find", TargetMap=values, Key=fill_key), "Value")
+    covered = g.op("GreaterEqual_DoubleDouble", A=fill, B=g.get("CupRingBelowFill"))
+    g.run(A + "Array_Set", TargetArray=g.get("CupCovered"), Index=cup, Item=covered, bSizeToFit=False)
+    g = g.fork(done, 950)
     g.run(ME + "CollectLooks")
     g.run(ME + "ApplyLooks")
     g.set("Ready", True)
@@ -447,7 +488,8 @@ def build(spec):
         raise RuntimeError("Build the tasks first (build_tasks.py)")
     if not u.load_class(None, pp.class_path(HAND)):
         raise RuntimeError("Build the hand first (build_hand.py): the cleanOnly refusal asks its AimSlot")
-    see_through, solid = dirt_material(), solid_material()
+    see_through = pp.ASSETS.load_asset(DIRT) if tracked_assets.locked_out(DIRT) else dirt_material()
+    solid = pp.ASSETS.load_asset(SOLID) if tracked_assets.locked_out(SOLID) else solid_material()
     sound = dishes_audio.build(PROJECT, float(spec["seconds"]))
     bp = pp.fresh_component(COMPONENT, FUNCTIONS)
     pp.variables(bp, {"ItemTags": pp.array(pp.NAME), "ItemNames": STRINGS, "Levels": pp.array(pp.INT), "TapIds": STRINGS,
@@ -457,6 +499,8 @@ def build(spec):
                       "OvColour": pp.array(COLOUR), "OvShow": pp.array(pp.INT), "OvMesh": pp.array(MESH),
                       "OvMaterial": pp.array(pp.BP.get_object_reference_type(u.MaterialInterface.static_class())),
                       "Overlays": pp.array(PART), "OverlayOf": pp.array(pp.INT), "SlotCleanOnly": pp.array(pp.BOOL),
+                      "CupIndices": pp.array(pp.INT), "CupRings": pp.array(ACTOR), "CupRingOf": pp.array(pp.INT),
+                      "CupCovered": pp.array(pp.BOOL), "CupRingBelowFill": pp.REAL,
                       "AimedSlot": pp.INT, "AimedOpen": pp.BOOL, "LastRefusal": pp.STRING, "Heard": STRINGS,
                       "ScrubSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()), "Scrubbing": pp.BOOL,
                       "ScrubStart": pp.REAL, "ScrubBase": pp.VEC, "ScrubTurn": pp.ROT, "JobItem": pp.INT, "JobActor": ACTOR,
@@ -477,7 +521,9 @@ def build(spec):
         "OvScale": [u.Vector(*o[2]) for o in spec["overlays"]], "OvColour": [u.LinearColor(*o[3]) for o in spec["overlays"]],
         "OvShow": [o[4] for o in spec["overlays"]], "OvMesh": [u.load_asset(o[5]) for o in spec["overlays"]],
         "OvMaterial": [see_through if o[3][3] < 1 else solid for o in spec["overlays"]],
-        "SlotCleanOnly": spec["slotCleanOnly"], "ScrubSound": sound, "Found": -1, "Aimed": -1, "AimedSlot": -1, "JobItem": -1,
+        "SlotCleanOnly": spec["slotCleanOnly"], "CupIndices": spec["cupIndices"], "CupCovered": [False] * len(items),
+        "CupRingBelowFill": spec["cupRingBelowFill"],
+        "ScrubSound": sound, "Found": -1, "Aimed": -1, "AimedSlot": -1, "JobItem": -1,
     }.items():
         defaults.set_editor_property(name, value)
     return bp

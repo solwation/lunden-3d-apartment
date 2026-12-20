@@ -2,8 +2,9 @@
   "formatVersion": 1,
   "sources": {
     "src/dishes.js": "cc18805f086a194b7f0f54208a76b4164f67b45be3c182d3729736016788b9aa",
-    "tools/unreal-engine/dishes-contract.mjs": "f4c2ad3dffd1800d7791714d650d177d5ba6047dbd62cc9bad6b768f2023f1fe",
-    "src/stores.js": "719430a33959c5adcd409ff8f3032b02e5fbe83dfdb04517a14406c1392c2e21"
+    "tools/unreal-engine/dishes-contract.mjs": "6799ec0fc0b5de90a849cd6a32c86d28f14a5202f72002387605d5eb4ddb0622",
+    "src/stores.js": "719430a33959c5adcd409ff8f3032b02e5fbe83dfdb04517a14406c1392c2e21",
+    "src/cups.js": "e82c97c4ef7a18214070c963a2e04eb63d168cb5580ef13f40e13701dcee85e3"
   },
   "washSeconds": 2.4,
   "taps": [
@@ -57,6 +58,7 @@
     "plates",
     "utensils"
   ],
+  "cupRingBelowFill": 0.03,
   "goals": [
     {
       "task": "washDish",

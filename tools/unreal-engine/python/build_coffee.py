@@ -33,9 +33,11 @@ MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 TURBO_CONTRACT = REPO / "tools/unreal-engine/turbo-contract.json"
+DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
-FUNCTIONS = ("CountStat", "FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee", "DrinkHeldCoffee") + SOUND_FUNCTIONS + \
+FUNCTIONS = ("CountStat", "FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee",
+             "DrinkHeldCoffee", "SoilCup", "RefuseDirtyCup", "PourOutCup", "RefreshCupRing") + SOUND_FUNCTIONS + \
     coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS + coffee_milk.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
@@ -43,6 +45,7 @@ REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBo
 VARIABLES = {**{name: ACTOR for name in REFS},
              "OriginalTag": pp.NAME, "OriginalPartsTag": pp.NAME, "TapTag": pp.NAME, "DoorYaw": pp.REAL,
              "CabinetOpen": pp.BOOL, "CupBoxes": pp.array(ACTOR), "CupLiquids": pp.array(ACTOR),
+             "Cups": pp.array(ACTOR), "CupIds": pp.array(pp.STRING),
              "CupHomes": pp.array(pp.VEC), "CupAmounts": pp.array(pp.REAL), "JugHome": pp.VEC, "ScoopHome": pp.VEC,
              "SipAmount": pp.REAL, "SipSeconds": pp.REAL, "NextSip": pp.REAL,
              "CoffeeSips": pp.INT, "CoffeeDrunkTotal": pp.REAL, "LastSipAmount": pp.REAL, "FoundCup": pp.INT}
@@ -263,6 +266,51 @@ def machine_use(g, hit, jug, scoop, me):
     return g.fork(tank, 1250)
 
 
+def player_dishes(g):
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    component = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=DISHES)
+    absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=component))
+    return pp.cast_component(g, component, DISHES.rsplit(".", 1)[0]), absent
+
+
+def cup_dish_functions(bp):
+    me = pp.class_path(PATH)
+    g, p = pp.function(bp, "SoilCup", [("Index", pp.INT)])
+    dishes, _ = player_dishes(g)
+    g.run(DISHES + ":Soil", target=dishes, Id=g.item(g.get("CupIds"), p["Index"]), Level=1)
+
+    g, p = pp.function(bp, "RefuseDirtyCup", [("Cup", ACTOR)], [("Dirty", pp.BOOL)])
+    dishes, absent = player_dishes(g)
+    g.fork(absent, 350).ret(Dirty=False)
+    index = pp.out(g.run(DISHES + ":Find", target=dishes, Thing=p["Cup"]), "Index")
+    unknown = g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
+    g.fork(unknown, 650).ret(Dirty=False)
+    clean = g.branch(g.op("Greater_IntInt", A=g.item(g.get("Levels", DISHES, dishes), index), B=0))
+    g.fork(clean, 900).ret(Dirty=False)
+    g.run(DISHES + ":Refuse", target=dishes, Text="Diska den först")
+    g.ret(Dirty=True)
+
+    g, p = pp.function(bp, "PourOutCup", [("Cup", ACTOR)], [("Poured", pp.BOOL)])
+    index = coffee_steam.local_value(pp, g, "CupIndex", pp.INT,
+        g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("Cups"), ItemToFind=p["Cup"]))
+    not_cup = g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
+    empty = g.branch(g.op("Greater_DoubleDouble", A=g.item(g.get("CupAmounts"), index), B=0.01))
+    g.fork(not_cup, 500).ret(Poured=False)
+    g.fork(empty, 750).ret(Poured=False)
+    for prop in ("CupAmounts", "CupMilk", "CupHeat"):
+        g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(prop), Index=index, Item=0.0, bSizeToFit=False)
+    sound(g, me, "Pour", "pour-out-cup", location(g, p["Cup"]))
+    cup_visual(g, index)
+    g.run(me + ":SaveCoffee")
+    g.ret(Poured=True)
+
+
+def cup_ring_function(bp):
+    g, p = pp.function(bp, "RefreshCupRing", [("Index", pp.INT), ("Fill", pp.REAL)])
+    dishes, _ = player_dishes(g)
+    g.run(DISHES + ":CoverCupRing", target=dishes, Cup=g.item(g.get("Cups"), p["Index"]), Fill=p["Fill"])
+
+
 def use_coffee(bp, tap_class):
     me = pp.class_path(PATH)
     g, p = pp.function(bp, "UseCoffee", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
@@ -270,6 +318,16 @@ def use_coffee(bp, tap_class):
     hit, held = p["Hit"], p["Held"]
     landed = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hit))
     g.fork(landed, 450).ret(Used=False)
+    # E at the basin pours out a filled cup. With an empty cup it falls through to the hand's wash action.
+    pour = g.branch(g.op("BooleanAND", A=p["HasHeld"], B=g.op("EqualEqual_ObjectObject", A=hit, B=g.get("TapBox"))))
+    emptied = g.run(me + ":PourOutCup", Cup=held)
+    left = g.branch(pp.out(emptied, "Poured"))
+    g.ret(Used=True)
+    next_action = g.at(g.g.add_branch_node())
+    pp.feed(next_action, "Condition", True)
+    for unused in (pour, left):
+        pp.link(unused, pp.inp(next_action, "execute"))
+    g = g.fork(pp.out(next_action, "then"), 100)
     jug = g.op("BooleanAND", A=p["HasHeld"], B=g.op("EqualEqual_ObjectObject", A=held, B=g.get("Jug")))
     scoop = g.op("BooleanAND", A=p["HasHeld"], B=g.op("EqualEqual_ObjectObject", A=held, B=g.get("Scoop")))
     tap = g.op("EqualEqual_ObjectObject", A=hit, B=g.get("TapBox"))
@@ -301,6 +359,13 @@ def use_coffee(bp, tap_class):
 
     g = g.fork(switch, 1750)
     cabinet = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("CabinetBox")))
+    cup_back = g.branch(g.op("BooleanAND", A=g.get("CabinetOpen"), B=g.op("BooleanAND", A=p["HasHeld"],
+        B=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("Cups"), ItemToFind=held))))
+    dirty = g.run(me + ":RefuseDirtyCup", Cup=held)
+    clean = g.branch(pp.out(dirty, "Dirty"))
+    g.ret(Used=True)
+    g.fork(clean, 1950).ret(Used=False, PutBack=True)
+    g = g.fork(cup_back, 2050)
     g.set("CabinetOpen", g.op("Not_PreBool", A=g.get("CabinetOpen")))
     sound(g, me, "Click", "click-cupboard", location(g, g.get("CabinetDoor")))  # cups.js: the wall cabinet's door
     angle = g.op("SelectFloat", A=g.get("DoorYaw"), B=0, bPickA=g.get("CabinetOpen"))
@@ -388,6 +453,7 @@ def drink_held_coffee(bp):
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupMilk"), Index=g.get("FoundCup"), Item=g.op(
         "Multiply_DoubleDouble", A=milk, B=g.op("Divide_DoubleDouble", A=new_fill, B=g.op("FMax", A=was, B=0.001))),
         bSizeToFit=False)
+    g.run(me + ":SoilCup", Index=g.get("FoundCup"))
     cup_visual(g, g.get("FoundCup"), g.item(g.get("CupLiquids"), g.get("FoundCup")))
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("SipSeconds")))
     g.set("CoffeeSips", g.op("Add_IntInt", A=g.get("CoffeeSips"), B=1))
@@ -441,6 +507,7 @@ def build_blueprint(spec):
     count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' life.bump (TickBrew counts `brews`)
     coffee_brew.build(bp)
     coffee_save.build(bp)
+    cup_ring_function(bp)
     coffee_milk.build(bp, pp, u, lambda g, name, kind, source: coffee_steam.local_value(pp, g, name, kind, source),
                       pp.class_path(PATH))  # #2913 (before the cup functions, which call ShowCup)
     for name in (*variables, *coffee_brew.CONFIG):
@@ -451,6 +518,7 @@ def build_blueprint(spec):
     restore_cup_visuals(bp)
     coffee_steam.build(bp, pp)  # #2875 (before use_coffee, which calls StartPuff)
     tap = u.load_class(None, DOOR)
+    cup_dish_functions(bp)
     use_coffee(bp, tap)
     drink_held_coffee(bp)
 
@@ -575,10 +643,18 @@ def build_level(cls, spec):
                              (brewer, "FilterGrounds", machine["filter"]["grounds"])):
         component(actor, prop, id_).set_actor_hidden_in_game(True)
     cup_boxes, cup_liquids, cup_homes, cup_steams, cup_discs = [], [], [], [], []
+    cups, cup_ids = [], []
     waves = coffee_audio.build(PROJECT, float(spec["brewSeconds"]))
     steam_mesh, puff_mesh = coffee_steam.build_assets()  # #2875
     for row in spec["cups"]:
         cup, grab = tool(row)
+        cup.tags = [u.Name(row["id"])]
+        ring = by_id[row["ring"]]
+        attach(ring, cup)
+        ring.tags = [u.Name("dishRing:" + row["id"])]
+        ring.root_component.set_visibility(False)
+        cups.append(cup)
+        cup_ids.append(row["id"])
         liquid = by_id[row["liquid"]]
         attach(liquid, cup)
         cup_discs.append(liquid.root_component.get_editor_property("relative_location"))  # #2913: the disc at fill 1
@@ -603,6 +679,7 @@ def build_level(cls, spec):
         "SwitchOff": switch, "SwitchOn": light, "JarBox": jar_box, "JarLid": lid,
         "Scoop": scoop, "ScoopBox": scoop_box, "Jug": jug, "ScoopHome": u.Vector(*spec["scoop"]["position"]),
         "JugHome": u.Vector(*spec["jug"]["position"]), "CupBoxes": cup_boxes, "CupLiquids": cup_liquids,
+        "Cups": cups, "CupIds": cup_ids,
         "CupHomes": cup_homes, "CupAmounts": [0.0] * len(cup_boxes),
         "SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1,
         "MachineSpot": u.Vector(*machine["position"]),

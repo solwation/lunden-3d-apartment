@@ -40,7 +40,16 @@ const cleanOnly = [...storesJs.matchAll(/for \(const id of \[([^\]]*)\]\) if \(I
 if (!cleanOnly.length) throw new Error('src/stores.js no longer marks cleanOnly stores');
 sources['src/stores.js'] = hash(storesJs);
 
+const cupsJs = read('src/cups.js');
+const cupRing = cupsJs.match(/this\.ring\.visible = this\.dirty && f < ([\d.]+);/);
+if (!cupRing || !cupsJs.includes('this.dirty = true;') || !cupsJs.includes('wash() { this.dirty = false; this.show(); }')
+  || !cupsJs.includes("this.unwashed ? 'Diska den först'") || !dishesJs.includes('c.heldView.contents.clear(); c.heldView.heat = 0;')) {
+  throw new Error('Review the Unreal coffee cup port after the web changed its dirty, wash, pour-out or cupboard behavior');
+}
+sources['src/cups.js'] = hash(cupsJs);
+
 const contract = { formatVersion: 1, sources, washSeconds: LIFE.wash.seconds, taps: [...LIFE.wash.taps], levels, washable, cleanOnly,
+  cupRingBelowFill: Number(cupRing[1]),
   // the task goals the web's 'washed' event completes (src/tasks.js); tasks-contract.mjs lists them under signals
   goals: [{ task: 'washDish', goal: 'wash' }, { task: 'resetKitchen', goal: 'dishes' }] };
 const output = new URL('./dishes-contract.json', import.meta.url);

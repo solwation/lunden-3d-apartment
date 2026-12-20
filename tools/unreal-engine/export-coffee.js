@@ -110,7 +110,18 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
     cup.goHome(index);
     cup.setFill(1);
     cup.model.updateWorldMatrix(true, true);
-    return { ...model(cup.model, id, [cup.coffee]), id, held, liquid: part(cup.coffee, id + '-liquid'), design: cup.design };
+    // glTF has no back-side-only material. Preserve the ceramic inner surface.
+    cup.inner.material.side = THREE.DoubleSide;
+    // The thin stain sits on opaque porcelain. Bake its sRGB mixture into a
+    // lit surface so native exposure affects the residue along with the cup.
+    const stain = cup.plain.color.clone().convertLinearToSRGB().lerp(
+      cup.ring.material.color.clone().convertLinearToSRGB(), cup.ring.material.opacity,
+    ).convertSRGBToLinear();
+    const ring = new THREE.Mesh(cup.ring.geometry, new THREE.MeshStandardMaterial({ color: stain, roughness: 0.8 }));
+    ring.castShadow = false;
+    ring.matrixWorld.copy(cup.ring.matrixWorld);
+    return { ...model(cup.model, id, [cup.coffee, cup.ring]), id, held,
+      liquid: part(cup.coffee, id + '-liquid'), ring: part(ring, id + '-ring'), design: cup.design };
   });
   const rows = {
     zone: COFFEE_ZONE,
