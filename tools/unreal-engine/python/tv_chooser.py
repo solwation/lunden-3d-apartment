@@ -13,6 +13,8 @@ dialog (WBP_LundenCinema, cinema_widget.py) titled with the web's screen name (T
 The room's film then shows on every viewer's set (tv_shared.py Apply / FilmAsk). Out of a room the remote keeps its local
 click (on, then a random other programme). E stays the ordinary on/off switch in Unreal (the web's E opens the chooser
 too); the dialog has no "Vanliga TV-kanaler" button, since E, the wheel and the remote's power button do that.
+#3222: the dialog's "Titta i webbläsaren" opens the room's approved film in the player's browser at the room's time
+position (ChooserFilm gives it each tick; the screen itself keeps the film's picture, #3020).
 """
 
 import unreal as u
@@ -42,7 +44,7 @@ SEEK = 10.0                                                        # PLAYROOM.ci
 MAX_POSITION = 604800.0                                            # PLAYROOM.cinemaSync.maxPosition
 RESULTS = widget.RESULTS
 FUNCTIONS = ("ChooserControls", "ChooserSend", "SearchAnswer", "SearchPoll", "PositionNow", "RoomControl", "Choose",
-             "LetGo", "OpenChooser", "Relay")
+             "LetGo", "OpenChooser", "Relay", "ChooserFilm")
 EDITABLE = ("ScreenName",)
 
 
@@ -225,3 +227,10 @@ def install(bp, me):
     g.branch(g.op("Not_PreBool", A=g.get("Open", DIALOG, g.get("Dialog"))))
     g.set("WantsControl", False)
     g.run(me + "LetGo")
+
+    # ChooserFilm(): #3222: every tick, the open dialog's browser button follows the set's approved film and position
+    g, _ = pp.function(bp, "ChooserFilm")
+    _open(g)
+    shown = g.op("BooleanAND", A=g.get("Shared"), B=g.op("EqualEqual_IntInt", A=g.get("FilmState"), B=1))
+    film = g.op("SelectString", A=g.get("RoomVideo"), B="", bPickA=shown)
+    g.run(DIALOG + ":SetFilm", target=g.get("Dialog"), Id=film, Position=g.pure(me + "PositionNow", result="Position"))

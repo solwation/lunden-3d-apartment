@@ -12,6 +12,9 @@ The CinemaBridge answers (search and film) are written in the launcher's result 
 3. A pick before control came waits for it (claim, then select once control comes); the controller's Pausa sends the
    room's position; closing the dialog lets go.
 4. Out of a room the remote keeps its local click (no dialog).
+5. #3222: "Titta i webbläsaren": off without an approved film; on the set's film it builds the YouTube link at the room's
+   time position (±2 s); the BIO's dialog does the same for the room's checked film and turns off for an unavailable
+   one. The test reads the built link (NoBrowser), it does not start a browser.
 Writes Saved/HomeTvChooser3016/result.json and pictures; logs LUNDEN_HOME_TV_CHOOSER_OK.
 """
 
@@ -32,6 +35,8 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 OUT = PROJECT / "Saved/HomeTvChooser3016"
 BRIDGE = OUT / "bridge"
 FILMS = OUT / "films"
+CINEMA = OUT / "cinema"
+WATCH = "https://www.youtube.com/watch?v="
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 PICTURE = REPO / "docs/verification/2687/web-lounge-undervattensvarld.png"  # (a stand-in for the films' thumbnails)
 FILM = "IAVdGTQxxR4"
@@ -131,11 +136,11 @@ def run():
                 raise RuntimeError(f"{reason}: {state(tv)} packets={packets()}")
             yield from frames(1)
 
-    def answer(kind, rows, message=""):
+    def answer(kind, rows, message="", folder=FILMS):
         """The launcher's CinemaBridge answer to the next request of `kind` (Table(kind, ...))."""
         end = time.monotonic() + 12
         while True:
-            for asked in FILMS.glob("cinema-*.csv"):
+            for asked in folder.glob("cinema-*.csv"):
                 request = asked.read_text(encoding="utf-8-sig", errors="replace")
                 packet = request.split('"Packet","')[1].split('"')[0].replace("\\t", "\t")
                 if packet.split("\t")[0] != kind:
@@ -145,7 +150,7 @@ def run():
                 body = [("Packet", "ok" if rows else "no"), ("Kind", kind), ("Message", message), ("Count", str(len(rows)))]
                 for i, (vid, title) in enumerate(rows):
                     body.append((f"I{i}", "\t".join([vid, title, "Blender", str(PICTURE).replace("\\", "/"), title])))
-                (FILMS / f"result-{ident}.csv").write_text(table(body), encoding="utf-8-sig")
+                (folder / f"result-{ident}.csv").write_text(table(body), encoding="utf-8-sig")
                 return packet
             if time.monotonic() > end:
                 raise RuntimeError(f"No {kind} request reached the launcher")
@@ -168,7 +173,7 @@ def run():
         return str(widget.get_text())
 
     try:
-        for folder in (BRIDGE, FILMS):
+        for folder in (BRIDGE, FILMS, CINEMA):
             folder.mkdir(parents=True, exist_ok=True)
             for old in folder.glob("*.csv"):
                 old.unlink()
@@ -299,6 +304,9 @@ def run():
               and tv.get_editor_property("WantsControl") and pc.get_editor_property("show_mouse_cursor"),
               title=dialog_text(tv, "Title"))
         yield from until(lambda: packets()[sent:] == [f"shared\ttv\tbedroom1\tclaim\t{q}"], "opening must claim", tv)
+        yield from frames(3)
+        check("#3222: no film on the set: Titta i webbläsaren is off",
+              not dialog.get_editor_property("BrowserButton").get_is_enabled() and dialog.get_editor_property("FilmId") == "")
         search = yield from answer("search", [(FILM, "Big Buck Bunny"), (OTHER, "Sintel")])
         check("the suggestions go to the launcher's search", search == "search\tanimerad kortfilm", search=search)
         yield from until(lambda: len(dialog.get_editor_property("ResultIds")) == 8
@@ -358,7 +366,22 @@ def run():
         yield from answer("search", [(FILM, "Big Buck Bunny")])
         q += 1
         room(tv_row("bedroom1", q, 1, 1, 4, OTHER, 1, 30))
+        since = u.GameplayStatics.get_time_seconds(game)
         yield from until(lambda: tv.get_editor_property("RoomOwner") == 1, "our control did not show again", tv)
+        # 5a. #3222: the set's approved film in the player's browser at the room's position (playing from 30 s)
+        dialog.set_editor_property("NoBrowser", True)
+        browser = dialog.get_editor_property("BrowserButton")
+        yield from frames(3)
+        check("#3222: the set's approved film: Titta i webbläsaren is on", browser.get_is_enabled(),
+              film=dialog.get_editor_property("FilmId"), state=state(tv))
+        yield from capture("unreal-bedroom1-browser", ui=True)
+        browser.on_clicked.broadcast()
+        yield from frames(1)
+        link = dialog.get_editor_property("LastLink")
+        expected = 30 + u.GameplayStatics.get_time_seconds(game) - since
+        at = int(link.rsplit("&t=", 1)[-1].rstrip("s")) if link.startswith(WATCH + OTHER + "&t=") and link.endswith("s") else -99
+        check("#3222: the link opens the set's film at the room's time position (±2 s)", abs(at - expected) <= 2,
+              link=link, expected=round(expected, 2))
         pause = dialog.get_editor_property("PauseButton")
         check("in control of a film: the controls are enabled", pause.get_is_enabled())
         pause.on_clicked.broadcast()  # (the dialog's Pausa, as a click)
@@ -377,6 +400,36 @@ def run():
         yield from frames(5)
         check("out of a room: no dialog, the local click", tv.get_editor_property("ChooserOpens") == opens
               and not pc.get_editor_property("show_mouse_cursor"), state=state(tv), was=was)
+
+        # 5b. #3222: the BIO's dialog: the room's checked film at its (paused) position; an unavailable film turns it off
+        cinema, = u.GameplayStatics.get_all_actors_with_tag(game, "cinema:2677:listener")
+        cinema.set_editor_property("BridgeOverride", str(CINEMA).replace("\\", "/"))
+        cinema.call_method("Setup")
+        room("\t".join(["cinema", "1", "2", FILM, "0", "42.5", "Webb"]))
+        film = yield from answer("film", [(FILM, "Big Buck Bunny")], folder=CINEMA)
+        check("the BIO's room film is checked", film == "film\t" + FILM, film=film)
+        yield from until(lambda: cinema.get_editor_property("Chosen") == FILM, "the BIO's film did not show", tv)
+        cinema.call_method("OpenDialog")
+        yield from frames(3)
+        bio = cinema.get_editor_property("Dialog")
+        bio.set_editor_property("NoBrowser", True)
+        button = bio.get_editor_property("BrowserButton")
+        check("#3222: the BIO's checked film: Titta i webbläsaren is on", button.get_is_enabled(),
+              film=bio.get_editor_property("FilmId"))
+        yield from capture("unreal-cinema-browser", ui=True)
+        button.on_clicked.broadcast()
+        yield from frames(1)
+        check("#3222: the BIO's link: the room's film at its paused position", bio.get_editor_property("LastLink") == WATCH + FILM + "&t=42s",
+              link=bio.get_editor_property("LastLink"))
+        room("\t".join(["cinema", "2", "2", OTHER, "1", "0", "Webb"]))
+        yield from until(lambda: cinema.get_editor_property("RoomVideo") == OTHER, "the BIO's new room film did not come", tv)
+        yield from frames(3)
+        check("#3222: a new room film not yet checked: off", not button.get_is_enabled(), film=bio.get_editor_property("FilmId"))
+        yield from answer("film", [], "Filmen går inte att visa här.", folder=CINEMA)
+        yield from until(lambda: cinema.get_editor_property("Notice") != "", "the unavailable film's notice did not come", tv)
+        yield from frames(3)
+        check("#3222: an unavailable film: off", not button.get_is_enabled(), film=bio.get_editor_property("FilmId"))
+        bio.call_method("End")
         result["packets"] = packets()
         u.log("LUNDEN_HOME_TV_CHOOSER_OK")
     finally:

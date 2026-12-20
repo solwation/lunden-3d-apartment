@@ -12,7 +12,8 @@ same file exchange as the boards): on entering the BIO it asks for the day's pos
 screen opens WBP_LundenCinema (cinema_widget.py) with the web's suggestions and search (GET /youtube-search), and E
 on a film poster or a picked result asks the launcher to check that film. A playable film's picture (its YouTube
 thumbnail, 16:9 in the middle of the wide screen) and title show on the screen; an unavailable one shows the web's
-YouTube error text on a dark screen. The dialog always gives the controls back (Tillbaka till rummet, Escape, a
+YouTube error text on a dark screen; the dialog's "Titta i webbläsaren" opens the shown film in the player's browser
+at the room's time position (#3222). The dialog always gives the controls back (Tillbaka till rummet, Escape, a
 choice). Shared playback, pause and control are #2678's. Without the launcher (a plain editor run) the posters stay
 generic and the dialog says that the search is not available. Ends with LUNDEN_CINEMA_OK.
 """
@@ -507,6 +508,17 @@ def functions(bp, spec):
     g.run(ME + "SendRoom", Kind=kind, Arg=arg)
     g.fork(refuse, 1100).run(ME + "Say", Words="Bara den som styr får ändra filmen.")
 
+    # Browser(): #3222: the open dialog's "Titta i webbläsaren" follows the screen: the approved film (in a room only the
+    # room's own, checked film, at the room's time position; out of a room the player's own choice from its start)
+    g, _ = pp.function(bp, "Browser")
+    dialog = g.get("Dialog")
+    g.branch(g.pure(SYS + "IsValid", Object=dialog))
+    g.branch(g.get("Open", DIALOG, g.get("Dialog")))
+    room_film = g.op("SelectString", A=g.get("Chosen"), B="", bPickA=string_eq(g, g.get("RoomVideo"), g.get("Chosen")))
+    film = g.op("SelectString", A=room_film, B=g.get("Chosen"), bPickA=g.get("InRoom"))
+    at = g.op("SelectFloat", A=g.pure(ME + "PositionNow", result="Position"), B=0, bPickA=g.get("InRoom"))
+    g.run(DIALOG + ":SetFilm", target=g.get("Dialog"), Id=film, Position=at)
+
     # Answer(): read the launcher's result table and show it
     g, _ = pp.function(bp, "Answer")
     kind = g.pure(TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key="Kind")
@@ -675,6 +687,7 @@ def events(bp):
     g.run(ME + "Relay")
     g.run(ME + "Poll")
     g.run(ME + "Tock")
+    g.run(ME + "Browser")
 
 
 def receiver(spec, stamp, dialog):
@@ -690,7 +703,7 @@ def receiver(spec, stamp, dialog):
         editor.remove_nodes(list(editor.list_all_nodes()))
         for name in ("Setup", "Send", "Row", "ShowNotice", "ShowFilm", "ApplyPoster", "Answer", "Lost", "Poll", "Choose",
                      "Relay", "OpenDialog", "Visit", "OnInteractableChanged", "SendRoom", "PositionNow", "Say", "Idle",
-                     "LetGo", "Share", "Refused", "Controls", "Display", "ApplyRoom", "SyncRoom", "Tock", "RoomControl"):
+                     "LetGo", "Share", "Refused", "Controls", "Display", "ApplyRoom", "SyncRoom", "Tock", "RoomControl", "Browser"):
             if BP.find_graph(bp, name):
                 BP.remove_function_graph(bp, name)
     strings = pp.array(pp.STRING)

@@ -1,4 +1,5 @@
 [
+  {"id": 2175, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kan du öppna filmen som visas på bioduken eller hem-TV:n i din webbläsare, på samma ställe i filmen som rummet.", "issues": [3222]},
   {"id": 2174, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kan du använda Olofs dator bakom sekretärens skrivklaff precis som de andra hemdatorerna.", "issues": [3221]},
   {"id": 2173, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar statistikmenyn hur långt och hur fort du har kört på elsparkcykel.", "issues": [2876]},
   {"id": 2172, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet rullar basketbollen tillbaka från samma ställen som på webben, till exempel inifrån husen men inte från gångbara tak.", "issues": [3217]},

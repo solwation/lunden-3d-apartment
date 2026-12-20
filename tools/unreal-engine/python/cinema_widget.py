@@ -3,6 +3,9 @@
 The widget only asks: a search, a suggestion or a picked result puts a request packet in `Request`, which
 BP_LundenCinema (build_cinema.py) sends to the launcher's CinemaBridge and answers through ShowResults / SetStatus.
 Playback, pause, seek and control (Spela, Pausa, 10 s, Stäng av) are #2678's and not offered here.
+#3222: "Titta i webbläsaren" opens the approved film on YouTube in the player's own browser at the room's time position
+(`watch?v=<id>&t=<s>s`), since the screen keeps only the film's picture (#3020: no web view in the stock runtime). The
+actor gives the film each tick (SetFilm; an empty id while no approved film is shown turns the button off).
 """
 
 import unreal as u
@@ -16,14 +19,16 @@ WIDGET = FOLDER + "/WBP_LundenCinema"
 ME = pp.class_path(WIDGET) + ":"
 UMG = "/Script/UMG."
 RESULTS = 8          # cloudflare/youtubesearch.js maxResults
-TREE_VERSION = "3"  # 3: the title is a live text (#3016: SetTitle for the home TVs' screen names)
+TREE_VERSION = "4"  # 3: the title is a live text (#3016: SetTitle for the home TVs' screen names); 4: BrowserButton (#3222)
 TREE_TAG = "Lunden.CinemaTree"
 WHITE = u.LinearColor(1, 1, 1, 1)
 METHODS = ("Begin", "End", "Ask", "Submit", "Suggest", "Pick", "SetStatus", "SetTitle", "ShowSlot", "ShowResults", "SetControls",
-           "OnPreviewKeyDown")
+           "SetFilm", "OpenBrowser", "OnPreviewKeyDown")
 # #2678: the controller's buttons (index.html #cinema-player: Spela, Pausa, 10 s back, 10 s ahead, Stäng av) and their requests
 CONTROLS = (("PlayButton", "Spela", "play"), ("PauseButton", "Pausa", "pause"), ("BackButton", "‹ 10 s", "back"),
             ("AheadButton", "10 s ›", "ahead"), ("OffButton", "Stäng av", "stop"))
+BROWSER = "Titta i webbläsaren"                     # #3222
+WATCH = "https://www.youtube.com/watch?v="          # unreal/Launcher/CinemaBridge.cs watch link
 
 
 def rgb(hex_value, alpha=1.0):
@@ -116,6 +121,9 @@ def tree(bp, suggestions):
         control = button(key, "Controls", words)
         pad(control, right=6)
         control.set_is_enabled(False)
+    browser = button("BrowserButton", "Controls", BROWSER)
+    pad(browser, left=12)
+    browser.set_is_enabled(False)
 
 
 def say(g, key, words):
@@ -193,6 +201,20 @@ def functions(bp, suggestions):
     for key, _, _ in CONTROLS:
         g.run(UMG + "Widget:SetIsEnabled", g.get(key), bInIsEnabled=p["On"])
 
+    # #3222: SetFilm(Id, Position): the approved film on the screen and the room's time position now (Id "" = none)
+    g, p = pp.function(bp, "SetFilm", [("Id", pp.STRING), ("Position", pp.REAL)])
+    g.set("FilmId", p["Id"])
+    g.set("FilmPosition", p["Position"])
+    g.run(UMG + "Widget:SetIsEnabled", g.get("BrowserButton"), bInIsEnabled=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Id"])))
+
+    # OpenBrowser(): the film on YouTube at that position in the player's browser (LastLink is what a test reads)
+    g, _ = pp.function(bp, "OpenBrowser")
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=g.get("FilmId"))))
+    at = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.op("FTrunc", A=g.op("FMax", A=g.get("FilmPosition"), B=0)))
+    g.set("LastLink", join(g, [WATCH, g.get("FilmId"), "&t=", at, "s"]))
+    g.branch(g.op("Not_PreBool", A=g.get("NoBrowser")))
+    g.run("KismetSystemLibrary:LaunchURL", URL=g.get("LastLink"))
+
     # the actor pads the arrays to RESULTS entries, so no index is ever read out of range
     string_array = pp.array(pp.STRING)
     g, p = pp.function(bp, "ShowResults", [("Words", pp.STRING), ("Count", pp.INT), ("Ids", string_array),
@@ -229,6 +251,7 @@ def events(bp, suggestions):
         bind(g, f"Result{i}", y + 1800 + 300 * i, lambda h, n=i: h.run(ME + "Pick", Index=n))
     for i, (key, _, request) in enumerate(CONTROLS):
         bind(g, key, y + 4400 + 300 * i, lambda h, r=request: h.set("Request", r))
+    bind(g, "BrowserButton", y + 6000, lambda h: h.run(ME + "OpenBrowser"))
     g.set("Open", True)
     g.run(ME + "Begin")
 
@@ -262,7 +285,9 @@ def build(suggestions):
         for name in reversed(METHODS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
-    pp.variables(bp, {"Request": pp.STRING, "ResultIds": pp.array(pp.STRING), "Open": pp.BOOL})
+    pp.variables(bp, {"Request": pp.STRING, "ResultIds": pp.array(pp.STRING), "Open": pp.BOOL,
+                      "FilmId": pp.STRING, "FilmPosition": pp.REAL, "LastLink": pp.STRING, "NoBrowser": pp.BOOL})
+    pp.BP.set_blueprint_variable_instance_editable(bp, "NoBrowser", True)  # (the PIE test turns the browser off)
     functions(bp, suggestions)
     events(bp, suggestions)
     pp.compiled(bp)

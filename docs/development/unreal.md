@@ -6821,6 +6821,15 @@ names as its own trigger. **Revisit** when Lunden moves to a custom C++ Shipping
 the target hardware before shipping. Until then the picture is enough: every viewer sees which film runs, where it is in
 time and who controls, and the room's state stays the same as the web players'.
 
+**Watch in the browser (#3222).** To see the moving film itself, the BIO's film dialog and the home TVs' chooser
+(`WBP_LundenCinema`, `cinema_widget.py`) have a **Titta i webbläsaren** button that opens the shown film on YouTube in the
+player's own browser at the room's time position: `LaunchURL` with `https://www.youtube.com/watch?v=<id>&t=<s>s`, as the
+notice board's issue list does, so the stock runtime needs nothing new. Each tick the owner gives the dialog the film
+(`SetFilm`): `BP_LundenCinema.Browser` the room's checked film at `PositionNow` (out of a room the player's own choice from
+its start), `BP_LundenLoungeTV.ChooserFilm` the set's approved film (`FilmState` 1). Without an approved film (none, not
+yet checked or unavailable) the button is off. The game keeps showing the picture, the position and who controls.
+`test_home_tv_chooser.py` part 5 reads the built link (`LastLink`, with `NoBrowser` set), not that a browser starts.
+
 ### Publisher identity (#2277)
 
 Azure Artifact Signing issues a new **leaf certificate every 72 hours**, and Microsoft rotates the

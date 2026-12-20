@@ -111,7 +111,7 @@ def colour(g, rgb):
 
 def signature():
     files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE, Path(tv_shared.__file__),
-             Path(tv_audio.__file__), Path(tv_chooser.__file__))
+             Path(tv_audio.__file__), Path(tv_chooser.__file__), Path(tv_chooser.widget.__file__))
     return sha256("".join(source(p) for p in files).encode() + json.dumps(AMBILIGHT, sort_keys=True).encode()).hexdigest()
 
 
@@ -630,6 +630,7 @@ def control_class(stamp, check, contract):
     g.run(ME + "FilmPoll")
     g.run(ME + "SearchPoll")  # #3016: the film chooser's search and requests
     g.run(ME + "Relay")
+    g.run(ME + "ChooserFilm")  # #3222
     g.run(ME + "CaptionTick")
     g.run(ME + "RemoteShow")  # #3013
     g.run(ME + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
