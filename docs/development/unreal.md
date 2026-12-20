@@ -2751,15 +2751,21 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
 - **Lids (#2898).** Each container's lid hangs on an empty hinge actor at its back edge (`Hinges`, closed rotation
   `HingeTurns`). A drop lifts it (`LidT` = 1); `SwingLids` drops it shut over 0.9 s (roll −63° × sin(π(1 − t)), waste.js
   `buildDropoff` update) and plays `SW_LundenWasteShut` (`sfx.lid(p, false)`, louder) as it lands (`Shuts`).
-- **Shared room (web to Windows).** The browser initializes the room inventory through `src/lifeshare.js`.
+- **Shared room.** The browser initializes the room inventory through `src/lifeshare.js`.
   The Launcher reads only the fixed slot-zero records for `binsFood`, `binsPack` and `sinkBins` and exposes
   their amount and bag state in the existing player bridge. `waste-ready` marks a complete inventory, including
   an empty one. Windows keeps the last display during a temporary presence gap and replaces it on the next
   complete inventory. Explicit offline mode, Launcher disposal or a new bridge path clears the old display.
-  Windows shows a message if the player tries to use a shared bin. Each bin without a room record uses its
-  local state, and the room display never changes the local bag slots or save.
-- **Remaining work.** Windows actions, tied bags and their placement, carrying and drop-off still need room
-  sharing. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
+  Each bin without a room record uses its local state.
+- **New bag from Windows.** With a free hand, E at a shared bin with no bag, zero amount and no parts asks the
+  room to put in a bag from the roll. In `cloudflare/life.js`, the room checks the version of that exact fixed bin
+  in the same queue as web item updates, saves the new bag state, then sends the usual inventory patch to
+  both clients. The optional `bv` message field maps eligible bin IDs to their versions.
+  Inventory rows remain record and holder pairs for older Launchers and the browser. A later bag cycle has a different version. The Launcher deduplicates
+  requests while waiting and discards pending requests when the inventory resets. Windows renders the room
+  result and leaves the local bag slots and save intact. Other shared bin actions show a message in Windows.
+- **Remaining work.** Shared sorting from Windows, tying, carrying, placing and dropping off tied bags still
+  need room sharing. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
   The drinks actor watches `Throws` / `LastThrown`.
 
 ```text

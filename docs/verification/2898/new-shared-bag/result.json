@@ -1,0 +1,46 @@
+{
+  "issue": 2898,
+  "revision": "1999f43b4b3a9c5e8dbc29b0269c70a9f3110143",
+  "ordinaryWindowsE": {
+    "joined": true,
+    "amountBefore": 4,
+    "amountAfter": 0,
+    "noBagAfter": false,
+    "ordinaryWindowsEInserted": "key",
+    "webReceivedWindowsBag": true,
+    "localBagSlots": 12,
+    "localSavePreserved": true,
+    "sharedERefused": true,
+    "sharedEEntry": "key",
+    "mirrorPreservedDuringPresenceGap": true,
+    "disconnected": true,
+    "localEAfterDisconnect": true,
+    "localEEntry": "key"
+  },
+  "realBrowserAfterWindowsE": {
+    "id": "binPack#1",
+    "amount": 0,
+    "noBag": false,
+    "sameOther": true,
+    "retiredBag": "rubbishBag#509475001",
+    "roomAmount": 0
+  },
+  "finalWireBrowserAndLauncher": {
+    "id": "binPack#1",
+    "amount": 0,
+    "noBag": false,
+    "sameOther": true,
+    "retiredBag": "rubbishBag#179971001",
+    "roomAmount": 0
+  },
+  "lifeShare": {
+    "passed": 21,
+    "failed": 0
+  },
+  "launcher": {
+    "passed": 4,
+    "failed": 0
+  },
+  "preexistingPIEBlueprintErrors": 5,
+  "ueResultMarker": "LUNDEN_LOCAL_WASTE_SHARED_OK"
+}

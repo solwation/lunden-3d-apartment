@@ -15,6 +15,7 @@ import { cleanLifeRecord, cleanLifePlace, lifeKey, cleanMessRow, messKey } from 
 // LIFE_SYNC.keepDays days it starts over empty, and the next player brings their own.
 
 const hash = (id) => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h % LIFE_SYNC.chunks; };
+const binStores = new Map([['binFood', 'binsFood'], ['binPack', 'binsPack'], ['bin', 'sinkBins']]);
 
 export class RoomLife {
   /** ctx: the Durable Object's (storage); send(ws, text); peers(): [{ ws, a }] the open connections with their attachments; clock(): ms. */
@@ -40,15 +41,35 @@ export class RoomLife {
   }
   enqueue(fn) { const work = this.chain.then(async () => { await this.ready; return fn(); }); this.chain = work.catch(() => {}); return work; }
   flush() { return this.chain; }
-  row(i, s = this.state) { const v = s.get(i); return [v.e, v.h ?? 0]; }
+  bagVersions = new WeakMap();
+  bagVersion(v) {
+    if (!v || v.h) return null;
+    const e = v.e, p = e.place, noBag = e.machine?.nobag;
+    if (p?.at !== 'slot' || p.slot !== 0 || p.store !== binStores.get(e.type) ||
+        (e.amount ?? 0) !== 0 || e.parts?.length || (noBag !== 1 && noBag !== true)) return null;
+    // A replacement row gets a new version, even if a later cycle leaves the same contents.
+    if (!this.bagVersions.has(v)) this.bagVersions.set(v, crypto.randomUUID());
+    return this.bagVersions.get(v);
+  }
+  wireRows(state, ids, field) {
+    const rows = [], bv = {};
+    for (const id of ids) {
+      const row = state.get(id);
+      if (!row) continue;
+      rows.push([row.e, row.h ?? 0]);
+      const version = this.bagVersion(row);
+      if (version) bv[id] = version;
+    }
+    return { [field]: rows, ...(Object.keys(bv).length ? { bv } : {}) };
+  }
   /** Write the chunks holding `ids` as `state` has them; throws when the storage does. */
-  async commit(state, ids, now) {
+  async writeChunks(state, ids) {
     const st = this.ctx?.storage;
     if (!st) return;
     const chunks = new Set([...ids].map(hash));
     for (const c of chunks) { const rows = []; for (const [i, v] of state) if (hash(i) === c) rows.push([v.e, v.h ?? 0, v.pv ?? 0]); await st.put(`li${c}`, rows); }
-    await this.touch(now);
   }
+  async commit(state, ids, now) { await this.writeChunks(state, ids); await this.touch(now); }
   /** The kitchen was used now (instances, a part or crumbs/dust, #2005): `lim` moves on, at most once a day. Throws when the storage does. */
   async touch(now) {
     const st = this.ctx?.storage;
@@ -88,10 +109,9 @@ export class RoomLife {
     }
     return { state: next, ids };
   }
-  tell(by, n, state, ids, only = null, no = null) {
-    const s = [], x = [];
-    for (const i of ids) if (state.has(i)) s.push(this.row(i, state)); else x.push(i);
-    const out = JSON.stringify({ t: 'li', ...(no ? { no } : { by }), n, s, x });
+  tell(by, n, state, ids, only = null, no = null, nb = null) {
+    const x = [...ids].filter((id) => !state.has(id));
+    const out = JSON.stringify({ t: 'li', ...(no ? { no } : { by }), n, ...this.wireRows(state, ids, 's'), x, ...(nb ? { nb } : {}) });
     if (only) this.send(only, out); else for (const { ws } of this.peers()) this.send(ws, out);
   }
   async sweep(now, feet = null, gone = null) {
@@ -109,8 +129,11 @@ export class RoomLife {
   welcome(ws, now = this.clock()) {
     return this.enqueue(async () => {
       await this.sweep(now);
-      const rows = [...this.state.keys()].map((i) => this.row(i));
-      for (let k = 0; k === 0 || k < rows.length; k += LIFE_SYNC.page) this.send(ws, JSON.stringify({ t: 'li', k: 'a', ...(k === 0 ? { f: 1 } : {}), ...(k + LIFE_SYNC.page >= rows.length ? { z: 1 } : {}), r: rows.slice(k, k + LIFE_SYNC.page) }));
+      const ids = [...this.state.keys()];
+      for (let k = 0; k === 0 || k < ids.length; k += LIFE_SYNC.page) {
+        const page = this.wireRows(this.state, ids.slice(k, k + LIFE_SYNC.page), 'r');
+        this.send(ws, JSON.stringify({ t: 'li', k: 'a', ...(k === 0 ? { f: 1 } : {}), ...(k + LIFE_SYNC.page >= ids.length ? { z: 1 } : {}), ...page }));
+      }
     });
   }
   /** What the room has of the home's other state (after the kitchen's pages). */
@@ -155,9 +178,10 @@ export class RoomLife {
   handle(ws, a, m, now = this.clock()) { return this.enqueue(() => this.transact(ws, a, m, now)); }
   async transact(ws, a, m, now) {
     await this.sweep(now);
-    const ids = new Set([...m.s.map((e) => e.id), ...m.x]);
     let why = now - (a.liAt ?? 0) < LIFE_SYNC.every * 1000 * 0.6 ? 'slow' : '';
     a.liAt = now;
+    if (m.nb) return this.newBag(ws, a, m, now, why);
+    const ids = new Set([...m.s.map((e) => e.id), ...m.x]);
     const next = new Map(this.state);
     if (!why) {
       for (const i of ids) { const old = this.state.get(i); if (old?.h && old.h !== a.i) { why = 'held'; break; } } // (sweep: every holder left in the state is here)
@@ -173,6 +197,27 @@ export class RoomLife {
     if (why) { this.tell('', m.n, this.state, ids, ws, why); return; }
     this.state = next;
     this.tell(a.i, m.n, next, ids);
+  }
+  async newBag(ws, a, { n, nb: [id, version] }, now, why) {
+    const current = this.state.get(id), ids = new Set([id]);
+    if (!why && this.bagVersion(current) !== version) why = 'stale';
+    if (!why) {
+      const { nobag, ...machine } = current.e.machine;
+      const e = { ...current.e };
+      if (Object.keys(machine).length) e.machine = machine;
+      else delete e.machine;
+      const next = new Map(this.state);
+      next.set(id, { ...current, e });
+      // This operation writes one chunk. Write housekeeping first so a failed save cannot
+      // report refusal after making the new bag durable.
+      try { await this.touch(now); await this.writeChunks(next, ids); } catch { why = 'save'; }
+      if (!why) {
+        this.state = next;
+        this.tell(a.i, n, next, ids);
+        return;
+      }
+    }
+    this.tell('', n, this.state, ids, ws, why, id);
   }
   /** A connection left: what it held is put down (at its feet when its old place is taken). */
   leave(a, now = this.clock()) { return this.enqueue(() => (a?.i ? this.sweep(now, Array.isArray(a.s?.p) ? a.s.p : null, a.i) : null)); }

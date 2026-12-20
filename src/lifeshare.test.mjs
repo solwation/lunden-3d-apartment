@@ -56,6 +56,82 @@ test('the wire: records are cleaned, anything not lying / stored / carried is "h
   assert.equal(cleanLifeBatch({ t: 'li', n: 1 }), null);
 });
 
+test('a shared new bag changes only the current empty fixed bin and old requests cannot replay', async () => {
+  const w = world();
+  let bin, other;
+  const web = await w.join('Web', (I) => {
+    I.addStore({ id: 'binsPack', name: 'kärlet', slots: [{ size: 'xl' }] });
+    bin = I.create('binPack', { at: 'slot', store: 'binsPack', slot: 0 });
+    I.set(bin, { machine: { nobag: 1, keep: 'same' } });
+    other = I.create(CARRIER, { at: 'slot', store: 'shelf', slot: 0 });
+  });
+  await w.settle();
+  const id = bin.id;
+  const version = () => w.room.bagVersion(w.room.state.get(id)) ?? undefined;
+  const send = (peer, n, v) => {
+    const m = cleanLifeBatch({ t: 'li', n, nb: [id, v] });
+    assert.ok(m);
+    return w.room.handle(peer, peer.a, m, w.clock.t += 600);
+  };
+  const denial = (peer, n) => peer.inbox.find((m) => m.n === n && m.nb === id)?.no;
+  const windows = { open: true, a: { i: 'Windows' }, inbox: [] };
+  const another = { open: true, a: { i: 'Another' }, inbox: [] };
+
+  const previous = version();
+  assert.ok(previous);
+  await w.room.welcome(windows, w.clock.t);
+  const oldLauncherRow = (rows) => rows.find((row) => row.length === 2 && row[0].id === id);
+  const page = windows.inbox.find((m) => m.bv?.[id]);
+  assert.equal(page.bv[id], previous);
+  assert.equal(oldLauncherRow(page.r)[0].machine.nobag, 1, 'the previous Launcher admits the welcome row');
+  assert.equal(cleanLifeBatch({ t: 'li', n: 1, nb: [id, previous], x: [other.id] }), null);
+  assert.equal(cleanLifeBatch({ t: 'li', n: 1, nb: [id, 'invalid'] }), null);
+  web.items.setAmount(bin, 4);
+  web.items.set(bin, { parts: [{ type: 'paper', amount: 4 }], machine: { nobag: null } });
+  await w.settle();
+  assert.equal(version(), undefined);
+  await send(windows, 11, previous);
+  assert.equal(denial(windows, 11), 'stale');
+  assert.equal(w.room.state.get(id).e.amount, 4);
+
+  web.items.setAmount(bin, 0);
+  await w.settle();
+  assert.equal(version(), undefined, 'zero amount with parts is not an empty bin');
+  web.items.set(bin, { parts: [], machine: { nobag: 1 } });
+  await w.settle();
+  const latest = version();
+  assert.ok(latest && latest !== previous);
+  windows.inbox.length = another.inbox.length = 0;
+  await send(windows, 12, previous);
+  assert.equal(denial(windows, 12), 'stale', 'an identical later bagless cycle has a different version');
+  const staleReply = windows.inbox.find((m) => m.n === 12);
+  assert.equal(staleReply.bv[id], latest);
+  assert.equal(oldLauncherRow(staleReply.s)[0].machine.nobag, 1, 'the versioned delta keeps the original row shape');
+  w.ctx.fail = true;
+  await send(windows, 13, latest);
+  assert.equal(denial(windows, 13), 'save');
+  assert.equal(version(), latest);
+  w.ctx.fail = false;
+  w.peers.push(windows, another);
+  await Promise.all([send(windows, 14, latest), send(another, 15, latest)]);
+  assert.equal(denial(another, 15), 'stale');
+  const success = windows.inbox.find((m) => m.n === 14 && m.by === 'Windows');
+  assert.deepEqual(success.s.map(([record]) => record.id), [id]);
+  assert.equal(oldLauncherRow(success.s)[0].machine.nobag, undefined);
+  assert.equal(success.bv, undefined);
+  assert.deepEqual(success.x, []);
+  // No synthetic Windows players are needed to drive the browser after the transaction.
+  windows.open = another.open = false;
+  await w.settle();
+  assert.deepEqual(web.items.get(id).machine, { keep: 'same' });
+  assert.equal(web.items.get(id).amount, 0);
+  assert.ok(w.room.state.has(other.id));
+  assert.equal(w.room.state.size, 2);
+  const reopened = new RoomLife(w.ctx, () => {}, () => []);
+  await reopened.ready;
+  assert.deepEqual(reopened.state.get(id).e.machine, { keep: 'same' });
+});
+
 test('an empty room takes the first player\'s kitchen; the second player gets it instead of their own', async () => {
   const w = world();
   const a = await w.join('A', (I) => { I.create(CARRIER, { at: 'slot', store: 'shelf', slot: 0 }); I.create(FOOD, { at: 'world', pos: [1, 1, 1], yaw: 0 }); });

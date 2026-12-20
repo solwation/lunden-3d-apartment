@@ -143,6 +143,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && !f[4].Any(char.IsControl)) && GreetTarget(f[2]):
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
+            case "wb" when waste.Offer(f) is { } bag: command = new(bag); break; // #2898
             case "bl" when boule.Offer(f) is { } play: // #2681
                 command = new(play); break;
             case "ft" when football.Offer(f) is { } kick: command = new(kick); break; // #2684

@@ -1,0 +1,10 @@
+# Ny påse i delat sopkärl
+
+Ordinarie webbfunktion knöt och tog ut en påse med 4 enheter. I Windows öppnades det befintliga diskbänksskåpet i provuppställningen. En vanlig E-tangenttryckning med fri hand vid det tomma, påslösa förpackningskärlet skickade begäran. Båda spelen fick den sparade rumsposten med ny påse och mängd 0. Den knutna påsen och en kontrollerad orelaterad rumspost fanns kvar på webben.
+
+- Windows förpackningskärl har blå kant före E och ljus påskant efter E. Den gröna detaljen med vit topp hör till den befintliga köksvyn. Den separata fångstkameran ligger utanför bilden. Färger och vyer skiljer sig mellan spelens befintliga rendering.
+- Webbkärlets ljusa, genomskinliga påskant har låg kontrast mot det ljusa kärlet. Den knutna påsen i förgrunden är den som webbspelaren tog ut. Webbläsarens kontroll av den oförändrade kärlposten visar att den nya påsen finns på plats.
+- Ett kort närvaroavbrott lämnade den tidigare rumsvyn kvar. Efter återanslutningen gick E via den vanliga spelkontrollen. Frånkoppling av startprogrammet återställde det lokala kärlet till dess 1,5 enheter. En vanlig E-tryckning knöt då den lokala påsen. Den lokala sparfilen och alla tolv lokala påsplatser var oförändrade före den sista lokala åtgärden.
+- Riktade prov täckte sen begäran efter webbändring eller ny påscykel, två samtidiga begäranden, en misslyckad Worker-skrivning, äldre läsare och återanslutning.
+- Windowsbilderna och det fulla E-provet kördes med samma Blueprint som i slutrevisionen, före den efterföljande kompatibilitetsrättningen i Worker och startprogram. Den rättningen provades separat genom det riktiga startprogrammets filbrygga och webbläsaren mot en ny lokal Worker.
+- UE:s samlade körning rapporterade fel för `KeepLaid`: försvunna pinnar `<Unnamed>`, `Target` och `Hooked` samt att funktionen inte hittades. Samma fyra fel finns i förra delens bygg- och provlogg före den här ändringen. Det avgränsade spelprovet nådde `LUNDEN_LOCAL_WASTE_SHARED_OK`, utan nya avfallsfel. Bygget nådde `LUNDEN_WASTE_BUILD_OK`.

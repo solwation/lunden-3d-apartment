@@ -6,13 +6,15 @@ import { LIFE_SYNC, THING_SYNC } from './config.js';
 // (src/lifeshare.js). A place is as in items.js, except that 'hand' means "held by one connection" (the room says whose).
 //   client -> room: { t: 'li', n, s?: [record, …], x?: [id, …] } one batch (`n`: the sender's request number; `s`: instances as
 //     they are now, new ones included; `x`: instances that are gone). A batch is taken whole or refused whole.
+//   Windows -> room: { t: 'li', n, nb: [id, version] } puts a new bag in a fixed, empty bin. The room includes a version
+//     in the optional message field bv: { [id]: version } for eligible rows in that message. The rows keep their usual shape.
+//     A refusal adds nb: id to the message sent back to the requester.
 //   room -> everybody (the sender too): { t: 'li', by, n, s: [[record, holder | 0], …], x: [id, …] }.
 //   room -> the sender only, when refused: { t: 'li', no: why, n, s: [[record, holder | 0], …], x: [id, …] } with the touched
 //     instances as the room has them ('held' by somebody else, 'full' a place is taken / too many, 'bad', 'slow', 'save').
 //   room -> a new connection: { t: 'li', k: 'a', f?: 1, z?: 1, r: [[record, holder | 0], …] } the whole kitchen in pages (`f` first,
 //     `z` last). An empty kitchen (one page, no rows) asks the newcomer to send its own.
-// The room knows nothing of what a thing IS: it keeps places unique (one thing per slot / carrier spot), carriers before what
-// lies on them, and who holds what.
+// Ordinary batches keep places unique (one thing per slot / carrier spot), carriers before what lies on them, and who holds what.
 
 const ID = /^[A-Za-z][A-Za-z0-9]{0,23}#[0-9]{1,12}$/, TYPE = /^[A-Za-z][A-Za-z0-9]{0,23}$/, STORE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/, WORD = /^[A-Za-z]{1,12}$/, KEY = /^[A-Za-z][A-Za-z0-9_]{0,23}$/;
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -72,6 +74,12 @@ export function cleanLifeRecord(e, L = LIFE_SYNC, C = THING_SYNC) {
 /** A batch from a client (already parsed), or null: { n, s: [record …], x: [id …] }, no id twice. */
 export function cleanLifeBatch(m, L = LIFE_SYNC, C = THING_SYNC) {
   if (m?.t !== 'li' || !Number.isSafeInteger(m.n) || m.n < 0) return null;
+  if (Object.hasOwn(m, 'nb')) {
+    if ('s' in m || 'x' in m || !Array.isArray(m.nb) || m.nb.length !== 2) return null;
+    const [id, version] = m.nb;
+    if (!lifeId(id) || typeof version !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(version)) return null;
+    return { n: m.n, nb: [id, version] };
+  }
   const s = m.s ?? [], x = m.x ?? [];
   if (!Array.isArray(s) || !Array.isArray(x) || s.length + x.length < 1 || s.length + x.length > L.ops) return null;
   const seen = new Set(), recs = [];

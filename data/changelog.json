@@ -1,4 +1,5 @@
 [
+  {"id": 2160, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du sätta i en ny påse med E i ett tomt delat sopkärl i Windows. Den nya påsen syns också i webbspelet i samma rum.", "issues": [2898]},
   {"id": 2159, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du ta en påse pommes från frysen, hälla i airfryerns korg och plocka upp de färdiga pommesen.", "issues": [2341]},
   {"id": 2158, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar statistiken hur många teckningar du har ritat, satt upp och slängt.", "issues": [2876]},
   {"id": 2157, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet uppdateras kärlen under diskbänken i Windows när någon sorterar sopor eller byter påse i webbspelet i samma rum.", "issues": [2898]},
