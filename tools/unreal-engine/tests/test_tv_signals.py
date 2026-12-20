@@ -28,6 +28,7 @@ DEST.mkdir(parents=True, exist_ok=True)
 SETS = {"lounge": "tv:lounge", "bedroom1": "tv:bedroom1", "bedroom3": "tv:bedroom3"}
 STAND = {"lounge": 175, "bedroom1": 150, "bedroom3": 110}
 CLOSE = 70  # cm in front of the living-room screen for the LED captures
+COOLDOWN = json.loads((REPO / "tools/unreal-engine/tv-contract.json").read_text(encoding="utf-8"))["remote"]["cooldown"]
 
 
 def lin(hex_):
@@ -202,7 +203,6 @@ def run():
         yield from frames(4)
         before = {n: counters(tv) for n, tv in tvs.items()}
         presses = owner.get_editor_property("Presses")
-        start = u.GameplayStatics.get_time_seconds(game)
         # (read in the frame the press lands: at PIE's offscreen frame rate a few frames can outlast the 0.18 s blink)
         u.SystemLibrary.execute_console_command(game, "Input.+key LeftMouseButton 1", pc)
         for _ in range(12):
@@ -213,18 +213,28 @@ def run():
         blink = owner.get_editor_property("BlinkEnd") - owner.get_editor_property("LastPress")
         u.SystemLibrary.execute_console_command(game, "Input.-key LeftMouseButton", pc)
         yield from frames(1)
+        # #3266: the second press is judged by when it was made against the first press's LastPress, not by the time
+        # since `start` (at a fixed 20 fps the press could land inside the cooldown while `start` was 0.3 s back)
+        first_at = owner.get_editor_property("LastPress")
+        issued = u.GameplayStatics.get_time_seconds(game)
         yield from press("LeftMouseButton", down=2, after=1)
-        quick = u.GameplayStatics.get_time_seconds(game) - start
         after_quick = owner.get_editor_property("Presses")
         check("a press at nothing lights the remote's LED for 0.18 s", lit and glow > 2.0 and abs(blink - 0.18) < 1e-4,
               glow=glow, lit=lit, blink=blink, presses=first - presses,
               held=hand.get_editor_property("Held"), cursor=pc.get_editor_property("show_mouse_cursor"))
-        if quick < 0.25 - 0.02:
-            check("a second press inside the cooldown is ignored", after_quick == presses + 1, presses=after_quick - presses,
-                  seconds=quick)
+        gap = owner.get_editor_property("LastPress") - first_at
+        if after_quick == presses + 1:
+            check("a second press inside the cooldown is ignored", issued - first_at < COOLDOWN, made=issued - first_at)
         else:
-            check("two presses outside the cooldown both count", after_quick == presses + 2, presses=after_quick - presses,
-                  seconds=quick)
+            check("a second press outside the cooldown counts", after_quick == presses + 2 and gap >= COOLDOWN - 1e-4,
+                  presses=after_quick - presses, gap=gap)
+        # and a press clearly after the cooldown always counts
+        counted = owner.get_editor_property("Presses")
+        while u.GameplayStatics.get_time_seconds(game) < owner.get_editor_property("LastPress") + COOLDOWN + 0.05:
+            yield from frames(1)
+        yield from press("LeftMouseButton", down=2, after=1)
+        check("a press after the cooldown counts", owner.get_editor_property("Presses") == counted + 1,
+              presses=owner.get_editor_property("Presses") - counted)
         yield from seconds(0.3)
         check("the blink ends after 0.18 s", not owner.get_editor_property("RemoteLit") and remote_glow() < 1e-6,
               glow=remote_glow())

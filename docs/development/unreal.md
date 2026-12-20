@@ -324,7 +324,9 @@ tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune agains
                                    Saved/HomeTV2687
 tools/unreal-engine/tests/test_tv_signals.py  PIE (#3013): the LEDs red in standby and white when on, the remote's blink and
                                    cooldown on a press at nothing, and on each set the rising click, static and falling click
-                                   through the counters (-nosound); LED close-ups in Saved/TvSignals3013
+                                   through the counters (-nosound); LED close-ups in Saved/TvSignals3013;
+                                   #3266: the second press is judged by its time against LastPress (any frame rate), and
+                                   #3220: no put-down ghost while the remote aims at a set
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679.
                                    #3000: the fixtures' sounds, the numeral material and the roll, the blocked prompt, the held
