@@ -12,7 +12,7 @@ export function addGymApparatus(gym){
  };
  D.inclines.forEach(([x,z],i)=>add(`incline-${i+1}`,'Sit-ups',[x,.7,z],[D.incline.width,1.5,D.incline.run],[x,z+D.incline.run/2+U.entryGap],5,{x,z}));
  const P=D.parallel,[x,z]=P.at;add('dips','Dips',[x,P.height/2,z],[P.halfW*2,P.height,P.halfD*2],[x,z+P.halfD+U.entryGap],4,{x,z});
- const route=(id,label,centre,box,entry,pose,points)=>{const s=add(id,label,centre,box,entry,pose);if(pose===2){s.spot.followHeading=true;s.spot.yaw=Math.atan2(-(points[1].x-points[0].x),-(points[1].z-points[0].z));}s.initialYaw=s.spot.yaw;s.route={points,length:points.slice(1).reduce((a,p,i)=>a+p.distanceTo(points[i]),0),distance:0,intent:0};return s;};
+ const route=(id,label,centre,box,entry,pose,points)=>{const s=add(id,label,centre,box,entry,pose);if(pose===2){s.spot.followHeading=true;const a=points[0],b=points.find(p=>p.x!==a.x||p.z!==a.z);if(b)s.spot.yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));}s.initialYaw=s.spot.yaw;s.route={points,length:points.slice(1).reduce((a,p,i)=>a+p.distanceTo(points[i]),0),distance:0,intent:0};return s;};
  const[xp,zp,wp,hp]=O.portal;route('monkey','Armgång',[xp,hp/2,zp],[wp,hp,.65],[xp-wp/2+U.endInset,zp+U.entryGap],1,[world(xp-wp/2+U.endInset,hp,zp),world(xp+wp/2-U.endInset,hp,zp)]);
  const[xn,zn,wn,hn]=O.net;route('net','Sidoklättring',[xn,hn/2,zn],[wn,hn,.65],[xn-wn/2+U.endInset,zn+U.entryGap],3,[world(xn-wn/2+U.endInset,O.netBottom,zn),world(xn+wn/2-U.endInset,O.netBottom,zn)]);
  const balance=O.balance.flatMap(([a,b,c,d,h])=>[world(a,h+O.beamW/2,b),world(c,h+O.beamW/2,d)]);
@@ -24,7 +24,25 @@ export function resetApparatus(s){if(s?.route){s.route.distance=s.route.intent=0
 export function advanceApparatus(s){if(s?.route)s.route.intent=Math.min(s.route.length*2,s.route.distance+C.use.stride);}
 export function moveApparatus(s,cycle,dt,scale){
  const U=C.use,p=s.spot,root=p.gymRoot;p.gymPhase=cycle;
- if(s.route){const r=s.route;r.distance=Math.min(r.intent,r.distance+U.speed*dt);let left=r.distance<=r.length?r.distance:r.length*2-r.distance;root.copy(r.points[0]);for(let i=1;i<r.points.length;i++){const len=r.points[i].distanceTo(r.points[i-1]);if(left<=len){root.lerpVectors(r.points[i-1],r.points[i],len?left/len:0);if(p.followHeading&&dt>0){const sign=r.distance>r.length?-1:1,heading=Math.atan2(-sign*(r.points[i].x-r.points[i-1].x),-sign*(r.points[i].z-r.points[i-1].z)),diff=Math.atan2(Math.sin(heading-p.yaw),Math.cos(heading-p.yaw));p.yaw+=Math.max(-U.turn*dt,Math.min(U.turn*dt,diff));}break;}left-=len;root.copy(r.points[i]);}
+ if(s.route){
+  const r=s.route;r.distance=Math.min(r.intent,r.distance+U.speed*dt);
+  const back=r.distance>r.length;
+  let left=back?r.length*2-r.distance:r.distance;
+  root.copy(r.points[0]);
+  for(let i=1;i<r.points.length;i++){
+   const a=r.points[i-1],b=r.points[i],len=b.distanceTo(a);
+   if(left<=len){
+    root.lerpVectors(a,b,len?left/len:0);
+    // A height change between beams has no horizontal heading. Keep the current view.
+    if(p.followHeading&&dt>0&&(b.x!==a.x||b.z!==a.z)){
+     const sign=back?-1:1,heading=Math.atan2(-sign*(b.x-a.x),-sign*(b.z-a.z));
+     const diff=Math.atan2(Math.sin(heading-p.yaw),Math.cos(heading-p.yaw));
+     p.yaw+=Math.max(-U.turn*dt,Math.min(U.turn*dt,diff));
+    }
+    break;
+   }
+   left-=len;root.copy(b);
+  }
   if(s.pose===1){root.y-=U.grip*scale;root.x+=Math.sin(p.yaw)*U.hangBody*scale;root.z+=Math.cos(p.yaw)*U.hangBody*scale;}
   if(s.pose===3){root.x+=Math.sin(p.yaw)*U.netBodyOffset*scale;root.z+=Math.cos(p.yaw)*U.netBodyOffset*scale;}
  }else if(s.pose===4){root.copy(s.world(s.extra.x,D.parallel.height+D.parallel.padR-U.dipGrip*scale-cycle*U.dip*scale,s.extra.z+U.dipBody*scale));}

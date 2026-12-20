@@ -6061,7 +6061,8 @@ export builds it the same way:
   hint is the web's course line (`Tryck F för aktiva steg ut och tillbaka; E avslutar.`, with a pad `RT … X`) or
   `Rundan klar! …`. `Course` turns the view before it sets `CurrentYaw`: the turn is a pure chain on `CurrentYaw`, so
   the other order made the last, shorter step onto a leg turn the walker but not the view. The web's balance beam legs start at different heights, so the leg change has a 10 cm vertical piece
-  whose heading the web reads as straight north; the contract keeps that as the web does.
+  where the web holds the current view (#3215). The contract carries the preceding outbound heading through these samples.
+  On return the Blueprint reverses the sampled heading, so the turn can start one step early (#3011).
 - **Not ported.** The visible arm pump (`src/gympump.js`), the daily-capped exercise points (`creditGym`; the Windows
   statistics have no score yet), the statistics row "Repetitioner på utegymmet" (both need the Stats assets, held by
   #2876's paused work), other players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness /

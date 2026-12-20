@@ -1,6 +1,6 @@
 import {register} from 'node:module';import {pathToFileURL} from 'node:url';import test from 'node:test';import assert from 'node:assert/strict';
 const root=pathToFileURL(process.env.THREE_DIR+'/').href;if(process.env.THREE_DIR)register('data:text/javascript,'+encodeURIComponent(`const root=${JSON.stringify(root)};export async function resolve(s,c,n){if(s==='three')return{url:root+'build/three.module.js',shortCircuit:true};if(s.startsWith('three/addons/'))return{url:root+'examples/jsm/'+s.slice(13),shortCircuit:true};return n(s,c);}`));
-const T=await import('three'),{OutdoorGym}=await import('../src/outdoorgym.js'),{addGymApparatus}=await import('../src/gymapparatus.js'),{OUTDOOR_GYM:C}=await import('../src/config.js'),{attachSkeleton}=await import('../src/olof.js'),{applyGymBodyPose}=await import('../src/gymbodypose.js'),{gymPoseWire}=await import('../src/gymposewire.js'),{cleanState}=await import('../cloudflare/players.js');
+const T=await import('three'),{OutdoorGym}=await import('../src/outdoorgym.js'),{addGymApparatus,moveApparatus}=await import('../src/gymapparatus.js'),{OUTDOOR_GYM:C}=await import('../src/config.js'),{attachSkeleton}=await import('../src/olof.js'),{applyGymBodyPose}=await import('../src/gymbodypose.js'),{gymPoseWire}=await import('../src/gymposewire.js'),{cleanState}=await import('../cloudflare/players.js');
 function rig(){const events=[],g=Object.create(OutdoorGym.prototype);Object.assign(g,{group:new T.Group(),ground:()=>0,allowed:()=>true,point:(x,z)=>{const y=C.yaw*Math.PI/180;return [Math.cos(y)*x+Math.sin(y)*z,-Math.sin(y)*x+Math.cos(y)*z];},targets:[],stations:[],active:null,repetitions:0,onRep:(n,id)=>events.push([n,id])});addGymApparatus(g);const rest={active:true,target:g.targets[0],t:1,scale:1};return{g,rest,events};}
 function figure(scale,wide=scale){const root=new T.Group(),object=new T.SkinnedMesh(new T.BufferGeometry(),new T.MeshBasicMaterial());root.add(object);object.scale.set(wide,scale,wide);object.rotation.y=Math.PI;return{root,object,bones:attachSkeleton(object),head:new T.Vector3()};}
 test('complete inventory, every old decor exercise has an action; no added visible geometry',()=>{const{g}=rig();assert.deepEqual(g.stations.map(s=>s.spec.id),['incline-1','incline-2','dips','monkey','net','balance','stumps']);assert.equal(g.stations.find(s=>s.spec.id==='balance').route.points.length,6);assert.equal(g.stations.find(s=>s.spec.id==='stumps').route.points.length,6);assert(g.group.children.every(m=>!m.visible));assert(g.inventory.some(i=>i.id==='tier-benches'));});
@@ -15,3 +15,23 @@ test('non-uniform avatar proportions keep net hands on rungs and dip hands on th
 
 test('old three spectator skeletons keep real grip/support through the full effort cycle and unequal proportions',async()=>{const{legacyGymBody}=await import('../src/gymapparatus.js');for(const [scale,wide]of [[.65,.9],[1,1.08],[1.25,.85]])for(const id of ['pullup','press','step'])for(const phase of [0,.5,1]){const{g}=rig(),spec=C.stations.find(s=>s.id===id),world=(x,y,z)=>{const[X,Z]=g.point(spec.x+x,spec.z+z);return new T.Vector3(X,y,Z);},s={spec,world,spot:{gymWirePose:{pullup:6,press:7,step:8}[id],gymRoot:new T.Vector3()}};legacyGymBody(s,phase,scale);const f=figure(scale,wide);f.root.position.copy(s.spot.gymRoot);f.root.rotation.y=C.yaw*Math.PI/180;applyGymBodyPose(f,[s.spot.gymWirePose,phase]);f.root.updateMatrixWorld(true);if(id==='step'){const p=f.bones.footL.getWorldPosition(new T.Vector3());assert(Math.abs(p.y-C.use.ankle*scale-C.stepHeight-C.board/2)<.025);}else for(const side of['L','R']){const p=f.bones['hand'+side].getWorldPosition(new T.Vector3()),want=id==='pullup'?C.pullHeight:C.geometry.press.logY+phase*spec.lift*scale-C.logRadius;assert(Math.abs(p.y-want)<.025,`${id} ${scale} ${phase}: ${p.y} vs ${want}`);}}});
 test('spectator moving log follows the lowest remote id; local active press wins and absence resets the existing mesh',()=>{const{g}=rig(),spec=C.stations.find(s=>s.id==='press'),s={spec,stockOrigin:new T.Vector3(0,1,0),stock:{position:new T.Vector3()}};g.stations.push(s);const actor=(id,a)=>({id,gx:[7,a],root:{visible:true,position:new T.Vector3()},avatar:{object:{scale:{y:1}}}});g.observe(new Map([['b',actor('b',.9)],['a',actor('a',.4)]]));assert.equal(s.stock.position.y,1+.4*spec.lift);g.active=s;g.observe(new Map());assert.equal(s.stock.position.y,1+.4*spec.lift);g.active=null;g.observe(new Map());assert.deepEqual(s.stock.position,s.stockOrigin);});
+
+test('vertical steps hold the current view in both directions, including mid-turn',()=>{
+ const {g}=rig(), s=g.stations.find(s=>s.spec.id==='balance'), r=s.route;
+ let d=0,steps=0;
+ for(let i=1;i<r.points.length;i++){
+  const a=r.points[i-1],b=r.points[i],len=a.distanceTo(b);
+  if(a.x===b.x&&a.z===b.z&&len>0){
+   steps++;
+   for(const distance of [d+len/2,2*r.length-d-len/2]){
+    r.distance=r.intent=distance;
+    s.spot.yaw=.42;
+    moveApparatus(s,0,.05,1);
+    assert.equal(s.spot.yaw,.42);
+    assert(Math.abs(s.spot.gymRoot.y-(a.y+b.y)/2)<1e-8);
+   }
+  }
+  d+=len;
+ }
+ assert(steps>0);
+});

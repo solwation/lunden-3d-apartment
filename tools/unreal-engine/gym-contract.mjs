@@ -78,10 +78,10 @@ const unreal = (v) => webToUnrealRounded([v.x, v.y, v.z]);
 const gym = new OutdoorGym({ scene: new THREE.Group(), ground: parkGround });
 const routes = gym.stations.filter((s) => s.route).map((s) => {
   const r = s.route, count = Math.ceil(r.length / STEP - 1e-9), eyes = [], headings = [];
+  s.spot.yaw = s.initialYaw; // Carry the incoming heading across purely vertical steps (#3215).
   for (let k = 0; k <= count; k++) {
     r.distance = r.intent = Math.min(r.length * (1 - 1e-9), k * r.length / count); // (at the very end the web's leg search
     // can fall past the last leg by rounding and keep the old heading: sample just short of it)
-    s.spot.yaw = s.initialYaw;
     moveApparatus(s, 0, 1e6, 1); // (a long frame: the heading turns all the way to the leg's; dt does not move the eye)
     eyes.push(unreal(s.spot.pos));
     headings.push(roundCm(webYawToUnrealYaw(deg(s.spot.yaw))));
