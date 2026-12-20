@@ -1,0 +1,74 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "reachCm": 200,
+ "hour": 6.1891,
+ "trunks": {
+  "Den stora": {
+   "home": "valley",
+   "withTrunk": 37,
+   "climbs": 37,
+   "worstCm": 188.1
+  },
+  "Vitsvansen": {
+   "home": "valley",
+   "withTrunk": 45,
+   "climbs": 45,
+   "worstCm": 230.0
+  },
+  "Den smala": {
+   "home": "valley",
+   "withTrunk": 95,
+   "climbs": 95,
+   "worstCm": 296.9
+  },
+  "Parkekorren": {
+   "home": "valley",
+   "withTrunk": 59,
+   "climbs": 59,
+   "worstCm": 188.1
+  },
+  "Gårdsekorren": {
+   "home": "court",
+   "withTrunk": 9,
+   "climbs": 9,
+   "worstCm": 21.4
+  },
+  "Tofsen": {
+   "home": "green",
+   "withTrunk": 12,
+   "climbs": 12,
+   "worstCm": 29.5
+  },
+  "Klockan": {
+   "home": "clock",
+   "withTrunk": 15,
+   "climbs": 15,
+   "worstCm": 75.7
+  },
+  "Rödpälsen": {
+   "home": "south",
+   "withTrunk": 5,
+   "climbs": 5,
+   "worstCm": 30.0
+  },
+  "Svartsvansen": {
+   "home": "west",
+   "withTrunk": 16,
+   "climbs": 16,
+   "worstCm": 122.7
+  },
+  "Ljusbuken": {
+   "home": "east",
+   "withTrunk": 22,
+   "climbs": 22,
+   "worstCm": 89.1
+  }
+ },
+ "trunkInstances": 894,
+ "southAt": [
+  -1241,
+  30602,
+  856
+ ],
+ "problems": []
+}
