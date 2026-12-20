@@ -42,16 +42,14 @@ const rules = {
   roofWall: 'if (player.aloft && p.y < UNIT_TOP && p.x > 0 && p.x < world.size.x && p.z > 0 && p.z < world.size.z) return true;',
   led: 'sonosLed.color.setHex(this.playing ? 0xffffff : 0x4a4a4a);',
   aloftOver: 'return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 : p.y > groundY(p.x, p.z) + ROOFS.aloft;',
-  // src/vacuum.js nearSonos asks for `s.pos` of the speakers' interaction targets, which have none (src/furniture.js):
-  // on the web a running vacuum never ducks the music (#3218), so neither does this port
-  vacuum: 'return sonos.speakers.some((s) => s.pos && s.pos.distanceTo(p) < 6.0);',
-  noPos: "g.userData.interact = { name: item.kind === 'lamp' ? 'högtalaren i lampan' : 'högtalaren', kind: 'speaker', verb: 'spela musik på', pickable: g, object: g, level: item.level };",
+  vacuum: 'return sonos.speakers.some((s) => s.object.getWorldPosition(speakerPosition).distanceTo(p) < 6.0);',
+  speakerTarget: "g.userData.interact = { name: item.kind === 'lamp' ? 'högtalaren i lampan' : 'högtalaren', kind: 'speaker', verb: 'spela musik på', pickable: g, object: g, level: item.level };",
 };
 const ruleHomes = { duck: 'src/main.js', songs: 'src/main.js', roof: 'src/main.js', roofWall: 'src/main.js', led: 'src/sonos.js',
-  aloftOver: 'src/player.js', vacuum: 'src/vacuum.js', noPos: 'src/furniture.js' };
+  aloftOver: 'src/player.js', vacuum: 'src/vacuum.js', speakerTarget: 'src/furniture.js' };
 for (const [key, file] of Object.entries(ruleHomes)) if (!read(file).includes(rules[key])) throw new Error(`${file} no longer has ${key}: ${rules[key]}`);
 // the duck that has a source in the game (Kaffeturbo, BP_LundenTurbo Active); the car radio, the laptop clips and Nest have none yet
-const duck = { turbo: 0.3, ease: 0.3 };
+const duck = { turbo: 0.3, ease: 0.3, vacuum: 0.45, vacuumRadiusCm: 600 }; // vacuum pending in the Blueprint (#3017)
 // Sonos.update's light (furniture.js sonosLed, MeshBasicMaterial: unlit), sRGB
 const led = { on: 0xffffff, off: 0x4a4a4a };
 // player.aloft over our flat (its footprint): the feet within `margin` m of UNIT_TOP; then every speaker is on another level

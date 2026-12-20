@@ -7,9 +7,9 @@
   "src/keep.js": "b34912eb232efdf85257fd37c8a9fc8f3bc2e7e06a90a582e2beba2fb344274d",
   "music/CREDITS.md": "5667599c53b782ee7a7f7abe7ab8377aabdd4db96c7768c03a582ef09757c2fe",
   "data/plan.json": "5b0b4a73b71dde6c3d2e00ed8de92c512ee01a8402eaa67a788d3eb4ce620de9",
-  "src/vacuum.js": "a3b11c45fa7c87dcbed6237e09a9d6d0d1c129273086c491a1e92fb1a09b2fd1",
+  "src/vacuum.js": "4a594cbac3fed9fc8ffc11b77e6267ec89fd6d1480f5d3a939afe7d872cacbe7",
   "tools/unreal-engine/audio-params.json": "fc20413e8b42a6857421dee1ce2e2faa3e0d21875052a1b88d6115160dbb4203",
-  "tools/unreal-engine/sonos-contract.mjs": "609c57467b685caa74f2959cc806b587d3fed108d252d44aa70af51fe39c793e"
+  "tools/unreal-engine/sonos-contract.mjs": "0dfea48e3645de30d61f4b7bd4796f2edc21c675f32a1945dab87780feefb261"
  },
  "transcribed": {
   "throughSlab": "72c6158791ec50de259cd6d5fffaf68d672b54ea57fff8b12aeb2785f81e551a",
@@ -1895,7 +1895,9 @@
  ],
  "duck": {
   "turbo": 0.3,
-  "ease": 0.3
+  "ease": 0.3,
+  "vacuum": 0.45,
+  "vacuumRadiusCm": 600
  },
  "led": {
   "on": 16777215,

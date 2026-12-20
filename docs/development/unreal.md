@@ -5736,8 +5736,8 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     0x4a4a4a when it stops (`SetLed`: `BaseColorFactor` on the LED actor's materials, only when it changes).
   - *Ducking.* While Kaffeturbo runs (`BP_LundenTurbo.Active`) the music ducks to 0.3, eased over 0.3 s (`DuckNow`,
     `Sonos.setDuck`, `Gain` x `Duck`). The car radio, Tilly's laptop clips and Nest have no source in the game yet. On the
-    web a running vacuum never ducks, because `vacuum.nearSonos` asks the speaker targets for a `pos` they lack (#3218),
-    so the port does not duck for it either.
+    web a running vacuum ducks to 0.45 within 6 m (strict 3D distance between model origins, #3218). The contract
+    records this rule. The Windows Blueprint still needs the vacuum connection (#3017).
   - *Counter.* Every play by E or Space and every channel change while playing bumps `songs` through
     `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The row "Musik spelad" needs the Stats
     assets and is not shown yet.

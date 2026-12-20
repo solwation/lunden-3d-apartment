@@ -22,8 +22,8 @@ Everything it writes is generated (Content/Lunden/Generated/Sonos, ignored by Gi
                      volume are kept per profile in the save (src/keep.js sonos).
                      #3017: the speakers' status lights turn white while the music plays (Sonos.update sonosLed; the
                      LED nodes of l1007.glb); Kaffeturbo ducks the music to 0.3 over 0.3 s (main.js setDuck; the
-                     car radio, laptop clips and Nest have no source in the game, and the web's vacuum never ducks,
-                     #3218); every play and channel change while playing bumps the statistics counter `songs`
+                     car radio, laptop clips and Nest have no source in the game; the web's vacuum duck at less
+                     than 6 m, #3218, remains to be wired here); every play and channel change while playing bumps the statistics counter `songs`
                      (sonos.onPlay); on our flat's roof every speaker is on another level and behind it (player.aloft,
                      behindWall); a channel whose recordings cannot be loaded stays quiet and says so.
 Ends with LUNDEN_SONOS_OK.

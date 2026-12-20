@@ -17,6 +17,7 @@ import { bump, badge } from './stats.js';
 // Clean rooms emit score and toast ("Rent i köket!"). Stats track vacuumed m².
 // Sonos ducks volume near the running motor. Cats run away meowing without counting as hurt.
 
+const speakerPosition = new THREE.Vector3();
 const purple = 0x7a4fa0, nickel = 0xa8abb0;
 
 export function cleanRoomName(room) {
@@ -329,7 +330,7 @@ export class Vacuum extends Holdable {
   nearSonos(sonos) {
     if (!this.running || !sonos?.speakers) return false;
     const p = this.where();
-    return sonos.speakers.some((s) => s.pos && s.pos.distanceTo(p) < 6.0);
+    return sonos.speakers.some((s) => s.object.getWorldPosition(speakerPosition).distanceTo(p) < 6.0);
   }
 
   update(dt) {

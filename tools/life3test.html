@@ -187,8 +187,21 @@ if (want(390)) try {
   vac.use();
   check(vac.running && vac.useLabel === 'Stäng av', 'vac.use() toggles motor on (Stäng av)');
 
-  // Sonos ducking check
-  check(typeof vac.nearSonos(A.sonos) === 'boolean', 'nearSonos helper works');
+  // #3218: furniture targets have an object, no pos. Move its parent without updating matrices.
+  const speaker = A.sonos.speakers[0], parent = new speaker.object.constructor();
+  const object = new speaker.object.constructor();
+  parent.add(object);
+  object.position.set(20, 0, 0);
+  const probe = Object.create(vac);
+  probe.where = () => object.position.clone();
+  const speakers = [{ ...speaker, object }];
+  parent.position.y = 5.99;
+  check(probe.nearSonos({ speakers }), 'running vacuum near a speaker in world space');
+  parent.position.y = 6;
+  check(!probe.nearSonos({ speakers }), 'no duck at or beyond six metres');
+  parent.position.y = 0;
+  probe.running = false;
+  check(!probe.nearSonos({ speakers }), 'no duck when the motor stops');
 
   // Seed crumbs and dust on the kitchen floor
   mess.clear();
