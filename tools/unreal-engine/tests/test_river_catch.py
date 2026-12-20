@@ -21,6 +21,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
+from pie_input import press_counted
 import save_isolation
 import viewport_capture
 
@@ -95,9 +96,12 @@ def run():
 
     def press(key="E"):
         pc, game = state["pc"], state["game"]
-        u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
-        yield
-        u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
+        if key == "E":  # #3258: a one-tick console E can be lost (the perch's put-down was); pressed until counted
+            yield from press_counted(game, pc, log=result.setdefault("retries", []))
+        else:  # (the places' F keys are read in the hand's own tick, not by the use dispatcher)
+            u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
+            yield
+            u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
         yield from seconds(.35)
 
     def look(point):

@@ -9387,6 +9387,8 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   `tests/test_river_catch.py` (#2697): two kept catches, stowed and taken out (F1–F6), one put down on the worktop, PIE
   restarted on the same profile (same identity, place and pose), the pan onto the hob, raw refusal, into the pan, the
   cooking rate, the tint and surface against `fishing-contract.json` `keep`, the busy pan, out of the pan, four bites.
+  Its E presses go through `tests/pie_input.py` `press_counted` (#3258: the first one-tick console E after the kitchen
+  teleport never reached the controller, so the perch stayed in the hand; the F keys stay one-tick presses).
   Results: [#2697 verification](../verification/2697/README.md).
   `tests/test_river_drop.py` (#2698, through the real receiver: the bridge's peers.csv and game-*.csv): the drop id, the
   reports in the hand and lying, let go when taken by another player, a web fish shown and taken, the drop id after a
