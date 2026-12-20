@@ -182,7 +182,7 @@ def keys(g, plus, minus_keys):
     return minus(g, pressed(plus), pressed(minus_keys))
 
 
-def bike_routing(bp, params):
+def bike_routing(bp, params, count_cycle):
     g, p = pp.function(bp, "TryRideStep", [("Feet", pp.VEC), ("Angle", pp.REAL), ("H", pp.REAL)], [("Safe", pp.BOOL)])
     air = params.get("launch")
     ground = g.run(ME + "RideGround", Feet=p["Feet"], Up=params["maxRise"] + .5,
@@ -263,7 +263,17 @@ def bike_routing(bp, params):
     g.run("Actor:K2_SetActorRotation", NewRotation=rotation(g, p["Angle"]), bTeleportPhysics=True)
     g.ret(Safe=True)
 
+    if count_cycle:
+        from build_stats import ME as STATS, lget, local, local_stats, lset
+
+        g, p = pp.function(bp, "RecordCycleTravel", [("Metres", pp.REAL)])
+        g.branch(number(g, "Greater", p["Metres"], 0))
+        g.run(STATS + "AddCycleTravel", local_stats(g), Metres=p["Metres"])
+
     g, p = pp.function(bp, "RideFrame", [("Delta", pp.REAL)])
+    if count_cycle:
+        local(g, "TravelledCm", pp.REAL, "0")
+        local(g, "BeforeStep", pp.VEC)
     g.branch(valid(g, g.get("Rider")))
     g.branch(valid(g, g.get("Controller")))
     delta = p["Delta"]
@@ -299,13 +309,23 @@ def bike_routing(bp, params):
     g.set("StepAngle", angle)
     axis = g.op("GetForwardVector", InRot=rotation(g, g.get("StepAngle")))
     point = vector(g, "Add", g.get("Feet"), scale(g, axis, g.get("SubTravel")))
+    if count_cycle:
+        lset(g, "BeforeStep", g.get("Feet"))
     tried = g.run(ME + "TryRideStep", Feet=point, Angle=g.get("StepAngle"), H=g.get("SubH"))
     blocked = g.fork(g.branch(pp.out(tried, "Safe")), 760)
     # blocked: stop, try the turn on the spot (and go on falling in the air)
     blocked.set("Speed", 0)
     blocked.set("Blocked", True)
     blocked.run(ME + "TryRideStep", Feet=blocked.get("Feet"), Angle=blocked.get("StepAngle"), H=blocked.get("SubH"))
+    if count_cycle:
+        # Player.bikeStep: actual accepted XY displacement, excluding the turn-in-place fallback.
+        accepted = g.op("Vector_Distance2D", V1=lget(g, "BeforeStep"), V2=g.get("Feet"))
+        lset(g, "TravelledCm", number(g, "Add", lget(g, "TravelledCm"), accepted))
     g = g.fork(done, 1100)
+    if count_cycle:
+        # movementstats.js bounds the frame's total by the ordinary bicycle's speed cap times dt.
+        capped = g.op("FMin", A=lget(g, "TravelledCm"), B=number(g, "Multiply", params["cap"], g.get("Step")))
+        g.run(ME + "RecordCycleTravel", Metres=number(g, "Divide", capped, 100))
     g.run(ME + "RideView")
     g.run(ME + "TurnParts", Delta=g.get("Step"))
 
@@ -391,10 +411,10 @@ def turn_graph(bp, params):
           bSweep=False, bTeleport=True)
 
 
-def install(bp, spec):
+def install(bp, spec, *, count_cycle):
     params = spec["motion"]
     ground_and_collision(bp, params)
     speed_graph(bp, params)
     view_and_dismount(bp, params)
     turn_graph(bp, params)
-    bike_routing(bp, params)
+    bike_routing(bp, params, count_cycle)

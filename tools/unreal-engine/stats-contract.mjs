@@ -36,11 +36,13 @@ const medals = MEDALS.map(m => {
 // `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
-// `area` is the vacuumed area in m² to one decimal. The drawing counters follow
+// `area` is the vacuumed area in m² to one decimal. `distance` is rounded to whole metres only for display. The drawing counters follow
 // local saves of changed paper, accepted placements, and the reading panel's throw.
 const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
-  ['🧼', 'Tvättat händerna', 'handwash'], ['💺', 'Satt ner', 'sat'],
+  ['🧼', 'Tvättat händerna', 'handwash'],
+  ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
+  ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
   ['🥪', 'Mackor', 'sandwiches', { sub: { counter: 'cucumberSlices', unit: 'gurkskivor', optional: true },
@@ -91,7 +93,11 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
 if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.js no longer limits a frame to 0.05 s');
 // #2876: the features that count their own uses (life.bump)
 const bumps = {
-  'src/main.js': ["drawing.onDrawn = () => bump('drawn')", "heldDrawing.release(); drawing.save(); bump('posted')",
+  'src/player.js': ['travelled += Math.hypot(p.x - this.pos.x, p.z - this.pos.z);',
+    'if (!r.bike?.isScooter) this.onCycleTravel?.(travelled, dt);'],
+  'src/movementstats.js': ['const distance = Math.min(metres, speed * dt);',
+    "if (distance > 0) changed = addCount(stats, kind === 'cycle' ? 'cycleMetres' : 'swimMetres', distance);"],
+  'src/main.js': ["player.onCycleTravel = (metres, dt) => recordMovement('cycle', metres, dt);", "drawing.onDrawn = () => bump('drawn')", "heldDrawing.release(); drawing.save(); bump('posted')",
     "balls.throwAway(tex, paperOnly(tex));\n  bump('thrown');"],
   'src/drawing.js': ["if (this.dirty) { this.dirty = false; this.onSaved?.(); this.onDrawn?.(); }", "this.dirty = !quiet;"],
  'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",

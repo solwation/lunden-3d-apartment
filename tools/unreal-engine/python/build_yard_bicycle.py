@@ -283,7 +283,7 @@ def build_class(spec, digest, check):
                        "fallCm": FALL_CM, **(SCOOTER["launch"] if SCOOTER else {})}
     if SCOOTER:
         extra["slowScale"] = SCOOTER["jump"]["scale"]
-    ride.install(bp, {**spec, "motion": {**spec["motion"], **extra}})
+    ride.install(bp, {**spec, "motion": {**spec["motion"], **extra}}, count_cycle=SCOOTER is None)
     source_model(bp)
     show_copies(bp)
     mount_graph(bp, spec)

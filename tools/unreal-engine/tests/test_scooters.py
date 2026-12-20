@@ -311,6 +311,14 @@ def scooters_test():
         result["walkingAfterCm"] = round((rider.get_actor_location() - walked).length(), 1)
         require(result["walkingAfterCm"] > 15, "W must walk again")
 
+        stats_class = u.load_class(None, "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C")
+        stats = controller.get_component_by_class(stats_class)
+        saved = stats.call_method("LoadStats")
+        result["ordinaryCycleMetres"] = (dict(saved.get_editor_property("Counters").items()).get("cycleMetres", 0)
+                                         + saved.get_editor_property("CycleRemainder")
+                                         + stats.get_editor_property("PendingCycle"))
+        require(result["ordinaryCycleMetres"] == 0, "Riding the scooter must not add ordinary cycling metres")
+
         # restart: the scooter back at its place, the player standing in the reopened profile
         LEVELS.editor_request_end_play()
         while EDITOR.get_game_world():

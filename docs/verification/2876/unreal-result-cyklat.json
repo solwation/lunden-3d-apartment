@@ -1,0 +1,240 @@
+{
+  "sourceBike": "yard-0-2",
+  "rack": "parked_yard_rack_68",
+  "daylight": {
+    "UseClock": false,
+    "Year": 2026,
+    "Month": 6,
+    "Day": 15,
+    "Hour": 14.0,
+    "TimeScale": 0.0,
+    "Rain": 0.0,
+    "Snow": 0.0,
+    "Wet": 0.0
+  },
+  "shots": {
+    "yard-bike-ready": [
+      1014,
+      550
+    ],
+    "yard-bike-riding": [
+      1014,
+      550
+    ],
+    "yard-bike-parked": [
+      1014,
+      550
+    ],
+    "yard-bike-statistics": [
+      1280,
+      720
+    ]
+  },
+  "statistics": [
+    {
+      "check": "an older statistics save starts the new field at zero",
+      "ok": true,
+      "expectedMetres": 0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "metres": 0.0,
+      "drawn": 4
+    },
+    {
+      "check": "walking and fixture repositioning add no cycling distance",
+      "ok": true,
+      "expectedMetres": 0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "metres": 0.0,
+      "drawn": 4
+    },
+    {
+      "check": "mounting and idling add no cycling distance",
+      "ok": true,
+      "expectedMetres": 0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "metres": 0.0,
+      "drawn": 4
+    },
+    {
+      "check": "the rack approach counts its accepted distance only",
+      "ok": true,
+      "expectedMetres": 0.25501064444792976,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.25501064444792976,
+      "metres": 0.25501064444792976,
+      "drawn": 4
+    },
+    {
+      "check": "pedalling into the rack still counts only accepted distance",
+      "ok": true,
+      "expectedMetres": 0.25501064444792976,
+      "whole": 0,
+      "savedFraction": 0.25501064444792976,
+      "pending": 0.0,
+      "metres": 0.25501064444792976,
+      "drawn": 4
+    },
+    {
+      "check": "turning in place adds no distance",
+      "ok": true,
+      "expectedMetres": 0.25501064444792976,
+      "whole": 0,
+      "savedFraction": 0.25501064444792976,
+      "pending": 0.0,
+      "metres": 0.25501064444792976,
+      "drawn": 4
+    },
+    {
+      "check": "ordinary W and steered travel count the summed horizontal route",
+      "ok": true,
+      "expectedMetres": 6.137222761532679,
+      "whole": 1,
+      "savedFraction": 0.15950435042723288,
+      "pending": 4.977718411105445,
+      "metres": 6.137222761532678,
+      "drawn": 4
+    },
+    {
+      "check": "E dismount adds no displacement to the accepted ride",
+      "ok": true,
+      "expectedMetres": 8.371464865367425,
+      "whole": 1,
+      "savedFraction": 0.15950435042723288,
+      "pending": 7.2119605149401895,
+      "metres": 8.371464865367422,
+      "drawn": 4
+    },
+    {
+      "check": "walking and remounting leave the total unchanged across the timer flush",
+      "ok": true,
+      "expectedMetres": 8.371464865367422,
+      "whole": 8,
+      "savedFraction": 0.3714648653674226,
+      "pending": 0.0,
+      "metres": 8.371464865367422,
+      "drawn": 4
+    },
+    {
+      "check": "whole and fractional metres survive PIE restart",
+      "ok": true,
+      "expectedMetres": 8.371464865367422,
+      "whole": 8,
+      "savedFraction": 0.3714648653674226,
+      "pending": 0.0,
+      "metres": 8.371464865367422,
+      "drawn": 4
+    }
+  ],
+  "walkingBeforeCm": 21.12,
+  "mounted": [
+    -5637.0,
+    310.0,
+    1.6
+  ],
+  "firstMountParts": {
+    "boundToSource": true,
+    "copiesReused": true,
+    "sourceHidden": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ridingVisible": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "rackContactCm": 25.501,
+  "routeCm": 588.221,
+  "turnDegrees": 87.09,
+  "routeEnd": [
+    -5692.367,
+    -277.463,
+    1.2
+  ],
+  "parked": [
+    -5703.712,
+    -500.599,
+    1.2
+  ],
+  "standingOffsetCm": 90.0,
+  "parkedParts": {
+    "boundToSource": true,
+    "copiesReused": true,
+    "sourceHidden": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ridingVisible": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "walkingAfterCm": 21.12,
+  "remountParts": {
+    "boundToSource": true,
+    "copiesReused": true,
+    "sourceHidden": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ridingVisible": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "savedStanding": [
+    -5703.712,
+    -500.599,
+    96.2
+  ],
+  "restoredStanding": [
+    -5703.712,
+    -500.599,
+    95.85
+  ],
+  "restoreErrorCm": 0.35,
+  "statisticsRow": "Cyklat   8 m"
+}

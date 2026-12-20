@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "27013e2932a4af01c4c032671900a56824f01205c49a969c7bf115368d596155"
+    "tools/unreal-engine/stats-contract.mjs": "a7a4388fc1c2fe172830c75fa0abcf41985080416226891918f93d0ec28be9fe"
   },
   "maxLevel": 10,
   "medals": [
@@ -794,6 +794,12 @@
       "counter": "handwash",
       "format": "count",
       "optional": true
+    },
+    {
+      "label": "Cyklat",
+      "counter": "cycleMetres",
+      "format": "distance",
+      "optional": false
     },
     {
       "label": "Satt ner",

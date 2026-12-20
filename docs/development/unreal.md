@@ -2441,7 +2441,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Contract.** `node tools/unreal-engine/stats-contract.mjs` writes `stats-contract.json` from the web: all 40 medals with
   counter, name, unit, secret flag and the counter value of each of the ten levels (`thresholdOf`, checked against
   `levelOf`), the ported stat rows (labels from `statRows` without the emoji, in the web's order, with `format`
-  `count` or `time`, `optional` when the web shows the row only above zero, and a `sub` counter after the value: the steps'
+  `count`, `time`, `area` or `distance`, `optional` when the web shows the row only above zero, and a `sub` counter after the value: the steps'
   `metres`, and #2876's `cucumberSlices` and `dishwasher`, `optional` as the web shows them only above zero), the
   movement rules (#2876: `teleport`, `strideWalk`, `strideRun`, `levelSwitch`, `aloftMargin`) and the short Swedish
   months. `--check` fails when `src/medalcatalog.js`, `src/stats.js` or the counting lines in `src/main.js`,
@@ -2472,6 +2472,12 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   The rows show "Steg   N  ·  M m", "Trappturer", "Tid i lägenheten" in `fmtTime` ("m:ss", "h h m min"), "Satt ner",
   "Lagt sig", and "Tvättat händerna" (`handwash`, #2653) and "Vardagsuppdrag klara" (`tasks`, #2645) once above zero. #3077 adds "Träffar på spelare" (`pvpHits`, "  ·  N avståndspoäng" from `pvpRangePoints` above zero), counted by
   `BPC_LundenCombat`.
+- **Cycling (#2876).** `yard_bicycle_ride.RideFrame` totals the horizontal distance of each successful `TryRideStep` on
+  the local player's ordinary bicycle. Each frame credits at most 11 m/s × its clamped timestep, as
+  `Player.bikeStep` and `creditMovement` do on the web. Mounting, dismounting, stationary turns, rejected moves,
+  peers and scooters add no metres. `FlushCycle` writes the whole metres for the Cyklist medal and boards and saves
+  the fractional remainder with them every two seconds and at EndPlay. Old statistics slots start with a zero
+  remainder. The always-visible "Cyklat   N m" row includes pending distance and rounds only at display time.
 - **Household (#2876).** The features count their own uses through `build_stats.count_function` (a `CountStat(Key,
   Amount)` function in their Blueprint that calls `Bump` on the local controller's component, as the web's `life.bump`):
   `BPC_LundenDishes.Finish` counts `washed`, `BP_LundenDishwasher.Finish` `dishwasher`, `BP_LundenWaste.UseWaste`'s
