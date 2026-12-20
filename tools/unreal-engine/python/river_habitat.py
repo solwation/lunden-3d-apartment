@@ -32,6 +32,7 @@ import re
 
 import unreal as u
 
+import asset_reuse
 import player_parts as pp
 from prepare_nanite_materials import static_mesh_editor
 import river_material
@@ -153,12 +154,7 @@ def wire(m, pairs, name):
 
 
 def new_material(folder, name, two_sided=False, masked=False):
-    path = f"{folder}/{name}"
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Cannot create " + path)
+    m = asset_reuse.fresh_material(f"{folder}/{name}")  # #3161: emptied in place, not deleted
     m.set_editor_property("two_sided", two_sided)
     if masked:
         m.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
@@ -222,14 +218,20 @@ def mussel_material(folder, spec):
 def clock_collection(folder):
     """MPC_LundenRiverHabitat.Seconds: BP_LundenRiverDriftClock writes the sky's hour x 3600 into it every frame."""
     path = f"{folder}/{CLOCK}"
-    if ASSETS.does_asset_exist(path):
+    # #3161: an existing collection is kept (and its Seconds with its id, which the drift material and the clock refer to)
+    asset = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+    if asset is not None and not isinstance(asset, u.MaterialParameterCollection):
         ASSETS.delete_asset(path)
-    asset = u.AssetToolsHelpers.get_asset_tools().create_asset(CLOCK, folder, u.MaterialParameterCollection,
-                                                               u.MaterialParameterCollectionFactoryNew())
-    seconds = u.CollectionScalarParameter()
+        asset = None
+    if asset is None:
+        asset = u.AssetToolsHelpers.get_asset_tools().create_asset(CLOCK, folder, u.MaterialParameterCollection,
+                                                                   u.MaterialParameterCollectionFactoryNew())
+    kept = [p for p in asset.get_editor_property("scalar_parameters") if str(p.get_editor_property("parameter_name")) == "Seconds"]
+    seconds = kept[0] if kept else u.CollectionScalarParameter()
     seconds.set_editor_property("parameter_name", "Seconds")
     seconds.set_editor_property("default_value", 13 * 3600.0)
     asset.set_editor_property("scalar_parameters", [seconds])
+    asset.set_editor_property("vector_parameters", [])
     if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
         raise RuntimeError("Cannot save " + path)
     return asset

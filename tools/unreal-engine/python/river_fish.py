@@ -28,6 +28,7 @@ import re
 
 import unreal as u
 
+import asset_reuse
 import player_parts as pp
 from river_ducks import find_key
 import river_material
@@ -136,13 +137,8 @@ def mask(m, source, channels, x, y):
 
 
 def new_material(folder, name):
-    path = f"{folder}/{name}"
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Cannot create " + path)
-    return m
+    """#3161: the material emptied in place (asset_reuse.fresh_material), so the fish meshes keep their reference."""
+    return asset_reuse.fresh_material(f"{folder}/{name}")
 
 
 def fish_material(folder, spec):

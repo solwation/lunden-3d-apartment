@@ -1031,7 +1031,10 @@ its own binaries, so the editor and the packaged game load only Epic-signed code
   back): `build_interaction.py` 219 s → 158 s once `lift_control.py`'s two lift-button instances and two materials are
   rebuilt in place (deleting them loaded the zones' meshes; peak memory 5.5 → 4.6 GB), `build_clubhouse_use.py` 35 s →
   26 s, `build_picnic.py` 32 s → 29 s. Most of `build_interaction.py`'s remaining time still goes to deleting its
-  generated levels and controllers before rebuilding them.
+  generated levels and controllers before rebuilding them. `river_fish.py` and `river_habitat.py` (`import_world.py`'s
+  river zones) reuse their materials the same way, and `MPC_LundenRiverHabitat` keeps its `Seconds` parameter (and its id).
+  There it saves little: a forced import of the two zones took 16.4 s before and 16.0 s after, since a lone import loads
+  nothing that refers to those materials.
 - **Python never ships.** The packaged game runs Blueprints and assets only. Editor Python covers import, builders
   and tests (`tools/unreal-engine/tests/test_<area>.py`, run through `PythonAutomationTest` in Play In Editor).
 - **Shared values come from data.** Read measurements, IDs and rules from the #2245 export (`measurements.json`,
