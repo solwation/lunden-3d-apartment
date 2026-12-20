@@ -5249,7 +5249,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
 ## Avatars: another player's sip and bite (#3224)
 
 The web's mouth events (#2160, #1302: `src/audio.js` mouth -> `sfx.onMouth` -> `src/ghosts.js` sound, `{ t: 'snd', k }`) in
-Unreal. *Partial: the sources listed below; the rest are the issue's remaining work.*
+Unreal.
 
 - **The launcher** (`unreal/Launcher/SharedRoom.cs`) takes `shared\tsnd\tsip` / `bite` from the game, at most one every
   `SOUNDS.every` s (the room keeps its own `soundEvery` and sends it on within `PLAYERS.soundRange`), and gives the game a
@@ -5259,9 +5259,10 @@ Unreal. *Partial: the sources listed below; the rest are the issue's remaining w
   `shared_mouth.send(g, kind)` calls it from a source's graph. Sources, as the web's `sfx.mouth` calls: the kitchen's
   drinking glass (`build_drinks.py`, `src/dishes.js`), the coffee cup (`build_coffee.py`, `src/cups.js`), the picnic's glass
   and the New Year flute (`build_picnic.py`, `new_year_flutes.py`, `things.js` Glass) sip; the hob's fried egg and the
-  frozen meals (`build_hob.py`, `build_frozen_meals.py`, `src/cooking.js` eat) bite. The picnic's own food bite sends
-  nothing, as on the web. Not yet: the fries, the fish finger, the chicken, fruit and popcorn (`src/fries.js`,
-  `fishfingers.js`, `chicken.js`, `fruit.js`, `popcorn.js`).
+  frozen meals (`build_hob.py`, `build_frozen_meals.py`, `src/cooking.js` eat) and the oven's fish finger and fries
+  (`build_oven.py` EatOven, `src/fishfingers.js`, `src/fries.js`) bite. The picnic's own food bite sends nothing, as on the
+  web. The web's chicken, fruit and popcorn bites (`src/chicken.js`, `fruit.js`, `popcorn.js`) have no eating in Unreal
+  yet; whoever ports one adds `shared_mouth.send(g, "bite")` at its bite.
 - **Theirs**: `ReadMouth` -> `BPC_LundenNetworkPeers.MouthPeer` -> `BP_LundenPeer.StartMouth` -> `BPC_LundenLook.StartMouth`;
   `StepMouth` (after `StepReact`) is `src/avatarmouth.js` mouthPose: for `MOUTH[kind].dur` s at mouthWeight the right wrist
   goes to `MOUTH.hand` (figure frame) with its elbow towards `pole`, the head tips back `head` and the torso leans back
@@ -5269,7 +5270,7 @@ Unreal. *Partial: the sources listed below; the rest are the issue's remaining w
   `tools/unreal-engine/avatar-social.json` `mouth`. The web plays no sound for another player's sip or bite, so neither
   does Unreal.
 - **Checks**: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~MouthSounds` (the wire, and both ways through a
-  local `cloudflare/dev.mjs`); `test_player_mouth.py` (PIE: our bite from the hob and the pace, the peers' sip and bite
+  local `cloudflare/dev.mjs`); `test_player_mouth.py` (PIE: our bites from the hob and the oven's fries and the pace, the peers' sip and bite
   poses with the hand at the mouth, the end).
 
 ## Courtyard boule: the lectern's buttons (#2680)

@@ -35,6 +35,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import shared_mouth  # #3224
 import say_hud  # noqa: E402  #2874: refusals on the badge line
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
@@ -898,6 +899,7 @@ def eat(bp, me, names):
     g, p = pp.function(bp, "EatOven", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL)])
     other = g.branch(same(g, p["Held"], names.hob_get(g, "Fish")))
     g.set("FishBitten", g.op("Add_IntInt", A=g.get("FishBitten"), B=1))
+    g = shared_mouth.send(g, "bite")  # #3224: src/fishfingers.js: sfx.mouth('bite')
     left = g.branch(g.op("GreaterEqual_IntInt", A=g.get("FishBitten"), B=g.get("FishBites")))
     g.set("FishBitten", 0)
     g.set("FishCook", 0)
@@ -912,6 +914,7 @@ def eat(bp, me, names):
     r.ret(Used=True)
     h = g.fork(other, 800)
     unrelated = h.branch(same(h, p["Held"], h.get("FriesBunch")))
+    h = shared_mouth.send(h, "bite")  # #3224: src/fries.js: sfx.mouth('bite')
     eaten = h.run(me + ":EatFries")
     h.ret(Used=True, Gone=pp.out(eaten, "Gone"))
     h.fork(unrelated, 1100).ret(Used=False)

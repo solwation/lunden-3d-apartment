@@ -2,7 +2,7 @@
 
 On the ordinary L_Lunden the player joins a room (BPC_LundenSharedRoom's launcher rows) and two other players arrive through
 the production receiver (BPC_LundenNetworkPeers.ApplyPeers) in front of us.
-1. Our own: a bite of the hob's fried egg (BP_LundenHob.BiteEgg, src/cooking.js eat: sfx.mouth('bite')) writes
+1. Our own: a bite of the hob's fried egg and of the oven's fries (BP_LundenHob.BiteEgg, src/cooking.js eat: sfx.mouth('bite')) writes
    `shared\\tsnd\\tbite`; a sip within SOUNDS.every s after it sends nothing (src/ghosts.js sound), a sip after it does.
 2. The room's rows `snd <id> sip` / `snd <id> bite` start Sarah's sip and Anna's bite (src/ghosts.js startMouth): at the
    top of the move the right wrist's IK target is MOUTH's hand (figure frame) at full weight, the hand bone reaches it,
@@ -33,6 +33,7 @@ NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
 SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob.BP_LundenHob_C"
+OVEN = "/Game/Lunden/Kitchen/BP_LundenOven.BP_LundenOven_C"
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 LOOK = "012340100177"
 OUT = PROJECT / "Saved/player-mouth-3224"
@@ -180,6 +181,14 @@ def run():
         yield from seconds(0.15)
         check("own_sip_later", later and len(sent("shared\tsnd\tsip")) == 1, f"returned={later}")
         check("no_other_kind", not shared.call_method("SendMouth", ("bell",)))
+        # a bite of the oven's fries (BP_LundenOven.EatOven, src/fries.js: sfx.mouth('bite'); the fish finger shares the path)
+        oven = next(iter(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, OVEN))), None)
+        fries = oven.get_editor_property("FriesBunch") if oven else None
+        yield from seconds(SOCIAL["mouth"]["every"])
+        clear_bridge()
+        eaten = oven.call_method("EatOven", (fries,)) if fries else None
+        yield from seconds(0.15)
+        check("own_fries_bite", fries is not None and len(sent("shared\tsnd\tbite")) == 1, f"fries={fries} returned={eaten}")
 
         # 2. the room's rows: Sarah sips, Anna bites; at the top of each move
         rest = {pid: state(look_of(a)) for pid, a in avatars.items()}
