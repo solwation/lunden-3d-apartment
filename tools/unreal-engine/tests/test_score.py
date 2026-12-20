@@ -1,0 +1,153 @@
+"""#3252: the score total on BPC_LundenStats (score_total.py) against the web's own answer (score-contract.json fixture).
+
+1. The fixture's counters (with `things.<key>` for distinct things) in the player's slot and a target day score credited by
+   the Nerf's CreditTarget: RawScore and TotalScore give the web's rawScore / totalScore (its fixture answer with this
+   target score in place of its own); the HUD line reads "Poäng N".
+2. A Nerf hit (`pvpHits` + 1): the total rises by SCORE.each.pvpHits and the line shows "+5" (a picture).
+3. Penalize('pvpHurt'): penalties.pvpHurt + 1, penaltyPoints + 2, the total down by 2 and "−2 Träffad!" (a picture).
+4. BumpThing on one door twice and another once: doors + 3, things.doors + 2.
+Run:  copy tools\\unreal-engine\\tests\\test_score.py unreal\\Lunden\\Content\\Python\\
+      run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_score
+Writes Saved/Score3252/result.json and pictures; logs LUNDEN_SCORE_TEST_OK.
+"""
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+import save_isolation  # noqa: E402
+
+MAP = "/Game/Lunden/Maps/L_Lunden"
+C = json.loads((TOOLS / "score-contract.json").read_text(encoding="utf-8"))
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+OUT = PROJECT / "Saved/Score3252"
+EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+result = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "checks": {}, "shots": {}}
+failures = []
+u.AutomationScheduler.set_latent_command_timeout(300)
+
+
+def check(name, ok, detail=""):
+    result["checks"][name] = {"ok": bool(ok), "detail": detail}
+    u.log(f"LUNDEN_SCORE_TEST {name}: {'ok' if ok else 'FAILED'} {detail}")
+    if not ok:
+        failures.append(f"{name}: {detail}")
+
+
+def wait_for(predicate, reason, timeout=30):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        value = predicate()
+        if value:
+            return value
+        yield
+    raise RuntimeError(f"{reason}: {json.dumps(result, default=str)[:2000]}")
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    if not u.EditorLoadingAndSavingUtils.load_map(MAP):
+        raise RuntimeError("Could not load L_Lunden")
+    saved = save_isolation.isolate()
+    OUT.mkdir(parents=True, exist_ok=True)
+    try:
+        LEVELS.editor_request_begin_play()
+        game = yield from wait_for(EDITOR.get_game_world, "No PIE world")
+        pawn = yield from wait_for(lambda: u.GameplayStatics.get_player_character(game, 0), "No ordinary pawn")
+        pc = pawn.get_controller()
+        if sky := u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky"):
+            sky[0].set_editor_properties({"UseClock": False, "Hour": 13, "TimeScale": 0, "Rain": 0, "Snow": 0, "Wet": 0})
+            sky[0].call_method("UpdateSky")
+
+        def stats():
+            return pc.get_component_by_class(u.load_class(None, STATS))
+
+        def now():
+            return u.GameplayStatics.get_time_seconds(game)
+
+        def frames(seconds):
+            end = now() + seconds
+            yield from wait_for(lambda: now() >= end, "The PIE clock stalled", seconds + 30)
+
+        def counters():
+            return {str(k): int(v) for k, v in stats().call_method("LoadStats").get_editor_property("Counters").items()}
+
+        def line():
+            return stats().get_editor_property("ScoreLine")
+
+        def shot(name):
+            if not RHI:
+                return
+            path = OUT / (name + ".png")
+            path.unlink(missing_ok=True)
+            for _ in range(5):
+                yield
+            u.SystemLibrary.execute_console_command(game, f'shot showui filename="{path.as_posix()}" -nosuffix', pc)
+            yield from wait_for(lambda: path.is_file() and path.stat().st_size > 32, f"capturing {name}", 30)
+            result["shots"][name] = line()
+
+        yield from frames(1.0)
+        slot = stats().call_method("Slot")
+        slot_name = slot[0] if isinstance(slot, (tuple, list)) else str(slot)
+        result["slot"] = slot_name
+
+        # 1. the fixture
+        sg = stats().call_method("LoadStats")
+        for k, v in C["fixture"]["counters"].items():  # (Counters is not editable on an instance: the component's own ApplyBump)
+            stats().call_method("ApplyBump", (k, int(v), sg))
+        check("fixture_saved", u.GameplayStatics.save_game_to_slot(sg, slot_name, 0), slot_name)
+        # the target's day score through the Nerf's own CreditTarget (it saves SG_LundenNerfTarget), in place of the
+        # fixture's: the web's answer less its target score plus this one
+        nerf = (yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(game, "nerf:controller"), "No Nerf controller"))[0]
+        nerf.call_method("CreditTarget", (40,))
+        credited = nerf.get_editor_property("TargetScore")
+        want = C["fixture"]["raw"] - C["fixture"]["targetScore"] + credited
+        raw = stats().call_method("RawScore", (stats().call_method("LoadStats"),))
+        total = stats().call_method("TotalScore")
+        result.update(raw=raw, total=total, credited=credited, want=want)
+        check("raw_matches_web", credited > 0 and abs(raw - want) < 1e-3, f"Unreal {raw}, web {want} (target {credited})")
+        check("total_matches_web", total == int(want + 1e-9), f"Unreal {total}, web {int(want + 1e-9)}")
+        yield from frames(2.6)  # (the jump from 0 shows as "+N" for 1.8 s first, as the web's first render after a load)
+        check("hud_line", line() == f"{C['label']} {total}", repr(line()))
+
+        # 2. a hit on another player
+        stats().call_method("Bump", ("pvpHits", 1))
+        yield from frames(.7)
+        hit = stats().call_method("TotalScore")
+        check("hit_adds", hit == total + C["each"]["pvpHits"] and "+5" in line(), f"{hit}, {line()!r}")
+        yield from shot("unreal-score-plus")
+
+        # 3. hurt
+        take = stats().call_method("Penalize", ("pvpHurt",))
+        yield from frames(.7)
+        after = counters()
+        hurt = stats().call_method("TotalScore")
+        check("penalty_taken", take == C["penalties"]["pvpHurt"] and after.get("penalties.pvpHurt") == 1
+              and after.get("penaltyPoints") == take and hurt == hit - take
+              and line().endswith(f"−{take} {C['penaltyText']['pvpHurt']}"), f"take {take}, total {hurt}, {line()!r}")
+        yield from shot("unreal-score-minus")
+
+        # 4. distinct things
+        before = counters()
+        for ident in ("door-a", "door-a", "door-b"):
+            stats().call_method("BumpThing", ("doors", ident))
+        after = counters()
+        check("distinct_things", after.get("doors", 0) - before.get("doors", 0) == 3
+              and after.get("things.doors", 0) - before.get("things.doors", 0) == 2,
+              f"doors {after.get('doors')}, things {after.get('things.doors')}")
+        (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+        if failures:
+            raise RuntimeError("; ".join(failures))
+        u.log("LUNDEN_SCORE_TEST_OK " + json.dumps(result["checks"], ensure_ascii=False))
+    finally:
+        (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+        if EDITOR.get_game_world():
+            LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(saved, EDITOR)

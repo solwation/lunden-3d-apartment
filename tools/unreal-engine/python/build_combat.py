@@ -9,8 +9,8 @@ The web's src/combat.js Combat from tools/unreal-engine/combat-contract.json (co
     Watch()  the points: BP_LundenNerf (#2715, nerf_shared.py) confirms the room's `hit` rows in HitsConfirmed and adds
              their award points to PvpPoints, and counts the room's `hurt` rows in HurtsTaken. Each new hit counts
              `pvpHits` (main.js onHit: bump('pvpHits'), SCORE.each.pvpHits points), the award over that base counts
-             `pvpRangePoints` (src/stats.js awardPvpRange), and each hurt counts `penalties.pvpHurt` (main.js onHurt:
-             penalize('pvpHurt')) in the player's statistics slot through BPC_LundenStats.Bump (build_stats.count_function).
+             `pvpRangePoints` (src/stats.js awardPvpRange), and each hurt is BPC_LundenStats.Penalize('pvpHurt') (main.js
+             onHurt: penalize('pvpHurt'), #3252: `penalties.pvpHurt` + 1 and the deduction off the score total).
              The Nerf's counters are only read, never written, so the Nerf's own Blueprint stays as it is.
     Heal()   src/combat.js recoveryClock / recoverOffline: while not in a shared room and a life is missing, one life back
              every HealSeconds of real time (online the room heals, #2293's UpdateRoomLife writes Lives).
@@ -190,8 +190,10 @@ def build(C, widget_class):
     stats.lset(g, "New", g.op("Subtract_IntInt", A=hurts, B=g.get("SeenHurts")))
     g.branch(g.op("Greater_IntInt", A=stats.lget(g, "New"), B=0))
     g.set("SeenHurts", hurts)
-    g.run(me + ":CountStat", Key=C["counters"]["hurt"], Amount=stats.lget(g, "New"))
     g.set("CountedHurts", g.op("Add_IntInt", A=g.get("CountedHurts"), B=stats.lget(g, "New")))
+    # #3252: penalize('pvpHurt') once per hurt: penalties.pvpHurt + 1 and SCORE.penalties.pvpHurt off the score total
+    _, _ = g.count(1, stats.lget(g, "New"))
+    g.run(stats.ME + "Penalize", stats.local_stats(g), Key=C["counters"]["hurt"].split(".", 1)[1])
 
     # Watch(): find the Nerf controller (its level streams in after BeginPlay), then count what it confirmed since
     g, _ = pp.function(bp, "Watch")

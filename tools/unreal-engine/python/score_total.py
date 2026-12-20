@@ -1,0 +1,213 @@
+"""#3252: the player's score total on BPC_LundenStats (build_stats.py), the web's src/stats.js totalScore / rawScore /
+penalize / renderScore from tools/unreal-engine/score-contract.json (score-contract.mjs reads SCORE and the web's own answer
+for a fixture).
+
+  RawScore(Stats) -> Raw     rawScore for the counters Unreal keeps: each counter x SCORE.each; for every SCORE.first key
+                             the distinct things x first + the later times x again (things: the counter `things.<key>`, which
+                             BumpThing keeps for the interactables; a feature that names no thing counts its key as the one
+                             thing, as the web's bump(key) with id = key); stats.pvpRangePoints; and the Nerf target's daily
+                             capped TargetScore from SG_LundenNerfTarget (targetScoreOf, #3062).
+  TotalScore() -> Total      floor(max(0, raw - penaltyPoints)), the active player's slot.
+  BumpThing(Key, Id)         bump(key, 1, id): the counter, and `things.<key>` + 1 the first time `seen.<key>.<Id>` is met.
+  Penalize(Key) -> Take      penalize(key): `penalties.<key>` + 1, and SCORE.penalties[key] taken from the score only as far
+                             as it reaches (`penaltyPoints`), shown as "−n <words>" for 2.6 s.
+  TickScore(Delta)           renderScore: every SCORE_EVERY s the total on WBP_LundenScore ("Poäng N", top left), and a rise
+                             as "+n" beside it for 1.8 s (summed while it shows).
+"""
+import unreal as u
+
+import player_parts as pp
+
+POP_SECONDS, MINUS_SECONDS = 1.8, 2.6  # (src/stats.js renderScore / showMinus timers)
+SCORE_EVERY = 0.5  # s between reads of the slot (*guess*: the web renders at every bump; Unreal reads the saved slot)
+NERF_SAVE = "/Game/Lunden/Nerf/SG_LundenNerfTarget"
+WIDGET = "/Game/Lunden/Stats/WBP_LundenScore"
+METHODS = ("RawScore", "TotalScore", "BumpThing", "Penalize", "ShowScore", "TickScore")
+UMG = "/Script/UMG."
+# (top left as the web's #score; under the FPS line and the shared room's chat line, build_ui.py / shared_chat_widget.py)
+PLACE = (16, 96)
+
+
+def build_widget(ensure_asset):
+    bp = ensure_asset(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    lookup, add = u.EditorUtilityLibrary.find_source_widget_by_name, u.EditorUtilityLibrary.add_source_widget
+    if not lookup(bp, "Line"):
+        add(bp, u.CanvasPanel, "Root", "")
+        frame = add(bp, u.Border, "Panel", "Root")
+        slot = frame.get_editor_property("slot")
+        slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(0, 0)))
+        slot.set_alignment(u.Vector2D(0, 0))
+        slot.set_position(u.Vector2D(*PLACE))
+        slot.set_auto_size(True)
+        frame.set_padding(u.Margin(10, 4, 10, 4))
+        brush = frame.get_editor_property("background")
+        brush.set_editor_property("draw_as", u.SlateBrushDrawType.ROUNDED_BOX)
+        outline = brush.get_editor_property("outline_settings")
+        outline.set_editor_property("rounding_type", u.SlateBrushRoundingType.FIXED_RADIUS)
+        outline.set_editor_property("corner_radii", u.Vector4(10, 10, 10, 10))
+        brush.set_editor_property("outline_settings", outline)
+        frame.set_editor_property("background", brush)
+        frame.set_brush_color(u.LinearColor(18 / 255, 22 / 255, 30 / 255, .6))
+        box = add(bp, u.InvalidationBox, "Line", "Panel")
+        box.set_editor_property("can_cache", False)
+        add(bp, u.TextBlock, "LineText", "Line")
+    line = lookup(bp, "LineText")
+    font = line.get_editor_property("font")
+    font.set_editor_property("size", 14)
+    font.set_editor_property("typeface_font_name", "Bold")
+    line.set_editor_property("font", font)
+    line.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+    editor = (pp.GRAPH.get_graph_editor_by_name(bp, "ShowLine")
+              if "ShowLine" in [str(name) for name in pp.BP.list_graph_names(bp)] else None)
+    if editor:
+        entry = next(n for n in editor.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
+        editor.remove_nodes([n for n in editor.list_all_nodes() if n != entry])
+        g, p = pp.Graph(editor, pp.out(entry, "then"), bp), {"Text": pp.out(entry, "Text")}
+    else:
+        g, p = pp.function(bp, "ShowLine", [("Text", pp.STRING)])
+    block = g.pure(UMG + "ContentWidget:GetContent", g.get("Line"))
+    text = g.cast(block, ["CastToTextBlock"], u.TextBlock.static_class())
+    g.run(UMG + "TextBlock:SetText", text, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Text"]))
+    pp.compiled(bp)
+    return bp
+
+
+def variables(bp, widget_class):
+    REALS, STRINGS = pp.array(pp.REAL), pp.array(pp.STRING)
+    pp.variables(bp, {"ScoreEachKeys": STRINGS, "ScoreEach": REALS, "ScoreFirstKeys": STRINGS, "ScoreFirst": REALS,
+                      "ScoreAgain": REALS, "PenaltyPoints": pp.BP.get_map_type(pp.STRING, pp.INT),
+                      "PenaltyWords": pp.BP.get_map_type(pp.STRING, pp.STRING), "RangeKey": pp.STRING, "TargetSlot": pp.STRING,
+                      "ScoreLabel": pp.STRING, "ShownScore": pp.INT, "ScoreT": pp.REAL, "PlusSum": pp.INT, "PlusT": pp.REAL,
+                      "PlusText": pp.STRING, "ScoreLine": pp.STRING,
+                      "ScoreWidget": pp.BP.get_object_reference_type(widget_class)})
+
+
+def defaults(cdo, C):
+    for key, value in (("ScoreEachKeys", list(C["each"])), ("ScoreEach", [float(v) for v in C["each"].values()]),
+                       ("ScoreFirstKeys", list(C["first"])), ("ScoreFirst", [float(v) for v in C["first"].values()]),
+                       ("ScoreAgain", [float(C["again"][k]) for k in C["first"]]), ("PenaltyPoints", C["penalties"]),
+                       ("PenaltyWords", C["penaltyText"]), ("RangeKey", C["range"]), ("TargetSlot", C["target"]["slot"]),
+                       ("ScoreLabel", C["label"]), ("ShownScore", -1)):
+        cdo.set_editor_property(key, value)
+
+
+def functions(bp, bs, save_class):
+    """On BPC_LundenStats, after component_functions (LoadStats, Slot, ApplyBump). `bs` is build_stats."""
+    sg = save_class.get_path_name()
+    ref = pp.BP.get_object_reference_type(save_class)
+    me, M, S, GAME, SYS = bs.ME, "KismetMathLibrary:", bs.S, bs.GAME, bs.SYS
+    local, lset, lget, cat, num, found = bs.local, bs.lset, bs.lget, bs.cat, bs.num, bs.found
+    nerf_save = u.load_class(None, pp.class_path(NERF_SAVE))
+    if not nerf_save:
+        raise RuntimeError("Missing " + NERF_SAVE + " (build_nerf.py first)")
+
+    def real(g, pin):
+        return g.op("Conv_IntToDouble", InInt=pin)
+
+    # RawScore(Stats) -> Raw
+    g, p = pp.function(bp, "RawScore", [("Stats", ref)], [("Raw", pp.REAL)])
+    local(g, "Sum", pp.REAL, "0")
+    local(g, "Times", pp.INT, "0")
+    local(g, "Things", pp.INT, "0")
+    counters = g.get("Counters", sg, p["Stats"])
+    key, i, done = g.loop(g.get("ScoreEachKeys"))
+    lset(g, "Sum", g.op("Add_DoubleDouble", A=lget(g, "Sum"),
+                        B=g.op("Multiply_DoubleDouble", A=real(g, found(g, counters, key)), B=g.item(g.get("ScoreEach"), i))))
+    g = g.fork(done, 500)
+    key, i, done = g.loop(g.get("ScoreFirstKeys"))
+    lset(g, "Times", found(g, counters, key))
+    named = found(g, counters, cat(g, "things.", key))
+    lset(g, "Things", g.op("SelectInt", A=g.op("Min", A=named, B=lget(g, "Times")), B=g.op("Min", A=lget(g, "Times"), B=1),
+                           bPickA=g.op("Greater_IntInt", A=named, B=0)))
+    later = g.op("Max", A=0, B=g.op("Subtract_IntInt", A=lget(g, "Times"), B=lget(g, "Things")))
+    lset(g, "Sum", g.op("Add_DoubleDouble", A=lget(g, "Sum"), B=g.op("Add_DoubleDouble",
+                        A=g.op("Multiply_DoubleDouble", A=real(g, lget(g, "Things")), B=g.item(g.get("ScoreFirst"), i)),
+                        B=g.op("Multiply_DoubleDouble", A=real(g, later), B=g.item(g.get("ScoreAgain"), i)))))
+    g = g.fork(done, 1000)
+    lset(g, "Sum", g.op("Add_DoubleDouble", A=lget(g, "Sum"), B=real(g, found(g, counters, g.get("RangeKey")))))
+    ret = g.fork(g.branch(g.pure(GAME + "DoesSaveGameExist", SlotName=g.get("TargetSlot"), UserIndex=0)), 1300)
+    ret.ret(Raw=lget(ret, "Sum"))
+    target = g.cast(g.pure(GAME + "LoadGameFromSlot", SlotName=g.get("TargetSlot"), UserIndex=0), ["CastToSaveGame"],
+                    u.SaveGame.static_class(), nerf_save)
+    g.ret(Raw=g.op("Add_DoubleDouble", A=lget(g, "Sum"), B=g.get("TargetScore", pp.class_path(NERF_SAVE), target)))
+
+    # TotalScore() -> Total
+    g, _ = pp.function(bp, "TotalScore", outputs=[("Total", pp.INT)])
+    local(g, "Stats", ref)
+    lset(g, "Stats", pp.out(g.node_of(me + "LoadStats"), "Stats"))
+    raw = g.pure(me + "RawScore", result="Raw", Stats=lget(g, "Stats"))
+    taken = real(g, found(g, g.get("Counters", sg, lget(g, "Stats")), "penaltyPoints"))
+    g.ret(Total=g.op("FFloor", A=g.op("Add_DoubleDouble", A=g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=raw, B=taken)), B=1e-9)))
+
+    # BumpThing(Key, Id): src/stats.js bump(key, 1, id)'s seen[key][id]
+    g, p = pp.function(bp, "BumpThing", [("Key", pp.STRING), ("Id", pp.STRING)])
+    slot = g.node_of(me + "Slot")
+    g.branch(pp.out(slot, "Valid"))
+    local(g, "Stats", ref)
+    lset(g, "Stats", pp.out(g.node_of(me + "LoadStats"), "Stats"))
+    seen = cat(g, "seen.", p["Key"], ".", p["Id"])
+    known = g.fork(g.branch(g.op("Not_PreBool", A=g.op("Greater_IntInt", A=found(g, g.get("Counters", sg, lget(g, "Stats")), seen), B=0))), 600)
+    g.run(me + "ApplyBump", Key=seen, Amount=1, Stats=lget(g, "Stats"))
+    g.run(me + "ApplyBump", Key=cat(g, "things.", p["Key"]), Amount=1, Stats=lget(g, "Stats"))
+    for chain in (g, known):
+        chain.run(me + "ApplyBump", Key=p["Key"], Amount=1, Stats=lget(chain, "Stats"))
+        chain.run(GAME + "SaveGameToSlot", SaveGameObject=lget(chain, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
+
+    # Penalize(Key) -> Take: src/stats.js penalize
+    g, p = pp.function(bp, "Penalize", [("Key", pp.STRING)], [("Take", pp.INT)])
+    slot = g.node_of(me + "Slot")
+    g.branch(pp.out(slot, "Valid"))
+    local(g, "Stats", ref)
+    local(g, "Taken", pp.INT, "0")
+    lset(g, "Stats", pp.out(g.node_of(me + "LoadStats"), "Stats"))
+    counters = g.get("Counters", sg, lget(g, "Stats"))
+    room = g.op("Max", A=0, B=g.op("Subtract_IntInt", A=g.op("FFloor", A=g.pure(me + "RawScore", result="Raw", Stats=lget(g, "Stats"))),
+                                        B=found(g, counters, "penaltyPoints")))
+    lset(g, "Taken", g.op("Min", A=found(g, g.get("PenaltyPoints"), p["Key"]), B=room))
+    g.run(me + "ApplyBump", Key=cat(g, "penalties.", p["Key"]), Amount=1, Stats=lget(g, "Stats"))
+    g.run(me + "ApplyBump", Key="penaltyPoints", Amount=lget(g, "Taken"), Stats=lget(g, "Stats"))
+    g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
+    # showMinus: "−n words" for MINUS_SECONDS; the total shown follows without a "+"
+    g.set("PlusText", cat(g, "−", num(g, lget(g, "Taken")), " ", found(g, g.get("PenaltyWords"), p["Key"])))
+    g.set("PlusT", MINUS_SECONDS)
+    g.set("PlusSum", 0)
+    g.set("ShownScore", g.op("Subtract_IntInt", A=g.get("ShownScore"), B=lget(g, "Taken")))
+    g.set("ScoreT", 0.0)
+    g.ret(Take=lget(g, "Taken"))
+
+    # ShowScore(): the total now on the widget, a rise as "+n" (summed while it shows)
+    m, _ = pp.function(bp, "ShowScore")
+    local(m, "Now", pp.INT, "0")
+    lset(m, "Now", m.pure(me + "TotalScore", result="Total"))
+    rise = m.op("Subtract_IntInt", A=lget(m, "Now"), B=m.get("ShownScore"))
+    up = m.op("BooleanAND", A=m.op("Greater_IntInt", A=rise, B=0), B=m.op("GreaterEqual_IntInt", A=m.get("ShownScore"), B=0))
+    flat = m.fork(m.branch(up), 1400)
+    m.set("PlusSum", m.op("Add_IntInt", A=m.op("SelectInt", A=m.get("PlusSum"), B=0, bPickA=m.op("Greater_DoubleDouble", A=m.get("PlusT"), B=0)), B=rise))
+    m.set("PlusText", cat(m, "+", num(m, m.get("PlusSum"))))
+    m.set("PlusT", POP_SECONDS)
+    for chain in (m, flat):
+        chain.set("ShownScore", lget(chain, "Now"))
+        shown = chain.op("SelectString", A=cat(chain, "  ", chain.get("PlusText")), B="",
+                         bPickA=chain.op("Greater_DoubleDouble", A=chain.get("PlusT"), B=0))
+        chain.set("ScoreLine", cat(chain, chain.get("ScoreLabel"), " ", chain.pure(me + "Grouped", result="Text", Value=lget(chain, "Now")), shown))
+        chain.branch(chain.pure(SYS + "IsValid", Object=chain.get("ScoreWidget")))
+        chain.run(pp.class_path(WIDGET) + ":ShowLine", chain.get("ScoreWidget"), Text=chain.get("ScoreLine"))
+
+    # TickScore(Delta): renderScore
+    g, p = pp.function(bp, "TickScore", [("Delta", pp.REAL)])
+    g.set("PlusT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("PlusT"), B=p["Delta"])))
+    g.set("ScoreT", g.op("Subtract_DoubleDouble", A=g.get("ScoreT"), B=p["Delta"]))
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("ScoreT"), B=0))
+    g.set("ScoreT", SCORE_EVERY)
+    pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
+    g.branch(g.pure("Controller:IsLocalController", pc))
+    made = g.fork(g.branch(g.op("Not_PreBool", A=g.pure(SYS + "IsValid", Object=g.get("ScoreWidget")))), 400)
+    widget = g.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(WIDGET))
+    pp.feed(widget, "OwningPlayer", pc)
+    g.step(widget)
+    g.set("ScoreWidget", pp.out(widget, "ReturnValue"))
+    g.run(UMG + "UserWidget:AddToViewport", g.get("ScoreWidget"), ZOrder=19)
+    g.run(UMG + "Widget:SetVisibility", g.get("ScoreWidget"), InVisibility="HitTestInvisible")
+    g.run(me + "ShowScore")
+    made.run(me + "ShowScore")

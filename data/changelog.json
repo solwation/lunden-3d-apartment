@@ -1,4 +1,5 @@
 [
+  {"id": 2128, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet syns dina poäng uppe till vänster, med plus när du får poäng och minus när du blir träffad.", "issues": [3252]},
   {"id": 2127, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visas dina hjärtan under kompassen när du slåss med Nerf mot en annan spelare, och dina träffar på spelare räknas i statistiken.", "issues": [3077]},
   {"id": 2126, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet ligger AK-47:an i byrån i Klk:en och går att skjuta med, och de tomma magasinen faller till golvet.", "issues": [3069]},
   {"id": 2125, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kan du läsa en uppsatt teckning med E och slänga den: den knycklas till en pappersboll som studsar iväg och blir liggande en stund.", "issues": [3068]},

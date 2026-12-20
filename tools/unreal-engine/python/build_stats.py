@@ -37,6 +37,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import types
 
 import unreal as u
 
@@ -44,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
 import player_parts as pp
 import medal_pop  # #2877: the spinning medal
+import score_total  # #3252: the score total
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Stats"
@@ -68,6 +70,7 @@ SPEC_TAG = "Lunden.StatsSpec"
 REPO = Path(__file__).resolve().parents[3]
 PROJECT = REPO / "unreal/Lunden"
 CONTRACT = REPO / "tools/unreal-engine/stats-contract.json"
+SCORE_CONTRACT = REPO / "tools/unreal-engine/score-contract.json"  # #3252
 S, A, MAP, GAME, SYS = ("KismetStringLibrary:", "KismetArrayLibrary:", "BlueprintMapLibrary:", "GameplayStatics:",
                         "KismetSystemLibrary:")
 UMG = "/Script/UMG."
@@ -76,7 +79,7 @@ COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
-    medal_pop.METHODS
+    medal_pop.METHODS + score_total.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 
@@ -588,6 +591,7 @@ def component_lifecycle(bp):
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
     g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
     g.run(ME + "TickPop", Delta=pp.out(tick, "DeltaSeconds"))  # #2877
+    g.run(ME + "TickScore", Delta=pp.out(tick, "DeltaSeconds"))  # #3252
     g.run(ME + "SyncBoards")
     g.run(ME + "PollSync")
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 400)
@@ -606,7 +610,7 @@ def component_lifecycle(bp):
         path.run("Actor:K2_DestroyActor", actor)
 
 
-def build_component(save_class, contract, ids, moves, swings):
+def build_component(save_class, contract, ids, moves, swings, score, score_widget):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"MedalIds": STRINGS, "MedalNames": STRINGS, "MedalUnits": STRINGS, "MedalCounters": STRINGS,
                       "MedalSecret": pp.array(pp.BOOL), "MedalThresholds": pp.array(pp.INT), "MaxLevel": pp.INT,
@@ -624,7 +628,9 @@ def build_component(save_class, contract, ids, moves, swings):
     pp.BP.set_blueprint_variable_instance_editable(bp, "Moved", True)  # (test_stats sets a hitch's move)
     medal_pop.variables(bp)  # #2877
     medal_pop.functions(bp)
+    score_total.variables(bp, score_widget.generated_class())  # #3252
     component_functions(bp, save_class)
+    score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
     pp.compiled(bp)
@@ -650,6 +656,7 @@ def build_component(save_class, contract, ids, moves, swings):
     save(table)
     defaults.set_editor_property("BoardsTableAsset", table)
     defaults.set_editor_property("MedalSound", medal_pop.build_sound(PROJECT))  # #2877
+    score_total.defaults(defaults, score)  # #3252
     defaults.set_editor_property("BoardsTable", u.StringTableLibrary.get_table_id(table))
     return bp
 
@@ -671,8 +678,8 @@ def build_listener():
     look = g.node_of(MAP + "Map_Find", TargetMap=g.get("CounterOf", pp.class_path(COMPONENT), stats), Key=pp.out(entry, "Id"))
     g.branch(pp.out(look, "ReturnValue"))
 
-    def bump(chain):
-        chain.run(ME + "Bump", stats, Key=pp.out(look, "Value"), Amount=1)
+    def bump(chain):  # #3252: with the interactable as the thing (src/stats.js bump(key, 1, id), seen[key][id])
+        chain.run(ME + "BumpThing", stats, Key=pp.out(look, "Value"), Id=pp.out(entry, "Id"))
 
     pawn = g.pure("Controller:K2_GetPawn", pc)
     bump(g.fork(g.branch(g.pure(SYS + "IsValid", Object=pawn)), 500))
@@ -808,11 +815,14 @@ def main(argv):
     if contract["formatVersion"] != 2 or "boardCounters" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
         raise RuntimeError("Invalid stats contract")
     moves, swings = movement_of(m, contract), swings_of(m)
-    digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings}, sort_keys=True).encode())
-    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py"):
+    score = json.loads(SCORE_CONTRACT.read_text(encoding="utf-8"))
+    if score.get("formatVersion") != 1 or score.get("kind") != "lunden-score-contract":
+        raise RuntimeError("Invalid score contract (run score-contract.mjs)")
+    digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings, "score": score}, sort_keys=True).encode())
+    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
-    paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP)
+    paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP, score_total.WIDGET)
     present = all(pp.ASSETS.does_asset_exist(p) for p in paths)
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
     if stored == stamp and "--force" not in argv:
@@ -827,7 +837,9 @@ def main(argv):
         save_class = create_save()
         pop = medal_pop.build_widget(ensure_asset)  # #2877: before the component, which holds a typed reference to it
         save(pop)
-        bp = build_component(save_class, contract, ids, moves, swings)
+        score_widget = score_total.build_widget(ensure_asset)  # #3252: before the component, as the pop
+        save(score_widget)
+        bp = build_component(save_class, contract, ids, moves, swings, score, score_widget)
         save(bp)
         listener = build_listener()
         widget = build_widget()

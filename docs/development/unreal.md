@@ -2495,8 +2495,23 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar and no bonus points (the Windows game has no score yet; #3160). A removed player's board row
+  progress bar and no medal bonus points yet (#3160). A removed player's board row
   stays on the server, as on the web.
+- **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
+  (`each`; `first` / `again`, less `tasks`, paid per task in #3055, and `visited` / `coats`, which Unreal has none of; the
+  flat `penalties` and their words) and runs the web's own `rawScore` / `totalScore` on a fixture. On `BPC_LundenStats`:
+  `RawScore(Stats)` is `rawScore` for the saved counters: each counter × `each`, for each `first` key the distinct things
+  × `first` and the later times × `again`, `pvpRangePoints`, and `SG_LundenNerfTarget.TargetScore` (#3062's daily-capped
+  target score, `targetScoreOf`). Distinct things are the counter `things.<key>`: the statistics listener now calls
+  `BumpThing(Key, Id)` with the interactable's id (`seen.<key>.<id>` marks it), as the web's `bump(key, 1, id)`; a feature
+  that names no thing counts its key as the one thing (the web's `id = key`), and a save from before #3252 counts its
+  doors, taps and lights as one thing each. `TotalScore()` is `floor(max(0, raw − penaltyPoints))`. `Penalize(Key)` is
+  `penalize`: `penalties.<key>` + 1 and `SCORE.penalties[key]` taken only as far as the score reaches (`penaltyPoints`).
+  `TickScore` reads the slot every 0.5 s and shows `WBP_LundenScore` top left (the web's `#score`): "Poäng N" (grouped
+  as sv-SE), a rise as "+n" for 1.8 s (summed while it shows) and a penalty as "−n words" for 2.6 s. *Not counted yet:*
+  the ducks' daily score (`duckScore`), the gym's and dance's points, the fish species' points, cats by breed, secrets,
+  the tasks' rewards (#3055), the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
+  Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
 
 ```text
 node tools/unreal-engine/stats-contract.mjs [--check]
@@ -4994,8 +5009,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   (`src/main.js` greetPlayer's `weaponKey()` guard and the conversation's `allowed`); the hug and kiss rows already
   carried their reason (#2995). The first greeting of each player in a session counts `greets` once (`SendGreet` →
   `CountGreet`, `BPC_LundenStats.Bump`; `GreetedNames`, the web's `greetedPlayers` and `bump('greets', 1,
-  'player:<name>')`). *Deviations:* the Windows game has no score yet, so `SCORE.first.greets` is kept as the count only,
-  without the web's first-time badge; the touch buttons' short labels (`shortButtonLabel`) do not apply, as the Windows
+  'player:<name>')`), scored by `SCORE.first.greets` in the score total (#3252). *Deviations:* no first-time badge; the touch buttons' short labels (`shortButtonLabel`) do not apply, as the Windows
   game has no touch buttons (G08). `test_player_menu_rules.py` (`-WithRhi`) checks all three in PIE.
   The BIO reactions came with #2996, the kiss, our own part of a hug and the early let-go with #2995 (below).
 
@@ -9276,7 +9290,7 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   station says "Hemligt uppdrag klart: Fiskelycka! +150" and Vardagsuppdrag shows the card on top. The steps, texts,
   reward, hooks and fixtures of the web's own `FishQuest.step` come from `fishquest-contract.json`
   (`node tools/unreal-engine/fishquest-contract.mjs [--check]`). Deviations: no emoji, no chime, no score (the 150 points
-  are shown, not added: the Windows game has no score yet); there is no grill for fish in Unreal yet, so the pan is the
+  are shown, not yet added to #3252's score total); there is no grill for fish in Unreal yet, so the pan is the
   only way to cook. Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
 - **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
   hand (`riverfishfeed.js`), part of #2965. The shark (#1769) is not ported either.
@@ -9790,7 +9804,7 @@ not ported yet.
   (none: home), facing the shooter (`atan2(x - from.x, z - from.z)`); `Pending` sinks it at the old spot (no scoring while
   it travels), and once all the way down `Frame` drops its splashes and `PlaceTarget` moves the root (every part rides on
   it, turned by `HomeRot - Rot`) and the face's centre and normal; it rises there while a blaster is held. As on the web
-  the spot is not saved. Unreal has no game score total yet (#3252), so `TargetScore` is kept for it but not shown.
+  the spot is not saved. `TargetScore` goes into the score total (#3252).
   The park spots lie about 3 m under the courtyard. A dart's floor (`NerfFloor`, the web's `nerfFloor` since #3241) is
   Övre plan above its split, else the lower of Entréplan's floor and the ground under the muzzle (the first Visibility
   surface straight below, past the darts, the pawn and the blasters; the web uses `groundY`), so darts fly and score
@@ -9936,9 +9950,8 @@ not ported yet.
   (`BP_LundenPlayer.Lives` < `MaxLives`). Offline it heals one life every real minute (`recoverOffline`); online the room's
   lives rule (#2293). The points: it reads, never writes, `BP_LundenNerf`'s `HitsConfirmed`, `PvpPoints` and `HurtsTaken`
   and counts each new hit in `pvpHits`, the award over `SCORE.each.pvpHits` in `pvpRangePoints` and each hurt in
-  `penalties.pvpHurt` through `BPC_LundenStats.Bump`; Statistik shows "Träffar på spelare   N  ·  M avståndspoäng".
-  *Unreal difference:* Unreal has no score total yet, so the points are kept but not added up or shown as a score, and
-  the hurt's deduction is counted, not taken (`penaltyPoints` needs the total; #3252). Only what `HeldState` reports arms
+  `penalties.pvpHurt` through `BPC_LundenStats.Penalize('pvpHurt')` (#3252: the deduction off the score total); Statistik
+  shows "Träffar på spelare   N  ·  M avståndspoäng". Only what `HeldState` reports arms
   us (the blaster today). Test: `tests/test_combat.py` (`-WithRhi`). Results: [#3077 verification](../verification/3077/README.md).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
