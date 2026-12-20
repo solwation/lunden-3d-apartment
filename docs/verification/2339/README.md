@@ -4,8 +4,8 @@ Den ordinarie spelkartan i Unreal 5.8.4 och webbläsarens spelarvy läste samma 
 
 | Spelarvy | Före | Efter |
 | --- | --- | --- |
-| Webb | [Ursprunglig pose](web-before.jpg) | [Ny pose](web-after.jpg) |
-| Unreal | [Ursprunglig pose](unreal-before.png) | [Ny pose](unreal-after.png) |
+| Webb | [Ursprunglig pose](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e50371b767ef3c8f93ea4bec04af567cdf561a19/docs/verification/2339/web-before.jpg) | [Ny pose](web-after.jpg) |
+| Unreal | [Ursprunglig pose](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e50371b767ef3c8f93ea4bec04af567cdf561a19/docs/verification/2339/unreal-before.png) | [Ny pose](unreal-after.png) |
 
 Webbens riktiga layoutinläsning hämtade den isolerade fixturen. Unreal fick data via den ordinarie timerstyrda läsningen av startprogrammets filutbyte. Launcherprov verifierade HTTP-hämtning, avgränsning och filformat mot lokal fixtur. Det nativa provet verifierade att spelkartan sände möbelförfrågan, spelade upp den nya posen och behöll den när en gammal version kom. [Webbmätning](web-poses.json) · [Unrealmätning](native-poses.json)
 
