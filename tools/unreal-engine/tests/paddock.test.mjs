@@ -15,15 +15,25 @@ const middle = (a, b) => a.map((value, i) => (value + b[i]) / 2);
 const centerLine = ({ foot: [a, b, c, d] }) => [...middle(a, d), ...middle(b, c)];
 const route = new Map(rows.route.map(point => [point.name, point.web]));
 
-test('the exported render mesh retains vertex colors and hands collision off to the web blockers', () => {
-  const mesh = root.getObjectByName(rows.mesh);
-  assert.equal(mesh.userData.noCollision, true);
-  assert.equal(mesh.material.vertexColors, true);
-  assert.match(mesh.material.name, new RegExp(vertexColor.match));
-  assert.deepEqual(mesh.userData.materialKeys, [mesh.material.name]);
-  assert.equal(mesh.geometry.getAttribute('position').count, mesh.geometry.getAttribute('color').count);
-  assert.equal(root.children.length, rows.blockers.length + 1);
-  assert.equal(new Set(rows.blockers.map(row => row.id)).size, rows.blockers.length);
+test('the exported render meshes retain vertex colors and hand collision off to the web blockers', () => {
+  const hay = rows.hay.flatMap(({ box, id }) => [box, id]);
+  const rugs = rows.winter.rugs.map(row => row.id);
+  const decor = rows.winter.decor.map(row => row.id);
+  assert.deepEqual(hay, ['paddock-hay-box-0', 'paddock-hay-0', 'paddock-hay-box-1', 'paddock-hay-1']);
+  assert.deepEqual(rugs, PADDOCK.pony.animals.map((_, i) => `paddock-rug-${i}`));
+  assert.deepEqual(decor, ['paddock-winter-decor', 'paddock-winter-bulbs']);
+  const render = [rows.mesh, ...hay, ...rugs, ...decor];
+  const ids = [...render, ...rows.blockers.map(row => row.id)];
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(root.children.map(node => node.name).sort(), ids.sort());
+  for (const id of render) {
+    const mesh = root.getObjectByName(id);
+    assert.equal(mesh.userData.noCollision, true, id);
+    assert.equal(mesh.material.vertexColors, true, id);
+    assert.match(mesh.material.name, new RegExp(vertexColor.match), id);
+    assert.deepEqual(mesh.userData.materialKeys, [mesh.material.name], id);
+    assert.equal(mesh.geometry.getAttribute('position').count, mesh.geometry.getAttribute('color').count, id);
+  }
   root.traverse(node => assert.deepEqual(validate(node.userData, schema), [], node.name));
   for (const row of rows.blockers) {
     const blocker = root.getObjectByName(row.id);
