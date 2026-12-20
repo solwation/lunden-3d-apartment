@@ -9,3 +9,7 @@
   `peer_hands`, `react_ends` and `outside_bio` passed. Our own reaction and the new `react_camera` check could not run:
   the BIO does not stream in PIE in this checkout and the player falls through its floor (#3265). No Unreal picture.
 - `test_player_kiss.py` still passes (the hips' channel is shared with the kiss's lift).
+- `unreal-react-camera.jpg` (#3265): our own laugh in the BIO through `BP_LundenMirror.ReactCam`, 1.3 m in front
+  (`aheadCm` 130, `upCm` 141), the whole body shown. The first run of the check put the camera over our own head
+  (`aheadCm` 0): `Multiply_VectorFloat`'s literal 130 and 25 were dropped (#3208); they are `MakeLiteralDouble` now.
+  Our own figure has no hair in this view yet (open in #3210). `test_player_react.py` passed completely.

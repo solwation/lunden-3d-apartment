@@ -151,6 +151,12 @@ def run():
             yield from wait_for(lambda: path.is_file() and path.stat().st_size > 32, "no picture " + name)
             result["shots"][name] = str(path)
 
+        # #3265: the BIO's floor and BP_LundenCinema come from build_clubhouse.py ... build_cinema.py on the kvarteret
+        # interaction level; a standalone build_interaction.py run drops them, and the player would then fall through
+        # the absent floor. Say so at once instead of failing later on InBio.
+        yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(game, "cinema:2677:listener"),
+                            "The clubhouse's BIO is not built in this checkout (no cinema:2677 actor): run sync-import.ps1, "
+                            "or build_clubhouse.py ... build_cinema.py after build_interaction.py", 30.0)
         store = u.get_default_object(u.load_class(None, SAVE))
         store.call_method("SetLookCode", (LOOK, game))
         store.call_method("SetPlayerName", ("Olof", game))

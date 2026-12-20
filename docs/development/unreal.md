@@ -1106,6 +1106,13 @@ copy tools\unreal-engine\tests\test_l1007.py unreal\Lunden\Content\Python\   (un
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_l1007
 ```
 
+`build_interaction.py` deletes and rebuilds the four `Generated/Interaction` levels, so every later builder's actors on
+them (the clubhouse and its BIO, the cinema, the cats, the notes, the rides …) are gone until those builders run again.
+A standalone run therefore ends with the warning `LUNDEN_INTERACTION_RERUN`, naming the builders after it in
+`sync-import.ps1`'s order; run them, or a full `sync-import.ps1`, before any PIE test. #3265 was such a checkout: the
+player fell through the missing BIO floor in `test_player_react.py`, which now stops at once when no `cinema:2677`
+actor is in the game world.
+
 `build_l1007.py` skips when the import fingerprint, the script and its output packages are unchanged
 (`Generated/L1007World/build-stamp.json`); `--force` rebuilds. `compose_world.py` adds missing and removes unlisted
 sub-levels, sets the GameMode and places one PlayerStart (`Lunden START`, tag `id:START`) at START with the capsule
@@ -5182,7 +5189,9 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   eye. The hips shake by the web's `dy` (`StepReact`'s `ReactDy`, through `PushKissDrop` into
   `BP_LundenAvatar.KissDrop`, the crouch's pelvis offset). *Deviation:* the web also ends the camera early when we
   leave the BIO, start drawing or rearrange; Unreal lets it run its 3.5 s. *Not ported (still #3210):* the lines' voice
-  and the touch/gamepad buttons.
+  and the touch/gamepad buttons, and our own hair in the camera's view (the figure shows bald there).
+  The camera's 1.3 m and 0.25 m go through `MakeLiteralDouble`: a literal on `Multiply_VectorFloat`'s B is dropped
+  (#3208), which first put the camera straight over our head (#3265).
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter Reaction` (the packet bounds, and a reaction both ways
   between the launcher and a web player through a local Worker room) and `test_player_react.py` (`run-tests.ps1
   -WithRhi`; #3210 adds the reaction camera there and back, our whole body, the heads' direction on the bones and the

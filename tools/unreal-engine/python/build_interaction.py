@@ -42,6 +42,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import stat
 import sys
@@ -1257,7 +1258,20 @@ def main(argv):
     lift = lift_control.controller(cls, listener.generated_class()) if m["interaction"].get("lifts") else None
     build_entrances(cls, m, control, lift)
     build_lift_level(cls, m)
+    warn_later_builders()
     u.log("LUNDEN_INTERACTION_OK")
+
+
+def warn_later_builders():
+    """#3265: the levels above were rebuilt from the imported ones, so every later builder's actors on them (the
+    clubhouse and its BIO, the cats, the notes ...) are gone until those builders run again: a standalone run that stops
+    here leaves a checkout whose PIE has no clubhouse floor. Names them in sync-import.ps1's own order."""
+    text = (PROJECT.parents[1] / "tools/unreal-engine/sync-import.ps1").read_text(encoding="utf-8")
+    steps = re.search(r"foreach \(\$b in ('build_l1007'[^)]*)\)", text)
+    names = re.findall(r"'(build_[a-z0-9_]+)'", steps.group(1)) if steps else []
+    later = names[names.index("build_interaction") + 1:] if "build_interaction" in names else []
+    u.log_warning("LUNDEN_INTERACTION_RERUN the interaction levels were rebuilt without the later builders' actors: run "
+                  "sync-import.ps1, or these again in this order: " + (", ".join(n + ".py" for n in later) or "see sync-import.ps1"))
 
 
 if __name__ == "__main__":

@@ -1641,8 +1641,10 @@ def build_own_embrace(bp):
     aim = fn.f(M + "Add_VectorVector", A=feet, B=fn.f(M + "MakeVector", X=0.0, Y=0.0,
                                                      Z=fn.f(M + "SelectFloat", A=95.0, B=135.0, bPickA=seated)))
     at = fn.f(M + "Add_VectorVector", A=aim, B=fn.f(M + "Add_VectorVector",
-              A=fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "GetForwardVector", InRot=turn), B=130.0),
-              B=fn.f(M + "Add_VectorVector", A=fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "GetRightVector", InRot=turn), B=25.0),
+              A=fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "GetForwardVector", InRot=turn),
+                     B=fn.f("KismetSystemLibrary:MakeLiteralDouble", Value=130.0)),  # #3265: a literal B is dropped (#3208)
+              B=fn.f(M + "Add_VectorVector", A=fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "GetRightVector", InRot=turn),
+                                                                     B=fn.f("KismetSystemLibrary:MakeLiteralDouble", Value=25.0)),
                      B="0,0,6")))
     fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("ReactCam"), NewLocation=at,
                  NewRotation=fn.f(M + "FindLookAtRotation", Start=at, Target=aim), bSweep=False, bTeleport=True)
