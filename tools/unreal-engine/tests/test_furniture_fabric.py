@@ -360,7 +360,7 @@ def test():
             write_table(folder, "furniture-materials.csv", r"1\n" + rf"{ZIGZAG}\tpile\tpile-long\t1")
             while get("FabricRevisions")[pile_rows[ZIGZAG]] != 1:
                 yield from wait()
-            lifted("zigzagLongShared", ZIGZAG, "shag", "rug-lightgrey", must=())
+            lifted("zigzagLongShared", ZIGZAG, "shag", "rug-lightgrey", must=("f-bed-1-",))  # #3182: the double bed too, as on the web
             yield from stand(ZIGZAG, u.Vector(-100, 175, 0), u.Vector(0, 150, 0), 1)
             shots["zigzagLongShared"] = yield from shot(game, controller, "zigzag-longpile-shared")
             # and newer revisions take both back: the furniture is where it began

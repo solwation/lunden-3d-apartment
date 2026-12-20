@@ -378,6 +378,21 @@ def base_box(low, high, drop):
     return u.Vector(*half, 4), u.Vector((low.x + high.x) / 2, (low.y + high.y) / 2, 8 - drop)
 
 
+def rug_foot(row, footprint, offset):
+    """#3182: what a rug must hold under a piece (src/rearrange.js rugFor, src/furniture.js rugLiftFor: every corner of
+    its footprint rectangles) as (half size, offset) in its local frame: the box round the web's rectangles from the
+    export (furnishing.items[].footprint). The visible box (base_box) reaches past them (the double bed's headboard 5 cm
+    past its footprint and past the bedroom rug), which kept the bed off the rug. The box round several rectangles is
+    the web's test for a rug square to the piece; for a turned or round rug it can be stricter (no piece of the layout
+    has an L-shaped footprint on one). Without exported rectangles: the visible box."""
+    rects = row.get("footprint") or []
+    if not rects:
+        return footprint, offset
+    x0, x1 = min(r["x"][0] for r in rects), max(r["x"][1] for r in rects)
+    y0, y1 = min(r["y"][0] for r in rects), max(r["y"][1] for r in rects)
+    return u.Vector((x1 - x0) / 2, (y1 - y0) / 2, footprint.z), u.Vector((x0 + x1) / 2, (y0 + y1) / 2, offset.z)
+
+
 def lowest(parts):
     return min(origin.z - extent.z for actor in parts for mesh in actor.get_components_by_class(u.StaticMeshComponent)
                if mesh.static_mesh for origin, extent, _ in [u.SystemLibrary.get_component_bounds(mesh)])
@@ -421,11 +436,12 @@ def bind(actors, by_id, measurements, piles=None):
         origin = model.get_actor_location()
         low, high = local_box(model, originals)
         footprint, footprint_offset = base_box(low, high, origin.z - floor)
+        rug_half, rug_offset = rug_foot(row, footprint, footprint_offset)
         props = {
             "FurnitureParts": originals, "PreviewRoot": root, "PreviewParts": copies,
             "FloorZ": floor, "FloorLift": origin.z - floor,
             "PlanMax": u.Vector(100 * plan["x"], 100 * plan["z"], 0),
-            "Footprint": footprint, "FootprintOffset": footprint_offset,
+            "Footprint": footprint, "FootprintOffset": footprint_offset, "RugFoot": rug_half, "RugFootOffset": rug_offset,
             "Reach": 600.0,  # src/config.js REARRANGE.reach, converted to centimetres
             "Grid": carry["floorGrid"],
             "TurnStep": -carry["turn"],  # the exported Unreal basis reflects the web's positive Y rotation
@@ -443,7 +459,7 @@ def bind(actors, by_id, measurements, piles=None):
         # #2845: the base's own rest over the floor without the rug it stands on (src/rearrange.js floorRest), so a move adds
         # the rug at its new place (RugLift) instead of carrying this one along
         props["OnRugs"] = anchor == FLOOR and kind != "rug"
-        props["FloorRest"] = props["FloorLift"] - (rug_under(model, footprint, footprint_offset, measurements, level, floor)
+        props["FloorRest"] = props["FloorLift"] - (rug_under(model, rug_half, rug_offset, measurements, level, floor)
                                                    if props["OnRugs"] else 0.0)
         if props["TopAt"] and anchor == FLOOR and kind != "rug":
             # #2845: the support is its highest own top (src/furnituregroups.js supports: the piece's surfaces), not its highest

@@ -2110,7 +2110,11 @@ function furnishingData(byZone, textures, worldMatrix) {
     worldMatrix(a).decompose(p, q, s); // (what the GLB node gets)
     items.push({ id: a.id, kind: a.kind, zone, level: a.level, name: a.name ?? null, webId: a.webId ?? null, source: a.source ?? null,
       web: { position: [r4(p.x), r4(p.y), r4(p.z)], quaternion: [r4(q.x), r4(q.y), r4(q.z), r4(q.w)], scale: [r4(s.x), r4(s.y), r4(s.z)] },
-      unreal: { location: webToUnrealRounded([p.x, p.y, p.z]), axes: axes(q), scale: [r4(s.x), r4(s.z), r4(s.y)] } });
+      unreal: { location: webToUnrealRounded([p.x, p.y, p.z]), axes: axes(q), scale: [r4(s.x), r4(s.z), r4(s.y)] },
+      // #3182: the piece's own footprint rectangles (src/furniture.js userData.footprint, what src/rearrange.js rugFor and
+      // rugLiftFor test against a rug) in its Unreal local frame, cm: X = the web's local x, Y = its local z
+      ...(a.kind === 'furniture' && a.movable && a.object.userData.footprint?.length ? { footprint: a.object.userData.footprint.map((r) => ({
+        x: [r4(100 * r.x0), r4(100 * r.x1)], y: [r4(100 * r.z0), r4(100 * r.z1)] })) } : {}) });
   }
   const box = new THREE.Box3(), c = new THREE.Vector3();
   const list = [...textures.values()].sort((x, y) => x.id.localeCompare(y.id)).map((t) => {

@@ -25,6 +25,8 @@ VARIABLES = {
     "Previewing": pp.BOOL, "ValidSpot": pp.BOOL, "FloorZ": pp.REAL, "FloorLift": pp.REAL, "FloorRest": pp.REAL, "OnRugs": pp.BOOL,
     "RugBest": pp.REAL, "RugAll": pp.BOOL, "RugRows": pp.array(pp.STRING), "RugOld": pp.array(pp.REAL),
     "PlanMax": pp.VEC, "Footprint": pp.VEC, "FootprintOffset": pp.VEC, "AimActors": pp.array(ACTOR),
+    # #3182: what a rug must hold (the web's footprint rectangles, furniture_layout.rug_foot), not the trace box above
+    "RugFoot": pp.VEC, "RugFootOffset": pp.VEC,
     "Reach": pp.REAL, "Grid": pp.REAL, "TurnStep": pp.REAL, "Turn": pp.REAL,
     "BaseRevision": pp.BP.get_basic_type_by_name("int64"), "BaseRotation": pp.ROT,
     # #2647
@@ -37,7 +39,7 @@ VARIABLES = {
 # deliberate second press, longer than a few frames).
 USE_REPEAT = 0.25
 INSTANCE_FIELDS = ("Anchor", "Level", "CrossLevels", "Floors", "Ceilings", "HomeLocation", "HomeRotation", "SupportMin",
-                   "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub", "FloorRest", "OnRugs")
+                   "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub", "FloorRest", "OnRugs", "RugFoot", "RugFootOffset")
 WALL_TAGS = ("kind:wall", "kind:collision", "kind:structure")  # import_world.py tags; furniture is kind:furniture/part
 
 
@@ -200,7 +202,7 @@ def floor_spot(bp):
 
 def rug_lift(bp):
     """RugLift(At, Angle) -> Lift: src/rugs.js rugSupport over the piece's footprint corners (rearrange.js rugFor): the highest
-    rug on this storey that holds all four corners (2 cm slack) lifts it to its top; the hand's rug places (which follow a
+    rug on this storey that holds all four corners of RugFoot (2 cm slack) lifts it to its top; the hand's rug places (which follow a
     moved rug, furniture_seats.py) give each rug's centre (its top), half size, yaw (the hand's sense) and roundness."""
     g, p = pp.function(bp, "RugLift", [("At", pp.VEC), ("Angle", pp.ROT)], [("Lift", pp.REAL)])
     g.set("RugBest", 0.0)
@@ -218,10 +220,10 @@ def rug_lift(bp):
     c, s_ = g.op("DegCos", A=yaw), g.op("DegSin", A=yaw)
     round_one = g.item(g.get("RugRound", H, hand), k)
     g.set("RugAll", True)
-    fx, fy, _ = vector(g, g.get("Footprint"))
+    fx, fy, _ = vector(g, g.get("RugFoot"))  # #3182: the web's footprint, not the visible box (the bed's headboard)
     corners = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
     for i, (a, b) in enumerate(corners):
-        local = g.op("Add_VectorVector", A=g.get("FootprintOffset"), B=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=fx, B=a),
+        local = g.op("Add_VectorVector", A=g.get("RugFootOffset"), B=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=fx, B=a),
                                                                        Y=g.op("Multiply_DoubleDouble", A=fy, B=b), Z=0))
         px, py, _ = vector(g, g.op("Add_VectorVector", A=p["At"], B=g.op("GreaterGreater_VectorRotator", A=local, B=p["Angle"])))
         dx, dy = g.op("Subtract_DoubleDouble", A=px, B=cx), g.op("Subtract_DoubleDouble", A=py, B=cy)

@@ -4631,7 +4631,10 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   growing group (what stands on what stands on the piece), a rug carries nothing, and a piece's support is its highest own
   top (the gaming desk's, not its screen) when it has one. A floor piece placed in Unreal stands at `FloorRest` (its rest over
   the floor without the rug under it at export) plus `RugLift` at the new place (`src/rearrange.js` `rugFor`/`rugSupport`: the
-  highest rug on the storey holding all four footprint corners, 2 cm slack); a rug itself gets none. Actors built after the interaction level follow by tag (`DecorTags`: the display
+  highest rug on the storey holding all four footprint corners, 2 cm slack); a rug itself gets none. The corners are those of
+  `RugFoot`/`RugFootOffset`, the box round the web's own footprint rectangles (`furnishing.items[].footprint` in the export,
+  `furniture_layout.rug_foot`), not the visible box `Footprint` the move's trace uses (#3182: the double bed's headboard
+  reaches 5 cm past its footprint and past the bedroom rug, so the bed was not lifted with the zigzag rug's long pile). Actors built after the interaction level follow by tag (`DecorTags`: the display
   cabinet's own light and its five washes, `build_cabinet_washes.py`). The mirrors' live picture reads the glass where it is
   (`BP_LundenMirror` `PickMirror`), so it needs nothing. `FollowLamps` moves the
   piece's `BP_LundenLamp` actors (lighting level, `lamp:<id>`); away from the export pose a lamp's light drops its plan mask
