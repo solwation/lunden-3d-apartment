@@ -184,7 +184,8 @@ tools/unreal-engine/export-nerf.mjs        (#2714) writes/--checks nerf-params.j
 tools/unreal-engine/python/build_nerf.py      the Nerf target on the lawn (kvarteret Interaction level), eight darts and
                                    BP_LundenNerf: FireHeld (a click with a blaster in the hand, nerf_hand.py in build_hand.py's
                                    TryFlashlightClick), UseTarget (E on the target, in TryUse), the darts' stepNerf flight, the score,
-                                   badge and sounds (nerf_audio.py), the paint splashes as decals (#3061); build after build_basketball.py (its badge widget) and before
+                                   badge and sounds (nerf_audio.py), the paint splashes as decals (#3061), the move after 50 points and
+                                   the day score (#3062); build after build_basketball.py (its badge widget) and before
                                    build_hand.py. Content/Lunden/Nerf is versioned in LFS: the committed BPC_LundenHand calls it
 tools/unreal-engine/tests/test_nerf.py        PIE: the contract's flights and points, then E on a blaster, a scoring click at the target,
                                    the cooldown, a splat on the score board, E on the target, E to hang it back; Saved/Nerf2714
@@ -9692,15 +9693,32 @@ not ported yet.
   projects onto what lies under it, so a splash at an edge wraps instead of halving), and a decal does not show on glass.
   The trace also meets invisible collision proxies (`Exterior collision mesh_*`, `col_*`), and the decal then lands on the
   visible surface they stand for.
-- **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared target
-  move after 50 points (`targetmove.js`), the daily score (`targetscore.js`), the other players' hit flinch,
-  the points into the stats total and the hearts HUD; see the #2714 and #2715 child issues.
+- **Target move and day score (#3062).** `nerf-params.json` `target.spotGround` carries `groundY` at each of
+  `TARGET.moveSpots`, `targetMove` the web's own answers (`chooseTargetSpot`'s choices from four old spots, turned to a
+  shooter; `advanceTarget` at the threshold; `creditTarget` over a capped day and the next), and `bodies` hashes
+  `chooseTargetSpot`, `advanceTarget`, `facesShooter`, `creditTarget`, `targetScoreOf`, `localDay`, `Target.move` and
+  `Target.place`. `HitTarget` calls `CreditTarget` (`TARGET_SCORE.perPoint` per board point, at most `perDay` per local
+  calendar day `LocalDay` "YYYY-MM-DD"; `TargetScore`, `TargetDay`, `TargetDayPts` saved in `SG_LundenNerfTarget`),
+  `CountStat("target", pts)` (the statistics counter, `stats.target`) and `AdvanceTarget`. After `TARGET.moveEvery`
+  board points `ChooseSpot` picks uniformly among the park spots `moveDist` ± `moveSlack` m from where the target stands
+  (none: home), facing the shooter (`atan2(x - from.x, z - from.z)`); `Pending` sinks it at the old spot (no scoring while
+  it travels), and once all the way down `Frame` drops its splashes and `PlaceTarget` moves the root (every part rides on
+  it, turned by `HomeRot - Rot`) and the face's centre and normal; it rises there while a blaster is held. As on the web
+  the spot is not saved. Unreal has no game score total yet (G13 Later), so `TargetScore` is kept for it but not shown.
+  The park spots lie about 3 m under the courtyard, and a dart shot from there stops at once on both platforms (`nerfFloor`
+  knows no terrain; web bug #3241).
+- **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
+  target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
+  the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
   blaster 0, a scoring shot from 4 m, a second click inside the cooldown, a splat on the ground, E on the target,
   and E to hang it back. Results: [#2714 verification](../verification/2714/README.md). #3061 adds a shot at a wall of
   Sovrum 2 (a splash in blaster 0's colour and size, where the dart met the wall), the face's smaller splash, a splash on
   the score board riding with the target when the dart meets it, and none left once the target has sunk. Results:
-  [#3061 verification](../verification/3061/README.md).
+  [#3061 verification](../verification/3061/README.md). #3062 checks `ChooseSpot`, `AdvanceTarget`, `CreditTarget` and
+  `LocalDay` against the web's answers, then a hit one point short of the move: the day score and the `target` counter
+  rise, the target sinks, rises at a spot 50 ± 5 m away facing the shooter without its splashes, and scores there.
+  Results: [#3062 verification](../verification/3062/README.md).
   Shared: `unreal/Launcher.Tests/NerfSharedTests.cs` (a web player through the local `cloudflare/dev.mjs`: the
   weapon both ways, a hit with the award, a miss, the web's hit on us, away and back with the lives kept, unarmed),
   `tests/test_nerf_shared.py` (`-WithRhi`) and `tests/nerf-shared-web.cjs`. Results:
@@ -9712,7 +9730,7 @@ not ported yet.
 |---|---|---|---|
 | Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
-| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061); move and daily score left |
+| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062); the shared room's move left |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Not ported |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Not ported |

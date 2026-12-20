@@ -310,6 +310,59 @@
   ],
   "riseSeconds": 0.6,
   "ground": 0,
+  "spotGround": [
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -3,
+   -2.921171,
+   -2.939252,
+   -2.959021,
+   -2.973481,
+   -2.985959,
+   -2.989628,
+   -2.660549,
+   -2.841413,
+   -2.937969,
+   -2.970876,
+   -2.981557,
+   -2.656999,
+   -2.782652,
+   -2.968709,
+   -2.977943,
+   -2.986707,
+   -2.837106,
+   -2.916509,
+   -2.954248,
+   -3.000119,
+   -3.000676,
+   -3.001112,
+   -3.001001,
+   -2.98787,
+   -2.999532,
+   -3.001799,
+   -3.006738,
+   -3.011403,
+   -3.014752,
+   -3.014016,
+   -3.010468,
+   -3.005915,
+   -3.002608,
+   -3.017289,
+   -3.029928
+  ],
   "board": [
    "Poäng: ",
    "Bästa skott: "
@@ -323,6 +376,279 @@
  "targetScore": {
   "perPoint": 0.1,
   "perDay": 30
+ },
+ "targetMove": {
+  "cases": [
+   {
+    "old": [
+     12.45,
+     25.7
+    ],
+    "from": [
+     3,
+     1.6,
+     40
+    ],
+    "choices": [
+     [
+      -22,
+      64,
+      -0.805803
+     ],
+     [
+      -16,
+      64,
+      -0.669639
+     ],
+     [
+      -4,
+      70,
+      -0.229232
+     ],
+     [
+      2,
+      70,
+      -0.033321
+     ],
+     [
+      2,
+      76,
+      -0.027771
+     ],
+     [
+      8,
+      76,
+      0.138006
+     ],
+     [
+      14,
+      76,
+      0.296546
+     ]
+    ]
+   },
+   {
+    "old": [
+     -40,
+     64
+    ],
+    "from": [
+     3,
+     1.6,
+     40
+    ],
+    "choices": [
+     [
+      8,
+      64,
+      0.205395
+     ],
+     [
+      14,
+      64,
+      0.429762
+     ],
+     [
+      8,
+      70,
+      0.165149
+     ],
+     [
+      14,
+      70,
+      0.351445
+     ],
+     [
+      8,
+      76,
+      0.138006
+     ],
+     [
+      2,
+      82,
+      -0.023805
+     ],
+     [
+      8,
+      82,
+      0.11849
+     ],
+     [
+      2,
+      88,
+      -0.02083
+     ],
+     [
+      8,
+      88,
+      0.103792
+     ],
+     [
+      -4,
+      94,
+      -0.128911
+     ],
+     [
+      2,
+      94,
+      -0.018516
+     ],
+     [
+      -10,
+      100,
+      -0.213369
+     ],
+     [
+      -4,
+      100,
+      -0.116142
+     ],
+     [
+      -16,
+      106,
+      -0.2803
+     ]
+    ]
+   },
+   {
+    "old": [
+     8,
+     76
+    ],
+    "from": [
+     3,
+     1.6,
+     40
+    ],
+    "choices": [
+     [
+      -40,
+      64,
+      -1.061725
+     ],
+     [
+      -40,
+      70,
+      -0.961633
+     ],
+     [
+      -40,
+      76,
+      -0.873775
+     ],
+     [
+      -40,
+      82,
+      -0.797162
+     ],
+     [
+      -34,
+      94,
+      -0.600714
+     ],
+     [
+      -34,
+      100,
+      -0.552584
+     ],
+     [
+      -34,
+      106,
+      -0.51095
+     ],
+     [
+      -28,
+      106,
+      -0.439113
+     ]
+    ]
+   },
+   {
+    "old": [
+     100,
+     100
+    ],
+    "from": [
+     3,
+     1.6,
+     40
+    ],
+    "choices": [
+     [
+      12.45,
+      25.7,
+      2.557635
+     ]
+    ]
+   }
+  ],
+  "advance": [
+   {
+    "had": 49,
+    "pts": 0,
+    "points": 49,
+    "v": 0,
+    "moved": false
+   },
+   {
+    "had": 49,
+    "pts": 1,
+    "points": 0,
+    "v": 1,
+    "moved": true
+   },
+   {
+    "had": 40,
+    "pts": 10,
+    "points": 0,
+    "v": 1,
+    "moved": true
+   },
+   {
+    "had": 0,
+    "pts": 20,
+    "points": 20,
+    "v": 0,
+    "moved": false
+   }
+  ],
+  "credits": [
+   {
+    "day": "2026-12-20",
+    "pts": 20,
+    "gain": 2,
+    "targetScore": 2,
+    "dayPts": 2
+   },
+   {
+    "day": "2026-12-20",
+    "pts": 100,
+    "gain": 10,
+    "targetScore": 12,
+    "dayPts": 12
+   },
+   {
+    "day": "2026-12-20",
+    "pts": 200,
+    "gain": 18,
+    "targetScore": 30,
+    "dayPts": 30
+   },
+   {
+    "day": "2026-12-20",
+    "pts": 5,
+    "gain": 0,
+    "targetScore": 30,
+    "dayPts": 30
+   },
+   {
+    "day": "2026-12-21",
+    "pts": 40,
+    "gain": 4,
+    "targetScore": 34,
+    "dayPts": 4
+   }
+  ]
  },
  "marks": {
   "splash": {
@@ -407,6 +733,36 @@
   "Target.draw": {
    "sha256": "aeebf768bbf575f0562ba16b674c7f4e6977347cc341911cfb710d5523093362",
    "lines": 9
+  },
+  "Target.move": {
+   "sha256": "c399b16a7cc98bc8968f0fb7e915b25520e6b03f79ed60056542804da1dd2847",
+   "lines": 4
+  },
+  "Target.place": {
+   "sha256": "cdbed4ae571cc1a4ef951676a48af7b576a4acce90a3a821a5ff73cdeaf19593",
+   "lines": 6
+  },
+  "chooseTargetSpot": {
+   "sha256": "2d746035432f5d86a67a4e7ce8526ad59f591580453b7ef9084272ccf5fdb2b5",
+   "lines": 6
+  },
+  "advanceTarget": {
+   "sha256": "bcf2c5ec5f134a46d0adceebe7571882bf07404b306e6b7aff0cf258c1747f52",
+   "lines": 4
+  },
+  "facesShooter": {
+   "sha256": "b5f06efd154427279b420f959c9fd4b3fd14b1331d469bf9fa5c62bcaa888cea"
+  },
+  "creditTarget": {
+   "sha256": "f515a79fe49d020f253c4699150a3e8d94e6f2165d28087f2471ecd3c3ad92da",
+   "lines": 8
+  },
+  "targetScoreOf": {
+   "sha256": "ef5e26e68ba90ce75fe53fb1c7ff91f07e9b283c8f78e08eb1f4ccd9ef1481f1",
+   "lines": 3
+  },
+  "localDay": {
+   "sha256": "a87a779a0352971997f9d3c4a7a5a211c09376078c4b41d3d2eec105e9158c51"
   },
   "Marks.add": {
    "sha256": "4f897e38c422c57a63e551655f959e72c22a9990ec44a521709522bf6fb38392",
@@ -1206,5 +1562,5 @@
    "points": 0
   }
  ],
- "source": "src/toys.js Darts / Blaster / nerfBoard, src/nerf.js stepNerf / nerfFloor, src/target.js Target, src/config.js TOYS.nerf / TARGET / TARGET_SCORE / LEVELS, src/audio.js"
+ "source": "src/toys.js Darts / Blaster / nerfBoard, src/nerf.js stepNerf / nerfFloor, src/target.js Target, src/targetmove.js, src/targetscore.js, src/config.js TOYS.nerf / TARGET / TARGET_SCORE / LEVELS, src/audio.js"
 }

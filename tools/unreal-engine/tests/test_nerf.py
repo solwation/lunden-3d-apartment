@@ -12,9 +12,14 @@ PIE on L_Lunden:
 3. #3061 paint (src/marks.js): a shot at Sovrum 2's wall leaves a splash decal in blaster 0's colour (TOYS.nerf.colors[0]) at
    MARKS.kinds.splash.size x 0.75-1.25, fading out over the last MARKS.fade s of its life; the hit on the face leaves the
    smaller target splash and the score board's splash rides with the target; both go when the target sinks.
+4. #3062 (src/targetmove.js, src/targetscore.js): the web's answers for chooseTargetSpot (every pick among the web's
+   choices, turned to the shooter), advanceTarget and creditTarget (a day's cap, the next day); localDay's format. Then real
+   play one point short of TARGET.moveEvery: a hit sinks the target, its splashes go, it rises at a park spot TARGET.moveDist
+   +- moveSlack m away facing the shooter, its face scores there, and the statistics counter `target` counts the board points.
 Pictures under Saved/Nerf2714 when rendering.
 """
 
+import datetime
 import json
 import math
 from pathlib import Path
@@ -293,6 +298,99 @@ def nerf():
             raise RuntimeError(f"E on the target must clear it: total {prop('Total')}, resets {prop('Resets')}, held {held()}")
         result["play"].append({"step": "reset", "board": [str(line.text_render.get_editor_property("text")) for line in prop("BoardLines")]})
         yield from photo("reset")
+        # 4. #3062: the move and the day score
+        moved = result["move"] = {}
+        today = ctrl.call_method("LocalDay")
+        if today != datetime.date.today().isoformat():
+            raise RuntimeError(f"LocalDay must be the local calendar day: {today}")
+        put(TargetScore=0.0, TargetDay="", TargetDayPts=0.0)
+        first = P["targetMove"]["credits"][0]["day"]
+        for c in P["targetMove"]["credits"]:
+            if c["day"] != first:
+                put(TargetDay="2000-01-01")  # (the day before: the next calendar day starts a new cap)
+            gain = ctrl.call_method("CreditTarget", (c["pts"],))
+            got = [round(gain, 6), round(prop("TargetScore"), 6), round(prop("TargetDayPts"), 6)]
+            if got != [c["gain"], c["targetScore"], c["dayPts"]] or prop("TargetDay") != today:
+                raise RuntimeError(f"creditTarget differs from the web: {c} vs {got}, day {prop('TargetDay')}")
+        moved["credits"] = len(P["targetMove"]["credits"])
+        was = (prop("StateX"), prop("StateZ"), prop("StateRot"))
+        picks = 0
+        for c in P["targetMove"]["cases"]:
+            put(StateX=float(c["old"][0]), StateZ=float(c["old"][1]))
+            seen = set()
+            for _ in range(6 * len(c["choices"])):
+                ctrl.call_method("ChooseSpot", (float(c["from"][0]), float(c["from"][2])))
+                pick = (prop("PendX"), prop("PendZ"), prop("PendRot"))
+                match = [i for i, w in enumerate(c["choices"]) if abs(w[0] - pick[0]) < 1e-6 and abs(w[1] - pick[1]) < 1e-6 and abs(w[2] - pick[2]) < 1e-4]
+                if not match:
+                    raise RuntimeError(f"chooseTargetSpot from {c['old']} picked {pick}, not one of the web's {c['choices']}")
+                seen.add(match[0])
+                picks += 1
+            if len(c["choices"]) > 1 and len(seen) < 2:
+                raise RuntimeError(f"chooseTargetSpot from {c['old']} must pick among its choices, always got {seen}")
+        moved["picks"] = picks
+        put(StateX=was[0], StateZ=was[1])
+        shooter = cm(P["targetMove"]["cases"][0]["from"])
+        for c in P["targetMove"]["advance"]:
+            put(TPoints=c["had"], Pending=False, TVersion=0)
+            ctrl.call_method("AdvanceTarget", (c["pts"], shooter))
+            if [prop("TPoints"), prop("TVersion"), prop("Pending")] != [c["points"], c["v"], c["moved"]]:
+                raise RuntimeError(f"advanceTarget differs from the web: {c} vs {prop('TPoints')}, {prop('TVersion')}, {prop('Pending')}")
+        put(Pending=False, TPoints=0, TVersion=0, Moves=0)
+        moved["advance"] = len(P["targetMove"]["advance"])
+        # real play: a hit one point short of the move
+        pc = player
+        stats = next((x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+        counted = lambda: int(stats.call_method("LoadStats").get_editor_property("Counters").get("target", 0)) if stats else -1  # noqa: E731
+        before_target = counted()
+        yield from stand(u.Vector(spot.x, spot.y, ground_under(spot.x, spot.y, centre.z + 200)), centre)
+        yield from frames(.4)  # (past the cooldown)
+        put(TPoints=P["target"]["moveEvery"] - 1)
+        hits, score0 = prop("TargetHits"), prop("TargetScore")
+        yield from click(.05)
+        start = elapsed()
+        while prop("TargetHits") == hits:
+            if elapsed() - start > 2:
+                raise RuntimeError("The dart never reached the target before its move")
+            yield from wait("the dart before the move")
+        pts = prop("LastPoints")
+        if not prop("Pending") or prop("Moves") != 1 or prop("TPoints") != 0:
+            raise RuntimeError(f"Reaching moveEvery must start the move: pending {prop('Pending')}, moves {prop('Moves')}, points {prop('TPoints')}")
+        if abs(prop("TargetScore") - score0 - pts * P["targetScore"]["perPoint"]) > 1e-6 or counted() != before_target + pts:
+            raise RuntimeError(f"A hit must credit the day score and the statistics: score {prop('TargetScore') - score0}, "
+                               f"target counter {counted() - before_target}, points {pts}")
+        new = (prop("PendX"), prop("PendZ"), prop("PendGround"))
+        far = math.hypot(new[0] - was[0], new[1] - was[1])
+        if abs(far - P["target"]["moveDist"]) > P["target"]["moveSlack"]:
+            raise RuntimeError(f"The new spot must be moveDist +- moveSlack away: {far:.2f} m to {new}")
+        start = elapsed()
+        while prop("Pending") or prop("K") < 0.999:
+            if elapsed() - start > 4:
+                raise RuntimeError(f"The target must sink and rise at the new spot: pending {prop('Pending')}, K {prop('K')}")
+            yield from wait("the target's move")
+        root = prop("TargetRoot").get_actor_location()
+        ncentre, nnormal = prop("FaceCentre"), prop("FaceNormal")
+        face = [a for a in prop("TargetParts") if a.get_actor_label() == "Nerf target face"][0]
+        to_shooter = u.Vector(spot.x - ncentre.x, spot.y - ncentre.y, 0).normal()
+        facing = math.degrees(math.acos(max(-1, min(1, nnormal.x * to_shooter.x + nnormal.y * to_shooter.y))))
+        moved.update({"points": pts, "to": [new[0], new[1]], "distance": round(far, 3), "root": xyz(root), "faceCentre": xyz(ncentre),
+                      "faceActor": xyz(face.get_actor_location()), "facingDeg": round(facing, 3), "targetMarks": len(prop("TargetMarks")),
+                      "ground": ground_under(root.x, root.y, new[2] + 300), "dayScore": round(prop("TargetScore"), 3)})
+        if abs(root.x - new[0] * 100) > 0.5 or abs(root.y - new[1] * 100) > 0.5 or abs(root.z - new[2]) > 0.5 \
+                or (face.get_actor_location() - ncentre).length() > 1 or facing > 1 or prop("TargetMarks"):
+            raise RuntimeError(f"The target must stand at its new spot, facing the shooter, its splashes gone: {moved}")
+        # the face scores there (Target.points at its new centre, 3 m in front). A real dart cannot reach it: the park lies
+        # about 3 m under the courtyard, and the web's nerfFloor (LEVELS[0].floor) stops a dart shot from below it at once;
+        # Unreal keeps that rule (the web bug is #3241)
+        there = ncentre + nnormal * 400
+        moved["thereBullseye"] = ctrl.call_method("Points", (ncentre, ncentre + nnormal * 300))[0]  # (3 m: bonus 2, clear of the 4 m edge)
+        if moved["thereBullseye"] != P["target"]["rings"][0] * 2:
+            raise RuntimeError(f"The face must score at its new spot: {moved['thereBullseye']}")
+        yield from stand(u.Vector(there.x, there.y, ground_under(there.x, there.y, ncentre.z + 200)), ncentre)
+        yield from frames(.3)
+        yield from photo("moved")
+        result["play"].append({"step": "moved", **moved})
+        centre, normal = ncentre, nnormal
         # back to the pegboard: E on its spot hangs it back
         yield from stand(feet, home.translation)
         yield from key("E")

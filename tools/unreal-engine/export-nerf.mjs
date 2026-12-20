@@ -36,6 +36,8 @@ const THREE = await import('three');
 const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT, MARKS } = await import(src('config.js'));
 const { stepNerf, nerfFloor } = await import(src('nerf.js'));
 const { groundY } = await import(src('surroundings.js'));
+const { chooseTargetSpot, advanceTarget, initialTarget } = await import(src('targetmove.js'));
+const { creditTarget } = await import(src('targetscore.js'));
 
 const fail = (what) => { console.error(`export-nerf: ${what} not found`); process.exit(3); };
 const need = (re, file, what) => re.exec(text(file)) ?? fail(`${file} ${what}`);
@@ -90,6 +92,27 @@ for (const [x, y] of [[0, 0], [0.05, 0], [0.1, 0.05], [0.2, 0], [0.3, 0.1], [0.3
   for (const d of [1, 3, 5, 10])
     hits.push({ at: [x, y], from: d, points: points.call({ pending: null, k: 1, face }, new THREE.Vector3(x, y, 0), new THREE.Vector3(0, 0, -d)) });
 
+// #3062: the target's move (src/targetmove.js) and its day score (src/targetscore.js), the web's own answers. The move's
+// candidates from a few old spots (all choices for random() at each candidate's slice), the board turned to the shooter;
+// advanceTarget's threshold; creditTarget over two days.
+const shooter = [3, 1.6, 40];
+const moveCases = [[TARGET.x, TARGET.z], TARGET.moveSpots[0], TARGET.moveSpots[20], [100, 100]].map(([x, z]) => {
+  const old = { ...initialTarget(), x, z }, n = TARGET.moveSpots.length;
+  const seen = new Map();
+  for (let i = 0; i < 4 * n; i++) { const s = chooseTargetSpot(old, shooter, () => (i + 0.5) / (4 * n)); seen.set(`${s.x},${s.z}`, s); }
+  return { old: [x, z], from: shooter, choices: [...seen.values()].map((s) => [s.x, s.z, s.rot]) };
+});
+const advance = [[49, 0], [49, 1], [40, 10], [0, 20]].map(([had, pts]) => {
+  const s = advanceTarget({ ...initialTarget(), points: had }, pts, shooter, () => 0);
+  return { had, pts, points: s.points, v: s.v, moved: s.x !== TARGET.x || s.z !== TARGET.z };
+});
+const credits = [];
+{
+  const s = { target: 0 };
+  for (const [day, pts] of [['2026-12-20', 20], ['2026-12-20', 100], ['2026-12-20', 200], ['2026-12-20', 5], ['2026-12-21', 40]])
+    credits.push({ day, pts, gain: creditTarget(s, pts, day), targetScore: s.targetScore, dayPts: s.targetDay.pts });
+}
+
 const data = {
   formatVersion: 1,
   kind: 'lunden-nerf-params',
@@ -100,8 +123,10 @@ const data = {
     recoil: { decay: Number(recoil[1]), back: Number(recoil[2]), pitch0: Number(recoil[3]), pitch: Number(recoil[4]) } },
   floors: LEVELS.map((l) => l.floor),
   target: { ...TARGET, range: TARGET.range.map(([upTo, k]) => [Number.isFinite(upTo) ? upTo : 1e9, k]), riseSeconds: Number(rise[1]),
-    ground: groundY(TARGET.x, TARGET.z), board: [words[1], words[2]], badge: badge[1], pitch: { bullseye: Number(pitch[1]), other: Number(pitch[2]) } },
+    ground: groundY(TARGET.x, TARGET.z), spotGround: TARGET.moveSpots.map(([x, z]) => groundY(x, z)), board: [words[1], words[2]], badge: badge[1], pitch: { bullseye: Number(pitch[1]), other: Number(pitch[2]) } },
   targetScore: { ...TARGET_SCORE },
+  // #3062: src/targetmove.js / src/targetscore.js answers (build_nerf.py MoveTarget / CreditTarget; test_nerf.py)
+  targetMove: { cases: moveCases, advance, credits },
   // #3061: the darts' paint splashes (src/marks.js Marks.add / update, the 'splash' kind): size (m), life and fade (s), the pool
   marks: { splash: MARKS.kinds.splash, targetSize: Number(targetSplash[1]), fade: MARKS.fade, max: MARKS.max },
   // #2715: the fight between armed players (src/combat.js): the body a dart meets, another player's dart's life, the red flash
@@ -116,13 +141,18 @@ const data = {
     'Darts.impact': method('toys.js', 'impact(d, from)'), 'Blaster.onUse': method('toys.js', 'onUse() {\n    const cam = this.camera, dir'.split('\n')[0]),
     'Target.points': method('target.js', 'points(p, from)'), 'Target.hit': method('target.js', 'hit(p, from)'),
     'Target.reset': method('target.js', 'reset()'), 'Target.update': method('target.js', 'update(dt, show)'), 'Target.draw': method('target.js', 'draw()'),
+    'Target.move': method('target.js', 'move(s, quiet = false)'), 'Target.place': method('target.js', 'place(s)'),
+    chooseTargetSpot: method('targetmove.js', 'export function chooseTargetSpot(', ''), advanceTarget: method('targetmove.js', 'export function advanceTarget(', ''),
+    facesShooter: { sha256: hash(need(/export const facesShooter = [^\n]+/, 'targetmove.js', 'facesShooter')[0]) },
+    creditTarget: method('targetscore.js', 'export function creditTarget(', ''), targetScoreOf: method('targetscore.js', 'export function targetScoreOf(', ''),
+    localDay: { sha256: hash(need(/export const localDay = [^\n]+/, 'targetscore.js', 'localDay')[0]) },
     'Marks.add': method('marks.js', 'add(kind, { point, normal, object }'), 'Marks.update': method('marks.js', 'update(dt) {\n    this.clock'.split('\n')[0]),
   },
   sounds: { playerHit: sfxBody('playerHit'), nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
     about: 'src/audio.js; build_nerf.py transcribes nerf, pling (at the two pitches), splat; click is lift_audio.bake("Click")' },
   flights,
   hits,
-  source: 'src/toys.js Darts / Blaster / nerfBoard, src/nerf.js stepNerf / nerfFloor, src/target.js Target, src/config.js TOYS.nerf / TARGET / TARGET_SCORE / LEVELS, src/audio.js',
+  source: 'src/toys.js Darts / Blaster / nerfBoard, src/nerf.js stepNerf / nerfFloor, src/target.js Target, src/targetmove.js, src/targetscore.js, src/config.js TOYS.nerf / TARGET / TARGET_SCORE / LEVELS, src/audio.js',
 };
 
 const json = JSON.stringify(data, (_, v) => r6(v), 1) + '\n';

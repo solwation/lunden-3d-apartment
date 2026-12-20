@@ -23,6 +23,14 @@ at most MARKS.max, the oldest goes. On the target (attached to it) at Darts.impa
 thing that moves (an actor whose root is movable: doors, loose things; marks.js `moving`), and no edge-overhang check
 (Marks.fits): a decal projects onto what lies under it.
 The score (total, best, hits) is kept in the SaveGame slot LundenNerfTarget (the web's localStorage lunden.target).
+The move (#3062, src/targetmove.js): after every TARGET.moveEvery board points (AdvanceTarget) the target picks one of the
+inspected park spots TARGET.moveDist +- moveSlack m from where it stands (none: home), turned to face the shooter; it sinks at
+the old spot, its paint marks go, and it rises at the new one (Target.move / place / update; no scoring while it travels). As on
+the web the spot is not saved: a new game starts at home. Shared rooms (the room's own pick, cloudflare/target.js) are not
+ported: in a shared game each player's target moves on its own.
+The day score (#3062, src/targetscore.js creditTarget): each hit adds TARGET_SCORE.perPoint game points per board point,
+at most perDay a local calendar day (TargetScore, TargetDay, TargetDayPts in the same SaveGame slot), and the statistics
+counter `target` counts every board point (stats.js, BPC_LundenStats.Bump).
 Build after build_clubhouse.py and before build_hand.py.
 """
 
@@ -46,6 +54,7 @@ import tracked_assets
 from build_clubhouse import LEVEL, PROJECT, material
 from build_drawings import ensure_asset, save
 from build_network_peers import local_value
+from build_stats import count_function
 
 PARAMS = Path(__file__).resolve().parents[1] / "nerf-params.json"
 AUDIO_PARAMS = Path(__file__).resolve().parents[1] / "audio-params.json"
@@ -102,6 +111,14 @@ TRANSCRIBED = {
     "Target.reset": "e72aed1b4164d82585889309c382a513cd54c40b0f06f5c5cce6f28c43452418",
     "Target.update": "e8ebd0574b667b55143d841b6c797342b9c59807b26d9ffedf52ef2a9d57444e",
     "Target.draw": "aeebf768bbf575f0562ba16b674c7f4e6977347cc341911cfb710d5523093362",
+    "Target.move": "c399b16a7cc98bc8968f0fb7e915b25520e6b03f79ed60056542804da1dd2847",
+    "Target.place": "cdbed4ae571cc1a4ef951676a48af7b576a4acce90a3a821a5ff73cdeaf19593",
+    "chooseTargetSpot": "2d746035432f5d86a67a4e7ce8526ad59f591580453b7ef9084272ccf5fdb2b5",
+    "advanceTarget": "bcf2c5ec5f134a46d0adceebe7571882bf07404b306e6b7aff0cf258c1747f52",
+    "facesShooter": "b5f06efd154427279b420f959c9fd4b3fd14b1331d469bf9fa5c62bcaa888cea",
+    "creditTarget": "f515a79fe49d020f253c4699150a3e8d94e6f2165d28087f2471ecd3c3ad92da",
+    "targetScoreOf": "ef5e26e68ba90ce75fe53fb1c7ff91f07e9b283c8f78e08eb1f4ccd9ef1481f1",
+    "localDay": "a87a779a0352971997f9d3c4a7a5a211c09376078c4b41d3d2eec105e9158c51",
     "Marks.add": "4f897e38c422c57a63e551655f959e72c22a9990ec44a521709522bf6fb38392",
     "Marks.update": "6a585923e22f7f21c72e7cd700aa9948031ad56146ebb05393fac7a6f7108dbb",
 }
@@ -314,11 +331,17 @@ def sounds(stamp):
     return made
 
 
+SAVED = {"Total": pp.INT, "Best": pp.INT, "Hits": pp.INT, "TargetScore": pp.REAL, "TargetDay": pp.STRING, "TargetDayPts": pp.REAL}
+
+
 def savegame():
     if ASSETS.does_asset_exist(SAVEGAME):
-        return ASSETS.load_asset(SAVEGAME).generated_class()
-    bp = BP.create_blueprint_asset_with_parent(SAVEGAME, u.SaveGame.static_class())
-    pp.variables(bp, {"Total": pp.INT, "Best": pp.INT, "Hits": pp.INT})
+        bp = ASSETS.load_asset(SAVEGAME)
+        if {str(n) for n in BP.list_member_variable_names(bp)} >= set(SAVED):
+            return bp.generated_class()
+    else:
+        bp = BP.create_blueprint_asset_with_parent(SAVEGAME, u.SaveGame.static_class())
+    pp.variables(bp, SAVED)  # (#3062 adds the day score's fields to an older asset)
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -352,6 +375,13 @@ def variables(sg_class, badge_class):
         "DPos": vecs, "DVel": vecs, "DFrom": vecs, "DFloor": reals, "DTravel": reals, "DFlying": bools, "DSpent": bools, "DRemote": bools, "DBorn": reals,
         "Next": pp.INT, "LastFire": pp.REAL, "Kick": pp.REAL, "KickActor": OBJECT, "KickBase": pp.VEC, "KickPitch": pp.REAL,
         "K": pp.REAL, "Total": pp.INT, "Best": pp.INT, "Hits": pp.INT, "Ignore": pp.array(OBJECT),
+        # #3062: the move (TARGET.moveEvery / moveDist / moveSlack / moveSpots in web metres, their ground in cm) and its state
+        "MoveEvery": pp.INT, "MoveDist": pp.REAL, "MoveSlack": pp.REAL, "SpotX": reals, "SpotZ": reals, "SpotGround": reals,
+        "HomeX": pp.REAL, "HomeZ": pp.REAL, "HomeRot": pp.REAL, "HomeGround": pp.REAL, "FaceLocal": pp.VEC, "NormalLocal": pp.VEC,
+        "StateX": pp.REAL, "StateZ": pp.REAL, "StateRot": pp.REAL, "TPoints": pp.INT, "TVersion": pp.INT, "Pending": pp.BOOL,
+        "PendX": pp.REAL, "PendZ": pp.REAL, "PendRot": pp.REAL, "PendGround": pp.REAL, "Choices": pp.array(pp.INT), "Moves": pp.INT,
+        # #3062: the day score (TARGET_SCORE)
+        "PerPoint": pp.REAL, "PerDay": pp.REAL, "TargetScore": pp.REAL, "TargetDay": pp.STRING, "TargetDayPts": pp.REAL, "LastGain": pp.REAL,
         "Badge": BP.get_object_reference_type(badge_class), "BadgeT": pp.REAL, "BadgeText": pp.STRING,
         "Score": BP.get_object_reference_type(sg_class),
         # #3061: the paint splashes (MARKS)
@@ -380,12 +410,12 @@ def graphs(bp, base, sg_class, badge_class):
                                   ["CastToSaveGame"], u.SaveGame.static_class(), sg_class))
     loaded = g.pure("GameplayStatics:LoadGameFromSlot", SlotName=SLOT, UserIndex=0)
     g.set("Score", g.cast(loaded, ["CastToSaveGame"], u.SaveGame.static_class(), sg_class))
-    for name in ("Total", "Best", "Hits"):
+    for name in SAVED:
         g.set(name, g.get(name, sg_class.get_path_name(), g.get("Score")))
 
     g, _ = pp.function(bp, "SaveScore")
     g.branch(g.pure(K + "IsValid", Object=g.get("Score")))
-    for name in ("Total", "Best", "Hits"):
+    for name in SAVED:
         g.set(name, g.get(name), sg_class.get_path_name(), g.get("Score"))
     g.run("GameplayStatics:SaveGameToSlot", SaveGameObject=g.get("Score"), SlotName=SLOT, UserIndex=0)
 
@@ -397,6 +427,8 @@ def graphs(bp, base, sg_class, badge_class):
 
     # Points(P, From) -> Points, Ring: Target.points on the face (FaceCentre, FaceNormal, Radius; cm)
     g, p = pp.function(bp, "Points", [("P", pp.VEC), ("From", pp.VEC)], [("Points", pp.INT), ("Ring", pp.INT)])
+    still = g.branch(g.op("Not_PreBool", A=g.get("Pending")))  # (#3062: no scoring on a travelling board)
+    g.fork(still, g.y + 300).ret(Points=0, Ring=-1)
     raised = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("K"), B=0.999))
     g.fork(raised, g.y + 300).ret(Points=0, Ring=-1)
     radial = v.f(g, "Divide", A=g.op("VSize", A=v.sub(g, p["P"], g.get("FaceCentre"))), B=g.get("Radius"))
@@ -413,6 +445,9 @@ def graphs(bp, base, sg_class, badge_class):
     g = g.fork(done, g.y + 400)
     g.ret(Points=0, Ring=-1)
 
+    move_graphs(bp, base)
+    count_function(bp)  # CountStat(Key, Amount): the statistics counter `target` (stats.js)
+
     # HitTarget(P, From): Target.hit
     g, p = pp.function(bp, "HitTarget", [("P", pp.VEC), ("From", pp.VEC)], [("Points", pp.INT)])
     pts_node = g.node_of(base + "Points", P=p["P"], From=p["From"])
@@ -428,6 +463,10 @@ def graphs(bp, base, sg_class, badge_class):
     g.run(base + "DrawBoard")
     g.set("BadgeText", g.pure(S + "Concat_StrStr", A=g.get("BadgeWords"), B=g.pure(S + "Conv_IntToString", InInt=pts)))
     g.set("BadgeT", BADGE_SECONDS)
+    # #3062: onHit (stats.js: creditTarget, then stats.target) and sync.hit (advanceTarget)
+    g.run(base + "CreditTarget", Pts=pts)
+    g.run(base + "CountStat", Key="target", Amount=pts)
+    g.run(base + "AdvanceTarget", Pts=pts, From=p["From"])
     bull = g.op("EqualEqual_IntInt", A=ring, B=0)
     g.set("Bullseyes", g.op("Add_IntInt", A=g.get("Bullseyes"), B=g.op("SelectInt", A=1, B=0, bPickA=bull)))
     other = g.branch(bull)
@@ -728,6 +767,89 @@ def paint_graphs(bp, base):
     o.run(base + "Splash", Point=p["Point"], Normal=p["Normal"], Index=p["Index"], Size=o.get("SplashSize"))
 
 
+def move_graphs(bp, base):
+    """#3062: src/targetmove.js (chooseTargetSpot, advanceTarget, facesShooter), Target.move / place, and src/targetscore.js
+    (localDay, creditTarget). Web metres in the x/z plane: Unreal X = web x, Unreal Y = web z."""
+    # PlaceTarget(X, Z, Rot, GroundCm): Target.place: the root (every part rides on it) at the spot, turned to Rot (three.js
+    # rotation.y; the parts were laid out at HomeRot with the root unturned, so the root's yaw is HomeRot - Rot in degrees)
+    g, p = pp.function(bp, "PlaceTarget", [("X", pp.REAL), ("Z", pp.REAL), ("Rot", pp.REAL), ("GroundCm", pp.REAL)])
+    g.set("StateX", p["X"])
+    g.set("StateZ", p["Z"])
+    g.set("StateRot", p["Rot"])
+    g.set("Ground", p["GroundCm"])
+    turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=v.f(g, "Multiply", A=v.f(g, "Subtract", A=g.get("HomeRot"), B=p["Rot"]), B=180 / math.pi))
+    turn = local_value(g, "Turn", pp.ROT, turn)
+    spot = local_value(g, "Spot", pp.VEC, v.vec(g, v.f(g, "Multiply", A=p["X"], B=100), v.f(g, "Multiply", A=p["Z"], B=100), p["GroundCm"]))
+    root = g.get("TargetRoot")
+    sx, sy, _ = v.brk(g, spot)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=root, NewLocation=v.vec(g, sx, sy, v.f(g, "Subtract", A=p["GroundCm"], B=g.get("Depth"))),
+          NewRotation=turn, bSweep=False, bTeleport=True)
+    g.set("FaceCentre", v.add(g, spot, g.op("GreaterGreater_VectorRotator", A=g.get("FaceLocal"), B=turn)))
+    g.set("FaceNormal", g.op("GreaterGreater_VectorRotator", A=g.get("NormalLocal"), B=turn))
+
+    # ChooseSpot(FromX, FromZ): chooseTargetSpot from (StateX, StateZ): a uniform pick among the spots moveDist +- moveSlack
+    # away, else home; facesShooter: atan2(x - from.x, z - from.z)
+    g, p = pp.function(bp, "ChooseSpot", [("FromX", pp.REAL), ("FromZ", pp.REAL)])
+    g.run(A + "Array_Clear", TargetArray=g.get("Choices"))
+    sx, i, done = g.loop(g.get("SpotX"))
+    body = g
+    dist = body.op("Sqrt", A=v.f(body, "Add", A=body.op("Square", A=v.f(body, "Subtract", A=sx, B=body.get("StateX"))),
+                                 B=body.op("Square", A=v.f(body, "Subtract", A=body.item(body.get("SpotZ"), i), B=body.get("StateZ")))))
+    body.branch(body.op("LessEqual_DoubleDouble", A=body.op("Abs", A=v.f(body, "Subtract", A=dist, B=body.get("MoveDist"))), B=body.get("MoveSlack")))
+    body.run(A + "Array_Add", TargetArray=body.get("Choices"), NewItem=i)
+    g = g.fork(done, g.y + 500)
+    count = g.pure(A + "Array_Length", TargetArray=g.get("Choices"))
+    some = g.branch(g.op("Greater_IntInt", A=count, B=0))
+    pick = local_value(g, "Pick", pp.INT, g.item(g.get("Choices"), g.op("RandomIntegerInRange", Min=0, Max=g.op("Subtract_IntInt", A=count, B=1))))
+    g.set("PendX", g.item(g.get("SpotX"), pick))
+    g.set("PendZ", g.item(g.get("SpotZ"), pick))
+    g.set("PendGround", g.item(g.get("SpotGround"), pick))
+    home = g.fork(some, g.y + 300)
+    home.set("PendX", home.get("HomeX"))
+    home.set("PendZ", home.get("HomeZ"))
+    home.set("PendGround", home.get("HomeGround"))
+    for c in (g, home):
+        c.set("PendRot", v.f(c, "Multiply", A=c.op("DegAtan2", Y=v.f(c, "Subtract", A=c.get("PendX"), B=p["FromX"]),
+                                                    X=v.f(c, "Subtract", A=c.get("PendZ"), B=p["FromZ"])), B=math.pi / 180))
+
+    # AdvanceTarget(Pts, From): advanceTarget: below moveEvery the points add up; at it, a new spot (v + 1, points 0) and
+    # Target.move: the board sinks where it stands (Pending) and PlaceTarget puts it at the new spot once down (Frame)
+    g, p = pp.function(bp, "AdvanceTarget", [("Pts", pp.INT), ("From", pp.VEC)])
+    g.set("TPoints", g.op("Add_IntInt", A=g.get("TPoints"), B=p["Pts"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("TPoints"), B=g.get("MoveEvery")))
+    fx, fz, _ = v.brk(g, p["From"])
+    g.run(base + "ChooseSpot", FromX=v.f(g, "Divide", A=fx, B=100), FromZ=v.f(g, "Divide", A=fz, B=100))
+    g.set("TPoints", 0)
+    g.set("TVersion", g.op("Add_IntInt", A=g.get("TVersion"), B=1))
+    g.set("Moves", g.op("Add_IntInt", A=g.get("Moves"), B=1))
+    g.set("Pending", True)
+
+    # LocalDay() -> Day: localDay, "2026-12-20" (the local calendar day)
+    g, _ = pp.function(bp, "LocalDay", outputs=[("Day", pp.STRING)])
+    parts = g.node_of("KismetMathLibrary:BreakDateTime", InDateTime=g.pure("KismetMathLibrary:Now"))
+
+    def two(n):
+        t = g.pure(S + "Conv_IntToString", InInt=n)
+        return g.op("SelectString", A=g.pure(S + "Concat_StrStr", A="0", B=t), B=t, bPickA=g.op("Less_IntInt", A=n, B=10))
+    day = g.pure(S + "Concat_StrStr", A=g.pure(S + "Conv_IntToString", InInt=pp.out(parts, "Year")), B="-")
+    day = g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=day, B=two(pp.out(parts, "Month"))), B="-")
+    g.ret(Day=g.pure(S + "Concat_StrStr", A=day, B=two(pp.out(parts, "Day"))))
+
+    # CreditTarget(Pts) -> Gain: creditTarget: Pts x perPoint game score, at most perDay a day (saved with the score)
+    g, p = pp.function(bp, "CreditTarget", [("Pts", pp.INT)], [("Gain", pp.REAL)])
+    today = local_value(g, "Today", pp.STRING, g.pure(base + "LocalDay", result="Day"))
+    used = local_value(g, "Used", pp.REAL, g.op("SelectFloat", A=g.get("TargetDayPts"), B=0.0,
+                                                 bPickA=g.pure(S + "EqualEqual_StrStr", A=g.get("TargetDay"), B=today)))
+    gain = local_value(g, "Gained", pp.REAL, g.op("FMax", A=0.0, B=g.op("FMin", A=v.f(g, "Multiply", A=g.op("Conv_IntToDouble", InInt=p["Pts"]), B=g.get("PerPoint")),
+                                                                      B=v.f(g, "Subtract", A=g.get("PerDay"), B=used))))
+    g.set("TargetScore", v.f(g, "Add", A=g.get("TargetScore"), B=gain))
+    g.set("TargetDay", today)
+    g.set("TargetDayPts", v.f(g, "Add", A=used, B=gain))
+    g.set("LastGain", gain)
+    g.run(base + "SaveScore")
+    g.ret(Gain=gain)
+
+
 def frame_graph(bp, base):
     g, p = pp.function(bp, "Frame", [("Dt", pp.REAL)])
     dt = p["Dt"]
@@ -769,6 +891,7 @@ def frame_graph(bp, base):
                     B=g.pure(A + "Array_Contains", TargetArray=g.get("Blasters"), ItemToFind=g.get("HeldActor", pp.class_path(HAND), typed)))
     else:
         show = False
+    show = g.op("BooleanAND", A=show, B=g.op("Not_PreBool", A=g.get("Pending")))  # (#3062: Target.update, a travelling board sinks)
     step = v.f(g, "Divide", A=g.op("SelectFloat", A=dt, B=v.f(g, "Multiply", A=dt, B=-1), bPickA=show), B=g.get("RiseSeconds"))
     g.set("K", g.op("FClamp", Value=v.f(g, "Add", A=g.get("K"), B=step), Min=0, Max=1))
     sinking = g.named("Utilities|FlowControl|Sequence")
@@ -777,6 +900,15 @@ def frame_graph(bp, base):
     d.branch(d.op("BooleanAND", A=d.op("Less_DoubleDouble", A=d.get("K"), B=0.999),
                   B=d.op("Greater_IntInt", A=d.pure(A + "Array_Length", TargetArray=d.get("TargetMarks")), B=0)))
     d.run(base + "DropTargetMarks")
+    # #3062: all the way down at the old spot: on to the new one (Target.update -> place)
+    arrive = g.named("Utilities|FlowControl|Sequence")
+    g.step(arrive, exec_out="then_1")
+    m = g.fork(pp.out(arrive, "then_0"), g.y + 600)
+    m.branch(m.get("Pending"))
+    m.branch(m.op("LessEqual_DoubleDouble", A=m.get("K"), B=0.0))
+    m.run(base + "DropTargetMarks")
+    m.run(base + "PlaceTarget", X=m.get("PendX"), Z=m.get("PendZ"), Rot=m.get("PendRot"), GroundCm=m.get("PendGround"))
+    m.set("Pending", False)
     k = g.get("K")
     e = v.f(g, "Multiply", A=v.f(g, "Multiply", A=k, B=k), B=v.f(g, "Subtract", A=3, B=v.f(g, "Multiply", A=2, B=k)))
     root = g.get("TargetRoot")
@@ -970,6 +1102,12 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat):
         "ShotLife": P["combat"]["shotLife"], "FlashSeconds": P["combat"]["flash"], "MarkerSeconds": P["combat"]["markerSeconds"],
         "PlayerHitSound": sounds_["PlayerHit"], "OuchSound": ASSETS.load_asset(nerf_shared.OUCH), "LastSharedSeq": 0,
         "K": 1.0, "LastFire": -10.0,
+        # #3062: the move and the day score
+        "MoveEvery": T["moveEvery"], "MoveDist": T["moveDist"], "MoveSlack": T["moveSlack"], "SpotX": [s[0] for s in T["moveSpots"]],
+        "SpotZ": [s[1] for s in T["moveSpots"]], "SpotGround": [gy * 100 for gy in T["spotGround"]], "HomeX": T["x"], "HomeZ": T["z"],
+        "HomeRot": math.radians(T["rot"]), "HomeGround": ground_cm, "StateX": T["x"], "StateZ": T["z"], "StateRot": math.radians(T["rot"]),
+        "FaceLocal": u.Vector(*fr.point(0, T["y"], -0.001)) - u.Vector(*fr.point(0, 0, 0)), "NormalLocal": u.Vector(*normal),
+        "PerPoint": P["targetScore"]["perPoint"], "PerDay": P["targetScore"]["perDay"],
         # #3061: the paint splashes (MARKS; the blasters' TOYS.nerf.colors, sRGB hex as linear colours)
         "SplashMaterial": splash_mat, "SplashSize": P["marks"]["splash"]["size"] * 100, "TargetSplashSize": P["marks"]["targetSize"] * 100,
         "SplashLife": P["marks"]["splash"]["life"], "SplashFade": P["marks"]["fade"], "MaxMarks": P["marks"]["max"],
