@@ -1,0 +1,679 @@
+{
+  "source": "a4f188ca69fd7f302b74545f2adec6c23f4d61fb",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the tray starts on its rack and the lamp is dark",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x000002096FA22D60) {x: 522.919989, y: 78.240001, z: 112.300003}>"
+    },
+    {
+      "check": "the oven door has its own sounds",
+      "ok": true,
+      "sounds": [
+        "SW_LundenOvenOpen",
+        "SW_LundenOvenClose"
+      ]
+    },
+    {
+      "check": "the micro door has its own sounds",
+      "ok": true,
+      "sounds": [
+        "SW_LundenMicroOpen",
+        "SW_LundenMicroClose"
+      ]
+    },
+    {
+      "check": "the chicken's skin and plate were found",
+      "ok": true,
+      "skins": 6,
+      "plates": 1
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          493.44,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the open oven's lamp glows",
+      "ok": true
+    },
+    {
+      "check": "E on the tray in the open oven takes it out",
+      "ok": true,
+      "hit": {
+        "target": [
+          514.9199886322021,
+          78.24000120162964,
+          113.30000257492065
+        ],
+        "handHit": "Oven cavity"
+      }
+    },
+    {
+      "check": "the tray is put down on the floor",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x0000020A146D07E0) {x: 440.000000, y: 300.000000, z: 0.100000}>",
+      "hit": {
+        "target": [
+          440.0,
+          300.0,
+          1.4
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      },
+      "valid": false,
+      "spot": "<Struct 'Vector' (0x0000020BA2D258E0) {x: 440.000000, y: 300.000000, z: 0.100000}>",
+      "held": "None",
+      "oven": ""
+    },
+    {
+      "check": "the chicken is taken from the fridge",
+      "ok": true,
+      "hit": {
+        "target": [
+          374.6299982070923,
+          516.080004119873,
+          91.30000042915344
+        ],
+        "handHit": "L1007 collision col_l0_x450_z553_y150"
+      }
+    },
+    {
+      "check": "food into the open oven without the tray is refused",
+      "ok": true,
+      "refusal": "L\u00e4gg maten p\u00e5 ugnspl\u00e5ten",
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      }
+    },
+    {
+      "check": "E on the tray lays the chicken on it",
+      "ok": true,
+      "say": "S\u00e4tt in pl\u00e5ten i ugnen s\u00e5 steks kycklingen.",
+      "hit": {
+        "target": [
+          440.0,
+          308.0,
+          1.0999999999999943
+        ],
+        "handHit": "furn_oven_tray grab"
+      },
+      "off": 5.662137425588298e-15
+    },
+    {
+      "check": "on the tray the bird lies without its plate",
+      "ok": true
+    },
+    {
+      "check": "the tray is taken with the chicken on it",
+      "ok": true,
+      "hit": {
+        "target": [
+          426.0,
+          283.0,
+          1.5999999999999943
+        ],
+        "handHit": "L1007 collision col_l0_x288_z635_ym10"
+      },
+      "held": "furn_oven_tray",
+      "tray": "BP_LundenCameraManager0",
+      "chicken": "furn_oven_tray",
+      "slot": 50,
+      "heldActor": "furn_oven_tray"
+    },
+    {
+      "check": "E into the open oven slides the tray back with the chicken riding",
+      "ok": true,
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      },
+      "at": "<Struct 'Vector' (0x0000020A146D08D0) {x: 522.919989, y: 78.240001, z: 112.300003}>"
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true,
+      "hit": {
+        "target": [
+          465.1932848053335,
+          78.24,
+          78.250315529692
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the shut oven roasts the chicken and its lamp glows",
+      "ok": true
+    },
+    {
+      "check": "the chicken cooks",
+      "ok": true,
+      "cook": 3.2280870005488396
+    },
+    {
+      "check": "a power cut stops the oven and darkens the lamp",
+      "ok": true
+    },
+    {
+      "check": "no cooking without power",
+      "ok": true,
+      "cook": 3.2280870005488396
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          493.44,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "an open door stops the cooking",
+      "ok": true
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true,
+      "hit": {
+        "target": [
+          465.1932848053335,
+          78.24,
+          78.250315529692
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the chicken is roasted golden",
+      "ok": true,
+      "raw": [
+        0.7231,
+        0.4564,
+        0.2747
+      ],
+      "golden": [
+        0.2666,
+        0.0675,
+        0.0114
+      ]
+    },
+    {
+      "check": "the chicken's cooking and place on the tray were written to the profile",
+      "ok": true,
+      "saved": {
+        "ChickenCook": 10.447023279964924,
+        "ChickenOnTray": 1.0
+      }
+    },
+    {
+      "check": "after a restart the tray is in the oven with the roasted chicken on it",
+      "ok": true,
+      "cook": 10.983424879610538,
+      "off": 0.0,
+      "at": "<Struct 'Vector' (0x0000020A146D0BF0) {x: 522.919989, y: 78.240001, z: 112.300003}>"
+    },
+    {
+      "check": "the restored chicken is golden",
+      "ok": true,
+      "colour": [
+        0.2599,
+        0.0658,
+        0.0112
+      ],
+      "golden": [
+        0.2666,
+        0.0675,
+        0.0114
+      ]
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          493.44,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "E on the chicken takes it off the tray",
+      "ok": true,
+      "hit": {
+        "target": [
+          522.9199886322021,
+          78.24000120162964,
+          118.70000257492066
+        ],
+        "handHit": "Oven cavity"
+      }
+    },
+    {
+      "check": "the chicken is put down on the floor",
+      "ok": true
+    },
+    {
+      "check": "a fish finger is taken from the freezer",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          428.6,
+          512.68,
+          135.65
+        ],
+        "handHit": "Fish pack use"
+      }
+    },
+    {
+      "check": "the fish finger goes onto the tray in the open oven",
+      "ok": true,
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      },
+      "held": "None",
+      "onTray": true,
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_oven_tray' (0x0000020B9EBFF000) Class 'Actor'>",
+      "off": 0.0,
+      "refusal": "",
+      "out": true,
+      "at": "<Struct 'Vector' (0x0000020A146D0DD0) {x: 518.419989, y: 70.240001, z: 112.900003}>"
+    },
+    {
+      "check": "the chicken is taken again",
+      "ok": true,
+      "hit": {
+        "target": [
+          438.6,
+          220.0,
+          14.099999999999994
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      },
+      "at": "<Struct 'Vector' (0x0000020A146D0DD0) {x: 438.600000, y: 220.000000, z: 8.100000}>"
+    },
+    {
+      "check": "the chicken onto the tray with a fish finger is refused",
+      "ok": true,
+      "refusal": "Det ligger redan fiskpinnar p\u00e5 ugnspl\u00e5ten"
+    },
+    {
+      "check": "the chicken is put down again",
+      "ok": true
+    },
+    {
+      "check": "the oven door is shut",
+      "ok": true,
+      "hit": {
+        "target": [
+          465.1932848053335,
+          78.24,
+          78.250315529692
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "the fish finger bakes golden",
+      "ok": true,
+      "crumbs": [
+        0.6939,
+        0.3231,
+        0.0685
+      ]
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          493.44,
+          78.24,
+          108.0
+        ],
+        "handHit": "int_ugnen_l0_x494_z78 use"
+      }
+    },
+    {
+      "check": "E on the fish finger takes it off the tray",
+      "ok": true,
+      "hit": {
+        "target": [
+          522.9243975128512,
+          70.2392037494068,
+          115.60000257492067
+        ],
+        "handHit": "Oven cavity"
+      },
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_3' (0x0000020BA0CE0F00) Class 'TargetPoint'>",
+      "onTray": false
+    },
+    {
+      "check": "a baked fish finger does not go back into its pack",
+      "ok": true,
+      "refusal": "Den \u00e4r stekt nu \u2013 \u00e4t upp den!"
+    },
+    {
+      "check": "E with no place in view takes a bite",
+      "ok": true
+    },
+    {
+      "check": "the third bite eats it up",
+      "ok": true,
+      "out": false,
+      "bitten": 0
+    },
+    {
+      "check": "the pan is taken out of its drawer",
+      "ok": true,
+      "hit": {
+        "target": [
+          480.5199991607666,
+          377.04999980926516,
+          47.000001311302185
+        ],
+        "handHit": "int_ladan_l0_x521_z371_3 use"
+      }
+    },
+    {
+      "check": "the pan stands on the hob",
+      "ok": true
+    },
+    {
+      "check": "the hob is on",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "the chicken is taken for the pan",
+      "ok": true,
+      "hit": {
+        "target": [
+          438.6,
+          220.0,
+          14.099999999999994
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "the chicken is too big for the pan (#2874)",
+      "ok": true,
+      "refusal": "Kycklingen \u00e4r f\u00f6r stor f\u00f6r stekpannan \u2013 anv\u00e4nd ugnen eller grillen",
+      "hit": {
+        "target": [
+          507.21999999999997,
+          359.45,
+          97.01
+        ],
+        "handHit": "kitchen-pan grab"
+      }
+    },
+    {
+      "check": "the refusal makes the hidden chicken task known (#2888)",
+      "ok": true
+    },
+    {
+      "check": "the chicken is put down once more",
+      "ok": true
+    },
+    {
+      "check": "another fish finger is taken from the freezer",
+      "ok": true,
+      "cook": 0.0
+    },
+    {
+      "check": "E at the pan on the hob lays the fish finger in it (#2874)",
+      "ok": true,
+      "hit": {
+        "target": [
+          507.21999999999997,
+          359.45,
+          97.01
+        ],
+        "handHit": "kitchen-pan grab"
+      },
+      "inPan": true,
+      "parent": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_0' (0x0000020BA0CE0000) Class 'TargetPoint'>",
+      "refusal": ""
+    },
+    {
+      "check": "the pan with food is busy for the hob (#2874)",
+      "ok": true
+    },
+    {
+      "check": "it fries golden in the pan on the lit hob and sizzles (#2874)",
+      "ok": true,
+      "sizzles": 6,
+      "crumbs": [
+        0.6939,
+        0.3231,
+        0.0685
+      ]
+    },
+    {
+      "check": "E on the glass switches the hob off",
+      "ok": true
+    },
+    {
+      "check": "the hob off, it stops frying",
+      "ok": true
+    },
+    {
+      "check": "E on the fish finger in the pan takes it out (#2874)",
+      "ok": true,
+      "hit": {
+        "target": [
+          516.2755911193509,
+          365.8507974522228,
+          94.90000000000002
+        ],
+        "handHit": "kitchen-pan grab"
+      },
+      "inPan": false
+    },
+    {
+      "check": "the fried fish is put aside",
+      "ok": true
+    },
+    {
+      "check": "the oven door is open",
+      "ok": true,
+      "hit": {
+        "target": [
+          440.0,
+          300.0,
+          1.4
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "the fridge is open for the eggs",
+      "ok": true,
+      "hit": {
+        "target": [
+          440.0,
+          300.0,
+          1.4
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "the egg carton is taken from the fridge",
+      "ok": true,
+      "hit": {
+        "target": [
+          390.5110836029053,
+          517.6799774169922,
+          50.049998664855956
+        ],
+        "handHit": "col_l0_x450_z553_y150"
+      }
+    },
+    {
+      "check": "the egg carton is put down",
+      "ok": true,
+      "hit": {
+        "target": [
+          440.0,
+          328.0,
+          1.4
+        ],
+        "handHit": "col_l0_x288_z635_ym10"
+      }
+    },
+    {
+      "check": "E opens the egg carton",
+      "ok": true,
+      "hit": {
+        "target": [
+          440.0,
+          330.0,
+          3.749999999999993
+        ],
+        "handHit": "furn_life_fridge_2 grab"
+      }
+    },
+    {
+      "check": "E takes a raw egg out of the carton",
+      "ok": true
+    },
+    {
+      "check": "the oven tray is empty",
+      "ok": true
+    },
+    {
+      "check": "the open oven refuses the raw egg and leaves it in the hand",
+      "ok": true,
+      "refusal": "\u00c4gg steker man i stekpannan",
+      "hit": {
+        "target": [
+          519.12,
+          78.24,
+          108.0
+        ],
+        "handHit": "Oven cavity"
+      }
+    }
+  ],
+  "chickenParts": [
+    [
+      "furn_fridge_chicken grab",
+      null
+    ],
+    [
+      "furn_fridge_chicken__11",
+      "MID_std_ddb48f_r40_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__10",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__9",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__8",
+      "MID_std_e9c7a6_r35_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__7",
+      "MID_std_ddb48f_r40_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__6",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__5",
+      "std_f1e7d2_r60_m0"
+    ],
+    [
+      "furn_fridge_chicken__4",
+      "MID_std_e9c7a6_r35_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__3",
+      "MID_std_ddb48f_r40_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__2",
+      "MID_std_e9c7a6_r35_m0_0"
+    ],
+    [
+      "furn_fridge_chicken__1",
+      "std_ffffff_r15_m0"
+    ]
+  ],
+  "keys": [
+    "_e9c7a6_",
+    "_ddb48f_",
+    "_ffffff_"
+  ],
+  "lastAim": {
+    "target": [
+      519.12,
+      78.24,
+      108.0
+    ],
+    "handHit": "Oven cavity"
+  },
+  "pictures": {
+    "chicken-on-tray-open-oven.png": [
+      1014,
+      550
+    ],
+    "chicken-roasted-after-restart.png": [
+      1014,
+      550
+    ],
+    "fish-finger-baked.png": [
+      1014,
+      550
+    ],
+    "fish-finger-fried-in-pan.png": [
+      1014,
+      550
+    ],
+    "egg-refused-by-oven.png": [
+      1014,
+      550
+    ]
+  }
+}

@@ -13,6 +13,7 @@ The test owns a temporary save profile and puts the previous local save files ba
    fiskpinnar på ugnsplåten"); the fish finger bakes, cannot go back into its pack fried and is eaten in three bites.
 5. #2874: with the pan on the lit hob (set by script), the chicken is too big for the pan; a fish finger goes into the pan,
    fries golden and sizzles, stops when the hob is off, keeps the pan busy for the hob and is taken out with E.
+6. #2341: take an egg from its carton and try to put it in the open oven with its empty tray; the egg stays in the hand.
 """
 
 import json
@@ -390,6 +391,35 @@ def run():
         yield from use(hb("FishBox").get_actor_location(), at_pan)
         check("E on the fish finger in the pan takes it out (#2874)", held() == fish and not ov("FishInPan") and not hb("PanBusy"),
               hit=result["lastAim"], inPan=ov("FishInPan"))
+        # 6. The empty tray cannot accept a raw egg (#2341).
+        yield from use(FLOOR_SPOT, (370, FLOOR_SPOT.y))
+        check("the fried fish is put aside", held() is None)
+        yield from set_door(True)
+        fridge = actor("interact:" + FRIDGE)
+        if not fridge.get_editor_property("TargetOpen"):
+            target = actor("storage-use:" + FRIDGE).get_actor_location()
+            yield from use(target, (target.x, 405))
+            yield from seconds(0.9)
+        check("the fridge is open for the eggs", fridge.get_editor_property("TargetOpen"), hit=result["lastAim"])
+        carton_box = actor("carry:" + hob_spec["carton"])
+        target = carton_box.get_actor_location()
+        yield from use(target, (target.x, 405))
+        check("the egg carton is taken from the fridge", held() == carton_box.get_attach_parent_actor(), hit=result["lastAim"])
+        # Keep the carton clear of the food already on the floor and the storage doors' use boxes.
+        carton_spot = FLOOR_SPOT + u.Vector(0, 28, 0)
+        yield from use(carton_spot, (370, None))
+        check("the egg carton is put down", held() is None and not hb("CartonOpen"), hit=result["lastAim"])
+        yield from use(carton_box.get_actor_location(), (370, None))
+        check("E opens the egg carton", held() is None and hb("CartonOpen"), hit=result["lastAim"])
+        yield from use(carton_box.get_actor_location(), (370, None))
+        egg = hb("RawEgg")
+        check("E takes a raw egg out of the carton", held() == egg and hb("RawOut"))
+        check("the oven tray is empty", not ov("ChickenOnTray") and not ov("FishOnTray"))
+        yield from use(cavity)
+        check("the open oven refuses the raw egg and leaves it in the hand", held() == egg
+              and ov("LastRefusal") == T["egg"] and not ov("IsCooking"),
+              refusal=ov("LastRefusal"), hit=result["lastAim"])
+        yield from picture("egg-refused-by-oven")
         u.log("LUNDEN_OVEN_PIE_OK")
     finally:
         try:
