@@ -161,6 +161,13 @@ retained picture/packaging sources. AO saves construction canvas memory, not ste
 Texture allocations remain 97,427,515 bytes/207, draws 346/730,811 triangles. No timing/heap gain is claimed.
 See [source-bound results and image](../verification/1549/README.md).
 
+## Held details when crossing the façade (#3251)
+
+Before a full detail check, `DetailCuller.update` updates the camera's children as well as the camera.
+Otherwise an item moved from a drawer to the hand can be judged at its previous position and stay on
+the hidden layer once the player stops. `node --test tools/helddetailtest.mjs` checks the move to the
+courtyard, a stationary frame, the drawer handle left inside and the item returned to the drawer.
+
 ## Merged furnishings seen from outside (#1540, partial #1537)
 
 Phones only (`DetailCuller.buildProxies`, `src/detail.js`). Once at start, right after `freeSceneGeometryCopies` has packed

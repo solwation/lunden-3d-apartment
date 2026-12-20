@@ -205,6 +205,9 @@ export class DetailCuller {
     const still = p.distanceToSquared(this.last) < D.move * D.move;
     const { W, D: Dz, roof } = this.box;
     const outside = p.x < 0 || p.x > W || p.z < 0 || p.z > Dz || p.y > roof;
+    // #3251: getWorldPosition updates the camera and its parents only. A held model can still
+    // have its drawer's world matrix until render, and a stationary camera then skips the next check.
+    if (!still) for (const child of camera.children) child.updateMatrixWorld(true);
     if (!(still && !this.moving.length)) this.judgeAll(p, still, outside);
     if (this.proxies.length) this.updateProxies(p, outside);
   }

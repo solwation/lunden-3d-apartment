@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { DetailCuller, DETAIL_HIDDEN_LAYER } from '../src/detail.js';
+
+test('a drawer item follows the hand across the facade before rendering, then returns to the drawer', () => {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const drawer = new THREE.Group(), item = new THREE.Group();
+  drawer.position.set(5, 1, 5);
+  drawer.userData.phoneDetailUnit = true;
+  drawer.userData.things = [{ model: item }];
+  const mesh = () => new THREE.Mesh(new THREE.BoxGeometry(.06, .06, .06));
+  const handle = mesh(), part = mesh();
+  item.add(part);
+  drawer.add(handle, item);
+  scene.add(drawer, camera);
+  const culler = new DetailCuller(scene, { W: 10, D: 10, roof: 7, floor1: 3, doorHeight: 2 }, { north: [], south: [] });
+  camera.position.set(5, 1, 6);
+  culler.update(camera);
+  camera.add(item);
+  item.position.set(.1, -.2, -.4);
+  culler.refresh();
+  culler.update(camera);
+  scene.updateMatrixWorld();
+  camera.position.set(6.45, 1.62, 25.7);
+  culler.update(camera);
+  assert.equal(handle.layers.mask, 1 << DETAIL_HIDDEN_LAYER);
+  assert.equal(part.layers.mask, 1);
+  scene.updateMatrixWorld();
+  culler.update(camera);
+  assert.equal(part.layers.mask, 1);
+  drawer.add(item);
+  item.position.set(0, 0, 0);
+  culler.refresh();
+  scene.updateMatrixWorld();
+  culler.update(camera);
+  assert.equal(part.layers.mask, 1 << DETAIL_HIDDEN_LAYER);
+});
