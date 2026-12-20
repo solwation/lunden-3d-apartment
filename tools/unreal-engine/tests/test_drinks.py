@@ -34,7 +34,7 @@ carry = measurements["interaction"]["carry"]
 GLASS = spec["glasses"][0]["id"]
 GLASS_FRONT = next(i["store"]["front"] for i in carry["items"] if i["id"] == GLASS)
 WORKTOP = u.Vector(*measurements["interaction"]["hob"]["pan"]["onHob"]["location"]) + u.Vector(0, 75, 0)  # test_hob's worktop
-DRAWER = "int_ladan_l0_x521_z446"  # under WORKTOP: its use box reaches the worktop's height (see put_down)
+DRAWER = "int_ladan_l0_x521_z446"  # under WORKTOP: its use box ends 3 cm under the worktop (see put_down)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
@@ -217,18 +217,12 @@ def run():
         result.setdefault("web", []).append({"file": file, "glass": [at.x, at.y, at.z], "ml": glass_ml(), "dirty": dirt() == 2})
 
     def put_down():
-        """E on the worktop (WORKTOP). #2915: the drawer under it has a use box up to the worktop's height, so the view
-        ray sometimes ends in it and E opens the drawer instead (both before and after #2915): then shut it and retry
-        from a step further back."""
-        for back in (0, 8, 16):
-            yield from use(WORKTOP, (430 - back, WORKTOP.y))
-            if held() is None:
-                return
-            drawer = door(DRAWER)
-            if drawer.get_editor_property("TargetOpen"):
-                result.setdefault("drawerRetries", []).append(back)
-                drawer.call_method("CloseDoor")
-                yield from seconds(0.6)
+        """E on the worktop (WORKTOP). #3134: the drawer under it has a use box up to 3 cm under the worktop; the
+        worktop's plate over it (build_interaction.py `top-cover:`) stops the view ray there, so the drawer stays shut."""
+        yield from use(WORKTOP, (430, WORKTOP.y))
+        check("the view ray stops at the worktop, not in the drawer under it (#3134)",
+              result["lastAim"]["handHit"] == DRAWER + " top" and not door(DRAWER).get_editor_property("TargetOpen"),
+              aim=result["lastAim"])
 
     def door(front):
         return actor("interact:" + front)

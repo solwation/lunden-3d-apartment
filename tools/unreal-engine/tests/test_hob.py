@@ -218,12 +218,6 @@ def run():
         carton = carton_box.get_attach_parent_actor()
         check("the egg carton is taken (in the fridge E takes the carton, as on the web)", held() == carton and hob("EggsTaken") == 0)
         worktop = hob("PanOnHobLocation") + u.Vector(0, 75, 0)
-        # (2026-12-16: the E boxes of the two drawers under this spot take the view ray through the worktop, also on main; a
-        # separate bug for the conductor. Its collision is off for this test, so the carton and eggs land on the worktop.)
-        for tag in ("storage-use:int_ladan_l0_x521_z446", "storage-use:int_ladan_l0_x521_z446_2"):
-            for box in u.GameplayStatics.get_all_actors_with_tag(state["game"], tag):
-                box.set_actor_enable_collision(False)
-                result.setdefault("drawerBoxesOff", []).append(box.get_actor_label())
         yield from use(worktop, 430)
         check("the carton is put down on the worktop", held() is None and not hob("RawOut"))
 

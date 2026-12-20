@@ -779,6 +779,18 @@ def covers(pick, spot):
     return abs(local.x) <= hx and abs(local.y) <= hy and 0 <= aim[2] - (z + hz) < 80
 
 
+TOP_GAP = 15.0  # cm: a placement top at most this far above a closed drawer's use box hides it from above (#3134)
+
+
+def under_top(pick, top):
+    """#3134: the closed drawer lies under a placement top (interaction.carry.surfaces: a worktop, a chest's or a bench's
+    top): its use box ends just below that top, which has no collision for the view ray either, so E aimed at the top
+    reached the drawer under it, as the mattress did over the bed's drawers (#2977)."""
+    (x, y, z), (_, _, hz) = pick["centre"]["unreal"], pick["halfCm"]
+    low, high = top["min"]["unreal"], top["max"]["unreal"]
+    return low[0] <= x <= high[0] and low[1] <= y <= high[1] and 0 <= low[2] - (z + hz) < TOP_GAP
+
+
 FRIDGE_DOORS = ("kylskåpet", "frysen")  # src/fridge.js kind 'fridge' (the main doors; build_stats.py tells them by name too)
 APPLIANCE_DOORS = {"ugnen": "Oven", "mikron": "Micro"}  # #2872: src/ovens.js ApplianceDoor sound: sfx.ovenDoor, sfx.microDoor
 
@@ -795,7 +807,7 @@ def sound_of(row, opening):
     return "CupboardOpen" if opening else "CupboardClose"
 
 
-def build_storage(actors, cls, by_id, rows, spots=()):
+def build_storage(actors, cls, by_id, rows, spots=(), tops=()):
     pivots = {}
     sounds = storage_audio.build(PROJECT) if rows else {}
     for row in rows:
@@ -827,11 +839,15 @@ def build_storage(actors, cls, by_id, rows, spots=()):
                         pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
         # #2977: furniture has no collision for the view ray, so E at a bed's edge opened the drawer through the mattress;
         # a plate over the closed drawer stops the ray as the web's mattress does (the pulled-out part stays free)
-        if row["mode"] == "drawer" and any(covers(pick, spot) for spot in spots):
+        # #3134: likewise a plate over a closed drawer under a placement top (the kitchen worktop's drawers: E with a thing
+        # in the hand aimed at the worktop reached the drawer's box and opened it, or the hob and the waste took the hit)
+        rest = row["mode"] == "drawer" and any(covers(pick, spot) for spot in spots)
+        top = row["mode"] == "drawer" and not rest and any(under_top(pick, t) for t in tops)
+        if rest or top:
             (x, y, z), (hx, hy, hz) = pick["centre"]["unreal"], pick["halfCm"]
-            visibility_pick(actors, original_parent, ident + " mattress", "rest-cover:" + ident,
+            visibility_pick(actors, original_parent, ident + (" mattress" if rest else " top"), ("rest-cover:" if rest else "top-cover:") + ident,
                             [x, y, z + hz + COVER], [hx, hy, COVER], u.Quat(*pick["rotation"]).rotator())
-            u.log(f"LUNDEN_REST_COVER {ident}")
+            u.log(f"LUNDEN_{'REST' if rest else 'TOP'}_COVER {ident}")
     for row in rows:  # #2849: the fridge's and freezer's doors know their drawers
         if row.get("blockedBy"):
             missing = [b for b in row["blockedBy"] if b not in pivots]
@@ -1048,7 +1064,8 @@ def build_level(cls, m, listener):
             extent = (width / 2 - 5, LEAF_HALF, half_h) if w["facade"] in ("north", "south") else (LEAF_HALF, width / 2 - 5, half_h)
             box(actors, hinge, s["id"] + " collision", "sash:" + s["id"], [(p + c) / 2 for p, c in zip(pivot, check)], extent)
             counts["sash"] += 1
-    storage = build_storage(actors, cls, by_id, extra.get("storage", []), m["spawn"]["rest"]["spots"])
+    storage = build_storage(actors, cls, by_id, extra.get("storage", []), m["spawn"]["rest"]["spots"],
+                            extra.get("carry", {}).get("surfaces", []))
     counts["storage"] = len(storage)
     cabinet = cabinet_pick = None
     if spec := extra.get("power"):

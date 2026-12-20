@@ -3274,6 +3274,10 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   the hidden prompt for the keyboard and the pad. `test_gamepad_prompts` checks the hidden prompt at the fuse box. The furniture has no collision for the view ray, so `build_interaction.py` lays a thin
   `rest-cover:` plate over each closed drawer under a rest spot (#2977: the bed's two and the daybed's one); without it
   E at the bed's edge opened the drawer through the mattress. `test_avatar_lie.py` sits there with one press.
+  #3134: likewise a `top-cover:` plate over each closed drawer whose use box ends at most 15 cm under a placement top
+  (`interaction.carry.surfaces`: the kitchen worktop's two top drawers, the BYÅS, ALEX, MALM and NORDKISA tops), so E
+  with a thing in the hand aimed at the worktop puts it down instead of opening the drawer under it. `test_drinks`
+  checks that the view ray ends on that plate; `test_hob` no longer switches the drawers' boxes off.
 - **Remaining G08 work:** inventory bar (#2337), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.

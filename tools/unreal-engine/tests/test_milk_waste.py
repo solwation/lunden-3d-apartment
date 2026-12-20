@@ -235,7 +235,9 @@ def run():
         yield from use(glass_box.get_actor_location(), (440, glass_box.get_actor_location().y))
         check("a drinking glass is taken from the cabinet", held() == glass_box.get_attach_parent_actor())
         yield from use(WORKTOP, (430, WORKTOP.y))
-        check("the glass is put down on the worktop", held() is None)
+        hit = s["hand"].get_editor_property("HitActor")
+        # #3201/#3134: the worktop's plate over the drawer under it (build_interaction.py `top-cover:`) takes the view ray
+        check("the glass is put down on the worktop", held() is None, handHit=hit.get_actor_label() if hit else None)
         s["drinks"].set_editor_property("MilkMl", 30.0)  # (shortcut: what several full glasses would leave)
         yield from opened(fridge, stand)
         yield from use(one(s["world"], "carry:" + DRINKS["carton"]["id"]).get_actor_location(), stand)
