@@ -1,0 +1,311 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "fixtures": {
+    "points": {
+      "cases": 28
+    },
+    "flights": [
+      {
+        "dir": [
+          0,
+          0.029987,
+          -0.99955
+        ],
+        "steps": 42,
+        "worstCm": 0.0019,
+        "travelled": 25.0
+      },
+      {
+        "dir": [
+          0,
+          0.287348,
+          -0.957826
+        ],
+        "steps": 43,
+        "worstCm": 0.0028,
+        "travelled": 25.0
+      },
+      {
+        "dir": [
+          0.440225,
+          -0.17609,
+          -0.880451
+        ],
+        "steps": 13,
+        "worstCm": 0.0007,
+        "travelled": 7.7455
+      }
+    ]
+  },
+  "play": [
+    {
+      "step": "take",
+      "held": 15,
+      "K": 1.0
+    },
+    {
+      "step": "paint",
+      "wall": [
+        0,
+        [
+          555.14,
+          906.0,
+          487.0
+        ],
+        "col_l1_x565_z635_y465"
+      ],
+      "painted": 1,
+      "at": [
+        555.14,
+        924.0,
+        435.669
+      ],
+      "size": [
+        3.0,
+        7.042,
+        7.042
+      ],
+      "tint": [
+        1.0,
+        0.1946,
+        0.0103
+      ]
+    },
+    {
+      "step": "hit",
+      "points": 12,
+      "total": 12,
+      "best": 12,
+      "badge": "🎯 +12",
+      "board": [
+        "Poäng: 12",
+        "Bästa skott: 12"
+      ],
+      "bullseyes": 0,
+      "dartAfter": [
+        1241.9,
+        2588.0,
+        132.337
+      ],
+      "shotFrom": [
+        844.9,
+        2570.0,
+        140.0
+      ]
+    },
+    {
+      "step": "board paint",
+      "surface": "Exterior collision mesh_boxslats_l0_xm2854_z3155_y15",
+      "onTarget": false,
+      "targetMarks": 1,
+      "painted": 3
+    },
+    {
+      "step": "splat",
+      "splats": 2
+    },
+    {
+      "step": "reset",
+      "board": [
+        "Poäng: 0",
+        "Bästa skott: 0"
+      ]
+    },
+    {
+      "step": "moved",
+      "credits": 5,
+      "picks": 180,
+      "advance": 4,
+      "points": 12,
+      "to": [
+        14.0,
+        76.0
+      ],
+      "distance": 50.324,
+      "root": [
+        1400.0,
+        7600.0,
+        -298.963
+      ],
+      "faceCentre": [
+        1399.99,
+        7599.9,
+        -158.963
+      ],
+      "faceActor": [
+        1399.99,
+        7599.9,
+        -158.963
+      ],
+      "facingDeg": 0.816,
+      "targetMarks": 0,
+      "ground": -115.96280464916231,
+      "dayScore": 35.2,
+      "thereBullseye": 20
+    },
+    {
+      "step": "put back",
+      "K": 0.0,
+      "marks": 4
+    }
+  ],
+  "shots": {
+    "board": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          371.2,
+          906.0,
+          487.0
+        ],
+        "rotation": [
+          -6.34,
+          180.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "paint": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          371.2,
+          906.0,
+          487.0
+        ],
+        "rotation": [
+          -12.0,
+          0.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "hit": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          844.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -3.005,
+          0.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "splat": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          844.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -12.838,
+          9.529
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "reset": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          1124.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -9.926,
+          0.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "moved": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          1361.779,
+          7201.73,
+          -138.756
+        ],
+        "rotation": [
+          -2.892,
+          84.518
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "back": {
+      "size": [
+        1014,
+        630
+      ],
+      "camera": {
+        "location": [
+          371.2,
+          906.0,
+          487.0
+        ],
+        "rotation": [
+          -6.34,
+          180.0
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "move": {
+    "credits": 5,
+    "picks": 180,
+    "advance": 4,
+    "points": 12,
+    "to": [
+      14.0,
+      76.0
+    ],
+    "distance": 50.324,
+    "root": [
+      1400.0,
+      7600.0,
+      -298.963
+    ],
+    "faceCentre": [
+      1399.99,
+      7599.9,
+      -158.963
+    ],
+    "faceActor": [
+      1399.99,
+      7599.9,
+      -158.963
+    ],
+    "facingDeg": 0.816,
+    "targetMarks": 0,
+    "ground": -115.96280464916231,
+    "dayScore": 35.2,
+    "thereBullseye": 20
+  }
+}
