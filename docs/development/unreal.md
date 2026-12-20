@@ -291,9 +291,9 @@ tools/unreal-engine/python/build_lounge_tv.py  the three home TVs (#2354, #2687)
                                    is on), the held remote's LED blinking 0.18 s on every press (click or power button,
                                    aimed or not, at most every REMOTE.cooldown; the living-room controller's OwnsRemote),
                                    sfx.click at the remote, sfx.tvClick (rising on, falling off) and sfx.tvStatic at the set
-tools/unreal-engine/python/build_home_computers.py  (#3024) the home computers Speldatorn (pc-home, the gaming desk) and
-                                   Laptopen (laptop-home): one BP_LundenLime each on the L1007 Interaction level, attached to
-                                   its furniture (home_computers.py); after build_clubhouse_blocks.py and build_lounge_tv.py;
+tools/unreal-engine/python/build_home_computers.py  (#3024) the home computers Speldatorn (pc-home, the gaming desk),
+                                   Laptopen (laptop-home) and Olofs dator (pc-olof, #3221): one BP_LundenLime each on the
+                                   L1007 Interaction level, attached to its furniture (home_computers.py); after build_clubhouse_blocks.py and build_lounge_tv.py;
                                    tests/test_home_computers.py (PIE, -WithRhi)
 tools/unreal-engine/python/tv_audio.py         (#3013) the TV's click on/off and static and the remote's click from src/audio.js,
                                    baked as mono waves (Effects class, storage attenuation) for BP_LundenLoungeTV
@@ -5472,8 +5472,16 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   the furniture's root, so a rearranged desk or laptop takes its computer along; the button's Open/Closed pose is its pose
   relative to that root (the interactable sets it as a relative pose). The launcher already knew all seven
   stations (`SharedComputers.Stations`).
-- **Not ported.** `pc-olof` (its monitor is inside the Berdi secretary's writing flap, which does not open in Unreal),
-  YouTube on a computer, Ormstriden with its server-written list, and NES (#3221).
+- **Olofs dator (#3221).** `pc-olof` is the landscape monitor inside the Berdi secretary's writing flap
+  (`src/tillydesk.js` `computerStation`). The flap is already an ordinary storage pivot (`skrivklaffen`, mode `flap`) and
+  the cavity's monitors, keyboard and LED strip come as fixed cabinet contents (#3103, `mesh_cabinet-stock-*` level
+  structure), so the monitor has no part of its own: `home_computers.stock_screen` puts the plane where
+  `TILLY_DESK.monitors[0]` puts its glass in the secretary's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
+  35.6 cm), checks that point against the exported screen mesh and faces the secretary's front. Shut, the flap stands in
+  front of the screen, so E reaches the flap first and folds it down, as on the web. The cabinet contents are level
+  structure, not parts of the secretary: a rearranged secretary takes the computer's plane, button and pick along but
+  leaves the monitors behind (#3103's export).
+- **Not ported.** YouTube on a computer, Ormstriden with its server-written list, and NES (#3221).
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
   `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live
   run against a local Worker with a web player on the web's own `CinemaPlayer` and `screenshare.js`

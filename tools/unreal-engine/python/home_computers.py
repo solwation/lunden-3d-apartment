@@ -12,8 +12,13 @@ or laptop takes its computer along (furniture_layout.py moves the root).
 
 The Lime canvas (clubhouseBlocks.canvas) keeps its own aspect: on the 0.8 x 0.34 m ultrawide it is drawn 0.58 m wide in
 the middle (the rest of the curve stays dark glass); the web stretches its app canvas over the whole curve.
-`pc-olof` (Olofs dator) is not here: its monitor lives inside the Berdi secretary's writing flap (src/tillydesk.js), which
-does not open in Unreal yet.
+
+#3221: Olofs dator (`pc-olof`) is the landscape monitor inside the Berdi secretary's writing flap (src/tillydesk.js
+computerStation, TILLY_DESK.monitors[0]). The flap is an ordinary storage pivot (build_interaction.py build_storage, its
+row `skrivklaffen`) and the cavity's devices come as fixed cabinet contents (export-scene.js, #3103), merged into
+level structure, so the monitor has no part of its own: the plane stands where TILLY_DESK puts the monitor's glass in
+the secretary's frame (its furniture root), checked against the exported screen mesh, facing the secretary's front.
+Closed, the flap stands in front of it (E reaches the flap first, as on the web, where E on the closed flap opens it).
 """
 
 import math
@@ -38,9 +43,11 @@ def web_sizes():
     monitor = re.search(r"const R = ([\d.]+), sw = ([\d.]+), sh = ([\d.]+), ang = sw / R", furniture)
     laptop = re.search(r"export const LAPTOP = \{ w: ([\d.]+), d: ([\d.]+), base: [\d.]+, lid: [\d.]+, open: (\d+), px: \[(\d+), (\d+)\]",
                        config)
-    stations = dict(re.findall(r"\{ id:'(pc-home|laptop-home)', name:'([^']+)'", config))
-    colours = dict(re.findall(r"\{ id:'(pc-home|laptop-home)'.*?color:'#([0-9a-f]{6})'", config))
-    if not (monitor and laptop and len(stations) == 2 and len(colours) == 2):
+    stations = dict(re.findall(r"\{ id:'(pc-home|laptop-home|pc-olof)', name:'([^']+)'", config))
+    colours = dict(re.findall(r"\{ id:'(pc-home|laptop-home|pc-olof)'.*?color:'#([0-9a-f]{6})'", config))
+    desk = re.search(r"monitors: \[ \{ at: \[([-\d.]+),([-\d.]+),([-\d.]+)\], size: \[([\d.]+),([\d.]+),([\d.]+)\] \}", config)
+    bezel = re.search(r"export const TILLY_DESK = \{.*?\n  bezel: ([\d.]+),", config, re.S)
+    if not (monitor and laptop and desk and bezel and len(stations) == 3 and len(colours) == 3):
         raise RuntimeError("Could not read the home computers' screens from src/furniture.js and src/config.js")
     w, _, open_deg, px, py = (float(v) for v in laptop.groups())
     sw = w - 0.026  # src/laptop.js: const sw = w - 0.026, shh = sw * L.px[1] / L.px[0]
@@ -51,6 +58,12 @@ def web_sizes():
         "laptop-home": {"furniture": "f-laptop-", "glass": "std_07080a_r10_m50", "label": stations["laptop-home"],
                         "accent": int(colours["laptop-home"], 16), "screen": (100 * sw, 100 * sw * py / px),
                         "lean": open_deg - 90, "curved": False},
+        # #3221: the main monitor's glass in the secretary's frame (cabinet-local metres: x across, y up, z out of the
+        # front; src/tillydesk.js upperDevices: the screen plane sits on the monitor's front face, inside its bezel)
+        "pc-olof": {"furniture": "f-tillydesk-", "glass": "bas_000000_", "label": stations["pc-olof"],
+                    "accent": int(colours["pc-olof"], 16), "lean": 0.0, "curved": False,
+                    "screen": tuple(100 * (float(desk.group(i)) - 2 * float(bezel.group(1))) for i in (4, 5)),
+                    "local": (float(desk.group(1)), float(desk.group(2)), float(desk.group(3)) + float(desk.group(6)) / 2)},
     }
 
 
@@ -76,19 +89,49 @@ def glass_of(available, root, key):
     return glass[0]
 
 
+def stock_screen(available, root, info):
+    """#3221: the exported screen mesh of the secretary's monitors (cabinet contents, level structure, its material the
+    web's switched-off screen atlas) and the main monitor's glass centre in the world, from the secretary's root; the
+    centre must lie on that mesh. (bounds centre, extent, front)"""
+    here = root.get_actor_location()
+    def source(a, i):
+        found = patio.binding_source(a.static_mesh_component, i)
+        return found.get_name() if found else ""
+    screens = [a for a in available if isinstance(a, u.StaticMeshActor) and str(a.get_actor_label()).startswith("mesh_cabinet-stock-")
+               and (a.get_actor_location() - here).length() < 150 and source(a, 0).startswith(info["glass"]) and "_tex_" in source(a, 0)]
+    if len(screens) != 1:
+        raise RuntimeError(f"{info['label']}: expected one exported screen mesh in the secretary, found {len(screens)}")
+    centre, extent = screens[0].get_actor_bounds(False)
+    x, y, z = info["local"]
+    transform = root.get_actor_transform()
+    glass = u.MathLibrary.transform_location(transform, u.Vector(100 * x, 100 * z, 100 * y))  # (web x, y, z -> engine x, y, z)
+    front = u.MathLibrary.transform_direction(transform, u.Vector(0, 1, 0))
+    front = u.Vector(front.x, front.y, 0).normal()
+    sw, sh = info["screen"]
+    across = abs(glass.x - centre.x) * abs(front.y) + abs(glass.y - centre.y) * abs(front.x)
+    depth = abs(glass.x - centre.x) * abs(front.x) + abs(glass.y - centre.y) * abs(front.y)
+    if depth > 1.5 or across + sw / 2 > extent.x * abs(front.y) + extent.y * abs(front.x) + 1 or abs(glass.z - centre.z) + sh / 2 > extent.z + 1:
+        raise RuntimeError(f"{info['label']}: the monitor's glass from TILLY_DESK is not on the exported screen: {glass} vs {centre} {extent}")
+    return glass, u.Vector(.1, .1, .1), front
+
+
 def axis_angle(axis, degrees):
     s = math.sin(math.radians(degrees) / 2)
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(math.radians(degrees) / 2))
 
 
 def placement(root, glass, info, canvas):
-    """(centre, rotation, size cm, bearing, front) of the station's picture plane."""
-    centre, extent = glass.get_actor_bounds(False)
-    here = root.get_actor_location()
-    front = u.Vector(here.x - centre.x, here.y - centre.y, 0)
-    if front.length() < 1:
-        raise RuntimeError(f"{info['label']}: the screen stands at the root; no facing")
-    front = front.normal()
+    """(centre, rotation, size cm, bearing, front) of the station's picture plane. `glass`: the set's screen actor, or
+    (centre, extent, front) where the screen has no actor of its own (stock_screen)."""
+    if isinstance(glass, tuple):
+        centre, extent, front = glass
+    else:
+        centre, extent = glass.get_actor_bounds(False)
+        here = root.get_actor_location()
+        front = u.Vector(here.x - centre.x, here.y - centre.y, 0)
+        if front.length() < 1:
+            raise RuntimeError(f"{info['label']}: the screen stands at the root; no facing")
+        front = front.normal()
     bearing = math.degrees(math.atan2(front.y, front.x))
     # the canvas's own aspect, as large as the set's screen allows
     sw, sh = info["screen"]
@@ -128,7 +171,7 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
         root = next((a for web_id, a in pieces.items() if web_id.startswith(info["furniture"])), None)
         if root is None:
             raise RuntimeError(f"The L1007 level has no {info['furniture']} for {ident}")
-        glass = glass_of(available, root, info["glass"])
+        glass = stock_screen(available, root, info) if "local" in info else glass_of(available, root, info["glass"])
         centre, rotation, (width, height), bearing, _, _ = placement(root, glass, info, canvas)
         role = f"clubhouse-blocks:{ident}:"
         portal = f"{ident}-blocks-local"

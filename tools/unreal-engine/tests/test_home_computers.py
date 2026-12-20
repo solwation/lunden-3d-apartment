@@ -10,6 +10,8 @@ For each home station (home_computers.web_sizes):
    1 asks for the start page, E lets go; every request names this station only. Another player's Klossar picture (a
    `pcscr` row) is drawn on it (`watching-<id>`).
 4. Furniture: moving the desk / laptop root moves the station's picture, button and pick along.
+#3221: Olofs dator (`pc-olof`) stands behind the Berdi secretary's writing flap: shut, E aimed at its screen reaches the
+flap (not the computer) and folds the flap down (`flap-open-pc-olof`); then the steps above as for the others.
 Writes Saved/HomeComputers3024/result.json and pictures; logs LUNDEN_HOME_COMPUTERS_OK.
 """
 
@@ -36,7 +38,7 @@ RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 FLOOR = 325.0  # the upper storey's floor (measurements plan.levels[1].unreal.floorZ)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(600)
+u.AutomationScheduler.set_latent_command_timeout(900)
 
 
 def esc(text):
@@ -52,7 +54,7 @@ def run():
     w, h = measurements["interaction"]["clubhouseBlocks"]["canvas"]
     homes = home_computers.web_sizes()
     result = {"engine": u.SystemLibrary.get_engine_version(), "checks": [], "stations": {}}
-    deadline = time.monotonic() + 560
+    deadline = time.monotonic() + 840
     isolation = save_isolation.isolate()
 
     def check(name, passed, **details):
@@ -129,7 +131,8 @@ def run():
         normal = surface.get_actor_up_vector()  # (the engine plane's face looks along its local +Z)
         return u.Vector(normal.x, normal.y, 0).normal(), normal
 
-    def stand(ident, back=110):
+    def stand(ident, back=None):
+        back = back or (135 if ident == "pc-olof" else 110)  # (out past the open writing flap)
         surface = parts[ident][1]
         centre = surface.get_actor_location()
         front, _ = facing(surface)
@@ -189,6 +192,24 @@ def run():
                   found=len(receivers))
             parts[ident] = (receivers[0], receivers[0].get_editor_property("Surface"))
 
+        # 0. #3221: Olof's computer is behind the writing flap; shut, E on its screen opens the flap, not the computer
+        if "pc-olof" in homes:
+            row = next(r for r in measurements["interaction"]["storage"] if r["name"] == "skrivklaffen")
+            flap, = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + row["id"])
+            olof = parts["pc-olof"][0]
+            check("pc-olof: the writing flap starts shut", not flap.get_editor_property("TargetOpen"))
+            yield from stand("pc-olof")
+            result["flapAhead"] = ahead()
+            check("pc-olof: shut, the flap is ahead of the screen", (result["flapAhead"] or "").endswith(" use")
+                  and row["id"] in result["flapAhead"], ahead=result["flapAhead"])
+            yield from press("E", hold=1)  # (a storage front turns on each frame E is held: one frame, as test_storage.py)
+            yield from until(lambda: flap.get_editor_property("TargetOpen"), "E did not open the writing flap")
+            yield from seconds(1.2)
+            check("pc-olof: E on the shut flap opens the flap, not the computer", not olof.get_editor_property("Session"))
+            yield from stand("pc-olof")
+            result["openFlapAhead"] = ahead()
+            yield from capture("flap-open-pc-olof")
+
         # 1. place and the first picture from where one stands
         aspect = w / h
         for ident, info in homes.items():
@@ -200,6 +221,8 @@ def run():
             lean = round(math.degrees(math.asin(max(-1, min(1, normal.z)))), 1)
             root = surface.get_attach_parent_actor()
             towards = root.get_actor_location() - surface.get_actor_location()
+            if "local" in info:  # (the monitor stands off the secretary's middle: its front is the secretary's)
+                towards = u.MathLibrary.transform_direction(root.get_actor_transform(), u.Vector(0, 1, 0))
             result["stations"][ident] = {"planeCm": size, "webScreenCm": [round(sw, 1), round(sh, 1)], "leanDeg": lean,
                                          "centre": [round(v, 1) for v in (surface.get_actor_location().x, surface.get_actor_location().y,
                                                                           surface.get_actor_location().z)],
