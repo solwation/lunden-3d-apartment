@@ -238,6 +238,15 @@ tools/unreal-engine/python/build_graffiti.py  (#2992) BP_LundenGraffiti on the I
                                    launcher's graffiti.csv as one instanced component, AddSpot for the painter; SharedGraffiti.cs
 tools/unreal-engine/tests/test_graffiti.py    PIE: graffiti.csv drawn, AddSpot's `shared gf` packet, no doubles, expiry; Saved/Graffiti2992
 tools/unreal-engine/tests/graffiti-web-client.mjs a web player on GraffitiSync for unreal/Launcher.Tests/SharedGraffitiTests.cs
+tools/unreal-engine/spray-contract.mjs      (#3078) writes/--checks spray-contract.json from src/elcabinet.js, src/spraycan.js and
+                                   SPRAY: the cabinet door's and the six cans' triangles, the door's storage row, homes, carry rows
+tools/unreal-engine/python/build_spray.py     (#3078) the electrical cabinet's door and its six spray cans (Level_l1007_interaction)
+                                   and BP_LundenSpray: E opens the door and takes a can, a held click (spray_hand.py in
+                                   TryFlashlightClick) sprays spots through BP_LundenGraffiti.AddSpot; build after build_interaction.py
+                                   and build_graffiti.py, before build_hand.py. Content/Lunden/Spray is versioned in LFS
+tools/unreal-engine/tests/test_spray.py       PIE: the shut door hides the cans, E opens and takes, a held click sprays a red line,
+                                   a blue one, E puts back, E shuts; with a bridge the game's `shared gf` packets; Saved/Spray3078
+tools/unreal-engine/tests/spray-web.cjs       the web side of the round: the real page draws the spots the web player got from the room
 tools/unreal-engine/python/squirrel_share.py  (#2946) BP_LundenSquirrel follows a web leader's shared squirrels (the `sq` row of
                                    unreal/Launcher/SharedSquirrels.cs) instead of the baked day; TellNear says `shared sq 1|0`
 tools/unreal-engine/tests/test_squirrel_share.py PIE: injected `sq` rows: jump, glide, clip, roll, back to the baked day; Saved/SquirrelShare2946
@@ -5600,13 +5609,52 @@ the wire record `[x, y, z, nx, ny, nz, can, size cm, t s]` in web metres. In Unr
   and lit as a surface, the web's spot texture drawn from the UVs and the can's colour (SPRAY.cans, linearised by the
   builder from `src/config.js`) in per-instance custom data. `ReadGraffiti` (every 0.25 s) rebuilds the instances when
   `graffiti.csv` changes. `AddSpot(Location, Normal, Can, Size)` is the painter's entry: the spot shows at once, 4 mm off
-  the surface, and goes to the launcher. The spray cans themselves (the grey electrical cabinet, aim and spray) are #3078.
+  the surface, and goes to the launcher. The spray cans call it (#3078, below).
 - **Verification.** `Launcher.Tests/SharedGraffitiTests.cs`: the record, limits and axes; nothing sent before the room's
   snapshot and only what it lacks; and a live run against a local Worker with web players on the web's own
   `GraffitiSync` (`tests/graffiti-web-client.mjs`): the web's spots reach the game in Unreal cm, the game's spot reaches
   the web, a reconnect sends and relays nothing twice, a new launcher keeps the paint, and a later web player gets all of
   it. `tests/test_graffiti.py` (`-WithRhi`, `-LundenPlayersBridge=<dir>` with `graffiti-2992-fixture`) feeds
   `graffiti.csv` and reads the game's `shared gf` packet. Results: [docs/verification/2992/](../verification/2992/README.md).
+
+## Spray cans in the electrical cabinet (#3078)
+
+The web's grey electrical cabinet by Sankt Lars väg (#1707 `src/elcabinet.js`, `src/elcabinetbody.js`) holds six spray cans
+(`src/spraycan.js` SprayCan, SPRAY.cans: red, blue, green, yellow, black, white) on a shelf behind a side-hinged door. Its body
+is street.js's pole batch and comes with the world export; the door and the cans are main.js's and are not exported:
+
+- **Contract.** `spray-contract.mjs` (`--check`; `tests/spray-contract.test.mjs`) builds the web's own `buildElCabinet` on
+  surroundings.js `lampGroundY` (as main.js) and writes `spray-contract.json`: the door's triangles by vertex colour in its
+  pivot's frame, the closed pivot's pose and the door as a storage row (`storageMotion`, 110° in 0.56 s), each can's triangles,
+  home on the shelf and carry row (`carryData` for one Holdable: held pose, rest, grab box, the hand), SPRAY in cm and SHA-256
+  of the transcribed bodies (`SprayCan.target` / `trigger` / `start` / `sprayOnce` / `tick`, `Graffiti.add`, `sfx.spray` /
+  `sfx.clink`; `build_spray.TRANSCRIBED`).
+- **Game.** `build_spray.py` places in `Level_l1007_interaction` (tag `spray:3078`) the door `furn_spray_door` (`build_storage`:
+  E opens and shuts it like a cupboard front; its mesh blocks only the Camera channel, so the paint stops at it), the six cans
+  `furn_spray_0` … `furn_spray_5` (carry things, grab boxes `carry:furn_spray_<i>`) and `BP_LundenSpray`; `spray_hand.items()`
+  adds the six carry rows to the hand (🎨, pocketable). On the shelf a can shows and can be taken only while the door is open
+  (`Idle`). Taken it clinks. A click or the pad's RT with a can in the hand (`SprayHeld`, the click always taken) starts the
+  spray, and it goes on while the left mouse button or RT stays down (`Hold`). Every SPRAY.every (0.05 s, at most three per
+  frame) `SprayOnce` traces from the eye along the view with up to SPRAY.jitter (0.012 rad) of random aim for SPRAY.range
+  (2.5 m; complex, Camera channel, past the pawn and the cans); a still surface gets a spot of the can's colour,
+  (SPRAY.size + SPRAY.grow × the distance in m) × 0.85–1.15 across, unless the last spot of the same can lies within SPRAY.gap
+  (3.5 cm); a moving thing gets none (graffiti.js `movable`). The spot goes to `BP_LundenGraffiti.AddSpot` (#2992), which draws
+  it at once and sends `shared gf …` to the launcher, so every player in the room sees it and it lasts 72 h. The hiss
+  (`sfx.spray`, baked) plays every 0.28 s at the can. Each started second of spraying costs SCORE.penalties.spray (1 point,
+  `BPC_LundenStats.Penalize('spray')`, #3252), paid as it starts; with a score total of 0 the click does not spray and the
+  web's "Du har inga poäng – att spraya kostar 1 poäng i sekunden" shows (running out: "Slut på poäng – sprayburken går inte
+  att använda"; without the web's 🎨, which the UI font cannot draw), at most every 1.5 s as main.js `sprayHooks.say`.
+- **Where it differs.** E takes and puts things here, so the web's E / tap burst
+  (`SprayCan.use`, SPRAY.tap) has no key; a click is a press. Unreal always traces, so the phones' collision fallback
+  (`collisionHit`) is not needed. The clink's random pitch is baked at 1.
+- **Verification.** `tests/test_spray.py` (`-WithRhi`; with `-LundenPlayersBridge=<dir>` holding `spray-3078-fixture` it also
+  collects the game's `shared gf` packets): the shut door hides the cans, E opens and takes the red can, a held click sweeping
+  over the pavement sprays a red line (spots, skips, sizes, a point per started second), the blue can a second one, E puts back,
+  E shuts; with no points first the click is refused.
+  `Launcher.Tests/SprayCansTests.cs` plays those recorded packets (`tests/spray-3078-packets.json`) through the launcher's
+  SharedGraffiti to a local Worker, where a web player on the web's own GraffitiSync gets every spot by the cabinet in the
+  cans' colours; `tests/spray-web.cjs` gives the same spots to the real web page through `ghosts.onGraffiti` for its pictures.
+  Results: [docs/verification/3078/](../verification/3078/README.md).
 
 ## SYMFONISK music and room levels (#2689)
 
@@ -9984,7 +10032,7 @@ not ported yet.
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the shark later |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat, glass and fights later |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
-| Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cans not ported (#3078) |
+| Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
 | Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); other weapons and the shark later |
 

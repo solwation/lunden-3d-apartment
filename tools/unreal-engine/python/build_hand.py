@@ -48,6 +48,7 @@ import nerf_hand  # noqa: E402
 import saber_hand  # noqa: E402
 import harpoon_hand  # noqa: E402
 import rifle_hand  # noqa: E402
+import spray_hand  # noqa: E402
 import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
@@ -173,7 +174,7 @@ def oven_refresh(g, oven, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False,
+          microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
           materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES,
@@ -409,6 +410,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         n = harpoon_hand.click(n, me)  # #3066: the harpoon gun in the hand shoots its spear
     if rifle:
         n = rifle_hand.click(n, me)  # #3069: the AK-47 in the hand pulls its trigger
+    if spray:
+        n = spray_hand.click(n, me)  # #3078: a spray can in the hand sprays
     if mess_hand.present():
         n = mess_hand.click(n)  # #2900: the vacuum in the hand starts or stops
     if remote:
@@ -875,6 +878,9 @@ def main(argv):
     if rifle:  # #3069: the AK-47 and its drawer (Level_l1007_interaction, build_rifle.py)
         carry.setdefault("stores", []).extend(rifle_hand.stores())
         carry["items"].extend(rifle_hand.items())
+    spray = spray_hand.present()
+    if spray:
+        carry["items"].extend(spray_hand.items())  # #3078: the spray cans (Level_l1007_interaction, build_spray.py)
     oven = None
     if m["interaction"].get("oven"):
         oven = u.load_class(None, pp.class_path(OVEN))  # #2872
@@ -933,6 +939,8 @@ def main(argv):
         sources += (Path(harpoon_hand.__file__),)
     if rifle:  # #3069
         sources += (Path(rifle_hand.__file__), rifle_hand.CONTRACT)
+    if spray:  # #3078
+        sources += (Path(spray_hand.__file__), spray_hand.CONTRACT)
     sources += (Path(binoculars_hand.__file__),)  # #2897
     if mess_hand.present():  # #2900
         sources += (Path(mess_hand.__file__),)
@@ -975,7 +983,7 @@ def main(argv):
         binoculars_hand.build_assets(binoculars or {})  # #2897: the scope's overlay (before the hand's typed reference)
         meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(cue_hand.with_cue(carry["items"])))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle,
+              drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
               materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
