@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { KITCHEN } from '../../src/config.js';
 import { wateringRandom } from './export-watering.js';
-import { AIRFRYER_BASKET_ID, airFryerRows } from './export-airfryer.js';
+import { AIRFRYER_BASKET_ID, FRIES_BAG_ID, airFryerRows, friesRows } from './export-airfryer.js';
 
 // #2857, #2861, #2862, #2907: L1007 things main.js builds next to the world, so the world's own export never sees them: the
 // star wands and the unicorn headband on Sovrum 3's east wall, the air fryer and the dishcloth in the kitchen, and the
 // food in the cold cabinets that is not part of the kitchen's life stores (export-stored-life.js): the chicken, the beers,
-// the fish fingers and the fries. The web's own classes at their home poses, as still furniture; taking and using
-// them belongs to their porting issues (#3063, #2847, #2901). #2847: the chicken and the beers are the web's Holdables
+// the fish fingers and the fries. The web's own classes supply their home poses. #2847: the chicken and the beers are the web's Holdables
 // (src/chicken.js, src/beercan.js): their models are the nodes and `holdable` hands them to the carry export (#2901: the dishcloth too).
 const SEED = 2857;
 export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
@@ -19,7 +18,7 @@ export async function exportHomeThings(world) {
   const sceneRandom = Math.random;
   Math.random = wateringRandom(SEED);
   try {
-    const [{ Wand, headband }, { AirFryer }, { Cloth }, { Chicken }, { buildFish }, { FriesBag }, { BeerShelf }] = await Promise.all(
+    const [{ Wand, headband }, { AirFryer }, { Cloth }, { Chicken }, { buildFish }, { Fries, FriesBunch }, { BeerShelf }] = await Promise.all(
       [import('../../src/toys.js'), import('../../src/airfryer.js'), import('../../src/cloth.js'), import('../../src/chicken.js'), // (literal paths: sources.mjs follows them)
         import('../../src/fishfingers.js'), import('../../src/fries.js'), import('../../src/beershelf.js')]);
     Math.random = wateringRandom(SEED); // again: the modules load in any order and draw while they do
@@ -28,16 +27,6 @@ export async function exportHomeThings(world) {
     if (!fridge || !freezer) throw Error('Missing L1007 fridge or freezer');
     const things = [];
     const add = (id, type, name, source, object, holdable, seed = SEED + things.length) => things.push({ object, id, type, name, source, seed, ...(holdable && { holdable }) });
-    /** A Holdable at home: its model with the parts that stay on the wall (a wand's hook), without its invisible pick box. */
-    const atHome = (h) => {
-      const g = new THREE.Group();
-      h.model.updateWorldMatrix(true, false);
-      g.position.setFromMatrixPosition(h.model.matrixWorld); // the node's origin: the thing's own
-      g.updateMatrixWorld(true);
-      for (const p of h.holder.children.filter((c) => c.visible)) g.attach(p);
-      g.attach(h.model);
-      return g;
-    };
     // #3063: a wand is the web's Holdable (taken, waved, hung back; the magic is build_nerf.py's): its model is the node, its
     // hook a still node of its own (added last, on its own seed, so the things after keep theirs)
     const hooks = [];
@@ -56,7 +45,11 @@ export async function exportHomeThings(world) {
     // its display is off at home: the mask that keeps the rest of the panel dark (emissiveMap) does not travel, so nor may the glow
     fryer.object.traverse((o) => { if (o.material?.emissiveMap) { o.material = o.material.clone(); o.material.emissive.set(0); o.material.emissiveMap = null; } });
     add('furn_airfryer', 'airfryer', 'airfryern', 'src/airfryer.js; src/config.js#AIRFRYER', fryer.object);
+    Math.random = wateringRandom(SEED + 320);
+    const fries = new Fries(new THREE.Group(), camera, freezer, fryer);
     homeThings.airFryer = airFryerRows(fryer);
+    homeThings.airFryer.fries = friesRows(fries, new FriesBunch(fries));
+    fries.load.removeFromParent(); // the generated oven level instantiates the heap at runtime
     const basket = new THREE.Group();
     basket.position.copy(fryer.basket.getWorldPosition(new THREE.Vector3()));
     basket.updateMatrixWorld(true);
@@ -71,7 +64,9 @@ export async function exportHomeThings(world) {
     add('furn_fridge_chicken', 'chicken', 'kycklingen', 'src/chicken.js', chicken.model, chicken);
     homeThings.chicken = chicken; // #2872: its skins' colours (export-oven.js)
     add('furn_freezer_fishfingers', 'fishfingers', 'fiskpinnarna', 'src/fishfingers.js#FishPack', buildFish(new THREE.Group(), camera, { lids: [freezer] }).object);
-    add('furn_freezer_fries', 'fries', 'påsen med pommes frites', 'src/fries.js#FriesBag', atHome(new FriesBag(new THREE.Group(), camera, freezer)));
+    fries.bag.model.updateWorldMatrix(true, true);
+    add(FRIES_BAG_ID, 'fries', fries.bag.name, 'src/fries.js#FriesBag', fries.bag.model, fries.bag);
+    things.at(-1).late = true;
     // The web refreshes its beers daily from the cloud; the export takes the repository's default shelf. The shelf hangs on a
     // stand-in with the fridge's pose, so the real fridge keeps its own children.
     const record = await (await fetch(new URL('../../data/beer-shelf-default.json', import.meta.url))).json();

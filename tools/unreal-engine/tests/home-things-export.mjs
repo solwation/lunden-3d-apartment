@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 globalThis.window ??= globalThis;
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { TOYS, LEVELS, AIRFRYER } = await import('../../../src/config.js');
+const { TOYS, LEVELS, AIRFRYER, FRIES } = await import('../../../src/config.js');
+const { cookRate } = await import('../../../src/cookrules.js');
 const dir = process.argv[2];
 assert.ok(dir, 'give the export directory');
 const measurements = JSON.parse(fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8'));
@@ -38,6 +39,19 @@ const carried = new Map(measurements.interaction.carry.items.map((i) => [i.id, i
 for (const id of ['furn_fridge_chicken', 'furn_dishcloth', ...[0, 1, 2, 3].map((i) => `furn_fridge_beer_${i}`)]) { // (#2901: the dishcloth)
   const c = carried.get(id);
   assert.ok(c?.held && c.grab?.half?.every((v) => v > 1), `${id} is not a carry item`);
+}
+const fries = fryer.fries, bag = carried.get(fries.bag);
+assert.equal(fries.bag, 'furn_freezer_fries');
+assert.ok(bag?.pocketable && bag.held?.location.length === 3 && bag.hand);
+assert.deepEqual([fries.portions, fries.pour, fries.capacity, fries.serving, fries.golden, fries.burnAt, fries.burnt, fries.rate],
+  [FRIES.portions, FRIES.portion, FRIES.portion * FRIES.max, FRIES.bunch, FRIES.golden, FRIES.burnAt, FRIES.burnt, cookRate('fries', 'airfryer')]);
+assert.equal(fries.heap.length, fries.capacity);
+assert.equal(fries.bunch.sticks.length, FRIES.bunch);
+assert.ok(fries.bunch.held.hand && fries.bunch.half.every((v) => v > 0));
+for (const stick of [...fries.heap, ...fries.bunch.sticks]) {
+  assert.ok(stick.centre.every(Number.isFinite) && Object.values(stick.axes).flat().every(Number.isFinite));
+  near(stick.size[1] / 100, FRIES.t, 'fry thickness');
+  near(stick.size[2] / 100, FRIES.t, 'fry thickness');
 }
 const fish = measurements.interaction.hob?.fish; // #2847: one fish finger waits in the pack, with its held pose and pack box
 assert.ok(fish?.parts?.length && fish.held?.hand && fish.count === 15 && fish.pack === 'furn_freezer_fishfingers' && fish.packPick.halfCm.every((v) => v > 1),

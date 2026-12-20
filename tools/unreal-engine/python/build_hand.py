@@ -1,6 +1,6 @@
 """Build BPC_LundenHand and WBP_LundenInventory for the local player's loose items.
 
-    run-python.ps1 tools/unreal-engine/python/build_hand.py [<measurements.json>] [--check | --force]
+    run-python.ps1 tools/unreal-engine/python/build_hand.py [<measurements.json>] [--check | --force] [--reuse-art]
 
 TryUse() is called by E, left mouse and pad X. A carry box takes priority; otherwise the hand can put its item
 down on its authored anchor, the nearest top or the floor. The active item attaches to the camera. #2614
@@ -15,7 +15,8 @@ under the view ray is patted (pony_hand.py), #2939: a mallard fed (duck_hand.py)
 choice menu (peer_hand.py, shared_social.py). #2685: a click
 with the basketball in the hand shoots it (basket_hand.py, build_basketball.py, which builds before this). #2714: a click
 with a Nerf blaster fires a dart and E on the Nerf target clears it (nerf_hand.py, build_nerf.py, which builds before this). Build after build_save.py, build_indoor_cats.py and build_site.py, and
-before build_player.py.
+before build_player.py. Use --reuse-art when only the carry rows or hand graph changed and the installed inventory widget,
+scope, hand meshes and materials are current. That mode compiles and saves the component without rewriting those assets.
 """
 import hashlib
 import json
@@ -57,6 +58,7 @@ import waste_hand  # noqa: E402  #2898
 import hall_hand  # noqa: E402  #2899
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
+import fryer_fries  # noqa: E402
 import frozen_hand  # noqa: E402  #2933
 import cue_hand  # noqa: E402  #3000
 import say_hud  # noqa: E402  #3000
@@ -886,6 +888,10 @@ def main(argv):
         oven = u.load_class(None, pp.class_path(OVEN))  # #2872
         if not oven:
             raise RuntimeError("Build the oven Blueprint before the hand (build_oven.py)")
+    fries = m["interaction"].get("airFryer", {}).get("fries")
+    if fries:
+        carry["items"].append(fryer_fries.carry_item(fries["bunch"], inventory.FALLBACK_ICON))
+        inventory.EXTRA_LEVELS.append(fryer_fries.LEVEL)
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     watering = bool(m["interaction"].get("watering"))
@@ -952,6 +958,8 @@ def main(argv):
         sources += (Path(grill_hand.__file__),)
     if frozen:  # #2933
         sources += (Path(frozen_hand.__file__),)
+    if fries:
+        sources += (Path(fryer_fries.__file__),)
     remote = tv_hand.present()  # #2687
     if remote:
         sources += (Path(tv_hand.__file__),)
@@ -966,23 +974,35 @@ def main(argv):
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET, binoculars_hand.HUD))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
-    icons = inventory.icon_textures(files, check)
+    reuse_art = "--reuse-art" in argv
+    icons = inventory.icon_textures(files, check or reuse_art)
+    curls = hand_arm.curls_of(cue_hand.with_cue(carry["items"]))
     if check:
         if stored != spec:
             raise RuntimeError(f"{PATH} is not built from these inputs (stored {stored[:16]}, want {spec[:16]})")
-        hand_arm.loaded(hand_arm.curls_of(cue_hand.with_cue(carry["items"])))
+        hand_arm.loaded(curls)
         hand_place.loaded()
     elif stored == spec and "--force" not in argv:
         u.log(f"LUNDEN_HAND {PATH}: unchanged, nothing saved")
     else:
-        # Disconnect the previous Hand graphs before replacing the widget function they call.
-        bp = pp.fresh_component(PATH, FUNCTIONS + RETIRED)
-        hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
-        if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
-            raise RuntimeError("Could not save " + inventory.WIDGET)
-        binoculars_hand.build_assets(binoculars or {})  # #2897: the scope's overlay (before the hand's typed reference)
-        meshes, materials, contract = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(cue_hand.with_cue(carry["items"])))
-        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
+        if reuse_art:
+            if not all(pp.ASSETS.does_asset_exist(p) for p in (inventory.WIDGET, binoculars_hand.HUD, binoculars_hand.MASK)):
+                raise RuntimeError("Run build_hand.py without --reuse-art to generate the HUD and scope")
+            hud = pp.ASSETS.load_asset(inventory.WIDGET)
+            meshes = hand_arm.loaded(curls)
+            ghost = hand_place.loaded()
+            materials, contract = None, hand_arm.load_contract()
+            bp = pp.fresh_component(PATH, FUNCTIONS + RETIRED)
+        else:
+            # Disconnect the previous Hand graphs before replacing the widget function they call.
+            bp = pp.fresh_component(PATH, FUNCTIONS + RETIRED)
+            hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
+            if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
+                raise RuntimeError("Could not save " + inventory.WIDGET)
+            binoculars_hand.build_assets(binoculars or {})  # #2897: build the typed scope overlay before the hand
+            meshes, materials, contract = hand_arm.build_assets(carry["hand"], curls)
+            ghost = hand_place.ghost_material()
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, ghost, hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
               materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)

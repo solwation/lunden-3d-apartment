@@ -358,17 +358,20 @@ def build_assets(hand, curls):
 
 def loaded(curls):
     all_curls = sorted({round(float(k), 4) for k in curls} | set(EXTRA_CURLS))
-    names = ([curl_name(k) for k in all_curls]
-             + ["SM_LundenHand_spread", "SM_LundenHandCuff", "SM_LundenHandArm", "SM_LundenHandBareArm", "SM_LundenHandDrops"]
-             + [f"SM_LundenHandRing_{k}" for k in range(5)]
-             + [f"SM_LundenHandBracelet_{m}" for m in (1, 2, 3)]
-             + [f"SM_LundenHandWatch_{m}" for m in (1, 2, 3)]
-             + ["M_LundenHandSkin", "M_LundenHandSleeve", "M_LundenHandMetal", "M_LundenHandDrop"])
-    found = {n: ASSETS.load_asset(DIR + "/" + n) if ASSETS.does_asset_exist(DIR + "/" + n) else None for n in names}
-    missing = [n for n, a in found.items() if not a]
+    names = {curl_name(k): curl_name(k) for k in all_curls}
+    names.update(spread="SM_LundenHand_spread", cuff="SM_LundenHandCuff", arm="SM_LundenHandArm",
+                 bareArm="SM_LundenHandBareArm", drops="SM_LundenHandDrops",
+                 **{f"ring_{i}": f"SM_LundenHandRing_{i}" for i in range(5)},
+                 **{f"bracelet_{i}": f"SM_LundenHandBracelet_{i}" for i in (1, 2, 3)},
+                 **{f"watch_{i}": f"SM_LundenHandWatch_{i}" for i in (1, 2, 3)})
+    materials = {f"M_LundenHand{k}" for k in ("Skin", "Sleeve", "Metal", "Drop")}
+    found = {name: ASSETS.load_asset(DIR + "/" + name) if ASSETS.does_asset_exist(DIR + "/" + name) else None
+             for name in set(names.values()) | materials}
+    missing = sorted(name for name, asset in found.items() if not asset)
     if missing:
         raise RuntimeError("Missing hand assets (run build_hand.py): " + ", ".join(missing))
-    return found
+    return {key: found[name] for key, name in names.items()}
+
 
 
 def curls_of(items):

@@ -2,6 +2,7 @@
 
 import unreal as u
 
+import fryer_fries
 import player_parts as pp
 from build_coffee import visibility_pick
 from build_pilot_doors import attach
@@ -9,8 +10,8 @@ from build_pilot_doors import attach
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 DIGITS = pp.BP.get_object_reference_type(u.TextRenderComponent)
 STATE = {"FryerOpen": pp.BOOL, "FryerRunning": pp.BOOL, "FryerLeft": pp.REAL, "FryerDone": pp.BOOL,
-         "FishInFryer": pp.BOOL}
-FUNCTIONS = ("FindFryer", "FryerDisplay", "TickFryer", "RefreshFryerFish", "UseFryer")
+         "FishInFryer": pp.BOOL, **fryer_fries.STATE}
+FUNCTIONS = ("FindFryer", "FryerDisplay", "TickFryer", "RefreshFryerFish", "UseFryer", *fryer_fries.FUNCTIONS)
 USE_RESULTS = [("Used", pp.BOOL), ("Place", pp.BOOL), ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT),
                ("GrabOverride", ACTOR)]
 KL = "KismetStringLibrary:"
@@ -18,6 +19,7 @@ KL = "KismetStringLibrary:"
 
 def variables():
     return {
+        **fryer_fries.variables(),
         **{name: ACTOR for name in ("FryerBasket", "FryerAnchor", "FryerHandle", "FryerTray", "FryerPanel")},
         "FryerDigits": DIGITS, "FryerBasketTag": pp.NAME, "FryerHome": pp.VEC, "FryerOut": pp.VEC,
         "FryerFishSeat": pp.VEC, "FryerFishRotation": pp.ROT,
@@ -32,7 +34,7 @@ def seat(g):
                 Location=g.get("FryerFishSeat"))
 
 
-def find(bp):
+def find(bp, me):
     g, _ = pp.function(bp, "FindFryer")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FryerAnchor")))
     found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=g.get("FryerBasketTag"))
@@ -50,6 +52,10 @@ def find(bp):
     g.set("FryerBasket", basket)
     # A resumed profile starts with the basket already at its saved position.
     g.set("FryerTravel", g.op("SelectFloat", A=1, B=0, bPickA=g.get("FryerOpen")))
+    for serving in (False, True):
+        g.run(me + ":ShowFries", Serving=serving)
+        g.run(me + ":PaintFries", Serving=serving)
+
 
 
 def display(bp, me):
@@ -77,6 +83,7 @@ def tick(bp, me, names, oven):
     g.run(me + ":FindFryer")
     oven.join(g, g.exec, missing)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FryerBasket")))
+    g.run(me + ":FindFriesBag")
 
     step = g.op("Divide_DoubleDouble", A=p["Delta"], B=g.get("FryerSlide"))
     travel = g.get("FryerTravel")
@@ -104,6 +111,7 @@ def tick(bp, me, names, oven):
                            B=g.op("Multiply_DoubleDouble", A=elapsed, B=g.get("FryerRate")))))
     oven.burn_check(g, me, "FishCook", "FishBurnAt", "FishBurntBefore", True)
     oven.join(g, g.exec, cooking)
+    g.run(me + ":TickFries", Elapsed=elapsed)
     g.set("FryerLeft", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("FryerLeft"), B=p["Delta"])))
     pending = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("FryerLeft"), B=0))
     g.set("FryerRunning", False)
@@ -125,7 +133,8 @@ def refresh(bp, me, names, oven):
     g.run(me + ":SaveOven")
 
     h = g.fork(loose, 500)
-    h.branch(oven.both(h, h.get("FryerOpen"), h.pure("KismetSystemLibrary:IsValid", Object=h.get("FryerAnchor"))))
+    h.branch(oven.both(h, h.get("FryerOpen"), h.pure("KismetSystemLibrary:IsValid", Object=h.get("FryerAnchor")),
+                       h.op("EqualEqual_IntInt", A=h.get("FriesCount"), B=0)))
     h.branch(h.op("Less_DoubleDouble", A=h.op("Vector_Distance", V1=h.pure("Actor:K2_GetActorLocation", target=thing),
                                              V2=seat(h)), B=oven.ON_TRAY))
     h.set("FishInFryer", True)
@@ -170,7 +179,15 @@ def use(bp, me, names, oven):
     basket = g.branch(oven.either(g, oven.same(g, hit, g.get("FryerHandle")), tray))
     g.fork(basket, 3000).ret(Handled=False)
     empty = g.branch(oven.both(g, carrying, tray))
+    other_food = g.branch(oven.same(g, held, g.get("FriesBag")))
+    g.run(me + ":PourFries")
+    g.ret(Handled=True, Used=True)
+    g = g.fork(other_food, 1450)
     wrong = g.branch(oven.same(g, held, names.hob_get(g, "Fish")))
+    busy = g.branch(g.op("EqualEqual_IntInt", A=g.get("FriesCount"), B=0))
+    h = g.fork(busy, 1550)
+    h.run(me + ":Refuse", Text=h.get("FriesBusy"))
+    h.ret(Handled=True, Used=True)
     g.ret(Handled=True, Place=True, PlaceLocation=seat(g),
           PlaceRotation=g.op("ComposeRotators", A=g.get("FryerFishRotation"),
                              B=g.pure("Actor:K2_GetActorRotation", target=g.get("FryerAnchor"))))
@@ -182,6 +199,14 @@ def use(bp, me, names, oven):
     h.ret(Handled=True, Used=True)
 
     g = g.fork(empty, 1800)
+    other_use = g.branch(oven.both(g, tray, g.op("Not_PreBool", A=carrying),
+                                    g.op("Greater_IntInt", A=g.get("FriesCount"), B=0)))
+    serving = g.run(me + ":ServeFries")
+    grab = pp.out(serving, "Grab")
+    refused = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=grab))
+    g.ret(Handled=True, GrabOverride=grab)
+    g.fork(refused, 1950).ret(Handled=True, Used=True)
+    g = g.fork(other_use, 2100)
     toggle = g.branch(oven.both(g, tray, g.get("FishInFryer"), g.op("Not_PreBool", A=carrying)))
     g.ret(Handled=True, GrabOverride=names.hob_get(g, "FishBox"))
     g = g.fork(toggle, 2100)
@@ -193,14 +218,15 @@ def use(bp, me, names, oven):
 
 
 def build(bp, me, names, oven):
-    find(bp)
+    fryer_fries.build(bp, me, oven)
+    find(bp, me)
     display(bp, me)
     tick(bp, me, names, oven)
     refresh(bp, me, names, oven)
     use(bp, me, names, oven)
 
 
-def place(actors, oven, spec):
+def place(actors, oven, spec, linear, rotator):
     yaw = u.Rotator(yaw=spec["yaw"])
     anchor = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(*spec["home"]), yaw)
     anchor.set_actor_label("Air fryer basket anchor")
@@ -228,6 +254,7 @@ def place(actors, oven, spec):
                                   "text_render_color": u.Color(r=255, g=91, b=31, a=255), "text": u.Text("")})
     attach(screen, oven)
     return {
+        **fryer_fries.place(actors, anchor, spec["fries"], linear, rotator),
         **spots, "FryerAnchor": anchor, "FryerDigits": digits, "FryerBasketTag": u.Name(spec["basket"]),
         "FryerHome": u.Vector(*spec["home"]), "FryerOut": u.Vector(*spec["out"]),
         "FryerFishSeat": u.Vector(*spec["fish"]["location"]), "FryerFishRotation": u.Rotator(yaw=spec["fish"]["yaw"]),

@@ -40,6 +40,7 @@ from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from hand_inventory import placement_key  # noqa: E402  #3157: the chicken's saved place in the hand's save
 import grill_food_effects  # noqa: E402  #2873: the chicken's smoke and sizzle on a burning grill
+import fryer_fries  # noqa: E402
 import oven_airfryer  # noqa: E402  #2341: shares the fish finger and the oven's existing hand functions
 from coffee_steam import place as effect_place  # noqa: E402
 from build_stats import count_function, penalize_function  # noqa: E402  #3129: bump('burnt') and penalize('burnt')
@@ -682,6 +683,9 @@ def refresh(bp, me, names):
     g.run(me + ":RefreshChickenGrill", Thing=thing)
     g.run(me + ":RefreshFishPan", Thing=thing)
     g.run(me + ":RefreshFryerFish", Thing=thing)
+    used = g.branch(both(g, same(g, thing, g.get("FriesBunch")), g.op("EqualEqual_IntInt", A=g.get("FriesServed"), B=0)))
+    g.run("Actor:SetActorEnableCollision", target=g.get("FriesBunchBox"), bNewActorEnableCollision=False)
+    join(g, g.exec, used)
     for var, rel, flag, y in (("Chicken", "ChickenRel", "ChickenOnTray", 0), ("Fish", "FishRel", "FishOnTray", 900)):
         food = g.get(var) if var == "Chicken" else names.hob_get(g, var)
         other = g.branch(same(g, thing, food))
@@ -866,7 +870,11 @@ def eat(bp, me, names):
     r = g.fork(left, 500)
     r.run(me + ":SaveOven")
     r.ret(Used=True)
-    g.fork(other, 800).ret(Used=False)
+    h = g.fork(other, 800)
+    unrelated = h.branch(same(h, p["Held"], h.get("FriesBunch")))
+    eaten = h.run(me + ":EatFries")
+    h.ret(Used=True, Gone=pp.out(eaten, "Gone"))
+    h.fork(unrelated, 1100).ret(Used=False)
 
 
 def from_save(g, number, kind):
@@ -915,7 +923,7 @@ def build_blueprint():
     names = Names()
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
                Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__),  # (#2873: smoke and sizzle)
-               Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__))
+               Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__), Path(fryer_fries.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -958,6 +966,10 @@ def build_blueprint():
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":RestoreOven")
+    # Set the serving's original pick state before the hand may restore it to the camera or a pocket.
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FriesBunchBox")))
+    g.run("Actor:SetActorEnableCollision", target=g.get("FriesBunchBox"),
+          bNewActorEnableCollision=g.op("Greater_IntInt", A=g.get("FriesServed"), B=0))
     tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     g.run(me + ":TickOven", Delta=pp.out(tick_event, "DeltaSeconds"))
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
@@ -1056,7 +1068,7 @@ def build_level(cls, spec, signature):
         "White": u.LinearColor(1, 1, 1, 1), "Golden": linear(f["golden"]), "Dark": linear(f["dark"]),
         "DoorSeconds": float(spec["doorSeconds"]),
         **{text_var(t): {**LOCAL_TEXTS, **spec["texts"]}[t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
-        **oven_airfryer.place(actors, oven, spec["airFryer"]),
+        **oven_airfryer.place(actors, oven, spec["airFryer"], linear, rotator),
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)
