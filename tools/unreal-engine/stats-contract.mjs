@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
-import { PLAYER } from '../../src/config.js';
+import { BICYCLE, PLAYER } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -42,6 +42,7 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
   ['🧼', 'Tvättat händerna', 'handwash'],
   ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
+  ['🤿', 'Tid under ytan', 'diveSeconds', { format: 'time', literal: "['🤿 Tid under ytan', fmtTime(stats.diveSeconds)]" }],
   ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
@@ -94,10 +95,14 @@ if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.
 // #2876: the features that count their own uses (life.bump)
 const bumps = {
   'src/player.js': ['travelled += Math.hypot(p.x - this.pos.x, p.z - this.pos.z);',
-    'if (!r.bike?.isScooter) this.onCycleTravel?.(travelled, dt);'],
+    'if (!r.bike?.isScooter) this.onCycleTravel?.(travelled, dt);',
+    'const wasUnder = this.diving;', 'this.onSwimTravel?.(travelled, dt, wasUnder && this.diving);'],
   'src/movementstats.js': ['const distance = Math.min(metres, speed * dt);',
-    "if (distance > 0) changed = addCount(stats, kind === 'cycle' ? 'cycleMetres' : 'swimMetres', distance);"],
-  'src/main.js': ["player.onCycleTravel = (metres, dt) => recordMovement('cycle', metres, dt);", "drawing.onDrawn = () => bump('drawn')", "heldDrawing.release(); drawing.save(); bump('posted')",
+    'dt <= 0 || dt > BICYCLE.maxDt',
+    "if (distance > 0) changed = addCount(stats, kind === 'cycle' ? 'cycleMetres' : 'swimMetres', distance);",
+    "if (kind === 'swim' && under === true) changed = addCount(stats, 'diveSeconds', dt) || changed;"],
+  'src/main.js': ["player.onCycleTravel = (metres, dt) => recordMovement('cycle', metres, dt);",
+    "player.onSwimTravel = (metres, dt, under) => recordMovement('swim', metres, dt, under);", "drawing.onDrawn = () => bump('drawn')", "heldDrawing.release(); drawing.save(); bump('posted')",
     "balls.throwAway(tex, paperOnly(tex));\n  bump('thrown');"],
   'src/drawing.js': ["if (this.dirty) { this.dirty = false; this.onSaved?.(); this.onDrawn?.(); }", "this.dirty = !quiet;"],
  'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
@@ -113,7 +118,7 @@ for (const rule of ["return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 :"
 // footsteps(): a frame's flat move over `teleport` m is a jump, not walking; a step every stride (sprinting: strideRun);
 // player.level: the upper level from `levelSwitch` m over the lower floor; aloft over the flat from UNIT_TOP - `aloftMargin`
 const movement = { teleport: 0.5, strideWalk: PLAYER.strideWalk, strideRun: PLAYER.strideRun,
-  levelSwitch: PLAYER.levelSwitchHeight, aloftMargin: 0.3 };
+  levelSwitch: PLAYER.levelSwitchHeight, aloftMargin: 0.3, maxDt: BICYCLE.maxDt };
 
 // toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }), as src/medals.js shows a level's day
 const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 15)).toLocaleDateString('sv-SE', { month: 'short', timeZone: 'UTC' }));

@@ -79,7 +79,7 @@ STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
-           "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
+           "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle", "AddDiveTime", "FlushDiveTime", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
     medal_pop.METHODS + score_total.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
@@ -165,7 +165,8 @@ def num(g, value):
 
 def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
-    pp.variables(bp, {"Counters": COUNTS, "MedalLevels": COUNTS, "MedalDates": WORDS, "VacuumRemainder": pp.REAL, "CycleRemainder": pp.REAL})
+    pp.variables(bp, {"Counters": COUNTS, "MedalLevels": COUNTS, "MedalDates": WORDS, "VacuumRemainder": pp.REAL, "CycleRemainder": pp.REAL,
+                      "DiveRemainder": pp.REAL})
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -176,9 +177,11 @@ def found(g, map_pin, key):
     return pp.out(node, "Value")
 
 
-def fractional_counter(bp, sg, ref, counter, add, amount, flush, pending, remainder):
+def fractional_counter(bp, sg, ref, counter, add, amount, flush, pending, remainder, max_amount=None):
     """Accumulate each tick in memory, then save whole units and the fractional remainder together."""
     g, p = pp.function(bp, add, [(amount, pp.REAL)])
+    if max_amount is not None:
+        g.branch(g.op("InRange_FloatFloat", Value=p[amount], Min=0, Max=max_amount, InclusiveMin=False, InclusiveMax=True))
     g.set(pending, g.op("Add_DoubleDouble", A=g.get(pending), B=p[amount]))
 
     g, _ = pp.function(bp, flush)
@@ -199,7 +202,7 @@ def fractional_counter(bp, sg, ref, counter, add, amount, flush, pending, remain
     g.set(pending, 0)
 
 
-def component_functions(bp, save_class):
+def component_functions(bp, save_class, contract):
     sg = save_class.get_path_name()
     ref = pp.BP.get_object_reference_type(save_class)
 
@@ -263,6 +266,8 @@ def component_functions(bp, save_class):
 
     fractional_counter(bp, sg, ref, "vacuumed", "AddVacuumArea", "Area", "FlushVacuum", "PendingVacuum", "VacuumRemainder")
     fractional_counter(bp, sg, ref, "cycleMetres", "AddCycleTravel", "Metres", "FlushCycle", "PendingCycle", "CycleRemainder")
+    fractional_counter(bp, sg, ref, "diveSeconds", "AddDiveTime", "Seconds", "FlushDiveTime", "PendingDive", "DiveRemainder",
+                       max_amount=contract["movement"]["maxDt"])
 
     # BumpIf(Key, Amount): Bump only for a positive amount (Bump would look the player's slot up first)
     g, p = pp.function(bp, "BumpIf", [("Key", pp.STRING), ("Amount", pp.INT)])
@@ -320,7 +325,8 @@ def component_functions(bp, save_class):
     label, index, done = g.loop(g.get("RowLabels"))
     rows = g.fork(done, 500)
     counters = g.get("Counters", sg, lget(g, "Stats"))
-    primary = found(g, counters, g.item(g.get("RowCounters"), index))
+    key = g.item(g.get("RowCounters"), index)
+    primary = found(g, counters, key)
     add_key = g.item(g.get("RowAddCounters"), index)
     added = g.op("SelectInt", A=0, B=found(g, counters, add_key), bPickA=g.pure(S + "IsEmpty", InString=add_key))
     value = g.op("Add_IntInt", A=primary, B=added)
@@ -330,7 +336,10 @@ def component_functions(bp, save_class):
     is_distance = g.pure(S + "EqualEqual_StrStr", A=fmt, B="distance")
     vacuum = g.op("Add_DoubleDouble", A=g.get("VacuumRemainder", sg, lget(g, "Stats")), B=g.get("PendingVacuum"))
     cycle = g.op("Add_DoubleDouble", A=g.get("CycleRemainder", sg, lget(g, "Stats")), B=g.get("PendingCycle"))
-    with_cycle = g.op("SelectFloat", A=cycle, B=0.0, bPickA=is_distance)
+    dive = g.op("Add_DoubleDouble", A=g.get("DiveRemainder", sg, lget(g, "Stats")), B=g.get("PendingDive"))
+    is_dive = g.pure(S + "EqualEqual_StrStr", A=key, B="diveSeconds")
+    with_dive = g.op("SelectFloat", A=dive, B=0.0, bPickA=is_dive)
+    with_cycle = g.op("SelectFloat", A=cycle, B=with_dive, bPickA=is_distance)
     fraction = g.op("SelectFloat", A=vacuum, B=with_cycle, bPickA=is_area)
     total = g.op("Add_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=value), B=fraction)
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("RowOptional"), index)),
@@ -339,7 +348,7 @@ def component_functions(bp, save_class):
     tenths = g.op("Round", A=g.op("Multiply_DoubleDouble", A=total, B=10))
     area = cat(g, num(g, g.op("Divide_IntInt", A=tenths, B=10)), ".",
                num(g, g.op("Percent_IntInt", A=tenths, B=10)), " m²")
-    time_or_count = g.op("SelectString", A=g.pure(ME + "Clock", result="Text", Seconds=value), B=num(g, value),
+    time_or_count = g.op("SelectString", A=g.pure(ME + "Clock", result="Text", Seconds=g.op("FFloor", A=total)), B=num(g, value),
                          bPickA=g.pure(S + "EqualEqual_StrStr", A=fmt, B="time"))
     distance = cat(g, num(g, g.op("Round", A=total)), " m")
     distance_or_count = g.op("SelectString", A=distance, B=time_or_count, bPickA=is_distance)
@@ -489,6 +498,7 @@ def movement_functions(bp):
     g.set("PendingSteps", 0)
     g.run(ME + "FlushVacuum")
     g.run(ME + "FlushCycle")
+    g.run(ME + "FlushDiveTime")
     for key, var in (("metres", "PendingMetres"), ("seconds", "PendingSeconds")):
         g.set("Whole", g.op("FFloor", A=g.get(var)))
         g.run(ME + "BumpIf", Key=key, Amount=g.get("Whole"))
@@ -638,7 +648,8 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "RowSubOptional": pp.array(pp.BOOL), "HitchSlack": pp.REAL,
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
-                      "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL, "PendingVacuum": pp.REAL, "PendingCycle": pp.REAL,
+                      "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL, "PendingVacuum": pp.REAL,
+                      "PendingCycle": pp.REAL, "PendingDive": pp.REAL,
                       "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT,
                       "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
                       "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,
@@ -647,7 +658,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     medal_pop.variables(bp)  # #2877
     medal_pop.functions(bp)
     score_total.variables(bp, score_widget.generated_class())  # #3252
-    component_functions(bp, save_class)
+    component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)

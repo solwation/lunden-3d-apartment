@@ -4,6 +4,7 @@ import math
 
 import unreal as u
 
+import build_stats
 import player_parts as pp
 import river_dive  # #2706: diving, the air and the view under the surface
 from build_pilot_doors import blueprint
@@ -199,9 +200,15 @@ def swept_step(bp, data):
 
 
 def surface(bp, data, length):
+    g, p = pp.function(bp, "RecordDiveTime", [("WasUnder", pp.BOOL), ("Delta", pp.REAL)])
+    g.branch(g.op("BooleanAND", A=p["WasUnder"], B=g.get("Diving")))
+    g.run(build_stats.ME + "AddDiveTime", build_stats.local_stats(g), Seconds=p["Delta"])
+
     params = [("Pawn", CHAR), ("Along", pp.REAL), ("Across", pp.REAL), ("Water", pp.REAL), ("Delta", pp.REAL)]
     g, p = pp.function(bp, "SwimSurface", params)
     pawn = p["Pawn"]
+    build_stats.local(g, "UnderBeforeStep", pp.BOOL, "false")
+    build_stats.lset(g, "UnderBeforeStep", g.get("Diving"))
     raw = g.pure("Pawn:GetLastMovementInputVector", pawn)
     g.run(ME + "KickStep", Delta=p["Delta"])  # #3035: the jump button's stroke, part of the swimmer's own (swim.js kickStep)
     kick = g.op("Multiply_VectorVector", A=g.get("KickV"), B="1,1,0")
@@ -216,6 +223,8 @@ def surface(bp, data, length):
     bed = g.node_of(ME + "FloorAt", Pawn=pawn, Point=position(g, pawn), Water=p["Water"])
     g.run(ME + "DiveStep", Water=p["Water"], Bed=g.op("SelectFloat", A=pp.out(bed, "Height"), B=difference(g, p["Water"], 100), bPickA=pp.out(bed, "Found")),
           Delta=p["Delta"])
+    # Player.swimStep credits this interval before a climb or rescue changes the state.
+    g.run(ME + "RecordDiveTime", WasUnder=build_stats.lget(g, "UnderBeforeStep"), Delta=p["Delta"])
     sidestep = g.op("Dot_VectorVector", A=stroke, B=vector(data["crossStream"]))
     across = sum_(g, p["Across"], product(g, sidestep, p["Delta"]))
     stroke_along = g.op("Dot_VectorVector", A=stroke, B=vector(data["downstream"]))
@@ -292,7 +301,7 @@ def build(data, spawner):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("WaterFrame", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
-                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", *river_dive.FUNCTIONS):
+                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", *river_dive.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
     dive = river_dive.contract()

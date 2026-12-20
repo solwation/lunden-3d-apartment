@@ -2,11 +2,13 @@
 (W, the mouse look, Left Ctrl), on the stock L_Lunden (-WithRhi). The numbers come from tools/unreal-engine/dive-contract.json
 (the web's src/swim.js, SWIM.dive, SWIM.air): the dive's rate and its limit over the bed, being under the surface, the air's
 rate holding still, stroking and stroking upstream, the warning, the recovery, and the meter shown and hidden.
+#2876 checks the credited dive time, its saved fraction, and the statistics row after restarting the profile.
 Writes Saved/RiverDive2706/result.json and pictures (with the UI); logs LUNDEN_RIVER_DIVE_OK.
 """
 
 import json
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -16,14 +18,19 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import save_isolation
 import viewport_capture
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
+UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 WORLDS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 OUT = PROJECT / "Saved/RiverDive2706"
 C = json.loads((REPO / "tools/unreal-engine/dive-contract.json").read_text(encoding="utf-8"))
+MAX_DT = json.loads((REPO / "tools/unreal-engine/stats-contract.json").read_text(encoding="utf-8"))["movement"]["maxDt"]
 DRY, SURFACE, CLIMB = range(3)
 u.AutomationScheduler.set_latent_command_timeout(300)
 
@@ -78,6 +85,7 @@ def run():
     sky, = u.GameplayStatics.get_all_actors_of_class(editor, u.load_class(None, SKY))
     sky.set_editor_properties({"UseClock": False, "Hour": 14., "Month": 6, "Day": 15, "TimeScale": 0., "Rain": 0., "Snow": 0., "Wet": 0.})
     result = {"engine": u.SystemLibrary.get_engine_version(), "checks": [], "shots": {}, "measured": {}}
+    isolation = save_isolation.isolate()
     LEVELS.editor_request_begin_play()
     world = pc = None
 
@@ -85,6 +93,24 @@ def run():
         result["checks"].append({"name": name, "pass": bool(passed), **details})
         if not passed:
             raise RuntimeError(f"{name}: {details}")
+
+    def stats():
+        return pc.get_component_by_class(u.load_class(None, STATS))
+
+    def dive_time():
+        component = stats()
+        saved = component.call_method("LoadStats")
+        counters = dict(saved.get_editor_property("Counters").items())
+        whole = counters.get("diveSeconds", 0)
+        fraction = saved.get_editor_property("DiveRemainder")
+        pending = component.get_editor_property("PendingDive")
+        return {"seconds": whole + fraction + pending, "whole": whole,
+                "savedFraction": fraction, "pending": pending, "drawn": counters.get("drawn", 0)}
+
+    def expect_time(name, seconds):
+        sample = dive_time()
+        check(name, abs(sample["seconds"] - seconds) < 1e-5, expectedSeconds=seconds, **sample)
+        return sample
 
     try:
         world = yield from until(WORLDS.get_game_world, 35, "ordinary game map")
@@ -95,6 +121,16 @@ def run():
         # (a cold start compiles pipeline states for a while: wait until the game runs at a steady pace)
         warm = u.GameplayStatics.get_time_seconds(world) + 2.0
         yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= warm, 240, "the game warmed up")
+
+        legacy = os.environ.get("LUNDEN_LEGACY_DIVE_STATS_FIXTURE")
+        if legacy:
+            slot, valid = stats().call_method("Slot")
+            if not valid:
+                raise RuntimeError("The test player needs a statistics slot")
+            save_isolation.slot_file(slot).write_bytes(Path(legacy).read_bytes())
+            old = dive_time()
+            check("an older statistics save keeps its drawings and starts at zero dive time",
+                  old["seconds"] == 0 and old["drawn"] == 4, **old)
 
         def get(name):
             return station.get_editor_property(name)
@@ -136,7 +172,9 @@ def run():
         look(pc, opposite(cross))
         key(world, pc, "W", True)
         yield from until(lambda: get("Phase") == SURFACE, 12, "W enters the river from the bank")
-        yield from until(lambda: abs(get("LastAcross")) < 50, 12, "swimming out to the middle of the river")
+        # LastAcross starts at zero until the first SwimSurface tick after entering.
+        yield from until(lambda: abs((pawn.get_actor_location() - start).dot(cross)) < 35,
+                         20, "swimming out to the middle of the river")
         key(world, pc, "W", False)
         look(pc, opposite(down))
         yield from advance(world, .5)
@@ -144,16 +182,30 @@ def run():
         check("at the surface: the floating eye, not diving, no meter", abs(surface_eye - C["swim"]["eye"] * 100) <= C["swim"]["bob"] * 100 + 2
               and not get("Diving") and not get("GaugeShown"), eye=surface_eye)
         yield from shot("unreal-surface")
+        expect_time("land and surface swimming give zero dive time", 0)
+        for dt in (0, -MAX_DT, MAX_DT * 2):
+            stats().call_method("AddDiveTime", (dt,))
+        expect_time("zero, negative and over-limit steps give zero dive time", 0)
 
         # 2. Left Ctrl held: down at SWIM.dive.rate to the bed's limit
         key(world, pc, "LeftControl", True)
         yield from until(lambda: get("Depth") > 0, 5, "Left Ctrl starts the dive")
         d0, t0 = get("Depth"), now()
-        yield from advance(world, .5)
+        def under_surface():
+            result["measured"]["firstSubmersion"] = {
+                "simulatedSeconds": now() - t0,
+                "startDepth": d0,
+                **{name: get(name) for name in ("Depth", "MaxDepth", "BedDepth", "DiveWant", "Phase", "LastAcross")},
+            }
+            return get("Diving")
+
+        yield from until(under_surface, 12, "under the surface")
+        first_under = get("UnderSeconds")
+        expect_time("the step crossing down through the surface does not count", 0)
+        yield from advance(world, max(0, t0 + .5 - now()))
         dive_rate = (get("Depth") - d0) / (now() - t0)
         check("the dive's rate", abs(dive_rate - C["dive"]["rate"] * 100) < 6, cmPerSecond=dive_rate, maxDepth=get("MaxDepth"),
               bedDepth=get("BedDepth"), across=get("LastAcross"))
-        yield from until(lambda: get("Diving"), 3, "under the surface")
         yield from until(lambda: abs(get("Depth") - get("MaxDepth")) < .5, 5, "down to the bed's limit")
         web = C["reach"][1]
         result["measured"]["bed"] = {"unrealWaterDepthCm": get("BedDepth"), "webWaterDepthCm": web["depth"] * 100,
@@ -202,6 +254,11 @@ def run():
         rise = (d0 - get("Depth")) / (now() - t0)
         check("rising at the dive's rate", abs(rise - C["dive"]["rate"] * 100) < 6, cmPerSecond=rise)
         yield from until(lambda: not get("Diving"), 4, "back at the surface")
+        # The existing air clock includes the first (mixed) frame below the surface. The statistics exclude it.
+        expected_time = get("UnderSeconds") - first_under
+        check("the ordinary dive included whole and fractional seconds", expected_time > 2 and expected_time % 1 > .01,
+              simulatedFullSeconds=expected_time, excludedEntrySeconds=first_under)
+        expect_time("only the fully submerged steps count, including during ascent", expected_time)
         a0, t0 = get("Air"), now()
         yield from advance(world, .3)
         back = (get("Air") - a0) / (now() - t0)
@@ -223,10 +280,43 @@ def run():
               and abs(pawn.get_editor_property("base_eye_height") - standing) < .2 and not get("GaugeShown"))
         result["measured"].update({"surfaceEyeCm": surface_eye, "diveCmPerSecond": dive_rate, "riseCmPerSecond": rise,
                                    "underSeconds": get("UnderSeconds"), "airUsed": get("AirUsed"), "drowned": get("Drowned")})
+        yield from until(lambda: dive_time()["pending"] == 0, 7, "the ordinary statistics flush")
+        flushed = expect_time("surface, climbing and walking leave the time unchanged through the flush", expected_time)
+        check("the flush writes full seconds and a positive saved fraction", flushed["whole"] == math.floor(expected_time)
+              and 0 < flushed["savedFraction"] < 1 and flushed["pending"] == 0, **flushed)
+
+        LEVELS.editor_request_end_play()
+        yield from until(lambda: not WORLDS.get_game_world(), 30, "closing the ordinary profile")
+        world = pc = None
+        LEVELS.editor_request_begin_play()
+        world = yield from until(WORLDS.get_game_world, 35, "reopening the ordinary game map")
+        pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), 15, "the returning player")
+        pc = pawn.get_controller()
+        yield from advance(world, .6)
+        reloaded = expect_time("the same whole and fractional time survives a restart", expected_time)
+        check("the restarted profile still has the stored fraction", reloaded == flushed, before=flushed, after=reloaded)
+        menu = pc.get_component_by_class(u.load_class(None, UI)).get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        for _ in range(4):
+            yield
+        menu.get_editor_property("ExtStats").get_editor_property("on_clicked").broadcast()
+        kind = u.load_class(None, STATS_WIDGET)
+        widget = yield from until(lambda: next((w for w in u.ObjectIterator(kind)
+                                                 if w.get_world() == world and w.is_in_viewport()), None),
+                                  12, "opening the ordinary statistics menu")
+        seconds = reloaded["whole"]
+        row = f"Tid under ytan   {seconds // 60}:{seconds % 60:02}"
+        rows = str(widget.get_editor_property("Rows").get_content().get_text()).splitlines()
+        check("the statistics menu displays the web's whole m:ss time", row in rows, row=row, rows=rows)
+        result["statisticsRow"] = row
+        yield from shot("unreal-dive-statistics")
         u.log("LUNDEN_RIVER_DIVE_OK " + json.dumps(result["measured"]))
     finally:
         for name in ("W", "LeftControl"):
             if world and pc:
                 key(world, pc, name, False)
+        if WORLDS.get_game_world():
+            LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, WORLDS)
         (OUT / "result.json").write_text(json.dumps(result, indent=2, default=str) + "\n", encoding="utf-8")
         LEVELS.editor_request_end_play()

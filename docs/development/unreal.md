@@ -2483,6 +2483,12 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   peers and scooters add no metres. `FlushCycle` writes the whole metres for the Cyklist medal and boards and saves
   the fractional remainder with them every two seconds and at EndPlay. Old statistics slots start with a zero
   remainder. The always-visible "Cyklat   N m" row includes pending distance and rounds only at display time.
+- **Dive time (#2876).** The local reach’s `SwimSurface` samples `Diving` before and after `DiveStep`, before
+  the bank and drowning logic runs. Only intervals whose two endpoints are below the dive threshold contribute
+  the simulated timestep. `AddDiveTime` accepts a positive step no longer than the web’s `BICYCLE.maxDt`.
+  `FlushDiveTime` saves whole seconds for the Dykare medal and boards and keeps the fractional part in the same slot
+  every two seconds and at EndPlay. Older slots start with a zero fraction. The always-visible "Tid under ytan"
+  row includes pending time and follows the web's `fmtTime` formatting.
 - **Household (#2876).** The features count their own uses through `build_stats.count_function` (a `CountStat(Key,
   Amount)` function in their Blueprint that calls `Bump` on the local controller's component, as the web's `life.bump`):
   `BPC_LundenDishes.Finish` counts `washed`, `BP_LundenDishwasher.Finish` `dishwasher`, `BP_LundenWaste.UseWaste`'s
