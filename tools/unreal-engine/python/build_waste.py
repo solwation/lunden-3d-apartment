@@ -45,6 +45,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import say_hud  # noqa: E402  #2874
+from build_network_peers import local_value, split, string_eq  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
@@ -58,6 +59,10 @@ LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
 HAND = pp.class_path(HAND_PATH)
+NET_PATH = "/Game/Lunden/Network/BPC_LundenNetwork"
+NET = pp.class_path(NET_PATH)
+ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+ROOM = pp.class_path(ROOM_PATH)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -90,7 +95,8 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              # completes resetKitchen.rubbish; Watch() sums those counters (QuietNow) against the last look (QuietSeen)
              "QuietNow": pp.INT, "QuietSeen": pp.INT, "Quiet": pp.INT, "Place": pp.INT,
              # #2900: the vacuum's dust bin emptied into a bin (src/waste.js emptyVacuum), counted for the tests
-             "Emptied": pp.INT}
+             "Emptied": pp.INT, "SharedBinSession": pp.STRING, "SharedBinPacket": pp.STRING, "SharedBinActive": pp.array(pp.BOOL),
+             "SharedBinAmount": pp.array(pp.REAL), "SharedBinNoBag": pp.array(pp.BOOL)}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes"  # its Washed (dishes.js commit: 'washed')
 DISHWASHER = "/Game/Lunden/Dishwasher/BP_LundenDishwasher"  # its Plings (DishProgramme.finish: 'dishwasher')
@@ -101,7 +107,7 @@ VACUUM_TEXTS = {"empty": "Dammsugaren är redan tom", "rest": "Damm ska slängas
 LID_SECONDS, LID_DEGREES = 0.9, 63.025  # waste.js buildDropoff update: t -= dt / 0.9, rotation.x = -1.1 rad * sin(pi (1 - t))
 FUNCTIONS = ("RubbishGoal", "CompleteRubbish", "CountStat", "Refuse", "KindOf", "NameOf", "InPocket", "Setup", "SaveWaste",
              "ShowBins", "HideSpentBags", "SwingLids", "DishesWashed", "DishwasherRuns", "ClothWipes", "Watch", "VacuumIn",
-             "EmptyVacuum", "FindFreeBag", "UseWaste", "CleanUp")
+             "EmptyVacuum", "FindFreeBag", "UseWaste", "CleanUp", "ApplySharedBins", "SyncSharedBins")
 
 
 def merge(g, pins, y):
@@ -243,8 +249,12 @@ def build_functions(bp, me, spec):
     for k, row in enumerate(spec["bins"]):
         bx, by, bz = row["base"]
         w, d, h = row["sizeCm"]
-        g.run("Actor:SetActorHiddenInGame", target=at(g, "Rims", k), bNewHidden=at(g, "NoBag", k))
-        frac = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=at(g, "Amount", k), B=at(g, "Capacity", k)), Min=0, Max=1)
+        shared = at(g, "SharedBinActive", k)
+        no_bag = g.op("BooleanOR", A=both(g, shared, at(g, "SharedBinNoBag", k)),
+                     B=both(g, g.op("Not_PreBool", A=shared), at(g, "NoBag", k)))
+        amount = g.op("SelectFloat", A=at(g, "SharedBinAmount", k), B=at(g, "Amount", k), bPickA=shared)
+        g.run("Actor:SetActorHiddenInGame", target=at(g, "Rims", k), bNewHidden=no_bag)
+        frac = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=amount, B=at(g, "Capacity", k)), Min=0, Max=1)
         tall = g.op("Multiply_DoubleDouble", A=frac, B=0.85 * h)
         heap = at(g, "Heaps", k)
         g.run("Actor:SetActorHiddenInGame", target=heap, bNewHidden=g.op("LessEqual_DoubleDouble", A=frac, B=0.001))
@@ -397,12 +407,17 @@ def build_functions(bp, me, spec):
         g = g.fork(miss, 300 * (k + 1))
     g.ret(Slot=-1)
 
+    build_shared_bins(bp, me)
+
     # UseWaste(Hit, Held, HasHeld) -> Used, Gone
     g, p = pp.function(bp, "UseWaste", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
                        [("Used", pp.BOOL), ("Gone", pp.BOOL)])
     unready = g.branch(both(g, g.get("Loaded"), valid(g, p["Hit"])))
     g.set("Bin", g.pure(A + "Array_Find", TargetArray=g.get("BinBoxes"), ItemToFind=p["Hit"]))
     not_bin = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bin"), B=0))
+    g.run(me + "SyncSharedBins")
+    shared = g.branch(g.op("Not_PreBool", A=at(g, "SharedBinActive", g.get("Bin"))))
+    refuse(g.fork(shared, 250), me, "Det delade kärlet ändras i webbspelet")
     free = g.branch(p["HasHeld"])
     # #2900: the stick vacuum in the hand empties its dust bin into this bin (waste.js emptyVacuum)
     vac = g.branch(g.op("Not_PreBool", A=g.pure(me + "VacuumIn", result="Yes", Held=p["Held"])))
@@ -554,8 +569,56 @@ def clean_up(bp, me):
     g.run(me + "SaveWaste")
 
 
+def build_shared_bins(bp, me):
+    # The complete launcher snapshot selects which bins to display from the room.
+    # Local amounts, bags and saves remain the authority for bins without a room record.
+    g, p = pp.function(bp, "ApplySharedBins", [("Packet", pp.STRING)])
+    g.branch(g.op("Not_PreBool", A=string_eq(g, p["Packet"], g.get("SharedBinPacket"))))
+    g.set("SharedBinPacket", p["Packet"])
+    for kind in range(len(SORTS)):
+        put(g, "SharedBinActive", kind, False)
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split(g, p["Packet"], "\n"))
+    row, _, done = g.loop(rows)
+    fields = local_value(g, "Fields", pp.array(pp.STRING), split(g, row, "\t"))
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=4))
+    g.branch(string_eq(g, g.item(fields, 0), "waste"))
+    index = local_value(g, "Index", pp.INT, g.pure(S + "Conv_StringToInt", InString=g.item(fields, 1)))
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=index, B=0), g.op("Less_IntInt", A=index, B=len(SORTS))))
+    put(g, "SharedBinActive", index, True)
+    put(g, "SharedBinNoBag", index, string_eq(g, g.item(fields, 2), "1"))
+    put(g, "SharedBinAmount", index, g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
+    g.fork(done, 850).run(me + "ShowBins")
+
+    g, _ = pp.function(bp, "SyncSharedBins")
+    g.branch(g.get("Loaded"))
+    pawn = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    no_pawn = g.branch(valid(g, pawn))
+    network = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=NET)
+    no_network = g.branch(valid(g, network))
+    transport = pp.cast_component(g, network, NET_PATH)
+    session = g.get("SessionPath", NET, transport)
+    same_session = g.branch(g.pure(S + "NotEqual_StrStr", A=session, B=g.get("SharedBinSession")))
+    g.set("SharedBinSession", session)
+    g.run(me + "ApplySharedBins", Packet="")
+    g = merge(g, [g.exec, same_session], 400)
+    # Explicit offline mode or launcher disposal ends the mirror. During a socket
+    # reconnect the file remains, but the welcome can arrive before the item pages.
+    peers_file = g.pure(S + "Concat_StrStr", A=session, B="/peers.csv")
+    no_snapshot = g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=session, B=""),
+                                g.op("Not_PreBool", A=g.get("Away", NET, transport)),
+                                g.pure("BlueprintPathsLibrary:FileExists", InPath=peers_file)))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=ROOM)
+    no_component = g.branch(valid(g, found))
+    room = pp.cast_component(g, found, ROOM_PATH)
+    packet = g.get("Previous", ROOM, room)
+    g.branch(both(g, g.get("Joined", ROOM, room),
+                  g.pure(S + "Contains", SearchIn=packet, Substring="\nwaste-ready\t1", bUseCase=True)))
+    g.run(me + "ApplySharedBins", Packet=packet)
+    merge(g, [no_pawn, no_network, no_snapshot, no_component], 900).run(me + "ApplySharedBins", Packet="")
+
+
 def build_blueprint(spec):
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"), Path(__file__).with_name("build_network_peers.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -587,6 +650,7 @@ def build_blueprint(spec):
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
+    g.run(K + "K2_SetTimer", FunctionName="SyncSharedBins", Time=0.2, bLooping=True)
     pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "HideSpentBags")
     g.run(me + "SwingLids")  # #2898
@@ -594,6 +658,8 @@ def build_blueprint(spec):
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Bin": -1, "Kind": -1, "Found": -1, "QuietSeen": -1, "Place": -1}.items():
         defaults.set_editor_property(name, value)
+    for name, value in (("SharedBinActive", False), ("SharedBinAmount", 0.0), ("SharedBinNoBag", False)):
+        defaults.set_editor_property(name, [value] * len(SORTS))
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)

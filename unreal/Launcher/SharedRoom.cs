@@ -67,6 +67,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     static readonly HashSet<string> ConversationLines = [.. ConversationKinds, .. ConversationKinds.Select(k => "reply-" + k)];
     long conversationSeq;
     int conversationCapability;
+    readonly SharedWaste waste = new(); // #2898: the web room's three fixed bins
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
     readonly SharedFootball football = new(); // #2684: the campus football (SharedFootball.cs)
     readonly SharedHomeTv homeTv = new(); // #2688: the home TVs' channel, film and control (SharedHomeTv.cs)
@@ -272,6 +273,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
         partsLive = false;
+        waste.Reset();
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
@@ -302,6 +304,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (own.Length > 0) rows.Add($"things\t{welcomes}");
         // #2672: `conv v`, the room's conversation version from its welcome (0: none; the menu then says why)
         if (own.Length > 0) rows.Add($"conv\t{conversationCapability}");
+        if (own.Length > 0) rows.AddRange(waste.Rows()); // #2898
         if (own.Length > 0) rows.AddRange(boule.Rows()); // #2681
         if (own.Length > 0) rows.AddRange(football.Rows(own)); // #2684
         if (own.Length > 0) rows.AddRange(homeTv.Rows(own)); // #2688
@@ -493,6 +496,9 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 break;
             case "th":
                 ReceiveThing(m);
+                break;
+            case "li":
+                waste.Receive(m);
                 break;
             case "lx":
                 ReceivePart(m);

@@ -2748,8 +2748,16 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
 - **Lids (#2898).** Each container's lid hangs on an empty hinge actor at its back edge (`Hinges`, closed rotation
   `HingeTurns`). A drop lifts it (`LidT` = 1); `SwingLids` drops it shut over 0.9 s (roll −63° × sin(π(1 − t)), waste.js
   `buildDropoff` update) and plays `SW_LundenWasteShut` (`sfx.lid(p, false)`, louder) as it lands (`Shuts`).
-- **Remaining work.** Bin labels are tracked in #3096 and shared room state is in `src/lifeshare.js`. The empty milk
-  carton is the only real waste so far (#2912). The drinks actor watches `Throws` / `LastThrown`.
+- **Shared room (web to Windows).** The browser initializes the room inventory through `src/lifeshare.js`.
+  The Launcher reads only the fixed slot-zero records for `binsFood`, `binsPack` and `sinkBins` and exposes
+  their amount and bag state in the existing player bridge. `waste-ready` marks a complete inventory, including
+  an empty one. Windows keeps the last display during a temporary presence gap and replaces it on the next
+  complete inventory. Explicit offline mode, Launcher disposal or a new bridge path clears the old display.
+  Windows shows a message if the player tries to use a shared bin. Each bin without a room record uses its
+  local state, and the room display never changes the local bag slots or save.
+- **Remaining work.** Windows actions, tied bags and their placement, carrying and drop-off still need room
+  sharing. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
+  The drinks actor watches `Throws` / `LastThrown`.
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.waste)

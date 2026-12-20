@@ -1,0 +1,45 @@
+{
+  "issue": 2898,
+  "testedRevision": "e4bc7919bda489b374b4ae7b33e80def912a161d",
+  "scope": "web-to-windows-fixed-bin-display",
+  "windows": {
+    "joined": true,
+    "amountBefore": 4,
+    "amountAfter": 0,
+    "noBagAfter": true,
+    "localBagSlots": 12,
+    "localSavePreserved": true,
+    "sharedERefused": true,
+    "sharedEEntry": "key",
+    "mirrorPreservedDuringPresenceGap": true,
+    "disconnected": true,
+    "localEAfterDisconnect": true,
+    "localEEntry": "key"
+  },
+  "web": {
+    "sameRoom": true,
+    "amountInTiedBag": 4,
+    "binWithoutBag": true,
+    "otherKitchenRecordPreserved": true
+  },
+  "launcherRegression": {
+    "passed": 2,
+    "total": 2
+  },
+  "webAndWorkerRegression": {
+    "passed": 20,
+    "total": 20
+  },
+  "blueprintBuild": {
+    "feature": "pass",
+    "commandExit": 1
+  },
+  "pie": {
+    "feature": "pass",
+    "editorExit": 255,
+    "automationResult": "Fail"
+  },
+  "baselineCompilerIssue": "KeepLaid pins on unchanged BP_LundenHarpoon and missing function on BP_LundenRiverFishing_C",
+  "lfsSha256": "db8c438c119e3a7d336fdeeac13e3c597daf777feec151d30b15ec4e74a76085",
+  "handoffRevision": "b2b66308b260edd70be714e1eec7688c83a32204"
+}
