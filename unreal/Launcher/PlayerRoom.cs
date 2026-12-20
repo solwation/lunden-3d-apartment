@@ -45,7 +45,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         string cueText = f.Length == 16 ? f[15] : "";
         double[]? cue = cueText.Length == 0 ? null : PeerCue.Read(cueText);
         if (cueText.Length != 0 && cue == null) return null;
-        if (held.Length != 0 && !PeerHeld.Categories.Contains(held) && held != PeerHeld.Nerf) return null;
+        if (held.Length != 0 && !PeerHeld.Categories.Contains(held) && !PeerHeld.Weapons.Contains(held)) return null;
         double[]? floatAt = null;
         if (fishing.Length != 0 && !PeerFloat.Read(fishing, out floatAt)) return null;
         double? rideYaw = ride.Length == 0 ? null : PeerRide.Read(ride);
@@ -75,7 +75,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
         // #2698: src/heldcategory.js 'rod' and the float (fishing.js wire: metres, two decimals, bite 0 / 1)
         if (fishing.Length != 0) state["hi"] = "rod";
-        else if (held == PeerHeld.Nerf) state["h"] = held; // #2715: main.js `h`, the weapon (a blaster): no `hi` beside it
+        else if (PeerHeld.Weapons.Contains(held)) state["h"] = held; // #2715, #3079: main.js `h`, the weapon: no `hi` beside it
         else if (held.Length != 0) state["hi"] = held; // #2713: main.js `hi`
         if (cue != null) state["cq"] = cue; // #3002: main.js `cq` (players.js cleanCue keeps two decimals)
         if (floatAt != null) state["fb"] = new object[] { Math.Round(floatAt[0] / 100, 2) + 0.0, Math.Round(floatAt[2] / 100, 2) + 0.0, Math.Round(floatAt[1] / 100, 2) + 0.0, (int)floatAt[3] };
@@ -125,9 +125,11 @@ internal static class PeerHeld
 
     // #2715: a weapon travels as `h` (cloudflare/players.js COMBAT.weapons); the game shows a blaster for "nerf"
     internal const string Nerf = "nerf";
+    // #3079: the weapons the game holds and shows (COMBAT.weapons without 'web', the Spider-Man suit's empty-handed web)
+    internal static readonly HashSet<string> Weapons = new(StringComparer.Ordinal) { "saber", Nerf, "wand", "rifle", "ball", "bow" };
 
     internal static string Row(JsonElement row) =>
-        row.TryGetProperty("h", out var w) && w.ValueKind == JsonValueKind.String && w.GetString() == Nerf ? Nerf :
+        row.TryGetProperty("h", out var w) && w.ValueKind == JsonValueKind.String && w.GetString() is { } weapon && Weapons.Contains(weapon) ? weapon :
         row.TryGetProperty("hi", out var f) && f.ValueKind == JsonValueKind.String && f.GetString() is { } key && Categories.Contains(key) ? key : "";
 }
 
@@ -238,7 +240,7 @@ internal static class PeerRide
 internal static class PeerBadge
 {
     internal const long ScoreMax = 10_000_000; // src/config.js GHOSTS.scoreMax
-    // #2715: the Windows player is armed while a Nerf blaster is in the hand (its frame's held row "nerf"); unarmed it sees
+    // #2715, #3079: the Windows player is armed while a weapon is in the hand (its frame's held row, PeerHeld.Weapons); unarmed it sees
     // no other player's life, exactly like an unarmed web player.
     internal const bool LocalArmed = false;
 
@@ -406,7 +408,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // #2720: one name-tag row per shown figure after all figure rows. Four fields, so a game from before
             // #2720 (which reads only twelve-field rows) skips it and keeps its name-only tag.
             foreach (var (id, p) in peers)
-                if (p.Position != null) result.Append("\nb\t").Append(id).Append('\t').Append(p.Badge(next.Held == PeerHeld.Nerf));
+                if (p.Position != null) result.Append("\nb\t").Append(id).Append('\t').Append(p.Badge(PeerHeld.Weapons.Contains(next.Held)));
             // #2656: one carried-cat row per shown figure, five fields ("k", id, breed, coat, kitten; -1 for none), which a
             // game from before #2656 skips.
             foreach (var (id, p) in peers)

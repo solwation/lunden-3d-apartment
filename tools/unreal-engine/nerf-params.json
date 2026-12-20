@@ -799,6 +799,62 @@
   "nerfBodyContact": {
    "sha256": "94dcd18d1739e10d5bc0b2ea21eaf6dea101b8f9c95f283cf86ce495f13db468",
    "lines": 27
+  },
+  "weapons": {
+   "saber": {
+    "range": 2.5,
+    "every": 0.5
+   },
+   "nerf": {
+    "range": 25,
+    "every": 0.4
+   },
+   "wand": {
+    "range": 12,
+    "every": 0.6
+   },
+   "rifle": {
+    "range": 40,
+    "every": 0.25
+   },
+   "ball": {
+    "range": 10,
+    "every": 1
+   },
+   "bow": {
+    "range": 60,
+    "every": 0.6
+   },
+   "web": {
+    "range": 30,
+    "every": 0.6
+   }
+  },
+  "saberCone": 0.5,
+  "lines": 16,
+  "balls": 3,
+  "streaks": {
+   "wand": {
+    "color": 12611839,
+    "life": 0.35
+   },
+   "rifle": {
+    "color": 16769162,
+    "life": 0.15
+   },
+   "rifleFrom": {
+    "ahead": 0.5,
+    "down": 0.15
+   }
+  },
+  "ball": {
+   "r": 0.115,
+   "color": 14181406,
+   "speed": 8
+  },
+  "aim": {
+   "sha256": "894c1df0128fc89aec8c3ec90f69dcf09f70f5a8a8aa0f421fa58796a21f1646",
+   "lines": 29
   }
  },
  "bodies": {

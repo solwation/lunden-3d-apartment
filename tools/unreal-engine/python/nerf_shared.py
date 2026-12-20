@@ -13,6 +13,9 @@ cloudflare/players.js COMBAT; the launcher's unreal/Launcher/SharedRoom.cs NerfS
                              sound at its start); `hit` the room's word that our dart hit (the badge "Träff!" / "Huvudträff!"
                              for COMBAT.hitMarker.lifeMs, the room's award points, sfx.playerHit and a splat at the figure);
                              `hurt` we were hit (COMBAT.flash s of red, sfx.ouch; the lives are the room's, #2293).
+#3079: Foes counts a figure holding any weapon (peer_torch.ARMED); an `a` row with the weapon as an eleventh field is another
+player's shot with that weapon (weapons_shared.FireRemoteWeapon), a `hit` row with the weapon as an eighth field our hit with it
+(the badge and the splat, but sfx.playerHit only for the blaster, as combat.js hit).
 Rows from before this component saw the table (the launcher keeps a minute of them) are skipped, not replayed.
 """
 import unreal as u
@@ -22,6 +25,7 @@ import basket_flight as v
 import build_network as net
 from build_network_peers import local_value, split, string_eq, STRINGS
 from build_stats import local, lget, lset
+import peer_torch
 
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
 NET = pp.class_path(net.COMPONENT)
@@ -62,7 +66,10 @@ def graphs(bp, base):
     figures = g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=peer)
     actor, _, done = g.loop(figures)
     typed = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, peer))
-    armed = string_eq(g, g.get("Holding", peer, typed), "nerf")
+    holding = g.get("Holding", peer, typed)
+    armed = string_eq(g, holding, peer_torch.ARMED[0])
+    for key in peer_torch.ARMED[1:]:  # #3079: any weapon
+        armed = g.op("BooleanOR", A=armed, B=string_eq(g, holding, key))
     g.branch(g.op("BooleanAND", A=armed, B=g.op("Not_PreBool", A=g.get("Away", peer, typed))))
     g.run(A + "Array_Add", TargetArray=g.get("FoeList"), NewItem=actor)
     g = g.fork(done, g.y + 300)
@@ -192,7 +199,11 @@ def graphs(bp, base):
     g.set("LastHitTo", g.item(f, 2))
     g.set("BadgeText", g.op("SelectString", A="Huvudträff!", B="Träff!", bPickA=head))
     g.set("BadgeT", g.get("MarkerSeconds"))
-    g.run("GameplayStatics:PlaySound2D", Sound=g.get("PlayerHitSound"), VolumeMultiplier=g.get("Volume"))
+    hs = g.named("Utilities|FlowControl|Sequence")
+    g.step(hs, exec_out="then_1")
+    nerf = g.fork(pp.out(hs, "then_0"), g.y + 300)  # (#3079: a hit row without a weapon field is the blaster's)
+    nerf.branch(nerf.op("EqualEqual_IntInt", A=nerf.pure(A + "Array_Length", TargetArray=f), B=7))
+    nerf.run("GameplayStatics:PlaySound2D", Sound=nerf.get("PlayerHitSound"), VolumeMultiplier=nerf.get("Volume"))
     g.run(base + "Foes")
     figure, _, _ = g.loop(g.get("FoeList"))
     typed = g.cast(figure, ["CastToActor"], u.Actor.static_class(), u.load_class(None, peer))
@@ -209,6 +220,10 @@ def graphs(bp, base):
           Color=u.LinearColor(0.78, 0, 0, 1), bShouldFadeAudio=False, bHoldWhenFinished=False)
     g.run("GameplayStatics:PlaySound2D", Sound=g.get("OuchSound"), VolumeMultiplier=g.get("Volume"))
 
+
+
+def read_graph(bp, base):
+    """ReadShared (#3079: after weapons_shared.remote_graphs, whose FireRemoteWeapon it calls)."""
     # ReadShared(): the launcher's Shared rows when they change
     g, _ = pp.function(bp, "ReadShared")
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
@@ -232,8 +247,13 @@ def graphs(bp, base):
     not_a = g.branch(g.op("BooleanAND", A=string_eq(g, kind, "a"), B=g.op("EqualEqual_IntInt", A=n, B=10)))
     vals = [num(g, g.item(fields, k)) for k in range(3, 10)]
     g.run(base + "FireRemote", From=v.vec(g, *vals[0:3]), Dir=v.vec(g, *vals[3:6]), Speed=vals[6])
-    h = g.fork(not_a, g.y + 400)
-    not_hit = h.branch(h.op("BooleanAND", A=string_eq(h, kind, "hit"), B=h.op("EqualEqual_IntInt", A=n, B=7)))
+    w = g.fork(not_a, g.y + 400)  # #3079: another weapon's shot
+    not_w = w.branch(w.op("BooleanAND", A=string_eq(w, kind, "a"), B=w.op("EqualEqual_IntInt", A=n, B=11)))
+    vals = [num(w, w.item(fields, k)) for k in range(3, 10)]
+    w.run(base + "FireRemoteWeapon", Id=w.item(fields, 2), W=w.item(fields, 10), From=v.vec(w, *vals[0:3]), Dir=v.vec(w, *vals[3:6]), Speed=vals[6])
+    h = w.fork(not_w, w.y + 400)
+    not_hit = h.branch(h.op("BooleanAND", A=string_eq(h, kind, "hit"), B=h.op("BooleanOR", A=h.op("EqualEqual_IntInt", A=n, B=7),
+                                                                                       B=h.op("EqualEqual_IntInt", A=n, B=8))))
     h.run(base + "OnHit", Fields=fields)
     u2 = h.fork(not_hit, h.y + 300)
     u2.branch(u2.op("BooleanAND", A=string_eq(u2, kind, "hurt"), B=u2.op("EqualEqual_IntInt", A=n, B=5)))

@@ -206,7 +206,15 @@ tools/unreal-engine/python/nerf_shared.py     (#2715) shared Nerf in BP_LundenNe
 tools/unreal-engine/tests/test_nerf_shared.py PIE over the real bridge: the weapon in the frame, the other player's blaster, a hit shot
                                    with `to`, a miss, no foe unarmed, its dart, our hit, our hurt; Saved/NerfShared2715
 tools/unreal-engine/tests/nerf-shared-web.cjs the web side: the real page sees the Unreal player armed, its dart, our receipt and hurt
-tools/unreal-engine/tests/nerf-web-client.mjs a web player for unreal/Launcher.Tests/NerfSharedTests.cs (local cloudflare/dev.mjs)
+tools/unreal-engine/tests/nerf-web-client.mjs a web player for unreal/Launcher.Tests/NerfSharedTests.cs and WeaponsSharedTests.cs
+                                   (local cloudflare/dev.mjs; #3079: any weapon)
+tools/unreal-engine/python/weapons_shared.py  (#3079) the other weapons in shared fights in BP_LundenNerf: ShareShot (AimStraight,
+                                   AimSaber, AimArc: `shared a <weapon> ...`), FireRemoteWeapon (the others' streaks, arrows, balls and
+                                   saber cuts), WeaponsFrame (follows the wands', saber's, rifle's and basketball's own counters)
+tools/unreal-engine/tests/test_weapons_shared.py PIE over the real bridge: the wand taken and waved at an armed figure, the saber's,
+                                   rifle's, ball's and bow's shots with `to`, each figure prop, the room's rows per weapon, a hit
+                                   with the weapon, a hurt; Saved/WeaponsShared3079
+tools/unreal-engine/tests/weapons-shared-web.cjs the web side: the real page sees the Unreal player with each weapon and its shot
 tools/unreal-engine/saber-contract.mjs      (#3064) writes/--checks saber-contract.json from src/saber.js, src/holdable.js and src/audio.js:
                                    the saber's triangles, hooks, home, carry row, swing poses, hum numbers and body hashes
 tools/unreal-engine/python/build_saber.py     (#3064) the lightsaber on the Nerf pegboard (Level_l1007_interaction) and BP_LundenSaber:
@@ -9844,6 +9852,31 @@ not ported yet.
   player's dart from the blasters' pool (it stops at a wall and goes after `COMBAT.shotLife`), shows "Träff!" /
   "Huvudträff!" on the badge with `sfx.playerHit`, and on a hurt fades the view red for `COMBAT.flash` with "aj".
   The lives and the return after away are the room's (the launcher's away token, `CLOSE.away`).
+- **The other weapons in shared fights (#3079).** The wands, the saber, the bow, the rifle and the basketball arm us too:
+  `BPC_LundenNetwork.HeldState` gives `wand` / `saber` / `bow` / `rifle` / `ball` by the held thing's carry id (main.js
+  `weaponIs`), the launcher sends it as `h` (`PeerHeld.Weapons`: `COMBAT.weapons` without the suit's `web`) and shows another
+  player's as its "i" row, so `BPC_LundenCombat`'s hearts, `PeerArmed`, the social menu's `OwnArmed` and the name tag's life all
+  follow any weapon. `peer_torch.py` gives the figure each ghost prop as boxes, tubes and a sphere in its colours (a wand with its
+  star, the saber's hilt and lit blade, the bow upright with its string, the AK-47, the orange ball) and the saber's cut
+  (`SwingProp`, src/ghosts.js `swing`: 0.35 s, the hand swept 0.45 m across). `weapons_shared.py` in `BP_LundenNerf`:
+  `ShareShot(W, From, Dir, Speed)` sends ONE `shared a W o d s to` with a foe in the room, `to` from the web's `aim`: the
+  wand's and rifle's ray from the eye within the room's range (`nerf-params.json` `combat.weapons`, read from
+  `cloudflare/players.js`), cut at the first wall, against the `COMBAT.body` capsule; the saber's nearest body point within its
+  reach in `COMBAT.saberCone`; the bow's arrow (`stepArrow`, the tip `BOW.len` ahead, `BOW.flight` s) and the ball's arc in 20 ms
+  steps. The bow's `BowLoose` calls it; `WeaponsFrame` follows the others' own counters (a wave's `Waved`, the saber's `Swings`:
+  a click or a fast look, the rifle's `Shots` along `LastDir`, the basketball's `LastShot` but a free throw), so their builders
+  stay unchanged. Another player's shot comes back as `seq a id o d s w` (an eleventh field; a Nerf row keeps ten) and is drawn
+  as `combat.js` `remote` draws it: an arrow of the bow's pool that scores nothing (`ARemote`), one of `COMBAT.balls` orange
+  balls falling until a wall or the floor stops it, the figure's saber cut, and for the wand and the rifle a streak of the
+  remote colour and life (`COMBAT.lines` glowing tubes) from the figure's hand or 0.5 m ahead of the rifle to the first wall,
+  the wand's with sparkles; all gone after `COMBAT.shotLife`. Our hit with a weapon is `seq hit to l dead points head w`: the
+  badge and the splat, `sfx.playerHit` only for the blaster. *Unreal differences:* every straight weapon meets the capsule (the
+  web takes the rifle's body hits on the avatar's mesh and sends head boxes, `hc`, so here every hit is a body hit, as the darts);
+  the ball's prediction leaves out `Basket.cast`'s radius, floor and hoop checks; the saber takes the first foe in its cone, not
+  the nearest; the props are simplified shapes; the Spider-Man suit's `web` is not a weapon here yet. Launcher:
+  `WeaponsSharedTests` (each weapon both ways with a web player through the local `cloudflare/dev.mjs`); game:
+  `tests/test_weapons_shared.py` (`-WithRhi`); web side: `tests/weapons-shared-web.cjs`. Results:
+  [#3079 verification](../verification/3079/README.md).
 - **Paint splashes (#3061).** `nerf-params.json` `marks` carries `MARKS.kinds.splash` (size, life), `MARKS.fade`,
   `MARKS.max` and `Darts.impact`'s smaller splash on the target; the contract hashes `Marks.add` and `Marks.update`. A dart
   that meets a surface paints a splash in its blaster's colour (`TOYS.nerf.colors[i]`, as linear colour): a deferred decal
@@ -9937,8 +9970,8 @@ not ported yet.
   scaled to `BOW.heldScale` (`Bow.onTake`) and the target rises. The web's string is a `Line`; here two thin cylinders
   from the bow's tips to the nock, set every frame from the bow's actor, and a 13th arrow actor is the nocked one while
   drawing (the imported spare arrow is static, so it only gives the mesh and hides). Results: [#3065 verification](../verification/3065/README.md). Not ported: the bow coming
-  4 cm towards the eye while drawn, the right click's tap shot (`Bow.use` at `BOW.tap`), arrows in shared fights
-  (`combat.js` `'bow'`) and the box as a seat.
+  4 cm towards the eye while drawn, the right click's tap shot (`Bow.use` at `BOW.tap`) and the box as a seat
+  (arrows in shared fights: #3079).
 - **Harpoon gun (#3066).** `harpoon-contract.mjs` (`--check`; `tests/harpoon-contract.test.mjs`) builds the web's own
   `Harpoon` in the cushion box FURNITURE places on Höje å's south shore (`dynbox` with `inside: 'harpoon'`, yaw `rot` + π on
   `item.y`; the world's box is furniture outside every zone the export takes) and writes `harpoon-contract.json`: the gun's and
@@ -9999,7 +10032,7 @@ not ported yet.
   lies flat on its side with the clatter for 120 s), a fresh one comes up from 12 cm below from 0.75 s and clicks in at 1.2 s
   (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
   blips in `magOut` / `magIn` are baked as squares. Where it differs: the cat's hiss and flight (`cat.hurt`), glass and bottles
-  shattering (#263, `breaking.js`: #3240), fights with the rifle in a shared room (`combat.js` `'rifle'`) and the room's shared
+  shattering (#263, `breaking.js`: #3240) and the room's shared
   copy of it (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
@@ -10015,7 +10048,7 @@ not ported yet.
   and counts each new hit in `pvpHits`, the award over `SCORE.each.pvpHits` in `pvpRangePoints` and each hurt in
   `penalties.pvpHurt` through `BPC_LundenStats.Penalize('pvpHurt')` (#3252: the deduction off the score total); Statistik
   shows "Träffar på spelare   N  ·  M avståndspoäng". Only what `HeldState` reports arms
-  us (the blaster today). Test: `tests/test_combat.py` (`-WithRhi`). Results: [#3077 verification](../verification/3077/README.md).
+  us (the blaster, and since #3079 the wands, the saber, the bow, the rifle and the basketball). Test: `tests/test_combat.py` (`-WithRhi`). Results: [#3077 verification](../verification/3077/README.md).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
@@ -10049,7 +10082,7 @@ not ported yet.
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
-| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); other weapons and the shark later |
+| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the suit's web and the shark later |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

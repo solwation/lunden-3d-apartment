@@ -199,9 +199,17 @@ def player(bp):
         tag = g.pure(S + "Conv_NameToString", InName=g.item(g.get("ItemTags", pp.class_path(HAND), hand), g.op("Max", A=held, B=0)))
         blaster = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=held, B=0),
                        B=g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_nerf_blaster_"))
+        # #3079: the other weapons by their carry ids (main.js weaponIs: the wands, the saber, the bow, the rifle, the ball)
+        weapon = g.op("SelectString", A="nerf", B="", bPickA=blaster)
+        some = g.op("GreaterEqual_IntInt", A=held, B=0)
+        for key, test in (("wand", g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_wand_")),
+                          ("saber", g.pure(S + "EqualEqual_StrStr", A=tag, B="furn_saber")),
+                          ("bow", g.pure(S + "EqualEqual_StrStr", A=tag, B="furn_bow")),
+                          ("rifle", g.pure(S + "EqualEqual_StrStr", A=tag, B="furn_rifle")),
+                          ("ball", g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_basketball_"))):
+            weapon = g.op("SelectString", A=key, B=weapon, bPickA=g.op("BooleanAND", A=some, B=test))
         # #3002: a billiard cue in the hand (BPC_LundenHand.CueHeld, cue_hand.py) is src/heldcategory.js 'cue'
-        cue = g.op("SelectString", A="cue", B=g.op("SelectString", A="nerf", B="", bPickA=blaster),
-                   bPickA=g.get("CueHeld", pp.class_path(HAND), hand))
+        cue = g.op("SelectString", A="cue", B=weapon, bPickA=g.get("CueHeld", pp.class_path(HAND), hand))
         g.ret(Held=g.op("SelectString", A="flashlight", B=cue,
                         bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active")))
     else:

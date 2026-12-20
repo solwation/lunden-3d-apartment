@@ -155,7 +155,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             case "sq": return Squirrels.Offer(f); // #2946: near the squirrels or not; Next tells the room 'on' / 'off'
             case "pd": return Paddock.Offer(f); // #2962: our ponies as leader, or a pat; Next sends them when due
             case "rf": return RiverFish.Offer(f); // #2965: near the river or not, or our catch; Next tells the room
-            case "a" when NerfShot.Offer(f) is { } shot: command = new(shot); break; // #2715: a Nerf dart, hit or miss
+            case "a" when NerfShot.Offer(f) is { } shot: command = new(shot); break; // #2715, #3079: a shot of any weapon, hit or miss
             case "dj" when SharedDj.Offer(f) is { } deck: command = new(deck); break; // #2690
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
@@ -541,6 +541,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 else typing.Remove(id);
                 Add("k", id, name, on.GetBoolean() ? "1" : "0"); break;
             // #2715: another armed player's Nerf dart (src/combat.js remote), and the room's word that our dart hit
+            // (#3079: any weapon's shot and hit; the weapon is one more field after a Nerf row's)
             case "a" when NerfShot.Remote(m) is { } dart && id.Length > 0:
                 Add("a", [id, .. dart]); break;
             case "hit" when NerfShot.Hit(m, maxLife) is { } hit:
@@ -613,13 +614,16 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
 // { t: 'a', w: 'nerf', o, d, s, to? } in web metres, rounded as combat.js rounds the launch. Another armed player's dart
 // comes back as an event row `seq a id ox oy oz dx dy dz s` (Unreal cm and axes), the room's accepted hit as
 // `seq hit to l dead points head` (dead and head 1 / 0; points from the room's award, 0 from an older room).
+// #3079: the same for the other weapons the game holds (PeerHeld.Weapons: saber, wand, rifle, ball, bow): `shared a w ...`
+// with s 0 for those that do not fly on an arc (no `s` on the wire); their rows carry the weapon as one more field
+// (`seq a id ox oy oz dx dy dz s w`, `seq hit to l dead points head w`), so a game from before #3079 skips them.
 internal static class NerfShot
 {
     static readonly CultureInfo C = CultureInfo.InvariantCulture;
 
     internal static string? Offer(string[] f)
     {
-        if (f.Length != 11 || f[2] != "nerf" || f[10].Length > 16 || f[10].Any(char.IsControl)) return null;
+        if (f.Length != 11 || !PeerHeld.Weapons.Contains(f[2]) || f[10].Length > 16 || f[10].Any(char.IsControl)) return null;
         var v = new double[7];
         for (int i = 0; i < 7; i++)
             if (!double.TryParse(f[3 + i], NumberStyles.Float, C, out v[i]) || !double.IsFinite(v[i]) || Math.Abs(v[i]) > 1e7) return null;
@@ -628,7 +632,7 @@ internal static class NerfShot
         double len = Math.Sqrt(d.Sum(x => x * x));
         if (len < 0.9 || len > 1.1 || o.Any(x => Math.Abs(x) > 5000) || v[6] < 0 || v[6] > 60) return null;
         double speed = Math.Round(v[6], 2);
-        var shot = new Dictionary<string, object> { ["t"] = "a", ["w"] = "nerf", ["o"] = o, ["d"] = d };
+        var shot = new Dictionary<string, object> { ["t"] = "a", ["w"] = f[2], ["o"] = o, ["d"] = d };
         if (speed > 0) shot["s"] = speed;
         if (f[10].Length > 0) shot["to"] = f[10];
         return JsonSerializer.Serialize(shot);
@@ -645,17 +649,21 @@ internal static class NerfShot
 
     static string N(double x) => x.ToString("G9", C);
 
+    static string? Weapon(JsonElement m) =>
+        m.TryGetProperty("w", out var w) && w.ValueKind == JsonValueKind.String && w.GetString() is { } key && PeerHeld.Weapons.Contains(key) ? key : null;
+
     internal static string[]? Remote(JsonElement m)
     {
-        if (!m.TryGetProperty("w", out var w) || w.ValueKind != JsonValueKind.String || w.GetString() != "nerf") return null;
+        if (Weapon(m) is not { } w) return null;
         if (Triple(m, "o", 5000) is not { } o || Triple(m, "d", 1.01) is not { } d) return null;
         double s = m.TryGetProperty("s", out var sp) && sp.ValueKind == JsonValueKind.Number && sp.TryGetDouble(out double sv) && double.IsFinite(sv) && sv >= 0 && sv <= 60 ? sv : 0;
-        return [N(o[0] * 100), N(o[2] * 100), N(o[1] * 100), N(d[0]), N(d[2]), N(d[1]), N(s)];
+        string[] row = [N(o[0] * 100), N(o[2] * 100), N(o[1] * 100), N(d[0]), N(d[2]), N(d[1]), N(s)];
+        return w == PeerHeld.Nerf ? row : [.. row, w];
     }
 
     internal static string[]? Hit(JsonElement m, int maxLife)
     {
-        if (!m.TryGetProperty("w", out var w) || w.ValueKind != JsonValueKind.String || w.GetString() != "nerf") return null;
+        if (Weapon(m) is not { } w) return null;
         if (!m.TryGetProperty("to", out var to) || to.ValueKind != JsonValueKind.String || to.GetString() is not { Length: > 0 and <= 16 } id
             || id.Any(char.IsControl)) return null;
         if (!m.TryGetProperty("l", out var l) || l.ValueKind != JsonValueKind.Number || !l.TryGetInt32(out int left) || left < 0
@@ -664,6 +672,7 @@ internal static class NerfShot
         bool head = m.TryGetProperty("head", out var hh) && hh.ValueKind == JsonValueKind.True;
         int points = m.TryGetProperty("award", out var a) && a.ValueKind == JsonValueKind.Object && a.TryGetProperty("points", out var pt)
             && pt.ValueKind == JsonValueKind.Number && pt.TryGetInt32(out int pv) && pv is > 0 and <= 1000 ? pv : 0;
-        return [id, left.ToString(C), dead ? "1" : "0", points.ToString(C), head ? "1" : "0"];
+        string[] row = [id, left.ToString(C), dead ? "1" : "0", points.ToString(C), head ? "1" : "0"];
+        return w == PeerHeld.Nerf ? row : [.. row, w];
     }
 }

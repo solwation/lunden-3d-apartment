@@ -49,6 +49,8 @@ import basket_flight as v
 import lift_audio
 import nerf_audio
 import nerf_shared
+import weapons_shared  # #3079: the other weapons in shared fights
+import peer_torch  # #3079: the weapons another player holds (ARMED)
 import wand_magic
 import bow_archery
 import player_parts as pp
@@ -77,6 +79,7 @@ FLAG = "Lunden.Nerf"
 TAG = "nerf:2714"
 SPARK_TAG = "nerf:spark"  # #3063: the wands' sparkles (wand_magic.py)
 BOW_TAG = "nerf:bow"  # #3065: the arrows and the bow's string (bow_archery.py)
+WEAPON_TAG = "nerf:weapons"  # #3079: the others' streaks and balls (weapons_shared.py)
 ARROW_MESH = "/Game/Lunden/Generated/l1007/StaticMeshes/furn_bow_arrow"  # (export-bow.js: the spare arrow, imported with l1007)
 STAR_TEXTURE = FOLDER + "/T_LundenWandStar"
 STAR_MATERIAL = FOLDER + "/M_LundenWandStar"
@@ -143,6 +146,7 @@ COMBAT_TRANSCRIBED = {
     "hit": "e10067e25dfc12ff1814dff4713356046ab123405ea88ec685211cfa0ad79636",
     "hurt": "ae33e191976b808f12dce487c7d98884f355025df4054f9739bc78e34a2ae13a",
     "nerfBodyContact": "94dcd18d1739e10d5bc0b2ea21eaf6dea101b8f9c95f283cf86ce495f13db468",
+    "aim": "894c1df0128fc89aec8c3ec90f69dcf09f70f5a8a8aa0f421fa58796a21f1646",  # (#3079: weapons_shared.py)
 }
 
 
@@ -405,6 +409,7 @@ def variables(sg_class, badge_class):
         **nerf_shared.variables(snd, OBJECT),
         **wand_magic.variables(snd, OBJECT, COLOR, DECAL),  # #3063: the wands
         **bow_archery.variables(snd, OBJECT),  # #3065: the bow and its arrows
+        **weapons_shared.variables(OBJECT, COLOR),  # #3079: the other weapons in shared fights
         # test log
         "Shots": pp.INT, "Splats": pp.INT, "Painted": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
     }
@@ -566,10 +571,13 @@ def graphs(bp, base, sg_class, badge_class):
     g.run(base + "PlaceDart", Index=i, Flat=False)
     g.set("Shots", g.op("Add_IntInt", A=g.get("Shots"), B=1))
 
-    nerf_shared.graphs(bp, base)  # #2715: Foes, Meets, PredictTarget, SendShot, FireRemote, OnHit, OnHurt, ReadShared, ExpireRemote
+    nerf_shared.graphs(bp, base)  # #2715: Foes, Meets, PredictTarget, SendShot, FireRemote, OnHit, OnHurt
+    weapons_shared.aim_graphs(bp, base)  # #3079: RangeOf, AimStraight, AimSaber, AimArc, ShareShot
 
     wand_magic.graphs(bp, base, DECAL)  # #3063: FindWands, SparkBegin, Burst, SparkStep, Star, StarOn, Magic, Wave, WandFrame
     bow_archery.graphs(bp, base)  # #3065: FindBow, ArrowBegin, PlaceArrow, FireArrow, ArrowStep, BowLoose, BowTrigger, BowString, BowFrame
+    weapons_shared.remote_graphs(bp, base)  # #3079: Streak, FireRemoteWeapon, WeaponsFrame
+    nerf_shared.read_graph(bp, base)  # #2715: ReadShared, ExpireRemote
 
     # FireHeld(Held, HasHeld) -> Used: Blaster.onUse (#3063: a wand in the hand waves, Wand.onUse)
     g, p = pp.function(bp, "FireHeld", [("Held", OBJECT), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
@@ -964,6 +972,7 @@ def frame_graph(bp, base):
     g = g.fork(done, g.y + 300)
     g.run(base + "WandFrame", Dt=dt)  # #3063: the sparkles, the wave, a fast look, the take / put plings
     g.run(base + "BowFrame", Dt=dt)  # #3065: the draw, the loose, the string, the arrows
+    g.run(base + "WeaponsFrame", Dt=dt)  # #3079: the others' streaks and balls, our basketball throws in a fight
     # the badge
     g.set("BadgeT", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("BadgeT"), B=dt)))
     g.branch(g.pure(K + "IsValid", Object=g.get("Badge")))
@@ -1067,7 +1076,8 @@ def hex_linear(c):
 
 def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
     for actor in actors.get_all_level_actors():
-        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller") or actor.actor_has_tag(SPARK_TAG) or actor.actor_has_tag(BOW_TAG)) and not actors.destroy_actor(actor):
+        if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller") or actor.actor_has_tag(SPARK_TAG) or actor.actor_has_tag(BOW_TAG)
+                or actor.actor_has_tag(WEAPON_TAG)) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
     T = P["target"]
     ground_cm = T["ground"] * 100  # (src/surroundings.js groundY at the target, from the contract)
@@ -1181,6 +1191,22 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "BowPull": B["pull"] * 100, "BowHeldScale": B["heldScale"], "LooseAhead": B["loose"]["ahead"] * 100,
         "LooseDown": B["loose"]["down"] * 100, "ArrowDepth": B["depth"] * 100, "ThwipSound": sounds_["Thwip"],
     })
+    # #3079: the other weapons in shared fights: the room's ranges and rates (COMBAT.weapons), the saber's cone, the others'
+    # streaks (the sparkles' glowing material) and balls
+    Cb = P["combat"]
+    streaks, balls = weapons_shared.install(actors, mesh_actor, wand_mats[1], Cb["ball"]["color"], Cb["ball"]["r"] * 100, Cb["lines"],
+                                            Cb["balls"], WEAPON_TAG)
+    keys = [k for k in Cb["weapons"]]
+    controller.set_editor_properties({
+        "WeaponKeys": keys, "WeaponRanges": [Cb["weapons"][k]["range"] * 100 for k in keys], "SaberCone": Cb["saberCone"],
+        "Streaks": streaks, "RemoteBalls": balls, "RBPos": [u.Vector(0, 0, 0)] * len(balls), "RBVel": [u.Vector(0, 0, 0)] * len(balls),
+        "RBLife": [0.0] * len(balls), "RBFlying": [False] * len(balls), "BallRadius": Cb["ball"]["r"] * 100,
+        "BallSpeed": Cb["ball"]["speed"] * 100, "BallSeenShot": -10.0, "ArcGravity": 981.0,  # (the ball's g: basket-contract.json)
+        "WandStreakColor": hex_linear(Cb["streaks"]["wand"]["color"]), "RifleStreakColor": hex_linear(Cb["streaks"]["rifle"]["color"]),
+        "WandStreakLife": Cb["streaks"]["wand"]["life"], "RifleStreakLife": Cb["streaks"]["rifle"]["life"],
+        "RifleAhead": Cb["streaks"]["rifleFrom"]["ahead"] * 100, "RifleDown": Cb["streaks"]["rifleFrom"]["down"] * 100,
+        "StreakGlow": wand_magic.SPARK_GLOW,
+    })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the Nerf target in the Interaction level")
 
@@ -1203,7 +1229,7 @@ def build(check):
     P = params()
     digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
     for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__),
-                   Path(bow_archery.__file__)):
+                   Path(bow_archery.__file__), Path(weapons_shared.__file__), Path(peer_torch.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     digest = digest.hexdigest()
     if check:

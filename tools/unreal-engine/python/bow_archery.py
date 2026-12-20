@@ -16,7 +16,8 @@ web while the lid is open; E on the box puts it back. BP_LundenNerf:
 The web's string is a Line; here two thin cylinders from the bow's tips to the nock, placed every frame from the bow's
 actor (the export's (x, z, y) frame: the web's model point (x, y, z) m is the actor's local (x, z, y) x 100 cm).
 Not ported: the bow coming 4 cm towards the eye while drawn (Bow.setString moves the model; here the hand holds it), a
-right click's tap shot (Bow.use at BOW.tap), the arrows in shared fights (combat.js 'bow', #2715's family) and the box as a seat.
+right click's tap shot (Bow.use at BOW.tap) and the box as a seat. #3079: shared fights (weapons_shared.py): BowLoose shares the arrow
+(ShareShot 'bow' from its origin at its speed), another player's arrow flies from this pool (ARemote).
 """
 import unreal as u
 
@@ -63,6 +64,7 @@ def variables(snd, obj):
         "Drawing": pp.BOOL, "Draw": pp.REAL, "HoldOverride": pp.BOOL,
         "Arrows": pp.array(obj), "APos": pp.array(pp.VEC), "AVel": pp.array(pp.VEC), "ALife": pp.array(pp.REAL),
         "AFlying": pp.array(pp.BOOL), "AOrigin": pp.array(pp.VEC), "ArrowNext": pp.INT,
+        "ARemote": pp.array(pp.BOOL),  # #3079: another player's arrow (weapons_shared.FireRemoteWeapon): it scores nothing
         # test log
         "BowDraws": pp.INT, "BowShots": pp.INT, "BowDud": pp.INT, "ArrowsStuck": pp.INT, "ArrowTargetHits": pp.INT,
         "LastLoose": pp.REAL, "LastArrowSpeed": pp.REAL, "LastArrowHit": pp.VEC, "LastArrowOrigin": pp.VEC,
@@ -98,7 +100,7 @@ def graphs(bp, base):
     g, _ = pp.function(bp, "ArrowBegin")
     _, _, done = g.loop(g.get("Arrows"))
     for name, value in (("APos", g.op("MakeVector")), ("AVel", g.op("MakeVector")), ("AOrigin", g.op("MakeVector")),
-                        ("ALife", 0.0), ("AFlying", False)):
+                        ("ALife", 0.0), ("AFlying", False), ("ARemote", False)):
         g.run(A + "Array_Add", TargetArray=g.get(name), NewItem=value)
 
     # PlaceArrow(Index): its nock at APos, its point along AVel (the web's lookAt: the arrow's +z, the actor's local +Y)
@@ -116,7 +118,8 @@ def graphs(bp, base):
     g.set("ArrowNext", g.op("Add_IntInt", A=g.get("ArrowNext"), B=1))
     arrow = g.item(g.get("Arrows"), i)
     g.run("Actor:K2_DetachFromActor", target=arrow, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
-    for name, value in (("APos", p["From"]), ("AVel", p["Vel"]), ("AOrigin", p["From"]), ("ALife", g.get("ArrowFlight")), ("AFlying", True)):
+    for name, value in (("APos", p["From"]), ("AVel", p["Vel"]), ("AOrigin", p["From"]), ("ALife", g.get("ArrowFlight")), ("AFlying", True),
+                        ("ARemote", False)):
         g.run(A + "Array_Set", TargetArray=g.get(name), Index=i, Item=value, bSizeToFit=False)
     g.run(base + "PlaceArrow", Index=i)
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Arrows"), i), bNewHidden=False)
@@ -151,6 +154,7 @@ def graphs(bp, base):
     g.set("LastArrowHit", at)
     _play(g, "SplatSound", at, 1.0)
     g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("TargetParts"), ItemToFind=met))
+    g.branch(g.op("Not_PreBool", A=g.item(g.get("ARemote"), i)))  # (#3079: another player's arrow does not score here)
     g.run("Actor:K2_AttachToActor", target=g.item(g.get("Arrows"), i), ParentActor=g.get("TargetRoot"), SocketName="None",
           LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.set("ArrowTargetHits", g.op("Add_IntInt", A=g.get("ArrowTargetHits"), B=1))
@@ -180,6 +184,7 @@ def graphs(bp, base):
     g.set("LastArrowSpeed", speed)
     g.set("LastArrowOrigin", o)
     _play(g, "ThwipSound", o, 1.0)
+    g.run(base + "ShareShot", W="bow", From=o, Dir=d, Speed=v.f(g, "Divide", A=speed, B=100.0))  # #3079: main.js bow.onShot
     dud = g.fork(enough, g.y + 300)
     dud.set("BowDud", dud.op("Add_IntInt", A=dud.get("BowDud"), B=1))
 

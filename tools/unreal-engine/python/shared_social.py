@@ -27,7 +27,7 @@ the wheel moves the mark, Backspace goes back a page. The pages:
 - #2995, our own part (src/ghosts.js selfGhost): when we are one of the pair, BP_LundenMirror.StartOwnEmbrace hugs or
   kisses with our mirror image and first-person body.
 - #2995, letting go (src/ghosts.js updateHugs / updateKisses): UpdateEmbraces (every 0.1 s, RefreshPlayerMenu) ends a
-  running hug or kiss early when a partner is gone, stands past the serverRange or holds a weapon (`h` 'nerf': the peer's
+  running hug or kiss early when a partner is gone, stands past the serverRange or holds a weapon (`h`, any of them: the peer's
   Holding, our HeldState): both figures (and our own) let go at once.
 Values: tools/unreal-engine/avatar-social.json.
 """
@@ -37,6 +37,7 @@ import player_parts as pp
 import build_network as net
 from build_network_peers import local_value, string_eq, split, S, A, STRINGS
 from build_stats import count_function  # #2995: the kisser's `love`
+import peer_torch  # #3079: the weapons (ARMED)
 import room_audio  # #2995: the kiss's sound with the web's wall losses
 
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
@@ -169,11 +170,14 @@ def build(bp, me):
     both = g.op("BooleanAND", A=g.op("Not_PreBool", A=net.empty(g, ra)), B=g.op("Not_PreBool", A=net.empty(g, rb)))
     g.ret(Pair=g.op("BooleanAND", A=both, B=g.pure(S + "NotEqual_StrStr", A=ra, B=rb)))
 
-    # OwnArmed() -> Armed: a Nerf blaster in our hand (BPC_LundenNetwork.HeldState 'nerf', main.js weaponKey)
+    # OwnArmed() -> Armed: a weapon in our hand (BPC_LundenNetwork.HeldState, main.js weaponKey; #3079: any of them)
     g, _ = pp.function(bp, "OwnArmed", outputs=[("Armed", pp.BOOL)])
     transport = net.component(g, g.pure("ActorComponent:GetOwner"), net.COMPONENT)
-    held = pp.out(g.node_of(pp.class_path(net.COMPONENT) + ":HeldState", transport), "Held")
-    g.ret(Armed=string_eq(g, held, "nerf"))
+    held = local_value(g, "Held", pp.STRING, pp.out(g.node_of(pp.class_path(net.COMPONENT) + ":HeldState", transport), "Held"))
+    armed = string_eq(g, held, peer_torch.ARMED[0])
+    for key in peer_torch.ARMED[1:]:
+        armed = g.op("BooleanOR", A=armed, B=string_eq(g, held, key))
+    g.ret(Armed=armed)
 
     # Armed(Id) -> Armed: player Id holds a weapon (we: OwnArmed; another player: its `h`, BPC_LundenNetworkPeers.PeerArmed)
     g, p = pp.function(bp, "Armed", [("Id", pp.STRING)], [("Armed", pp.BOOL)])

@@ -4,21 +4,24 @@
 // d to thousandths, s to cm/s) and `to` only for a predicted hit. What comes back is read as src/combat.js does: another
 // player's dart (remote), our hit with the room's award (checked against src/config.js pvpHitPoints), and our hurt.
 //   node tools/unreal-engine/tests/nerf-web-client.mjs ws://127.0.0.1:PORT/players Name [awayToken]
-// stdin, one JSON per line: { "arm": true | false }, { "fire": { "at": [x, y, z] web metres, "to": id | null } }, { "away": 1 },
-// { "leave": 1 }. stdout: { "welcome": id, "l": lives }, { "sent": { h } }, { "seen": id, "h": key, "l": lives },
+// stdin, one JSON per line: { "arm": true | false | weapon }, { "fire": { "at": [x, y, z] web metres, "to": id | null, "w"?: weapon } },
+// { "away": 1 }, { "feet": [x, y, z] },
+// { "leave": 1 }. #3079: the other weapons (cloudflare/players.js COMBAT.weapons) arm and fire the same way; the arcs' speeds
+// are the web's (the bow at full draw, BOW.speed[1]; the ball's throw, a typical 8 m/s), the others send no `s`. stdout: { "welcome": id, "l": lives }, { "sent": { h } }, { "seen": id, "h": key, "l": lives },
 // { "a": { i, o, d, s } }, { "hit": { to, l, dead, points, expected } }, { "hurt": { by, l, dead } }, { "fired": shot }.
 import readline from 'node:readline';
-import { pvpHitPoints, TOYS } from '../../../src/config.js';
+import { pvpHitPoints, TOYS, BOW } from '../../../src/config.js';
 
 const [url, name = 'Webb', token = ''] = process.argv.slice(2);
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}${token ? `&a=${token}` : ''}`, { headers: { Origin: 'https://solwation.github.io' } });
-const FEET = [-4.5, 0, 1.5];
-let id = '', armed = false, lives = null;
+let FEET = [-4.5, 0, 1.5];
+let id = '', armed = '', lives = null;
+const SPEED = { nerf: TOYS.nerf.dart.speed, bow: BOW.speed[1], ball: 8 };
 
 function sendState() {
   if (ws.readyState !== 1) return;
-  const s = { t: 's', p: FEET, r: 0, look: [0, 0], h: armed ? 'nerf' : '' };
+  const s = { t: 's', p: FEET, r: 0, look: [0, 0], h: armed };
   ws.send(JSON.stringify(s));
   out({ sent: { h: s.h } });
 }
@@ -50,12 +53,14 @@ ws.addEventListener('message', (e) => {
 ws.addEventListener('close', () => process.exit(0));
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const cmd = JSON.parse(line);
-  if ('arm' in cmd) { armed = !!cmd.arm; send(); }
+  if ('arm' in cmd) { armed = cmd.arm === true ? 'nerf' : cmd.arm || ''; send(); }
+  if (cmd.feet) { FEET = cmd.feet; send(); }
   if (cmd.fire) {
     // the muzzle: 1.4 m over the feet (in the hand, within the room's COMBAT.from of the feet), aimed at `at`
     const o = [FEET[0], FEET[1] + 1.4, FEET[2]], v = cmd.fire.at.map((x, i) => x - o[i]), n = Math.hypot(...v);
     const r = (x, k) => Math.round(x * k) / k;
-    const shot = { t: 'a', w: 'nerf', o: o.map((x) => r(x, 100)), d: v.map((x) => r(x / n, 1000)), s: r(TOYS.nerf.dart.speed, 100),
+    const w = cmd.fire.w ?? 'nerf';
+    const shot = { t: 'a', w, o: o.map((x) => r(x, 100)), d: v.map((x) => r(x / n, 1000)), ...(SPEED[w] ? { s: r(SPEED[w], 100) } : {}),
       ...(cmd.fire.to ? { to: cmd.fire.to } : {}) };
     outbox.push(shot); pump();
     out({ fired: shot });

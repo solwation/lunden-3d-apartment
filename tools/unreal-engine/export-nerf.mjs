@@ -68,6 +68,27 @@ const sfxBody = (name) => {
 };
 
 // src/toys.js Blaster.onUse: from = where().addScaledVector(dir, 0.3); dir.add((0, 0.03, 0)).normalize()
+// #3079: cloudflare/players.js COMBAT.weapons ({ key: { range, every } }; the blaster's range is TOYS.nerf.dart.range)
+function weaponRules() {
+  const room = fs.readFileSync(path.join(root, 'cloudflare/players.js'), 'utf8').replace(/\r\n/g, '\n');
+  const block = /\n  weapons: \{\n([\s\S]*?)\n  \},/.exec(room) ?? fail('cloudflare/players.js COMBAT.weapons');
+  const out = {};
+  for (const [, key, range, every] of block[1].matchAll(/(\w+): \{ range: ([^,]+), every: ([\d.]+) \}/g))
+    out[key] = { range: range === 'TOYS.nerf.dart.range' ? TOYS.nerf.dart.range : Number(range), every: Number(every) };
+  if (!COMBAT.weapons.every((k) => out[k] && Number.isFinite(out[k].range))) fail('a range for every COMBAT.weapons key');
+  return out;
+}
+// #3079: combat.js remote's streak colours and lives (web / wand / rifle) and its balls (the constructor's sphere and colour)
+function remoteLooks() {
+  const body = text('combat.js');
+  const c = need(/m\.w === 'web' \? 0x([0-9a-f]+) : m\.w === 'wand' \? 0x([0-9a-f]+) : 0x([0-9a-f]+), m\.w === 'web' \? ([\d.]+) : m\.w === 'wand' \? ([\d.]+) : ([\d.]+)\)/, 'combat.js', 'remote streaks');
+  const ball = need(/new THREE\.SphereGeometry\(([\d.]+), 12, 8\), ballMat = new THREE\.MeshLambertMaterial\(\{ color: 0x([0-9a-f]+) \}\)/, 'combat.js', 'remote balls');
+  const speed = need(/b\.v\.copy\(d\)\.multiplyScalar\(m\.s \|\| ([\d.]+)\)/, 'combat.js', 'remote ball speed');
+  const lift = need(/o\.clone\(\)\.addScaledVector\(d, ([\d.]+)\)\.setY\(o\.y - ([\d.]+)\)/, 'combat.js', 'remote rifle streak start');
+  return { streaks: { wand: { color: parseInt(c[2], 16), life: Number(c[5]) }, rifle: { color: parseInt(c[3], 16), life: Number(c[6]) },
+    rifleFrom: { ahead: Number(lift[1]), down: Number(lift[2]) } },
+    ball: { r: Number(ball[1]), color: parseInt(ball[2], 16), speed: Number(speed[1]) } };
+}
 const muzzle = need(/const from = this\.where\(\)\.addScaledVector\(dir, ([\d.]+)\);\s*this\.darts\.fire\(from, dir\.add\(new THREE\.Vector3\(0, ([\d.]+), 0\)\)\.normalize\(\)/, 'toys.js', 'Blaster.onUse muzzle');
 // Blaster.tick: kick decays dt * 6; position.z = held.z + 0.05 * kick; rotation.x = 0.05 + 0.2 * kick
 const recoil = need(/this\.kick = Math\.max\(0, this\.kick - dt \* ([\d.]+)\);\s*this\.model\.position\.z = T\.nerf\.held\.z \+ ([\d.]+) \* this\.kick;[^\n]*\n\s*this\.model\.rotation\.x = ([\d.]+) \+ ([\d.]+) \* this\.kick;/, 'toys.js', 'Blaster.tick recoil');
@@ -159,7 +180,12 @@ const data = {
   combat: { hitRadius: COMBAT.hitRadius, body: COMBAT.body, shotLife: COMBAT.shotLife, flash: COMBAT.flash,
     markerSeconds: COMBAT.hitMarker.lifeMs / 1000, dartColor: COMBAT.dartColor,
     fire: method('combat.js', 'fire(key, shot = null, held = false)'), remote: method('combat.js', 'remote(m, g)'),
-    hit: method('combat.js', 'hit(m, g)'), hurt: method('combat.js', 'hurt(m, by = null)'), nerfBodyContact: method('nerf.js', 'export function nerfBodyContact(', '') },
+    hit: method('combat.js', 'hit(m, g)'), hurt: method('combat.js', 'hurt(m, by = null)'), nerfBodyContact: method('nerf.js', 'export function nerfBodyContact(', ''),
+    // #3079: the other weapons (weapons_shared.py): the room's ranges and rates (cloudflare/players.js COMBAT.weapons, sent to
+    // the client in its welcome), the saber's cone, the others' streaks (remote: colour and life for the wand and the rifle)
+    // and balls (the pool, its radius, colour and fallback speed), and aim()'s body, which the Unreal side follows
+    weapons: weaponRules(), saberCone: COMBAT.saberCone, lines: COMBAT.lines, balls: COMBAT.balls, ...remoteLooks(),
+    aim: method('combat.js', 'aim(key, shot = null)') },
   bodies: {
     stepNerf: method('nerf.js', 'export function stepNerf(', ''), nerfFloor: { sha256: hash(need(/export const nerfFloor = [^\n]+/, 'nerf.js', 'nerfFloor')[0]) },
     'Darts.fire': method('toys.js', 'fire(from, dir'), 'Darts.update': method('toys.js', 'update(dt) {\n    for (const d of this.list)'.split('\n')[0]),

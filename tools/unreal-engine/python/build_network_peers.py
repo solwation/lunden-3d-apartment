@@ -472,7 +472,7 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":StartHug", figure, Toward=p["Toward"])
 
     # #2995: a kiss from the room (KissPeer), letting go early (StopPeerEmbrace), and whether player Id holds a weapon
-    # (`h` 'nerf', the "i" row's Holding: src/ghosts.js g.h)
+    # (`h`, a weapon: the "i" row's Holding, src/ghosts.js g.h)
     g, p = pp.function(bp, "KissPeer", [("Id", pp.STRING), ("Toward", pp.VEC), ("Reach", pp.REAL)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
     figure = pp.out(found, "Value")
@@ -487,7 +487,11 @@ def receiver_graphs(bp):
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
     figure = pp.out(found, "Value")
     known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
-    g.ret(Armed=string_eq(g, g.get("Holding", pp.class_path(PEER), figure), "nerf"))
+    holding = g.get("Holding", pp.class_path(PEER), figure)
+    armed = string_eq(g, holding, peer_torch.ARMED[0])
+    for key in peer_torch.ARMED[1:]:  # #3079: any weapon the launcher passes (unreal/Launcher/PlayerRoom.cs PeerHeld.Weapons)
+        armed = g.op("BooleanOR", A=armed, B=string_eq(g, holding, key))
+    g.ret(Armed=armed)
     g.fork(known, 400).ret(Armed=False)
 
     # #2672: where player Id stands (the figure's feet), for the hug's and the conversation's distance rules

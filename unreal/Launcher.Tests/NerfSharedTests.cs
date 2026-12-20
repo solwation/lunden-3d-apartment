@@ -29,8 +29,8 @@ public sealed partial class PlayerBridgeTests
         Assert.Null(PresenceFrame.Read(HeldFrame("Nerf")));
         using (var row = JsonDocument.Parse("""{"t":"s","i":"A","p":[1,0,1],"r":0,"h":"nerf","hi":"cup"}"""))
             Assert.Equal("nerf", new RoomPeer().Update(row.RootElement).Held);
-        using (var row = JsonDocument.Parse("""{"t":"s","i":"A","p":[1,0,1],"r":0,"h":"saber"}"""))
-            Assert.Equal("", new RoomPeer().Update(row.RootElement).Held);
+        using (var row = JsonDocument.Parse("""{"t":"s","i":"A","p":[1,0,1],"r":0,"h":"web"}"""))
+            Assert.Equal("", new RoomPeer().Update(row.RootElement).Held); // (#3079: the suit's web is no held weapon)
 
         // the game's offer in Unreal cm and axes -> combat.js's rounded launch in web metres
         string? json = NerfShot.Offer("shared\ta\tnerf\t-450.4\t725.26\t260\t0.6\t0\t0.8\t30\tB7".Split('\t'));
@@ -46,13 +46,13 @@ public sealed partial class PlayerBridgeTests
         }
         using (var m = JsonDocument.Parse(NerfShot.Offer("shared\ta\tnerf\t0\t0\t100\t1\t0\t0\t30\t".Split('\t'))!))
             Assert.False(m.RootElement.TryGetProperty("to", out _)); // a miss
-        foreach (string bad in new[] { "shared\ta\tsaber\t0\t0\t0\t1\t0\t0\t30\t", "shared\ta\tnerf\t0\t0\t0\t0\t0\t0\t30\t",
+        foreach (string bad in new[] { "shared\ta\tweb\t0\t0\t0\t1\t0\t0\t30\t", "shared\ta\tnerf\t0\t0\t0\t0\t0\t0\t30\t",
                      "shared\ta\tnerf\t0\t0\t0\t1\t0\t0\t90\t", "shared\ta\tnerf\t0\t0\t0\t1\t0\t0\t30" })
             Assert.Null(NerfShot.Offer(bad.Split('\t')));
 
         using (var m = JsonDocument.Parse("""{"t":"a","i":"W","w":"nerf","o":[-4.5,1.4,1.5],"d":[0,0,1],"s":30}"""))
             Assert.Equal(new[] { "-450", "150", "140", "0", "1", "0", "30" }, NerfShot.Remote(m.RootElement));
-        using (var m = JsonDocument.Parse("""{"t":"a","i":"W","w":"bow","o":[0,0,0],"d":[0,0,1]}"""))
+        using (var m = JsonDocument.Parse("""{"t":"a","i":"W","w":"web","o":[0,0,0],"d":[0,0,1]}"""))
             Assert.Null(NerfShot.Remote(m.RootElement));
         using (var m = JsonDocument.Parse("""{"t":"hit","to":"W","w":"nerf","l":9,"dead":false,"award":{"i":"G","seq":1,"distance":5.9,"points":5}}"""))
             Assert.Equal(new[] { "W", "9", "0", "5", "0" }, NerfShot.Hit(m.RootElement, 10));
