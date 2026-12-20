@@ -1,4 +1,5 @@
 [
+  {"id": 2135, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet går en smutsig stekpanna inte att lägga tillbaka i lådan efter en omstart med lådan öppen.", "issues": [3257]},
   {"id": 2134, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet ställer E på köksbänken ner det du håller i stället för att öppna lådan under.", "issues": [3134, 3201]},
   {"id": 2133, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kostar det tio poäng att slå sig när man faller.", "issues": [3256]},
   {"id": 2132, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet öppnar E ugnsluckan även när du siktar strax bredvid kökshandduken.", "issues": [3255]},

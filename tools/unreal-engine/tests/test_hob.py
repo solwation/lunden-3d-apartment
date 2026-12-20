@@ -194,8 +194,8 @@ def run():
                          if row["id"] == spec["carton"])
         fridge_door = actor("interact:" + fridge_id)
         if not fridge_door.get_editor_property("TargetOpen"):
-            front = actor("storage-use:" + fridge_id)
-            target = front.get_actor_location()
+            fridge_front = actor("storage-use:" + fridge_id)
+            target = fridge_front.get_actor_location()
             hand = state["hand"]
             # On a cold start HitActor can still be the hob. Refresh the trace before sending a single E.
             for _ in range(3):
@@ -203,7 +203,7 @@ def run():
                 hand.call_method("Look")
                 hit = hand.get_editor_property("HitActor")
                 result["lastAim"] = {"target": [target.x, target.y, target.z], "handHit": hit.get_actor_label() if hit else None}
-                if hit == front or hit == fridge_door or (hit and hit.get_attach_parent_actor() == fridge_door):
+                if hit == fridge_front or hit == fridge_door or (hit and hit.get_attach_parent_actor() == fridge_door):
                     break
             else:
                 check("the hand aims at the fridge", False, **result["lastAim"])

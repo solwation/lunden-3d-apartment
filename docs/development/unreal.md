@@ -1724,6 +1724,9 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   "Stek ägget först" while raw), shrinking it as `eggmodels.js` does. The last bite eats it up. A half-eaten egg can be
   put down and stays. The dirty pan is washed at the running kitchen tap. At a shut tap, or with a clean
   pan, E goes on to the tap itself, as the web's quiet wash does. With the egg in the pan it says "Ta ur maten först". It cannot go back into its drawer with the egg in it or while dirty.
+  #3257: the hob keeps the pan's slot in its drawer's shut frame (the pivot's `ClosedLocation`/`ClosedRotation`), as a
+  save restored after a PIE restart may already have the drawer open; the slot was then the drawer's 68.6 cm travel off
+  and E with the dirty pan put it back at its shut pose instead of refusing.
 - **The pan is a stored thing.** `build_hand.py` adds the store `panDrawer` with one slot that rides in the drawer and
   takes only the pan (size class 9, above every kitchen slot), so `hand_stores.py` puts it back into the open drawer,
   opens a shut drawer first and keeps it riding with the drawer. The raw egg and the fried egg are carry items. None of

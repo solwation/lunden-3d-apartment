@@ -194,7 +194,7 @@ def find_fixtures(bp):
     found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PlateBoxes"), NewItem=g.item(found, 0))
     g.exec = done
-    # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
+    # the pan's slot in its drawer's frame (the current pose: a fallback; the shut frame below replaces it)
     g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
                                 Location=g.get("PanHomeWorld")))
     # #2874: the glow ring's own material, its colour scaled by GlowK as it fades (src/hob.js glowMat.opacity, additive)
@@ -203,6 +203,18 @@ def find_fixtures(bp):
     g.set("GlowMat", g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=component, ElementIndex=0))
     g.set("GlowColor", g.pure("MaterialInstanceDynamic:K2_GetVectorParameterValue", target=g.get("GlowMat"),
                               ParameterName="BaseColorFactor"))
+    # #3257: the save may already have opened the drawer when this runs (a PIE restart with it left open), so the slot is
+    # taken in the drawer's shut frame (its pivot's ClosedLocation / ClosedRotation, in its parent's frame when attached),
+    # not its current one; otherwise the slot lay the drawer's travel off and the dirty pan was not refused
+    door_class = u.load_class(None, DOOR)
+    door = g.cast(g.get("Drawer"), ["CastToActor"], u.Actor.static_class(), door_class)
+    path = door_class.get_path_name()
+    shut = g.op("MakeTransform", Location=g.get("ClosedLocation", path, door), Rotation=g.get("ClosedRotation", path, door),
+                Scale=g.op("MakeVector", X=1.0, Y=1.0, Z=1.0))
+    parent = g.pure("Actor:GetAttachParentActor", target=door)
+    world = g.op("SelectTransform", A=g.op("ComposeTransforms", A=shut, B=g.pure("Actor:GetTransform", target=parent)), B=shut,
+                 bPickA=g.pure("KismetSystemLibrary:IsValid", Object=parent))
+    g.set("PanSlotLocal", g.op("InverseTransformLocation", T=world, Location=g.get("PanHomeWorld")))
 
 
 def pure_bool(bp, name, body):
