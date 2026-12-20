@@ -74,3 +74,14 @@ test('vertex parts: wheels at their hubs, crank and level pedals, steered front 
   const hub = bikeVertexAt([0.42, 0.34, 0], 2, 1, 0.7, 0, 0.3); assert(Math.abs(hub[2]) > 0.01, 'the front hub swings with the steering');
   const rear = bikeVertexAt([-0.5, 0.5, 0.05], 1, 0, 0.4, 0.2, 0.3); assert(rear[2] === 0.05, 'rear wheel is not steered');
 });
+
+test('forward travel carries the top of the wheel, crank and upper pedal forward together', () => {
+  const s = run(0.1, 4);
+  const x = (v, part) => bikeVertexAt(v, part, 0, s.wheel, s.crank, s.steer)[0];
+  assert(x([0.42, 0.67, 0], 2) > 0.42, 'front rim');
+  const arm = x([-0.05, 0.53, -0.09], 3);
+  assert(arm > -0.05, 'upper crank arm');
+  assert.equal(x([-0.05, 0.53, -0.14], 4), arm, 'upper pedal follows the arm');
+  assert(x([-0.05, 0.19, 0.14], 4) < -0.05, 'lower pedal travels back');
+  assert(s.crankRate > 0, 'cadence remains a positive speed');
+});

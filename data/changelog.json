@@ -1,4 +1,5 @@
 [
+  {"id": 2146, "date": "2026-12-20", "text": "Pedalerna snurrar åt rätt håll när du cyklar framåt.", "issues": [3223]},
   {"id": 2145, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet töms också dammsugarens behållare när hemmet städas. Mätaren visar direkt hur mycket plats som finns kvar.", "issues": [2837]},
   {"id": 2144, "date": "2026-12-20", "text": "Musiken sänks när du dammsuger nära en högtalare.", "issues": [3218]},
   {"id": 2143, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet jamar katten och går undan när du dammsuger nära den.", "issues": [2900]},

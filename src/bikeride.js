@@ -20,7 +20,7 @@ export const cadenceRate = (speed) => Math.abs(fin(speed)) / R.wheelRadius / gea
 
 /**
  * One frame. `speed` m/s (forward positive), `yawRate` rad/s (turning left positive, the camera-yaw convention), `slope` rad (uphill positive).
- * Mutates and returns `s`: wheel / crank angles (rad; the wheel's is negative going forward, about the bike's z), roll (rad, top toward
+ * Mutates and returns `s`: wheel / crank angles (rad; both negative going forward, about the bike's z), roll (rad, top toward
  * the right positive, about the bike's forward axis), pitch (nose up positive), steer (rad, left positive, about the vertical), stand (0 … 1).
  */
 export function stepBikeRide(s, dt, speed, yawRate, slope) {
@@ -38,7 +38,7 @@ export function stepBikeRide(s, dt, speed, yawRate, slope) {
   const want = s.freewheel ? 0 : cadenceRate(speed);
   s.crankRate += (want - s.crankRate) * ease(R.crankEase, dt);
   if (s.crankRate < 0.02 && want === 0) s.crankRate = 0;
-  s.crank = (s.crank + s.crankRate * dt) % TAU;
+  s.crank = (s.crank - s.crankRate * dt) % TAU;
   const v = Math.abs(speed);
   const lean = clamp(Math.atan(v * s.yawRate / G) * R.leanGain, -R.leanMax, R.leanMax);
   s.stand += (smooth(R.stand.from, R.stand.to, s.slope) * (s.freewheel ? 0 : 1) - s.stand) * ease(R.stand.ease, dt);

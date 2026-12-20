@@ -5552,7 +5552,7 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   hung on pivots at the hubs, the crank axle and the pedal centres (the pedals on the crank). `TurnParts` follows
   `stepBikeRide` once a frame: the wheels by the travel over the wheel radius, the crank at the cadence of the
   auto-shifting gear, still when freewheeling, and the pedals counter-turned so they stay level. The crank turns the
-  way the wheels do (pedalling forward); the web turns it the other way (#3223). The ride now travels in `BICYCLE.step`
+  way the wheels do (pedalling forward), matching the web after #3223. The ride now travels in `BICYCLE.step`
   substeps, has the web's slope and air terms in its speed (`bicycleSpeed`), and takes off where the ground falls away
   faster than gravity after rising (`bicycleTakeoff`: launchSpeed, minLift, maxLift); in the air it falls under gravity,
   turns the frame toward its path at `airPitch` and lands on the ground below. A drop beyond `maxDrop` without a take-off

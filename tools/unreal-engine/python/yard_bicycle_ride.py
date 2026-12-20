@@ -351,7 +351,7 @@ def turn_graph(bp, params):
     """#3033 (bikeride.js stepBikeRide, once a frame): the wheels turn with the travel, the crank at a cadence from the
     speed through an auto-shifting gear (still when freewheeling: slow, slowing down or downhill) and the pedals stay
     level on it. Wheels / Crank / Pedals are pivots made by build_yard_bicycle.py; a vehicle without them turns nothing.
-    The crank turns the way the wheels do (pedalling forward); the web's sign turns it backwards (#3223)."""
+    The crank turns the way the wheels do (pedalling forward), matching the web after #3223."""
     T = params["turnParts"]
     g, p = pp.function(bp, "TurnParts", [("Delta", pp.REAL)])
     h = p["Delta"]
