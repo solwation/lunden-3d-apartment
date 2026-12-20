@@ -21,6 +21,8 @@ bites and a serial number. The hand then takes it (BPC_LundenHand.TryTake): from
   grillen") or another catch does ("Det ligger redan en fisk på grillen"); on a cold grill "Tänd grillen så grillas fisken"
   (it lies there anyway). It rides with the grill (attached) and cooks while that grill burns at cookRate('caughtFish',
   'grill'); the grill's HasFish keeps its lid open (#708) and makes the chicken wait ("Ta av fisken först – …", build_oven.py).
+- #3129: a catch that burns in the pan or on a grill (cook reaches `burn`; once, as CaughtFish.burntCounted) costs the
+  score's `burnt` deduction (PenalizeScore) and says "Fisken blev bränd" (main.js onBurnt; the badge's emoji left out).
   Taken off cooked and not burnt it is the quest's cook, as out of the pan (src/fishing.js takenOff).
 - Save: the active player's KitchenValues keep fishing.kept.<n>.{used, sp, cm, cook, bites, pan, grill, id} and fishing.kept.next
   (numbers, as the rest of KitchenValues); the hand keeps where each lies or which place carries it. Återställ hemmet clears
@@ -37,6 +39,7 @@ import pad_input
 import river_fishing_drop as drop
 import river_fishing_quest as quest  # #2699
 import grill_food_effects  # #2873: the sizzle while it cooks
+from build_stats import penalize_function  # #3129: main.js onBurnt penalize('burnt')
 from river_fishing_input import ACTOR, HAND, ME, add, controller, game_time, location, pawn, typed_component
 
 ARRAY = "KismetArrayLibrary:"
@@ -58,7 +61,7 @@ PAN_LIFT = 3.0  # cm above the pan's origin a catch lies in it (the web: the pan
 PAN_YAW = 78.5  # degrees: the web's yaw PI/2 - 0.2 in the pan
 MID = u.MaterialInstanceDynamic.static_class()
 FIELDS = ("used", "sp", "cm", "cook", "bites", "pan", "grill", "id")
-METHODS = ("FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
+METHODS = ("PenalizeScore", "FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
            "RestoreKeep", "SaveKeep") + drop.METHODS
 VARIABLES = {
     **drop.VARIABLES,
@@ -71,9 +74,12 @@ VARIABLES = {
     "RoughRaw": pp.REAL, "RoughCooked": pp.REAL, "MetalRaw": pp.REAL, "MetalCooked": pp.REAL, "KeepIndex": pp.INT, "KeepOldest": pp.INT,
     "KeptGrill": pp.array(pp.INT), "Grills": pp.array(ACTOR), "GrillRate": pp.REAL,  # #2873
     "KeepSizzleT": pp.REAL, "KeepSizzles": pp.INT,  # #2873: the sizzle's clock and how many played (CaughtFish.cookTick)
+    "KeepWasBurnt": pp.BOOL,  # #3129: the catch cooking now was burnt before this step
 }
 EDITABLE = ("Kept", "KeptBoxes", "Lums", "Golden", "Char", "Skin", "CookDone", "CookBurn", "PanRate", "GrillRate", "BiteCount", "TintParam",
-            "RoughParam", "MetalParam", "RoughRaw", "RoughCooked", "MetalRaw", "MetalCooked")
+            "RoughParam", "MetalParam", "RoughRaw", "RoughCooked", "MetalRaw", "MetalCooked",
+            "KeptUsed", "KeptCook", "KeptPan", "KeptGrill", "KeptPending")  # (#3129: a test lays a catch on a grill)
+BURNT_WORDS = "Fisken blev bränd"  # #3129: main.js fishing.onBurnt's badge (its emoji: the UI font has none)
 PENDING_RELEASE, PENDING_EATEN, PENDING_PAN, PENDING_GRILL = 1, 2, 3, 4
 
 
@@ -469,10 +475,22 @@ def tick_keep(bp):
     g = on_grill
 
     def cooking(c, rate):
+        # #3129: (read before KeptCook is set: pure nodes are evaluated when used)
+        c.set("KeepWasBurnt", c.op("GreaterEqual_DoubleDouble", A=item(c, "KeptCook", n), B=c.get("CookBurn")))
         cook = c.op("FMin", A=c.get("CookBurn"), B=c.op("Add_DoubleDouble", A=item(c, "KeptCook", n),
                                                        B=c.op("Multiply_DoubleDouble", A=dt, B=c.get(rate))))
         put(c, "KeptCook", n, cook)
         c.run(ME + "Paint", Index=n)
+        # #3129: src/fishing.js cookTick: !burntCounted && burnt -> main.js onBurnt: penalize('burnt') and its badge
+        fresh = c.branch(c.op("BooleanAND", A=c.op("Not_PreBool", A=c.get("KeepWasBurnt")),
+                              B=c.op("GreaterEqual_DoubleDouble", A=item(c, "KeptCook", n), B=c.get("CookBurn"))))
+        c.run(ME + "PenalizeScore", Key="burnt")
+        c.run(ME + "Say", Words=BURNT_WORDS)
+        rejoin = c.at(c.g.add_branch_node())
+        pp.feed(rejoin, "Condition", True)
+        pp.link(c.exec, pp.inp(rejoin, "execute"))
+        pp.link(fresh, pp.inp(rejoin, "execute"))
+        c.exec = pp.out(rejoin, "then")
         # #2873: cooked past a second it sizzles at itself every 0.7 + 0.4 random s, in the pan or on a grill
         # (src/fishing.js CaughtFish.cookTick: cook > 1, not in the oven); the hob's sizzle
         low, span = grill_food_effects.FISH_SIZZLE
@@ -602,6 +620,7 @@ def save_keep(bp):
 def build(bp, words):
     """After SetPhase, Say, LandNearPlayer and CastTarget, which these call."""
     words = {**words, **GRILL_WORDS}
+    penalize_function(bp)  # #3129: PenalizeScore(Key), main.js penalize
     find_hob(bp)
     find_grills(bp)
     pan_ready(bp)

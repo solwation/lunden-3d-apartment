@@ -3,7 +3,9 @@
 //   * `each`: points per count (SCORE.each, less the keys rawScore scores another way: duckFeeds, gymReps, danceSeconds);
 //   * `first` / `again`: points for each distinct thing the first time and for every time after (SCORE.first / again;
 //     less `tasks`, paid per task (#3055), and `visited` / `coats`, counted as rooms and coats, which Unreal has none of);
-//   * `penalties`: the flat deductions (SCORE.penalties' numbers) and their words (src/stats.js PENALTY_TEXT);
+//   * `penalties`: the deductions and their words (src/stats.js PENALTY_TEXT), by the id penalize counts them under
+//     (#3129): SCORE.penalties' numbers, the freezer's keys at the fridge's points, and a weapon's `key:sub` (catShot:dart);
+//     `fridgeMax`, the cap on the fridge's "still open" deductions per opening (src/fridge.js), stands apart;
 //   * `range`: stats.pvpRangePoints, added as it is (#873); `target`: SG_LundenNerfTarget's TargetScore (targetScoreOf);
 //   * `fixture`: one set of counters, distinct things and a target score, and the web's own rawScore / totalScore for it.
 // The web bodies it follows are hashed: a change fails --check until the port is looked at again.
@@ -35,7 +37,16 @@ const again = Object.fromEntries(Object.keys(first).map(k => [k, SCORE.again[k] 
 const words = /const PENALTY_TEXT = (\{[^}]*\})/.exec(statsJs);
 if (!words) throw new Error('src/stats.js has no PENALTY_TEXT');
 const PENALTY_TEXT = Function(`return ${words[1]}`)();
-const penalties = Object.fromEntries(Object.entries(SCORE.penalties).filter(([, v]) => typeof v === 'number'));
+const CAPS = new Set(['fridgeMax']);
+const penalties = {}, penaltyText = {};
+for (const [k, v] of Object.entries(SCORE.penalties)) {
+  if (CAPS.has(k)) continue;
+  const keys = k.startsWith('fridge') ? [k, k.replace('fridge', 'freezer')] : [k]; // penalize: key.replace('freezer', 'fridge')
+  for (const key of keys) {
+    if (typeof v === 'number') { penalties[key] = v; penaltyText[key] = PENALTY_TEXT[key] ?? ''; }
+    else for (const [sub, n] of Object.entries(v)) { penalties[`${key}:${sub}`] = n; penaltyText[`${key}:${sub}`] = PENALTY_TEXT[key] ?? ''; }
+  }
+}
 
 // the fixture: counters as Unreal keeps them (things.<key> = distinct things), and the same state in the web's stats
 const counters = { doors: 3, 'things.doors': 2, taps: 1, 'things.taps': 1, steps: 1234, stairs: 5, pvpHits: 2, pvpRangePoints: 3,
@@ -53,7 +64,7 @@ st.targetScore = targetScore;
 const fixture = { counters, targetScore, raw: Math.round(S.rawScore() * 1e6) / 1e6, total: S.totalScore() };
 
 const contract = { formatVersion: 1, kind: 'lunden-score-contract', generator: 'tools/unreal-engine/score-contract.mjs', owner: '#3252',
-  each, first, again, penalties, penaltyText: Object.fromEntries(Object.keys(penalties).map(k => [k, PENALTY_TEXT[k] ?? ''])),
+  each, first, again, penalties, penaltyText, fridgeMax: SCORE.penalties.fridgeMax,
   range: 'pvpRangePoints', target: { slot: 'LundenNerfTarget', field: 'TargetScore' }, label: 'Poäng', fixture, transcribed: TRANSCRIBED };
 const out = new URL('./score-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';

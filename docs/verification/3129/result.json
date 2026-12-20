@@ -1,0 +1,64 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "fridge_keys": {
+      "ok": true,
+      "detail": "['fridge', 'freezer']"
+    },
+    "fridge_open": {
+      "ok": true,
+      "detail": "fridgeOpen +1, total −5 (want 5), 'Poäng 95  −5 Kylen stod öppen'"
+    },
+    "fridge_longer": {
+      "ok": true,
+      "detail": "fridgeLonger +1, total −2 (want 2), 'Poäng 93  −2 Kylen står fortfarande öppen'"
+    },
+    "fridge_shut_quiet": {
+      "ok": true,
+      "detail": ""
+    },
+    "freezer_open": {
+      "ok": true,
+      "detail": "freezerOpen +1, total −5 (want 5), 'Poäng 88  −5 Frysen stod öppen'"
+    },
+    "freezer_shut_quiet": {
+      "ok": true,
+      "detail": ""
+    },
+    "chicken_burnt": {
+      "ok": true,
+      "detail": "burnt +1, total −3 (want 3), 'Poäng 85  −3 Bränt!', cooking True"
+    },
+    "chicken_burnt_once": {
+      "ok": true,
+      "detail": ""
+    },
+    "fish_finger_burnt": {
+      "ok": true,
+      "detail": "burnt +1, total −3 (want 3), 'Poäng 82  −3 Bränt!', burnt counter +1"
+    },
+    "caught_fish_burnt": {
+      "ok": true,
+      "detail": "burnt +1, total −3 (want 3), 'Poäng 79  −3 Bränt!', notice 'Fisken blev bränd'"
+    },
+    "indoor_cat": {
+      "ok": true,
+      "detail": "1"
+    },
+    "cat_dart": {
+      "ok": true,
+      "detail": "catShot:dart +1, total −5 (want 5), 'Poäng 74  −5 Stackars katten!'"
+    }
+  },
+  "shots": {
+    "unreal-fridge-open-minus": "Poäng 95  −5 Kylen stod öppen"
+  },
+  "start": 100,
+  "fridgeKeys": [
+    "fridge",
+    "freezer"
+  ],
+  "ovenCooking": true,
+  "end": 74
+}

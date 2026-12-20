@@ -18,6 +18,7 @@ Builds under /Game/Lunden/Stats/:
                           count_function(bp) gives another feature's Blueprint CountStat(Key, Amount), its life.bump
                           (#2876: washed, dishwasher, rubbishOut, sandwiches, cucumberSlices, duckFeeds; the hob's
                           `appliances`, the coffee maker's `brews`, the coffee turbo's `turbo`).
+                          penalize_function(bp) gives it PenalizeScore(Key), main.js penalize (#3129).
   BP_LundenStatsListener  child of BP_LundenInteractionListener: on a real change to open (#2312's event) it bumps
                           the counter CounterOf[Id] maps the interactable to. A door state applied from the shared room
                           (BPC_LundenSharedRoom.ApplyingDoors) is someone else's use and is not counted, as the web's
@@ -378,6 +379,13 @@ def count_function(bp, name="CountStat"):
     player's controller. A function of its own, so the caller's chain goes on when there is no controller or component."""
     g, p = pp.function(bp, name, [("Key", pp.STRING), ("Amount", pp.INT)])
     g.run(ME + "Bump", local_stats(g), Key=p["Key"], Amount=p["Amount"])
+
+
+def penalize_function(bp, name="PenalizeScore"):
+    """#3129: Name(Key) in another feature's Blueprint (main.js penalize(key[, sub]), the id as `key` or `key:sub`):
+    BPC_LundenStats.Penalize on the local player's controller, the deduction off the score total (score_total.py)."""
+    g, p = pp.function(bp, name, [("Key", pp.STRING)])
+    g.run(ME + "Penalize", local_stats(g), Key=p["Key"])
 
 
 def movement_functions(bp):

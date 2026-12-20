@@ -70,6 +70,7 @@ import player_parts as pp
 import cat_audio
 import cat_care
 import say_hud
+from build_stats import penalize_function  # #3129
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -163,7 +164,7 @@ FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "Pla
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say") + cat_care.FUNCTIONS
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say", "PenalizeScore") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -1123,7 +1124,8 @@ def tail_step(bp):
 
 def hurt(bp):
     """Hurt: src/cat.js hurt('dart'): it hisses (cat_audio.py), stops purring, leaves the fish, runs off at CAT_HURT.speed x the
-    leave speed (StartLeave), once per flight; no cat turns up behind a door for CAT_HURT.away s. Never in the arms."""
+    leave speed (StartLeave), once per flight; no cat turns up behind a door for CAT_HURT.away s. Never in the arms.
+    #3129: main.js cat.onHurt: penalize(cat.kitten ? 'kittenShot' : 'catShot', 'dart') off the score."""
     g, _ = pp.function(bp, "Hurt")
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight")))))
     g.run(ME + "StopPurr")
@@ -1136,6 +1138,7 @@ def hurt(bp):
     g.set("Speed", op(g, "Multiply_DoubleDouble", A=g.get("Speed"), B=g.get("HurtSpeed")))
     g.set("AwayFor", g.get("HurtAway"))
     g.set("Hurts", op(g, "Add_IntInt", A=g.get("Hurts"), B=1))
+    g.run(ME + "PenalizeScore", Key=op(g, "SelectString", A="kittenShot:dart", B="catShot:dart", bPickA=g.get("IsKitten")))
 
 
 def hurt_step(bp):
@@ -1193,6 +1196,7 @@ def control_class():
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     play_clip(bp)
     say_hud.build(bp)  # #2956 (cat_care's words)
+    penalize_function(bp)  # #3129: PenalizeScore(Key), main.js cat.onHurt's penalize (before Hurt calls it)
     cat_care.build_early(bp, ME)  # #2956 (before PutDown calls HideRing)
     stop_purr(bp)  # #2938 (called from what follows)
     purr(bp)

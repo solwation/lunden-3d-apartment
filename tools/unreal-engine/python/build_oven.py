@@ -40,6 +40,7 @@ from build_coffee import visibility_pick  # noqa: E402
 from hand_inventory import placement_key  # noqa: E402  #3157: the chicken's saved place in the hand's save
 import grill_food_effects  # noqa: E402  #2873: the chicken's smoke and sizzle on a burning grill
 from coffee_steam import place as effect_place  # noqa: E402
+from build_stats import count_function, penalize_function  # noqa: E402  #3129: bump('burnt') and penalize('burnt')
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenOven"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"
@@ -75,7 +76,7 @@ SMOKE_LIFT = 12.0  # cm: the smoke starts this far over the bird's origin (src/c
 # an actor shown (build_curtains.py IsLampVisible: an Actor graph's own bHidden getter always means self; built before this)
 VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 AT_HOME = 3.0  # cm: the bird let go this close to its home spot in the fridge is back there (its smoke stops)
-FUNCTIONS = ("Say", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
+FUNCTIONS = ("Say", "CountStat", "PenalizeScore", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven")
 
 
@@ -171,6 +172,8 @@ def variables(names):
         # #2873: the chicken's smoke (its mesh, the clock, CHICKEN.smokeSeconds) and sizzle (the clock, how many played)
         "ChickenSmoke": pp.BP.get_object_reference_type(u.StaticMeshComponent), "SmokeT": pp.REAL, "SmokeSeconds": pp.REAL,
         "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
+        # #3129: whether the chicken and the fish finger were burnt before this tick's cooking (their onBurnt: a deduction)
+        "ChickenBurntBefore": pp.BOOL, "FishBurntBefore": pp.BOOL,
         **{text_var(t): pp.STRING for t in TEXTS},
     }
 
@@ -339,6 +342,19 @@ def paint(bp, me):
     g.exec = done
 
 
+def burn_check(g, me, cook, at, before, fish):
+    """#3129: food that has just burnt (cook from below `at` to `at` or past): src/chicken.js update onBurnt (main.js
+    penalize('burnt')) or src/fishfingers.js fry onBurnt (main.js bump('burnt') and penalize('burnt')). Checked right after
+    each cooking step, before the chicken task can renew a burnt bird; `before` is set so a tick counts it once."""
+    now = g.op("GreaterEqual_DoubleDouble", A=g.get(cook), B=g.get(at))
+    burnt = g.branch(both(g, now, g.op("Not_PreBool", A=g.get(before))))
+    g.set(before, True)
+    if fish:
+        g.run(me + ":CountStat", Key="burnt", Amount=1)
+    g.run(me + ":PenalizeScore", Key="burnt")
+    join(g, g.exec, burnt)
+
+
 def tick(bp, me, names):
     g, p = pp.function(bp, "TickOven", [("Delta", pp.REAL)])
     delta = p["Delta"]
@@ -369,6 +385,9 @@ def tick(bp, me, names):
     g.set("ShutFor", g.op("SelectFloat", A=0, B=g.op("Add_DoubleDouble", A=g.get("ShutFor"), B=delta),
                           bPickA=g.pure(me + ":DoorOpen", result="Yes")))
     g.set("IsCooking", g.pure(me + ":Cooking", result="Yes"))
+    # #3129: burnt before this tick's cooking (a restored or renewed bird, a finger back in its pack, are not news)
+    g.set("ChickenBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("BurnSeconds")))
+    g.set("FishBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishBurnAt")))
     # the fish finger back in its pack or eaten (the hob's FishOut): nothing of it lies on the tray (FishFinger.hide)
     gone = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
     g.set("FishOnTray", False)
@@ -381,6 +400,7 @@ def tick(bp, me, names):
     g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
                               B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("ChickenRate")))))
     g.run(me + ":CheckpointOven")
+    burn_check(g, me, "ChickenCook", "BurnSeconds", "ChickenBurntBefore", False)
     join(g, g.exec, roast)
     # #2873: the chicken on a burning kettle's grate cooks at its grill rate (src/chicken.js update: inGrill && grill.on);
     # it lies there (riding a moved patio kettle) and its box answers, as on the tray
@@ -396,6 +416,7 @@ def tick(bp, me, names):
     g.set("ChickenCook", g.op("FMin", A=g.get("BurnSeconds"),
                               B=g.op("Add_DoubleDouble", A=g.get("ChickenCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("GrillRate")))))
     g.run(me + ":CheckpointOven")
+    burn_check(g, me, "ChickenCook", "BurnSeconds", "ChickenBurntBefore", False)
     g.set("Grilling", True)
     # #2873: cooked on the burning grate it smokes (the clock held at CHICKEN.smokeSeconds) and sizzles at the bird every
     # 0.6 + 0.3 random s (src/chicken.js update: done && grilling)
@@ -444,6 +465,7 @@ def tick(bp, me, names):
                            B=g.op("Add_DoubleDouble", A=g.get("FishCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("FishPanRate")))))
     g.set("FishSizzleT", g.op("Subtract_DoubleDouble", A=g.get("FishSizzleT"), B=delta))
     g.run(me + ":CheckpointOven")
+    burn_check(g, me, "FishCook", "FishBurnAt", "FishBurntBefore", True)
     loud = g.branch(both(g, g.op("Greater_DoubleDouble", A=g.get("FishCook"), B=1),
                          g.op("LessEqual_DoubleDouble", A=g.get("FishSizzleT"), B=0)))
     g.set("FishSizzleT", SIZZLE_EVERY)
@@ -464,6 +486,7 @@ def tick(bp, me, names):
     g.set("FishCook", g.op("FMin", A=g.get("FishBurnt"),
                            B=g.op("Add_DoubleDouble", A=g.get("FishCook"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("FishRate")))))
     g.run(me + ":CheckpointOven")
+    burn_check(g, me, "FishCook", "FishBurnAt", "FishBurntBefore", True)
     join(g, g.exec, bake)
     # the lamp (src/ovens.js update): the door open or the chicken roasting behind it, and the mains on
     g.set("LampOn", both(g, g.pure(me + ":Powered", result="Yes"),
@@ -879,7 +902,8 @@ def save_functions(bp, me):
 def build_blueprint():
     names = Names()
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
-               Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__))  # (#2873: smoke and sizzle)
+               Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__),  # (#2873: smoke and sizzle)
+               Path(__file__).with_name("build_stats.py"))  # (#3129: CountStat and PenalizeScore)
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -906,6 +930,8 @@ def build_blueprint():
     me = pp.class_path(PATH)
     find_fixtures(bp, names)
     say_hud.build(bp)  # (#2874: before Refuse and UseOven call it)
+    count_function(bp)  # #3129: CountStat(Key, Amount), the burnt fish finger's bump('burnt')
+    penalize_function(bp)  # #3129: PenalizeScore(Key), main.js penalize('burnt')
     helpers(bp, me)
     task_hooks(bp)
     save_functions(bp, me)

@@ -1810,7 +1810,10 @@ beer and the fish fingers (above) in PIE.
 - **LED.** Each door's LED (its part with the web's dark `ledMat`, `bas_3a0c0c_…`) gets a dynamic material at start;
   while the alarm rings it is red (`0xff2a2a`) in the first half of each beep period, as `src/fridge.js` sets it (both
   colours read from there), else dark.
-- **Not yet ported:** the score's deductions (Unreal has no home score yet) and the steel's light
+- **Deductions (#3129).** The alarm starting costs `fridgeOpen` / `freezerOpen` off the score total, and while it rings
+  each time the door has stood open `after` × (n + 2) s, `fridgeLonger` / `freezerLonger`, at most `fridgeMax` times per
+  opening (main.js `l.onAlarm`; see [own statistics](#own-statistics-and-medals-2644), home deductions).
+- **Not yet ported:** the steel's light
   look: the web's brushed steel (metalness 0.45 on a darkened map) is lit by its room probe, Unreal's by Lumen's weak
   indoor reflections, so it reads darker; metallic 0 measures lighter, 1 darker (2026-12-15, `Saved/Steel2848`).
 
@@ -2521,6 +2524,18 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   the ducks' daily score (`duckScore`), the gym's and dance's points, the fish species' points, cats by breed, secrets,
   the tasks' rewards (#3055), the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
   Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
+- **Home deductions (#3129).** `build_stats.penalize_function(bp)` gives a feature's Blueprint `PenalizeScore(Key)`, which
+  calls `Penalize` on the local player's component, as main.js calls `penalize`. The contract's `penalties` are keyed by
+  the id `penalize` counts under: the freezer's keys at the fridge's points, a weapon's `key:sub` (`catShot:dart`), and
+  `fridgeMax` apart. Wired: the fridge's and freezer's door alarm (`BP_LundenHob.TickFridges`); burnt food, once as it
+  crosses its burn point (the chicken on the tray or a grill and the fish finger on the tray or in the pan in
+  `BP_LundenOven.TickOven`, the fish finger also counting `burnt`; a caught fish in the pan or on a grill in
+  `BP_LundenRiverFishing.TickKeep`, saying "Fisken blev bränd"); a cat hit by a dart (`BP_LundenIndoorCat.Hurt`); the
+  spray can's `spray` comes with #3078 (`BP_LundenSpray`, which calls `Penalize` itself). The
+  web's other deductions wait for their features or their own issues: the smoke alarm and a spilt drink (no Unreal
+  feature), a fall (`fall`, outside the home) and the rifle's, saber's and wand's cat
+  hits. The web's burnt egg costs nothing, so neither does Unreal's. Test: `tests/test_score_penalties.py` (`-WithRhi`).
+  Results: [#3129 verification](../verification/3129/README.md).
 
 ```text
 node tools/unreal-engine/stats-contract.mjs [--check]
@@ -8989,7 +9004,7 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   *Unreal differences:* the cat hides at the end of the walk instead of fading (`CAT_LEAVE.fade`: the fur is opaque); the
   ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
   ones, not driven by its turns (`TailMotion`); the X under the raised tail is not drawn; the dart flies on through the cat
-  and any dart counts (also another player's); no score deduction (`catShot`: Unreal has no penalties yet); no `scare`
+  and any dart counts (also another player's); the hurt costs `catShot:dart` / `kittenShot:dart` off the score total (#3129); no `scare`
   (Unreal has no vacuum cleaner).
 - **Petting, the hug, the ring and the words (#2956):** four care clips after the small motions (`CARE_CLIPS`, clips 13 – 16,
   so `ClipCount` is 17; export version 6), sampled through new `preview` options in `export-courtyard-cat.js`: **Pet**
