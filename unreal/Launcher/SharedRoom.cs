@@ -57,6 +57,11 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     // the Sarah/Olof kiss (#2995), numbered the same way; the room alone decides whether the pair may kiss.
     const int GreetPhrases = 16, HugPhrase = 14, KissPhrase = 15;
     const int Reactions = 3; // #2996: PLAYERS.reactions (0 cry, 1 laugh, 2 scream), an index into REACT.kinds, never text
+    // #3224: the mouth's sound events (#2160, src/ghosts.js sound: { t: 'snd', k }): our sip / bite, at most one every
+    // SOUNDS.every s; the room passes it to the players within PLAYERS.soundRange. (SOUNDS.kinds' 'bell' is not sent or shown.)
+    static readonly string[] MouthKinds = ["sip", "bite"];
+    const long SoundEveryMs = 500; // SOUNDS.every
+    long soundSentAt = long.MinValue / 2;
     static bool GreetTarget(string id) => id.Length is > 0 and <= 16 && !id.Any(char.IsControl);
     long embraceSeq;
     // #2672: src/conversation.js, fixed conversation lines by id (src/conversationwire.js cleanConversation): the game asks
@@ -140,6 +145,11 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             // #2996: our BIO reaction (src/ghosts.js react: { t: 'rx', k }); the room checks the BIO and the pace
             case "rx" when f.Length == 3 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int react) && react < Reactions:
                 command = new(JsonSerializer.Serialize(new { t = "rx", k = react })); break;
+            case "snd" when f.Length == 3 && MouthKinds.Contains(f[2]):
+                long soundAt = Environment.TickCount64;
+                if (soundAt - soundSentAt < SoundEveryMs) return false;
+                soundSentAt = soundAt;
+                command = new(JsonSerializer.Serialize(new { t = "snd", k = f[2] })); break;
             case "cv" when (f.Length == 4 && ConversationKinds.Contains(f[3]) || f.Length == 5 && f[3] == "reply" && f[4].Length is > 0 and <= 80
                 && !f[4].Any(char.IsControl)) && GreetTarget(f[2]):
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
@@ -532,6 +542,10 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             // #2996: another player's BIO reaction (src/ghosts.js { t: 'rx' }: startReact, onReact's line)
             case "rx" when id.Length is > 0 and <= 80 && Number(m, "k") is int rk && rk >= 0 && rk < Reactions:
                 Add("rx", id, rk.ToString(CultureInfo.InvariantCulture)); break;
+            // #3224: another player's sip / bite (src/ghosts.js 'snd': startMouth, the arm to the mouth)
+            case "snd" when id.Length is > 0 and <= 80 && m.TryGetProperty("k", out var sk) && sk.ValueKind == JsonValueKind.String
+                && MouthKinds.Contains(sk.GetString()):
+                Add("snd", id, sk.GetString()!); break;
             // #2672: another player's plain greeting (src/ghosts.js: their figure waves, onGreet says the line). An accepted
             // embrace carries a receipt (id, at) and stays out until the game shows hugs.
             case "g" when id.Length > 0 && !m.TryGetProperty("id", out _) && Number(m, "k") is int k && k >= 0 && k < GreetPhrases

@@ -43,6 +43,7 @@ import drinks_motion  # noqa: E402  #3029: the baked sfx.gulp
 import hob_audio  # noqa: E402  #3029: the baked sfx.chew
 import pad_input  # noqa: E402
 import player_parts as pp  # noqa: E402
+import shared_mouth  # #3224
 import asset_reuse  # noqa: E402  #3161
 import sign_font  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
@@ -192,6 +193,7 @@ def answered_graph(bp):
     g.set("SipT", 1.0)
     g.set("Gulps", g.op("Add_IntInt", A=g.get("Gulps"), B=1))
     g.run("GameplayStatics:PlaySound2D", Sound=g.get("GulpSound"))
+    g = shared_mouth.send(g, "sip")  # #3224: things.js Glass.onUse: sfx.mouth('sip') (the picnic's bite sends nothing, as the web)
 
 
 def inject_graph(bp):

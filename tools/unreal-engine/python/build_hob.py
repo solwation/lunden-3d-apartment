@@ -21,6 +21,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import shared_mouth  # #3224
 import say_hud  # noqa: E402  #2874: refusals on the badge line
 import tracked_assets  # noqa: E402  #3059
 from build_stats import count_function, penalize_function, SCORE_CONTRACT  # noqa: E402  #2876, #3129
@@ -318,6 +319,7 @@ def timed(bp, me):
     g.set("Bit", True)
     g.set("Bitten", g.op("Add_IntInt", A=g.get("Bitten"), B=1))
     g.set("Chews", g.op("Add_IntInt", A=g.get("Chews"), B=1))
+    g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ChewSound"),
           Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Egg")), VolumeMultiplier=g.get("ChewK"))
     # #2874: eaten off a plate: crumbs on it, dirty (src/cooking.js eat, #380 / #383)

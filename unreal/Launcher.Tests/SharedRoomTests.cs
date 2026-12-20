@@ -370,6 +370,87 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void MouthSoundsKeepToSipAndBiteAndTheirPace()
+    {
+        // #3224: only SOUNDS.kinds' sip / bite travel, at most one every SOUNDS.every s; a row reaches the game only for those
+        var room = new SharedRoom();
+        Assert.False(room.Offer("shared\tsnd\tbell"));
+        Assert.False(room.Offer("shared\tsnd\tklunk"));
+        Assert.True(room.Offer("shared\tsnd\tsip"));
+        Assert.False(room.Offer("shared\tsnd\tbite")); // (within SOUNDS.every of the sip)
+        void Receive(string json)
+        {
+            using var message = JsonDocument.Parse(json);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+        Receive("""{"t":"snd","i":"p-sarah","k":"bell"}""");
+        Receive("""{"t":"snd","i":"p-sarah","k":1}""");
+        Assert.DoesNotContain("\tsnd\t", room.Snapshot("local"));
+        Receive("""{"t":"snd","i":"p-sarah","k":"bite"}""");
+        Assert.Contains("\tsnd\tp-sarah\tbite", room.Snapshot("local"));
+    }
+
+    [Fact]
+    public async Task MouthSoundsTravelBothWaysThroughTheLocalWorker()
+    {
+        // #3224: our sip reaches a web player nearby as { t: 'snd', i, k } and a web player's bite reaches the game as a
+        // `snd` row, over the real room (cloudflare/players.js: to the players within PLAYERS.soundRange)
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false,
+            CreateNoWindow = true, RedirectStandardOutput = true };
+        start.ArgumentList.Add("cloudflare/dev.mjs"); start.ArgumentList.Add(port.ToString());
+        using var worker = Process.Start(start)!;
+        var dir = Directory.CreateTempSubdirectory("lunden-mouth-");
+        // the kitchen, next to the web player: web (2, 0, 3) m is Unreal (200, 300, 0) cm
+        string Here() => Frame("Olof", x: 200, y: 300, z: 0);
+        try
+        {
+            Assert.Contains("localhost", await worker.StandardOutput.ReadLineAsync(ct));
+            var endpoint = new Uri($"ws://127.0.0.1:{port}/players");
+            using var web = new ClientWebSocket();
+            web.Options.SetRequestHeader("Origin", "https://solwation.github.io");
+            await web.ConnectAsync(new Uri(endpoint + "?n=Sarah"), ct);
+            async Task Send(string json) =>
+                await web.SendAsync(Encoding.UTF8.GetBytes(json).AsMemory(), WebSocketMessageType.Text, true, ct);
+            string webId = (await WaitFor(web, m => m.GetProperty("t").GetString() == "w", ct)).GetProperty("i").GetString()!;
+            await Send("""{"t":"s","p":[3,0,3],"r":0}""");
+            await using var bridge = PlayerBridge.Open(dir.FullName, endpoint);
+            async Task<string[]> Shared(Func<string[], bool> ready)
+            {
+                while (true) {
+                    await Sync(bridge, Here());
+                    try {
+                        using var stream = new FileStream(Path.Combine(bridge.DirectoryPath, "peers.csv"), FileMode.Open,
+                            FileAccess.Read, FileShare.Read | FileShare.Delete);
+                        string[] rows = (PresencePacket.Read(stream, "Shared") ?? "").Split('\n');
+                        if (ready(rows)) return rows;
+                    } catch (FileNotFoundException) { }
+                    await Task.Delay(60, ct);
+                }
+            }
+            string ownId = (await Shared(rows => rows[0].Split('\t') is { Length: > 1 } h && h[1].Length > 0))[0].Split('\t')[1];
+            await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == ownId && m.TryGetProperty("p", out _), ct);
+            await Sync(bridge, "shared\tsnd\tsip");
+            var sip = await WaitFor(web, m => m.GetProperty("t").GetString() == "snd", ct);
+            Assert.Equal(ownId, sip.GetProperty("i").GetString());
+            Assert.Equal("sip", sip.GetProperty("k").GetString());
+            await Send("""{"t":"snd","k":"bite"}""");
+            await Shared(rows => rows.Any(s => s.EndsWith($"\tsnd\t{webId}\tbite", StringComparison.Ordinal)));
+        }
+        finally
+        {
+            if (!worker.HasExited) worker.Kill();
+            await worker.WaitForExitAsync();
+            dir.Delete(true);
+        }
+    }
+
+    [Fact]
     public void TypingSnapshotDropsFlagsOnMessageLeaveAndDisconnect()
     {
         var room = new SharedRoom();

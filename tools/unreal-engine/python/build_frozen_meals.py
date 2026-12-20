@@ -38,6 +38,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import shared_mouth  # #3224
 import say_hud  # noqa: E402
 import tracked_assets  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
@@ -354,6 +355,7 @@ def eat(bp, me):
     frozen = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("PHeat"), i), B=g.get("Warm")))
     kind = g.item(g.get("PKind"), i)
     put(g, "PBites", i, g.op("Add_IntInt", A=g.item(g.get("PBites"), i), B=1))
+    g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     g.run(me + ":SoilPlate", Index=g.item(g.get("PFrom"), i), Level=2)  # (the plate it was taken from: crumbs, dirty)
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("PBites"), i), B=g.item(g.get("KindBites"), kind)))
     g.run(me + ":SaveMeals")

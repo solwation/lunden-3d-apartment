@@ -20,6 +20,7 @@ import coffee_milk
 import coffee_save
 import coffee_steam
 import player_parts as pp
+import shared_mouth  # #3224
 import room_audio
 import tracked_assets  # #3059
 from build_stats import count_function  # #2876
@@ -457,6 +458,7 @@ def drink_held_coffee(bp):
     cup_visual(g, g.get("FoundCup"), g.item(g.get("CupLiquids"), g.get("FoundCup")))
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("SipSeconds")))
     g.set("CoffeeSips", g.op("Add_IntInt", A=g.get("CoffeeSips"), B=1))
+    g = shared_mouth.send(g, "sip")  # #3224: src/cups.js sip: sfx.mouth('sip')
     coffee = g.op("Multiply_DoubleDouble", A=g.get("LastSipAmount"), B=g.op("Divide_DoubleDouble", A=g.op(
         "Subtract_DoubleDouble", A=was, B=milk), B=g.op("FMax", A=was, B=0.001)))
     g.set("CoffeeDrunkTotal", g.op("Add_DoubleDouble", A=g.get("CoffeeDrunkTotal"), B=coffee))

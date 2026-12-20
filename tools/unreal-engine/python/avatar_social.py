@@ -37,7 +37,7 @@ BP = u.BlueprintEditorLibrary
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
 SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
-                    "StartReact", "StepReact", "ReactMouthStep")
+                    "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth")
 
 
 def social_vars():
@@ -56,12 +56,14 @@ def social_vars():
             # #3210: the BIO reaction's hips shake (m, + up: src/reactpose.js `dy`), through PushKissDrop
             "ReactDy": REAL,
             # #2996: a BIO reaction (kind 0 cry, 1 laugh, 2 scream) since ReactT s (< 0: none), its blend and mouth
-            "ReactT": REAL, "ReactKind": BP.get_basic_type_by_name("int"), "ReactAmt": REAL, "ReactMouth": REAL}
+            "ReactT": REAL, "ReactKind": BP.get_basic_type_by_name("int"), "ReactAmt": REAL, "ReactMouth": REAL,
+            # #3224: a sip / bite (kind 0 sip, 1 bite) since MouthT s (< 0: none) and its weight
+            "MouthT": REAL, "MouthKind": BP.get_basic_type_by_name("int"), "MouthW": REAL}
 
 
 def social_defaults():
     """No hug runs until StartHug (HugT < 0: none)."""
-    return {"HugT": -1.0, "CarryCatScale": 1.0, "ReactT": -1.0}
+    return {"HugT": -1.0, "CarryCatScale": 1.0, "ReactT": -1.0, "MouthT": -1.0}
 
 
 def _arm(fn, fig, socket, hand, pole_web):
@@ -361,6 +363,74 @@ def build_react_functions(bp, social, helpers):
     BP.compile_blueprint(bp)
 
 
+def build_mouth_functions(bp, social, helpers):
+    """#3224: src/avatarmouth.js mouthPose on BPC_LundenLook (src/ghosts.js startMouth / animate, #2160). StartMouth(Kind)
+    starts another player's sip (0) or bite (1) of MOUTH; StepMouth(Delta) (after StepReact) runs it for its `dur` s at
+    mouthWeight (smoothstep up over `up`, held, down over `down`): the right wrist to the mouth in the figure's frame with
+    its elbow towards `pole` (blended over the hand's other target by the weight: only while no hand is busier, as
+    blendHand over the web's hands), the head tipped back by `head` and the torso leaned back by `lean` (GestureHeadPitch
+    / GestureLeanDeg, + bows / leans forward there). Not over a hug, a kiss or a BIO reaction, which own the head then."""
+    Fn = helpers["Fn"]
+    REAL, INT = helpers["REAL"], BP.get_basic_type_by_name("int")
+    kinds = social["mouth"]["kinds"]
+    deg = 180.0 / math.pi
+
+    fn = Fn(bp, "StartMouth", [("Kind", INT)])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "GreaterEqual_IntInt", A=fn.params["Kind"], B=0),
+                                 fn.f(M + "Less_IntInt", A=fn.params["Kind"], B=len(kinds))))
+    fn.set("MouthKind", fn.params["Kind"])
+    fn.set("MouthT", 0.0)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "StepMouth", [("Delta", REAL)])
+    fn.local("Owned", helpers["BOOL"])
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("MouthT"), B=0.0))
+    fn.set("MouthT", fn.f(M + "Add_DoubleDouble", A=fn.get("MouthT"), B=fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25)))
+    fn.set("Owned", fn.any(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("HugT"), B=0.0),
+                           fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReactT"), B=0.0)), local=True)
+    bite = fn.f(M + "EqualEqual_IntInt", A=fn.get("MouthKind"), B=1)
+    per = lambda key: fn.f(M + "SelectFloat", A=float(kinds[1][key]), B=float(kinds[0][key]), bPickA=bite)  # noqa: E731
+    e = FnExpr(fn, {"t": fn.get("MouthT"), "dur": per("dur"), "up": per("up"), "down": per("down"), "hd": per("head"),
+                    "ln": per("lean"), "deg": deg}).run("""
+        k = t / dur
+        a = clamp(k / up, 0, 1)
+        b = clamp((1 - k) / down, 0, 1)
+        w = select(k < up, a * a * (3 - 2 * a), select(k > 1 - down, b * b * (3 - 2 * b), 1))
+        w = select(k >= 1, 0, w)
+        headDeg = 0 - hd * w * deg
+        leanDeg = 0 - ln * w * deg
+    """)
+    fn.set("MouthW", e["w"])
+    # over: no pose; the head and the torso back unless a hug, a kiss or a reaction owns them
+    over, on = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("MouthT"), B=per("dur")))
+    fn.cur = over
+    fn.set("MouthT", -1.0)
+    fn.set("MouthW", 0.0)
+    fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.lget("Owned")))
+    fn.set("GestureLeanDeg", 0.0)
+    fn.set("GestureHeadPitch", 0.0)
+    fn.finish(fresh=True)
+    fn.cur = on
+    fn.cur, held = fn.branch(fn.f(M + "Not_PreBool", A=fn.lget("Owned")))
+    fn.set("GestureLeanDeg", e["leanDeg"])
+    fn.set("GestureHeadPitch", e["headDeg"])
+    _join(fn, fn.cur, held)
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+    # (only a hand no busier than the move: a hug's or a reaction's own stronger weight keeps it)
+    fn.cur, _ = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("HandRAlpha"), B=fn.get("MouthW")))
+    vec = lambda v: "%f,%f,%f" % web_to_component(*v)  # noqa: E731
+    target = fn.f(M + "SelectVector", A=vec(kinds[1]["hand"]), B=vec(kinds[0]["hand"]), bPickA=bite)
+    joint = fn.f(M + "BreakTransform", pin="Location", InTransform=fn.f(
+        "SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName="shoulderR", TransformSpace="RTS_Component"))
+    pole = fn.f(M + "Add_VectorVector", A=joint, B=fn.f(M + "SelectVector", A=vec(kinds[1]["pole"]), B=vec(kinds[0]["pole"]), bPickA=bite))
+    fn.set("HandRTarget", target)
+    fn.set("HandRPole", pole)
+    fn.set("HandRAlpha", fn.get("MouthW"))
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+
 def web_to_component(x, y, z):
     """A web figure-frame offset (m: x left, y up, z forward) as SK_LundenLook component space (cm: +X left, +Y forward,
     +Z up: the Figure turns -90 degrees of yaw from its actor, whose +X it faces; measured on the rig's bones, #2672)."""
@@ -376,6 +446,7 @@ def build_social_functions(bp, social, helpers):
     # StartWave(): the greeting's wave (src/ghosts.js Ghost.wave: waveT = GHOSTS.wave); the face smiles meanwhile
     build_hug_functions(bp, social, helpers)
     build_react_functions(bp, social, helpers)
+    build_mouth_functions(bp, social, helpers)  # #3224
 
     # StepCarryCat(): #2957 the cradle's hand targets and elbow poles while the cat shows and no hug runs
     C = social["carryCat"]

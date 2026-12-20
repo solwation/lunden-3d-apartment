@@ -31,6 +31,7 @@ import unreal as u
 import drinks_motion
 import pad_input
 import player_parts as pp
+import shared_mouth  # #3224
 import river_fishing_input as inputs
 from build_network_peers import local_value
 from build_stats import local, lget, lset
@@ -199,6 +200,7 @@ def sip_function(bp, me):
     g.set("SipT", 1.0)
     g.set("Sips", g.op("Add_IntInt", A=g.get("Sips"), B=1))
     g.run("GameplayStatics:PlaySound2D", Sound=g.get("GulpSound"))
+    g = shared_mouth.send(g, "sip")  # #3224: things.js Glass.onUse: sfx.mouth('sip')
     g.run(me + "CountStat", Key="champagne", Amount=1)
 
 

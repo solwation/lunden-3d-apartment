@@ -44,6 +44,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import shared_mouth  # #3224
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 import coffee_milk  # noqa: E402
@@ -510,6 +511,7 @@ def build_functions(bp, me):
     put(g, "GlassWater", g.get("Found"), both(g, g.get("SipWater"),
                                               g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5)))
     g.set("Sips", g.op("Add_IntInt", A=g.get("Sips"), B=1))
+    g = shared_mouth.send(g, "sip")  # #3224: src/dishes.js drink: sfx.mouth('sip'), others see the arm go to the mouth
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("SipSeconds")))
     motion.start_sip(g)  # #2915: up to the mouth and tipped, the gulp halfway
     g.run(me + "SaveDrinks")

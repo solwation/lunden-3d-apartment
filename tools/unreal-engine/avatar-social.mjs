@@ -151,6 +151,19 @@ out.react = {
   }),
 };
 
+// #3224: another player's sip / bite (src/avatarmouth.js mouthPose / mouthWeight, src/config.js MOUTH, SOUNDS.kinds): the right
+// wrist to the mouth in the figure's frame (feet origin, x left, y up, z forward), the elbow's pole, the head tipped back and the
+// torso leaned back by `head` / `lean` rad at full weight; the weight eases up over `up` and down over `down` of `dur` s
+const { mouthWeight } = await import(pathToFileURL(path.join(ROOT, 'src/avatarmouth.js')).href);
+for (const kind of ['sip', 'bite'])
+  if (!C.SOUNDS.kinds.includes(kind)) throw new Error(`avatar-social: SOUNDS.kinds no longer has '${kind}'`);
+out.mouth = {
+  every: C.SOUNDS.every,
+  kinds: ['sip', 'bite'].map((id) => { const M = C.MOUTH[id];
+    return { id, dur: M.dur, up: M.up, down: M.down, head: M.head, lean: M.lean, hand: M.hand, pole: M.pole,
+      samples: [0.1, 0.5, 0.9].map((t) => ({ t, w: round6(mouthWeight(id, t * M.dur)) })) }; }),
+};
+
 const text = JSON.stringify(out, null, 2) + '\n';
 if (check) {
   const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';

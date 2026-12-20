@@ -5246,6 +5246,32 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   -WithRhi`; #3210 adds the reaction camera there and back, our whole body, the heads' direction on the bones and the
   hips' shake). Results: [docs/verification/2996/](../verification/2996/README.md), [docs/verification/3210/](../verification/3210/README.md).
 
+## Avatars: another player's sip and bite (#3224)
+
+The web's mouth events (#2160, #1302: `src/audio.js` mouth -> `sfx.onMouth` -> `src/ghosts.js` sound, `{ t: 'snd', k }`) in
+Unreal. *Partial: the sources listed below; the rest are the issue's remaining work.*
+
+- **The launcher** (`unreal/Launcher/SharedRoom.cs`) takes `shared\tsnd\tsip` / `bite` from the game, at most one every
+  `SOUNDS.every` s (the room keeps its own `soundEvery` and sends it on within `PLAYERS.soundRange`), and gives the game a
+  `snd` row (sender, kind) for another player's sip or bite. `SOUNDS.kinds`' `bell` neither goes out nor comes in: Unreal
+  has no bicycle bell for others.
+- **Ours** (`shared_mouth.py`, on `BPC_LundenSharedRoom`): `SendMouth(Kind)` keeps the same pace and writes the packet;
+  `shared_mouth.send(g, kind)` calls it from a source's graph. Sources, as the web's `sfx.mouth` calls: the kitchen's
+  drinking glass (`build_drinks.py`, `src/dishes.js`), the coffee cup (`build_coffee.py`, `src/cups.js`), the picnic's glass
+  and the New Year flute (`build_picnic.py`, `new_year_flutes.py`, `things.js` Glass) sip; the hob's fried egg and the
+  frozen meals (`build_hob.py`, `build_frozen_meals.py`, `src/cooking.js` eat) bite. The picnic's own food bite sends
+  nothing, as on the web. Not yet: the fries, the fish finger, the chicken, fruit and popcorn (`src/fries.js`,
+  `fishfingers.js`, `chicken.js`, `fruit.js`, `popcorn.js`).
+- **Theirs**: `ReadMouth` -> `BPC_LundenNetworkPeers.MouthPeer` -> `BP_LundenPeer.StartMouth` -> `BPC_LundenLook.StartMouth`;
+  `StepMouth` (after `StepReact`) is `src/avatarmouth.js` mouthPose: for `MOUTH[kind].dur` s at mouthWeight the right wrist
+  goes to `MOUTH.hand` (figure frame) with its elbow towards `pole`, the head tips back `head` and the torso leans back
+  `lean` (`GestureHeadPitch` / `GestureLeanDeg`), not over a hug, kiss or BIO reaction. Values:
+  `tools/unreal-engine/avatar-social.json` `mouth`. The web plays no sound for another player's sip or bite, so neither
+  does Unreal.
+- **Checks**: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~MouthSounds` (the wire, and both ways through a
+  local `cloudflare/dev.mjs`); `test_player_mouth.py` (PIE: our bite from the hob and the pace, the peers' sip and bite
+  poses with the hand at the mouth, the end).
+
 ## Courtyard boule: the lectern's buttons (#2680)
 
 The web's lectern (`src/boule.js`) has two buttons under its scoreboard: "Ny omgång" (`newMene`, `BouleRules.restartMene`)
