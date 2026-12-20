@@ -11,6 +11,8 @@ a cat hit by a dart), through each feature's PenalizeScore into BPC_LundenStats.
 4. A caught fish on the burning courtyard grill a moment short of `burn`: penalties.burnt + 1 and "Fisken blev bränd"
    (src/fishing.js cookTick onBurnt).
 5. The indoor cat's PenalizeScore('catShot:dart'): penalties.catShot:dart + 1 at SCORE.penalties.catShot.dart.
+6. #3256: a 1.5 m drop costs nothing; a 4.5 m drop where the player started hurts (FALL.hurt 3 m): `falls` + 1,
+   penalties.fall + 1 and "−10 Du slog dig" (main.js Fall onHurt: bump('falls'), penalize('fall')).
 Run:  copy tools\\unreal-engine\\tests\\test_score_penalties.py unreal\\Lunden\\Content\\Python\\
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_score_penalties
 Writes Saved/Penalties3129/result.json and pictures; logs LUNDEN_PENALTIES_TEST_OK.
@@ -132,6 +134,7 @@ def run():
             return ok, f"{key} +{got}, total −{lost} (want {points}), {line()!r}"
 
         yield from frames(1.0)
+        start = pawn.get_actor_location()
         hob = yield from wait_for(lambda: tagged(game, "lunden:hob"), "No hob")
         oven = yield from wait_for(lambda: tagged(game, "lunden:oven"), "No oven")
         yield from wait_for(lambda: len(hob.get_editor_property("FridgeDoors")) >= 2, "The hob found no fridge doors")
@@ -222,6 +225,24 @@ def run():
             yield from frames(0.3)
             ok, detail = taken("catShot:dart", before, score, C["penalties"]["catShot:dart"], C["penaltyText"]["catShot:dart"])
             check("cat_dart", ok, detail)
+        # 6. #3256: falls where the player started
+        def drop(metres):
+            pawn.set_actor_location(u.Vector(start.x, start.y, start.z + metres * 100), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from frames(0.3)
+            yield from wait_for(lambda: not pawn.character_movement.is_falling(), f"the {metres} m drop", 30)
+            yield from frames(0.5)
+        before, score = counters(), total()
+        yield from drop(1.5)
+        check("fall_small_free", counters().get("penalties.fall", 0) == before.get("penalties.fall", 0) and total() == score,
+              f"drop {pawn.get_editor_property('LastFallDrop'):.0f} cm, damage {pawn.get_editor_property('LastFallDamage')}")
+        before, score = counters(), total()
+        yield from drop(4.5)
+        ok, detail = taken("fall", before, score, C["penalties"]["fall"], C["penaltyText"]["fall"])
+        falls = counters().get("falls", 0) - before.get("falls", 0)
+        check("fall_hurt", ok and falls == 1, f"{detail}, falls +{falls}, drop {pawn.get_editor_property('LastFallDrop'):.0f} cm, "
+              f"damage {pawn.get_editor_property('LastFallDamage')}")
+        yield from shot("unreal-fall-minus")
         result["end"] = total()
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
         if failures:

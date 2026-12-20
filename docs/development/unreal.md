@@ -1208,7 +1208,9 @@ gap under the feet is never smaller than the drop. The rule is therefore: drop o
 nothing (the web reports no damage), over `FallFatal` (6 m) costs `MaxLives`, over `FallHurt` (3 m) costs
 ceil(`MaxLives` / 2), else nothing. Lives drop by the damage, and a death (damage ≥ lives) refills them and counts
 `Deaths`; `LastFallDrop` and `LastFallDamage` hold the latest landing for #2293's shared life and the HUD. A death
-then blacks out and wakes outdoors (#2300, below); suit protection stays with #2293/G08. Floor checks use a flat base
+then blacks out and wakes outdoors (#2300, below); suit protection stays with #2293/G08. #3256: a landing that does any
+damage (also a fatal one) calls `CountFall`, as main.js's Fall `onHurt`: `falls` + 1 and `Penalize('fall')`, 10 off the
+score total with "Du slog dig" (online at the same qualifying landing it offers the room). Floor checks use a flat base
 (`use_flat_base_for_floor_checks`): with the round capsule bottom the character sank up to 17 cm down a ledge before
 falling, and the drop came out short.
 
@@ -2540,9 +2542,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   crosses its burn point (the chicken on the tray or a grill and the fish finger on the tray or in the pan in
   `BP_LundenOven.TickOven`, the fish finger also counting `burnt`; a caught fish in the pan or on a grill in
   `BP_LundenRiverFishing.TickKeep`, saying "Fisken blev bränd"); a cat hit by a dart (`BP_LundenIndoorCat.Hurt`); the
-  spray can's `spray` comes with #3078 (`BP_LundenSpray`, which calls `Penalize` itself). The
+  spray can's `spray` comes with #3078 (`BP_LundenSpray`, which calls `Penalize` itself) and a fall's `fall` with #3256 (`BP_LundenPlayer.CountFall`). The
   web's other deductions wait for their features or their own issues: the smoke alarm and a spilt drink (no Unreal
-  feature), a fall (`fall`, outside the home) and the rifle's, saber's and wand's cat
+  feature) and the rifle's, saber's and wand's cat
   hits. The web's burnt egg costs nothing, so neither does Unreal's. Test: `tests/test_score_penalties.py` (`-WithRhi`).
   Results: [#3129 verification](../verification/3129/README.md).
 

@@ -49,10 +49,19 @@
     "cat_dart": {
       "ok": true,
       "detail": "catShot:dart +1, total −5 (want 5), 'Poäng 74  −5 Stackars katten!'"
+    },
+    "fall_small_free": {
+      "ok": true,
+      "detail": "drop 151 cm, damage 0"
+    },
+    "fall_hurt": {
+      "ok": true,
+      "detail": "fall +1, total −10 (want 10), 'Poäng 64  −10 Du slog dig', falls +1, drop 451 cm, damage 5"
     }
   },
   "shots": {
-    "unreal-fridge-open-minus": "Poäng 95  −5 Kylen stod öppen"
+    "unreal-fridge-open-minus": "Poäng 95  −5 Kylen stod öppen",
+    "unreal-fall-minus": "Poäng 64  −10 Du slog dig"
   },
   "start": 100,
   "fridgeKeys": [
@@ -60,5 +69,5 @@
     "freezer"
   ],
   "ovenCooking": true,
-  "end": 74
+  "end": 64
 }

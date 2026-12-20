@@ -42,6 +42,7 @@ from player_pitch import pitch_limit_rad  # noqa: E402
 import view_fov  # noqa: E402  #2620
 import rest_use  # noqa: E402  #2917: BPC_LundenRest's Use and Tick without its own E
 import player_parts  # noqa: E402  #2300: the step surface sensor and rest components, the sprint and death functions
+import build_stats as stats  # noqa: E402  #3256: the fall's count and deduction
 
 REPO = Path(__file__).resolve().parents[3]
 DIR = "/Game/Lunden/Player"
@@ -332,6 +333,12 @@ def character_graph(char, mapping, shared_room=False):
     BP.compile_blueprint(char)
     # #2300: UpdateSprint, Die, Revive and UpdateBlackout (player_parts.py), before the events that call them
     player_parts.character_functions(char, STEP_SURFACE, REST)
+    # #3256: CountFall(Harmed): src/main.js Fall onHurt (a fall that hurts or kills, not another cause of death):
+    # bump('falls') and penalize('fall') on the local player's BPC_LundenStats (score_total.py)
+    g, p = player_parts.function(char, "CountFall", [("Harmed", player_parts.BOOL)])
+    g.branch(p["Harmed"])
+    g.run(stats.ME + "Bump", stats.local_stats(g), Key="falls", Amount=1)
+    g.run(stats.ME + "Penalize", stats.local_stats(g), Key="fall")
 
     if shared_room:
         import build_network_shared as shared
@@ -514,11 +521,16 @@ def character_graph(char, mapping, shared_room=False):
 
     # LastFallFatal first: the pure nodes are evaluated again after Lives is set, so `dead` is read before that
     chain = [("LastFallFatal", dead), ("LastFallDrop", drop), ("LastFallDamage", damage), ("Deaths", deaths), ("Lives", new_lives)]
-    previous, pin = landed, "then"
+    # #3256: a landing that hurts (any damage, also a fatal one; online the room confirms the same qualifying fall)
+    # counts `falls` and takes SCORE.penalties.fall off the score total ("Du slog dig")
+    counted = _self_call(graph, char.generated_class().get_path_name(), "CountFall", 1500, y - 200)
+    connect(landed, "then", counted, "execute")
+    connect(harmed, "ReturnValue", counted, "Harmed")
+    previous, pin = counted, "then"
     if shared_room:
         # Use the room's confirmed lives and wake for an online fall. A standalone pawn keeps the local rule.
         offer = _self_call(graph, char.generated_class().get_path_name(), "OfferRoomLanding", 1750, y)
-        connect(landed, "then", offer, "execute")
+        connect(counted, "then", offer, "execute")
         connect(drop, "ReturnValue", offer, "DropCm")
         connect(harmed, "ReturnValue", offer, "Qualifies")
         offered = graph.add_branch_node()
@@ -761,7 +773,7 @@ def main(argv):
     if ASSETS.does_asset_exist(CHARACTER):
         existing_character = ASSETS.load_asset(CHARACTER)
         # Drop #2293's callers before clear_character removes Die and the network rebuild replaces SendLanding.
-        for method in ("OfferRoomLanding", "UpdateRoomLife"):
+        for method in ("OfferRoomLanding", "UpdateRoomLife", "CountFall"):  # (#3256: CountFall too)
             if BP.find_graph(existing_character, method):
                 BP.remove_function_graph(existing_character, method)
         player_parts.clear_character(existing_character)
