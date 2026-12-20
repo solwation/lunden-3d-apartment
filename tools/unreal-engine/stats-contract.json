@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "33e0849b87b765d6b42ffa35efc614db8daf55b89fddb5de8768cd9e4cfbbce9"
+    "tools/unreal-engine/stats-contract.mjs": "a92f6003cca400c75d52ae0bb8d742f27c5bed78875eba5e123e3b7b1dd2e18e"
   },
   "maxLevel": 10,
   "medals": [
@@ -802,6 +802,12 @@
       "optional": false
     },
     {
+      "label": "Simmat",
+      "counter": "swimMetres",
+      "format": "distance",
+      "optional": false
+    },
+    {
       "label": "Tid under ytan",
       "counter": "diveSeconds",
       "format": "time",
@@ -967,7 +973,8 @@
     "strideRun": 0.95,
     "levelSwitch": 1.6,
     "aloftMargin": 0.3,
-    "maxDt": 0.1
+    "maxDt": 0.1,
+    "maxSwimSpeed": 2.7
   },
   "months": [
     "jan.",

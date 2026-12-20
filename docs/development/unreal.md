@@ -2483,6 +2483,13 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   peers and scooters add no metres. `FlushCycle` writes the whole metres for the Cyklist medal and boards and saves
   the fractional remainder with them every two seconds and at EndPlay. Old statistics slots start with a zero
   remainder. The always-visible "Cyklat   N m" row includes pending distance and rounds only at display time.
+- **Swimming distance (#2876).** `SwimSurface` sweeps the current first, then sweeps the local player's own stroke
+  from the resulting position. It credits the capsule's horizontal progress during the second sweep, before the
+  capsule is lowered to the bed or starts climbing. A partial blocking hit credits the distance reached. Starting
+  overlap and passive drift add no distance. A stroke is limited to its intended length and the web's maximum swim
+  speed for an accepted frame. `FlushSwim` saves whole metres for Åsimmare and the boards, plus the fractional part,
+  every two seconds and at EndPlay. Older slots start at zero. The always-visible "Simmat   N m" row includes pending
+  distance and rounds only at display time.
 - **Dive time (#2876).** The local reach’s `SwimSurface` samples `Diving` before and after `DiveStep`, before
   the bank and drowning logic runs. Only intervals whose two endpoints are below the dive threshold contribute
   the simulated timestep. `AddDiveTime` accepts a positive step no longer than the web’s `BICYCLE.maxDt`.

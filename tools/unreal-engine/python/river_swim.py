@@ -1,5 +1,6 @@
 """Local surface swimming on the exported reach, using the ordinary Lunden pawn and collision."""
 
+import json
 import math
 
 import unreal as u
@@ -80,7 +81,7 @@ def capsule_size(g, pawn, kind):
 
 
 def shift(g, pawn, target):
-    g.run("Actor:K2_SetActorLocation", pawn, NewLocation=target, bSweep=True, bTeleport=False)
+    return g.run("Actor:K2_SetActorLocation", pawn, NewLocation=target, bSweep=True, bTeleport=False)
 
 
 def profile(bp, data, length):
@@ -170,8 +171,10 @@ def update_eye(bp, data):
 
 def swept_step(bp, data):
     g, p = pp.function(bp, "SweptStep", [("Pawn", CHAR), ("Along", pp.REAL), ("Across", pp.REAL), ("Water", pp.REAL)],
-                       [("Advanced", pp.BOOL)])
+                       [("Advanced", pp.BOOL), ("TravelCm", pp.REAL)])
     pawn = p["Pawn"]
+    build_stats.local(g, "BeforeSweep", pp.VEC)
+    build_stats.local(g, "Accepted", pp.REAL, "0")
     # Translate within the actual river frame. Read a capsule-radius ahead of an
     # uphill step as well, so the capsule can clear a rising bank without noclip.
     base = add(g, vector(data["startCm"]), normal_scale(g, vector(data["downstream"]), p["Along"]))
@@ -180,9 +183,9 @@ def swept_step(bp, data):
     heading = g.op("Vector_Normal2D", A=minus(g, destination, here))
     probe = add(g, destination, normal_scale(g, heading, capsule_size(g, pawn, "Radius")))
     ahead = g.node_of(ME + "FloorAt", Pawn=pawn, Point=probe, Water=p["Water"])
-    g.fork(g.branch(pp.out(ahead, "Found")), 400).ret(Advanced=False)
+    g.fork(g.branch(pp.out(ahead, "Found")), 400).ret(Advanced=False, TravelCm=0)
     ground = g.node_of(ME + "FloorAt", Pawn=pawn, Point=destination, Water=p["Water"])
-    g.fork(g.branch(pp.out(ground, "Found")), 620).ret(Advanced=False)
+    g.fork(g.branch(pp.out(ground, "Found")), 620).ret(Advanced=False, TravelCm=0)
     half = capsule_size(g, pawn, "HalfHeight")
     # The bank slopes across the capsule as well as along the step. Leave
     # enough space for its rounded base when the current runs along that slope.
@@ -191,15 +194,33 @@ def swept_step(bp, data):
     # Lift before the horizontal sweep if needed, lower afterwards. Each move
     # is swept and only the player's real capsule can decide whether it fits.
     shift(g, pawn, set_z(g, here, g.op("FMax", A=z(g, here), B=level)))
-    shift(g, pawn, set_z(g, destination, z(g, position(g, pawn))))
+    build_stats.lset(g, "BeforeSweep", position(g, pawn))
+    before = build_stats.lget(g, "BeforeSweep")
+    moved = shift(g, pawn, set_z(g, destination, z(g, before)))
     arrived = position(g, pawn)
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(moved, "SweepHitResult"))
+    requested = minus(g, destination, before)
+    forward = g.op("Dot_VectorVector", A=minus(g, arrived, before), B=g.op("Vector_Normal2D", A=requested))
+    # Keep partial swept travel. An initial overlap or an incidental sideways
+    # or backwards correction is not a successful stroke.
+    accepted = g.op("FClamp", Value=forward, Min=0, Max=g.op("VSizeXY", A=requested))
+    build_stats.lset(g, "Accepted", g.op("SelectFloat", A=0, B=accepted, bPickA=pp.out(hit, "bInitialOverlap")))
     miss = g.op("Vector_Distance2D", V1=arrived, V2=destination)
-    g.fork(g.branch(g.op("LessEqual_DoubleDouble", A=miss, B=1)), 880).ret(Advanced=False)
+    travel = build_stats.lget(g, "Accepted")
+    g.fork(g.branch(g.op("LessEqual_DoubleDouble", A=miss, B=1)), 880).ret(Advanced=False, TravelCm=travel)
     shift(g, pawn, set_z(g, arrived, level))
-    g.ret(Advanced=True)
+    g.ret(Advanced=True, TravelCm=travel)
 
 
-def surface(bp, data, length):
+def surface(bp, data, length, movement):
+    g, p = pp.function(bp, "RecordSwimTravel", [("TravelCm", pp.REAL), ("IntentCm", pp.REAL), ("Delta", pp.REAL)])
+    g.branch(g.op("InRange_FloatFloat", Value=p["Delta"], Min=0, Max=movement["maxDt"],
+                  InclusiveMin=False, InclusiveMax=True))
+    g.branch(g.op("Greater_DoubleDouble", A=p["TravelCm"], B=0))
+    budget = g.op("FMin", A=product(g, movement["maxSwimSpeed"] * 100, p["Delta"]), B=p["IntentCm"])
+    metres = product(g, g.op("FMin", A=p["TravelCm"], B=budget), .01)
+    g.run(build_stats.ME + "AddSwimTravel", build_stats.local_stats(g), Metres=metres)
+
     g, p = pp.function(bp, "RecordDiveTime", [("WasUnder", pp.BOOL), ("Delta", pp.REAL)])
     g.branch(g.op("BooleanAND", A=p["WasUnder"], B=g.get("Diving")))
     g.run(build_stats.ME + "AddDiveTime", build_stats.local_stats(g), Seconds=p["Delta"])
@@ -225,18 +246,30 @@ def surface(bp, data, length):
           Delta=p["Delta"])
     # Player.swimStep credits this interval before a climb or rescue changes the state.
     g.run(ME + "RecordDiveTime", WasUnder=build_stats.lget(g, "UnderBeforeStep"), Delta=p["Delta"])
-    sidestep = g.op("Dot_VectorVector", A=stroke, B=vector(data["crossStream"]))
-    across = sum_(g, p["Across"], product(g, sidestep, p["Delta"]))
-    stroke_along = g.op("Dot_VectorVector", A=stroke, B=vector(data["downstream"]))
-    along = sum_(g, p["Along"], product(g, sum_(g, stroke_along, data["currentCmPerSec"]), p["Delta"]))
-    along = g.op("FClamp", Value=along, Min=0, Max=length)
+    # Apply the current first. An opposing stroke may cover a distance even
+    # while the current keeps the swimmer near one position in world space.
+    drift_target = sum_(g, p["Along"], product(g, data["currentCmPerSec"], p["Delta"]))
+    drift_along = g.op("FClamp", Value=drift_target, Min=0, Max=length)
+    g.run(ME + "SweptStep", Pawn=pawn, Along=drift_along, Across=p["Across"], Water=p["Water"])
+    drifting = g.fork(g.branch(g.get("Moving")), 420)
+    drifting.run(ME + "SurfaceView", Pawn=pawn, Water=p["Water"], Delta=p["Delta"])
+
+    after_drift = g.node_of(ME + "WaterFrame", Point=position(g, pawn))
+    intent = normal_scale(g, stroke, p["Delta"])
+    sidestep = g.op("Dot_VectorVector", A=intent, B=vector(data["crossStream"]))
+    across = sum_(g, pp.out(after_drift, "Across"), sidestep)
+    stroke_along = g.op("Dot_VectorVector", A=intent, B=vector(data["downstream"]))
+    along = sum_(g, pp.out(after_drift, "Along"), stroke_along)
+    own_along = g.op("FClamp", Value=along, Min=0, Max=length)
+    own_across = g.op("FClamp", Value=across, Min=-data["wetHalfCm"], Max=data["wetHalfCm"])
+    own = g.node_of(ME + "SweptStep", Pawn=pawn, Along=own_along, Across=own_across, Water=p["Water"])
+    g.run(ME + "RecordSwimTravel", TravelCm=pp.out(own, "TravelCm"), IntentCm=g.op("VSizeXY", A=intent), Delta=p["Delta"])
     exceeds = g.op("Greater_DoubleDouble", A=g.op("Abs", A=across), B=data["wetHalfCm"])
     swimming = g.fork(g.branch(exceeds), 420)
     offset = g.op("SelectFloat", A=data["bankOffsetCm"][1], B=-data["bankOffsetCm"][0],
                   bPickA=g.op("Greater_DoubleDouble", A=across, B=0))
     g.set("ExitAcross", offset)
     g.set("Phase", CLIMB)
-    swimming.run(ME + "SweptStep", Pawn=pawn, Along=along, Across=across, Water=p["Water"])
     swimming.run(ME + "SurfaceView", Pawn=pawn, Water=p["Water"], Delta=p["Delta"])
 
     g, p = pp.function(bp, "ClimbBank", params)
@@ -301,7 +334,7 @@ def build(data, spawner):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("WaterFrame", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
-                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", *river_dive.FUNCTIONS):
+                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", *river_dive.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
     dive = river_dive.contract()
@@ -318,7 +351,8 @@ def build(data, spawner):
     finish(bp)
     update_eye(bp, data)
     swept_step(bp, data)
-    surface(bp, data, span)
+    movement = json.loads(build_stats.CONTRACT.read_text(encoding="utf-8"))["movement"]
+    surface(bp, data, span, movement)
     update(bp, data, span)
     graph = pp.events(bp)
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 0)

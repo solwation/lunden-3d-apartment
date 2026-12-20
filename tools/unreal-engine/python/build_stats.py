@@ -79,7 +79,8 @@ STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
-           "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle", "AddDiveTime", "FlushDiveTime", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
+           "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
+           "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
     medal_pop.METHODS + score_total.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
@@ -166,7 +167,7 @@ def num(g, value):
 def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
     pp.variables(bp, {"Counters": COUNTS, "MedalLevels": COUNTS, "MedalDates": WORDS, "VacuumRemainder": pp.REAL, "CycleRemainder": pp.REAL,
-                      "DiveRemainder": pp.REAL})
+                      "SwimRemainder": pp.REAL, "DiveRemainder": pp.REAL})
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -266,6 +267,7 @@ def component_functions(bp, save_class, contract):
 
     fractional_counter(bp, sg, ref, "vacuumed", "AddVacuumArea", "Area", "FlushVacuum", "PendingVacuum", "VacuumRemainder")
     fractional_counter(bp, sg, ref, "cycleMetres", "AddCycleTravel", "Metres", "FlushCycle", "PendingCycle", "CycleRemainder")
+    fractional_counter(bp, sg, ref, "swimMetres", "AddSwimTravel", "Metres", "FlushSwim", "PendingSwim", "SwimRemainder")
     fractional_counter(bp, sg, ref, "diveSeconds", "AddDiveTime", "Seconds", "FlushDiveTime", "PendingDive", "DiveRemainder",
                        max_amount=contract["movement"]["maxDt"])
 
@@ -336,11 +338,14 @@ def component_functions(bp, save_class, contract):
     is_distance = g.pure(S + "EqualEqual_StrStr", A=fmt, B="distance")
     vacuum = g.op("Add_DoubleDouble", A=g.get("VacuumRemainder", sg, lget(g, "Stats")), B=g.get("PendingVacuum"))
     cycle = g.op("Add_DoubleDouble", A=g.get("CycleRemainder", sg, lget(g, "Stats")), B=g.get("PendingCycle"))
+    swim = g.op("Add_DoubleDouble", A=g.get("SwimRemainder", sg, lget(g, "Stats")), B=g.get("PendingSwim"))
     dive = g.op("Add_DoubleDouble", A=g.get("DiveRemainder", sg, lget(g, "Stats")), B=g.get("PendingDive"))
+    is_swim = g.pure(S + "EqualEqual_StrStr", A=key, B="swimMetres")
     is_dive = g.pure(S + "EqualEqual_StrStr", A=key, B="diveSeconds")
     with_dive = g.op("SelectFloat", A=dive, B=0.0, bPickA=is_dive)
-    with_cycle = g.op("SelectFloat", A=cycle, B=with_dive, bPickA=is_distance)
-    fraction = g.op("SelectFloat", A=vacuum, B=with_cycle, bPickA=is_area)
+    distance_fraction = g.op("SelectFloat", A=swim, B=cycle, bPickA=is_swim)
+    with_distance = g.op("SelectFloat", A=distance_fraction, B=with_dive, bPickA=is_distance)
+    fraction = g.op("SelectFloat", A=vacuum, B=with_distance, bPickA=is_area)
     total = g.op("Add_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=value), B=fraction)
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("RowOptional"), index)),
                   B=g.op("Greater_DoubleDouble", A=total, B=0)))
@@ -498,6 +503,7 @@ def movement_functions(bp):
     g.set("PendingSteps", 0)
     g.run(ME + "FlushVacuum")
     g.run(ME + "FlushCycle")
+    g.run(ME + "FlushSwim")
     g.run(ME + "FlushDiveTime")
     for key, var in (("metres", "PendingMetres"), ("seconds", "PendingSeconds")):
         g.set("Whole", g.op("FFloor", A=g.get(var)))
@@ -649,7 +655,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
                       "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL, "PendingVacuum": pp.REAL,
-                      "PendingCycle": pp.REAL, "PendingDive": pp.REAL,
+                      "PendingCycle": pp.REAL, "PendingSwim": pp.REAL, "PendingDive": pp.REAL,
                       "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT,
                       "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
                       "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,

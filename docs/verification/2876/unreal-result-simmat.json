@@ -1,0 +1,373 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "an older statistics save keeps its drawings and starts at zero dive time",
+      "pass": true,
+      "seconds": 0.0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the older save starts with no swimming distance or fractional distance",
+      "pass": true,
+      "metres": 0.0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "on land: dry, no meter",
+      "pass": true,
+      "phase": 0,
+      "shown": false
+    },
+    {
+      "name": "at the surface: the floating eye, not diving, no meter",
+      "pass": true,
+      "eye": 13.26809516311016
+    },
+    {
+      "name": "land and surface swimming give zero dive time",
+      "pass": true,
+      "expectedSeconds": 0,
+      "seconds": 0.0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "zero, negative and over-limit steps give zero dive time",
+      "pass": true,
+      "expectedSeconds": 0,
+      "seconds": 0.0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "passive current moves the swimmer and adds no swim distance",
+      "pass": true,
+      "currentCm": 21.000000312923994,
+      "entryMetres": 1.9350000288336382,
+      "newMetres": 0.0
+    },
+    {
+      "name": "an upstream W stroke records more than the net upstream displacement",
+      "pass": true,
+      "netUpstreamCm": 40.500000603493824,
+      "creditedMetres": 0.7200000107288229
+    },
+    {
+      "name": "ordinary A records the accepted lateral stroke",
+      "pass": true,
+      "lateralCm": 40.50000060349814,
+      "creditedMetres": 0.4050000060349266
+    },
+    {
+      "name": "ordinary D records the accepted lateral stroke",
+      "pass": true,
+      "lateralCm": -40.500000603507495,
+      "creditedMetres": 0.40500000603496966
+    },
+    {
+      "name": "A and D take opposite sides",
+      "pass": true,
+      "lateralCm": [
+        40.50000060349814,
+        -40.500000603507495
+      ]
+    },
+    {
+      "name": "a partial stroke counts the capsule's collision-approved displacement",
+      "pass": true,
+      "acceptedCm": 2.0455001003379127,
+      "creditedMetres": 0.02045500100337616
+    },
+    {
+      "name": "holding W into a wall after the partial stroke adds no travel",
+      "pass": true,
+      "creditedMetres": 0.0
+    },
+    {
+      "name": "a position correction at the surface adds no own travel",
+      "pass": true,
+      "creditedMetres": 0.0
+    },
+    {
+      "name": "the step crossing down through the surface does not count",
+      "pass": true,
+      "expectedSeconds": 0,
+      "seconds": 0.0,
+      "whole": 0,
+      "savedFraction": 0.0,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the dive's rate",
+      "pass": true,
+      "cmPerSecond": 130.0,
+      "maxDepth": 141.29361750854696,
+      "bedDepth": 169.29361750854696,
+      "across": 1.100750533390638
+    },
+    {
+      "name": "the limit over the bed: diveMax of the traced bed",
+      "pass": true
+    },
+    {
+      "name": "the eye under the surface and the look weighed in",
+      "pass": true,
+      "eye": -134.29691290449148,
+      "weight": 1.0
+    },
+    {
+      "name": "still under: 1 s of air a second",
+      "pass": true,
+      "rate": 1.0
+    },
+    {
+      "name": "stroking straight upstream: x2.4",
+      "pass": true,
+      "rate": 2.4000000000000568
+    },
+    {
+      "name": "stroking downstream: x1.6",
+      "pass": true,
+      "rate": 1.5999999999999432
+    },
+    {
+      "name": "the warning as airWarning",
+      "pass": true,
+      "warn": 0.43300000049173826,
+      "expected": 0.43300000049173826
+    },
+    {
+      "name": "rising at the dive's rate",
+      "pass": true,
+      "cmPerSecond": 130.0
+    },
+    {
+      "name": "the ordinary dive included whole and fractional seconds",
+      "pass": true,
+      "simulatedFullSeconds": 8.75000013038516,
+      "excludedEntrySeconds": 0.05000000074505806
+    },
+    {
+      "name": "only the fully submerged steps count, including during ascent",
+      "pass": true,
+      "expectedSeconds": 8.75000013038516,
+      "seconds": 8.75000013038516,
+      "whole": 8,
+      "savedFraction": 0.7500001303851604,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the air comes back at 15 s a second",
+      "pass": true,
+      "rate": 14.999999999999996
+    },
+    {
+      "name": "full again: the meter hides",
+      "pass": true
+    },
+    {
+      "name": "on land again: walking, the standing eye, no meter",
+      "pass": true
+    },
+    {
+      "name": "climbing and walking after the bank leave swim distance unchanged",
+      "pass": true,
+      "creditedMetres": 0.0
+    },
+    {
+      "name": "surface, climbing and walking leave the time unchanged through the flush",
+      "pass": true,
+      "expectedSeconds": 8.75000013038516,
+      "seconds": 8.75000013038516,
+      "whole": 8,
+      "savedFraction": 0.7500001303851604,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the flush writes full seconds and a positive saved fraction",
+      "pass": true,
+      "seconds": 8.75000013038516,
+      "whole": 8,
+      "savedFraction": 0.7500001303851604,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the swim flush saves whole metres and the remaining fractional metre",
+      "pass": true,
+      "metres": 8.236462583647736,
+      "whole": 8,
+      "savedFraction": 0.23646258364773654,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the same whole and fractional time survives a restart",
+      "pass": true,
+      "expectedSeconds": 8.75000013038516,
+      "seconds": 8.75000013038516,
+      "whole": 8,
+      "savedFraction": 0.7500001303851604,
+      "pending": 0.0,
+      "drawn": 4
+    },
+    {
+      "name": "the restarted profile still has the stored fraction",
+      "pass": true,
+      "before": {
+        "seconds": 8.75000013038516,
+        "whole": 8,
+        "savedFraction": 0.7500001303851604,
+        "pending": 0.0,
+        "drawn": 4
+      },
+      "after": {
+        "seconds": 8.75000013038516,
+        "whole": 8,
+        "savedFraction": 0.7500001303851604,
+        "pending": 0.0,
+        "drawn": 4
+      }
+    },
+    {
+      "name": "the swim distance survives profile restart with its fraction",
+      "pass": true,
+      "before": {
+        "metres": 8.236462583647736,
+        "whole": 8,
+        "savedFraction": 0.23646258364773654,
+        "pending": 0.0,
+        "drawn": 4
+      },
+      "after": {
+        "metres": 8.236462583647736,
+        "whole": 8,
+        "savedFraction": 0.23646258364773654,
+        "pending": 0.0,
+        "drawn": 4
+      }
+    },
+    {
+      "name": "the statistics menu displays the web's whole m:ss time",
+      "pass": true,
+      "row": "Tid under ytan   0:08",
+      "rows": [
+        "D\u00f6rrar \u00f6ppnade   0",
+        "Gardiner dragna   0",
+        "Cyklat   0 m",
+        "Simmat   8 m",
+        "Tid under ytan   0:08",
+        "Satt ner   0",
+        "Lagt sig   0",
+        "Kranar p\u00e5slagna   0",
+        "Kylsk\u00e5pet \u00f6ppnat   0",
+        "Ugn/mikro \u00f6ppnad   0",
+        "Kaffeturbo   0",
+        "Mackor   0",
+        "Diskat f\u00f6r hand   0",
+        "Lampor t\u00e4nda   0",
+        "Teckningar uppsatta   3",
+        "Teckningar sl\u00e4ngda   1",
+        "Grillen t\u00e4nd   0",
+        "Tr\u00e4ffar p\u00e5 spelare   0",
+        "Kannor kaffe bryggda   0",
+        "Teckningar ritade   4",
+        "Tv / dator p\u00e5   0",
+        "Steg   2  \u00b7  1 m",
+        "Trappturer   0",
+        "Tid i l\u00e4genheten   0:15"
+      ]
+    },
+    {
+      "name": "the statistics menu rounds swim distance to the nearest metre",
+      "pass": true,
+      "row": "Simmat   8 m"
+    }
+  ],
+  "shots": {
+    "unreal-surface": [
+      1280,
+      720
+    ],
+    "unreal-under": [
+      1280,
+      720
+    ],
+    "unreal-air-warning": [
+      1280,
+      720
+    ],
+    "unreal-surfaced": [
+      1280,
+      720
+    ],
+    "unreal-dive-statistics": [
+      1280,
+      720
+    ]
+  },
+  "measured": {
+    "firstSubmersion": {
+      "simulatedSeconds": 0.15000000223517418,
+      "startDepth": 6.500000096857548,
+      "Depth": 26.00000038743019,
+      "MaxDepth": 139.9696674891013,
+      "BedDepth": 167.9696674891013,
+      "DiveWant": true,
+      "Phase": 1,
+      "LastAcross": 1.100750533391718
+    },
+    "bed": {
+      "unrealWaterDepthCm": 171.3741103962467,
+      "webWaterDepthCm": 180.0,
+      "unrealMaxDepthCm": 143.3741103962467,
+      "webMaxDepthCm": 152.0
+    },
+    "eyeUnderWaterCm": -134.29691290449148,
+    "still": {
+      "airPerSecond": 1.0,
+      "AirRate": 1.0,
+      "Up": 0.0,
+      "Moving": false
+    },
+    "upstream": {
+      "airPerSecond": 2.4000000000000568,
+      "AirRate": 2.4,
+      "Up": 1.0000000000000002,
+      "Moving": true
+    },
+    "downstream": {
+      "airPerSecond": 1.5999999999999432,
+      "AirRate": 1.6,
+      "Up": 0.0,
+      "Moving": true
+    },
+    "warning": {
+      "air": 5.669999995082617,
+      "warn": 0.43300000049173826
+    },
+    "recoverPerSecond": 14.999999999999996,
+    "surfaceEyeCm": 13.26809516311016,
+    "diveCmPerSecond": 130.0,
+    "riseCmPerSecond": 130.0,
+    "underSeconds": 8.800000131130219,
+    "airUsed": 11.480000171065349,
+    "drowned": 0
+  },
+  "statisticsRow": "Tid under ytan   0:08",
+  "swimStatisticsRow": "Simmat   8 m"
+}

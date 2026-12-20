@@ -2,7 +2,7 @@
 (W, the mouse look, Left Ctrl), on the stock L_Lunden (-WithRhi). The numbers come from tools/unreal-engine/dive-contract.json
 (the web's src/swim.js, SWIM.dive, SWIM.air): the dive's rate and its limit over the bed, being under the surface, the air's
 rate holding still, stroking and stroking upstream, the warning, the recovery, and the meter shown and hidden.
-#2876 checks the credited dive time, its saved fraction, and the statistics row after restarting the profile.
+#2876 checks accepted own strokes and fully submerged time, their saved fractions and the rows after a restart.
 Writes Saved/RiverDive2706/result.json and pictures (with the UI); logs LUNDEN_RIVER_DIVE_OK.
 """
 
@@ -28,6 +28,7 @@ STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
 UI = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 WORLDS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+ACTORS = u.get_editor_subsystem(u.EditorActorSubsystem)
 OUT = PROJECT / "Saved/RiverDive2706"
 C = json.loads((REPO / "tools/unreal-engine/dive-contract.json").read_text(encoding="utf-8"))
 MAX_DT = json.loads((REPO / "tools/unreal-engine/stats-contract.json").read_text(encoding="utf-8"))["movement"]["maxDt"]
@@ -84,6 +85,13 @@ def run():
     editor = u.EditorLoadingAndSavingUtils.load_map(MAP)
     sky, = u.GameplayStatics.get_all_actors_of_class(editor, u.load_class(None, SKY))
     sky.set_editor_properties({"UseClock": False, "Hour": 14., "Month": 6, "Day": 15, "TimeScale": 0., "Rain": 0., "Snow": 0., "Wet": 0.})
+    wall = ACTORS.spawn_actor_from_class(u.StaticMeshActor, middle + u.Vector(0, 0, 20000),
+                                         u.Rotator(yaw=math.degrees(math.atan2(cross.y, cross.x))))
+    wall.tags = [u.Name("test:2876:swim-wall")]
+    wall.static_mesh_component.set_static_mesh(u.load_asset("/Engine/BasicShapes/Cube.Cube"))
+    wall.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    wall.static_mesh_component.set_collision_profile_name("BlockAll")
+    wall.set_actor_scale3d(u.Vector(.2, 4, 4))
     result = {"engine": u.SystemLibrary.get_engine_version(), "checks": [], "shots": {}, "measured": {}}
     isolation = save_isolation.isolate()
     LEVELS.editor_request_begin_play()
@@ -97,15 +105,21 @@ def run():
     def stats():
         return pc.get_component_by_class(u.load_class(None, STATS))
 
-    def dive_time():
+    def movement_total(counter, measure, unit):
         component = stats()
         saved = component.call_method("LoadStats")
         counters = dict(saved.get_editor_property("Counters").items())
-        whole = counters.get("diveSeconds", 0)
-        fraction = saved.get_editor_property("DiveRemainder")
-        pending = component.get_editor_property("PendingDive")
-        return {"seconds": whole + fraction + pending, "whole": whole,
+        whole = counters.get(counter, 0)
+        fraction = saved.get_editor_property(measure + "Remainder")
+        pending = component.get_editor_property("Pending" + measure)
+        return {unit: whole + fraction + pending, "whole": whole,
                 "savedFraction": fraction, "pending": pending, "drawn": counters.get("drawn", 0)}
+
+    def dive_time():
+        return movement_total("diveSeconds", "Dive", "seconds")
+
+    def swim_travel():
+        return movement_total("swimMetres", "Swim", "metres")
 
     def expect_time(name, seconds):
         sample = dive_time()
@@ -131,6 +145,9 @@ def run():
             old = dive_time()
             check("an older statistics save keeps its drawings and starts at zero dive time",
                   old["seconds"] == 0 and old["drawn"] == 4, **old)
+            old_swim = swim_travel()
+            check("the older save starts with no swimming distance or fractional distance",
+                  old_swim["metres"] == 0 and old_swim["drawn"] == 4, **old_swim)
 
         def get(name):
             return station.get_editor_property(name)
@@ -186,6 +203,69 @@ def run():
         for dt in (0, -MAX_DT, MAX_DT * 2):
             stats().call_method("AddDiveTime", (dt,))
         expect_time("zero, negative and over-limit steps give zero dive time", 0)
+
+        def distance_over(previous):
+            return swim_travel()["metres"] - previous
+
+        before = swim_travel()["metres"]
+        place = pawn.get_actor_location()
+        yield from advance(world, .6)
+        drift = (pawn.get_actor_location() - place).dot(down)
+        check("passive current moves the swimmer and adds no swim distance", before > 0 and drift > 10 and abs(distance_over(before)) < 1e-6,
+              currentCm=drift, entryMetres=before, newMetres=distance_over(before))
+        place = pawn.get_actor_location()
+        key(world, pc, "W", True)
+        yield from advance(world, .8)
+        key(world, pc, "W", False)
+        yield from advance(world, .1)
+        north = (place - pawn.get_actor_location()).dot(down)
+        travelled = distance_over(before)
+        check("an upstream W stroke records more than the net upstream displacement",
+              north > 12 and .5 < travelled < .95 and travelled * 100 > north + 15,
+              netUpstreamCm=north, creditedMetres=travelled)
+
+        signs = []
+        for side in ("A", "D"):
+            before = swim_travel()["metres"]
+            place = pawn.get_actor_location()
+            key(world, pc, side, True)
+            yield from advance(world, .45)
+            key(world, pc, side, False)
+            yield from advance(world, .1)
+            lateral = (pawn.get_actor_location() - place).dot(cross)
+            signs.append(lateral)
+            check(f"ordinary {side} records the accepted lateral stroke",
+                  abs(lateral) > 20 and abs(distance_over(before) * 100 - abs(lateral)) < 1,
+                  lateralCm=lateral, creditedMetres=distance_over(before))
+        check("A and D take opposite sides", signs[0] * signs[1] < 0, lateralCm=signs)
+
+        blocker, = u.GameplayStatics.get_all_actors_with_tag(world, "test:2876:swim-wall")
+        place = pawn.get_actor_location()
+        radius = pawn.capsule_component.get_scaled_capsule_radius()
+        blocker.set_actor_location(place + cross * (radius + 12.5), False, True)
+        look(pc, cross)
+        before = swim_travel()["metres"]
+        key(world, pc, "W", True)
+        yield from advance(world, .25)
+        travelled = distance_over(before)
+        lateral = (pawn.get_actor_location() - place).dot(cross)
+        check("a partial stroke counts the capsule's collision-approved displacement",
+              .005 < travelled < spec["strokeCmPerSec"] * .05 / 100 and abs(travelled * 100 - lateral) < .3,
+              acceptedCm=lateral, creditedMetres=travelled)
+        before = swim_travel()["metres"]
+        yield from advance(world, .5)
+        key(world, pc, "W", False)
+        yield from advance(world, .1)
+        check("holding W into a wall after the partial stroke adds no travel", abs(distance_over(before)) < .001,
+              creditedMetres=distance_over(before))
+        # A forced position adjustment while swimming is not an input stroke.
+        blocker.set_actor_location(middle + u.Vector(0, 0, 20000), False, True)
+        before = swim_travel()["metres"]
+        pawn.set_actor_location(pawn.get_actor_location() - cross * 30, False, True)
+        yield from advance(world, .2)
+        check("a position correction at the surface adds no own travel", abs(distance_over(before)) < 1e-6,
+              creditedMetres=distance_over(before))
+        look(pc, opposite(down))
 
         # 2. Left Ctrl held: down at SWIM.dive.rate to the bed's limit
         key(world, pc, "LeftControl", True)
@@ -273,20 +353,28 @@ def run():
         look(pc, opposite(cross))
         key(world, pc, "W", True)
         yield from until(lambda: get("Phase") == CLIMB, 12, "the climb up the bank")
+        before_climb = swim_travel()["metres"]
         yield from until(lambda: get("Phase") == DRY, 8, "on the bank")
         key(world, pc, "W", False)
         yield from advance(world, .4)
         check("on land again: walking, the standing eye, no meter", pawn.character_movement.is_moving_on_ground()
               and abs(pawn.get_editor_property("base_eye_height") - standing) < .2 and not get("GaugeShown"))
+        check("climbing and walking after the bank leave swim distance unchanged", abs(distance_over(before_climb)) < 1e-6,
+              creditedMetres=distance_over(before_climb))
         result["measured"].update({"surfaceEyeCm": surface_eye, "diveCmPerSecond": dive_rate, "riseCmPerSecond": rise,
                                    "underSeconds": get("UnderSeconds"), "airUsed": get("AirUsed"), "drowned": get("Drowned")})
         yield from until(lambda: dive_time()["pending"] == 0, 7, "the ordinary statistics flush")
         flushed = expect_time("surface, climbing and walking leave the time unchanged through the flush", expected_time)
         check("the flush writes full seconds and a positive saved fraction", flushed["whole"] == math.floor(expected_time)
               and 0 < flushed["savedFraction"] < 1 and flushed["pending"] == 0, **flushed)
+        yield from until(lambda: swim_travel()["pending"] == 0, 7, "the ordinary swim distance flush")
+        saved_swim = swim_travel()
+        check("the swim flush saves whole metres and the remaining fractional metre",
+              saved_swim["whole"] >= 1 and 0 < saved_swim["savedFraction"] < 1 and saved_swim["drawn"] == (4 if legacy else 0),
+              **saved_swim)
 
         LEVELS.editor_request_end_play()
-        yield from until(lambda: not WORLDS.get_game_world(), 30, "closing the ordinary profile")
+        yield from until(lambda: not WORLDS.get_game_world(), 75, "closing the ordinary profile")
         world = pc = None
         LEVELS.editor_request_begin_play()
         world = yield from until(WORLDS.get_game_world, 35, "reopening the ordinary game map")
@@ -295,6 +383,9 @@ def run():
         yield from advance(world, .6)
         reloaded = expect_time("the same whole and fractional time survives a restart", expected_time)
         check("the restarted profile still has the stored fraction", reloaded == flushed, before=flushed, after=reloaded)
+        returned_swim = swim_travel()
+        check("the swim distance survives profile restart with its fraction", returned_swim == saved_swim,
+              before=saved_swim, after=returned_swim)
         menu = pc.get_component_by_class(u.load_class(None, UI)).get_editor_property("Menu")
         menu.call_method("Open", (False,))
         for _ in range(4):
@@ -309,14 +400,18 @@ def run():
         rows = str(widget.get_editor_property("Rows").get_content().get_text()).splitlines()
         check("the statistics menu displays the web's whole m:ss time", row in rows, row=row, rows=rows)
         result["statisticsRow"] = row
+        swim_row = f'Simmat   {math.floor(returned_swim["metres"] + .5)} m'
+        check("the statistics menu rounds swim distance to the nearest metre", swim_row in rows, row=swim_row)
+        result["swimStatisticsRow"] = swim_row
         yield from shot("unreal-dive-statistics")
         u.log("LUNDEN_RIVER_DIVE_OK " + json.dumps(result["measured"]))
     finally:
-        for name in ("W", "LeftControl"):
-            if world and pc:
+        if world and pc and WORLDS.get_game_world() == world:
+            for name in ("W", "A", "D", "LeftControl"):
                 key(world, pc, name, False)
         if WORLDS.get_game_world():
             LEVELS.editor_request_end_play()
-        yield from save_isolation.restore_after_play(isolation, WORLDS)
+        yield from save_isolation.restore_after_play(isolation, WORLDS, timeout=75)
+        ACTORS.destroy_actor(wall)
         (OUT / "result.json").write_text(json.dumps(result, indent=2, default=str) + "\n", encoding="utf-8")
         LEVELS.editor_request_end_play()
