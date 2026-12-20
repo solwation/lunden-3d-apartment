@@ -9036,8 +9036,12 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `CAT_HURT.speed` × the leave speed, once per flight, no pat meanwhile, and `AwayFor` = `CAT_HURT.away` s in which no cat
   turns up behind a door (`OnInteractableChanged`). The export's `purr`, `tailUp`, `flank`, `stretchAfter` and `hurt` rows
   (version 5). Test: the `life_checks` part of `tests/test_indoor_cats.py` ([#2938 verification](../verification/2938/README.md)).
-  *Unreal differences:* the cat hides at the end of the walk instead of fading (`CAT_LEAVE.fade`: the fur is opaque); the
-  ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
+  #3192: walking off it fades out over the last `CAT_LEAVE.fade` s (`FadeTo` from `LeaveStep`, src/cat.js setOpacity):
+  `cat_fade.py` swaps the figure's slots for the fade only to dynamic instances of `M_LundenCatFade`, a masked copy of the
+  glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters
+  (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`). *Trade-off:* the coat
+  shader's strands and sheen (#2921) are left out for that second.
+  *Unreal differences:* the ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
   ones, not driven by its turns (`TailMotion`); the X under the raised tail is not drawn; the dart flies on through the cat
   and any dart counts (also another player's); the hurt costs `catShot:dart` / `kittenShot:dart` off the score total (#3129); no `scare`
   (Unreal has no vacuum cleaner).

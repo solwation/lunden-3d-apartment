@@ -69,6 +69,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import cat_audio
 import cat_care
+import cat_fade  # #3192
 import say_hud
 from build_stats import penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
@@ -166,6 +167,8 @@ STATE = {
     "AwayFor": R, "HurtFlight": B, "Hurts": I, "DartHit": B, "FlankNow": B,
     # #3183: a kitten's pounce after a pat (PounceT < 0: none), Miele found (her badge said again?), MieleDaily kept in the stats
     "PounceT": R, "Pounces": I, "MieleAgain": B, "MieleFinds": I, "DailyLoaded": B, "DailyKept": I,
+    # #3192: the fade over the last CAT_LEAVE.fade s of the walk off (cat_fade.py)
+    "FadeOn": B, "FadeNow": R, "Fades": I, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())),
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
@@ -173,7 +176,7 @@ FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "Pla
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
              "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say", "PenalizeScore",
-             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep") + cat_care.FUNCTIONS
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -209,6 +212,7 @@ def hide_cat(bp):
         g.set(name, value)
     g.run(ME + "StopPurr")  # #2938 (main.js: the cat goes and stops purring)
     g.run(ME + "HideRing")  # #2956
+    g.run(ME + "ClearFade")  # #3192: its own coat again for the next time
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=True)
 
@@ -481,6 +485,9 @@ def leave_step(bp):
     walk = op(g, "Add_DoubleDouble", A=op(g, "Divide_DoubleDouble", A=g.get("LeaveD"), B=g.get("Speed")),
               B=op(g, "Add_DoubleDouble", A=0.5, B=g.get("Rise")))
     gone = op(g, "Add_DoubleDouble", A=op(g, "FMax", A=0.5, B=op(g, "Subtract_DoubleDouble", A=walk, B=g.get("LeaveFade"))), B=g.get("LeaveFade"))
+    # #3192: src/cat.js updateLeaving's setOpacity: faded out over the last CAT_LEAVE.fade s
+    g.run(ME + "FadeTo", Value=op(g, "FClamp", Value=op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=gone, B=g.get("LeaveT")),
+                                                     B=g.get("LeaveFade")), Min=0.0, Max=1.0))
     g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("LeaveT"), B=gone))
     g.set("MieleLock", op(g, "BooleanAND", A=g.get("MieleLock"), B=op(g, "Not_PreBool", A=g.get("IsMiele"))))  # she walked off: she may come again
     g.run(ME + "HideCat")
@@ -1259,7 +1266,7 @@ def hurt_step(bp):
 
 def control_class():
     signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
-                                        for f in (__file__, cat_care.__file__))).hexdigest()  # #2956: and cat_care.py
+                                        for f in (__file__, cat_care.__file__, cat_fade.__file__))).hexdigest()  # #2956, #3192
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1297,6 +1304,7 @@ def control_class():
     carry_purr(bp)
     groom_step(bp)
     tail_step(bp)
+    cat_fade.functions(bp, ME, figure_actor, op)  # #3192 (HideCat and LeaveStep call them)
     hide_cat(bp)
     draw_roll(bp)
     choose_set(bp, sky_class)
@@ -1466,6 +1474,7 @@ def build(import_dir):
         "HurtSpeed": hu["speed"], "HurtAway": hu["away"], "HurtRadiusCm": hu["radiusCm"], "TailWait": tu["every"][0], "AwayFor": 0.0,
         # #3183
         "Pounce": float(kit.get("pounce", POUNCE)), "PounceT": -1.0, "Pling": pling,
+        "FadeMaterial": cat_fade.build(), "FadeNow": 1.0, "FadeOn": False,  # #3192
     }
     import paddock_ponies
     values.update(cat_care.place(actors, home, spec, paddock_ponies.heart_material()))  # #2956

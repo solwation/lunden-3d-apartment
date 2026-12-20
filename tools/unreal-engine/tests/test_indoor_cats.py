@@ -236,9 +236,25 @@ def indoor_cats():
             yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
             cat.set_editor_property("Ignored", spec["ignoredSeconds"])
             end = game_time() + 15
+            fading = None
             while get("Visible") and game_time() < end:
-                yield from frames(0.2)
+                yield from frames(0.05)
+                if fading is None and get("FadeOn") and 0.2 < get("FadeNow") < 0.8:  # #3192: half faded, on its fading coat
+                    mesh = figure().skeletal_mesh_component
+                    mats = [mesh.get_material(i) for i in range(mesh.get_num_materials())]
+                    need(all(isinstance(m, u.MaterialInstanceDynamic) and m.get_base_material().get_name() == "M_LundenCatFade" for m in mats)
+                         and abs(mats[0].get_scalar_parameter_value("CatFade") - get("FadeNow")) < 0.05, "the walk off fades the coat",
+                         mats=[m.get_name() for m in mats], fade=get("FadeNow"))
+                    fading = {"fade": round(get("FadeNow"), 2), "slots": len(mats)}
+                    shot = yield from photograph("cat-fade", figure().get_actor_location() + u.Vector(0, 0, 18))
+                    if shot:
+                        fading["shot"] = shot
             need(not get("Visible") and not get("MieleLock"), "Miele walked off opens her lock", lock=get("MieleLock"))
+            mesh = figure().skeletal_mesh_component
+            need(fading and not get("FadeOn") and get("FadeNow") == 1.0
+                 and mesh.get_material(0).get_base_material().get_name() == "M_OutdoorCatCoat", "faded out, then its own coat again",
+                 fading=fading, base=mesh.get_material(0).get_base_material().get_name())
+            out["fade"] = fading
             # MieleDaily: the day's k-th other cat; clamp((k - grace) / (by - grace), 0, 1)
             by = int(spec["miele"]["daily"]["by"])
             daily = []
