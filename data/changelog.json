@@ -1,4 +1,6 @@
 [
+  {"id": 2169, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet ligger harpungeväret och pilbågen helt inne i sina dynboxar.", "issues": [3250]},
+  {"id": 2168, "date": "2026-12-20", "text": "Pilbågen ryms nu helt i dynboxen vid Hus C:s trappa.", "issues": [3250]},
   {"id": 2167, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet visar statistikmenyn hur länge du har varit under ytan när du dyker i Höje å.", "issues": [2876]},
   {"id": 2166, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet syns smulorna på golvet också i webbspelet när du tar en tugga av en smörgås i Windows i samma delade rum.", "issues": [2900]},
   {"id": 2165, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du också hälla pommes från fryspåsen på ugnsplåten, tillaga dem i ugnen och ta upp dem med E.", "issues": [2341]},

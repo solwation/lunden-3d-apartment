@@ -10133,7 +10133,10 @@ not ported yet.
   a hit on the target scores (`HitTarget` from where it was loosed) and the arrow rides with the target. Held, the bow is
   scaled to `BOW.heldScale` (`Bow.onTake`) and the target rises. The web's string is a `Line`; here two thin cylinders
   from the bow's tips to the nock, set every frame from the bow's actor, and a 13th arrow actor is the nocked one while
-  drawing (the imported spare arrow is static, so it only gives the mesh and hides). Results: [#3065 verification](../verification/3065/README.md). Not ported: the bow coming
+  drawing (the imported spare arrow is static, so it only gives the mesh and hides). The 1.20 m bow is as long as the box's
+  inside, so `Bow` lays it centred and turned 12° between the quiver and the spare arrow, 1 cm inside each end wall, and
+  the quiver on the bottom (#3250; `tests/bow-box.test.mjs`). Unreal takes that home through the export: re-export and
+  sync-import `l1007`. Results: [#3065 verification](../verification/3065/README.md). Not ported: the bow coming
   4 cm towards the eye while drawn, the right click's tap shot (`Bow.use` at `BOW.tap`) and the box as a seat
   (arrows in shared fights: #3079).
 - **Harpoon gun (#3066).** `harpoon-contract.mjs` (`--check`; `tests/harpoon-contract.test.mjs`) builds the web's own
@@ -10166,9 +10169,8 @@ not ported yet.
   bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
   The web and the contract centre the loaded gun in the box (#3250). The contract test checks every vertex of the gun
-  and docked spear against the inner walls, bottom and lid. Rebuild the Unreal assets with the new home before testing
-  in the editor with `tests/test_harpoon.py`
-  (`-WithRhi`). Results: [#3066 verification](../verification/3066/README.md).
+  and docked spear against the inner walls, bottom and lid. `BP_LundenHarpoon` is rebuilt with that contract and
+  `tests/test_harpoon.py` (`-WithRhi`) passes with the gun inside the box. Results: [#3066 verification](../verification/3066/README.md).
 - **AK-47 (#3069).** `rifle-contract.mjs` (`--check`; `tests/rifle-contract.test.mjs`) builds the web's own `Rifle` (a
   Trinket) in the NORDLI chest's wide bottom drawer as FURNITURE (`rifle: true`) and `nordli` / `addDrawer` lay it out, and writes
   `rifle-contract.json`: the steel, wood and magazine triangles (the magazine in its own frame), the magazine's and the muzzle

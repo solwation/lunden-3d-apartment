@@ -27,7 +27,7 @@ const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6
 
 /** The bow in its own frame: the grip at the origin, the limbs up / down (y), bending forward (−z), the string's rest line at z 0.13. */
 export function bowGeometry() {
-  const parts = [], H = 0.56; // half its length: a 1.2 m (48") youth / takedown recurve, so it lies in the box
+  const parts = [], H = 0.56; // half its length: a 1.2 m (48") youth / takedown recurve; it lies turned in the box (#3250)
   for (const s of [1, -1]) {
     const pts = [[0, 0.17, -0.02], [0, 0.28, -0.05], [0, 0.42, -0.06], [0, 0.51, -0.03], [0, H, 0.05], [0, H + 0.03, 0.1]].map(([x, y, z]) => new THREE.Vector3(x, s * y, z));
     const curve = new THREE.CatmullRomCurve3(pts);
@@ -159,8 +159,11 @@ export class Bow extends Holdable {
     // lying flat in the box, along it, on the bottom (box frame: x along, y up, z front)
     const at = (x, y, z) => box.localToWorld(new THREE.Vector3(x, y, z));
     const qBox = box.getWorldQuaternion(new THREE.Quaternion());
-    const qHome = qBox.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI / 2)));
-    const homePos = at(-0.1, 0.11, 0.05), pickPos = at(0, info.hb * 0.6, 0);
+    // #3250: the 1.20 m bow is as long as the box's inside, so it lies centred and turned 12° (its +x tip to the front), lifted off
+    // the bottom: tips 1 cm inside the end walls, between the quiver (behind) and Unreal's spare arrow (in front, export-bow.js)
+    const qHome = qBox.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -12 * Math.PI / 180, 0)))
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI / 2)));
+    const homePos = at(0, 0.125, 0.05), pickPos = at(0, info.hb * 0.6, 0);
     super(scene, camera, {
       name: 'pilbågen', verb: 'ta', backName: 'dynboxen', backVerb: 'lägga tillbaka pilbågen i', model,
       home: { pos: homePos, rot: new THREE.Euler().setFromQuaternion(qHome) },
@@ -171,7 +174,7 @@ export class Bow extends Holdable {
     Object.assign(this, { isBow: true, clickIsUse: true, shoots: true, hitsTarget: true, arrows, string, nocked, box: info, drawing: false, draw: 0, releasedAt: -1e9, shots: 0 });
     // the quiver lies beside it, drawn with the box's contents (only while the lid is open)
     const quiver = new THREE.Mesh(quiverGeometry(), vmat);
-    quiver.position.set(info.L / 2 - info.t - 0.12, 0.09, -0.08);
+    quiver.position.set(info.L / 2 - info.t - 0.12, 0.095, -0.08); // (#3250: on the bottom, 0.05, not in it)
     quiver.rotation.set(0, 0, Math.PI / 2);
     info.lid.contents.add(quiver);
     this.quiver = quiver;
