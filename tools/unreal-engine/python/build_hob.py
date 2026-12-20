@@ -8,7 +8,7 @@ gives it one BP_LundenHob actor that owns the rules (src/hob.js, src/pan.js, src
 src/dishes.js wash, src/keep.js on.hob). The hand (build_hand.py) calls UseHob before its own uses, RefreshMovedHob when
 it takes or lets go of a thing and EatHeld when E finds no place for the held thing. The pan is a stored thing whose only
 slot rides in its drawer (hand_stores.py), so E puts it back into the open drawer and it slides with the drawer.
-CleanUp(Everything) (#2837) is the chat's cleaning codes' part: the pan clean. Build before build_hand.py.
+Build before build_hand.py when installing the class dependencies.
 """
 
 import hashlib
@@ -96,7 +96,7 @@ REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBo
 VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts", "FishParts")}, **STATE,
              "PanOnHobLocation": pp.VEC, "PanOnHobRotation": pp.ROT, "AnchorLocal": pp.VEC, "FridgeMin": pp.VEC,
              "FridgeMax": pp.VEC, "EggSeconds": pp.REAL, "BurnAt": pp.REAL, "Bites": pp.INT, "EggCount": pp.INT, "FishCount": pp.INT,
-             "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "PanHomeWorld": pp.VEC, "PanSlotLocal": pp.VEC, "SlotRel": pp.VEC, "LastRefusal": pp.STRING,
+             "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "PanHomeWorld": pp.VEC, "PanTag": pp.NAME, "PanSlotLocal": pp.VEC, "SlotRel": pp.VEC, "LastRefusal": pp.STRING,
              "Profile": pp.STRING, "NextSave": pp.REAL, "HobLoaded": pp.BOOL, "Placed": pp.BOOL,
              # #2848: the fridge's and freezer's door alarm (src/fridge.js update, FRIDGE_ALARM)
              "FridgeTags": pp.array(pp.NAME), "FridgeDoors": pp.array(ACTOR), "FridgeOpenFor": pp.array(pp.REAL),
@@ -874,12 +874,53 @@ def save_functions(bp, me):
 
 
 def clean_up(bp, me):
-    """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome: pan.wash): the pan clean
-    (its smear goes with UpdateHob), saved. The web also puts a pan without food back home: not here yet."""
     g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
-    g.branch(g.get("HobLoaded"))
+    g.branch(both(g, g.get("HobLoaded"), g.get("Dirty")))
     g.set("Dirty", False)
     g.run(me + ":SaveHob")
+    g.branch(both(g, g.op("NotEqual_IntInt", A=g.get("EggState"), B=1),
+                  g.op("Not_PreBool", A=g.get("PanBusy")), g.op("NotEqual_IntInt", A=g.get("Action"), B=CRACK)))
+
+    hand_path = pp.class_path(HAND)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=hand_path)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    hand = pp.cast_component(g, found, HAND)
+
+    def hand_var(name):
+        return g.get(name, hand_path, hand)
+
+    g.branch(both(g, hand_var("HomeReady"), hand_var("StoresReady")))
+    pan = g.get("Pan")
+    box = g.get("PanBox")
+    index = g.pure("KismetArrayLibrary:Array_Find", TargetArray=hand_var("ItemTags"), ItemToFind=g.get("PanTag"))
+    g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
+    slot = g.item(hand_var("ItemHomeSlots"), index)
+    g.branch(g.op("GreaterEqual_IntInt", A=slot, B=0))
+    g.branch(g.pure(hand_path + ":Fits", target=hand, result="Ok", Index=index, Slot=slot))
+
+    # Remove this item from the inventory before returning it, including when it is pocketed.
+    move = g.named("Utilities|FlowControl|Sequence")
+    g.step(move, exec_out="then_1")
+    pocket = g.fork(pp.out(move, "then_0"), g.y + 250)
+    slots = hand_var("SlotItems")
+    pocket_index = pocket.pure("KismetArrayLibrary:Array_Find", TargetArray=slots, ItemToFind=index)
+    pocket.branch(pocket.op("GreaterEqual_IntInt", A=pocket_index, B=0))
+    pocket.run("KismetArrayLibrary:Array_Set", TargetArray=slots, Index=pocket_index, Item=-1, bSizeToFit=False)
+    pocket.set("InventoryDirty", True, hand_path, hand)
+    pocket.branch(pocket.op("EqualEqual_IntInt", A=hand_var("Held"), B=index))
+    pocket.set("Held", -1, hand_path, hand)
+
+    pose = g.node_of(hand_path + ":SlotPose", target=hand, Slot=slot)
+    g.run(hand_path + ":Unsettle", target=hand, Index=index)
+    g.run("Actor:K2_DetachFromActor", target=pan, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=pan, NewLocation=pp.out(pose, "Location"),
+          NewRotation=pp.out(pose, "Rotation"), bSweep=False, bTeleport=True)
+    g.run(hand_path + ":SetCarryHidden", target=hand, Thing=pan, GrabBox=box, Hidden=False)
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Smear"), bNewHidden=True)
+    g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=True)
+    g.run(hand_path + ":Settle", target=hand, Index=index, Thing=pan, Slot=slot)
+    g.run(hand_path + ":RememberHome", target=hand, Placed=True, Index=index, Thing=pan, Returned=True)
 
 
 def build_blueprint(spec):
@@ -1032,7 +1073,7 @@ def build_level(cls, spec, tap):
         "BurnAt": float(spec["eggs"]["burnAt"]), "Bites": int(spec["eggs"]["bites"]), "EggCount": int(spec["eggs"]["count"]),
         "WashFirst": bool(spec["washFirst"]), "TapTag": u.Name("tap-use:" + tap), "CartonTag": u.Name("carry:" + spec["carton"]),
         "DrawerTag": u.Name("interact:" + pan_row["drawer"]), "DrawerUseTag": u.Name("storage-use:" + pan_row["drawer"]),
-        "PanHomeWorld": u.Vector(*pan_row["location"]),
+        "PanHomeWorld": u.Vector(*pan_row["location"]), "PanTag": u.Name(pan_row["id"]),
         "FridgeTags": [u.Name("interact:" + d) for d in spec["fridgeDoors"]], "AlarmAfter": float(spec["alarm"]["after"]),
         "FridgePrefixes": spec["fridgePrefixes"], "AlarmLongerMax": int(spec["alarm"]["longerMax"]),  # #3129
         "AlarmEvery": float(spec["alarm"]["every"]), "FridgeBeep": storage_audio.build(PROJECT)["FridgeBeep"],

@@ -1,4 +1,5 @@
 [
+  {"id": 2151, "date": "2026-12-20", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet fungerar köket mer som i webbspelet.", "issues": [2837]},
   {"id": 2150, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet finns teckningen kvar på skrivbordet när du startar om spelet utan startprogrammet.", "issues": [2340]},
   {"id": 2149, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet hör du kritan skrapa mot pappret när du ritar. Ljudet blir starkare när du drar snabbare.", "issues": [2340]},
   {"id": 2148, "date": "2026-12-20", "platform": "unreal", "group": "ponies", "text": "I en kommande version av spelet fladdrar ponnyernas man i vinden och skinnet rycker när en fluga landar.", "issues": [3202]},
