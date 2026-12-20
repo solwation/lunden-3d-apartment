@@ -795,6 +795,7 @@ def place(actors, cls, C, mats, pivot, row, digest):
     bottom = base.z
     pick = visibility_pick(actors, use, "Spindelmannendräkten | ta på dig | E", f"{TAG}:pick",
                            [base.x, base.y, (top + bottom) / 2], [(F["wCm"] + 4) / 2, (F["dCm"] + 4) / 2, (top - bottom) / 2], turn)
+    pick.tags = [*pick.tags, u.Name(TAG)]  # #3243: counted and replaced with the suit's other actors
     attach(use, pivot)
     strand = mesh_actor(actors, "Spindelnät tråd", "strand", "/Engine/BasicShapes/Cube", mats["Strand"], base, u.Rotator(), (1, .012, .012), True)
     splats = [mesh_actor(actors, f"Spindelnät {i}", "splat", "/Engine/BasicShapes/Plane", mats["Splat"], base, u.Rotator(), (1.2, 1.2, 1), True)
@@ -825,7 +826,8 @@ def build(check=False):
         raise RuntimeError("Build the L1007 interaction level (build_interaction.py) before the spider suit")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     every = actors.get_all_level_actors()
-    current = [a for a in every if a.actor_has_tag(TAG)]
+    # #3243: a pick from before the fix carries only its own tag; take it along so a rebuild leaves no stray one
+    current = [a for a in every if a.actor_has_tag(TAG) or a.actor_has_tag(TAG + ":pick")]
     mounts = [a for a in current if a.actor_has_tag("spidersuit:controller")]
     expected = 1 + 3 + 3 + C["web"]["max"]
     exact = len(current) == expected and len(mounts) == 1 and mounts[0].actor_has_tag(digest) and mounts[0].get_class() == cls
