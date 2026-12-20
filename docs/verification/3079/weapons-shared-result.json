@@ -1,0 +1,418 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "e_takes_wand": {
+      "ok": true,
+      "detail": "held 52"
+    },
+    "frame_carries_wand": {
+      "ok": true,
+      "detail": "HeldState 'wand'"
+    },
+    "peer_holds_wand": {
+      "ok": true,
+      "detail": {
+        "Blaster": false,
+        "Wand": true,
+        "Saber": false,
+        "Bow": false,
+        "Rifle": false,
+        "Ball": false,
+        "group": "Wand"
+      }
+    },
+    "one_foe": {
+      "ok": true,
+      "detail": "Foes 1"
+    },
+    "wand_hit_sent_once": {
+      "ok": true,
+      "detail": "1 new, last ['shared', 'a', 'wand', '994.9', '2570.0', '160.999998', '0.859205', '0.496062', '-0.125256', '0.0', 'p-web']"
+    },
+    "wand_miss_without_to": {
+      "ok": true,
+      "detail": "['shared', 'a', 'wand', '994.9', '2570.0', '160.999998', '-0.5', '0.866025', '0.0', '0.0', '']"
+    },
+    "saber_hit_sent_once": {
+      "ok": true,
+      "detail": "1 new, last ['shared', 'a', 'saber', '994.9', '2570.0', '160.999998', '0.84256', '0.486452', '-0.231208', '0.0', 'p-web']"
+    },
+    "peer_holds_saber": {
+      "ok": true,
+      "detail": {
+        "Blaster": false,
+        "Wand": false,
+        "Saber": true,
+        "Bow": false,
+        "Rifle": false,
+        "Ball": false,
+        "group": "Saber"
+      }
+    },
+    "rifle_hit_sent_once": {
+      "ok": true,
+      "detail": "1 new, last ['shared', 'a', 'rifle', '994.9', '2570.0', '160.999998', '0.859205', '0.496062', '-0.125256', '0.0', 'p-web']"
+    },
+    "peer_holds_rifle": {
+      "ok": true,
+      "detail": {
+        "Blaster": false,
+        "Wand": false,
+        "Saber": false,
+        "Bow": false,
+        "Rifle": true,
+        "Ball": false,
+        "group": "Rifle"
+      }
+    },
+    "ball_hit_sent_once": {
+      "ok": true,
+      "detail": "1 new, last ['shared', 'a', 'ball', '1029.268201', '2589.84249', '135.98977', '0.859205', '0.496062', '-0.125256', '8.0', 'p-web']"
+    },
+    "peer_holds_ball": {
+      "ok": true,
+      "detail": {
+        "Blaster": false,
+        "Wand": false,
+        "Saber": false,
+        "Bow": false,
+        "Rifle": false,
+        "Ball": true,
+        "group": "Ball"
+      }
+    },
+    "bow_hit_sent_once": {
+      "ok": true,
+      "detail": "1 new, last ['shared', 'a', 'bow', '1024.972176', '2587.362179', '148.616048', '0.859205', '0.496062', '-0.125256', '42.0', 'p-web']"
+    },
+    "peer_holds_bow": {
+      "ok": true,
+      "detail": {
+        "Blaster": false,
+        "Wand": false,
+        "Saber": false,
+        "Bow": true,
+        "Rifle": false,
+        "Ball": false,
+        "group": "Bow"
+      }
+    },
+    "free_throw_not_shared": {
+      "ok": true,
+      "detail": "0 sent"
+    },
+    "remote_wand_streak": {
+      "ok": true,
+      "detail": "remote 1, lit [0], lives [0.3], end [1244.9, 2571.1, 140.0]"
+    },
+    "remote_rifle_streak": {
+      "ok": true,
+      "detail": "remote 1, lit [1], lives [0.1], end [1244.9, 2571.1, 140.0]"
+    },
+    "remote_bow_arrow": {
+      "ok": true,
+      "detail": "remote arrows [1]"
+    },
+    "remote_arrow_scores_nothing": {
+      "ok": true,
+      "detail": "0"
+    },
+    "remote_ball_flies": {
+      "ok": true,
+      "detail": "balls [0], at [[1243.4, 2598.6, 170.0]]"
+    },
+    "remote_saber_cut": {
+      "ok": true,
+      "detail": "swings 1, SwingT 0.24999999850988386"
+    },
+    "hit_with_weapon": {
+      "ok": true,
+      "detail": "hits 1, points 5, badge 'Träff!'"
+    },
+    "hurt_by_weapon": {
+      "ok": true,
+      "detail": "hurts 1"
+    },
+    "remote_shots_go": {
+      "ok": true,
+      "detail": "balls and streaks hidden after COMBAT.shotLife"
+    },
+    "hung_back_no_weapon": {
+      "ok": true,
+      "detail": "held -1, ''"
+    }
+  },
+  "shots": {
+    "unreal-sees-web-wand": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -8.95,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-wand-at-web": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -7.2,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-saber": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -13.37,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-rifle": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -7.2,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-bow": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -7.2,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-wand-streak": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -4.62,
+          15.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-arrow": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -4.62,
+          15.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-ball": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -4.62,
+          15.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-sees-web-saber-cut": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -16.51,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "unreal-hit-receipt-wand": {
+      "size": [
+        1014,
+        790
+      ],
+      "camera": {
+        "location": [
+          994.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -16.51,
+          30.0
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "sent": {
+    "wand": [
+      "shared",
+      "a",
+      "wand",
+      "994.9",
+      "2570.0",
+      "160.999998",
+      "0.859205",
+      "0.496062",
+      "-0.125256",
+      "0.0",
+      "p-web"
+    ],
+    "saber": [
+      "shared",
+      "a",
+      "saber",
+      "994.9",
+      "2570.0",
+      "160.999998",
+      "0.84256",
+      "0.486452",
+      "-0.231208",
+      "0.0",
+      "p-web"
+    ],
+    "rifle": [
+      "shared",
+      "a",
+      "rifle",
+      "994.9",
+      "2570.0",
+      "160.999998",
+      "0.859205",
+      "0.496062",
+      "-0.125256",
+      "0.0",
+      "p-web"
+    ],
+    "ball": [
+      "shared",
+      "a",
+      "ball",
+      "1029.268201",
+      "2589.84249",
+      "135.98977",
+      "0.859205",
+      "0.496062",
+      "-0.125256",
+      "8.0",
+      "p-web"
+    ],
+    "bow": [
+      "shared",
+      "a",
+      "bow",
+      "1024.972176",
+      "2587.362179",
+      "148.616048",
+      "0.859205",
+      "0.496062",
+      "-0.125256",
+      "42.0",
+      "p-web"
+    ]
+  },
+  "spot": {
+    "unrealEye": [
+      994.9,
+      2570.0,
+      161.0
+    ],
+    "unrealFeet": [
+      994.9,
+      2570.0,
+      1.1
+    ],
+    "webFeet": [
+      1272.0,
+      2730.0,
+      0.6
+    ],
+    "webNear": [
+      1142.1,
+      2655.0,
+      0.6
+    ],
+    "yaw": 30.0
+  }
+}
