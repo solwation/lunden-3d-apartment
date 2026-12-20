@@ -65,6 +65,7 @@ FACE_TEXTURE = FOLDER + "/T_LundenNerfTargetFace"
 FACE_MATERIAL = FOLDER + "/M_LundenNerfTargetFace"
 SPLASH_TEXTURE = FOLDER + "/T_LundenNerfSplash"
 SPLASH_MATERIAL = FOLDER + "/M_LundenNerfSplash"
+GROUND_DEPTH = 5000.0  # cm: how far under a muzzle NerfFloor looks for the ground (#3241; deeper than any outdoor drop)
 SPLASH_DEPTH = 3.0  # cm: half the decal box along the surface normal (*guess*: enough for a dart's hit point on a curved face)
 SOUNDS = FOLDER + "/Audio"
 EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
@@ -101,8 +102,8 @@ def params():
 # the web bodies this file transcribes (nerf-params.json bodies); a changed body fails the build until re-transcribed
 TRANSCRIBED = {
     "stepNerf": "092f61a2eab2d1070ed53bcd4df79798d25449778bbb2386ad9a1c20aaabb3b2",
-    "nerfFloor": "aa2f227d209e8555b5b8fc98b2a4da11672c79ce574eb1150975c724dbc7f32b",
-    "Darts.fire": "2879cb5431e1ecc7e39165f584009a12a634cc665920d91eb6ee907268d1d447",
+    "nerfFloor": "af013c6a1082b764d13cc5d7f2cc6318d58c19187329742bd79271eadad91cf7",
+    "Darts.fire": "4dda063e19d916d038b8df9656c34cbc3f79c4d2b539b535d6c8f062e6e5c9b0",
     "Darts.update": "540dbeaaea90a72d07a1ce8f38be87b22f2d1d36dc6bc0596c08916eb917df77",
     "Darts.impact": "da7c5d37188e055f009c73a294bf3d306f24c737a764e2ab4f7f2002185a188d",
     "Blaster.onUse": "e2f96eab1b92e7391df3d10aad4e523a1912a0d14b2922bc14deb2f31e5adbe6",
@@ -517,14 +518,26 @@ def graphs(bp, base, sg_class, badge_class):
     g.run("Actor:K2_SetActorLocationAndRotation", target=aget(g, "Tips", p["Index"]), NewLocation=v.sub(g, pos, v.mul(g, axis, 4.1)),
           NewRotation=rot, bSweep=False, bTeleport=True)
 
+    # NerfFloor(From) -> Floor: nerfFloor (#3241): Övre plan above its split, else the lower of Entréplan's floor and the
+    # ground under the muzzle (the web's groundY there; here the first Visibility surface straight below, past the darts,
+    # the pawn and the blasters), so a dart shot from the river park, ~3 m under the courtyard, flies
+    g, p = pp.function(bp, "NerfFloor", [("From", pp.VEC)], [("Floor", pp.REAL)])
+    fx, fy, fz = v.brk(g, p["From"])
+    upper = g.branch(g.op("LessEqual_DoubleDouble", A=fz, B=g.get("FloorSplit")))
+    g.fork(upper, g.y + 300).ret(Floor=g.item(g.get("Floors"), 1))
+    node = g.node_of(K + "LineTraceSingle", Start=p["From"], End=v.vec(g, fx, fy, v.f(g, "Subtract", A=fz, B=GROUND_DEPTH)),
+                     TraceChannel="TraceTypeQuery1", bTraceComplex=False, ActorsToIgnore=g.get("Ignore"), bIgnoreSelf=True)
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))
+    _, _, gz = v.brk(g, pp.out(hit, "ImpactPoint"))
+    ground = g.op("SelectFloat", A=gz, B=1e9, bPickA=pp.out(node, "ReturnValue"))
+    g.ret(Floor=g.op("FMin", A=g.item(g.get("Floors"), 0), B=ground))
+
     # Fire(From, Dir): Darts.fire
     g, p = pp.function(bp, "Fire", [("From", pp.VEC), ("Dir", pp.VEC)])
     count = g.pure(A + "Array_Length", TargetArray=g.get("Darts"))
     i = local_value(g, "Slot", pp.INT, g.op("Percent_IntInt", A=g.get("Next"), B=count))
     g.set("Next", g.op("Add_IntInt", A=g.get("Next"), B=1))
-    _, _, fz = v.brk(g, p["From"])
-    floor = g.op("SelectFloat", A=g.item(g.get("Floors"), 1), B=g.item(g.get("Floors"), 0),
-                 bPickA=g.op("Greater_DoubleDouble", A=fz, B=g.get("FloorSplit")))
+    floor = local_value(g, "ShotFloor", pp.REAL, pp.out(g.node_of(base + "NerfFloor", From=p["From"]), "Floor"))
     aset(g, "DPos", i, p["From"])
     aset(g, "DFrom", i, p["From"])
     aset(g, "DVel", i, v.mul(g, p["Dir"], g.get("Speed")))

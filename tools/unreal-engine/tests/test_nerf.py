@@ -15,7 +15,8 @@ PIE on L_Lunden:
 4. #3062 (src/targetmove.js, src/targetscore.js): the web's answers for chooseTargetSpot (every pick among the web's
    choices, turned to the shooter), advanceTarget and creditTarget (a day's cap, the next day); localDay's format. Then real
    play one point short of TARGET.moveEvery: a hit sinks the target, its splashes go, it rises at a park spot TARGET.moveDist
-   +- moveSlack m away facing the shooter, its face scores there, and the statistics counter `target` counts the board points.
+   +- moveSlack m away facing the shooter, a real dart scores there (#3241: the floor under a park muzzle is the ground),
+   and the statistics counter `target` counts the board points.
 Pictures under Saved/Nerf2714 when rendering.
 """
 
@@ -379,14 +380,26 @@ def nerf():
         if abs(root.x - new[0] * 100) > 0.5 or abs(root.y - new[1] * 100) > 0.5 or abs(root.z - new[2]) > 0.5 \
                 or (face.get_actor_location() - ncentre).length() > 1 or facing > 1 or prop("TargetMarks"):
             raise RuntimeError(f"The target must stand at its new spot, facing the shooter, its splashes gone: {moved}")
-        # the face scores there (Target.points at its new centre, 3 m in front). A real dart cannot reach it: the park lies
-        # about 3 m under the courtyard, and the web's nerfFloor (LEVELS[0].floor) stops a dart shot from below it at once;
-        # Unreal keeps that rule (the web bug is #3241)
+        # a real dart at it there, from 4 m in front: the park lies ~3 m under the courtyard, and the dart's floor is the
+        # ground under the muzzle (#3241, nerfFloor), so it flies and scores
         there = ncentre + nnormal * 400
         moved["thereBullseye"] = ctrl.call_method("Points", (ncentre, ncentre + nnormal * 300))[0]  # (3 m: bonus 2, clear of the 4 m edge)
-        if moved["thereBullseye"] != P["target"]["rings"][0] * 2:
-            raise RuntimeError(f"The face must score at its new spot: {moved['thereBullseye']}")
         yield from stand(u.Vector(there.x, there.y, ground_under(there.x, there.y, ncentre.z + 200)), ncentre)
+        yield from frames(.4)
+        hits, shots = prop("TargetHits"), prop("Shots")
+        yield from click(.05)
+        start = elapsed()
+        while prop("TargetHits") == hits:
+            if elapsed() - start > 2:
+                raise RuntimeError(f"A dart must score at the new spot (#3241): shots {prop('Shots') - shots}, "
+                                   f"dart {xyz(prop('DPos')[(prop('Next') - 1) % 8])}, floor {prop('DFloor')[(prop('Next') - 1) % 8]}")
+            yield from wait("the dart at the new spot")
+        slot = (prop("Next") - 1) % len(prop("DFloor"))
+        moved.update({"thereHit": prop("LastPoints"), "thereFloor": round(prop("DFloor")[slot], 2),
+                      "landingFloor": round(ctrl.call_method("NerfFloor", (cm([P["target"]["x"] - 1, 1.5, P["target"]["z"]]),)), 2)})  # (the landing, 1 m in front of home)
+        if moved["thereBullseye"] != P["target"]["rings"][0] * 2 or moved["thereHit"] <= 0 or not (-320 < moved["thereFloor"] < -280) \
+                or abs(moved["landingFloor"] - P["floors"][0] * 100) > 3:  # (the landing's paving lies ~1 cm under the web's groundY 0)
+            raise RuntimeError(f"The face must score at its new spot, the dart's floor the park's ground: {moved}")
         yield from frames(.3)
         yield from photo("moved")
         result["play"].append({"step": "moved", **moved})

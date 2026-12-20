@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TOYS as T, LEVELS } from './config.js';
 import { stepNerf, nerfFloor } from './nerf.js';
+import { groundY } from './surroundings.js';
 import { sfx } from './audio.js';
 import { Holdable } from './holdable.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -38,12 +39,15 @@ class Darts {
     this.marks = null; // set by main.js (#98)
   }
 
+  /** The ground under a muzzle (#3241: the river park lies below Entréplan's floor). */
+  groundAt(from) { return groundY(from.x, from.z); }
+
   /** `remote` (#667): another player's dart, only drawn — no paint, no score, not counted; { speed, blocked(a, b), life }:
    * it stops where `blocked` finds a wall and goes `life` s after it was fired. */
   fire(from, dir, color = 0x1f6fff, remote = null) {
     const d = this.list[this.next++ % this.list.length];
     Object.assign(d, { color, spent: false, from: from.clone(), remote, born: performance.now(), travelled: 0 });
-    d.floor = nerfFloor(from); // the shooter's floor
+    d.floor = nerfFloor(from, this.groundAt(from)); // the shooter's floor (the ground under it outdoors, #3241)
     d.g.position.copy(from);
     d.v.copy(dir).multiplyScalar(remote?.speed ?? T.nerf.dart.speed);
     d.g.lookAt(from.clone().add(dir));

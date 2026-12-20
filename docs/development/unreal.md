@@ -9705,8 +9705,10 @@ not ported yet.
   it travels), and once all the way down `Frame` drops its splashes and `PlaceTarget` moves the root (every part rides on
   it, turned by `HomeRot - Rot`) and the face's centre and normal; it rises there while a blaster is held. As on the web
   the spot is not saved. Unreal has no game score total yet (G13 Later), so `TargetScore` is kept for it but not shown.
-  The park spots lie about 3 m under the courtyard, and a dart shot from there stops at once on both platforms (`nerfFloor`
-  knows no terrain; web bug #3241).
+  The park spots lie about 3 m under the courtyard. A dart's floor (`NerfFloor`, the web's `nerfFloor` since #3241) is
+  Övre plan above its split, else the lower of Entréplan's floor and the ground under the muzzle (the first Visibility
+  surface straight below, past the darts, the pawn and the blasters; the web uses `groundY`), so darts fly and score
+  there. `Fire`, `FireRemote` and `PredictTarget` all use it.
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.

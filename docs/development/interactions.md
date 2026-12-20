@@ -906,6 +906,9 @@ src/combat.js          fights between players (#667, on the ghosts of #666): onl
                        out of lives → main.js goToStart (#665: only the place) with all lives again, badge. #lives (made by
                        combat.js, top centre) shows ❤ n/10 while a fight is on or the local player is injured, including unarmed play. tools/combattest.cjs (three pages)
 src/nerf.js            shared Nerf analytic step: configured gravity/speed/range, clipped floor contact and travel cap.
+                       nerfFloor (#3241): Övre plan above its split, else the lower of Entréplan's floor and the
+                       ground under the muzzle (Darts.groundAt = groundY; the Worker passes none), so darts fly in the
+                       river park ~3 m under the courtyard, where the target moves after 50 points.
                        Travel is the sum of segment chords; different time steps agree within numerical tolerance.
 src/combatworld.js     combat solid-hit acceleration (#715/#714): fresh semantic filtering, private 32³ occupancy bits,
                        bounded 64-bucket reordered native triangle views and per-shot native instanced candidate selection.

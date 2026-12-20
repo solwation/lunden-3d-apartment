@@ -22,15 +22,17 @@ export function stepNerf(position, velocity, dt, remaining = Infinity, floor = -
   velocity.y -= gravity * time;
   return distance;
 }
-export const nerfFloor = (from) => from.y > LEVELS[1].floor + 0.3 ? LEVELS[1].floor : LEVELS[0].floor;
+// The shooter's floor: Övre plan above its split, else Entréplan's floor or, outdoors below it (the river park lies ~3 m
+// under the courtyard, #3241), the ground under the muzzle (`ground`, the page's groundY; the Worker passes none).
+export const nerfFloor = (from, ground = Infinity) => from.y > LEVELS[1].floor + 0.3 ? LEVELS[1].floor : Math.min(LEVELS[0].floor, ground);
 
 /** Existing 20 ms muzzle prediction, shared with the authoritative head check (#894).
  * Arrays/plain coordinates keep this usable in the Worker without Three or scene state. */
-export function* nerfSegments(shot, range) {
+export function* nerfSegments(shot, range, ground = Infinity) {
   const p = { x: shot.o[0], y: shot.o[1], z: shot.o[2] };
   const speed = shot.s || TOYS.nerf.dart.speed;
   const velocity = { x: shot.d[0] * speed, y: shot.d[1] * speed, z: shot.d[2] * speed };
-  const floor = nerfFloor(p) + .008, limit = Math.min(range, TOYS.nerf.dart.range);
+  const floor = nerfFloor(p, ground) + .008, limit = Math.min(range, TOYS.nerf.dart.range);
   let travelled = 0;
   while (travelled < limit - 1e-7) {
     const origin = [p.x, p.y, p.z];

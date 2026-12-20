@@ -98,9 +98,7 @@ def graphs(bp, base):
     lset(g, "P", p["From"])
     lset(g, "V", v.mul(g, p["Dir"], g.get("Speed")))
     lset(g, "Gone", 0.0)
-    _, _, fz = v.brk(g, p["From"])
-    lset(g, "PFloor", v.f(g, "Add", A=g.op("SelectFloat", A=g.item(g.get("Floors"), 1), B=g.item(g.get("Floors"), 0),
-                                              bPickA=g.op("Greater_DoubleDouble", A=fz, B=g.get("FloorSplit"))), B=0.8))
+    lset(g, "PFloor", v.f(g, "Add", A=pp.out(g.node_of(base + "NerfFloor", From=p["From"]), "Floor"), B=0.8))  # (#3241)
     lset(g, "Skip", g.get("Ignore"))
     g.run(A + "Array_Append", TargetArray=lget(g, "Skip"), SourceArray=g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=peer))
     g.set("PredictSteps", 0)
@@ -169,8 +167,7 @@ def graphs(bp, base):
     count = g.pure(A + "Array_Length", TargetArray=g.get("Darts"))
     i = local_value(g, "Slot", pp.INT, g.op("Percent_IntInt", A=g.get("Next"), B=count))
     g.set("Next", g.op("Add_IntInt", A=g.get("Next"), B=1))
-    _, _, fz = v.brk(g, p["From"])
-    floor = g.op("SelectFloat", A=g.item(g.get("Floors"), 1), B=g.item(g.get("Floors"), 0), bPickA=g.op("Greater_DoubleDouble", A=fz, B=g.get("FloorSplit")))
+    floor = local_value(g, "ShotFloor", pp.REAL, pp.out(g.node_of(base + "NerfFloor", From=p["From"]), "Floor"))  # (#3241)
     speed = g.op("SelectFloat", A=g.get("Speed"), B=v.f(g, "Multiply", A=p["Speed"], B=100), bPickA=g.op("LessEqual_DoubleDouble", A=p["Speed"], B=0))
     for name, value in (("DPos", p["From"]), ("DFrom", p["From"]), ("DVel", v.mul(g, g.op("Normal", A=p["Dir"], Tolerance=1e-8), speed)),
                         ("DFloor", floor), ("DTravel", 0.0), ("DFlying", True), ("DSpent", True), ("DRemote", True),

@@ -157,7 +157,7 @@ export class Combat {
   nerfCandidate(shot, range) {
     const foes = this.foes(), points = [shot.o.clone()];
     let target = null, hc = null;
-    for (const segment of nerfSegments({ o: shot.o.toArray(), d: shot.d.toArray(), s: shot.s }, range)) {
+    for (const segment of nerfSegments({ o: shot.o.toArray(), d: shot.d.toArray(), s: shot.s }, range, this.darts?.groundAt?.(shot.o) ?? Infinity)) { // (#3241)
       const p = new THREE.Vector3(...segment.origin), direction = new THREE.Vector3(...segment.direction), length = segment.length;
       let best = null;
       for (const foe of foes) {
