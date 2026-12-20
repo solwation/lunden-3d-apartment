@@ -2430,7 +2430,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `sat` for a seat, but nothing on a playground swing (the export's `outdoor.type` `swing`; their names are in
   `SwingSeats`). Steps, whole metres and whole seconds are written by `Flush()` every 2 s, as the web saves every 2 s.
   The rows show "Steg   N  ·  M m", "Trappturer", "Tid i lägenheten" in `fmtTime` ("m:ss", "h h m min"), "Satt ner",
-  "Lagt sig", and "Tvättat händerna" (`handwash`, #2653) and "Vardagsuppdrag klara" (`tasks`, #2645) once above zero.
+  "Lagt sig", and "Tvättat händerna" (`handwash`, #2653) and "Vardagsuppdrag klara" (`tasks`, #2645) once above zero. #3077 adds "Träffar på spelare" (`pvpHits`, "  ·  N avståndspoäng" from `pvpRangePoints` above zero), counted by
+  `BPC_LundenCombat`.
 - **Household (#2876).** The features count their own uses through `build_stats.count_function` (a `CountStat(Key,
   Amount)` function in their Blueprint that calls `Bump` on the local controller's component, as the web's `life.bump`):
   `BPC_LundenDishes.Finish` counts `washed`, `BP_LundenDishwasher.Finish` `dishwasher`, `BP_LundenWaste.UseWaste`'s
@@ -9789,7 +9790,7 @@ not ported yet.
   (none: home), facing the shooter (`atan2(x - from.x, z - from.z)`); `Pending` sinks it at the old spot (no scoring while
   it travels), and once all the way down `Frame` drops its splashes and `PlaceTarget` moves the root (every part rides on
   it, turned by `HomeRot - Rot`) and the face's centre and normal; it rises there while a blaster is held. As on the web
-  the spot is not saved. Unreal has no game score total yet (G13 Later), so `TargetScore` is kept for it but not shown.
+  the spot is not saved. Unreal has no game score total yet (#3252), so `TargetScore` is kept for it but not shown.
   The park spots lie about 3 m under the courtyard. A dart's floor (`NerfFloor`, the web's `nerfFloor` since #3241) is
   Övre plan above its split, else the lower of Entréplan's floor and the ground under the muzzle (the first Visibility
   surface straight below, past the darts, the pawn and the blasters; the web uses `groundY`), so darts fly and score
@@ -9925,9 +9926,23 @@ not ported yet.
   copy of it (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
+- **Hearts and PvP points (#3077).** `BPC_LundenCombat` (`build_combat.py`, player-extensions.json row `Combat` on the
+  character, from `combat-contract.json`, which `combat-contract.mjs` reads from `COMBAT`, `SCORE` and `src/hudicons.css`
+  and whose hashes of `combat.js` `active` / `update` / `hit` / `hurt` / `recoverOffline`, `awardPvpRange`, `penalize` and
+  main.js's `onHit` / `onHurt` fail `--check` when the web changes) is the web's `Combat.update`: every tick it shows
+  `WBP_LundenLives` ("❤ lives/max", white on rgba(18, 22, 30, .6) with 12 px corners, `livesGapPx` under the HUD's
+  compass on its centre line) while a fight is on (in the shared room, `BPC_LundenNetwork.HeldState` one of
+  `COMBAT.weapons`, and another player present and not away whose `Holding` is one) or while a life is missing
+  (`BP_LundenPlayer.Lives` < `MaxLives`). Offline it heals one life every real minute (`recoverOffline`); online the room's
+  lives rule (#2293). The points: it reads, never writes, `BP_LundenNerf`'s `HitsConfirmed`, `PvpPoints` and `HurtsTaken`
+  and counts each new hit in `pvpHits`, the award over `SCORE.each.pvpHits` in `pvpRangePoints` and each hurt in
+  `penalties.pvpHurt` through `BPC_LundenStats.Bump`; Statistik shows "Träffar på spelare   N  ·  M avståndspoäng".
+  *Unreal difference:* Unreal has no score total yet, so the points are kept but not added up or shown as a score, and
+  the hurt's deduction is counted, not taken (`penaltyPoints` needs the total; #3252). Only what `HeldState` reports arms
+  us (the blaster today). Test: `tests/test_combat.py` (`-WithRhi`). Results: [#3077 verification](../verification/3077/README.md).
 - **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
-  the other players' hit flinch, the points into a stats total and the hearts HUD; see the #2714 and #2715 child issues.
+  the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
   blaster 0, a scoring shot from 4 m, a second click inside the cooldown, a splat on the ground, E on the target,
   and E to hang it back. Results: [#2714 verification](../verification/2714/README.md). #3061 adds a shot at a wall of
@@ -9948,7 +9963,7 @@ not ported yet.
 |---|---|---|---|
 | Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
-| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062); the shared room's move left |
+| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062), hearts and PvP points (#3077); the shared room's move left |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies #3245 |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |

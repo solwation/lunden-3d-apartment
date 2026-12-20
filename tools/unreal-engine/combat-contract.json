@@ -1,0 +1,38 @@
+{
+ "formatVersion": 1,
+ "kind": "lunden-combat-contract",
+ "generator": "tools/unreal-engine/combat-contract.mjs",
+ "owner": "#3077",
+ "weapons": [
+  "saber",
+  "nerf",
+  "wand",
+  "rifle",
+  "ball",
+  "bow",
+  "web"
+ ],
+ "lives": 10,
+ "heart": "❤",
+ "livesGapPx": 12,
+ "healSeconds": 60,
+ "hitPoints": 5,
+ "hurtPenalty": 2,
+ "counters": {
+  "hits": "pvpHits",
+  "range": "pvpRangePoints",
+  "hurt": "penalties.pvpHurt"
+ },
+ "transcribed": {
+  "active": "8201d491ca4110d5a531ec4a0afae0e9129d3cb4aa0fa30f6928c98929c456d3",
+  "recoveryClock": "2af6a85fb9dc70d22d7819e9938bc12e7b9f32680106e1453ca02188f2afc242",
+  "recoverOffline": "c1f1a21b4779079b4b0a5f483182d04e1366cbe966d1e61f66af7b35e7e13738",
+  "update": "d3a58409cf410fb68857d3f1fce3d2ca35591b9f7d3313bf4990f25ace1ff4ec",
+  "hit": "b462ab79a845c4b0734f08660e5c35c34d9dde7812358f4f257ff15c930a85ac",
+  "hurt": "3f3e063159c052a37bd7754c2d91a0eb1b70bd2205f20652299cbbdbdca32681",
+  "callbacks": "5a51deb65b9b94550b01cac4e61a00df67026c063a64323fa0375e0ab38047c4",
+  "awardPvpRange": "26bb2b80c3624439bef53ff469eb8a53ca6023197128f123a2611bec2deffdc3",
+  "penalize": "6bf3942a01b9c312f361b77ab4b47e5268e519d2c5603461aed7be51194fe1bd",
+  "livesCss": "13f93731a12fc80933b2215ea861158a6b97dcb60b086e76cbb44463b438e952"
+ }
+}

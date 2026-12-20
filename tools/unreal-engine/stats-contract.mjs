@@ -32,7 +32,8 @@ const medals = MEDALS.map(m => {
 // (src/dishwasher.js) and `rubbishOut` per bag left at a container (src/waste.js). #2876's third group: `appliances`
 // when the oven's or the microwave's door opens (their ApplianceDoor, kind 'appliance') or the hob is switched on,
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
-// and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. A row is `optional` when the web shows
+// and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. #3077: `pvpHits` per hit on another player and the award over its base in
+// `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains).
 // `area` is the vacuumed area in m² to one decimal.
@@ -48,7 +49,10 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
   ['🗑', 'Soppåsar utburna', 'rubbishOut'],
   ['🧹', 'Dammsugit', 'vacuumed', { format: 'area', literal: "['🧹 Dammsugit', `${stats.vacuumed.toFixed(1)} m²`]" }],
-  ['💡', 'Lampor tända', 'lights'], ['🔥', 'Grillen tänd', 'grill'], ['☕', 'Kannor kaffe bryggda', 'brews'],
+  ['💡', 'Lampor tända', 'lights'], ['🔥', 'Grillen tänd', 'grill'],
+  ['🎯', 'Träffar på spelare', 'pvpHits', { sub: { counter: 'pvpRangePoints', unit: 'avståndspoäng', optional: true },
+    literal: "['🎯 Träffar på spelare', `${stats.pvpHits ?? 0}`, stats.pvpRangePoints ? `${stats.pvpRangePoints} avståndspoäng` : '']" }],
+  ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
