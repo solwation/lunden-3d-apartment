@@ -60,6 +60,7 @@ import player_parts as pp  # noqa: E402
 import build_stats  # noqa: E402  #2900
 import mess_audio  # noqa: E402  #2900
 import say_hud  # noqa: E402  #2900: the clean-room badge
+from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenMess"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_mess"
@@ -69,6 +70,10 @@ LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
 HAND = pp.class_path(HAND_PATH)
+NET_PATH = "/Game/Lunden/Network/BPC_LundenNetwork"
+NET = pp.class_path(NET_PATH)
+ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+ROOM = pp.class_path(ROOM_PATH)
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")
 TAP = pp.class_path("/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor")  # #2901: the kitchen tap (build_dishes.py)
@@ -93,7 +98,10 @@ SWEEP_SPEED_M_S = 3.0
 SWEEP_WIDTH_M = 0.25
 CAT_RANGE_CM, CAT_HEIGHT_CM = 320.0, 150.0
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
-VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
+SHARED_SPOT = (("Kinds", pp.INT), ("Locs", pp.VEC), ("Amts", pp.REAL), ("Rots", pp.REAL), ("Surfs", pp.INT))
+VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
+             "SharedMessActive": pp.BOOL, "SharedMessSession": pp.STRING, "SharedMessPacket": pp.STRING,
+             "Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
              "Max": pp.array(pp.INT), "SizeCm": pp.array(pp.REAL), "Used": pp.array(pp.INT), "Here": pp.array(pp.INT),
              "Candidates": pp.array(pp.VEC), "CandidateRooms": pp.array(pp.INT), "MergeCm": pp.REAL, "DustEvery": pp.REAL,
@@ -123,7 +131,7 @@ VARIABLES = {"Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.arr
              "DustBin": pp.REAL, "DustCapacity": pp.REAL, "FullSaid": pp.BOOL, "FullText": pp.STRING, "FullSays": pp.INT,
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
-FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "Redraw", "SaveMess", "AddMess", "Crosses",
+FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "SaveMess", "AddMess", "Crosses",
              "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
 UMG = "/Script/UMG."
@@ -297,30 +305,89 @@ def look_functions(bp, me):
     g.run(me + "CountStat", Key="cleanRoom", Amount=1)
 
 
+def shared_mess_functions(bp, me):
+    # The Launcher publishes absolute room state. These arrays never enter the solo save.
+    g, p = pp.function(bp, "ApplySharedMess", [("Packet", pp.STRING)])
+    g.branch(g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=g.get("SharedMessPacket")))
+    g.set("SharedMessPacket", p["Packet"])
+    g.set("SharedMessActive", g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=""))
+    for name, _ in SHARED_SPOT:
+        g.run(A + "Array_Clear", TargetArray=g.get("Shared" + name))
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
+    row, _, done = g.loop(rows)
+    fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=8))
+    g.branch(string_eq(g, g.item(fields, 0), "mess"))
+    kind = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 1))
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=kind, B=0), g.op("Less_IntInt", A=kind, B=length(g, "Max"))))
+    x, y, z, yaw, amount = (g.pure(S + "Conv_StringToDouble", InString=g.item(fields, i)) for i in range(2, 7))
+    values = (kind, g.op("MakeVector", X=x, Y=y, Z=z), amount, yaw,
+              g.pure(S + "Conv_StringToInt", InString=g.item(fields, 7)))
+    for (name, _), value in zip(SHARED_SPOT, values):
+        g.run(A + "Array_Add", TargetArray=g.get("Shared" + name), NewItem=value)
+    g.fork(done, 800).run(me + "Redraw")
+
+    g, _ = pp.function(bp, "SyncSharedMess")
+    g.branch(g.get("Loaded"))
+    pawn = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    no_pawn = g.branch(valid(g, pawn))
+    network = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=NET)
+    no_network = g.branch(valid(g, network))
+    transport = pp.cast_component(g, network, NET_PATH)
+    session = g.get("SessionPath", NET, transport)
+    same_session = g.branch(g.pure(S + "NotEqual_StrStr", A=session, B=g.get("SharedMessSession")))
+    g.set("SharedMessSession", session)
+    g.run(me + "ApplySharedMess", Packet="")
+    g = merge(g, [g.exec, same_session], 400)
+    # A missing snapshot during a reconnect is distinct from a deliberate offline transition.
+    peers_file = g.pure(S + "Concat_StrStr", A=session, B="/peers.csv")
+    offline = g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=session, B=""),
+                            g.op("Not_PreBool", A=g.get("Away", NET, transport)),
+                            g.pure("BlueprintPathsLibrary:FileExists", InPath=peers_file)))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=ROOM)
+    no_component = g.branch(valid(g, found))
+    room = pp.cast_component(g, found, ROOM_PATH)
+    packet = g.get("Previous", ROOM, room)
+    g.branch(both(g, g.get("Joined", ROOM, room),
+                  g.pure(S + "Contains", SearchIn=packet, Substring="\nmess-ready\t1", bUseCase=True)))
+    g.run(me + "ApplySharedMess", Packet=packet)
+    merge(g, [no_pawn, no_network, offline, no_component], 900).run(me + "ApplySharedMess", Packet="")
+
+
 def build_functions(bp, me):
     say_hud.build(bp)  # #2900: Say(Text), the clean-room badge
     look_functions(bp, me)
     sound_function(bp)
-    # Redraw(): every spot is one plane of its kind's pool, a fuller one bigger (src/mess.js redraw)
+    # The same pool draws either the room view or solo spots (src/mess.js redraw).
+    g, p = pp.function(bp, "DrawSpot", [("Kind", pp.INT), ("Location", pp.VEC), ("Amount", pp.REAL),
+                                        ("Rotation", pp.REAL), ("Surface", pp.INT)])
+    kind = p["Kind"]
+    g.set("At", at(g, "Used", kind))
+    g.branch(g.op("Less_IntInt", A=g.get("At"), B=at(g, "Max", kind)))
+    plane = g.item(g.get("Pool"), g.op("Add_IntInt", A=at(g, "PoolStart", kind), B=g.get("At")))
+    put(g, "Used", kind, g.op("Add_IntInt", A=g.get("At"), B=1))
+    grow = g.op("Add_DoubleDouble", A=0.45, B=g.op("Multiply_DoubleDouble", A=0.55, B=g.op("Sqrt", A=p["Amount"])))
+    w = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=at(g, "SizeCm", kind), B=100.0), B=grow)
+    lift = g.op("SelectFloat", A=g.get("FloorLiftCm"), B=0.15, bPickA=g.op("EqualEqual_IntInt", A=p["Surface"], B=0))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=plane,
+          NewLocation=g.op("Add_VectorVector", A=p["Location"], B=g.op("MakeVector", X=0, Y=0, Z=lift)),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=p["Rotation"]), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorScale3D", target=plane, NewScale3D=g.op("MakeVector", X=w, Y=w, Z=1.0))
+    g.run("Actor:SetActorHiddenInGame", target=plane, bNewHidden=False)
+
     g, _ = pp.function(bp, "Redraw")
     thing, _, done = g.loop(g.get("Pool"))
     g.run("Actor:SetActorHiddenInGame", target=thing, bNewHidden=True)
     g = g.fork(done, 300)
     put(g, "Used", 0, 0)
     put(g, "Used", 1, 0)
-    loc, i, _ = g.loop(g.get("Locs"))
-    kind = at(g, "Kinds", i)
-    g.set("At", at(g, "Used", kind))
-    g.branch(g.op("Less_IntInt", A=g.get("At"), B=at(g, "Max", kind)))
-    plane = g.item(g.get("Pool"), g.op("Add_IntInt", A=at(g, "PoolStart", kind), B=g.get("At")))
-    put(g, "Used", kind, g.op("Add_IntInt", A=g.get("At"), B=1))
-    grow = g.op("Add_DoubleDouble", A=0.45, B=g.op("Multiply_DoubleDouble", A=0.55, B=g.op("Sqrt", A=at(g, "Amts", i))))
-    w = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=at(g, "SizeCm", kind), B=100.0), B=grow)
-    lift = g.op("SelectFloat", A=g.get("FloorLiftCm"), B=0.15, bPickA=g.op("EqualEqual_IntInt", A=at(g, "Surfs", i), B=0))
-    g.run("Actor:K2_SetActorLocationAndRotation", target=plane, NewLocation=g.op("Add_VectorVector", A=loc, B=g.op("MakeVector", X=0, Y=0, Z=lift)),
-          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=at(g, "Rots", i)), bSweep=False, bTeleport=True)
-    g.run("Actor:SetActorScale3D", target=plane, NewScale3D=g.op("MakeVector", X=w, Y=w, Z=1.0))
-    g.run("Actor:SetActorHiddenInGame", target=plane, bNewHidden=False)
+    solo = g.branch(g.get("SharedMessActive"))
+    for draw, prefix in ((g, "Shared"), (g.fork(solo, 650), "")):
+        loc, i, _ = draw.loop(draw.get(prefix + "Locs"))
+        draw.run(me + "DrawSpot", Kind=at(draw, prefix + "Kinds", i), Location=loc, Amount=at(draw, prefix + "Amts", i),
+                 Rotation=at(draw, prefix + "Rots", i), Surface=at(draw, prefix + "Surfs", i))
+
+    shared_mess_functions(bp, me)
 
     # SaveMess(): read the profile right before writing, so its other keys survive
     g, _ = pp.function(bp, "SaveMess")
@@ -344,7 +411,8 @@ def build_functions(bp, me):
     # AddMess(Kind, Location, Amount, Room, Surf) -> Spot (src/mess.js add)
     g, p = pp.function(bp, "AddMess", [("Kind", pp.INT), ("Location", pp.VEC), ("Amount", pp.REAL), ("Room", pp.INT),
                                        ("Surf", pp.INT)], [("Spot", pp.INT)])
-    bad = g.branch(both(g, g.op("Greater_DoubleDouble", A=p["Amount"], B=0), g.op("GreaterEqual_IntInt", A=p["Kind"], B=0),
+    bad = g.branch(both(g, g.op("Not_PreBool", A=g.get("SharedMessActive")),
+                        g.op("Greater_DoubleDouble", A=p["Amount"], B=0), g.op("GreaterEqual_IntInt", A=p["Kind"], B=0),
                         g.op("Less_IntInt", A=p["Kind"], B=length(g, "Max"))))
     # #2900: a spot without a room (Room -1, the eating flows) takes the nearest dust candidate's room on its level
     g.set("Room", p["Room"])
@@ -418,6 +486,8 @@ def build_functions(bp, me):
     # rest stays; with Walls a spot behind a wall of the level is left (src/vacuum.js crosses)
     g, p = pp.function(bp, "TakeAt", [("Location", pp.VEC), ("Radius", pp.REAL), ("Tops", pp.BOOL), ("Limit", pp.REAL),
                                        ("Walls", pp.BOOL)], [("Amount", pp.REAL)])
+    mirrored = g.branch(g.op("Not_PreBool", A=g.get("SharedMessActive")))
+    g.fork(mirrored, 750).ret(Amount=0.0)
     g.set("Got", 0.0)
     g.set("N", length(g, "Locs"))
     j, done = g.count(0, g.op("Subtract_IntInt", A=g.get("N"), B=1))
@@ -473,7 +543,7 @@ def build_functions(bp, me):
 
     # DustTick(Dt): dust every DustEvery s of play while the automatic mess is on (src/mess.js update)
     g, p = pp.function(bp, "DustTick", [("Dt", pp.REAL)])
-    g.branch(both(g, g.get("Loaded"), g.get("Auto")))
+    g.branch(both(g, g.get("Loaded"), g.get("Auto"), g.op("Not_PreBool", A=g.get("SharedMessActive"))))
     g.set("DustT", g.op("Add_DoubleDouble", A=g.get("DustT"), B=p["Dt"]))
     g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("DustT"), B=g.get("DustEvery")))
     g.set("DustT", 0.0)
@@ -550,10 +620,11 @@ def build_functions(bp, me):
                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, typed), B=g.get("Vacuum")))
     off2 = g.branch(holds)
     g.set("Head", g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Vacuum")), Location=g.get("HeadLocal")))
+    g.run(me + "VacuumCat")
+    mirrored = g.branch(g.op("Not_PreBool", A=g.get("SharedMessActive")))
     g.run(me + "Sweep", Dt=p["Dt"])
     g.set("LastHead", g.get("Head"))
     g.set("HadHead", True)
-    g.run(me + "VacuumCat")
     # #2900: a full dust bin takes nothing ("Dammbehållaren är full" once, src/vacuum.js update)
     room = g.branch(g.op("Less_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
     got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False,
@@ -574,7 +645,7 @@ def build_functions(bp, me):
     g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
     stopped = merge(g, [off, off2], 600)
     stopped.set("Running", False)
-    merge(g, [idle, stopped.exec], 700).set("HadHead", False)
+    merge(g, [idle, stopped.exec, mirrored], 700).set("HadHead", False)
     g.fork(room, 800).run(me + "FullNote")
 
     # ClothClick() -> Used: the dishcloth in the hand rinses at the running wash tap or wipes the aimed top (#2901)
@@ -603,6 +674,7 @@ def build_functions(bp, me):
     w = merge(g, [missed, pp.out(cast, "CastFailed"), elsewhere], 600)
     w.run(HAND + ":FindSpot", target=typed)
     nowhere = w.branch(w.op("GreaterEqual_IntInt", A=w.get("SpotTop", HAND, typed), B=0))
+    mirrored = w.branch(w.op("Not_PreBool", A=w.get("SharedMessActive")))
     dirty = w.branch(w.op("Less_IntInt", A=w.get("Wipes"), B=w.get("MaxWipes")))
     w.set("WipePoint", w.get("Spot", HAND, typed))
     w.set("Wipes", w.op("Add_IntInt", A=w.get("Wipes"), B=1))
@@ -624,7 +696,7 @@ def build_functions(bp, me):
     notasks = w.branch(valid(w, tasks))
     task_typed = pp.cast_component(w, tasks, TASKS.rsplit(".", 1)[0])
     w.run(TASKS + ":CompleteGoal", target=task_typed, Task="resetKitchen", Goal="wipe")  # src/tasks.js 'wipe' on a worktop
-    merge(w, [w.exec, plain, notasks, nowhere, dirty], 1200).ret(Used=True)
+    merge(w, [w.exec, plain, notasks, nowhere, mirrored, dirty], 1200).ret(Used=True)
     g.fork(nohand, 1400).ret(Used=False)
 
     # ToggleHeld(Held, HasHeld) -> Used: the vacuum in the hand starts or stops (src/vacuum.js use); the cloth wipes (#2901)
@@ -778,7 +850,8 @@ def make_meter():
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"), Path(__file__).with_name("say_hud.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"), Path(__file__).with_name("say_hud.py"),
+               Path(__file__).with_name("build_network_peers.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -789,7 +862,12 @@ def build_blueprint():
         raise RuntimeError("Build the hand first (build_hand.py): the vacuum is held by it")
     if not u.load_class(None, CAT):
         raise RuntimeError("Build the indoor cat first (build_indoor_cats.py): the vacuum can scare it")
-    meter = make_meter()  # #2900
+    meter_asset = pp.ASSETS.load_asset(METER) if pp.ASSETS.does_asset_exist(METER) else None
+    meter_signature = hashlib.sha256(inspect.getsource(make_meter).encode()).hexdigest()
+    if meter_asset and pp.ASSETS.get_metadata_tag(meter_asset, STAMP) == meter_signature and "--force" not in sys.argv:
+        meter = meter_asset.generated_class()
+    else:
+        meter = make_meter()
     if bp:
         event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         event_graph.remove_nodes(list(event_graph.list_all_nodes()))
@@ -815,6 +893,7 @@ def build_blueprint():
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
+    g.run(K + "K2_SetTimer", FunctionName="SyncSharedMess", Time=0.2, bLooping=True)
     tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 400)
     g.run(me + "DustTick", Dt=pp.out(tick, "DeltaSeconds"))
     g.run(me + "VacuumTick", Dt=pp.out(tick, "DeltaSeconds"))

@@ -1,0 +1,6 @@
+zone: 525 245 140 165 delta: 95471 max: 6 @ 525,245 strong: 0 colour: Color [A=255, R=174, G=159, B=146] / Color [A=255, R=172, G=157, B=144]
+zone: 300 198 150 100 delta: 103356 max: 145 @ 402,244 strong: 711 colour: Color [A=255, R=225, G=215, B=174] / Color [A=255, R=171, G=155, B=143]
+zone: 100 80 170 130 delta: 82592 max: 6 @ 136,80 strong: 0 colour: Color [A=255, R=175, G=159, B=143] / Color [A=255, R=173, G=157, B=141]
+zone: 525 245 140 165 delta: 1123 max: 2 @ 636,296 strong: 0 colour: Color [A=255, R=171, G=155, B=143] / Color [A=255, R=171, G=156, B=144]
+zone: 300 198 150 100 delta: 0 max: 0 @  strong: 0 colour: Color [A=255, R=171, G=155, B=143] / Color [A=255, R=171, G=156, B=144]
+zone: 100 80 170 130 delta: 0 max: 0 @  strong: 0 colour: Color [A=255, R=171, G=155, B=143] / Color [A=255, R=171, G=156, B=144]

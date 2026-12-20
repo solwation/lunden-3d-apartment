@@ -1,0 +1,105 @@
+{
+  "windows": {
+    "rhi": true,
+    "browserWorkerConfirmed": true,
+    "sameFloorCoordinates": true,
+    "amountsFromSnapshot": [
+      0.25,
+      0.86
+    ],
+    "dustAfterDelta": 0.4,
+    "crumbAfterDelta": 0,
+    "emptyHidesSolo": true,
+    "pickupAndSwitchThroughNormalInput": true,
+    "walkedWhileRunning": true,
+    "roomVacuumDidNotConsume": true,
+    "presenceGapKeptRoomView": true,
+    "bridgeDisposalRestoredSolo": true,
+    "localSavePreserved": true,
+    "soloSuctionAfterDisconnect": true
+  },
+  "browserWorker": {
+    "snapshot": [
+      [
+        "crumb",
+        0,
+        3,
+        0,
+        3.7,
+        "floor",
+        null,
+        0.25,
+        5.152
+      ],
+      [
+        "dust",
+        0,
+        3.27,
+        0,
+        3.84,
+        "floor",
+        null,
+        0.86,
+        2.581
+      ]
+    ],
+    "delta": {
+      "cleaned": {
+        "first": 0.25,
+        "second": 0.46
+      },
+      "changed": [
+        [
+          "dust",
+          0,
+          3.27,
+          0,
+          3.84,
+          "floor",
+          null,
+          0.4,
+          2.581
+        ],
+        [
+          "crumb",
+          0,
+          3,
+          0,
+          3.7,
+          "floor",
+          null,
+          0,
+          0
+        ]
+      ]
+    },
+    "empty": [
+      [
+        "dust",
+        0,
+        3.27,
+        0,
+        3.84,
+        "floor",
+        null,
+        0,
+        0
+      ]
+    ]
+  },
+  "checks": {
+    "launcher": 3,
+    "webLifeShare": 21,
+    "localLauncherBridge": 1,
+    "blueprintsChecked": 2,
+    "blueprintBuildMarker": "LUNDEN_MESS_BUILD_OK",
+    "scopedPieMarker": "LUNDEN_LOCAL_MESS_SHARED_OK",
+    "pieExit": 255,
+    "pieGlobalKnownErrors": [
+      "KeepLaid: <Unnamed>",
+      "KeepLaid: Target",
+      "KeepLaid: Hooked",
+      "KeepLaid: missing function"
+    ]
+  }
+}

@@ -2836,6 +2836,13 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
 
 ## Crumbs, dust and the stick vacuum (#2900)
 
+- **Shared room view.** The Launcher reads the existing `lm` snapshot and updates from the browser room. Windows draws
+  its crumb and dust positions using the same pool as solo dirt and keeps that view through short reconnects. A complete
+  empty room still selects the shared view. Going offline or closing the Launcher bridge shows the local spots again.
+  Room spots stay out of the Windows save. While sharing is active, the vacuum still switches on and off and the cloth
+  can be rinsed, but the Windows tools do not remove room spots, fill the vacuum or advance cleaning tasks. Changes to
+  the shared spots still come from the web game.
+
 The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`),
 sucks the floor's up with the stick vacuum from the Klk under the stair (`src/vacuum.js`) and wipes the tops with the
 dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suction and (#2901) the dishcloth. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/Game/Lunden/Kitchen/Mess/`,
