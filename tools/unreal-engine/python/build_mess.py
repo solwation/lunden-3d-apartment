@@ -690,6 +690,9 @@ def clean_up(bp, me):
         g.run(A + "Array_Clear", TargetArray=g.get(name))
     g.set("DustT", 0.0)
     g.set("Wipes", 0)
+    g.set("DustBin", 0.0)
+    g.set("FullSaid", False)
+    g.run(me + "MeterTick")
     g.run(me + "Redraw")
     g.run(me + "SaveMess")
 

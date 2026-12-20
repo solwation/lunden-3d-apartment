@@ -152,11 +152,15 @@ def run():
 
         capture = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 
-        def picture(name):
+        def picture(name, with_ui=False):
             target = PROJECT / "Saved" / "Cleanup2837" / (name + ".png")
             target.parent.mkdir(exist_ok=True)
             target.unlink(missing_ok=True)
-            size = viewport_capture.request(world, target, pawn.get_controller())
+            if with_ui:
+                u.SystemLibrary.execute_console_command(world, f'shot showui filename="{target.as_posix()}" -nosuffix', pawn.get_controller())
+                size = None
+            else:
+                size = viewport_capture.request(world, target, pawn.get_controller())
             yield from until(target.is_file, deadline, "No picture for " + name)
             viewport_capture.verify(target, size)
 
@@ -210,6 +214,10 @@ def run():
         def make_mess():
             mess.call_method("AddMess", (0, pawn.get_actor_location(), 1.0, 0, 0))
             mess.set_editor_property("Wipes", 3)
+            mess.set_editor_property("DustBin", mess.get_editor_property("DustCapacity"))
+            mess.set_editor_property("FullSaid", True)
+            mess.call_method("MeterTick")
+            need(mess.get_editor_property("MeterPercent") == 1, "The fixture needs a full meter")
             dish = str(list(dishes.get_editor_property("ItemTags"))[0])
             need(dishes.call_method("Soil", (dish, 2)), "Soil did not make the dish dirty")
             hob.set_editor_property("Dirty", True)
@@ -239,6 +247,8 @@ def run():
         check("its answer is the web's", room.get_editor_property("ChatNotice") == CODES[SMALL],
               notice=room.get_editor_property("ChatNotice"))
         check("crumbs and dust gone, the cloth rinsed", not mess.get_editor_property("Locs") and mess.get_editor_property("Wipes") == 0)
+        check("vacuum emptied and full notice rearmed", mess.get_editor_property("DustBin") == 0
+              and not mess.get_editor_property("FullSaid") and mess.get_editor_property("MeterPercent") == 0)
         check("the dishes clean", set(dishes.get_editor_property("Levels")) == {0}, levels=list(dishes.get_editor_property("Levels")))
         check("the pan clean", not hob.get_editor_property("Dirty"))
         check("the bins empty with bags, no tied bag", list(waste.get_editor_property("Amount")) == [0, 0, 0]
@@ -264,6 +274,8 @@ def run():
         check("its answer", room.get_editor_property("ChatNotice") == CODES[LARGE])
         check("it also does the smaller code's part", not mess.get_editor_property("Locs") and not hob.get_editor_property("Dirty")
               and set(dishes.get_editor_property("Levels")) == {0})
+        check("vacuum emptied and full notice rearmed", mess.get_editor_property("DustBin") == 0
+              and not mess.get_editor_property("FullSaid") and mess.get_editor_property("MeterPercent") == 0)
         check("the laundry clean, dry and folded", set(laundry.get_editor_property("State")) == {CLEAN | FOLDED},
               state=list(laundry.get_editor_property("State")))
         check("the machines idle", set(laundry.get_editor_property("Phase")) == {0})
@@ -295,6 +307,23 @@ def run():
         kept = values()
         check("the profile holds them", not [k for k, v in kept.items() if k.startswith("l1007.bed.rumpled.") and v > .5])
         yield from wardrobe_picture()
+        vacuum_tag = measurements["interaction"]["mess"]["vacuum"]["id"]
+        vacuum_index = [str(t) for t in hand.get_editor_property("ItemTags")].index(vacuum_tag)
+        vacuum_box = actor("carry:" + vacuum_tag)
+        hand.call_method("Take", (vacuum_index, vacuum_box.get_attach_parent_actor(), vacuum_box))
+        mess.set_editor_property("DustBin", mess.get_editor_property("DustCapacity"))
+        mess.call_method("MeterTick")
+        check("full meter visible in hand", mess.get_editor_property("MeterShown")
+              and mess.get_editor_property("MeterPercent") == 1)
+        if capture:
+            yield from pause(0.35)
+            yield from picture("meter-before", with_ui=True)
+        room.call_method("RunLine", (SMALL,))
+        check("empty meter stays visible in hand", mess.get_editor_property("MeterShown")
+              and mess.get_editor_property("MeterPercent") == 0 and hand.get_editor_property("Held") == vacuum_index)
+        if capture:
+            yield from pause(0.35)
+            yield from picture("meter-after", with_ui=True)
         u.log("LUNDEN_CLEANUP_TEST checks=" + str(len(checked)) + " " + "; ".join(checked))
         u.log("LUNDEN_CLEANUP_TEST_OK")
     finally:
