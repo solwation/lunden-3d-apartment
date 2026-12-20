@@ -5749,7 +5749,8 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   - every volume gain and every room factor of the five rooms equal the web's;
   - real E, D, S and W: Bossa Antigua on Jazz, the voices' levels as the web's;
   - the recorded level from volume 2 to 8 rises about 18 dB, as the web's law says;
-  - Sovrum 2 upstairs is far quieter than the living room;
+  - Sovrum 2 upstairs is 28 ± 3 dB quieter than the living room, using the spatialised Unreal recording
+    from #2689 as the reference (#3219). The web speaker sum remains in the report for comparison;
   - Space pauses to silence;
   - E does not also seat the player on the sofa.
 

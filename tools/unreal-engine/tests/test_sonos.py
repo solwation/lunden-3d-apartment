@@ -11,8 +11,8 @@ Play In Editor on L_Lunden, the player's save slots moved aside (save_isolation)
    the voices play Bossa Antigua. S S S lowers the volume to 2, then W x 6 raises it to 8: each voice's level follows
    (contract gain x room factor), and the recorded SM_LundenSonos level rises by about the web's 20 log10((8/2)^1.5)
    = 18 dB. E closes the panel and the music plays on;
-3. the level between rooms: the same music recorded in Sovrum 2 upstairs is far quieter than in the living room, about
-   as much as the web's summed speaker levels say; Space pauses (opened again by E) and the recording is silent.
+3. the level between rooms: the same music recorded in Sovrum 2 upstairs is far quieter than in the living room, within
+   3 dB of the spatialised Unreal recording in #2689; Space pauses (opened again by E) and the recording is silent.
 Writes Saved/Sonos2689/result.json, the recordings (*.wav) and pictures; logs LUNDEN_SONOS_TEST_OK.
 """
 import array
@@ -255,10 +255,15 @@ def run():
                               "onGround": pawn.character_movement.is_moving_on_ground()}
         far = yield from record(world, submix, "sovrum-2-volume-8", 4.0)
         web_db = lambda f: 10 * math.log10(sum(s["level"] ** 2 for s in f["speakers"]))  # noqa: E731
-        expected = web_db(living) - web_db(upstairs)
-        result["roomsDb"] = {"recorded": round(loud - far, 2), "web": round(expected, 2),
+        # #3219: the web sum omits Unreal's spatialisation. Compare the mix to the recorded #2689
+        # contrast, allowing 1.3 dB per four-second music window (#3017), rounded up to 3 dB total.
+        reference, tolerance = 28.0, 3.0
+        contrast = loud - far
+        result["roomsDb"] = {"recorded": round(contrast, 2), "web": round(web_db(living) - web_db(upstairs), 2),
+                             "unrealReference": reference, "tolerance": tolerance,
                              "upstairsFactors": list(sonos.get_editor_property("K"))}
-        check(abs((loud - far) - expected) < 6, f"living room vs Sovrum 2: recorded {loud - far:.1f} dB, web {expected:.1f} dB")
+        check(abs(contrast - reference) <= tolerance,
+              f"living room vs Sovrum 2: recorded {contrast:.1f} dB, expected {reference} ± {tolerance} dB in Unreal")
         yield from shot(world, pc, "sovrum-2")
 
         # Space pauses (the panel opened again with E at the lamp speaker)
