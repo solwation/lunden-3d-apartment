@@ -1,0 +1,309 @@
+{
+  "source": "2b0b813368bcbbf932c1dd3ddf5e3c3d148639be",
+  "hatch": "furn_mailbox_hatch__2",
+  "checks": [
+    {
+      "check": "a fresh profile: the hatch is shut",
+      "ok": true
+    },
+    {
+      "check": "the shut hatch is aimed at, not the binoculars behind it",
+      "ok": true,
+      "aimed": "None"
+    },
+    {
+      "check": "E folds the hatch down",
+      "ok": true
+    },
+    {
+      "check": "E takes the binoculars",
+      "ok": true,
+      "aimed": "None"
+    },
+    {
+      "check": "#2897: taking them clicks and shows the prompt, no mask yet",
+      "ok": true,
+      "overlay": {
+        "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "mask": "<SlateVisibility.COLLAPSED: 1>",
+        "read": "",
+        "readShown": "<SlateVisibility.COLLAPSED: 1>",
+        "prompt": "Högerklick: kika",
+        "clicks": 1
+      }
+    },
+    {
+      "check": "#2897: held and lowered, the arm and hand show",
+      "ok": true,
+      "arm": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "right mouse raises the binoculars at the middle step",
+      "ok": true,
+      "fov": 31.451501846313477,
+      "normal": 104.50486755371094
+    },
+    {
+      "check": "#2897: raised, no arm or hand",
+      "ok": true,
+      "arm": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "#2897: raised: the mask, the 4× read-out, the lowering prompt and a click",
+      "ok": true,
+      "overlay": {
+        "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "mask": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "read": "4×",
+        "readShown": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "prompt": "Högerklick: sänk kikaren",
+        "clicks": 2
+      }
+    },
+    {
+      "check": "the wheel up steps to the next magnification",
+      "ok": true,
+      "fov": 15.929571151733398,
+      "overlay": {
+        "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "mask": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "read": "8×",
+        "readShown": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "prompt": "Högerklick: sänk kikaren",
+        "clicks": 3
+      }
+    },
+    {
+      "check": "the wheel down steps down to the smallest",
+      "ok": true,
+      "fov": 60.02446746826172
+    },
+    {
+      "check": "right mouse lowers them: the ordinary view and look speed",
+      "ok": true,
+      "fov": 104.50486755371094,
+      "normal": 104.50486755371094,
+      "overlay": {
+        "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "mask": "<SlateVisibility.COLLAPSED: 1>",
+        "read": "2×",
+        "readShown": "<SlateVisibility.COLLAPSED: 1>",
+        "prompt": "Högerklick: kika",
+        "clicks": 6
+      }
+    },
+    {
+      "check": "#2897: lowered, the arm and hand show again",
+      "ok": true,
+      "arm": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "#2897: raised again before the menu",
+      "ok": true,
+      "fov": 31.451501846313477
+    },
+    {
+      "check": "#2897: the menu (the game paused) lowers them",
+      "ok": true,
+      "fov": 104.50486755371094,
+      "low": 104.50486755371094,
+      "clicks": 7,
+      "overlay": {
+        "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "mask": "<SlateVisibility.COLLAPSED: 1>",
+        "read": "4×",
+        "readShown": "<SlateVisibility.COLLAPSED: 1>",
+        "prompt": "Högerklick: kika",
+        "clicks": 8
+      },
+      "zoomed": false
+    },
+    {
+      "check": "#2897: back from the menu, the ordinary view",
+      "ok": true,
+      "fov": 104.50486755371094,
+      "low": 104.50486755371094
+    },
+    {
+      "check": "#2897: raised again before resting",
+      "ok": true,
+      "fov": 31.451501846313477
+    },
+    {
+      "check": "#2897: resting (Rest.Spot)",
+      "ok": true,
+      "spot": 0
+    },
+    {
+      "check": "#2897: resting keeps them raised (the web's main.js lowers them in the menu and on death, not on a seat)",
+      "ok": true,
+      "clicks": 9
+    },
+    {
+      "check": "#2897: while resting right mouse lowers them",
+      "ok": true
+    },
+    {
+      "check": "#2897: standing up again",
+      "ok": true,
+      "spot": -1
+    },
+    {
+      "check": "#2897: raised again before death",
+      "ok": true,
+      "fov": 31.451501846313477
+    },
+    {
+      "check": "#2897: death (the blackout) lowers them",
+      "ok": true,
+      "fov": 104.50486755371094,
+      "low": 104.50486755371094,
+      "clicks": 11,
+      "overlay": {
+        "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+        "mask": "<SlateVisibility.COLLAPSED: 1>",
+        "read": "4×",
+        "readShown": "<SlateVisibility.COLLAPSED: 1>",
+        "prompt": "Högerklick: kika",
+        "clicks": 12
+      },
+      "zoomed": false
+    },
+    {
+      "check": "#2897: after the wake they are still in the hand and down",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_binoculars' (0x000001A5FBECD700) Class 'Actor'>"
+    },
+    {
+      "check": "#2897: the Kaffeturbo widens the lowered view",
+      "ok": true,
+      "fov": 110.38615417480469,
+      "normal": 104.50486755371094,
+      "k": 0.9923692410071897
+    },
+    {
+      "check": "#2897: with the Kaffeturbo on, raising still gives baseFov / zoom",
+      "ok": true,
+      "fov": 31.451501846313477,
+      "k": 0.9995906371953206,
+      "wide": 110.38615417480469
+    },
+    {
+      "check": "#2897: raised with the Kaffeturbo on, no arm or hand",
+      "ok": true,
+      "arm": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "#2897: lowered again, the Kaffeturbo's wider view is back",
+      "ok": true,
+      "fov": 110.42993927001953,
+      "turbo": 110.42993591014196
+    },
+    {
+      "check": "after a restart the hatch is still open",
+      "ok": true
+    },
+    {
+      "check": "after a restart the binoculars are still carried",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_binoculars' (0x000001A7DD9BC800) Class 'Actor'>"
+    },
+    {
+      "check": "E at their place puts the binoculars back in the box",
+      "ok": true,
+      "at": [
+        3950.0,
+        -13260.000610351562,
+        824.4673728942871
+      ],
+      "home": [
+        3950.0,
+        -13260.000610351562,
+        824.4673728942871
+      ]
+    },
+    {
+      "check": "E shuts the hatch again",
+      "ok": true
+    },
+    {
+      "check": "after a second restart the hatch is still shut",
+      "ok": true
+    }
+  ],
+  "pictures": {
+    "hatch-shut.png": [
+      1014,
+      630
+    ],
+    "hatch-open.png": [
+      1014,
+      630
+    ],
+    "binoculars-held.png": [
+      1014,
+      630
+    ],
+    "binoculars-4x.png": [
+      1014,
+      630
+    ],
+    "binoculars-8x.png": [
+      1014,
+      630
+    ]
+  },
+  "overlayHeld": {
+    "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+    "mask": "<SlateVisibility.COLLAPSED: 1>",
+    "read": "",
+    "readShown": "<SlateVisibility.COLLAPSED: 1>",
+    "prompt": "Högerklick: kika",
+    "clicks": 1
+  },
+  "overlay4x": {
+    "hud": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+    "mask": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+    "read": "4×",
+    "readShown": "<SlateVisibility.HIT_TEST_INVISIBLE: 3>",
+    "prompt": "Högerklick: sänk kikaren",
+    "clicks": 2
+  },
+  "rested": {
+    "spot": 0,
+    "alpha": 1.0
+  },
+  "turboZoom": {
+    "fov": 31.451501846313477,
+    "k": 0.9995906371953206,
+    "wide": 110.38615417480469
+  }
+}
