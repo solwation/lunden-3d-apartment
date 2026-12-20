@@ -44,6 +44,10 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
   ['🏊', 'Simmat', 'swimMetres', { format: 'distance', literal: "['🏊 Simmat', `${Math.round(stats.swimMetres)} m`" }],
   ['🤿', 'Tid under ytan', 'diveSeconds', { format: 'time', literal: "['🤿 Tid under ytan', fmtTime(stats.diveSeconds)]" }],
+  ['🛴', 'Elsparkcykel', 'scooterMetres', { format: 'kilometres',
+    sub: { counter: 'scooterTopKmh', unit: 'km/h', optional: true },
+    condition: 'stats.scooterMetres || stats.scooterTunes',
+    literal: "['🛴 Elsparkcykel', `${(stats.scooterMetres / 1000).toFixed(1)} km`" }],
   ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
@@ -70,7 +74,8 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   const literal = extra.literal ?? `['${icon} ${label}', \`\${stats.${counter}}\`]`;
   const at = stats.indexOf(literal);
   if (at < 0) throw new Error(`src/stats.js has no row ${label} for ${counter}`);
-  const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(stats.${counter} ? [`, at);
+  const condition = extra.condition ?? `stats.${counter}`;
+  const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(${condition} ? [`, at);
   return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}) } };
 });
 rows.forEach((r, i) => { if (i && r.at < rows[i - 1].at) throw new Error(`src/stats.js shows ${r.row.label} before ${rows[i - 1].row.label}`); });
@@ -90,6 +95,13 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "ducks.onFeed = () => bump('duckFeeds');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
+const scooterFrame = main.slice(main.indexOf('function scooterFrame(dt)'), main.indexOf('function scooterChase()'));
+for (const rule of ['player.riding?.bike.isScooter', 'scooterLast.ok ? Math.hypot(p.x - scooterLast.x, p.z - scooterLast.z) : 0',
+  'if (d < 5) scooterMetres += d;', "if (scooterMetres >= 1) { bump('scooterMetres', scooterMetres);", "recordBest('scooterTopKmh', kmh(r.speed));"])
+  if (!scooterFrame.includes(rule)) throw new Error(`src/main.js no longer counts scooters with: ${rule}`);
+if (!read('src/scootermotion.js').includes('export const kmh = (v) => Math.round(Math.abs(fin(v)) * 3.6);')
+    || !stats.includes('`max ${stats.scooterTopKmh} km/h`'))
+  throw new Error('The web scooter top speed calculation or row wording changed');
 // the web's longest frame: a walk never moves `teleport` m in one (build_stats.py lets a long Unreal tick move at the
 // pawn's own speed instead, #2876)
 if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.js no longer limits a frame to 0.05 s');

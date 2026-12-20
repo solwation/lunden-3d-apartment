@@ -80,7 +80,8 @@ COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
-           "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
+           "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
+           "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
     medal_pop.METHODS + score_total.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
@@ -167,7 +168,7 @@ def num(g, value):
 def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
     pp.variables(bp, {"Counters": COUNTS, "MedalLevels": COUNTS, "MedalDates": WORDS, "VacuumRemainder": pp.REAL, "CycleRemainder": pp.REAL,
-                      "SwimRemainder": pp.REAL, "DiveRemainder": pp.REAL})
+                      "SwimRemainder": pp.REAL, "DiveRemainder": pp.REAL, "ScooterRemainder": pp.REAL})
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -178,15 +179,24 @@ def found(g, map_pin, key):
     return pp.out(node, "Value")
 
 
-def fractional_counter(bp, sg, ref, counter, add, amount, flush, pending, remainder, max_amount=None):
+def fractional_counter(bp, sg, ref, counter, add, amount, flush, pending, remainder, max_amount=None, best=None):
     """Accumulate each tick in memory, then save whole units and the fractional remainder together."""
-    g, p = pp.function(bp, add, [(amount, pp.REAL)])
+    inputs = [(amount, pp.REAL)]
+    if best:
+        best_counter, pending_best = best
+        inputs.append(("TopKmh", pp.INT))
+    g, p = pp.function(bp, add, inputs)
+    if best:
+        g.set(pending_best, g.op("Max", A=g.get(pending_best), B=p["TopKmh"]))
     if max_amount is not None:
         g.branch(g.op("InRange_FloatFloat", Value=p[amount], Min=0, Max=max_amount, InclusiveMin=False, InclusiveMax=True))
     g.set(pending, g.op("Add_DoubleDouble", A=g.get(pending), B=p[amount]))
 
     g, _ = pp.function(bp, flush)
-    g.branch(g.op("Greater_DoubleDouble", A=g.get(pending), B=0))
+    changed = g.op("Greater_DoubleDouble", A=g.get(pending), B=0)
+    if best:
+        changed = g.op("BooleanOR", A=changed, B=g.op("Greater_IntInt", A=g.get(pending_best), B=0))
+    g.branch(changed)
     slot = g.node_of(ME + "Slot")
     g.branch(pp.out(slot, "Valid"))
     local(g, "Stats", ref)
@@ -198,9 +208,17 @@ def fractional_counter(bp, sg, ref, counter, add, amount, flush, pending, remain
     g.set(remainder, g.op("Subtract_DoubleDouble", A=lget(g, "Total"),
                                   B=g.op("Conv_IntToDouble", InInt=lget(g, "WholeUnits"))), sg, lget(g, "Stats"))
     g.run(ME + "ApplyBump", Key=counter, Amount=lget(g, "WholeUnits"), Stats=lget(g, "Stats"))
+    if best:
+        counters = g.get("Counters", sg, lget(g, "Stats"))
+        held_best = found(g, counters, best_counter)
+        new_best = g.op("Max", A=held_best, B=g.get(pending_best))
+        g.run(ME + "ApplyBump", Key=best_counter, Amount=g.op("Subtract_IntInt", A=new_best, B=held_best),
+              Stats=lget(g, "Stats"))
     saved = g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
     g.branch(pp.out(saved, "ReturnValue"))
     g.set(pending, 0)
+    if best:
+        g.set(pending_best, 0)
 
 
 def component_functions(bp, save_class, contract):
@@ -270,6 +288,8 @@ def component_functions(bp, save_class, contract):
     fractional_counter(bp, sg, ref, "swimMetres", "AddSwimTravel", "Metres", "FlushSwim", "PendingSwim", "SwimRemainder")
     fractional_counter(bp, sg, ref, "diveSeconds", "AddDiveTime", "Seconds", "FlushDiveTime", "PendingDive", "DiveRemainder",
                        max_amount=contract["movement"]["maxDt"])
+    fractional_counter(bp, sg, ref, "scooterMetres", "AddScooterTravel", "Metres", "FlushScooter",
+                       "PendingScooter", "ScooterRemainder", max_amount=5, best=("scooterTopKmh", "PendingScooterKmh"))
 
     # BumpIf(Key, Amount): Bump only for a positive amount (Bump would look the player's slot up first)
     g, p = pp.function(bp, "BumpIf", [("Key", pp.STRING), ("Amount", pp.INT)])
@@ -336,6 +356,7 @@ def component_functions(bp, save_class, contract):
     fmt = g.item(g.get("RowFormats"), index)
     is_area = g.pure(S + "EqualEqual_StrStr", A=fmt, B="area")
     is_distance = g.pure(S + "EqualEqual_StrStr", A=fmt, B="distance")
+    is_kilometres = g.pure(S + "EqualEqual_StrStr", A=fmt, B="kilometres")
     vacuum = g.op("Add_DoubleDouble", A=g.get("VacuumRemainder", sg, lget(g, "Stats")), B=g.get("PendingVacuum"))
     cycle = g.op("Add_DoubleDouble", A=g.get("CycleRemainder", sg, lget(g, "Stats")), B=g.get("PendingCycle"))
     swim = g.op("Add_DoubleDouble", A=g.get("SwimRemainder", sg, lget(g, "Stats")), B=g.get("PendingSwim"))
@@ -345,10 +366,15 @@ def component_functions(bp, save_class, contract):
     with_dive = g.op("SelectFloat", A=dive, B=0.0, bPickA=is_dive)
     distance_fraction = g.op("SelectFloat", A=swim, B=cycle, bPickA=is_swim)
     with_distance = g.op("SelectFloat", A=distance_fraction, B=with_dive, bPickA=is_distance)
-    fraction = g.op("SelectFloat", A=vacuum, B=with_distance, bPickA=is_area)
+    scooter = g.op("Add_DoubleDouble", A=g.get("ScooterRemainder", sg, lget(g, "Stats")), B=g.get("PendingScooter"))
+    with_scooter = g.op("SelectFloat", A=scooter, B=with_distance, bPickA=is_kilometres)
+    fraction = g.op("SelectFloat", A=vacuum, B=with_scooter, bPickA=is_area)
     total = g.op("Add_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=value), B=fraction)
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("RowOptional"), index)),
                   B=g.op("Greater_DoubleDouble", A=total, B=0)))
+    # src/main.js posts scooter distance once at least one metre has accumulated.
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=is_kilometres),
+                  B=g.op("GreaterEqual_DoubleDouble", A=total, B=1)))
     # src/stats.js: vacuumed.toFixed(1), including its decimal point and unit
     tenths = g.op("Round", A=g.op("Multiply_DoubleDouble", A=total, B=10))
     area = cat(g, num(g, g.op("Divide_IntInt", A=tenths, B=10)), ".",
@@ -358,13 +384,20 @@ def component_functions(bp, save_class, contract):
     distance = cat(g, num(g, g.op("Round", A=total)), " m")
     distance_or_count = g.op("SelectString", A=distance, B=time_or_count, bPickA=is_distance)
     shown = g.op("SelectString", A=area, B=distance_or_count, bPickA=is_area)
+    km_tenths = g.op("Round", A=g.op("Divide_DoubleDouble", A=total, B=100))
+    kilometres = cat(g, num(g, g.op("Divide_IntInt", A=km_tenths, B=10)), ".",
+                     num(g, g.op("Percent_IntInt", A=km_tenths, B=10)), " km")
+    shown = g.op("SelectString", A=kilometres, B=shown, bPickA=is_kilometres)
     # the sub counter after the value ("Steg   N  ·  M m"); an optional one only above zero, as the web's
     # `stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : ''` (#2876)
     sub_key = g.item(g.get("RowSubCounters"), index)
     sub_value = found(g, counters, sub_key)
+    scooter_top = g.op("Max", A=sub_value, B=g.get("PendingScooterKmh"))
+    sub_value = g.op("SelectInt", A=scooter_top, B=sub_value, bPickA=is_kilometres)
+    prefix = g.op("SelectString", A="max ", B="", bPickA=is_kilometres)
     hidden = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=sub_key),
                   B=g.op("BooleanAND", A=g.item(g.get("RowSubOptional"), index), B=g.op("LessEqual_IntInt", A=sub_value, B=0)))
-    sub = g.op("SelectString", A="", B=cat(g, SEP, num(g, sub_value), " ", g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
+    sub = g.op("SelectString", A="", B=cat(g, SEP, prefix, num(g, sub_value), " ", g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
     lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", shown, sub, "\n"))
     g = rows
     for phase in range(3):
@@ -505,6 +538,7 @@ def movement_functions(bp):
     g.run(ME + "FlushCycle")
     g.run(ME + "FlushSwim")
     g.run(ME + "FlushDiveTime")
+    g.run(ME + "FlushScooter")
     for key, var in (("metres", "PendingMetres"), ("seconds", "PendingSeconds")):
         g.set("Whole", g.op("FFloor", A=g.get(var)))
         g.run(ME + "BumpIf", Key=key, Amount=g.get("Whole"))
@@ -656,6 +690,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
                       "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL, "PendingVacuum": pp.REAL,
                       "PendingCycle": pp.REAL, "PendingSwim": pp.REAL, "PendingDive": pp.REAL,
+                      "PendingScooter": pp.REAL, "PendingScooterKmh": pp.INT,
                       "Whole": pp.INT, "Level": pp.INT, "LastLevel": pp.INT, "LastSpot": pp.INT,
                       "BoardCounters": STRINGS, "BoardsTableAsset": pp.BP.get_object_reference_type(u.Object.static_class()),
                       "BoardsTable": pp.NAME, "BoardsPending": pp.STRING, "BoardsNext": pp.REAL, "BoardsPoll": pp.REAL,

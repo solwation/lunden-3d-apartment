@@ -183,6 +183,8 @@ def keys(g, plus, minus_keys):
 
 
 def bike_routing(bp, params, count_cycle):
+    from build_stats import ME as STATS, lget, local, local_stats, lset
+
     g, p = pp.function(bp, "TryRideStep", [("Feet", pp.VEC), ("Angle", pp.REAL), ("H", pp.REAL)], [("Safe", pp.BOOL)])
     air = params.get("launch")
     ground = g.run(ME + "RideGround", Feet=p["Feet"], Up=params["maxRise"] + .5,
@@ -264,16 +266,23 @@ def bike_routing(bp, params, count_cycle):
     g.ret(Safe=True)
 
     if count_cycle:
-        from build_stats import ME as STATS, lget, local, local_stats, lset
-
         g, p = pp.function(bp, "RecordCycleTravel", [("Metres", pp.REAL)])
         g.branch(number(g, "Greater", p["Metres"], 0))
         g.run(STATS + "AddCycleTravel", local_stats(g), Metres=p["Metres"])
 
+    else:
+        g, p = pp.function(bp, "RecordScooterTravel", [("Centimetres", pp.REAL)])
+        # src/main.js scooterFrame discards a >= 5 m frame, and records the same speed as the speedometer.
+        metres = number(g, "Divide", p["Centimetres"], 100)
+        measured = pick(g, metres, 0.0, number(g, "Less", metres, 5))
+        kmh = g.op("Round", A=number(g, "Multiply", g.op("Abs", A=g.get("Speed")), .036))
+        g.run(STATS + "AddScooterTravel", local_stats(g), Metres=measured, TopKmh=kmh)
+
     g, p = pp.function(bp, "RideFrame", [("Delta", pp.REAL)])
-    if count_cycle:
-        local(g, "TravelledCm", pp.REAL, "0")
-        local(g, "BeforeStep", pp.VEC)
+    local(g, "TravelledCm", pp.REAL, "0")
+    local(g, "BeforeStep", pp.VEC)
+    if not count_cycle:
+        local(g, "StartOnRoute", pp.BOOL, "false")
     g.branch(valid(g, g.get("Rider")))
     g.branch(valid(g, g.get("Controller")))
     delta = p["Delta"]
@@ -309,23 +318,31 @@ def bike_routing(bp, params, count_cycle):
     g.set("StepAngle", angle)
     axis = g.op("GetForwardVector", InRot=rotation(g, g.get("StepAngle")))
     point = vector(g, "Add", g.get("Feet"), scale(g, axis, g.get("SubTravel")))
-    if count_cycle:
-        lset(g, "BeforeStep", g.get("Feet"))
+    lset(g, "BeforeStep", g.get("Feet") if count_cycle else position(g))
+    if not count_cycle:
+        # A reset or position correction can move the capsule away from its last accepted route.
+        # Only count travel from a coherent starting position (RideReposition's 2 cm tolerance).
+        miss = g.op("Vector_Distance2D", V1=lget(g, "BeforeStep"), V2=g.get("Feet"))
+        lset(g, "StartOnRoute", number(g, "LessEqual", miss, 2))
     tried = g.run(ME + "TryRideStep", Feet=point, Angle=g.get("StepAngle"), H=g.get("SubH"))
     blocked = g.fork(g.branch(pp.out(tried, "Safe")), 760)
     # blocked: stop, try the turn on the spot (and go on falling in the air)
     blocked.set("Speed", 0)
     blocked.set("Blocked", True)
     blocked.run(ME + "TryRideStep", Feet=blocked.get("Feet"), Angle=blocked.get("StepAngle"), H=blocked.get("SubH"))
-    if count_cycle:
-        # Player.bikeStep: actual accepted XY displacement, excluding the turn-in-place fallback.
-        accepted = g.op("Vector_Distance2D", V1=lget(g, "BeforeStep"), V2=g.get("Feet"))
-        lset(g, "TravelledCm", number(g, "Add", lget(g, "TravelledCm"), accepted))
+    # Only the successful travel path reaches this point. Turning or falling in place adds nothing.
+    accepted = g.op("Vector_Distance2D", V1=lget(g, "BeforeStep"), V2=g.get("Feet") if count_cycle else position(g))
+    if not count_cycle:
+        intended = g.op("Abs", A=g.get("SubTravel"))
+        accepted = pick(g, g.op("FMin", A=accepted, B=intended), 0.0, lget(g, "StartOnRoute"))
+    lset(g, "TravelledCm", number(g, "Add", lget(g, "TravelledCm"), accepted))
     g = g.fork(done, 1100)
     if count_cycle:
         # movementstats.js bounds the frame's total by the ordinary bicycle's speed cap times dt.
         capped = g.op("FMin", A=lget(g, "TravelledCm"), B=number(g, "Multiply", params["cap"], g.get("Step")))
         g.run(ME + "RecordCycleTravel", Metres=number(g, "Divide", capped, 100))
+    else:
+        g.run(ME + "RecordScooterTravel", Centimetres=lget(g, "TravelledCm"))
     g.run(ME + "RideView")
     g.run(ME + "TurnParts", Delta=g.get("Step"))
 

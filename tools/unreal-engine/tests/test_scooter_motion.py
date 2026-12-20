@@ -10,11 +10,13 @@ motion latches (slowMoStep): SlowK eases toward 1 and the ride's own step shrink
 while the world's clock runs on; the chase camera (chaseCamera) takes the view, chase.back behind the scooter and
 chase.up over its ground; on the landing the slow motion ends, eases out and the first-person view comes back. E on the
 lower deck puts the rider down: the walking eye back and the speedometer gone. Writes Saved/ScooterMotion3040/result.json
-and pictures; logs LUNDEN_SCOOTER_MOTION_PIE_OK.
+and pictures; logs LUNDEN_SCOOTER_MOTION_PIE_OK. #2876 also checks distance and maximum speed from the
+accepted ride in the ordinary statistics menu, with a collision, a position correction and a profile restart.
 """
 
 import json
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -32,6 +34,9 @@ MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encod
 SPEC = MEASUREMENTS["interaction"]["scooters"]
 CONTRACT = json.loads((PROJECT.parents[1] / "tools/unreal-engine/scooter-contract.json").read_text(encoding="utf-8"))
 BIKE = json.loads((PROJECT.parents[1] / "tools/unreal-engine/bicycle-contract.json").read_text(encoding="utf-8"))
+STATS_CLASS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
+UI_CLASS = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -69,6 +74,7 @@ def strip():
     # a flat lip over the kicker's top end: the tilted box's end face overhangs there, and a trace straight down onto it
     # finds a wall (the ride's ground must be upright); the web's kicker has no such face
     made.append(cube("3040 lip", u.Vector(x0 + length, 0, TOP + rise + .5 - 5), (8, 2 * HALF_WIDTH[0], 10)))
+    made.append(cube("2876 stop wall", u.Vector(2950, 0, TOP - LOWER[2] + 90), (30, 2 * HALF_WIDTH[1], 180)))
     camera = ACTORS.spawn_actor_from_class(u.CameraActor, u.Vector(450, 900, TOP - 150), u.Rotator(pitch=4, yaw=-90))
     camera.set_actor_label("3040 side camera")
     camera.tags = [u.Name("test:3040"), u.Name("test:3040:camera")]
@@ -90,7 +96,8 @@ def scooter_motion_test():
     test_actors = strip()
     deadline = time.monotonic() + 400
     J, C = CONTRACT["jump"], CONTRACT["chase"]
-    result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}, "contract": {k: CONTRACT[k] for k in ("view", "launch", "jump", "chase")}}
+    result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}, "statistics": [],
+              "contract": {k: CONTRACT[k] for k in ("view", "launch", "jump", "chase")}}
     world = rider = controller = None
 
     def wait(reason):
@@ -110,6 +117,34 @@ def scooter_motion_test():
     def require(ok, message):
         if not ok:
             raise RuntimeError(message)
+
+    def statistics(name, ok, **details):
+        result["statistics"].append({"check": name, "ok": ok, **details})
+        require(ok, f"{name}: {details}")
+
+    def component():
+        return controller.get_component_by_class(u.load_class(None, STATS_CLASS))
+
+    def profile():
+        stats = component()
+        saved = stats.call_method("LoadStats")
+        counters = dict(saved.get_editor_property("Counters").items())
+        whole = counters.get("scooterMetres", 0)
+        fraction = saved.get_editor_property("ScooterRemainder")
+        pending = stats.get_editor_property("PendingScooter")
+        return {"metres": whole + fraction + pending, "whole": whole, "savedFraction": fraction,
+                "pending": pending, "topKmh": max(counters.get("scooterTopKmh", 0), stats.get_editor_property("PendingScooterKmh")),
+                "storedTop": counters.get("scooterTopKmh", 0), "drawn": counters.get("drawn", 0),
+                "cyclingMetres": counters.get("cycleMetres", 0) + saved.get_editor_property("CycleRemainder")
+                + stats.get_editor_property("PendingCycle")}
+
+    def distance_check(name, expected):
+        data = profile()
+        statistics(name, abs(data["metres"] - expected) < .001, expectedMetres=expected, **data)
+        return data
+
+    def horizontal(begin, end):
+        return math.hypot(end.x - begin.x, end.y - begin.y)
 
     def tagged(tag):
         return u.GameplayStatics.get_all_actors_with_tag(world, tag)
@@ -169,6 +204,16 @@ def scooter_motion_test():
         world, rider, controller = yield from play()
         with viewport_capture.scripted_look(controller):
             yield from frames(.6)
+            legacy = os.environ.get("LUNDEN_LEGACY_SCOOTER_STATS_FIXTURE")
+            if legacy:
+                slot, valid = component().call_method("Slot")
+                require(valid, "The test player needs a statistics slot")
+                save_isolation.slot_file(slot).write_bytes(Path(legacy).read_bytes())
+            loaded = profile()
+            rows, _, _ = component().call_method("Describe")
+            statistics("An older or fresh profile starts dormant at zero",
+                       loaded["metres"] == loaded["topKmh"] == 0 and "Elsparkcykel" not in rows
+                       and (not legacy or loaded["drawn"] == 4), legacy=bool(legacy), **loaded)
             stand_eye = rider.get_editor_property("base_eye_height")
             # a scooter with room behind it (as test_scooters.py)
             best = None
@@ -195,10 +240,20 @@ def scooter_motion_test():
             yield from press("E", .075)
             yield from frames(.15)
             require(get("Active"), "E did not mount the scooter")
+            distance_check("Mounting and waiting record no distance", 0)
 
             # 1. the standing eye and the speedometer on the pavement
             controller.set_control_rotation(u.Rotator(pitch=CONTRACT["view"]["pitchDeg"], yaw=get("Heading")))
-            yield from press("W", min(1.6, run / 600))
+            pavement_start = rider.get_actor_location()
+            pavement_speeds = []
+
+            def sample_speed():
+                pavement_speeds.append(math.floor(abs(get("Speed")) * .036 + .5))
+                return False
+
+            yield from press("W", min(1.6, run / 600), observe=sample_speed)
+            pavement_metres = horizontal(pavement_start, rider.get_actor_location()) / 100
+            pavement_stats = distance_check("Ordinary W records the accepted horizontal pavement distance", pavement_metres)
             eye = controller.player_camera_manager.get_camera_location().z - get("Feet").z
             shown = speedo(cycle)
             kmh = round(abs(get("Speed")) * .036)
@@ -210,6 +265,10 @@ def scooter_motion_test():
             require(shown["LineText"] == CONTRACT["texts"]["untuned"].upper(),
                     f"the speedometer's words: {shown}")
             require(abs(int(shown["ValueText"]) - kmh) <= 1, f"the speedometer must show the ride's km/h: {result['pavement']}")
+            statistics("The observed speed raises the top speed without adding regular cycling",
+                       pavement_metres > .1 and pavement_stats["topKmh"] == max(kmh, *pavement_speeds) > 0
+                       and pavement_stats["cyclingMetres"] == 0,
+                       speedometerKmh=kmh, fastestObservedKmh=max(pavement_speeds), **pavement_stats)
             result["pavement"]["pose"] = {"feet": xyz(get("Feet")), "heading": get("Heading"), "pitch": controller.get_control_rotation().pitch}
             yield from shot("unreal-scooter-speedo")
             # the chase camera's pose here, as the web's picture of it: SlowK set to 1 and the game nearly stopped for the picture
@@ -227,11 +286,19 @@ def scooter_motion_test():
 
             # 2. the test strip: the take-off off the kicker, the slow motion and the chase camera
             start = u.Vector(UPPER[0] + 150, 0, TOP)
+            before_reset = profile()["metres"]
             rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
             require(cycle.call_method("TryRideStep", (start, 0.0, 0.0)), "the scooter could not stand on the test deck")
             cycle.set_editor_property("Speed", 0.0)
             controller.set_control_rotation(u.Rotator(pitch=-10, yaw=0))
             yield from frames(.3)
+            distance_check("Moving the test fixture between decks is not billed as travel", before_reset)
+            corrected = rider.get_actor_location()
+            rider.set_actor_location(corrected + u.Vector(0, 30, 0), False, True)
+            yield from frames(.1)
+            require(horizontal(corrected, rider.get_actor_location()) < .1, "The stationary ride did not correct the capsule")
+            distance_check("A stationary capsule correction is not billed as travel", before_reset)
+            jump_start = rider.get_actor_location()
             samples = []
             pictured = {}
 
@@ -281,6 +348,8 @@ def scooter_motion_test():
             require(not end["airborne"] and not end["slowOn"] and end["slowK"] == 0 and not end["chase"] and not end["viewIsScooter"],
                     f"the landing must end the slow motion and give the first-person view back: {end}")
             require(abs(end["feet"][2] - (TOP - LOWER[2])) < 3, f"the scooter must land on the lower deck: {end}")
+            jump_metres = horizontal(jump_start, rider.get_actor_location()) / 100
+            distance_check("Takeoff, flight and landing record only the horizontal distance", before_reset + jump_metres)
 
             # pictures: the chase camera mid-flight and a side view of the flight (the same strip again)
             for name in ("unreal-scooter-chase", "unreal-scooter-jump-side"):
@@ -312,6 +381,31 @@ def scooter_motion_test():
                     yield from wait("landing after the picture")
                 yield from frames(.3)
 
+            # Approach a real blocking collider through the normal input.
+            wall_start = rider.get_actor_location()
+            before_wall = profile()["metres"]
+            blocked = []
+
+            def at_wall():
+                if get("Blocked"):
+                    blocked.append(True)
+                    return True
+                return False
+
+            yield from press("W", 6, observe=at_wall)
+            wall_end = rider.get_actor_location()
+            accepted = horizontal(wall_start, wall_end) / 100
+            stopped = distance_check("Wall approach bills exactly the accepted route", before_wall + accepted)
+            statistics("The collider prevents further travel under W",
+                       bool(blocked) and accepted > 0 and 2800 < wall_end.x < 2935, acceptedMetres=accepted, end=xyz(wall_end))
+            # A slower retry can still fit a shorter step before the wall.
+            yield from press("W", .5)
+            final_centimetres = horizontal(wall_end, rider.get_actor_location())
+            stopped = distance_check("Short final steps at the wall bill only actual movement",
+                                     stopped["metres"] + final_centimetres / 100)
+            yield from press("W", .35)
+            distance_check("Holding W at the wall records zero additional distance", stopped["metres"])
+
             # 3. E on the lower deck: the walking eye back, the speedometer gone
             yield from press("E", .075)
             yield from frames(.2)
@@ -322,12 +416,40 @@ def scooter_motion_test():
             require(abs(result["dismount"]["eye"] - stand_eye) < .01 and result["dismount"]["viewIsRider"],
                     f"the walking eye and view must come back: {result['dismount']}")
             require(gone and "COLLAPSED" in gone["visible"].upper(), f"the speedometer must hide after the ride: {gone}")
+            distance_check("Dismounting does not add scooter distance", stopped["metres"])
+            yield from frames(2.15)
+            flushed = profile()
+            statistics("The usual timer saves whole metres, the fraction and the best speed",
+                       flushed["pending"] == 0 and 0 < flushed["savedFraction"] < 1 and flushed["metres"] >= 50
+                       and flushed["topKmh"] == flushed["storedTop"] > 0 and flushed["cyclingMetres"] == 0, **flushed)
+        LEVELS.editor_request_end_play()
+        while EDITOR.get_game_world():
+            yield from wait("closing the ordinary profile")
+        world, rider, controller = yield from play()
+        yield from frames(.6)
+        restored = distance_check("Restart keeps the exact accumulated scooter distance", flushed["metres"])
+        statistics("The previous speed, fraction and drawing data survived restart",
+                   restored == flushed, **restored)
+        panel = controller.get_component_by_class(u.load_class(None, UI_CLASS)).get_editor_property("Menu")
+        panel.call_method("Open", (False,))
+        for _ in range(4):
+            yield from wait("opening the main menu")
+        panel.get_editor_property("ExtStats").get_editor_property("on_clicked").broadcast()
+        kind = u.load_class(None, STATS_WIDGET)
+        while not (widget := next((w for w in u.ObjectIterator(kind) if w.get_world() == world and w.is_in_viewport()), None)):
+            yield from wait("opening the ordinary statistics menu")
+        rows = str(widget.get_editor_property("Rows").get_content().get_text()).splitlines()
+        row = f"Elsparkcykel   {restored['metres'] / 1000:.1f} km  ·  max {restored['topKmh']} km/h"
+        statistics("The loaded menu shows kilometres and real top speed", row in rows, row=row, rows=rows)
+        for _ in range(12):
+            yield from wait("settling the statistics menu")
+        yield from capture("unreal-statistik-elsparkcykel")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_SCOOTER_MOTION_PIE_OK")
     finally:
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         if EDITOR.get_game_world():
             LEVELS.editor_request_end_play()
-        yield from save_isolation.restore_after_play(isolation, EDITOR)
+        yield from save_isolation.restore_after_play(isolation, EDITOR, timeout=75)
         for actor in test_actors:
             ACTORS.destroy_actor(actor)

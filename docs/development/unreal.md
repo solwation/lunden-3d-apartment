@@ -2446,8 +2446,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Contract.** `node tools/unreal-engine/stats-contract.mjs` writes `stats-contract.json` from the web: all 40 medals with
   counter, name, unit, secret flag and the counter value of each of the ten levels (`thresholdOf`, checked against
   `levelOf`), the ported stat rows (labels from `statRows` without the emoji, in the web's order, with `format`
-  `count`, `time`, `area` or `distance`, `optional` when the web shows the row only above zero, and a `sub` counter after the value: the steps'
-  `metres`, and #2876's `cucumberSlices` and `dishwasher`, `optional` as the web shows them only above zero), the
+  `count`, `time`, `area`, `distance` or `kilometres`, `optional` when the web shows the row only above zero, and a `sub` counter after the value: the steps'
+  `metres`, and #2876's `cucumberSlices`, `dishwasher` and `scooterTopKmh`, `optional` as the web shows them only above zero), the
   movement rules (#2876: `teleport`, `strideWalk`, `strideRun`, `levelSwitch`, `aloftMargin`) and the short Swedish
   months. `--check` fails when `src/medalcatalog.js`, `src/stats.js` or the counting lines in `src/main.js`,
   `src/player.js`, `src/cooking.js`, `src/config.js`, `src/dishes.js`, `src/dishwasher.js` and `src/waste.js` changed.
@@ -2483,6 +2483,12 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   peers and scooters add no metres. `FlushCycle` writes the whole metres for the Cyklist medal and boards and saves
   the fractional remainder with them every two seconds and at EndPlay. Old statistics slots start with a zero
   remainder. The always-visible "Cyklat   N m" row includes pending distance and rounds only at display time.
+- **E-scooter distance and speed (#2876).** The local scooter's `RideFrame` measures actual horizontal capsule
+  movement after a successful `TryRideStep` and caps it to the intended substep. Positions corrected from outside the
+  route and frames of 5 m or more add no distance. Accepted horizontal jump travel contributes to the same route.
+  The scooter sends its post-step speed rounded to km/h, as its speedometer does. `FlushScooter` saves whole metres,
+  fractional metres and the maximum speed together. The `Elsparkcykel` row shows kilometres to one decimal and the
+  measured top speed once at least one metre has accumulated. See [the Windows playtest](../verification/2876/unreal-statistik-elsparkcykel.md).
 - **Swimming distance (#2876).** `SwimSurface` sweeps the current first, then sweeps the local player's own stroke
   from the resulting position. It credits the capsule's horizontal progress during the second sweep, before the
   capsule is lowered to the bed or starts climbing. A partial blocking hit credits the distance reached. Starting

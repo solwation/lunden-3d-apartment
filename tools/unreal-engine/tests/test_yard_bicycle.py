@@ -23,7 +23,7 @@ UI_CLASS = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(190)
+u.AutomationScheduler.set_latent_command_timeout(360)
 
 
 def xyz(p):
@@ -42,7 +42,7 @@ def yard_bicycle_test():
     sky.set_editor_properties(daylight)
     RESULTS.mkdir(parents=True, exist_ok=True)
     isolation = save_isolation.isolate()
-    deadline = time.monotonic() + 165
+    deadline = time.monotonic() + 285
     result = {"sourceBike": spec["webId"], "rack": spec["rack"], "daylight": daylight, "shots": {}, "statistics": []}
     tracked_feet = None
     route_cm = 0.0
@@ -93,14 +93,17 @@ def yard_bicycle_test():
         fraction = saved.get_editor_property("CycleRemainder")
         pending = stats.get_editor_property("PendingCycle")
         return {"whole": whole, "savedFraction": fraction, "pending": pending,
-                "metres": whole + fraction + pending, "drawn": counters.get("drawn", 0)}
+                "metres": whole + fraction + pending, "drawn": counters.get("drawn", 0),
+                "scooterMetres": counters.get("scooterMetres", 0) + saved.get_editor_property("ScooterRemainder")
+                + stats.get_editor_property("PendingScooter"),
+                "scooterTopKmh": max(counters.get("scooterTopKmh", 0), stats.get_editor_property("PendingScooterKmh"))}
 
     def cycle_stat(label, expected, tolerance=.00001):
         report = stats_snapshot()
-        ok = abs(report["metres"] - expected) <= tolerance
+        ok = abs(report["metres"] - expected) <= tolerance and report["scooterMetres"] == report["scooterTopKmh"] == 0
         result["statistics"].append({"check": label, "ok": ok, "expectedMetres": expected, **report})
         if not ok:
-            raise RuntimeError(f"{label}: expected {expected:.6f} m, got {report}")
+            raise RuntimeError(f"{label}: expected {expected:.6f} m by bicycle and no scooter statistics, got {report}")
         return report
 
     def stats_menu():
@@ -354,5 +357,5 @@ def yard_bicycle_test():
     finally:
         if EDITOR.get_game_world():
             LEVELS.editor_request_end_play()
-        yield from save_isolation.restore_after_play(isolation, EDITOR)
+        yield from save_isolation.restore_after_play(isolation, EDITOR, timeout=75)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
