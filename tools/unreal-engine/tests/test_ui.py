@@ -292,17 +292,22 @@ def ui_test():
             def marks():
                 return [n for n in ("BtnWindow0", "BtnWindow1") if fill(m.get_editor_property(n).get_editor_property("widget_style")) == on]
 
-            windows = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
-            fulls = listed(u.SystemLibrary.get_supported_fullscreen_resolutions())
-            desktop = gus.get_desktop_resolution()
+            # #3260: PIE can report the resized viewport as the new desktop. Sample the same
+            # inputs as ChooseWindow just before each click, then again for ResolutionAfter.
             rows = []
             for name in ("BtnWindow1", "BtnWindow0", "BtnWindow1"):
+                desktop = gus.get_desktop_resolution()
+                windows = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
                 click(name)
                 yield from frames(2)
                 size = gus.get_screen_resolution()
-                rows.append({"button": name, "mode": str(gus.get_fullscreen_mode()), "resolution": [size.x, size.y],
+                rows.append({"button": name, "desktop": [desktop.x, desktop.y], "windowSizes": windows,
+                             "mode": str(gus.get_fullscreen_mode()), "resolution": [size.x, size.y],
                              "saved": [setting("graphics.window"), setting("graphics.resolution")], "marks": marks(),
                              "label": label(m.get_editor_property("BtnResolutionLabel"))})
+            desktop = gus.get_desktop_resolution()
+            windows = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
+            fulls = listed(u.SystemLibrary.get_supported_fullscreen_resolutions())
             after_full = only(lib.call_method("ResolutionAfter", (desktop, False, state["game"])))
             after_window = only(lib.call_method("ResolutionAfter", (desktop, True, state["game"])))
             gus.set_fullscreen_mode(u.WindowMode.WINDOWED_FULLSCREEN)  # as F11 leaves it
@@ -324,10 +329,10 @@ def ui_test():
                 if mode not in row["mode"].upper() or row["saved"] != [saved, text] or row["marks"] != marked \
                         or not row["label"].endswith(text):
                     problems.append(f"{row['button']}: {row}, want {mode}/{saved}/{marked}")
-            if windows and rows[0]["resolution"] not in windows:
-                problems.append(f"Fönster is not a convenient window size: {rows[0]['resolution']} not in {windows}")
-            if rows[1]["resolution"] != [desktop.x, desktop.y]:
-                problems.append(f"Helskärm is not the desktop size: {rows[1]['resolution']}")
+                if saved == "windowed" and row["windowSizes"] and row["resolution"] not in row["windowSizes"]:
+                    problems.append(f"Fönster: {row['resolution']} not in {row['windowSizes']}")
+                if saved == "fullscreen" and row["resolution"] != row["desktop"]:
+                    problems.append(f"Helskärm: {row['resolution']} does not match desktop {row['desktop']}")
             if fulls and [after_full.x, after_full.y] not in fulls:
                 problems.append(f"Helskärm's next resolution {after_full} is not a full-screen mode")
             if windows and [after_window.x, after_window.y] not in windows:
@@ -885,12 +890,13 @@ def ui_test():
                         raise RuntimeError(f"Resolution {size} from {start_mode}: {actual_mode}, want {wanted}")
                 gus.set_fullscreen_mode(original_window_mode)
                 u.log("LUNDEN_UI_TEST windows resolution modes passed")
-        result["window"] = window = yield from window_choice(gus)
+        result["window"] = yield from window_choice(gus)
+        window_sizes = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
         click("BtnResolution")
         resolution = gus.get_screen_resolution()
         window_mode = gus.get_fullscreen_mode()
-        if window["windowSizes"] and ([resolution.x, resolution.y] not in window["windowSizes"] or window_mode != u.WindowMode.WINDOWED):
-            raise RuntimeError(f"Upplösning in Fönster: {resolution}, {window_mode} (want one of {window['windowSizes']})")
+        if window_mode != u.WindowMode.WINDOWED or (window_sizes and [resolution.x, resolution.y] not in window_sizes):
+            raise RuntimeError(f"Upplösning in Fönster: {resolution}, {window_mode} (want one of {window_sizes})")
         desktop_after_click = gus.get_desktop_resolution()
         click("BtnFps")
         yield from frames(2)
