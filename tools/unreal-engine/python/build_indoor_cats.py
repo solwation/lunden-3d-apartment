@@ -70,7 +70,7 @@ import player_parts as pp
 import cat_audio
 import cat_care
 import say_hud
-from build_stats import penalize_function  # #3129
+from build_stats import penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -106,6 +106,12 @@ LEAVE_CLEAR = 16.0  # cm: src/cat.js leave() keeps 0.16 m from a wall
 AIM_LIFT, AIM_RADIUS = 18.0, 24.0  # cm: #2656 *guess*: the sitting cat's middle and the view ray's slack (the figure has no collision)
 PLACE_SLACK = 5.0  # cm past the view's first hit a put-down spot may lie (hand_place.py REACH_SLACK)
 DROP_AHEAD = 45.0  # cm: src/main.js miele.dropSpot, at the feet a little in front
+STATS = pp.class_path(STATS_COMPONENT) + ":"  # #3183: BPC_LundenStats (build_stats.py)
+PLING = "/Game/Lunden/Generated/Dishwasher/Audio/SW_LundenDishwasherPling"  # #3183: sfx.pling (dishwasher_audio.py, 880 x 0.8 Hz)
+PLING_PITCH = 1.2 / 0.8  # #3183: main.js checkMiele sfx.pling(head, 1.2) on the dishwasher's pling(pos, 0.8) wave
+POUNCE = 0.5  # #3183: src/config.js KITTEN.pounce, until the export carries kitten.pounce (export-indoor-cats.js)
+MIELE_WORDS = ("Du hittade Miele!", "Miele igen!")  # #3183: main.js checkMiele's badge (its emoji: the UI font has none)
+DAILY_KEYS = ("mieleDay.day", "mieleDay.cats", "mieleDay.seen")  # #3183: stats.mieleDay { day, cats, seen } in the stats slot
 R, I, B, S, V = pp.REAL, pp.INT, pp.BOOL, pp.STRING, pp.VEC
 TUNABLES = {
     "Appear": R, "Steal": R, "Vanish": R, "FurnitureChance": R, "RestChance": R, "MinSun": R, "LowSun": R,
@@ -119,7 +125,7 @@ TUNABLES = {
     "FishReachCm": R, "FishNotice": R, "FishSpeedCm": R, "FishStopCm": R, "FishEat": R, "FishLook": R, "FishScanEvery": R,
     "FishFloorCm": R, "ChewEvery": R, "ChewGain": R, "MeowFound0": R, "MeowFoundSpread": R, "MeowWake0": R, "MeowWakeSpread": R,
     "MeowEvery0": R, "MeowEverySpread": R, "MeowFish0": R, "MeowFishSpread": R, "MeowAfter0": R, "MeowAfterSpread": R,
-    "MeowSpread": R, "MeowReleased": R,
+    "MeowSpread": R, "MeowReleased": R, "Pounce": R,  # #3183: KITTEN.pounce
     # #2938: purring, the tail up, the flank, the stretch and the hurt cat (the export's purr, tailUp, flank, stretchAfter, hurt)
     "PurrPet": R, "PurrFish": R, "PurrCarry": R, "TailEveryMin": R, "TailEveryMax": R, "TailSecondsMin": R, "TailSecondsMax": R,
     "TailTurn": R, "TailLeave": R, "FlankShare": R, "StretchAfter": R, "HurtSpeed": R, "HurtAway": R, "HurtRadiusCm": R,
@@ -132,7 +138,7 @@ DATA = {
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
     "KittenOf": pp.array(I), "FigureKitten": pp.array(B), "KittenNames": pp.array(S),  # #2937
     "Meows": pp.array(SOUND), "FigurePitch": pp.array(R), "FigureVoice": pp.array(I), "FigureSize": pp.array(R),  # #2938
-    "Purrs": pp.array(SOUND), "Hiss": SOUND, "NerfActors": pp.array(ACTOR), "NerfWas": pp.array(V),
+    "Purrs": pp.array(SOUND), "Hiss": SOUND, "Pling": SOUND, "NerfActors": pp.array(ACTOR), "NerfWas": pp.array(V),
 }
 STATE = {
     "Sky": ACTOR, "Visible": B, "Figure": I, "CatName": S, "CatDoor": S, "ClosedSince": B, "Rest": I, "Waking": B,
@@ -158,13 +164,16 @@ STATE = {
     "PurrAudio": AUDIO, "PurrT": R, "PurrCount": I, "PurrKind": I, "TailWait": R, "TailUp": B, "TailT": R, "TailStretch": B,
     "TurnFrom": R, "TurnBy": R, "TailRaises": I, "Stretches": I, "SitRoll": R, "Choice": I, "Cycle": I, "Flanks": I, "LeaveTail": B,
     "AwayFor": R, "HurtFlight": B, "Hurts": I, "DartHit": B, "FlankNow": B,
+    # #3183: a kitten's pounce after a pat (PounceT < 0: none), Miele found (her badge said again?), MieleDaily kept in the stats
+    "PounceT": R, "Pounces": I, "MieleAgain": B, "MieleFinds": I, "DailyLoaded": B, "DailyKept": I,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say", "PenalizeScore") + cat_care.FUNCTIONS
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Say", "PenalizeScore",
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -257,6 +266,7 @@ def maybe_new_cat(bp):
     g, _ = pp.function(bp, "MaybeNewCat")
     g.branch(op(g, "Not_PreBool", A=g.get("Visible")))
     g.set("OutdoorCat", "")  # (#2928: a new cat is no outdoor cat)
+    g.run(ME + "LoadDaily")  # #3183: the day's record from the stats slot, once per game
     # MieleDaily.today(): a new local date starts over
     now = op(g, "Now")
     g.set("TodayKey", op(g, "Add_IntInt", A=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=op(g, "GetYear", A=now), B=10000),
@@ -317,6 +327,7 @@ def maybe_new_cat(bp):
     end.set("Kittens", op(end, "Add_IntInt", A=end.get("Kittens"), B=op(end, "SelectInt", A=1, B=0, bPickA=end.get("IsKitten"))))
     end.set("Mieles", op(end, "Add_IntInt", A=end.get("Mieles"), B=op(end, "SelectInt", A=1, B=0, bPickA=end.get("IsMiele"))))
     end.set("PlayWait", end.get("PlayMin"))  # (setCat: KITTEN.every[0] before the first game)
+    end.run(ME + "KeepDaily")  # #3183: MieleDaily.counted's keep
     end.set("Encounters", op(end, "Add_IntInt", A=end.get("Encounters"), B=1))
 
 
@@ -449,6 +460,8 @@ def start_leave(bp):
 def leave_step(bp):
     """LeaveStep(Dt): src/cat.js updateLeaving: turn in 0.5 s, walk LeaveD at CAT_LEAVE.speed, gone after the fade."""
     g, p = pp.function(bp, "LeaveStep", [("Dt", R)])
+    pouncing = g.node_of(ME + "PounceStep", Dt=p["Dt"])  # #3183: a kitten's pounce before it runs
+    g.branch(op(g, "Not_PreBool", A=pp.out(pouncing, "Pouncing")))
     g.set("LeaveT", op(g, "Add_DoubleDouble", A=g.get("LeaveT"), B=p["Dt"]))
     t = op(g, "FClamp", Value=op(g, "Divide_DoubleDouble", A=g.get("LeaveT"), B=0.5), Min=0.0, Max=1.0)
     ease = op(g, "Multiply_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=t, B=t),
@@ -471,6 +484,35 @@ def leave_step(bp):
     g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("LeaveT"), B=gone))
     g.set("MieleLock", op(g, "BooleanAND", A=g.get("MieleLock"), B=op(g, "Not_PreBool", A=g.get("IsMiele"))))  # she walked off: she may come again
     g.run(ME + "HideCat")
+
+
+def kitten_pounce(bp):
+    """#3183: src/cat.js updatePetting / updateLeaving: a kitten whose pat ran out pounces (L.pounce, KITTEN.pounce of the
+    times) at the visitor before it turns and runs: facing them, the pounce game (clip PLAY_FIRST) for KITTEN.play s.
+    KittenPounce starts it after StartLeave; PounceStep(Dt) -> Pouncing holds the walk off while it lasts."""
+    g, _ = pp.function(bp, "KittenPounce")
+    g.set("PounceT", -1.0)
+    g.branch(both(g, g.get("IsKitten"), g.get("Leaving"), op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=g.get("Pounce"))))
+    g.set("PounceT", 0.0)
+    g.set("Pounces", op(g, "Add_IntInt", A=g.get("Pounces"), B=1))
+    g.run("Actor:K2_SetActorRotation", figure_actor(g), NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0,
+          Yaw=face_yaw(g, figure_location(g), player_location(g))), bTeleportPhysics=True)
+    g.run(ME + "PlayClip", Index=PLAY_FIRST)
+
+    g, p = pp.function(bp, "PounceStep", [("Dt", R)], [("Pouncing", B)])
+    idle = g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("PounceT"), B=0.0))
+    g.set("PounceT", op(g, "Add_DoubleDouble", A=g.get("PounceT"), B=p["Dt"]))
+    still = g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("PounceT"), B=g.get("PlaySeconds")))
+    g.set("PounceT", -1.0)
+    # then it turns from where it faces now (L.from) and runs: StartLeave's clip again
+    turn = g.pure("Actor:K2_GetActorRotation", figure_actor(g))
+    g.set("LeaveFrom", pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=turn), "Yaw"))
+    g.set("LeaveT", 0.0)
+    g.run(ME + "PlayClip", Index=op(g, "SelectInt", A=LOOK, B=op(g, "SelectInt", A=WALK_TAIL, B=WALK, bPickA=g.get("LeaveTail")),
+                                    bPickA=op(g, "Greater_IntInt", A=g.get("On"), B=0)))
+    g.ret(Pouncing=False)
+    g.fork(still, 600).ret(Pouncing=True)
+    g.fork(idle, 800).ret(Pouncing=False)
 
 
 # --- #2656: petting, carrying and putting down ---------------------------------------------------------------------------
@@ -685,6 +727,7 @@ def step(bp):
     q.branch(op(q, "LessEqual_DoubleDouble", A=q.get("PetT"), B=0.0))
     q.set("PetT", 0.0)
     q.run(ME + "StartLeave")
+    q.run(ME + "KittenPounce")  # #3183: a kitten pounces at you first
     g = q.fork(purring, 260)
     staying = g.branch(g.get("Leaving"))
     g.run(ME + "LeaveStep", Dt=p["Dt"])
@@ -804,6 +847,56 @@ def check_miele(bp):
     g.set("MieleSeen", True)
     g.set("DailySeen", True)
     g.set("MieleSights", op(g, "Add_IntInt", A=g.get("MieleSights"), B=1))
+    # #3183: MieleDaily.seen's keep, heart fireworks from her head, a meow and a pling, then the badge and SCORE.first.miele
+    g.run(ME + "KeepDaily")
+    head = op(g, "Multiply_DoubleDouble", A=g.item(g.get("FigureSize"), g.get("Figure")), B=cat_care.HEAD_UP)
+    g.set("HeartBursts", op(g, "Add_IntInt", A=g.get("HeartBursts"), B=1))
+    g.run(ME + "Burst", At=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=head)))
+    g.run(ME + "Meow")
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("Pling"),
+          Location=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=head)),
+          VolumeMultiplier=1.0, PitchMultiplier=PLING_PITCH)
+    g.run(ME + "MieleScore")
+
+
+def miele_daily(bp):
+    """#3183: MieleDaily's load / keep (src/main.js: stats.mieleDay, kept with the statistics, RESET_KEEP keeps it):
+    LoadDaily reads { day, cats, seen } from the player's stats slot (BPC_LundenStats, counters DAILY_KEYS) once per game,
+    KeepDaily writes them back. Without a stats slot they stay in the running game, as before."""
+    sg = pp.class_path(STATS_SAVE)
+    g, _ = pp.function(bp, "LoadDaily")
+    g.branch(op(g, "Not_PreBool", A=g.get("DailyLoaded")))
+    stats = local_stats(g)
+    slot = g.node_of(STATS + "Slot", stats)
+    g.branch(pp.out(slot, "Valid"))
+    saved = pp.out(g.node_of(STATS + "LoadStats", stats), "Stats")
+    g.set("DailyLoaded", True)
+    counters = g.get("Counters", sg, saved)
+    g.set("DailyKey", found(g, counters, DAILY_KEYS[0]))
+    g.set("DailyCats", found(g, g.get("Counters", sg, saved), DAILY_KEYS[1]))
+    g.set("DailySeen", op(g, "Greater_IntInt", A=found(g, g.get("Counters", sg, saved), DAILY_KEYS[2]), B=0))
+
+    g, _ = pp.function(bp, "KeepDaily")
+    stats = local_stats(g)
+    slot = g.node_of(STATS + "Slot", stats)
+    g.branch(pp.out(slot, "Valid"))
+    saved = pp.out(g.node_of(STATS + "LoadStats", stats), "Stats")
+    for key, value in zip(DAILY_KEYS, (g.get("DailyKey"), g.get("DailyCats"), op(g, "SelectInt", A=1, B=0, bPickA=g.get("DailySeen")))):
+        g.run("BlueprintMapLibrary:Map_Add", TargetMap=g.get("Counters", sg, saved), Key=key, Value=value)
+    g.run("GameplayStatics:SaveGameToSlot", SaveGameObject=saved, SlotName=pp.out(slot, "Slot"), UserIndex=0)
+    g.set("DailyKept", op(g, "Add_IntInt", A=g.get("DailyKept"), B=1))
+    g.set("DailyLoaded", True)  # (what the slot holds now is this game's)
+
+    # MieleScore: main.js checkMiele's `again = !!stats.seen.miele.Miele`, its badge and bump('miele', 1, 'Miele')
+    g, _ = pp.function(bp, "MieleScore")
+    stats = local_stats(g)
+    slot = g.node_of(STATS + "Slot", stats)
+    g.branch(pp.out(slot, "Valid"))
+    saved = pp.out(g.node_of(STATS + "LoadStats", stats), "Stats")
+    g.set("MieleAgain", op(g, "Greater_IntInt", A=found(g, g.get("Counters", sg, saved), "miele"), B=0))
+    g.run(ME + "Say", Text=op(g, "SelectString", A=MIELE_WORDS[1], B=MIELE_WORDS[0], bPickA=g.get("MieleAgain")))
+    g.run(STATS + "Bump", stats, Key="miele", Amount=1)
+    g.set("MieleFinds", op(g, "Add_IntInt", A=g.get("MieleFinds"), B=1))
 
 
 # --- #2928: an outdoor cat becomes this cat (src/outdoorcats.js promote / demote) -----------------------------------------
@@ -1198,6 +1291,7 @@ def control_class():
     say_hud.build(bp)  # #2956 (cat_care's words)
     penalize_function(bp)  # #3129: PenalizeScore(Key), main.js cat.onHurt's penalize (before Hurt calls it)
     cat_care.build_early(bp, ME)  # #2956 (before PutDown calls HideRing)
+    meow(bp)  # (#3183: CheckMiele calls it)
     stop_purr(bp)  # #2938 (called from what follows)
     purr(bp)
     carry_purr(bp)
@@ -1206,9 +1300,11 @@ def control_class():
     hide_cat(bp)
     draw_roll(bp)
     choose_set(bp, sky_class)
+    miele_daily(bp)  # #3183 (MaybeNewCat and CheckMiele call them)
     maybe_new_cat(bp)
     place_behind(bp)
     start_leave(bp)
+    kitten_pounce(bp)  # #3183 (LeaveStep calls PounceStep)
     leave_step(bp)
     hurt(bp)  # #2938
     hurt_step(bp)
@@ -1228,7 +1324,6 @@ def control_class():
     adopt(bp)
     outdoor_state(bp)
     release(bp)
-    meow(bp)
     meow_every(bp)
     released_meow(bp)
     fish_lying(bp, hob_class, oven_class)
@@ -1326,6 +1421,9 @@ def build(import_dir):
     if [pu["petSeconds"], pu["fishSeconds"], pu["carrySeconds"]] != [cat_audio.PURR_SECONDS[k] for k in PURR_KINDS]:
         raise RuntimeError("export-indoor-cats.js purr lengths differ from cat_audio.py PURR_SECONDS")
     meows = cat_audio.build(PROJECT)
+    pling = ASSETS.load_asset(PLING) if ASSETS.does_asset_exist(PLING) else None  # #3183
+    if not pling:
+        raise RuntimeError("Build the dishwasher (build_dishwasher.py) first: Miele found plays its pling (#3183)")
     values = {
         "Appear": ch["appear"], "Steal": ch["steal"], "Vanish": ch["vanish"], "FurnitureChance": ch["furniture"], "RestChance": ch["rest"],
         "MinSun": rest["minSun"], "LowSun": rest["lowSun"], "EveningFrom": rest["evening"][0], "EveningTo": rest["evening"][1],
@@ -1366,6 +1464,8 @@ def build(import_dir):
         "TailEveryMin": tu["every"][0], "TailEveryMax": tu["every"][1], "TailSecondsMin": tu["seconds"][0], "TailSecondsMax": tu["seconds"][1],
         "TailTurn": tu["turn"], "TailLeave": tu["leave"], "FlankShare": spec["flank"], "StretchAfter": spec["stretchAfter"],
         "HurtSpeed": hu["speed"], "HurtAway": hu["away"], "HurtRadiusCm": hu["radiusCm"], "TailWait": tu["every"][0], "AwayFor": 0.0,
+        # #3183
+        "Pounce": float(kit.get("pounce", POUNCE)), "PounceT": -1.0, "Pling": pling,
     }
     import paddock_ponies
     values.update(cat_care.place(actors, home, spec, paddock_ponies.heart_material()))  # #2956

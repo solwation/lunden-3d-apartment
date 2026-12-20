@@ -207,7 +207,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     // leave) and Miele (BREEDS superRare: her name, mieleLock, MieleDaily's extra chance, checkMiele's `see`). Cat rows:
     // the grown cats, then Miele (`mieleIndex`), then a kitten per grown cat (`kittenOf`, -1 for Miele and the kittens).
     kitten: { chance: KITTEN.chance, furniture: KITTEN.furniture, every: [...KITTEN.every], playSeconds: KITTEN.play, run: KITTEN.run,
-      lilla: KITTEN.lilla, names: [...KITTEN.names], clipNames: KITTEN_CLIPS.map((c) => c.name) },
+      lilla: KITTEN.lilla, names: [...KITTEN.names], clipNames: KITTEN_CLIPS.map((c) => c.name), pounce: KITTEN.pounce }, // #3183: pounce after a pat
     miele: { name: miele.name, weight: miele.weight, daily: { grace: MIELE.daily.grace, by: MIELE.daily.by }, seeCm: MIELE.see * 100 },
     mieleIndex: grown, kittenOf: [...Array.from({ length: grown }, (_, i) => grown + 1 + i), ...Array(grown + 1).fill(-1)],
     huskattCount: cats.filter((c) => c.breed === BREEDS[0].name).length, // src/cat.js placeBehind: BREEDS[0] while Miele is out

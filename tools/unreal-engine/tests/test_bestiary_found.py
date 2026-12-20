@@ -4,7 +4,8 @@ normal map: src/bestiarystore.js record(id, action) as discoverCreature calls it
 Every pat is the real E press (Input.+key E) aimed at the animal (BPC_LundenHand.TryUse -> pony_hand.py / cat_hand.py):
 1. Zoey in the paddock: one pat makes `pony:Zoey` seen and found with one pat; a second E during the pat (it renews the
    pat, the web counts nothing) changes nothing; a fresh pat after it counts a second; the card stays one row.
-2. The indoor cat behind a real door (#2655's draw pinned as test_cat_carry.py does): one pat finds its breed/coat card;
+2. The indoor cat behind a real door (#2655's draw pinned as test_cat_carry.py does, #3183: as a kitten): one pat finds
+   its breed/coat kitten card;
    #2975: a second E takes it up and a click hugs it, counted once as the card's 'hug'.
 3. The book shows both cards as "Hittad · Klappningar: N" (the cat's with " · Kramar: 1") and the count line "Hittade: 2".
 4. PIE started again (a restart): the same collection from the profile's save, nothing counted twice.
@@ -324,14 +325,17 @@ def run():
         door_at = u.Vector(c[0] + n[0] * 90 * sign, c[1] + n[1] * 90 * sign, c[2])
         stand(door_at)
         yield from advance(world, .3)
-        cat.set_editor_properties({"ForceRoll": 0.0, "ForceSet": 0, "ForceSpot": scene["spot"], "ForceFigure": scene["figure"]})
+        kitten = cats["kittenOf"][scene["figure"]]  # #3183: the scene's breed and coat as a kitten, its own card
+        cat.set_editor_properties({"ForceRoll": 0.0, "ForceSet": 0, "ForceSpot": scene["spot"], "ForceFigure": kitten, "Pounce": 0.0})
         leaf.call_method("OpenDoor")
         yield from advance(world, .4)
-        check("cat-shown", cat.get_editor_property("Visible") and cat.get_editor_property("Figure") == scene["figure"], {})
+        check("cat-shown", cat.get_editor_property("Visible") and cat.get_editor_property("Figure") == kitten
+              and cat.get_editor_property("IsKitten"), {})
         cat.set_editor_properties({"ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1, "IgnoredSeconds": 600.0})
-        model = figures[scene["figure"]]
+        model = figures[kitten]
         tags = [str(t) for t in model.tags]
-        cat_id = "cat:{}:{}:adult".format(tags[1].split(":", 1)[1], tags[2].split(":", 1)[1])
+        cat_id = "cat:{}:{}:{}".format(tags[1].split(":", 1)[1], tags[2].split(":", 1)[1], tags[3].split(":", 1)[1])
+        need(cat_id.endswith(":kitten"), f"The kitten model must carry its age tag: {tags}")
         need(cat_id in shown, f"The indoor cat's card {cat_id} is not in the book")
         at = model.get_actor_location()
         towards = u.Vector(door_at.x - at.x, door_at.y - at.y, 0)

@@ -239,7 +239,8 @@ def observe_acts(bp):
     gone = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Figure", INDOOR_CAT, cat), B=0)), 1000)
     gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Pets", INDOOR_CAT, cat), Id="", Action="pet")
     gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Hugs", INDOOR_CAT, cat), Id="", Action="hug")
-    # The shown figure's tags (build_indoor_cats.py): cat-breed:<breed>, cat-coat:<coat> -> src/bestiary.js catEntryId (adult).
+    # The shown figure's tags (build_indoor_cats.py): cat-breed:<breed>, cat-coat:<coat>, cat-age:<kitten|adult> -> src/bestiary.js
+    # catEntryId (#3183: a kitten's own card).
     model = g.item(g.get("FigureActors", INDOOR_CAT, cat), g.get("Figure", INDOOR_CAT, cat))
     tags = g.get("Tags", "/Script/Engine.Actor", model)
 
@@ -250,7 +251,8 @@ def observe_acts(bp):
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A="cat:", B=part(1, "cat-breed:"))
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":")
     ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=part(2, "cat-coat:"))
-    ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":adult")
+    ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":")
+    ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=part(3, "cat-age:"))
     g.run(ME + "CountPets", Doer=cat, Pets=g.get("Pets", INDOOR_CAT, cat), Id=ident, Action="pet")
     g.run(ME + "CountPets", Doer=cat, Pets=g.get("Hugs", INDOOR_CAT, cat), Id=ident, Action="hug")
 
@@ -583,7 +585,8 @@ def watch_rows(measurements, spec):
     cat = lambda row: f"cat:{row['breed']}:{row['coat']}:adult"  # src/bestiary.js catEntryId, the adult form
     rows = [(spec["entry"]["actorTag"], spec["entry"]["id"], spec["entry"]["aimCm"])]
     rows += [(f"outdoor-cat:{c['name']}", cat(c), aim["cat"]) for c in interaction.get("outdoorCats", {}).get("cats", [])]
-    rows += [(f"indoor-cat-model:{c['zone']}", cat(c), aim["cat"]) for c in interaction.get("indoorCats", {}).get("cats", [])]
+    rows += [(f"indoor-cat-model:{c['zone']}", f"cat:{c['breed']}:{c['coat']}:{'kitten' if c.get('kitten') else 'adult'}", aim["cat"])
+             for c in interaction.get("indoorCats", {}).get("cats", [])]  # #3183: a kitten model sees its kitten card
     rows += [(f"river-duck:{b['id']}", "duck:female" if b["female"] else "duck:male", aim["duck"])
              for b in site.get("riverDucks", {}).get("birds", [])]
     rows += [(f"squirrel:{a['name']}", f"squirrel:{a['name']}", aim["squirrelPerScale"] * a["scale"])

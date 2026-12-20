@@ -8983,9 +8983,19 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   Visibility trace); then the kitten of that breed and coat (never Miele), her name Miele, a kitten name (`KITTEN.names` or
   "Lilla" + a grown name, `KITTEN.lilla`) or an ordinary one. Sitting, a kitten plays one of its three games after
   `KITTEN.every` s (`PlayStep`; the first wait is `every[0]`), and it walks off `KITTEN.run` times quicker (`Speed`). Figure
-  tags gain `cat-age:kitten|adult`. *Unreal difference:* MieleDaily lives in the running game (a restart starts the day's
-  count over; the web keeps it in the saved statistics). Test hooks: `ForceKitten`, `ForceMiele`. Test: the Miele and
+  tags gain `cat-age:kitten|adult`. Test hooks: `ForceKitten`, `ForceMiele`. Test: the Miele and
   kitten parts of `tests/test_indoor_cats.py` ([#2937 verification](../verification/2937/README.md)).
+- **Miele found, the kitten's pounce and its card (#3183):** seen (`CheckMiele`), Miele bursts into the hug's hearts from
+  her head (`Burst`, the web's heart fireworks), meows, plays the dishwasher's pling at pitch 1.2/0.8 and `MieleScore`
+  says "Du hittade Miele!" or, when the stats already count `miele`, "Miele igen!" (main.js checkMiele's badge without its
+  emoji) and bumps `miele` (SCORE.first/again). MieleDaily's `{ day, cats, seen }` is kept in the player's stats slot
+  as the counters `mieleDay.day`, `mieleDay.cats` and `mieleDay.seen` (`KeepDaily` after each new cat and her sighting;
+  `LoadDaily` once per game before the first draw), as the web keeps `stats.mieleDay`. A kitten whose pat ran out pounces
+  at the player first in `KITTEN.pounce` of the times (`KittenPounce` / `PounceStep`: facing the player, the PlayPounce
+  clip for `KITTEN.play` s, then it turns and runs; the export's `kitten.pounce`, 0.5 until re-exported). The bestiary
+  reads the `cat-age:` tag, so a kitten's pat, hug and sight count on its own `:kitten` card. Not yet ported: a kitten
+  knocking over a cup on the floor (`updateToy`, `onTip`; Unreal's cups cannot tip over). Tests: `tests/test_indoor_cats.py`
+  (Miele found, the daily record read back, the pounce) and `tests/test_bestiary_found.py` (the pinned cat is a kitten).
 - **An outdoor cat becomes it (#2928):** `Adopt`, `OutdoorState` and `Release` (see [Outdoor cats](#outdoor-cats-2344-2654-2928));
   `OutdoorCat` names the outdoor cat it is (cleared by `HideCat` and a new cat), and `PlaceBehind` makes a moved cat indoor.
 - **Fish fingers and meowing (#2938):** sitting on the floor (not up on furniture), the cat looks every `fish.scan` s

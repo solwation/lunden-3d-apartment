@@ -185,8 +185,15 @@ def indoor_cats():
             if not ok:
                 raise RuntimeError(f"{what}: {seen}")
 
+        def stat_counters():
+            """#3183: the player's stats slot (BPC_LundenStats.LoadStats) as {counter: value}."""
+            stats = next(c for c in control.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenStats_C")
+            return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()}
+
         def miele_checks(sc):
-            """#2937: her name and lock, the lock opening once she has walked off, and MieleDaily's extra chance."""
+            """#2937: her name and lock, the lock opening once she has walked off, and MieleDaily's extra chance.
+            #3183: found she bursts into hearts, says "Du hittade Miele!" (then "Miele igen!") and counts `miele` in the stats;
+            MieleDaily's day is kept in the stats slot and read back."""
             weights = [float(w) for w in get("Weights")]
             only = [0.0] * miele_at + [1.0] * (len(weights) - miele_at)  # (every draw gives her)
             without = weights[:miele_at] + [weights[miele_at - 1]] * (len(weights) - miele_at)  # (no draw gives her)
@@ -196,10 +203,26 @@ def indoor_cats():
             yield from open_from(sc["door"], sc["side"], roll=0.0, set=sc["set"], spot=sc["spot"])  # (#3190: the scene's spot, seen from the doorway)
             need(get("Figure") == miele_at and get("IsMiele") and get("MieleLock") and get("CatName") == spec["miele"]["name"],
                  "a draw of Miele", figure=get("Figure"), name=get("CatName"), lock=get("MieleLock"))
+            before, bursts, finds = stat_counters(), get("HeartBursts"), get("MieleFinds")
             stand(door_side(sc["door"], sc["side"], scenes["eyeFromDoorCm"]), figure().get_actor_location() + u.Vector(0, 0, 18))
             yield from frames(0.4)
             need(get("MieleSeen") and get("DailySeen"), "Miele in view in the doorway counts as seen", seen=get("MieleSeen"))
             out["named"] = get("CatName")
+            # #3183: Miele found
+            shot = yield from photograph("miele-found", figure().get_actor_location() + u.Vector(0, 0, 25))
+            after = stat_counters()
+            need(get("HeartBursts") == bursts + 1 and get("MieleFinds") == finds + 1, "found she bursts into hearts", bursts=get("HeartBursts") - bursts,
+                 finds=get("MieleFinds") - finds)
+            need(after.get("miele", 0) == before.get("miele", 0) + 1 and get("MieleAgain") == (before.get("miele", 0) > 0),
+                 "Miele found counts `miele` once", before=before.get("miele"), after=after.get("miele"), again=get("MieleAgain"))
+            need(after.get("mieleDay.day") == today_key() and after.get("mieleDay.seen") == 1, "MieleDaily's day is kept in the stats",
+                 day=after.get("mieleDay.day"), seen=after.get("mieleDay.seen"))
+            cat.set_editor_properties({"DailyLoaded": False, "DailySeen": False, "DailyCats": 5, "DailyKey": 0})
+            cat.call_method("LoadDaily")
+            need(get("DailySeen") and get("DailyKey") == today_key(), "MieleDaily is read back from the stats (a restart)",
+                 seen=get("DailySeen"), key=get("DailyKey"))
+            out["found"] = {"again": get("MieleAgain"), "miele": after.get("miele"), "mieleDay": [after.get(k) for k in
+                            ("mieleDay.day", "mieleDay.cats", "mieleDay.seen")], **({"shot": shot} if shot else {})}
             # gone behind the reopened door (not walked off): still out, so a draw of her gives a huskatt
             yield from open_from(sc["door"], sc["side"], roll=0.1, set=0)
             need(not get("Visible") and get("MieleLock"), "Miele vanished behind the door keeps her lock", lock=get("MieleLock"))
@@ -281,6 +304,27 @@ def indoor_cats():
             wait_s = get("PlayWait")
             need(0 < wait_s <= spec["kitten"]["every"][1], "the next game waits KITTEN.every", wait=wait_s)
             out["play"] = {"clip": spec["kitten"]["clipNames"][game], "nextWaitS": round(wait_s, 2), **({"shot": shot} if shot else {})}
+            # #3183: after a pat a kitten pounces at you (KITTEN.pounce), KITTEN.play s facing you, then turns and runs
+            need(abs(get("Pounce") - spec["kitten"].get("pounce", 0.5)) < 1e-6, "KITTEN.pounce", pounce=get("Pounce"))
+            reset()
+            yield from open_from(room["door"], room["side"], roll=0.0, set=0, spot=room["spot"], figure=2, kitten=True)
+            stand(door_side(room["door"], room["side"], scenes["eyeFromDoorCm"]), figure().get_actor_location() + u.Vector(0, 0, 10))
+            cat.set_editor_properties({"Pounce": 1.0, "PlayWait": 99.0})
+            pounces = get("Pounces")
+            cat.call_method("Pet")
+            cat.set_editor_property("PetT", 0.05)
+            yield from frames(0.3)
+            at = figure().get_actor_location()
+            need(get("Leaving") and get("Pounces") == pounces + 1 and get("PounceT") >= 0 and get("Clip") == PLAY_FIRST,
+                 "a kitten pounces after the pat", pounces=get("Pounces") - pounces, t=get("PounceT"), clip=get("Clip"))
+            shot = yield from photograph("kitten-pounce", at + u.Vector(0, 0, 10))
+            need((figure().get_actor_location() - at).length() < 1, "it pounces on the spot")
+            yield from frames(spec["kitten"]["playSeconds"] + 0.6)
+            ran = (figure().get_actor_location() - at).length()
+            need(get("PounceT") < 0 and (ran > 5 or not get("Visible")) and get("Clip") != PLAY_FIRST, "then it runs off", ran=ran,
+                 clip=get("Clip"), t=get("PounceT"))
+            out["pounce"] = {"ranCm": round(ran, 1), **({"shot": shot} if shot else {})}
+            cat.set_editor_property("Pounce", spec["kitten"].get("pounce", 0.5))
             reset()
             return out
 
