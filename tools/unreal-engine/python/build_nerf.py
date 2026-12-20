@@ -14,8 +14,14 @@ BP_LundenNerf:
   every frame                       each dart's flight (stepNerf at the frame's step, its floor nerfFloor), what it meets: the
                                     target's face scores (Target.points: ring x distance bonus; "+N" badge, the pling higher
                                     for a bullseye, the board's "Poäng" / "Bästa skott"), any other surface stops it with the
-                                    splat (no paint mark yet) and it drops; the target rises while a blaster is in the hand
-                                    and sinks otherwise (Target.update, 0.6 s smoothstep), hidden when down.
+                                    splat and a paint splash in the blaster's colour (#3061, marks.js Marks.add / update) and it
+                                    drops; the target rises while a blaster is in the hand and sinks otherwise (Target.update,
+                                    0.6 s smoothstep), hidden when down, and its splashes go when it sinks (Marks.dropUnder).
+Paint splashes (#3061): a deferred decal (M_LundenNerfSplash, the web's TEXTURES.splash drawn once) per splash, in the dart's
+colour, MARKS.kinds.splash.size x 0.75-1.25 at a random turn, for its life and faded over MARKS.fade s (the decal's own fade);
+at most MARKS.max, the oldest goes. On the target (attached to it) at Darts.impact's smaller size on the face. Not on a
+thing that moves (an actor whose root is movable: doors, loose things; marks.js `moving`), and no edge-overhang check
+(Marks.fits): a decal projects onto what lies under it.
 The score (total, best, hits) is kept in the SaveGame slot LundenNerfTarget (the web's localStorage lunden.target).
 Build after build_clubhouse.py and before build_hand.py.
 """
@@ -48,6 +54,9 @@ ACTOR = FOLDER + "/BP_LundenNerf"
 SAVEGAME = FOLDER + "/SG_LundenNerfTarget"
 FACE_TEXTURE = FOLDER + "/T_LundenNerfTargetFace"
 FACE_MATERIAL = FOLDER + "/M_LundenNerfTargetFace"
+SPLASH_TEXTURE = FOLDER + "/T_LundenNerfSplash"
+SPLASH_MATERIAL = FOLDER + "/M_LundenNerfSplash"
+SPLASH_DEPTH = 3.0  # cm: half the decal box along the surface normal (*guess*: enough for a dart's hit point on a curved face)
 SOUNDS = FOLDER + "/Audio"
 EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
 ATTENUATION = "/Game/Lunden/Audio/ATT_LundenWindowWind"  # (window_audio.py: the web panner's inverse model, ref 1.2 m)
@@ -59,6 +68,8 @@ BADGE_SECONDS = 2.6  # (stats.js badge, as the basketball's)
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
 K, S, A, UMG = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:", "/Script/UMG."
 OBJECT = BP.get_object_reference_type(u.Actor.static_class())
+COLOR = BP.get_struct_type(u.LinearColor.static_struct())
+DECAL = BP.get_object_reference_type(u.DecalComponent.static_class())
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 
 
@@ -91,6 +102,8 @@ TRANSCRIBED = {
     "Target.reset": "e72aed1b4164d82585889309c382a513cd54c40b0f06f5c5cce6f28c43452418",
     "Target.update": "e8ebd0574b667b55143d841b6c797342b9c59807b26d9ffedf52ef2a9d57444e",
     "Target.draw": "aeebf768bbf575f0562ba16b674c7f4e6977347cc341911cfb710d5523093362",
+    "Marks.add": "4f897e38c422c57a63e551655f959e72c22a9990ec44a521709522bf6fb38392",
+    "Marks.update": "6a585923e22f7f21c72e7cd700aa9948031ad56146ebb05393fac7a6f7108dbb",
 }
 
 
@@ -214,6 +227,66 @@ def face_material(P, stamp):
     return mat
 
 
+def splash_png(path, n=64, seed=3061):
+    """src/marks.js TEXTURES.splash: a white disc (r 0.2 n) and nine drops (0.18-0.4 n out, r 0.03-0.09 n) on transparent,
+    drawn once with a fixed seed (the web draws it once per page); 4x4 supersampled edges."""
+    import random
+    rng = random.Random(seed)
+    blobs = [(n / 2, n / 2, n * 0.2)]
+    for _ in range(9):
+        a, d, r = rng.random() * math.pi * 2, n * (0.18 + rng.random() * 0.22), n * (0.03 + rng.random() * 0.06)
+        blobs.append((n / 2 + math.cos(a) * d, n / 2 + math.sin(a) * d, r))
+    rows = []
+    for y in range(n):
+        row = bytearray([0])
+        for x in range(n):
+            inside = sum(any((x + (i + .5) / 4 - bx) ** 2 + (y + (j + .5) / 4 - by) ** 2 <= br * br for bx, by, br in blobs)
+                         for i in range(4) for j in range(4))
+            row += bytes((255, 255, 255, round(255 * inside / 16)))
+        rows.append(bytes(row))
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)  # noqa: E731
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0)) +
+                     chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+def splash_material(stamp):
+    """A deferred decal: the dart's colour (parameter Color) where the splash's alpha is, faded by the decal's lifetime."""
+    mat = ASSETS.load_asset(SPLASH_MATERIAL) if ASSETS.does_asset_exist(SPLASH_MATERIAL) else None
+    if mat and ASSETS.get_metadata_tag(mat, FLAG) == stamp:
+        return mat
+    staging = PROJECT / "Saved" / "LundenNerf"
+    staging.mkdir(parents=True, exist_ok=True)
+    png = staging / "T_LundenNerfSplash.png"
+    splash_png(png)
+    tex = import_file(png, FOLDER, SPLASH_TEXTURE.rsplit("/", 1)[1])
+    tex.set_editor_property("srgb", True)
+    save(tex)
+    if mat is None:
+        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(SPLASH_MATERIAL.rsplit("/", 1)[1], FOLDER, u.Material, u.MaterialFactoryNew())
+    else:
+        MEL.delete_all_material_expressions(mat)
+    mat.set_editor_property("material_domain", u.MaterialDomain.MD_DEFERRED_DECAL)
+    mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    sample = MEL.create_material_expression(mat, u.MaterialExpressionTextureSample, -600, 0)
+    sample.set_editor_property("texture", tex)
+    colour = MEL.create_material_expression(mat, u.MaterialExpressionVectorParameter, -600, -250)
+    colour.set_editor_property("parameter_name", "Color")
+    colour.set_editor_property("default_value", u.LinearColor(0.02, 0.15, 1, 1))
+    MEL.connect_material_property(colour, "RGB", u.MaterialProperty.MP_BASE_COLOR)
+    life = MEL.create_material_expression(mat, u.MaterialExpressionDecalLifetimeOpacity, -600, 300)
+    opacity = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, -250, 150)
+    MEL.connect_material_expressions(sample, "A", opacity, "A")
+    MEL.connect_material_expressions(life, "", opacity, "B")
+    MEL.connect_material_property(opacity, "", u.MaterialProperty.MP_OPACITY)
+    rough = MEL.create_material_expression(mat, u.MaterialExpressionConstant, -250, 400)
+    rough.set_editor_property("r", 0.9)  # (the web's Lambert: no highlight)
+    MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    MEL.recompile_material(mat)
+    ASSETS.set_metadata_tag(mat, FLAG, stamp)
+    save(mat)
+    return mat
+
+
 def sounds(stamp):
     """The baked waves (Effects class; the click is the lift buttons' same sfx.click)."""
     effects = ASSETS.load_asset(EFFECTS)
@@ -281,9 +354,13 @@ def variables(sg_class, badge_class):
         "K": pp.REAL, "Total": pp.INT, "Best": pp.INT, "Hits": pp.INT, "Ignore": pp.array(OBJECT),
         "Badge": BP.get_object_reference_type(badge_class), "BadgeT": pp.REAL, "BadgeText": pp.STRING,
         "Score": BP.get_object_reference_type(sg_class),
+        # #3061: the paint splashes (MARKS)
+        "SplashMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "SplashSize": pp.REAL, "TargetSplashSize": pp.REAL,
+        "SplashLife": pp.REAL, "SplashFade": pp.REAL, "MaxMarks": pp.INT, "Colors": pp.array(COLOR), "FireColor": COLOR, "DColor": pp.array(COLOR),
+        "Marks": pp.array(DECAL), "TargetMarks": pp.array(DECAL), "Surface": OBJECT,
         **nerf_shared.variables(snd, OBJECT),
         # test log
-        "Shots": pp.INT, "Splats": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
+        "Shots": pp.INT, "Splats": pp.INT, "Painted": pp.INT, "LastPoints": pp.INT, "TargetHits": pp.INT, "Bullseyes": pp.INT, "Resets": pp.INT, "Asks": pp.INT,
     }
 
 
@@ -417,6 +494,7 @@ def graphs(bp, base, sg_class, badge_class):
     aset(g, "DFlying", i, True)
     aset(g, "DSpent", i, False)
     aset(g, "DRemote", i, False)
+    aset(g, "DColor", i, g.get("FireColor"))
     g.run(base + "Show", Index=i, Visible=True)
     g.run(base + "PlaceDart", Index=i, Flat=False)
     g.set("Shots", g.op("Add_IntInt", A=g.get("Shots"), B=1))
@@ -438,6 +516,10 @@ def graphs(bp, base, sg_class, badge_class):
     at = local_value(g, "At", pp.VEC, g.pure("Actor:K2_GetActorLocation", target=p["Held"]))
     from_ = v.add(g, at, v.mul(g, dir_, g.get("Muzzle")))
     aim = g.op("Normal", A=v.add(g, dir_, v.vec(g, 0, 0, g.get("Lift"))), Tolerance=1e-8)
+    # (the blaster's colour, TOYS.nerf.colors[i]: the paint of its splashes)
+    which = g.op("FMax", A=0, B=g.op("Conv_IntToDouble", InInt=g.pure(A + "Array_Find", TargetArray=g.get("Blasters"), ItemToFind=p["Held"])))
+    g.set("FireColor", g.item(g.get("Colors"), g.op("Min", A=g.op("FTrunc", A=which),
+                                                    B=g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Colors")), B=1))))
     g.run(base + "Fire", From=from_, Dir=aim)
     g.run(base + "SendShot", From=from_, Dir=aim)  # #2715: one message for the others in a fight (combat.js fire)
     play(g, "ShotSound", at)
@@ -453,16 +535,20 @@ def graphs(bp, base, sg_class, badge_class):
     g.set("Kick", 1.0)
     g.ret(Used=True)
 
+    paint_graphs(bp, base)
+
     # Impact(Index, Point, Normal, OnFace, Old): Darts.impact (the face scores; anything else splats; both bounce off and fall)
     g, p = pp.function(bp, "Impact", [("Index", pp.INT), ("Point", pp.VEC), ("Normal", pp.VEC), ("OnFace", pp.BOOL)])
     i = p["Index"]
     aset(g, "DSpent", i, True)
     face = g.branch(p["OnFace"])
     g.run(base + "HitTarget", P=p["Point"], From=aget(g, "DFrom", i))
+    g.run(base + "PaintTarget", Point=p["Point"], Normal=p["Normal"], Index=i, Size=g.get("TargetSplashSize"))
     join = g.named("Utilities|FlowControl|Sequence")
     g.step(join, exec_out="then_0")
     other = g.fork(face, g.y + 300)
     other.set("Splats", other.op("Add_IntInt", A=other.get("Splats"), B=1))
+    other.run(base + "Paint", Point=p["Point"], Normal=p["Normal"], Index=i)
     pp.link(other.exec, pp.inp(join, "execute"))
     play(g, "SplatSound", p["Point"])
     aset(g, "DPos", i, v.add(g, p["Point"], v.mul(g, p["Normal"], 3)))
@@ -530,8 +616,9 @@ def graphs(bp, base, sg_class, badge_class):
     after = g.named("Utilities|FlowControl|Sequence")
     g.step(after, exec_out="then_0")
     w = g.fork(missed, g.y + 400)
-    hit, point, normal = v.trace(w, old, new)
+    hit, point, normal, surface = trace_actor(w, old, new)
     clear = w.branch(hit)
+    w.set("Surface", surface)
     w.run(base + "Impact", Index=i, Point=point, Normal=normal, OnFace=False)
     # every way on joins: the face, a surface, nothing met, a spent dart
     for pin in (w.exec, clear, fresh, r_free):
@@ -551,6 +638,94 @@ def graphs(bp, base, sg_class, badge_class):
     aset(down, "DPos", i, v.vec(down, ox2, oy2, floor))
     aset(down, "DFlying", i, False)
     down.run(base + "PlaceDart", Index=i, Flat=True)
+
+
+def trace_actor(g, start, end):
+    """basket_flight.trace, with the actor hit (the splash's surface)."""
+    node = g.node_of(K + "LineTraceSingle", Start=start, End=end, TraceChannel="TraceTypeQuery1", bTraceComplex=False,
+                     ActorsToIgnore=g.get("Ignore"), bIgnoreSelf=True)
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))
+    n = pp.out(hit, "ImpactNormal")
+    facing = g.op("SelectVector", A=v.mul(g, n, -1), B=n, bPickA=g.op("Greater_DoubleDouble", A=v.dot(g, n, v.sub(g, end, start)), B=0))
+    return pp.out(node, "ReturnValue"), pp.out(hit, "ImpactPoint"), facing, pp.out(hit, "HitActor")
+
+
+def paint_graphs(bp, base):
+    """#3061: Marks.add('splash', …) / Marks.update / dropUnder as decals."""
+    # Splash(Point, Normal, Index, Size, On) -> Mark: one decal in dart Index's colour (On: a target part to ride with, else none)
+    g, p = pp.function(bp, "Splash", [("Point", pp.VEC), ("Normal", pp.VEC), ("Index", pp.INT), ("Size", pp.REAL), ("On", OBJECT)],
+                       [("Mark", DECAL)])
+    room = g.branch(g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Marks")), B=g.get("MaxMarks")))
+    oldest = g.item(g.get("Marks"), 0)
+    gone = g.branch(g.pure(K + "IsValid", Object=oldest))
+    g.run("ActorComponent:K2_DestroyComponent", target=oldest)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    pp.link(gone, pp.inp(seq, "execute"))
+    g.run(A + "Array_Remove", TargetArray=g.get("Marks"), IndexToRemove=0)
+    seq2 = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq2, exec_out="then_0")
+    pp.link(room, pp.inp(seq2, "execute"))
+    # MARKS: size x (0.75 + rand 0.5), turned at random about the normal; the decal looks along its X into the surface
+    size = local_value(g, "Side", pp.REAL, v.f(g, "Multiply", A=p["Size"], B=v.f(g, "Add", A=0.75, B=v.f(g, "Multiply", A=g.op("RandomFloat"), B=0.5))))
+    turn = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=v.f(g, "Multiply", A=g.op("RandomFloat"), B=360), Pitch=0, Yaw=0),
+                B=g.op("MakeRotFromX", X=v.mul(g, p["Normal"], -1)))
+    mid = local_value(g, "Tint", BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
+                      g.pure("KismetMaterialLibrary:CreateDynamicMaterialInstance", Parent=g.get("SplashMaterial")))
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=mid, ParameterName="Color", Value=aget(g, "DColor", p["Index"]))
+    extent = v.vec(g, SPLASH_DEPTH, v.f(g, "Multiply", A=size, B=0.5), v.f(g, "Multiply", A=size, B=0.5))
+    if not g.g.add_local_variable("Made", DECAL, ""):
+        raise RuntimeError("Could not add the local Made")
+
+    def keep(h, pin):
+        setter = h.at(h.g.add_set_local_variable_node("Made"))
+        h.step(setter)
+        pp.feed(setter, "Made", pin)
+
+    free = g.branch(g.pure(K + "IsValid", Object=p["On"]))
+    on = g.pure("Actor:K2_GetRootComponent", target=p["On"])
+    riding = g.node_of("GameplayStatics:SpawnDecalAttached", DecalMaterial=mid, DecalSize=extent, AttachToComponent=on, Location=p["Point"],
+                       Rotation=turn, LocationType="KeepWorldPosition", LifeSpan=0)
+    keep(g, pp.out(riding, "ReturnValue"))
+    tail = g.named("Utilities|FlowControl|Sequence")
+    g.step(tail, exec_out="then_0")
+    f = g.fork(free, g.y + 300)
+    loose = f.node_of("GameplayStatics:SpawnDecalAtLocation", DecalMaterial=mid, DecalSize=extent, Location=p["Point"], Rotation=turn, LifeSpan=0)
+    keep(f, pp.out(loose, "ReturnValue"))
+    pp.link(f.exec, pp.inp(tail, "execute"))
+    out = pp.out(g.at(g.g.add_get_local_variable_node("Made")), "Made")
+    g.branch(g.pure(K + "IsValid", Object=out))
+    # Marks.update: full until the last MARKS.fade s of its life, then fading out, then gone
+    g.run("DecalComponent:SetFadeOut", target=out, StartDelay=v.f(g, "Subtract", A=g.get("SplashLife"), B=g.get("SplashFade")),
+          Duration=g.get("SplashFade"), DestroyOwnerAfterFade=False)
+    g.run("DecalComponent:SetFadeScreenSize", target=out, NewFadeScreenSize=0.0)
+    g.run(A + "Array_Add", TargetArray=g.get("Marks"), NewItem=out)
+    g.set("Painted", g.op("Add_IntInt", A=g.get("Painted"), B=1))
+    g.ret(Mark=out)
+
+    # PaintTarget(Point, Normal, Index, Size): a splash on the target, riding with it (dropped when it sinks, Frame)
+    g, p = pp.function(bp, "PaintTarget", [("Point", pp.VEC), ("Normal", pp.VEC), ("Index", pp.INT), ("Size", pp.REAL)])
+    node = g.node_of(base + "Splash", Point=p["Point"], Normal=p["Normal"], Index=p["Index"], Size=p["Size"], On=g.get("TargetRoot"))
+    g.run(A + "Array_Add", TargetArray=g.get("TargetMarks"), NewItem=pp.out(node, "Mark"))
+
+    # DropTargetMarks(): Marks.dropUnder(target) as it sinks
+    g, _ = pp.function(bp, "DropTargetMarks")
+    mark, _, done = g.loop(g.get("TargetMarks"))
+    g.branch(g.pure(K + "IsValid", Object=mark))
+    g.run("ActorComponent:K2_DestroyComponent", target=mark)
+    t = g.fork(done, g.y + 300)
+    t.run(A + "Array_Clear", TargetArray=t.get("TargetMarks"))
+
+    # Paint(Point, Normal, Index): an ordinary surface (not a thing that moves); a target part's splash rides with the target
+    g, p = pp.function(bp, "Paint", [("Point", pp.VEC), ("Normal", pp.VEC), ("Index", pp.INT)])
+    actor = g.get("Surface")
+    g.branch(g.pure(K + "IsValid", Object=actor))
+    target = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("TargetParts"), ItemToFind=actor))
+    g.run(base + "PaintTarget", Point=p["Point"], Normal=p["Normal"], Index=p["Index"], Size=g.get("SplashSize"))
+    o = g.fork(target, g.y + 300)
+    o.branch(o.op("NotEqual_ByteByte", B=2,  # (EComponentMobility::Movable)
+                  A=o.get("Mobility", "/Script/Engine.SceneComponent", o.pure("Actor:K2_GetRootComponent", target=actor))))
+    o.run(base + "Splash", Point=p["Point"], Normal=p["Normal"], Index=p["Index"], Size=o.get("SplashSize"))
 
 
 def frame_graph(bp, base):
@@ -596,6 +771,12 @@ def frame_graph(bp, base):
         show = False
     step = v.f(g, "Divide", A=g.op("SelectFloat", A=dt, B=v.f(g, "Multiply", A=dt, B=-1), bPickA=show), B=g.get("RiseSeconds"))
     g.set("K", g.op("FClamp", Value=v.f(g, "Add", A=g.get("K"), B=step), Min=0, Max=1))
+    sinking = g.named("Utilities|FlowControl|Sequence")
+    g.step(sinking, exec_out="then_1")
+    d = g.fork(pp.out(sinking, "then_0"), g.y + 300)
+    d.branch(d.op("BooleanAND", A=d.op("Less_DoubleDouble", A=d.get("K"), B=0.999),
+                  B=d.op("Greater_IntInt", A=d.pure(A + "Array_Length", TargetArray=d.get("TargetMarks")), B=0)))
+    d.run(base + "DropTargetMarks")
     k = g.get("K")
     e = v.f(g, "Multiply", A=v.f(g, "Multiply", A=k, B=k), B=v.f(g, "Subtract", A=3, B=v.f(g, "Multiply", A=2, B=k)))
     root = g.get("TargetRoot")
@@ -632,6 +813,7 @@ def frame_graph(bp, base):
         body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=0.0)
     for name in ("DFlying", "DSpent", "DRemote"):
         body.run(A + "Array_Add", TargetArray=body.get(name), NewItem=False)
+    body.run(A + "Array_Add", TargetArray=body.get("DColor"), NewItem=body.get("FireColor"))
     events = events.fork(done, events.y + 300)
     events.set("Ignore", events.get("Darts"))
     events.run(A + "Array_Append", TargetArray=events.get("Ignore"), SourceArray=events.get("Tips"))
@@ -700,7 +882,14 @@ def mesh_actor(actors, shape, centre, x, z, size, colour, label, tags, mat=None,
     return actor
 
 
-def install(world, actors, P, cls, sounds_, face_mat):
+def hex_linear(c):
+    def lin(x):
+        x /= 255
+        return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
+    return u.LinearColor(lin(c >> 16 & 255), lin(c >> 8 & 255), lin(c & 255), 1)
+
+
+def install(world, actors, P, cls, sounds_, face_mat, splash_mat):
     for actor in actors.get_all_level_actors():
         if (actor.actor_has_tag(TAG) or actor.actor_has_tag("nerf:controller")) and not actors.destroy_actor(actor):
             raise RuntimeError("Could not replace " + actor.get_actor_label())
@@ -781,6 +970,10 @@ def install(world, actors, P, cls, sounds_, face_mat):
         "ShotLife": P["combat"]["shotLife"], "FlashSeconds": P["combat"]["flash"], "MarkerSeconds": P["combat"]["markerSeconds"],
         "PlayerHitSound": sounds_["PlayerHit"], "OuchSound": ASSETS.load_asset(nerf_shared.OUCH), "LastSharedSeq": 0,
         "K": 1.0, "LastFire": -10.0,
+        # #3061: the paint splashes (MARKS; the blasters' TOYS.nerf.colors, sRGB hex as linear colours)
+        "SplashMaterial": splash_mat, "SplashSize": P["marks"]["splash"]["size"] * 100, "TargetSplashSize": P["marks"]["targetSize"] * 100,
+        "SplashLife": P["marks"]["splash"]["life"], "SplashFade": P["marks"]["fade"], "MaxMarks": P["marks"]["max"],
+        "Colors": [hex_linear(c) for c in N["colors"]], "FireColor": hex_linear(N["colors"][0]),
     })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the Nerf target in the Interaction level")
@@ -824,7 +1017,8 @@ def build(check):
         # (the waves and the face keep their own stamps: a change elsewhere in the builder leaves those assets as they are)
         audio = hashlib.sha256(b"".join(m.read_bytes().replace(b"\r\n", b"\n") for m in (Path(nerf_audio.__file__), Path(lift_audio.__file__)))).hexdigest()
         face = hashlib.sha256(json.dumps([P["target"]["rings"], 2714]).encode()).hexdigest()
-        install(world, actors, P, cls, sounds(audio), face_material(P, face))
+        splash = hashlib.sha256(json.dumps([P["marks"], 3061, Path(__file__).read_bytes().replace(b"\r\n", b"\n").count(b"splash")]).encode()).hexdigest()
+        install(world, actors, P, cls, sounds(audio), face_material(P, face), splash_material(splash))
     validate(actors, P, cls)
 
 

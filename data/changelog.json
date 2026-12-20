@@ -1,4 +1,5 @@
 [
+  {"id": 2118, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet lämnar Nerf-pilarna färgstänk där de träffar.", "issues": [3061], "group": "nerf"},
   {"id": 2117, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet sover tomten på hela soffan, väntar tills du rest dig från hans plats och julklapparna finns kvar när du startar om.", "issues": [3057]},
   {"id": 2116, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet kan du ta champagneglasen på nyår, dricka ur dem och skåla, fyrverkerierna hörs och tv:arna slår på nedräkningen bara när strömmen är på.", "issues": [3048]},
   {"id": 2115, "date": "2026-12-19", "platform": "unreal", "text": "I en kommande version av spelet klättrar du på husväggarna i spindeldräkten, skjuter nät och svingar dig mellan husen.", "issues": [3042]},

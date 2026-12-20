@@ -324,6 +324,15 @@
   "perPoint": 0.1,
   "perDay": 30
  },
+ "marks": {
+  "splash": {
+   "size": 0.14,
+   "life": 30
+  },
+  "targetSize": 0.06,
+  "fade": 3,
+  "max": 60
+ },
  "combat": {
   "hitRadius": 0.4,
   "body": [
@@ -398,6 +407,14 @@
   "Target.draw": {
    "sha256": "aeebf768bbf575f0562ba16b674c7f4e6977347cc341911cfb710d5523093362",
    "lines": 9
+  },
+  "Marks.add": {
+   "sha256": "4f897e38c422c57a63e551655f959e72c22a9990ec44a521709522bf6fb38392",
+   "lines": 18
+  },
+  "Marks.update": {
+   "sha256": "6a585923e22f7f21c72e7cd700aa9948031ad56146ebb05393fac7a6f7108dbb",
+   "lines": 17
   }
  },
  "sounds": {

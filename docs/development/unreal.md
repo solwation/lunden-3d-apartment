@@ -184,7 +184,7 @@ tools/unreal-engine/export-nerf.mjs        (#2714) writes/--checks nerf-params.j
 tools/unreal-engine/python/build_nerf.py      the Nerf target on the lawn (kvarteret Interaction level), eight darts and
                                    BP_LundenNerf: FireHeld (a click with a blaster in the hand, nerf_hand.py in build_hand.py's
                                    TryFlashlightClick), UseTarget (E on the target, in TryUse), the darts' stepNerf flight, the score,
-                                   badge and sounds (nerf_audio.py); build after build_basketball.py (its badge widget) and before
+                                   badge and sounds (nerf_audio.py), the paint splashes as decals (#3061); build after build_basketball.py (its badge widget) and before
                                    build_hand.py. Content/Lunden/Nerf is versioned in LFS: the committed BPC_LundenHand calls it
 tools/unreal-engine/tests/test_nerf.py        PIE: the contract's flights and points, then E on a blaster, a scoring click at the target,
                                    the cooldown, a splat on the score board, E on the target, E to hang it back; Saved/Nerf2714
@@ -9680,12 +9680,27 @@ not ported yet.
   player's dart from the blasters' pool (it stops at a wall and goes after `COMBAT.shotLife`), shows "Träff!" /
   "Huvudträff!" on the badge with `sfx.playerHit`, and on a hurt fades the view red for `COMBAT.flash` with "aj".
   The lives and the return after away are the room's (the launcher's away token, `CLOSE.away`).
-- **Not ported yet.** The paint splash (`marks.js`), the cat's reaction, breaking glass, the shared target
+- **Paint splashes (#3061).** `nerf-params.json` `marks` carries `MARKS.kinds.splash` (size, life), `MARKS.fade`,
+  `MARKS.max` and `Darts.impact`'s smaller splash on the target; the contract hashes `Marks.add` and `Marks.update`. A dart
+  that meets a surface paints a splash in its blaster's colour (`TOYS.nerf.colors[i]`, as linear colour): a deferred decal
+  (`M_LundenNerfSplash`, translucent, the web's `TEXTURES.splash` disc and nine drops drawn once with a fixed seed into
+  `T_LundenNerfSplash`) the splash size × 0.75–1.25 across, turned at random about the normal and 3 cm deep each way. It
+  fades out over the last `MARKS.fade` s of its life through the decal's own fade (`DecalLifetimeOpacity`). At most
+  `MARKS.max` splashes are kept, and the oldest goes. A hit on the face or a target part spawns the decal attached to the
+  target, and the target's splashes go as it sinks (`Marks.dropUnder`). As `marks.js` `moving`, a surface whose actor root
+  is movable (doors, loose things) takes no splash. Where the two differ: Unreal has no `Marks.fits` edge check (a decal
+  projects onto what lies under it, so a splash at an edge wraps instead of halving), and a decal does not show on glass.
+  The trace also meets invisible collision proxies (`Exterior collision mesh_*`, `col_*`), and the decal then lands on the
+  visible surface they stand for.
+- **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared target
   move after 50 points (`targetmove.js`), the daily score (`targetscore.js`), the other players' hit flinch,
   the points into the stats total and the hearts HUD; see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
   blaster 0, a scoring shot from 4 m, a second click inside the cooldown, a splat on the ground, E on the target,
-  and E to hang it back. Results: [#2714 verification](../verification/2714/README.md).
+  and E to hang it back. Results: [#2714 verification](../verification/2714/README.md). #3061 adds a shot at a wall of
+  Sovrum 2 (a splash in blaster 0's colour and size, where the dart met the wall), the face's smaller splash, a splash on
+  the score board riding with the target when the dart meets it, and none left once the target has sunk. Results:
+  [#3061 verification](../verification/3061/README.md).
   Shared: `unreal/Launcher.Tests/NerfSharedTests.cs` (a web player through the local `cloudflare/dev.mjs`: the
   weapon both ways, a hit with the award, a miss, the web's hit on us, away and back with the lives kept, unarmed),
   `tests/test_nerf_shared.py` (`-WithRhi`) and `tests/nerf-shared-web.cjs`. Results:
@@ -9697,8 +9712,8 @@ not ported yet.
 |---|---|---|---|
 | Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
-| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715); move, daily score, splashes left |
-| Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart, arrow, ball | Not ported |
+| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061); move and daily score left |
+| Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Not ported |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Not ported |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Not ported |

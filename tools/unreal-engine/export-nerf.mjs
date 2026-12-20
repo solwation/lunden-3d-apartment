@@ -33,7 +33,7 @@ globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => n
 const src = (f) => pathToFileURL(path.join(root, 'src', f)).href;
 const text = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').replace(/\r\n/g, '\n'); // (a Windows checkout has CRLF)
 const THREE = await import('three');
-const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT } = await import(src('config.js'));
+const { TOYS, LEVELS, TARGET, TARGET_SCORE, COMBAT, MARKS } = await import(src('config.js'));
 const { stepNerf, nerfFloor } = await import(src('nerf.js'));
 const { groundY } = await import(src('surroundings.js'));
 
@@ -63,6 +63,8 @@ const cooldown = need(/backVerb: 'hänga tillbaka blastern på'[\s\S]*?cooldown:
 const words = need(/fillText\(`([^`$]+)\$\{this\.score\.total\}`[\s\S]*?fillText\(`([^`$]+)\$\{this\.score\.best\}`/, 'target.js', 'draw');
 const rise = need(/const k = Math\.max\(0, Math\.min\(1, this\.k \+ \(show \? dt : -dt\) \/ ([\d.]+)\)\);/, 'target.js', 'update rise');
 const badge = need(/badge\(`([^$`]*)\$\{pts\}`/, 'target.js', 'hit badge');
+// #3061: Darts.impact's paint splash: the target's smaller one (size) and the ordinary one (MARKS.kinds.splash)
+const targetSplash = need(/target\.hit\(h\.point, d\.from\); this\.marks\.add\('splash', h, \{ color: d\.color, force: true, size: ([\d.]+) \}\)/, 'toys.js', 'impact target splash');
 const pitch = need(/sfx\.pling\(p, [^?]+\? ([\d.]+) : ([\d.]+)\)/, 'target.js', 'hit pling pitch');
 
 // The web's own answers. stepNerf at the dart's 20 ms steps from a muzzle 1.5 m above the ground floor, three directions.
@@ -100,6 +102,8 @@ const data = {
   target: { ...TARGET, range: TARGET.range.map(([upTo, k]) => [Number.isFinite(upTo) ? upTo : 1e9, k]), riseSeconds: Number(rise[1]),
     ground: groundY(TARGET.x, TARGET.z), board: [words[1], words[2]], badge: badge[1], pitch: { bullseye: Number(pitch[1]), other: Number(pitch[2]) } },
   targetScore: { ...TARGET_SCORE },
+  // #3061: the darts' paint splashes (src/marks.js Marks.add / update, the 'splash' kind): size (m), life and fade (s), the pool
+  marks: { splash: MARKS.kinds.splash, targetSize: Number(targetSplash[1]), fade: MARKS.fade, max: MARKS.max },
   // #2715: the fight between armed players (src/combat.js): the body a dart meets, another player's dart's life, the red flash
   // and the hit marker's time; nerf_shared.py
   combat: { hitRadius: COMBAT.hitRadius, body: COMBAT.body, shotLife: COMBAT.shotLife, flash: COMBAT.flash,
@@ -112,6 +116,7 @@ const data = {
     'Darts.impact': method('toys.js', 'impact(d, from)'), 'Blaster.onUse': method('toys.js', 'onUse() {\n    const cam = this.camera, dir'.split('\n')[0]),
     'Target.points': method('target.js', 'points(p, from)'), 'Target.hit': method('target.js', 'hit(p, from)'),
     'Target.reset': method('target.js', 'reset()'), 'Target.update': method('target.js', 'update(dt, show)'), 'Target.draw': method('target.js', 'draw()'),
+    'Marks.add': method('marks.js', 'add(kind, { point, normal, object }'), 'Marks.update': method('marks.js', 'update(dt) {\n    this.clock'.split('\n')[0]),
   },
   sounds: { playerHit: sfxBody('playerHit'), nerf: sfxBody('nerf'), pling: sfxBody('pling'), splat: sfxBody('splat'), click: sfxBody('click'),
     about: 'src/audio.js; build_nerf.py transcribes nerf, pling (at the two pitches), splat; click is lift_audio.bake("Click")' },

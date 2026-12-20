@@ -9,6 +9,9 @@ PIE on L_Lunden:
    target fires a dart that scores ("🎯 +N" on the badge, "Poäng" and "Bästa skott" on the board, the pling); a click at the
    score board splats; a second shot inside the cooldown (same frame) fires nothing; E on the target clears the score with the click; E
    on the pegboard spot hangs the blaster back (its home pose), and the target sinks out of sight.
+3. #3061 paint (src/marks.js): a shot at Sovrum 2's wall leaves a splash decal in blaster 0's colour (TOYS.nerf.colors[0]) at
+   MARKS.kinds.splash.size x 0.75-1.25, fading out over the last MARKS.fade s of its life; the hit on the face leaves the
+   smaller target splash and the score board's splash rides with the target; both go when the target sinks.
 Pictures under Saved/Nerf2714 when rendering.
 """
 
@@ -191,6 +194,44 @@ def nerf():
             raise RuntimeError(f"E must take blaster 0: held {held()}")
         yield from frames(.7)
         result["play"].append({"step": "take", "held": held(), "K": prop("K")})
+        # #3061: a shot at a wall of the room: a paint splash (a static surface 1.5-4 m away, looked for round the room)
+        eye = player.player_camera_manager.get_camera_location()
+        wall = None
+        for yaw in range(0, 360, 30):
+            ahead = u.Rotator(yaw=yaw, pitch=0, roll=0).get_forward_vector()
+            hit = u.SystemLibrary.line_trace_single(game, eye, eye + ahead * 400, u.TraceTypeQuery.ECC_VISIBILITY, False,
+                                                   [pawn, blaster], u.DrawDebugTrace.NONE, True)
+            hit = hit[-1] if isinstance(hit, tuple) and hit[0] else (None if isinstance(hit, tuple) else hit)
+            t = hit.to_tuple() if hit else None
+            if t and t[0] and t[9] and 150 < (t[4] - eye).length() < 400 and \
+                    t[9].root_component.get_editor_property("mobility") != u.ComponentMobility.MOVABLE:
+                wall = (yaw, t[4], t[9].get_actor_label())
+                break
+        if not wall:
+            raise RuntimeError("No wall of the room in reach to paint")
+        player.set_control_rotation(u.Rotator(yaw=wall[0], pitch=-12, roll=0))  # (below the poster: the web leaves no splash over its edge, Marks.fits)
+        yield from frames(.5)
+        painted, splats = prop("Painted"), prop("Splats")
+        yield from click(.6)
+        start = elapsed()
+        while prop("Splats") == splats and elapsed() - start < 2:
+            yield from wait("the dart at the wall")
+        marks = list(prop("Marks"))
+        mark = marks[-1] if marks else None
+        want = P["nerf"]["colors"][0]
+        tint = mark.get_decal_material().get_vector_parameter_value("Color") if mark else None
+        lin = lambda c: (c / 255 / 12.92) if c / 255 <= .04045 else ((c / 255 + .055) / 1.055) ** 2.4  # noqa: E731
+        size = mark.get_editor_property("decal_size") if mark else None
+        side = P["marks"]["splash"]["size"] * 100
+        result["play"].append({"step": "paint", "wall": [wall[0], xyz(wall[1]), wall[2]], "painted": prop("Painted") - painted,
+                               "at": xyz(mark.get_world_location()) if mark else None, "size": xyz(size) if size else None,
+                               "tint": [round(tint.r, 4), round(tint.g, 4), round(tint.b, 4)] if tint else None})
+        if prop("Painted") != painted + 1 or not mark or mark.get_attach_parent() is not None and mark.get_attach_parent().get_owner() == prop("TargetRoot") \
+                or abs(tint.r - lin(want >> 16 & 255)) > 1e-3 or abs(tint.b - lin(want & 255)) > 1e-3 \
+                or not (0.75 * side / 2 - 0.01 <= size.y <= 1.25 * side / 2 + 0.01) or (mark.get_world_location() - wall[1]).length() > 120:
+            raise RuntimeError(f"A dart at the wall must leave a splash in its colour: {result['play'][-1]}")
+        yield from frames(.3)
+        yield from photo("paint")
         if prop("K") < 0.999:
             raise RuntimeError(f"The target must rise while a blaster is held: K {prop('K')}")
         # a shot at the target from 4 m
@@ -216,6 +257,11 @@ def nerf():
         if pts <= 0 or prop("Total") != pts or prop("BadgeText") != P["target"]["badge"] + str(pts) or \
                 board != [P["target"]["board"][0] + str(pts), P["target"]["board"][1] + str(pts)]:
             raise RuntimeError(f"A hit must score: {result['play'][-1]}")
+        if len(prop("TargetMarks")) != 1:
+            raise RuntimeError(f"A hit on the face must leave the target's splash: {len(prop('TargetMarks'))}")
+        tsize = prop("TargetMarks")[0].get_editor_property("decal_size").y * 2
+        if not (0.75 * P["marks"]["targetSize"] * 100 - 0.02 <= tsize <= 1.25 * P["marks"]["targetSize"] * 100 + 0.02):
+            raise RuntimeError(f"The target's splash must be TARGET splash size: {tsize}")
         yield from frames(.2)
         yield from photo("hit")
         # a shot at the score board beside the target splats (any surface but the ring face; the web's ground at the
@@ -230,6 +276,13 @@ def nerf():
             raise RuntimeError(f"A shot at the score board must splat: splats {prop('Splats') - splats}, shots {prop('Shots') - shots}, "
                                f"held {held()}, asks {prop('Asks') - asks}, badge {badge_t}, last fire {prop('LastFire')}, now {elapsed()}, "
                                f"dart {xyz(prop('DPos')[(prop('Next') - 1) % len(prop('DPos'))])}, board {xyz(board_at)}")
+        on_board = prop("Surface") in list(prop("TargetParts"))  # (the dart can pass the board's edge: then it paints what it meets)
+        result["play"].append({"step": "board paint", "surface": prop("Surface").get_actor_label() if prop("Surface") else None,
+                               "onTarget": on_board, "targetMarks": len(prop("TargetMarks")), "painted": prop("Painted")})
+        if len(prop("TargetMarks")) != (2 if on_board else 1):
+            raise RuntimeError(f"The score board's splash must ride with the target: {len(prop('TargetMarks'))}, surface "
+                               f"{prop('Surface').get_actor_label() if prop('Surface') else None}, painted {prop('Painted')}, "
+                               f"parts {[a.get_actor_label() for a in prop('TargetParts')]}")
         yield from photo("splat")
         result["play"].append({"step": "splat", "splats": prop("Splats")})
         # E on the target clears the score
@@ -248,7 +301,9 @@ def nerf():
         yield from frames(.8)
         if prop("K") > 0.001:
             raise RuntimeError(f"The target must sink when the blaster is back: K {prop('K')}")
-        result["play"].append({"step": "put back", "K": prop("K")})
+        if prop("TargetMarks"):
+            raise RuntimeError(f"The target's splashes must go as it sinks: {len(prop('TargetMarks'))}")
+        result["play"].append({"step": "put back", "K": prop("K"), "marks": len(prop("Marks"))})
         yield from photo("back")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_NERF_PIE_OK " + json.dumps(result, ensure_ascii=False))
