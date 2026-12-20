@@ -1,4 +1,5 @@
 [
+  {"id": 2132, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet öppnar E ugnsluckan även när du siktar strax bredvid kökshandduken.", "issues": [3255]},
   {"id": 2131, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kan du slåss mot andra spelare med trollstav, ljussabel, pilbåge, basketboll och gevär, inte bara med Nerf.", "issues": [3079]},
   {"id": 2130, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet kostar det poäng att lämna kylen eller frysen öppen, att bränna maten och att träffa en katt med en dart.", "issues": [3129]},
   {"id": 2129, "date": "2026-12-20", "platform": "unreal", "text": "I en kommande version av spelet står sprejburkarna i det grå elskåpet vid Sankt Lars väg, och det du sprejar syns för alla som spelar.", "issues": [3078]},

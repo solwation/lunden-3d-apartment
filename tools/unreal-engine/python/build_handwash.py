@@ -69,7 +69,10 @@ SWING_TAIL = .8  # s: the swing fades over dry + 0.8 s
 RUB = {"ease": .3, "reach": 46, "ahead": 30, "above": -8, "below": .42, "side": .32,
        "wobble": ((2.2, 15), (.8, 11), (.8, 7.5)), "right": 2.5, "left": (-3.5, -1.2), "low": -60}
 RUB_CURL = .3  # Hand.rub's grip; the nearest exported curl's mesh is used
-TOWEL_MARGIN = 4.0  # cm round a towel mesh's bounds (*guess*, as the watering can's pick margin)
+TOWEL_MARGIN = 4.0  # cm past the first blocking hit a towel may hang (*guess*, as the watering can's pick margin): the towels
+# have no collision, so the ray meets what they hang on. Their boxes are the meshes' bounds with no margin: the web focuses a
+# towel only where the ray meets its mesh, and the kitchen towel on the oven door's handle ends 3.5 cm from the door's E box
+# (#3255: with a 4 cm margin round the box, live since #3208, E on the oven door dried the hands instead of opening it).
 REACH = 220.0  # cm: HOLD.reach, the hand's reach
 DROP = 12.0  # cm: HandWash.wash: min(0.12 m, (outlet - basin) x 0.55) under the spout (the export has no spout direction)
 
@@ -190,8 +193,7 @@ def install(bp, hand_class):
     actor, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=tag))
     bounds = g.node_of("Actor:GetActorBounds", target=actor, bOnlyCollidingComponents=False)
     g.run(A + "Array_Add", TargetArray=g.get("TowelCentres"), NewItem=pp.out(bounds, "Origin"))
-    g.run(A + "Array_Add", TargetArray=g.get("TowelExtents"), NewItem=g.op("Add_VectorFloat", A=pp.out(bounds, "BoxExtent"),
-                                                                         B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=TOWEL_MARGIN)))  # #3208: a number literal on B would be dropped (zero)
+    g.run(A + "Array_Add", TargetArray=g.get("TowelExtents"), NewItem=pp.out(bounds, "BoxExtent"))  # (#3255: no margin)
     g.run(A + "Array_Add", TargetArray=g.get("TowelActors"), NewItem=actor)
 
     # AimTowel(Eye, Ahead, Distance) -> Towel, At: the view ray meets a towel mesh's box before the first blocking hit

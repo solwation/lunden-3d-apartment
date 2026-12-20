@@ -1237,7 +1237,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   such a number as a typed pin, `g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=N)` (`drawing_hand.py` does it
   for every number through `typed_literals`). `tests/graph-literals.test.mjs` (`node --test`) fails on a bare number
   or constant on B. The fix is not in `player_parts.py` itself: about 30 builders and the hand hash that file into
-  their build stamps, so changing it would make all of them stale. #3208 fixed the hand-wash towel margin, the indoor
+  their build stamps, so changing it would make all of them stale. #3208 fixed the hand-wash towel margin (dropped again
+  round the towel's box in #3255, as it caught E on the oven door), the indoor
   cat's drop spot 45 cm ahead of the feet, the New Year words' distance from the screen and the pony's remote pat point.
 - **Data from the web's own code.** `export-player.js` runs on the export page after every GLB is written (so the GLBs
   stay byte-identical) and adds three `measurements.json` blocks. `spawn.surface` samples `src/stepsurface.js`
@@ -1408,8 +1409,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   a thing in the hand the hand's other uses and the ordinary toggle decide. Washed hands stay wet for `HANDWASH.wetFor` s and dry
   by themselves; `M_LundenHandWet` darkens the skin to x 0.88 and lowers its roughness to 0.24 by `min(1, wet / fade)`, on
   the rubbing hands and on the hand that holds things (`src/hand.js setWet`). E on a bathroom towel (any mesh of a
-  `towelhooks` piece; they have no collision, so the view ray is tested against their bounds plus 4 cm before the first
-  blocking hit, as the watering can aims at plants) or on the kitchen towel on the oven door (#2908: `export-scene.js` hangs the
+  `towelhooks` piece; they have no collision, so the view ray is tested against their bounds, up to 4 cm past the first
+  blocking hit (#3255: no margin round the bounds, so E on the oven door beside the kitchen towel opens the door), as the watering can aims at plants) or on the kitchen towel on the oven door (#2908: `export-scene.js` hangs the
   web's own `kitchenTowel` on the door before the export, so it is part of the door's node and opens with it;
   `interaction.handWash.kitchenTowel` lists its mesh nodes) with wet free hands dries them for `HANDWASH.dry` s and swings
   the towel's group as `HandWash.addTowel` does (`Swing`: sin(9 t) x `HANDWASH.swing`, fading over dry + 0.8 s, about the
