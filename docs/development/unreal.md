@@ -5695,7 +5695,13 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
     view ray takes it too).
   - A death (the player's `Revives`) sends it home to its hook. Each take-off counts `flights`, each whole metre of rise
     `jetpackMetres`.
-- **Not ported (#3232).** The smoke, the roar and the warning beeps, the orange glow at the bottom of the view, the touch
+- **Sounds (#3232).** `jetpack_audio.py` bakes `src/audio.js` `sfx.jetRoar` (the looped noise through the low-pass at
+  full thrust and the 2400 Hz band-pass, with the 48 Hz sawtooth rumble), `sfx.jetWarn` (two 2100 Hz square beeps) and
+  `sfx.hiss(null, 1.6)` into 2D SoundWaves; it refuses to bake when the web's `jetRoar`/`jetWarn` bodies change.
+  `SoundRoar` starts the roar on the first thrusting frame, sets its volume to the flames' k each frame and fades it out
+  once k is under 0.02 without thrust. `Fly` beeps every 0.5 s while it thrusts above the warn heat and hisses as it cuts
+  out. Not baked: the low-pass sliding down to 500 Hz as k falls.
+- **Not ported (#3232).** The smoke, the orange glow at the bottom of the view, the touch
   buttons, the sign's gull, other players' jetpacks, the save across restarts, the lift out of the river, F sending it
   home, the `jetpack` cheat and the help page's row.
 - **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:
@@ -5703,7 +5709,9 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   - in the courtyard, the real keys fly the contract's three flights, compared with the web's samples frame by frame (feet
     height, distance along the cruise's clear direction), with soft landings in between;
   - the hop lands with the web's impact and fall drop and no damage;
-  - the flames show while it thrusts;
+  - the flames show while it thrusts, and the roar follows them (the sound state, `-nosound`);
+  - with the heat set just under 1, one thrust cuts it out with one hiss and one warning, and the roar has stopped after the
+    landing;
   - E stands it down in front of the feet, and E puts it on again;
   - indoors gives no flight and one hint;
   - a death sends it home.

@@ -27,8 +27,11 @@ BP_LundenJetpack follows Jetpack and player.js:
   * E with nothing to use, standing (canTakeOff), stands it down a step in front of the feet when that is level and
     clear, else at the feet (takeOff); E on it puts it on again; a death (the player's Revives) sends it home (goHome);
   * the flames under the nozzles with the thrust (k eased at 14 / 8 per s, the flicker), the stats' `flights` at each
-    take-off and `jetpackMetres` for every whole metre of rise.
-Not ported: the smoke, the roar and the warning beeps, the orange glow at the bottom of the view, the touch buttons, the
+    take-off and `jetpackMetres` for every whole metre of rise;
+  * the sounds (#3232, jetpack_audio.py): the roar from the first thrusting frame, its volume k, until k falls under 0.02
+    without thrust (SoundRoar); the warning beeps every 0.5 s while it thrusts above the warn heat and the hiss as it cuts
+    out (Fly, Jetpack.lift).
+Not ported: the smoke, the orange glow at the bottom of the view, the touch buttons, the
 sign's gull drawing, other players' jetpacks, the save across restarts, the swim's lift out of the water, F sending it home
 and the `jetpack` cheat. Ends with LUNDEN_JETPACK_OK.
 """
@@ -43,6 +46,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
+import jetpack_audio  # noqa: E402
 import river_material  # noqa: E402
 import say_hud  # noqa: E402
 from build_drawings import ensure_asset  # noqa: E402
@@ -77,7 +81,8 @@ REACH = 220.0  # cm, HOLD.reach: E's view ray (a pick box there takes E instead 
 LAND_SLACK = 1.0  # cm over the floor (the feet less the walking float) within which the flight hands the last bit to a fall
 STATE_HOOK, STATE_WORN, STATE_GROUND = 0, 1, 2
 FUNCTIONS = ("Say", "ShowHud", "Place", "GoHome", "WearOff", "PutOn", "StandDown", "Poll", "Ground", "Fly", "UpdateFlames",
-             "TakeOffKey", "CountStat")
+             "TakeOffKey", "CountStat", "SoundRoar")
+SOUNDS = tuple(effect + "Sound" for effect in jetpack_audio.EFFECTS)
 CONSTANTS = ("Thrust", "Down", "Climb", "Sink", "Speed", "Accel", "Ceiling", "Drop", "Gravity", "Headroom", "HeatUp",
              "HeatCool", "HeatGround", "HeatWarn", "HeatResume", "ThinFrom", "ThinFull", "ThinClimb", "ThinSpeed", "ThinGravity")
 STATE = {"State": pp.INT, "Heat": pp.REAL, "Cut": pp.BOOL, "K": pp.REAL, "Vy": pp.REAL, "Jv": pp.VEC, "Lift": pp.REAL,
@@ -89,7 +94,9 @@ STATE = {"State": pp.INT, "Heat": pp.REAL, "Cut": pp.BOOL, "K": pp.REAL, "Vy": p
          "Flights": pp.INT, "PutOns": pp.INT, "TakeOffs": pp.INT, "Landings": pp.INT, "Homes": pp.INT, "LastImpact": pp.REAL,
          "LastLandingDrop": pp.REAL, "Hints": pp.INT, "LastHint": pp.STRING, "FlameScale": pp.REAL,
          "HomeLoc": pp.VEC, "HomeYaw": pp.REAL, "FlameBack": pp.VEC, "Clearance": pp.REAL,
-         "TextIndoors": pp.STRING, "TextRoofed": pp.STRING, "TextHot": pp.STRING}
+         "TextIndoors": pp.STRING, "TextRoofed": pp.STRING, "TextHot": pp.STRING,
+         # #3232: the sounds' state (Roar is None with -nosound) and what was played, for the tests
+         "Roaring": pp.BOOL, "RoarK": pp.REAL, "RoarStarts": pp.INT, "WarnT": pp.REAL, "Warns": pp.INT, "Hisses": pp.INT}
 
 
 def contract():
@@ -604,7 +611,17 @@ def build_functions(bp, C):
     g.set("Heat", g.op("FClamp", Value=add(g, g.get("Heat"), mul(g, rate, dt)), Min=0, Max=1))
     hot = g.fork(g.branch(both(g, g.get("On"), num(g, g.get("Heat"), "GreaterEqual", 1))), 2100)
     g.set("Cut", True)
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("HissSound"))  # sfx.hiss(null, 1.6) (#3232)
+    g.set("Hisses", g.op("Add_IntInt", A=g.get("Hisses"), B=1))
     merge(g, hot)
+    # the warning beeps: every 0.5 s while it thrusts above the warn heat (#3232)
+    g.set("WarnT", sub(g, g.get("WarnT"), dt))
+    calm = g.fork(g.branch(both(g, both(g, g.get("On"), num(g, g.get("Heat"), "Greater", J["heat"]["warn"])),
+                                num(g, g.get("WarnT"), "LessEqual", 0.0))), 2250)
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("WarnSound"))
+    g.set("Warns", g.op("Add_IntInt", A=g.get("Warns"), B=1))
+    g.set("WarnT", jetpack_audio.WARN_EVERY)
+    merge(g, calm)
     off = g.fork(g.branch(both(g, both(g, g.get("On"), g.get("Grounded")), no(g, g.get("Lifting")))), 2400)
     g.set("Lifting", True)
     g.set("Flights", g.op("Add_IntInt", A=g.get("Flights"), B=1))
@@ -720,6 +737,30 @@ def build_functions(bp, C):
     typed = g.cast(mesh, ["CastToPrimitiveComponent"], u.PrimitiveComponent.static_class())
     g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", typed, DataIndex=0, Value=mul(g, .9, g.op("FMin", A=1, B=mul(g, g.get("K"), 1.5))))
 
+    # SoundRoar(): sfx.jetRoar on your own back (update: from the first thrusting frame, set(k), stop under 0.02 without thrust)
+    g, _ = pp.function(bp, "SoundRoar")
+    on = both(g, g.op("EqualEqual_IntInt", A=g.get("State"), B=STATE_WORN), g.get("Thrusting"))
+    quiet = g.fork(g.branch(both(g, on, no(g, g.get("Roaring")))), 300)
+    g.set("Roaring", True)
+    g.set("RoarStarts", g.op("Add_IntInt", A=g.get("RoarStarts"), B=1))
+    merge(g, quiet)
+    g.branch(g.get("Roaring"))
+    g.set("RoarK", g.get("K"))
+    # (the spawn gives no voice without an audio device: tried again next frame)
+    heard = g.fork(g.branch(no(g, inputs.valid(g, g.get("Roar")))), 600)
+    g.set("Roar", g.pure("GameplayStatics:SpawnSound2D", Sound=g.get("RoarSound"), VolumeMultiplier=0.01, bAutoDestroy=True))
+    merge(g, heard)
+    silent = g.fork(g.branch(inputs.valid(g, g.get("Roar"))), 900)
+    g.run("AudioComponent:SetVolumeMultiplier", target=g.get("Roar"), NewVolumeMultiplier=g.op("FMax", A=0.01, B=g.get("K")))
+    merge(g, silent)
+    g.branch(both(g, num(g, g.get("K"), "Less", jetpack_audio.ROAR_OFF_K), no(g, on)))
+    g.set("Roaring", False)
+    g.set("RoarK", 0.0)
+    gone = g.fork(g.branch(inputs.valid(g, g.get("Roar"))), 1200)
+    g.run("AudioComponent:FadeOut", target=g.get("Roar"), FadeOutDuration=jetpack_audio.ROAR_FADE, FadeVolumeLevel=0.0, FadeCurve="Linear")
+    g.step(g.g.add_set_member_variable_node("Roar"))  # cleared: the faded voice destroys itself
+    merge(g, gone)
+
     # the event graph: the order (after the controller's keys, before the movement component), the button, E, the flight
     g = pp.events(bp)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
@@ -741,6 +782,7 @@ def build_functions(bp, C):
     p2.run(pp.class_path(WIDGET) + ":SetHeat", p2.get("Board"), Heat=p2.get("Heat"), Hot=num(p2, p2.get("Heat"), "Greater", J["heat"]["warn"]), Cut=p2.get("Cut"))
     merge(p2, idle)
     p2.run(ME + "UpdateFlames", DeltaSeconds=dt)
+    p2.run(ME + "SoundRoar")
 
 
 def build_blueprint(C, stamp):
@@ -762,8 +804,10 @@ def build_blueprint(C, stamp):
     actor_ref = pp.BP.get_object_reference_type(u.Actor.static_class())
     board = pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(WIDGET)))
     pp.variables(bp, {**{k: pp.REAL for k in CONSTANTS}, **STATE, "Pack": actor_ref, "Flames": actor_ref, "Me": actor_ref,
-                      "Button": pp.BP.get_object_reference_type(u.load_class(None, DOOR_CLASS)), "Board": board})
-    for name in ("Pack", "Flames", "Me", "Button", *CONSTANTS, *STATE):
+                      "Button": pp.BP.get_object_reference_type(u.load_class(None, DOOR_CLASS)), "Board": board,
+                      **{name: pp.BP.get_object_reference_type(u.SoundBase) for name in SOUNDS},
+                      "Roar": pp.BP.get_object_reference_type(u.AudioComponent)})
+    for name in ("Pack", "Flames", "Me", "Button", *CONSTANTS, *STATE, *SOUNDS):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     build_functions(bp, C)
     pp.compiled(bp)
@@ -845,7 +889,8 @@ def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest):
     flames.set_actor_hidden_in_game(True)
     controller = marked(actors.spawn_actor_from_class(cls, u.Vector(*home["at"]), still), "Jetpack (styrning)", "jetpack:controller")
     controller.tags = [*controller.tags, u.Name(digest)]
-    for name, value in {**defaults(C), "Pack": pack, "Flames": flames, "Button": use, "Me": controller}.items():
+    sounds = {effect + "Sound": sound for effect, sound in jetpack_audio.build(PROJECT).items()}  # #3232
+    for name, value in {**defaults(C), **sounds, "Pack": pack, "Flames": flames, "Button": use, "Me": controller}.items():
         controller.set_editor_property(name, value)
     return controller
 
@@ -853,7 +898,7 @@ def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest):
 def build(check=False):
     C = contract()
     source = (Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
-    stamp = hashlib.sha256(source + json.dumps(C, sort_keys=True).encode()).hexdigest()
+    stamp = hashlib.sha256(source + json.dumps(C, sort_keys=True).encode() + jetpack_audio.SPEC.encode()).hexdigest()
     look = hashlib.sha256(json.dumps([C["pack"], C["flames"], C["look"], C["flameHot"], C["flameTip"], C["hook"]], sort_keys=True).encode()
                           + b"look-1").hexdigest()
     if check:

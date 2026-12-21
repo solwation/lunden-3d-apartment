@@ -9,7 +9,9 @@ from the first thrusting frame, with the web's samples (0.05 s apart):
     no damage.
 After each long flight it comes down with short thrusts and lands. Then: E on open ground stands it down a step in
 front of the feet, E on it puts it on again, Space indoors (L1007) gives no flight and the web's hint once, a death sends
-it home to its hook. Writes Saved/Jetpack3041/result.json and pictures; logs LUNDEN_JETPACK_PIE_OK.
+it home to its hook.
+#3232: the sounds' state (the test runs -nosound): the roar runs from the first thrust with the volume k and stops when it
+has died down; with the heat set just under 1, one thrust cuts it out with the hiss and the warning beeps. Writes Saved/Jetpack3041/result.json and pictures; logs LUNDEN_JETPACK_PIE_OK.
 """
 
 import json
@@ -306,10 +308,27 @@ def jetpack_test():
         yield from frames(.35, 4)
         flames = tagged("jetpack:flames")[0]
         result["flamesShown"] = prop("K") > .5 and (flames.get_actor_location() - feet()).length() < 150
+        result["roar"] = {"roaring": prop("Roaring"), "k": round(prop("RoarK"), 3), "flameK": round(prop("K"), 3), "starts": prop("RoarStarts")}
         yield from shot("jetpack-flames")
         key("SpaceBar", False)
         require(result["flamesShown"], "the flames must show while it thrusts")
+        require(result["roar"]["roaring"] and result["roar"]["k"] == result["roar"]["flameK"] and result["roar"]["starts"] >= 3,
+                "the roar must follow the thrust (one start per flight)")
         yield from come_down("after the flames")
+
+        # too hot: one thrust at the edge cuts it out with the hiss, and the warning beeps (Jetpack.lift)
+        result["roarAfterLanding"] = prop("Roaring")
+        warns, hisses = prop("Warns"), prop("Hisses")
+        key("SpaceBar", True)
+        yield from frames(.1, 2)
+        jet.set_editor_property("Heat", .9995)  # (set while it thrusts: standing, it cools 0.01 a frame)
+        yield from frames(.15, 3)
+        key("SpaceBar", False)
+        result["hot"] = {"cut": prop("Cut"), "hisses": prop("Hisses") - hisses, "warns": prop("Warns") - warns}
+        yield from until(lambda: pawn.character_movement.is_moving_on_ground(), "the landing after the cut", 3)
+        yield from frames(.3, 3)
+        require(not result["roarAfterLanding"] and result["hot"] == {"cut": True, "hisses": 1, "warns": 1},
+                f"the roar must stop after landing; cutting out must hiss once with one warning: {result}")
 
         # E on open ground stands it down a step in front of the feet; E on it puts it on again
         look(clear, -30)
