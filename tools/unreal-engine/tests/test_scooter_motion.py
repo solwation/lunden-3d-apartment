@@ -331,6 +331,10 @@ def scooter_motion_test():
                               "firstSlow": slow[0] if slow else None, "deepStepShare": steps[:8],
                               "chaseSample": pictured.get("chase"), "end": samples[-1], "samples": samples[::3]}
             j = result["jump"]
+            counted = {str(k): int(v) for k, v in component().call_method("LoadStats").get_editor_property("Counters").items()}
+            j["counted"] = {k: counted.get(k, 0) for k in ("scooterJumps", "scooterJumpCm")}
+            require(j["counted"]["scooterJumps"] >= 1 and abs(j["counted"]["scooterJumpCm"] - j["maxClearCm"]) <= 1,
+                    f"the landing must count the jump and keep the highest: {json.dumps(j)[:1500]}")
             require(launch is not None and samples[launch - 1]["speed"] >= CONTRACT["launch"]["launchSpeedCm"] - 30,
                     f"the scooter must take off over the kicker: {json.dumps(j)[:1500]}")
             require(slow and slow[0]["clear"] >= J["slowmoCm"] and slow[0]["airborne"],
@@ -439,7 +443,10 @@ def scooter_motion_test():
         while not (widget := next((w for w in u.ObjectIterator(kind) if w.get_world() == world and w.is_in_viewport()), None)):
             yield from wait("opening the ordinary statistics menu")
         rows = str(widget.get_editor_property("Rows").get_content().get_text()).splitlines()
-        row = f"Elsparkcykel   {restored['metres'] / 1000:.1f} km  ·  max {restored['topKmh']} km/h"
+        kept = {str(k): int(v) for k, v in component().call_method("LoadStats").get_editor_property("Counters").items()}
+        high = f" · högsta {kept['scooterJumpCm']} cm" if kept.get("scooterJumpCm") else ""
+        row = (f"Elsparkcykel   {restored['metres'] / 1000:.1f} km  ·  {kept.get('scooterJumps', 0)} hopp{high}"
+               f" · max {restored['topKmh']} km/h")
         statistics("The loaded menu shows kilometres and real top speed", row in rows, row=row, rows=rows)
         for _ in range(12):
             yield from wait("settling the statistics menu")

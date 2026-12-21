@@ -69,7 +69,8 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar',
   ['🛴', 'Elsparkcykel', 'scooterMetres', { format: 'kilometres',
     sub: { counter: 'scooterTopKmh', unit: 'km/h', optional: true },
     condition: 'stats.scooterMetres || stats.scooterTunes',
-    literal: "['🛴 Elsparkcykel', `${(stats.scooterMetres / 1000).toFixed(1)} km`" }],
+    literal: "['🛴 Elsparkcykel', `${(stats.scooterMetres / 1000).toFixed(1)} km`",
+    rest: ["[`${stats.scooterJumps} hopp`, stats.scooterJumpCm ? `högsta ${stats.scooterJumpCm} cm` : '', stats.scooterTopKmh ? `max"] }], // (#3040)
   ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['💪', 'Repetitioner på utegymmet', 'gymReps'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['🐟', 'Fiskpinnar uppätna', 'fish'],
@@ -148,6 +149,8 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "airFryer.onDone = () => { if (vesselContents('airfryer').length) bump('airfried', 1, 'airfryer'); };",
   "fish.onCatEaten = () => bump('catFish');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
+if (!main.includes("if (j) { const cm = jumpCm(j.height); bump('scooterJumps'); if (recordBest('scooterJumpCm', cm) && cm >= 50) badge(`🛴 Nytt rekordhopp: ${cm} cm`, false); }"))
+  throw new Error('src/main.js no longer counts the scooter jumps as scooter_ride.py does');
 const scooterFrame = main.slice(main.indexOf('function scooterFrame(dt)'), main.indexOf('function scooterChase()'));
 for (const rule of ['player.riding?.bike.isScooter', 'scooterLast.ok ? Math.hypot(p.x - scooterLast.x, p.z - scooterLast.z) : 0',
   'if (d < 5) scooterMetres += d;', "if (scooterMetres >= 1) { bump('scooterMetres', scooterMetres);", "recordBest('scooterTopKmh', kmh(r.speed));"])

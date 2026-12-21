@@ -8,6 +8,8 @@ src/scooters.js buildSpeedo), for BP_LundenScooter (build_scooters.py through bu
 - the chase camera while SlowK > 0 (chaseCamera): SCOOTER.chase.back behind the scooter, chase.up over its ground,
   looking at chase.look over it, blended from the first-person view by smoothstep(SlowK) (the ChaseCamera component,
   this actor the view target while it shows);
+- the jumps in the statistics (trackJump, main.js scooterFrame): a landing after a flight at least jump.min clear counts
+  `scooterJumps`, the highest is kept in `scooterJumpCm`, and a new record of RECORD_BADGE_CM or more is said;
 - the speedometer (WBP_LundenSpeedo): whole km/h at the bottom centre and the profile's line under it, while riding.
 
 The take-off itself is the bicycle's (#3033) with the scooter's launch speed and lift cap (build_yard_bicycle.py)."""
@@ -18,15 +20,19 @@ import unreal as u
 
 import player_parts as pp
 import yard_bicycle_ride as ride
+import build_stats as stats
 import menu_look as look
+import say_hud
 from build_drawings import ensure_asset, save
 
 WIDGET = "/Game/Lunden/Generated/Scooters/WBP_LundenSpeedo"
 UMG = "/Script/UMG."
 PAWN = "/Script/Engine.Pawn"
+RECORD_BADGE_CM = 50  # src/main.js scooterFrame: `cm >= 50` shows the record badge
 
-VARIABLES = {"SlowOn": pp.BOOL, "SlowK": pp.REAL, "ChaseOn": pp.BOOL, "StandEye": pp.REAL, "SpeedoKey": pp.STRING, "Clear": pp.REAL}
-EDITABLE = ("SlowOn", "SlowK", "ChaseOn", "Clear")
+VARIABLES = {"SlowOn": pp.BOOL, "SlowK": pp.REAL, "ChaseOn": pp.BOOL, "StandEye": pp.REAL, "SpeedoKey": pp.STRING, "Clear": pp.REAL,
+             "JumpAir": pp.BOOL, "JumpTop": pp.REAL, "JumpCm": pp.INT}  # (src/scootermotion.js newJump)
+EDITABLE = ("SlowOn", "SlowK", "ChaseOn", "Clear", "JumpTop")
 
 
 def rgba(values):
@@ -129,9 +135,11 @@ def install(bp, contract, widget_cls):
     me = ride.ME
     widget = pp.class_path(WIDGET)
 
+    say_hud.build(bp)
+
     # ScooterMount: the standing rider's eye over the ground (the rider's centre is CentreHeight over it)
     g, _ = pp.function(bp, "ScooterMount")
-    for name, value in (("SlowOn", False), ("SlowK", 0.0), ("ChaseOn", False), ("Clear", 0.0), ("SpeedoKey", "")):
+    for name, value in (("SlowOn", False), ("SlowK", 0.0), ("ChaseOn", False), ("Clear", 0.0), ("SpeedoKey", ""), ("JumpAir", False), ("JumpTop", 0.0)):
         g.set(name, value)
     g.branch(ride.valid(g, g.get("Rider")))
     g.set("StandEye", g.get("BaseEyeHeight", PAWN, g.get("Rider")))
@@ -139,7 +147,7 @@ def install(bp, contract, widget_cls):
 
     # ScooterEnd: no slow motion, the first-person view, the walking eye, the speedometer hidden
     g, _ = pp.function(bp, "ScooterEnd")
-    for name, value in (("SlowOn", False), ("SlowK", 0.0), ("Clear", 0.0)):
+    for name, value in (("SlowOn", False), ("SlowK", 0.0), ("Clear", 0.0), ("JumpAir", False), ("JumpTop", 0.0)):
         g.set(name, value)
     view = g.fork(g.branch(g.get("ChaseOn")), g.y + 300)
     g.set("ChaseOn", False)
@@ -204,10 +212,31 @@ def install(bp, contract, widget_cls):
     me_actor = g.pure("ActorComponent:GetOwner", g.get("ChaseCamera"))
     g.run("PlayerController:SetViewTargetWithBlend", g.get("Controller"), NewViewTarget=me_actor, BlendTime=0)
 
+    # CountJump(Cm): main.js scooterFrame: bump('scooterJumps'), recordBest('scooterJumpCm') and its badge
+    g, p = pp.function(bp, "CountJump", [("Cm", pp.INT)])
+    mine = stats.local_stats(g)
+    g.run(stats.ME + "Bump", mine, Key="scooterJumps", Amount=1)
+    record = g.node_of(stats.ME + "RecordBest", mine, Key="scooterJumpCm", Value=p["Cm"])
+    g.branch(ride.both(g, pp.out(record, "New"), g.op("GreaterEqual_IntInt", A=p["Cm"], B=RECORD_BADGE_CM)))
+    g.run(me + "Say", Text=stats.cat(g, "Nytt rekordhopp: ", stats.num(g, p["Cm"]), " cm"))
+
+    # TrackJump: src/scootermotion.js trackJump: the highest clearance of a flight, judged on the landing
+    g, _ = pp.function(bp, "TrackJump")
+    down = g.fork(g.branch(ride.both(g, g.get("Active"), g.get("Airborne"))), 700)
+    g.set("JumpAir", True)
+    g.set("JumpTop", g.op("FMax", A=g.get("JumpTop"), B=g.get("Clear")))
+    down.branch(down.get("JumpAir"))
+    down.set("JumpAir", False)
+    down.set("JumpCm", down.op("Round", A=down.op("FMin", A=down.get("JumpTop"), B=J["maxCm"])))
+    down.set("JumpTop", 0.0)
+    down.branch(ride.both(down, down.get("Active"), down.op("GreaterEqual_IntInt", A=down.get("JumpCm"), B=int(J["minCm"]))))
+    down.run(me + "CountJump", Cm=down.get("JumpCm"))
+
     # ScooterFrame(Delta): after RideFrame, with the real frame time (main.js scooterFrame, then scooterChase)
     g, p = pp.function(bp, "ScooterFrame", [("Delta", pp.REAL)])
     g.branch(ride.valid(g, g.get("Controller")))
     g.branch(ride.valid(g, g.get("Rider")))
+    g.run(me + "TrackJump")
     flying = ride.both(g, g.get("Active"), g.get("Airborne"))
     high = ride.number(g, "GreaterEqual", g.get("Clear"), J["slowmoCm"])
     g.set("SlowOn", ride.both(g, flying, g.op("BooleanOR", A=g.get("SlowOn"), B=high)))

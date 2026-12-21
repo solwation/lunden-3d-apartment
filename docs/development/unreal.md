@@ -2508,7 +2508,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   route and frames of 5 m or more add no distance. Accepted horizontal jump travel contributes to the same route.
   The scooter sends its post-step speed rounded to km/h, as its speedometer does. `FlushScooter` saves whole metres,
   fractional metres and the maximum speed together. The `Elsparkcykel` row shows kilometres to one decimal and the
-  measured top speed once at least one metre has accumulated. See [the Windows playtest](../verification/2876/unreal-statistik-elsparkcykel.md).
+  measured top speed once at least one metre has accumulated. #3040: `TrackJump` keeps the highest clearance of
+  a flight and `CountJump` counts it on the landing from 12 cm (`scooterJumps`), keeps the highest with
+  `BPC_LundenStats.RecordBest` (`scooterJumpCm`, the web's `recordBest`) and says "Nytt rekordhopp: N cm" from 50 cm; the
+  row shows "N hopp · högsta N cm" before the top speed. See [the Windows playtest](../verification/2876/unreal-statistik-elsparkcykel.md).
 - **Swimming distance (#2876).** `SwimSurface` sweeps the current first, then sweeps the local player's own stroke
   from the resulting position. It credits the capsule's horizontal progress during the second sweep, before the
   capsule is lowered to the bed or starts climbing. A partial blocking hit credits the distance reached. Starting
@@ -5612,8 +5615,7 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   the whole km/h at the bottom centre with "MAX 20" under it while riding. The eye stands at `SCOOTER.eye` (1.72 m) over
   the ground (`BaseEyeHeight` while riding, the walking eye back after); the web's 2 cm `cameraBack` is left out.
 - **Not ported.** Tuning with the screwdriver at the hatch (SCOOTER.tuned, 90 km/h, "Trimmad · max 90" on the
-  speedometer; Unreal has no screwdriver yet), the scooter statistics and the record-jump badge (`scooterJumps`,
-  `scooterJumpCm`, `scooterMetres`, `scooterTopKmh`).
+  speedometer; Unreal has no screwdriver yet) and its count (`scooterTunes`).
 - **Verification.** `tests/test_scooters.py` (`-WithRhi`): the scooter with the longest open pavement, mounted with the
   basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
   stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:

@@ -59,7 +59,7 @@ const contract = {
     untunedColor: '#9fe8d8', tunedColor: '#ffb199' },
   placement: { count: S.count, spacingCm: r1(S.spacing), stepCm: r1(S.step), area: S.area },
   fixtures: { pedalling, topCm: r1(top), coasting, braking: { seconds: braking[0][0], distanceCm: braking[0][1] } },
-  later: ['tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner, Screwdriver)', 'the jump statistics (scooterJumps, scooterJumpCm, scooterMetres, scooterTopKmh)'],
+  later: ['tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner, Screwdriver)', 'the tuned scooters in the statistics (scooterTunes)'],
   texts,
 };
 const target = new URL('./scooter-contract.json', import.meta.url);

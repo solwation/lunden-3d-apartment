@@ -140,7 +140,7 @@
  },
  "later": [
   "tuned profile and the screwdriver at the hatch (SCOOTER.tuned, Tuner, Screwdriver)",
-  "the jump statistics (scooterJumps, scooterJumpCm, scooterMetres, scooterTopKmh)"
+  "the tuned scooters in the statistics (scooterTunes)"
  ],
  "texts": {
   "name": "elsparkcykeln",

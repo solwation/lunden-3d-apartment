@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "1823637eb46f46d455c9a19a55d35da8e3ab410910e4acf5e319f884d35b9f4a"
+    "tools/unreal-engine/stats-contract.mjs": "d305f7dff9e5dd3b736e035a01d64a2f248f9d964b7fcb12f424533a57ce2553"
   },
   "maxLevel": 10,
   "medals": [

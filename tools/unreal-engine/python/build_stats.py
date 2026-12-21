@@ -81,7 +81,7 @@ WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"  # #2876: Rain, Snow, Hail, Storm (build_lighting.py)
 SHOWER_SPEED = 3000.0  # cm/s: a faster move in the weather is a teleport (*assumption*)
 METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
-           "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
+           "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "RecordBest", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
            "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
     medal_pop.METHODS + score_total.METHODS
@@ -288,6 +288,18 @@ def component_functions(bp, save_class, contract):
     g.run(ME + "CreditDaily", Key=p["Key"], Amount=p["Amount"], Stats=lget(g, "Stats"))  # #3011 (score_total.py)
     g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
 
+    # #3040: RecordBest(Key, Value) -> New: src/stats.js recordBest: a counter that keeps the highest value
+    g, p = pp.function(bp, "RecordBest", [("Key", pp.STRING), ("Value", pp.INT)], [("New", pp.BOOL)])
+    slot = g.node_of(ME + "Slot")
+    g.fork(g.branch(pp.out(slot, "Valid")), 500).ret(New=False)
+    local(g, "Stats", ref)
+    lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
+    more = g.op("Subtract_IntInt", A=p["Value"], B=found(g, g.get("Counters", sg, lget(g, "Stats")), p["Key"]))
+    g.fork(g.branch(g.op("Greater_IntInt", A=more, B=0)), 700).ret(New=False)
+    g.run(ME + "ApplyBump", Key=p["Key"], Amount=more, Stats=lget(g, "Stats"))
+    g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
+    g.ret(New=True)
+
     fractional_counter(bp, sg, ref, "vacuumed", "AddVacuumArea", "Area", "FlushVacuum", "PendingVacuum", "VacuumRemainder")
     fractional_counter(bp, sg, ref, "cycleMetres", "AddCycleTravel", "Metres", "FlushCycle", "PendingCycle", "CycleRemainder")
     fractional_counter(bp, sg, ref, "swimMetres", "AddSwimTravel", "Metres", "FlushSwim", "PendingSwim", "SwimRemainder")
@@ -426,8 +438,13 @@ def component_functions(bp, save_class, contract):
     prefix = g.op("SelectString", A="max ", B="", bPickA=is_kilometres)
     hidden = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=sub_key),
                   B=g.op("BooleanAND", A=g.item(g.get("RowSubOptional"), index), B=g.op("LessEqual_IntInt", A=sub_value, B=0)))
+    # #3040: the scooter's jumps and its highest before the top speed, joined with " · " (src/stats.js)
+    best = found(g, counters, "scooterJumpCm")
+    highest = g.op("SelectString", A=cat(g, " · högsta ", num(g, best), " cm"), B="", bPickA=g.op("Greater_IntInt", A=best, B=0))
+    jumps = g.op("SelectString", A=cat(g, SEP, num(g, found(g, counters, "scooterJumps")), " hopp", highest), B="", bPickA=is_kilometres)
+    before = g.op("SelectString", A=" · ", B=SEP, bPickA=is_kilometres)
     sub = g.op("SelectString", A="", B=cat(
-        g, SEP, prefix, num(g, g.op("Multiply_IntInt", A=sub_value, B=g.item(g.get("RowSubFactors"), index))), " ",
+        g, before, prefix, num(g, g.op("Multiply_IntInt", A=sub_value, B=g.item(g.get("RowSubFactors"), index))), " ",
         g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
     # #3217: the points after the value (" (N p)" above zero) and the optional parts after it, each "N unit" above zero,
     # joined with " · " (src/stats.js's Korgar: free throws, two- and three-pointers)
@@ -449,7 +466,7 @@ def component_functions(bp, save_class, contract):
         joined = g.op("SelectString", A=joined, B=cat(g, joined, lead, piece), bPickA=gone)
     more = g.op("SelectString", A="", B=cat(g, SEP, joined), bPickA=g.pure(S + "IsEmpty", InString=joined))
     kinds = g.op("SelectString", A="", B=cat(g, SEP, pp.out(parts, "Text")), bPickA=g.pure(S + "IsEmpty", InString=pp.out(parts, "Text")))
-    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.item(g.get("RowPrefixes"), index), shown, points, sub, more, kinds, "\n"))
+    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.item(g.get("RowPrefixes"), index), shown, points, jumps, sub, more, kinds, "\n"))
     g = rows
     for phase in range(3):
         _, index, done = g.loop(g.get("MedalIds"))
