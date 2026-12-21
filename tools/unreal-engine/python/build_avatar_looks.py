@@ -49,6 +49,7 @@ LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
 COMPONENT_CLASS = COMPONENT + ".BPC_LundenLook_C"
 PIECES = LOOKS + "/Pieces"
+PIECE_BOUNDS = 12.0  # x each piece's culling box (the hair's is about 0.3 m: it then reaches the head of a lying figure)
 MATERIAL = LOOKS + "/M_LundenLook"
 RTG = LOOKS + "/RTG_LundenMannequinToWeb"
 ABP = LOOKS + "/ABP_LundenLook"
@@ -1032,6 +1033,9 @@ def choose_pieces(bp):
                  LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
     fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
                  bForceUpdate=True, bInFollowerShouldTickPose=False)
+    # #3277: a piece's culling box is the standing figure's; seated or lying, the hair's stood up to a figure's length from
+    # the head, and the hair went away as soon as that place left the view
+    fn.exec_call("PrimitiveComponent:SetBoundsScale", self_=comp, NewBoundsScale=PIECE_BOUNDS)
     fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=comp, bValue=fn.get("CaptureOnly"))
     fn.exec_call(A + "Array_Add", TargetArray=fn.get("PieceComps"), NewItem=comp)
     common = fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=fn.lget("Comp"), NewMesh=mesh)

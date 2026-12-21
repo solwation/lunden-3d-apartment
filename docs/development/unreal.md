@@ -4879,7 +4879,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   (Retarget Pose From Mesh from the parent component, then the head bone scaled by `HeadScale`).
 - **`Look.ApplyLook(Code)`** on `BP_LundenAvatar`: parses the code (an invalid code changes nothing and returns false),
   attaches `Figure` (the core piece, always shown) to `Body`, which keeps animating hidden, shows the pieces the rules
-  pick (a pooled `SkeletalMeshComponent` each, leader pose `Figure`; spare ones get no mesh), sets the region colours
+  pick (a pooled `SkeletalMeshComponent` each, leader pose `Figure`, with a culling box enlarged to
+  hold the seated and lying figure, #3277; spare ones get no mesh), sets the region colours
   as `avatarModelGeometry` does (lips from the skin and `lipTint`, then a lipstick; brows and beard), scales the figure
   as the web (`avatarProportions(height)`: body and head bone; without a height the wire's seeded `tall`, else 1) and
   sets the avatar's `LookCode`, `HeightScale`, `WidthScale` and hit zones. #2292 calls it for other players.
@@ -5668,8 +5669,7 @@ In Unreal:
     shows him while the car's `Olof` holds, turns the hands with the car's steering wheel, and turns his head over the
     shoulder while backing up, towards a visitor within 6 m while parked, else a glance aside now and then. E on him while
     parked, with none of us in the car: one of our hellos on the badge line, his wave, and a joke in a bubble over the car
-    with his mouth moving; the first greeting of each arrival counts `olof` (25 points, then 5). He wears sunglasses in June to August. The pieces' culling boxes
-    are enlarged, since they are made for a standing figure.
+    with his mouth moving; the first greeting of each arrival counts `olof` (25 points, then 5). He wears sunglasses in June to August.
   - The radio (#3229, `build_car_radio.py`, called by `build_car.py`; numbers in `car-radio.json` from `node
     tools/unreal-engine/car-radio.mjs [--check]`): `BP_LundenCarRadio` on the centre screen plays the speakers' own
     recordings (`build_sonos.py` must have run). From a front seat of the parked car E on the screen turns the music on and

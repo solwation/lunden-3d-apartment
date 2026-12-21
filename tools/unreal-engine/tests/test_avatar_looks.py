@@ -77,7 +77,9 @@ else:
             if max(abs(c.r - rgb[0]), abs(c.g - rgb[1]), abs(c.b - rgb[2])) > 2e-3:
                 wrong.append(f"{region} {c.r:.4f},{c.g:.4f},{c.b:.4f} vs web {rgb}")
         scale = look.get_editor_property("FigureScale")
-        top = max(o.z + e.z for o, e, _ in (u.SystemLibrary.get_component_bounds(c) for c in comps))
+        # (the box itself: #3277 enlarges the pieces' culling boxes by their bounds scale)
+        boxes = [(*u.SystemLibrary.get_component_bounds(c)[:2], c.get_editor_property("bounds_scale")) for c in comps]
+        top = max(o.z + e.z / k for o, e, k in boxes)
         entry = {"code": s["code"], "pieces": len(shown), "scale": [scale.x, scale.z], "head": look.get_editor_property("HeadScale"),
                  "topCm": round(top, 3), "webCm": s["heightCm"]}
         if s["scale"]:

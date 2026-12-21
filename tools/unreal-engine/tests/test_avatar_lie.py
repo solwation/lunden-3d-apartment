@@ -30,6 +30,10 @@ EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 
 
+PARTS = json.loads((TOOLS / "avatar-parts.json").read_text(encoding="utf-8"))["pieces"]
+HAIR = {p["name"] for p in PARTS if any(set(box) == {"style"} for box in p["any"])}
+
+
 def require(condition, reason):
     if not condition:
         raise RuntimeError(reason)
@@ -99,6 +103,23 @@ def check_lie(avatar, name, facing):
     if name != "first person":
         require((centre - points["head"]).dot(facing) > 36, f"{name} head did not extend toward the pillow")
     return points
+
+
+def check_hair_box(avatar, name, result):
+    """#3277: the hair's culling box holds the head where it really is, or the hair goes away while the head is in view."""
+    look = avatar.get_editor_property("Look")
+    head = look.get_editor_property("Figure").get_socket_location("head")
+    boxes = []
+    for comp in look.get_editor_property("PieceComps"):
+        mesh = comp.get_skeletal_mesh_asset()
+        if mesh and mesh.get_name() in HAIR:
+            origin, extent, _ = u.SystemLibrary.get_component_bounds(comp)
+            off = [abs(a - b) for a, b in zip(origin.to_tuple(), head.to_tuple())]
+            boxes.append({"mesh": mesh.get_name(), "headOffCm": [round(v, 1) for v in off], "halfCm": [round(v, 1) for v in extent.to_tuple()]})
+            # a whole head (15 cm round the bone) inside the box
+            require(all(o + 15 < e for o, e in zip(off, extent.to_tuple())), f"{name}: the head lies outside its hair's culling box: {boxes}")
+    require(boxes, f"{name}: no hair on the figure")
+    result.setdefault("hairBoxes", {})[name] = boxes
 
 
 def approach_bed(game, pawn, controller, rest, spots, kind):
@@ -241,6 +262,8 @@ def run():
             avatar = remote.get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor")
             yield from wait(game, .6)
             points["peer"] = check_lie(avatar, "peer", facing)
+            for name, figure in (("lying peer", avatar), ("lying mirror", mirrored)):
+                check_hair_box(figure, name, result)
             require((remote.get_actor_location() - anchor).length() < 1, "The peer changed the presence anchor")
             for name in ("hips", "footL", "footR"):
                 require(max((points["mirror"][name] - points[k][name]).length() for k in ("local", "peer")) < 2,
@@ -272,6 +295,7 @@ def run():
             # #2669: sitting up in bed is the web's long sit (furniture.js sitUp legsUp, measurements spawn.restLegsUp)
             want = 3 if json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"].get(
                 "restLegsUp", {}).get("legsUp", [False] * (sit_index + 1))[sit_index] else 1
+            check_hair_box(mirrored, "sitting mirror", result)
             require(mirrored.get_editor_property("Pose") == want and first.get_editor_property("Pose") == want
                     and not first.get_editor_property("hidden"), "Sitting was replaced by the lying first-person body")
             mesh = mirrored.get_editor_property("Body")

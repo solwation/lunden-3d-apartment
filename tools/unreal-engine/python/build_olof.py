@@ -41,7 +41,6 @@ PAPER = FOLDER + "/M_LundenOlofBubble"
 DOOR_CLASS = pp.class_path(DOOR)
 BUBBLE_UP, BUBBLE_SIZE, BUBBLE_LINE, BUBBLE_CHARS = 65.0, 9.0, 11.5, 30  # cm over his head bone (clear of the roof), letters, line, characters a line (*guess*)
 PASSENGER_DOOR = 1  # the car spec's doors: the front one on the passenger's side
-BOUNDS = 6.0  # x each piece's culling box (the hair's is about 0.35 m high)
 STAMP = "Lunden.Olof"
 ASSETS, BP, GRAPH = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.BlueprintGraphEditor
 TOOLS, REG = u.AssetToolsHelpers.get_asset_tools(), u.AssetRegistryHelpers.get_asset_registry()
@@ -184,10 +183,6 @@ def dress(bp, data):
               Value=f"(R={c[0]:.6f},G={c[1]:.6f},B={c[2]:.6f},A=1.0)")
     g.set("Figure", figure)
     g.set("Dressed", True)
-    # the pieces' culling boxes are the standing figure's: a seated one's hair (its box 0.7 m over his head) went away when
-    # one looked down at him
-    piece, _, _ = g.loop(g.get("PieceComps", LOOK, look))
-    g.run("PrimitiveComponent:SetBoundsScale", target=piece, NewBoundsScale=BOUNDS)
 
 
 def keep_still(button):
