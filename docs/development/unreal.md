@@ -2545,8 +2545,13 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   the value ("12 höjdmeter") and `sub.factor` multiplies the sub counter (a kiss's points). `BP_LundenOven` counts
   `fried` when the finger turns golden, `airfried` per finished batch with food in it, `fries` per fry eaten,
   `friesBurnt` (with the burnt deduction, as the web) and `fish` or `catFish` by whether the eaten finger was in the
-  hand. `BP_LundenIndoorCat` counts `petted` for a new pat or a hug, Miele's hugs as `mieleHugs`. Not counted yet:
-  ponies, squirrels, fed and caught fish, football goals, weather and roofs visited, rooms and the deductions' row.
+  hand. `BP_LundenIndoorCat` counts `petted` for a new pat or a hug, Miele's hugs as `mieleHugs`. The
+  fishing rod counts `fishCaught` and `fishBySpecies.<name>` (with the species' points in the score) and `fishEaten`.
+  `Shower` is `src/weather.js`'s "out in it": 20 m outdoors in more than a drizzle count once per shower, as rain, snow,
+  hail or thunder; the web's shower has an id from its forecast, Unreal's lasts until the sky is dry (*deviation*), and
+  the web's badge line is left out. `parts` in the contract are the "regn 1, snö 2" after "Ute i vädret", "Fiskar
+  fångade" and "Avdrag" (`PartsOf`; the deductions are the `penalties.<key>` counters). Not counted yet: ponies,
+  squirrels, fed river fish, football goals, roofs and rooms visited.
 - **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
   accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
   scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds
@@ -2590,7 +2595,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only the rows above are counted; the web's other rows (ponies, weather, rooms …;
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (ponies, roofs, rooms …;
   see "Other features' counters" and #2876)
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the

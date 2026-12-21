@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "a40a7c676f59a153cfbf0297f3412d1021fe295e36ada244a93ef202e07a5a90"
+    "tools/unreal-engine/stats-contract.mjs": "5b3c86d8c9a0f80ad5b27b9c0ddeb595ab66bab2a4c24aa1fddf47e6dea7b924"
   },
   "maxLevel": 10,
   "medals": [
@@ -832,6 +832,39 @@
       "optional": true
     },
     {
+      "label": "Ute i vädret",
+      "counter": "walkRain",
+      "format": "count",
+      "optional": false,
+      "sumParts": true,
+      "parts": [
+        {
+          "word": "regn",
+          "counters": [
+            "walkRain"
+          ]
+        },
+        {
+          "word": "snö",
+          "counters": [
+            "walkSnow"
+          ]
+        },
+        {
+          "word": "hagel",
+          "counters": [
+            "walkHail"
+          ]
+        },
+        {
+          "word": "åska",
+          "counters": [
+            "walkStorm"
+          ]
+        }
+      ]
+    },
+    {
       "label": "Cyklat",
       "counter": "cycleMetres",
       "format": "distance",
@@ -996,8 +1029,58 @@
       "optional": false
     },
     {
+      "label": "Fiskar fångade",
+      "counter": "fishCaught",
+      "format": "count",
+      "optional": true,
+      "parts": [
+        {
+          "word": "mört",
+          "counters": [
+            "fishBySpecies.mört"
+          ]
+        },
+        {
+          "word": "abborre",
+          "counters": [
+            "fishBySpecies.abborre"
+          ]
+        },
+        {
+          "word": "braxen",
+          "counters": [
+            "fishBySpecies.braxen"
+          ]
+        },
+        {
+          "word": "gädda",
+          "counters": [
+            "fishBySpecies.gädda"
+          ]
+        },
+        {
+          "word": "öring",
+          "counters": [
+            "fishBySpecies.öring"
+          ]
+        },
+        {
+          "word": "ål",
+          "counters": [
+            "fishBySpecies.ål"
+          ]
+        }
+      ]
+    },
+    {
       "label": "Råa fiskar katten ätit",
       "counter": "catFishFeeds",
+      "format": "count",
+      "optional": true
+    },
+    {
+      "label": "Fångade fiskar uppätna",
+      "counter": "fishEaten",
       "format": "count",
       "optional": true
     },
@@ -1137,6 +1220,73 @@
       "counter": "seconds",
       "format": "time",
       "optional": false
+    },
+    {
+      "label": "Avdrag",
+      "counter": "penaltyPoints",
+      "format": "count",
+      "optional": false,
+      "prefix": "−",
+      "parts": [
+        {
+          "word": "Kyl/frys öppen",
+          "counters": [
+            "penalties.fridgeOpen",
+            "penalties.freezerOpen",
+            "penalties.fridgeLonger",
+            "penalties.freezerLonger"
+          ]
+        },
+        {
+          "word": "bränt",
+          "counters": [
+            "penalties.burnt"
+          ]
+        },
+        {
+          "word": "brandlarm",
+          "counters": [
+            "penalties.smokeAlarm"
+          ]
+        },
+        {
+          "word": "spill",
+          "counters": [
+            "penalties.spill"
+          ]
+        },
+        {
+          "word": "katten",
+          "counters": [
+            "penalties.catShot:rifle",
+            "penalties.catShot:saber",
+            "penalties.catShot:dart",
+            "penalties.catShot:wand",
+            "penalties.kittenShot:rifle",
+            "penalties.kittenShot:saber",
+            "penalties.kittenShot:dart",
+            "penalties.kittenShot:wand"
+          ]
+        },
+        {
+          "word": "fall",
+          "counters": [
+            "penalties.fall"
+          ]
+        },
+        {
+          "word": "träffad i strid",
+          "counters": [
+            "penalties.pvpHurt"
+          ]
+        },
+        {
+          "word": "sprayfärg",
+          "counters": [
+            "penalties.spray"
+          ]
+        }
+      ]
     }
   ],
   "movement": {
@@ -1147,6 +1297,10 @@
     "aloftMargin": 0.3,
     "maxDt": 0.1,
     "maxSwimSpeed": 2.7
+  },
+  "shower": {
+    "min": 0.3,
+    "metres": 20
   },
   "months": [
     "jan.",

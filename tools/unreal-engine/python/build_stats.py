@@ -78,7 +78,9 @@ UMG = "/Script/UMG."
 STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
-METHODS = ("Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"  # #2876: Rain, Snow, Hail, Storm (build_lighting.py)
+SHOWER_SPEED = 3000.0  # cm/s: a faster move in the weather is a teleport (*assumption*)
+METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
            "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
@@ -337,6 +339,27 @@ def component_functions(bp, save_class, contract):
                    g.pure(ME + "Grouped", result="Text", Value=nxt), " ", g.item(g.get("MedalUnits"), i))
     g.ret(Line=cat(g, head, "\n      ", progress), Level=level)
 
+    # #2876: PartsOf(Row, Stats) -> Text, Sum: the row's "word N" parts above zero, joined with ", " (src/stats.js: the
+    # weather walks, the caught species, the deductions), and their sum
+    g, p = pp.function(bp, "PartsOf", [("Row", pp.INT), ("Stats", ref)], [("Text", pp.STRING), ("Sum", pp.INT)])
+    local(g, "Joined", pp.STRING, "")
+    local(g, "Total", pp.INT, "0")
+    local(g, "N", pp.INT, "0")
+    row, i, done = g.loop(g.get("PartRows"))
+    after = g.fork(done, 900)
+    g.branch(g.op("EqualEqual_IntInt", A=row, B=p["Row"]))
+    lset(g, "N", 0)
+    keys = g.pure(S + "ParseIntoArray", SourceString=g.item(g.get("PartCounters"), i), Delimiter="|", CullEmptyStrings=True)
+    counter, _, done = g.loop(keys)
+    named = g.fork(done, 450)
+    lset(g, "N", g.op("Add_IntInt", A=lget(g, "N"), B=found(g, g.get("Counters", sg, p["Stats"]), counter)))
+    g = named
+    g.branch(g.op("Greater_IntInt", A=lget(g, "N"), B=0))
+    lset(g, "Total", g.op("Add_IntInt", A=lget(g, "Total"), B=lget(g, "N")))
+    lead = g.op("SelectString", A="", B=", ", bPickA=g.pure(S + "IsEmpty", InString=lget(g, "Joined")))
+    lset(g, "Joined", cat(g, lget(g, "Joined"), lead, g.item(g.get("PartWords"), i), " ", num(g, lget(g, "N"))))
+    after.ret(Text=lget(after, "Joined"), Sum=lget(after, "Total"))
+
     # The window: the rows; unlocked medals first, then locked, secrets last (src/medals.js render order)
     g, _ = pp.function(bp, "Describe", outputs=[("Rows", pp.STRING), ("Medals", pp.STRING), ("Count", pp.STRING)])
     local(g, "Stats", ref)
@@ -346,12 +369,13 @@ def component_functions(bp, save_class, contract):
     local(g, "Got", pp.INT, "0")
     label, index, done = g.loop(g.get("RowLabels"))
     rows = g.fork(done, 500)
+    parts = g.node_of(ME + "PartsOf", Row=index, Stats=lget(g, "Stats"))
     counters = g.get("Counters", sg, lget(g, "Stats"))
     key = g.item(g.get("RowCounters"), index)
     primary = found(g, counters, key)
     add_key = g.item(g.get("RowAddCounters"), index)
     added = g.op("SelectInt", A=0, B=found(g, counters, add_key), bPickA=g.pure(S + "IsEmpty", InString=add_key))
-    value = g.op("Add_IntInt", A=primary, B=added)
+    value = g.op("SelectInt", A=pp.out(parts, "Sum"), B=g.op("Add_IntInt", A=primary, B=added), bPickA=g.item(g.get("RowSumParts"), index))
     # A row the web shows only above zero (`...(stats.x ? [...] : [])`).
     fmt = g.item(g.get("RowFormats"), index)
     is_area = g.pure(S + "EqualEqual_StrStr", A=fmt, B="area")
@@ -421,7 +445,8 @@ def component_functions(bp, save_class, contract):
         lead = g.op("SelectString", A="", B=" · ", bPickA=g.pure(S + "IsEmpty", InString=joined))
         joined = g.op("SelectString", A=joined, B=cat(g, joined, lead, piece), bPickA=gone)
     more = g.op("SelectString", A="", B=cat(g, SEP, joined), bPickA=g.pure(S + "IsEmpty", InString=joined))
-    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", shown, points, sub, more, "\n"))
+    kinds = g.op("SelectString", A="", B=cat(g, SEP, pp.out(parts, "Text")), bPickA=g.pure(S + "IsEmpty", InString=pp.out(parts, "Text")))
+    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.item(g.get("RowPrefixes"), index), shown, points, sub, more, kinds, "\n"))
     g = rows
     for phase in range(3):
         _, index, done = g.loop(g.get("MedalIds"))
@@ -544,6 +569,31 @@ def movement_functions(bp):
     g.run(ME + "BumpIf", Key=key, Amount=g.op("SelectInt", A=1, B=0, bPickA=g.op("BooleanAND", A=begun, B=g.op("Not_PreBool", A=swing))))
     g.set("LastSpot", g.get("Spot", rc, rest))
 
+    # #2876: Shower(Delta): src/weather.js "out in it": 20 m on foot (or any way) outdoors while it falls count once per
+    # shower, as the kind it is then. The web's shower has an id from its forecast; here it lasts until the sky is dry.
+    g, p = pp.function(bp, "Shower", [("Delta", pp.REAL)])
+    sky = g.get("Sky")
+    missing = g.fork(g.branch(g.pure(SYS + "IsValid", Object=sky)), 500)
+    actor = pp.out(missing.node_of(GAME + "GetActorOfClass", ActorClass=SKY), "ReturnValue")
+    missing.set("Sky", missing.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, SKY)))
+    falls = g.op("FMax", A=g.get("Rain", SKY, sky), B=g.get("Snow", SKY, sky))
+    dry = g.fork(g.branch(g.op("Greater_DoubleDouble", A=falls, B=0.0)), 800)
+    dry.set("ShowerMetres", 0.0)
+    dry.set("ShowerDone", False)
+    still = g.op("LessEqual_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("Moved"), B=100),
+                 B=g.op("FMax", A=g.get("Teleport"), B=g.op("Multiply_DoubleDouble", A=p["Delta"], B=SHOWER_SPEED)))
+    g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=g.op("Not_PreBool", A=g.get("ShowerDone")), B=still),
+                  B=g.op("Greater_DoubleDouble", A=falls, B=g.get("ShowerMin"))))
+    step = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn_of(g), ComponentClass=pp.class_path(STEP)), STEP)
+    g.branch(pp.out(g.node_of(pp.class_path(STEP) + ":StepInfo", step, Location=g.get("Feet")), "Outdoor"))
+    g.set("ShowerMetres", g.op("Add_DoubleDouble", A=g.get("ShowerMetres"), B=g.get("Moved")))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("ShowerMetres"), B=g.get("ShowerNeed")))
+    g.set("ShowerDone", True)
+    snowing = g.op("Greater_DoubleDouble", A=g.get("Snow", SKY, sky), B=g.get("Rain", SKY, sky))
+    kind = g.op("SelectString", A="walkSnow", B="walkRain", bPickA=snowing)
+    kind = g.op("SelectString", A="walkHail", B=kind, bPickA=g.get("Hail", SKY, sky))
+    g.run(ME + "Bump", Key=g.op("SelectString", A="walkStorm", B=kind, bPickA=g.get("Storm", SKY, sky)), Amount=1)
+
     # Track(Delta): every tick of the local controller
     g, p = pp.function(bp, "Track", [("Delta", pp.REAL)])
     g.branch(g.pure("Controller:IsLocalController", g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"],
@@ -552,6 +602,7 @@ def movement_functions(bp):
     g.run(ME + "Home", Delta=p["Delta"])
     g.run(ME + "Walk", Delta=p["Delta"])
     g.run(ME + "Watch")
+    g.run(ME + "Shower", Delta=p["Delta"])
 
     # Flush(): the pending steps, and the whole metres and seconds (the fractions wait), into the slot
     g, _ = pp.function(bp, "Flush")
@@ -707,6 +758,10 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "MedalSecret": pp.array(pp.BOOL), "MedalThresholds": pp.array(pp.INT), "MaxLevel": pp.INT,
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
+                      # #2876: the prefix before a row's value, its parts (PartRows: the row each belongs to) and the shower
+                      "RowPrefixes": STRINGS, "RowSumParts": pp.array(pp.BOOL), "PartRows": pp.array(pp.INT), "PartWords": STRINGS,
+                      "PartCounters": STRINGS, "Sky": pp.BP.get_object_reference_type(u.load_class(None, SKY)),
+                      **{k: pp.REAL for k in ("ShowerMetres", "ShowerMin", "ShowerNeed")}, "ShowerDone": pp.BOOL,
                       "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowAddCounters": STRINGS, "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
                       "RowSubOptional": pp.array(pp.BOOL), "RowSubFactors": pp.array(pp.INT), "RowUnits": STRINGS, "HitchSlack": pp.REAL,
                       **{k: STRINGS for k in ("RowPointsCounters", "RowPointsUnits", "RowMore1Counters", "RowMore1Units",
@@ -730,6 +785,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
         component_lifecycle(bp)
     pp.compiled(bp)
     medals = contract["medals"]
+    parts = [(n, part) for n, r in enumerate(contract["rows"]) for part in r.get("parts", [])]
     defaults = u.get_default_object(bp.generated_class())
     for key, value in (("MedalIds", [m["id"] for m in medals]), ("MedalNames", [m["name"] for m in medals]),
                        ("MedalUnits", [m["unit"] for m in medals]), ("MedalCounters", [m["counter"] for m in medals]),
@@ -744,6 +800,11 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("RowSubOptional", [r.get("sub", {}).get("optional", False) for r in contract["rows"]]),
                        ("RowSubFactors", [r.get("sub", {}).get("factor", 1) for r in contract["rows"]]),
                        ("RowUnits", [r.get("unit", "") for r in contract["rows"]]),
+                       ("RowPrefixes", [r.get("prefix", "") for r in contract["rows"]]),
+                       ("RowSumParts", [r.get("sumParts", False) for r in contract["rows"]]),
+                       ("PartRows", [n for n, _ in parts]), ("PartWords", [part["word"] for _, part in parts]),
+                       ("PartCounters", ["|".join(part["counters"]) for _, part in parts]),
+                       ("ShowerMin", float(contract["shower"]["min"])), ("ShowerNeed", float(contract["shower"]["metres"])),
                        ("RowPointsCounters", [r.get("points", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowPointsUnits", [r.get("points", {}).get("unit", "") for r in contract["rows"]]),
                        *((f"RowMore{n}{field.title()}s", [(r.get("more", []) + [{}] * 3)[n - 1].get(field, "") for r in contract["rows"]])

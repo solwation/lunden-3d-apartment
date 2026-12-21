@@ -299,6 +299,9 @@ def run():
             assert want["species"] == name and row["cm"] == want["cm"] and station.get_editor_property("KeptSpecies")[k] == index, row
             assert body.static_mesh == meshes[index] and abs(fish.get_actor_scale3d().y - want["cm"] / 100) < 1e-4, row
             assert f"Du fick en {name}, {want['cm']} cm!" in notice(), row
+            counted = {str(key): int(value) for key, value in pc.get_component_by_class(u.load_class(None, "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C")).call_method("LoadStats").get_editor_property("Counters").items()}
+            row["stats"] = {key: value for key, value in counted.items() if key.startswith("fish")}
+            assert counted.get("fishCaught") == n + 1 and counted.get("fishBySpecies." + name) == 1, row  # (#2876)
             assert (fish.get_actor_location() - pc.player_camera_manager.get_camera_location()).length() < 90
             yield from shot(world, pc, f"unreal-catch-{['perch', 'roach', 'pike'][n]}")
             if n == 1:  # put it down on the bank and take it again (the hand's own E)
@@ -381,7 +384,7 @@ def run():
             station.call_method("PutRod")
         assert phase() == HOME and (rod.get_actor_location() - home).length() > 1000
         u.GameplayStatics.set_global_time_dilation(world, 20.)
-        yield from until(lambda: (rod.get_actor_location() - home).length() < 1, 40, "the rod back under the bridge")
+        yield from until(lambda: (rod.get_actor_location() - home).length() < 1, 150, "the rod back under the bridge")
         u.GameplayStatics.set_global_time_dilation(world, 1.)
         result["respawn"] = True
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

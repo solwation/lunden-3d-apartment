@@ -103,6 +103,10 @@ def catch_fish(bp):
     g, _ = pp.function(bp, "LandCatch")
     g.run(ME + "PutRod")
     g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
+    # #2876: src/stats.js recordFishCaught: the medal's counter and the species
+    g.run(ME + "CountStat", Key="fishCaught", Amount=1)
+    g.run(ME + "CountStat", Key=g.pure("KismetStringLibrary:Concat_StrStr", A="fishBySpecies.",
+          B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked")))), Amount=1)
     g.run(ME + "Keep", Hooked=g.get("Hooked"))  # #2697: a kept catch with the hooked fish's identity, into the hand
     g.run(ME + "Say", Words=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr",
           A=g.pure("KismetStringLibrary:Concat_StrStr", A="Du fick en ", B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked")))),

@@ -52,7 +52,13 @@
   "stairs": 0.3,
   "steps": 0.01,
   "shatterRange": 1,
-  "pvpHits": 5
+  "pvpHits": 5,
+  "fishBySpecies.mört": 4,
+  "fishBySpecies.abborre": 5,
+  "fishBySpecies.braxen": 7,
+  "fishBySpecies.gädda": 12,
+  "fishBySpecies.öring": 15,
+  "fishBySpecies.ål": 25
  },
  "first": {
   "doors": 2,
@@ -231,11 +237,14 @@
    "sandwiches": 2,
    "handwash": 3,
    "cleanRoom": 1,
-   "greets": 2
+   "greets": 2,
+   "fishCaught": 3,
+   "fishBySpecies.gädda": 1,
+   "fishBySpecies.mört": 2
   },
   "targetScore": 12.5,
-  "raw": 141.64,
-  "total": 141
+  "raw": 161.64,
+  "total": 161
  },
  "transcribed": {
   "totalScore": "47337306bf9d65cc9db440518a0138d2fd54f70394282149307dd9ef7cb68600",

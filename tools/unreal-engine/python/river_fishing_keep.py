@@ -39,7 +39,7 @@ import pad_input
 import river_fishing_drop as drop
 import river_fishing_quest as quest  # #2699
 import grill_food_effects  # #2873: the sizzle while it cooks
-from build_stats import penalize_function  # #3129: main.js onBurnt penalize('burnt')
+from build_stats import count_function, penalize_function  # #3129: main.js onBurnt penalize('burnt')
 from river_fishing_input import ACTOR, HAND, ME, add, controller, game_time, location, pawn, typed_component
 
 ARRAY = "KismetArrayLibrary:"
@@ -61,7 +61,7 @@ PAN_LIFT = 3.0  # cm above the pan's origin a catch lies in it (the web: the pan
 PAN_YAW = 78.5  # degrees: the web's yaw PI/2 - 0.2 in the pan
 MID = u.MaterialInstanceDynamic.static_class()
 FIELDS = ("used", "sp", "cm", "cook", "bites", "pan", "grill", "id")
-METHODS = ("PenalizeScore", "FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
+METHODS = ("CountStat", "PenalizeScore", "FindHob", "FindGrills", "PanReady", "InHand", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
            "RestoreKeep", "SaveKeep") + drop.METHODS
 VARIABLES = {
     **drop.VARIABLES,
@@ -396,6 +396,7 @@ def eat_catch(bp, words):
     left = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=item(g, "KeptBites", i), B=g.get("BiteCount"))), 650)
     put(g, "KeptPending", i, PENDING_EATEN)
     g.run(ME + "SaveKeep")
+    g.run(ME + "CountStat", Key="fishEaten", Amount=1)  # #2876
     # #2699: main.js onEaten: the last bite of a cooked (not burnt) catch is the quest's optional step
     tasted = g.fork(g.branch(quest.cooked_not_burnt(g, item(g, "KeptCook", g.get("KeepIndex")))), 900)
     quest.step(g, "eat")
@@ -620,6 +621,7 @@ def save_keep(bp):
 def build(bp, words):
     """After SetPhase, Say, LandNearPlayer and CastTarget, which these call."""
     words = {**words, **GRILL_WORDS}
+    count_function(bp)  # #2876: CountStat(Key, Amount), main.js bump
     penalize_function(bp)  # #3129: PenalizeScore(Key), main.js penalize
     find_hob(bp)
     find_grills(bp)

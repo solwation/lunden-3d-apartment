@@ -40,6 +40,7 @@ import shutil
 import sys
 import tempfile
 import time
+import traceback
 
 import unreal as u
 
@@ -76,8 +77,9 @@ result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 COUNTED = (("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
            ("target", 30), ("falls", 1))
 FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
-FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
-             "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1")
+FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
+             "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1",
+             "Fiskar fångade   3  ·  mört 2, gädda 1", "Fångade fiskar uppätna   1", "Avdrag   −6  ·  bränt 2")
 COUNTED_ROWS = ("Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
                 "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Trollstavsträffar   4", "Måltavlepoäng   30", "Fall   1")
 
@@ -524,6 +526,50 @@ def run():
         for name, value in (("Carried", False), ("IsMiele", False), ("Visible", False), ("PetT", 0.0)):
             cat.set_editor_property(name, value)
         stats.call_method("Bump", ("miele", 1))
+        # #2876: 20 m outdoors in a shower count once, as the kind it is at the end; a new shower counts anew
+        for _ in range(1200):  # (the light's level streams in after the restart as B)
+            sky = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
+            if sky:
+                break
+            yield
+        weather = {name: sky.get_editor_property(name) for name in ("Rain", "Snow", "Hail", "Storm")}
+        pawn = u.GameplayStatics.get_player_pawn(game, 0)
+        home = pawn.get_actor_location()
+
+        def shower(metres, **sets):
+            for name, value in {"Rain": 0.0, "Snow": 0.0, "Hail": False, "Storm": False, **sets}.items():
+                sky.set_editor_property(name, value, u.PropertyAccessChangeNotifyMode.NEVER)
+            for _ in range(metres // 5):  # (no change notice: the editor would build the component anew)
+                stats.set_editor_property("Moved", 5.0, u.PropertyAccessChangeNotifyMode.NEVER)
+                stats.call_method("Shower", (0.5,))
+        pawn.set_actor_location(u.Vector(287.5, -1200.0, 95.8), False, True)  # (the start in the street)
+        stats.call_method("Locate")
+        shower(5)
+        shower(15, Rain=0.6)
+        early = counters(stats)[0].get("walkRain", 0)
+        shower(40, Rain=0.6)
+        shower(5)
+        shower(40, Rain=0.2)  # (a drizzle under `min` counts nothing)
+        shower(5)
+        shower(20, Snow=0.6)
+        shower(5)
+        shower(20, Rain=0.6, Hail=True)
+        shower(5)
+        shower(20, Rain=0.6, Storm=True)
+        shower(5)
+        pawn.set_actor_location(u.Vector(500.0, 300.0, 100.0), False, True)  # (inside the flat)
+        stats.call_method("Locate")
+        shower(40, Rain=0.6)
+        shower(5)
+        pawn.set_actor_location(home, False, True)
+        stats.call_method("Locate")
+        for name, value in weather.items():
+            sky.set_editor_property(name, value, u.PropertyAccessChangeNotifyMode.NEVER)
+        c = counters(stats)[0]
+        walks = {k: c.get(k, 0) for k in ("walkRain", "walkSnow", "walkHail", "walkStorm")}
+        check("#2876: showers count once each, outdoors, from 20 m", early == 0 and walks == dict.fromkeys(walks, 1), early=early, walks=walks)
+        for key, n in (("fishCaught", 3), ("fishBySpecies.gädda", 1), ("fishBySpecies.mört", 2), ("fishEaten", 1)):
+            stats.call_method("Bump", (key, n))
         c, _, _ = counters(stats)
         food = {k: c.get(k, 0) for k in FOOD}
         result["B"]["food"] = food
@@ -637,7 +683,7 @@ def run():
         check("and B's tasks, Klossar and arcade slots (#2877)", not any((FOLDER / name).is_file() for name in others),
               left=[name for name in others if (FOLDER / name).is_file()])
     except Exception as e:
-        problems.append("PIE part: " + repr(e))
+        problems.append("PIE part: " + repr(e) + " at line " + str(traceback.extract_tb(e.__traceback__)[0].lineno))
     finally:
         quit_folder = next((Path(a.split("=", 1)[1].replace("%20", " ").replace("%25", "%"))
                             for a in u.SystemLibrary.get_command_line().split() if a.startswith("-LundenBoardsBridge=")), None)

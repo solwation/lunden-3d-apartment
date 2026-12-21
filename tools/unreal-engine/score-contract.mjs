@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 const mem = {};
 globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.setInterval = () => 0;
 globalThis.localStorage ??= { getItem: k => mem[k] ?? null, setItem(k, v) { mem[k] = v; }, removeItem(k) { delete mem[k]; } };
-const { SCORE } = await import('../../src/config.js');
+const { FISHING, SCORE } = await import('../../src/config.js');
 const S = await import('../../src/stats.js');
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -32,6 +32,7 @@ const TRANSCRIBED = {
 };
 const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks', 'visited', 'coats']);
 const each = Object.fromEntries(Object.entries(SCORE.each).filter(([k]) => !OTHER.has(k)));
+for (const [sp, pts] of Object.entries(FISHING.points)) each[`fishBySpecies.${sp}`] = pts; // #2876: rawScore's caught species
 const first = Object.fromEntries(Object.entries(SCORE.first).filter(([k]) => !SPECIAL.has(k)));
 const again = Object.fromEntries(Object.keys(first).map(k => [k, SCORE.again[k] ?? 0]));
 const words = /const PENALTY_TEXT = (\{[^}]*\})/.exec(statsJs);
@@ -50,10 +51,14 @@ for (const [k, v] of Object.entries(SCORE.penalties)) {
 
 // the fixture: counters as Unreal keeps them (things.<key> = distinct things), and the same state in the web's stats
 const counters = { doors: 3, 'things.doors': 2, taps: 1, 'things.taps': 1, steps: 1234, stairs: 5, pvpHits: 2, pvpRangePoints: 3,
-  washed: 4, brews: 2, sat: 3, lay: 1, turbo: 1, magic: 4, cucumberSlices: 7, sandwiches: 2, handwash: 3, cleanRoom: 1, greets: 2 };
+  washed: 4, brews: 2, sat: 3, lay: 1, turbo: 1, magic: 4, cucumberSlices: 7, sandwiches: 2, handwash: 3, cleanRoom: 1, greets: 2,
+  fishCaught: 3, 'fishBySpecies.gädda': 1, 'fishBySpecies.mört': 2 };
 const targetScore = 12.5;
 const st = S.stats;
-for (const [k, v] of Object.entries(counters)) if (!k.startsWith('things.')) st[k] = v;
+for (const [k, v] of Object.entries(counters)) {
+  if (k.startsWith('fishBySpecies.')) (st.fishBySpecies ??= {})[k.split('.')[1]] = v;
+  else if (!k.startsWith('things.')) st[k] = v;
+}
 for (const k of Object.keys(first)) {
   const times = counters[k] ?? 0;
   if (!times) continue;

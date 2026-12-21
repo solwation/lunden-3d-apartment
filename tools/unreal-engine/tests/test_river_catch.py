@@ -310,6 +310,8 @@ def run():
         for n in range(keep["bites"]):
             yield from press()
             lengths.append(roach.get_actor_scale3d().x)
+        counted = {str(key): int(value) for key, value in state["pc"].get_component_by_class(u.load_class(None, "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C")).call_method("LoadStats").get_editor_property("Counters").items()}
+        check("#2876: the eaten catch counts", counted.get("fishEaten") == 1, eaten=counted.get("fishEaten"))
         check("four bites eat it up, each shortening it", held() is None and not identity(r)["used"] and roach.get_editor_property("hidden")
               and lengths[0] < want["cm"] / 100, lengths=lengths)
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

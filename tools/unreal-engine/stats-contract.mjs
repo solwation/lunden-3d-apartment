@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
-import { BICYCLE, PLAYER, SCORE, SWIM } from '../../src/config.js';
+import { BICYCLE, FISHING, PLAYER, SCORE, SWIM, WEATHER } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -40,8 +40,16 @@ const medals = MEDALS.map(m => {
 // "N unit" above zero, joined with " · " (the baskets' free throws, two- and three-pointers).
 // #2876's last counted group: `unit` is a word after the value and `sub.factor` multiplies the sub counter (the points a
 // kiss gives, SCORE.each.love). Love and greetings are counted by the shared hug and wave, the jetpack's metres are whole.
+// `parts` are "word N" for each part above zero, joined with ", ", a part summing its own counters (the showers, the
+// caught species, the deductions by kind); `sumParts` makes the row's value their sum and `prefix` stands before it.
 // `area` is the vacuumed area in m² to one decimal. `distance` is rounded to whole metres only for display. The drawing counters follow
 // local saves of changed paper, accepted placements, and the reading panel's throw.
+// #2876: a deduction's counters are `penalties.<key>` (score_total.py Penalize), an id per weapon for catShot
+const PENALTIES = Object.entries(SCORE.penalties).filter(([k]) => k !== 'fridgeMax').flatMap(([k, v]) =>
+  (k.startsWith('fridge') ? [k, k.replace('fridge', 'freezer')] : [k]).flatMap(key => typeof v === 'number' ? [key] : Object.keys(v).map(sub => `${key}:${sub}`)));
+const penaltyRows = /const PENALTY_ROWS = (\[\[[\s\S]*?\]\]\]);/.exec(read('src/stats.js'));
+if (!penaltyRows) throw new Error('src/stats.js has no PENALTY_ROWS');
+const PENALTY_ROWS = Function(`return ${penaltyRows[1]}`)();
 const ROWS = [['✋', 'Klappade katter', 'petted'], ['🦆', 'Matade ankor', 'duckFeeds'],
   ['💖', 'Miele hittad', 'miele', { sub: { counter: 'mieleHugs', unit: 'kramar', optional: true },
     literal: "['💖 Miele hittad', `${stats.miele}`, stats.mieleHugs ? `${stats.mieleHugs} kramar` : '']" }], ['🚪', 'Dörrar öppnade', 'doors'],
@@ -50,6 +58,9 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🦆', 'Matade ankor', 'du
   ['💕', 'Kärlek', 'love', { unit: 'pussar', sub: { counter: 'love', unit: 'poäng', optional: false, factor: SCORE.each.love },
     literal: "['💕 Kärlek', `${stats.love} pussar`, `${stats.love * SCORE.each.love} poäng`]" }],
   ['👋', 'Hälsat', 'greets'],
+  ['🌦', 'Ute i vädret', 'walkRain', { sumParts: true, literal: "['🌦 Ute i vädret', `${['walkRain', 'walkSnow', 'walkHail', 'walkStorm'].reduce(",
+    rest: ["[['regn', 'walkRain'], ['snö', 'walkSnow'], ['hagel', 'walkHail'], ['åska', 'walkStorm']]"],
+    parts: [['regn', ['walkRain']], ['snö', ['walkSnow']], ['hagel', ['walkHail']], ['åska', ['walkStorm']]] }],
   ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
   ['🏊', 'Simmat', 'swimMetres', { format: 'distance', literal: "['🏊 Simmat', `${Math.round(stats.swimMetres)} m`" }],
   ['🤿', 'Tid under ytan', 'diveSeconds', { format: 'time', literal: "['🤿 Tid under ytan', fmtTime(stats.diveSeconds)]" }],
@@ -75,7 +86,10 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🦆', 'Matade ankor', 'du
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
   ['🗑', 'Soppåsar utburna', 'rubbishOut'],
   ['🧹', 'Dammsugit', 'vacuumed', { format: 'area', literal: "['🧹 Dammsugit', `${stats.vacuumed.toFixed(1)} m²`]" }],
-  ['🐈', 'Fiskpinnar katten ätit', 'catFish'], ['🐈', 'Råa fiskar katten ätit', 'catFishFeeds'],
+  ['🐈', 'Fiskpinnar katten ätit', 'catFish'], 
+  ['🎣', 'Fiskar fångade', 'fishCaught', { literal: "['🎣 Fiskar fångade', `${stats.fishCaught}`, Object.entries(stats.fishBySpecies ?? {})",
+    parts: Object.keys(FISHING.points).map(sp => [sp, [`fishBySpecies.${sp}`]]) }],
+  ['🐈', 'Råa fiskar katten ätit', 'catFishFeeds'], ['🐟', 'Fångade fiskar uppätna', 'fishEaten'],
   ['💡', 'Lampor tända', 'lights'],
   ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
   ['🔥', 'Grillen tänd', 'grill'],
@@ -96,7 +110,9 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🦆', 'Matade ankor', 'du
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['🤕', 'Fall', 'falls', { literal: "['🤕 Fall', `${stats.falls ?? 0}`]" }],
-  ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
+  ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }],
+  ['😬', 'Avdrag', 'penaltyPoints', { prefix: '−', literal: "['😬 Avdrag', `−${Math.round(stats.penaltyPoints ?? 0)}`, PENALTY_ROWS.map(",
+    parts: PENALTY_ROWS.map(([word, keys]) => [word, PENALTIES.filter(k => keys.includes(k.split(':')[0])).map(k => `penalties.${k}`)]) }]];
 const stats = read('src/stats.js');
 const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   const literal = extra.literal ?? `['${icon} ${label}', \`\${stats.${counter}}\`]`;
@@ -106,6 +122,8 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   const condition = extra.condition ?? `stats.${counter}`;
   const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(${condition} ? [`, at);
   return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.unit ? { unit: extra.unit } : {}), ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
+    ...(extra.prefix ? { prefix: extra.prefix } : {}), ...(extra.sumParts ? { sumParts: true } : {}),
+    ...(extra.parts ? { parts: extra.parts.map(([word, counters]) => ({ word, counters })) } : {}),
     ...(extra.points ? { points: extra.points } : {}), ...(extra.more ? { more: extra.more } : {}) } };
 });
 rows.forEach((r, i) => { if (i && r.at < rows[i - 1].at) throw new Error(`src/stats.js shows ${r.row.label} before ${rows[i - 1].row.label}`); });
@@ -142,6 +160,8 @@ if (!read('src/scootermotion.js').includes('export const kmh = (v) => Math.round
 if (!main.includes('const dt = Math.min(raw, 0.05)')) throw new Error('src/main.js no longer limits a frame to 0.05 s');
 // #2876: the features that count their own uses (life.bump)
 const bumps = {
+  'src/weather.js': ["if (!inside && moved > 0 && this.id && this.rain > W.experience.min && !this.done[this.id]) {",
+    'if (this.walked[this.id] >= W.experience.metres) {', "this.onExperience?.(this.storm ? 'storm' : this.kind, this.id);"],
   'src/player.js': ['travelled += Math.hypot(p.x - this.pos.x, p.z - this.pos.z);',
     'if (!r.bike?.isScooter) this.onCycleTravel?.(travelled, dt);',
     'p.x += v.cx * h; p.z += v.cz * h; push();',
@@ -152,7 +172,9 @@ const bumps = {
     'dt <= 0 || dt > BICYCLE.maxDt', 'SWIM.speed + SWIM.kick.speed',
     "if (distance > 0) changed = addCount(stats, kind === 'cycle' ? 'cycleMetres' : 'swimMetres', distance);",
     "if (kind === 'swim' && under === true) changed = addCount(stats, 'diveSeconds', dt) || changed;"],
-  'src/main.js': ["player.onCycleTravel = (metres, dt) => recordMovement('cycle', metres, dt);",
+  'src/main.js': ['weather.onExperience = (kind) => { const [key, text] = WEATHER_WALKS[kind]; bump(key);',
+    'onCatch: (f) => { recordFishCaught(f.species);', "onEaten: (f, state) => { bump('fishEaten');",
+    "player.onCycleTravel = (metres, dt) => recordMovement('cycle', metres, dt);",
     "player.onSwimTravel = (metres, dt, under) => recordMovement('swim', metres, dt, under);", "drawing.onDrawn = () => bump('drawn')", "heldDrawing.release(); drawing.save(); bump('posted')",
     "balls.throwAway(tex, paperOnly(tex));\n  bump('thrown');"],
   'src/drawing.js': ["if (this.dirty) { this.dirty = false; this.onSaved?.(); this.onDrawn?.(); }", "this.dirty = !quiet;"],
@@ -170,6 +192,8 @@ for (const rule of ["return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 :"
 // player.level: the upper level from `levelSwitch` m over the lower floor; aloft over the flat from UNIT_TOP - `aloftMargin`
 const movement = { teleport: 0.5, strideWalk: PLAYER.strideWalk, strideRun: PLAYER.strideRun,
   levelSwitch: PLAYER.levelSwitchHeight, aloftMargin: 0.3, maxDt: BICYCLE.maxDt, maxSwimSpeed: SWIM.speed + SWIM.kick.speed };
+// src/weather.js "out in it": a shower heavier than `min` counts once after `metres` walked outdoors in it
+const shower = { min: WEATHER.experience.min, metres: WEATHER.experience.metres };
 
 // toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' }), as src/medals.js shows a level's day
 const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 15)).toLocaleDateString('sv-SE', { month: 'short', timeZone: 'UTC' }));
@@ -178,7 +202,7 @@ const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 1
 // derives each player's medal levels from them and answers with the levels it keeps (src/medals.js mergeServer)
 const boardCounters = Object.keys(COUNTERS);
 
-const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, months, boardCounters };
+const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, months, boardCounters };
 const output = new URL('./stats-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {
