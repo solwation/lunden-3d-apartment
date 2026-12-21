@@ -56,6 +56,10 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     // guard, src/ghosts.js kissSeq); the room echoes an accepted one to everybody with a receipt (id, at). KISS.phrase is
     // the Sarah/Olof kiss (#2995), numbered the same way; the room alone decides whether the pair may kiss.
     const int GreetPhrases = 16, HugPhrase = 14, KissPhrase = 15;
+    // #3238: TOAST_LINES has five entries. The room allows spare indices below eight, which main.js
+    // displays as the first line. Only the game knows whether a glass is held and can answer an initial toast.
+    const int ToastLines = 5, ToastPhrases = 8, ToastEveryMs = 2000;
+    long toastSentAt = -ToastEveryMs;
     const int Reactions = 3; // #2996: PLAYERS.reactions (0 cry, 1 laugh, 2 scream), an index into REACT.kinds, never text
     // #3224: the mouth's sound events (#2160, src/ghosts.js sound: { t: 'snd', k }): our sip / bite, at most one every
     // SOUNDS.every s; the room passes it to the players within PLAYERS.soundRange. (SOUNDS.kinds' 'bell' is not sent or shown.)
@@ -142,6 +146,14 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && phrase < GreetPhrases:
                 command = new(phrase is HugPhrase or KissPhrase ? JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase, q = ++embraceSeq })
                     : JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase })); break;
+            case "toast" when f.Length == 4 && f[3] is "0" or "1" &&
+                int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int line) && line < ToastLines:
+                long toastAt = Clock();
+                if (toastAt - toastSentAt < ToastEveryMs) return false;
+                toastSentAt = toastAt;
+                command = new(f[3] == "1" ? JsonSerializer.Serialize(new { t = "c", k = line, b = true })
+                    : JsonSerializer.Serialize(new { t = "c", k = line }));
+                break;
             // #2996: our BIO reaction (src/ghosts.js react: { t: 'rx', k }); the room checks the BIO and the pace
             case "rx" when f.Length == 3 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int react) && react < Reactions:
                 command = new(JsonSerializer.Serialize(new { t = "rx", k = react })); break;
@@ -539,6 +551,11 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 if (text.Length > 0) Add("m", id, Text(m, "n", 20), text);
                 break;
             case "mx": Add("mx"); break;
+            case "c" when id.Length > 0 && Number(m, "k") is int line && line is >= 0 and < ToastPhrases:
+                if (m.TryGetProperty("b", out var back) && back.ValueKind != JsonValueKind.True) break;
+                Add("toast", id, (line < ToastLines ? line : 0).ToString(CultureInfo.InvariantCulture),
+                    back.ValueKind == JsonValueKind.True ? "1" : "0");
+                break;
             // #2996: another player's BIO reaction (src/ghosts.js { t: 'rx' }: startReact, onReact's line)
             case "rx" when id.Length is > 0 and <= 80 && Number(m, "k") is int rk && rk >= 0 && rk < Reactions:
                 Add("rx", id, rk.ToString(CultureInfo.InvariantCulture)); break;

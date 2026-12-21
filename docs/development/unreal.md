@@ -9963,7 +9963,12 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   with Ljudeffekter at 0. After 04:00 the flutes at home are gone, the one put down stays, and its toast is `TOAST.lines`.
   It also records the camera poses for `newyear-web.cjs`-style web pictures. Results:
   [#3048 verification](../verification/3048/README.md).
-- **Not ported:** the room's toast (other players hear it and toast back once, Olof answers from his car), a second real
+- **Room messages (#3238).** The launcher accepts `shared toast index reply` (tab-separated,
+  `TOAST_LINES` index 0–4, reply 0 or 1) at most once every two seconds. It sends the room's
+  `c` packet with `k` and only includes `b: true` for replies. A nearby peer's toast reaches the game
+  as a numbered `toast id index reply` event. The room checks the distance. The launcher never
+  answers on its own. `SharedRoomTests.cs` covers the limits and both directions with a local Worker.
+- **Not ported:** the in-game response to a room toast (other players hear it and toast back once, Olof answers from his car), a second real
   client joining late through the same clock (#2349) (both #3238); the arm and hand round the held flute and the flutes'
   dim look in the dark room (#3237); pouring champagne from a bottle, breaking a flute and washing a used one.
 

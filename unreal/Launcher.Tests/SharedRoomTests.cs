@@ -370,6 +370,38 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void ToastLinesUseIndicesAndMarkRepliesWithoutEchoing()
+    {
+        long now = 0;
+        var room = new SharedRoom { Clock = () => now };
+        foreach (string fields in new[] { "0", "0\t", "5\t0", "-1\t1", "Skål!\t0", "1\t2", "1\t0\tx" })
+            Assert.False(room.Offer("shared\ttoast\t" + fields));
+        Assert.True(room.Offer("shared\ttoast\t0\t0"));
+        using var first = JsonDocument.Parse(room.Next()!.Json);
+        Assert.False(first.RootElement.TryGetProperty("b", out _));
+        now = 1999;
+        Assert.False(room.Offer("shared\ttoast\t4\t1"));
+        now = 2000;
+        Assert.True(room.Offer("shared\ttoast\t4\t1"));
+        using var reply = JsonDocument.Parse(room.Next()!.Json);
+        Assert.True(reply.RootElement.GetProperty("b").GetBoolean());
+        void Receive(string json)
+        {
+            using var message = JsonDocument.Parse(json);
+            room.Receive("c", message.RootElement, id => id);
+        }
+        Receive("""{"i":"p","k":8}""");
+        Receive("""{"i":"p","k":"1"}""");
+        Receive("""{"i":"p","k":1,"b":false}""");
+        Assert.DoesNotContain("\ttoast\t", room.Snapshot("me"));
+        Receive("""{"i":"p","k":7}""");
+        Assert.Contains("\ttoast\tp\t0\t0", room.Snapshot("me"));
+        room.Reset();
+        Assert.DoesNotContain("\ttoast\t", room.Snapshot("me"));
+        Assert.Null(room.Next());
+    }
+
+    [Fact]
     public void MouthSoundsKeepToSipAndBiteAndTheirPace()
     {
         // #3224: only SOUNDS.kinds' sip / bite travel, at most one every SOUNDS.every s; a row reaches the game only for those
@@ -441,6 +473,15 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal("sip", sip.GetProperty("k").GetString());
             await Send("""{"t":"snd","k":"bite"}""");
             await Shared(rows => rows.Any(s => s.EndsWith($"\tsnd\t{webId}\tbite", StringComparison.Ordinal)));
+
+            // #3238: the two players are one metre apart. A reply is marked so the game need not answer it.
+            await Sync(bridge, "shared\ttoast\t2\t0");
+            var toast = await WaitFor(web, m => m.GetProperty("t").GetString() == "c", ct);
+            Assert.Equal(ownId, toast.GetProperty("i").GetString());
+            Assert.Equal(2, toast.GetProperty("k").GetInt32());
+            Assert.False(toast.TryGetProperty("b", out _));
+            await Send("""{"t":"c","k":4,"b":true}""");
+            await Shared(rows => rows.Any(s => s.EndsWith($"\ttoast\t{webId}\t4\t1", StringComparison.Ordinal)));
         }
         finally
         {
