@@ -67,6 +67,11 @@ EXITS = 3  # per seat: beside its door, else behind or in front of the car (its 
 KEY_FRONT = 1.0  # cm in front of the key (web +z = Unreal +Y): its E box on the fob, behind the cabinet's door (#3229)
 KEY_BOX = (3.0, 2.5, 5.0)  # cm half sizes round the fob and its ring (keycabinet.js CarKey: 3.4 x 5.8 cm, *assumption*)
 KEY_REACH = 0.2  # rad: the cabinet's door within this of open is keyReachable's t > 0.8 (smoothstep 0.896 of 110 degrees)
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+SAVE_EVERY = 2.0  # s: while it drives (src/main.js saveSession every ~2 s); standing, only a change is written
+SAVE_KEY = "l1007.car."  # KitchenValues rows of the player's save: state, d (cm), v (cm/s), shut, door.0-3 (#3229)
 CABINET = "nyckelskåpet"  # the key cabinet's storage row (export-interaction-motion.js keyCabinetTargets)
 DOOR_SLAB = 6.0  # cm half thickness of a door's E box (*assumption*: the panel and its handle)
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
@@ -80,9 +85,10 @@ TAIL_LIGHT_AT = (35.0, 80.0)  # cm: behind the tail, over the road
 FAR_LIGHT = 2600.0  # cm attenuation radius of the headlights (the beam's 9 m on the web, the rest a fade)
 NEAR_LIGHT = 450.0
 CURSOR_STEPS = 32  # route points the cursor may pass in one frame (dt is capped at 0.1 s: < 1 m at cruise)
+RESTORE_PLACES = 40  # calls of Place that walk the cursor to a saved D: 40 x 32 points (the longest route has 978)
 ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist", "Steer")
 FUNCTIONS = ("SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
-             "DoorSound", "SoundHum", "Feel", "Lamps", "Reach")
+             "DoorSound", "SoundHum", "Feel", "Lamps", "Reach", "Keep", "Restore")
 SOUNDS = tuple(effect + "Sound" for effect in car_audio.EFFECTS)
 
 
@@ -120,6 +126,8 @@ def variables(spec):
         "Night": pp.BOOL, "Reversing": pp.BOOL, "LedStrength": pp.REAL, "TailStrength": pp.REAL, "BlinkStrength": pp.REAL,
         "SteerPivot": pp.BP.get_object_reference_type(u.Actor.static_class()), "SteerAxis": pp.VEC, "SteerAngle": pp.REAL,
         "SteerHere": pp.REAL,
+        # #3229: the save (keep.js car): the player it was read for, and what was last written
+        "Profile": pp.STRING, "Loaded": pp.BOOL, "SavedSig": pp.REAL, "NextSave": pp.REAL, "Saves": pp.INT,
     }
     for prefix in ("Out", "In", ""):
         v.update({prefix + "Loc": pp.array(pp.VEC), prefix + "Yaw": pp.array(pp.REAL), prefix + "Pitch": pp.array(pp.REAL),
@@ -214,6 +222,71 @@ def merge(g, pins, y):
         if pin is not None:
             pp.link(pin, pp.inp(node, "execute"))
     return g.fork(pp.out(node, "then"), y)
+
+
+def signature_of(g):
+    """What a standing car's save depends on, as one number: the state, the asked departure and the four doors."""
+    total = add(g, g.op("Conv_IntToDouble", InInt=g.get("State")), sel(g, 10.0, 0.0, g.get("LeaveWhenShut")))
+    for i in range(4):
+        total = add(g, total, mul(g, at(g, "DoorTarget", i), 100.0 * 2 ** i))
+    return total
+
+
+def save_functions(bp):
+    """keep.js `car` with car.js saveState / loadState (#277): the state, the place on its route, the speed, the doors and
+    whether it goes once they are shut. *Deviations:* the radio is not ported and the garage door is not saved, so a car
+    saved in or just short of the door's opening waits before the door, which then opens for it as usual."""
+    # Keep(): written at once when the standing car changes, and every SAVE_EVERY s while it drives
+    g, _ = pp.function(bp, "Keep")
+    g.branch(g.get("Loaded"))
+    now = g.pure(G + "GetTimeSeconds")
+    changed = g.op("NotEqual_DoubleDouble", A=signature_of(g), B=g.get("SavedSig"))
+    due = both(g, state_is(g, ARRIVING, LEAVING), g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextSave")))
+    g.branch(either(g, changed, due))
+    g.set("SavedSig", signature_of(g))
+    g.set("NextSave", add(g, now, SAVE_EVERY))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    row = g.get("KitchenValues", SAVE, saved)
+    values = {"state": g.op("Conv_IntToDouble", InInt=g.get("State")), "d": g.get("D"), "v": g.get("Speed"),
+              "shut": sel(g, 1.0, 0.0, g.get("LeaveWhenShut")), **{f"door.{i}": at(g, "DoorTarget", i) for i in range(4)}}
+    for name, value in values.items():
+        g.run(MAP + "Map_Add", TargetMap=row, Key=SAVE_KEY + name, Value=value)
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+    g.set("Saves", g.op("Add_IntInt", A=g.get("Saves"), B=1))
+
+    # Restore(): at BeginPlay; a save without the rows reads as 0: in its stall with the doors shut
+    g, _ = pp.function(bp, "Restore")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    row = g.get("KitchenValues", SAVE, saved)
+
+    def value(name):
+        return pp.out(g.node_of(MAP + "Map_Find", TargetMap=row, Key=SAVE_KEY + name), "Value")
+    g.set("State", g.op("Clamp", Value=g.op("Round", A=value("state")), Min=GARAGE, Max=LEAVING))
+    standing = state_is(g, GARAGE, PARKED)
+    g.set("LeaveWhenShut", both(g, standing, gt(g, value("shut"), 0.5)))
+    for i in range(4):
+        put(g, "DoorTarget", i, sel(g, 1.0, 0.0, both(g, standing, gt(g, value(f"door.{i}"), 0.5))))
+        put(g, "DoorAngle", i, at(g, "DoorTarget", i))
+    home = g.branch(g.op("Not_PreBool", A=state_is(g, GARAGE)))
+    g.set("Olof", True)
+    g.run(ME + "SetRoute", Leaving=state_is(g, LEAVING))
+    parked = state_is(g, PARKED)
+    g.set("D", sel(g, g.get("Length"), g.op("FClamp", Value=value("d"), Min=0, Max=g.get("Length")), parked))
+    g.set("Speed", sel(g, 0.0, g.op("FClamp", Value=value("v"), Min=0, Max=g.get("SpeedMax")), parked))
+    before = sub(g, g.get("Door"), add(g, g.get("HalfLength"), 150.0))
+    clear = g.branch(both(g, state_is(g, ARRIVING, LEAVING), g.op("GreaterEqual_DoubleDouble", A=g.get("Door"), B=0), gt(g, g.get("D"), before),
+                          lt(g, g.get("D"), add(g, g.get("Door"), add(g, g.get("HalfLength"), 150.0)))))
+    g.set("D", mx(g, before, 0.0))
+    g.set("Speed", 0.0)
+    g = merge(g, [g.exec, clear], 400)
+    _, done = g.count(1, RESTORE_PLACES)  # (Place moves the cursor at most CURSOR_STEPS points a call)
+    g.run(ME + "Place")
+    g.exec = done
+    g = merge(g, [g.exec, home], 800)
+    g.set("SavedSig", signature_of(g))
+    g.set("Loaded", True)
 
 
 def build_functions(bp, spec):
@@ -644,10 +717,13 @@ def build_functions(bp, spec):
         g.run("LightComponent:SetIntensity", target=g.get(light), NewIntensity=mul(g, g.get(var), cd))
         g.run("SceneComponent:SetVisibility", target=g.get(light), bNewVisibility=gt(g, g.get(var), 0.002), bPropagateToChildren=False)
 
+    save_functions(bp)
+
     # Tick: the buttons, the doors, the drive, the sounds, the seats
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "Place")
+    g.run(ME + "Restore")  # #3229
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     dt = pp.out(tick, "DeltaSeconds")
     g.run(ME + "Reach")
@@ -658,6 +734,7 @@ def build_functions(bp, spec):
     g.run(ME + "Feel", DeltaSeconds=dt)
     g.run(ME + "Lamps", DeltaSeconds=dt)
     g.run(ME + "Seats")
+    g.run(ME + "Keep")
 
 
 def build_blueprint(spec):

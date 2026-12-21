@@ -5644,9 +5644,13 @@ In Unreal:
     and reversing. Their candela, cones and places are *assumptions* in `build_car.py`, and they cast no shadows.
   - The steering wheel (#3229, `Feel()`): car.js `driveFeel`. While the car drives faster than 2 cm/s, the wheel turns
     towards the exported target at `D`, eased at `OLOF_DRIVE.ease`. Standing, it goes back to the centre.
+  - Save (#3229, `Keep()` / `Restore()`): car.js `saveState` / `loadState` in the player save's `KitchenValues`
+    (`l1007.car.*`): the state, the distance on the route, the speed, the doors and an asked departure. Written when the
+    standing car changes and every 2 s while it drives; a save without the rows has the car in its stall. *Deviation:*
+    the garage door is not saved, so a car saved in or just short of its opening waits before the door, which then opens.
 - **Not ported (#3229).** Olof at the wheel and his greeting (#599, #663; the flag only keeps the driver's seat taken), the car
   radio and screen (#268), the
-  weather in the cabin, the save across restarts, the street routes (`&car`) and other players in the car.
+  weather in the cabin, the street routes (`&car`) and other players in the car.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
   - the car stands in its stall;
   - E opens the key cabinet once, without pressing the key; E on the key inside then calls the car (#3229);
@@ -5660,6 +5664,9 @@ In Unreal:
   - (#3229) by day the reverse lamps while it backs out, the brake lamps, the blinkers as it stops and no headlights;
     the wheel turns more than 10° in the bends and is centred within 1° two seconds after it stops;
   - (#3229) at 22:30, `Night` holds and the reverse and headlights light on a second drive out of the stall.
+
+  `tests/test_car_save.py` (#3229) restarts PIE with the car parked with a door open, driving back, saved in the garage
+  door's opening and back in its stall.
 
   Results are in [docs/verification/3039/](../verification/3039/README.md).
 
