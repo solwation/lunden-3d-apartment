@@ -739,9 +739,15 @@ def build(check=False):
         if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
             raise RuntimeError("Could not save the harpoon")
         u.log(f"LUNDEN_HARPOON_PLACED {placed}")
-        del world, current, mounts
-        u.EditorLoadingAndSavingUtils.new_blank_map(False)
-        u.SystemLibrary.collect_garbage()
+    # #3269: drop every Python reference to the level, its actors and the (re)built assets before the blank map and the
+    # purge. #3249's fix kept mats/made/sounds_ (and the classes) alive here, so the replaced objects reached the
+    # editor's shutdown purge after LUNDEN_HARPOON_OK, which intermittently crashed in PythonScriptPlugin (exit 3).
+    # The purge also runs after a check or an unchanged run, so the shutdown never starts with the level loaded.
+    del world, current, mounts, cls, door_cls, actors
+    if not check:
+        del mats, made, sounds_
+    u.EditorLoadingAndSavingUtils.new_blank_map(False)
+    u.SystemLibrary.collect_garbage()
     u.log(f"LUNDEN_HARPOON_OK digest={digest[:16]} check={check}")
 
 

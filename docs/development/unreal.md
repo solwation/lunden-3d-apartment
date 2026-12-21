@@ -10273,6 +10273,9 @@ not ported yet.
   verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
   bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
+  Like the saber's (#3249), the builder makes its assets before it opens the level and ends with a blank map and a garbage
+  collection; since #3269 it first drops every Python reference to the level, its actors, the classes and the rebuilt
+  assets, and does so after a check or an unchanged run too (an occasional shutdown crash, exit 3 after `LUNDEN_HARPOON_OK`).
   The web and the contract centre the loaded gun in the box (#3250). The contract test checks every vertex of the gun
   and docked spear against the inner walls, bottom and lid. `BP_LundenHarpoon` is rebuilt with that contract and
   `tests/test_harpoon.py` (`-WithRhi`) passes with the gun inside the box. Results: [#3066 verification](../verification/3066/README.md).
