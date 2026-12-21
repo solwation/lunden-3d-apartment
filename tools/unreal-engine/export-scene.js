@@ -7,7 +7,7 @@
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
-import { applianceTargets, coldTargets, dishwasherTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
+import { applianceTargets, coldTargets, dishwasherTargets, keyCabinetTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { RUG_PILE_ZONE, TALL_CHOICE, rugPileZone } from './export-rug-pile.js';
@@ -1226,7 +1226,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : []), ...(loose.bow ? storageTargets([loose.bow.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...keyCabinetTargets(world.lids), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : []), ...(loose.bow ? storageTargets([loose.bow.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {

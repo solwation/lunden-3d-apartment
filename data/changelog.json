@@ -1,4 +1,5 @@
 [
+  {"id": 2181, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet öppnar du nyckelskåpet i hallen med E innan du trycker på bilnyckeln.", "issues": [3229]},
   {"id": 2180, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet visar statistiken dina korgar i basket, med poäng och skottyper, och hur många gånger du studsat bollen.", "issues": [3217]},
   {"id": 2179, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet dånar jetpacken när den lyfter, piper när den blir för varm och fräser när den slår av.", "issues": [3232]},
   {"id": 2178, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet tänder bilen strålkastare, bromsljus, backljus och blinkers, och ratten vrider sig i kurvorna.", "issues": [3229]},

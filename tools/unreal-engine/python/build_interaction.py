@@ -793,12 +793,12 @@ def under_top(pick, top):
 
 
 FRIDGE_DOORS = ("kylskåpet", "frysen")  # src/fridge.js kind 'fridge' (the main doors; build_stats.py tells them by name too)
-APPLIANCE_DOORS = {"ugnen": "Oven", "mikron": "Micro"}  # #2872: src/ovens.js ApplianceDoor sound: sfx.ovenDoor, sfx.microDoor
+APPLIANCE_DOORS = {"ugnen": "Oven", "mikron": "Micro", "nyckelskåpet": "Lid"}  # #2872: src/ovens.js ApplianceDoor sound: sfx.ovenDoor, sfx.microDoor; #3229: sfx.lid
 
 
 def sound_of(row, opening):
     """#2848: the fridge's and freezer's doors sound like src/audio.js fridge, drawers like a drawer, the rest a cupboard;
-    #2872: the oven's and the microwave's doors have their own (sfx.ovenDoor, sfx.microDoor)."""
+    #2872: the oven's and the microwave's doors have their own (sfx.ovenDoor, sfx.microDoor), #3229: the key cabinet sfx.lid."""
     if row["mode"] == "drawer":
         return "Drawer"
     if row["name"] in APPLIANCE_DOORS:

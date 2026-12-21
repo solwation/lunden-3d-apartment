@@ -5610,9 +5610,13 @@ In Unreal:
 - **Game.** `build_car.py` builds `BP_LundenCar` and puts the car into `Level_kvarteret_interaction` (tag `car:3039`).
   It hangs the copied parts on the body, four door pivots and four wheel hubs, adds a parked collision box that blocks
   only the pawn, an E button on each door and one on the key, and places the car in its stall.
-  - `Call()` is the key. The key cabinet (`nyckelskåpet`) is one static node in Unreal, and its door does not open, so
-    the key's E box lies over the cabinet's front. From the stall the car drives the garage arrival. At our door it first shuts any open door (`LeaveWhenShut`) and then drives the garage
-    departure. While it drives, the key does nothing.
+  - `Call()` is the key. From the stall the car drives the garage arrival. At our door it first shuts any open door
+    (`LeaveWhenShut`) and then drives the garage departure. While it drives, the key does nothing.
+  - The key hangs in the key cabinet (`nyckelskåpet`), whose door is a storage row (#3229,
+    `export-interaction-motion.js keyCabinetTargets`: the web's 110° swing on its left edge at `dt * 2.5`), so E opens it
+    with the web's `sfx.lid`. The key's E box is on the fob behind that door. `Reach()` finds the door by its tag in
+    play, because it is in `Level_l1007_interaction`, another sublevel, and enables the box only while the door is within
+    0.2 rad of open: the web's `keyReachable` (t > 0.8).
   - `Drive()` is `update`'s speed rule: cruise, braking to the end, the slow reverse to the cusp, slow in the garage and
     within 14 m of its door, a stop short of the door until it is up (`GateOpen`, 3 % of its swing) and a stop for the
     visitor ahead (`Blocked`; a simplified cone along the heading instead of the web's path sweep). It also turns the
@@ -5642,11 +5646,10 @@ In Unreal:
     towards the exported target at `D`, eased at `OLOF_DRIVE.ease`. Standing, it goes back to the centre.
 - **Not ported (#3229).** Olof at the wheel and his greeting (#599, #663; the flag only keeps the driver's seat taken), the car
   radio and screen (#268), the
-  weather in the cabin, the save across restarts, the street routes (`&car`), other players in the car, and the key
-  cabinet's door (on the web E opens it first and the key inside is pressed).
+  weather in the cabin, the save across restarts, the street routes (`&car`) and other players in the car.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
   - the car stands in its stall;
-  - E on the key cabinet calls the car;
+  - E opens the key cabinet once, without pressing the key; E on the key inside then calls the car (#3229);
   - the garage door opens and the car stops at our door within 2 cm of the web's last point;
   - E opens the passenger door and E sits on the seat;
   - the key shuts the door and the car drives back into the stall with the passenger on the seat;

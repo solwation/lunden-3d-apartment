@@ -53,6 +53,14 @@ export function applianceTargets(lids) {
     } }));
 }
 
+/** #3229: the hall's key cabinet (src/keycabinet.js KeyCabinet, kind 'keybox', not an Openable): its door swings 110° on its
+ *  left edge (update: t eased smoothstep at dt * 2.5). The car key inside stays on the carcass (export-car.js key). */
+export function keyCabinetTargets(lids) {
+  return lids.filter((l) => l.kind === 'keybox' && l.door && l.key).map((c) => ({
+    object: c.door, name: c.name, mode: 'hinge', isOpen: c.isOpen, speed: 2.5,
+    pose(t) { c.door.rotation.y = -t * t * (3 - 2 * t) * THREE.MathUtils.degToRad(110); } }));
+}
+
 /** #2814: a drawer's use box cut to the `depth` (m) of its front, the side it slides out to (`out`, parent space). */
 function frontOnly(o, out, depth) {
   return (b) => {

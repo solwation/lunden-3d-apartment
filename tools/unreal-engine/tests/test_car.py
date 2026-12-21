@@ -1,7 +1,7 @@
 """#3039: our car on the ordinary L_Lunden (-WithRhi), from the ordinary game camera.
 
-The car stands in its stall (build_car.py; export-car.js samples the web's routes). In the hall E on the key cabinet
-presses the key and calls the car; it backs out of the stall, opens the garage door and drives round to our door, where it
+The car stands in its stall (build_car.py; export-car.js samples the web's routes). In the hall E opens the key
+cabinet, and E on the key inside calls the car; it backs out of the stall, opens the garage door and drives round to our door, where it
 stops at the web's last point. Outside: E on the passenger door opens it, E on the seat sits down; the key (called here
 as another visitor would press it) shuts the door and the car drives back into the stall with the passenger on the seat
 the whole way; Space gets up out of the car (beside its door, else behind or in front of it).
@@ -23,6 +23,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation
+from pie_input import press_counted  # noqa: E402
 import viewport_capture
 
 WORLD = "/Game/Lunden/Maps/L_Lunden"
@@ -136,10 +137,26 @@ def car_test():
         result["stallErrorCm"] = round((car.get_actor_location() - stall).length(), 2)
         require(prop("State") == 0 and result["stallErrorCm"] < 1, f"the car must stand in its stall: {result}")
 
-        # the hall: E on the key cabinet presses the key (its door does not open in Unreal yet) and calls the car
+        # the hall (#3229): E opens the key cabinet (the key is not pressed through its shut door), E on the key inside
+        # then presses it and calls the car
         key = vec(SPEC["key"]["at"])
         yield from stand_at(u.Vector(key.x, key.y + 75, 0), key)  # (L1007's floor at 0; the cabinet faces +Y)
-        yield from press("E")
+        result["keyReachShut"] = prop("KeyReach")
+        yield from press_counted(world, controller)  # (one press: holding E over a slow frame presses twice, pie_input.py)
+        yield from frames(0.9)
+        result["cabinetOpened"] = [prop("KeyReach"), prop("Calls")]
+        cab = prop("Cabinet")
+        result["cabinet"] = cab and {"open": cab.get_editor_property("TargetOpen"), "changes": cab.get_editor_property("ChangeCount"),
+                                     "sound": cab.get_editor_property("OpenSound").get_name(),
+                                     "at": xyz(cab.get_actor_location()), "yaw": round(cab.get_actor_rotation().yaw, 1),
+                                     "openYaw": round(cab.get_editor_property("OpenRotation").yaw, 1)}
+        require(not result["keyReachShut"] and result["cabinetOpened"] == [True, 0] and result["cabinet"]["changes"] == 1
+                and result["cabinet"]["sound"] == "SW_LundenLidOpen",
+                f"E must open the key cabinet first, the key then reachable and not yet pressed: {result}")
+        yield from stand_at(u.Vector(key.x - 12, key.y + 42, 0), key)  # (about the web picture's view; the eye is the pawn's)
+        yield from shot("key-cabinet-open")
+        yield from stand_at(u.Vector(key.x, key.y + 75, 0), key)
+        yield from press_counted(world, controller)
         result["calls"] = prop("Calls")
         result["stateAfterKey"] = prop("State")
         require(result["calls"] == 1 and result["stateAfterKey"] == 1, f"E on the key must call the car out: {result}")

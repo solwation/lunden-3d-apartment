@@ -4,7 +4,9 @@
 door alarm's two short square beeps (sfx.fridgeBeep), with the web's numbers.
 
 #2872: the oven's drop-down door (sfx.ovenDoor: a sawtooth hinge creak while it swings, then the thud as it lands) and
-the microwave's latch (sfx.microDoor: a click as it opens, a clack 0.42 s into closing)."""
+the microwave's latch (sfx.microDoor: a click as it opens, a clack 0.42 s into closing).
+
+#3229: the key cabinet's door (src/keycabinet.js toggle plays sfx.lid: a soft clack 0.4 s in, fainter as it opens)."""
 import hashlib
 import math
 from pathlib import Path
@@ -93,6 +95,11 @@ def bake(effect):
         noise(start, 0.025, 2200, 0.35, kind="highpass")
         tone(start, 0.04, 1400 if opening else 900, 600, 0.05, square=True)
         duration, gain = start + 0.04, 0.8
+    elif effect in ("LidOpen", "LidClose"):
+        opening = effect == "LidOpen"  # src/audio.js lid at out(pos, 0.8)
+        noise(0.4, 0.04, 1800, 0.2 if opening else 0.35, kind="highpass")
+        tone(0.4, 0.06, 900, 600, 0.08 if opening else 0.14)
+        duration, gain = 0.46, 0.8
     else:
         opening = effect == "CupboardOpen"
         noise(0, 0.12, 1400 if opening else 900, 0.06, attack=0.03, quality=0.8)
@@ -134,7 +141,7 @@ def build(project):
     staging.mkdir(parents=True, exist_ok=True)
     sounds = {}
     for effect in ("Drawer", "CupboardOpen", "CupboardClose", "FridgeOpen", "FridgeClose", "FridgeBeep",
-                   "OvenOpen", "OvenClose", "MicroOpen", "MicroClose"):
+                   "OvenOpen", "OvenClose", "MicroOpen", "MicroClose", "LidOpen", "LidClose"):
         name = "SW_Lunden" + effect
         asset_path = FOLDER + "/" + name
         asset = assets.load_asset(asset_path) if assets.does_asset_exist(asset_path) else None

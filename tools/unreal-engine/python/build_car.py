@@ -10,7 +10,8 @@ door's opening) and the imported model zone (import_world.py --zones car-model).
 door pivots and four wheel hubs, its parked collision, an E button on each door and one on the key.
 
 The Blueprint follows car.js:
-  - Call() (the key; E on the key cabinet, whose door does not open in Unreal yet): in the stall it backs out and
+  - Call() (the key; #3229: E opens the key cabinet's door, a storage row, and the key inside is pressable once it is
+    open, keycabinet.js keyReachable): in the stall it backs out and
     drives the garage route to our door (`arrival` via the garage); parked at the door it shuts any open door first and then drives back into the stall
     (`departure`); while it drives the key does nothing.
   - Drive(): `update`'s speed rule (cruise, the stop at the end, the slow reverse out of the stall to its cusp, slow in
@@ -63,8 +64,10 @@ FAR = "0,0,-1000000"  # an aim point out of every reach: the seat is not offered
 SIT_EYE = 72.0  # cm, REST.sitEye: the seated eye over the cushion, so the sitting root is this far below it
 EXIT_SIDE = 60.0  # cm beyond the car's side where a passenger gets up (*assumption*: the web's rest exit is its own)
 EXITS = 3  # per seat: beside its door, else behind or in front of the car (its stall is narrow: a wall may be beside it)
-KEY_FRONT = 12.0  # cm from the key to the cabinet's front (web +z = Unreal +Y; the exported node's centre is 3.6 cm out)
-KEY_BOX = (12.0, 5.0, 16.0)  # cm half sizes over the cabinet's door (*assumption*)
+KEY_FRONT = 1.0  # cm in front of the key (web +z = Unreal +Y): its E box on the fob, behind the cabinet's door (#3229)
+KEY_BOX = (3.0, 2.5, 5.0)  # cm half sizes round the fob and its ring (keycabinet.js CarKey: 3.4 x 5.8 cm, *assumption*)
+KEY_REACH = 0.2  # rad: the cabinet's door within this of open is keyReachable's t > 0.8 (smoothstep 0.896 of 110 degrees)
+CABINET = "nyckelskåpet"  # the key cabinet's storage row (export-interaction-motion.js keyCabinetTargets)
 DOOR_SLAB = 6.0  # cm half thickness of a door's E box (*assumption*: the panel and its handle)
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
 LAMP_KINDS = ("led", "tail", "blink", "reverse")
@@ -79,7 +82,7 @@ NEAR_LIGHT = 450.0
 CURSOR_STEPS = 32  # route points the cursor may pass in one frame (dt is capped at 0.1 s: < 1 m at cruise)
 ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist", "Steer")
 FUNCTIONS = ("SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
-             "DoorSound", "SoundHum", "Feel", "Lamps")
+             "DoorSound", "SoundHum", "Feel", "Lamps", "Reach")
 SOUNDS = tuple(effect + "Sound" for effect in car_audio.EFFECTS)
 
 
@@ -98,6 +101,7 @@ def variables(spec):
         "DoorSeen": pp.array(pp.INT), "DoorTarget": pp.array(pp.REAL), "DoorAngle": pp.array(pp.REAL),
         "DoorOpenYaw": pp.array(pp.REAL), "WheelPivots": pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())),
         "Body": pp.BP.get_object_reference_type(u.Actor.static_class()), "KeyButton": door, "KeySeen": pp.INT,
+        "Cabinet": door, "CabinetTag": pp.NAME, "KeyPick": pp.BP.get_object_reference_type(u.Actor.static_class()), "KeyReach": pp.BOOL,
         "SeatEyeLocal": pp.array(pp.VEC), "SeatExitLocal": pp.array(pp.VEC), "SeatDoor": pp.array(pp.INT),
         "SeatDriver": pp.array(pp.BOOL), "SeatName": pp.array(pp.STRING), "SeatItem": pp.array(pp.STRING),
         "FirstSeat": pp.INT, "FirstExit": pp.INT, "InjectedPawn": pp.BP.get_object_reference_type(u.Pawn.static_class()),
@@ -405,7 +409,28 @@ def build_functions(bp, spec):
     g.set("LeaveWhenShut", False)
     g.run(ME + "Leave")
 
-    # Poll(): E on a door (while it stands) and on the key (the cabinet's front: its door does not open in Unreal yet)
+    # Reach(): keycabinet.js keyReachable: the key's E box only while the cabinet's door is (nearly) open (#3229)
+    g, _ = pp.function(bp, "Reach")
+    # (the cabinet's door is in Level_l1007_interaction, another sublevel: found by its tag once in play)
+    found = g.branch(g.op("Not_PreBool", A=inputs.valid(g, g.get("Cabinet"))))
+    hits = g.pure(G + "GetAllActorsWithTag", Tag=g.get("CabinetTag"), result="OutActors")
+    any_ = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=hits), B=0))
+    first = g.item(g.pure(G + "GetAllActorsWithTag", Tag=g.get("CabinetTag"), result="OutActors"), 0)
+    g.set("Cabinet", g.cast(first, ["CastToActor"], u.Actor.static_class(), u.load_class(None, DOOR_CLASS)))
+    g = merge(g, [g.exec, found, any_], 400)
+    cab = g.get("Cabinet")
+    none = g.branch(inputs.valid(g, cab))
+    now = g.op("Conv_RotatorToQuaternion", InRot=g.pure("Actor:K2_GetActorRotation", target=cab))
+    open_ = g.op("Conv_RotatorToQuaternion", InRot=g.get("OpenRotation", DOOR_CLASS, cab))
+    g.set("KeyReach", lt(g, g.op("Quat_AngularDistance", A=now, B=open_), KEY_REACH))
+    g = merge(g, [g.exec], 300)
+    h = g.fork(none, 600)
+    h.set("KeyReach", True)  # (no cabinet door in the level: the key as before)
+    g = merge(g, [g.exec, h.exec], 900)
+    g.branch(inputs.valid(g, g.get("KeyPick")))
+    g.run("Actor:SetActorEnableCollision", target=g.get("KeyPick"), bNewActorEnableCollision=g.get("KeyReach"))
+
+    # Poll(): E on a door (while it stands) and on the key (inside the key cabinet, once its door is open)
     g, _ = pp.function(bp, "Poll")
     for i in range(4):
         button = at(g, "DoorButtons", i)
@@ -424,6 +449,7 @@ def build_functions(bp, spec):
     same = g.branch(g.op("NotEqual_IntInt", A=g.get("ChangeCount", DOOR_CLASS, key), B=g.get("KeySeen")))
     g.set("KeySeen", g.get("ChangeCount", DOOR_CLASS, g.get("KeyButton")))
     g.branch(g.get("TargetOpen", DOOR_CLASS, g.get("KeyButton")))
+    g.branch(g.get("KeyReach"))
     # keycabinet.js press: the key beeps on every press, also while the car drives (#3229)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("BeepSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("KeyButton")))
     g.set("Beeps", g.op("Add_IntInt", A=g.get("Beeps"), B=1))
@@ -624,6 +650,7 @@ def build_functions(bp, spec):
     g.run(ME + "Place")
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     dt = pp.out(tick, "DeltaSeconds")
+    g.run(ME + "Reach")
     g.run(ME + "Poll")
     g.run(ME + "Doors", DeltaSeconds=dt)
     g.run(ME + "Drive", DeltaSeconds=dt)
@@ -699,7 +726,7 @@ def marked(actor, label, role):
     return actor
 
 
-def place(actors, cls, spec, parts, digest):
+def place(actors, cls, spec, parts, digest, storage):
     origin, still = u.Vector(0, 0, 0), u.Rotator(0, 0, 0)
     car = marked(actors.spawn_actor_from_class(cls, origin, still), "Bilen (Megane)", "car:controller")
     car.tags = [*car.tags, u.Name(digest)]
@@ -778,15 +805,18 @@ def place(actors, cls, spec, parts, digest):
     stall = spec["routes"]["garageIn"]["points"][-1]
     car.set_actor_location_and_rotation(u.Vector(stall[0], stall[1], stall[2]), u.Rotator(roll=0, pitch=stall[4], yaw=stall[3]), False, True)
     # the key on its hook in the hall (not on the car)
-    # the key in the hall: its E box over the key cabinet's front (the web opens the cabinet first; its door is one
-    # static node here, so E on the closed cabinet presses the key)
+    # the key in the hall: its E box on the fob inside the key cabinet, behind the cabinet's door (#3229: the door is a
+    # storage row; Reach() enables the box while it is open)
     kx, ky, kz = spec["key"]["at"]
     front = (kx, ky + KEY_FRONT, kz)
     key = interactable(actors, button, "car-key", KIND_BUTTON, front, still, TargetOpen=False, Seconds=.1)
     marked(key, "Trycka på bilnyckeln", "car:key")
-    marked(visibility_pick(actors, key, "Trycka på bilnyckeln | E", "car:key-pick", front, KEY_BOX, still),
-           "Trycka på bilnyckeln | E", "car:key-pick")
+    key_pick = marked(visibility_pick(actors, key, "Trycka på bilnyckeln | E", "car:key-pick", front, KEY_BOX, still),
+                      "Trycka på bilnyckeln | E", "car:key-pick")
     level_actors = actors.get_all_level_actors()
+    row = next((r for r in storage if r["name"] == CABINET), None)
+    if not row:
+        u.log_warning("No key cabinet door in the export (keyCabinetTargets): the key is pressed without opening it")
     control = next((a for a in level_actors if a.actor_has_tag("garage-control")), None)
     if not control:
         u.log_warning("No garage control in the level: the car will not open the garage door")
@@ -795,6 +825,7 @@ def place(actors, cls, spec, parts, digest):
     values = {
         "DoorPivots": doors, "WheelPivots": wheels, "DoorButtons": buttons, "Body": body, "KeyButton": key,
         "LampMeshes": lamp_meshes, "LampKinds": [LAMP_KINDS.index(r["lamp"]) for r in spec["parts"] if r.get("lamp")],
+        "KeyPick": key_pick, **({"CabinetTag": u.Name("interact:" + row["id"])} if row else {}),
         "HeadBeams": beams, "BrakeGlow": brake, "ReverseGlow": reverse, "SteerPivot": steer,
         "SteerAxis": u.Vector(*spec["steering"]["axis"]),
         "DoorSeen": [0] * 4, "DoorTarget": [0.0] * 4, "DoorAngle": [0.0] * 4, "DoorOpenYaw": [float(d["openYaw"]) for d in spec["doors"]],
@@ -825,6 +856,7 @@ def build(check=False):
     stamp = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     stamp.update(Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
     stamp.update(car_audio.SPEC.encode())  # (the sounds are set on the placed car)
+    stamp.update(json.dumps([r for r in measurements["interaction"].get("storage", []) if r["name"] == CABINET]).encode())
     stamp.update(json.dumps([m.get_path_name() for _, m, _, _ in parts]).encode())
     digest = stamp.hexdigest()
     cls, _ = build_blueprint(spec)
@@ -841,7 +873,7 @@ def build(check=False):
         for actor in current:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old car")
-        place(actors, cls, spec, parts, digest)
+        place(actors, cls, spec, parts, digest, measurements["interaction"].get("storage", []))
         if not LOADER.save_map(world, LEVEL):
             raise RuntimeError("Could not save the car")
     u.log(f"LUNDEN_CAR_OK parts={len(parts)} digest={digest[:16]} check={check}")
