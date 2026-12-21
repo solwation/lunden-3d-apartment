@@ -1,6 +1,6 @@
 """#3232: the jetpack's smoke, the glow at the bottom of the view and its place over a restart (jetpack_smoke.py).
 
-1. On the hook nothing smokes. Thrusting in the courtyard: two puffs (one per nozzle) every 0.035 s at most (one pair a
+1. On the hook nothing smokes. The chat's `jetpack` puts it on (again: already on). Thrusting in the courtyard: two puffs (one per nozzle) every 0.035 s at most (one pair a
    frame at -FixedFps 20), 60 instances in a ring, each with a first velocity, birth and life inside the web's ranges;
    the glow at 0.85 x k. Let go, the last puff dies and the clock stops;
 2. stood down it is saved with its place; a new game has it there; put on and started again it is on the back (and flies);
@@ -110,8 +110,13 @@ def run():
         hook = prop("Pack").get_actor_location()
         puff = next(c for c in jet.get_components_by_class(u.InstancedStaticMeshComponent))
         check("still_on_the_hook", prop("State") == 0 and puff.get_instance_count() == 0 and prop("Puffs") == 0)
-        jet.call_method("PutOn")
+        room = pawn.get_component_by_class(C("/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"))
+        said = lambda line: (room.call_method("RunLine", (line,)), str(room.get_editor_property("ChatNotice")))  # noqa: E731
+        first = said("jetpack")
         yield from seconds(.5)
+        again = said(" /JETPACK ")
+        check("the cheat puts it on", first == (True, "Jetpacken på. Mellanslag ger lyft.") and prop("State") == 1
+              and again == (True, "Jetpacken är redan på."), f"{first} {again}")
         glow = lambda: prop("Board").get_editor_property("Glow").get_render_opacity()  # noqa: E731
         check("worn_no_smoke", prop("Puffs") == 0 and glow() < .01, f"{prop('Puffs')} {glow():.3f}")
         key = lambda down: u.SystemLibrary.execute_console_command(state["game"], "Input." + ("+key SpaceBar 1" if down else "-key SpaceBar"), control)  # noqa: E731

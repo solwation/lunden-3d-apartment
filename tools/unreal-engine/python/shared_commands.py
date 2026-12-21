@@ -18,6 +18,7 @@ answer is shown as the chat's notice:
   the glasses' drinks and the empty milk carton, and both stop the dishwasher's programme (cleanHome's dishProg.cancel,
   #2892, before the dishes); the larger one also the laundry and the beds, and puts the hall's floor items away. Not yet: the cups
   (no dirt in Unreal) and sending washed things home.
+- `jetpack` (src/main.js cheats.jetpack): BP_LundenJetpack.Cheat puts it on and gives the answer (#3232).
 A code whose feature Unreal does not have yet says so (LATER), and anything else gets the web's own refusal.
 """
 from pathlib import Path
@@ -38,7 +39,8 @@ MUTE = ("tysta", "prata")  # src/chat.js COMMANDS
 HOURS = {"day": (12, "Dagsljus."), "night": (0, "Natt.")}  # src/config.js CHEAT_NOTE.dayHour / nightHour
 LIGHTS = {"lights on": (True, "Hemmets lampor tända."), "lights off": (False, "Hemmets lampor släckta.")}
 FREE = "handsfree"
-LATER = ("jetpack", "spiderman")
+LATER = ("spiderman",)
+JETPACK, JETPACK_CODE = "/Game/Lunden/Generated/Jetpack/BP_LundenJetpack", "jetpack"
 HELP = "help"
 # #2837: src/main.js cheats' two cleaning codes -> (Everything, the answer: src/cheatclean.js)
 CLEAN = {"clean": (False, "Hemmet och uteplatsen städade."), "städa": (True, "Allt städat: disk, tvätt, sängar, hallen och golven.")}
@@ -48,7 +50,7 @@ CLEANERS = (("/Game/Lunden/Kitchen/BP_LundenMess", False), ("/Game/Lunden/Kitche
             ("/Game/Lunden/Laundry/BP_LundenLaundry", False), ("/Game/Lunden/Dishwasher/BP_LundenDishwasher", False),
             ("/Game/Lunden/Dishes/BPC_LundenDishes", True),
             ("/Game/Lunden/BedCare/BPC_LundenBedCare", True), (HAND, True))
-CODES = (*HOURS, *LIGHTS, FREE, HELP, *CLEAN, *LATER)
+CODES = (*HOURS, *LIGHTS, FREE, HELP, *CLEAN, *LATER, JETPACK_CODE)
 UNKNOWN = "Okänt kommando."  # src/cheats.js UNKNOWN
 NOT_YET = "Det går inte i den här versionen än."
 VISITS = ("-l1004-", "-l1201-")
@@ -74,6 +76,11 @@ def cleaners():
             raise RuntimeError(f"{path} has no CleanUp: build it again from its builder (#2837)")
         found.append((path, on_pawn))
     return found
+
+
+def jetpack_built():
+    """The jetpack's Cheat once build_jetpack.py has made it (build_network_shared.py's stamp names this too)."""
+    return pp.ASSETS.does_asset_exist(JETPACK) and bool(pp.BP.find_graph(pp.ASSETS.load_asset(JETPACK), "Cheat"))
 
 
 def merge(g, pins, y):
@@ -263,9 +270,18 @@ def build(bp, me, with_hand):
         g.run(me + "CleanHome", Everything=everything)
         say(g, answer)
         g = g.fork(other, y + 1200 + 400 * n)
+    if jetpack_built():
+        other = g.branch(string_eq(g, word(g), JETPACK_CODE))
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(JETPACK))
+        missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(JETPACK)))
+        cheat = g.node_of(pp.class_path(JETPACK) + ":Cheat", typed)
+        say(g, pp.out(cheat, "Answer"))
+        say(g.fork(missing, y + 2400), NOT_YET)
+        g = g.fork(other, y + 2800)
     first = g.item(split(g, g.pure(S + "Concat_StrStr", A=word(g), B=" "), " "), 0)
     later = None
-    for code in LATER:
+    for code in (*LATER, *(() if jetpack_built() else (JETPACK_CODE,))):
         hit = string_eq(g, first, code)
         later = hit if later is None else g.op("BooleanOR", A=later, B=hit)
     say(g, g.op("SelectString", A=NOT_YET, B=UNKNOWN, bPickA=later))

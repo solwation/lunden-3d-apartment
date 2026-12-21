@@ -65,7 +65,11 @@ return float4(pow(c.rgb / max(c.a, 1e-4), 2.2), c.a);"""
 
 def check_web(repo):
     text, page = ((repo / f).read_text(encoding="utf-8") for f in ("src/jetpack.js", "index.html"))
-    gone = [line for line in WEB if line not in text] + [line for line in WEB_CSS if line not in page]
+    main = (repo / "src/main.js").read_text(encoding="utf-8")
+    from build_jetpack import CHEAT
+    web_on = CHEAT["on"].replace("Mellanslag ger", "Mellanslag eller pil upp ger")
+    gone = [t for t in (*[CHEAT[k] for k in ("worn", "out", "roofed")], web_on) if f"'{t}'" not in main]
+    gone += [line for line in WEB if line not in text] + [line for line in WEB_CSS if line not in page]
     if gone:
         raise RuntimeError("the web's jetpack smoke or glow changed: update jetpack_smoke.py: " + " | ".join(gone))
 

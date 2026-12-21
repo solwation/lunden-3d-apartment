@@ -31,9 +31,9 @@ BP_LundenJetpack follows Jetpack and player.js:
   * the sounds (#3232, jetpack_audio.py): the roar from the first thrusting frame, its volume k, until k falls under 0.02
     without thrust (SoundRoar); the warning beeps every 0.5 s while it thrusts above the warn heat and the hiss as it cuts
     out (Fly, Jetpack.lift).
-Not ported: the smoke, the orange glow at the bottom of the view, the touch buttons, the
-sign's gull drawing, other players' jetpacks, the save across restarts, the swim's lift out of the water, F sending it home
-and the `jetpack` cheat. Ends with LUNDEN_JETPACK_OK.
+Other players' packs: jetpack_peers.py; the smoke, the glow and the saved place: jetpack_smoke.py; Cheat: the chat's
+`jetpack` (shared_commands.py). Not ported: the touch buttons, the sign's gull drawing, the swim's lift out of the water
+and F sending it home. Ends with LUNDEN_JETPACK_OK.
 """
 
 import hashlib
@@ -49,6 +49,7 @@ import river_fishing_input as inputs  # noqa: E402
 import jetpack_audio  # noqa: E402
 import jetpack_peers  # noqa: E402
 import jetpack_smoke  # noqa: E402
+from build_network_peers import local_value  # noqa: E402
 import river_material  # noqa: E402
 import say_hud  # noqa: E402
 from build_drawings import ensure_asset  # noqa: E402
@@ -82,6 +83,9 @@ FAR = u.Vector(0, 0, -100000)  # where the pack waits while it is worn: out of e
 REACH = 220.0  # cm, HOLD.reach: E's view ray (a pick box there takes E instead of the stand-down)
 LAND_SLACK = 1.0  # cm over the floor (the feet less the walking float) within which the flight hands the last bit to a fall
 STATE_HOOK, STATE_WORN, STATE_GROUND = 0, 1, 2
+# src/main.js cheats.jetpack's answers; "on" without the web's "eller pil upp" (the arrow keys walk here)
+CHEAT = {"worn": "Jetpacken är redan på.", "out": "Gå ut först. Jetpacken tas på utomhus.",
+         "roofed": "Jetpacken på. Ingen flygning under tak.", "on": "Jetpacken på. Mellanslag ger lyft."}
 FUNCTIONS = ("Say", "ShowHud", "Place", "GoHome", "WearOff", "PutOn", "StandDown", "Poll", "Ground", "Fly", "UpdateFlames",
              "TakeOffKey", "CountStat", "SoundRoar", *jetpack_peers.FUNCTIONS, *jetpack_smoke.FUNCTIONS)
 SOUNDS = tuple(effect + "Sound" for effect in jetpack_audio.EFFECTS)
@@ -768,6 +772,20 @@ def build_functions(bp, C):
     jetpack_peers.build(bp, ME, PROJECT.parents[1], STATE_WORN)  # #3232: the other players'
 
     jetpack_smoke.build(bp, ME, STATE_WORN, STATE_GROUND, lambda g: both(g, g.op("EqualEqual_IntInt", A=g.get("State"), B=STATE_WORN), g.get("Thrusting")))
+
+    # Cheat() -> Answer: the chat's `jetpack` (src/main.js cheats.jetpack; shared_commands.py runs it)
+    g, _ = pp.function(bp, "Cheat", [], [("Answer", pp.STRING)])
+    who = inputs.pawn(g)
+    none = g.branch(inputs.valid(g, who))
+    g.fork(none, 300).ret(Answer=CHEAT["out"])
+    on = g.branch(g.op("NotEqual_IntInt", A=g.get("State"), B=STATE_WORN))
+    g.fork(on, 600).ret(Answer=CHEAT["worn"])
+    info = g.node_of(pp.class_path(STEP) + ":FeetInfo", step_of(g, who))
+    outdoor = local_value(g, "WasOutdoor", pp.BOOL, pp.out(info, "Outdoor"))
+    inside = g.branch(no(g, g.op("EqualEqual_NameName", A=pp.out(info, "Where"), B="indoor")))
+    g.fork(inside, 900).ret(Answer=CHEAT["out"])
+    g.run(ME + "PutOn")
+    g.ret(Answer=g.op("SelectString", A=CHEAT["on"], B=CHEAT["roofed"], bPickA=outdoor))
 
     # the event graph: the order (after the controller's keys, before the movement component), the button, E, the flight
     g = pp.events(bp)

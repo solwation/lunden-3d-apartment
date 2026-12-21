@@ -5795,9 +5795,11 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   `WBP_LundenJetpackHeat.SetGlow` shows `#jet-glow` at 0.85 × k. `SaveJetpack` / `LoadJetpack` keep the hook, the back
   or the place on the ground in `KitchenValues` (`l1007.jetpack.*`). Test: `tests/test_jetpack_smoke.py`.
   `PlayerBridgeTests` checks both directions through the local Worker.
+- **The chat's `jetpack` (#3232).** `shared_commands.py` calls `BP_LundenJetpack.Cheat`: it puts the pack on and
+  answers with the web's words ("eller pil upp" left out: the arrow keys walk here); indoors it says to go out first.
 - **Not ported (#3232).** The touch
   buttons, the sign's gull, the lift out of the river, F sending it
-  home, the `jetpack` cheat and the help page's row.
+  home and the help page's row.
 - **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:
   - the pack hangs on its hook, and E on it puts it on;
   - in the courtyard, the real keys fly the contract's three flights, compared with the web's samples frame by frame (feet
