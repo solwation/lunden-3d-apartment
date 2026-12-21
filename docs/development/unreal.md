@@ -1393,10 +1393,15 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   pitch yaw roll]` rows (Unreal cm and degrees). The game sends `shared\tth\t<id>\ttake|home` and `...\tput\t<x y z pitch
   yaw roll>`, which the launcher turns into the web's `{t:'th', i, k, n, p, q}` (`ThingSpace.cs`: metres, and the web
   quaternion `(x, y, z, w)` is Unreal's `(-x, -z, -y, w)`, the export's axis swap; fixture `wire/things.json`). The room
+  accepts an optional contents field d (#2775) with a placed cup (u0 through u23) or jug (j0). The launcher
+  appends it after roll in world rows (also on welcome) and accepts it after roll in put requests. Encode d as
+  PresencePacket.EncodeName on the game side of the bridge. On the wire this is the original printable ASCII
+  string of at most 200 characters (src/thingsync.js cleanData). Validate the fields as in src/thingcontents.js
+  readCup and main.js's jug load when connecting the game. A held or home row has no contents. The room
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
   down is moved there, a refused take leaves the hand, and a new welcome sends home what the room has at home. Before
   the welcome and offline the profile's save decides. Older games ignore the new rows; with an older launcher no `things` row comes, so the game keeps its save's state. Not shared yet (each a follow-up):
-  fruit bites, the coffee tools and cups, the watering can (a life item on the web) and the other player's figure
+  fruit bites, the in-game coffee tools and cups, the watering can (a life item on the web) and the other player's figure
   holding the thing. `xUnit SharedThingsTests` drives the launcher through a local Worker; `test_shared_things` drives
   the component in PIE with injected rows and E presses. Build after `build_hand.py` and `build_network_shared.py`,
   then `build_player.py`.

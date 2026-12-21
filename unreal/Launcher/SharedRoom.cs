@@ -20,7 +20,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     readonly SortedSet<string> doors = new(StringComparer.Ordinal);
     long sequence, doorRevision;
     // #2616: src/thingsync.js's room state of every shared thing heard of since the welcome; Rev rises on each change.
-    internal sealed record Thing(string Mode, string By, double At, double[]? Place, double[]? Turn, long Rev, bool Refused);
+    internal sealed record Thing(string Mode, string By, double At, double[]? Place, double[]? Turn, long Rev, bool Refused, string? Data);
     readonly Dictionary<string, Thing> things = new(StringComparer.Ordinal);
     long thingRequest, thingRevision, welcomes;
     static readonly Regex ThingId = new(@"^[a-z](0|[1-9][0-9]{0,2})$", RegexOptions.CultureInvariant);
@@ -119,6 +119,12 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     /// <summary>A ready message from the launcher itself, after those already waiting.</summary>
     internal bool Send(string json) { if (outgoing.Count >= 32) return false; outgoing.Enqueue(new(json)); return true; }
 
+    // #2775: src/thingsync.js cleanData for THING_SYNC.max.u cups and the jug. As in the room the
+    // contents are opaque. The game validates the drink, pattern and fill when applying them.
+    static bool CoffeeData(string id, string data) =>
+        (id == "j0" || id[0] == 'u' && int.TryParse(id.AsSpan(1), out int slot) && slot < 24) &&
+        data.Length is > 0 and <= 200 && data.All(c => c is >= ' ' and <= '~');
+
     internal bool Offer(string packet)
     {
         string[] f = packet.Split('\t');
@@ -191,13 +197,20 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double drop) && double.IsFinite(drop) && drop >= 0
                 && double.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double gap) && double.IsFinite(gap) && gap >= 0:
                 command = new(JsonSerializer.Serialize(new { t = "fall", id, drop, gap })); break;
-            case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length == 10 && f[3] == "put") && ThingId.IsMatch(f[2]):
+            case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length is 10 or 11 && f[3] == "put") && ThingId.IsMatch(f[2]):
                 if (f[3] != "put") { command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = f[3], n = ++thingRequest }), Thing: true); break; }
                 var v = new double[6];
                 for (int k = 0; k < 6; k++)
                     if (!double.TryParse(f[4 + k], NumberStyles.Float, CultureInfo.InvariantCulture, out v[k]) || !double.IsFinite(v[k]) || Math.Abs(v[k]) > 1e7) return false;
-                command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest,
-                    p = ThingSpace.WebPlace(v[0], v[1], v[2]), q = ThingSpace.WebTurn(v[3], v[4], v[5]) }), Thing: true);
+                var place = ThingSpace.WebPlace(v[0], v[1], v[2]);
+                var turn = ThingSpace.WebTurn(v[3], v[4], v[5]);
+                string? data = f.Length == 11 ? PresencePacket.DecodeName(f[10]) : null;
+                if (data != null && !CoffeeData(f[2], data)) return false;
+                string put = data == null
+                    ? JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn })
+                    : JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn, d = data }, Wire);
+                if (put.Length > 512) return false; // PLAYERS.maxBytes, including JSON escaping
+                command = new(put, Thing: true);
                 break;
             case "lx" when parts.ContainsKey(f[2]) && f.Length - 3 <= MaxPlants && f[3..].All(id => PlantId.IsMatch(id)):
                 // The list is sent as JSON text inside the message, ASCII only (the room's rule): non-ASCII ids are \u escapes.
@@ -353,6 +366,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             string row = $"th\t{id}\t{s.Rev}\t{s.Mode}\t{(mine ? 1 : 0)}\t{(s.Refused ? 1 : 0)}";
             if (s.Mode == "world" && s.Place != null && s.Turn != null)
                 row += "\t" + string.Join('\t', ThingSpace.UnrealPose(s.Place, s.Turn).Select(n => n.ToString("0.###", CultureInfo.InvariantCulture)));
+            if (s.Data != null) row += "\t" + PresencePacket.EncodeName(s.Data);
             rows.Add(row);
         }
         // #2650: `wat welcomes rev has [id …]` once the room's parts have come: a new `welcomes` is a new room state
@@ -525,7 +539,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 if (m.TryGetProperty("things", out var held) && held.ValueKind == JsonValueKind.Array)
                     foreach (var row in held.EnumerateArray().Take(400))
                         if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() >= 3)
-                            Remember(row[0], row[1], row[2], 0, row.GetArrayLength() >= 5 ? row[3] : default, row.GetArrayLength() >= 5 ? row[4] : default, false);
+                            Remember(row[0], row[1], row[2], 0, row.GetArrayLength() >= 5 ? row[3] : default, row.GetArrayLength() >= 5 ? row[4] : default,
+                                row.GetArrayLength() >= 6 ? row[5] : default, false);
                 break;
             case "th":
                 ReceiveThing(m);
@@ -630,10 +645,11 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         double at = m.TryGetProperty("at", out var a) && a.ValueKind == JsonValueKind.Number && a.TryGetDouble(out double t) && double.IsFinite(t) ? t : 0;
         Remember(m.TryGetProperty("i", out var i) ? i : default, m.TryGetProperty("m", out var mode) ? mode : default,
             m.TryGetProperty("by", out var by) ? by : default, at, m.TryGetProperty("p", out var p) ? p : default,
-            m.TryGetProperty("q", out var q) ? q : default, refused);
+            m.TryGetProperty("q", out var q) ? q : default,
+            m.TryGetProperty("d", out var data) ? data : default, refused);
     }
 
-    void Remember(JsonElement idValue, JsonElement modeValue, JsonElement byValue, double at, JsonElement place, JsonElement turn, bool refused)
+    void Remember(JsonElement idValue, JsonElement modeValue, JsonElement byValue, double at, JsonElement place, JsonElement turn, JsonElement contents, bool refused)
     {
         if (idValue.ValueKind != JsonValueKind.String || modeValue.ValueKind != JsonValueKind.String) return;
         string id = idValue.GetString()!, mode = modeValue.GetString()!;
@@ -647,7 +663,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         }
         if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
         if (things.Count >= 400 && !things.ContainsKey(id)) return;
-        things[id] = new(mode, by, at, p, q, ++thingRevision, refused);
+        string? data = mode == "world" && contents.ValueKind == JsonValueKind.String ? contents.GetString() : null;
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && CoffeeData(id, data) ? data : null);
     }
 
     static double[]? Numbers(JsonElement list, int length)

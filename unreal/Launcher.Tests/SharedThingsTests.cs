@@ -99,6 +99,32 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void CoffeeDataIsBoundedAndOnlyTravelsWithPlacedCoffeeTools()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        foreach (string id in new[] { "u24", "j1", "e0" }) Assert.False(room.Offer(Put(id, "{}")));
+        foreach (string data in new[] { "", "å", "\n", new string('x', 201) }) Assert.False(room.Offer(Put("u0", data)));
+        string content = new string('x', 197) + "%22";
+        Assert.True(room.Offer(Put("u23", content)));
+        using var put = JsonDocument.Parse(room.Next()!.Json);
+        Assert.Equal(content, put.RootElement.GetProperty("d").GetString());
+        void Receive(string mode, string data)
+        {
+            using var m = JsonDocument.Parse(JsonSerializer.Serialize(new { i = "u0", m = mode, by = "web",
+                p = new[] { 1, 0, 1 }, q = new[] { 0, 0, 0, 1 }, d = data }));
+            room.Receive("th", m.RootElement, i => i);
+        }
+        string[] Row() => room.Snapshot("me").Split('\n').Single(r => r.StartsWith("th\t")).Split('\t');
+        Receive("world", content);
+        Assert.Equal(content, PresencePacket.DecodeName(Row()[12]));
+        Receive("world", "x\nth\tfake");
+        Assert.Equal(12, Row().Length);
+        Receive("held", content);
+        Assert.Equal(6, Row().Length);
+    }
+
+    [Fact]
     public async Task WebAndWindowsTakeTheSameThingThroughTheLocalWorker()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
@@ -219,6 +245,18 @@ public sealed partial class PlayerBridgeTests
             var q = put.GetProperty("q").EnumerateArray().Select(v => v.GetDouble()).ToArray();
             Assert.Equal(ThingSpace.WebTurn(0, 72, 0), q);
             await Things(t => Row(t, "e0") is [_, _, _, "world", "1", "0", ..]);
+            // #2775: cupData({ coffee: .6, milk: .1 }, true, .8, 'blue-stripes') and the jug's fill.
+            const string cup = """{"a":{"milk":0.1,"coffee":0.6},"u":1,"h":1,"g":"blue-stripes"}""";
+            const string jug = """{"f":0.7}""";
+            await Thing("u0", m => m.GetProperty("m").GetString() == "world", FromWeb(JsonSerializer.Serialize(new {
+                t = "th", i = "u0", k = "put", n = 4, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = cup })));
+            var coffee = await Things(t => Row(t, "u0").Length == 13);
+            Assert.Equal(cup, PresencePacket.DecodeName(Row(ThingRows(coffee), "u0")[12]));
+            await Thing("u0", m => m.GetProperty("m").GetString() == "held" && m.GetProperty("by").GetString() == nativeId,
+                FromGame("shared\tth\tu0\ttake"));
+            var jugPut = await Thing("j0", m => m.GetProperty("m").GetString() == "world",
+                FromGame(UnrealPut("j0", table) + "\t" + PresencePacket.EncodeName(jug)));
+            Assert.Equal(jug, jugPut.GetProperty("d").GetString());
             // 6. Both reconnect: the room keeps where the remote lies and who holds the ball, and both see the same.
             await web.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", ct);
             await pump;
@@ -235,6 +273,7 @@ public sealed partial class PlayerBridgeTests
             await Sync(bridge, "away");
             await Until(() => Sync(bridge, "away", "Shared"), r => !r.Any(s => s.StartsWith("th\t")), ct);
             var back = await Things(t => Row(t, "e0") is [_, _, _, "world", ..] && Row(t, "o0").Length == 0);
+            Assert.Equal(jug, PresencePacket.DecodeName(Row(ThingRows(back), "j0")[12]));
             var after = Row(ThingRows(back), "e0");
             double[] pose = after[6..12].Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
             for (int k = 0; k < 6; k++) Assert.InRange(pose[k] - table[k], -0.15, 0.15);
