@@ -126,14 +126,17 @@ def check(ok, what):
 
 def play():
     levels.editor_request_begin_play()
-    deadline = time.monotonic() + 90
+    deadline = time.monotonic() + 180
     game = None
     while not game:
         if time.monotonic() > deadline:
             raise RuntimeError("PIE did not start")
         game = editor.get_game_world()
         yield
-    for _ in range(20):
+    # #3279: the world stands still for its first hundred-odd frames while it loads: wait on its clock, not on frames
+    while u.GameplayStatics.get_time_seconds(game) < 1.5:
+        if time.monotonic() > deadline:
+            raise RuntimeError("the game world does not tick")
         yield
     return game
 
@@ -207,6 +210,8 @@ def in_play():
                                          "expected": [want_loc.x, want_loc.y, want_loc.z], "glass": [p0.x, p0.y, p0.z], "normal": [n.x, n.y, n.z]}
             check((got - want_loc).length() < 1.0, f"the capture is the camera reflected in the glass ({(got - want_loc).length():.2f} cm)")
             feet = pawn.get_nav_agent_location()
+            at = avatar.get_actor_location()
+            result["play"]["feet"] = {"player": [feet.x, feet.y, feet.z], "figure": [at.x, at.y, at.z]}
             check((avatar.get_actor_location() - feet).length() < 1.0, "the figure stands at the player's feet")
         levels.editor_request_end_play()
         for _ in range(30):
