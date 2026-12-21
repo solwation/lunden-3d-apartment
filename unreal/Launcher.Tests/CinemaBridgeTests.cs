@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using Lunden.Launcher;
 using Xunit;
@@ -14,7 +13,7 @@ public sealed class CinemaBridgeTests
 
     sealed class Fixture : IDisposable
     {
-        readonly HttpListener listener = new();
+        readonly HttpListener listener;
         readonly Task loop;
         internal readonly List<string> Requests = [];
         internal string Posters = """{"day":"2026-12-11","items":[{"id":"oDp-kqXCl5U","title":"Hexe 🎬: Den magiska världen","channel":"Disney Sverige"},{"id":"bad","title":"x"},{"id":"oDp-kqXCl5U","title":"again"},{"id":"IAVdGTQxxR4","title":"Club Kid","channel":"Nordisk Film Sverige"},{"id":"KdH0AjM3Ln8","title":"","channel":"no title"},{"id":"NoPicture01","title":"Utan bild","channel":"Kanal"}],"stale":false}""";
@@ -23,13 +22,8 @@ public sealed class CinemaBridgeTests
 
         internal Fixture()
         {
-            using var reservation = new TcpListener(IPAddress.Loopback, 0);
-            reservation.Start();
-            int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
-            reservation.Stop();
+            listener = LoopbackHttp.Start(out int port);
             Root = new Uri($"http://127.0.0.1:{port}/");
-            listener.Prefixes.Add(Root.ToString());
-            listener.Start();
             loop = Serve();
         }
 
@@ -75,7 +69,6 @@ public sealed class CinemaBridgeTests
 
         public void Dispose()
         {
-            listener.Stop();
             listener.Close();
             try { loop.Wait(TimeSpan.FromSeconds(2)); } catch (AggregateException) { }
         }

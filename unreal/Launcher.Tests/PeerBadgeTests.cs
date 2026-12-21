@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -84,13 +82,7 @@ public sealed class PeerBadgeTests
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var ct = deadline.Token;
-        var reservation = new TcpListener(IPAddress.Loopback, 0);
-        reservation.Start();
-        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
-        reservation.Stop();
-        using var listener = new HttpListener();
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-        listener.Start();
+        using var listener = LoopbackHttp.Start(out int port);
         var root = Directory.CreateTempSubdirectory("lunden-peer-badge-");
         try
         {
@@ -149,7 +141,6 @@ public sealed class PeerBadgeTests
         }
         finally
         {
-            listener.Stop();
             try { root.Delete(recursive: true); } catch (IOException) { }
         }
     }

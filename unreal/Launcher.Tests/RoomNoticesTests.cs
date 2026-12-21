@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -51,14 +49,7 @@ public sealed class RoomNoticesTests
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var ct = deadline.Token;
-        var prefix = new TcpListener(IPAddress.Loopback, 0);
-        prefix.Start();
-        int port = ((IPEndPoint)prefix.LocalEndpoint).Port;
-        prefix.Stop();
-        using var listener = new HttpListener();
-        string url = $"http://127.0.0.1:{port}/";
-        listener.Prefixes.Add(url);
-        listener.Start();
+        using var listener = LoopbackHttp.Start(out int port);
         var root = Directory.CreateTempSubdirectory("lunden-room-notice-");
         try
         {
