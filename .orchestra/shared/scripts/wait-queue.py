@@ -9,6 +9,8 @@ conductor spends a model turn only on a change, the idle deadline or a failure:
           than the baseline or --since
   exit 3  deadline reached without a change
   exit 4  --max-failures consecutive fetches failed (never an empty queue)
+  exit 5  --max-wait seconds passed without a change, before the deadline:
+          run the same command again
 
 The baseline is the first successful fetch. Pass --since with the time of the
 conductor's last complete fetch so an item that changed in between is reported
@@ -18,6 +20,17 @@ selection, claim and idle exit.
 
   python3 scripts/wait-queue.py --repo owner/name --interval 300 \
       --deadline 2026-12-04T07:56:00+01:00 --since 2026-12-04T07:00:00+01:00
+
+A runtime that is woken when a background command exits runs this in the
+background. A runtime that is not runs it in the foreground with --max-wait a
+little under its command timeout and repeats the unchanged command on exit 5,
+so the wait costs one model turn per command instead of one per minute. Keep
+--since in that form: every call starts with a new baseline, and --since is
+what reports an item that changed between two calls. An item closed between
+two calls is not reported; that never hides startable work.
+
+  python3 scripts/wait-queue.py --repo owner/name --max-wait 540 \
+      --deadline 2026-12-04T07:56:00+01:00 --since 2026-12-04T07:00:00+01:00
 """
 import argparse
 from datetime import datetime, timezone
@@ -25,7 +38,7 @@ import subprocess
 import sys
 import time
 
-CHANGE, DEADLINE, FAILED = 0, 3, 4
+CHANGE, DEADLINE, FAILED, WAITING = 0, 3, 4, 5
 
 
 def parse_time(value):
@@ -72,9 +85,11 @@ def describe(old, new, since):
 
 
 def wait(repos, interval, deadline, since=None, max_failures=3,
-         fetcher=fetch, sleep=time.sleep, clock=time.time, log=print):
+         fetcher=fetch, sleep=time.sleep, clock=time.time, log=print,
+         max_wait=None):
     baseline = None
     failures = 0
+    started = clock()
     while True:
         try:
             current = snapshot(repos, fetcher)
@@ -96,6 +111,15 @@ def wait(repos, interval, deadline, since=None, max_failures=3,
         if remaining <= 0:
             log("DEADLINE: no change")
             return DEADLINE
+        if max_wait is not None:
+            left = max_wait - (clock() - started)
+            if left <= 0:
+                if failures:
+                    log(f"FAILED: the last {failures} fetches failed")
+                    return FAILED
+                log("WAITING: no change yet, run the same command again")
+                return WAITING
+            remaining = min(remaining, left)
         sleep(min(interval, remaining))
 
 
@@ -110,9 +134,12 @@ def main(argv=None):
     parser.add_argument("--since", type=parse_time,
                         help="ISO 8601 time of the conductor's last complete fetch")
     parser.add_argument("--max-failures", type=int, default=3)
+    parser.add_argument("--max-wait", type=float,
+                        help="return with exit 5 after this many seconds without a "
+                             "change; for a foreground wait under a command timeout")
     args = parser.parse_args(argv)
     return wait(args.repo, args.interval, args.deadline, args.since,
-                args.max_failures)
+                args.max_failures, max_wait=args.max_wait)
 
 
 if __name__ == "__main__":

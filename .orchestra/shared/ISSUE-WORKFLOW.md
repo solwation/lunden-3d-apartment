@@ -27,10 +27,11 @@ or the content does, otherwise the file's change commit. On a difference, follow
 fetched guide and create (or reuse) an issue in `solwation/dirigenten-och-orkestern`
 (a consumer may use its upstream proposal channel) to refresh the snapshot, instead of
 reinterpreting rules. Read the guide's text when a label, priority or closure rule is
-needed, not to perform the check.
+needed, not to perform the check, and then only up to its stop-reading marker unless
+the question concerns the dashboard's own detection, timing or custom labels.
 
 The reviewed [bundled snapshot](issueflow/ISSUEFLOW.md) is byte-for-byte from the file's
-change commit `0e712c346c7689dd3e00db04fbe00d86090d5908`, with its
+change commit `b6a600176a8e37d9a2ca4fec1588f4b418359c8a`, with its
 [license](issueflow/LICENSE.md).
 Use it if the source is temporarily unreachable, disclose the fallback and retry on
 resume; do not interpret failure as a policy change. Keep one resolved guide per

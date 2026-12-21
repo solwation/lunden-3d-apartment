@@ -13,12 +13,15 @@ not executable code. Keep project details here, never in the shared instructions
   alone is not completion. No external agent-starting daemon is implied.
 - Repositories and coordination issues: <owner/repo, status issue per repository>.
 - Issue workflow authority: shared ISSUE-WORKFLOW.md for GitHub; specify an adapter
-  for other trackers. Local ancestor/port constraints: <policy>.
+  for other trackers; without a tracker: <where plans and completion notes are kept>.
+  Local ancestor/port constraints: <policy>.
 - Trusted issue authors and acceptance: <core default: write access, GitHub
   `OWNER`/`MEMBER`/`COLLABORATOR`; a narrower or wider set; acceptance label, default
   `accepted`; labels the host's issue templates apply, which are never acceptance>.
-- Excluded coordination labels; active/session labels: <names>. Session ID project
-  short name and label prefix: <name, default repository name; `orkester: `>.
+- Excluded coordination labels; active/session labels: <names; session labels are
+  removed at closure and deleted at session end by default>. Session ID project
+  short name and label prefix: <name, default repository name; `orkester: `, the prefix
+  the Issueflow dashboard recognises as a claim>.
 - Claims, race handling, expiry and handover: <rules; retain documented integration
   ownership for finished handoffs, distinct from an active implementation claim>.
 - [Quota pauses](COORDINATION.md#pause-and-resume-when-model-quota-runs-out):
@@ -51,10 +54,13 @@ not executable code. Keep project details here, never in the shared instructions
   identifiers/effort controls in the adapter, or selection unavailable/locked>. Follow
   the core resource policy; document limits rather than assuming inherited effort is
   economical. No provider-specific identifier is required by the shared core.
-- Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled>.
+- Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled;
+  heartbeat and stale-work limits are off by default>.
   Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
-  background `scripts/wait-queue.py` that wakes the conductor only on a change>; when the
-  runtime cannot wait: <e.g. run a bounded pass and report it>.
+  background `scripts/wait-queue.py` that wakes the conductor only on a change, or, for
+  a runtime that is not woken by background commands, the same script in the foreground
+  with `--max-wait` a little under the command timeout>; when the runtime cannot wait:
+  <e.g. run a bounded pass and report it>.
 - Questions/blocked work: <channel and label lifecycle, e.g. the `user question`
   label>. Release rule in a pass: <e.g. only once no open issues remain/never>.
 - Intake hooks: <local procedure and triggers, or none>; they run while workers are
@@ -68,7 +74,8 @@ not executable code. Keep project details here, never in the shared instructions
 - Publishing: <branch/PR/direct policy and authorization>; no force push by default.
 - Delivery mode: <direct to main | PR the user merges | PR with auto-merge>.
 - Cross-project boundaries and attribution/licenses: <rules>.
-- Installed shared version: <release and exact commit>; update using shared INSTALL.md.
+- Installed shared version: <release as a bold `**vX.Y.Z**` and exact commit>; update
+  using shared INSTALL.md.
 - Upstream discovery: <official repository/release source>; check at conductor
   startup/resume, reuse successful results for 24 hours by default. Relevant bug fixes
   always get a proposal; other upgrades <optional/opt-in preference>. Proposal channel

@@ -61,7 +61,7 @@ The six phase gates (Planning → Implementation → Verification → Review →
 
 ```sh
 git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.18.1 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.19.1 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees
@@ -82,6 +82,22 @@ Fill in `.orchestra/project.md`, point your agent's entry file (`AGENTS.md`, `CL
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Improving the package, field reports, maintainer checks and releases |
 | [scripts/](scripts/) | Link checker, release consistency check, leftover-worktree pruning, a queue waiter for idle polls and a load-based capacity measurement |
 | [issueflow/](issueflow/ISSUEFLOW.md) | Offline snapshot of the Issueflow guide, with its license |
+
+## Use the parts you need
+
+Everything is plain text and each part works without the others; take what fits.
+
+| Part | Gives | Needs | Without it |
+| --- | --- | --- | --- |
+| ORCHESTRA.md, WORKER.md and your project policy | Scoped tasks: plan, isolate, verify, review, deliver | An agent that reads and edits files; git | This is the minimum |
+| COORDINATION.md | Bounded passes and queue sessions over open issues | An issue tracker | Scoped tasks only |
+| ISSUE-WORKFLOW.md and the Issueflow guide | The same labels, priority and closure in every GitHub project | GitHub issues | Your policy names another tracker's adapter, or where plans and results are kept |
+| scripts/ | Load-based capacity, a queue waiter, worktree pruning | `python3`; `gh` for the waiter; `bash` and git for pruning | A fixed capacity number, the runtime's own wait, manual clean-up |
+| [Issueflow dashboard](https://github.com/solwation/github-dashboard) | A board over the labels the guide defines | Nothing from the orchestra | The labels read the same on GitHub itself |
+| [BoosterAI](https://solwation.github.io/booster-ai/) | A tab per agent, a start command, quota notices | Nothing from the orchestra | Type `/orkester` or ask the agent to run the orchestra |
+
+How the three recognise each other is written down in
+[INSTALL.md](INSTALL.md#work-with-boosterai-and-the-issueflow-dashboard).
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md). MIT licensed; see [LICENSE.md](LICENSE.md).
 Pair with [BoosterAI](https://solwation.github.io/booster-ai/) for multi-tab agent workspaces on Windows & Linux.

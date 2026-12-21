@@ -38,6 +38,12 @@ Use the `user question` label when unattended work needs a decision that only th
 - Skip `user question` issues when selecting work until the user has answered. Whoever resumes the work removes the label. A new comment alone is not an answer.
 - `user question` is not a work label: the issue stays in **Backlog**, and the dashboard does not display the label specially. It is not `blocked` either; reserve `blocked` for real technical blockers.
 
+Optionally add one `sp-N` label (a positive integer such as `sp-2`) after estimating an issue’s size. It replaces the dashboard’s local size estimate and sets neither priority nor work status.
+
+---
+
+**An agent that uses the canonical labels above can stop reading here.** Everything below describes how the dashboard interprets and displays issues; read it when needed, for example for custom labels, timing questions or troubleshooting.
+
 ## Labels understood by the default detection
 
 Matching is case-insensitive. Except for a custom work label described below, leading/trailing whitespace is ignored and runs of spaces, underscores, colons and hyphens are treated as spaces. For example, `in-progress`, `in_progress` and `IN PROGRESS` match the same built-in work label.
