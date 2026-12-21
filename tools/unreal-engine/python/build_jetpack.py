@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 import jetpack_audio  # noqa: E402
+import jetpack_peers  # noqa: E402
 import river_material  # noqa: E402
 import say_hud  # noqa: E402
 from build_drawings import ensure_asset  # noqa: E402
@@ -81,7 +82,7 @@ REACH = 220.0  # cm, HOLD.reach: E's view ray (a pick box there takes E instead 
 LAND_SLACK = 1.0  # cm over the floor (the feet less the walking float) within which the flight hands the last bit to a fall
 STATE_HOOK, STATE_WORN, STATE_GROUND = 0, 1, 2
 FUNCTIONS = ("Say", "ShowHud", "Place", "GoHome", "WearOff", "PutOn", "StandDown", "Poll", "Ground", "Fly", "UpdateFlames",
-             "TakeOffKey", "CountStat", "SoundRoar")
+             "TakeOffKey", "CountStat", "SoundRoar", *jetpack_peers.FUNCTIONS)
 SOUNDS = tuple(effect + "Sound" for effect in jetpack_audio.EFFECTS)
 CONSTANTS = ("Thrust", "Down", "Climb", "Sink", "Speed", "Accel", "Ceiling", "Drop", "Gravity", "Headroom", "HeatUp",
              "HeatCool", "HeatGround", "HeatWarn", "HeatResume", "ThinFrom", "ThinFull", "ThinClimb", "ThinSpeed", "ThinGravity")
@@ -761,6 +762,8 @@ def build_functions(bp, C):
     g.step(g.g.add_set_member_variable_node("Roar"))  # cleared: the faded voice destroys itself
     merge(g, gone)
 
+    jetpack_peers.build(bp, ME, PROJECT.parents[1], STATE_WORN)  # #3232: the other players'
+
     # the event graph: the order (after the controller's keys, before the movement component), the button, E, the flight
     g = pp.events(bp)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
@@ -782,6 +785,8 @@ def build_functions(bp, C):
     p2.run(pp.class_path(WIDGET) + ":SetHeat", p2.get("Board"), Heat=p2.get("Heat"), Hot=num(p2, p2.get("Heat"), "Greater", J["heat"]["warn"]), Cut=p2.get("Cut"))
     merge(p2, idle)
     p2.run(ME + "UpdateFlames", DeltaSeconds=dt)
+    p2.run(ME + "SendState")
+    p2.run(ME + "DrawPeers", Delta=dt)
     p2.run(ME + "SoundRoar")
 
 
@@ -806,8 +811,8 @@ def build_blueprint(C, stamp):
     pp.variables(bp, {**{k: pp.REAL for k in CONSTANTS}, **STATE, "Pack": actor_ref, "Flames": actor_ref, "Me": actor_ref,
                       "Button": pp.BP.get_object_reference_type(u.load_class(None, DOOR_CLASS)), "Board": board,
                       **{name: pp.BP.get_object_reference_type(u.SoundBase) for name in SOUNDS},
-                      "Roar": pp.BP.get_object_reference_type(u.AudioComponent)})
-    for name in ("Pack", "Flames", "Me", "Button", *CONSTANTS, *STATE, *SOUNDS):
+                      "Roar": pp.BP.get_object_reference_type(u.AudioComponent), **jetpack_peers.VARIABLES})
+    for name in ("Pack", "Flames", "Me", "Button", *CONSTANTS, *STATE, *SOUNDS, *jetpack_peers.VARIABLES):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     build_functions(bp, C)
     pp.compiled(bp)
@@ -894,14 +899,15 @@ def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest):
     controller = marked(actors.spawn_actor_from_class(cls, u.Vector(*home["at"]), still), "Jetpack (styrning)", "jetpack:controller")
     controller.tags = [*controller.tags, u.Name(digest)]
     sounds = {effect + "Sound": sound for effect, sound in jetpack_audio.build(PROJECT).items()}  # #3232
-    for name, value in {**defaults(C), **sounds, "Pack": pack, "Flames": flames, "Button": use, "Me": controller}.items():
+    others = jetpack_peers.place(mesh_actor, pack_mesh, flame_mesh, FAR, C["look"]["flameOpacity"])
+    for name, value in {**defaults(C), **sounds, **others, "Pack": pack, "Flames": flames, "Button": use, "Me": controller}.items():
         controller.set_editor_property(name, value)
     return controller
 
 
 def build(check=False):
     C = contract()
-    source = (Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
+    source = b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n") for f in (__file__, jetpack_peers.__file__))
     stamp = hashlib.sha256(source + json.dumps(C, sort_keys=True).encode() + jetpack_audio.SPEC.encode()).hexdigest()
     look = hashlib.sha256(json.dumps([C["pack"], C["flames"], C["look"], C["flameHot"], C["flameTip"], C["hook"]], sort_keys=True).encode()
                           + b"look-1").hexdigest()

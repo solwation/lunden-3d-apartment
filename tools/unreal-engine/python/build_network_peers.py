@@ -68,7 +68,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "StopEmbrace",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
@@ -286,6 +286,11 @@ def figure_graphs(bp, rig, look):
         avatar = child_actor(g, rig)
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.run(pp.class_path(LOOK) + ":StartDance", clothing, Kind=p["Kind"])
+    # #3232: the drawn body's skeletal mesh, for what is worn on it
+    g, _ = pp.function(bp, "FigureMesh", outputs=[("Mesh", BP.get_object_reference_type(u.SceneComponent.static_class()))])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        g.ret(Mesh=g.get("Figure", pp.class_path(LOOK), g.get("Look", pp.class_path(RIG), avatar)))
     g, _ = pp.function(bp, "StopEmbrace")
     if rig and look:
         avatar = child_actor(g, rig)
@@ -358,7 +363,9 @@ def receiver_graphs(bp):
     peer_type = BP.get_object_reference_type(ref(PEER))
     pp.variables(bp, {"Peers": BP.get_map_type(pp.STRING, peer_type), "Seen": STRINGS, "SelfId": pp.STRING,
                       # #3002: the players aiming a billiard cue: id -> (dx, dz, w), the web's `cq` (BP_LundenBilliards draws them)
-                      "Cues": BP.get_map_type(pp.STRING, pp.VEC), "Dancers": pp.INT})
+                      "Cues": BP.get_map_type(pp.STRING, pp.VEC), "Dancers": pp.INT,
+                      # #3232: the shown players with a jetpack, 1 worn / 2 thrusting (BP_LundenJetpack draws them: jetpack_peers.py)
+                      "Packs": BP.get_map_type(pp.STRING, pp.INT)})
     own = pp.class_path(RECEIVER) + ":"
     g, p = pp.function(bp, "FindOrSpawnPeer", [("Id", pp.STRING)], [("Figure", peer_type)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -467,6 +474,21 @@ def receiver_graphs(bp):
     g.branch(g.op("Greater_IntInt", A=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)), B=0))
     g.set("Dancers", g.op("Add_IntInt", A=g.get("Dancers"), B=1))
 
+    # #3232: "jp", id, jetpack (0 none, 1 worn, 2 thrusting): the wearers, listed again by every packet
+    g, p = pp.function(bp, "ReadJetpack", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=3),
+                  B=string_eq(g, g.item(fields, 0), "jp")))
+    mode = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2))
+    g.branch(g.op("Greater_IntInt", A=mode, B=0))
+    g.run(MAP + "Map_Add", TargetMap=g.get("Packs"), Key=g.item(fields, 1), Value=mode)
+
+    g, p = pp.function(bp, "PeerFigure", [("Id", pp.STRING)], [("Mesh", BP.get_object_reference_type(u.SceneComponent.static_class()))])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.ret(Mesh=g.pure(pp.class_path(PEER) + ":FigureMesh", figure, result="Mesh"))
+
     # #2671: a chat line from a peer opens and moves its mouth (src/ghosts.js talk -> avatar.talk), keyed by its id
     g, p = pp.function(bp, "TalkPeer", [("Id", pp.STRING), ("Text", pp.STRING)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
@@ -563,6 +585,7 @@ def receiver_graphs(bp):
     g.set("SelfId", g.item(header,1))
     g.run(A + "Array_Clear", TargetArray=g.get("Seen"))
     g.run(MAP + "Map_Clear", TargetMap=g.get("Cues"))  # #3002: every packet lists every aiming player again
+    g.run(MAP + "Map_Clear", TargetMap=g.get("Packs"))  # #3232
     g.set("Dancers", 0)  # #3026: likewise every dancing one
     row, index, done = g.loop(lines)
     g.branch(g.op("Greater_IntInt", A=index, B=0))
@@ -574,6 +597,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadHeld", Fields=split(g,row,"\t"))
     g.run(own + "ReadCue", Fields=split(g,row,"\t"))
     g.run(own + "ReadDance", Fields=split(g,row,"\t"))
+    g.run(own + "ReadJetpack", Fields=split(g,row,"\t"))
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -610,7 +634,7 @@ def main(argv):
         defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
         peer_ride.defaults(defaults)  # #2704
         peer_fishing.defaults(defaults)  # #2698
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "RemoveMissing", "FindOrSpawnPeer",
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):

@@ -24,7 +24,7 @@ from lift_audio import SAMPLE_RATE, Mix, biquad, saw_table, write
 FOLDER = "/Game/Lunden/Generated/Jetpack/Audio"
 SPEC_TAG = "Lunden.JetpackAudioSpec"
 SPEC = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-EFFECTS = ("Roar", "Warn", "Hiss")
+EFFECTS = ("Roar", "Warn", "Hiss", "PeerJet")  # (PeerJet: another player's, audio.js playAt 'jet')
 LOOPS = ("Roar",)
 RUMBLE_HZ = 48.0
 WARN_EVERY = 0.5      # s: Jetpack.lift's warnT
@@ -62,6 +62,11 @@ def bake(effect):
         m.noise(0, 0.9, "highpass", 2800, 1.0, 0.35, attack=0.04)
         m.noise(0, 0.7, "bandpass", 5200, 2.0, 0.2, attack=0.03)
         triangle(m, 0.55, 0.45, 210 * HISS_PITCH, 160 * HISS_PITCH, 0.08, wave="sawtooth")
+        return m.out
+    if effect == "PeerJet":
+        m = Mix(0.55, 3235)
+        m.noise(0, 0.5, "lowpass", 1100, 1.0, 0.3, attack=0.04)
+        m.noise(0, 0.4, "bandpass", 2400, 0.7, 0.05, attack=0.04)
         return m.out
     raise ValueError(effect)
 
@@ -111,5 +116,9 @@ def check_web(project):
     """Refuse to bake when src/audio.js's jetRoar / jetWarn changed since the transcription."""
     text = (Path(project).parents[1] / "src/audio.js").read_text(encoding="utf-8")
     digest = hashlib.sha256(bodies(text).encode()).hexdigest()
+    for line in ("noise(t, 0.5, d, { type: 'lowpass', freq: 1100, gain: 0.3, attack: 0.04 });",
+                 "noise(t, 0.4, d, { type: 'bandpass', freq: 2400, q: 0.7, gain: 0.05, attack: 0.04 });"):
+        if line not in text:
+            raise RuntimeError("src/audio.js playAt 'jet' changed: update jetpack_audio.py")
     if not digest.startswith(WEB_HASH):
         raise RuntimeError(f"src/audio.js jetRoar/jetWarn changed ({digest[:8]}): update jetpack_audio.py")

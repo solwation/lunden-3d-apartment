@@ -226,10 +226,13 @@ def player(bp):
         fields.append(g.pure(S + "Conv_DoubleToString", InDouble=number))
     fields += [g.op("SelectString", A="1", B="0", bPickA=p["Crouched"]), g.pure(S + "Conv_IntToString", InInt=p["Pose"]),
                g.pure(S + "Conv_DoubleToString", InDouble=p["HeadYaw"])]
-    # #3026: the nineteenth row, `dn`, only while dancing: a launcher from before it refuses a longer frame. Rows 17 and 18
-    # (the jetpack and the suit, #3232, #3233) are empty until their features send them.
-    dance = g.op("SelectString", A=join(g, ["\n\n\n", g.pure(S + "Conv_IntToString", InInt=g.get("DanceCode"))]), B="",
-                 bPickA=g.op("Greater_IntInt", A=g.get("DanceCode"), B=0))
+    # #3232: the seventeenth row, `jp`, only while the jetpack is worn, and #3026: the nineteenth, `dn`, only while dancing: a
+    # launcher from before them refuses a longer frame. Row 18 (the suit, #3233) is empty until its feature sends it.
+    jet = g.op("SelectString", A=join(g, ["\n", g.pure(S + "Conv_IntToString", InInt=g.get("JetCode"))]), B="",
+               bPickA=g.op("Greater_IntInt", A=g.get("JetCode"), B=0))
+    both = join(g, [g.op("SelectString", A=jet, B="\n", bPickA=g.op("Greater_IntInt", A=g.get("JetCode"), B=0)), "\n\n",
+                    g.pure(S + "Conv_IntToString", InInt=g.get("DanceCode"))])
+    dance = g.op("SelectString", A=both, B=jet, bPickA=g.op("Greater_IntInt", A=g.get("DanceCode"), B=0))
     cat = u.load_class(None, pp.class_path(CAT))
     if cat:
         # #2656: the carried cat's look, src/ghostcat.js heldCatState ("breed,coat,kitten" or empty); the launcher sends `cat`
@@ -330,7 +333,9 @@ def build(rest, hz, listener):
                       # #3002: "" or "dx,dz,w", the billiard cue while aiming at the table (billiard_peers.py SendCue), `cq`
                       "CueWire": pp.STRING,
                       # #3026: 0, or the dance (1 floss, 2 Gangnam Style): set by BP_LundenDj (dj_dance.py), the web's `dn`
-                      "DanceCode": pp.INT})
+                      "DanceCode": pp.INT,
+                      # #3232: 0, 1 the jetpack worn, 2 thrusting: set by BP_LundenJetpack (jetpack_peers.py), the web's `jp`
+                      "JetCode": pp.INT})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)

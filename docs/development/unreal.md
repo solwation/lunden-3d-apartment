@@ -5781,10 +5781,16 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
 - **Room protocol (#3232).** The launcher accepts an optional 17th presence row after the billiard cue.
   An empty or missing row and 0 mean no jetpack, 1 means worn and 2 means thrusting. A change sends a new
   state even at rest. The room sends `jp` for 1 and 2. Each shown peer has a `jp id mode` row in the packet,
-  including 0 to clear the last pack. The game still needs to send and render these modes.
+  including 0 to clear the last pack.
+- **Other players' jetpacks (#3232, `jetpack_peers.py`).** `BP_LundenJetpack.SendState` sets our own mode in
+  `BPC_LundenNetwork.JetCode` (the seventeenth row, sent only while the pack is worn). `ReadJetpack` lists the wearers in
+  `BPC_LundenNetworkPeers.Packs`; `DrawPeers` attaches one of eight hidden packs and flames to each wearer's `torso` bone
+  (`PeerFigure`) at `ghostJetpack`'s offset and size, shows the flames in mode 2, and plays `SW_LundenJetpackPeerJet`
+  every 0.35 s from the two nearest thrusting ones within 35 m, with the web's squared fade. The figure's legs keep
+  their ordinary air pose; the web's flying pose (`am`) is not ported. Test: `tests/test_jetpack_peers.py`.
   `PlayerBridgeTests` checks both directions through the local Worker.
 - **Not ported (#3232).** The smoke, the orange glow at the bottom of the view, the touch
-  buttons, the sign's gull, other players' jetpacks, the save across restarts, the lift out of the river, F sending it
+  buttons, the sign's gull, the save across restarts, the lift out of the river, F sending it
   home, the `jetpack` cheat and the help page's row.
 - **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:
   - the pack hangs on its hook, and E on it puts it on;
