@@ -10205,6 +10205,12 @@ not ported yet.
   widget, the pling (pitch 2 on a bullseye, 1.2 otherwise) and the splat, and bounces the dart off at 0.6 m/s. The
   target rises while a blaster is held and sinks otherwise (smoothstep, hidden at the bottom). The score is kept in
   the SaveGame slot `LundenNerfTarget` (the web's `lunden.target`).
+- **Shared target (#3242, launcher only).** The bridge accepts `shared tg pts v` for a hit on the current
+  board and supplies the sequence number. The room chooses the destination. The persistent Shared row
+  `tg welcomes v x z rot points quiet` uses web metres and radians, as PlaceTarget does. Read the score
+  even at equal v. A new welcome can reset v and places the board quietly (quiet 1). During play only
+  a higher v moves it (quiet 0). The game still needs to connect AdvanceTarget and ReadShared to this
+  protocol. NerfSharedTests exercises a combined 40 + 10 point move with the web's TargetSync and a return.
 - **Shared Nerf (#2715).** The game's frame carries the weapon: `HeldState` is "nerf" while a
   `furn_nerf_blaster_*` is in the hand, and the launcher sends it as the web's `h` (`PlayerRoom.cs` `PeerHeld.Nerf`;
   other players' `h: 'nerf'` comes back as their "i" row). `peer_torch.py` gives `BP_LundenPeer` the ghost's

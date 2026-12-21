@@ -79,6 +79,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     readonly SharedMess mess = new(); // #2900
     readonly SharedWaste waste = new(); // #2898: the web room's three fixed bins and tied bags
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
+    readonly SharedTarget target = new(); // #3242
     readonly SharedFootball football = new(); // #2684: the campus football (SharedFootball.cs)
     readonly SharedHomeTv homeTv = new(); // #2688: the home TVs' channel, film and control (SharedHomeTv.cs)
     readonly SharedCinema cinema = new(); // #2678: the BIO's shared film (SharedCinema.cs)
@@ -181,6 +182,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             case "sq": return Squirrels.Offer(f); // #2946: near the squirrels or not; Next tells the room 'on' / 'off'
             case "pd": return Paddock.Offer(f); // #2962: our ponies as leader, or a pat; Next sends them when due
             case "rf": return RiverFish.Offer(f); // #2965: near the river or not, or our catch; Next tells the room
+            case "tg" when target.Offer(f) is { } hitTarget: command = new(hitTarget); break;
             case "a" when NerfShot.Offer(f) is { } shot: command = new(shot); break; // #2715, #3079: a shot of any weapon, hit or miss
             case "dj" when SharedDj.Offer(f) is { } deck: command = new(deck); break; // #2690
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
@@ -305,6 +307,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
         boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset(); picnic.Reset(); dj.Reset(); fish.Reset(); Graffiti.Reset(); Squirrels.Reset(); Paddock.Reset(); RiverFish.Reset();
+        target.Reset();
         pool = null; poolRefusal = null; poolAsked = -1;
     }
 
@@ -382,6 +385,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 Bits(t.Remaining), Bits(t.Active), string.Join(',', t.Spots.Select(v => v.ToString(CultureInfo.InvariantCulture))),
                 PresencePacket.EncodeName(t.Message), t.Seats[0], t.Seats[1]]));
         }
+        if (own.Length > 0 && target.Row is { } board) rows.Add(board);
         if (own.Length > 0 && poolRefusal != null) rows.Add($"poolno\t{welcomes}.{poolRevision}\t{poolRefusal}");
         return string.Join('\n', rows);
     }
@@ -507,6 +511,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             case "w":
                 Reset();
                 welcomes++;
+                if (m.TryGetProperty("target", out var board)) target.Receive(board, welcomes, true);
                 conversationCapability = m.TryGetProperty("conversation", out var talk) && talk.ValueKind == JsonValueKind.Object
                     ? Number(talk, "v") ?? 0 : 0;
                 if (m.TryGetProperty("c", out var config) && config.ValueKind == JsonValueKind.Object)
@@ -588,6 +593,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 Add("k", id, name, on.GetBoolean() ? "1" : "0"); break;
             // #2715: another armed player's Nerf dart (src/combat.js remote), and the room's word that our dart hit
             // (#3079: any weapon's shot and hit; the weapon is one more field after a Nerf row's)
+            case "tg": target.Receive(m, welcomes, false); break;
             case "a" when NerfShot.Remote(m) is { } dart && id.Length > 0:
                 Add("a", [id, .. dart]); break;
             case "hit" when NerfShot.Hit(m, maxLife) is { } hit:

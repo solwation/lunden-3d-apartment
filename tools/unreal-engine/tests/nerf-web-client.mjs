@@ -5,10 +5,11 @@
 // player's dart (remote), our hit with the room's award (checked against src/config.js pvpHitPoints), and our hurt.
 //   node tools/unreal-engine/tests/nerf-web-client.mjs ws://127.0.0.1:PORT/players Name [awayToken]
 // stdin, one JSON per line: { "arm": true | false | weapon }, { "fire": { "at": [x, y, z] web metres, "to": id | null, "w"?: weapon } },
-// { "away": 1 }, { "feet": [x, y, z] },
+// { "board": points }, { "away": 1 }, { "feet": [x, y, z] },
 // { "leave": 1 }. #3079: the other weapons (cloudflare/players.js COMBAT.weapons) arm and fire the same way; the arcs' speeds
 // are the web's (the bow at full draw, BOW.speed[1]; the ball's throw, a typical 8 m/s), the others send no `s`. stdout: { "welcome": id, "l": lives }, { "sent": { h } }, { "seen": id, "h": key, "l": lives },
 // { "a": { i, o, d, s } }, { "hit": { to, l, dead, points, expected } }, { "hurt": { by, l, dead } }, { "fired": shot }.
+import { TargetSync } from '../../../src/targetmove.js';
 import readline from 'node:readline';
 import { pvpHitPoints, TOYS, BOW } from '../../../src/config.js';
 
@@ -28,6 +29,7 @@ function sendState() {
 // #3088: like src/ghosts.js (GHOSTS.hz), one message per 200 ms at most: a waiting event first, else our state when one is due.
 // Five states a second plus events sent beside them went over the room's PLAYERS.perSecond (6), which drops the excess silently.
 const outbox = [];
+const target = new TargetSync(() => {}, { ready: () => true, send: m => { outbox.push(m); pump(); } });
 let lastSent = -Infinity, due = true;
 function pump() {
   if (ws.readyState !== 1 || performance.now() - lastSent < 200) return;
@@ -42,6 +44,8 @@ setInterval(pump, 20);
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.t === 'w') { id = m.i; lives = m.l; out({ welcome: id, l: m.l }); }
+  if (m.t === 'w') target.receive(m.target, true);
+  if (m.t === 'tg' && target.receive(m)) out({ target: target.state });
   const rows = m.t === 's' ? [m] : m.t === 'w' && Array.isArray(m.ps) ? m.ps : m.t === 'ps' && Array.isArray(m.s) ? m.s : [];
   for (const s of rows)
     if (s.i && s.i !== id && Array.isArray(s.p)) out({ seen: s.i, h: typeof s.h === 'string' ? s.h : '', l: s.l ?? null, p: s.p });
@@ -55,6 +59,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const cmd = JSON.parse(line);
   if ('arm' in cmd) { armed = cmd.arm === true ? 'nerf' : cmd.arm || ''; send(); }
   if (cmd.feet) { FEET = cmd.feet; send(); }
+  if (cmd.board) target.hit(cmd.board);
   if (cmd.fire) {
     // the muzzle: 1.4 m over the feet (in the hand, within the room's COMBAT.from of the feet), aimed at `at`
     const o = [FEET[0], FEET[1] + 1.4, FEET[2]], v = cmd.fire.at.map((x, i) => x - o[i]), n = Math.hypot(...v);

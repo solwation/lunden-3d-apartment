@@ -60,6 +60,43 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal(new[] { "W", "10", "1", "0", "1" }, NerfShot.Hit(m.RootElement, 10));
     }
 
+    static string[]? Board(string[] rows) => rows.FirstOrDefault(r => r.StartsWith("tg\t", StringComparison.Ordinal))?.Split('\t');
+
+    [Fact]
+    public void TargetHitsRequireTheCurrentBoardAndOnlyTheRoomChoosesSpots()
+    {
+        var room = new SharedRoom();
+        void Receive(string kind, string json)
+        {
+            using var message = JsonDocument.Parse(json);
+            room.Receive(kind, message.RootElement, i => i);
+        }
+        Assert.False(room.Offer("shared\ttg\t40\t0"));
+        Receive("w", """{"target":{"x":-22,"z":64,"rot":0.5,"v":3,"points":2}}""");
+        string[] Read() => Board(room.Snapshot("me").Split('\n'))!;
+        Assert.Equal(new[] { "tg", "1", "3", "-22", "64", "0.5", "2", "1" }, Read());
+        foreach (string fields in new[] { "10", "0\t3", "7\t3", "50\t3", "10\t2", "10\t4", "10\t3\t0\t0" })
+            Assert.False(room.Offer("shared\ttg\t" + fields));
+        for (int n = 1; n <= 2; n++) {
+            Assert.True(room.Offer("shared\ttg\t12\t3"));
+            using var cmd = JsonDocument.Parse(room.Next()!.Json);
+            Assert.Equal(n, cmd.RootElement.GetProperty("n").GetInt32());
+            Assert.Equal(3, cmd.RootElement.GetProperty("v").GetInt32());
+            Assert.Equal(12, cmd.RootElement.GetProperty("pts").GetInt32());
+            Assert.False(cmd.RootElement.TryGetProperty("x", out _));
+        }
+        Receive("tg", """{"x":-22,"z":64,"rot":0.5,"v":3,"points":14}""");
+        Receive("tg", """{"x":-22,"z":64,"rot":0.5,"v":2,"points":10}""");
+        Receive("tg", """{"x":-21,"z":64,"rot":0.5,"v":4,"points":0}""");
+        Receive("tg", """{"x":-22,"z":64,"rot":4,"v":4,"points":0}""");
+        Receive("tg", """{"x":-22,"z":64,"rot":0.5,"v":4,"points":50}""");
+        Assert.Equal(new[] { "tg", "1", "3", "-22", "64", "0.5", "14", "0" }, Read());
+        Receive("w", """{"target":{"x":12.45,"z":25.7,"rot":1.57,"v":0,"points":0}}""");
+        Assert.Equal(new[] { "tg", "2", "0", "12.45", "25.7", "1.57", "0", "1" }, Read());
+        room.Reset();
+        Assert.Null(Board(room.Snapshot("me").Split('\n')));
+    }
+
     static string? SharedRow(string[] rows, string kind, string first) =>
         rows.LastOrDefault(r => r.Split('\t') is { Length: > 3 } f && f[1] == kind && f[2] == first);
 
@@ -146,6 +183,21 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal(webHit.GetProperty("hit").GetProperty("expected").GetInt32(), webHit.GetProperty("hit").GetProperty("points").GetInt32());
             log.Add($"the web's hit: our a row {string.Join(' ', dart[2..])}, our life 9; the web's award {webHit.GetProperty("hit").GetProperty("points")} = pvpHitPoints");
 
+            // #3242: our 40 points and the web's 10 cause one move, with a single position and turn for both.
+            Assert.Equal("0", Board(after)![2]);
+            await Sync(Volatile.Read(ref bridge), "shared\ttg\t40\t0");
+            var first = await web.Next(e => e.TryGetProperty("target", out _), ct);
+            Assert.Equal(40, first.GetProperty("target").GetProperty("points").GetInt32());
+            await Wait((_, s) => Board(s)?[6] == "40", "40 shared board points");
+            await web.Do(new { board = 10 });
+            var moved = (await web.Next(e => e.TryGetProperty("target", out _), ct)).GetProperty("target");
+            Assert.Equal(1, moved.GetProperty("v").GetInt32());
+            var board = Board(await Wait((_, s) => Board(s)?[2] == "1", "shared board move"))!;
+            Assert.Equal(new[] { "0", "0" }, board[6..]);
+            foreach (var (key, index) in new[] { ("x", 3), ("z", 4), ("rot", 5) })
+                Assert.Equal(moved.GetProperty(key).GetDouble(), double.Parse(board[index], Inv), 12);
+            log.Add("shared board after 40 + 10: " + string.Join(' ', board));
+
             // away and back (the same launcher: its away token): our lives stay 9, the web sees us armed again
             Volatile.Write(ref frame, "away");
             await Task.Delay(1500, ct);
@@ -154,6 +206,9 @@ public sealed partial class PlayerBridgeTests
             var back = await web.Next(e => e.TryGetProperty("seen", out var i) && i.GetString() == ownId && e.GetProperty("h").GetString() == "nerf"
                 && e.TryGetProperty("l", out var l) && l.ValueKind == JsonValueKind.Number && l.GetInt32() == 9, ct);
             await Wait((r, _) => HeldRow(r, web.Id) == "nerf" && r.Any(x => x == $"b\t{web.Id}\t❤ 9\t0 p"), "the web blaster after the return");
+            var welcome = Board(await Wait((_, s) => Board(s)?[7] == "1", "quiet target welcome"))!;
+            Assert.NotEqual(board[1], welcome[1]);
+            Assert.Equal(board[2..7], welcome[2..7]);
             log.Add($"away and back: the same id {back.GetProperty("seen")} with 9 lives, armed; the web player still 9 and armed");
 
             // unarmed again: the web sees no weapon and our tag hides its life
