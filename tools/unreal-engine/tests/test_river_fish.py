@@ -191,6 +191,29 @@ def run():
         rings = one(world, "river-fish-rings")
         need(rings, "The rings controller is missing")
 
+        # #2965: pick the largest changed hold. Jump between seasons at exactly the same clock.
+        distance, fish_id, index, winter = max(
+            (math.dist(row["keys"]["cm"][i], cm), row["id"], i, cm)
+            for row in spec["fish"] for i, cm, *_ in row["winter"])
+        need(distance > 10, "No distinct winter fish position in the bake")
+        summer = spec["fish"][fish_id]["keys"]
+        clock = summer["times"][index]
+        sky = one(world, "lunden:sky")
+        eye = min((v["eyeCm"] for v in spec["views"]), key=lambda p: math.dist(p, winter))
+        yield from stand(world, pawn, u.Vector(*eye))
+        fish = one(world, f"river-fish:{fish_id}")
+        day = one(world, f"river-fish-loop:{fish_id}")
+        for month, expected in ((1, winter), (7, summer["cm"][index])):
+            sky.set_editor_properties({"Month": month})
+            set_hour(world, hour_of(clock, length))
+            yield from seconds(world, .3)
+            need(day.get_editor_property("Offset") == (len(summer["times"]) if month == 1 else 0),
+                 f"Fish {fish_id} uses the wrong season in month {month}")
+            need(rings.get_editor_property("Offset") == (len(rings.get_editor_property("Times")) if month == 1 else 0),
+                 f"Wrong ring season in month {month}")
+            need((fish.get_actor_location() - u.Vector(*expected)).length() < 4, f"Fish {fish_id} missed its month {month} hold")
+        result["winter"] = {"fish": fish_id, "clock": clock, "differenceCm": distance}
+
         for n, v in enumerate(spec["views"]):
             label = f"{n + 1}-{'school' if len(v['fish']) > 1 else spec['fish'][v['fish'][0]]['species']}{'-bridge' if v.get('bridge') else '-bank' if v.get('bank') else ''}"
             look = u.Vector(*v["lookCm"])

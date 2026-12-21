@@ -1,4 +1,5 @@
 [
+  {"id": 2186, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version söker fiskarna i Höje å skydd vid stenar när näckrosbladen är borta.", "group": "fish", "issues": [2965]},
   {"id": 2185, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet kan du spela musik i bilen från skärmen, och regnet hörs dämpat när du sitter i den.", "issues": [3229]},
   {"id": 2184, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet sitter Olof vid ratten i vår bil, och hälsar du på honom vinkar han och drar ett skämt.", "issues": [3229]},
   {"id": 2183, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version sitter siktpunkten för spindeldräkten och jetpacken kvar efter första användningen.", "issues": [3278]},

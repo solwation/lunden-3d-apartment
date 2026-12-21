@@ -6,7 +6,7 @@
 // chosen). The game plays it at BP_LundenSky.Hour x 3600 mod length, so every Windows player and a late joiner sees the same fish
 // at the same place. Rings: each shared rise (riverfishswim.js ringsAt, moved by moveRing) and each take (takeRings) of the loop,
 // once, with its birth time, place and size. No three.js: node runs it (tools/unreal-engine/river-fish-day-test.mjs).
-import { RIVER_FISH as C, RIVER_FISH_SCHOOL as SC, SITE } from '../../src/config.js';
+import { RIVER_FISH as C, RIVER_FISH_SCHOOL as SC, RIVER_FLORA, SITE } from '../../src/config.js';
 import { fishSpec, ringsAt, riverPoint, riverProject, waterAt } from '../../src/riverfishswim.js';
 import { swimWater } from '../../src/farwalk.js';
 import { schoolContext, presentAt, coverFrame, takeRings, moveRing } from '../../src/riverfishschool.js';
@@ -22,10 +22,10 @@ const wrapPi = (a) => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI :
 /** The loop lengths tried: the divisors of a day between MIN_LOOP and MAX_LOOP s (whole seconds). */
 export const loopLengths = () => { const out = []; for (let l = MIN_LOOP; l <= MAX_LOOP; l++) if (DAY % l === 0) out.push(l); return out; };
 
-/** The context every fish is drawn in: all of them alive in their first life, the cover in summer (stones and lily pads). */
+/** The context every fish is drawn in: all of them alive in their first life, the same seasonal cover as RiverFish.update. */
 export function fishContext(cover) {
   const specs = Array.from({ length: C.count }, (_, id) => fishSpec(id, 0, C.seed));
-  return schoolContext(specs, C.seed, coverFrame(cover.stones.concat(cover.lilies)));
+  return schoolContext(specs, C.seed, coverFrame(cover.leaves ? cover.stones.concat(cover.lilies) : cover.stones));
 }
 
 /** Fish `id` drawn at web time `t`: [x, y, z, yaw (three.js rotation.y), speed m/s, water y, s along, d across the river]. */
@@ -37,22 +37,22 @@ const RP = {};
 
 /** Keep the keys straight interpolation needs: a sample is dropped while every skipped sample lies within TOL_CM / TOL_DEG of
  *  the line between the last kept key and the next candidate. */
-function reduce(samples) {
+function reduce(samples, winter) {
   const keep = [0];
   let a = 0;
-  const off = (i, j, k) => {
-    const u = (samples[k].t - samples[i].t) / (samples[j].t - samples[i].t), A = samples[i], B = samples[j], K = samples[k];
+  const off = (rows, i, j, k) => {
+    const u = (rows[k].t - rows[i].t) / (rows[j].t - rows[i].t), A = rows[i], B = rows[j], K = rows[k];
     const d = Math.hypot(...[0, 1, 2].map((c) => A.cm[c] + (B.cm[c] - A.cm[c]) * u - K.cm[c]));
     const yaw = A.yaw + wrapPi((B.yaw - A.yaw) * Math.PI / 180) * 180 / Math.PI * u;
     return d > TOL_CM || Math.abs(wrapPi((yaw - K.yaw) * Math.PI / 180)) * 180 / Math.PI > TOL_DEG;
   };
   for (let j = 2; j < samples.length; j++) {
     let bad = false;
-    for (let k = a + 1; k < j && !bad; k++) bad = off(a, j, k);
+    for (let k = a + 1; k < j && !bad; k++) bad = off(samples, a, j, k) || off(winter, a, j, k);
     if (bad) { keep.push(j - 1); a = j - 1; }
   }
   keep.push(samples.length - 1);
-  return keep.map((i) => samples[i]);
+  return keep;
 }
 
 /** The seam of a loop of `length` s from web time `t0`: the summed distance (m) between each fish's place at the loop's end and start. */
@@ -86,39 +86,60 @@ function loopRings(ctx, t0, length) {
   return [...seen.values()].sort((a, b) => a.born - b.born);
 }
 
+function samplesFor(id, ctx, t0, length) {
+  const f = ctx.specs.get(id), samples = [], o = {};
+  const n = Math.round(length / STEP);
+  for (let i = 0; i <= n; i++) {
+    const u = i * STEP;
+    let [x, y, z, yaw, speed, water, s, d] = drawn(id, t0 + u, ctx, o);
+    const w = sm((u - (length - BLEND)) / BLEND);
+    if (w > 0) { // ease into the loop's start (the place the web has `length` s earlier) along the river, never across a bank
+      const [, y0, , yaw0, speed0, water0, s0, d0] = drawn(id, t0 + u - length, ctx, {});
+      s += (s0 - s) * w; d += (d0 - d) * w; y += (y0 - y) * w; speed += (speed0 - speed) * w; water += (water0 - water) * w;
+      riverPoint(s, RP);
+      const room = Math.max(0, RP.hw - C.edge - f.spec.len / 2); d = Math.max(-room, Math.min(room, d));
+      x = RP.x + RP.nx * d; z = RP.z + RP.nz * d;
+      yaw += wrapPi(yaw0 - yaw) * w;
+    }
+    samples.push({ t: Math.round(u * 1000) / 1000, cm: webToUnrealRounded([x, y, z]), yaw: webRotationYToUnrealYaw(yaw),
+      speed: Math.round(speed * 1000) / 1000, waterCm: roundCm(water * 100) });
+  }
+  return samples;
+}
+
 /** The baked loop: { length, t0, fish: [{ id, species, keys: { times, cm, yaw, speed, waterCm } }], rings }. `cover` is RiverFlora's
  *  cover ({ stones, lilies } in the world, src/riverfloraview.js) on the export's site. */
 export function fishLoop(cover, t0 = 0) {
-  const ctx = fishContext(cover);
+  const ctx = fishContext({ ...cover, leaves: true }), bare = fishContext({ ...cover, leaves: false });
   const lengths = loopLengths();
   let length = lengths[0], best = Infinity;
   for (const l of lengths) { const s = seam(ctx, t0, l); if (s < best) { best = s; length = l; } }
   const fish = [];
   for (let id = 0; id < C.count; id++) {
-    const f = ctx.specs.get(id), samples = [], o = {};
-    const n = Math.round(length / STEP);
-    for (let i = 0; i <= n; i++) {
-      const u = i * STEP;
-      let [x, y, z, yaw, speed, water, s, d] = drawn(id, t0 + u, ctx, o);
-      const w = sm((u - (length - BLEND)) / BLEND);
-      if (w > 0) { // ease into the loop's start (the place the web has `length` s earlier) along the river, never across a bank
-        const [, y0, , yaw0, speed0, water0, s0, d0] = drawn(id, t0 + u - length, ctx, {});
-        s += (s0 - s) * w; d += (d0 - d) * w; y += (y0 - y) * w; speed += (speed0 - speed) * w; water += (water0 - water) * w;
-        riverPoint(s, RP);
-        const room = Math.max(0, RP.hw - C.edge - f.spec.len / 2); d = Math.max(-room, Math.min(room, d));
-        x = RP.x + RP.nx * d; z = RP.z + RP.nz * d;
-        yaw += wrapPi(yaw0 - yaw) * w;
-      }
-      samples.push({ t: Math.round(u * 1000) / 1000, cm: webToUnrealRounded([x, y, z]), yaw: webRotationYToUnrealYaw(yaw),
-        speed: Math.round(speed * 1000) / 1000, waterCm: roundCm(water * 100) });
-    }
-    const keys = reduce(samples);
-    fish.push({ id, species: f.spec.name, wag: Math.round(f.wag * 1e4) / 1e4, keys: { times: keys.map((k) => k.t), cm: keys.map((k) => k.cm), yaw: keys.map((k) => k.yaw),
+    const f = ctx.specs.get(id);
+    const summer = samplesFor(id, ctx, t0, length), winter = samplesFor(id, bare, t0, length);
+    // Keep the same indices for both seasons. Only send the winter values that differ at those indices.
+    const indices = reduce(summer, winter), keys = indices.map((i) => summer[i]), changes = [];
+    indices.forEach((i, index) => {
+      const a = summer[i], b = winter[i];
+      if (a.yaw !== b.yaw || a.speed !== b.speed || a.waterCm !== b.waterCm || a.cm.some((v, j) => v !== b.cm[j]))
+        changes.push([index, b.cm, b.yaw, b.speed, b.waterCm]);
+    });
+    fish.push({ id, winter: changes, species: f.spec.name, wag: Math.round(f.wag * 1e4) / 1e4, keys: { times: keys.map((k) => k.t), cm: keys.map((k) => k.cm), yaw: keys.map((k) => k.yaw),
       speed: keys.map((k) => k.speed), waterCm: keys.map((k) => k.waterCm) } });
   }
   const schools = [...ctx.groups.values()].filter((g) => g.rank === 0 && g.size > 1).map((g) => g.members);
+  // Cover changes where the fish rises, never when. Keep one set of births, sizes and lifetimes.
+  const rings = loopRings(ctx, t0, length), winterRings = loopRings(bare, t0, length);
+  if (rings.length !== winterRings.length) throw new Error('Seasonal fish ring counts differ');
+  rings.forEach((ring, i) => {
+    const other = winterRings[i];
+    if (ring.born !== other.born || ring.fish !== other.fish || ring.take !== other.take)
+      throw new Error('Seasonal fish ring order differs');
+    if (ring.cm.some((v, j) => v !== other.cm[j])) ring.winterCm = other.cm;
+  });
   return { length, t0, seamM: Math.round(best * 100) / 100, blendSeconds: BLEND, fish, schools, views: footpathViews(ctx, t0, length, schools),
-    rings: loopRings(ctx, t0, length) };
+    leafMonths: RIVER_FLORA.lilies.months, rings };
 }
 
 const EYE = 1.6; // m: an eye over the path (the player's eye height, *guess* for the pictures only)

@@ -50,14 +50,17 @@ VISIBILITY_CM = 120.0  # *guess*: light through Höje å's water falls to 1/e ov
 SURFACE_SLACK_CM = 10.0  # the scene point may lie this far above the water line and still count as the water surface
 RING_POOL = 16  # rings drawn at once (the web's loop rarely has more than a handful near the eye)
 RING_WINDOW = 48  # loop rings scanned per frame from the oldest one that may still be alive
+SEASON_VARS = {"LeafStart": pp.INT, "LeafEnd": pp.INT, "WinterOffset": pp.INT, "Offset": pp.INT}
 GATE_CM = 3000.0  # beyond the fish's whole stretch plus this, its controller does nothing (it is far past the draw distance)
 FISH_VARS = {
+    **SEASON_VARS,
     "Fish": ACTOR, "Body": BODY, "Sky": ACTOR, "Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC),
     "Yaws": pp.array(pp.ROT), "Speeds": pp.array(pp.REAL), "Waters": pp.array(pp.REAL), "LoopLength": pp.REAL,
     "Clock": pp.REAL, "Lo": pp.INT, "Hi": pp.INT, "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Phase": pp.REAL,
     "WagDegrees": pp.REAL, "WagRate": pp.REAL, "Home": pp.VEC, "Reach": pp.REAL, "Updates": pp.INT,
 }
 RING_VARS = {
+    **SEASON_VARS,
     "Sky": ACTOR, "Pool": pp.array(BODY), "Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC),
     "Lives": pp.array(pp.REAL), "Starts": pp.array(pp.REAL), "Ends": pp.array(pp.REAL), "Glows": pp.array(pp.REAL),
     "LoopLength": pp.REAL, "MaxLife": pp.REAL, "DrawDistance": pp.REAL, "Clock": pp.REAL, "Lo": pp.INT, "Hi": pp.INT,
@@ -283,6 +286,11 @@ def clock_into(g, sky_class):
     """Clock = the sky's hour in seconds, wrapped onto the loop."""
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky")))
     sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    # Same key times in both seasons. The extra values follow the summer ones only on affected actors.
+    month = g.get("Month", SKY, sky)
+    leaves = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=month, B=g.get("LeafStart")),
+                  B=g.op("LessEqual_IntInt", A=month, B=g.get("LeafEnd")))
+    g.set("Offset", g.op("SelectInt", A=0, B=g.get("WinterOffset"), bPickA=leaves))
     hour = g.op("FClamp", Value=g.get("Hour", SKY, sky), Min=0.0, Max=23.9999)
     seconds = g.op("Multiply_DoubleDouble", A=hour, B=3600.0)
     loops = g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=g.op("Divide_DoubleDouble", A=seconds, B=g.get("LoopLength"))))
@@ -314,6 +322,8 @@ def fish_graph(bp, me, sky_class):
     span = g.op("FMax", A=g.op("Subtract_DoubleDouble", A=g.item(times, after), B=t0), B=0.001)
     alpha = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.get("Clock"), B=t0), B=span),
                  Min=0.0, Max=1.0)
+    key = g.op("Add_IntInt", A=key, B=g.get("Offset"))
+    after = g.op("Add_IntInt", A=after, B=g.get("Offset"))
     where = g.op("VLerp", A=g.item(g.get("Positions"), key), B=g.item(g.get("Positions"), after), Alpha=alpha)
     turn = g.op("RLerp", A=g.item(g.get("Yaws"), key), B=g.item(g.get("Yaws"), after), Alpha=alpha, bShortestPath=True)
     speed = g.op("Lerp", A=g.item(g.get("Speeds"), key), B=g.item(g.get("Speeds"), after), Alpha=alpha)
@@ -350,7 +360,7 @@ def ring_graph(bp, me, sky_class):
     age = g.op("Subtract_DoubleDouble", A=g.get("Clock"), B=g.item(g.get("Times"), i))
     life = g.item(g.get("Lives"), i)
     alive = g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=age, B=0.0), B=g.op("Less_DoubleDouble", A=age, B=life))
-    where = g.item(g.get("Positions"), i)
+    where = g.item(g.get("Positions"), g.op("Add_IntInt", A=i, B=g.get("Offset")))
     near = g.op("Less_DoubleDouble", A=g.op("Vector_Distance2D", V1=where, V2=eye), B=g.get("DrawDistance"))
     g.branch(g.op("BooleanAND", A=alive, B=near))
     share = g.op("Divide_DoubleDouble", A=age, B=life)
@@ -396,11 +406,27 @@ def controller(folder, name, variables, graph, sky_class):
     return bp.generated_class()
 
 
+def seasonal_keys(row):
+    """Expand sparse winter values for direct indexing. Both halves share Times and the binary search."""
+    keys = row["keys"]
+    if not row["winter"]:
+        return keys, 0
+    count = len(keys["times"])
+    both = {name: values if name == "times" else values * 2 for name, values in keys.items()}
+    for index, cm, yaw, speed, water in row["winter"]:
+        if not 0 <= index < count:
+            raise ValueError(f"Bad winter key {index} for fish {row['id']}")
+        i = count + index
+        both["cm"][i], both["yaw"][i], both["speed"][i], both["waterCm"][i] = cm, yaw, speed, water
+    return both, count
+
+
 def build(spec, folder, spawner):
     if not spec:
         return
-    if spec.get("version") != 1:
-        raise RuntimeError("measurements.json site.riverFish has an unknown version: export again")
+    if spec.get("version") != 1 or "leafMonths" not in spec:
+        raise RuntimeError("Export site.riverFish again with the seasonal loop (#2965)")
+    start, end = spec["leafMonths"]
     sky_class = u.load_class(None, SKY)
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the fish's clock")
@@ -411,7 +437,7 @@ def build(spec, folder, spawner):
     draw = float(spec["drawDistanceCm"])
     keys = 0
     for row in spec["fish"]:
-        k = row["keys"]
+        k, offset = seasonal_keys(row)
         points = [u.Vector(*cm) for cm in k["cm"]]
         # Interchange points the web's source nose (+z) along local Unreal +Y (as the mallards).
         yaws = [u.Rotator(yaw=yaw - 90) for yaw in k["yaw"]]
@@ -433,6 +459,7 @@ def build(spec, folder, spawner):
         day.set_actor_label(f"River fish loop {row['id']}")
         day.tags = [u.Name(f"river-fish-loop:{row['id']}")]
         day.set_editor_properties({
+            "LeafStart": start, "LeafEnd": end, "WinterOffset": offset,
             "Fish": fish, "Body": body, "Times": [float(t) for t in k["times"]], "Positions": points, "Yaws": yaws,
             "Speeds": [float(v) for v in k["speed"]], "Waters": [float(v) for v in k["waterCm"]],
             "LoopLength": float(spec["length"]), "Phase": float(row["wag"]), "WagDegrees": math.degrees(spec["wag"]["radians"]),
@@ -458,8 +485,12 @@ def build(spec, folder, spawner):
     ring_day = spawner.spawn_actor_from_class(ring_class, u.Vector(0, 0, 0), u.Rotator())
     ring_day.set_actor_label("River fish rings")
     ring_day.tags = [u.Name("river-fish-rings")]
+    positions = [u.Vector(*r["cm"]) for r in rows]
+    if any("winterCm" in r for r in rows):
+        positions.extend(u.Vector(*r.get("winterCm", r["cm"])) for r in rows)
     ring_day.set_editor_properties({
-        "Pool": pool, "Times": [float(r["born"]) for r in rows], "Positions": [u.Vector(*r["cm"]) for r in rows],
+        "LeafStart": start, "LeafEnd": end, "WinterOffset": len(positions) - len(rows),
+        "Pool": pool, "Times": [float(r["born"]) for r in rows], "Positions": positions,
         "Lives": [float(r["life"]) for r in rows], "Starts": [float(r["r"][0]) for r in rows], "Ends": [float(r["r"][1]) for r in rows],
         "Glows": [float(r["glow"]) for r in rows], "LoopLength": float(spec["length"]), "MaxLife": float(life), "DrawDistance": draw})
     u.log(f"LUNDEN_RIVER_FISH_OK {len(spec['fish'])} fish, {keys} loop keys, loop {spec['length']} s, {len(rows)} rings, "

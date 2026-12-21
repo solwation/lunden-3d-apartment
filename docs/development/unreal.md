@@ -9584,13 +9584,19 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   `M_LundenRiverFish` bends the tail as `fishSpeciesMaterial` does, as World Position Offset. Plus the rise ring
   (`river-fish-ring`, the web's `RingGeometry`). No Nanite, no collision, no shadow, culled at `RIVER_FISH.drawDist`.
 - **Loop:** the fish are pure functions of the room's clock on the web (riverfishswim.js `fishAt`, riverfishschool.js
-  `presentAt`: loose schools, still moments in the lee of a stone or lily pad from RiverFlora's summer cover, quick takes
+  `presentAt`: loose schools, still moments in the lee of a stone or a seasonal lily pad, quick takes
   at the surface), and nothing depends on the hour. `river-fish-day.mjs` samples `presentAt` every 0.2 s over one loop of a
   divisor of a day (the one with the smallest seam, 3200 s today), eases its last 60 s into its start along the river (so a
   fish never cuts across a bank) and keeps the keys straight interpolation needs (3 cm, 6°; ~49 000 keys for all 18). The
   loop's rings (each shared rise moved by `moveRing`, each school take) are listed once with their birth and size.
   `node tools/unreal-engine/river-fish-day-test.mjs` checks the species, the loop's closure, every key in open water over
-  the drawn bed and under the water line, and the keys against the web within 6 cm.
+  the drawn bed and under the water line, and the keys against the web within 6 cm in both seasons.
+- **Seasonal cover (#2965).** The web uses stones throughout the year and adds lilies during
+  `RIVER_FLORA.lilies.months` (May through September). The export keeps one timeline accurate for both
+  paths and stores the stone-only differences in each fish’s `winter` list and each affected ring’s `winterCm`.
+  Re-export before building SiteWorld. The builder appends winter values only on affected controllers.
+  The sky month selects the offset into those values after the time lookup. Ring births and the clock stay
+  the same. The PIE test compares January and July at the same instant at the largest changed hold.
 - **Game:** `BP_LundenRiverFish` (one per fish) plays the loop at `BP_LundenSky.Hour` × 3600 mod the loop length: binary
   search, interpolated place, yaw, speed and water line, the web's body wag (`RIVER_FISH.wag`, faster with speed) about the
   vertical, and the water line handed to the material (custom primitive data 0; 1 = the flex phase). It does nothing while
@@ -9630,8 +9636,8 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
   ([#2664 verification](../verification/2664/README.md)).
-- **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), the winter cover
-  without lily pads (all #2965); a catch counted in the bestiary (`catch`); the web's flattened look (replaced, see above).
+- **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), a catch counted in
+  the bestiary (`catch`, all #2965); the web's flattened look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
 
