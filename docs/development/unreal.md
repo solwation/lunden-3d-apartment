@@ -2804,11 +2804,20 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   `HingeTurns`). A drop lifts it (`LidT` = 1); `SwingLids` drops it shut over 0.9 s (roll −63° × sin(π(1 − t)), waste.js
   `buildDropoff` update) and plays `SW_LundenWasteShut` (`sfx.lid(p, false)`, louder) as it lands (`Shuts`).
 - **Shared room.** The browser initializes the room inventory through `src/lifeshare.js`.
-  The Launcher reads only the fixed slot-zero records for `binsFood`, `binsPack` and `sinkBins` and exposes
+  The Launcher reads the fixed slot-zero records for `binsFood`, `binsPack` and `sinkBins` and exposes
   their amount and bag state in the existing player bridge. `waste-ready` marks a complete inventory, including
   an empty one. Windows keeps the last display during a temporary presence gap and replaces it on the next
   complete inventory. Explicit offline mode, Launcher disposal or a new bridge path clears the old display.
   Each bin without a room record uses its local state.
+- **Tied bags in the Launcher (#2898).** After the final inventory page, `SharedWaste` also emits one
+  `waste-bag id sort amount food package rest location [x y z yaw]` row per valid `rubbishBag#…` in the
+  world or a hand. The three part counts are independent of volume (one carton fills two units).
+  Location is `mine` or `other` for a held bag, or `world` with Unreal centimetres and yaw in degrees.
+  The room's patches replace or remove rows by ID. A new welcome clears them. These rows are read-only
+  and separate from the game's local bag slots and save. The game still needs to consume them and reserve
+  the hand for moves. Ordinary `li` writes can create missing items, so a stale take could recreate a discarded
+  bag without a room-side check. `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~SharedWaste`
+  covers paging, hand ownership and web-protocol moves through a local Worker, including a reconnect.
 - **New bag from Windows.** With a free hand, E at a shared bin with no bag, zero amount and no parts asks the
   room to put in a bag from the roll. In `cloudflare/life.js`, the room checks the version of that exact fixed bin
   in the same queue as web item updates, saves the new bag state, then sends the usual inventory patch to

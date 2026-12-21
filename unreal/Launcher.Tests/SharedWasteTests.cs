@@ -1,3 +1,9 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
 using System.Text.Json;
 using Lunden.Launcher;
 using Xunit;
@@ -63,6 +69,46 @@ public sealed class SharedWasteTests
     }
 
     [Fact]
+    public void TiedBagsFollowRoomIdsAndHoldersOnlyAfterTheLastPage()
+    {
+        var room = new SharedRoom();
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive("li", message.RootElement, id => id);
+        }
+
+        string[] Bags(string own = "windows") =>
+            room.Snapshot(own).Split('\n').Where(row => row.StartsWith("waste-bag\t")).ToArray();
+        Receive("""
+            {"f":1,"k":"a","r":[
+              [{"id":"rubbishBag#7","type":"rubbishBag","place":{"at":"hand"},"amount":2,"parts":[{"type":"package","amount":1}],"machine":{"sort":"package"}},"windows"],
+              [{"id":"rubbishBag#8","type":"rubbishBag","place":{"at":"hand"},"amount":1,"machine":{"sort":"rest"}},"web"]]}
+            """);
+        Assert.Empty(Bags());
+        Receive("""
+            {"z":1,"k":"a","r":[
+              [{"id":"rubbishBag#9","type":"rubbishBag","place":{"at":"world","pos":[2,0.12,-4],"yaw":1},"amount":3,"parts":[{"type":"food","amount":3}],"machine":{"sort":"food"}},0],
+              [{"id":"rubbishBag#1\nwaste-ready\t1","type":"rubbishBag","place":{"at":"hand"},"amount":1,"machine":{"sort":"rest"}},"windows"],
+              [{"id":"rubbishBag#5","type":"rubbishBag","place":{"at":"hand"},"amount":1,"machine":{"sort":"rest"}},0],
+              [{"id":"rubbishBag#6","type":"rubbishBag","place":{"at":"hand"},"amount":9,"machine":{"sort":"food"}},"windows"]]}
+            """);
+        Assert.Empty(Bags(""));
+        Assert.Equal(["waste-bag\trubbishBag#7\t1\t2\t0\t1\t0\tmine",
+                      "waste-bag\trubbishBag#8\t2\t1\t0\t0\t0\tother",
+                      "waste-bag\trubbishBag#9\t0\t3\t3\t0\t0\tworld\t200\t-400\t12\t-57.296"], Bags().Order());
+        const string patch = """
+            {"x":["rubbishBag#7"],"s":[
+              [{"id":"rubbishBag#8","type":"rubbishBag","place":{"at":"slot","store":"kitchen","slot":0},"amount":1,"machine":{"sort":"rest"}},0],
+              [{"id":"rubbishBag#9","type":"rubbishBag","place":{"at":"world","pos":[2,121,-4],"yaw":1},"amount":3,"machine":{"sort":"food"}},0]]}
+            """;
+        Receive(patch);
+        Receive(patch);
+        Assert.Empty(Bags());
+        Assert.Null(room.Next());
+    }
+
+    [Fact]
     public void NewBagWaitsForAuthoritativeRowsAndRechecksTheVersionAfterReconnect()
     {
         var room = new SharedRoom();
@@ -122,5 +168,72 @@ public sealed class SharedWasteTests
         Assert.Contains("waste	1	0	0", Snapshot());
         Assert.DoesNotContain("waste-newbag", Snapshot());
         Assert.False(room.Offer($"shared	wb	1	{changed}"));
+    }
+}
+
+public sealed partial class PlayerBridgeTests
+{
+    [Fact]
+    public async Task SharedWasteBagsFollowWebTakePlaceReconnectAndRemovalOnLocalWorker()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false,
+            CreateNoWindow = true, RedirectStandardOutput = true };
+        start.ArgumentList.Add("cloudflare/dev.mjs");
+        start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        using var worker = Process.Start(start)!;
+        var dir = Directory.CreateTempSubdirectory("lunden-waste-");
+        try
+        {
+            Assert.Contains("localhost", await worker.StandardOutput.ReadLineAsync(ct));
+            var endpoint = new Uri($"ws://127.0.0.1:{port}/players");
+            using var web = new ClientWebSocket();
+            web.Options.SetRequestHeader("Origin", "https://solwation.github.io");
+            await web.ConnectAsync(new Uri(endpoint + "?n=Webb"), ct);
+            await WaitFor(web, m => m.GetProperty("t").GetString() == "li" && m.TryGetProperty("z", out _), ct);
+            await using var bridge = PlayerBridge.Open(dir.FullName, endpoint);
+            const string bag = "waste-bag\trubbishBag#12345678\t1\t2\t0\t1\t0\t";
+            async Task Expect(string? location) =>
+                await Until(() => Sync(bridge, Frame(), "Shared"), rows => rows.Contains("waste-ready\t1") &&
+                    (location == null ? !rows.Any(s => s.StartsWith("waste-bag\t")) : rows.Contains(bag + location)), ct);
+
+            // Web life messages, including the carton's original volume (2) and item count (1).
+            async Task Change(int n, object? place)
+            {
+                if (n > 1) await Task.Delay(500, ct); // LIFE_SYNC.every
+                const string id = "rubbishBag#12345678";
+                var item = new { id, type = "rubbishBag", amount = 2, parts = new[] { new { type = "package", amount = 1 } },
+                    machine = new { sort = "package" }, place };
+                byte[] json = place == null ? JsonSerializer.SerializeToUtf8Bytes(new { t = "li", n, x = new[] { id } }) :
+                    JsonSerializer.SerializeToUtf8Bytes(new { t = "li", n, s = new[] { item } });
+                await web.SendAsync(json.AsMemory(), WebSocketMessageType.Text, true, ct);
+                var ack = await WaitFor(web, m => m.GetProperty("t").GetString() == "li" && m.GetProperty("n").GetInt32() == n, ct);
+                Assert.False(ack.TryGetProperty("no", out _));
+            }
+
+            await Expect(null);
+            await Change(1, new { at = "world", pos = new[] { 2, 0.03, 4 }, yaw = 0 });
+            await Expect("world\t200\t400\t3\t0");
+            await Change(2, new { at = "hand" });
+            await Expect("other");
+            await Change(3, new { at = "world", pos = new[] { -3, 0.12, 2 }, yaw = -1 });
+            const string placed = "world\t-300\t200\t12\t57.296";
+            await Expect(placed);
+            await Until(() => Sync(bridge, "away", "Shared"), rows => !rows.Contains("waste-ready\t1"), ct);
+            await Expect(placed);
+            await Change(4, null);
+            await Expect(null);
+        }
+        finally
+        {
+            if (!worker.HasExited) worker.Kill(entireProcessTree: true);
+            await worker.WaitForExitAsync();
+            await DeleteFixtureDirectory(dir);
+        }
     }
 }

@@ -73,7 +73,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     long conversationSeq;
     int conversationCapability;
     readonly SharedMess mess = new(); // #2900
-    readonly SharedWaste waste = new(); // #2898: the web room's three fixed bins
+    readonly SharedWaste waste = new(); // #2898: the web room's three fixed bins and tied bags
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
     readonly SharedFootball football = new(); // #2684: the campus football (SharedFootball.cs)
     readonly SharedHomeTv homeTv = new(); // #2688: the home TVs' channel, film and control (SharedHomeTv.cs)
@@ -319,7 +319,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (own.Length > 0) rows.Add($"things\t{welcomes}");
         // #2672: `conv v`, the room's conversation version from its welcome (0: none; the menu then says why)
         if (own.Length > 0) rows.Add($"conv\t{conversationCapability}");
-        if (own.Length > 0) rows.AddRange(waste.Rows()); // #2898
+        if (own.Length > 0) rows.AddRange(waste.Rows(own)); // #2898
         if (own.Length > 0) rows.AddRange(mess.Rows()); // #2900
         if (own.Length > 0) rows.AddRange(boule.Rows()); // #2681
         if (own.Length > 0) rows.AddRange(football.Rows(own)); // #2684
