@@ -66,11 +66,11 @@ the pilot's sky light and was there with the untextured floor too (see #2246); l
 
 | View | Web | Unreal with #2282 materials |
 | --- | --- | --- |
-| START, 14:00 | ![Web entrance](../2246/start.jpg) | ![Unreal entrance](unreal-start.jpg) |
-| Living room, 14:00 | ![Web living room](../2246/living-room.jpg) | ![Unreal living room](unreal-living-room.jpg) |
-| Staircase, 22:00 | ![Web staircase](../2246/stairs.jpg) | ![Unreal staircase](unreal-stairs.jpg) |
-| Upper floor, 22:00 | ![Web upper floor](../2246/upper-floor.jpg) | ![Unreal upper floor](unreal-upper-floor.jpg) |
-| Patio, 14:00 | ![Web patio](../2246/patio.jpg) | ![Unreal patio](unreal-patio.jpg) |
+| START, 14:00 | ![Web entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/start.jpg) | ![Unreal entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2282/unreal-start.jpg) |
+| Living room, 14:00 | ![Web living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/living-room.jpg) | ![Unreal living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2282/unreal-living-room.jpg) |
+| Staircase, 22:00 | ![Web staircase](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/stairs.jpg) | ![Unreal staircase](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2282/unreal-stairs.jpg) |
+| Upper floor, 22:00 | ![Web upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/upper-floor.jpg) | ![Unreal upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2282/unreal-upper-floor.jpg) |
+| Patio, 14:00 | ![Web patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/patio.jpg) | ![Unreal patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2282/unreal-patio.jpg) |
 
 Visible now: parquet planks on the floors and stair treads, slab joints on the patio,
 olive boards on the screen walls. Still the web's flat look: the outer walls (the façade

@@ -8,11 +8,11 @@ with the interior lamps switched on.
 
 | View | Unreal eye X, Y, Z (cm) | Unreal yaw, pitch (°) |
 | --- | --- | --- |
-| [START, across the street facing the entrance](start.jpg) | 287.5, −1200, 162 | 90, 8 |
-| [Living room facing the glazed patio door](living-room.jpg) | 250, 820, 162 | 97, −4 |
-| [Entrance floor facing the lower flight and turn](stairs.jpg) | 215, 738, 162 | −7, 8 |
-| [Upper floor facing the south window, bed and desk](upper-floor.jpg) | 175, 795, 487 | 100, −3 |
-| [Patio facing the south facade](patio.jpg) | 230, 1610, 162 | −82, 12 |
+| [START, across the street facing the entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/start.jpg) | 287.5, −1200, 162 | 90, 8 |
+| [Living room facing the glazed patio door](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/living-room.jpg) | 250, 820, 162 | 97, −4 |
+| [Entrance floor facing the lower flight and turn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/stairs.jpg) | 215, 738, 162 | −7, 8 |
+| [Upper floor facing the south window, bed and desk](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/upper-floor.jpg) | 175, 795, 487 | 100, −3 |
+| [Patio facing the south facade](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/patio.jpg) | 230, 1610, 162 | −82, 12 |
 
 ## Matching the cameras in Unreal
 
@@ -53,11 +53,11 @@ matching Unreal views and dimensional comparisons follow below.
 
 | Reference camera | Web, desktop Ultra | Unreal, imported pilot |
 | --- | --- | --- |
-| START, 14:00 | ![Web entrance](start.jpg) | ![Unreal entrance](unreal-start.jpg) |
-| Living room, 14:00 | ![Web living room](living-room.jpg) | ![Unreal living room](unreal-living-room.jpg) |
-| Staircase, 22:00 | ![Web staircase](stairs.jpg) | ![Unreal staircase](unreal-stairs.jpg) |
-| Upper floor, 22:00 | ![Web upper floor](upper-floor.jpg) | ![Unreal upper floor](unreal-upper-floor.jpg) |
-| Patio, 14:00 | ![Web patio](patio.jpg) | ![Unreal patio](unreal-patio.jpg) |
+| START, 14:00 | ![Web entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/start.jpg) | ![Unreal entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/unreal-start.jpg) |
+| Living room, 14:00 | ![Web living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/living-room.jpg) | ![Unreal living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/unreal-living-room.jpg) |
+| Staircase, 22:00 | ![Web staircase](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/stairs.jpg) | ![Unreal staircase](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/unreal-stairs.jpg) |
+| Upper floor, 22:00 | ![Web upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/upper-floor.jpg) | ![Unreal upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/unreal-upper-floor.jpg) |
+| Patio, 14:00 | ![Web patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/patio.jpg) | ![Unreal patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2246/unreal-patio.jpg) |
 
 UE 5.8.4 rendered these five views on the RTX 3080 using D3D12. The persistent
 `/Game/Lunden/Maps/Pilot_L1007` level references both generated zone levels.

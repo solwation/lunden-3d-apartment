@@ -430,7 +430,7 @@ som räknas fram från födelsedatumet `OLOF.born` (1983-01-06). Gäller bilens 
 vald månad, inte år, så den kan inte åldra honom. Det lämnar aldrig webbläsaren. Omräkning år → steg (*guess*, `OLOF.ageMap`):
 steg 0 till och med 25 år, sedan ett steg per 5 år (26–30 → 1, 31–35 → 2 …), tak vid sista steget (71+); 43–45 år ger steg 4.
 `ageInYears` räknar hela år (födelsedagen räknas), `ageStepFromYears` mappar (båda i `src/config.js`). Test:
-`tools/olofage2233test.mjs`; bilder: `tools/olofage2233browser.cjs` ([bilder](../verification/2233/)). Personligt, förs inte till den publika versionen.
+`tools/olofage2233test.mjs`; bilder: `tools/olofage2233browser.cjs` ([bilder](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2233)). Personligt, förs inte till den publika versionen.
 
 **Sätet ställs efter längden (#2265).** Figuren skalas med längden, så `OLOF.car` `seat`, `wheel` och `pedals` (inställda för
 175 cm) är fasta platser i bilen: `drivingPose` delar dem med skalan, och `driverFit(cm)` (`src/olof.js`, ren) ställer sätet med
@@ -440,7 +440,7 @@ Behovet tas först genom att sänka sätet (högst `maxDrop`), resten genom att 
 sätet (högst `maxSlide` åt något håll) tills axel–ratt-avståndet är samma andel av armen som i 175 cm-posen. För 186 cm blir det
 8 cm lägre, 0,16 rad mer bakåtlutad och 3,5 cm framåt; huvudet nickar lika mycket framåt så att blicken är som förut. Värdena är *guess*.
 Spelare i passagerarsätet (vilopose) får en egen anpassning, se "Seated under the car's roof (#2269)". Test: `tools/olofroof2265test.mjs`. Mätning och
-bilder: `tools/olofroof2265browser.cjs` ([bilder](../verification/2265/)). Personligt, förs inte till den publika versionen.
+bilder: `tools/olofroof2265browser.cjs` ([bilder](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2265)). Personligt, förs inte till den publika versionen.
 
 Pilotsolglasögonen (#2234) finns i spegelns Tillbehör. De använder glasögontaggens lediga värde 4.
 En äldre avkodare som bara känner till 0–3 hoppar över den taggen. Övriga taggar läses som tidigare.
@@ -2444,7 +2444,7 @@ titles of the manifest `src/nestitles.js` in **jsnes 1.2.1** (Apache-2.0, vendor
 licences in its README): *Thwaite* 0.03 (Damian Yerrick, GPL-3.0-or-later, corresponding source shipped as
 `source-0.03.zip`), *LAN Master* and *Lawn Mower* (Shiru 2011, public domain); their music is silent while audio is off,
 and `tools/nestitles2238browser.cjs` starts every title on a computer and checks that it draws and reacts to input
-([result](../verification/2238/)). Manifest contract per entry: `id`, `title`, `rom` and `notice` (site-root
+([result](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2238)). Manifest contract per entry: `id`, `title`, `rom` and `notice` (site-root
 paths under `data/nes/`), `sha256`, `bytes`, SPDX `license`, `source`, `credit`, Swedish `about` and
 `controls`; `node --test src/nes.test.mjs` checks every entry against its files, and the adapter refuses a
 ROM whose size or SHA-256 differs. With two or more entries the panel shows a title picker (per computer;
@@ -2625,7 +2625,7 @@ swings and every other open seat get no fit (no cabin floor, no `closed` spot); 
 bunks have no sit spot (#2269 equivalents). Values are *guess*es like the driver's. Checks: `node tools/passengerroof2269test.mjs`
 (the crown for every height 100–200 cm, looking ahead/up/down; the camera; open seats untouched);
 `tools/browsertest.sh node tools/passengerroof2269browser.cjs GAME OUT` (a peer in the passenger seat per height, before/after,
-crown against a ray to the GLB roof; images and `browser.json` in `docs/verification/2269/`).
+crown against a ray to the GLB roof; images and `browser.json` in [`docs/verification/2269/`](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2269)).
 
 PVP boxes in the car seat (#2273): `closedSeatFit` now lives in `src/config.js` (re-exported by `src/remote-pose.js`; its skeleton
 constants `SEAT_SIT`/`SEAT_NECK`/`SEAT_LEAN` equal olof.js), so the shared `rifleBoxPose` (clients and Worker) takes the same fit from
@@ -2899,7 +2899,7 @@ into the snapshot slot `bk` uses (so `bikeWire`, the interpolation, the send-thr
 one `MeshLambertMaterial` shared by every peer) and `poseScooter` stands the figure on the deck (`SCOOTER.deck` lift, `SCOOTER_GHOST` hip /
 lean / feet / knees in config.js, *guess*; hands on `SCOOTER.grip`, legs still, body along the heading). Cost: +1 draw call per remote
 scooter rider. The own mirror (`Ghosts.mirrorAt`) stands on the deck from the local `mine.sc` but draws no second scooter (the real one is in
-the world). Real app, two clients: `tools/browsertest.sh node tools/ghostscootertest.cjs GAME WORKER` (images `docs/verification/2235/`).
+the world). Real app, two clients: `tools/browsertest.sh node tools/ghostscootertest.cjs GAME WORKER` (images [`docs/verification/2235/`](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2235)).
 
 Tests: `node --test tools/scooter2229test.mjs` (caps, acceleration, braking, take-off, tuning progress, jump/slow-motion thresholds,
 chase camera, spots, catalogue). Real app: `tools/browsertest.sh node tools/scooter2229browser.cjs BASE OUT` (placement and mounting,

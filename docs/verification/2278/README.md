@@ -52,8 +52,8 @@ pilot's temporary sun, sky and room lamps. Surface materials are still the untun
 
 | Web | Unreal, L_Lunden |
 |---|---|
-| ![Web: living room towards the patio](web-living-room.jpg) | ![Unreal: living room towards the patio](unreal-living-room.jpg) |
-| ![Web: staircase from the entrance floor, evening](web-stairs.jpg) | ![Unreal: staircase from the entrance floor, evening](unreal-stairs.jpg) |
+| ![Web: living room towards the patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2278/web-living-room.jpg) | ![Unreal: living room towards the patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2278/unreal-living-room.jpg) |
+| ![Web: staircase from the entrance floor, evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2278/web-stairs.jpg) | ![Unreal: staircase from the entrance floor, evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2278/unreal-stairs.jpg) |
 
 Living room (day): walls, windows, curtains, sofa, cabinet and pendant sit as on the web. Outside is black because the
 patio and courtyard are not sub-levels of the world map yet (the pilot streamed the patio zone; the courtyard is

@@ -51,8 +51,8 @@ The courtyard ground (#2280) is not exported either, so the garage deck shows th
 
 | Web | Unreal |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start.jpg) |
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2279/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2279/unreal-start.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2279/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2279/unreal-courtyard.jpg) |
 
 START: Hus L's street façade with the round stair drum, the loftgång and its rail, the neighbours' doors, windows,
 lamps, downpipes and entrance plants sit as on the web, with L1007's door in the middle. The street in front is
@@ -93,4 +93,4 @@ collision but are not on the walked route: from the street, the garage is reache
 
 START from the composed map (no level streamed in memory; Nanite off in memory as above, [`unreal-capture-composed.json`](unreal-capture-composed.json)):
 
-![Unreal: START on the composed L_Lunden](unreal-start-composed.jpg)
+![Unreal: START on the composed L_Lunden](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2279/unreal-start-composed.jpg)

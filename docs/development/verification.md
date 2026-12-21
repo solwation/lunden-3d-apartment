@@ -359,7 +359,7 @@ app id) and one real-app run, `node tools/nestest.cjs GAME FRESH_LOCAL_WORKER OU
 `tools/browsertest.sh` with `node cloudflare/dev.mjs PORT`: the picker on Speldatorn, no `jsnes`/ROM request
 before Starta and only same-origin requests after it, keyboard input changing the ROM's RAM, the monitor
 texture showing the NES picture, a hidden-tab pause, Esc freeing the instance, the in-game frame cost
-(`NesGame.stats()`), and the touch pad on a phone-sized touch page. Result images: `docs/verification/2237/`.
+(`NesGame.stats()`), and the touch pad on a phone-sized touch page. Result images: [`docs/verification/2237/`](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2237).
 
 For NES top lists (#2239), run `node --test src/nes.test.mjs tools/nesscoretest.mjs cloudflare/games.test.mjs tools/arcadegamestest.mjs`.
 The real-app round and second-client check use `tools/browsertest.sh node tools/nesleader2239browser.cjs GAME FRESH_LOCAL_WORKER OUT`.

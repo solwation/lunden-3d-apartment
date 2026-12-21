@@ -45,7 +45,7 @@ change and that exact program build.
 
 | Baseline client | Same program after replacing three content files |
 | --- | --- |
-| ![ZoneA cube near the centre](zone-a-initial.png) | ![ZoneA cube on the right](zone-a-updated.png) |
+| ![ZoneA cube near the centre](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2248/zone-a-initial.png) | ![ZoneA cube on the right](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2248/zone-a-updated.png) |
 
 ## Reproduction
 

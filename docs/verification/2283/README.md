@@ -53,11 +53,11 @@ captured from this commit with `capture-web-views.cjs` (desktop Ultra, headless 
 
 | Web | Unreal |
 |---|---|
-| ![Web: START, 14:00](web-start.jpg) | ![Unreal: START, 14:00](unreal-start.jpg) |
-| ![Web: living room, 14:00](web-living-room.jpg) | ![Unreal: living room, 14:00](unreal-living-room.jpg) |
-| ![Web: patio, 14:00](web-patio.jpg) | ![Unreal: patio, 14:00](unreal-patio.jpg) |
-| ![Web: stairs, 22:00](web-stairs.jpg) | ![Unreal: stairs, 22:00](unreal-stairs.jpg) |
-| ![Web: upper floor, 22:00](web-upper-floor.jpg) | ![Unreal: upper floor, 22:00](unreal-upper-floor.jpg) |
+| ![Web: START, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/web-start.jpg) | ![Unreal: START, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-start.jpg) |
+| ![Web: living room, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/web-living-room.jpg) | ![Unreal: living room, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-living-room.jpg) |
+| ![Web: patio, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/web-patio.jpg) | ![Unreal: patio, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-patio.jpg) |
+| ![Web: stairs, 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/web-stairs.jpg) | ![Unreal: stairs, 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-stairs.jpg) |
+| ![Web: upper floor, 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/web-upper-floor.jpg) | ![Unreal: upper floor, 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-upper-floor.jpg) |
 
 Day: the sun stands where the web puts it (the stair drum's shadow falls the same way at START, the patio façade is
 in sun), the shade side reads light as on the web, the sky is blue with clouds. Evening: the sun is 1.3° below the
@@ -69,8 +69,8 @@ Rain and snow (Unreal only: the web's frozen `&weather=` capture draws no streak
 
 | Outside | Through the windows |
 |---|---|
-| ![Rain at START, 14:00: streaks, grey sky, wet street](unreal-start-rain.jpg) | ![Rain seen from the living room: streaks outside the glass only](unreal-living-room-rain.jpg) |
-| ![Snow on the patio, 14:00](unreal-patio-snow.jpg) | ![Rain at 22:00 from the upper floor](unreal-upper-floor-rain.jpg) |
+| ![Rain at START, 14:00: streaks, grey sky, wet street](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-start-rain.jpg) | ![Rain seen from the living room: streaks outside the glass only](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-living-room-rain.jpg) |
+| ![Snow on the patio, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-patio-snow.jpg) | ![Rain at 22:00 from the upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-upper-floor-rain.jpg) |
 
 Rain greys the sky and dims the sun (`WEATHER.sunCut`), streaks fall outside and are seen through the living-room
 glass but not inside the room, and the street is darker and glossier (wet). Snowflakes drift on the patio. At 22:00

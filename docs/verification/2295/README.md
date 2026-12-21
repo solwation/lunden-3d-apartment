@@ -5,7 +5,7 @@ UE 5.8.4, export of `c6dbf4c9` (zones `l1007`, `fixture`), importer version 3, 2
 
 | Summer (2026-07-15): no tree | Christmas Eve (2026-12-24): the tree |
 |---|---|
-| ![Unreal living room on 15 July without the Christmas tree](unreal-living-room-summer.jpg) | ![Unreal living room on 24 December with the Christmas tree](unreal-living-room-christmas.jpg) |
+| ![Unreal living room on 15 July without the Christmas tree](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2295/unreal-living-room-summer.jpg) | ![Unreal living room on 24 December with the Christmas tree](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2295/unreal-living-room-christmas.jpg) |
 
 Both views come from `tests/capture_seasons.py`: `L_Lunden` with the temporary light of `capture_l1007.py`, a
 temporary `BPC_LundenSeasons` running `ApplySeason` for the date, and the capture hiding what the game hides

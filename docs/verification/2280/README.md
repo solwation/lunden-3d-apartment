@@ -66,9 +66,9 @@ meshes, as #2279); the cameras match within 0.01 cm and 0.001° ([`unreal-captur
 
 | Web | Unreal |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start.jpg) |
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard.jpg) |
-| ![Web: Höje å](web-river.jpg) | ![Unreal: Höje å](unreal-river.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2280/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2280/unreal-start.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2280/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2280/unreal-courtyard.jpg) |
+| ![Web: Höje å](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2280/web-river.jpg) | ![Unreal: Höje å](unreal-river.jpg) |
 
 START: the street, pavement and the raised green strip in front of Hus L sit as on the web; the paving and asphalt
 are white because their keys keep Interchange's untextured default (`std_ffffff_r100_m0_tex`; surface looks are

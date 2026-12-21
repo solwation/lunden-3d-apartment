@@ -32,7 +32,7 @@ the same cameras; the web is unchanged by #2289.
 
 Living room: the rug's arcs, the cushions, the striped and spotted curtains, the watercolour over the chaise and the
 sofa's fabric now carry the web's images; before #2289 they were flat colours
-([#2283's picture](../2283/unreal-living-room.jpg)). Övre plan: the K-pop posters, the daybed's star bedding and the
+([#2283's picture](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2283/unreal-living-room.jpg)). Övre plan: the K-pop posters, the daybed's star bedding and the
 curtains. Stairs: the secretary's teak and labels. Patio (14:00, taken after `8bf4cf44` put the patio into `L_Lunden`):
 the outdoor sofa with its cushions, the fences, the palm in its pot and the wall lamp stand where the web has them.
 The façade's brick (#2279/#2282), the palm's white fronds (a leaf material outside #2289's furnishing keys), the
