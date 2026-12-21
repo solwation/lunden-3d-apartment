@@ -402,22 +402,29 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
-    public void MouthSoundsKeepToSipAndBiteAndTheirPace()
+    public void BellAndMouthSoundsShareOneRateLimit()
     {
-        // #3224: only SOUNDS.kinds' sip / bite travel, at most one every SOUNDS.every s; a row reaches the game only for those
-        var room = new SharedRoom();
-        Assert.False(room.Offer("shared\tsnd\tbell"));
+        long now = 0;
+        var room = new SharedRoom { Clock = () => now };
         Assert.False(room.Offer("shared\tsnd\tklunk"));
         Assert.True(room.Offer("shared\tsnd\tsip"));
-        Assert.False(room.Offer("shared\tsnd\tbite")); // (within SOUNDS.every of the sip)
+        now = 499;
+        Assert.False(room.Offer("shared\tsnd\tbell"));
+        now = 500;
+        Assert.True(room.Offer("shared\tsnd\tbell"));
+        Assert.False(room.Offer("shared\tsnd\tbite"));
+        now = 1000;
+        Assert.True(room.Offer("shared\tsnd\tbite"));
         void Receive(string json)
         {
             using var message = JsonDocument.Parse(json);
             room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
         }
-        Receive("""{"t":"snd","i":"p-sarah","k":"bell"}""");
+        Receive("""{"t":"snd","i":"p-sarah","k":"klunk"}""");
         Receive("""{"t":"snd","i":"p-sarah","k":1}""");
         Assert.DoesNotContain("\tsnd\t", room.Snapshot("local"));
+        Receive("""{"t":"snd","i":"p-sarah","k":"bell"}""");
+        Assert.Contains("\tsnd\tp-sarah\tbell", room.Snapshot("local"));
         Receive("""{"t":"snd","i":"p-sarah","k":"bite"}""");
         Assert.Contains("\tsnd\tp-sarah\tbite", room.Snapshot("local"));
     }
@@ -482,6 +489,15 @@ public sealed partial class PlayerBridgeTests
             Assert.False(toast.TryGetProperty("b", out _));
             await Send("""{"t":"c","k":4,"b":true}""");
             await Shared(rows => rows.Any(s => s.EndsWith($"\ttoast\t{webId}\t4\t1", StringComparison.Ordinal)));
+
+            // #3045: the same connection can now ring a bicycle bell in either direction.
+            await Task.Delay(550, ct);
+            await Sync(bridge, "shared\tsnd\tbell");
+            var bell = await WaitFor(web, m => m.GetProperty("t").GetString() == "snd", ct);
+            Assert.Equal(ownId, bell.GetProperty("i").GetString());
+            Assert.Equal("bell", bell.GetProperty("k").GetString());
+            await Send("""{"t":"snd","k":"bell"}""");
+            await Shared(rows => rows.Any(s => s.EndsWith($"\tsnd\t{webId}\tbell", StringComparison.Ordinal)));
         }
         finally
         {

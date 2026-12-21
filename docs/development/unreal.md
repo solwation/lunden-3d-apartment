@@ -5290,8 +5290,9 @@ Unreal.
 
 - **The launcher** (`unreal/Launcher/SharedRoom.cs`) takes `shared\tsnd\tsip` / `bite` from the game, at most one every
   `SOUNDS.every` s (the room keeps its own `soundEvery` and sends it on within `PLAYERS.soundRange`), and gives the game a
-  `snd` row (sender, kind) for another player's sip or bite. `SOUNDS.kinds`' `bell` neither goes out nor comes in: Unreal
-  has no bicycle bell for others.
+  `snd` row (sender, kind) for another player's sip or bite. The same channel and rate limit now also
+  carry the bicycle bell (#3045, `bell` in either direction). ReadMouth ignores it. The game still needs
+  to send the bell when riding and play it at the other player's position.
 - **Ours** (`shared_mouth.py`, on `BPC_LundenSharedRoom`): `SendMouth(Kind)` keeps the same pace and writes the packet;
   `shared_mouth.send(g, kind)` calls it from a source's graph. Sources, as the web's `sfx.mouth` calls: the kitchen's
   drinking glass (`build_drinks.py`, `src/dishes.js`), the coffee cup (`build_coffee.py`, `src/cups.js`), the picnic's glass
