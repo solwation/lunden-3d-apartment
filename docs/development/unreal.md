@@ -1115,6 +1115,15 @@ A standalone run therefore ends with the warning `LUNDEN_INTERACTION_RERUN`, nam
 player fell through the missing BIO floor in `test_player_react.py`, which now stops at once when no `cinema:2677`
 actor is in the game world.
 
+`BP_LundenSwingDoor` and `BP_LundenInteractionListener` are versioned (Git LFS, read-only until locked) and carry the
+hash of `build_interaction.py`, `garage_control.py` and `tap_audio.py` (`Lunden.SpecHash`), so a change to any of those
+scripts must be committed together with both rebuilt classes. A checkout whose committed classes carry an older hash
+and are still read-only now stops at once with `LUNDEN_INTERACTION_STALE`, before any generated package is deleted
+(#3272: the run used to fail halfway, leaving a half-built `BP_LundenGarageControl` that broke `build_car.py`). Lock
+both classes, clear the read-only attribute, run the builder and commit them. While it rebuilds the door's `Blocked`
+function the loaded `WBP_LundenHud` logs `Could not find a function named "Blocked"`; `run-python.ps1` then compiles
+the HUD in a fresh editor (`check_blueprints.py`), which passes, so the HUD needs no rebuild.
+
 `build_l1007.py` skips when the import fingerprint, the script and its output packages are unchanged
 (`Generated/L1007World/build-stamp.json`); `--force` rebuilds. `compose_world.py` adds missing and removes unlisted
 sub-levels, sets the GameMode and places one PlayerStart (`Lunden START`, tag `id:START`) at START with the capsule

@@ -1249,6 +1249,7 @@ def main(argv):
     # Drop the generated garage controller after its map and before rebuilding the class it calls.
     # Its old OpenDoor/CloseDoor call sites would otherwise be compiled while those events are being rebuilt.
     generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH, lift_control.PATH, home_keep.PATH)
+    refuse_stale_versioned()
     for package in generated:
         drop_generated(package)
     listener = build_listener()
@@ -1260,6 +1261,23 @@ def main(argv):
     build_lift_level(cls, m)
     warn_later_builders()
     u.log("LUNDEN_INTERACTION_OK")
+
+
+def refuse_stale_versioned():
+    """#3272: BP_LundenSwingDoor and BP_LundenInteractionListener are versioned (Git LFS, read-only until locked) and
+    carry SPEC. After a change to this script, garage_control.py or tap_audio.py a checkout whose committed classes
+    still carry the old hash would fail to save them halfway through, after the generated garage controller was
+    dropped, and leave a half-built BP_LundenGarageControl that breaks build_car.py. Stop before anything is touched."""
+    stale = []
+    for path in (LISTENER, DOOR):
+        bp = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+        file = PROJECT / "Content" / (path[len("/Game/"):] + ".uasset")
+        if bp and ASSETS.get_metadata_tag(bp, SPEC_TAG) != SPEC and file.is_file() and not os.access(file, os.W_OK):
+            stale.append(f"{path} (spec {(ASSETS.get_metadata_tag(bp, SPEC_TAG) or 'none')[:12]}, script {SPEC[:12]})")
+    if stale:
+        raise RuntimeError("LUNDEN_INTERACTION_STALE the committed classes were not rebuilt after this script changed and "
+                           "are read-only: " + "; ".join(stale) + ". Nothing was changed. Take git lfs lock on them, "
+                           "clear the read-only attribute, run build_interaction.py again and commit them with the script.")
 
 
 def warn_later_builders():
