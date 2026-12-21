@@ -163,12 +163,16 @@ def spider_suit_test():
                 yield from frames(.6)
                 result["drawerOpenedDirectly"] = True
             pick = get("Pick")
+            initial_pick = get("Drawer").get_actor_transform().inverse_transform_location(pick.get_actor_location())
             controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(
                 controller.player_camera_manager.get_camera_location(), pick.get_actor_location()))
             yield from frames(.2)
             yield from shot("unreal-suit-drawer")
             yield from hold("E", .075)
             yield from frames(.3)
+            current_pick = get("Drawer").get_actor_transform().inverse_transform_location(pick.get_actor_location())
+            result["pickDriftCm"] = (current_pick - initial_pick).length()
+            require(result["pickDriftCm"] < .1, f"E moved the pick by {result['pickDriftCm']} cm")
             result["wear"] = {"worn": get("Worn"), "jump": rider.character_movement.get_editor_property("jump_z_velocity"), "jump0": jump0,
                               "modelHidden": [bool(m.get_editor_property("hidden")) for m in get("Model")]}
             require(get("Worn") and abs(result["wear"]["jump"] - CONTRACT["jumpCm"]) < .1 and all(result["wear"]["modelHidden"]),

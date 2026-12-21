@@ -797,6 +797,10 @@ def place(actors, cls, C, mats, pivot, row, digest):
                            [base.x, base.y, (top + bottom) / 2], [(F["wCm"] + 4) / 2, (F["dCm"] + 4) / 2, (top - bottom) / 2], turn)
     pick.tags = [*pick.tags, u.Name(TAG)]  # #3243: counted and replaced with the suit's other actors
     attach(use, pivot)
+    # #3278: even a button runs MoveComponentTo on E. Keep both stops in the attached frame.
+    rel = use.root_component
+    here, turn = rel.get_editor_property("relative_location"), rel.get_editor_property("relative_rotation")
+    use.set_editor_properties({"OpenLocation": here, "ClosedLocation": here, "OpenRotation": turn, "ClosedRotation": turn})
     strand = mesh_actor(actors, "Spindelnät tråd", "strand", "/Engine/BasicShapes/Cube", mats["Strand"], base, u.Rotator(), (1, .012, .012), True)
     splats = [mesh_actor(actors, f"Spindelnät {i}", "splat", "/Engine/BasicShapes/Plane", mats["Splat"], base, u.Rotator(), (1.2, 1.2, 1), True)
               for i in range(C["web"]["max"])]

@@ -5690,6 +5690,8 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   `M_LundenJetpackFlame` (the nozzle-to-tip gradient, the opacity in custom primitive data 0), the heat bar
   `WBP_LundenJetpackHeat` and `BP_LundenJetpack`. It puts the hook, the sign, the pack with its E button and the flames into
   `Level_kvarteret_interaction` (tag `jetpack:3041`).
+  - After attachment, set both button stops to the same relative pose (#3278). E runs the door motion even on
+    buttons. The PIE test aims at the same point on the pack after setting it down, in the pack's new frame.
   - E on the pack puts it on (`putOn`): the hands stay free, `JumpMaxCount` is 0 so Space is only the thrust, and the heat
     bar shows.
   - `Fly` runs every frame while it is worn. It ticks after the controller's keys and before the movement component.
@@ -10025,6 +10027,8 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   along the wall past the windows, S climbs down to the foot and walks again; a strand up the façade sticks, pulls and
   holds on at its anchor; Space lets go from 4.4 m with no hurt; Space mid-swing flings on with the speed until the
   landing, and W walks again.
+- Both button stops use the pose relative to the drawer pivot after attachment (#3278). The PIE test compares
+  the pick's drawer coordinates before and after E, even when wearing the suit disables its collision.
 - **Test:** `tests/test_spider_suit.py` (PIE, `-WithRhi`): the drawer and the suit with E, the jump, a walk into our
   house's façade at the spawn, the climb rate, sideways, down to the foot, a strand up the façade (stick, pull, hold
   on), Space and a landing without a hurt, a second strand let go of mid-swing (the fling) and walking after it.

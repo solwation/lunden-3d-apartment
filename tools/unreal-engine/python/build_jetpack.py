@@ -884,6 +884,10 @@ def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest):
     box = visibility_pick(actors, use, f"{C['texts']['on']} | E", "jetpack:pick", (centre.x, centre.y, centre.z), pick["half"], pack.get_actor_rotation())
     marked(box, f"{C['texts']['on']} | E", "jetpack:pick")
     attach(use, pack)
+    # #3278: even a button runs MoveComponentTo on E. Keep both stops in the attached frame.
+    rel = use.root_component
+    here, turn = rel.get_editor_property("relative_location"), rel.get_editor_property("relative_rotation")
+    use.set_editor_properties({"OpenLocation": here, "ClosedLocation": here, "OpenRotation": turn, "ClosedRotation": turn})
     flames = mesh_actor(flame_mesh, (home["at"][0], home["at"][1], FAR.z), still, "Jetpack lågor", "jetpack:flames")
     flames.static_mesh_component.set_cast_shadow(False)
     flames.set_actor_hidden_in_game(True)
