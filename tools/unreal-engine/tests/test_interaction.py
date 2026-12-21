@@ -94,10 +94,16 @@ def quat_angle(a, b):
     return math.degrees(2 * math.acos(min(1.0, dot)))
 
 
+# #3274: the whole run with -FixedFps 20 takes longer than the scheduler's default 300 s (see stop below)
+u.AutomationScheduler.set_latent_command_timeout(1200)
+
+
 @u.AutomationScheduler.add_latent_command
 def run():
     try:
-        stop = time.monotonic() + 180
+        # #3274: a hang guard, not a speed check. With -FixedFps 20 (#3216) the whole world renders at about 2-3 frames
+        # a second offscreen with RHI, so the test's game seconds (it grew with the coverings and the garage) take minutes
+        stop = time.monotonic() + 1140
         pc = None
         while not pc or pc.get_class().get_name() != "BP_LundenPlayerController_C":
             if time.monotonic() > stop:
@@ -271,7 +277,22 @@ def run():
 
         if STORAGE:
             evidence["storage"] = {}
-            picks, leaves, frames = {}, {}, {}
+            picks, leaves, frames, trims = {}, {}, {}, {}
+
+            def front_trim(row, comp):
+                # #3274: a drawer whose box a later builder cut to its front (build_rifle.py trim_drawer_pick, the web's
+                # frontOnly) keeps the exported box's front face: its centre moves outward by the depth cut away
+                P, ext = row["pick"], comp.get_unscaled_box_extent()
+                turn = u.Quat(*P["rotation"]).rotator()
+                axes = [turn.get_forward_vector(), turn.get_right_vector(), turn.get_up_vector()]
+                outward = (u.Vector(*row["open"]["unreal"]) - u.Vector(*row["closed"]["unreal"])).normal()
+                offset = u.Vector(0, 0, 0)
+                for k, got in enumerate((ext.x, ext.y, ext.z)):
+                    cut = P["halfCm"][k] - got
+                    if cut > .5 and abs(axes[k].dot(outward)) > .9:
+                        offset = offset + axes[k] * (cut if axes[k].dot(outward) > 0 else -cut)
+                return offset
+
             for i, row in STORAGE.items():
                 pick, = u.GameplayStatics.get_all_actors_with_tag(game, "storage-use:" + i)
                 leaf, = u.GameplayStatics.get_all_actors_with_tag(game, i)
@@ -283,6 +304,7 @@ def run():
                     problems.append(f"{i}: pick or leaf attachment/collision")
                 picks[i], leaves[i] = pick, leaf
                 frames[i] = leaf.get_actor_rotation().quaternion()
+                trims[i] = front_trim(row, comp)
 
             def check_storage(i, opened):
                 row, leaf = STORAGE[i], leaves[i]
@@ -295,7 +317,7 @@ def run():
                 delta = delta if opened != initial else u.Quat(0, 0, 0, 1)
                 got_q, base_q = leaf.get_actor_rotation().quaternion(), frames[i]
                 got, centre = leaf.get_actor_location(), picks[i].get_actor_location()
-                want_centre = to_pos + delta.rotate_vector(u.Vector(*row["pick"]["centre"]["unreal"]) - from_pos)
+                want_centre = to_pos + delta.rotate_vector(u.Vector(*row["pick"]["centre"]["unreal"]) + trims[i] - from_pos)
                 axis_error = max(math.dist(xyz(got_q.rotate_vector(axis)), xyz(delta.rotate_vector(base_q.rotate_vector(axis))))
                                  for axis in (u.Vector(1, 0, 0), u.Vector(0, 1, 0), u.Vector(0, 0, 1)))
                 if (math.dist(xyz(got), xyz(to_pos)) > 1 or math.dist(xyz(centre), xyz(want_centre)) > 1

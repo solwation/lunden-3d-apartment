@@ -4403,6 +4403,10 @@ Since #2312 a `BP_LundenInteractionListener` placed before Play must hear every 
 change (its calls equal `ChangeCount` and alternate with the state), and a door, a sash, the switch and the tap
 exactly `[open, closed]` for open + repeated open + close. Results:
 [docs/verification/2285/](../verification/2285/README.md), [docs/verification/2312/](../verification/2312/README.md).
+Since #3274 a drawer box that a later builder cut to its front (`build_rifle.py trim_drawer_pick`, the rifle's NORDLI
+drawer) is expected at that front, read from the box's extent. With `-FixedFps 20` the whole world renders at about 2–3
+frames a second offscreen, so a run takes about 7 minutes: its latent-command timeout is 1200 s. Run it with the fixed
+step; in real time a long frame passes the taps' 0.24 s lever travel before the mid-way sample.
 
 ### Doors outside L1007 (#2314)
 
