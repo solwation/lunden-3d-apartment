@@ -36,6 +36,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import shared_mouth  # #3224
+import tracked_assets  # noqa: E402  #3198: a stale committed asset is kept without its LFS lock
 import say_hud  # noqa: E402  #2874: refusals on the badge line
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
@@ -973,6 +974,8 @@ def build_blueprint():
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
         return bp.generated_class()
+    if bp and tracked_assets.keep_committed(PATH, pp.ASSETS.get_metadata_tag(bp, STAMP), signature, "oven"):  # #3198
+        return bp.generated_class()
     if bp:
         event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         event_graph.remove_nodes(list(event_graph.list_all_nodes()))
@@ -1033,13 +1036,19 @@ def linear(hex_, scale=1.0):
     return u.LinearColor(*(scale * channel(int(hex_.lstrip("#")[i:i + 2], 16)) for i in (0, 2, 4)), 1.0)
 
 
-def lamp_material(colour, intensity, signature):
+LAMP_RECIPE = 1  # raise it when lamp_material makes something else of the same colour and intensity
+
+
+def lamp_material(colour, intensity):
     """The lit lamp: unlit, glowing in the web's emissive colour (emissiveIntensity, x2 for Unreal's exposure: *guess*)."""
     path = f"{FOLDER}/M_LundenOvenLamp"
     assets, edit = pp.ASSETS, u.MaterialEditingLibrary
+    # #3198: stamped with what it is made of, not with the oven's scripts, so an oven change does not write it again
+    signature = hashlib.sha256(json.dumps([LAMP_RECIPE, colour, intensity]).encode()).hexdigest()
     if assets.does_asset_exist(path):
         material = assets.load_asset(path)
-        if assets.get_metadata_tag(material, STAMP) == signature:
+        have = assets.get_metadata_tag(material, STAMP)
+        if have == signature or tracked_assets.keep_committed(path, have, signature, "oven lamp"):
             return material
     else:
         material = u.AssetToolsHelpers.get_asset_tools().create_asset("M_LundenOvenLamp", FOLDER, u.Material, u.MaterialFactoryNew())
@@ -1086,7 +1095,7 @@ def build_level(cls, spec, signature):
     mesh = lamp.static_mesh_component
     mesh.set_mobility(u.ComponentMobility.MOVABLE)
     mesh.set_static_mesh(u.load_asset("/Engine/BasicShapes/Cube"))  # 100 cm
-    mesh.set_material(0, lamp_material(lamp_row["colour"], lamp_row["intensity"], signature))
+    mesh.set_material(0, lamp_material(lamp_row["colour"], lamp_row["intensity"]))
     mesh.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     mesh.set_editor_property("cast_shadow", False)
     lamp.set_actor_scale3d(u.Vector(*[(2 * h + 0.2) / 100 for h in lamp_row["halfCm"]]))  # just over the dark lamp housing

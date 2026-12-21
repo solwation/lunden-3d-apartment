@@ -45,6 +45,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import shared_mouth  # #3224
+import tracked_assets  # noqa: E402  #3198: a stale committed asset is kept without its LFS lock
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 import coffee_milk  # noqa: E402
@@ -97,12 +98,20 @@ def web_water():
     return {"fillSeconds": float(fill.group(1)), "colour": water.group(1).lower(), "opacity": float(water.group(2))}
 
 
+WATER_RECIPE = 1  # raise it when water_material makes something else of the same colour and opacity
+
+
 def water_material(colour, opacity):
     """M_LundenGlassWater: DRINKS.water's light tint, translucent at its opacity (the web's GlassLiquid material:
     MeshStandardMaterial roughness 0.15), lit as a surface."""
     mel = u.MaterialEditingLibrary
     # (#2915: rebuilt in place: the drinks level loaded in this editor still references it, so it cannot be deleted)
     m = pp.ASSETS.load_asset(WATER_MATERIAL) if pp.ASSETS.does_asset_exist(WATER_MATERIAL) else None
+    # #3198: saved only when it is made of something else: a full sync used to write the committed file every time
+    signature = hashlib.sha256(json.dumps([WATER_RECIPE, colour, opacity]).encode()).hexdigest()
+    have = pp.ASSETS.get_metadata_tag(m, STAMP) if m else None
+    if m and (have == signature or tracked_assets.keep_committed(WATER_MATERIAL, have, signature, "tap water")):
+        return m
     if m:
         mel.delete_all_material_expressions(m)
     else:
@@ -122,6 +131,7 @@ def water_material(colour, opacity):
     mel.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)
     mel.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
+    pp.ASSETS.set_metadata_tag(m, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(m, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + WATER_MATERIAL)
     return m
@@ -582,6 +592,8 @@ def build_blueprint():
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
+        return bp.generated_class()
+    if bp and tracked_assets.keep_committed(PATH, pp.ASSETS.get_metadata_tag(bp, STAMP), signature, "drinks"):  # #3198
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")

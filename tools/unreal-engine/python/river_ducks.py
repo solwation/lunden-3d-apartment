@@ -37,6 +37,7 @@ import clip_fade
 import duck_audio
 import duck_lure
 import duck_wake
+import tracked_assets  # noqa: E402
 import paddock_ponies
 import player_parts as pp
 import say_hud
@@ -411,6 +412,8 @@ def patrol_class():
     signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in SOURCES)).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, GRAPH_TAG) == signature:
+        return existing.generated_class()
+    if existing and tracked_assets.keep_committed(CONTROL, ASSETS.get_metadata_tag(existing, GRAPH_TAG), signature, "river ducks"):  # #3198
         return existing.generated_class()
     if existing:
         pp.events(existing)

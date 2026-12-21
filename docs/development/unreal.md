@@ -7724,7 +7724,10 @@ and save only when it differs. Without the asset's LFS lock (the file read-only)
 sync: `tracked_assets.keep_committed` logs `LUNDEN_STALE_TRACKED` with both stamps and the builder uses the committed
 asset unchanged, so an ordinary clone rebuilds its levels without locks and its worktree stays clean. Commit such an asset
 only when built from the committed scripts (its stamp then matches in every clone); a `LUNDEN_STALE_TRACKED` line in a
-sync means someone has to rebuild it with the lock. `build_lighting.py` is left as it is: its own bytes are part of
+sync means someone has to rebuild it with the lock. #3198: the oven, the drinks and the mallards do the same,
+and the tap water's and the oven lamp's materials are stamped with what they are made of, so a new level or a changed
+script no longer writes them again. An export made on another graphics card can name a rendered lamp texture differently;
+`build_lighting.py` then rebuilds the `Lighting/` assets in a writable clone: restore those, do not commit them. `build_lighting.py` is left as it is: its own bytes are part of
 the lighting signature (#3087), and CI's lighting freshness check keeps the committed `BP_LundenSky` current, so it saves
 nothing in a clone of `main`.
 
