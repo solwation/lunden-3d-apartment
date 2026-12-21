@@ -42,6 +42,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import build_network as net  # noqa: E402
+import build_car_radio  # noqa: E402
 import build_olof  # noqa: E402
 import car_audio  # noqa: E402
 import garage_control  # noqa: E402
@@ -802,7 +803,7 @@ def marked(actor, label, role):
     return actor
 
 
-def place(actors, cls, spec, parts, digest, storage, olof):
+def place(actors, cls, spec, parts, digest, storage, olof, radio):
     origin, still = u.Vector(0, 0, 0), u.Rotator(0, 0, 0)
     car = marked(actors.spawn_actor_from_class(cls, origin, still), "Bilen (Megane)", "car:controller")
     car.tags = [*car.tags, u.Name(digest)]
@@ -820,7 +821,7 @@ def place(actors, cls, spec, parts, digest, storage, olof):
     wheels = [empty(f"Bilen hjul {i + 1}", w["hub"], f"car:wheel{i}") for i, w in enumerate(spec["wheels"])]
     steer = empty("Bilen ratt", spec["steering"]["pivot"], "car:steering")  # #3229
     hang = {"body": car, "steering": steer, **{f"door{i}": a for i, a in enumerate(doors)}, **{f"wheel{i}": a for i, a in enumerate(wheels)}}
-    lamp_meshes = []
+    lamp_meshes, placed = [], []
     for row, mesh, materials, transform in parts:
         a = actors.spawn_actor_from_class(u.StaticMeshActor, transform.translation, transform.rotation.rotator())
         a.set_actor_scale3d(transform.scale3d)
@@ -832,6 +833,7 @@ def place(actors, cls, spec, parts, digest, storage, olof):
         c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
         marked(a, f"Bilen {row['node']}", "car:part")
         attach(a, hang[row["on"]])
+        placed.append((c, transform.translation))
         if row.get("lamp"):
             lamp_meshes.append(c)
             if row["lamp"] == "reverse":
@@ -879,6 +881,12 @@ def place(actors, cls, spec, parts, digest, storage, olof):
         build_olof.keep_still(use)
         buttons.append(use)
     build_olof.place(actors, olof, car, marked, attach)  # #3229
+    # #3229: the screens' sheet is the part standing at the radio contract's place
+    sheet_at = u.Vector(*build_car_radio.contract()["sheet"]["at"])
+    sheet = [c for c, at_ in placed if (at_ - sheet_at).length() < 1]
+    if len(sheet) != 1:
+        raise RuntimeError(f"The car's screens were not found at {sheet_at}: {len(sheet)} parts")
+    attach(build_car_radio.place(actors, radio, car, sheet[0], marked, attach, build_olof.keep_still), car)
     # move the whole car into its stall: the end of the way in (car.js toGarage)
     stall = spec["routes"]["garageIn"]["points"][-1]
     car.set_actor_location_and_rotation(u.Vector(stall[0], stall[1], stall[2]), u.Rotator(roll=0, pitch=stall[4], yaw=stall[3]), False, True)
@@ -938,9 +946,11 @@ def build(check=False):
     stamp.update(json.dumps([r for r in measurements["interaction"].get("storage", []) if r["name"] == CABINET]).encode())
     stamp.update(json.dumps([m.get_path_name() for _, m, _, _ in parts]).encode())
     stamp.update(build_olof.signature().encode())
+    stamp.update(build_car_radio.signature().encode())
     digest = stamp.hexdigest()
     cls, _ = build_blueprint(spec)
     olof = build_olof.assets(cls)  # #3229: Olof at the wheel
+    radio = build_car_radio.assets(cls)  # #3229: the music
     world = LOADER.load_map(LEVEL)
     if not world:
         raise RuntimeError("Build the world interaction level before adding the car")
@@ -954,7 +964,7 @@ def build(check=False):
         for actor in current:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old car")
-        place(actors, cls, spec, parts, digest, measurements["interaction"].get("storage", []), olof)
+        place(actors, cls, spec, parts, digest, measurements["interaction"].get("storage", []), olof, radio)
         if not LOADER.save_map(world, LEVEL):
             raise RuntimeError("Could not save the car")
     u.log(f"LUNDEN_CAR_OK parts={len(parts)} digest={digest[:16]} check={check}")

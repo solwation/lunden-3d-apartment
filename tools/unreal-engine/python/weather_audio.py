@@ -86,6 +86,8 @@ def variables(bp, pp, sound_type):
     fields = {
         # #2439: live sky weather (tests can still opt out with UseSky=False)
         "Storm": pp.BOOL, "Hail": pp.BOOL,
+        # #3229 / #664: sitting in our car, how far its doors stand open 0..1 (build_car_radio.py sets it), else -1
+        "CabinOpen": pp.REAL, "CabinThunderDb": pp.REAL, "ThunderLevel": pp.REAL,
         # the strike clock (weather.js) and the last thunder, for tests
         "ThunderSound": sound_type, "ThunderVolume": pp.REAL, "StormRain": pp.REAL, "SoundSpeed": pp.REAL,
         "StrikeEveryMin": pp.REAL, "StrikeEveryMax": pp.REAL, "StrikeDistMin": pp.REAL, "StrikeDistMax": pp.REAL,
@@ -96,6 +98,12 @@ def variables(bp, pp, sound_type):
     pp.variables(bp, fields)
     for name in fields:
         u.BlueprintEditorLibrary.set_blueprint_variable_instance_editable(bp, name, True)
+
+
+def cabin(P):
+    """weather.js cabinMix's numbers for the rain's expression."""
+    C = P["cabin"]
+    return {"shutDb": C["shut"]["db"], "openDb": C["open"]["db"], "shutHz": C["shut"]["cutoff"], "openHz": C["open"]["cutoff"]}
 
 
 def graphs(bp, pp, me):
@@ -126,13 +134,18 @@ def graphs(bp, pp, me):
     g.set("ThunderNear", g.op("Subtract_DoubleDouble", A=1.0, B=g.op("Divide_DoubleDouble",
           A=g.op("Subtract_DoubleDouble", A=dist, B=lo), B=g.op("Subtract_DoubleDouble", A=hi, B=lo))))
     g.set("ThunderDelay", g.op("Divide_DoubleDouble", A=dist, B=g.get("SoundSpeed")))
-    g.set("ThunderInside", g.get("Indoors"))
+    # in our car: thunderDb with the doors shut, fading as they open, and the indoor rumble until one is wide open
+    shut = g.op("Subtract_DoubleDouble", A=1.0, B=g.op("FClamp", Value=g.get("CabinOpen"), Min=0.0, Max=1.0))
+    seated = g.op("Greater_DoubleDouble", A=g.get("CabinOpen"), B=-0.5)
+    g.set("ThunderLevel", g.op("SelectFloat", A=g.op("MultiplyMultiply_FloatFloat", Base=10.0, Exp=g.op("Divide_DoubleDouble",
+          A=g.op("Multiply_DoubleDouble", A=g.get("CabinThunderDb"), B=shut), B=20.0)), B=1.0, bPickA=seated))
+    g.set("ThunderInside", g.op("BooleanOR", A=g.get("Indoors"), B=g.op("Less_DoubleDouble", A=g.get("ThunderLevel"), B=0.9999)))
     g.set("NextStrike", g.op("RandomFloatInRange", Min=g.get("StrikeEveryMin"), Max=g.get("StrikeEveryMax")))
     g.set("ThunderCount", g.op("Add_IntInt", A=g.get("ThunderCount"), B=1))
     g.run(me + ":FlashSky")
     # created, given its parameters, then played (no sound under -nosound or without an audio device)
     g.set("LastThunder", g.pure("GameplayStatics:CreateSound2D", Sound=g.get("ThunderSound"),
-                                VolumeMultiplier=g.get("ThunderVolume"), bAutoDestroy=True))
+                                VolumeMultiplier=g.op("Multiply_DoubleDouble", A=g.get("ThunderVolume"), B=g.get("ThunderLevel")), bAutoDestroy=True))
     voice = g.get("LastThunder")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=voice))
     for param, value in (("Near", g.get("ThunderNear")), ("Delay", g.get("ThunderDelay")),
@@ -161,6 +174,9 @@ def defaults(cdo, P, load):
     T = P["thunder"]["strike"]
     cdo.set_editor_property("ThunderSound", load(SOUND))
     cdo.set_editor_property("ThunderVolume", float(P["masterGain"]))  # out(null, ...) -> the web's master
+    cdo.set_editor_property("CabinOpen", -1.0)
+    cdo.set_editor_property("ThunderLevel", 1.0)
+    cdo.set_editor_property("CabinThunderDb", float(P["cabin"]["thunderDb"]))
     cdo.set_editor_property("StormRain", float(T["minRain"]))
     cdo.set_editor_property("SoundSpeed", 100.0 * T["soundSpeed"])  # cm/s: StrikeDist is in cm as every Unreal length
     cdo.set_editor_property("StrikeEveryMin", float(T["every"][0]))

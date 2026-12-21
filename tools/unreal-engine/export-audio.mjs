@@ -36,6 +36,7 @@ const { distanceGain } = await import(src('spatialsound.js'));
 const { gustAt, windStrength, windSoundParams } = await import(src('windsound.js'));
 const { riverBabbleParams, trafficLevel, cityHumParams, distToPolyline } = await import(src('ambientbed.js'));
 const { rainSurfaceMix } = await import(src('rainsurface.js'));
+const { cabinMix } = await import(src('weather.js'));
 const { windPower } = await import(src('windsim.js'));
 const { riverPath } = await import(src('riverbridge.js'));
 const { webToUnreal, rectToUnreal } = await import(pathToFileURL(path.join(here, 'coordinates.mjs')).href);
@@ -64,6 +65,10 @@ const hail = {
   source: 'src/weather.js Weather.update (the rain sound for kind hail); src/audio.js sfx.rain',
   loud: Number(loud[1]), cutoff: Number(room[3]), rainCutoff: Number(room[4]), inside: Number(room[1]), insideCutoff: Number(room[2]),
 };
+
+// #3229 / #664: what gets into our car's cabin (weather.js cabinMix; CAR.cabin), with the mix at three door openings
+need(/const mix = cabin == null \? null : cabinMix\(cabin\);/, 'cabin mix');
+const cabin = { source: 'src/weather.js cabinMix; src/config.js CAR.cabin', ...C.CAR.cabin, cases: [0, 0.4, 1].map((open) => ({ open, mix: cabinMix(open) })) };
 
 // #2402 sfx.thunder, measured. A stand-in AudioContext records every node, its settings and connections; each noise()
 // burst is a buffer source -> biquad -> gain (linear attack, exponential fall to `floor`) -> the effect's out() gain.
@@ -237,6 +242,7 @@ const params = round({
     ].map(input => ({ input, mix: rainSurfaceMix(input) })),
   },
   hail,
+  cabin,
   thunder,
   ambient: {
     source: 'src/config.js AMBIENT_BED; src/ambientbed.js; src/riverbridge.js riverPath (Höje å centreline)',

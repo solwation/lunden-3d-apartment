@@ -63,6 +63,8 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['💡', 'Lampor tända', 'lights'],
   ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
   ['🔥', 'Grillen tänd', 'grill'],
+  ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
+  ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
   ['🏀', 'Korgar', 'baskets', { points: { counter: 'basketPoints', unit: 'p' },
     more: [{ counter: 'freeThrows', unit: 'straffkast' }, { counter: 'twoPointers', unit: 'tvåpoängare' }, { counter: 'threes', unit: 'trepoängare' }],
     literal: "['🏀 Korgar', `${stats.baskets}${stats.basketPoints ? ` (${stats.basketPoints} p)` : ''}`,",
@@ -103,6 +105,7 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'appliance') { thing.toggle(); if (thing.isOpen) bump('appliances', 1, idOf(thing)); }",
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
+  "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
   "ducks.onFeed = () => bump('duckFeeds');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
 const scooterFrame = main.slice(main.indexOf('function scooterFrame(dt)'), main.indexOf('function scooterChase()'));

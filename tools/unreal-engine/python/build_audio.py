@@ -865,15 +865,16 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
         g.set(n, pp.out(rp, n))
     for n in BED_OUT[3:]:
         g.set(n, pp.out(cp, n))
-    # Current R1 listener: shelter above the listener is measured in the composed level. Dynamic
-    # cars/cabins (#2357) do not yet supply sheet-metal distance. Use the existing surface sensor.
+    # Shelter above the listener is measured in the composed level. Sitting in our car the rain drums on its sheet metal
+    # (main.js: metal 1 while car.occupied, #3229); beside the parked cars it does not yet. Use the existing surface sensor.
     head = g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
     end = g.op("Add_VectorVector", A=head, B=g.op("MakeVector", X=0.0, Y=0.0, Z=100000.0))
     roof = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=head, End=end, TraceChannel="TraceTypeQuery1",
                      bTraceComplex=True, DrawDebugType="None", bIgnoreSelf=True)
     soft = g.op("EqualEqual_NameName", A=pp.out(info, "Surface"), B="grass")
     mix = g.node_of(me + ":RainMix", Indoors=g.get("Indoors"), UnderRoof=pp.out(roof, "ReturnValue"),
-                    Trees=g.get("Near"), Leaves=leaves, RiverDist=g.get("RiverDist"), MetalNear=0.0,
+                    Trees=g.get("Near"), Leaves=leaves, RiverDist=g.get("RiverDist"),
+                    MetalNear=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.op("GreaterEqual_DoubleDouble", A=g.get("CabinOpen"), B=0.0)),
                     Grass=g.op("SelectFloat", A=1.0, B=0.0, bPickA=soft))
     for name in RAIN_MIX_OUT:
         g.set(name, pp.out(mix, name))
@@ -885,10 +886,13 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
                    "cloudTop": P["rain"]["cloudTop"] * 100, "cloudFade": P["rain"]["cloudFade"] * 100,
                    "outputGain": P["rain"]["sound"] * P["masterGain"], "loud": float(H["loud"]),
                    "hailHz": float(H["cutoff"]), "rainHz": float(H["rainCutoff"]), "insideGain": float(H["inside"]),
-                   "insideHz": float(H["insideCutoff"])}).run(
+                   "insideHz": float(H["insideCutoff"]),
+                   "CabinOpen": g.get("CabinOpen"), **{k: float(v) for k, v in weather_audio.cabin(P).items()}}).run(
         "above = smooth(cloudTop, cloudTop + cloudFade, height)\n"
-        "gain = Rain * (1 - above) * outputGain * select(hail, loud, 1) * select(inside, insideGain, 1)\n"
-        "cutoff = select(inside, insideHz, select(hail, hailHz, rainHz))")
+        "k = clamp(CabinOpen, 0, 1)\n"  # (#664 cabinMix: in our car the shut doors keep most of it out)
+        "gain = Rain * (1 - above) * outputGain * select(hail, loud, 1) * select(inside, insideGain, 1)"
+        " * select(CabinOpen >= 0, pow(10, (shutDb + (openDb - shutDb) * k) / 20), 1)\n"
+        "cutoff = min(select(inside, insideHz, select(hail, hailHz, rainHz)), select(CabinOpen >= 0, shutHz + (openHz - shutHz) * k, 1e6))")
     g.set("RainGain", env["gain"])
     g.set("RainCutoff", env["cutoff"])
     # the room: switch the reverb only when the zone changes

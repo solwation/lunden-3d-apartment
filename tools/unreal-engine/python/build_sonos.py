@@ -495,13 +495,13 @@ def led_duck_graphs(bp, c, turbo):
     g.set("LedSets", g.op("Add_IntInt", A=g.get("LedSets"), B=1))
 
     g, _ = pp.function(bp, "DuckNow")
-    want = 1.0
+    want = g.get("CarDuck")  # (#3229: 0.3 while one sits in the car with its radio on, build_car_radio.py; else 1)
     if turbo:
         found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=turbo.get_path_name())
         on = g.branch(inputs.valid(g, found))
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), turbo)
         active = g.get("Active", pp.class_path(TURBO), typed)
-        want = g.op("SelectFloat", A=c["duck"]["turbo"], B=1.0, bPickA=active)
+        want = g.op("SelectFloat", A=c["duck"]["turbo"], B=g.get("CarDuck"), bPickA=active)
         g.set("DuckTarget", want)
         merge(g, on)
     else:
@@ -716,7 +716,7 @@ def build_blueprint(c, waves, measurements, board, leds):
         "Faces": faces, "FaceHole": holes, "WallA": wall_a, "WallB": wall_b,
         "Volume": int(c["start"]), "Channel": 0, "SwitchedAt": -1e9, "Aimed": -1, "Held": [False] * len(EDGES), "SavedPick": -1.0,
         "LedIds": leds, "LedWhite": u.Vector(*(srgb(c["led"]["on"] >> s_ & 255) for s_ in (16, 8, 0))),
-        "LedDim": u.Vector(*(srgb(c["led"]["off"] >> s_ & 255) for s_ in (16, 8, 0))), "Duck": 1.0, "DuckTarget": 1.0, "Fade": EASE,
+        "LedDim": u.Vector(*(srgb(c["led"]["off"] >> s_ & 255) for s_ in (16, 8, 0))), "Duck": 1.0, "DuckTarget": 1.0, "CarDuck": 1.0, "Fade": EASE,
     }
     kinds = {"Waves": pp.array(pp.BP.get_object_reference_type(u.SoundBase.static_class())), "Titles": pp.array(pp.STRING), "Durations": pp.array(pp.REAL),
              "Artists": pp.array(pp.STRING), "ChannelNames": pp.array(pp.STRING), "ChannelFirst": pp.array(pp.INT),
@@ -730,11 +730,11 @@ def build_blueprint(c, waves, measurements, board, leds):
              "BestIndex": pp.INT, "SpeakerTags": pp.array(pp.NAME), "Line": pp.STRING, "Held": pp.array(pp.BOOL), "RoomUpdates": pp.INT, "Starts": pp.INT, "SavedPick": pp.REAL,
              "Board": pp.BP.get_object_reference_type(board),
              "LedIds": pp.array(pp.STRING), "LedWhite": pp.VEC, "LedDim": pp.VEC, "LedKnown": pp.BOOL, "LedOn": pp.BOOL,
-             "LedSets": pp.INT, "Duck": pp.REAL, "DuckTarget": pp.REAL, "Fade": pp.REAL, "Songs": pp.INT, "Unavailable": pp.BOOL}
+             "LedSets": pp.INT, "Duck": pp.REAL, "CarDuck": pp.REAL, "DuckTarget": pp.REAL, "Fade": pp.REAL, "Songs": pp.INT, "Unavailable": pp.BOOL}
     pp.variables(bp, kinds)
     for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
                  "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted",
-                 "Waves", "Duck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds"):
+                 "Waves", "Duck", "CarDuck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
     texts = dict(c["texts"])
     texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"

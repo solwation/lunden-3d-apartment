@@ -17608,6 +17608,44 @@
   "inside": 0.3,
   "insideCutoff": 900
  },
+ "cabin": {
+  "source": "src/weather.js cabinMix; src/config.js CAR.cabin",
+  "shut": {
+   "db": -18,
+   "cutoff": 800
+  },
+  "open": {
+   "db": -3,
+   "cutoff": 5500
+  },
+  "thunderDb": -12,
+  "cases": [
+   {
+    "open": 0,
+    "mix": {
+     "gain": 0.125893,
+     "cutoff": 800,
+     "thunder": 0.251189
+    }
+   },
+   {
+    "open": 0.4,
+    "mix": {
+     "gain": 0.251189,
+     "cutoff": 2680,
+     "thunder": 0.436516
+    }
+   },
+   {
+    "open": 1,
+    "mix": {
+     "gain": 0.707946,
+     "cutoff": 5500,
+     "thunder": 1
+    }
+   }
+  ]
+ },
  "thunder": {
   "source": "src/audio.js sfx.thunder (measured through a recording AudioContext) and noise(); src/weather.js strike; src/config.js WEATHER.flash",
   "inside": 0.45,

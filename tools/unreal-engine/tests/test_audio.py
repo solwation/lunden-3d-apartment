@@ -420,6 +420,18 @@ def audio_test():
             if not close(hail[label]["RainGain"], scale * expected_rain) or not close(hail[label]["RainCutoff"], hz):
                 problems.append(f"hail {label}: {hail[label]}")
         put(comp, "Hail", False)
+        # #3229 / #664: in our car, the shut doors keep most of it out (weather.js cabinMix)
+        yield from stand(grass)
+        for case in A["cabin"]["cases"]:
+            put(comp, "CabinOpen", case["open"])
+            yield from seconds(comp.get_editor_property("Every") + 0.1)
+            row = [comp.get_editor_property("RainGain"), comp.get_editor_property("RainCutoff")]
+            want = [case["mix"]["gain"] * expected_rain, min(H["rainCutoff"], case["mix"]["cutoff"])]
+            hail[f"cabin {case['open']}"] = row
+            if not all(close(a, b) for a, b in zip(row, want)):
+                problems.append(f"rain in the car, doors {case['open']} open: {row}, web {want}")
+        put(comp, "CabinOpen", -1.0)
+        yield from stand(parquet)
         yield from seconds(comp.get_editor_property("Every") + 0.1)
         if not close(comp.get_editor_property("RainCutoff"), H["insideCutoff"]) or \
                 not close(comp.get_editor_property("RainGain"), H["inside"] * expected_rain):
@@ -477,6 +489,19 @@ def audio_test():
                 if bad:
                     problems.append(f"strike differs from weather.js: {v}")
         thunder_rows["strikes"] = strikes
+        # #3229 / #664: a strike heard in our car: dampened by thunderDb with the doors shut, as outdoors with one wide open
+        yield from stand(grass)
+        yield from seconds(comp.get_editor_property("Every") + 0.1)
+        for case in A["cabin"]["cases"]:
+            put(comp, "CabinOpen", case["open"])
+            put(comp, "NextStrike", 0.01)
+            yield
+            yield
+            row = {"open": case["open"], "level": comp.get_editor_property("ThunderLevel"), "inside": comp.get_editor_property("ThunderInside")}
+            thunder_rows.setdefault("cabin", []).append(row)
+            if not close(row["level"], case["mix"]["thunder"]) or row["inside"] != (case["mix"]["thunder"] < 1):
+                problems.append(f"thunder in the car: {row}, web {case['mix']}")
+        put(comp, "CabinOpen", -1.0)
         delays = [v["ThunderDelay"] for v in strikes]
         thunder_rows["delayRange"] = [min(delays), max(delays)]
         put(comp, "Storm", False)

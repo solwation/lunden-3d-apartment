@@ -3507,7 +3507,7 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   setting FlashT0 and FlashK=`0.35 + 0.65 * ThunderNear`; the sky follows the source envelope
   in real DeltaSeconds, independently of calendar TimeScale. Hail/Storm sky toggles are
   mutually exclusive and use the existing rain amount. [Actual tests and flash images](../verification/2439/README.md).
-  Our car's cabin (`cabinMix`) is not ported, so thunder has no `level` input.
+  In our car (`CabinOpen`, #3229) its level is `ThunderLevel`, played as the voice's volume.
 - **Room** (*guess*, a simple form of `ROOM_REVERB`'s convolvers). `ZoneFor` is `indoorRoomClass` from the same surface
   class: a core is `concrete`, an indoor hard floor is `bright`, any other indoor floor is `soft`. Outside that,
   `roomreverb.js`'s courtyard rectangle gives `courtyard`, and the rest is `open`. A change of zone calls
@@ -5661,12 +5661,23 @@ In Unreal:
     parked, with none of us in the car: one of our hellos on the badge line, his wave, and a joke in a bubble over the car
     with his mouth moving; the first greeting of each arrival counts `olof` (25 points, then 5). The pieces' culling boxes
     are enlarged, since they are made for a standing figure.
+  - The radio (#3229, `build_car_radio.py`, called by `build_car.py`; numbers in `car-radio.json` from `node
+    tools/unreal-engine/car-radio.mjs [--check]`): `BP_LundenCarRadio` on the centre screen plays the speakers' own
+    recordings (`build_sonos.py` must have run). From a front seat of the parked car E on the screen turns the music on and
+    off, and the arrows change channel. It is heard clear inside, muffled through an open door and more through the shut
+    ones; the speakers at home duck meanwhile (`BP_LundenSonos.CarDuck`). It stops as the car sets off, counts `carMusic` on
+    each play and is kept in the save (`car.music`, `car.ch`). The screen is a `WidgetComponent` over the map while music
+    plays; both screens light with an open door or someone inside, and for 20 s after. The arrows are drawn with letters
+    the engine's font has, and the cover is one colour.
+  - The weather in the cabin (#664): the radio gives `BPC_LundenAudio.CabinOpen` the widest door's opening while one sits in
+    the car (-1 otherwise); the rain then follows the web's `cabinMix` and drums on the metal, and thunder is dampened.
 - **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also
   runs the doors' move, so once it is attached, set its open and shut places to where it sits (`build_olof.keep_still`):
   left at zero, the first press takes the button and its E box to the parent's origin.
 - **Not ported (#3229).** Olof's lean and sway on braking and in bends, his sunglasses in June to August, his entry in the
-  bestiary and his answer to a toast; the car radio and screen (#268), the weather in the cabin, the street routes (`&car`)
-  and other players in the car.
+  bestiary and his answer to a toast; the rain on the car's metal heard from beside it. The web's street routes are only
+  reached by its `&car` test link (the car lives in the garage), so they are not ported. The web does not share the car
+  between players either: others' figures sit where they themselves sit.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
   - the car stands in its stall;
   - E opens the key cabinet once, without pressing the key; E on the key inside then calls the car (#3229);
@@ -5686,6 +5697,8 @@ In Unreal:
 
   `tests/test_olof.py` (#3229, `-WithRhi`) compares his wrists and head with the web's pose in the car's frame, straight
   and turned, and checks the look over the shoulder, the head following the visitor and the greeting.
+  `tests/test_car_radio.py` (`-WithRhi -WithSound`) checks playing, the levels inside and out, the channels, the restart and
+  that the music stops as the car leaves; `tests/test_audio.py` the rain in the cabin against the web's `cabinMix`.
 
   Results are in [docs/verification/3039/](../verification/3039/README.md).
 
@@ -5967,18 +5980,17 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     with `bas_4a4a4a_r100_m0`, found by `led_ids` in `l1007.glb`) is set to white while the music plays and back to
     0x4a4a4a when it stops (`SetLed`: `BaseColorFactor` on the LED actor's materials, only when it changes).
   - *Ducking.* While Kaffeturbo runs (`BP_LundenTurbo.Active`) the music ducks to 0.3, eased over 0.3 s (`DuckNow`,
-    `Sonos.setDuck`, `Gain` x `Duck`). The car radio, Tilly's laptop clips and Nest have no source in the game yet. On the
+    `Sonos.setDuck`, `Gain` x `Duck`). The car radio ducks it through `CarDuck` (#3229). Tilly's laptop clips and Nest have no source in the game yet. On the
     web a running vacuum ducks to 0.45 within 6 m (strict 3D distance between model origins, #3218). The contract
     records this rule. The Windows Blueprint still needs the vacuum connection (#3017).
   - *Counter.* Every play by E or Space and every channel change while playing bumps `songs` through
-    `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The row "Musik spelad" needs the Stats
-    assets and is not shown yet.
+    `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The rows "Musik spelad" and "Låtar i bilen" (#3229) show both.
   - *Roof.* Up on our flat's roof (`player.aloft` over its footprint: the feet within 0.3 m of `UNIT_TOP`) the listener's
     level is -1 and every speaker counts as on another level and behind the roof (`ListenerLevel`, `BehindWall`).
   - *Load failure.* `StartTrack` takes the channel's next loadable recording; when none can be loaded the channel stays
     quiet and the panel says "Spelas nu: Musiken kunde inte laddas" (`Composer.startTrack`, `trackName`).
-- **Not ported.** The car radio (our car's cabin is not in the game), a visited flat's muffling (its own walls and slabs,
-  `visitunit.js`), aloft over other roofs than ours, and the laptop/Nest/car ducks. The web's E on the lamp speaker's
+- **Not ported.** A visited flat's muffling (its own walls and slabs,
+  `visitunit.js`), aloft over other roofs than ours, and the laptop/Nest ducks. The web's E on the lamp speaker's
   glass is the lamp; here the whole lamp speaker plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
   mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:

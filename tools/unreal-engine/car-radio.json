@@ -1,0 +1,50 @@
+{
+ "what": "#3229: the car radio (tools/unreal-engine/car-radio.mjs); build_car_radio.py reads it. Lengths in cm, the car's Unreal frame (+X forward, +Y right).",
+ "gain": 0.45,
+ "ref": 0.8,
+ "rolloff": 1.3,
+ "duckHouse": 0.3,
+ "duckTurbo": 0.3,
+ "inside": {
+  "gain": 1,
+  "cutoff": 18000
+ },
+ "open": {
+  "gain": 0.75,
+  "cutoff": 6000
+ },
+ "shut": {
+  "gain": 0.3,
+  "cutoff": 500
+ },
+ "redraw": 0.5,
+ "doorOpenDeg": 8.594366926962348,
+ "awakeSeconds": 20,
+ "screenEmissive": 0.9,
+ "screenEase": 3,
+ "counter": "carMusic",
+ "sheet": {
+  "at": [
+   64,
+   -13,
+   102
+  ],
+  "leanDeg": 14.32394487827058
+ },
+ "half": {
+  "right": 15.5,
+  "size": [
+   31,
+   19
+  ],
+  "px": [
+   256,
+   160
+  ],
+  "buttonsFrom": 70,
+  "buttons": [
+   6,
+   244
+  ]
+ }
+}
