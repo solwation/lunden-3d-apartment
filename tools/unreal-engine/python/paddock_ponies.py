@@ -143,8 +143,12 @@ def fingerprint(folder, spec):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(), 0, len(paths)
 
 
-def import_model(glb, folder, model, overrides):
-    """Keep glTF COLOR_0 (the coat palette) on the skeletal renderer, as for the mallards."""
+def import_model(glb, folder, model, overrides, motion=None):
+    """Keep glTF COLOR_0 (the coat palette) on the skeletal renderer, as for the mallards. #3270: the coat's mane and
+    twitch (pony_motion.coat_motion, #3202) go on here, before import_world.py writes the zone's stamp, so the stamped
+    M_PonyCoat is the finished one and the builder below finds it current instead of resaving it in the stamped zone."""
+    if not motion:
+        raise RuntimeError("measurements.json site.paddockPonies lacks motion: re-export with this commit (#2950)")
     task = u.AssetImportTask()
     task.filename = str(glb)
     task.destination_path = folder
@@ -161,6 +165,7 @@ def import_model(glb, folder, model, overrides):
     if not edit.has_material_usage(master, usage):
         edit.set_base_material_usage(master, usage, True)
         edit.recompile_material(master)
+    pony_motion.coat_motion(master, motion)
     if not ASSETS.save_loaded_asset(master, only_if_is_dirty=False):
         raise RuntimeError("Could not save the pony coat master")
     for slot in rig.get_editor_property("materials"):
@@ -1075,7 +1080,9 @@ def build(spec, folder, spawner):
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     whinnies = pony_audio.build(project, pat["pitch"])
     rigs = {model["name"]: clips_in("/Game/Lunden/Generated/" + model["zone"]) for model in spec["models"]}
-    for model in spec["models"]:  # #3202: the mane in the wind and the flies' skin twitch on each coat (pony_motion.py)
+    # #3202: the mane in the wind and the flies' skin twitch on each coat (pony_motion.py). #3270: the import puts it on
+    # (import_model) and stamps it, so this only finds it current; a change here would leave the zone off its stamp.
+    for model in spec["models"]:
         path = f"/Game/Lunden/Generated/{model['zone']}/{COAT}"
         master = ASSETS.load_asset(path)
         if not master:

@@ -981,8 +981,13 @@ def import_skeletal_zone(zone, glb_path, glb_entry, manifest, map_sha, hedge_sha
     The adapter imports and inspects a folder of skeletal art. Its runtime actors are built separately into a
     derived level, so loading or rebinding those actors never changes the stamped zone's package files.
     """
-    with open(adapter, "rb") as f:
-        signature = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+    def file_sha(path):
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+    if isinstance(adapter, (list, tuple)):  # #3270: an adapter with a helper module it imports with (the ponies' coat)
+        signature = hashlib.sha256("".join(file_sha(path) for path in adapter).encode()).hexdigest()
+    else:
+        signature = file_sha(adapter)
     folder = f"{GENERATED_ROOT}/{zone}"
     if check_only:
         check_stamp(zone, glb_entry, map_sha, hedge_sha, signature)
@@ -1312,9 +1317,12 @@ def main(argv):
             continue
         if zone in pony_models:
             import paddock_ponies
+            import pony_motion
             model = pony_models[zone]
-            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, paddock_ponies.__file__,
-                                 partial(paddock_ponies.import_model, model=model, overrides=effective_overrides),
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha,
+                                 (paddock_ponies.__file__, pony_motion.__file__),
+                                 partial(paddock_ponies.import_model, model=model, overrides=effective_overrides,
+                                         motion=measurements["site"]["paddockPonies"].get("motion")),
                                  partial(paddock_ponies.fingerprint, spec=model), force, check_only)
             continue
         if zone in squirrel_models:

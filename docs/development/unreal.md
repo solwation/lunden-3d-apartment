@@ -8650,7 +8650,9 @@ the swatting side) and the twitch's size, and writes the seven numbers as the fi
 a Custom node on Pre-Skinned Position/Normal and UV 0 (the mane/forelock palette band above the withers and ahead of
 the shoulder follows the wind with a travelling ripple; the coat shivers along its normal round the fly), turned from
 the mesh's frame into world space for World Position Offset. The web moves the bind pose before skinning, so on a
-lowered neck its few centimetres lean with the neck; here they stay in the body's frame. `tests/test_pony_mane.py`
+lowered neck its few centimetres lean with the neck; here they stay in the body's frame. The import puts it on (#3270: `paddock_ponies.import_model`, with `pony_motion.py` in the adapter's
+signature), before `import_world.py` stamps the pony zone; `build_site.py` then finds it current. Changing the stamped
+coat in the builder made every `import_world.py --check` fail on the zone's stamp. `tests/test_pony_mane.py`
 (PIE) checks the mane values in a wind and a calm, a fly's twitch on the swatting side and, with RHI, that the coat
 material moves the mane pixels (two captures with the custom data set by hand). `tests/test_paddock_ponies.py` checks the approach, the
 watch, the head turning to a player who steps aside, the crossfade of a pat at a slowed clock and the walk home; the
