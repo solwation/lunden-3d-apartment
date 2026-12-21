@@ -83,17 +83,19 @@ FAR = u.Vector(0, 0, -100000)  # where the pack waits while it is worn: out of e
 REACH = 220.0  # cm, HOLD.reach: E's view ray (a pick box there takes E instead of the stand-down)
 LAND_SLACK = 1.0  # cm over the floor (the feet less the walking float) within which the flight hands the last bit to a fall
 STATE_HOOK, STATE_WORN, STATE_GROUND = 0, 1, 2
+SWIM = "/Game/Lunden/Generated/SiteWorld/BP_LundenRiverSwim"  # river_swim.py (built by build_site.py)
+WADE_CM = 15.0  # src/config.js WALK.waterDepth: the feet this far under the water line are in the river
 # src/main.js cheats.jetpack's answers; "on" without the web's "eller pil upp" (the arrow keys walk here)
 CHEAT = {"worn": "Jetpacken är redan på.", "out": "Gå ut först. Jetpacken tas på utomhus.",
          "roofed": "Jetpacken på. Ingen flygning under tak.", "on": "Jetpacken på. Mellanslag ger lyft."}
-FUNCTIONS = ("Say", "ShowHud", "Place", "GoHome", "WearOff", "PutOn", "StandDown", "Poll", "Ground", "Fly", "UpdateFlames",
+FUNCTIONS = ("Say", "ShowHud", "Place", "GoHome", "WearOff", "PutOn", "StandDown", "Poll", "Ground", "SwimLift", "Fly", "UpdateFlames",
              "TakeOffKey", "CountStat", "SoundRoar", *jetpack_peers.FUNCTIONS, *jetpack_smoke.FUNCTIONS)
 SOUNDS = tuple(effect + "Sound" for effect in jetpack_audio.EFFECTS)
 CONSTANTS = ("Thrust", "Down", "Climb", "Sink", "Speed", "Accel", "Ceiling", "Drop", "Gravity", "Headroom", "HeatUp",
              "HeatCool", "HeatGround", "HeatWarn", "HeatResume", "ThinFrom", "ThinFull", "ThinClimb", "ThinSpeed", "ThinGravity")
 STATE = {"State": pp.INT, "Heat": pp.REAL, "Cut": pp.BOOL, "K": pp.REAL, "Vy": pp.REAL, "Jv": pp.VEC, "Lift": pp.REAL,
          "On": pp.BOOL, "Up": pp.BOOL, "DownKey": pp.BOOL, "Thrusting": pp.BOOL, "Lifting": pp.BOOL, "Grounded": pp.BOOL,
-         "Touchdown": pp.BOOL, "Stopped": pp.BOOL, "CanFly": pp.BOOL, "Outdoor": pp.BOOL, "Indoor": pp.BOOL, "IndoorHint": pp.BOOL,
+         "Touchdown": pp.BOOL, "Stopped": pp.BOOL, "SwimLifts": pp.INT, "Swim": pp.BP.get_object_reference_type(u.Actor.static_class()), "CanFly": pp.BOOL, "Outdoor": pp.BOOL, "Indoor": pp.BOOL, "IndoorHint": pp.BOOL,
          "Floor": pp.REAL, "Height": pp.REAL, "FeetZ": pp.REAL, "TC": pp.REAL, "TS": pp.REAL, "TG": pp.REAL, "Input": pp.VEC,
          "SavedBrake": pp.REAL, "SavedJumps": pp.INT, "SeenRevives": pp.INT, "ButtonSeen": pp.INT, "Pending": pp.REAL,
          "Rise": pp.REAL, "LastDt": pp.REAL, "WornAt": pp.REAL, "Ordered": pp.BOOL, "Spot": pp.VEC, "SpotYaw": pp.REAL,
@@ -568,6 +570,44 @@ def build_functions(bp, C):
     w.branch(taken)
     w.run(ME + "StandDown")
 
+    # SwimLift() -> Go: player.js swimStep's jet branch (#3232). Swimming (BP_LundenRiverSwim holds the pawn in MOVE_None)
+    # the pack does not fly; its thrust lifts out of the water: the swim ends, the feet 2 cm over the river's wading depth,
+    # 1 m/s up, and the ordinary flight goes on. (Space's swim stroke still starts with it: the stroke ends with the swim.)
+    g, _ = pp.function(bp, "SwimLift", [], [("Go", pp.BOOL)])
+    looked = g.fork(g.branch(no(g, inputs.valid(g, g.get("Swim")))), 300)  # (until the site's level is in)
+    if pp.ASSETS.does_asset_exist(SWIM):
+        g.set("Swim", g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(SWIM)))
+    merge(g, looked)
+    swim = g.get("Swim")
+    dry = g.branch(inputs.valid(g, swim))
+    g.fork(dry, 600).ret(Go=True)
+    if pp.ASSETS.does_asset_exist(SWIM):
+        typed = g.cast(swim, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(SWIM)))
+        who = inputs.pawn(g)
+        swimming = both(g, g.op("NotEqual_IntInt", A=g.get("Phase", pp.class_path(SWIM), typed), B=0),
+                        g.op("EqualEqual_ObjectObject", A=g.get("Swimmer", pp.class_path(SWIM), typed), B=who))
+        land = g.branch(swimming)
+        g.fork(land, 900).ret(Go=True)
+        rest = g.branch(both(g, g.get("Up"), no(g, g.get("Cut"))))
+        r = g.fork(rest, 1200)
+        r.set("Thrusting", False)
+        r.set("On", False)
+        r.set("Lift", 0.0)
+        r.ret(Go=False)
+        here = local_value(g, "SwimAt", pp.VEC, inputs.location(g, who))
+        frame = g.node_of(pp.class_path(SWIM) + ":WaterFrame", typed, Point=here)
+        water = local_value(g, "WaterZ", pp.REAL, pp.out(frame, "Water"))
+        g.run(pp.class_path(SWIM) + ":LeaveWater", typed)
+        half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=g.get("CapsuleComponent", CHARACTER, who))
+        z = add(g, sub(g, water, WADE_CM - 2.0), half)
+        at = g.op("MakeVector", X=g.pure("KismetMathLibrary:BreakVector", result="X", InVec=here),
+                  Y=g.pure("KismetMathLibrary:BreakVector", result="Y", InVec=here), Z=z)
+        g.run("Actor:K2_SetActorLocation", who, NewLocation=at, bSweep=False, bTeleport=True)
+        set_mode(g, movement(g, who), "MOVE_Falling")
+        g.set("Velocity", "0,0,100", MOVEMENT, movement(g, who))
+        g.set("SwimLifts", g.op("Add_IntInt", A=g.get("SwimLifts"), B=1))
+    g.ret(Go=True)
+
     # Fly(DeltaSeconds): player.js update's jet branch and Jetpack.lift, every frame while it is worn
     g, p = pp.function(bp, "Fly", [("DeltaSeconds", pp.REAL)])
     dt = p["DeltaSeconds"]
@@ -587,6 +627,7 @@ def build_functions(bp, C):
     g.set("Up", key_down(g, ("SpaceBar", "Gamepad_FaceButton_Bottom")))
     g.set("DownKey", key_down(g, ("C", "LeftControl", "RightControl", "Gamepad_FaceButton_Right")))
     g.set("Grounded", is_mode(g, movement(g, who), "IsMovingOnGround"))
+    g.branch(pp.out(g.node_of(ME + "SwimLift"), "Go"))
     clear = g.fork(g.branch(g.get("Grounded")), 900)
     clear.set("Touchdown", False)
     merge(g, clear)

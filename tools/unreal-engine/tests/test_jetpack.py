@@ -187,7 +187,12 @@ def jetpack_test():
                 if spec["landed"] and s["t"] >= spec["landed"]["t"]:
                     break
                 hold(plan(i + 1))
+                # one sample per game frame: the editor may tick without the game (a new material's first draw held the
+                # game's clock for three editor ticks while the smoke first showed, #3232)
+                last = now()
                 yield from wait(f"{name} frame {i}")
+                while now() <= last:
+                    yield from wait(f"{name} frame {i}")
         finally:
             hold([])
         result["flights"][name] = {"worstCm": {k: round(v, 1) for k, v in worst.items()}, "frames": len(rows), "rows": rows[::5],

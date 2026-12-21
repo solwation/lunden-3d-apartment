@@ -3,6 +3,7 @@
 1. On the hook nothing smokes. The chat's `jetpack` puts it on (again: already on). Thrusting in the courtyard: two puffs (one per nozzle) every 0.035 s at most (one pair a
    frame at -FixedFps 20), 60 instances in a ring, each with a first velocity, birth and life inside the web's ranges;
    the glow at 0.85 x k. Let go, the last puff dies and the clock stops;
+3. swimming in Höje å with it on: no flight; Space lifts out of the water and it flies on.
 2. stood down it is saved with its place; a new game has it there; put on and started again it is on the back (and flies);
    sent home and started again it hangs on its hook.
 Run:  copy tools\\unreal-engine\\tests\\test_jetpack_smoke.py unreal\\Lunden\\Content\\Python\\   (untracked copy)
@@ -173,6 +174,36 @@ def run():
         check("jumps_again", state["pawn"].get_editor_property("jump_max_count") == 1, str(state["pawn"].get_editor_property("jump_max_count")))
         yield from again()
         check("back_on_the_hook", prop("State") == 0 and (prop("Pack").get_actor_location() - hook).length() < .1)
+
+        # 3. in Höje å: worn while swimming it does not fly; its thrust lifts out of the water (player.js swimStep)
+        import math
+        spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["site"]["riverSwim"]
+        start, end = (u.Vector(*spec[k]) for k in ("startCm", "endCm"))
+        cross = u.Vector(*spec["crossStream"])
+        bank = start + (end - start) * .38 + cross * (spec["bankOffsetCm"][1] + 45)
+        pawn, control, jet = state["pawn"], state["control"], state["jet"]
+        station = (yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(state["game"], "river-swim:local"), "No river"))[0]
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(bank + u.Vector(0, 0, half + 220), False, True)
+        yield from wait_for(lambda: pawn.character_movement.is_moving_on_ground(), "Not on the bank")
+        jet.call_method("PutOn")
+        control.set_control_rotation(u.Rotator(yaw=math.degrees(math.atan2(-cross.y, -cross.x)), pitch=-10))
+        u.SystemLibrary.execute_console_command(state["game"], "Input.+key W 1", control)
+        yield from wait_for(lambda: station.get_editor_property("Phase") == 1, "Did not swim")
+        u.SystemLibrary.execute_console_command(state["game"], "Input.-key W", control)
+        z0 = pawn.get_actor_location().z
+        yield from seconds(1.0)
+        check("swims_with_it", station.get_editor_property("Phase") == 1 and prop("State") == 1 and not pawn.character_movement.is_flying()
+              and abs(pawn.get_actor_location().z - z0) < 30 and prop("SwimLifts") == 0, f"dz {pawn.get_actor_location().z - z0:.1f}")
+        key(True)
+        yield from wait_for(lambda: station.get_editor_property("Phase") == 0, "The thrust did not lift out of the water")
+        z1 = pawn.get_actor_location().z
+        yield from seconds(1.0)
+        rose = pawn.get_actor_location().z - z1
+        key(False)
+        result["river"] = {"rose": rose, "lifts": prop("SwimLifts")}
+        check("lifts_out_of_the_river", prop("SwimLifts") == 1 and rose > 150 and pawn.character_movement.is_flying(), json.dumps(result["river"]))
+        yield from shot("jetpack-out-of-the-river")
         if failures:
             raise RuntimeError("; ".join(failures)[:1800])
         u.log("LUNDEN_JETPACK_SMOKE_TEST_OK")

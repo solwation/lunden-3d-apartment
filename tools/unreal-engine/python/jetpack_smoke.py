@@ -69,7 +69,10 @@ def check_web(repo):
     from build_jetpack import CHEAT
     web_on = CHEAT["on"].replace("Mellanslag ger", "Mellanslag eller pil upp ger")
     gone = [t for t in (*[CHEAT[k] for k in ("worn", "out", "roofed")], web_on) if f"'{t}'" not in main]
-    gone += [line for line in WEB if line not in text] + [line for line in WEB_CSS if line not in page]
+    gone += [line for line in WEB if line not in text]
+    gone += [line for line in ("p.y = waterYAt(p.x, p.z) - WALK.waterDepth + 0.02; this.vy = 1; this.swim = null;",)
+             if line not in (repo / "src/player.js").read_text(encoding="utf-8")]
+    gone += [line for line in ("waterDepth: 0.15,",) if line not in (repo / "src/config.js").read_text(encoding="utf-8")] + [line for line in WEB_CSS if line not in page]
     if gone:
         raise RuntimeError("the web's jetpack smoke or glow changed: update jetpack_smoke.py: " + " | ".join(gone))
 
@@ -157,7 +160,10 @@ def component(bp, material):
     ism.set_editor_property("static_mesh", u.EditorAssetLibrary.load_asset(PLANE))
     ism.set_editor_property("num_custom_data_floats", 5)
     ism.set_editor_property("cast_shadow", False)
+    ism.set_collision_profile_name("NoCollision")
     ism.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    ism.set_editor_property("can_character_step_up_on", u.CanBeCharacterBase.ECB_NO)
+    ism.set_editor_property("can_ever_affect_navigation", False)
     ism.set_material(0, material)
 
 
@@ -176,7 +182,8 @@ def build(bp, me, worn, ground, on_back):
     burning = local_value(g, "Burning", pp.BOOL, on_back(g))
     g.branch(g.op("BooleanOR", A=burning, B=_f(g, "Less", g.get("SmokeT"), g.get("SmokeUntil"))))
     fresh = g.fork(g.branch(g.op("Less_IntInt", A=g.pure(ISM + "GetInstanceCount", g.get("Puff")), B=COUNT)), 700)
-    first = g  # the ring, once: at the pack, unborn
+    first = g  # the ring, once: at the pack, unborn (with no collision: a puff under the feet held the take-off back)
+    first.run("PrimitiveComponent:SetCollisionEnabled", first.get("Puff"), NewType="NoCollision")
     n, _ = first.count(1, COUNT)
     first.run(ISM + "AddInstance", first.get("Puff"), InstanceTransform=first.op(
         "MakeTransform", Location=inputs.location(first, first.get("Me")), Scale=first.op("MakeVector", X=TINY, Y=TINY, Z=TINY)), bWorldSpace=True)
