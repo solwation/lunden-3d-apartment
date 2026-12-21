@@ -1,8 +1,10 @@
 # Lunden orchestra policy
 
-Read the repository's AGENTS.md and CLAUDE.md, then [the shared core](shared/ORCHESTRA.md).
+Read the repository's AGENTS.md and CLAUDE.md, then [the shared core](shared/ORCHESTRA.md)
+down to its startup marker. Read each phase section when that phase starts.
 For queue sessions, including automatic issue intake, also read
-[queue coordination](shared/COORDINATION.md). The same files
+[queue coordination](shared/COORDINATION.md) through its startup marker. Read the remaining
+sections on review or quota events. The same files
 can be invoked in any file-reading agent; the slash command is only an adapter.
 Reading the instructions alone starts no work. Chat change requests, including
 changes to these instructions, and agent-created/added work issues follow
@@ -104,12 +106,11 @@ service is installed to launch an agent when no agent session is running.
 
 Default scope is both repositories. Explicit scope limits implementation, never visibility
 of the other queue. Fetch all open pages in both before each selection, claim,
-takeover and idle check. Fetch the two repositories concurrently:
-
-```sh
-gh api --paginate 'repos/solwation/lunden-3d-apartment/issues?state=open&per_page=100'
-gh api --paginate 'repos/solwation/kvarteret-lunden/issues?state=open&per_page=100'
-```
+takeover and idle check. Fetch `solwation/lunden-3d-apartment` and `solwation/kvarteret-lunden`
+concurrently using the [compact selection fields](shared/COORDINATION.md#select-and-claim).
+Fetch details separately for claim, dependency and priority checks.
+At session end, [remove only this session’s label](shared/COORDINATION.md#name-the-session)
+in each repository where no open issue still carries it.
 
 Read both coordination histories with all pages, and current selected body/comments.
 Keep repository identity and owner labels. Derive status/priority using the resolved
@@ -503,7 +504,16 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.18.1**, commit **7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a**. Imported with
+Shared release: **v0.19.1**, commit **6ad5922639953a8630373bf80a0f911c2f7c3784**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 6ad5922639953a8630373bf80a0f911c2f7c3784 --squash`
+in [original #3275](https://github.com/solwation/lunden-3d-apartment/issues/3275) and
+[public #376](https://github.com/solwation/kvarteret-lunden/issues/376).
+The [reviewed v0.18.1..v0.19.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a...6ad5922639953a8630373bf80a0f911c2f7c3784)
+covers session label cleanup, shorter startup reading, the foreground waiter's `--max-wait`,
+the executable release check and the Issueflow refresh. Local heartbeat, wait limits,
+priority and ownership rules still apply. Stable releases and tags checked on 2026-12-21.
+
+Previous shared release: **v0.18.1**, commit **7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 7e0fcb6394c49dfd074a1f2fcecd0b8912c1cc9a --squash`
 in [original #3123](https://github.com/solwation/lunden-3d-apartment/issues/3123), paired with
 [public #370](https://github.com/solwation/kvarteret-lunden/issues/370).
@@ -713,7 +723,7 @@ The earlier v0.8.1 chat-intake import remains recorded in original #1874 and pub
 The earlier v0.8.0 import remains recorded in original #1861 and public #251; the v0.7.1
 import remains recorded in original #1816 and public #229.
 The Issueflow snapshot is byte-identical to canonical guide revision
-`0e712c346c7689dd3e00db04fbe00d86090d5908`. Preserve subtree merge ancestry and trailers.
+`b6a600176a8e37d9a2ca4fec1588f4b418359c8a`. Preserve subtree merge ancestry and trailers.
 The earlier v0.7.0 import from v0.6.1 remains recorded in original #1740 and public #208.
 Existing session IDs remain valid; new sessions follow the shared host/model format, and startup resumes unfinished work before new selection.
 
