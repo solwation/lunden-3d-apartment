@@ -27,11 +27,13 @@ public sealed partial class PlayerBridgeTests
     public void SharedSquirrelsMatchTheWebConfigAndPose()
     {
         using var web = JsonDocument.Parse(Node("""
-            import { SQUIRRELS as C } from './src/config.js'; import { STATES } from './src/squirrelsync.js';
-            console.log(JSON.stringify({ animals: C.animals.map((a) => [a.scale, a.speed ?? 1]), follow: C.sync.follow, states: STATES }));
+            import { SQUIRRELS as C, NUT_DROPS as D } from './src/config.js'; import { STATES } from './src/squirrelsync.js';
+            console.log(JSON.stringify({ animals: C.animals.map((a) => [a.scale, a.speed ?? 1]), follow: C.sync.follow, states: STATES, nuts: C.maxNuts, drops: D.max }));
             """));
         var root = web.RootElement;
         Assert.Equal(root.GetProperty("animals").EnumerateArray().Select(a => (a[0].GetDouble(), a[1].GetDouble())), SharedSquirrels.Animals);
+        Assert.Equal(SharedSquirrels.MaxNuts, root.GetProperty("nuts").GetInt32());
+        Assert.Equal(SharedSquirrels.MaxDrops, root.GetProperty("drops").GetInt32());
         Assert.Equal(SharedSquirrels.FollowSeconds, root.GetProperty("follow").GetDouble());
         Assert.Equal(root.GetProperty("states").EnumerateArray().Select(s => s.GetString()), SharedSquirrels.States);
         // export-squirrels.js poseOf / clipOf for the same brains (the export's own functions are private: the same formulas
@@ -129,6 +131,51 @@ public sealed partial class PlayerBridgeTests
         Assert.All(Row()[4..], c => Assert.Equal("-", c));
     }
 
+    [Fact]
+    public void SharedSquirrelsKeepRoomDropsSeparateFromTheLeadersGroundNuts()
+    {
+        long now = 1000;
+        var room = new SharedRoom();
+        room.Squirrels.Clock = () => now;
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+        string[] Nuts() => room.Snapshot("me").Split('\n').Where(r => r.StartsWith("sq-nut\t")).ToArray();
+        const string drop = "sq-nut\t1\t2\t0\t-300\t700\t12.5\t0\t-90\t0";
+        const string ground = "sq-nut\t19\t8\t1\t123\t-456";
+        const string list = """{"t":"sq","k":"n","v":[1,1,1,2,2,2,2,3,83,123,-456,8]}""";
+        Receive("""{"t":"w","i":"me","nutDrops":{"k":"D","v":2,"d":[{"s":1,"b":2,"kd":0,"p":[-3,0.125,7],"q":[0,0.70711,0,0.70711],"held":null}],"g":[[2,3]]}}""");
+        Assert.Equal([drop], Nuts());
+        room.Offer("shared\tsq\t1");
+        Assert.NotNull(room.Next());
+        Receive("""{"t":"sq","k":"L","lead":false}""");
+        Receive("""{"t":"sq","k":"s","a":[[0,0,0,0,0,0,0,9,1],null,null,null,null,null,null,null,null,null]}""");
+        Assert.Contains("sq-carry\t0\tmouth", room.Snapshot("me"));
+        Receive(list);
+        Assert.Equal([drop, ground], Nuts()); // neither the drop nor a consumed nut is overwritten
+        Receive("""{"t":"sq","k":"n","v":[4,0,0,3,84,0,0,1]}"""); // slot 20
+        Receive("""{"t":"sq","k":"D","v":2,"d":[{"s":1,"b":2,"kd":0,"p":[0,0,0],"q":[0,0,0,0],"held":null}],"g":[[19,8]]}""");
+        Receive("""{"t":"sq","k":"g","s":19,"b":7}""");
+        Assert.Equal([drop, ground], Nuts()); // malformed snapshots are atomic, stale take ignored
+        Receive("""{"t":"sq","k":"g","s":19,"b":8}""");
+        Receive(list);
+        Assert.Equal([drop], Nuts());
+        Receive("""{"t":"sq","k":"p","s":19,"b":8,"kd":1,"x":1.25,"z":-3.5}""");
+        Assert.Contains("sq-nut\t19\t8\t1\t125\t-350", Nuts());
+        Receive("""{"t":"sq","k":"F","s":19,"b":8,"an":2,"i":"web"}""");
+        Receive(list);
+        Assert.Equal([drop], Nuts());
+        Receive("""{"t":"sq","k":"n","v":[83,123,-456,9]}""");
+        Assert.Equal(2, Nuts().Length);
+        now += 3100;
+        Assert.Equal([drop], Nuts());
+        Assert.DoesNotContain("sq-carry", room.Snapshot("me"));
+        Receive("""{"t":"w","i":"me"}""");
+        Assert.Empty(Nuts());
+    }
+
     // A web leader (tools/unreal-engine/tests/squirrel-web-client.mjs: the web's own SquirrelSync) and the Windows launcher in
     // one private local Worker (cloudflare/dev.mjs on a loopback port): the Windows player joins late and follows; first
     // near and alone it leads silently, yields to a web player who comes later and follows them; and after a reconnection.
@@ -172,13 +219,15 @@ public sealed partial class PlayerBridgeTests
             }
             await using var bridge = PlayerBridge.Open(dir.FullName, endpoint);
             string last = "";
+            string[] nuts = [];
             string[]? Sq()
             {
                 try {
                     using var stream = new FileStream(Path.Combine(bridge.DirectoryPath, "peers.csv"), FileMode.Open,
                         FileAccess.Read, FileShare.Read | FileShare.Delete);
                     string[] rows = (PresencePacket.Read(stream, "Shared") ?? "").Split('\n');
-                    last = string.Join(" | ", rows.Where(r => r.StartsWith("sq\t") || r.StartsWith("1\t")));
+                    nuts = rows.Where(r => r.StartsWith("sq-")).ToArray();
+                    last = string.Join(" | ", rows.Where(r => r.StartsWith("sq") || r.StartsWith("1\t")));
                     return rows.FirstOrDefault(r => r.StartsWith("sq\t", StringComparison.Ordinal))?.Split('\t');
                 } catch (FileNotFoundException) { return null; }
             }
@@ -243,10 +292,26 @@ public sealed partial class PlayerBridgeTests
             await Heard(inbox, m => Leads(m, 1));
             row = await Row(r => Shows(r, 5, sitting));
             Assert.Equal(Cell(sitting[4]), row[4 + 35 + 4]); // sitting up: the nose-up roll
+            // The web's NutField, the room's take and the persistent drop, with its precise height.
+            const string dropped = "sq-nut\t2\t7\t1\t-400\t750\t12.3\t0\t0\t0";
+            web.StandardInput.WriteLine("nut");
+            await Row(r => r[1] == "1" && nuts.Contains("sq-nut\t2\t7\t1\t-425\t700"));
+            web.StandardInput.WriteLine("take");
+            Assert.True((await Heard(inbox, m => Ev(m, "take"))).GetProperty("ok").GetBoolean());
+            await Row(r => r[1] == "1" && nuts.Length == 0);
+            web.StandardInput.WriteLine("put");
+            Assert.True((await Heard(inbox, m => Ev(m, "put"))).GetProperty("ok").GetBoolean());
+            await Row(_ => nuts.Contains(dropped));
             // 5. The Windows player reconnects: a new welcome, 'on' again, and the room's last snapshot at once.
             await Sync(bridge, "away");
             await Until(() => Sync(bridge, "away", "Shared"), r => !r.Any(s => s.StartsWith("sq\t")), ct);
-            await Row(r => Shows(r, 5, sitting));
+            await Row(r => Shows(r, 5, sitting) && nuts.Contains(dropped));
+            web.StandardInput.WriteLine("take");
+            Assert.True((await Heard(inbox, m => Ev(m, "take"))).GetProperty("ok").GetBoolean());
+            await Row(r => r[1] == "1" && nuts.Length == 0);
+            web.StandardInput.WriteLine("feed");
+            Assert.Equal(3, (await Heard(inbox, m => Ev(m, "fed"))).GetProperty("an").GetInt32());
+            await Row(_ => nuts.SequenceEqual(["sq-carry\t3\tpaws"]));
             web.StandardInput.WriteLine("quit");
             await web.WaitForExitAsync(ct);
             // 6. The leader is gone: within SQUIRRELS.sync.follow s the Windows player plays its baked day again.

@@ -9418,11 +9418,22 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   yields: `off`, then `on` again after 3 s (doubling to at most 60 s when it is led again soon after), so it comes back
   as the newest player and follows. Alone it stays the silent solo leader. *Deviations:* a Windows player never leads,
   so web players never see the baked day. The follower's dead reckoning does not stop at Höje å's bank (the web's
-  walkable rule is not in Unreal; at most 0.6 s of the leader's speed). Nuts, feeding and the lure (`n`, `D`, `t`, `p`,
-  `F`) are #2947. Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Squirrel` (the config table and
+  walkable rule is not in Unreal; at most 0.6 s of the leader's speed).
+  Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Squirrel` (the config table and
   the pose against the web's formulas, the follow/yield/welcome state machine, and a private local Worker with a web
   leader from `tests/squirrel-web-client.mjs`: a late Windows join, a later web join after a silent Windows leader, a
   reconnection, the leader leaving) and `tests/test_squirrel_share.py` (PIE with injected rows).
+- **Nut data from the web (#2947, launcher only).** The same launcher writes separate read-only rows in `Shared`.
+  - While following, `sq-carry animal mouth|paws` describes each squirrel carrying a nut (zero-based animal index,
+    paws in the web's `eat` state). The leader's `n` lists and legacy `p` puts supply `sq-nut slot born kind x y` on
+    the ground (kind 0 acorn, 1 hazelnut, Unreal horizontal cm). The game needs to supply ground height.
+  - The room's `nutDrops` welcome and global `D` lists override those slots even away from squirrels. A placed nut
+    has a full `sq-nut slot born kind x y z pitch yaw roll` row (`ThingSpace`, cm and degrees). Held nuts have no
+    visible row. A take (`g`) hides that generation, and a feed (`F`) or the room's generation floor keeps a stale
+    leader snapshot from reviving a consumed nut. The existing `sq` pose row is unchanged.
+  - `SharedSquirrelsTests` checks the slot limits against the web and rejects stale or malformed data. In the local
+    Worker test a web player takes a nut, puts it down and feeds a squirrel after the follower reconnects. The
+    Unreal game still needs to draw and handle the nuts.
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
@@ -9495,7 +9506,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - **Test:** `tests/test_squirrel_motion.py` (PIE, a shared `sq` row puts a squirrel in front of the player): the tail
     waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
     to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
-- **Not ported (#2663):** leading web players with the baked day (see above), nuts, feeding, the lure and the chirp
+- **Not ported (#2663):** leading web players with the baked day (see above), in-game nuts, feeding, the lure and the chirp
   (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
   below (#2945).
 
