@@ -307,6 +307,7 @@ tools/unreal-engine/dj-contract.mjs           (#2690) writes/--checks dj-contrac
 tools/unreal-engine/python/build_dj.py        the clubhouse DJ booth (#2690): BP_LundenDj with its controls, labels and two decks in
                                    BILJARD's four speakers, shared through the room (see "Clubhouse DJ booth shared with the room")
 tools/unreal-engine/tests/test_dj_shared.py   PIE (-WithRhi -WithSound): the booth locally and through the bridge's peers.csv (#2690)
+tools/unreal-engine/tests/test_dance.py       PIE (-WithRhi): the dances against the web's poses, DANSA, G and `dn` (#3026)
 tools/unreal-engine/game-catalogue.mjs        (#2694) writes/--checks game-catalogue.json: the computers' apps and NES cartridges with
                                    their rights and Unreal's decision, the profile's rounds and Meteoriter's rules and fixture;
                                    tests/game-catalogue.test.mjs
@@ -2620,7 +2621,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   as sv-SE), a rise as "+n" for 1.8 s (summed while it shows) and a penalty as "−n words" for 2.6 s. The
   ducks', the gym's and the dance's points have a ceiling per local day (#3011): `Bump` calls `CreditDaily`, which adds the
   counts still within `daily` to `credited.<key>`, and only those score (`creditDuckFeeds`, `creditGym`, `creditDance`);
-  counts from before it score nothing. Nothing counts `danceSeconds` yet. *Not counted yet:* cats by breed, secrets,
+  counts from before it score nothing. `danceSeconds` comes from the clubhouse's dances (#3026). *Not counted yet:* cats by breed, secrets,
   the tasks' rewards (#3055), the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
   Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
 - **Home deductions (#3129).** `build_stats.penalize_function(bp)` gives a feature's Blueprint `PenalizeScore(Key)`, which
@@ -6241,8 +6242,17 @@ connection each 0.4 s). The game joins the same protocol:
   pivot carries the web's white cue stripe, the label's white dot and the spindle over the clubhouse export's plain vinyl
   and label (a plain disc's turn would not show). The tonearms (base and arm, steel) stand still, as on the web.
 - **Lights.** The web's booth has no light that follows the music's level: its music lights are the lit PLAY buttons
-  (ported in #2690) and the DANSA lamp (with DANSA, below). The podium's LED strips in the export are static on the web too.
-- **Not ported.** DANSA (the avatars' floss dance and its lamp), the web music menu's crossfade (`mx`), which shows on
+  (ported in #2690) and the DANSA lamp (below). The podium's LED strips in the export are static on the web too.
+- **Dancing (#3026).** `avatar-social.mjs` writes `dance`: `DANCE`'s numbers and reference poses from the web's own
+  `flossArm` / `gangnamHands`. `BPC_LundenLook.StartDance(Kind)` (0 none, 1 floss, 2 Gangnam Style) and `StepDance` pose any
+  figure: the hands through the look's arm IK from its hips, the lean, the hips' drop (`KissDrop`) and, on
+  `BP_LundenAvatar`, `DanceSway` and `DanceFootL/R`, which `ABP_LundenAvatar` adds to the pelvis and to the `ik_foot` bones.
+  `dj_dance.py` on `BP_LundenDj`: DANSA is the floss / stop, **G** in the clubhouse steps none, floss, Gangnam Style, none
+  while a deck plays, and the badge line says what G does next. A dance ends with the music, outside the clubhouse or 40 cm
+  from its start. `BPC_LundenNetwork.DanceCode` is the frame's nineteenth row (only while dancing: an older launcher
+  refuses longer frames), the launcher sends it as `dn` and gives each shown player a `dn id dance` row
+  (`BPC_LundenNetworkPeers.ReadDance`; `Dancers` lights DANSA). Seconds on the floor go to `danceSeconds`, saved ten at a time.
+- **Not ported.** The web music menu's crossfade (`mx`), which shows on
   deck A without its fade, and ←/→ driven by real key presses in PIE (console-injected arrow keys do not reach
   `IsInputKeyDown` in automation PIE; the test calls `Adjust` as `Arrows` does); see #3026.
 - **Verification.** `Launcher.Tests/SharedDjTests.cs`: commands, rows, and a live run against a local Worker with a web

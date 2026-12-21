@@ -6,8 +6,8 @@
   "src/playroomdj.js": "6d2c65b9ca7f1544eae4c942b759cb5a1850a01872fc49d81a9f3c74617215af",
   "src/playroommusic.js": "5c3beb6120fb32740fa9ddc76b865b5fe78583bde5bb41b14d712e38eb7c80f9",
   "music/CREDITS.md": "5667599c53b782ee7a7f7abe7ab8377aabdd4db96c7768c03a582ef09757c2fe",
-  "tools/unreal-engine/audio-params.json": "fc20413e8b42a6857421dee1ce2e2faa3e0d21875052a1b88d6115160dbb4203",
-  "tools/unreal-engine/dj-contract.mjs": "f1943ddb7497db130b6c0844dc12c38c46401e988bd9d019b0949a872574ee06"
+  "tools/unreal-engine/audio-params.json": "bd59a610d552d5eccdad6d68fb1a7588cfcf1313bf3a1deccc8de503501073f6",
+  "tools/unreal-engine/dj-contract.mjs": "e50632bb691f2b8a8f024aa32299eaaceca93623649c3609df568670f877666d"
  },
  "transcribed": {
   "djstate": "25e96cb13e41b577d0ba146e6f771e5279585b59e267abd835cfc9ea3ea29c96",
@@ -18,7 +18,12 @@
   "changeDJTrack": "55c8f97ddfedd6772a3f888b10d03164eebbf71c99b0aedc2d9df053c5dd0d18",
   "setVolume": "fcfe6253270bb1fde9617e69333ae5361128a20df0940578bd3b35737e0f53a3",
   "roomLevel": "f3336aecf8c773b26eddd69daf011afd3d69d184e36c2ca70dc3b3fc1d12c89d",
-  "routeMix": "1a59247f2980f9ccf76a7334f9dac34f0c8d347fc4c46fb4041eacc863e1b13f"
+  "routeMix": "1a59247f2980f9ccf76a7334f9dac34f0c8d347fc4c46fb4041eacc863e1b13f",
+  "danceActive": "375f9a9004882419d4f2db02ba3533d16fac9c764fa38e024fce2b96452ac40f",
+  "danceTick": "6fc0772039fb61efaf077d8a75ca6ca6edf982852e05aeb1628c3bff4275799b",
+  "toggleDance": "70900e41ddc7305fa66f81685ddb82a6b95ab5a9ffb0afa3e055892f7e538379",
+  "cycleDance": "2965ea357c21e799581d1c2c55694b5f3b522c000350fdbb27b341b956dfa891",
+  "danceTime": "c55ce2cde0501efccf8031f9077997440405c1005a51cdf522a1dce2fb6f10a1"
  },
  "tracks": [
   {
@@ -416,6 +421,19 @@
     10,
     6.5
    ]
+  },
+  {
+   "id": "dance",
+   "kind": "dance",
+   "s": 0,
+   "at": [
+    29,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ]
   }
  ],
  "texts": {
@@ -439,8 +457,15 @@
    "cross": "blanda vänster och höger skiva · ←/→ finjusterar",
    "master": "ställa mastervolym · ←/→ sänker/höjer",
    "stop": "stänga av musiken",
-   "shuffle": "slå på/av slumpad låtordning"
-  }
+   "shuffle": "slå på/av slumpad låtordning",
+   "dance": "dansa floss / sluta dansa"
+  },
+  "dance": "DANSA",
+  "danceNext": [
+   "Dansa floss",
+   "Gangnam Style",
+   "Sluta dansa"
+  ]
  },
  "titleLength": 29,
  "speakers": {
@@ -463,6 +488,14 @@
    -1500,
    -1500
   ]
+ },
+ "dance": {
+  "stepAway": 40,
+  "size": [
+   1800,
+   1040
+  ],
+  "color": 8796843
  },
  "room": {
   "every": 0.4,

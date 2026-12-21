@@ -107,7 +107,7 @@ public sealed partial class PlayerBridgeTests
         Assert.True(old.ChangedFrom(worn));
         Assert.False(worn.ChangedFrom(worn));
         Assert.Equal(old.Message, PresenceFrame.Read(JetpackFrame("") + "\n0")!.Message);
-        foreach (string bad in new[] { "true", "2", "1\n" })
+        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n" })
             Assert.Null(PresenceFrame.Read(JetpackFrame("") + "\n" + bad));
         foreach (string value in new[] { "", ",\"sp\":false", ",\"sp\":1", ",\"sp\":\"true\"" })
         {
@@ -116,10 +116,32 @@ public sealed partial class PlayerBridgeTests
         }
     }
 
+    static string DanceFrame(string dance) => JetpackFrame("") + "\n\n" + dance;
+
+    [Fact]
+    public void DanceChangesAtRestAndEndsWhenMissing()
+    {
+        var old = PresenceFrame.Read(Frame())!;
+        var floss = PresenceFrame.Read(DanceFrame("1"))!;
+        Assert.True(floss.ChangedFrom(old));
+        Assert.True(PresenceFrame.Read(DanceFrame("2"))!.ChangedFrom(floss));
+        Assert.True(old.ChangedFrom(floss));
+        Assert.Contains("\"dn\":1", floss.Message);
+        foreach (string off in new[] { "", "0" })
+            Assert.Equal(old.Message, PresenceFrame.Read(DanceFrame(off))!.Message);
+        foreach (string bad in new[] { "-1", "3", "true", "1\n2" })
+            Assert.Null(PresenceFrame.Read(DanceFrame(bad)));
+        foreach (var (value, dance) in new[] { ("", 0), (",\"dn\":null", 0), (",\"dn\":3", 0), (",\"dn\":\"2\"", 0), (",\"dn\":2", 2) })
+        {
+            using var state = JsonDocument.Parse("{\"p\":[0,0,0],\"r\":0" + value + "}");
+            Assert.Equal(dance, new RoomPeer(Dance: 1).Update(state.RootElement).Dance);
+        }
+    }
+
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
-        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit rows)
+        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
@@ -322,6 +344,16 @@ public sealed partial class PlayerBridgeTests
                     await Until(() => Sync(bridge, frame), r => r.Contains($"sp\t{webId}\t{(worn ? 1 : 0)}"), ct);
                     await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
                         (m.TryGetProperty("sp", out var sp) ? worn && sp.ValueKind == JsonValueKind.True : !worn), ct);
+                }
+                // #3026: both peers dance, change dance and stop.
+                foreach (int dance in new[] { 1, 2, 0 })
+                {
+                    string frame = dance == 0 ? Frame() : DanceFrame(dance.ToString(CultureInfo.InvariantCulture));
+                    string state = dance == 0 ? """{"p":[1,0.45,1],"r":3.14}""" : $$"""{"p":[1,0.45,1],"r":3.14,"dn":{{dance}}}""";
+                    await web.SendAsync(Encoding.UTF8.GetBytes(state).AsMemory(), WebSocketMessageType.Text, true, ct);
+                    await Until(() => Sync(bridge, frame), r => r.Contains($"dn\t{webId}\t{dance}"), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        (m.TryGetProperty("dn", out var dn) ? dn.GetInt32() == dance : dance == 0), ct);
                 }
                 // The published browser welcome and tm messages stay the real room v2 contract.
                 var initialClock = welcome.GetProperty("tm");

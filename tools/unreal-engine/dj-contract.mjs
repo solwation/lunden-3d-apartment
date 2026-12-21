@@ -8,7 +8,7 @@
 //   node tools/unreal-engine/dj-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { PLAYROOM as R, PLAYROOM_TRACKS, SONOS as S } from '../../src/config.js';
+import { DANCE, PLAYROOM as R, PLAYROOM_TRACKS, SONOS as S } from '../../src/config.js';
 import { freshDJ, cleanDJ, applyDJ, snapshotDJ, djLevel } from '../../src/djstate.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -30,6 +30,10 @@ const TRANSCRIBED = {
   setVolume: hash(body(music, '  setVolume(n) {')),
   roomLevel: hash(body(music, '  static roomLevel(pos) {')),
   routeMix: hash(body(music, '  routeMix(A) {')),
+  // #3026: DANSA, the G key and the seconds on the floor (python/dj_dance.py)
+  danceActive: hash(body(music, '  get danceActive() {')), danceTick: hash(body(music, '  tick(pos) {')),
+  toggleDance: hash(body(music, '  toggleDance() {', '\n')), cycleDance: hash(body(music, '  cycleDance() {', '\n')),
+  danceTime: hash(body(read('src/dancescore.js'), 'export class DanceTime {', '\n}\n')),
 };
 
 // the licensed tracks: every file exists and has its row in music/CREDITS.md
@@ -59,16 +63,18 @@ add('cross', 'cross', 0, 0, C.crossZ, C.crossSpan + .04, .07);
 add('master', 'master', 0, ...C.master, ...C.button);
 add('stop', 'stop', 0, ...C.stop, ...C.button);
 add('shuffle', 'shuffle', 0, ...C.shuffle, ...C.button);
-// (DANSA, the floss dance, is the avatars' part: not on this booth in Unreal yet)
+add('dance', 'dance', 0, ...C.dance, ...C.button);
 
 const texts = {
   play: 'PLAY', pause: 'PAUSE', stop: 'STOP', shuffleOn: 'SLUMP PÅ', shuffleOff: 'SLUMP AV', cross: 'A  ←  CROSSFADER  →  B',
   volume: ' VOLYM', master: 'MASTER', deckNames: ['A', 'B'],
   use: { record: 'byta låt · ←/→ väljer på denna skiva', play: 'spela/pausa denna skiva', track: 'välja föregående/nästa låt på denna skiva',
     gain: 'ställa kanalvolym · ←/→ finjusterar', cross: 'blanda vänster och höger skiva · ←/→ finjusterar',
-    master: 'ställa mastervolym · ←/→ sänker/höjer', stop: 'stänga av musiken', shuffle: 'slå på/av slumpad låtordning' },
+    master: 'ställa mastervolym · ←/→ sänker/höjer', stop: 'stänga av musiken', shuffle: 'slå på/av slumpad låtordning', dance: 'dansa floss / sluta dansa' },
+  dance: 'DANSA', danceNext: ['Dansa floss', 'Gangnam Style', 'Sluta dansa'], // (the G button of src/main.js updateDanceButton, by the dance now)
 };
-for (const t of [texts.cross, texts.stop, texts.shuffleOn, texts.shuffleOff, ...Object.values(texts.use)]) if (!dj.includes(t)) throw new Error(`playroomdj.js no longer says ${t}`);
+for (const t of texts.danceNext) if (!read('src/main.js').includes(`'${t}'`)) throw new Error(`main.js no longer says ${t}`);
+for (const t of [texts.cross, texts.stop, texts.dance, texts.shuffleOn, texts.shuffleOff, ...Object.values(texts.use)]) if (!dj.includes(t)) throw new Error(`playroomdj.js no longer says ${t}`);
 
 // fixtures: a played sequence (ms) through cleanDJ + applyDJ, with the snapshot a joining player gets afterwards
 const steps = [
@@ -94,6 +100,7 @@ const contract = {
   origin, controls, texts, titleLength: 29,
   speakers: { ref: R.speakers.ref, rolloff: R.speakers.rolloff, share: 0.5, bounds: R.speakers.bounds, rooms: R.speakers.rooms,
     front: R.clubhouse.front, room: [R.x, R.z] },
+  dance: { stepAway: cm(DANCE.stepAway), size: [cm(R.w), cm(R.d)], color: 0x863aab },
   room: { every: 0.4, refuseMs: 320 }, fixtures: { sequence, setAt },
 };
 const text = JSON.stringify(contract, null, 1) + '\n';

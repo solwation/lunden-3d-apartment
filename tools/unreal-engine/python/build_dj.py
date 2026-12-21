@@ -40,6 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import sign_font
 import build_network as net  # noqa: E402
+import dj_dance  # noqa: E402  (#3026)
 import river_fishing_input as inputs  # noqa: E402
 from build_clubhouse import LEVEL, PROJECT, material  # noqa: E402
 from build_drawings import ensure_asset, save  # noqa: E402
@@ -60,6 +61,7 @@ ME = pp.class_path(ACTOR) + ":"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 K, S, A = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:"
 NET = pp.class_path(net.COMPONENT)
+ME_DANCE = "DanceButton"  # #3026 (dj_dance.py)
 REACH = 220.0         # cm: HOLD.reach, how far E and the arrows reach a control (main.js raycaster.far)
 DRIFT = 1.0           # s off the room's position before a playing deck starts again at it (*guess*: the web never re-seeks)
 USE_INTERVAL = .18    # one action per press when the controller repeats a dispatch (as the billiards)
@@ -93,6 +95,7 @@ def variables():
         "OffMaterials": pp.array(objects(u.MaterialInterface)), "LitMaterial": objects(u.MaterialInterface),
         # #3026: each deck's turning record (the web's cue stripe, label dot and spindle on a pivot) and its angle (deg)
         "Platters": pp.array(actor), "PlatterAngle": pp.array(pp.REAL),
+        **dj_dance.variables(actor, objects(u.StaticMeshComponent)),
     }
 
 
@@ -257,7 +260,8 @@ def use_graphs(bp, c):
                ("cross", lambda h: h.run(ME + "Act", C="cross", Side=0, V=cross_v)),
                ("master", lambda h: h.run(ME + "Act", C="volume", Side=0, V=h.op("Conv_IntToDouble", InInt=master_v))),
                ("stop", lambda h: h.run(ME + "Act", C="stop", Side=0, V=0.0)),
-               ("shuffle", lambda h: h.run(ME + "Act", C="shuffle", Side=0, V=0.0)))
+               ("shuffle", lambda h: h.run(ME + "Act", C="shuffle", Side=0, V=0.0)),
+               ("dance", lambda h: h.run(ME + "DanceButtonUse")))
     chain = g
     for name, action in actions:
         other = chain.branch(string_eq(chain, kind, name))
@@ -432,6 +436,13 @@ def draw_graph(bp, c):
     g.run("Actor:K2_SetActorLocation", g.get("ShuffleButton"), NewLocation=g.op("MakeVector", X=bx, Y=by, Z=z), bSweep=False, bTeleport=True)
     face(g, g.get("ShuffleFace"), g.get("Shuffle"), g.item(g.get("OffMaterials"), 2))
 
+    # #3026: DANSA lit and pressed while anybody dances (danceActive)
+    here = g.pure("Actor:K2_GetActorLocation", g.get(ME_DANCE))
+    bx, by, _ = (pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=here), k) for k in ("X", "Y", "Z"))
+    z = g.op("Subtract_DoubleDouble", A=g.get("ButtonZ"), B=g.op("SelectFloat", A=c["pressDepth"], B=0.0, bPickA=g.get("DanceLit")))
+    g.run("Actor:K2_SetActorLocation", g.get(ME_DANCE), NewLocation=g.op("MakeVector", X=bx, Y=by, Z=z), bSweep=False, bTeleport=True)
+    face(g, g.get("DanceFace"), g.get("DanceLit"), g.item(g.get("OffMaterials"), 3))
+
     g, _ = pp.function(bp, "Refresh")
     g.run(ME + "Sync")
     g.run(ME + "Draw")
@@ -551,7 +562,7 @@ def make_controller(c):
     if not parent:
         raise RuntimeError("The stock interaction listener is required")
     signature = hashlib.sha256(CONTRACT_FILE.read_text(encoding="utf-8").replace("\r\n", "\n").encode())
-    for module in (Path(__file__), Path(pp.__file__), Path(inputs.__file__)):
+    for module in (Path(__file__), Path(pp.__file__), Path(inputs.__file__), Path(dj_dance.__file__)):
         signature.update(module.read_bytes().replace(b"\r\n", b"\n"))
     signature = signature.hexdigest()
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
@@ -579,6 +590,7 @@ def make_controller(c):
     audio_graphs(bp, c)
     draw_graph(bp, c)
     act_graph(bp, c)
+    dj_dance.build(bp, c, ME)
     use_graphs(bp, c)
     room_graphs(bp, c)
     input_graph(bp)
@@ -593,6 +605,7 @@ def make_controller(c):
     g.run(ME + "Frame")
     g.run(ME + "Arrows")
     g.run(ME + "Spin", DeltaSeconds=pp.out(tick, "DeltaSeconds"))
+    g.run(ME + "StepDance", Delta=pp.out(tick, "DeltaSeconds"))
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1200)
     g.run(ME + "StopDeck", Side=0)
     g.run(ME + "StopDeck", Side=1)
@@ -705,7 +718,7 @@ def install(actors, c, cls, door, wave_list):
     h, press, lift = c["buttonHeight"], c["pressDepth"], LIFT
     T = c["texts"]
     # the buttons (PlayroomDJ button(): their colours) and the faders' handles
-    colours = {"play0": 0xa5323c, "play1": 0x2868ad, "stop": 0x993334}
+    colours = {"play0": 0xa5323c, "play1": 0x2868ad, "stop": 0x993334, "dance": c["dance"]["color"]}
     buttons = {}
     for ctl in c["controls"]:
         if ctl["size"] == [10, 6.5]:
@@ -753,6 +766,7 @@ def install(actors, c, cls, door, wave_list):
     master = label(actors, at(*c["master"], h + lift), 1.0, "", 0xedf0f5, "master label")
     label(actors, at(*c["stop"], h + lift), 1.3, T["stop"], 0xedf0f5, "stop label")
     shuffle = label(actors, at(*c["shuffle"], h + lift), 1.2, T["shuffleOff"], 0xedf0f5, "shuffle label")
+    label(actors, at(*next(x["at"] for x in c["controls"] if x["id"] == "dance"), h + lift), 1.2, T["dance"], 0xedf0f5, "dance label")
     # the E targets and their picks (C.pickHeight 2.5 cm over the panel)
     for ctl in c["controls"]:
         x, y = ctl["at"]
@@ -779,9 +793,10 @@ def install(actors, c, cls, door, wave_list):
         "CrossHandle": cross, "GainHandles": handles, "PlayButtons": [buttons["play0"], buttons["play1"]],
         "ShuffleButton": buttons["shuffle"], "ButtonZ": oz + h / 2,
         "PlayFaces": [buttons[k].static_mesh_component for k in ("play0", "play1")], "ShuffleFace": buttons["shuffle"].static_mesh_component,
-        "OffMaterials": [buttons[k].static_mesh_component.get_material(0) for k in ("play0", "play1", "shuffle")],
+        "OffMaterials": [buttons[k].static_mesh_component.get_material(0) for k in ("play0", "play1", "shuffle", "dance")],
         "LitMaterial": material(c["activeColor"], lit=False),
         "Platters": platters, "PlatterAngle": [0.0, 0.0],
+        ME_DANCE: buttons["dance"], "DanceFace": buttons["dance"].static_mesh_component,
     })
 
 

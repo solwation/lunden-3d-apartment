@@ -37,7 +37,8 @@ BP = u.BlueprintEditorLibrary
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
 SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
-                    "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth")
+                    "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
+                    "StartDance", "StepDance")
 
 
 def social_vars():
@@ -57,6 +58,10 @@ def social_vars():
             "ReactDy": REAL,
             # #2996: a BIO reaction (kind 0 cry, 1 laugh, 2 scream) since ReactT s (< 0: none), its blend and mouth
             "ReactT": REAL, "ReactKind": BP.get_basic_type_by_name("int"), "ReactAmt": REAL, "ReactMouth": REAL,
+            # #3026: the dance (0 none, 1 floss, 2 Gangnam Style), its clock (s), each one's blend, their sum, and how far
+            # the hips sink (m)
+            "DanceKind": BP.get_basic_type_by_name("int"), "DanceClock": REAL, "DanceFloss": REAL, "DanceGang": REAL,
+            "DanceAmt": REAL, "DanceDrop": REAL,
             # #3224: a sip / bite (kind 0 sip, 1 bite) since MouthT s (< 0: none) and its weight
             "MouthT": REAL, "MouthKind": BP.get_basic_type_by_name("int"), "MouthW": REAL}
 
@@ -136,8 +141,8 @@ def build_hug_functions(bp, social, helpers):
     fn = Fn(bp, "PushKissDrop", [])
     me = helpers["cast"](fn, owner(fn), avatar_cls)
     drop = FnExpr(fn, {"l": fn.get("KissLift"), "k": fn.get("CueKiss"),
-                       "dy": fn.get("ReactDy"),
-                       "s": fn.f(M + "BreakVector", pin="Z", InVec=fn.get("FigureScale"))}).run("d = (l * k - dy * 100) / max(s, 0.1)")["d"]
+                       "dy": fn.get("ReactDy"), "dance": fn.get("DanceDrop"),
+                       "s": fn.f(M + "BreakVector", pin="Z", InVec=fn.get("FigureScale"))}).run("d = (l * k - dy * 100) / max(s, 0.1) + dance * 100")["d"]
     helpers["other_set"](fn, me, "KissDrop", avatar_path, drop)
     fn.finish()
     BP.compile_blueprint(bp)
@@ -431,6 +436,134 @@ def build_mouth_functions(bp, social, helpers):
     BP.compile_blueprint(bp)
 
 
+def build_dance_functions(bp, social, helpers):
+    """#3026: the web's dances (src/config.js DANCE, src/avatar.js update) on BPC_LundenLook. StartDance(Kind) says which one
+    is danced (0 stops); StepDance(Delta) (after StepMouth) blends each in and out at DANCE.ease and poses:
+    - the floss: both straight arms swing across the hips one way while the hips go the other, passing in depth;
+    - Gangnam Style: bent knees and one foot up per beat, the wrists crossed at the reins, every other section one hand
+      (left, then right) with the lasso overhead.
+    The hips' sway and drop and the feet go to BP_LundenAvatar (DanceSway, KissDrop, DanceFootL/R: ABP_LundenAvatar), the
+    hands to the look's arm IK from where the hips are (a hand held by a busier gesture keeps it), the lean to
+    GestureLeanDeg. A hug or a kiss owns the figure: the dance eases out meanwhile (the web only offers it alone)."""
+    Fn, REAL, INT = helpers["Fn"], helpers["REAL"], BP.get_basic_type_by_name("int")
+    D = social["dance"]
+    F, G = D["floss"], D["gangnam"]
+    sx, sy = D["shoulder"]
+    avatar_path = helpers["AVATAR_CLASS"]
+    avatar_cls = u.load_class(None, avatar_path)
+
+    fn = Fn(bp, "StartDance", [("Kind", INT)])
+    fn.set("DanceKind", fn.params["Kind"])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "StepDance", [("Delta", REAL)])
+    fn.local("Owned", helpers["BOOL"])
+    fn.local("Dt", REAL)
+    fn.local("Hips", BP.get_struct_type(u.Vector.static_struct()))
+    fn.cur, _ = fn.branch(fn.any(fn.f(M + "NotEqual_IntInt", A=fn.get("DanceKind"), B=0),
+                                 fn.f(M + "Greater_DoubleDouble", A=fn.get("DanceAmt"), B=0.0)))
+    fn.set("Dt", fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25), local=True)
+    fn.set("Owned", fn.any(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("HugT"), B=0.0),
+                           fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReactT"), B=0.0)), local=True)
+    fn.set("DanceClock", fn.f(M + "Add_DoubleDouble", A=fn.get("DanceClock"), B=fn.lget("Dt")))
+    for name, kind in (("DanceFloss", 1), ("DanceGang", 2)):
+        want = fn.all(fn.f(M + "EqualEqual_IntInt", A=fn.get("DanceKind"), B=kind),
+                      fn.f(M + "Less_DoubleDouble", A=fn.get("HugT"), B=0.0))
+        goal = fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=want)
+        fn.set(name, FnExpr(fn, {"a": fn.get(name), "to": goal, "dt": fn.lget("Dt"), "ease": float(D["ease"])}).run("""
+            n = a + (to - a) * min(1, dt * ease)
+            r = select(to < 0.5 and n < 0.004, 0, n)
+        """)["r"])
+    fn.set("DanceAmt", fn.f(M + "FMin", A=fn.f(M + "Add_DoubleDouble", A=fn.get("DanceFloss"), B=fn.get("DanceGang")), B=1.0))
+    e = FnExpr(fn, {"t": fn.get("DanceClock"), "fa": fn.get("DanceFloss"), "ga": fn.get("DanceGang"), "tau": 2.0 * math.pi,
+                    "pi": math.pi, "deg": 180.0 / math.pi, "sx": float(sx), "sy": float(sy)}).run(f"""
+        ph = t * {F["hz"]} * tau
+        sn = sin(ph)
+        cs = cos(ph)
+        gph = t * {G["hz"]} * pi
+        beat = abs(cos(gph))
+        sway = 0 - sn * {F["hipSway"]} * fa
+        bob = {F["bob"]} * (1 - cos(2 * ph)) / 2 * fa
+        drop = bob + ({G["squat"]} + {G["bounce"]} * beat) * ga
+        upL = max(0, sin(gph)) * ga
+        upR = max(0, 0 - sin(gph)) * ga
+        leanDeg = 0 - ({F["lean"]} * fa + {G["lean"]} * ga) * deg
+        dx = sn * {F["armSide"]}
+        zL = {F["armFwd"]} + {F["armDepth"]} * cs
+        zR = {F["armFwd"]} - {F["armDepth"]} * cs
+        yL = sy + bob - sqrt(max(0.01, {F["reach"] ** 2} - dx * dx - zL * zL))
+        yR = sy + bob - sqrt(max(0.01, {F["reach"] ** 2} - dx * dx - zR * zR))
+        sec = t / {G["section"]}
+        part = fmod(sec, 4)
+        u = fmod(sec, 1) * {G["section"]}
+        env = smooth(0, {G["blend"]}, min(u, {G["section"]} - u))
+        wL = select(part >= 1 and part < 2, env, 0)
+        wR = select(part >= 3, env, 0)
+        lx = {G["lassoR"]} * cos(t * {G["lassoHz"]} * tau)
+        lz = 0.02 + {G["lassoR"]} * sin(t * {G["lassoHz"]} * tau)
+        ry = sy + {G["reinsY"]} - {G["pump"]} * beat
+        ly = sy + {G["lassoY"]}
+        g = ga / max(fa + ga, 0.001)
+        gLx = 0 - {G["cross"]} + ({G["lassoX"]} + lx + {G["cross"]}) * wL
+        gRx = {G["cross"]} + (lx - {G["lassoX"]} - {G["cross"]}) * wR
+        gLy = ry + (ly - ry) * wL
+        gRy = ry + (ly - ry) * wR
+        gLz = {G["reinsZ"]} + (lz - {G["reinsZ"]}) * wL
+        gRz = {G["reinsZ"]} + (lz - {G["reinsZ"]}) * wR
+        fLx = sx + dx - sway
+        fRx = dx - sx - sway
+        Lx = (fLx + (gLx - fLx) * g) * 100
+        Ly = (yL + (gLy - yL) * g) * 100
+        Lz = (zL + (gLz - zL) * g) * 100
+        Rx = (fRx + (gRx - fRx) * g) * 100
+        Ry = (yR + (gRy - yR) * g) * 100
+        Rz = (zR + (gRz - zR) * g) * 100
+        pLx = (0.2 + 0.8 * g) * 100
+        pRx = 0 - pLx
+        pLy = (0 - 0.3 + (0 - 0.1 + 0.7 * wL) * g) * 100
+        pRy = (0 - 0.3 + (0 - 0.1 + 0.7 * wR) * g) * 100
+        pLz = (0 - 1 + (0.6 + 0.1 * wL) * g) * 100
+        pRz = (0 - 1 + (0.6 + 0.1 * wR) * g) * 100
+        swayCm = sway * 100
+        wide = {G["footX"] - D["stanceX"]} * ga * 100
+        thin = 0 - wide
+        fwdL = {G["footFwd"]} * upL * 100
+        fwdR = {G["footFwd"]} * upR * 100
+        liftL = {G["lift"]} * upL * 100
+        liftR = {G["lift"]} * upR * 100
+    """)
+    fn.set("DanceDrop", e["drop"])
+    fn.exec_call(helpers["mine"]("PushKissDrop"))
+    me = helpers["cast"](fn, fn.f("ActorComponent:GetOwner"), avatar_cls)
+    # (the figure's left is +X and its front +Y in the mesh's component space, as KNEE_POLES in build_avatar_rig.py)
+    helpers["other_set"](fn, me, "DanceSway", avatar_path, e["swayCm"])
+    for key, x in (("L", "wide"), ("R", "thin")):
+        helpers["other_set"](fn, me, "DanceFoot" + key, avatar_path, fn.f(M + "MakeVector", X=e[x], Y=e["fwd" + key], Z=e["lift" + key]))
+    free, owned = fn.branch(fn.f(M + "Not_PreBool", A=fn.lget("Owned")))
+    fn.cur = free
+    fn.set("GestureLeanDeg", e["leanDeg"])
+    _join(fn, fn.cur, owned)
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("DanceAmt"), B=0.0),
+                                 fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure"))))
+    W = social["wave"]["shoulder"]
+    socket_at = lambda socket: fn.f(M + "BreakTransform", pin="Location", InTransform=fn.f(  # noqa: E731
+        "SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName=socket, TransformSpace="RTS_Component"))
+    # the hips from the right shoulder joint, as the reactions have them (StepReact)
+    fn.set("Hips", fn.f(M + "Subtract_VectorVector", A=socket_at("shoulderR"),
+                        B="%f,%f,%f" % web_to_component(W[0], W[1] - float(social["react"]["hip"]), W[2])), local=True)
+    for key, socket in (("L", "shoulderL"), ("R", "shoulderR")):
+        fn.cur, busy = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get(f"Hand{key}Alpha"), B=fn.get("DanceAmt")))
+        fn.set(f"Hand{key}Target", fn.f(M + "Add_VectorVector", A=fn.lget("Hips"),
+                                        B=fn.f(M + "MakeVector", X=e[key + "x"], Y=e[key + "z"], Z=e[key + "y"])))
+        fn.set(f"Hand{key}Pole", fn.f(M + "Add_VectorVector", A=socket_at(socket),
+                                      B=fn.f(M + "MakeVector", X=e[f"p{key}x"], Y=e[f"p{key}z"], Z=e[f"p{key}y"])))
+        fn.set(f"Hand{key}Alpha", fn.get("DanceAmt"))
+        _join(fn, fn.cur, busy)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+
 def web_to_component(x, y, z):
     """A web figure-frame offset (m: x left, y up, z forward) as SK_LundenLook component space (cm: +X left, +Y forward,
     +Z up: the Figure turns -90 degrees of yaw from its actor, whose +X it faces; measured on the rig's bones, #2672)."""
@@ -447,6 +580,7 @@ def build_social_functions(bp, social, helpers):
     build_hug_functions(bp, social, helpers)
     build_react_functions(bp, social, helpers)
     build_mouth_functions(bp, social, helpers)  # #3224
+    build_dance_functions(bp, social, helpers)  # #3026
 
     # StepCarryCat(): #2957 the cradle's hand targets and elbow poles while the cat shows and no hug runs
     C = social["carryCat"]

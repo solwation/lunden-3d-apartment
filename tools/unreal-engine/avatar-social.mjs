@@ -21,7 +21,7 @@ const { SH, HIP } = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).h
 const W = await import(pathToFileURL(path.join(ROOT, 'src/conversationwire.js')).href);
 const { hugAmount } = await import(pathToFileURL(path.join(ROOT, 'src/hug.js')).href);
 const { kissAmount, kissRole } = await import(pathToFileURL(path.join(ROOT, 'src/kiss.js')).href);
-const { reactionPose } = await import(pathToFileURL(path.join(ROOT, 'src/reactpose.js')).href);
+const { reactionPose, mixHand } = await import(pathToFileURL(path.join(ROOT, 'src/reactpose.js')).href);
 
 // src/ghosts.js animate(): `hands.R = armTarget.up(-1, (G.wave - this.waveT) * 11)` (the rate is a literal there)
 const ghosts = fs.readFileSync(path.join(ROOT, 'src/ghosts.js'), 'utf8');
@@ -162,6 +162,31 @@ out.mouth = {
   kinds: ['sip', 'bite'].map((id) => { const M = C.MOUTH[id];
     return { id, dur: M.dur, up: M.up, down: M.down, head: M.head, lean: M.lean, hand: M.hand, pole: M.pole,
       samples: [0.1, 0.5, 0.9].map((t) => ({ t, w: round6(mouthWeight(id, t * M.dur)) })) }; }),
+};
+
+// #3026: the dances (src/config.js DANCE, src/avatar.js update: `dance` 1 floss, 2 Gangnam Style): the numbers the Unreal pose
+// is written from, and reference poses at full weight from the web's own flossArm / gangnamHands: each hand from the hips
+// as the dance has moved them, the hips' sway and drop, each foot's lift and step (m, figure frame)
+const avatarText = fs.readFileSync(path.join(ROOT, 'src/avatar.js'), 'utf8').replace(/\r\n/g, '\n');
+for (const line of ['const flossSway = -flossSn * FL.hipSway * fa, flossBob = FL.bob * (1 - Math.cos(2 * flossPh)) / 2 * fa;',
+  'const gBob = gp ? (GN.squat + GN.bounce * Math.abs(Math.cos(gPh))) * ga : 0;', 'gPh = this.time * GN.hz * Math.PI;',
+  'f[0] += (side * GN.footX - f[0]) * ga; f[1] += GN.lift * up * ga; f[2] += GN.footFwd * up * ga;', 'FL.lean * fa + GN.lean * ga'])
+  if (!avatarText.includes(line)) throw new Error('avatar-social: src/avatar.js no longer dances with: ' + line);
+const grab = (start) => { const i = avatarText.indexOf(start), j = avatarText.indexOf('\n};\n', i); if (i < 0 || j < 0) throw new Error('avatar-social: no ' + start); return avatarText.slice(i, j + 4); };
+const MathUtils = { smoothstep: (x, lo, hi) => { const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return t * t * (3 - 2 * t); } };
+const { flossArm, gangnamHands } = new Function('DANCE', 'HIP', 'SH', 'THREE', 'mixHand',
+  grab('const flossArm = ') + '\n' + grab('const gangnamHands = ') + '\nreturn { flossArm, gangnamHands };')(C.DANCE, HIP, SH, { MathUtils }, mixHand);
+const danceSample = (kind, t) => {
+  const F = C.DANCE.floss, G = C.DANCE.gangnam, ph = t * F.hz * Math.PI * 2, gph = t * G.hz * Math.PI, rest = HIP - 0.02;
+  const sway = kind === 1 ? -Math.sin(ph) * F.hipSway : 0, drop = kind === 1 ? F.bob * (1 - Math.cos(2 * ph)) / 2 : G.squat + G.bounce * Math.abs(Math.cos(gph));
+  const hands = kind === 1 ? [flossArm(1, 1, Math.sin(ph), Math.cos(ph)), flossArm(-1, -1, Math.sin(ph), Math.cos(ph))] : gangnamHands(t, gph, rest - drop + SH[1] * 0.98);
+  const up = (side) => kind === 1 ? 0 : Math.max(0, side * Math.sin(gph));
+  return { t, sway: round6(sway), drop: round6(drop), lift: r3([up(1) * G.lift, up(-1) * G.lift]),
+    hands: hands.map((h) => r3([h.at[0] - sway, h.at[1] - (rest - drop), h.at[2]])) };
+};
+out.dance = {
+  ease: C.DANCE.ease, stepAway: C.DANCE.stepAway, floss: C.DANCE.floss, gangnam: C.DANCE.gangnam, shoulder: r3([SH[0], SH[1] * 0.98]), stanceX: 0.11,
+  samples: { floss: [0.1, 0.23, 0.36, 0.5].map((t) => danceSample(1, t)), gangnam: [0.5, 0.7, 5.2, 12.6].map((t) => danceSample(2, t)) },
 };
 
 const text = JSON.stringify(out, null, 2) + '\n';

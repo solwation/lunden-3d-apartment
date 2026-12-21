@@ -35,6 +35,7 @@ from pathlib import Path
 
 import unreal as u
 
+import tracked_assets
 import player_parts as pp
 from peer_fishing import HAND_CM
 
@@ -97,6 +98,8 @@ def material():
     """A lit colour with an optional glow, the parts set their own Color and Glow (tracked beside BP_LundenPeer)."""
     assets, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
     mat = assets.load_asset(MATERIAL) if assets.does_asset_exist(MATERIAL) else None
+    if mat is not None and tracked_assets.locked_out(MATERIAL):
+        return mat  # (committed, without its LFS lock: used as it is)
     if mat is None:
         folder, name = MATERIAL.rsplit("/", 1)
         mat = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())

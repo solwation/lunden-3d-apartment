@@ -1661,7 +1661,8 @@ def build_own_embrace(bp):
     BP.compile_blueprint(bp)
 
     for name, params in (("StartOwnEmbrace", [("Toward", VECTOR), ("Kiss", BOOL), ("Reach", REAL)]), ("StopOwnEmbrace", []),
-                         ("StartOwnReact", [("Kind", BP.get_basic_type_by_name("int"))])):
+                         ("StartOwnReact", [("Kind", BP.get_basic_type_by_name("int"))]),
+                         ("StartOwnDance", [("Kind", BP.get_basic_type_by_name("int"))])):
         fn = Fn(bp, name, params)
         fn.local("Looks", BP.get_array_type(BP.get_object_reference_type(u.load_class(None, COMPONENT_CLASS))))
         if name == "StartOwnReact":
@@ -1681,20 +1682,22 @@ def build_own_embrace(bp):
             fn.exec_call(COMPONENT_CLASS + ":StopEmbrace", self_=look)
         elif name == "StartOwnReact":  # #2996: our own BIO reaction on the mirror image and the first-person body
             fn.exec_call(COMPONENT_CLASS + ":StartReact", self_=look, Kind=fn.params["Kind"])
+        elif name == "StartOwnDance":  # #3026: our own dance (BP_LundenDj; 0 stops)
+            fn.exec_call(COMPONENT_CLASS + ":StartDance", self_=look, Kind=fn.params["Kind"])
         else:
             kiss, hug = fn.branch(fn.params["Kiss"])
             fn.cur = kiss
             fn.exec_call(COMPONENT_CLASS + ":StartKiss", self_=look, Toward=fn.params["Toward"], Moves=False, Reach=fn.params["Reach"])
             fn.cur = hug
             fn.exec_call(COMPONENT_CLASS + ":StartHug", self_=look, Toward=fn.params["Toward"], Moves=False)
-    compiled(bp, ["StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact"])
+    compiled(bp, ["StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance"])
 
 
 def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
-                      "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact")
+                      "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
     remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),

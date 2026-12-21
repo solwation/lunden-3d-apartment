@@ -738,6 +738,8 @@ BP_VARS = {
     # #3207: how far the kiss lowers the taller partner's hips (cm on the standard figure; BPC_LundenLook.StepHug, the
     # web's kissLift); added to the pelvis offset, the feet stay on the ground by the crouch's two-bone IK
     "KissDrop": REAL,
+    # #3026: the dance (BPC_LundenLook.StepDance): the hips' sway (cm, + the figure's left) and each foot's step (x, front, up)
+    "DanceSway": REAL, "DanceFootL": VECTOR, "DanceFootR": VECTOR,
 }
 BP_FUNCTIONS = ("SetMotion", "UpdateHitZones")
 
@@ -1140,14 +1142,21 @@ def stair_sets(g, typed, dt, owner, K, scale, x, F):
         follow = r("Add_DoubleDouble", A=now, B=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=goal, B=now), B=k2))
         held = r("SelectFloat", A=r("FMax", A=follow, B=ground), B=follow, bPickA=r("BooleanAND", A=planted, B=grounded))
         sets.append(setter(name, held))
-        sets.append(setter("MeshFoot" + side, r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=var(name), B=1.0 / scale))))
+        dance = g.get("DanceFoot" + side, class_path(BP_PATH), x=col[0], y=1000)  # #3026
+        link(typed, inp(dance, "self"))
+        step = f("BreakVector", InVec=out(dance, "DanceFoot" + side))
+        mesh = {axis: r("Multiply_DoubleDouble", A=out(step, axis), B=1.0 / scale) for axis in "XY"}
+        up = r("Multiply_DoubleDouble", A=r("Add_DoubleDouble", A=var(name), B=out(step, "Z")), B=1.0 / scale)
+        sets.append(setter("MeshFoot" + side, r("MakeVector", X=mesh["X"], Y=mesh["Y"], Z=up)))
     hips = r("Multiply_DoubleDouble", A=r("Add_DoubleDouble", A=var("FootOffL"), B=var("FootOffR")), B=F["hipFollow"] * 0.5)
     getter = g.get("MeshPelvisOffset", class_path(BP_PATH), x=col[0], y=900)
     link(typed, inp(getter, "self"))
     kiss = g.get("KissDrop", class_path(BP_PATH), x=col[0], y=1000)  # #3207
     link(typed, inp(kiss, "self"))
     sink = r("Add_DoubleDouble", A=var("StairSink"), B=out(kiss, "KissDrop"))
-    drop = r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=hips, B=sink), B=1.0 / scale))
+    sway = g.get("DanceSway", class_path(BP_PATH), x=col[0], y=1000)  # #3026
+    link(typed, inp(sway, "self"))
+    drop = r("MakeVector", X=r("Multiply_DoubleDouble", A=out(sway, "DanceSway"), B=1.0 / scale), Y=0.0, Z=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=hips, B=sink), B=1.0 / scale))
     sets.append(setter("PelvisOffset", r("Add_VectorVector", A=out(getter, "MeshPelvisOffset"), B=drop)))
     getter = g.get("MeshSpineLean", class_path(BP_PATH), x=col[0], y=900)
     link(typed, inp(getter, "self"))

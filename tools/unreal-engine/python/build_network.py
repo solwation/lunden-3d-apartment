@@ -226,6 +226,10 @@ def player(bp):
         fields.append(g.pure(S + "Conv_DoubleToString", InDouble=number))
     fields += [g.op("SelectString", A="1", B="0", bPickA=p["Crouched"]), g.pure(S + "Conv_IntToString", InInt=p["Pose"]),
                g.pure(S + "Conv_DoubleToString", InDouble=p["HeadYaw"])]
+    # #3026: the nineteenth row, `dn`, only while dancing: a launcher from before it refuses a longer frame. Rows 17 and 18
+    # (the jetpack and the suit, #3232, #3233) are empty until their features send them.
+    dance = g.op("SelectString", A=join(g, ["\n\n\n", g.pure(S + "Conv_IntToString", InInt=g.get("DanceCode"))]), B="",
+                 bPickA=g.op("Greater_IntInt", A=g.get("DanceCode"), B=0))
     cat = u.load_class(None, pp.class_path(CAT))
     if cat:
         # #2656: the carried cat's look, src/ghostcat.js heldCatState ("breed,coat,kitten" or empty); the launcher sends `cat`
@@ -235,11 +239,11 @@ def player(bp):
         # #2704: the thirteenth row, the ridden vehicle (unreal/Launcher/PlayerRoom.cs PeerRide)
         # #2698: the fourteenth row, the rod and the float (FishingWire, set by the river fishing station; PlayerRoom.cs PeerFloat)
         g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State"), p["Ride"], p["Fishing"], held,
-                                       g.get("CueWire")], "\n"))
+                                       join(g, [g.get("CueWire"), dance])], "\n"))
         g = g.fork(alone, 400)
     # #3002: the sixteenth row, the billiard cue while aiming ("dx,dz,w" or empty: CueWire, set by BP_LundenBilliards SendCue;
     # PlayerRoom.cs PeerCue), the web's `cq`
-    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"], held, g.get("CueWire")], "\n"))
+    g.ret(Packet=join(g, fields + ["", p["Ride"], p["Fishing"], held, join(g, [g.get("CueWire"), dance])], "\n"))
 
     # #2704: main.js `bk` / `sc`: "b,<yaw>" while this player rides a bicycle, "s,<yaw>" on an e-scooter (the ride's heading
     # as an Unreal yaw, degrees), else empty.
@@ -324,7 +328,9 @@ def build(rest, hz, listener):
                       # river fishing station (river_fishing_wire.py), the web's `hi: 'rod'` / `fb`
                       "FishingWire": pp.STRING,
                       # #3002: "" or "dx,dz,w", the billiard cue while aiming at the table (billiard_peers.py SendCue), `cq`
-                      "CueWire": pp.STRING})
+                      "CueWire": pp.STRING,
+                      # #3026: 0, or the dance (1 floss, 2 Gangnam Style): set by BP_LundenDj (dj_dance.py), the web's `dn`
+                      "DanceCode": pp.INT})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)

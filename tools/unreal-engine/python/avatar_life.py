@@ -1403,6 +1403,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
         fn.exec_call(mine("StepGesture"), Delta=d)
         fn.exec_call(mine("StepReact"), Delta=d)  # #2996: a BIO reaction over the gestures, before the face reads its cue
         fn.exec_call(mine("StepMouth"), Delta=d)  # #3224: another player's sip / bite, the arm to the mouth
+        fn.exec_call(mine("StepDance"), Delta=d)  # #3026: the floss / Gangnam Style
     fn.exec_call(mine("StepExpression"), Delta=d)
     fn.exec_call(mine("StepTalking"), Delta=d)
     if gestures:
