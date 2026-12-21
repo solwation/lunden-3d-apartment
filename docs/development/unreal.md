@@ -10153,6 +10153,11 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   `sp: true`, while 0, empty or absent omits the field. Each peer with a position has an `sp id 1|0` row.
   `PlayerBridgeTests` checks both directions through the local Worker including a return to the older format.
   The game still needs to send this flag and apply it to peers.
+- **Laying it down and its saved place (#3233, `spider_keep.py`).** The folds and the E button hang on one empty root
+  (`FoldRoot`) on the drawer's pivot. E with nothing to use while it can come off (on the ground, not on a wall or a
+  strand, empty hands, not seated; indoors too) lays it SPIDER.drop in front of the feet when that is level and clear,
+  else at the feet, and E on it there puts it on again. `KitchenValues` keep `l1007.spidersuit.state` (0 drawer, 1 worn,
+  2 laid down) with its place. Test: `tests/test_spider_keep.py`.
 - **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), laying it
   down with E and F home, its keep.js state, the suit on other players (`sp`), the drawn top on the folded suit, webs
   indoors (a splat without a swing) and the loggia slab cap over the head while climbing. **Known deviation (#3234):**

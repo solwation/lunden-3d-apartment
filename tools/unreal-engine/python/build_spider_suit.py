@@ -36,6 +36,7 @@ import player_parts as pp  # noqa: E402
 import yard_bicycle_ride as r  # noqa: E402
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, attach, interactable, visibility_pick, yaw  # noqa: E402
 from build_network_peers import string_eq  # noqa: E402
+import spider_keep  # noqa: E402  #3233
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
@@ -582,6 +583,8 @@ def frame(bp, C, hurt_cm):
     g.set("StandJump", g.get("JumpZVelocity", MOVE, g.get("Movement")))
     g.set("JumpZVelocity", C["jumpCm"], MOVE, g.get("Movement"))
     g.set("Worn", True)
+    g.set("Down", False)  # #3233
+    g.set("WornAt", g.pure("GameplayStatics:GetTimeSeconds"))
     model, _, done = g.loop(g.get("Model"))
     g.run("Actor:SetActorHiddenInGame", model, bNewHidden=True)
     g = g.fork(done, 400)
@@ -596,8 +599,8 @@ def frame(bp, C, hurt_cm):
     folded = g.fork(g.branch(g.get("Worn")), g.y + 300)
     folded.branch(r.valid(folded, folded.get("Drawer")))
     drawer = folded.cast(folded.get("Drawer"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(DOOR)))
-    folded.run("Actor:SetActorEnableCollision", folded.get("Pick"),
-               bNewActorEnableCollision=folded.get("TargetOpen", pp.class_path(DOOR), drawer))
+    folded.run("Actor:SetActorEnableCollision", folded.get("Pick"),  # (#3233: laid down it answers where it lies)
+               bNewActorEnableCollision=folded.op("BooleanOR", A=folded.get("TargetOpen", pp.class_path(DOOR), drawer), B=folded.get("Down")))
     g.branch(r.valid(g, g.get("Rider")))
     g.branch(r.valid(g, g.get("Controller")))
     g.set("Eye", v(g, "Add", centre(g), r.vertical(g, g.get("BaseEyeHeight", PAWN, g.get("Rider")))))
@@ -671,7 +674,8 @@ def events(bp):
     g.branch(string_eq(g, pp.out(entry, "Id"), USE_ID))
     g.branch(r.valid(g, source))
     g.branch(g.pure("Actor:ActorHasTag", source, Tag=TAG))
-    # only in the open drawer (SpiderSuit.reachable)
+    # laid down (#3233): where it lies; else only in the open drawer (SpiderSuit.reachable)
+    g.fork(g.branch(g.op("Not_PreBool", A=g.get("Down"))), g.y + 300).run(ME + "Wear")
     g.branch(r.valid(g, g.get("Drawer")))
     drawer = g.cast(g.get("Drawer"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(DOOR)))
     g.branch(g.get("TargetOpen", pp.class_path(DOOR), drawer))
@@ -681,7 +685,10 @@ def events(bp):
     pp.event(g, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run("Actor:SetActorTickEnabled", bEnabled=True)
     tick = pp.event(g, bp, "Event Tick", "ReceiveTick", 540)
+    g.run(ME + "LoadSuit")  # #3233
     g.run(ME + "SuitFrame", Delta=pp.out(tick, "DeltaSeconds"))
+    g.run(ME + "TakeOffKey")
+    g.run(ME + "KeepSuit")
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1060)
     g.branch(g.get("Worn"))
     g.branch(r.valid(g, g.get("Movement")))
@@ -701,7 +708,7 @@ VARIABLES = {
 }
 EDITABLE = ("Worn", "Climbing", "Swinging", "Flinging", "WallN", "Anchor", "V", "Len", "SwingT", "Grabs", "Mantles", "Attaches",
             "Flings", "Shots", "Sticks", "Shot", "ShotTo", "ShotHit", "Model", "Pick", "Strand", "Splats", "Drawer", "SplatAge",
-            "NextSplat", "UseId", "Radius", "Half")
+            "NextSplat", "UseId", "Radius", "Half", "FoldRoot", "Down", "DownAt", "TakeOffs", "State")
 
 
 def build_class(C, hurt_cm, digest, check):
@@ -724,7 +731,7 @@ def build_class(C, hurt_cm, digest, check):
     obj = BP.get_object_reference_type
     actor = obj(u.Actor.static_class())
     mesh = obj(u.StaticMeshActor.static_class())
-    pp.variables(bp, {**VARIABLES, "Model": pp.array(actor), "Pick": actor, "Strand": mesh, "Splats": pp.array(mesh),
+    pp.variables(bp, {**VARIABLES, **spider_keep.VARIABLES, "FoldRoot": actor, "Model": pp.array(actor), "Pick": actor, "Strand": mesh, "Splats": pp.array(mesh),
                       "Splat": mesh, "Drawer": actor, "UseId": pp.STRING, "TraceIgnore": pp.array(actor),
                       "Rider": obj(u.Character.static_class()), "Player": obj(u.load_class(None, PLAYER)), "Controller": obj(u.PlayerController.static_class()),
                       "Movement": obj(u.CharacterMovementComponent.static_class()),
@@ -739,12 +746,14 @@ def build_class(C, hurt_cm, digest, check):
     swing(bp, C)
     webs(bp, C, digest)
     frame(bp, C, hurt_cm)
+    spider_keep.build(bp, ME, STEP, MOVE)  # #3233
     events(bp)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     tick = defaults.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
     defaults.set_editor_property("primary_actor_tick", tick)
+    defaults.set_editor_property("Pending", -1.0)  # #3233: no E waiting
     ASSETS.set_metadata_tag(bp, STAMP, digest)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the spider suit Blueprint")
@@ -783,9 +792,16 @@ def place(actors, cls, C, mats, pivot, row, digest):
     for z in (2.2, 4.6):  # the folds: blue edges along the front
         parts.append(mesh_actor(actors, "Spindeldräkt veck", "model", "/Engine/BasicShapes/Cube", mats["Blue"], base + u.Vector(0, 0, z), turn,
                                 ((F["wCm"] + .4) / 100, (F["dCm"] + .4) / 100, .006), False))
+    # #3233: the folds and the E button hang on one empty root on the pivot, which the lay-down moves off the drawer
+    root = actors.spawn_actor_from_class(u.StaticMeshActor, base, turn)
+    root.set_actor_label("Spindeldräkt (vikt)")
+    root.tags = [u.Name(TAG), u.Name(f"{TAG}:root")]
+    root.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    root.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    attach(root, pivot)
     for part in parts:
         part.static_mesh_component.set_editor_property("cast_shadow", True)
-        attach(part, pivot)
+        attach(part, root)
     button = u.load_class(None, pp.class_path(DOOR))
     use = interactable(actors, button, USE_ID, KIND_BUTTON, [base.x, base.y, base.z + 6], yaw(0), TargetOpen=False, Seconds=.1)
     use.set_actor_label("Spindelmannendräkten")
@@ -796,7 +812,10 @@ def place(actors, cls, C, mats, pivot, row, digest):
     pick = visibility_pick(actors, use, "Spindelmannendräkten | ta på dig | E", f"{TAG}:pick",
                            [base.x, base.y, (top + bottom) / 2], [(F["wCm"] + 4) / 2, (F["dCm"] + 4) / 2, (top - bottom) / 2], turn)
     pick.tags = [*pick.tags, u.Name(TAG)]  # #3243: counted and replaced with the suit's other actors
-    attach(use, pivot)
+    attach(use, root)
+    for part in (use, pick):  # (#3233: the button and its pick ride on the root when it is laid down; a static one stays)
+        for comp in part.get_components_by_class(u.SceneComponent):
+            comp.set_mobility(u.ComponentMobility.MOVABLE)
     # #3278: even a button runs MoveComponentTo on E. Keep both stops in the attached frame.
     rel = use.root_component
     here, turn = rel.get_editor_property("relative_location"), rel.get_editor_property("relative_rotation")
@@ -807,9 +826,9 @@ def place(actors, cls, C, mats, pivot, row, digest):
     ctl = actors.spawn_actor_from_class(cls, base)
     ctl.set_actor_label("Spindelmannendräkten")
     ctl.tags = [u.Name(TAG), u.Name("spidersuit:controller"), u.Name(digest)]
-    ctl.set_editor_properties({"Model": parts, "Pick": pick, "Strand": strand, "Splats": splats, "Drawer": pivot,
+    ctl.set_editor_properties({"FoldRoot": root, "Model": parts, "Pick": pick, "Strand": strand, "Splats": splats, "Drawer": pivot,
                                "SplatAge": [C["web"]["life"] + 1.0] * C["web"]["max"], "UseId": USE_ID})
-    return 1 + len(parts) + 3 + len(splats)
+    return 2 + len(parts) + 3 + len(splats)
 
 
 def build(check=False):
@@ -820,7 +839,8 @@ def build(check=False):
     if not row:
         raise RuntimeError(f"No storage row {DRAWER}: re-export")
     stamp = hashlib.sha256(json.dumps(row, sort_keys=True).encode() + str(hurt_cm).encode())
-    for path in (CONTRACT, Path(__file__), Path(r.__file__)):
+    spider_keep.check_web(REPO)
+    for path in (CONTRACT, Path(__file__), Path(r.__file__), Path(spider_keep.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     digest = stamp.hexdigest()
     mats = materials(C, digest)
@@ -833,7 +853,7 @@ def build(check=False):
     # #3243: a pick from before the fix carries only its own tag; take it along so a rebuild leaves no stray one
     current = [a for a in every if a.actor_has_tag(TAG) or a.actor_has_tag(TAG + ":pick")]
     mounts = [a for a in current if a.actor_has_tag("spidersuit:controller")]
-    expected = 1 + 3 + 3 + C["web"]["max"]
+    expected = 2 + 3 + 3 + C["web"]["max"]  # (#3233: the folded suit's root)
     exact = len(current) == expected and len(mounts) == 1 and mounts[0].actor_has_tag(digest) and mounts[0].get_class() == cls
     if not exact:
         if check:
