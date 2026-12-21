@@ -5651,9 +5651,22 @@ In Unreal:
     (`l1007.car.*`): the state, the distance on the route, the speed, the doors and an asked departure. Written when the
     standing car changes and every 2 s while it drives; a save without the rows has the car in its stall. *Deviation:*
     the garage door is not saved, so a car saved in or just short of its opening waits before the door, which then opens.
-- **Not ported (#3229).** Olof at the wheel and his greeting (#599, #663; the flag only keeps the driver's seat taken), the car
-  radio and screen (#268), the
-  weather in the cabin, the street routes (`&car`) and other players in the car.
+  - Olof (#3229, `build_olof.py`, called by `build_car.py`): `node tools/unreal-engine/olof-drive.mjs [--check]` bakes the
+    web's own `drivingPose` / `poseOlof` with `driverFit` for his height into `olof-drive.glb` (one clip on the web rig: the
+    hands round the wheel against the steering angle, the same looking over his shoulder, and the wave) and writes
+    `olof-drive.json` (his look code, his own colours, his place, the pick box and the words). The players' figure
+    (`BP_LundenAvatar`, `ApplyLook`) sits on the car with `ABP_LundenOlof` instead of the players' animation. `BP_LundenOlof`
+    shows him while the car's `Olof` holds, turns the hands with the car's steering wheel, and turns his head over the
+    shoulder while backing up, towards a visitor within 6 m while parked, else a glance aside now and then. E on him while
+    parked, with none of us in the car: one of our hellos on the badge line, his wave, and a joke in a bubble over the car
+    with his mouth moving; the first greeting of each arrival counts `olof` (25 points, then 5). The pieces' culling boxes
+    are enlarged, since they are made for a standing figure.
+- **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also
+  runs the doors' move, so once it is attached, set its open and shut places to where it sits (`build_olof.keep_still`):
+  left at zero, the first press takes the button and its E box to the parent's origin.
+- **Not ported (#3229).** Olof's lean and sway on braking and in bends, his sunglasses in June to August, his entry in the
+  bestiary and his answer to a toast; the car radio and screen (#268), the weather in the cabin, the street routes (`&car`)
+  and other players in the car.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
   - the car stands in its stall;
   - E opens the key cabinet once, without pressing the key; E on the key inside then calls the car (#3229);
@@ -5670,6 +5683,9 @@ In Unreal:
 
   `tests/test_car_save.py` (#3229) restarts PIE with the car parked with a door open, driving back, saved in the garage
   door's opening and back in its stall.
+
+  `tests/test_olof.py` (#3229, `-WithRhi`) compares his wrists and head with the web's pose in the car's frame, straight
+  and turned, and checks the look over the shoulder, the head following the visitor and the greeting.
 
   Results are in [docs/verification/3039/](../verification/3039/README.md).
 

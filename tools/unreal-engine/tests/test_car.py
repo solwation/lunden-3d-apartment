@@ -163,6 +163,10 @@ def car_test():
         result["beeps"] = prop("Beeps")
         result["humAfterKey"] = [prop("Humming"), prop("HumStarts")]
         require(result["beeps"] == 1 and result["humAfterKey"] == [True, 1], f"the key must beep and the hum start: {result}")
+        yield from press_counted(world, controller)  # (every press counts: the key beeps while the car drives, and nothing else happens)
+        yield from frames(.3)
+        result["secondPress"] = [prop("Beeps"), prop("State")]
+        require(result["secondPress"] == [2, 1], f"the next E must press the key again: {result}")
 
         # it backs out, opens the garage door and drives to our door
         gate_opened = []
@@ -223,22 +227,31 @@ def car_test():
         pick, = tagged(f"car:door-pick{door}")
         yield from stand_at(outside, pick.get_actor_location())
         yield from shot("car-at-our-door")
-        yield from press("E")
+        yield from press_counted(world, controller)
         yield from frames(.8)
         result["doorAngle"] = round(prop("DoorAngle")[door], 3)
         require(prop("DoorTarget")[door] == 1 and result["doorAngle"] > .9, f"E must open the passenger door: {result}")
         result["doorOpenSounds"] = prop("DoorOpenSounds")
         require(result["doorOpenSounds"] == 1, f"the door must sound as it opens: {result}")
+        turns = []
+        for _ in range(2):  # E shuts it and opens it again: every press counts
+            yield from aim(pick.get_actor_location())  # (its box swings with the door)
+            yield from press_counted(world, controller)
+            yield from frames(.8)
+            turns.append(prop("DoorTarget")[door])
+        result["doorPresses"] = turns
+        require(turns == [0, 1], f"E on the open door must shut it, the next E open it: {result}")
         yield from shot("car-door-open")
         yield from stand_at(u.Vector(800, 0, end.z), car.get_actor_location() + u.Vector(0, 0, 80))
         yield from shot("car-pair-view-door")
         yield from stand_at(outside, pick.get_actor_location())
         eye = SPEC["seats"][seat]["eye"]
         yield from aim(frame.transform_location(u.Vector(eye[0] + 20, eye[1], eye[2])))  # (a little forward: clear of the rear door)
-        yield from press("E")
+        yield from press_counted(world, controller)
         yield from frames(1.0)
         first = prop("FirstSeat")
         result["spot"] = rest().get_editor_property("Spot")
+        result["doorAtSeat"] = prop("DoorTarget")[door]
         require(result["spot"] == first + seat, f"E at the open door must sit in the passenger seat: {result}")
         yield from shot("car-seated")
 
@@ -261,7 +274,7 @@ def car_test():
             return done
         yield from until(lambda: prop("State") == 3, "the doors shutting before it leaves", 5)
         result["doorShutSounds"] = prop("DoorShutSounds")
-        require(result["doorShutSounds"] == 1 and prop("HumStarts") == 2, f"the key must shut the door with its sound, then hum: {result}")
+        require(result["doorShutSounds"] == 2 and prop("HumStarts") == 2, f"the key must shut the door with its sound, then hum: {result}")
         midway = False
         end_time = now() + 240
         while not ride_check():

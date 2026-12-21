@@ -1,0 +1,175 @@
+{
+  "what": "#3229: Olof at the wheel (tools/unreal-engine/olof-drive.mjs, from src/olof.js); build_olof.py reads it. Lengths in cm, the car's Unreal frame (+X forward, +Y right).",
+  "sources": {
+    "src/olof.js": "c4dd297df9256124e066077ade7c770bc7a96733fb8f1186e221cfe6e0d7c2cb",
+    "src/olofdrive.js": "0b5f9704056c37a5cc32f3493d16b83970bcc2acca505e3b9db6d0555e7d8366",
+    "tools/unreal-engine/olof-drive.mjs": "85dc0df730fcc496bc7af62a11266701700dc7903bb4fab50484639182b47eee"
+  },
+  "glb": "70f48634d12561422aa463b014a5db71c1a04ede77beed2f28d6c2c852ca70cf",
+  "look": {
+    "code": "011000103186c1u10q40",
+    "colours": {
+      "Skin": "#e2b59b",
+      "Hair": "#9c8b63",
+      "Brow": "#9c8b63",
+      "Beard": "#7f776d",
+      "Top": "#5a2029",
+      "Pants": "#3a3c41",
+      "Shoes": "#2a2523"
+    }
+  },
+  "at": [
+    0,
+    -37,
+    31.5
+  ],
+  "scale": 1.062857142857143,
+  "clip": {
+    "length": 7,
+    "sweep": 2,
+    "shoulderAt": 3,
+    "waveAt": 6,
+    "waveSeconds": 0.6981
+  },
+  "drive": {
+    "maxWheel": 1.9,
+    "range": 600,
+    "headShare": 0.85,
+    "maxTurn": 1.15,
+    "maxPitch": 0.45,
+    "turnEase": 4,
+    "glance": [
+      0.7,
+      0.35
+    ],
+    "forwardEvery": 3.2,
+    "forwardFor": 0.9,
+    "shoulderEase": 3.5
+  },
+  "greeting": {
+    "pick": {
+      "centre": [
+        2.5,
+        -54.5,
+        120
+      ],
+      "half": [
+        32.5,
+        44.5,
+        28.5
+      ]
+    },
+    "label": "Hälsa på Olof | E",
+    "hello": [
+      "Hej Olof!",
+      "Tjena Olof!",
+      "Hallå där, Olof!",
+      "Hej chauffören!"
+    ],
+    "jokes": [
+      "Varför är matteboken så ledsen? Den har så många problem.",
+      "Vad sa nollan till åttan? Snyggt bälte!",
+      "Vad sa den ena väggen till den andra? Vi ses i hörnet!",
+      "Jag skulle dra ett skämt om parkering, men alla bra platser var redan tagna.",
+      "Jag försökte skriva ett skämt om elbilar, men det blev aldrig riktigt laddat.",
+      "Vilken bil gillar skogen bäst? En Granault!",
+      "Varför tog trafikljuset inte semester? Det hade fullt upp med att byta om.",
+      "Vad gör en bil på gymmet? Den kör på!"
+    ],
+    "waveSeconds": 0.4,
+    "jokeAt": 0.6,
+    "jokeSeconds": 5
+  },
+  "poses": {
+    "left": {
+      "time": 2,
+      "handL": [
+        34.6,
+        -36.8,
+        79.7
+      ],
+      "handR": [
+        34.2,
+        -41.8,
+        100.5
+      ],
+      "head": [
+        -20.2,
+        -37,
+        112.2
+      ]
+    },
+    "straight": {
+      "time": 1,
+      "handL": [
+        40,
+        -52,
+        87.5
+      ],
+      "handR": [
+        40,
+        -22,
+        87.5
+      ],
+      "head": [
+        -20.2,
+        -37,
+        112.2
+      ]
+    },
+    "right": {
+      "time": 0,
+      "handL": [
+        34.2,
+        -32.2,
+        100.5
+      ],
+      "handR": [
+        34.6,
+        -37.2,
+        79.7
+      ],
+      "head": [
+        -20.2,
+        -37,
+        112.2
+      ]
+    },
+    "shoulder": {
+      "time": 4,
+      "handL": [
+        40,
+        -52,
+        87.5
+      ],
+      "handR": [
+        36.4,
+        -22,
+        88.4
+      ],
+      "head": [
+        -19.2,
+        -44,
+        112.2
+      ]
+    },
+    "wave": {
+      "time": 6,
+      "handL": [
+        21.3,
+        -68.9,
+        118.6
+      ],
+      "handR": [
+        40,
+        -22,
+        87.5
+      ],
+      "head": [
+        -20.2,
+        -37,
+        112.2
+      ]
+    }
+  }
+}

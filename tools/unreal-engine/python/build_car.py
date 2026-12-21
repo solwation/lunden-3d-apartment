@@ -42,6 +42,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import build_network as net  # noqa: E402
+import build_olof  # noqa: E402
 import car_audio  # noqa: E402
 import garage_control  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
@@ -408,7 +409,7 @@ def build_functions(bp, spec):
     want = sel(g, mn(g, g.get("SpeedMax"), mx(g, 40.0, g.op("Sqrt", A=mul(g, mul(g, 2.0, g.get("Brake")), left)))), g.get("SpeedMax"),
                state_is(g, ARRIVING))
     rev = lt(g, g.get("D"), g.get("RevEnd"))
-    rev_want = mn(g, mul(g, g.get("Slow"), 0.6), mx(g, 30.0, g.op("Sqrt", A=mul(g, mul(g, 2.0, g.get("Brake")), sub(g, g.get("RevEnd"), g.get("D"))))))
+    rev_want = mn(g, mul(g, g.get("Slow"), 0.6), mx(g, 30.0, g.op("Sqrt", A=mul(g, mul(g, 2.0, g.get("Brake")), mx(g, 0.0, sub(g, g.get("RevEnd"), g.get("D")))))))
     has_door = g.op("GreaterEqual_DoubleDouble", A=g.get("Door"), B=0)
     ahead = sub(g, g.get("Door"), g.get("D"))
     near_door = both(g, has_door, lt(g, g.op("Abs", A=ahead), 1400.0))
@@ -510,18 +511,16 @@ def build_functions(bp, spec):
         count = g.get("ChangeCount", DOOR_CLASS, button)
         same = g.branch(g.op("NotEqual_IntInt", A=count, B=at(g, "DoorSeen", i)))
         put(g, "DoorSeen", i, g.get("ChangeCount", DOOR_CLASS, at(g, "DoorButtons", i)))
-        # (a button press is two changes, down and back up after its Seconds: only the press counts)
-        released = g.branch(g.get("TargetOpen", DOOR_CLASS, at(g, "DoorButtons", i)))
+        # (a KIND_BUTTON flips its TargetOpen on every press and stays so: every change is one press)
         moving = g.branch(state_is(g, GARAGE, PARKED))
         put(g, "DoorTarget", i, sub(g, 1.0, at(g, "DoorTarget", i)))
         g.set("DoorToggles", g.op("Add_IntInt", A=g.get("DoorToggles"), B=1))
         g.run(ME + "DoorSound", Index=i, Opening=gt(g, at(g, "DoorTarget", i), 0.5))  # car.js toggleDoor (#3229)
-        g = merge(g, [g.exec, same, released, moving], 300 * (i + 1))
+        g = merge(g, [g.exec, same, moving], 300 * (i + 1))
     key = g.get("KeyButton")
     no_key = g.branch(inputs.valid(g, key))
     same = g.branch(g.op("NotEqual_IntInt", A=g.get("ChangeCount", DOOR_CLASS, key), B=g.get("KeySeen")))
     g.set("KeySeen", g.get("ChangeCount", DOOR_CLASS, g.get("KeyButton")))
-    g.branch(g.get("TargetOpen", DOOR_CLASS, g.get("KeyButton")))
     g.branch(g.get("KeyReach"))
     # keycabinet.js press: the key beeps on every press, also while the car drives (#3229)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("BeepSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("KeyButton")))
@@ -803,7 +802,7 @@ def marked(actor, label, role):
     return actor
 
 
-def place(actors, cls, spec, parts, digest, storage):
+def place(actors, cls, spec, parts, digest, storage, olof):
     origin, still = u.Vector(0, 0, 0), u.Rotator(0, 0, 0)
     car = marked(actors.spawn_actor_from_class(cls, origin, still), "Bilen (Megane)", "car:controller")
     car.tags = [*car.tags, u.Name(digest)]
@@ -877,7 +876,9 @@ def place(actors, cls, spec, parts, digest, storage):
         pick = visibility_pick(actors, use, f"Öppna {d['name']} | E", f"car:door-pick{i}", centre, half, still)
         marked(pick, f"Öppna {d['name']} | E", f"car:door-pick{i}")
         attach(use, doors[i])
+        build_olof.keep_still(use)
         buttons.append(use)
+    build_olof.place(actors, olof, car, marked, attach)  # #3229
     # move the whole car into its stall: the end of the way in (car.js toGarage)
     stall = spec["routes"]["garageIn"]["points"][-1]
     car.set_actor_location_and_rotation(u.Vector(stall[0], stall[1], stall[2]), u.Rotator(roll=0, pitch=stall[4], yaw=stall[3]), False, True)
@@ -888,6 +889,7 @@ def place(actors, cls, spec, parts, digest, storage):
     front = (kx, ky + KEY_FRONT, kz)
     key = interactable(actors, button, "car-key", KIND_BUTTON, front, still, TargetOpen=False, Seconds=.1)
     marked(key, "Trycka på bilnyckeln", "car:key")
+    build_olof.keep_still(key)
     key_pick = marked(visibility_pick(actors, key, "Trycka på bilnyckeln | E", "car:key-pick", front, KEY_BOX, still),
                       "Trycka på bilnyckeln | E", "car:key-pick")
     level_actors = actors.get_all_level_actors()
@@ -935,8 +937,10 @@ def build(check=False):
     stamp.update(car_audio.SPEC.encode())  # (the sounds are set on the placed car)
     stamp.update(json.dumps([r for r in measurements["interaction"].get("storage", []) if r["name"] == CABINET]).encode())
     stamp.update(json.dumps([m.get_path_name() for _, m, _, _ in parts]).encode())
+    stamp.update(build_olof.signature().encode())
     digest = stamp.hexdigest()
     cls, _ = build_blueprint(spec)
+    olof = build_olof.assets(cls)  # #3229: Olof at the wheel
     world = LOADER.load_map(LEVEL)
     if not world:
         raise RuntimeError("Build the world interaction level before adding the car")
@@ -950,7 +954,7 @@ def build(check=False):
         for actor in current:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old car")
-        place(actors, cls, spec, parts, digest, measurements["interaction"].get("storage", []))
+        place(actors, cls, spec, parts, digest, measurements["interaction"].get("storage", []), olof)
         if not LOADER.save_map(world, LEVEL):
             raise RuntimeError("Could not save the car")
     u.log(f"LUNDEN_CAR_OK parts={len(parts)} digest={digest[:16]} check={check}")
