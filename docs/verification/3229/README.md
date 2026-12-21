@@ -10,6 +10,7 @@
   house keys and the car key inside. The next E presses the car key.
 
 - `web-olof-window.jpg` / `unreal-olof-window.jpg`: Olof at the wheel, parked at our door, seen from the visitor's side.
+- `unreal-olof-summer.jpg`: the same view with his sunglasses (June to August).
 - `unreal-olof-joke.jpg`: his answer to E: the wave and a joke over the car. `unreal-olof-visitor.jpg`: from the street,
   his head turned towards the visitor. The three are from `tests/test_olof.py`.
 
