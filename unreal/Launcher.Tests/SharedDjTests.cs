@@ -60,6 +60,54 @@ public sealed partial class PlayerBridgeTests
         Assert.Equal("dj\t5\t1\t0\t1\t0\t0\t0\t0\t1\t1\t0\t5\t0", Row());
     }
 
+    [Fact]
+    public void TheMusicMenusCrossfadeMovesBetweenTheDecks()
+    {
+        using var contract = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "tools/unreal-engine/dj-contract.json")));
+        Assert.Equal(contract.RootElement.GetProperty("crossfadeMs").GetDouble(), SharedDj.Crossfade);
+        var room = new SharedRoom();
+        string[] Row() => room.Snapshot("me").Split('\n').Single(r => r.StartsWith("dj\t", StringComparison.Ordinal)).Split('\t');
+        void Say(string json) { using var m = JsonDocument.Parse(json); room.Receive(m.RootElement.GetProperty("t").GetString()!, m.RootElement, id => id); }
+        double D(string v) => double.Parse(v, CultureInfo.InvariantCulture);
+        Say("""{"t":"mus","st":"playing","ix":3,"pos":20000}""");
+        Assert.Equal(["0", "3", "1", "1", "0"], Row()[2..7]);
+        // half way: both play, the crossfader in the middle, moving with the time and a new rev for each step
+        Say("""{"t":"mus","st":"playing","ix":3,"pos":23000,"mx":{"to":7,"el":3000}}""");
+        var a = Row();
+        Thread.Sleep(350);
+        var b = Row();
+        Assert.Equal(["0", "3", "7", "1", "1"], a[2..7]);
+        Assert.InRange(D(a[11]), 0.5, 0.53);
+        Assert.InRange(D(b[11]) - D(a[11]), 0.055, 0.12);
+        Assert.InRange(D(b[8]), 3300, 3900);
+        Assert.NotEqual(a[1], b[1]);
+        Assert.StartsWith("2.", b[1]);
+        // paused in it: both stand still
+        Say("""{"t":"mus","st":"paused","ix":3,"pos":24000,"mx":{"to":7,"el":4500}}""");
+        a = Row();
+        Thread.Sleep(150);
+        Assert.Equal(a, Row());
+        Assert.Equal(["0", "3", "7", "0", "0", "24000", "4500", "1", "1", "0.75"], a[2..12]);
+        // over: only the new one, and it stays on its deck when the room has settled the mix (no second start)
+        Say("""{"t":"mus","st":"playing","ix":3,"pos":26500,"mx":{"to":7,"el":6500}}""");
+        Assert.Equal(["0", "3", "7", "0", "1"], Row()[2..7]);
+        Assert.Equal("1", Row()[11]);
+        Say("""{"t":"mus","st":"playing","ix":7,"pos":7000}""");
+        Assert.Equal(["0", "3", "7", "0", "1"], Row()[2..7]);
+        Assert.Equal("1", Row()[11]);
+        // the next one fades back to deck A
+        Say("""{"t":"mus","st":"playing","ix":7,"pos":9000,"mx":{"to":8,"el":1500}}""");
+        Assert.Equal(["0", "8", "7", "1", "1"], Row()[2..7]);
+        Assert.InRange(D(Row()[11]), 0.7, 0.75);
+        // a crossfade of a track that is not there changes nothing; a cut starts on deck A again
+        string before = string.Join('\t', Row()[2..5]);
+        Say("""{"t":"mus","st":"playing","ix":7,"pos":9000,"mx":{"to":99,"el":1500}}""");
+        Assert.Equal(before, string.Join('\t', Row()[2..5]));
+        Say("""{"t":"mus","st":"playing","ix":2,"pos":0}""");
+        Assert.Equal(["0", "2", "1", "1", "0"], Row()[2..7]);
+        Assert.Equal("0", Row()[11]);
+    }
+
     sealed class DjWebPlayer : IAsyncDisposable
     {
         readonly Process node;

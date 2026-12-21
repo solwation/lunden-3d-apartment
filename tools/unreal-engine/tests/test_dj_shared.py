@@ -206,11 +206,15 @@ def dj_shared():
         # (the pivot's yaw is the angle's negative within one frame's turn: the two are read a tick apart)
         submixes = {w.get_editor_property("sound_submix_object").get_name() for w in prop("Waves")}
         check("every DJ track is in the booth's own submix", submixes == {"SM_LundenDj"}, submixes=sorted(submixes))
-        # ←/→ on the aimed crossfader (Arrows → Adjust): PlayroomDJ.step. (Console-injected arrow keys do not reach
-        # IsInputKeyDown in automation PIE, unlike letters, so the test calls Adjust with the aimed control as Arrows does.)
+        # ←/→ on the aimed crossfader (Arrows → Adjust): PlayroomDJ.step, one step per press however long it is held
         yield from aim("cross")
-        booth.call_method("Adjust", (booth.call_method("Aim")[0], 1))
+        yield from tap("Right")
         yield from until(lambda: abs(prop("Cross") - C["step"]) < 1e-6, "→ on the crossfader must step it")
+        yield from tap("Right")
+        check("a second → steps once more", abs(prop("Cross") - 2 * C["step"]) < 1e-6, cross=prop("Cross"))
+        yield from tap("Left")
+        yield from tap("Left")
+        check("← steps back", abs(prop("Cross")) < 1e-6, cross=prop("Cross"))
         # the booth's applyDJ against the web's, action by action (positions follow the game's own clock)
         booth.set_editor_properties({"Ix": [0, 1], "On": [False, False], "Pos": [0.0, 0.0], "At": [0.0, 0.0], "Gain": [1.0, 1.0],
                                      "Cross": 0.0, "Volume": C["start"], "Shuffle": False})
@@ -247,7 +251,7 @@ def dj_shared():
         yield from aim("play1")
         yield from tap("E")
         yield from aim("cross")
-        booth.call_method("Adjust", (booth.call_method("Aim")[0], 1))
+        yield from tap("Right")
         yield from until(lambda: len(packets()) == 2, "E and → must be sent to the room")
         result["packets"] = packets()
         check("E on PLAY B and → on the crossfader go to the room", packets()[0] == "shared\tdj\tplay\t1"
@@ -271,6 +275,21 @@ def dj_shared():
         check("after the reconnect: the room's booth", prop("PlayIx") == [3, -1] and abs(started(0) - 45) < .3 and prop("Volume") == 9
               and prop("Shuffle"), A=started(0))
         yield from photo("unreal-dj-shared-reconnect", origin)
+        # #3026: the web music menu's crossfade: the launcher's rows `<rev>.<step>` move the crossfader, neither deck starts again
+        room(row("6.10", mode=0, ix=(3, 7), on=(1, 1), pos=(round(started(0) * 1000), 1000), gain=(1, 1), cross=1 / 6, volume=-1))
+        yield from until(lambda: prop("PlayIx") == [3, 7], "the crossfade's new track did not start")
+        fade, heard = prop("Starts"), []
+        for step in (20, 30, 45):
+            room(row(f"6.{step}", mode=0, ix=(3, 7), on=(1, 1), pos=(round(started(0) * 1000), round(started(1) * 1000)), gain=(1, 1), cross=step / 60, volume=-1))
+            yield from until(lambda: prop("Rev") == f"6.{step}", "a crossfade step was not applied")
+            yield from frames(.1)
+            got = [v.get_editor_property("volume_multiplier") for v in voices()]
+            heard.append([round(got[0], 5), round(got[4], 5)] + [round(expected_level(s, 1, step / 60, 9, prop("RoomLevel")), 5) for s in (0, 1)])
+        check("the menu's crossfade is the web's equal-power fade", prop("Starts") == fade and prop("Volume") == 9
+              and all(abs(h[0] - h[2]) < 1e-3 and abs(h[1] - h[3]) < 1e-3 for h in heard), heard=heard)
+        room(row("6.60", mode=0, ix=(3, 7), on=(0, 1), pos=(0, round(started(1) * 1000)), gain=(1, 1), cross=1, volume=-1))
+        yield from until(lambda: prop("PlayIx") == [-1, 7], "the old track must stop at the end")
+        check("the new track plays on alone", prop("Starts") == fade and len(voices()) == 4)
         # 4. STOP from the room
         room(row(7, ix=(3, 5), on=(0, 0), pos=(0, 0), gain=(1, 1), cross=0.2, volume=9, shuffle=1))
         yield from until(lambda: prop("PlayIx") == [-1, -1], "the room's STOP must stop both decks")

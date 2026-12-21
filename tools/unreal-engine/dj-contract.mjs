@@ -8,7 +8,7 @@
 //   node tools/unreal-engine/dj-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { DANCE, PLAYROOM as R, PLAYROOM_TRACKS, SONOS as S } from '../../src/config.js';
+import { DANCE, MUSIC, PLAYROOM as R, PLAYROOM_TRACKS, SONOS as S } from '../../src/config.js';
 import { freshDJ, cleanDJ, applyDJ, snapshotDJ, djLevel } from '../../src/djstate.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -30,6 +30,7 @@ const TRANSCRIBED = {
   setVolume: hash(body(music, '  setVolume(n) {')),
   roomLevel: hash(body(music, '  static roomLevel(pos) {')),
   routeMix: hash(body(music, '  routeMix(A) {')),
+  begin: hash(body(music, '  begin(A, { ix, pos, mx }) {')),
   // #3026: DANSA, the G key and the seconds on the floor (python/dj_dance.py)
   danceActive: hash(body(music, '  get danceActive() {')), danceTick: hash(body(music, '  tick(pos) {')),
   toggleDance: hash(body(music, '  toggleDance() {', '\n')), cycleDance: hash(body(music, '  cycleDance() {', '\n')),
@@ -101,6 +102,7 @@ const contract = {
   speakers: { ref: R.speakers.ref, rolloff: R.speakers.rolloff, share: 0.5, bounds: R.speakers.bounds, rooms: R.speakers.rooms,
     front: R.clubhouse.front, room: [R.x, R.z] },
   dance: { stepAway: cm(DANCE.stepAway), size: [cm(R.w), cm(R.d)], color: 0x863aab },
+  crossfadeMs: MUSIC.crossfade * 1000, // (Launcher SharedDj.Crossfade)
   room: { every: 0.4, refuseMs: 320 }, fixtures: { sequence, setAt },
 };
 const text = JSON.stringify(contract, null, 1) + '\n';

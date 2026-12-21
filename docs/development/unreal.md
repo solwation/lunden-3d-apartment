@@ -6252,9 +6252,9 @@ connection each 0.4 s). The game joins the same protocol:
   from its start. `BPC_LundenNetwork.DanceCode` is the frame's nineteenth row (only while dancing: an older launcher
   refuses longer frames), the launcher sends it as `dn` and gives each shown player a `dn id dance` row
   (`BPC_LundenNetworkPeers.ReadDance`; `Dancers` lights DANSA). Seconds on the floor go to `danceSeconds`, saved ten at a time.
-- **Not ported.** The web music menu's crossfade (`mx`), which shows on
-  deck A without its fade, and ←/→ driven by real key presses in PIE (console-injected arrow keys do not reach
-  `IsInputKeyDown` in automation PIE; the test calls `Adjust` as `Arrows` does); see #3026.
+- **The music menu's crossfade (#3026).** While the room says `mx`, `SharedDj.Rows` puts the new track on the other deck and
+  moves the booth's own equal-power crossfader over `MUSIC.crossfade` (6 s, checked against `dj-contract.json`), as a row
+  with rev `<rev>.<step>` ten times a second; the game needs nothing new. The new track keeps its deck afterwards.
 - **Verification.** `Launcher.Tests/SharedDjTests.cs`: commands, rows, and a live run against a local Worker with a web
   player on the web's own `PlayroomMusic` (`tests/dj-web-client.mjs`): both decks, gain and crossfader from both sides,
   the time positions within 0.4 s, every game command one room state (no duplicate), a reconnect while the web pauses a

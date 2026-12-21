@@ -14,14 +14,18 @@ namespace Lunden.Launcher;
 // transport of the web's music menu, shown on deck A as the room turns it into decks (musCmd) with volume -1 (the room
 // keeps no master volume then); positions in ms now. After a welcome the row is the room's fresh booth (freshDJ) until a
 // state comes: the room sends nothing to a player entering while its music is off.
+// #3026: the menu's crossfade `mx` { to, el } (musState, PlayroomMusic.begin) is the booth's own equal-power crossfader moved
+// over MUSIC.crossfade from the running track's deck to the new one's; meanwhile rev is `<rev>.<step>`, a new row ten times a
+// second. The new track keeps its deck afterwards (deckSide), so the room's next state does not start it again.
 internal sealed class SharedDj
 {
+    internal const double Crossfade = 6000; // MUSIC.crossfade, ms (dj-contract.json crossfadeMs)
     internal const int Tracks = 24; // PLAYROOM_TRACKS.length (tools/unreal-engine/dj-contract.json)
     internal const int Steps = 10;  // SONOS.steps
     internal const int Start = 5;   // SONOS.start: freshDJ's volume
     static readonly HashSet<string> Commands = ["play", "track", "cross", "gain", "volume", "shuffle", "stop"];
 
-    sealed record State(int Mode, int[] Ix, bool[] On, double[] Pos, double[] Gain, double Cross, int Volume, bool Shuffle, long Received);
+    sealed record State(int Mode, int[] Ix, bool[] On, double[] Pos, double[] Gain, double Cross, int Volume, bool Shuffle, long Received, int Side = 0, double Mix = -1);
     State? state;
     long rev;
 
@@ -84,8 +88,26 @@ internal sealed class SharedDj
             int one = m.GetProperty("ix").GetInt32();
             double at = m.GetProperty("pos").GetDouble();
             if (st is not ("off" or "playing" or "paused") || one < 0 || one >= Tracks || !double.IsFinite(at) || at < 0) return;
+            int to = -1;
+            double el = -1;
+            if (m.TryGetProperty("mx", out var mx) && mx.ValueKind == JsonValueKind.Object)
+            {
+                to = mx.GetProperty("to").GetInt32();
+                el = mx.GetProperty("el").GetDouble();
+                if (to < 0 || to >= Tracks || !double.IsFinite(el) || el < 0) return;
+            }
+            bool plays = st == "playing", fading = to >= 0 && st != "off";
+            // the deck that already plays this track (the last crossfade's new one) keeps it
+            int side = 0, other = 1;
+            if (state is { Mode: 0 } last && st != "off")
+            {
+                int heard = last.Mix >= 0 ? 1 - last.Side : last.Side;
+                if (last.Ix[heard] == one) { side = heard; other = last.Ix[1 - heard]; }
+            }
+            if (fading) other = to;
             rev++;
-            state = new(0, [one, 1], [st == "playing", false], [st == "off" ? 0 : at, 0], [1, 1], 0, -1, false, Environment.TickCount64);
+            state = new(0, side == 0 ? [one, other] : [other, one], side == 0 ? [plays, plays && fading] : [plays && fading, plays],
+                side == 0 ? [st == "off" ? 0 : at, fading ? el : 0] : [fading ? el : 0, at], [1, 1], side, -1, false, Environment.TickCount64, side, fading ? el : -1);
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException) { }
     }
@@ -96,8 +118,19 @@ internal sealed class SharedDj
         if (state is not { } s) yield break;
         double since = Environment.TickCount64 - s.Received;
         string P(int i) => N(Math.Round(s.Pos[i] + (s.On[i] ? since : 0)));
-        yield return string.Join('\t', "dj", rev.ToString(CultureInfo.InvariantCulture), s.Mode.ToString(CultureInfo.InvariantCulture),
-            s.Ix[0].ToString(CultureInfo.InvariantCulture), s.Ix[1].ToString(CultureInfo.InvariantCulture), s.On[0] ? "1" : "0", s.On[1] ? "1" : "0",
-            P(0), P(1), N(s.Gain[0]), N(s.Gain[1]), N(s.Cross), s.Volume.ToString(CultureInfo.InvariantCulture), s.Shuffle ? "1" : "0");
+        string at = rev.ToString(CultureInfo.InvariantCulture);
+        double cross = s.Cross;
+        bool[] on = s.On;
+        if (s.Mix >= 0)
+        {
+            bool playing = s.On[s.Side];
+            double k = Math.Min(1, (s.Mix + (playing ? since : 0)) / Crossfade);
+            cross = s.Side == 0 ? k : 1 - k;
+            at += "." + ((int)(k * 60)).ToString(CultureInfo.InvariantCulture);
+            if (playing && k >= 1) on = s.Side == 0 ? [false, true] : [true, false]; // (endMix: the old track stops)
+        }
+        yield return string.Join('\t', "dj", at, s.Mode.ToString(CultureInfo.InvariantCulture),
+            s.Ix[0].ToString(CultureInfo.InvariantCulture), s.Ix[1].ToString(CultureInfo.InvariantCulture), on[0] ? "1" : "0", on[1] ? "1" : "0",
+            P(0), P(1), N(s.Gain[0]), N(s.Gain[1]), N(cross), s.Volume.ToString(CultureInfo.InvariantCulture), s.Shuffle ? "1" : "0");
     }
 }

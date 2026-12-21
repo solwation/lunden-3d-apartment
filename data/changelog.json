@@ -1,4 +1,5 @@
 [
+  {"id": 2194, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet fungerar vänster- och högerpil på DJ-båsets reglage, och låtbyten tonar över mjukt.", "issues": [3026]},
   {"id": 2193, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet kan du dansa floss och Gangnam Style i klubbrummet med G eller DANSA-knappen, och andra spelare ser det.", "issues": [3026]},
   {"id": 2192, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet räknas elsparkcykelns hopp, och du får veta när du slår höjdrekord.", "issues": [3040]},
   {"id": 2191, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet ger träning på utegymmet och matade änder poäng, upp till ett tak per dag.", "issues": [3011]},

@@ -505,7 +505,8 @@ def input_graph(bp):
     for key, held, step in (("Left", "LeftHeld", -1), ("Right", "RightHeld", 1)):
         h = side(g)
         down = local_value(h, key + "Down", pp.BOOL, h.pure("PlayerController:IsInputKeyDown", target=pc, Key=key))
-        rising = h.op("BooleanAND", A=down, B=h.op("Not_PreBool", A=h.get(held)))
+        # (kept before `held` changes: a pure node is evaluated again where it is read)
+        rising = local_value(h, key + "Rising", pp.BOOL, h.op("BooleanAND", A=down, B=h.op("Not_PreBool", A=h.get(held))))
         h.set(held, down)
         h.branch(rising)
         aimed = h.node_of(ME + "Aim")
