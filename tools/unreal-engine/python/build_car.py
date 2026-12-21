@@ -18,6 +18,8 @@ The Blueprint follows car.js:
     and the garage control told where it is (SetVehicleState: inOpening, wantsDoor, the open request ahead).
   - Place(): the pose at distance D, between the exported points (their yaw per segment as `at`, the axles' pitch).
   - Doors: E toggles a door while the car stands (`toggleDoor`); the doors swing eased (dt * 7).
+  - Sounds (#3229, car_audio.py): sfx.evHum while it drives (the whine's pitch and the tyres' level follow the speed),
+    sfx.carBeep on every press of the key, sfx.carDoor as a door opens or shuts (also the doors the key shuts).
   - Seats: the two front seats join the player's rest spots (BPC_LundenRest), offered while their door is open (the
     driver's not while Olof drives it, #599); seated, the player rides along and gets up beside the door.
 Ends with LUNDEN_CAR_OK.
@@ -33,6 +35,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import build_network as net  # noqa: E402
+import car_audio  # noqa: E402
 import garage_control  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 from build_interaction import DOOR, KIND_BUTTON, attach, box, interactable, visibility_pick, yaw  # noqa: E402
@@ -59,7 +62,9 @@ KEY_BOX = (12.0, 5.0, 16.0)  # cm half sizes over the cabinet's door (*assumptio
 DOOR_SLAB = 6.0  # cm half thickness of a door's E box (*assumption*: the panel and its handle)
 CURSOR_STEPS = 32  # route points the cursor may pass in one frame (dt is capped at 0.1 s: < 1 m at cruise)
 ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist")
-FUNCTIONS = ("SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats")
+FUNCTIONS = ("SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
+             "DoorSound", "SoundHum")
+SOUNDS = tuple(effect + "Sound" for effect in car_audio.EFFECTS)
 
 
 def obj(path):
@@ -81,6 +86,12 @@ def variables(spec):
         "SeatDriver": pp.array(pp.BOOL), "SeatName": pp.array(pp.STRING), "SeatItem": pp.array(pp.STRING),
         "FirstSeat": pp.INT, "FirstExit": pp.INT, "InjectedPawn": pp.BP.get_object_reference_type(u.Pawn.static_class()),
         "Calls": pp.INT, "Arrivals": pp.INT, "Returns": pp.INT, "DoorToggles": pp.INT, "Rides": pp.REAL,
+        # #3229: the sounds (Humming the state and HumHz / TyreGain the web's move() targets eased; Whine / Tyres the
+        # loops, None with -nosound), and what was played for the tests
+        **{name: pp.BP.get_object_reference_type(u.SoundBase) for name in SOUNDS},
+        "Whine": pp.BP.get_object_reference_type(u.AudioComponent), "Tyres": pp.BP.get_object_reference_type(u.AudioComponent),
+        "Humming": pp.BOOL, "HumHz": pp.REAL, "TyreGain": pp.REAL, "HumStarts": pp.INT, "Beeps": pp.INT,
+        "DoorOpenSounds": pp.INT, "DoorShutSounds": pp.INT,
     }
     for prefix in ("Out", "In", ""):
         v.update({prefix + "Loc": pp.array(pp.VEC), prefix + "Yaw": pp.array(pp.REAL), prefix + "Pitch": pp.array(pp.REAL),
@@ -177,6 +188,17 @@ def merge(g, pins, y):
 
 
 def build_functions(bp):
+    # DoorSound(Index, Opening): sfx.carDoor at the door's hinge (car.js toggleDoor)
+    g, p = pp.function(bp, "DoorSound", [("Index", pp.INT), ("Opening", pp.BOOL)])
+    hinge = g.pure("Actor:K2_GetActorLocation", target=at(g, "DoorPivots", p["Index"]))
+    shutting = g.branch(p["Opening"])
+    g.run(G + "PlaySoundAtLocation", Sound=g.get("DoorOpenSound"), Location=hinge)
+    g.set("DoorOpenSounds", g.op("Add_IntInt", A=g.get("DoorOpenSounds"), B=1))
+    h = g.fork(shutting, 400)
+    h.run(G + "PlaySoundAtLocation", Sound=h.get("DoorShutSound"),
+          Location=h.pure("Actor:K2_GetActorLocation", target=at(h, "DoorPivots", p["Index"])))
+    h.set("DoorShutSounds", h.op("Add_IntInt", A=h.get("DoorShutSounds"), B=1))
+
     # SetRoute(Leaving): the working route is the departure (into the stall) or the arrival (out of it to our door)
     g, p = pp.function(bp, "SetRoute", [("Leaving", pp.BOOL)])
     arrive = g.branch(p["Leaving"])
@@ -230,7 +252,10 @@ def build_functions(bp):
     g.run(ME + "Leave")
     s = g.fork(shut, 400)
     for i in range(4):
+        shut_already = s.branch(gt(s, at(s, "DoorTarget", i), 0))
+        s.run(ME + "DoorSound", Index=i, Opening=False)  # car.js call: toggleDoor on each open door (#3229)
         put(s, "DoorTarget", i, 0.0)
+        s = merge(s, [s.exec, shut_already], 400 + 300 * (i + 1))
     s.set("LeaveWhenShut", True)
 
     # Blocked() -> Yes: the visitor just ahead along the way it drives (car.js blocked: within the car's half length,
@@ -358,12 +383,16 @@ def build_functions(bp):
         moving = g.branch(state_is(g, GARAGE, PARKED))
         put(g, "DoorTarget", i, sub(g, 1.0, at(g, "DoorTarget", i)))
         g.set("DoorToggles", g.op("Add_IntInt", A=g.get("DoorToggles"), B=1))
+        g.run(ME + "DoorSound", Index=i, Opening=gt(g, at(g, "DoorTarget", i), 0.5))  # car.js toggleDoor (#3229)
         g = merge(g, [g.exec, same, released, moving], 300 * (i + 1))
     key = g.get("KeyButton")
     no_key = g.branch(inputs.valid(g, key))
     same = g.branch(g.op("NotEqual_IntInt", A=g.get("ChangeCount", DOOR_CLASS, key), B=g.get("KeySeen")))
     g.set("KeySeen", g.get("ChangeCount", DOOR_CLASS, g.get("KeyButton")))
     g.branch(g.get("TargetOpen", DOOR_CLASS, g.get("KeyButton")))
+    # keycabinet.js press: the key beeps on every press, also while the car drives (#3229)
+    g.run(G + "PlaySoundAtLocation", Sound=g.get("BeepSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("KeyButton")))
+    g.set("Beeps", g.op("Add_IntInt", A=g.get("Beeps"), B=1))
     g.run(ME + "Call")
     del no_key, same
 
@@ -461,7 +490,51 @@ def build_functions(bp):
     g = merge(g, [g.exec, away], 1500)
     g.set("LastYaw", car_yaw)
 
-    # Tick: the buttons, the doors, the drive, the seats
+    # SoundHum(Elapsed): sfx.evHum from the moment it sets off until it stops (car.js leave / update), its move() each frame
+    g, p = pp.function(bp, "SoundHum", [("Elapsed", pp.REAL)])
+    idle = g.branch(state_is(g, ARRIVING, LEAVING))
+    started = g.branch(g.op("Not_PreBool", A=g.get("Humming")))
+    g.set("Humming", True)
+    g.set("HumStarts", g.op("Add_IntInt", A=g.get("HumStarts"), B=1))
+    g.set("HumHz", car_audio.WHINE_HZ)
+    g.set("TyreGain", car_audio.TYRE_GAIN)
+    g = merge(g, [g.exec, started], 300)
+    # (the spawn gives no voice out of earshot or without an audio device: tried again next frame)
+    for n, (var, sound) in enumerate((("Whine", "WhineSound"), ("Tyres", "TyresSound"))):
+        heard = g.branch(g.op("Not_PreBool", A=inputs.valid(g, g.get(var))))
+        voice = g.pure(G + "SpawnSoundAttached", Sound=g.get(sound), AttachToComponent=g.pure("Actor:K2_GetRootComponent"),
+                       Location="(X=0.0,Y=0.0,Z=0.0)", LocationType="KeepRelativeOffset",
+                       bStopWhenAttachedToDestroyed=True, bAutoDestroy=True)
+        g.set(var, voice)
+        silent = g.branch(inputs.valid(g, g.get(var)))
+        g.run("AudioComponent:FadeIn", target=g.get(var), FadeInDuration=car_audio.FADE_IN, FadeVolumeLevel=1.0,
+              StartTime=0.0, FadeCurve="Linear")
+        g = merge(g, [g.exec, heard, silent], 600 + 300 * n)
+    # move(pos, speed): setTargetAtTime(target, now, 0.2) each frame; speed in m/s
+    k = sub(g, 1.0, g.op("Exp", A=g.op("Divide_DoubleDouble", A=mul(g, p["Elapsed"], -1.0), B=car_audio.SMOOTH)))
+    speed = mul(g, g.get("Speed"), 0.01)
+    for var, base, slope in (("HumHz", 220.0, 70.0), ("TyreGain", 0.01, 0.012)):
+        target = add(g, base, mul(g, speed, slope))
+        g.set(var, add(g, g.get(var), mul(g, k, sub(g, target, g.get(var)))))
+    quiet = g.branch(inputs.valid(g, g.get("Whine")))
+    g.run("AudioComponent:SetPitchMultiplier", target=g.get("Whine"),
+          NewPitchMultiplier=g.op("Divide_DoubleDouble", A=g.get("HumHz"), B=car_audio.WHINE_HZ))
+    g = merge(g, [g.exec, quiet], 1300)
+    g.branch(inputs.valid(g, g.get("Tyres")))
+    g.run("AudioComponent:SetVolumeMultiplier", target=g.get("Tyres"),
+          NewVolumeMultiplier=g.op("Divide_DoubleDouble", A=g.get("TyreGain"), B=car_audio.TYRE_GAIN))
+    # stopped: stop() fades it out over 0.6 s
+    g = g.fork(idle, 1800)
+    g.branch(g.get("Humming"))
+    g.set("Humming", False)
+    for n, var in enumerate(("Whine", "Tyres")):
+        gone = g.branch(inputs.valid(g, g.get(var)))
+        g.run("AudioComponent:FadeOut", target=g.get(var), FadeOutDuration=car_audio.FADE_OUT, FadeVolumeLevel=0.0,
+              FadeCurve="Linear")
+        g.step(g.g.add_set_member_variable_node(var))  # cleared: the faded voice destroys itself
+        g = merge(g, [g.exec, gone], 2100 + 300 * n)
+
+    # Tick: the buttons, the doors, the drive, the sounds, the seats
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "Place")
@@ -470,6 +543,7 @@ def build_functions(bp):
     g.run(ME + "Poll")
     g.run(ME + "Doors", DeltaSeconds=dt)
     g.run(ME + "Drive", DeltaSeconds=dt)
+    g.run(ME + "SoundHum", Elapsed=dt)
     g.run(ME + "Seats")
 
 
@@ -607,6 +681,7 @@ def place(actors, cls, spec, parts, digest):
         "SeatExitLocal": [u.Vector(*p) for s in seats for p in exits(s, length, width)],
         "SeatDoor": [int(s["door"]) for s in seats], "SeatDriver": [bool(s["driver"]) for s in seats],
         "SeatName": [s["name"] for s in seats], "SeatItem": [f"car:{s['name']}" for s in seats],
+        **{effect + "Sound": sound for effect, sound in car_audio.build(PROJECT).items()},  # #3229
         "State": GARAGE, "D": back["Length"], "Cursor": max(1, len(back["Dist"]) - 1),
         **({"Control": control} if control else {}),
         **{"Out" + k: v for k, v in out.items()}, **{"In" + k: v for k, v in back.items()},
@@ -625,6 +700,7 @@ def build(check=False):
     parts = model_parts(spec)
     stamp = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     stamp.update(Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
+    stamp.update(car_audio.SPEC.encode())  # (the sounds are set on the placed car)
     stamp.update(json.dumps([m.get_path_name() for _, m, _, _ in parts]).encode())
     digest = stamp.hexdigest()
     cls, _ = build_blueprint(spec)

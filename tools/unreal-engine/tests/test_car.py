@@ -4,7 +4,9 @@ The car stands in its stall (build_car.py; export-car.js samples the web's route
 presses the key and calls the car; it backs out of the stall, opens the garage door and drives round to our door, where it
 stops at the web's last point. Outside: E on the passenger door opens it, E on the seat sits down; the key (called here
 as another visitor would press it) shuts the door and the car drives back into the stall with the passenger on the seat
-the whole way; Space gets up out of the car (beside its door, else behind or in front of it). Writes Saved/Car3039/result.json and pictures; logs LUNDEN_CAR_PIE_OK.
+the whole way; Space gets up out of the car (beside its door, else behind or in front of it).
+#3229: the sounds' state (the test runs -nosound): the key beeps, the hum runs from setting off until it stops with its
+whine eased towards move()'s 220 + 70 x speed Hz, and a door sounds as it opens and as the key shuts it. Writes Saved/Car3039/result.json and pictures; logs LUNDEN_CAR_PIE_OK.
 """
 
 import json
@@ -137,12 +139,21 @@ def car_test():
         result["calls"] = prop("Calls")
         result["stateAfterKey"] = prop("State")
         require(result["calls"] == 1 and result["stateAfterKey"] == 1, f"E on the key must call the car out: {result}")
+        result["beeps"] = prop("Beeps")
+        result["humAfterKey"] = [prop("Humming"), prop("HumStarts")]
+        require(result["beeps"] == 1 and result["humAfterKey"] == [True, 1], f"the key must beep and the hum start: {result}")
 
         # it backs out, opens the garage door and drives to our door
         gate_opened = []
         control, = tagged("garage-control")
 
+        hum = []
+
         def gate_seen():
+            speed = prop("Speed") / 100
+            if speed > 2:  # (the eased whine and tyres near move()'s targets once the speed holds: the closest frame)
+                hum.append({"speedMs": round(speed, 2), "humHz": round(prop("HumHz"), 1), "targetHz": round(220 + 70 * speed, 1),
+                            "tyreGain": round(prop("TyreGain"), 4), "targetGain": round(0.01 + 0.012 * speed, 4)})
             gate = control.get_editor_property("Gate")
             if gate and gate.get_editor_property("TargetOpen"):
                 gate_opened.append(round(prop("D"), 1))
@@ -152,6 +163,12 @@ def car_test():
         result["arrivalErrorCm"] = round((car.get_actor_location() - end).length(), 2)
         result["gateOpenedAtCm"] = gate_opened[0] if gate_opened else None
         require(result["arrivalErrorCm"] < 2 and gate_opened, f"the car must stop at our door after the garage door opened: {result}")
+        hum.sort(key=lambda h: abs(h["humHz"] - h["targetHz"]))
+        result["humDriving"] = hum[0] if hum else None
+        require(hum and abs(hum[0]["humHz"] - hum[0]["targetHz"]) < 3 and abs(hum[0]["tyreGain"] - hum[0]["targetGain"]) < 0.002,
+                f"the hum must follow the speed while it drives: {result}")
+        result["humParked"] = prop("Humming")
+        require(not result["humParked"], f"the hum must stop when it stops: {result}")
 
         # the picture pair's view: from the north-east, as the web's ?at=8,0 (yaw and pitch logged for the web capture)
         yield from stand_at(u.Vector(800, 0, end.z), car.get_actor_location() + u.Vector(0, 0, 80))
@@ -174,6 +191,8 @@ def car_test():
         yield from frames(.8)
         result["doorAngle"] = round(prop("DoorAngle")[door], 3)
         require(prop("DoorTarget")[door] == 1 and result["doorAngle"] > .9, f"E must open the passenger door: {result}")
+        result["doorOpenSounds"] = prop("DoorOpenSounds")
+        require(result["doorOpenSounds"] == 1, f"the door must sound as it opens: {result}")
         yield from shot("car-door-open")
         yield from stand_at(u.Vector(800, 0, end.z), car.get_actor_location() + u.Vector(0, 0, 80))
         yield from shot("car-pair-view-door")
@@ -203,6 +222,8 @@ def car_test():
                 shots.append(1)
             return done
         yield from until(lambda: prop("State") == 3, "the doors shutting before it leaves", 5)
+        result["doorShutSounds"] = prop("DoorShutSounds")
+        require(result["doorShutSounds"] == 1 and prop("HumStarts") == 2, f"the key must shut the door with its sound, then hum: {result}")
         midway = False
         end_time = now() + 240
         while not ride_check():

@@ -5603,8 +5603,14 @@ In Unreal:
     which is from the call until the car is back in the stall. A seated player rides along: the eye stays on the seat,
     the view turns with the car and `ApplyLimits` follows. The player gets up beside the door, or behind or in front
     of the car when a wall is beside it in the stall.
+  - Sounds (#3229, `car_audio.py`, baked from `src/audio.js` into `/Game/Lunden/Generated/Car/Audio`): `sfx.evHum` is two
+    loops attached to the car from the moment it sets off until it stops, faded in over 0.8 s and out over 0.6 s. The
+    300 Hz whine's pitch follows `move()`'s 220 + 70 × speed (m/s) Hz and the tyres' 500 Hz low-passed noise its
+    0.01 + 0.012 × speed, both eased with the web's 0.2 s, under `ATT_LundenCarHum` (inverse, 3 m reference). The key
+    beeps (`sfx.carBeep`) on every press, also while the car drives. A door sounds (`sfx.carDoor`) as it opens or shuts,
+    also each open door the key shuts; the one-shots use the storage attenuation (`out()`'s 1.2 m).
 - **Not ported (#3229).** Olof at the wheel and his greeting (#599, #663; the flag only keeps the driver's seat taken), the car
-  radio and screen (#268), the lamps and blinkers, the steering wheel's turn, the hum, beep and door sounds, the
+  radio and screen (#268), the lamps and blinkers, the steering wheel's turn, the
   weather in the cabin, the save across restarts, the street routes (`&car`), other players in the car, and the key
   cabinet's door (on the web E opens it first and the key inside is pressed).
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
@@ -5614,6 +5620,9 @@ In Unreal:
   - E opens the passenger door and E sits on the seat;
   - the key shuts the door and the car drives back into the stall with the passenger on the seat;
   - Space gets up out of the car.
+  - (#3229, the test runs `-nosound`, so it checks the sound state) the key beeps and the hum starts; while it drives the
+    eased whine and tyre level reach `move()`'s targets; the hum stops when the car stops; the door sounds as it opens and
+    as the key shuts it.
 
   Results are in [docs/verification/3039/](../verification/3039/README.md).
 
