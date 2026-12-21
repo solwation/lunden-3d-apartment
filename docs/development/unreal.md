@@ -5797,8 +5797,10 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   `PlayerBridgeTests` checks both directions through the local Worker.
 - **The chat's `jetpack` (#3232).** `shared_commands.py` calls `BP_LundenJetpack.Cheat`: it puts the pack on and
   answers with the web's words ("eller pil upp" left out: the arrow keys walk here); indoors it says to go out first.
+- **The sign's frame and gull (#3232).** `sign_ink` draws the web canvas's `strokeRect` and the gull's two quadratic
+  curves (lineWidth 9, round caps) as one flat ink mesh, `SM_LundenJetpackSignInk`, in front of the plate.
 - **Not ported (#3232).** The touch
-  buttons and the sign's gull. F sending it home does not apply: F is the web's empty-flat
+  buttons (the Windows game has no touch controls). F sending it home does not apply: F is the web's empty-flat
   view, which the Windows game leaves out (help-contract.mjs, web row 11). Worn while swimming it does not fly; `SwimLift` (player.js swimStep's jet branch) ends the swim
   when it thrusts: the feet 2 cm over the wading depth, 1 m/s up, and the flight goes on. The help page has its rows (Mellanslag, A: help-contract.mjs).
 - **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:

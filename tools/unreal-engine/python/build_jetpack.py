@@ -32,11 +32,12 @@ BP_LundenJetpack follows Jetpack and player.js:
     without thrust (SoundRoar); the warning beeps every 0.5 s while it thrusts above the warn heat and the hiss as it cuts
     out (Fly, Jetpack.lift).
 Other players' packs: jetpack_peers.py; the smoke, the glow and the saved place: jetpack_smoke.py; Cheat: the chat's
-`jetpack` (shared_commands.py). Not ported: the touch buttons, the sign's gull drawing, the swim's lift out of the water
-and F sending it home. Ends with LUNDEN_JETPACK_OK.
+`jetpack` (shared_commands.py). SwimLift: the thrust lifts out of the river; sign_ink: the sign's frame and gull. Not ported: the touch buttons (no touch
+in Windows) and F sending it home (the web's empty-flat view, which Windows leaves out). Ends with LUNDEN_JETPACK_OK.
 """
 
 import hashlib
+import math
 import json
 from pathlib import Path
 import sys
@@ -63,6 +64,10 @@ PATH = FOLDER + "/BP_LundenJetpack"
 WIDGET = FOLDER + "/WBP_LundenJetpackHeat"
 PACK_MESH = FOLDER + "/SM_LundenJetpack"
 FLAME_MESH = FOLDER + "/SM_LundenJetpackFlames"
+SIGN_INK = FOLDER + "/SM_LundenJetpackSignInk"
+# src/jetpack.js's sign canvas (512 x 256 px): the frame and the gull, drawn as flat ink in front of the plate (#3232)
+SIGN_FRAME = "g.strokeStyle = '#111'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 246);"
+SIGN_GULL = "g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(30, 150); g.quadraticCurveTo(62, 104, 92, 146); g.quadraticCurveTo(122, 104, 154, 150); g.stroke();"
 PACK_MAT = FOLDER + "/M_LundenJetpack"
 FLAME_MAT = FOLDER + "/M_LundenJetpackFlame"
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction"
@@ -231,7 +236,7 @@ def build_mesh(path, groups, stamp):
                 made = desc.create_vertex_instance(vertex)
                 if hasattr(desc, "set_vertex_instance_normal"):
                     desc.set_vertex_instance_normal(made, u.Vector(*n))
-                desc.set_vertex_instance_uv(made, u.Vector2D(0, 0))
+                desc.set_vertex_instance_uv(made, u.Vector2D(p[1] * .01, p[2] * .01))  # (planar: a flat mesh with one UV point crashed MeshUtilities)
                 corners.append((made, u.Vector(*p)))
             outward = u.Vector(*[sum(n[i] for n in t[3:6]) for i in range(3)])
             (ia, pa), (ib, pb), (ic, pc) = corners
@@ -892,6 +897,43 @@ def build_blueprint(C, stamp):
 
 # the level -----------------------------------------------------------------------------------------------------------------
 
+def sign_ink(S):
+    """SIGN_FRAME and SIGN_GULL as triangles in the plate's frame (cm): X out of the plate, canvas x -> -Y, canvas y -> -Z
+    (the words' layout in place()), 0.3 cm in front of the plate's 0.2 cm face."""
+    k, x0 = S["w"] / 512, 0.3
+    n = [1.0, 0.0, 0.0]
+
+    def p(x, y):
+        return [x0, -(x - 256) * k, -(y - 128) * k]
+
+    tris = []
+
+    def quad(a, b, c, d):
+        tris.extend([[a, b, c, n, n, n], [a, c, d, n, n, n]])
+
+    def box(x1, y1, x2, y2):
+        quad(p(x1, y1), p(x2, y1), p(x2, y2), p(x1, y2))
+
+    for x1, y1, x2, y2 in ((0, 0, 512, 10), (0, 246, 512, 256), (0, 10, 10, 246), (502, 10, 512, 246)):  # lineWidth 10 on 5..507
+        box(x1, y1, x2, y2)
+    half = 9 / 2
+    points = []
+    for (ax, ay), (cx, cy), (bx, by) in (((30, 150), (62, 104), (92, 146)), ((92, 146), (122, 104), (154, 150))):
+        for i in range(0 if not points else 1, 17):
+            t = i / 16
+            points.append(((1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * cy + t * t * by))
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        dx, dy = bx - ax, by - ay
+        length = math.hypot(dx, dy)
+        ox, oy = -dy / length * half, dx / length * half
+        quad(p(ax + ox, ay + oy), p(bx + ox, by + oy), p(bx - ox, by - oy), p(ax - ox, ay - oy))
+    for cx, cy in points:  # round joins and caps (lineCap 'round')
+        ring = [p(cx + half * math.cos(a * math.pi / 6), cy + half * math.sin(a * math.pi / 6)) for a in range(13)]
+        for a, b in zip(ring, ring[1:]):
+            tris.append([p(cx, cy), a, b, n, n, n])
+    return tris
+
+
 def defaults(C):
     J = C["jetpack"]
     H, T = J["heat"], J["thin"]
@@ -904,7 +946,7 @@ def defaults(C):
             "TextIndoors": C["texts"]["indoors"], "TextRoofed": C["texts"]["roofed"], "TextHot": C["texts"]["hot"]}
 
 
-def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest):
+def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest, ink_mesh):
     still = u.Rotator(0, 0, 0)
 
     def marked(a, label, role):
@@ -948,6 +990,7 @@ def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest):
         comp.set_text_render_color(u.Color(r=17, g=17, b=17, a=255))
         comp.set_mobility(u.ComponentMobility.MOVABLE)
         marked(text, f"Jetpack skylt: {line}", "jetpack:sign")
+    mesh_actor(ink_mesh, S["centre"], facing, "Jetpack skylt: kant och fiskmås", "jetpack:sign")
     home = C["home"]
     pack = mesh_actor(pack_mesh, home["at"], u.Rotator(0, 0, home["yaw"]), "Jetpack", "jetpack:pack")
     pack.static_mesh_component.set_cast_shadow(True)
@@ -996,6 +1039,7 @@ def build(check=False):
         return colours[hex_]
     pack_mesh = build_mesh(PACK_MESH, [(k.lstrip("#"), colour(k), tris) for k, tris in C["pack"].items()], look)
     flame_mesh = build_mesh(FLAME_MESH, [("flame", flame_material(C, look), [t[:6] for t in C["flames"]])], look)
+    ink_mesh = build_mesh(SIGN_INK, [("ink", colour(C["hook"]["sign"]["ink"]), sign_ink(C["hook"]["sign"]))], look)
     if not check:
         jetpack_smoke.check_web(PROJECT.parents[1])
         jetpack_smoke.materials(fresh_material, save, stamp, current)
@@ -1017,7 +1061,7 @@ def build(check=False):
         for actor in [a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG)]:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old jetpack")
-        place(actors, cls, C, pack_mesh, flame_mesh, colour, stamp)
+        place(actors, cls, C, pack_mesh, flame_mesh, colour, stamp, ink_mesh)
         if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
             raise RuntimeError("Could not save the jetpack")
     u.log(f"LUNDEN_JETPACK_OK triangles={sum(len(v) for v in C['pack'].values())} stamp={stamp[:16]} check={check}")
