@@ -1011,7 +1011,18 @@ def ui_test():
         state["menu"].call_method("Close")
         result["restart"] = back
         u.log(f"LUNDEN_UI_TEST restart {json.dumps(back, ensure_ascii=False)}")
-        want = result["settings"]
+        want = dict(result["settings"])
+        # #3281: PIE reports its viewport as the desktop, and the second session's viewport need not be the first one's
+        # (a run saw 355x221 then 853x640, another 492x370 then 853x640); there the window cannot take the saved size.
+        # On another desktop: the save still holds the saved size and Fönster, and the button names the size in use.
+        if back["desktopResolution"] != want["desktopResolution"] and "WINDOWED:" in want["windowMode"].upper():
+            kept = setting("graphics.resolution"), setting("graphics.window")
+            saved = want["saved"]["graphics.resolution"], want["saved"]["graphics.window"]
+            result["restartOtherDesktop"] = {"saved": saved, "kept": kept, "desktop": back["desktopResolution"], "applied": back["resolution"]}
+            if kept != saved:
+                raise RuntimeError(f"The restart changed the saved window {saved} to {kept}")
+            want["resolution"] = back["resolution"]
+            want["labels"] = dict(want["labels"], BtnResolutionLabel=f"Upplösning: {back['resolution'][0]}x{back['resolution'][1]}")
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
                 or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \
