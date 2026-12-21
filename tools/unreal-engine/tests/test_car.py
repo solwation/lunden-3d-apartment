@@ -6,7 +6,11 @@ stops at the web's last point. Outside: E on the passenger door opens it, E on t
 as another visitor would press it) shuts the door and the car drives back into the stall with the passenger on the seat
 the whole way; Space gets up out of the car (beside its door, else behind or in front of it).
 #3229: the sounds' state (the test runs -nosound): the key beeps, the hum runs from setting off until it stops with its
-whine eased towards move()'s 220 + 70 x speed Hz, and a door sounds as it opens and as the key shuts it. Writes Saved/Car3039/result.json and pictures; logs LUNDEN_CAR_PIE_OK.
+whine eased towards move()'s 220 + 70 x speed Hz, and a door sounds as it opens and as the key shuts it.
+#3229: the lamps and the steering wheel: by day the reverse lamps while it backs out, the brake lamps on stopping, no
+headlights, the blinkers as it stops; the wheel turns in the bends and centres when it stands. At night (after the ride)
+the headlights light while it drives out again. Pictures: the wheel turned from the passenger seat, and the car backing out
+and driving at night. Writes Saved/Car3039/result.json and pictures; logs LUNDEN_CAR_PIE_OK.
 """
 
 import json
@@ -27,7 +31,7 @@ SPEC = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(900)
+u.AutomationScheduler.set_latent_command_timeout(1600)
 
 
 def vec(p):
@@ -48,7 +52,7 @@ def car_test():
                                "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
     RESULTS.mkdir(parents=True, exist_ok=True)
     isolation = save_isolation.isolate()
-    deadline = time.monotonic() + 860
+    deadline = time.monotonic() + 1560
     result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}}
     world = pawn = controller = car = None
 
@@ -148,8 +152,16 @@ def car_test():
         control, = tagged("garage-control")
 
         hum = []
+        lamps = {"reverse": 0.0, "brake": 0.0, "head": 0.0, "steer": 0.0}
+
+        def watch_lamps():
+            lamps["reverse"] = max(lamps["reverse"], prop("ReverseLevel") if prop("D") < prop("RevEnd") else 0.0)
+            lamps["brake"] = max(lamps["brake"], prop("BrakeLevel"))
+            lamps["head"] = max(lamps["head"], prop("HeadLevel"))
+            lamps["steer"] = max(lamps["steer"], abs(prop("SteerAngle")))
 
         def gate_seen():
+            watch_lamps()
             speed = prop("Speed") / 100
             if speed > 2:  # (the eased whine and tyres near move()'s targets once the speed holds: the closest frame)
                 hum.append({"speedMs": round(speed, 2), "humHz": round(prop("HumHz"), 1), "targetHz": round(220 + 70 * speed, 1),
@@ -167,8 +179,15 @@ def car_test():
         result["humDriving"] = hum[0] if hum else None
         require(hum and abs(hum[0]["humHz"] - hum[0]["targetHz"]) < 3 and abs(hum[0]["tyreGain"] - hum[0]["targetGain"]) < 0.002,
                 f"the hum must follow the speed while it drives: {result}")
-        result["humParked"] = prop("Humming")
-        require(not result["humParked"], f"the hum must stop when it stops: {result}")
+        result["humParked"] = [prop("Humming"), prop("HumStarts")]
+        require(result["humParked"] == [False, 1], f"the hum must stop when it stops: {result}")
+        result["blinkAtStop"] = round(prop("BlinkT"), 2)
+        result["dayLamps"] = {k: round(v, 3) for k, v in lamps.items()}
+        require(result["blinkAtStop"] > 0.5 and lamps["reverse"] > 0.9 and lamps["brake"] > 0.9 and lamps["head"] == 0
+                and lamps["steer"] > 10, f"by day: the reverse and brake lamps, the blinkers, no headlights, the wheel turning: {result}")
+        yield from frames(2.0)
+        result["steerParked"] = round(prop("SteerAngle"), 2)
+        require(abs(result["steerParked"]) < 1, f"the wheel must centre when it stands: {result}")
 
         # the picture pair's view: from the north-east, as the web's ?at=8,0 (yaw and pitch logged for the web capture)
         yield from stand_at(u.Vector(800, 0, end.z), car.get_actor_location() + u.Vector(0, 0, 80))
@@ -216,6 +235,8 @@ def car_test():
             return prop("State") == 0
         shots = []
 
+        steer_shot = []
+
         def ride_check():
             done = riding()
             if not shots and prop("State") == 3 and prop("D") > 2000:
@@ -231,7 +252,12 @@ def car_test():
             if shots and not midway:
                 midway = True
                 yield from shot("car-riding")
+            if not steer_shot and abs(prop("SteerAngle")) > 25:  # the wheel turned in a bend, from the passenger seat
+                steer_shot.append(round(prop("SteerAngle"), 1))
+                yield from aim(car.get_editor_property("SteerPivot").get_actor_location())
+                yield from shot("car-steering")
             yield from wait("riding back")
+        result["steerShotDeg"] = steer_shot[0] if steer_shot else None
         result["stallErrorAfterCm"] = round((car.get_actor_location() - stall).length(), 2)
         result["seatDriftCm"] = round(max(drift[5:] or [0]), 1)
         result["returns"] = prop("Returns")
@@ -246,6 +272,37 @@ def car_test():
         result["standLocalCm"] = xyz(local)
         outside_car = abs(local.y) > SPEC["size"][1] / 2 or abs(local.x) > SPEC["size"][0] / 2
         require(result["spotAfter"] == -1 and outside_car, f"Space must get up out of the car: {result}")
+        result["humAfterReturn"] = [prop("Humming"), prop("HumStarts")]
+        require(result["humAfterReturn"] == [False, 2], f"the hum must stop in the stall: {result}")
+
+        # night: the key again; the reverse and brake lamps backing out, then the headlights driving out
+        game_sky, = tagged("lunden:sky")
+        game_sky.set_editor_property("Hour", 22.5)
+        yield from frames(1.0, 10)
+        result["night"] = prop("Night")
+        require(result["night"], f"22:30 must be night for the car (daylight < 0.35): {result}")
+        frame = car.get_actor_transform()
+        yield from stand_at(frame.transform_location(u.Vector(-300, -600, 0)), car.get_actor_location())
+        car.call_method("Call")
+        night = {"reverse": False, "head": False}
+        end_time = now() + 120
+        while not (night["reverse"] and night["head"]):
+            require(now() < end_time, f"the night lamps must light: {result}")
+            if not night["reverse"] and prop("ReverseLevel") > 0.9 and prop("D") < prop("RevEnd"):
+                night["reverse"] = True
+                yield from shot("car-night-reversing")
+            if night["reverse"] and not night["head"] and prop("HeadLevel") > 0.9 and prop("D") > prop("RevEnd") + 300:
+                night["head"] = True
+            yield from wait("the night drive")
+        # at our door, the key once more: off it goes with its headlights, seen from the web picture's car-local view
+        yield from until(lambda: prop("State") == 2, "the car arriving at our door at night", 240)
+        frame = car.get_actor_transform()
+        yield from stand_at(frame.transform_location(u.Vector(700, -400, 0)), car.get_actor_location())
+        car.call_method("Call")
+        yield from until(lambda: prop("D") > 150 and prop("HeadLevel") > 0.9, "driving off at night with the headlights", 20)
+        yield from aim(car.get_actor_location() + u.Vector(0, 0, 60))
+        yield from shot("car-night-driving")
+        result["nightLamps"] = {"head": round(prop("HeadLevel"), 3), "tail": round(prop("TailStrength"), 3), "led": round(prop("LedStrength"), 3)}
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_CAR_PIE_OK " + json.dumps(result)[:1500])
     finally:

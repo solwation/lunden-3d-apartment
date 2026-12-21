@@ -5583,7 +5583,11 @@ In Unreal:
   writes `interaction.car`: the doors' hinges, opening yaw and pick boxes, the wheel hubs, the front seats' eye points,
   the size and speeds (`CAR.speed`, `brake`, `garage.slow`), the key's place in the hall and the garage door's opening.
   The four routes are sampled by the web's own `route` and `place`: x, y, z, yaw, pitch, in the garage and distance per
-  point. The glow decal, contact shadow, reverse lamps and learner plate are left out.
+  point. The glow decal, contact shadow and learner plate are left out. #3229 adds per point the steering wheel's
+  target (`wheelAngle` of `curvature` over `curveWindow`, degrees), the steering wheel's pivot and column axis
+  (`steering`), the lamp each part is (`lamp`: the LED strips, tail lamps, blinkers and the reverse lenses, which are now
+  exported hidden) and the lamp numbers (`lamps`: `CAR_LIGHTS` and car.js's LED, blink and night literals). The
+  blinkers' material is exported at its blink (2.5) so the import keeps it emissive; the Blueprint darkens it.
 - **Game.** `build_car.py` builds `BP_LundenCar` and puts the car into `Level_kvarteret_interaction` (tag `car:3039`).
   It hangs the copied parts on the body, four door pivots and four wheel hubs, adds a parked collision box that blocks
   only the pawn, an E button on each door and one on the key, and places the car in its stall.
@@ -5609,8 +5613,16 @@ In Unreal:
     0.01 + 0.012 × speed, both eased with the web's 0.2 s, under `ATT_LundenCarHum` (inverse, 3 m reference). The key
     beeps (`sfx.carBeep`) on every press, also while the car drives. A door sounds (`sfx.carDoor`) as it opens or shuts,
     also each open door the key shuts; the one-shots use the storage attenuation (`out()`'s 1.2 m).
+  - Lamps (#3229, `Lamps()`): car.js `updateLamps` with `lampTargets` and `easeLamp`. Night is the weather collection's
+    `Daylight` < 0.35, as main.js. The parts' `EmissiveStrength` follows the web: the LED strips 2.2 at night and 0.3 by
+    day, the tail lamps 1.2 / 0.2 rising to 4 on braking, the blinkers 2.5 on and off twice over 1.2 s as the car sets off
+    and stops. The reverse lenses show while it backs up. Instead of the web's glow decal on the road, Unreal lights the
+    road itself (#2952): two headlight spots at night while it drives, and a red and a white light behind for braking
+    and reversing. Their candela, cones and places are *assumptions* in `build_car.py`, and they cast no shadows.
+  - The steering wheel (#3229, `Feel()`): car.js `driveFeel`. While the car drives faster than 2 cm/s, the wheel turns
+    towards the exported target at `D`, eased at `OLOF_DRIVE.ease`. Standing, it goes back to the centre.
 - **Not ported (#3229).** Olof at the wheel and his greeting (#599, #663; the flag only keeps the driver's seat taken), the car
-  radio and screen (#268), the lamps and blinkers, the steering wheel's turn, the
+  radio and screen (#268), the
   weather in the cabin, the save across restarts, the street routes (`&car`), other players in the car, and the key
   cabinet's door (on the web E opens it first and the key inside is pressed).
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
@@ -5622,7 +5634,10 @@ In Unreal:
   - Space gets up out of the car.
   - (#3229, the test runs `-nosound`, so it checks the sound state) the key beeps and the hum starts; while it drives the
     eased whine and tyre level reach `move()`'s targets; the hum stops when the car stops; the door sounds as it opens and
-    as the key shuts it.
+    as the key shuts it;
+  - (#3229) by day the reverse lamps while it backs out, the brake lamps, the blinkers as it stops and no headlights;
+    the wheel turns more than 10° in the bends and is centred within 1° two seconds after it stops;
+  - (#3229) at 22:30, `Night` holds and the reverse and headlights light on a second drive out of the stall.
 
   Results are in [docs/verification/3039/](../verification/3039/README.md).
 

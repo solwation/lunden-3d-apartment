@@ -20,6 +20,12 @@ The Blueprint follows car.js:
   - Doors: E toggles a door while the car stands (`toggleDoor`); the doors swing eased (dt * 7).
   - Sounds (#3229, car_audio.py): sfx.evHum while it drives (the whine's pitch and the tyres' level follow the speed),
     sfx.carBeep on every press of the key, sfx.carDoor as a door opens or shuts (also the doors the key shuts).
+  - Lamps (#3229, car.js updateLamps, carlights.js): the LED strips, tail lamps (brighter on braking), blinkers (twice as
+    it sets off and stops) and reverse lenses through the parts' EmissiveStrength / visibility, eased as easeLamp; for the
+    web's glow decal on the road real lights: two headlight spots at night while it drives, a red and a white light
+    behind on braking and reversing (#2952: Unreal lights the road itself).
+  - The steering wheel (#3229, #2146 driveFeel) turns to the exported wheelAngle of the route at D, eased, and centres
+    when it stands.
   - Seats: the two front seats join the player's rest spots (BPC_LundenRest), offered while their door is open (the
     driver's not while Olof drives it, #599); seated, the player rides along and gets up beside the door.
 Ends with LUNDEN_CAR_OK.
@@ -60,10 +66,20 @@ EXITS = 3  # per seat: beside its door, else behind or in front of the car (its 
 KEY_FRONT = 12.0  # cm from the key to the cabinet's front (web +z = Unreal +Y; the exported node's centre is 3.6 cm out)
 KEY_BOX = (12.0, 5.0, 16.0)  # cm half sizes over the cabinet's door (*assumption*)
 DOOR_SLAB = 6.0  # cm half thickness of a door's E box (*assumption*: the panel and its handle)
+MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
+LAMP_KINDS = ("led", "tail", "blink", "reverse")
+# #3229: the lights Unreal adds for the web's glow decal (carlights.js buildCarGlow). All *assumption*s by eye: the web has
+# no light source, only the decal (beam 9 m, the red and white pools behind).
+HEAD_CD, HEAD_INNER, HEAD_OUTER, HEAD_PITCH = 160.0, 14.0, 30.0, -5.0  # per headlight: candela, cone degrees, aimed down
+HEAD_AT = (-12.0, 72.0)  # cm: behind the nose, over the road
+BRAKE_CD, REVERSE_CD = 5.0, 8.0  # the red light behind at full braking, the white one reversing
+TAIL_LIGHT_AT = (35.0, 80.0)  # cm: behind the tail, over the road
+FAR_LIGHT = 2600.0  # cm attenuation radius of the headlights (the beam's 9 m on the web, the rest a fade)
+NEAR_LIGHT = 450.0
 CURSOR_STEPS = 32  # route points the cursor may pass in one frame (dt is capped at 0.1 s: < 1 m at cruise)
-ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist")
+ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist", "Steer")
 FUNCTIONS = ("SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
-             "DoorSound", "SoundHum")
+             "DoorSound", "SoundHum", "Feel", "Lamps")
 SOUNDS = tuple(effect + "Sound" for effect in car_audio.EFFECTS)
 
 
@@ -92,10 +108,19 @@ def variables(spec):
         "Whine": pp.BP.get_object_reference_type(u.AudioComponent), "Tyres": pp.BP.get_object_reference_type(u.AudioComponent),
         "Humming": pp.BOOL, "HumHz": pp.REAL, "TyreGain": pp.REAL, "HumStarts": pp.INT, "Beeps": pp.INT,
         "DoorOpenSounds": pp.INT, "DoorShutSounds": pp.INT,
+        # #3229: the lamps (levels 0..1 as car.js this.lamps, BlinkT its blinkT) and the steering wheel (degrees)
+        "LampMeshes": pp.array(pp.BP.get_object_reference_type(u.StaticMeshComponent)), "LampKinds": pp.array(pp.INT),
+        "HeadBeams": pp.array(pp.BP.get_object_reference_type(u.LightComponent)),
+        "BrakeGlow": pp.BP.get_object_reference_type(u.LightComponent), "ReverseGlow": pp.BP.get_object_reference_type(u.LightComponent),
+        "HeadLevel": pp.REAL, "PrevSpeed": pp.REAL, "BrakeLevel": pp.REAL, "ReverseLevel": pp.REAL, "Decel": pp.REAL, "BlinkT": pp.REAL,
+        "Night": pp.BOOL, "Reversing": pp.BOOL, "LedStrength": pp.REAL, "TailStrength": pp.REAL, "BlinkStrength": pp.REAL,
+        "SteerPivot": pp.BP.get_object_reference_type(u.Actor.static_class()), "SteerAxis": pp.VEC, "SteerAngle": pp.REAL,
+        "SteerHere": pp.REAL,
     }
     for prefix in ("Out", "In", ""):
         v.update({prefix + "Loc": pp.array(pp.VEC), prefix + "Yaw": pp.array(pp.REAL), prefix + "Pitch": pp.array(pp.REAL),
-                  prefix + "InGarage": pp.array(pp.BOOL), prefix + "Dist": pp.array(pp.REAL)})
+                  prefix + "InGarage": pp.array(pp.BOOL), prefix + "Dist": pp.array(pp.REAL),
+                  prefix + "Steer": pp.array(pp.REAL)})
     for prefix in ("Out", "In"):
         v.update({prefix + "Length": pp.REAL, prefix + "RevEnd": pp.REAL, prefix + "Door": pp.REAL})
     return v
@@ -187,7 +212,11 @@ def merge(g, pins, y):
     return g.fork(pp.out(node, "then"), y)
 
 
-def build_functions(bp):
+def build_functions(bp, spec):
+    global LAMP, BLINK_TIME, STEER_EASE
+    LAMP = spec["lamps"]
+    BLINK_TIME, STEER_EASE = float(LAMP["blinkTime"]), float(spec["steering"]["ease"])
+    lamp_kinds = [LAMP_KINDS.index(row["lamp"]) for row in spec["parts"] if row.get("lamp")]
     # DoorSound(Index, Opening): sfx.carDoor at the door's hinge (car.js toggleDoor)
     g, p = pp.function(bp, "DoorSound", [("Index", pp.INT), ("Opening", pp.BOOL)])
     hinge = g.pure("Actor:K2_GetActorLocation", target=at(g, "DoorPivots", p["Index"]))
@@ -224,6 +253,7 @@ def build_functions(bp):
     t = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=sub(g, g.get("D"), a), B=mx(g, sub(g, b, a), 0.001)), Min=0, Max=1)
     where = g.op("VLerp", A=at(g, "Loc", j), B=at(g, "Loc", k), Alpha=t)
     pitch = g.op("Lerp", A=at(g, "Pitch", j), B=at(g, "Pitch", k), Alpha=t)
+    g.set("SteerHere", g.op("Lerp", A=at(g, "Steer", j), B=at(g, "Steer", k), Alpha=t))  # #3229
     g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=where,
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=pitch, Yaw=at(g, "Yaw", k)), bSweep=False, bTeleport=True)
 
@@ -242,6 +272,7 @@ def build_functions(bp):
     for chain in (g, h):
         chain.set("D", 0.0)
         chain.set("Speed", 0.0)
+        chain.set("BlinkT", BLINK_TIME)  # #3229: car.js leave blinks as it sets off
         chain.run(ME + "Place")
 
     # Call(): the key (car.js call): standing, shut any open door first (then it goes), else go; driving: nothing
@@ -313,10 +344,12 @@ def build_functions(bp):
     stop = either(g, wait, g.pure(ME + "Blocked", result="Yes"))
     g.set("Rides", sel(g, 0.0, want, stop))  # (the wanted speed this step, for the tests)
     want = g.get("Rides")
-    v0 = g.get("Speed")
+    g.set("PrevSpeed", g.get("Speed"))  # (a pure get is read again after the set below: keep the old speed for Decel)
+    v0 = g.get("PrevSpeed")
     gap = sub(g, want, v0)
     step = mn(g, g.op("Abs", A=gap), mul(g, mul(g, g.get("Brake"), 1.5), dt))
     g.set("Speed", add(g, v0, mul(g, g.op("SignOfFloat", A=gap), step)))
+    g.set("Decel", g.op("Divide_DoubleDouble", A=sub(g, v0, g.get("Speed")), B=mx(g, dt, 0.0001)))  # #3229 (car.js this.decel)
     was = g.get("D")
     g.set("D", mn(g, g.get("Length"), add(g, g.get("D"), mul(g, g.get("Speed"), dt))))
     cusp = g.branch(both(g, lt(g, was, g.get("RevEnd")), gt(g, g.get("D"), g.get("RevEnd"))))
@@ -347,6 +380,7 @@ def build_functions(bp):
     no_ctl = g.branch(inputs.valid(g, ctl))
     g.run(CONTROL + ":" + garage_control.VEHICLE, target=ctl, InOpening=False, WantsDoor=False, RequestOpen=False)
     g = merge(g, [g.exec, no_ctl], 1200)
+    g.set("BlinkT", BLINK_TIME)  # #3229: blinks twice as it stops (at our door and in its stall)
     home = g.branch(state_is(g, ARRIVING))
     g.set("State", PARKED)
     g.set("Arrivals", g.op("Add_IntInt", A=g.get("Arrivals"), B=1))
@@ -534,6 +568,56 @@ def build_functions(bp):
         g.step(g.g.add_set_member_variable_node(var))  # cleared: the faded voice destroys itself
         g = merge(g, [g.exec, gone], 2100 + 300 * n)
 
+    # Feel(DeltaSeconds): car.js driveFeel's steering wheel: while it drives (faster than 2 cm/s) towards the route's
+    # wheelAngle at D, else held; standing, back to the centre; eased at OLOF_DRIVE.ease. The web turns it +angle about the
+    # column (right-handed); Unreal's mirrored frame turns it the other way about the same axis.
+    g, p = pp.function(bp, "Feel", [("DeltaSeconds", pp.REAL)])
+    driving = state_is(g, ARRIVING, LEAVING)
+    target = sel(g, sel(g, g.get("SteerHere"), g.get("SteerAngle"), gt(g, g.get("Speed"), 2.0)), 0.0, driving)
+    k = mn(g, mul(g, p["DeltaSeconds"], STEER_EASE), 1.0)
+    g.set("SteerAngle", add(g, g.get("SteerAngle"), mul(g, sub(g, target, g.get("SteerAngle")), k)))
+    g.branch(inputs.valid(g, g.get("SteerPivot")))
+    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("SteerPivot"), bSweep=False, bTeleport=True,
+          NewRelativeRotation=g.op("RotatorFromAxisAndAngle", Axis=g.get("SteerAxis"), Angle=mul(g, g.get("SteerAngle"), -1.0)))
+
+    # Lamps(DeltaSeconds): car.js updateLamps with carlights.js lampTargets / easeLamp; night is the web's daylight < 0.35
+    g, p = pp.function(bp, "Lamps", [("DeltaSeconds", pp.REAL)])
+    dt = p["DeltaSeconds"]
+    g.set("Night", lt(g, g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC, ParameterName="Daylight"), LAMP["night"]))
+    driving = state_is(g, ARRIVING, LEAVING)
+    moving = both(g, driving, gt(g, g.get("Speed"), LAMP["movingSpeed"]))
+    braking = both(g, driving, either(g, gt(g, g.get("Decel"), LAMP["brakeDecel"]), g.op("Not_PreBool", A=moving)))
+    g.set("Reversing", both(g, driving, lt(g, g.get("D"), g.get("RevEnd")), gt(g, g.get("Speed"), 2.0)))
+    for var, want in (("HeadLevel", both(g, g.get("Night"), driving)), ("BrakeLevel", braking), ("ReverseLevel", g.get("Reversing"))):
+        target = sel(g, 1.0, 0.0, want)
+        level = g.get(var)
+        gap = sub(g, target, level)
+        rate = g.op("Divide_DoubleDouble", A=dt, B=sel(g, LAMP["fadeOn"], LAMP["fadeOff"], gt(g, target, level)))
+        g.set(var, g.op("FClamp", Value=add(g, level, mul(g, g.op("SignOfFloat", A=gap), mn(g, g.op("Abs", A=gap), rate))), Min=0, Max=1))
+    g.set("BlinkT", mx(g, sub(g, g.get("BlinkT"), dt), 0.0))
+    lit = both(g, gt(g, g.get("BlinkT"), 0.0), g.op("EqualEqual_IntInt", A=g.op("Percent_IntInt", A=g.op(
+        "FFloor", A=mul(g, g.get("BlinkT"), 3.0)), B=2), B=0))
+    g.set("BlinkStrength", sel(g, LAMP["blink"], 0.0, lit))
+    g.set("LedStrength", sel(g, LAMP["ledNight"], LAMP["ledDay"], g.get("Night")))
+    tail = sel(g, LAMP["tailNight"], LAMP["tailDay"], g.get("Night"))
+    g.set("TailStrength", add(g, tail, mul(g, sub(g, LAMP["tailBrake"], tail), g.get("BrakeLevel"))))
+    strength = {0: "LedStrength", 1: "TailStrength", 2: "BlinkStrength"}
+    for j, kind in enumerate(lamp_kinds):
+        mesh = at(g, "LampMeshes", j)
+        if kind == 3:
+            g.run("SceneComponent:SetVisibility", target=mesh, bNewVisibility=gt(g, g.get("ReverseLevel"), 0.01), bPropagateToChildren=False)
+        else:
+            g.run("MeshComponent:SetScalarParameterValueOnMaterials", target=mesh, ParameterName="EmissiveStrength",
+                  ParameterValue=g.get(strength[kind]))
+    for i in range(2):
+        beam = at(g, "HeadBeams", i)
+        g.run("LightComponent:SetIntensity", target=beam, NewIntensity=mul(g, g.get("HeadLevel"), HEAD_CD))
+        g.run("SceneComponent:SetVisibility", target=at(g, "HeadBeams", i), bNewVisibility=gt(g, g.get("HeadLevel"), 0.002),
+              bPropagateToChildren=False)
+    for var, light, cd in (("BrakeLevel", "BrakeGlow", BRAKE_CD), ("ReverseLevel", "ReverseGlow", REVERSE_CD)):
+        g.run("LightComponent:SetIntensity", target=g.get(light), NewIntensity=mul(g, g.get(var), cd))
+        g.run("SceneComponent:SetVisibility", target=g.get(light), bNewVisibility=gt(g, g.get(var), 0.002), bPropagateToChildren=False)
+
     # Tick: the buttons, the doors, the drive, the sounds, the seats
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -544,11 +628,14 @@ def build_functions(bp):
     g.run(ME + "Doors", DeltaSeconds=dt)
     g.run(ME + "Drive", DeltaSeconds=dt)
     g.run(ME + "SoundHum", Elapsed=dt)
+    g.run(ME + "Feel", DeltaSeconds=dt)
+    g.run(ME + "Lamps", DeltaSeconds=dt)
     g.run(ME + "Seats")
 
 
 def build_blueprint(spec):
-    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(
+        [spec["lamps"], spec["steering"], [r.get("lamp") for r in spec["parts"]]], sort_keys=True).encode()).hexdigest()
     if ASSETS.does_asset_exist(PATH):
         bp = ASSETS.load_asset(PATH)
         if ASSETS.get_metadata_tag(bp, STAMP) == signature:
@@ -557,7 +644,7 @@ def build_blueprint(spec):
     pp.variables(bp, variables(spec))
     for name in variables(spec):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
-    build_functions(bp)
+    build_functions(bp, spec)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"FirstSeat": -1, "FirstExit": -1, "Door": -1.0, "Cursor": 1}.items():
@@ -595,7 +682,13 @@ def route_values(route):
     pts = route["points"]
     return {"Loc": [u.Vector(p[0], p[1], p[2]) for p in pts], "Yaw": [float(p[3]) for p in pts],
             "Pitch": [float(p[4]) for p in pts], "InGarage": [bool(p[5]) for p in pts], "Dist": [float(p[6]) for p in pts],
+            "Steer": [float(p[7]) for p in pts],
             "Length": float(route["length"]), "RevEnd": float(route["revEnd"]), "Door": float(route["door"])}
+
+
+def srgb(color):
+    """'#rrggbb' as the light's (sRGB) colour."""
+    return u.Color(r=int(color[1:3], 16), g=int(color[3:5], 16), b=int(color[5:7], 16), a=255)
 
 
 def marked(actor, label, role):
@@ -622,7 +715,9 @@ def place(actors, cls, spec, parts, digest):
 
     doors = [empty(f"Bilen dörr {d['name']}", d["hinge"], f"car:door{i}") for i, d in enumerate(spec["doors"])]
     wheels = [empty(f"Bilen hjul {i + 1}", w["hub"], f"car:wheel{i}") for i, w in enumerate(spec["wheels"])]
-    hang = {"body": car, **{f"door{i}": a for i, a in enumerate(doors)}, **{f"wheel{i}": a for i, a in enumerate(wheels)}}
+    steer = empty("Bilen ratt", spec["steering"]["pivot"], "car:steering")  # #3229
+    hang = {"body": car, "steering": steer, **{f"door{i}": a for i, a in enumerate(doors)}, **{f"wheel{i}": a for i, a in enumerate(wheels)}}
+    lamp_meshes = []
     for row, mesh, materials, transform in parts:
         a = actors.spawn_actor_from_class(u.StaticMeshActor, transform.translation, transform.rotation.rotator())
         a.set_actor_scale3d(transform.scale3d)
@@ -634,7 +729,33 @@ def place(actors, cls, spec, parts, digest):
         c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
         marked(a, f"Bilen {row['node']}", "car:part")
         attach(a, hang[row["on"]])
+        if row.get("lamp"):
+            lamp_meshes.append(c)
+            if row["lamp"] == "reverse":
+                c.set_visibility(False)
     length, width, height = spec["size"]
+    # #3229: the lights for the web's glow decal, in the car's frame (+X forward), dark until Lamps() lights them
+
+    def lamp_light(cls, label, at, rotation, color, radius):
+        a = actors.spawn_actor_from_class(cls, u.Vector(*at), rotation)
+        light = a.get_component_by_class(u.LocalLightComponent)
+        light.set_mobility(u.ComponentMobility.MOVABLE)
+        light.set_editor_properties({"intensity_units": u.LightUnits.CANDELAS, "intensity": 0.0, "attenuation_radius": radius,
+                                     "cast_shadows": False, "light_color": srgb(color)})
+        light.set_visibility(False)
+        marked(a, label, "car:light")
+        attach(a, car)
+        return light
+    beams = []
+    for i, side in enumerate((-1, 1)):
+        beam = lamp_light(u.SpotLight, f"Bilen strålkastare {i + 1}", (length / 2 + HEAD_AT[0], side * spec["lamps"]["beam"]["side"], HEAD_AT[1]),
+                          u.Rotator(roll=0, pitch=HEAD_PITCH, yaw=0), spec["lamps"]["beam"]["color"], FAR_LIGHT)
+        beam.set_editor_properties({"inner_cone_angle": HEAD_INNER, "outer_cone_angle": HEAD_OUTER})
+        beams.append(beam)
+    brake = lamp_light(u.PointLight, "Bilen bromsljus", (-length / 2 - TAIL_LIGHT_AT[0], 0, TAIL_LIGHT_AT[1]), still,
+                       spec["lamps"]["red"]["color"], NEAR_LIGHT)
+    reverse = lamp_light(u.PointLight, "Bilen backljus", (-length / 2 - TAIL_LIGHT_AT[0], 0, TAIL_LIGHT_AT[1]), still,
+                         spec["lamps"]["white"]["color"], NEAR_LIGHT)
     body = box(actors, car, "Bilen kaross", "car:body", (0, 0, height / 2), (length / 2, width / 2, height / 2), still)
     marked(body, "Bilen kaross", "car:body")
     shape = body.get_component_by_class(u.BoxComponent)
@@ -673,6 +794,9 @@ def place(actors, cls, spec, parts, digest):
     seats = spec["seats"]
     values = {
         "DoorPivots": doors, "WheelPivots": wheels, "DoorButtons": buttons, "Body": body, "KeyButton": key,
+        "LampMeshes": lamp_meshes, "LampKinds": [LAMP_KINDS.index(r["lamp"]) for r in spec["parts"] if r.get("lamp")],
+        "HeadBeams": beams, "BrakeGlow": brake, "ReverseGlow": reverse, "SteerPivot": steer,
+        "SteerAxis": u.Vector(*spec["steering"]["axis"]),
         "DoorSeen": [0] * 4, "DoorTarget": [0.0] * 4, "DoorAngle": [0.0] * 4, "DoorOpenYaw": [float(d["openYaw"]) for d in spec["doors"]],
         "SpeedMax": float(spec["speed"]), "Brake": float(spec["brake"]), "Slow": float(spec["slow"]),
         "WheelR": float(spec["wheelR"]), "HalfLength": length / 2, "HalfWidth": width / 2,
