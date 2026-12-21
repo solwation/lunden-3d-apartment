@@ -25,7 +25,7 @@ const code = (name) => fs.readFileSync(path.join(root, name), 'utf8').replaceAll
 const olof = code('src/olof.js');
 for (const rule of ["o.position.set(D.at[0], D.floor, D.at[1]);", 'o.rotation.y = Math.PI / 2;', 'turn: this.look + this.eyeTurn - OD.shoulderHead * this.shoulderK',
   'torsoYaw: -OD.shoulderTorso * this.shoulderK', 'this.look += (wantTurn - this.look) * k;', "if (this.state === 'away') { if (this.carOut) this.show(); return; }",
-  'this.lookT = 3 + Math.random() * 5;', "greetable(seatedInCar = false) { return this.state === 'drive' && this.car.parked && this.car.object.visible && !seatedInCar; }",
+  'const olofGlasses = month => month >= 6 && month <= 8 ? AVATAR_GLASSES.aviator.kind : 0;', 'this.lookT = 3 + Math.random() * 5;', "greetable(seatedInCar = false) { return this.state === 'drive' && this.car.parked && this.car.object.visible && !seatedInCar; }",
   "this.waveK = this.state === 'joke' ? Math.min(1, this.t / 0.4) : Math.max(0, this.waveK - dt / 0.4);", 'if (!this.said && this.t > 0.6)', 'if (this.t >= 0.6 + O.car.jokeTime)', 'ph: this.t * 9'])
   if (!olof.includes(rule)) throw new Error(`src/olof.js no longer has: ${rule}`);
 
@@ -81,7 +81,8 @@ const contract = {
   what: '#3229: Olof at the wheel (tools/unreal-engine/olof-drive.mjs, from src/olof.js); build_olof.py reads it. Lengths in cm, the car\'s Unreal frame (+X forward, +Y right).',
   sources: Object.fromEntries(['src/olof.js', 'src/olofdrive.js', 'tools/unreal-engine/olof-drive.mjs'].map((n) => [n, sha(code(n))])),
   glb: sha(glb),
-  look: { code: encodeAvatarLook(look), colours: { Skin: hex(look.skin), Hair: hex(look.hair), Brow: hex(look.hair), Beard: hex(look.beard), Top: hex(look.top), Pants: hex(look.pants), Shoes: hex(look.shoes) } },
+  // his sunglasses in June to August (`olofGlasses`)
+  look: { code: encodeAvatarLook(look), summerCode: encodeAvatarLook(seasonalOlofLook(7)), summer: [6, 8], colours: { Skin: hex(look.skin), Hair: hex(look.hair), Brow: hex(look.hair), Beard: hex(look.beard), Top: hex(look.top), Pants: hex(look.pants), Shoes: hex(look.shoes) } },
   at: [C.at[0] * 100, C.at[1] * 100, C.floor * 100], scale: fit.s,
   clip: { length: clip.duration, sweep: SWEEP, shoulderAt: SHOULDER_AT, waveAt: WAVE_AT, waveSeconds: Math.round(2 * Math.PI / 9 * 1e4) / 1e4 },
   drive: { maxWheel: D.maxWheel, range: D.range * 100, headShare: D.headShare, maxTurn: D.maxTurn, maxPitch: D.maxPitch, turnEase: D.turnEase, glance: D.glance,

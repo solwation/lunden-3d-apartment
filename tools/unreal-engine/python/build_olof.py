@@ -12,8 +12,8 @@ bakes the web's own driving pose). build_car.py calls assets() and place(); it i
                        E on him while he is parked and nobody sits in the car (OlofDriver.greet): one of our hellos on the
                        badge line, his wave, and after 0.6 s a dad joke in a bubble over the car for 5 s with his mouth moving;
                        the first greeting of each arrival counts `olof` (its points come from the score contract)
-Not ported: the body's lean and sway on braking and in bends, the sunglasses of the summer look, his entry in the bestiary
-and his answer to a toast.
+Not ported: the body's lean and sway on braking and in bends (#3097), his card in the bestiary (#3183) and his answer to
+a toast (#3238).
 """
 import hashlib
 import json
@@ -33,6 +33,7 @@ HERE = Path(__file__).resolve()
 TOOL = HERE.parents[1]
 FOLDER = "/Game/Lunden/Generated/Car/Olof"
 CLIP, ABP, PATH = FOLDER + "/AS_LundenOlofDrive", FOLDER + "/ABP_LundenOlof", FOLDER + "/BP_LundenOlof"
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 SKELETON = "/Game/Lunden/Avatar/Looks/SK_LundenLook"  # build_avatar_looks.py makes it (importing that module would build)
@@ -166,7 +167,15 @@ def dress(bp, data):
     g.branch(inputs.valid(g, g.get("Avatar")))
     look = g.get("Look", AVATAR, g.get("Avatar"))
     g.branch(inputs.valid(g, look))
-    g.branch(pp.out(g.run(LOOK + ":ApplyLook", target=look, Code=data["look"]["code"]), "Applied"))
+    sky = g.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY)
+    bare = g.branch(inputs.valid(g, sky))
+    month = g.get("Month", SKY, g.cast(sky, ["CastToActor"], u.Actor.static_class(), u.load_class(None, SKY)))
+    first, last = data["look"]["summer"]
+    g.set("Summer", g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=month, B=first), B=g.op("LessEqual_IntInt", A=month, B=last)))
+    g = join(g, bare)
+    look = g.get("Look", AVATAR, g.get("Avatar"))
+    g.branch(pp.out(g.run(LOOK + ":ApplyLook", target=look, Code=g.op("SelectString", A=data["look"]["summerCode"], B=data["look"]["code"],
+                                                                     bPickA=g.get("Summer"))), "Applied"))
     figure = g.get("Figure", LOOK, look)
     g.run("SkeletalMeshComponent:SetAnimInstanceClass", target=figure, NewClass=ABP + ".ABP_LundenOlof_C")
     for name, colour in data["look"]["colours"].items():
@@ -342,6 +351,7 @@ def events(bp, car_class):
     same = g.branch(g.op("NotEqual_BoolBool", A=there, B=g.get("Shown")))
     g.set("Shown", g.get("Olof", car_class, g.get("Car")))
     g.run("Actor:SetActorHiddenInGame", target=g.get("Avatar"), bNewHidden=g.op("Not_PreBool", A=g.get("Shown")))
+    g.set("Dressed", False)  # (each arrival dresses him for the month, OlofDriver.show)
     for name in ("Scored", "Joking", "Greetable"):  # (OlofDriver.show / hide)
         g.set(name, False)
     g.set("Wave", 0.0)
@@ -395,7 +405,7 @@ def assets(car_bp_class):
     wanted = {"Car": BP.get_object_reference_type(car_bp_class), "Avatar": BP.get_object_reference_type(u.load_class(None, AVATAR)),
               "Figure": BP.get_object_reference_type(u.SkeletalMeshComponent.static_class()), "Dressed": pp.BOOL, "Shown": pp.BOOL,
               "SeesVisitor": pp.BOOL, **{n: pp.REAL for n in ("LookT", "LookTo", "Look", "Pitch", "RevT", "ShoulderK", "WaveK", "DriveTime", "Wave", "T")},
-              **{n: pp.BOOL for n in ("Joking", "Told", "Scored", "Greetable")}, **{n: pp.INT for n in ("Seen", "Greets", "Joke")},
+              **{n: pp.BOOL for n in ("Joking", "Told", "Scored", "Greetable", "Summer")}, **{n: pp.INT for n in ("Seen", "Greets", "Joke")},
               "Hello": pp.STRING, "Hellos": pp.array(pp.STRING), "Jokes": pp.array(pp.STRING), "Button": BP.get_object_reference_type(u.load_class(None, DOOR_CLASS)),
               "Pick": BP.get_object_reference_type(u.Actor.static_class()), "Bubble": BP.get_object_reference_type(u.Actor.static_class()),
               "Words": BP.get_object_reference_type(u.TextRenderComponent.static_class())}

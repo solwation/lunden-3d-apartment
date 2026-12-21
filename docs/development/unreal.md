@@ -5659,7 +5659,7 @@ In Unreal:
     shows him while the car's `Olof` holds, turns the hands with the car's steering wheel, and turns his head over the
     shoulder while backing up, towards a visitor within 6 m while parked, else a glance aside now and then. E on him while
     parked, with none of us in the car: one of our hellos on the badge line, his wave, and a joke in a bubble over the car
-    with his mouth moving; the first greeting of each arrival counts `olof` (25 points, then 5). The pieces' culling boxes
+    with his mouth moving; the first greeting of each arrival counts `olof` (25 points, then 5). He wears sunglasses in June to August. The pieces' culling boxes
     are enlarged, since they are made for a standing figure.
   - The radio (#3229, `build_car_radio.py`, called by `build_car.py`; numbers in `car-radio.json` from `node
     tools/unreal-engine/car-radio.mjs [--check]`): `BP_LundenCarRadio` on the centre screen plays the speakers' own
@@ -5674,8 +5674,8 @@ In Unreal:
 - **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also
   runs the doors' move, so once it is attached, set its open and shut places to where it sits (`build_olof.keep_still`):
   left at zero, the first press takes the button and its E box to the parent's origin.
-- **Not ported (#3229).** Olof's lean and sway on braking and in bends, his sunglasses in June to August, his entry in the
-  bestiary and his answer to a toast; the rain on the car's metal heard from beside it. The web's street routes are only
+- **Not ported.** Olof's lean and sway on braking and in bends and the rain on the car's metal heard from beside it (#3097),
+  his card in the bestiary (#3183) and his answer to a toast (#3238). The web's street routes are only
   reached by its `&car` test link (the car lives in the garage), so they are not ported. The web does not share the car
   between players either: others' figures sit where they themselves sit.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:

@@ -24,6 +24,8 @@ DATA = json.loads((TOOL / "olof-drive.json").read_text(encoding="utf-8"))
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+GLASSES = [p["name"][-3:] for p in json.loads((TOOL / "avatar-parts.json").read_text(encoding="utf-8"))["pieces"]
+           if any(4 in box.get("glasses", []) and not (set(box) - {"glasses"}) for box in p["any"])]
 GARAGE, ARRIVING, PARKED, LEAVING = 0, 1, 2, 3
 u.AutomationScheduler.set_latent_command_timeout(600)
 
@@ -119,6 +121,7 @@ def olof_test():
         result["hiddenInStall"] = avatar.is_hidden_ed() or avatar.get_editor_property("hidden")
         require(result["hiddenInStall"] and not driver.get_editor_property("Shown"), "Nobody sits in the car in its stall")
 
+        require(driver.get_editor_property("Summer"), "15 June: his summer look")
         worn = [c.get_skeletal_mesh_asset() for c in avatar.get_editor_property("Look").get_editor_property("PieceComps")]
         result["pieces"] = sorted(m.get_name()[-3:] for m in worn if m)
         # called: he is at the wheel, looking over his shoulder while it backs out
@@ -181,6 +184,8 @@ def olof_test():
         require(result["again"]["greets"] == 2 and result["greeting"]["count"] == 1 and result["again"]["count"] == 1, "A new joke, but points once per arrival")
         yield from until(lambda: not driver.get_editor_property("Joking"), "the second joke ending", 8)
         yield from seconds(.8)
+
+        require(any(s in result["pieces"] for s in GLASSES), "The summer look must wear the sunglasses")
 
         # driving off, the wheel turned: the hands go round with it
         car.call_method("Call")

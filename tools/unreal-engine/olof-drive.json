@@ -3,11 +3,16 @@
   "sources": {
     "src/olof.js": "c4dd297df9256124e066077ade7c770bc7a96733fb8f1186e221cfe6e0d7c2cb",
     "src/olofdrive.js": "0b5f9704056c37a5cc32f3493d16b83970bcc2acca505e3b9db6d0555e7d8366",
-    "tools/unreal-engine/olof-drive.mjs": "85dc0df730fcc496bc7af62a11266701700dc7903bb4fab50484639182b47eee"
+    "tools/unreal-engine/olof-drive.mjs": "99ac87e955a42d0eb25b090c9825f0112e447d7baffe35acb923cce9b1654507"
   },
   "glb": "70f48634d12561422aa463b014a5db71c1a04ede77beed2f28d6c2c852ca70cf",
   "look": {
     "code": "011000103186c1u10q40",
+    "summerCode": "011000103186c1u10g4q40",
+    "summer": [
+      6,
+      8
+    ],
     "colours": {
       "Skin": "#e2b59b",
       "Hair": "#9c8b63",
