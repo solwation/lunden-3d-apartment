@@ -10095,6 +10095,10 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   house's façade at the spawn, the climb rate, sideways, down to the foot, a strand up the façade (stick, pull, hold
   on), Space and a landing without a hurt, a second strand let go of mid-swing (the fling) and walking after it.
   Results: [docs/verification/3042/](../verification/3042/README.md).
+- **Room protocol (#3233).** The launcher accepts optional presence row 18 after the jetpack. A 1 sends
+  `sp: true`, while 0, empty or absent omits the field. Each peer with a position has an `sp id 1|0` row.
+  `PlayerBridgeTests` checks both directions through the local Worker including a return to the older format.
+  The game still needs to send this flag and apply it to peers.
 - **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), laying it
   down with E and F home, its keep.js state, the suit on other players (`sp`), the drawn top on the folded suit, webs
   indoors (a splat without a swing) and the loggia slab cap over the head while climbing. **Known deviation (#3234):**

@@ -75,7 +75,6 @@ public sealed partial class PlayerBridgeTests
     }
 
     static int nextPacket;
-    // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static string JetpackFrame(string mode) => Frame() + "\n\n\n\n\n\n" + mode;
 
     [Fact]
@@ -99,9 +98,28 @@ public sealed partial class PlayerBridgeTests
         }
     }
 
+    [Fact]
+    public void SuitChangesAtRestAndAcceptsOnlyTheWebBoolean()
+    {
+        var old = PresenceFrame.Read(Frame())!;
+        var worn = PresenceFrame.Read(JetpackFrame("") + "\n1")!;
+        Assert.True(worn.ChangedFrom(old));
+        Assert.True(old.ChangedFrom(worn));
+        Assert.False(worn.ChangedFrom(worn));
+        Assert.Equal(old.Message, PresenceFrame.Read(JetpackFrame("") + "\n0")!.Message);
+        foreach (string bad in new[] { "true", "2", "1\n" })
+            Assert.Null(PresenceFrame.Read(JetpackFrame("") + "\n" + bad));
+        foreach (string value in new[] { "", ",\"sp\":false", ",\"sp\":1", ",\"sp\":\"true\"" })
+        {
+            using var state = JsonDocument.Parse("{\"p\":[0,0,0],\"r\":0" + value + "}");
+            Assert.False(new RoomPeer(Suit: true).Update(state.RootElement).Suit);
+        }
+    }
+
+    // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
-        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack rows)
+        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
@@ -294,6 +312,16 @@ public sealed partial class PlayerBridgeTests
                     await Until(() => Sync(bridge, jet), r => r.Contains($"jp\t{webId}\t{mode}"), ct);
                     await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
                         (m.TryGetProperty("jp", out var jp) ? jp.GetInt32() == mode : mode == 0), ct);
+                }
+                // #3233: an older state without sp must also take the suit off.
+                foreach (bool worn in new[] { true, false })
+                {
+                    string frame = worn ? JetpackFrame("") + "\n1" : Frame();
+                    string state = worn ? """{"p":[1,0.45,1],"r":3.14,"sp":true}""" : """{"p":[1,0.45,1],"r":3.14}""";
+                    await web.SendAsync(Encoding.UTF8.GetBytes(state).AsMemory(), WebSocketMessageType.Text, true, ct);
+                    await Until(() => Sync(bridge, frame), r => r.Contains($"sp\t{webId}\t{(worn ? 1 : 0)}"), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        (m.TryGetProperty("sp", out var sp) ? worn && sp.ValueKind == JsonValueKind.True : !worn), ct);
                 }
                 // The published browser welcome and tm messages stay the real room v2 contract.
                 var initialClock = welcome.GetProperty("tm");
