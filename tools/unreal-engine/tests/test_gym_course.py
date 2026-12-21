@@ -257,6 +257,31 @@ def run():
         check(abs(norm(yaw1 - leg2)) < 10, f"the heading should face the middle leg ({yaw1:.1f}, leg {leg2})")
         check(abs(norm((view1 - view0) - (yaw1 - yaw0))) < 2, f"the view should turn with the walker ({view0:.1f} -> {view1:.1f})")
         yield from shot(world, pc, "balance-turned")
+        # #3215 / #3011: the heading the walk settles to at every fourth sample of the way out and back, against the web's
+        never = u.PropertyAccessChangeNotifyMode.NEVER
+        kept = {name: gym.get_editor_property(name) for name in ("Distance", "Intent")}
+        worst = []
+        for way in ("headings", "back"):
+            order = range(len(beam[way]))
+            for n in (order if way == "headings" else reversed(order)):
+                if n % 4 and not 64 < n < 76 and not 138 < n < 150:  # (every sample round the beams' vertical steps)
+                    continue
+                left = n * beam["lengthCm"] / (len(beam[way]) - 1)
+                distance = left if way == "headings" else min(2 * beam["lengthCm"] - left, 2 * beam["lengthCm"])
+                if way == "back" and n == len(beam[way]) - 1:
+                    distance += .01  # (at the very end the walk is still on its way out)
+                for name in ("Intent", "Distance"):
+                    gym.set_editor_property(name, distance, never)
+                for _ in range(24):
+                    gym.call_method("Course", (.05,))
+                worst.append((abs(norm(gym.get_editor_property("CurrentYaw") - beam[way][n])), way, n))
+        for name, value in kept.items():
+            gym.set_editor_property(name, value, never)
+        for _ in range(24):
+            gym.call_method("Course", (.05,))
+        result["headings"] = {"samples": len(worst), "worst": max(worst)}
+        off = [w for w in worst if w[0] > .5]
+        check(not off, f"the walk's heading should be the web's out and back, off at {off[:6]}")
         yield from press(world, pc, "SpaceBar")
         yield from until(lambda: gym.get_editor_property("Station") == -1, 15, "Space ends")
         yield

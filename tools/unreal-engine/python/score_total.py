@@ -22,7 +22,7 @@ POP_SECONDS, MINUS_SECONDS = 1.8, 2.6  # (src/stats.js renderScore / showMinus t
 SCORE_EVERY = 0.5  # s between reads of the slot (*guess*: the web renders at every bump; Unreal reads the saved slot)
 NERF_SAVE = "/Game/Lunden/Nerf/SG_LundenNerfTarget"
 WIDGET = "/Game/Lunden/Stats/WBP_LundenScore"
-METHODS = ("RawScore", "TotalScore", "BumpThing", "Penalize", "ShowScore", "TickScore")
+METHODS = ("RawScore", "TotalScore", "CreditDaily", "BumpThing", "Penalize", "ShowScore", "TickScore")
 UMG = "/Script/UMG."
 # (top left as the web's #score; under the FPS line and the shared room's chat line, build_ui.py / shared_chat_widget.py)
 PLACE = (16, 96)
@@ -75,7 +75,7 @@ def build_widget(ensure_asset):
 def variables(bp, widget_class):
     REALS, STRINGS = pp.array(pp.REAL), pp.array(pp.STRING)
     pp.variables(bp, {"ScoreEachKeys": STRINGS, "ScoreEach": REALS, "ScoreFirstKeys": STRINGS, "ScoreFirst": REALS,
-                      "ScoreAgain": REALS, "PenaltyPoints": pp.BP.get_map_type(pp.STRING, pp.INT),
+                      "ScoreAgain": REALS, "DailyKeys": STRINGS, "DailyMax": pp.array(pp.INT), "PenaltyPoints": pp.BP.get_map_type(pp.STRING, pp.INT),
                       "PenaltyWords": pp.BP.get_map_type(pp.STRING, pp.STRING), "RangeKey": pp.STRING, "TargetSlot": pp.STRING,
                       "ScoreLabel": pp.STRING, "ShownScore": pp.INT, "ScoreT": pp.REAL, "PlusSum": pp.INT, "PlusT": pp.REAL,
                       "PlusText": pp.STRING, "ScoreLine": pp.STRING,
@@ -85,10 +85,39 @@ def variables(bp, widget_class):
 def defaults(cdo, C):
     for key, value in (("ScoreEachKeys", list(C["each"])), ("ScoreEach", [float(v) for v in C["each"].values()]),
                        ("ScoreFirstKeys", list(C["first"])), ("ScoreFirst", [float(v) for v in C["first"].values()]),
-                       ("ScoreAgain", [float(C["again"][k]) for k in C["first"]]), ("PenaltyPoints", C["penalties"]),
+                       ("ScoreAgain", [float(C["again"][k]) for k in C["first"]]), ("DailyKeys", list(C["daily"])),
+                       ("DailyMax", [int(v) for v in C["daily"].values()]), ("PenaltyPoints", C["penalties"]),
                        ("PenaltyWords", C["penaltyText"]), ("RangeKey", C["range"]), ("TargetSlot", C["target"]["slot"]),
                        ("ScoreLabel", C["label"]), ("ShownScore", -1)):
         cdo.set_editor_property(key, value)
+
+
+def credit(bp, bs, save_class):
+    """After ApplyBump and before Bump, which calls it."""
+    sg = save_class.get_path_name()
+    ref = pp.BP.get_object_reference_type(save_class)
+    me, M = bs.ME, "KismetMathLibrary:"
+    local, lset, lget, cat, found = bs.local, bs.lset, bs.lget, bs.cat, bs.found
+
+    # CreditDaily(Key, Amount, Stats): src/gymscore.js creditGym, src/duckscore.js creditDuckFeeds and src/dancescore.js
+    # creditDance (#3011): the counter counts everything, the score at most DailyMax counts per local day
+    # (`credited.<key>`, scored by ScoreEach; `daily.<key>` of the day `dailyDay.<key>`)
+    g, p = pp.function(bp, "CreditDaily", [("Key", pp.STRING), ("Amount", pp.INT), ("Stats", ref)])
+    local(g, "At", pp.INT, "0")
+    local(g, "Used", pp.INT, "0")
+    local(g, "Day", pp.INT, "0")
+    lset(g, "At", g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("DailyKeys"), ItemToFind=p["Key"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=lget(g, "At"), B=0))
+    date = g.node_of(M + "BreakDateTime", InDateTime=g.pure(M + "Now"))
+    lset(g, "Day", g.op("Add_IntInt", A=pp.out(date, "Day"), B=g.op("Add_IntInt",
+                        A=g.op("Multiply_IntInt", A=pp.out(date, "Month"), B=100), B=g.op("Multiply_IntInt", A=pp.out(date, "Year"), B=10000))))
+    counters = g.get("Counters", sg, p["Stats"])
+    same = g.op("EqualEqual_IntInt", A=found(g, counters, cat(g, "dailyDay.", p["Key"])), B=lget(g, "Day"))
+    lset(g, "Used", g.op("SelectInt", A=found(g, counters, cat(g, "daily.", p["Key"])), B=0, bPickA=same))
+    gain = g.op("Max", A=0, B=g.op("Min", A=p["Amount"], B=g.op("Subtract_IntInt", A=g.item(g.get("DailyMax"), lget(g, "At")), B=lget(g, "Used"))))
+    g.run(me + "ApplyBump", Key=cat(g, "credited.", p["Key"]), Amount=gain, Stats=p["Stats"])
+    for name, value in (("daily.", g.op("Add_IntInt", A=lget(g, "Used"), B=gain)), ("dailyDay.", lget(g, "Day"))):
+        g.run("BlueprintMapLibrary:Map_Add", TargetMap=g.get("Counters", sg, p["Stats"]), Key=cat(g, name, p["Key"]), Value=value)
 
 
 def functions(bp, bs, save_class):

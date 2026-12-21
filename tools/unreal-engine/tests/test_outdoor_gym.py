@@ -46,7 +46,7 @@ def check(ok, what):
 
 
 def until(get, wait, name):
-    deadline = time.monotonic() + wait
+    deadline = time.monotonic() + wait * 6  # (real seconds: a slow GPU renders a few frames per second at the fixed step, #3216)
     while time.monotonic() < deadline:
         value = get()
         if value:

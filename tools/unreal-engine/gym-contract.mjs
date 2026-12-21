@@ -77,7 +77,7 @@ const deg = (r) => Math.round(r * 180 / Math.PI * 1e6) / 1e6;
 const unreal = (v) => webToUnrealRounded([v.x, v.y, v.z]);
 const gym = new OutdoorGym({ scene: new THREE.Group(), ground: parkGround });
 const routes = gym.stations.filter((s) => s.route).map((s) => {
-  const r = s.route, count = Math.ceil(r.length / STEP - 1e-9), eyes = [], headings = [];
+  const r = s.route, count = Math.ceil(r.length / STEP - 1e-9), eyes = [], headings = [], back = [];
   s.spot.yaw = s.initialYaw; // Carry the incoming heading across purely vertical steps (#3215).
   for (let k = 0; k <= count; k++) {
     r.distance = r.intent = Math.min(r.length * (1 - 1e-9), k * r.length / count); // (at the very end the web's leg search
@@ -86,13 +86,20 @@ const routes = gym.stations.filter((s) => s.route).map((s) => {
     eyes.push(unreal(s.spot.pos));
     headings.push(roundCm(webYawToUnrealYaw(deg(s.spot.yaw))));
   }
+  // the way back turns round (moveApparatus's `back`); a purely vertical step keeps the heading walked in with, so it
+  // differs from the way out by more than 180 degrees there (#3215, #3011)
+  for (let k = count; k >= 0; k--) {
+    r.distance = r.intent = r.length * 2 - Math.min(r.length * (1 - 1e-9), k * r.length / count);
+    moveApparatus(s, 0, 1e6, 1);
+    back[k] = roundCm(webYawToUnrealYaw(deg(s.spot.yaw)));
+  }
   r.distance = r.intent = 0; s.spot.yaw = s.initialYaw; moveApparatus(s, 0, 0, 1);
   const pick = s.target.pickable, p = pick.geometry.parameters;
   return { id: s.spec.id, label: s.spec.label, pose: s.pose, kind: s.spot.kind, follow: !!s.spot.followHeading,
     pick: { centre: unreal(pick.position), size: [p.width, p.depth, p.height].map((v) => roundCm(v * 100)), yaw: deg(-pick.rotation.y) },
     entry: webToUnrealRounded([s.entry[0], s.entryGround, s.entry[1]]),
     yaw: roundCm(webYawToUnrealYaw(deg(s.initialYaw))), startPitch: 0, // (Rest.begin: no lookPos, a sit)
-    lengthCm: roundCm(r.length * 100), eyes, headings };
+    lengthCm: roundCm(r.length * 100), eyes, headings, back };
 });
 if (routes.length !== 4 || routes.some((r) => r.eyes.length < 2)) throw new Error('the outdoor gym no longer has four course routes');
 const course = { strideCm: C.use.stride * 100, speedCm: C.use.speed * 100, turnDeg: roundCm(C.use.turn * 180 / Math.PI) };

@@ -2614,8 +2614,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   doors, taps and lights as one thing each. `TotalScore()` is `floor(max(0, raw − penaltyPoints))`. `Penalize(Key)` is
   `penalize`: `penalties.<key>` + 1 and `SCORE.penalties[key]` taken only as far as the score reaches (`penaltyPoints`).
   `TickScore` reads the slot every 0.5 s and shows `WBP_LundenScore` top left (the web's `#score`): "Poäng N" (grouped
-  as sv-SE), a rise as "+n" for 1.8 s (summed while it shows) and a penalty as "−n words" for 2.6 s. *Not counted yet:*
-  the ducks' daily score (`duckScore`), the gym's and dance's points, the fish species' points, cats by breed, secrets,
+  as sv-SE), a rise as "+n" for 1.8 s (summed while it shows) and a penalty as "−n words" for 2.6 s. The
+  ducks', the gym's and the dance's points have a ceiling per local day (#3011): `Bump` calls `CreditDaily`, which adds the
+  counts still within `daily` to `credited.<key>`, and only those score (`creditDuckFeeds`, `creditGym`, `creditDance`);
+  counts from before it score nothing. Nothing counts `danceSeconds` yet. *Not counted yet:* cats by breed, secrets,
   the tasks' rewards (#3055), the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
   Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
 - **Home deductions (#3129).** `build_stats.penalize_function(bp)` gives a feature's Blueprint `PenalizeScore(Key)`, which
@@ -6344,10 +6346,9 @@ export builds it the same way:
   `Rundan klar! …`. `Course` turns the view before it sets `CurrentYaw`: the turn is a pure chain on `CurrentYaw`, so
   the other order made the last, shorter step onto a leg turn the walker but not the view. The web's balance beam legs start at different heights, so the leg change has a 10 cm vertical piece
   where the web holds the current view (#3215). The contract carries the preceding outbound heading through these samples.
-  On return the Blueprint reverses the sampled heading, so the turn can start one step early (#3011).
-- **Not ported.** The visible arm pump (`src/gympump.js`), the daily-capped exercise points (`creditGym`; the Windows
-  statistics have no score yet), the statistics row "Repetitioner på utegymmet" (both need the Stats assets, held by
-  #2876's paused work), other players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness /
+  `back` in the contract is the web's own heading on the way back (not always the other way out, after a vertical piece),
+  and there `Course` takes the sample further out, so a turn starts when its leg is reached (#3011).
+- **Not ported.** The visible arm pump (`src/gympump.js`), other players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness /
   Realgymnasiet's indoor gyms.
 - **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
   sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv

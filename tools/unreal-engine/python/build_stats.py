@@ -275,6 +275,8 @@ def component_functions(bp, save_class, contract):
     g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, p["Stats"]), Key=medal, Value=day)
     g.run(ME + "QueuePop", Name=g.item(g.get("MedalNames"), index), Level=reached)  # #2877: reached live, it spins
 
+    score_total.credit(bp, types.SimpleNamespace(**globals()), save_class)  # #3011: the daily ceilings, called by Bump
+
     # src/stats.js bump + src/medals.js evaluate: the counter first, then each medal level it reaches, with its day
     g, p = pp.function(bp, "Bump", [("Key", pp.STRING), ("Amount", pp.INT)])
     slot = g.node_of(ME + "Slot")
@@ -283,6 +285,7 @@ def component_functions(bp, save_class, contract):
     local(g, "Stats", ref)
     lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
     g.run(ME + "ApplyBump", Key=p["Key"], Amount=p["Amount"], Stats=lget(g, "Stats"))
+    g.run(ME + "CreditDaily", Key=p["Key"], Amount=p["Amount"], Stats=lget(g, "Stats"))  # #3011 (score_total.py)
     g.run(GAME + "SaveGameToSlot", SaveGameObject=lget(g, "Stats"), SlotName=pp.out(slot, "Slot"), UserIndex=0)
 
     fractional_counter(bp, sg, ref, "vacuumed", "AddVacuumArea", "Area", "FlushVacuum", "PendingVacuum", "VacuumRemainder")

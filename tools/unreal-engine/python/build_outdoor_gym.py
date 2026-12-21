@@ -364,10 +364,12 @@ def course(bp):
     left = g.op("SelectFloat", A=g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=length, B=2), B=g.get("Distance")),
                 B=g.get("Distance"), bPickA=back)
     count = g.item(g.get("RouteCount"), g.get("Station"))
-    k = g.op("Clamp", Value=g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=left, B=length),
-                                                    B=g.op("Conv_IntToDouble", InInt=count))), Min=0, Max=count)
-    heading = g.item(g.get("RouteHeadings"), g.op("Add_IntInt", A=g.item(g.get("RouteFirst"), g.get("Station")), B=k))
-    heading = g.op("Add_DoubleDouble", A=heading, B=g.op("SelectFloat", A=180, B=0, bPickA=back))
+    # the sample behind the walker, on the way back the one further out: a turn starts when its leg is reached, not before.
+    # RouteBack is the web's own heading on the way back (#3215: not always the other way out, after a vertical step)
+    at = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=left, B=length), B=g.op("Conv_IntToDouble", InInt=count))
+    k = g.op("Clamp", Value=g.op("SelectInt", A=g.op("FCeil", A=num(g, at, "Subtract", .001)), B=g.op("FFloor", A=num(g, at, "Add", .001)), bPickA=back), Min=0, Max=count)
+    k = g.op("Add_IntInt", A=g.item(g.get("RouteFirst"), g.get("Station")), B=k)
+    heading = g.op("SelectFloat", A=g.item(g.get("RouteBack"), k), B=g.item(g.get("RouteHeadings"), k), bPickA=back)
     diff = g.op("NormalizeAxis", Angle=g.op("Subtract_DoubleDouble", A=heading, B=g.get("CurrentYaw")))
     most = g.op("Multiply_DoubleDouble", A=g.get("TurnRate"), B=dt)
     turn = g.op("FClamp", Value=diff, Min=g.op("Multiply_DoubleDouble", A=most, B=-1), Max=most)
@@ -570,6 +572,7 @@ def build_blueprint(spec, contract, rest_limits, board):
         "RouteFirst": plain + [sum(len(q["eyes"]) for q in routes[:i]) for i in range(len(routes))],
         "RouteFollow": [False] * len(plain) + [bool(r["follow"]) for r in routes],
         "RouteEyes": [u.Vector(*e) for e in route_eyes], "RouteHeadings": [float(h) for r in routes for h in r["headings"]],
+        "RouteBack": [float(h) for r in routes for h in r["back"]],
         "Stride": float(course_["strideCm"]), "Speed": float(course_["speedCm"]), "TurnRate": float(course_["turnDeg"]),
         "MaxStep": float(contract["effort"]["maxStep"]),
         "PickCentre": [u.Vector(*s["pick"]["centre"]) for s in stations],
@@ -593,7 +596,7 @@ def build_blueprint(spec, contract, rest_limits, board):
              "LogStation": pp.INT, "LogLift": pp.REAL, "Centre": pp.VEC, "NearCm": pp.REAL, "Reach": pp.REAL, "Move": pp.REAL,
              "SitYaw": pp.REAL, "SitPitchMin": pp.REAL, "SitPitchMax": pp.REAL, "LieYaw": pp.REAL, "LiePitchMin": pp.REAL,
              "LiePitchMax": pp.REAL, "RouteLength": pp.array(pp.REAL), "RouteCount": pp.array(pp.INT), "RouteFirst": pp.array(pp.INT),
-             "RouteFollow": pp.array(pp.BOOL), "RouteEyes": pp.array(pp.VEC), "RouteHeadings": pp.array(pp.REAL), "Stride": pp.REAL,
+             "RouteFollow": pp.array(pp.BOOL), "RouteEyes": pp.array(pp.VEC), "RouteHeadings": pp.array(pp.REAL), "RouteBack": pp.array(pp.REAL), "Stride": pp.REAL,
              "Speed": pp.REAL, "TurnRate": pp.REAL, "MaxStep": pp.REAL}
     pp.variables(bp, {**kinds, **STATE, "Log": inputs.ACTOR, "Board": pp.BP.get_object_reference_type(board)})
     for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw"):

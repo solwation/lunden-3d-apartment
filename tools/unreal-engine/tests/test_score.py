@@ -142,6 +142,22 @@ def run():
         check("distinct_things", after.get("doors", 0) - before.get("doors", 0) == 3
               and after.get("things.doors", 0) - before.get("things.doors", 0) == 2,
               f"doors {after.get('doors')}, things {after.get('things.doors')}")
+        # 5. #3011: the day's ceilings: every repetition and feed counts, the score takes `daily` of them per day
+        def add(key, n):
+            old = stats().call_method("RawScore", (stats().call_method("LoadStats"),))
+            stats().call_method("Bump", (key, n))
+            return stats().call_method("RawScore", (stats().call_method("LoadStats"),)) - old
+        before = counters()
+        got = [add("gymReps", 5), add("gymReps", C["daily"]["gymReps"]), add("gymReps", 3), add("duckFeeds", 25), add("duckFeeds", 1)]
+        sg = stats().call_method("LoadStats")
+        stats().call_method("ApplyBump", ("dailyDay.gymReps", 1, sg))  # (as if they were another day's)
+        u.GameplayStatics.save_game_to_slot(sg, slot_name, 0)
+        got.append(add("gymReps", 4))
+        cap = {k: C["daily"][k] * C["each"]["credited." + k] for k in ("gymReps", "duckFeeds")}
+        after = counters()
+        check("daily_ceilings", [round(v, 3) for v in got] == [5, cap["gymReps"] - 5, 0, cap["duckFeeds"], 0, 4]
+              and after["gymReps"] - before.get("gymReps", 0) == 12 + C["daily"]["gymReps"]
+              and after["duckFeeds"] - before.get("duckFeeds", 0) == 26, f"{got}")
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
         if failures:
             raise RuntimeError("; ".join(failures))

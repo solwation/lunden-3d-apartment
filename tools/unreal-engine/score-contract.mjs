@@ -1,6 +1,7 @@
 // #3252: the player's score total (src/stats.js totalScore / rawScore / penalize, SCORE in src/config.js) for the Unreal
 // port (python/score_total.py on BPC_LundenStats, tests/test_score.py). Writes score-contract.json:
-//   * `each`: points per count (SCORE.each, less the keys rawScore scores another way: duckFeeds, gymReps, danceSeconds);
+//   * `each`: points per count (SCORE.each); duckFeeds, gymReps and danceSeconds score only their `credited.<key>` counts;
+//   * `daily`: how many of those counts a local day credits (#3011: scorePerDay over the points per count);
 //   * `first` / `again`: points for each distinct thing the first time and for every time after (SCORE.first / again;
 //     less `tasks`, paid per task (#3055), and `visited` / `coats`, counted as rooms and coats, which Unreal has none of);
 //   * `penalties`: the deductions and their words (src/stats.js PENALTY_TEXT), by the id penalize counts them under
@@ -16,7 +17,7 @@ import { createHash } from 'node:crypto';
 const mem = {};
 globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.setInterval = () => 0;
 globalThis.localStorage ??= { getItem: k => mem[k] ?? null, setItem(k, v) { mem[k] = v; }, removeItem(k) { delete mem[k]; } };
-const { FISHING, SCORE } = await import('../../src/config.js');
+const { DANCE, DUCKS, FISHING, OUTDOOR_GYM, SCORE } = await import('../../src/config.js');
 const S = await import('../../src/stats.js');
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -28,10 +29,18 @@ const TRANSCRIBED = {
   rawScore: hash(body(statsJs, 'export function rawScore() {', '\n}\n')),
   penalize: hash(body(statsJs, 'export function penalize(key, sub = null) {', '\n}\n')),
   renderScore: hash(body(statsJs, 'export function renderScore() {', '\n}\n')),
+  creditGym: hash(body(read('src/gymscore.js'), 'export function creditGym(', '\n}\n')),
+  creditDuckFeeds: hash(body(read('src/duckscore.js'), 'export function creditDuckFeeds(', '\n}\n')),
+  creditDance: hash(body(read('src/dancescore.js'), 'export function creditDance(', '\n}\n')),
   targetScoreOf: hash(body(read('src/targetscore.js'), 'export function targetScoreOf(s) {', '\n}\n')),
 };
 const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks', 'visited', 'coats']);
 const each = Object.fromEntries(Object.entries(SCORE.each).filter(([k]) => !OTHER.has(k)));
+const daily = { duckFeeds: DUCKS.scorePerDay, gymReps: OUTDOOR_GYM.scorePerDay, danceSeconds: DANCE.scorePerDay };
+for (const k of Object.keys(daily)) {
+  each[`credited.${k}`] = SCORE.each[k];
+  if (!Number.isInteger(daily[k] /= SCORE.each[k])) throw new Error(`${k}: the day's ceiling is no whole number of counts`);
+}
 for (const [sp, pts] of Object.entries(FISHING.points)) each[`fishBySpecies.${sp}`] = pts; // #2876: rawScore's caught species
 const first = Object.fromEntries(Object.entries(SCORE.first).filter(([k]) => !SPECIAL.has(k)));
 const again = Object.fromEntries(Object.keys(first).map(k => [k, SCORE.again[k] ?? 0]));
@@ -52,12 +61,12 @@ for (const [k, v] of Object.entries(SCORE.penalties)) {
 // the fixture: counters as Unreal keeps them (things.<key> = distinct things), and the same state in the web's stats
 const counters = { doors: 3, 'things.doors': 2, taps: 1, 'things.taps': 1, steps: 1234, stairs: 5, pvpHits: 2, pvpRangePoints: 3,
   washed: 4, brews: 2, sat: 3, lay: 1, turbo: 1, magic: 4, cucumberSlices: 7, sandwiches: 2, handwash: 3, cleanRoom: 1, greets: 2,
-  fishCaught: 3, 'fishBySpecies.gädda': 1, 'fishBySpecies.mört': 2 };
+  duckFeeds: 30, 'credited.duckFeeds': 20, gymReps: 8, 'credited.gymReps': 8, fishCaught: 3, 'fishBySpecies.gädda': 1, 'fishBySpecies.mört': 2 };
 const targetScore = 12.5;
 const st = S.stats;
 for (const [k, v] of Object.entries(counters)) {
   if (k.startsWith('fishBySpecies.')) (st.fishBySpecies ??= {})[k.split('.')[1]] = v;
-  else if (!k.startsWith('things.')) st[k] = v;
+  else if (!k.startsWith('things.') && !k.startsWith('credited.')) st[k] = v;
 }
 for (const k of Object.keys(first)) {
   const times = counters[k] ?? 0;
@@ -65,11 +74,12 @@ for (const k of Object.keys(first)) {
   const things = counters[`things.${k}`] ?? 1; // (Unreal: a feature that names no thing counts its key as the one thing)
   st.seen[k] = Object.fromEntries(Array.from({ length: things }, (_, i) => [`${k}${i}`, 1]));
 }
+st.duckScore = counters['credited.duckFeeds'] * SCORE.each.duckFeeds; st.gymScore = counters['credited.gymReps'] * SCORE.each.gymReps;
 st.targetScore = targetScore;
 const fixture = { counters, targetScore, raw: Math.round(S.rawScore() * 1e6) / 1e6, total: S.totalScore() };
 
 const contract = { formatVersion: 1, kind: 'lunden-score-contract', generator: 'tools/unreal-engine/score-contract.mjs', owner: '#3252',
-  each, first, again, penalties, penaltyText, fridgeMax: SCORE.penalties.fridgeMax,
+  each, daily, first, again, penalties, penaltyText, fridgeMax: SCORE.penalties.fridgeMax,
   range: 'pvpRangePoints', target: { slot: 'LundenNerfTarget', field: 'TargetScore' }, label: 'Poäng', fixture, transcribed: TRANSCRIBED };
 const out = new URL('./score-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';

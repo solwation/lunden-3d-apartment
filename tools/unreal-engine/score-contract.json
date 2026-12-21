@@ -53,12 +53,20 @@
   "steps": 0.01,
   "shatterRange": 1,
   "pvpHits": 5,
+  "credited.duckFeeds": 6,
+  "credited.gymReps": 1,
+  "credited.danceSeconds": 1,
   "fishBySpecies.mört": 4,
   "fishBySpecies.abborre": 5,
   "fishBySpecies.braxen": 7,
   "fishBySpecies.gädda": 12,
   "fishBySpecies.öring": 15,
   "fishBySpecies.ål": 25
+ },
+ "daily": {
+  "duckFeeds": 20,
+  "gymReps": 30,
+  "danceSeconds": 30
  },
  "first": {
   "doors": 2,
@@ -238,19 +246,26 @@
    "handwash": 3,
    "cleanRoom": 1,
    "greets": 2,
+   "duckFeeds": 30,
+   "credited.duckFeeds": 20,
+   "gymReps": 8,
+   "credited.gymReps": 8,
    "fishCaught": 3,
    "fishBySpecies.gädda": 1,
    "fishBySpecies.mört": 2
   },
   "targetScore": 12.5,
-  "raw": 161.64,
-  "total": 161
+  "raw": 289.64,
+  "total": 289
  },
  "transcribed": {
   "totalScore": "47337306bf9d65cc9db440518a0138d2fd54f70394282149307dd9ef7cb68600",
   "rawScore": "ec17b81df59aa8adae67ff4926f93cc6406bc6f636d5750f97cd7d2199e4dbe6",
   "penalize": "6bf3942a01b9c312f361b77ab4b47e5268e519d2c5603461aed7be51194fe1bd",
   "renderScore": "704fec2b73a640eaf4aa2a2c5d8317ab77921fa30a94a0392e02faeb1a4209e9",
+  "creditGym": "ae6c1b862f5ccef05c4c3e538ebea18fb42a6eb7e72243b5d8033ce0e8cbfaab",
+  "creditDuckFeeds": "5b3d41d6be19779e0554824d68b7fcbd40ca7f0af3e148b5691f1a71714cffae",
+  "creditDance": "fa740845f7c3ec576c559c50ed69c755171c4a0571c9830120dac398a8b7f9b7",
   "targetScoreOf": "c83d0d28d348938d56307d19654204dde70fa90cf94f9eda3ae0677398ce8c85"
  }
 }
