@@ -4200,6 +4200,9 @@ lamps and stairwell materials already read. The generated positional sounds use 
 Repair takes 30 accumulated seconds while holding use and facing the breakers. Release or a change of aim
 pauses progress. The active level owns the state and starts powered on every load. `test_power.py` drives
 the shipped input mappings in PIE and saves its screenshots and timings under `Saved/Power2531`.
+The default `-nosound` run checks all four sound assets without starting a recording (#2932).
+Use `run-tests.ps1 -WithSound` to also record the buzz, bang and restoration. The report
+`unreal-power.json` records the selected mode in `recordingEnabled`.
 
 **L1007 curtains and pleated blinds (#2332, #2529).** Seven pleated blinds and six curtain groups, including the
 kitchen valance that starts drawn, move steplessly between their source end poses. The alternate cloth and top rails

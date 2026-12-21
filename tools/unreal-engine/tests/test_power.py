@@ -107,15 +107,22 @@ def power_game():
         hall_light = hall.get_component_by_class(u.PointLightComponent)
         now = lambda: u.GameplayStatics.get_time_seconds(game)
         deadline = time.monotonic() + 320
-        mixer = u.AudioMixerLibrary
-        submix = u.new_object(u.SoundSubmix)
-        submix.set_editor_property("auto_disable", False)
+        # run-tests.ps1 defaults to -nosound. Always check the assets, but only
+        # route and record them when the editor starts with the mixer (#2932).
+        record_audio = "-nosound" not in u.SystemLibrary.get_command_line().lower().split()
+        result["recordingEnabled"] = record_audio
+        if record_audio:
+            mixer = u.AudioMixerLibrary
+            submix = u.new_object(u.SoundSubmix)
+            submix.set_editor_property("auto_disable", False)
         for effect in ("Buzz", "Bang", "Restore", "Tinker"):
             sound = u.load_asset("/Game/Lunden/Generated/Interaction/PowerAudio/SW_LundenPower" + effect)
             assert sound and sound.get_editor_property("attenuation_settings")
             assert sound.get_editor_property("sound_class_object").get_name() == "SC_LundenEffects"
-            sound.set_editor_property("sound_submix_object", submix)
-        u.SystemLibrary.execute_console_command(game, "au.DisableAppVolume 1")
+            if record_audio:
+                sound.set_editor_property("sound_submix_object", submix)
+        if record_audio:
+            u.SystemLibrary.execute_console_command(game, "au.DisableAppVolume 1")
         result["audio"] = ["Buzz", "Bang", "Restore", "Tinker"]
 
         def wait(seconds):
@@ -170,7 +177,7 @@ def power_game():
             return row
 
         def buzz_and_cut(capture_spark):
-            if capture_spark:
+            if capture_spark and record_audio:
                 mixer.start_recording_output(game, 4.0, submix)
             yield from press()
             assert read("Phase") == BUZZ, state("startFailure")
@@ -189,7 +196,7 @@ def power_game():
             assert math.dist(pick.get_actor_location().to_tuple(), centre.to_tuple()) < 0.1, "Breaker pick box moved on use"
             result["flicker"] = sorted(samples)
             yield from wait(SPEC["spark"]["time"] + 0.2)
-            if capture_spark:
+            if capture_spark and record_audio:
                 mixer.stop_recording_output(game, u.AudioRecordingExportType.WAV_FILE,
                                             "unreal-buzz-and-bang", str(OUT), submix)
 
@@ -245,13 +252,15 @@ def power_game():
             yield
         almost = state("almost")
         assert almost["phase"] == OFF and almost["supply"] == 0, almost
-        mixer.start_recording_output(game, 0.65, submix)
+        if record_audio:
+            mixer.start_recording_output(game, 0.65, submix)
         while read("Phase") == OFF:
             if time.monotonic() > deadline:
                 raise RuntimeError("Repair did not restore the power")
             yield
         yield from wait(0.35)  # continuing to hold cannot trip it again
-        mixer.stop_recording_output(game, u.AudioRecordingExportType.WAV_FILE, "unreal-restore", str(OUT), submix)
+        if record_audio:
+            mixer.stop_recording_output(game, u.AudioRecordingExportType.WAV_FILE, "unreal-restore", str(OUT), submix)
         key("LeftMouseButton", False)
         yield from wait(0.5)
         repaired = state("repaired")
