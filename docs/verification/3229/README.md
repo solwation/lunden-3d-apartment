@@ -13,5 +13,9 @@
 - `unreal-olof-joke.jpg`: his answer to E: the wave and a joke over the car. `unreal-olof-visitor.jpg`: from the street,
   his head turned towards the visitor. The three are from `tests/test_olof.py`.
 
+- `web-radio-playing.jpg` / `unreal-radio-playing.jpg`: the first channel on the car's centre screen, from the passenger
+  seat (the web's capture has no recording loaded, so its line has no title). `unreal-radio-map.jpg`: the map while silent.
+  From `tests/test_car_radio.py`.
+
 Captured by `tools/unreal-engine/tests/test_car.py` (-WithRhi, -FixedFps 20) and a Playwright script driving
 `window.__app.car` (car.js park / leave / update) at the same car-local views.
