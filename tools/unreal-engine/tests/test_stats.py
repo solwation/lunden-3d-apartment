@@ -74,13 +74,13 @@ result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 
 
 # #2876: the counters of other features and their rows in the web's order (src/stats.js statRows)
-COUNTED = (("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
+COUNTED = (("ponyPets", 1), ("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
            ("target", 30), ("falls", 1))
 FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
 FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
              "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1",
              "Fiskar fångade   3  ·  mört 2, gädda 1", "Fångade fiskar uppätna   1", "Avdrag   −6  ·  bränt 2")
-COUNTED_ROWS = ("Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
+COUNTED_ROWS = ("Klappade hästar   1", "Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
                 "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Trollstavsträffar   4", "Måltavlepoäng   30", "Fall   1")
 
 
@@ -480,10 +480,15 @@ def run():
         result["B"]["kitchen"] = kitchen
         check("#2876: oven door and hob on count appliances, a jug brews, a turbo turbo", kitchen == {
             "appliances": 2, "brews": 1, "turbo": 1, "duckFeeds": 2, "cabinets": None}, kitchen=kitchen)
+        for _ in range(1200):  # (the levels stream in after the restart as B: the light's and the cat's figures)
+            sky = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
+            cat = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Cats/BP_LundenIndoorCat.BP_LundenIndoorCat_C"))
+            if sky and cat and all(len(cat.get_editor_property(n)) and all(cat.get_editor_property(n)) for n in ("FigureActors", "Figures")):
+                break
+            yield
         # #2876: a fish finger and fries in the running air fryer turn golden and burn, are eaten, and a cat is patted and hugged
         oven = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenOven.BP_LundenOven_C"))
         hob = oven.get_editor_property("Hob")
-        cat = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Cats/BP_LundenIndoorCat.BP_LundenIndoorCat_C"))
 
         def fry(**state):
             for name, value in {**state, "FryerOpen": False, "FryerTravel": 0.0, "FryerDone": False, "FryerLeft": 0.2, "FryerRunning": True}.items():
@@ -514,7 +519,7 @@ def run():
             oven.call_method("EatOven", (fish,))
         oven.set_editor_property("FriesServed", 3)
         oven.call_method("EatOven", (oven.get_editor_property("FriesBunch"),))
-        for name, value in (("Visible", True), ("Carried", False), ("Leaving", False), ("PetT", 0.0), ("IsMiele", False)):
+        for name, value in (("Figure", 0), ("Visible", True), ("Carried", False), ("Leaving", False), ("PetT", 0.0), ("IsMiele", False)):
             cat.set_editor_property(name, value)
         cat.call_method("Pet")
         cat.call_method("Pet")  # still being patted: not a new pat
@@ -527,11 +532,6 @@ def run():
             cat.set_editor_property(name, value)
         stats.call_method("Bump", ("miele", 1))
         # #2876: 20 m outdoors in a shower count once, as the kind it is at the end; a new shower counts anew
-        for _ in range(1200):  # (the light's level streams in after the restart as B)
-            sky = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
-            if sky:
-                break
-            yield
         weather = {name: sky.get_editor_property(name) for name in ("Rain", "Snow", "Hail", "Storm")}
         pawn = u.GameplayStatics.get_player_pawn(game, 0)
         home = pawn.get_actor_location()

@@ -24,6 +24,7 @@ Deviations: no grass mask (#2951), no `gone` (the web never sets it now); the le
 
 import unreal as u
 
+import build_stats as stats
 import player_parts as pp
 
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
@@ -51,7 +52,7 @@ def room_type():
     return pp.BP.get_object_reference_type(u.load_class(None, RC))
 
 
-FUNCTIONS = ("FindRoom", "SendPet", "ReadPet", "ReadShare", "FollowStep", "Unshare", "ReportShare")
+FUNCTIONS = ("FindRoom", "CountPet", "SendPet", "ReadPet", "ReadShare", "FollowStep", "Unshare", "ReportShare")
 
 
 def num(g, text):
@@ -80,8 +81,15 @@ def find_room(bp):
 
 def send_pet(bp, me):
     """SendPet (Pet's first step): this player's own pat goes to the room as `shared pd pet <Index>`."""
+    # #2876: CountPet: main.js paddock.onPet, bump('ponyPets'): a fresh pat, not one while it is still petted (Pet calls
+    # SendPet before it sets PetT)
+    g, _ = pp.function(bp, "CountPet")
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0))
+    g.run(stats.ME + "Bump", stats.local_stats(g), Key="ponyPets", Amount=1)
+
     g, _ = pp.function(bp, "SendPet")
     g.branch(g.op("Not_PreBool", A=g.get("RemotePat")))
+    g.run(me + "CountPet")
     g.run(me + "FindRoom")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Room")))
     g.branch(g.get("Joined", RC, g.get("Room")))

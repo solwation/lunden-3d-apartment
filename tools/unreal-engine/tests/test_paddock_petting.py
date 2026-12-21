@@ -289,6 +289,10 @@ def paddock_petting():
         yield from press()
         a2 = get("HayAmount")
         yield from seconds(1.0)
+        stats = u.GameplayStatics.get_player_controller(EDITOR.get_game_world(), 0).get_component_by_class(
+            u.load_class(None, "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"))
+        counted = {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()}
+        check("pats-count", counted.get("ponyPets") == 2, {"ponyPets": counted.get("ponyPets")})  # (#2876: not the renewed one)
         check("pat-pauses-eating", get("PetT") > 0 and abs(get("HayAmount") - a2) < 1e-6 and get("Pets") == 2,
               {"amountAtPat": round(a2, 4), "amountNow": round(get("HayAmount"), 4), "pets": get("Pets")})
         end = clock() + pat["seconds"] + 180 / pat["turnDegrees"] + 2

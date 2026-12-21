@@ -50,7 +50,7 @@ const PENALTIES = Object.entries(SCORE.penalties).filter(([k]) => k !== 'fridgeM
 const penaltyRows = /const PENALTY_ROWS = (\[\[[\s\S]*?\]\]\]);/.exec(read('src/stats.js'));
 if (!penaltyRows) throw new Error('src/stats.js has no PENALTY_ROWS');
 const PENALTY_ROWS = Function(`return ${penaltyRows[1]}`)();
-const ROWS = [['✋', 'Klappade katter', 'petted'], ['🦆', 'Matade ankor', 'duckFeeds'],
+const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar', 'ponyPets'], ['🦆', 'Matade ankor', 'duckFeeds'],
   ['💖', 'Miele hittad', 'miele', { sub: { counter: 'mieleHugs', unit: 'kramar', optional: true },
     literal: "['💖 Miele hittad', `${stats.miele}`, stats.mieleHugs ? `${stats.mieleHugs} kramar` : '']" }], ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
@@ -142,7 +142,7 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
-  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');",
+  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');", "if (paddock) paddock.onPet = () => bump('ponyPets');",
   "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
   "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",
   "airFryer.onDone = () => { if (vesselContents('airfryer').length) bump('airfried', 1, 'airfryer'); };",

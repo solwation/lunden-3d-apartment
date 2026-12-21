@@ -2550,8 +2550,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `Shower` is `src/weather.js`'s "out in it": 20 m outdoors in more than a drizzle count once per shower, as rain, snow,
   hail or thunder; the web's shower has an id from its forecast, Unreal's lasts until the sky is dry (*deviation*), and
   the web's badge line is left out. `parts` in the contract are the "regn 1, snö 2" after "Ute i vädret", "Fiskar
-  fångade" and "Avdrag" (`PartsOf`; the deductions are the `penalties.<key>` counters). Not counted yet: ponies,
-  squirrels, fed river fish, football goals, roofs and rooms visited.
+  fångade" and "Avdrag" (`PartsOf`; the deductions are the `penalties.<key>` counters). `BP_LundenPaddockPony.CountPet` counts
+  `ponyPets` for the player's own fresh pat. Not counted yet: squirrels, fed river fish, football goals (the room's
+  credits), roofs and rooms visited.
 - **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
   accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
   scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds
@@ -2595,7 +2596,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only the rows above are counted; the web's other rows (ponies, roofs, rooms …;
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (roofs, rooms …;
   see "Other features' counters" and #2876)
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the

@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "5b3c86d8c9a0f80ad5b27b9c0ddeb595ab66bab2a4c24aa1fddf47e6dea7b924"
+    "tools/unreal-engine/stats-contract.mjs": "1823637eb46f46d455c9a19a55d35da8e3ab410910e4acf5e319f884d35b9f4a"
   },
   "maxLevel": 10,
   "medals": [
@@ -775,6 +775,12 @@
       "counter": "petted",
       "format": "count",
       "optional": false
+    },
+    {
+      "label": "Klappade hästar",
+      "counter": "ponyPets",
+      "format": "count",
+      "optional": true
     },
     {
       "label": "Matade ankor",
