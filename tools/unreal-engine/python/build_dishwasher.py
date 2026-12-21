@@ -47,6 +47,7 @@ import say_hud  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
+import versioned_guard  # noqa: E402  #3273
 import dishwasher_audio  # noqa: E402  #2892
 from dishwasher_audio import HUM_FADE_IN, HUM_FADE_OUT  # noqa: E402
 
@@ -489,6 +490,7 @@ def light_material(signature):
         material = assets.load_asset(path)
         if assets.get_metadata_tag(material, STAMP) == signature:
             return material
+        versioned_guard.require_writable(path, Path(__file__).name, assets.get_metadata_tag(material, STAMP), signature)
         edit.delete_all_material_expressions(material)
     else:
         material = u.AssetToolsHelpers.get_asset_tools().create_asset("M_LundenDishwasherLight", FOLDER, u.Material, u.MaterialFactoryNew())
@@ -521,6 +523,7 @@ def build_blueprint():
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder")
+    versioned_guard.require_writable(PATH, Path(__file__).name, bp and pp.ASSETS.get_metadata_tag(bp, STAMP), signature)
     if SAVE_MAP not in {str(n) for n in pp.BP.list_member_variable_names(pp.ASSETS.load_asset(DATA.split(".")[0]))}:
         raise RuntimeError("The profile must provide KitchenValues first (build_save.py)")
     dishes = u.load_class(None, pp.class_path(DISHES))
@@ -671,6 +674,7 @@ def spot_material(parent, colour, signature):
         mi = assets.load_asset(path)
         if assets.get_metadata_tag(mi, STAMP) == signature:
             return mi
+        versioned_guard.require_writable(path, Path(__file__).name, assets.get_metadata_tag(mi, STAMP), signature)
     else:
         mi = u.AssetToolsHelpers.get_asset_tools().create_asset("MI_LundenDishwasherSpot", FOLDER, u.MaterialInstanceConstant,
                                                                 u.MaterialInstanceConstantFactoryNew())

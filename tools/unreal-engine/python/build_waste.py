@@ -50,6 +50,7 @@ from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
 import waste_audio  # noqa: E402  #2898
+import versioned_guard  # noqa: E402  #3273
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenWaste"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_waste"
@@ -651,6 +652,7 @@ def build_blueprint(spec):
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
+    versioned_guard.require_writable(PATH, Path(__file__).name, bp and pp.ASSETS.get_metadata_tag(bp, STAMP), signature)
     if not u.load_class(None, HAND):
         raise RuntimeError("Build the hand first (build_hand.py): the tied bag is handed to it")
     if bp:

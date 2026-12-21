@@ -63,6 +63,7 @@ import build_stats  # noqa: E402  #2900
 import mess_audio  # noqa: E402  #2900
 import say_hud  # noqa: E402  #2900: the clean-room badge
 from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
+import versioned_guard  # noqa: E402  #3273
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenMess"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_mess"
@@ -897,6 +898,7 @@ def build_blueprint(shared_crumb):
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
+    versioned_guard.require_writable(PATH, Path(__file__).name, bp and pp.ASSETS.get_metadata_tag(bp, STAMP), signature)
     if not u.load_class(None, HAND):
         raise RuntimeError("Build the hand first (build_hand.py): the vacuum is held by it")
     if not u.load_class(None, CAT):

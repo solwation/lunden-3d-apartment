@@ -1123,6 +1123,11 @@ and are still read-only now stops at once with `LUNDEN_INTERACTION_STALE`, befor
 both classes, clear the read-only attribute, run the builder and commit them. While it rebuilds the door's `Blocked`
 function the loaded `WBP_LundenHud` logs `Could not find a function named "Blocked"`; `run-python.ps1` then compiles
 the HUD in a fresh editor (`check_blueprints.py`), which passes, so the HUD needs no rebuild.
+`build_waste.py`, `build_mess.py` and `build_dishwasher.py` do the same through `versioned_guard.py`
+(`LUNDEN_STALE_VERSIONED`, #3273): a class (or the dishwasher's light material and its instance, stamped with the same
+hash) to be rebuilt whose file is read-only stops the builder before it is touched. The helper is in no builder's hash, so changing it leaves the committed classes current. A change to a shared
+module (`player_parts.py`, `say_hud.py`, `build_network_peers.py` …) stales every class whose hash includes it:
+rebuild and commit those classes in the same change.
 
 `build_l1007.py` skips when the import fingerprint, the script and its output packages are unchanged
 (`Generated/L1007World/build-stamp.json`); `--force` rebuilds. `compose_world.py` adds missing and removes unlisted
