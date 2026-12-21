@@ -72,6 +72,16 @@ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 
 
+# #2876: the counters of other features and their rows in the web's order (src/stats.js statRows)
+COUNTED = (("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
+           ("target", 30), ("falls", 1))
+FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
+FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
+             "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1")
+COUNTED_ROWS = ("Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
+                "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Trollstavsträffar   4", "Måltavlepoäng   30", "Fall   1")
+
+
 def call(name, *args):
     world = editor.get_game_world() or editor.get_editor_world()
     return LIBRARY.call_method(name, (*args, world))
@@ -412,7 +422,10 @@ def run():
         rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
         result["B"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
         check("B's window", count == "1 av 40 medaljer" and medals.startswith(f"Dörrvakt  ·  Nivå 1  ·  {today}")
-              and "500 / 1 250 dörrar öppnade" in medals and "Kranar påslagna   1" in rows, medals=medals[:200], rows=rows)
+              and "500 / 1 250 dörrar öppnade" in medals and "Kranar påslagna   1" in rows, medals=medals[:200], rows=rows)
+        check("#2876: B's rows of what other features count, at zero", "Jetpack uppåt   0 höjdmeter\n" in rows
+              and all(f"{name}   0\n" in rows for name in ("Jetpackturer", "Trollstavsträffar", "Måltavlepoäng", "Fall"))
+              and not any(name in rows for name in ("Kärlek", "Hälsat", "Repetitioner", "Råa fiskar")), rows=rows)
         check("#2876: B's household rows at zero", "Mackor   0\n" in rows and "Diskat för hand   0\n" in rows
               and "Soppåsar utburna" not in rows and "gurkskivor" not in rows and "diskmaskinen" not in rows, rows=rows)
         w.remove_from_parent()
@@ -456,12 +469,66 @@ def run():
         turbo.call_method("StartTurbo")
         turbo.call_method("StopTurbo")
         stats.call_method("Bump", ("duckFeeds", 2))
+        # #2876: counted by their own features (the jetpack, the gym, the wand, the Nerf board, a kiss, a wave, a fall)
+        for key, n in COUNTED:
+            stats.call_method("Bump", (key, n))
         yield from wait(3)
         c, _, _ = counters(stats)
         kitchen = {k: c.get(k) for k in ("appliances", "brews", "turbo", "duckFeeds", "cabinets")}
         result["B"]["kitchen"] = kitchen
         check("#2876: oven door and hob on count appliances, a jug brews, a turbo turbo", kitchen == {
             "appliances": 2, "brews": 1, "turbo": 1, "duckFeeds": 2, "cabinets": None}, kitchen=kitchen)
+        # #2876: a fish finger and fries in the running air fryer turn golden and burn, are eaten, and a cat is patted and hugged
+        oven = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenOven.BP_LundenOven_C"))
+        hob = oven.get_editor_property("Hob")
+        cat = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Cats/BP_LundenIndoorCat.BP_LundenIndoorCat_C"))
+
+        def fry(**state):
+            for name, value in {**state, "FryerOpen": False, "FryerTravel": 0.0, "FryerDone": False, "FryerLeft": 0.2, "FryerRunning": True}.items():
+                oven.set_editor_property(name, value)
+            hob.set_editor_property("FishOut", True)
+            for name in ("FishFriedBefore", "FishBurntBefore"):  # (TickOven's, before each step)
+                oven.set_editor_property(name, oven.get_editor_property("FishCook") >= oven.get_editor_property(
+                    {"FishFriedBefore": "FishSeconds", "FishBurntBefore": "FishBurnAt"}[name]))
+            for _ in range(3):  # the fryer's own step, as the jug's TickBrew above
+                oven.call_method("TickFryer", (0.1,))
+            yield
+            check("#2876: the batch is done", oven.get_editor_property("FryerDone"), left=oven.get_editor_property("FryerLeft"),
+                  paused=u.GameplayStatics.is_game_paused(game), powered=oven.call_method("Powered"))
+        yield from fry(FishInFryer=True, FriesCount=0, FishCook=oven.get_editor_property("FishSeconds") - 0.05)
+        golden = dict(counters(stats)[0])
+        yield from fry(FishInFryer=True, FishCook=oven.get_editor_property("FishBurnAt") - 0.05)
+        yield from fry(FishInFryer=False, FriesCount=6, FriesCook=oven.get_editor_property("FriesBurnAt") - 0.05)
+        yield from fry(FishInFryer=False, FriesCount=0)  # an empty run counts nothing
+        fish = hob.get_editor_property("Fish")
+        for in_hand in (True, False):
+            hob.set_editor_property("FishOut", True)
+            oven.set_editor_property("FishBitten", oven.get_editor_property("FishBites") - 1)
+            if in_hand:
+                fish.attach_to_actor(u.GameplayStatics.get_player_pawn(game, 0), "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD,
+                                     u.AttachmentRule.KEEP_WORLD, False)
+            else:
+                fish.detach_from_actor()
+            oven.call_method("EatOven", (fish,))
+        oven.set_editor_property("FriesServed", 3)
+        oven.call_method("EatOven", (oven.get_editor_property("FriesBunch"),))
+        for name, value in (("Visible", True), ("Carried", False), ("Leaving", False), ("PetT", 0.0), ("IsMiele", False)):
+            cat.set_editor_property(name, value)
+        cat.call_method("Pet")
+        cat.call_method("Pet")  # still being patted: not a new pat
+        cat.set_editor_property("Carried", True)
+        for miele in (False, True):
+            cat.set_editor_property("IsMiele", miele)
+            cat.set_editor_property("LastHug", -100.0)
+            cat.call_method("Hug")
+        for name, value in (("Carried", False), ("IsMiele", False), ("Visible", False), ("PetT", 0.0)):
+            cat.set_editor_property(name, value)
+        stats.call_method("Bump", ("miele", 1))
+        c, _, _ = counters(stats)
+        food = {k: c.get(k, 0) for k in FOOD}
+        result["B"]["food"] = food
+        check("#2876: golden before burnt", golden.get("fried") == 1 and golden.get("airfried") == 1 and "burnt" not in golden, golden=golden)
+        check("#2876: fish fingers, fries, pats and hugs count", food == FOOD, food=food, want=FOOD)
         # Exercise the same UseGrill entry point as E. Setting an existing fire when restoring the save skips the counter.
         for which in ("courtyard", "patio"):
             grill, = u.GameplayStatics.get_all_actors_with_tag(game, "grill:" + which)
@@ -487,6 +554,10 @@ def run():
               and rows.index("Matade ankor") < rows.index("Dörrar öppnade") < rows.index("Kylskåpet öppnat")
               < rows.index("Ugn/mikro öppnad") < rows.index("Kaffeturbo") < rows.index("Mackor")
               and rows.index("Lampor tända") < rows.index("Kannor kaffe bryggda") < rows.index("Steg"), rows=rows)
+        check("#2876: B's rows of what other features count", all(line + "\n" in rows for line in COUNTED_ROWS)
+              and [rows.index(line) for line in COUNTED_ROWS] == sorted(rows.index(line) for line in COUNTED_ROWS), rows=rows)
+        check("#2876: B's rows of the food and the cats", all(line + "\n" in rows for line in FOOD_ROWS)
+              and [rows.index(line) for line in FOOD_ROWS] == sorted(rows.index(line) for line in FOOD_ROWS), rows=rows)
         check("#2876: B's grill row", "Grillen tänd   2\n" in rows
               and rows.index("Lampor tända") < rows.index("Grillen tänd") < rows.index("Kannor kaffe bryggda"), rows=rows)
         yield from picture(game, "stats-b.png")

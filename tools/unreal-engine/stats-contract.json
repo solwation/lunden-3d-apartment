@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "72ac1066bbeb2bfde71fcd571ae519a5ce5dcc44a4c22ef5cfebee4f22af60f0"
+    "tools/unreal-engine/stats-contract.mjs": "a40a7c676f59a153cfbf0297f3412d1021fe295e36ada244a93ef202e07a5a90"
   },
   "maxLevel": 10,
   "medals": [
@@ -771,10 +771,27 @@
   ],
   "rows": [
     {
+      "label": "Klappade katter",
+      "counter": "petted",
+      "format": "count",
+      "optional": false
+    },
+    {
       "label": "Matade ankor",
       "counter": "duckFeeds",
       "format": "count",
       "optional": true
+    },
+    {
+      "label": "Miele hittad",
+      "counter": "miele",
+      "format": "count",
+      "optional": true,
+      "sub": {
+        "counter": "mieleHugs",
+        "unit": "kramar",
+        "optional": true
+      }
     },
     {
       "label": "Dörrar öppnade",
@@ -796,6 +813,25 @@
       "optional": true
     },
     {
+      "label": "Kärlek",
+      "counter": "love",
+      "format": "count",
+      "optional": true,
+      "unit": "pussar",
+      "sub": {
+        "counter": "love",
+        "unit": "poäng",
+        "optional": false,
+        "factor": 100
+      }
+    },
+    {
+      "label": "Hälsat",
+      "counter": "greets",
+      "format": "count",
+      "optional": true
+    },
+    {
       "label": "Cyklat",
       "counter": "cycleMetres",
       "format": "distance",
@@ -811,6 +847,19 @@
       "label": "Tid under ytan",
       "counter": "diveSeconds",
       "format": "time",
+      "optional": false
+    },
+    {
+      "label": "Jetpack uppåt",
+      "counter": "jetpackMetres",
+      "format": "count",
+      "optional": false,
+      "unit": "höjdmeter"
+    },
+    {
+      "label": "Jetpackturer",
+      "counter": "flights",
+      "format": "count",
       "optional": false
     },
     {
@@ -837,6 +886,12 @@
       "optional": false
     },
     {
+      "label": "Repetitioner på utegymmet",
+      "counter": "gymReps",
+      "format": "count",
+      "optional": true
+    },
+    {
       "label": "Kranar påslagna",
       "counter": "taps",
       "format": "count",
@@ -855,10 +910,44 @@
       "optional": false
     },
     {
+      "label": "Fiskpinnar uppätna",
+      "counter": "fish",
+      "format": "count",
+      "optional": false
+    },
+    {
       "label": "Kaffeturbo",
       "counter": "turbo",
       "format": "count",
       "optional": false
+    },
+    {
+      "label": "Fiskpinnar stekta",
+      "counter": "fried",
+      "format": "count",
+      "optional": false,
+      "sub": {
+        "counter": "burnt",
+        "unit": "brända",
+        "optional": true
+      }
+    },
+    {
+      "label": "Omgångar i airfryern",
+      "counter": "airfried",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Pommes frites uppätna",
+      "counter": "fries",
+      "format": "count",
+      "optional": false,
+      "sub": {
+        "counter": "friesBurnt",
+        "unit": "brända omgångar",
+        "optional": true
+      }
     },
     {
       "label": "Mackor",
@@ -901,6 +990,18 @@
       "optional": true
     },
     {
+      "label": "Fiskpinnar katten ätit",
+      "counter": "catFish",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Råa fiskar katten ätit",
+      "counter": "catFishFeeds",
+      "format": "count",
+      "optional": true
+    },
+    {
       "label": "Lampor tända",
       "counter": "lights",
       "format": "count",
@@ -933,6 +1034,18 @@
     {
       "label": "Låtar i bilen",
       "counter": "carMusic",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Trollstavsträffar",
+      "counter": "magic",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Måltavlepoäng",
+      "counter": "target",
       "format": "count",
       "optional": false
     },
@@ -1010,6 +1123,12 @@
     {
       "label": "Trappturer",
       "counter": "stairs",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Fall",
+      "counter": "falls",
       "format": "count",
       "optional": false
     },

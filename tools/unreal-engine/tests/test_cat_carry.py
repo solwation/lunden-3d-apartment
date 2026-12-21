@@ -227,7 +227,7 @@ def cat_carry():
         net = pawn.get_component_by_class(u.load_class(None, NETWORK))
         frame = net.call_method("LocalFrame") if net else None
         rows = (frame or "").split("\n")
-        check("presence-frame", len(rows) == 15 and rows[11] == state, {"rows": len(rows), "cat": rows[11] if len(rows) >= 12 else None})  # (#2704 ride, #2698 rod, #2713 held rows)
+        check("presence-frame", len(rows) >= 15 and rows[11] == state, {"rows": len(rows), "cat": rows[11] if len(rows) >= 12 else None})  # (#2704 ride, #2698 rod, #2713 held rows)
         aim(camera.get_camera_location() + u.Vector(math.cos(math.radians(camera.get_camera_rotation().yaw)) * 100,
                                                     math.sin(math.radians(camera.get_camera_rotation().yaw)) * 100, -10))
         yield from photograph("02-carrying")

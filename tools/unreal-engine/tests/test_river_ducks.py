@@ -266,13 +266,15 @@ def run():
         u.GameplayStatics.set_global_time_dilation(world, 1.0)
         total = (track[-1][1] - start).length()
         steps = [(b[1] - a[1]).length() for a, b in zip([(0, start)] + track, track)]
-        moving = sum(1 for x in steps if x > .05 * total)
+        # the time from a tenth to nine tenths of the way: about nothing for a snap, whatever the frame rate
+        passed = [next((t for t, p in track if (p - start).length() >= k * total), 9.0) for k in (.1, .9)]
+        spread = passed[1] - passed[0]
         fade = {"scene": "fade-to-eat", "duck": focal["id"], "totalCm": round(total, 2), "biggestStepCm": round(max(steps), 2),
-                "movingFrames": moving, "frames": len(track), "show": names[fp.get_editor_property("ShowClip")],
+                "spreadSeconds": round(spread, 3), "frames": len(track), "show": names[fp.get_editor_property("ShowClip")],
                 "track": [[round(t, 3), round((p - start).length(), 2)] for t, p in track[:40:2]]}
         u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(fade))
         result["scenes"].append(fade)
-        need(fade["show"] == "eat" and total > 1.0 and max(steps) < .6 * total and moving >= 3, f"The clips do not fade: {fade}")
+        need(fade["show"] == "eat" and total > 1.0 and max(steps) < .6 * total and spread >= .05, f"The clips do not fade: {fade}")
         yield from await_value(lambda: fp.get_editor_property("Eating") <= 0, 5, "The test's eating did not end")
         # #2940: the swimming bird draws its V wake (src/duckmotion.js wakeVertices), eased in, `liftCm` over the water
         focal_patrol, focal_bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")

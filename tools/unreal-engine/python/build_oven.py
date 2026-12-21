@@ -180,7 +180,7 @@ def variables(names):
         "ChickenSmoke": pp.BP.get_object_reference_type(u.StaticMeshComponent), "SmokeT": pp.REAL, "SmokeSeconds": pp.REAL,
         "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
         # #3129: whether the chicken and the fish finger were burnt before this tick's cooking (their onBurnt: a deduction)
-        "ChickenBurntBefore": pp.BOOL, "FishBurntBefore": pp.BOOL,
+        "ChickenBurntBefore": pp.BOOL, "FishBurntBefore": pp.BOOL, "FishFriedBefore": pp.BOOL,  # (#2876: fried)
         **{text_var(t): pp.STRING for t in TEXTS},
         **oven_airfryer.variables(),
     }
@@ -354,6 +354,12 @@ def burn_check(g, me, cook, at, before, fish):
     """#3129: food that has just burnt (cook from below `at` to `at` or past): src/chicken.js update onBurnt (main.js
     penalize('burnt')) or src/fishfingers.js fry onBurnt (main.js bump('burnt') and penalize('burnt')). Checked right after
     each cooking step, before the chicken task can renew a burnt bird; `before` is set so a tick counts it once."""
+    if fish:  # #2876: src/fishfingers.js onFried: the same tick may take it past golden, never twice
+        done = g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishSeconds"))
+        raw = g.branch(both(g, done, g.op("Not_PreBool", A=g.get("FishFriedBefore"))))
+        g.set("FishFriedBefore", True)
+        g.run(me + ":CountStat", Key="fried", Amount=1)
+        join(g, g.exec, raw)
     now = g.op("GreaterEqual_DoubleDouble", A=g.get(cook), B=g.get(at))
     burnt = g.branch(both(g, now, g.op("Not_PreBool", A=g.get(before))))
     g.set(before, True)
@@ -397,6 +403,7 @@ def tick(bp, me, names):
     # #3129: burnt before this tick's cooking (a restored or renewed bird, a finger back in its pack, are not news)
     g.set("ChickenBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("BurnSeconds")))
     g.set("FishBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishBurnAt")))
+    g.set("FishFriedBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishSeconds")))
     # the fish finger back in its pack or eaten (the hob's FishOut): nothing of it lies on the tray (FishFinger.hide)
     gone = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
     g.set("FishOnTray", False)
@@ -902,6 +909,9 @@ def eat(bp, me, names):
     g.set("FishBitten", g.op("Add_IntInt", A=g.get("FishBitten"), B=1))
     g = shared_mouth.send(g, "bite")  # #3224: src/fishfingers.js: sfx.mouth('bite')
     left = g.branch(g.op("GreaterEqual_IntInt", A=g.get("FishBitten"), B=g.get("FishBites")))
+    # #2876: eaten in the hand counts `fish`, off the floor (the cat, build_indoor_cats.py) `catFish`
+    in_hand = g.pure("KismetSystemLibrary:IsValid", Object=g.pure("Actor:GetAttachParentActor", target=p["Held"]))
+    g.run(me + ":CountStat", Key=g.op("SelectString", A="fish", B="catFish", bPickA=in_hand), Amount=1)
     g.set("FishBitten", 0)
     g.set("FishCook", 0)
     g.set("FishOnTray", False)

@@ -2540,6 +2540,13 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
   older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
   anew, and then `build_menu_views.py` gives it the menu's look again.
+- **Other features' counters (#2876).** Love, greetings, the jetpack, the gym, the wand, the Nerf board, falls and the
+  outdoor cats' raw fish were counted by their features and now have their rows; `unit` in the contract is a word after
+  the value ("12 höjdmeter") and `sub.factor` multiplies the sub counter (a kiss's points). `BP_LundenOven` counts
+  `fried` when the finger turns golden, `airfried` per finished batch with food in it, `fries` per fry eaten,
+  `friesBurnt` (with the burnt deduction, as the web) and `fish` or `catFish` by whether the eaten finger was in the
+  hand. `BP_LundenIndoorCat` counts `petted` for a new pat or a hug, Miele's hugs as `mieleHugs`. Not counted yet:
+  ponies, squirrels, fed and caught fish, football goals, weather and roofs visited, rooms and the deductions' row.
 - **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
   accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
   scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds
@@ -2583,8 +2590,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only the rows above are counted; the web's other rows (cats, food, weather, rooms, falls,
-  curtains, vacuuming …; the list is on #2876)
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (ponies, weather, rooms …;
+  see "Other features' counters" and #2876)
   are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no

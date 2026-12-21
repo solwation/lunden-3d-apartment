@@ -71,7 +71,7 @@ import cat_audio
 import cat_care
 import cat_fade  # #3192
 import say_hud
-from build_stats import penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
+from build_stats import count_function, penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -175,7 +175,7 @@ FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "Pla
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore",
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat",
              "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
@@ -563,6 +563,8 @@ def pet(bp):
     g.set("TailWait", op(g, "RandomFloatInRange", Min=g.get("TailEveryMin"), Max=g.get("TailEveryMax")))
     g.branch(op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight"))))  # running from being hurt: no pat
     g.run(ME + "Purr", Kind=op(g, "SelectInt", A=0, B=-1, bPickA=op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0)))  # #2938: a new pat purrs
+    # #2876: src/cat.js onPet: a new pat counts, a renewed one does not
+    g.run(ME + "CountStat", Key="petted", Amount=op(g, "SelectInt", A=1, B=0, bPickA=op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0)))
     for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0), ("PlayT", 0.0),
                         ("FishPhase", 0)):
         g.set(name, value)
@@ -1317,6 +1319,7 @@ def control_class():
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     play_clip(bp)
     say_hud.build(bp)  # #2956 (cat_care's words)
+    count_function(bp)  # #2876: CountStat(Key, Amount), main.js cat.onPet and miele.onHug (before Pet and Hug call it)
     penalize_function(bp)  # #3129: PenalizeScore(Key), main.js cat.onHurt's penalize (before Hurt calls it)
     cat_care.build_early(bp, ME)  # #2956 (before PutDown calls HideRing)
     meow_with_spread(bp)

@@ -305,12 +305,12 @@ def component_functions(bp, save_class, contract):
     long = cat(g, num(g, hours), " h ", num(g, g.op("Percent_IntInt", A=minutes, B=60)), " min")
     g.ret(Text=g.op("SelectString", A=long, B=cat(g, num(g, minutes), ":", padded), bPickA=g.op("Greater_IntInt", A=hours, B=0)))
 
-    # sv-SE toLocaleString: groups of three digits with a no-break space
+    # sv-SE toLocaleString: groups of three digits with a space (the menu font has no glyph for the web's no-break space)
     g, p = pp.function(bp, "Grouped", [("Value", pp.INT)], [("Text", pp.STRING)])
     text = g.pure("KismetTextLibrary:Conv_TextToString", InText=g.pure(
         "KismetTextLibrary:Conv_IntToText", Value=p["Value"], bUseGrouping=True))
-    for sep in (",", ".", " ", " "):
-        text = g.pure(S + "Replace", SourceString=text, From=sep, To=" ", SearchCase="CaseSensitive")
+    for sep in (",", ".", " ", " "):
+        text = g.pure(S + "Replace", SourceString=text, From=sep, To=" ", SearchCase="CaseSensitive")
     g.ret(Text=text)
 
     # src/medals.js medalView + render: "???" for a locked secret, the level and its day, or "Låst"; then have / next
@@ -388,6 +388,8 @@ def component_functions(bp, save_class, contract):
     kilometres = cat(g, num(g, g.op("Divide_IntInt", A=km_tenths, B=10)), ".",
                      num(g, g.op("Percent_IntInt", A=km_tenths, B=10)), " km")
     shown = g.op("SelectString", A=kilometres, B=shown, bPickA=is_kilometres)
+    unit = g.item(g.get("RowUnits"), index)  # #2876: "12 höjdmeter"
+    shown = g.op("SelectString", A=shown, B=cat(g, shown, " ", unit), bPickA=g.pure(S + "IsEmpty", InString=unit))
     # the sub counter after the value ("Steg   N  ·  M m"); an optional one only above zero, as the web's
     # `stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : ''` (#2876)
     sub_key = g.item(g.get("RowSubCounters"), index)
@@ -397,7 +399,9 @@ def component_functions(bp, save_class, contract):
     prefix = g.op("SelectString", A="max ", B="", bPickA=is_kilometres)
     hidden = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=sub_key),
                   B=g.op("BooleanAND", A=g.item(g.get("RowSubOptional"), index), B=g.op("LessEqual_IntInt", A=sub_value, B=0)))
-    sub = g.op("SelectString", A="", B=cat(g, SEP, prefix, num(g, sub_value), " ", g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
+    sub = g.op("SelectString", A="", B=cat(
+        g, SEP, prefix, num(g, g.op("Multiply_IntInt", A=sub_value, B=g.item(g.get("RowSubFactors"), index))), " ",
+        g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
     # #3217: the points after the value (" (N p)" above zero) and the optional parts after it, each "N unit" above zero,
     # joined with " · " (src/stats.js's Korgar: free throws, two- and three-pointers)
     def part(keys, units):
@@ -704,7 +708,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
                       "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowAddCounters": STRINGS, "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
-                      "RowSubOptional": pp.array(pp.BOOL), "HitchSlack": pp.REAL,
+                      "RowSubOptional": pp.array(pp.BOOL), "RowSubFactors": pp.array(pp.INT), "RowUnits": STRINGS, "HitchSlack": pp.REAL,
                       **{k: STRINGS for k in ("RowPointsCounters", "RowPointsUnits", "RowMore1Counters", "RowMore1Units",
                                               "RowMore2Counters", "RowMore2Units", "RowMore3Counters", "RowMore3Units")},
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
@@ -738,6 +742,8 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("RowSubCounters", [r.get("sub", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowSubUnits", [r.get("sub", {}).get("unit", "") for r in contract["rows"]]),
                        ("RowSubOptional", [r.get("sub", {}).get("optional", False) for r in contract["rows"]]),
+                       ("RowSubFactors", [r.get("sub", {}).get("factor", 1) for r in contract["rows"]]),
+                       ("RowUnits", [r.get("unit", "") for r in contract["rows"]]),
                        ("RowPointsCounters", [r.get("points", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowPointsUnits", [r.get("points", {}).get("unit", "") for r in contract["rows"]]),
                        *((f"RowMore{n}{field.title()}s", [(r.get("more", []) + [{}] * 3)[n - 1].get(field, "") for r in contract["rows"]])

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
-import { BICYCLE, PLAYER, SWIM } from '../../src/config.js';
+import { BICYCLE, PLAYER, SCORE, SWIM } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -38,21 +38,36 @@ const medals = MEDALS.map(m => {
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
 // #3217: `points` is a counter shown after the value as " (N p)" above zero, `more` the optional parts after it, each
 // "N unit" above zero, joined with " · " (the baskets' free throws, two- and three-pointers).
+// #2876's last counted group: `unit` is a word after the value and `sub.factor` multiplies the sub counter (the points a
+// kiss gives, SCORE.each.love). Love and greetings are counted by the shared hug and wave, the jetpack's metres are whole.
 // `area` is the vacuumed area in m² to one decimal. `distance` is rounded to whole metres only for display. The drawing counters follow
 // local saves of changed paper, accepted placements, and the reading panel's throw.
-const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'],
+const ROWS = [['✋', 'Klappade katter', 'petted'], ['🦆', 'Matade ankor', 'duckFeeds'],
+  ['💖', 'Miele hittad', 'miele', { sub: { counter: 'mieleHugs', unit: 'kramar', optional: true },
+    literal: "['💖 Miele hittad', `${stats.miele}`, stats.mieleHugs ? `${stats.mieleHugs} kramar` : '']" }], ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
   ['🧼', 'Tvättat händerna', 'handwash'],
+  ['💕', 'Kärlek', 'love', { unit: 'pussar', sub: { counter: 'love', unit: 'poäng', optional: false, factor: SCORE.each.love },
+    literal: "['💕 Kärlek', `${stats.love} pussar`, `${stats.love * SCORE.each.love} poäng`]" }],
+  ['👋', 'Hälsat', 'greets'],
   ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
   ['🏊', 'Simmat', 'swimMetres', { format: 'distance', literal: "['🏊 Simmat', `${Math.round(stats.swimMetres)} m`" }],
   ['🤿', 'Tid under ytan', 'diveSeconds', { format: 'time', literal: "['🤿 Tid under ytan', fmtTime(stats.diveSeconds)]" }],
+  ['🧑‍🚀', 'Jetpack uppåt', 'jetpackMetres', { unit: 'höjdmeter', literal: "['🧑‍🚀 Jetpack uppåt', `${Math.floor(stats.jetpackMetres)} höjdmeter`]" }],
+  ['🚀', 'Jetpackturer', 'flights', { literal: "['🚀 Jetpackturer', `${stats.flights ?? 0}`]" }],
   ['🛴', 'Elsparkcykel', 'scooterMetres', { format: 'kilometres',
     sub: { counter: 'scooterTopKmh', unit: 'km/h', optional: true },
     condition: 'stats.scooterMetres || stats.scooterTunes',
     literal: "['🛴 Elsparkcykel', `${(stats.scooterMetres / 1000).toFixed(1)} km`" }],
   ['💺', 'Satt ner', 'sat'],
-  ['🛏', 'Lagt sig', 'lay'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
-  ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['⚡', 'Kaffeturbo', 'turbo'],
+  ['🛏', 'Lagt sig', 'lay'], ['💪', 'Repetitioner på utegymmet', 'gymReps'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
+  ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['🐟', 'Fiskpinnar uppätna', 'fish'],
+  ['⚡', 'Kaffeturbo', 'turbo'],
+  ['🍳', 'Fiskpinnar stekta', 'fried', { sub: { counter: 'burnt', unit: 'brända', optional: true },
+    literal: "['🍳 Fiskpinnar stekta', `${stats.fried}`, stats.burnt ? `${stats.burnt} brända` : '']" }],
+  ['🍟', 'Omgångar i airfryern', 'airfried', { literal: "['🍟 Omgångar i airfryern', `${stats.airfried ?? 0}`]" }],
+  ['🍟', 'Pommes frites uppätna', 'fries', { sub: { counter: 'friesBurnt', unit: 'brända omgångar', optional: true },
+    literal: "['🍟 Pommes frites uppätna', `${stats.fries ?? 0}`, stats.friesBurnt ? `${stats.friesBurnt} brända omgångar` : '']" }],
   ['🥪', 'Mackor', 'sandwiches', { sub: { counter: 'cucumberSlices', unit: 'gurkskivor', optional: true },
     literal: "['🥪 Mackor', `${stats.sandwiches ?? 0}`, stats.cucumberSlices ? `${stats.cucumberSlices} gurkskivor` : '']" }],
   ['📋', 'Vardagsuppdrag klara', 'tasks'],
@@ -60,11 +75,13 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
   ['🗑', 'Soppåsar utburna', 'rubbishOut'],
   ['🧹', 'Dammsugit', 'vacuumed', { format: 'area', literal: "['🧹 Dammsugit', `${stats.vacuumed.toFixed(1)} m²`]" }],
+  ['🐈', 'Fiskpinnar katten ätit', 'catFish'], ['🐈', 'Råa fiskar katten ätit', 'catFishFeeds'],
   ['💡', 'Lampor tända', 'lights'],
   ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
   ['🔥', 'Grillen tänd', 'grill'],
   ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
   ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
+  ['✨', 'Trollstavsträffar', 'magic'], ['🎯', 'Måltavlepoäng', 'target'],
   ['🏀', 'Korgar', 'baskets', { points: { counter: 'basketPoints', unit: 'p' },
     more: [{ counter: 'freeThrows', unit: 'straffkast' }, { counter: 'twoPointers', unit: 'tvåpoängare' }, { counter: 'threes', unit: 'trepoängare' }],
     literal: "['🏀 Korgar', `${stats.baskets}${stats.basketPoints ? ` (${stats.basketPoints} p)` : ''}`,",
@@ -78,6 +95,7 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['📺', 'Tv / dator på', 'tv', { addCounter: 'pc', literal: "['📺 Tv / dator på', `${stats.tv + stats.pc}`]" }],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
+  ['🤕', 'Fall', 'falls', { literal: "['🤕 Fall', `${stats.falls ?? 0}`]" }],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }]];
 const stats = read('src/stats.js');
 const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
@@ -87,7 +105,7 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   for (const part of extra.rest ?? []) if (!stats.slice(at, at + 600).includes(part)) throw new Error(`src/stats.js row ${label} no longer has: ${part}`);
   const condition = extra.condition ?? `stats.${counter}`;
   const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(${condition} ? [`, at);
-  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
+  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.unit ? { unit: extra.unit } : {}), ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
     ...(extra.points ? { points: extra.points } : {}), ...(extra.more ? { more: extra.more } : {}) } };
 });
 rows.forEach((r, i) => { if (i && r.at < rows[i - 1].at) throw new Error(`src/stats.js shows ${r.row.label} before ${rows[i - 1].row.label}`); });
@@ -106,7 +124,11 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
-  "ducks.onFeed = () => bump('duckFeeds');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
+  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');",
+  "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
+  "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",
+  "airFryer.onDone = () => { if (vesselContents('airfryer').length) bump('airfried', 1, 'airfryer'); };",
+  "fish.onCatEaten = () => bump('catFish');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
 const scooterFrame = main.slice(main.indexOf('function scooterFrame(dt)'), main.indexOf('function scooterChase()'));
 for (const rule of ['player.riding?.bike.isScooter', 'scooterLast.ok ? Math.hypot(p.x - scooterLast.x, p.z - scooterLast.z) : 0',

@@ -1,6 +1,7 @@
 """L1007 fries: one freezer bag and serving, with the basket and oven tray using their own heat."""
 import unreal as u
 
+import build_stats as stats  # noqa: E402  #2876: the local variable helpers
 import player_parts as pp
 from build_coffee import visibility_pick
 from build_pilot_doors import attach
@@ -64,6 +65,7 @@ def build(bp, me, oven):
 
     g, _ = pp.function(bp, "EatFries", outputs=[("Gone", pp.BOOL)])
     g.set("FriesServed", g.op("Max", A=0, B=g.op("Subtract_IntInt", A=g.get("FriesServed"), B=1)))
+    g.run(me + ":CountStat", Key="fries", Amount=1)  # #2876: src/fries.js onEaten, once per fry
     g.run(me + ":ShowFriesServing")
     g.run(me + ":SaveOven")
     g.ret(Gone=g.op("EqualEqual_IntInt", A=g.get("FriesServed"), B=0))
@@ -106,11 +108,18 @@ def build_load(bp, me, oven, tray):
 
     g, p = pp.function(bp, tick_name, [("Elapsed", pp.REAL)])
     g.branch(g.op("Greater_IntInt", A=g.get(count), B=0))
+    stats.local(g, "WasBurnt", pp.BOOL)
+    stats.lset(g, "WasBurnt", g.op("GreaterEqual_DoubleDouble", A=g.get(heat), B=g.get("FriesBurnAt")))
     g.set(heat, g.op("FMin", A=g.get("FriesBurnt"), B=g.op("Add_DoubleDouble", A=g.get(heat),
                         B=g.op("Multiply_DoubleDouble", A=p["Elapsed"], B=g.get(rate)))))
     g.run(me + ":" + paint_name)
     if tray:
         g.run(me + ":CheckpointOven")
+    # #2876: src/fries.js onBurnt: main.js bump('friesBurnt') and penalize('burnt'), once per load
+    g.branch(oven.both(g, g.op("GreaterEqual_DoubleDouble", A=g.get(heat), B=g.get("FriesBurnAt")),
+                       g.op("Not_PreBool", A=stats.lget(g, "WasBurnt"))))
+    g.run(me + ":CountStat", Key="friesBurnt", Amount=1)
+    g.run(me + ":PenalizeScore", Key="burnt")
 
     g, _ = pp.function(bp, pour_name)
     after = g.op("Add_IntInt", A=g.get(count), B=g.get("FriesPour"))
