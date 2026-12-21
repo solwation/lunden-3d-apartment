@@ -6107,9 +6107,9 @@ The rest of the web's ball (`src/basket.js` `Basketball.useAlt`, `idle`'s catch,
   and there is no E hint for the line (the Nerf target has none either). As on the web, the return spot is on the line, so a
   ball that has rolled back lies inside the box and E there shoots a free throw rather than taking it.
 - **Statistics.** `Score` counts `baskets`, one of `freeThrows`, `threes` or `twoPointers`, and `basketPoints` through
-  `CountStat` (`build_stats.count_function`), as `main.js` `onBasket`. *Not yet:* the "Korgar" and "Studsar" rows of the
-  statistics window, which need `stats-contract.json` and a locked rebuild of `BPC_LundenStats`/`WBP_LundenStats` (#3217).
-  The counters and the dribble medal are already kept.
+  `CountStat` (`build_stats.count_function`), as `main.js` `onBasket`. The statistics window shows "Korgar"
+  with its points and the kinds of basket, and "Studsar" (#3217: `points` and `more` in `stats-contract.json`,
+  `RowPoints*` / `RowMore*` in `BPC_LundenStats`).
 - **Sounds.** `basket_audio.py` bakes sfx.bounce (at gain 1; the ball plays it at the web's k: a bounce at min(1, |vn| / 6 m/s),
   none under 0.05, a knock on the hoop over 1 m/s at 0.8 of that, 0.3 when it comes into the hand, 0.2 at the end of the return),
   sfx.swish at a basket and the shot's sfx.nerf, with the Nerf's attenuation and the master gain. `build_basketball.py` refuses

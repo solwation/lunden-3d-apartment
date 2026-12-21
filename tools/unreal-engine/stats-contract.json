@@ -4,7 +4,7 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "a6fd367123f7fa9fa509278173775f68c285321adcbafab6839f96f41feb8888"
+    "tools/unreal-engine/stats-contract.mjs": "cb4dd34ccf3a41360652c73144355554d9db856b68022f31a277740343ccf9d6"
   },
   "maxLevel": 10,
   "medals": [
@@ -921,6 +921,36 @@
     {
       "label": "Grillen tänd",
       "counter": "grill",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Korgar",
+      "counter": "baskets",
+      "format": "count",
+      "optional": false,
+      "points": {
+        "counter": "basketPoints",
+        "unit": "p"
+      },
+      "more": [
+        {
+          "counter": "freeThrows",
+          "unit": "straffkast"
+        },
+        {
+          "counter": "twoPointers",
+          "unit": "tvåpoängare"
+        },
+        {
+          "counter": "threes",
+          "unit": "trepoängare"
+        }
+      ]
+    },
+    {
+      "label": "Studsar",
+      "counter": "dribbles",
       "format": "count",
       "optional": false
     },

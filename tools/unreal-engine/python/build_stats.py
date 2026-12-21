@@ -398,7 +398,26 @@ def component_functions(bp, save_class, contract):
     hidden = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=sub_key),
                   B=g.op("BooleanAND", A=g.item(g.get("RowSubOptional"), index), B=g.op("LessEqual_IntInt", A=sub_value, B=0)))
     sub = g.op("SelectString", A="", B=cat(g, SEP, prefix, num(g, sub_value), " ", g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
-    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", shown, sub, "\n"))
+    # #3217: the points after the value (" (N p)" above zero) and the optional parts after it, each "N unit" above zero,
+    # joined with " · " (src/stats.js's Korgar: free throws, two- and three-pointers)
+    def part(keys, units):
+        k = g.item(g.get(keys), index)
+        v = found(g, counters, k)
+        gone = g.op("BooleanOR", A=g.pure(S + "IsEmpty", InString=k), B=g.op("LessEqual_IntInt", A=v, B=0))
+        return v, gone, g.item(g.get(units), index)
+    pts, no_pts, pts_unit = part("RowPointsCounters", "RowPointsUnits")
+    points = g.op("SelectString", A="", B=cat(g, " (", num(g, pts), " ", pts_unit, ")"), bPickA=no_pts)
+    joined = ""
+    for n in (1, 2, 3):
+        v, gone, unit = part(f"RowMore{n}Counters", f"RowMore{n}Units")
+        piece = g.op("SelectString", A="", B=cat(g, num(g, v), " ", unit), bPickA=gone)
+        if joined == "":
+            joined = piece
+            continue
+        lead = g.op("SelectString", A="", B=" · ", bPickA=g.pure(S + "IsEmpty", InString=joined))
+        joined = g.op("SelectString", A=joined, B=cat(g, joined, lead, piece), bPickA=gone)
+    more = g.op("SelectString", A="", B=cat(g, SEP, joined), bPickA=g.pure(S + "IsEmpty", InString=joined))
+    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", shown, points, sub, more, "\n"))
     g = rows
     for phase in range(3):
         _, index, done = g.loop(g.get("MedalIds"))
@@ -686,6 +705,8 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
                       "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowAddCounters": STRINGS, "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
                       "RowSubOptional": pp.array(pp.BOOL), "HitchSlack": pp.REAL,
+                      **{k: STRINGS for k in ("RowPointsCounters", "RowPointsUnits", "RowMore1Counters", "RowMore1Units",
+                                              "RowMore2Counters", "RowMore2Units", "RowMore3Counters", "RowMore3Units")},
                       **{k: pp.REAL for k in moves}, "SwingSeats": STRINGS,
                       "Feet": pp.VEC, "LastFeet": pp.VEC, "HadFeet": pp.BOOL, "Moved": pp.REAL, "Stride": pp.REAL,
                       "Stepped": pp.BOOL, "PendingSteps": pp.INT, "PendingMetres": pp.REAL, "PendingSeconds": pp.REAL, "PendingVacuum": pp.REAL,
@@ -717,6 +738,10 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("RowSubCounters", [r.get("sub", {}).get("counter", "") for r in contract["rows"]]),
                        ("RowSubUnits", [r.get("sub", {}).get("unit", "") for r in contract["rows"]]),
                        ("RowSubOptional", [r.get("sub", {}).get("optional", False) for r in contract["rows"]]),
+                       ("RowPointsCounters", [r.get("points", {}).get("counter", "") for r in contract["rows"]]),
+                       ("RowPointsUnits", [r.get("points", {}).get("unit", "") for r in contract["rows"]]),
+                       *((f"RowMore{n}{field.title()}s", [(r.get("more", []) + [{}] * 3)[n - 1].get(field, "") for r in contract["rows"]])
+                         for n in (1, 2, 3) for field in ("counter", "unit")),
                        ("HitchSlack", HITCH_SLACK),
                        *moves.items(), ("SwingSeats", swings), ("LastLevel", -1), ("LastSpot", -1),
                        ("Months", contract["months"]), ("CounterOf", ids),

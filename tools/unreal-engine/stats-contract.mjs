@@ -36,6 +36,8 @@ const medals = MEDALS.map(m => {
 // `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
+// #3217: `points` is a counter shown after the value as " (N p)" above zero, `more` the optional parts after it, each
+// "N unit" above zero, joined with " · " (the baskets' free throws, two- and three-pointers).
 // `area` is the vacuumed area in m² to one decimal. `distance` is rounded to whole metres only for display. The drawing counters follow
 // local saves of changed paper, accepted placements, and the reading panel's throw.
 const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade', 'doors'],
@@ -61,6 +63,12 @@ const ROWS = [['🦆', 'Matade ankor', 'duckFeeds'], ['🚪', 'Dörrar öppnade'
   ['💡', 'Lampor tända', 'lights'],
   ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
   ['🔥', 'Grillen tänd', 'grill'],
+  ['🏀', 'Korgar', 'baskets', { points: { counter: 'basketPoints', unit: 'p' },
+    more: [{ counter: 'freeThrows', unit: 'straffkast' }, { counter: 'twoPointers', unit: 'tvåpoängare' }, { counter: 'threes', unit: 'trepoängare' }],
+    literal: "['🏀 Korgar', `${stats.baskets}${stats.basketPoints ? ` (${stats.basketPoints} p)` : ''}`,",
+    rest: ["[stats.freeThrows ? `${stats.freeThrows} straffkast` : '',", "stats.twoPointers ? `${stats.twoPointers} tvåpoängare` : '',",
+      "stats.threes ? `${stats.threes} trepoängare` : '']", ".filter(Boolean).join(' · ')"] }],
+  ['🏀', 'Studsar', 'dribbles'],
   ['🎯', 'Träffar på spelare', 'pvpHits', { sub: { counter: 'pvpRangePoints', unit: 'avståndspoäng', optional: true },
     literal: "['🎯 Träffar på spelare', `${stats.pvpHits ?? 0}`, stats.pvpRangePoints ? `${stats.pvpRangePoints} avståndspoäng` : '']" }],
   ['☕', 'Kannor kaffe bryggda', 'brews'],
@@ -74,9 +82,11 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   const literal = extra.literal ?? `['${icon} ${label}', \`\${stats.${counter}}\`]`;
   const at = stats.indexOf(literal);
   if (at < 0) throw new Error(`src/stats.js has no row ${label} for ${counter}`);
+  for (const part of extra.rest ?? []) if (!stats.slice(at, at + 600).includes(part)) throw new Error(`src/stats.js row ${label} no longer has: ${part}`);
   const condition = extra.condition ?? `stats.${counter}`;
   const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(${condition} ? [`, at);
-  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}) } };
+  return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
+    ...(extra.points ? { points: extra.points } : {}), ...(extra.more ? { more: extra.more } : {}) } };
 });
 rows.forEach((r, i) => { if (i && r.at < rows[i - 1].at) throw new Error(`src/stats.js shows ${r.row.label} before ${rows[i - 1].row.label}`); });
 const main = read('src/main.js');

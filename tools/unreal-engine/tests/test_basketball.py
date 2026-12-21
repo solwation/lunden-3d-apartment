@@ -431,6 +431,47 @@ def basketball():
         result["stats"] = diff
         if diff["baskets"] != prop("Baskets") or diff["freeThrows"] != prop("FreeThrows") or diff["dribbles"] != prop("Dribbles") or diff["basketPoints"] != prop("Points"):
             raise RuntimeError(f"The statistics must count the baskets and the dribble: {diff}, baskets {prop('Baskets')}, points {prop('Points')}")
+        # #3217: Meny -> Statistik shows Korgar (with the points and the kinds) and Studsar as src/stats.js does. The menu
+        # pauses the game, so this part counts ticks, not game time.
+        def ticks(n):
+            for _ in range(n):
+                yield from wait("waiting for the menu")
+        progress("checking the statistics window")
+        pc = u.GameplayStatics.get_player_controller(game, 0)
+        menu = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenUI_C").get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        yield from ticks(5)
+        menu.get_editor_property("ExtStats").get_editor_property("on_clicked").broadcast()
+        yield from ticks(10)
+        window, = [w for w in u.ObjectIterator(u.load_class(None, "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"))
+                   if w.get_world() == game and w.is_in_viewport()]
+        rows = str(window.get_editor_property("Rows").get_content().get_text())
+        kinds = " · ".join(f"{now[k]} {unit}" for k, unit in (("freeThrows", "straffkast"), ("twoPointers", "tvåpoängare"),
+                                                                ("threes", "trepoängare")) if now.get(k, 0) > 0)
+        want = (f"Korgar   {now.get('baskets', 0)}" + (f" ({now['basketPoints']} p)" if now.get("basketPoints", 0) > 0 else "")
+                + (f"  ·  {kinds}" if kinds else "") + "\n", f"Studsar   {now.get('dribbles', 0)}\n")
+        result["statsRows"] = [line for line in rows.splitlines() if line.startswith(("Korgar", "Studsar"))]
+        if not all(w in rows for w in want) or rows.index("Korgar") > rows.index("Studsar"):
+            raise RuntimeError(f"The statistics window must show {want}: {result['statsRows']}")
+        scroll = window.get_editor_property("Rows")  # (the rows run past the window: Korgar is near the end)
+        while scroll and not isinstance(scroll, u.ScrollBox):
+            scroll = scroll.get_parent()
+        if scroll:
+            scroll.set_scroll_offset(max(0.0, scroll.get_scroll_offset_of_end() - 100))
+        yield from ticks(10)
+        if RHI:  # (with the interface, which viewport_capture leaves out)
+            shots = PROJECT / "Saved/Screenshots/WindowsEditor"
+            before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
+            u.SystemLibrary.execute_console_command(game, "shot showui")
+            made = []
+            while not made or made[0].stat().st_size < 24:
+                yield from ticks(1)
+                made = [f for f in shots.glob("*.png") if f.name not in before]
+            yield from ticks(5)
+            made[0].replace(RESULTS / "stats.png")
+        window.remove_from_parent()
+        menu.call_method("Close")
+        yield from ticks(3)
         result["sounds"] = {"bounces": prop("Bounces"), "swishes": prop("Swishes")}
         if prop("Swishes") != prop("Baskets") or prop("Bounces") < 5:
             raise RuntimeError(f"The sounds: {result['sounds']}, baskets {prop('Baskets')}")
