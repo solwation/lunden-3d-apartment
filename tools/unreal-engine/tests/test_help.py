@@ -11,7 +11,8 @@ Windows rows adapted from them):
 3. Every keyboard and mouse row is played in the game: W A S D walk, the look action turns the view (the mouse's mapping is
    read from IMC_LundenPlayer), Shift runs, Ctrl crouches, Space jumps, E and the left button use (BPC_LundenHand's use
    count), Q toggles measuring, K the map, Enter opens the chat (in the shared room), Esc the pause menu. The hand's rows (E with something in
-   the hand, R, F1-F4/F6) and the pad's rows are played by test_place, test_inventory, test_gamepad and test_gamepad_play.
+   the hand, R, F1-F4/F6) and the pad's rows are played by test_place, test_inventory, test_gamepad and test_gamepad_play,
+   the jetpack's (Mellanslag, A) by test_jetpack.
 Writes Saved/Help2716/result.json and pictures; logs LUNDEN_HELP_OK.
 """
 import json

@@ -5798,8 +5798,8 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
 - **The chat's `jetpack` (#3232).** `shared_commands.py` calls `BP_LundenJetpack.Cheat`: it puts the pack on and
   answers with the web's words ("eller pil upp" left out: the arrow keys walk here); indoors it says to go out first.
 - **Not ported (#3232).** The touch
-  buttons, the sign's gull, the lift out of the river, F sending it
-  home and the help page's row.
+  buttons, the sign's gull, the lift out of the river and F sending it
+  home. The help page has its rows (Mellanslag, A: help-contract.mjs).
 - **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:
   - the pack hangs on its hook, and E on it puts it on;
   - in the courtyard, the real keys fly the contract's three flights, compared with the web's samples frame by frame (feet

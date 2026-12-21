@@ -53,6 +53,9 @@ const WINDOWS = [
   { section: 'keyboard', keys: 'Mellanslag', action: 'hoppa (sittande: res dig)', web: null, play: 'jump',
     unreal: [[P + 'build_player.py', '"LookX": "MouseX", "LookY": "MouseY", "Jump": "SpaceBar",'],
       [P + 'rest_use.py', 'up = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="SpaceBar"),']] },
+  { section: 'keyboard', keys: 'Mellanslag', action: 'med jetpacken på: lyft (C eller Ctrl ner fortare)', web: 4, play: 'jetpack',
+    unreal: [[P + 'build_jetpack.py', 'g.set("Up", key_down(g, ("SpaceBar", "Gamepad_FaceButton_Bottom")))'],
+      [P + 'build_jetpack.py', 'g.set("DownKey", key_down(g, ("C", "LeftControl", "RightControl", "Gamepad_FaceButton_Right")))']] },
   { section: 'keyboard', keys: 'E eller vänsterklick', action: 'öppna, stäng och använd det du tittar på', web: 7, play: 'use',
     unreal: [[P + 'build_ui.py', 'mapping.map_key(ASSETS.load_asset(IA_MEASURE_SUPPRESS_USE), key("E"))']] },
   { section: 'keyboard', keys: 'E med något i handen', action: 'lägg ner det där du tittar; mot luften: ät det (fisk, stekt ägg)', web: 9, play: 'place',
@@ -78,6 +81,8 @@ const WINDOWS = [
     unreal: [[P + 'build_player.py', '"Crouch": "Gamepad_FaceButton_Right"']] },
   { section: 'pad', keys: 'A', action: 'hoppa (sittande: res dig)', web: null, play: 'padJump',
     unreal: [[P + 'build_player.py', 'GAMEPAD = {"Jump": "Gamepad_FaceButton_Bottom"']] },
+  { section: 'pad', keys: 'A', action: 'med jetpacken på: lyft (B ner fortare)', web: null, play: 'padJetpack',
+    unreal: [[P + 'build_jetpack.py', 'g.set("Up", key_down(g, ("SpaceBar", "Gamepad_FaceButton_Bottom")))']] },
   { section: 'pad', keys: 'X', action: 'som E: öppna, stäng, använd och lägg ner', web: 7, play: 'padUse',
     unreal: [[P + 'pad_input.py', '"E": "Gamepad_FaceButton_Left",           # X']] },
   { section: 'pad', keys: 'RB', action: 'vrid det du håller', web: null, play: 'padTurn',
@@ -92,7 +97,6 @@ for (const row of WINDOWS) if (row.web !== null && !cells[row.web]) throw new Er
 
 // The web rows the Windows game does not have (yet), and why. Every web row is adapted above or listed here.
 const NOT_PORTED = {
-  4: 'no jetpack in the Windows game; Mellanslag jumps there',
   5: 'no Spindelmannendräkt in the Windows game',
   6: 'the arrow keys turn the view on the web only while a touchpad is locked by typing; the Windows game turns with the mouse or the right stick',
   8: 'no weapons or throwing ball in the hand; a held thing is used with E (row "E med något i handen") and each game names its own keys on screen',
