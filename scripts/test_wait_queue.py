@@ -38,9 +38,9 @@ class Fake:
     def log(self, message, **_):
         self.lines.append(message)
 
-    def run(self, deadline_after=1000, since=None, max_failures=3):
+    def run(self, deadline_after=1000, since=None, max_failures=3, max_wait=None):
         return wait_queue.wait([REPO], 300, T0 + deadline_after, since, max_failures,
-                               self.fetch, self.sleep, self.clock, self.log)
+                               self.fetch, self.sleep, self.clock, self.log, max_wait)
 
 
 OLD = "2026-12-04T05:00:00Z"
@@ -87,6 +87,34 @@ class WaitTests(unittest.TestCase):
         fake = Fake([{1: OLD}])
         self.assertEqual(fake.run(deadline_after=-1), wait_queue.DEADLINE)
         self.assertEqual(fake.sleeps, [])
+
+    def test_max_wait_returns_before_the_deadline_after_a_last_fetch(self):
+        fake = Fake([{1: OLD}])
+        self.assertEqual(fake.run(deadline_after=3600, max_wait=540), wait_queue.WAITING)
+        self.assertEqual(fake.sleeps, [300, 240])
+        self.assertEqual(fake.lines[-1], "WAITING: no change yet, run the same command again")
+
+    def test_max_wait_still_reports_a_change(self):
+        fake = Fake([{1: OLD}, {1: NEW}])
+        self.assertEqual(fake.run(deadline_after=3600, max_wait=540), wait_queue.CHANGE)
+        self.assertEqual(fake.sleeps, [300])
+
+    def test_deadline_wins_over_a_longer_max_wait(self):
+        fake = Fake([{1: OLD}])
+        self.assertEqual(fake.run(deadline_after=400, max_wait=540), wait_queue.DEADLINE)
+        self.assertEqual(fake.sleeps, [300, 100])
+
+    def test_max_wait_with_only_failed_fetches_is_a_failure(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        fake = Fake([error])
+        self.assertEqual(fake.run(deadline_after=3600, max_wait=200), wait_queue.FAILED)
+        self.assertEqual(fake.sleeps, [200])
+        self.assertEqual(fake.lines[-1], "FAILED: the last 2 fetches failed")
+
+    def test_max_wait_after_a_recovered_fetch_is_waiting(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        fake = Fake([error, {1: OLD}])
+        self.assertEqual(fake.run(deadline_after=3600, max_wait=540), wait_queue.WAITING)
 
 
 if __name__ == "__main__":

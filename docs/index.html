@@ -911,7 +911,7 @@
             <div class="partner-badge">Ecosystem Synergy</div>
             <h3 class="partner-title">Automate with BoosterAI</h3>
             <p class="partner-desc">
-              BoosterAI provides full native integration with Dirigenten och orkestern on Windows & Linux. Open every repository as a tab with an AI CLI running, trigger <code>/orkester</code> automatically, and monitor live status without switching windows.
+              BoosterAI provides full native integration with Dirigenten och orkestern on Windows & Linux. Open every repository as a tab with an AI CLI running, trigger <code>/orkester</code> automatically, and monitor live status without switching windows. It is optional, like the Issueflow dashboard: every part works on its own, and <a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/INSTALL.md#work-with-boosterai-and-the-issueflow-dashboard" target="_blank" rel="noopener">INSTALL.md</a> lists what each reads from a project.
             </p>
           </div>
           <a href="https://solwation.github.io/booster-ai/" class="btn btn-primary" target="_blank" rel="noopener">
@@ -951,7 +951,7 @@ and fill in the project policy from what you know about this repository.</pre>
           <div class="code-block">
             <button class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000);">Copy</button>
             <pre>git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.18.1 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.19.1 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees</pre>
@@ -1005,7 +1005,7 @@ echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/INSTALL.md" class="file-tag" target="_blank">INSTALL.md</a></td>
-                <td>Complete installation guide, slash command adapters, updates, and release discovery.</td>
+                <td>Complete installation guide, command and skill adapters, what BoosterAI and the Issueflow dashboard read from a project, updates, and release discovery.</td>
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/CONTRIBUTING.md" class="file-tag" target="_blank">CONTRIBUTING.md</a></td>

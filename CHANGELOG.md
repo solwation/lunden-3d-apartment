@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+## 0.19.1 — 2026-12-20
+
+- The bundled Issueflow snapshot is refreshed to the guide's change commit `b6a6001`,
+  which adds a one-line mention of the optional `sp-N` label and a marker after *User
+  questions* where an agent using the canonical labels can stop reading (about 6.3 of
+  11.9 KB); no requirement changed. ISSUE-WORKFLOW.md says to read the guide up to that
+  marker. **Consumer hosts:** no action needed (#105).
+
+- `scripts/check-release.sh` is committed as executable, so the release checklist's
+  command runs as written (#104).
+
+## 0.19.0 — 2026-12-20
+
+- Two defaults that hosts could point at but the core never stated. Heartbeat:
+  ORCHESTRA.md *Keep progress observable* says there is no timed heartbeat and no
+  expiry by age unless the host sets them. Session label: COORDINATION.md *Name the
+  session* and ORCHESTRA.md *Follow-up* say it marks ownership of open work, leaves the
+  issue when the claim is released or the issue closes, and is deleted from the
+  repository by its own conductor at session end unless an open issue still carries
+  it, so a repository no longer collects one label per past session. **Consumer
+  hosts:** a host that wants session labels kept on closed issues says so in its
+  policy; labels left by earlier sessions are not removed by this change (#103).
+
+- The parts are now described as pick-and-choose. README *Use the parts you need* lists
+  what each part gives, what it needs and what applies without it. INSTALL.md adds the
+  thin adapter as a Codex skill (`.agents/skills/orkester/SKILL.md`, `$orkester`) and a
+  section *Work with BoosterAI and the Issueflow dashboard* that states everything the
+  two optional tools read from a project: how BoosterAI detects the orchestra, reads the
+  installed version and starts each agent, and which labels the dashboard recognises.
+  PROJECT.example.md gives the version pin as a bold `**vX.Y.Z**` and notes the
+  dashboard's `orkester:` claim prefix. Chat intake says what a host without an issue
+  tracker does: its policy names where plans and completion notes are kept, issue steps
+  do not apply and queue runs need a tracker. **Consumer hosts:** no action needed;
+  compare your own command and skill adapters with the thin ones in INSTALL.md (#102).
+
+- An idle watch no longer has to cost a model turn per minute on runtimes that are not
+  woken by a finished background command (Codex `exec`, Antigravity `-p`, headless
+  runs). `scripts/wait-queue.py --max-wait SECONDS` returns with exit 5 ("no change
+  yet") a little before the caller's command timeout, so the conductor repeats one
+  blocking foreground command instead of `sleep 60`; a wait whose fetches all failed
+  still exits 4. COORDINATION.md *Poll, idle and stop* and the time-limit row now bound
+  only a wait the user cannot interrupt to about 60 seconds: a background wait, an
+  interruptible blocking command and a non-interactive run may wait as long as the
+  waiter or the command timeout allows. **Consumer hosts:** optional: name the foreground
+  form in the policy's wait mechanism, and drop a host note that tells such agents to
+  wait with `sleep 60` (#101).
+
+- COORDINATION.md puts what a queue run reads at startup first (terms, bounded pass,
+  selection, session name, coordination, polling) and ends it with a marker; the
+  project review, the session review and the quota procedure follow it and are read
+  when their event occurs. Startup reading drops from about 24.6 KB to about 16 KB; the
+  three sections moved unchanged and keep their anchors. *Select and claim* step 1 now
+  says to fetch only the fields selection needs, one line per issue, with a GitHub CLI
+  example, instead of the whole queue's bodies. **Consumer hosts:** no action needed;
+  an adapter that lists core files to read in full should point at the read map
+  instead (#100).
+
 ## 0.18.1 — 2026-12-14
 
 - A low model quota is no longer a reason to pause: COORDINATION.md *Pause and resume

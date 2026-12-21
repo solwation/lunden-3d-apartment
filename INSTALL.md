@@ -11,7 +11,7 @@ Install into a clean working tree (requires Git's `subtree` command):
 
 ```sh
 git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.18.1 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.19.1 --squash
 ```
 
 Copy the project example to `.orchestra/project.md`, fill it in, then link the host's
@@ -66,6 +66,23 @@ Read `.orchestra/project.md`, then read the core through the read map in
 empty scope follow the host policy.
 ```
 
+For Codex, the same adapter is a skill, started with `$orkester [scope]`; save as
+`.agents/skills/orkester/SKILL.md`:
+
+```md
+---
+name: orkester
+description: Run the orchestra on this repository
+---
+
+Read `.orchestra/project.md`, then read the core through the read map in
+`.orchestra/shared/ORCHESTRA.md`. The text after `$orkester` is the requested scope:
+pass it on to the conductor; for an empty scope follow the host policy.
+```
+
+Keep every adapter this thin. One that lists the core files to read in full, or
+restates their rules, bypasses the read map and costs every run the difference.
+
 For clients without commands, paste this prompt, or write it as a prompt file:
 
 ```md
@@ -97,6 +114,34 @@ use `git rebase --rebase-merges origin/main`, or reapply the import on a fresh b
 An ordinary flattening rebase may lose the history used for later subtree updates.
 To roll back, restore the last reviewed shared tree and host pin in a normal commit;
 record why. Do not rewrite published history or move release tags.
+
+## Work with BoosterAI and the Issueflow dashboard
+
+Both are optional, and neither needs the other. What follows is everything they read
+from a project that uses the orchestra, so each side can be used alone or replaced.
+
+**[BoosterAI](https://solwation.github.io/booster-ai/)** (a tab manager for agent CLIs):
+
+- It treats a project as using the orchestra when `.orchestra/`,
+  `.claude/commands/orkester.md` or `.agents/skills/orkester/` exists.
+- It shows the installed version from a bold `**vX.Y.Z**` in `.orchestra/project.md` and
+  from the first released heading of `.orchestra/shared/CHANGELOG.md`. One is enough;
+  when both exist they must agree, so update the pin with every subtree pull.
+- It starts Claude Code with `/orkester`, Codex with `$orkester` when the skill above
+  exists, and any other agent with a plain prompt that points at the first existing of
+  `.agent/workflows/orkester.md`, `.agents/workflows/orkester.md`,
+  `.agents/skills/orkester/SKILL.md` and `.claude/commands/orkester.md`. One of the two
+  adapters above therefore serves every agent it starts.
+- Its quota notices can be the trusted runtime signal of the
+  [quota procedure](COORDINATION.md#pause-and-resume-when-model-quota-runs-out).
+
+**[Issueflow dashboard](https://github.com/solwation/github-dashboard)** (a board over
+GitHub issues): it reads issue state, labels and events as the
+[Issueflow guide](issueflow/ISSUEFLOW.md) describes, and nothing from the orchestra's
+files. It recognises active work as claimed by an orchestra session when an issue in
+progress carries a label that starts with `orkester:` followed by an ID, and can hide
+issues labelled exactly `orkester` or `agent coordination` as coordination issues. Keep
+the default label prefix if you use the dashboard.
 
 ## Adopt the integration-ready handoff
 

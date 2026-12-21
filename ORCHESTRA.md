@@ -12,15 +12,16 @@ platform restrictions take precedence.
 | Role/run | Read at startup/resume, in order |
 | --- | --- |
 | Conductor, scoped task | Host policy; this file down to the startup marker (read map, checklist, *Keep progress observable*, *Default time limits*, *Start and resume*); [ISSUE-WORKFLOW.md](ISSUE-WORKFLOW.md) for GitHub issues |
-| Conductor, bounded pass or queue session | The above plus [COORDINATION.md](COORDINATION.md) and the host's queue/timer settings |
+| Conductor, bounded pass or queue session | The above plus [COORDINATION.md](COORDINATION.md) down to its startup marker, and the host's queue/timer settings |
 | Worker | Host policy, [WORKER.md](WORKER.md), the brief and the phase sections it names |
 
 Read each applicable policy once per session; on resume reuse it unless changed, and
 resolve Issueflow as its guide specifies. The conductor's startup sections form one
 block from the top of this file to the marker before *Planning*; read up to there, not
-the whole file. Before each phase, read its section below (find the heading, then read
-only that line range) and any linked procedure needed for that work; reuse unchanged
-sections already read.
+the whole file. COORDINATION.md has the same marker before its event-driven sections.
+Before each phase, read its section below (find the heading, then read only that line
+range) and any linked procedure needed for that work; reuse unchanged sections already
+read.
 The checklist routes phase reading, not extra documents. This reuse never replaces
 fresh queue fetches, claim checks or recovery required below and in COORDINATION.md.
 
@@ -51,7 +52,9 @@ startable.
 
 ## Keep progress observable
 
-Follow host heartbeat rules. Reassess and then diagnose when a delivery passes the
+Follow host heartbeat and stale-work rules. By default there are none: issue and
+status comments show progress at each state change, and no work expires by age alone.
+Reassess and then diagnose when a delivery passes the
 progress [time limits](#default-time-limits) without useful output: inspect hung processes, resume and
 preserve evidence rather than restart, and do not let setup, polish or coordination
 consume hours. Record coarse phase times, worker count and rerun reasons in the
@@ -71,7 +74,7 @@ policy can change any of them.
 | Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
 | Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
 | One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
-| Longest wait before noticing a user stop, while polling or idle | about 60 seconds, as the wait mechanism allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
+| Longest wait the user cannot interrupt, while polling or idle | about 60 seconds; an interruptible wait may last as long as the waiter or the command timeout allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
 ## Start and resume
 
@@ -80,7 +83,9 @@ policy can change any of them.
 Treat a user's chat request for changes as a request to get them resolved. Before
 implementation, create one issue per independently reviewable change, or update an
 existing matching issue, in the host's tracker; capture the requested outcome and
-acceptance under [Issueflow](ISSUE-WORKFLOW.md) for GitHub. Then start or resume the
+acceptance under [Issueflow](ISSUE-WORKFLOW.md) for GitHub. A host without a tracker
+names where the plan and the completion note are kept instead; label, claim and closing
+steps then do not apply, and queue runs need a tracker. Then start or resume the
 orchestra without asking for a separate `/orkester` command or confirmation.
 This trigger also applies when the agent itself creates or adds a work issue:
 registering the issue alone is not completion. Start or resume even when no
@@ -458,7 +463,8 @@ in an authorized, accessible destination:
 - Deployment: deployed revision and post-deployment check.
 
 Run required post-publication checks before claiming them. Then release labels under
-[Issueflow](ISSUE-WORKFLOW.md); leave unmet acceptance open with next action and owner.
+[Issueflow](ISSUE-WORKFLOW.md) and remove the session label from the closed issue;
+leave unmet acceptance open with next action and owner.
 Schedule later monitoring only when authorized. Reuse the result note; follow-up is
 no separate reporting phase. Last, remove the issue's checkout
 ([clean up checkouts](#clean-up-checkouts)).
