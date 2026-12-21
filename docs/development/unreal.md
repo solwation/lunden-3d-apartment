@@ -5788,9 +5788,15 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   (`PeerFigure`) at `ghostJetpack`'s offset and size, shows the flames in mode 2, and plays `SW_LundenJetpackPeerJet`
   every 0.35 s from the two nearest thrusting ones within 35 m, with the web's squared fade. The figure's legs keep
   their ordinary air pose; the web's flying pose (`am`) is not ported. Test: `tests/test_jetpack_peers.py`.
+- **Smoke, glow and the saved place (#3232, `jetpack_smoke.py`).** `Smoke` writes two puffs every 0.035 s into the
+  60 instances of the component `Puff` (place, first velocity, birth and life as custom data); `M_LundenJetpackSmoke` moves
+  them in closed form at the component's clock, turns them to the view and draws the web's grey and opacity, lit and
+  glowing 0.6 of it as the coffee's steam does (unlit, the web's is light grey in the sun; lit only, it was dark grey).
+  `WBP_LundenJetpackHeat.SetGlow` shows `#jet-glow` at 0.85 × k. `SaveJetpack` / `LoadJetpack` keep the hook, the back
+  or the place on the ground in `KitchenValues` (`l1007.jetpack.*`). Test: `tests/test_jetpack_smoke.py`.
   `PlayerBridgeTests` checks both directions through the local Worker.
-- **Not ported (#3232).** The smoke, the orange glow at the bottom of the view, the touch
-  buttons, the sign's gull, the save across restarts, the lift out of the river, F sending it
+- **Not ported (#3232).** The touch
+  buttons, the sign's gull, the lift out of the river, F sending it
   home, the `jetpack` cheat and the help page's row.
 - **Verification.** `tests/test_jetpack.py` (`-WithRhi`, the fixed 20 fps step) checks these steps in order:
   - the pack hangs on its hook, and E on it puts it on;
