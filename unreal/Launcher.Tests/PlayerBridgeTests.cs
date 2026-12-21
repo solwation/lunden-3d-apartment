@@ -76,9 +76,32 @@ public sealed partial class PlayerBridgeTests
 
     static int nextPacket;
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
+    static string JetpackFrame(string mode) => Frame() + "\n\n\n\n\n\n" + mode;
+
+    [Fact]
+    public void JetpackChangesAtRestAndClearsWhenMissing()
+    {
+        var old = PresenceFrame.Read(Frame())!;
+        var worn = PresenceFrame.Read(JetpackFrame("1"))!;
+        var flying = PresenceFrame.Read(JetpackFrame("2"))!;
+        Assert.True(worn.ChangedFrom(old));
+        Assert.True(flying.ChangedFrom(worn));
+        Assert.True(old.ChangedFrom(flying));
+        Assert.False(flying.ChangedFrom(PresenceFrame.Read(JetpackFrame("2"))));
+        foreach (string off in new[] { "", "0" })
+            Assert.Equal(old.Message, PresenceFrame.Read(JetpackFrame(off))!.Message);
+        foreach (string bad in new[] { "-1", "3", "true", "1\n2" })
+            Assert.Null(PresenceFrame.Read(JetpackFrame(bad)));
+        foreach (string value in new[] { "", ",\"jp\":null", ",\"jp\":3", ",\"jp\":\"2\"" })
+        {
+            using var state = JsonDocument.Parse("{\"p\":[0,0,0],\"r\":0" + value + "}");
+            Assert.Equal(0, new RoomPeer(Jetpack: 2).Update(state.RootElement).Jetpack);
+        }
+    }
+
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
-        !r.StartsWith("cq\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue rows)
+        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
@@ -261,6 +284,17 @@ public sealed partial class PlayerBridgeTests
                     Assert.Equal("1203101", payload.RootElement.GetProperty("av").GetString());
                 }
                 Assert.InRange(double.Parse(peer[11], CultureInfo.InvariantCulture), -22.93, -22.90);
+                // #3232: both peers change only the pack, then return to the previous frame format.
+                foreach (int mode in new[] { 1, 2, 0 })
+                {
+                    string jet = mode == 0 ? Frame() : JetpackFrame(mode.ToString(CultureInfo.InvariantCulture));
+                    string state = mode == 0 ? """{"p":[1,0.45,1],"r":3.14}""" :
+                        $$"""{"p":[1,0.45,1],"r":3.14,"jp":{{mode}}}""";
+                    await web.SendAsync(Encoding.UTF8.GetBytes(state).AsMemory(), WebSocketMessageType.Text, true, ct);
+                    await Until(() => Sync(bridge, jet), r => r.Contains($"jp\t{webId}\t{mode}"), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        (m.TryGetProperty("jp", out var jp) ? jp.GetInt32() == mode : mode == 0), ct);
+                }
                 // The published browser welcome and tm messages stay the real room v2 contract.
                 var initialClock = welcome.GetProperty("tm");
                 Assert.Equal(2, initialClock.GetProperty("v").GetInt32());

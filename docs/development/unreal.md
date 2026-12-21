@@ -5754,6 +5754,11 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   `SoundRoar` starts the roar on the first thrusting frame, sets its volume to the flames' k each frame and fades it out
   once k is under 0.02 without thrust. `Fly` beeps every 0.5 s while it thrusts above the warn heat and hisses as it cuts
   out. Not baked: the low-pass sliding down to 500 Hz as k falls.
+- **Room protocol (#3232).** The launcher accepts an optional 17th presence row after the billiard cue.
+  An empty or missing row and 0 mean no jetpack, 1 means worn and 2 means thrusting. A change sends a new
+  state even at rest. The room sends `jp` for 1 and 2. Each shown peer has a `jp id mode` row in the packet,
+  including 0 to clear the last pack. The game still needs to send and render these modes.
+  `PlayerBridgeTests` checks both directions through the local Worker.
 - **Not ported (#3232).** The smoke, the orange glow at the bottom of the view, the touch
   buttons, the sign's gull, other players' jetpacks, the save across restarts, the lift out of the river, F sending it
   home, the `jetpack` cheat and the help page's row.
