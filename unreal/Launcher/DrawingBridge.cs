@@ -133,14 +133,22 @@ internal sealed class DrawingBridge : IAsyncDisposable
                 retries.Remove(number);
                 pendingReplies.Add(number, reply);
             }
+            // #3271: the reply no longer needs the game's image, so it goes before the acknowledgement appears: a game
+            // (or test) that sees the response never sees the consumed input.
+            DeleteInputs(numberText);
             // Keep the accepted reply in memory until its acknowledgement is fully written.
             // Retrying a failed local write does not repeat the outgoing mutation.
             await SharedFile.WriteAtomic(response, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(reply))).ToArray(), ct); // #3093
         }
         pendingReplies.Remove(number);
         File.Delete(request.FullName);
+        DeleteInputs(numberText);
+    }
+
+    void DeleteInputs(string number)
+    {
         foreach (string extension in new[] { ".png", ".jpg" })
-            File.Delete(Path.Combine(DirectoryPath, "drawing-input-" + numberText + extension));
+            File.Delete(Path.Combine(DirectoryPath, "drawing-input-" + number + extension));
     }
 
     static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;

@@ -1641,7 +1641,8 @@ the web's `PUT /paper` with `updated` = now, kept in `PaperT`. `Send` writes the
 `ImageWriteBlueprintLibrary.ExportToDisk` as a JPEG (quality 85 for the paper, 90 for a new taped drawing, as the web's
 `toDataURL('image/jpeg', q)`), blocking (`bAsync` off) so the file is there before the request, which keeps every sheet
 within the Worker's 300 KiB; the launcher's `DrawingBridge` takes `drawing-input-<n>.jpg` (or an older game's `.png`)
-and tells the format from its first bytes. The launcher's snapshot ends with a `paper` row (`DrawingSnapshot.PaperRow`:
+and tells the format from its first bytes; it deletes the consumed input before it writes the
+acknowledgement, so a game that sees `drawing-response-<n>.csv` never finds the input left (#3271). The launcher's snapshot ends with a `paper` row (`DrawingSnapshot.PaperRow`:
 `GET /paper` written to `drawing-paper-<updated>.<ext>`), and `ApplyPaper` puts a sheet newer than `PaperT` on the desk
 while the mode is off and the hand is empty (`src/cloud.js` `pullPaper`); `IsBlank` samples it on a 12 px grid. A
 skipped paper is read again after the mode ends or the sheet leaves the hand (`LastSnapshot` is cleared). Not ported:
