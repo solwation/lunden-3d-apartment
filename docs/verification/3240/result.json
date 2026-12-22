@@ -1,0 +1,90 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "cup-before": {
+      "size": [
+        705,
+        464
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "cup-shattered": {
+      "size": [
+        705,
+        464
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "cupStart": {
+    "hidden": false,
+    "collision": true
+  },
+  "onPath": 0,
+  "break": {
+    "shattered": 1,
+    "cupHidden": true,
+    "cupCollision": false,
+    "boxCollision": false,
+    "liveShards": 10,
+    "painted": 1,
+    "points": 3,
+    "shardsDown": 10,
+    "shardHeights": [
+      0.8,
+      0.72,
+      0.35,
+      0.59,
+      0.41,
+      0.73,
+      0.35,
+      0.37,
+      0.83,
+      0.31
+    ]
+  },
+  "mid": [
+    1094.9,
+    2570.0,
+    3.5
+  ],
+  "path": [
+    [
+      694.9,
+      2570.0,
+      3.5
+    ],
+    [
+      844.894,
+      2570.0,
+      4.333
+    ],
+    [
+      994.888,
+      2570.0,
+      4.167
+    ]
+  ]
+}
