@@ -5141,6 +5141,12 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   cups (no dirt in Unreal), washed things sent home (needs the hand to move things), and the web's spills,
   broken glass and toilet paper have no Unreal counterpart. `test_cleanup` makes mess in every system in PIE on
   `L_Lunden` and runs both codes through `RunLine`.
+- **The east bike room's wall (#2837).** `build_wall_writing.py` writes the web's lines on the east bike room's back wall
+  onto `Level_kvarteret_interaction` (TextRender in the sign font, from the web's own sources, at the web's position), and E
+  on it opens their reading panel (`wall_writing_widget.py`: Escape, E or "Stäng" closes it). Where it differs: the letters
+  are the sign font's Roboto instead of the web's marker face, the arrow is written "–>" (the font has no "→") and the
+  closing line names only Enter, Unreal's one key for the chat. The ink reads lighter than the web's (#3096). Test:
+  `tests/test_wall_writing.py` (`-WithRhi`); its pictures stay under `Saved/` (#2837 publishes none).
 - **The player menu** (`shared_social.py` on `BPC_LundenSharedRoom`, `WBP_LundenPlayerChoices`). While the view rests on
   another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
   crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,
