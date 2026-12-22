@@ -10161,7 +10161,8 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
 - **Webs indoors (#3233).** The click shoots from empty hands indoors too: the splat sticks, and `Attach` (outdoors
   only) does not pull.
 - **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), the suit
-  on other players (`sp`), the drawn top on the folded suit and the loggia slab cap over the head while climbing. **Known deviation (#3234):**
+  on other players (`sp`), and the drawn top on the folded suit. (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
+  the body under it, with the capsule's top rather than the web's headroom.) **Known deviation (#3234):**
   the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 
 ### Other players on bicycles and e-scooters (#2357, #2704)
