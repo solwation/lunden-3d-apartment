@@ -5723,8 +5723,8 @@ In Unreal:
 - **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also
   runs the doors' move, so once it is attached, set its open and shut places to where it sits (`build_olof.keep_still`):
   left at zero, the first press takes the button and its E box to the parent's origin.
-- **Not ported.** Olof's lean and sway on braking and in bends and the rain on the car's metal heard from beside it (#3097),
-  his card in the bestiary (#3183) and his answer to a toast (#3238). The web's street routes are only
+- **Not ported.** Olof's lean and sway on braking and in bends and the rain on the car's metal heard from beside it (#3097)
+  and his card in the bestiary (#3183). The web's street routes are only
   reached by its `&car` test link (the car lives in the garage), so they are not ported. The web does not share the car
   between players either: others' figures sit where they themselves sit.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
@@ -10069,13 +10069,24 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   with Ljudeffekter at 0. After 04:00 the flutes at home are gone, the one put down stays, and its toast is `TOAST.lines`.
   It also records the camera poses for `newyear-web.cjs`-style web pictures. Results:
   [#3048 verification](../verification/3048/README.md).
-- **Room messages (#3238).** The launcher accepts `shared toast index reply` (tab-separated,
-  `TOAST_LINES` index 0–4, reply 0 or 1) at most once every two seconds. It sends the room's
-  `c` packet with `k` and only includes `b: true` for replies. A nearby peer's toast reaches the game
-  as a numbered `toast id index reply` event. The room checks the distance. The launcher never
-  answers on its own. `SharedRoomTests.cs` covers the limits and both directions with a local Worker.
-- **Not ported:** the in-game response to a room toast (other players hear it and toast back once, Olof answers from his car), a second real
-  client joining late through the same clock (#2349) (both #3238); the arm and hand round the held flute and the flutes'
+- **Shared room toast, auto-reply, Olof's answer & late join (#3238).** `shared_toast.py` adds `SendToast(Index, Back)`
+  and `ReadToast(Fields)` to `BPC_LundenSharedRoom` (`build_network_shared.py`), and `new_year_flutes.py` wires
+  `BP_LundenNewYear`:
+  - The launcher accepts `shared\ttoast\t<index>\t<reply>` (`TOAST_LINES` index 0–4, reply 0 or 1) at most once every 2 s,
+    sends the room's `c` packet with `k` (and `b: true` only for replies), and delivers nearby peers' toasts as
+    `<seq>\ttoast\t<id>\t<index>\t<reply>`. `SharedRoomTests.cs` covers both directions with a local Worker.
+  - `FluteToast(Back)` sends the chosen `TOAST_LINES` index (and `Back` flag) via `BPC_LundenSharedRoom.SendToast` (respecting
+    the 2 s online cooldown while keeping offline toasts working). When `!Back` and Olof is parked and greetable within
+    `TOAST.olof` (6 m), `TickOlofReply` triggers Olof's `"Skål, <name>!"` bubble, talking mouth, and glass clink after 0.9 s.
+  - Incoming `toast` rows add `"<name>: <line>"` to `ChatLines`, animate the peer's mouth (`TalkPeer`), and notify
+    `BP_LundenNewYear` (`PollPeerToast` -> `ReceivePeerToast`) to play the clink at the peer's head and show the badge; if
+    holding a flute and `reply == 0`, the player automatically toasts back once (`Back=True`, `TOAST.answer` indices 3–4,
+    `reply=1`), whereas `reply == 1` only raises the flute (`ToastT = 1`) with no ping-pong loop.
+  - Verified in PIE (`-WithRhi`) by `tools/unreal-engine/tests/test_new_year_shared_toast.py` using the real
+    `world-time.csv` + `peers.csv` / `game-*.csv` bridge (countdown, midnight fireworks, late-join alignment at 00:00:25,
+    outbound toast + 2 s cooldown, inbound peer toast + one-time auto-reply, `reply=1` no-loop, and Olof's car reply).
+    Screenshots: `docs/verification/3238/unreal-shared-toast.png` and `docs/verification/3238/unreal-olof-toast.png`.
+- **Not ported:** the arm and hand round the held flute and the flutes'
   dim look in the dark room (#3237); pouring champagne from a bottle, breaking a flute and washing a used one.
 
 ### Christmas Eve: Santa, his gifts and Kalle Anka (#2359, #2710)

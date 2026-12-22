@@ -47,6 +47,7 @@ import build_stats  # noqa: E402  #3048: the champagne sip's stats count
 import drinks_motion  # noqa: E402  #3048: the baked gulp
 import fireworks_audio  # noqa: E402  #3048
 import new_year_flutes as nyf  # noqa: E402  #3048
+import shared_toast  # noqa: E402  #3238
 import say_hud  # noqa: E402  #3048: the toast's line on the badge
 import tv_audio  # noqa: E402  #3048: sfx.click on take / put
 from build_network_peers import local_value
@@ -146,7 +147,7 @@ def source(path):
 
 def signature():
     digest = hashlib.sha256(source(__file__).encode())
-    for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__, nyf.__file__, fireworks_audio.__file__):
+    for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__, nyf.__file__, shared_toast.__file__, fireworks_audio.__file__):
         digest.update(source(path).encode())
     return digest.hexdigest()
 

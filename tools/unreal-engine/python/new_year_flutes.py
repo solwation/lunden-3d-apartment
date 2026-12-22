@@ -32,6 +32,7 @@ import drinks_motion
 import pad_input
 import player_parts as pp
 import shared_mouth  # #3224
+import shared_toast  # #3238
 import river_fishing_input as inputs
 from build_network_peers import local_value
 from build_stats import local, lget, lset
@@ -40,11 +41,14 @@ HAND = inputs.HAND
 PC = "/Script/Engine.PlayerController"
 A, S = "KismetArrayLibrary:", "KismetStringLibrary:"
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"
+OLOF = "/Game/Lunden/Generated/Car/Olof/BP_LundenOlof.BP_LundenOlof_C"
+OLOF_AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
+OLOF_LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 FLAT = .7                 # a put needs a surface this level (normal z; *guess*, as build_picnic.py)
 NEAR = 700.0              # cm from the coffee table within which the flutes are looked for (*guess*: the living room)
 SOUND_SLOTS = 16          # pending fireworks sounds (each waits at most 0.5 s; at most ~4 launches and bursts a second)
-FUNCTIONS = ("FluteEdge", "FluteAim", "FluteAllowed", "FluteSip", "FluteToast", "FluteKeys", "FluteShow", "FluteHint",
-             "QueueSound", "PlaySounds")
+FUNCTIONS = ("FluteEdge", "FluteAim", "FluteAllowed", "FluteSip", "FluteToast", "ReceivePeerToast", "PollPeerToast",
+             "TickOlofReply", "FluteKeys", "FluteShow", "FluteHint", "QueueSound", "PlaySounds")
 OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
 
 
@@ -58,7 +62,11 @@ def variables():
             "Keys": pp.array(pp.BOOL), "Hint": pp.STRING, "Marker": actor,
             "HintWidget": OBJ(u.load_class(None, pp.class_path(drinks_motion.WIDGET))),  # (build_drinks.py makes the widget)
             "Claim": pp.BOOL, "Takes": pp.INT, "Puts": pp.INT, "Sips": pp.INT, "Toasts": pp.INT, "SentHome": pp.INT,
-            "LastToast": pp.STRING, "ToastLines": pp.array(pp.STRING), "PlainLines": pp.INT,
+            "LastToast": pp.STRING, "ToastLines": pp.array(pp.STRING), "PlainLines": pp.INT, "NewYearEnd": pp.INT,
+            "LastToastIndex": pp.INT, "LastToastBack": pp.BOOL, "SeenToastSeq": pp.INT,
+            "PeerToastsSeen": pp.INT, "PeerToastReplies": pp.INT, "PeerToastClinks": pp.INT,
+            "LastPeerToast": pp.STRING, "LastPeerToastReply": pp.BOOL,
+            "OlofActor": actor, "OlofReplyDue": pp.REAL, "OlofReplies": pp.INT, "LastOlofReply": pp.STRING,
             "GulpSound": OBJ(u.SoundBase), "ClickSound": OBJ(u.SoundBase), "ClinkSound": OBJ(u.SoundBase),
             "FireSounds": pp.array(OBJ(u.SoundBase)), "Crackles": pp.array(pp.BOOL),
             "SoundDue": pp.array(pp.REAL), "SoundKind": pp.array(pp.INT), "SoundWhere": pp.array(pp.VEC), "SoundGain": pp.array(pp.REAL),
@@ -67,7 +75,10 @@ def variables():
 
 
 EDITABLE = ("Glasses", "Picks", "WineComps", "WineMeshes", "Places", "FluteState", "FluteFill", "FlutePos", "Holding", "SipT", "ToastT", "Hint", "Claim",
-            "Takes", "Puts", "Sips", "Toasts", "SentHome", "LastToast", "SoundsQueued", "SoundsPlayed", "LastSoundGain",
+            "Takes", "Puts", "Sips", "Toasts", "SentHome", "LastToast", "LastToastIndex", "LastToastBack", "SeenToastSeq",
+            "PeerToastsSeen", "PeerToastReplies", "PeerToastClinks", "LastPeerToast", "LastPeerToastReply",
+            "OlofReplyDue", "OlofReplies", "LastOlofReply",
+            "SoundsQueued", "SoundsPlayed", "LastSoundGain",
             "LastSoundDelay", "LastSoundDistance", "Indoors", "PowerOk", "PowerWaits", "Marker", "Crackles")
 
 
@@ -77,7 +88,9 @@ def defaults(C, sounds):
     return {"FluteState": [0] * n, "FluteFill": [float(fl["fill"])] * n, "FluteUsed": [False] * n, "FlutePos": [u.Vector()] * n,
             "FluteYaw": [0.0] * n, "Holding": -1, "FullFill": float(fl["fill"]), "SipAmount": float(fl["sip"]),
             "Cooldown": float(fl["cooldown"]), "RaiseSeconds": float(T["raise"]), "Keys": [False, False, False],
-            "ToastLines": list(T["lines"]) + list(T["newYear"]), "PlainLines": len(T["lines"]),
+            "ToastLines": list(T["lines"]) + list(T["newYear"]) + list(shared_toast.ANSWER_LINES),
+            "PlainLines": len(T["lines"]), "NewYearEnd": len(T["lines"]) + len(T["newYear"]),
+            "LastToastIndex": -1, "OlofReplyDue": 1e18,
             "GulpSound": sounds["gulp"], "ClickSound": sounds["click"], "ClinkSound": sounds["GlassClink"],
             "FireSounds": [sounds["FireworkLaunch"], sounds["FireworkBang"], sounds["FireworkCrackle"]],
             "Crackles": [False] * F["shells"], "SoundDue": [1e18] * SOUND_SLOTS, "SoundKind": [0] * SOUND_SLOTS,
@@ -205,24 +218,126 @@ def sip_function(bp, me):
 
 
 def toast_function(bp, me):
-    """FluteToast(): Glass.useAlt and main.js toastHandler (alone: no room): a line, the clink, the raise."""
-    g, _ = pp.function(bp, "FluteToast")
+    """FluteToast(Back): Glass.useAlt and main.js toastHandler: shared room send, clink, raise, badge, and Olof's car reply."""
+    g, p = pp.function(bp, "FluteToast", [("Back", pp.BOOL)])
     i = local_value(g, "I", pp.INT, g.get("Holding"))
     g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
     g.branch(_num(g, g.get("ToastT"), "LessEqual", 0))
-    plain, total = g.get("PlainLines"), g.pure(A + "Array_Length", TargetArray=g.get("ToastLines"))
+    plain, ny_end = g.get("PlainLines"), g.get("NewYearEnd")
+    total = g.pure(A + "Array_Length", TargetArray=g.get("ToastLines"))
     out = g.get("GlassesOut")
-    first = g.op("SelectInt", A=plain, B=0, bPickA=out)
-    last = g.op("Subtract_IntInt", A=g.op("SelectInt", A=total, B=plain, bPickA=out), B=1)
+    normal_first = g.op("SelectInt", A=plain, B=0, bPickA=out)
+    normal_last = g.op("Subtract_IntInt", A=g.op("SelectInt", A=ny_end, B=plain, bPickA=out), B=1)
+    first = g.op("SelectInt", A=ny_end, B=normal_first, bPickA=p["Back"])
+    last = g.op("SelectInt", A=g.op("Subtract_IntInt", A=total, B=1), B=normal_last, bPickA=p["Back"])
     k = local_value(g, "K", pp.INT, g.op("RandomIntegerInRange", Min=first, Max=last))  # (one draw, kept)
+    # #3238: send to shared room (if joined); online cooldown blocks the toast just like src/main.js
+    local(g, "Allowed", pp.BOOL)
+    lset(g, "Allowed", True)
+    s = _side(g)
+    who = inputs.pawn(s)
+    s.branch(inputs.valid(s, who))
+    found = s.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(shared_toast.SHARED))
+    s.branch(inputs.valid(s, found))
+    room = pp.cast_component(s, found, shared_toast.SHARED)
+    res = s.node_of(pp.class_path(shared_toast.SHARED) + ":SendToast", room, Index=k, Back=p["Back"])
+    lset(s, "Allowed", pp.out(res, "Sent"))
+    g.branch(lget(g, "Allowed"))
     line = local_value(g, "Line", pp.STRING, g.item(g.get("ToastLines"), k))
     g.set("ToastT", 1.0)
     g.set("Toasts", g.op("Add_IntInt", A=g.get("Toasts"), B=1))
     g.set("LastToast", line)
+    g.set("LastToastIndex", k)
+    g.set("LastToastBack", p["Back"])
     glass = g.item(g.get("Glasses"), i)
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClinkSound"), Location=g.pure("Actor:K2_GetActorLocation", glass),
           VolumeMultiplier=1.0, PitchMultiplier=g.op("RandomFloatInRange", Min=.95, Max=1.05))
     g.run(me + "Say", Text=line)
+    # #3238: Olof answers from his parked car within TOAST.olof (6 m) after 0.9 s (src/main.js toastHandler)
+    g.branch(g.op("Not_PreBool", A=p["Back"]))
+    olof_raw = g.pure("GameplayStatics:GetActorOfClass", ActorClass=OLOF)
+    g.branch(inputs.valid(g, olof_raw))
+    olof = g.cast(olof_raw, ["CastToActor"], u.Actor.static_class(), u.load_class(None, OLOF))
+    g.branch(g.get("Shown", OLOF, olof))
+    g.branch(g.get("Greetable", OLOF, olof))
+    fig = g.get("Figure", OLOF, olof)
+    g.branch(inputs.valid(g, fig))
+    head = g.pure("SceneComponent:GetSocketLocation", target=fig, InSocketName="head")
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=inputs.camera(g))
+    g.branch(_num(g, g.op("Vector_Distance", V1=head, V2=eye), "Less", shared_toast.TOAST_OLOF_CM))
+    g.set("OlofActor", olof)
+    g.set("OlofReplyDue", g.op("Add_DoubleDouble", A=inputs.game_time(g), B=shared_toast.OLOF_DELAY))
+
+
+def peer_toast_functions(bp, me):
+    """ReceivePeerToast / PollPeerToast / TickOlofReply (#3238): incoming room toasts and Olof's delayed car reply."""
+    g, p = pp.function(bp, "ReceivePeerToast", [("Where", pp.VEC), ("SenderName", pp.STRING), ("Line", pp.STRING), ("IsReply", pp.BOOL)])
+    g.set("PeerToastsSeen", g.op("Add_IntInt", A=g.get("PeerToastsSeen"), B=1))
+    g.set("LastPeerToast", p["Line"])
+    g.set("LastPeerToastReply", p["IsReply"])
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClinkSound"), Location=p["Where"],
+          VolumeMultiplier=1.0, PitchMultiplier=g.op("RandomFloatInRange", Min=.95, Max=1.05))
+    g.set("PeerToastClinks", g.op("Add_IntInt", A=g.get("PeerToastClinks"), B=1))
+    g.run(me + "Say", Text=g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=p["SenderName"], B=": "), B=p["Line"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Holding"), B=0))
+    raise_only = g.fork(g.branch(g.op("Not_PreBool", A=p["IsReply"])), g.y + 400)
+    before = local_value(g, "BeforeToasts", pp.INT, g.get("Toasts"))
+    g.run(me + "FluteToast", Back=True)
+    g.branch(g.op("Greater_IntInt", A=g.get("Toasts"), B=before))
+    g.set("PeerToastReplies", g.op("Add_IntInt", A=g.get("PeerToastReplies"), B=1))
+    raise_only.branch(_num(raise_only, raise_only.get("ToastT"), "LessEqual", 0))
+    raise_only.set("ToastT", 1.0)
+
+    g, _ = pp.function(bp, "PollPeerToast")
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    found = g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(shared_toast.SHARED))
+    g.branch(inputs.valid(g, found))
+    room = pp.cast_component(g, found, shared_toast.SHARED)
+    rc = pp.class_path(shared_toast.SHARED)
+    seq = local_value(g, "Seq", pp.INT, g.get("ToastSeq", rc, room))
+    g.branch(g.op("NotEqual_IntInt", A=seq, B=g.get("SeenToastSeq")))
+    g.set("SeenToastSeq", seq)
+    g.run(me + "ReceivePeerToast", Where=g.get("ToastWhere", rc, room), SenderName=g.get("ToastSenderName", rc, room),
+          Line=g.get("ToastLine", rc, room), IsReply=g.get("ToastIsReply", rc, room))
+
+    g, _ = pp.function(bp, "TickOlofReply")
+    g.branch(_num(g, inputs.game_time(g), "GreaterEqual", g.get("OlofReplyDue")))
+    g.set("OlofReplyDue", 1e18)
+    olof_raw = g.get("OlofActor")
+    g.branch(inputs.valid(g, olof_raw))
+    olof = g.cast(olof_raw, ["CastToActor"], u.Actor.static_class(), u.load_class(None, OLOF))
+    g.branch(g.get("Shown", OLOF, olof))
+    fig = g.get("Figure", OLOF, olof)
+    g.branch(inputs.valid(g, fig))
+    local(g, "Who", pp.STRING)
+    lset(g, "Who", "Anonym")
+    s = _side(g)
+    who = inputs.pawn(s)
+    s.branch(inputs.valid(s, who))
+    found = s.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(shared_toast.SHARED))
+    s.branch(inputs.valid(s, found))
+    room = pp.cast_component(s, found, shared_toast.SHARED)
+    lset(s, "Who", s.pure(pp.class_path(shared_toast.SHARED) + ":OwnName", room, result="Name"))
+    line = local_value(g, "Reply", pp.STRING, g.pure(S + "Replace", SourceString=shared_toast.TOAST_BACK, From="{n}", To=lget(g, "Who"), SearchCase="CaseSensitive"))
+    g.set("Joking", True, OLOF, olof)
+    g.set("Told", True, OLOF, olof)
+    g.set("T", shared_toast.OLOF_JOKE_AT, OLOF, olof)
+    words = g.get("Words", OLOF, olof)
+    g.run("TextRenderComponent:K2_SetText", target=words, Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=line))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Bubble", OLOF, olof), bNewHidden=False)
+    g.run("SceneComponent:SetHiddenInGame", target=words, NewHidden=False, bPropagateToChildren=False)
+    s2 = _side(g)
+    avatar = s2.get("Avatar", OLOF, olof)
+    s2.branch(inputs.valid(s2, avatar))
+    look = s2.get("Look", OLOF_AVATAR, avatar)
+    s2.branch(inputs.valid(s2, look))
+    s2.run(OLOF_LOOK + ":SetTalking", target=look, Active=True, Text=line)
+    head = g.pure("SceneComponent:GetSocketLocation", target=fig, InSocketName="head")
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClinkSound"), Location=head,
+          VolumeMultiplier=1.0, PitchMultiplier=g.op("RandomFloatInRange", Min=.95, Max=1.05))
+    g.set("OlofReplies", g.op("Add_IntInt", A=g.get("OlofReplies"), B=1))
+    g.set("LastOlofReply", line)
 
 
 def keys_function(bp, me, C):
@@ -275,7 +390,7 @@ def keys_function(bp, me, C):
     s.run(me + "FluteSip")
     s = _side(g)
     s.branch(s.op("BooleanAND", A=alt, B=holding))
-    s.run(me + "FluteToast")
+    s.run(me + "FluteToast", Back=False)
     g.branch(e)
     puts = g.fork(g.branch(take), g.y + 600)
     _set(g, "FluteState", index, 1)
@@ -410,6 +525,7 @@ def build_functions(bp, me, C):
     allowed_function(bp)
     sip_function(bp, me)
     toast_function(bp, me)
+    peer_toast_functions(bp, me)
     keys_function(bp, me, C)
     show_function(bp, C)
     hint_function(bp)
@@ -422,6 +538,8 @@ def tick(g, me, dt):
     g.set("ToastT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("ToastT"),
                                                  B=g.op("Divide_DoubleDouble", A=dt, B=g.get("RaiseSeconds")))))
     g.run(me + "FluteKeys")
+    g.run(me + "PollPeerToast")
+    g.run(me + "TickOlofReply")
     g.run(me + "FluteShow")
     g.run(me + "FluteHint")
     g.run(me + "PlaySounds")

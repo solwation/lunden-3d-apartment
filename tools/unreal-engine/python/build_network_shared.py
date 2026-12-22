@@ -21,6 +21,7 @@ import shared_social as social_menu  # #2672: the player menu, conversations and
 import kiss_effects  # #2995: the kiss's sound and hearts
 import shared_react as react  # #2996: the BIO reactions
 import shared_mouth as mouth  # #3224: the sip / bite sound events
+import shared_toast as toast  # #3238: New Year / glass toasts through the shared room
 
 ROOT = "/Game/Lunden/Network/Shared"
 SHARED = ROOT + "/BPC_LundenSharedRoom"
@@ -38,7 +39,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SendShared", "SendChat", "SendTyping", "LocalDoor", "ApplyDoorState", "ReadRoomHeader",
              "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity",
-             "ReadFurnitureNotice") + commands.FUNCTIONS + greet.FUNCTIONS + social_menu.FUNCTIONS + react.FUNCTIONS + mouth.FUNCTIONS
+             "ReadFurnitureNotice") + commands.FUNCTIONS + greet.FUNCTIONS + social_menu.FUNCTIONS + react.FUNCTIONS + mouth.FUNCTIONS + toast.FUNCTIONS
 
 
 def valid(g, obj):
@@ -186,7 +187,7 @@ def incoming(bp):
     g = g.fork(not_greet, 950)
     # #2672: the room's accepted hug, a conversation line, a line that can no longer be answered; #2995 an accepted kiss
     for i, (tag, reader) in enumerate((("hug", "ReadHug"), ("kiss", "ReadKiss"), ("cv", "ReadConversation"), ("cvx", "ReadConversationGone"),
-                                     ("rx", "ReadReact"), ("snd", "ReadMouth"))):
+                                     ("rx", "ReadReact"), ("snd", "ReadMouth"), ("toast", "ReadToast"))):
         skip = g.branch(string_eq(g, kind, tag))
         g.run(ME + reader, Fields=fields)
         g = g.fork(skip, 960 + 10 * i)
@@ -312,7 +313,7 @@ def main(argv):
     home = commands.defaults(json.loads(data.read_text(encoding="utf-8")))
     social_text = (root / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     social = json.loads(social_text)
-    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + commands.chat_help().encode() + repr((commands.cleaners(), commands.jetpack_built())).encode() + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(react.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(mouth.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(social["mouth"]).encode() + kiss_effects.spec(social["kiss"]).encode() + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    spec = hashlib.sha256(bytes([furniture, with_hand]) + repr(sorted((k, [str(n) for n in v]) for k, v in home.items())).encode() + Path(commands.__file__).read_bytes().replace(b"\r\n", b"\n") + commands.chat_help().encode() + repr((commands.cleaners(), commands.jetpack_built())).encode() + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(react.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(mouth.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(toast.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(social["mouth"]).encode() + kiss_effects.spec(social["kiss"]).encode() + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     paths = (SHARED, CHANGES, WELCOME, chat.WIDGET, social_menu.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)
@@ -333,11 +334,12 @@ def main(argv):
                           "ChatWidget": pp.BP.get_object_reference_type(u.UserWidget.static_class()), "TypingNames": pp.STRING,
                           "RoomLives": pp.INT, "RoomMaxLives": pp.INT, "LastEvent": I64,
                           "LastLifeEvent": I64, "Recoveries": pp.INT, "FallNumber": pp.INT, "LifeBeforeRecovery": pp.INT, "WasRevived": pp.BOOL,
-                          **commands.VARIABLES, **greet.VARIABLES, **social_menu.VARIABLES, **react.VARIABLES, **mouth.VARIABLES})
+                          **commands.VARIABLES, **greet.VARIABLES, **social_menu.VARIABLES, **react.VARIABLES, **mouth.VARIABLES, **toast.VARIABLES})
         outgoing(bp, furniture, with_hand)
         greet.build(bp, ME)
         react.build(bp, ME, social)  # (before social_menu: ReadMenuKeys calls ReadReactKeys)
         mouth.build(bp, ME, social)  # #3224
+        toast.build(bp, ME)  # #3238
         choices = social_menu.build_widget()
         social_menu.build(bp, ME)
         if furniture:
@@ -352,7 +354,7 @@ def main(argv):
         chat.mount(bp, row)
         lifecycle(bp, furniture)
         u.get_default_object(bp.generated_class()).set_editor_property("DoorIds", ids)
-        for name, value in {**home, **greet.defaults(social), **social_menu.defaults(social), **react.defaults(social), **mouth.defaults(social), "KissSound": kiss_sound}.items():
+        for name, value in {**home, **greet.defaults(social), **social_menu.defaults(social), **react.defaults(social), **mouth.defaults(social), **toast.defaults(), "KissSound": kiss_sound}.items():
             u.get_default_object(bp.generated_class()).set_editor_property(name, value)
         for asset in (bp, change, welcome, widget, choices):
             assets.set_metadata_tag(asset, TAG, spec)
