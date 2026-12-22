@@ -9515,23 +9515,30 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   the pose against the web's formulas, the follow/yield/welcome state machine, and a private local Worker with a web
   leader from `tests/squirrel-web-client.mjs`: a late Windows join, a later web join after a silent Windows leader, a
   reconnection, the leader leaving) and `tests/test_squirrel_share.py` (PIE with injected rows).
-- **Nut data from the web (#2947, launcher only).** The same launcher writes separate rows in `Shared`.
+- **Shared nuts (#2947).** The launcher (`SharedSquirrels.cs`) writes separate nut rows in `Shared`, and Unreal renders
+  and interacts with them via `BP_LundenSharedNuts` (`build_squirrel_nuts.py`, spawned automatically by
+  `BPC_LundenHand` via `squirrel_nut_hand.py`).
   - While following, `sq-carry animal mouth|paws` describes each squirrel carrying a nut (zero-based animal index,
     paws in the web's `eat` state). The leader's `n` lists and legacy `p` puts supply `sq-nut slot born kind x y` on
-    the ground (kind 0 acorn, 1 hazelnut, Unreal horizontal cm). The game needs to supply ground height.
+    the ground (kind 0 acorn, 1 hazelnut, Unreal horizontal cm); `BP_LundenSharedNuts` traces ground height and draws
+    acorns and hazelnuts with 12 cm `ECC_Visibility` pick spheres matching `src/squirrels.js`.
   - The room's `nutDrops` welcome and global `D` lists override those slots even away from squirrels. A placed nut
     has a full `sq-nut slot born kind x y z pitch yaw roll` row (`ThingSpace`, cm and degrees). Held nuts have no
     visible row. A take (`g`) hides that generation, and a feed (`F`) or the room's generation floor keeps a stale
     leader snapshot from reviving a consumed nut. The existing `sq` pose row is unchanged.
-  - For a visible nut send `shared sq t slot born`. After the room confirms ownership (`sq-held slot born`),
-    `shared sq p slot born x y z pitch yaw roll` returns it in Unreal units. One request at a time. Read
-    `sq-reply sequence t|p slot born pending|ok|no|timeout` until the next request or disconnect. A timeout after
-    six seconds allows a retry. The matching reply or a complete authoritative drop snapshot can confirm the
-    action. A refused put keeps the nut in hand. A web leader can feed a squirrel from this hand, reported as
-    `sq-fed slot born animal` until the next request or disconnect. Treat these rows as state, not per-frame events.
-  - `SharedSquirrelsTests` checks the slot limits against the web and rejects stale or malformed data. In the local
-    Worker test both players take and put the same nut. The web player feeds it after the follower reconnects. The
-    Unreal game still needs to draw and handle the nuts.
+  - For a visible nut, pressing E reserves `BPC_LundenHand` (`IsSharedNutBusy`) and sends `shared sq t slot born`.
+    After the room confirms ownership (`sq-held slot born`), the nut attaches visually to the player camera; pressing E
+    on a valid indoor/outdoor surface sends `shared sq p slot born x y z pitch yaw roll` in Unreal units. One request
+    at a time. `ApplyNutReply` reads `sq-reply sequence t|p slot born pending|ok|no|timeout` (with a 6.5 s local safety
+    timeout); a refused take releases the hand and shows a notice, while a refused put keeps the nut in hand. When a
+    web leader feeds a squirrel from this hand (`sq-fed slot born animal`), `BP_LundenSharedNuts` frees the hand and
+    shows a notice. Disconnect clears pending/held state and hides all shared nuts.
+  - Checks: `SharedSquirrelsTests` (slot limits, stale/malformed rejection, local Worker take/put/feed) and
+    `tests/test_squirrel_nuts.py` (PIE `-WithRhi` via `peers.csv` / `game-*.csv`: ground acorn & 3D hazelnut rendering,
+    pick-sphere raycast, hand reservation before ack, pending/refused take, confirmed take & camera attachment,
+    3D put command & refused-put retention, confirmed 3D put, `sq-fed` notice, disconnect; screenshots in
+    `docs/verification/2947/shared-nuts/`). Remaining for #2947: crouch lure, local feeding/chirp/hearts, and
+    `sq-carry` nut rendering on squirrels.
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from

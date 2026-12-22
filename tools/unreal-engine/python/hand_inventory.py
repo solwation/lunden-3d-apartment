@@ -8,6 +8,7 @@ import cue_hand
 import pad_input
 import player_parts as pp
 import waste_hand
+import squirrel_nut_hand
 
 SLOTS = 5
 LEVEL = "L_Lunden"
@@ -188,6 +189,9 @@ def can_stow(g, me=None):
     if me and waste_hand.present():
         # #2898: a pending or held shared waste bag reserves the hand against slot switches and local takes
         ok = g.op("BooleanAND", A=ok, B=g.op("Not_PreBool", A=g.pure(me + ":IsSharedWasteBusy", result="Busy")))
+    if me and squirrel_nut_hand.present():
+        # #2947: a pending or held shared squirrel nut reserves the hand against slot switches and local takes
+        ok = g.op("BooleanAND", A=ok, B=g.op("Not_PreBool", A=g.pure(me + ":IsSharedNutBusy", result="Busy")))
     return ok
 
 

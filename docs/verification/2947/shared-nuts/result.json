@@ -1,0 +1,23 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  "renders ground acorn and 3D hazelnut from room rows",
+  "view ray hits acorn pick sphere",
+  "take reserves hand before ack and sends shared sq t 0 2",
+  "pending reply keeps hand reserved",
+  "refused take clears reservation, hides gone nut, and shows notice",
+  "view ray hits hazelnut pick sphere",
+  "sends shared sq t 1 5",
+  "confirmed take holds nut visually attached to camera and reserves hand",
+  "put sends shared sq p 1 5 with 6 numeric 3D pose coordinates",
+  "refused put keeps nut in hand and shows notice",
+  "retries put after refusal",
+  "confirmed put places nut at 3D coordinates and frees hand",
+  "sq-held re-attaches nut",
+  "sq-fed frees hand, hides nut, increments FedCount and notices",
+  "nut visible before disconnect",
+  "disconnect hides all nuts and releases hand"
+ ],
+ "ok": true,
+ "count": 16
+}

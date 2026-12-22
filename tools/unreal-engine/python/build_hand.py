@@ -55,6 +55,7 @@ import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
 import tv_hand  # noqa: E402
 import waste_hand  # noqa: E402  #2898
+import squirrel_nut_hand  # noqa: E402  #2947
 import hall_hand  # noqa: E402  #2899
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
@@ -93,7 +94,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -355,6 +356,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
 
     if waste_hand.present():
         waste_hand.build_busy(bp)
+    if squirrel_nut_hand.present():
+        squirrel_nut_hand.build_helpers(bp)
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
     hand_arm.build(bp, me, camera, contract)
@@ -491,6 +494,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = picnic_hand.try_use(h, acted)  # #3029: the roof picnic has a use for E (its claim marker): its press
     if waste_hand.present():
         h = waste_hand.shared_use(h, me, acted_reach)  # #2898: shared room bags (reserve hand, take, put, drop)
+    if squirrel_nut_hand.present():
+        h = squirrel_nut_hand.shared_use(h, me, acted_reach)  # #2947: shared squirrel nuts (reserve hand, take, put)
     if cat:
         h = cat_hand.try_use(h, acted, me)  # #2656: the indoor cat in the arms, or petted / taken up when aimed at
     if pony:
@@ -750,6 +755,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
             tidy.run(me + ":TidyHall")
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    if squirrel_nut_hand.present():
+        ev.run(me + ":EnsureSharedNuts")
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
     binoculars_hand.begin(ev)  # #2897: ticks when paused, only to lower the scope in the menu
     if hall:
@@ -960,6 +967,8 @@ def main(argv):
         sources += (Path(sandwich_hand.__file__),)
     if waste_hand.present():  # #2898
         sources += (Path(waste_hand.__file__),)
+    if squirrel_nut_hand.present():  # #2947
+        sources += (Path(squirrel_nut_hand.__file__),)
     if grill_hand.present():  # #2873
         sources += (Path(grill_hand.__file__),)
     if frozen:  # #2933
