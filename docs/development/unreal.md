@@ -2556,7 +2556,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   the web's badge line is left out. `parts` in the contract are the "regn 1, snö 2" after "Ute i vädret", "Fiskar
   fångade" and "Avdrag" (`PartsOf`; the deductions are the `penalties.<key>` counters). `BP_LundenPaddockPony.CountPet` counts
   `ponyPets` for the player's own fresh pat. Not counted yet: squirrels, fed river fish, football goals (the room's
-  credits), roofs and rooms visited.
+  credits now reach the launcher, see campus football below), roofs and rooms visited.
 - **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
   accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
   scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds
@@ -5408,9 +5408,13 @@ seen a goal, an out or a stop. The game joins the same protocol:
 - **Launcher.** `unreal/Launcher/SharedFootball.cs`, hooked into `SharedRoom` by one-liners, does three things:
   - turns `shared ft k b [dx dz w loft]` from the game into the room's commands;
   - follows the players' presence;
-  - keeps one Shared row: `football key ageMs score0 score1` + 2 × `u v du dv h climb owner resetIn`, in cm in the
+  - keeps the Shared match row: `football key ageMs score0 score1` + 2 × `u v du dv h climb owner resetIn`, in cm in the
     pitch's frame. `key` is epoch:v:at. `owner` is 0 free, 1 ours or 2 another player's; for 2 the row carries that
     player's feet now, as `footballFeet` would.
+    For #2876 the launcher also supplies a separate `football-credits epoch self [scorer count …]` row.
+    The room sends cumulative counts by connection, including earlier connections. An empty list still
+    identifies the current match and player. The game must keep each profile's own ids for that epoch
+    and credit only the increase per id, as in `src/footballcredit.js`. The existing match row stays unchanged.
 - **Game.** `football_shared.py`, installed into `BPC_LundenFootball`, reads the row every frame from
   `BPC_LundenSharedRoom`.
   - A new key loads the room's state, takes its score, gives back the balls the room says we hold, and plays the

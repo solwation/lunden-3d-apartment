@@ -19,12 +19,15 @@ internal sealed class SharedFootball
     const double AtX = -262, AtZ = -21, Yaw = 0, FootAhead = .65, Width = 16, Length = 24, Runoff = 2, Goal = 1.3;
     static readonly HashSet<string> Kinds = ["take", "drop", "kick", "q"]; // (q: "where is the match now", src/football.js confirmAt)
 
+    // #2876: keep cumulative credits separate from the 21-field match row read by existing games.
+    // The profile owns the history of previous socket ids in this epoch (src/footballcredit.js).
+    string? credits;
     JsonElement? state;
     long received;
     long sequence;
     readonly Dictionary<string, (double X, double Z, double R)> players = [];
 
-    internal void Reset() { state = null; players.Clear(); }
+    internal void Reset() { state = null; credits = null; players.Clear(); }
 
     static string N(double v) => (Math.Round(v, 3) + 0.0).ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -72,17 +75,41 @@ internal sealed class SharedFootball
         players[i.GetString()!] = (xyz[0], xyz[2], r.GetDouble());
     }
 
+    static bool ValidId(string? id, int max) => id is { Length: > 0 } && id.Length <= max &&
+        id.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
+    // src/footballwire.js cleanFootballSnapshot, FOOTBALL.creditPlayers and maxGoals.
+    static string? Credits(JsonElement rows)
+    {
+        if (rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() > 48) return null;
+        var seen = new HashSet<string>();
+        var fields = new System.Text.StringBuilder();
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != 2 ||
+                row[0].ValueKind != JsonValueKind.String || row[0].GetString() is not { } id ||
+                !ValidId(id, 8) || !seen.Add(id) || row[1].ValueKind != JsonValueKind.Number ||
+                !row[1].TryGetInt32(out int count) || count is < 0 or > 1_000_000) return null;
+            fields.Append('\t').Append(id).Append('\t').Append(count.ToString(CultureInfo.InvariantCulture));
+        }
+        return fields.ToString();
+    }
+
     void Read(JsonElement m)
     {
-        if (!m.TryGetProperty("p", out var p) || p.ValueKind != JsonValueKind.Number || p.GetInt32() != 1) return;
+        if (!m.TryGetProperty("p", out var p) || p.ValueKind != JsonValueKind.Number || !p.TryGetInt32(out int protocol) || protocol != 1) return;
         if (!m.TryGetProperty("s", out var s) || s.ValueKind != JsonValueKind.Object) return;
         try
         {
             string epoch = s.GetProperty("epoch").GetString()!;
             long v = s.GetProperty("v").GetInt64();
-            if (state is { } old && old.GetProperty("epoch").GetString() == epoch && old.GetProperty("v").GetInt64() > v) return; // (an older answer)
+            if (!ValidId(epoch, 24) || v is < 0 or > int.MaxValue) return;
+            if (state is { } old && (old.GetProperty("epoch").GetString() != epoch || old.GetProperty("v").GetInt64() > v)) return;
+            string? next = null;
+            if (s.TryGetProperty("credits", out var rows) && (next = Credits(rows)) == null) return;
             if (s.GetProperty("balls").GetArrayLength() != 2 || s.GetProperty("score").GetArrayLength() != 2) return;
             state = s.Clone();
+            credits = next;
             received = Stopwatch.GetTimestamp();
         }
         catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException or FormatException) { }
@@ -126,6 +153,9 @@ internal sealed class SharedFootball
             row = string.Join('\t', cells);
         }
         catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException or FormatException) { }
-        if (row != null) yield return row;
+        if (row == null) yield break;
+        yield return row;
+        if (credits != null && ValidId(own, 8))
+            yield return $"football-credits\t{s.GetProperty("epoch").GetString()}\t{own}{credits}";
     }
 }

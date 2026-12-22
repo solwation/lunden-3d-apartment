@@ -67,6 +67,40 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void FootballCreditsFollowOnlyTheCurrentMatchAndKeepFormerScorers()
+    {
+        var fixture = JsonNode.Parse(File.ReadAllText(Path.Combine(Root(), "tools/unreal-engine/wire/football-shared.json")))!;
+        var messages = fixture["messages"]!.AsArray();
+        var room = new SharedRoom();
+        void Receive(string kind, JsonNode message) => room.Receive(kind, JsonSerializer.SerializeToElement(message), id => id);
+        string? Credits(string own) => room.Snapshot(own).Split('\n').SingleOrDefault(r => r.StartsWith("football-credits\t", StringComparison.Ordinal));
+        Receive("w", messages[0]!);
+        Assert.Equal("football-credits\tfixtureepoch01\tself", Credits("self"));
+        var goal = messages.Last()!;
+        Receive("ft", goal);
+        Receive("ft", messages[2]!); // delayed snapshot from before the goal
+        string expected = "football-credits\tfixtureepoch01\tself\twebb\t1";
+        Assert.Equal(expected, Credits("self"));
+        foreach (string bad in new[] { """[["a",1],["a",2]]""", """[["bad\tid",1]]""", """[["a",1000001]]""",
+            """[["a",-1]]""", """[["a",0.5]]""", """[["a","1"]]""", "null", "[1]" })
+        {
+            var broken = goal.DeepClone();
+            broken["s"]!["credits"] = JsonNode.Parse(bad);
+            Receive("ft", broken);
+            Assert.Equal(expected, Credits("self"));
+        }
+        var fresh = messages[0]!.DeepClone();
+        fresh["football"]!["s"]!["epoch"] = "next";
+        Receive("ft", fresh["football"]!);
+        Assert.Equal(expected, Credits("self"));
+        Receive("w", fresh);
+        Assert.Equal("football-credits\tnext\tback", Credits("back"));
+        Assert.Null(Credits(""));
+        room.Reset();
+        Assert.Null(Credits("back"));
+    }
+
+    [Fact]
     public async Task FootballIsSharedWithTheWebLateJoinersAndAReconnectingGame()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(150));
@@ -110,6 +144,7 @@ public sealed partial class PlayerBridgeTests
             var bridge = PlayerBridge.Open(dir.FullName, endpoint);
             try
             {
+                string[]? credits = null;
                 async Task<string[]> Row(Func<string[], bool> ready, CancellationToken stop = default)
                 {
                     while (true) {
@@ -120,7 +155,12 @@ public sealed partial class PlayerBridgeTests
                                 FileAccess.Read, FileShare.Read | FileShare.Delete);
                             string[] rows = (PresencePacket.Read(stream, "Shared") ?? "").Split('\n');
                             string[]? row = rows.FirstOrDefault(r => r.StartsWith("football\t", StringComparison.Ordinal))?.Split('\t');
-                            if (row != null && ready(row)) return row;
+                            if (row != null && ready(row))
+                            {
+                                credits = rows.Single(r => r.StartsWith("football-credits\t", StringComparison.Ordinal)).Split('\t');
+                                Assert.Equal(rows[0].Split('\t')[1], credits[2]);
+                                return row;
+                            }
                         } catch (FileNotFoundException) { }
                         await Task.Delay(60, ct);
                     }
@@ -161,6 +201,7 @@ public sealed partial class PlayerBridgeTests
                 Assert.True(seen.Count > 0 && seen[^1].StartsWith("1 0", StringComparison.Ordinal), string.Join("\n", seen.Distinct().Take(12)));
                 await Web(m => m.TryGetProperty("score", out var s) && string.Join(',', s.EnumerateArray()) == "1,0");
                 Assert.Equal(gameId, last.GetProperty("credits")[0][0].GetString());
+                Assert.Equal(new[] { "football-credits", epoch, gameId, gameId, "1" }, credits);
                 await Wait(2500); // (the ball rests in the net and comes home; the room advances on every presence frame)
                 await Sync(bridge, "shared\tft\tkick\t0\t0\t-1\t1\t0"); // the same kick again: the ball is no longer ours
                 await Wait(600);
@@ -173,6 +214,8 @@ public sealed partial class PlayerBridgeTests
                 await Tell(new { ask = 1 });
                 await Row(r => Score(r) == "1,1");
                 await Web(m => m.TryGetProperty("score", out var s) && string.Join(',', s.EnumerateArray()) == "1,1");
+
+                Assert.Equal(new[] { "football-credits", epoch, gameId, gameId, "1", webId, "1" }, credits);
 
                 // a late joiner gets the same match in its welcome
                 using (var late = new ClientWebSocket())
@@ -192,6 +235,7 @@ public sealed partial class PlayerBridgeTests
                 bridge = PlayerBridge.Open(dir.FullName, endpoint);
                 var back = await Row(r => r[1].StartsWith(epoch + ":", StringComparison.Ordinal));
                 Assert.Equal("1,1", Score(back));
+                Assert.Equal(new[] { gameId, "1", webId, "1" }, credits![3..]);
                 await Wait(1500);
                 Assert.Equal("1,1", Score(await Row(_ => true)));
                 Assert.Equal(new[] { "0,0", "1,0", "1,1" }, scores); // (each goal applied once, in order)
