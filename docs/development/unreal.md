@@ -10158,10 +10158,12 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   strand, empty hands, not seated; indoors too) lays it SPIDER.drop in front of the feet when that is level and clear,
   else at the feet, and E on it there puts it on again. `KitchenValues` keep `l1007.spidersuit.state` (0 drawer, 1 worn,
   2 laid down) with its place. Test: `tests/test_spider_keep.py`.
+- **The drawn top (#3233, `spider_top.py`).** `tools/unreal-engine/spider-top.png` is the web's own `topTexture` canvas
+  (saved from Chrome; `TOP_SHA` pins the function's text), on a plane over the folded suit, the mask band toward the back.
 - **Webs indoors (#3233).** The click shoots from empty hands indoors too: the splat sticks, and `Attach` (outdoors
   only) does not pull.
 - **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), the suit
-  on other players (`sp`), and the drawn top on the folded suit. (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
+  on other players (`sp`). (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
   the body under it, with the capsule's top rather than the web's headroom.) **Known deviation (#3234):**
   the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 
