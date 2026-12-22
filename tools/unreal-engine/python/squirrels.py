@@ -12,16 +12,19 @@ turn, the key's clip at its rate and at the clip time the hour gives, so a playe
 squirrel on the same trunk. In the drey and while snow lies (MPC_LundenVegetation SnowLies, the web's winterMonth) the
 squirrel is hidden. #2946: near a web player who leads the room's shared squirrels the actor follows that player's
 squirrels instead (squirrel_share.py). #2947: a player who runs or rises near one on the ground frightens it up a trunk
-(squirrel_scare.py). Logs LUNDEN_SQUIRRELS_OK.
+(squirrel_scare.py); a crouched, still player with a nut lures one to the hand and it takes the nut
+(squirrel_feed.py). Logs LUNDEN_SQUIRRELS_OK.
 """
 
 import hashlib
 import json
+from pathlib import Path
 
 import unreal as u
 
 import player_parts as pp
 import snow_cover
+import squirrel_feed
 import squirrel_motion
 import squirrel_scare
 import squirrel_share
@@ -44,7 +47,8 @@ VARS = {
     "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Want": pp.INT, "Out": pp.BOOL, "Snow": pp.BOOL,
     "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
 }
-FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_share.FUNCTIONS + squirrel_motion.FUNCTIONS
+FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_feed.FUNCTIONS + squirrel_share.FUNCTIONS + \
+    squirrel_motion.FUNCTIONS
 
 
 def zones(spec):
@@ -203,7 +207,7 @@ def control_class(folder):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the squirrels' clock")
     me = pp.class_path(path) + ":"
-    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_share.variables(), **squirrel_motion.VARS}  # #2947, #2946, #2954
+    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_feed.VARS, **squirrel_share.variables(), **squirrel_motion.VARS}  # #2947, #2946, #2954
     pp.variables(bp, wanted)
     for prop in wanted:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
@@ -211,6 +215,7 @@ def control_class(folder):
     weather_graph(bp)
     advance_graph(bp, me, sky_class)
     squirrel_scare.install(bp, me)  # #2947
+    squirrel_feed.install(bp, me)  # #2947: the lure and the feeding
     squirrel_share.install(bp, me)  # #2946
     squirrel_motion.install(bp, me)  # #2954
     graph = pp.events(bp)
@@ -236,6 +241,8 @@ def build(spec, folder, spawner):
         raise RuntimeError("measurements.json site.squirrels has an unknown version: export again")
     names = spec["clipNames"]
     control = control_class(folder)
+    lure = spec["scare"].get("lure")  # #2947: each squirrel's chirp at its pitch (squirrel_feed.py)
+    sounds = squirrel_feed.chirp_sounds(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), lure["chirp"], len(spec["animals"])) if lure else None
     control_path = folder + "/" + NAME
     keys = 0
     for index, row in enumerate(spec["animals"]):
@@ -273,6 +280,7 @@ def build(spec, folder, spawner):
             "ClipIds": [int(c) for c in day["clip"]], "Rates": [float(r) for r in day["rate"]], "ActiveClip": -1,
             "LoopStart": float(loop["start"]) if loop else 0.0, "LoopLength": float(loop["length"]) if loop else 0.0,
             "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index, **squirrel_scare.defaults(spec, row, index),
+            **squirrel_feed.defaults(spec, row, index, sounds),
             **squirrel_motion.defaults(spec, row, index)})
         keys += len(day["times"])
     u.log(f"LUNDEN_SQUIRRELS_OK {len(spec['animals'])} squirrels, {keys} day keys, {len(names)} clips")

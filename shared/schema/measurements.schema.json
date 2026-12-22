@@ -241,9 +241,27 @@
                 "speedCmPerSec": { "type": "number", "minimum": 0 }, "roseSeconds": { "type": "number", "minimum": 0 },
                 "calmSeconds": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
                 "fleeCmPerSec": { "type": "number", "exclusiveMinimum": 0 }, "runCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "lure": {
+                  "type": "object", "additionalProperties": false,
+                  "description": "#2947: the lure and the feeding (squirrels.js watchPlayer / take / chirp, squirrelbrain.js approach / take) for squirrel_feed.py: SQUIRRELS.still, stillFor, handAhead, reach, run x 0.7, take, the approach's 1.4 x lure and 3 m, hearts, heartScale and chirp. Optional: without it nothing is lured.",
+                  "required": ["stillCmPerSec", "stillSeconds", "handAheadCm", "reachCm", "approachCmPerSec", "takeSeconds", "quitFactor", "fleeNearCm", "hearts", "heartScale", "chirp"],
+                  "properties": {
+                    "stillCmPerSec": { "type": "number", "minimum": 0 }, "stillSeconds": { "type": "number", "minimum": 0 },
+                    "handAheadCm": { "type": "number", "minimum": 0 }, "reachCm": { "type": "number", "minimum": 0 },
+                    "approachCmPerSec": { "type": "number", "exclusiveMinimum": 0 }, "takeSeconds": { "type": "number", "minimum": 0 },
+                    "quitFactor": { "type": "number", "exclusiveMinimum": 0 }, "fleeNearCm": { "type": "number", "minimum": 0 },
+                    "hearts": { "type": "integer", "minimum": 0 }, "heartScale": { "type": "number", "exclusiveMinimum": 0 },
+                    "chirp": { "type": "object", "additionalProperties": false,
+                      "required": ["gain", "ref", "notes", "gap", "dur", "hz", "rise", "pitchJitter"],
+                      "properties": { "gain": { "type": "number", "minimum": 0 }, "ref": { "type": "number", "exclusiveMinimum": 0 },
+                        "notes": { "type": "integer", "minimum": 1 }, "gap": { "type": "number", "minimum": 0 }, "dur": { "type": "number", "exclusiveMinimum": 0 },
+                        "hz": { "type": "number", "exclusiveMinimum": 0 }, "rise": { "type": "number", "exclusiveMinimum": 0 }, "pitchJitter": { "type": "number" } } }
+                  }
+                },
                 "animals": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "speed", "shyCm", "calm"],
                   "properties": { "name": { "type": "string" }, "speed": { "type": "number", "exclusiveMinimum": 0 },
-                    "shyCm": { "type": "number", "minimum": 0 }, "calm": { "type": "number", "minimum": 0 } } } }
+                    "shyCm": { "type": "number", "minimum": 0 }, "calm": { "type": "number", "minimum": 0 },
+                    "lureCm": { "type": "number", "minimum": 0, "description": "#2947: the look's lure range (SQUIRRELS.animals[].lure)" } } } }
               }
             },
             "animals": {

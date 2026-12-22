@@ -270,6 +270,9 @@ tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSyn
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
+tools/unreal-engine/python/squirrel_feed.py   (#2947) BP_LundenSquirrel: a crouched, still player with a room nut in the hand lures a
+                                   ground squirrel to the hand; it takes the nut (`shared sq f`), chirps, hearts, squirrelFeeds
+tools/unreal-engine/tests/test_squirrel_feed.py PIE: no lure standing, lure when crouched, getting up ends it, take, fed once; Saved/SquirrelFeed2947
 tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk; Saved/SquirrelTrees3199
 tools/unreal-engine/python/clip_fade.py      (#3194) clip times on the controller + a per-skeleton AnimBlueprint that cross-fades them
                                    (and eases an overlay clip); used by river_ducks.py (ABP_LundenRiverDuck_<zone>)
@@ -9552,8 +9555,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     `tests/test_squirrel_nuts.py` (PIE `-WithRhi` via `peers.csv` / `game-*.csv`: ground acorn & 3D hazelnut rendering,
     pick-sphere raycast, hand reservation before ack, pending/refused take, confirmed take & camera attachment,
     3D put command & refused-put retention, confirmed 3D put, `sq-fed` notice, disconnect; screenshots in
-    `docs/verification/2947/shared-nuts/`). Remaining for #2947: crouch lure, local feeding/chirp/hearts, and
-    `sq-carry` nut rendering on squirrels.
+    `docs/verification/2947/shared-nuts/`). Remaining for #2947: `sq-carry` nut rendering on squirrels.
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
@@ -9589,6 +9591,38 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     - It flees to a trunk, climbs, clings, comes down head first and rejoins its day.
     - A launched (running) player within the shy reach frightens it too.
     - The bestiary counts both scares.
+- **Feeding (#2947, the web's #1686/#1699).** `squirrel_feed.py` (installed by `squirrels.py`).
+  - **Lure:** `WatchLure` (each tick on the baked day): the local player crouched all the way (`IsCrouching`), still
+    (ground speed under `SQUIRRELS.still` for `stillFor` s) and holding a room nut (`BP_LundenSharedNuts` `HeldSlot`, no
+    `Pending` answer) lures; the hand point is `handAhead` along the camera's flat forward. `FeedCheck` (after
+    `ScareCheck`): a squirrel out on the ground (`OnGround`) within its look's `lure` range leaves its day. A lured
+    squirrel is not frightened by the touch rule (`squirrels.js onScare`: `d < touch && !lure`).
+  - **`FeedStep`** (while `Off`, `Phase` 10/11): 10 creeps to the hand at `run` × 0.7 × its speed × the web's stop-and-go
+    factor and stops `reach` short of it; 11 faces the hand for `take` s (eat clip) and takes the nut:
+    `BP_LundenSharedNuts.SendSharedNutCommand` sends `shared sq f slot born animal`, and it runs up its nearest baked
+    climb (the scare's phases 1–5, not counted as a scare), as the web's `startToTree(true)`. The lure ending (getting up,
+    moving, the nut gone) or the hand more than 1.4 × its range away ends the approach: within 3 m it flees up a trunk,
+    else it runs back into its day (phase 5).
+  - **Room:** every Unreal nut comes from the squirrels' room, so the feed goes through it: the launcher
+    (`SharedSquirrels.cs`) accepts `f` only while it is the room's (silent solo) leader and holds that nut, and sends the
+    web's solo `SquirrelSync.feed` (`{ k: 'f', s, b, to, an, n }`); the room's committed `F` gives `sq-fed slot born animal`
+    and `sq-reply … f … ok`, and the hand empties. While a web leader leads, its brain does the luring.
+  - **Reward:** `FeedReward` (each tick, also while following) watches `BP_LundenSharedNuts.FedCount` / `LastFedKey`; for
+    its own animal it counts `Feeds`, `CountStat squirrelFeeds` (main.js `onFeed`), plays the chirp
+    (`SW_LundenSquirrelChirp<pitch>` in `Generated/SquirrelAudio`, baked from `sfx.chirp` at the squirrel's pitch, inverse
+    distance within `chirp.ref` 3 m), bursts `BP_LundenKissHearts` at `heartScale` and records the bestiary's
+    `squirrel:<name>` `feed`, as the web's `fedBy`. This also covers a web leader feeding from this player's hand.
+  - **Values:** `site.squirrels.scare.lure` and each look's `lureCm` (`export-squirrels.js lureRows`). An export without
+    them leaves `LureCm` 0: nothing is lured.
+  - *Deviations:* feeding needs the room (Unreal has no nuts without it); the approach runs straight (no walkable rule);
+    the lure reads the pawn's ground speed, not the camera's smoothed speed; the hearts are the kiss's ten at
+    `heartScale`, not `SQUIRRELS.hearts` (8); the take shows the eat clip without the sit-up rise; after the take it
+    clings for the scare's calm time; a refused feed shows the shared nuts' put notice, and the shared nuts' "Ekorren tog
+    din nöt!" notice shows for every feed.
+  - **Test:** `tests/test_squirrel_feed.py` (PIE `-WithRhi`, the launcher bridge as `test_squirrel_nuts.py`): standing
+    with a nut lures nothing; crouched it comes; getting up ends it and it goes back to its day; crouched again it
+    reaches the hand and sends the feed; the room's `sq-fed` empties the hand and counts squirrelFeeds and the bestiary's
+    `feed` once. `SharedSquirrelsTests.SharedSquirrelsSoloLeaderFeedsItsOwnHeldNut` checks the launcher's `f`.
 - **Trees (#3199).** The squirrels climb the trees the web gives them: the site's `treeFeet` and, for Rödpälsen in the
   south, the south backdrop's woodland and big trees (`southTreeFeet`). Those were web-only until #3199, so Rödpälsen
   climbed thin air; the zone `vegetation` now takes them ([below](#vegetation-trees-shrubs-and-hedges-2281)).
@@ -9626,8 +9660,8 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - **Test:** `tests/test_squirrel_motion.py` (PIE, a shared `sq` row puts a squirrel in front of the player): the tail
     waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
     to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
-- **Not ported (#2663):** leading web players with the baked day (see above), in-game nuts, feeding, the lure and the chirp
-  (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
+- **Not ported (#2663):** leading web players with the baked day (see above), nuts without the room, the squirrels'
+  own nut field (foraging, burying), luring by other players and the `sq-carry` nut (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
   below (#2945).
 
 ### Small birds, corvids and gulls (#2945)

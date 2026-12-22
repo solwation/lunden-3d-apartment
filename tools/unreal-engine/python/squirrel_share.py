@@ -141,6 +141,7 @@ def step(bp, me):
     """Step (each tick): the room's row, then the leader's pose or the baked day (its clip started afresh on return)."""
     g, _ = pp.function(bp, "Step")
     g.run(me + "ReadShare")
+    g.run(me + "FeedReward")  # #2947: the room committed a feed from this player's hand (squirrel_feed.py)
     baked = g.branch(g.get("Shared"))
     g.set("Off", False)  # #2947: the leader's squirrel is never our scared one
     g.set("Follows", g.op("Add_IntInt", A=g.get("Follows"), B=g.op("SelectInt", A=0, B=1, bPickA=g.get("WasShared"))))
@@ -150,10 +151,14 @@ def step(bp, me):
     b.set("ActiveClip", b.op("SelectInt", A=-1, B=b.get("ActiveClip"), bPickA=b.get("WasShared")))
     b.set("WasShared", False)
     b.run(me + "AdvanceDay")
-    calm = b.branch(b.get("Off"))  # #2947: scared off its day, or watching for a scare (squirrel_scare.py)
-    b.run(me + "ScareStep")
-    w = b.fork(calm, b.y + 250)
+    b.run(me + "WatchLure")  # #2947: a crouched, still player with a nut (squirrel_feed.py)
+    calm = b.branch(b.get("Off"))  # #2947: scared or lured off its day, or watching for a scare or a lure
+    scared = b.branch(b.op("GreaterEqual_IntInt", A=b.get("Phase"), B=10))
+    b.run(me + "FeedStep")
+    b.fork(scared, b.y + 200).run(me + "ScareStep")
+    w = b.fork(calm, b.y + 400)
     w.run(me + "ScareCheck")
+    w.run(me + "FeedCheck")
 
 
 def install(bp, me):

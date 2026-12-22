@@ -1,0 +1,49 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "squirrel": "Parkekorren",
+ "hour": 6.2364,
+ "checks": [
+  {
+   "check": "standing with a nut lures nothing",
+   "ok": true
+  },
+  {
+   "check": "crouched and still with a nut lures the squirrel",
+   "ok": true
+  },
+  {
+   "check": "getting up before it arrives ends the lure",
+   "ok": true,
+   "phase": 1.0,
+   "movedCm": 120.32227183833946
+  },
+  {
+   "check": "back on its baked day",
+   "ok": true
+  },
+  {
+   "check": "creeps up to the hand",
+   "ok": true,
+   "gapCm": 16.419385545932528
+  },
+  {
+   "check": "takes the nut and runs off up a trunk",
+   "ok": true
+  },
+  {
+   "check": "the hand is empty",
+   "ok": true
+  },
+  {
+   "check": "fed once: hearts, chirp, squirrelFeeds and the bestiary",
+   "ok": true,
+   "feeds": 1,
+   "book": 1
+  },
+  {
+   "check": "the same answer again counts nothing",
+   "ok": true
+  }
+ ],
+ "problems": []
+}

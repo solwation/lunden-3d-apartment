@@ -185,7 +185,8 @@ def scare_check(bp, me):
     g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("ClimbFrom")), B=0))
     d = g.op("Vector_Distance2D", V1=g.get("PlayerAt"), V2=g.get("BakedAt"))
     reach = g.op("Multiply_DoubleDouble", A=g.get("ShyCm"), B=g.get("ReachFactor"))
-    touch = g.op("Less_DoubleDouble", A=d, B=g.get("TouchCm"))
+    # (a lured squirrel is not frightened by the touch: squirrels.js onScare `d < touch && !lure`, squirrel_feed.py)
+    touch = g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=d, B=g.get("TouchCm")), B=g.op("Not_PreBool", A=g.get("Lure")))
     lively = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("PlayerSpeed"), B=g.get("ScareSpeedCm")),
                   B=g.op("Less_DoubleDouble", A=now(g), B=g.get("RoseUntil")))
     g.branch(g.op("BooleanOR", A=touch, B=g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=d, B=reach), B=lively)))

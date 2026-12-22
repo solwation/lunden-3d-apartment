@@ -19,7 +19,9 @@ namespace Lunden.Launcher;
 //     follow 1 while a snapshot came within SQUIRRELS.sync.follow s (else the game plays its baked day again), and per
 //     animal the pose squirrels.js `pose` would show in Unreal cm and degrees (the haunch, the actor's yaw, the nose-up roll,
 //     the clip index of export-squirrels.js SQUIRREL_CLIPS and its rate), or seven `-` for an animal never in a snapshot.
-// #2947: shared nuts. The room confirms takes and puts. Only the web leader can initiate a feed.
+// #2947: shared nuts. The room confirms takes and puts. A feed comes from the leader: the web leader, or a Windows player
+// alone near the squirrels (the silent solo leader), whose baked squirrel takes the nut from its hand (squirrel_feed.py:
+// `shared sq f slot born animal`, the room's 'f' { s, b, to, an }; its committed 'F' completes the request).
 internal sealed class SharedSquirrels
 {
     // src/config.js SQUIRRELS.animals: each look's scale and speed (SharedSquirrelsTests checks them against the web's config)
@@ -75,7 +77,7 @@ internal sealed class SharedSquirrels
             wanted = f[2] == "1";
             return true;
         }
-        if (!(f.Length == 5 && f[2] == "t" || f.Length == 11 && f[2] == "p") ||
+        if (!(f.Length == 5 && f[2] == "t" || f.Length == 11 && f[2] == "p" || f.Length == 6 && f[2] == "f") ||
             !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int s) || s >= MaxNuts ||
             !int.TryParse(f[4], NumberStyles.None, CultureInfo.InvariantCulture, out int b) || b > 1_000_000_000 ||
             own.Length == 0 || Pending) return false;
@@ -86,6 +88,13 @@ internal sealed class SharedSquirrels
             var nut = drops[s] ?? (Following ? ground[s] : null);
             if (held != null || nut?.Row == null || nut.Born != b) return false;
             wire = JsonSerializer.Serialize(new { t = "sq", k = "t", s, b, n });
+        }
+        else if (f[2] == "f")
+        {
+            // the room takes a feed only from its leader, for a nut the feeder holds
+            if (!lead || !on || held != (s, b) ||
+                !int.TryParse(f[5], NumberStyles.None, CultureInfo.InvariantCulture, out int an) || an >= Animals.Length) return false;
+            wire = JsonSerializer.Serialize(new { t = "sq", k = "f", s, b, to = own, an, n });
         }
         else
         {
@@ -312,7 +321,7 @@ internal sealed class SharedSquirrels
             {
                 held = null;
                 fed = FormattableString.Invariant($"sq-fed\t{slot}\t{born}\t{animal}");
-                if (result == "pending") result = "no";
+                if (result == "pending") result = request is { Action: "f" } r && (r.Slot, r.Born) == (slot, born) ? "ok" : "no";
             }
         }
         else taken[slot] = born;

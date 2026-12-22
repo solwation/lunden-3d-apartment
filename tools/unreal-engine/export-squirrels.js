@@ -232,7 +232,17 @@ async function squirrelModel(bytes, spec, formatVersion) {
 export function scareRows() {
   return { touchCm: Math.round(C.touch * 100), reachFactor: C.scareReach, speedCmPerSec: Math.round(C.scareSpeed * 100), roseSeconds: C.roseFor,
     calmSeconds: [...C.scareTime], fleeCmPerSec: Math.round(C.flee * 100), runCmPerSec: Math.round(C.run * 100),
-    animals: C.animals.map((spec) => ({ name: spec.name, speed: spec.speed ?? 1, shyCm: Math.round(spec.shy * 100), calm: spec.calm ?? 1 })) };
+    lure: lureRows(),
+    animals: C.animals.map((spec) => ({ name: spec.name, speed: spec.speed ?? 1, shyCm: Math.round(spec.shy * 100), calm: spec.calm ?? 1,
+      lureCm: Math.round(spec.lure * 100) })) };
+}
+
+/** #2947: the lure and the feeding (squirrels.js watchPlayer / take / chirp, squirrelbrain.js approach / take; #1699) for the
+ *  game's feed layer (squirrel_feed.py): the still rule, the hand point, the creep, the take, the hearts and the chirp. */
+export function lureRows() {
+  return { stillCmPerSec: Math.round(C.still * 100), stillSeconds: C.stillFor, handAheadCm: Math.round(C.handAhead * 100),
+    reachCm: Math.round(C.reach * 100), approachCmPerSec: Math.round(C.run * 0.7 * 100), takeSeconds: C.take, quitFactor: 1.4, fleeNearCm: 300,
+    hearts: C.hearts, heartScale: C.heartScale, chirp: { ...C.chirp } };
 }
 
 export async function squirrelExport(formatVersion) {

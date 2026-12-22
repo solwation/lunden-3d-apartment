@@ -216,6 +216,40 @@ public sealed partial class PlayerBridgeTests
         Assert.Single(sq.Rows());
     }
 
+    // #2947: alone near the squirrels the Windows player leads silently; its baked squirrel takes the nut from its hand and
+    // the launcher tells the room as the web's solo SquirrelSync.feed does ('f' to itself); the room's 'F' completes it.
+    [Fact]
+    public void SharedSquirrelsSoloLeaderFeedsItsOwnHeldNut()
+    {
+        long now = 0;
+        var sq = new SharedSquirrels { Clock = () => now };
+        void Receive(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            sq.Receive(doc.RootElement.GetProperty("t").GetString()!, doc.RootElement);
+        }
+        bool Offer(string command) => sq.Offer(("shared sq " + command).Split(' '));
+        Receive("""{"t":"w","i":"me","nutDrops":{"v":2,"d":[{"s":1,"b":2,"kd":0,"p":[-3,0.125,7],"q":[0,0,0,1],"held":null}],"g":[]}}""");
+        Assert.True(Offer("1"));
+        Assert.Equal("""{"t":"sq","k":"on"}""", sq.Next());
+        Assert.True(Offer("t 1 2"));
+        Assert.NotNull(sq.Next());
+        Receive("""{"t":"sq","k":"ok","s":1,"b":2,"n":1}""");
+        Assert.Contains("sq-held\t1\t2", sq.Rows());
+        Assert.False(Offer("f 1 2 3")); // not the leader (yet)
+        Receive("""{"t":"sq","k":"L","lead":true,"n":0}""");
+        Assert.False(Offer("f 1 3 3")); // not the nut in the hand
+        Assert.False(Offer("f 1 2 10")); // no such squirrel
+        Assert.True(Offer("f 1 2 3"));
+        Assert.Equal("""{"t":"sq","k":"f","s":1,"b":2,"to":"me","an":3,"n":2}""", sq.Next());
+        Assert.Contains("sq-reply\t2\tf\t1\t2\tpending", sq.Rows());
+        Receive("""{"t":"sq","k":"F","an":3,"i":"me","s":1,"b":2}""");
+        Assert.Contains("sq-reply\t2\tf\t1\t2\tok", sq.Rows());
+        Assert.Contains("sq-fed\t1\t2\t3", sq.Rows());
+        Assert.DoesNotContain("sq-held\t1\t2", sq.Rows());
+        Assert.False(Offer("f 1 2 3")); // nothing in the hand any more
+    }
+
     [Fact]
     public void SharedSquirrelsCanRecoverReceiptsFromCompleteRoomSnapshots()
     {

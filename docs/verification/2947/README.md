@@ -18,3 +18,16 @@ the `before/` picture and the bug it is filed under).
 | `test_squirrel_share.py`, `test_squirrels.py` | passed (the following and the baked day are unchanged) |
 | `trunks` in `unreal-result.json` | how many of each squirrel's baked climbs have something solid at the foot: Gårdsekorren 0/9, Tofsen 0/12, Rödpälsen 0/5 (the others 36/37 to 22/22) |
 | `site.squirrels.scare` | validated with `measurements.schema.json`; the schema refuses a missing or unknown field |
+
+## Feeding (the lure and the take)
+
+`feed/3-squirrel-at-the-hand.jpg` (from `tools/unreal-engine/tests/test_squirrel_feed.py`, PIE in `L_Lunden`, RHI):
+Parkekorren at 06:14 has crept up to the crouched player's hand (the player hidden; the room's hazelnut in the hand at the
+top edge) and is about to take the nut.
+
+| Check | Result |
+|---|---|
+| `test_squirrel_feed.py` | 9/9 (`feed/unreal-result.json`): standing still 4 m off with a nut lures nothing; crouched and still it leaves its day; getting up before it arrives ends the lure (it had come 1.2 m, then fled up a trunk); it goes back to its baked day; crouched again it stops 16 cm from the hand point; it sends `shared sq f 0 2 <animal>` and runs off up a trunk; the room's `sq-fed` empties the hand; Feeds, squirrelFeeds and the bestiary's `squirrel:Parkekorren\|feed` count 1; the same answer again counts nothing |
+| `test_squirrel_scare.py` | 9/9 again with the feed layer installed |
+| `dotnet test unreal/Launcher.Tests --filter "FullyQualifiedName~SharedSquirrels&FullyQualifiedName!~ThroughTheLocalWorker"` | 6/6, with `SharedSquirrelsSoloLeaderFeedsItsOwnHeldNut` (the launcher's `f`: only as the leader, only for the nut in the hand, completed by the room's `F`) |
+| `site.squirrels.scare.lure` | the export's new rows (and an export without them) validate with `measurements.schema.json`; the local import was patched with `scareRows()` for the run and restored afterwards (the next export brings the rows) |
