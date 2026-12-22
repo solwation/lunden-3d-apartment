@@ -9089,8 +9089,14 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   pounce, the butterfly chase, the tree climb, sleeping and washing (`measurements.interaction.outdoorCats`).
 - **Game:** `build_outdoor_cats.py` puts each cat and a `BP_LundenOutdoorCat` on `Level_kvarteret_interaction`. The
   controller plays the summer day in May–September and the spring day otherwise, at the sky's `Hour` (a fixed 18-step
-  binary search, then interpolation and the key's clip), and hides the cat in rain above `OUTDOOR_CATS.rain` and while
+  binary search, then interpolation and the key's clip), and fades the cat out in rain above `OUTDOOR_CATS.rain` and while
   `MPC_LundenVegetation` `SnowLies` is set (the web's `snowLies`). Cull distance is the web's `drawDist` (32 m).
+- **Fade (#2928):** as the web's `c.alpha`, `Fade` (every tick) moves `Alpha` towards 1 while the cat is out and not away
+  and towards 0 otherwise, over `OUTDOOR_CATS.fade` (1.2 s, read from `src/config.js`: the export does not carry it); the
+  cat is hidden at 0. Below 1 the figure's slots wear dynamic instances of `cat_fade.py`'s dithered `M_LundenCatFade`
+  (#3192: masked, per-pixel dither of `CatFade`, the coat's colours copied; its strands and sheen left out while fading);
+  at 1 its own coat is back (`ClearFade`). As on the web, going away hides it at once and it fades in on its return,
+  becoming the ordinary cat hides it at once and taking over again shows it at once.
 - **Varied days and snow days (#2928):** `UpdateWeather` picks variant (day of the year mod 3) of the season's days from
   the sky's `Year`/`Month`/`Day` and loads it when the season or the variant changes. On a snow day the cat is out only in
   its snow-day outings: the web's `catOut` (`src/footprinttrail.js`, `FOOTPRINTS.catOuting`: some 1500 s slots, the first
@@ -9171,8 +9177,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`.
 - **Not ported (#2654, #2928):** of the visitor's local layer: nuzzling, chattering at birds, hunting real squirrels
-  and birds; the fade (the web fades a cat
-  in and out over `fade` s; the Unreal coat masters are opaque); the far LOD (the web draws two baked poses beyond `near`;
+  and birds; the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
 - **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
   `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):

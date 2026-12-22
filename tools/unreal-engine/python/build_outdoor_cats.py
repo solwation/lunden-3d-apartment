@@ -4,7 +4,8 @@ export-outdoor-cats.js bakes each cat's day from the web brain (src/outdoorcatbr
 outings - exploring, stalking with the pounce, chasing a butterfly, climbing a tree, sleeping, washing) for a butterfly
 month and a month without butterflies. BP_LundenOutdoorCat plays that day by the shared world clock's hour on the
 sky: a fixed-step binary search for the key, then straight interpolation of the position and rotation and the key's clip.
-It hides the cat in rain above OUTDOOR_CATS.rain and while snow lies (MPC_LundenVegetation SnowLies, the web's snowLies).
+It fades the cat out in rain above OUTDOOR_CATS.rain and while snow lies (MPC_LundenVegetation SnowLies, the web's snowLies)
+and in again (#2928: Fade, the web's c.alpha over OUTDOOR_CATS.fade on cat_fade.py's dithered coat).
 Kanel keeps its own patrol (build_courtyard_cat.py).
 #2926: each cat's butterfly (cat_butterflies.py, the zone utekatt-fjarilar) is a static mesh actor the controller flies
 along the chases baked with the day (export-outdoor-cats.js flightRows / flightAt: the web brain's own ellipse, height and
@@ -28,6 +29,7 @@ Logs LUNDEN_OUTDOOR_CATS_OK.
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 
 import unreal as u
@@ -36,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import snow_cover
 import cat_butterflies
+import cat_fade  # #2928: the fade in and out (outdoorcats.js c.alpha), with the indoor cat's dithered coat (#3192)
 import cat_audio  # #2928: the meow and the purr after a fish (as the indoor cat's, #2938)
 import hob_audio  # #2928: sfx.chew
 import say_hud  # #2928: the found badge and the hunt's badges
@@ -118,12 +121,16 @@ VARIABLES = {
     "HuntTotal": pp.INT, "HuntSpan": pp.INT, "HuntMaxLevel": pp.INT, "NearCm": pp.REAL, "HuntSeen": pp.BOOL,
     "HuntExtra": ACTOR, "HuntExtraTag": pp.NAME, "HuntExtraIndex": pp.INT, "HuntExtraSeen": pp.BOOL, "HuntValue": pp.INT,
     "HuntMask": pp.INT, "HuntCount": pp.INT, "Sightings": pp.INT, "SeenNow": pp.BOOL,
+    # #2928: the fade (outdoorcats.js c.alpha over OUTDOOR_CATS.fade s; cat_fade.py's M_LundenCatFade on the figure's slots)
+    "Alpha": pp.REAL, "FadeSeconds": pp.REAL, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()),
+    "FadeOn": pp.BOOL, "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())), "FadeNow": pp.REAL,
+    "Fades": pp.INT,
 }
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
              "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor",
              "Say", "CountStat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
-             "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra")
+             "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -178,9 +185,7 @@ def weather_graph(bp, sky_class):
                  B=op(g, "NotEqual_IntInt", A=g.get("Variant"), B=g.get("LoadedVariant")))
     dry = op(g, "LessEqual_DoubleDouble", A=g.get("Rain", SKY, sky), B=g.get("MaxRain"))
     g.set("Out", op(g, "BooleanAND", A=dry, B=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Snowing")), B=g.get("SnowOut"))))
-    away = op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["away"]),
-              B=op(g, "EqualEqual_IntInt", A=g.get("State"), B=STATES["bound"]))  # (#2928: the ordinary cat draws it then)
-    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Out")), B=away))
+    # (#2928: Fade shows and hides the cat from Out and its state, fading as the web's c.alpha)
     g.branch(changed)
     g.set("UseSummer", summer)
     g.run(ME + "LoadDay")
@@ -358,6 +363,7 @@ def go_away(bp):
     g.run(ME + "SetState", New=STATES["away"])
     g.set("AwayUntil", op(g, "Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("AwaySeconds")))
     g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=True)
+    g.set("Alpha", 0.0)
 
 
 def face_yaw(g, delta):
@@ -609,6 +615,7 @@ def try_take(bp, indoor_class):
           Who=g.get("CatName"))
     g.run(ME + "SetState", New=STATES["bound"])
     g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=True)
+    g.set("Alpha", 0.0)
     g.set("Takes", op(g, "Add_IntInt", A=g.get("Takes"), B=1))
     # #2928: outdoorcats.js promote: found once per visit (cat.onFound: stats.js catFound's badge) and seen for the hunt
     g.run(ME + "FoundBadge")
@@ -638,12 +645,63 @@ def bound_graph(bp, indoor_class):
           NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
     g.run(path + ":Release", target=cat)
     g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=False)
+    g.set("Alpha", 1.0)  # (outdoorcats.js demote: alpha 1)
+    g.run(ME + "ClearFade")
     g.set("ActiveClip", -1)
     g.run(ME + "SetState", New=op(g, "SelectInt", A=STATES["follow"], B=STATES["home"],
                                   bPickA=op(g, "GreaterEqual_DoubleDouble", A=g.get("Social"), B=g.get("FollowSocial"))))
     g.set("Returns", op(g, "Add_IntInt", A=g.get("Returns"), B=1))
     for i, pin in enumerate((missing, lost)):
         g.fork(pin, 500 + 200 * i).run(ME + "GoAway")
+
+
+def fade_graph(bp):
+    """#2928: outdoorcats.js update's fade. Fade(Delta): alpha towards 1 while the cat is out (dry, on its day or snow-day
+    window: Out) and not away, else towards 0, over FadeSeconds (OUTDOOR_CATS.fade); hidden at 0. While below 1 the figure's
+    slots carry cat_fade.py's dithered M_LundenCatFade (FadeTo, as the indoor cat's walk off, #3192); at 1 its own coat is
+    back (ClearFade). The ordinary cat (bound) is drawn by BP_LundenIndoorCat: Fade leaves it hidden."""
+    g, p = pp.function(bp, "FadeTo", [("Value", pp.REAL)])
+    g.set("FadeNow", p["Value"])
+    on = g.branch(op(g, "Not_PreBool", A=g.get("FadeOn")))
+    g.branch(op(g, "Less_DoubleDouble", A=p["Value"], B=1.0))
+    g.set("FadeOn", True)
+    g.run(ARRAY + "Array_Clear", TargetArray=g.get("FadeKept"))
+    g.set("Fades", op(g, "Add_IntInt", A=g.get("Fades"), B=1))
+    count = g.pure("PrimitiveComponent:GetNumMaterials", target=g.get("Figure"))
+    slot, done = g.count(0, op(g, "Subtract_IntInt", A=count, B=1))
+    original = g.pure("PrimitiveComponent:GetMaterial", target=g.get("Figure"), ElementIndex=slot)
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("FadeKept"), NewItem=original)  # (ClearFade puts them back)
+    made = g.run("PrimitiveComponent:CreateDynamicMaterialInstance", target=g.get("Figure"), ElementIndex=slot,
+                 SourceMaterial=g.get("FadeMaterial"))
+    g.run("MaterialInstanceDynamic:K2_CopyMaterialInstanceParameters", target=pp.out(made, "ReturnValue"), Source=original,
+          bQuickParametersOnly=False)
+    d = g.fork(done, 700)
+    d.run("MeshComponent:SetScalarParameterValueOnMaterials", target=d.get("Figure"), ParameterName=cat_fade.PARAM,
+          ParameterValue=d.get("FadeNow"))
+    s = g.fork(on, 1000)
+    s.run("MeshComponent:SetScalarParameterValueOnMaterials", target=s.get("Figure"), ParameterName=cat_fade.PARAM,
+          ParameterValue=p["Value"])
+
+    g, _ = pp.function(bp, "ClearFade")
+    g.set("FadeNow", 1.0)
+    g.branch(g.get("FadeOn"))
+    g.set("FadeOn", False)
+    kept, slot, done = g.loop(g.get("FadeKept"))
+    g.run("PrimitiveComponent:SetMaterial", target=g.get("Figure"), ElementIndex=slot, Material=kept)
+    d = g.fork(done, 500)
+    d.run(ARRAY + "Array_Clear", TargetArray=d.get("FadeKept"))
+
+    g, p = pp.function(bp, "Fade", [("Delta", pp.REAL)])
+    g.branch(op(g, "Not_PreBool", A=is_state(g, "bound")))
+    show = op(g, "BooleanAND", A=g.get("Out"), B=op(g, "Not_PreBool", A=is_state(g, "away")))
+    step = op(g, "Divide_DoubleDouble", A=p["Delta"], B=op(g, "FMax", A=g.get("FadeSeconds"), B=0.01))
+    g.set("Alpha", op(g, "FClamp", Value=op(g, "Add_DoubleDouble", A=g.get("Alpha"),
+                                            B=op(g, "SelectFloat", A=step, B=op(g, "Multiply_DoubleDouble", A=step, B=-1.0), bPickA=show)),
+                      Min=0.0, Max=1.0))
+    g.run("Actor:SetActorHiddenInGame", g.get("Cat"), bNewHidden=op(g, "LessEqual_DoubleDouble", A=g.get("Alpha"), B=0.0))
+    full = g.branch(op(g, "Less_DoubleDouble", A=g.get("Alpha"), B=1.0))
+    g.run(ME + "FadeTo", Value=g.get("Alpha"))
+    g.fork(full, 300).run(ME + "ClearFade")
 
 
 def visitor(bp):
@@ -665,7 +723,7 @@ def visitor(bp):
     r = g.fork(back, 600)
     r.branch(op(r, "GreaterEqual_DoubleDouble", A=r.pure("GameplayStatics:GetTimeSeconds"), B=r.get("AwayUntil")))
     r.run(ME + "SetState", New=STATES["route"])
-    r.run("Actor:SetActorHiddenInGame", r.get("Cat"), bNewHidden=False)
+    r.set("Alpha", 0.0)  # (outdoorcats.js: c.resume(); c.alpha = 0 - Fade brings it in)
     g.set("Eye", g.pure("PlayerCameraManager:GetCameraLocation", camera))
     g.set("Here", g.pure("Actor:K2_GetActorLocation", g.get("Cat")))
     g.set("Dist", op(g, "VSize", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here"))))
@@ -1043,6 +1101,7 @@ def control_class():
     clear(bp)
     set_state(bp)
     go_away(bp)
+    fade_graph(bp)  # #2928 (FadeTo, ClearFade, Fade: before the graphs that call them)
     find_key(bp)
     find_key(bp, "FindBfKey", "BfStarts", "BfKey")
     find_key(bp, "FindSnowKey", "SnowStarts", "SnowKey", "SnowClock")
@@ -1071,6 +1130,7 @@ def control_class():
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 600)
     graph.run(ME + "AdvanceDay")
     graph.run(ME + "Visitor", Delta=pp.out(tick, "DeltaSeconds"))
+    graph.run(ME + "Fade", Delta=pp.out(tick, "DeltaSeconds"))  # #2928
     graph.run(ME + "AdvanceButterfly")
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, "Lunden.OutdoorCatGraph", signature)
@@ -1097,11 +1157,22 @@ def flight_values(flight):
             "BfRiseIn": 100.0 * flight["riseIn"], "BfRiseOut": 100.0 * flight["riseOut"]}
 
 
+def web_fade():
+    """OUTDOOR_CATS.fade (s) from src/config.js (the export does not carry it): the cats' fade in and out (#2928)."""
+    config = (PROJECT.parents[1] / "src/config.js").read_text(encoding="utf-8")
+    block = re.search(r"export const OUTDOOR_CATS = \{(.*?)\n\};", config, re.S)
+    value = re.search(r"\n  maxReturn: [\d.]+, away: [\d.]+, fade: ([\d.]+),", block.group(1)) if block else None
+    if not value:
+        raise RuntimeError("OUTDOOR_CATS.fade in src/config.js has another form")
+    return float(value.group(1))
+
+
 def build(import_dir):
     spec = json.loads((import_dir / "measurements.json").read_text(encoding="utf-8"))["interaction"].get("outdoorCats")
     if not spec:
         u.log("LUNDEN_OUTDOOR_CATS skipped, not part of this export")
         return
+    fade_seconds, fade_material = web_fade(), cat_fade.build()  # #2928
     rigs = {}
     for cat in spec["cats"]:
         stamp = read_stamp(cat["zone"])
@@ -1185,6 +1256,7 @@ def build(import_dir):
         controller.tags = [u.Name(f"outdoor-cat-day:{cat['name']}")]
         values = {"Cat": figure_actor, "Figure": figure, "Clips": clips, "SummerMonths": spec["summerMonths"], "Butterfly": butterfly,
                   "MaxRain": spec["dryWeatherMax"], "ActiveClip": -1, **flight_values(flights["flight"]),
+                  "Alpha": 0.0, "FadeSeconds": fade_seconds, "FadeMaterial": fade_material,  # #2928 (fades in, as the web's alpha 0)
                   # #2928: snow-day windows (variant v's at v days' seconds on), the visitor layer and the walk grid
                   "SnowStarts": [float(v * 86400 + a) for v, w in enumerate(cat["snow"]) for a, _ in w],
                   "SnowEnds": [float(v * 86400 + b) for v, w in enumerate(cat["snow"]) for _, b in w],

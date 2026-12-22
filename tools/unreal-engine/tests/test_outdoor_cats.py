@@ -168,7 +168,10 @@ def outdoor_cats():
             if not (cat.actor_has_tag(f"cat-breed:{cats[name]['breed']}") and cat.actor_has_tag(f"cat-coat:{cats[name]['coat']}")):
                 raise RuntimeError(f"{name} must keep its catalogue breed and coat")
             figure = cat.skeletal_mesh_component
-            if not all(figure.get_material(i).get_base_material().get_name() == "M_OutdoorCatCoat" for i in range(figure.get_num_materials())):
+            # (#2928: while it fades in at the start its own coat waits in FadeKept, the slots wearing the dithered fade)
+            coat = list(day.get_editor_property("FadeKept")) if day.get_editor_property("FadeOn") else \
+                [figure.get_material(i) for i in range(figure.get_num_materials())]
+            if not coat or not all(m.get_base_material().get_name() == "M_OutdoorCatCoat" for m in coat):
                 raise RuntimeError(f"{name}'s mesh must draw the exported coat colours")
             result.setdefault("fur", {})[name] = cat_fur_check.check(figure, cats[name]["fur"], name)  # #2921
             if len(day.get_editor_property("Clips")) != len(clip_names):
@@ -282,16 +285,37 @@ def outdoor_cats():
         first = scenes["scenes"][0]
         cat, _ = actors[first["cat"]]
         set_clock(7 if first["season"] == "summer" else 4, first["second"])
+        # #2928: they fade out and in over OUTDOOR_CATS.fade (outdoorcats.js c.alpha), on the dithered coat while fading
+        _, first_day = actors[first["cat"]]
+
+        def watch_fade(going, limit=4.0):
+            """Samples (alpha, hidden, fading) until the fade ends; returns the first sample strictly inside (0, 1) and the end."""
+            mid, end = None, game_time() + limit
+            while game_time() < end:
+                a_, h_, f_ = first_day.get_editor_property("Alpha"), cat.get_editor_property("hidden"), first_day.get_editor_property("FadeOn")
+                if mid is None and 0.0 < a_ < 1.0:
+                    mid = {"alpha": round(a_, 3), "hidden": h_, "fadeOn": f_}
+                if (a_ <= 0.0 and h_) if going == "out" else (a_ >= 1.0 and not h_):
+                    return mid, {"alpha": a_, "hidden": h_, "fadeOn": f_, "at": round(game_time(), 2)}
+                yield from frames(0.05)
+            return mid, None
+
+        fades = first_day.get_editor_property("Fades")
         sky.set_editor_property("Rain", 0.8)
-        yield from frames(1.3)
+        mid_out, done_out = yield from watch_fade("out")
         if not all(c.get_editor_property("hidden") for c, _ in actors.values()):
             raise RuntimeError("The outdoor cats must shelter in rain above the web's limit")
         if not all(f.get_editor_property("hidden") for f in flies.values()):
             raise RuntimeError("The butterflies must not be about in rain without their cats")
         sky.set_editor_property("Rain", 0.0)
-        yield from frames(1.3)
+        mid_in, done_in = yield from watch_fade("in")
         if cat.get_editor_property("hidden"):
             raise RuntimeError("The outdoor cats must come out again in dry weather")
+        result["fade"] = {"seconds": first_day.get_editor_property("FadeSeconds"), "out": [mid_out, done_out], "in": [mid_in, done_in],
+                          "fades": first_day.get_editor_property("Fades") - fades}
+        if not mid_out or mid_out["hidden"] or not mid_out["fadeOn"] or not mid_in or mid_in["hidden"] or not mid_in["fadeOn"] \
+                or not done_out or not done_in or done_in["fadeOn"] or result["fade"]["fades"] < 1:
+            raise RuntimeError(f"The outdoor cats must fade out in rain and in again on the dithered coat, then wear their own: {result['fade']}")
         # lying snow: BP_LundenRealWeather publishes the web's snowLies (MPC_LundenVegetation SnowLies); a forced full cover
         # (without the real weather actor on this level, the collection value it would write is set directly)
         weathers = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, REAL_WEATHER)) if u.load_class(None, REAL_WEATHER) else []
@@ -319,7 +343,7 @@ def outdoor_cats():
         a, b = next((a, b) for a, b in snow_windows if b - a > 120)
         month = 1
         sky.set_editor_properties({"Month": month, "Day": variant_date(year, month, 0, variants), "Hour": (a + 60) / 3600.0})
-        yield from frames(2.3)
+        yield from frames(2.6)  # (UpdateWeather once a second, then the fade, #2928)
         if cat.get_editor_property("hidden"):
             raise RuntimeError(f"{first['cat']} must be out in its snow window {a}-{b} s")
         _, cm, _ = expected(cats[first["cat"]]["days"]["spring"][0], a + 60)
@@ -329,7 +353,7 @@ def outdoor_cats():
         result["snowOuting"] = {"window": [a, b], "second": a + 60, "missCm": round(miss, 2), "windows": len(snow_windows)}
         inside = next(t for t in range(int(a), 86400, 30) if not any(p <= t < q for p, q in snow_windows))
         sky.set_editor_property("Hour", inside / 3600.0)
-        yield from frames(2.3)
+        yield from frames(2.6)
         if not cat.get_editor_property("hidden"):
             raise RuntimeError(f"{first['cat']} must be in between its snow windows ({inside} s)")
         set_clock(7 if first["season"] == "summer" else 4, first["second"])

@@ -1,4 +1,5 @@
 [
+  {"id": 2219, "date": "2026-12-22", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet tonar utekatterna in och ut mjukt när de går in i regn och snö eller kommer ut igen.", "issues": [2928]},
   {"id": 2218, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken också hur många gånger du kallat på bilen.", "issues": [2876]},
   {"id": 2217, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken också Nerf-pilar som träffat något annat än måltavlan.", "issues": [2876]},
   {"id": 2216, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet visar statistiken också danstid, hugg med ljussabeln och krossade saker.", "issues": [2876]},
