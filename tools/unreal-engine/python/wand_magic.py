@@ -17,8 +17,13 @@ a wand in the hand (Wave, Wand.onUse after Holdable.use): within TOYS.wands.cool
     onMagic) and a hit on the target scores (Target.hit from the eye).
 Looking round faster than TOYS.wands.swing rad/s with a wand in the hand waves it too (Holdable.update). Taking a wand
 plings at 1.4, putting it away at 0.9 (Wand.onTake / onPut). The target rises while a wand is held (`hitsTarget`).
-Not ported (#3245): the magic butterflies (marks.js Flutter), the cat's hiss (#288) and the glass a wand's magic breaks
-(breaking.js, #3240).
+#3245: 2-3 magic butterflies in the magic colours flutter round the hit (Marks.magic, Flutter.spawn / update): a pool of
+MARKS.magic.flutter.n quads (butterflyGeometry({ magic: true }): three strips, the painted atlas paintButterfly, unlit
+and translucent), each circling the spot at 8-20 cm, bobbing 6 +- 4 cm off the surface, its wings folding about the
+strips' hinges in the material (hingeButterfly; the phase in custom primitive data 0), fading in over 1/3 s and out over
+MARKS.fade s of a life of 0.8-1.2 x MARKS.magic.flutter.life; the ones by the target go when it sinks (dropUnder).
+Not ported: the bestiary's magic butterfly card (the insects are not among the book's Unreal families,
+export-bestiary.js PORTED), the cat's hiss (#288) and the glass a wand's magic breaks (breaking.js, #3240).
 """
 import math
 import struct
@@ -48,6 +53,29 @@ TRANSCRIBED = {  # the web bodies this file transcribes (nerf-params.json bodies
     "Sparkles.update": "540c073efaff6d619bee433f768dd95a20600343ee3860b9e2ce8a92e79e1241",
     "Marks.magic": "5f92244e2b879d352ed737f48ad1f668cd74a7551d83cebd89c43034baac808b",
 }
+# #3245: src/config.js BUTTERFLY_SURFACE, copied (nerf-params.json carries MARKS.magic.flutter, not the surface): the
+# magic quad's hinge in the unit quad, the wings' fold (min, max rad, hz) and the painted atlas
+FLY_HINGE = .025
+# the atlas x Color is lit by this much: the web's unlit MeshBasicMaterial shows the magic colours as they are, which
+# Unreal's exposure dims indoors (1.0 read dark teal and olive next to the stars; *guess*, like SPARK_GLOW)
+FLY_GLOW = 2.5
+FLY_FOLD = (.10, 1.25, 16.0)
+FLY_FORE = {"contour": [[.06, .20], [.32, .82], [.72, 1], [.96, .83], [1, .47], [.86, .15], [.48, -.04], [.06, -.12]],
+            "mark": [.72, .57, .065], "vein": [[.08, .17], [.64, .75]]}
+FLY_HIND = {"contour": [[.06, .03], [.47, -.06], [.76, -.35], [.69, -.69], [.43, -.91], [.15, -.85], [.05, -.50]],
+            "mark": [.48, -.55, .075], "vein": [[.08, -.06], [.55, -.65]]}
+FLY_ATLAS = {"size": 64, "extent": .44, "edge": 0xa2a2a2, "vein": 0xa0a0a0, "mark": 0x777777, "body": 0x454545, "line": .013,
+             "abdomen": [.5, .54, .022, .25], "thorax": [.5, .39, .029, .08], "head": [.5, .26, .024],
+             "antenna": [[.49, .25, .42, .12], [.51, .25, .58, .12]]}
+FLY_TEMPLATE = "/Engine/BasicShapes/Plane"
+# the hinge (hingeButterfly, plane xz): each wing (|x| past the hinge) turns about its hinge line by side x fold toward
+# the normal (+Z), fold = max - (max - min) |sin(t hz + phase)| (butterflyFold); the body strip's corners are on the hinges
+FLY_HINGE_CODE = """float side = P.x >= 0.0 ? 1.0 : -1.0;
+float a = side * (FoldMax - (FoldMax - FoldMin) * abs(sin(Time * Hz + Phase)));
+float c = cos(a), s = sin(a);
+float h = side * Hinge;
+float x = P.x - h;
+return float3(c * x - s * P.z + h - P.x, 0.0, s * x + c * P.z - P.z);"""
 
 
 def variables(snd, obj, colour, decal):
@@ -60,6 +88,12 @@ def variables(snd, obj, colour, decal):
         "SparkNext": pp.INT, "SparkGlow": pp.REAL, "StarMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()),
         "StarSize": pp.REAL, "StarLife": pp.REAL, "MagicStars": pp.INT, "MagicSpread": pp.REAL, "MagicColors": pp.array(colour),
         "PlingWandSound": snd, "StarMark": decal,
+        # #3245: the magic butterflies' pool (Flutter: at, n, t1, t2, age, life, r, w, ph; FlyRide: by the target)
+        "FlyActors": pp.array(obj), "FlyMids": pp.array(BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())),
+        "FlyAt": pp.array(pp.VEC), "FlyN": pp.array(pp.VEC), "FlyT1": pp.array(pp.VEC), "FlyT2": pp.array(pp.VEC),
+        "FlyAge": pp.array(pp.REAL), "FlyLife": pp.array(pp.REAL), "FlyR": pp.array(pp.REAL), "FlyW": pp.array(pp.REAL),
+        "FlyPh": pp.array(pp.REAL), "FlyRide": pp.array(pp.BOOL), "FlyNext": pp.INT, "FlyLifeBase": pp.REAL, "FlyFade": pp.REAL,
+        "Flutters": pp.INT,
         # test log
         "Waved": pp.INT, "Sparkled": pp.INT, "Magics": pp.INT, "StarsMade": pp.INT, "WandPlings": pp.INT, "LastPlingPitch": pp.REAL,
     }
@@ -166,6 +200,184 @@ def spark_material(path, save, flag, stamp):
     return mat
 
 
+def _png(path, n, pixel):
+    rows = []
+    for y in range(n):
+        rows.append(bytes([0]) + b"".join(bytes(pixel(x, y)) for x in range(n)))
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)  # noqa: E731
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0)) +
+                     chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+def butterfly_png(path):
+    """src/butterflymodel.js paintButterfly on a FLY_ATLAS size canvas: per wing (fore and hind, both sides) the white
+    contour with its grey edge, the vein and the round mark, then the body's ellipses, head and antennae; transparent
+    elsewhere; 4x4 supersampled. Row 0 is the canvas's top (the mesh's V runs down from it)."""
+    A = FLY_ATLAS
+    n, e, lw = A["size"], A["extent"], A["size"] * A["line"]
+    hexrgb = lambda h: (h >> 16 & 255, h >> 8 & 255, h & 255)  # noqa: E731
+
+    def point(p, side):
+        return ((.5 + side * p[0] * e) * n, (.5 - p[1] * e) * n)
+
+    def seg(x, y, a, b):
+        (ax, ay), (bx, by) = a, b
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1)))
+        return math.hypot(x - ax - t * dx, y - ay - t * dy)
+
+    def inside(x, y, pts):
+        c = False
+        for i in range(len(pts)):
+            (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % len(pts)]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                c = not c
+        return c
+    layers = []  # (test(x, y), rgb) in painting order
+    for side in (-1, 1):
+        for shape in (FLY_FORE, FLY_HIND):
+            pts = [point(p, side) for p in shape["contour"]]
+            layers.append((lambda x, y, pts=pts: inside(x, y, pts), (255, 255, 255)))
+            layers.append((lambda x, y, pts=pts: min(seg(x, y, pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))) <= lw / 2,
+                           hexrgb(A["edge"])))
+            a, b = point(shape["vein"][0], side), point(shape["vein"][1], side)
+            layers.append((lambda x, y, a=a, b=b: seg(x, y, a, b) <= lw / 2, hexrgb(A["vein"])))
+            mx, my = point(shape["mark"][:2], side)
+            r = shape["mark"][2] * e * n
+            layers.append((lambda x, y, mx=mx, my=my, r=r: math.hypot(x - mx, y - my) <= r, hexrgb(A["mark"])))
+    body = hexrgb(A["body"])
+    for cx, cy, rx, ry in (A["abdomen"], A["thorax"]):
+        layers.append((lambda x, y, cx=cx * n, cy=cy * n, rx=rx * n, ry=ry * n: ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, body))
+    hx, hy, hr = A["head"]
+    layers.append((lambda x, y: math.hypot(x - hx * n, y - hy * n) <= hr * n, body))
+    for ax, ay, bx, by in A["antenna"]:
+        layers.append((lambda x, y, a=(ax * n, ay * n), b=(bx * n, by * n): seg(x, y, a, b) <= lw / 2, body))
+
+    def pixel(px, py):
+        acc, cover = [0.0, 0.0, 0.0], 0
+        for i in range(4):
+            for j in range(4):
+                x, y = px + (i + .5) / 4, py + (j + .5) / 4
+                colour = None
+                for test, rgb in layers:
+                    if test(x, y):
+                        colour = rgb
+                if colour:
+                    cover += 1
+                    for k in range(3):
+                        acc[k] += colour[k]
+        if not cover:
+            return (255, 255, 255, 0)
+        return tuple(round(c / cover) for c in acc) + (round(255 * cover / 16),)
+    _png(path, n, pixel)
+
+
+def fly_material(path, texture_path, staging, import_file, save, flag, stamp, hinge_cm):
+    """Unlit, translucent, two-sided like Flutter's MeshBasicMaterial: the atlas times the parameter Color, its alpha times
+    Fade; the wings' hinge as a World Position Offset (FLY_HINGE_CODE in the mesh's own cm)."""
+    ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
+    mat = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+    if mat and ASSETS.get_metadata_tag(mat, flag) == stamp:
+        return mat
+    folder, name = texture_path.rsplit("/", 1)
+    png = staging / (name + ".png")
+    butterfly_png(png)
+    tex = import_file(png, folder, name)
+    tex.set_editor_property("srgb", True)
+    save(tex)
+    if mat is None:
+        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(path.rsplit("/", 1)[1], folder, u.Material, u.MaterialFactoryNew())
+    else:
+        MEL.delete_all_material_expressions(mat)
+    mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("two_sided", True)
+    sample = MEL.create_material_expression(mat, u.MaterialExpressionTextureSample, -700, 0)
+    sample.set_editor_property("texture", tex)
+    colour = MEL.create_material_expression(mat, u.MaterialExpressionVectorParameter, -700, -250)
+    colour.set_editor_property("parameter_name", "Color")
+    colour.set_editor_property("default_value", u.LinearColor(1, 0.2, 0.6, 1))
+    lit = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, -350, -100)
+    MEL.connect_material_expressions(sample, "RGB", lit, "A")
+    MEL.connect_material_expressions(colour, "RGB", lit, "B")
+    glow = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, -200, -100)
+    MEL.connect_material_expressions(lit, "", glow, "A")
+    glow.set_editor_property("const_b", FLY_GLOW)
+    MEL.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    fade = MEL.create_material_expression(mat, u.MaterialExpressionScalarParameter, -700, 250)
+    fade.set_editor_property("parameter_name", "Fade")
+    fade.set_editor_property("default_value", 0.0)
+    opacity = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, -350, 150)
+    MEL.connect_material_expressions(sample, "A", opacity, "A")
+    MEL.connect_material_expressions(fade, "", opacity, "B")
+    MEL.connect_material_property(opacity, "", u.MaterialProperty.MP_OPACITY)
+    hinge = MEL.create_material_expression(mat, u.MaterialExpressionCustom, -700, 500)
+    hinge.set_editor_property("description", "Lunden magic butterfly wing hinge (src/butterflymodel.js hingeButterfly, #3245)")
+    hinge.set_editor_property("code", FLY_HINGE_CODE)
+    hinge.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    sources = {}
+    for i, (key, kind, props) in enumerate((
+            ("P", u.MaterialExpressionPreSkinnedPosition, {}), ("Time", u.MaterialExpressionTime, {}),
+            ("Phase", u.MaterialExpressionScalarParameter, {"parameter_name": "Phase", "use_custom_primitive_data": True,
+                                                            "primitive_data_index": 0}),
+            ("Hz", u.MaterialExpressionConstant, {"r": FLY_FOLD[2]}), ("FoldMin", u.MaterialExpressionConstant, {"r": FLY_FOLD[0]}),
+            ("FoldMax", u.MaterialExpressionConstant, {"r": FLY_FOLD[1]}), ("Hinge", u.MaterialExpressionConstant, {"r": hinge_cm}))):
+        node = MEL.create_material_expression(mat, kind, -1100, 400 + 100 * i)
+        for k, val in props.items():
+            node.set_editor_property(k, val)
+        sources[key] = node
+    pins = []
+    for key in sources:
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", key)
+        pins.append(pin)
+    hinge.set_editor_property("inputs", pins)
+    for key, node in sources.items():
+        if not MEL.connect_material_expressions(node, "", hinge, key):
+            raise RuntimeError(f"Cannot wire the magic butterfly hinge's {key}")
+    world = MEL.create_material_expression(mat, u.MaterialExpressionTransform, -350, 500)
+    world.set_editor_property("transform_source_type", u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+    world.set_editor_property("transform_type", u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    MEL.connect_material_expressions(hinge, "", world, "")
+    if not MEL.connect_material_property(world, "", u.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+        raise RuntimeError("Cannot wire the magic butterfly's hinge")
+    MEL.recompile_material(mat)
+    ASSETS.set_metadata_tag(mat, flag, stamp)
+    save(mat)
+    return mat
+
+
+def fly_mesh(path, size_cm, mat, save, flag, stamp):
+    """butterflyGeometry({ magic: true }) at size_cm (Flutter's scale): three strips of the unit quad, x across (the body
+    strip within +-FLY_HINGE), y along, the normal +Z; UV (x + 0.5, 0.5 - y), the atlas's top at y = +0.5."""
+    ASSETS = u.EditorAssetLibrary
+    if ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), flag) == stamp:
+        return ASSETS.load_asset(path)
+    sm = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else ASSETS.duplicate_asset(FLY_TEMPLATE, path)
+    if not sm:
+        raise RuntimeError("Could not create " + path)
+    desc = u.StaticMesh.create_static_mesh_description(sm)
+    group = desc.create_polygon_group()
+    desc.set_polygon_group_material_slot_name(group, sm.get_editor_property("static_materials")[0].get_editor_property("material_slot_name"))
+    for left, right in ((-.5, -FLY_HINGE), (-FLY_HINGE, FLY_HINGE), (FLY_HINGE, .5)):
+        corners = []
+        for x, y in ((left, -.5), (right, -.5), (right, .5), (left, -.5), (right, .5), (left, .5)):
+            vertex = desc.create_vertex()
+            desc.set_vertex_position(vertex, u.Vector(x * size_cm, y * size_cm, 0))
+            corner = desc.create_vertex_instance(vertex)
+            if hasattr(desc, "set_vertex_instance_normal"):
+                desc.set_vertex_instance_normal(corner, u.Vector(0, 0, 1))
+            desc.set_vertex_instance_uv(corner, u.Vector2D(x + .5, .5 - y))
+            corners.append(corner)
+        desc.create_triangle(group, corners[:3])
+        desc.create_triangle(group, corners[3:])
+    sm.build_from_static_mesh_descriptions([desc], False, False)
+    sm.set_material(0, mat)
+    ASSETS.set_metadata_tag(sm, flag, stamp)
+    save(sm)
+    return sm
+
+
 # ---------- graphs ----------
 
 def _play(g, sound, at, pitch):
@@ -212,6 +424,69 @@ def graphs(bp, base, decal_ref):
     t.run(A + "Array_Add", TargetArray=t.get("SparkVel"), NewItem=t.op("MakeVector"))
     t.run(A + "Array_Add", TargetArray=t.get("SparkLife"), NewItem=0.0)
     t.run(A + "Array_Add", TargetArray=t.get("SparkCol"), NewItem=t.op("MakeColor", R=0, G=0, B=0, A=1))
+
+    # FlyBegin: one dynamic material per magic butterfly (its state arrays are set by build_nerf.install)
+    g, _ = pp.function(bp, "FlyBegin")
+    g.run(A + "Array_Clear", TargetArray=g.get("FlyMids"))
+    fly, _, _ = g.loop(g.get("FlyActors"))
+    mesh = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", g.cast(fly, ["CastToStaticMeshActor"], u.Actor.static_class(), u.StaticMeshActor.static_class()))
+    mid = g.node_of("PrimitiveComponent:CreateDynamicMaterialInstance", target=mesh, ElementIndex=0)
+    g.run(A + "Array_Add", TargetArray=g.get("FlyMids"), NewItem=pp.out(mid, "ReturnValue"))
+
+    # Flutter(At, N, T1, T2, Color, Ride): Flutter.spawn into the next slot of the pool; Ride: by the target
+    g, p = pp.function(bp, "Flutter", [("At", pp.VEC), ("N", pp.VEC), ("T1", pp.VEC), ("T2", pp.VEC),
+                                       ("Color", pp.BP.get_struct_type(u.LinearColor.static_struct())), ("Ride", pp.BOOL)])
+    g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("FlyMids")), B=0))
+    slot = local_value(g, "Slot", pp.INT, g.op("Percent_IntInt", A=g.get("FlyNext"), B=g.pure(A + "Array_Length", TargetArray=g.get("FlyActors"))))
+    g.set("FlyNext", g.op("Add_IntInt", A=g.get("FlyNext"), B=1))
+    rnd = lambda: g.op("RandomFloat")  # noqa: E731
+    sign = g.op("SelectFloat", A=-1.0, B=1.0, bPickA=g.op("Less_DoubleDouble", A=rnd(), B=0.5))
+    for name, value in (("FlyAt", p["At"]), ("FlyN", p["N"]), ("FlyT1", p["T1"]), ("FlyT2", p["T2"]), ("FlyAge", 0.0),
+                        ("FlyLife", v.f(g, "Multiply", A=g.get("FlyLifeBase"), B=v.f(g, "Add", A=0.8, B=v.f(g, "Multiply", A=rnd(), B=0.4)))),
+                        ("FlyR", v.f(g, "Add", A=8.0, B=v.f(g, "Multiply", A=rnd(), B=12.0))),  # (0.08 + 0.12 rand m)
+                        ("FlyW", v.f(g, "Multiply", A=sign, B=v.f(g, "Add", A=0.8, B=rnd()))), ("FlyRide", p["Ride"])):
+        g.run(A + "Array_Set", TargetArray=g.get(name), Index=slot, Item=value, bSizeToFit=False)
+    phase = local_value(g, "Ph", pp.REAL, v.f(g, "Multiply", A=rnd(), B=6.3))
+    g.run(A + "Array_Set", TargetArray=g.get("FlyPh"), Index=slot, Item=phase, bSizeToFit=False)
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.item(g.get("FlyMids"), slot), ParameterName="Color", Value=p["Color"])
+    one = g.cast(g.item(g.get("FlyActors"), slot), ["CastToStaticMeshActor"], u.Actor.static_class(), u.StaticMeshActor.static_class())
+    # (the wings' phase: butterflyFold(age + (ph + pi / 2) / hz) is |sin| of hz t + ph + pi / 2)
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", one),
+          DataIndex=0, Value=v.f(g, "Add", A=phase, B=math.pi / 2))
+    g.set("Flutters", g.op("Add_IntInt", A=g.get("Flutters"), B=1))
+
+    # FlyStep(Dt): Flutter.update: circling the spot, bobbing off the surface, turned along its circle, fading in and out
+    g, p = pp.function(bp, "FlyStep", [("Dt", pp.REAL)])
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("FlyMids")),
+                  B=g.pure(A + "Array_Length", TargetArray=g.get("FlyActors"))))
+    fly, i, _ = g.loop(g.get("FlyActors"))
+    age = local_value(g, "Age", pp.REAL, v.f(g, "Add", A=g.item(g.get("FlyAge"), i), B=p["Dt"]))
+    g.run(A + "Array_Set", TargetArray=g.get("FlyAge"), Index=i, Item=age, bSizeToFit=False)
+    life = g.item(g.get("FlyLife"), i)
+    dead = g.branch(g.op("Less_DoubleDouble", A=age, B=life))
+    w, ph, r = g.item(g.get("FlyW"), i), g.item(g.get("FlyPh"), i), g.item(g.get("FlyR"), i)
+    a = local_value(g, "Ang", pp.REAL, v.f(g, "Add", A=ph, B=v.f(g, "Multiply", A=age, B=w)))
+    n = g.item(g.get("FlyN"), i)
+    bob = v.f(g, "Add", A=6.0, B=v.f(g, "Multiply", A=4.0, B=g.op("Sin", A=v.f(g, "Add", A=v.f(g, "Multiply", A=age, B=2.3), B=ph))))
+    pos = v.add(g, v.add(g, g.item(g.get("FlyAt"), i), v.mul(g, g.item(g.get("FlyT1"), i), v.f(g, "Multiply", A=g.op("Cos", A=a), B=r))),
+                v.add(g, v.mul(g, g.item(g.get("FlyT2"), i), v.f(g, "Multiply", A=g.op("Sin", A=a), B=v.f(g, "Multiply", A=r, B=0.7))),
+                      v.mul(g, n, bob)))
+    heading = v.f(g, "Add", A=a, B=g.op("SelectFloat", A=math.pi, B=0.0, bPickA=g.op("Greater_DoubleDouble", A=w, B=0)))
+    turn = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=v.f(g, "Multiply", A=heading, B=180 / math.pi)),
+                B=g.op("MakeRotFromZ", Z=n))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=fly, NewLocation=pos, NewRotation=turn, bSweep=False, bTeleport=True)
+    fade = g.op("FMin", A=g.op("FMin", A=1.0, B=v.f(g, "Multiply", A=age, B=3.0)),
+                B=v.f(g, "Divide", A=v.f(g, "Subtract", A=life, B=age), B=g.get("FlyFade")))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.item(g.get("FlyMids"), i), ParameterName="Fade", Value=fade)
+    g.run("Actor:SetActorHiddenInGame", target=fly, bNewHidden=False)
+    g.fork(dead, g.y + 300).run("Actor:SetActorHiddenInGame", target=fly, bNewHidden=True)
+
+    # DropFlies(): Marks.dropUnder(target): the butterflies by the target end as it sinks
+    g, _ = pp.function(bp, "DropFlies")
+    ride, i, _ = g.loop(g.get("FlyRide"))
+    g.branch(ride)
+    g.run(A + "Array_Set", TargetArray=g.get("FlyLife"), Index=i, Item=0.0, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("FlyRide"), Index=i, Item=False, bSizeToFit=False)
 
     # Burst(At, Color, K): Sparkles.burst
     g, p = pp.function(bp, "Burst", [("At", pp.VEC), ("Color", pp.BP.get_struct_type(u.LinearColor.static_struct())), ("K", pp.REAL)])
@@ -337,6 +612,14 @@ def graphs(bp, base, decal_ref):
     t = g.fork(done, g.y + 400)
     t.set("Magics", t.op("Add_IntInt", A=t.get("Magics"), B=1))
     t.run(base + "CountStat", Key="magic", Amount=1)  # (main.js: wd.onMagic = () => bump('magic'))
+    # #3245: 2-3 magic butterflies at the hit, each in a magic colour (Marks.magic: flutter.spawn(hit, pick()))
+    flies = local_value(t, "Flies", pp.INT, t.op("Add_IntInt", A=1, B=t.op("FFloor", A=v.f(t, "Multiply", A=t.op("RandomFloat"), B=2.0))))
+    _, flown = t.count(0, flies)
+    colours = t.get("MagicColors")
+    pick = t.item(colours, t.op("RandomIntegerInRange", Min=0, Max=t.op("Subtract_IntInt", A=t.pure(A + "Array_Length", TargetArray=colours), B=1)))
+    t.run(base + "Flutter", At=at, N=n, T1=t1, T2=t2, Color=pick,
+          Ride=t.pure(A + "Array_Contains", TargetArray=t.get("TargetParts"), ItemToFind=actor))
+    t = t.fork(flown, t.y + 300)
     t.branch(t.pure(A + "Array_Contains", TargetArray=t.get("TargetParts"), ItemToFind=actor))
     t.run(base + "HitTarget", P=at, From=p["Eye"])  # (magic on the target scores too, #179)
 
@@ -378,6 +661,7 @@ def graphs(bp, base, decal_ref):
     g.step(rejoin, exec_out="then_0")
     pp.link(look.exec, pp.inp(rejoin, "execute"))
     g.run(base + "SparkStep", Dt=p["Dt"])
+    g.run(base + "FlyStep", Dt=p["Dt"])  # #3245
     g.set("WaveK", g.op("FMax", A=0, B=v.f(g, "Subtract", A=g.get("WaveK"), B=v.f(g, "Divide", A=p["Dt"], B=SWING_SECONDS))))
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_1")
@@ -420,6 +704,24 @@ def graphs(bp, base, decal_ref):
     g.branch(g.op("Greater_DoubleDouble", A=p["Dt"], B=0))
     g.branch(g.op("Greater_DoubleDouble", A=speed, B=g.get("WandSwing")))
     g.run(base + "Wave", Held=held, Speed=speed)
+
+
+def install_flies(actors, mesh, n, tag):
+    """#3245: the magic butterflies' pool: n movable actors of the butterfly mesh, hidden until a spell, no collision or
+    shadow (MeshBasicMaterial casts none)."""
+    flies = []
+    for i in range(n):
+        a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -5000))
+        a.set_actor_label(f"Wand butterfly {i}")
+        a.tags = [u.Name(tag)]
+        comp = a.static_mesh_component
+        comp.set_mobility(u.ComponentMobility.MOVABLE)
+        comp.set_static_mesh(mesh)
+        comp.set_collision_profile_name("NoCollision")
+        comp.set_editor_property("cast_shadow", False)
+        a.set_actor_hidden_in_game(True)
+        flies.append(a)
+    return flies
 
 
 def install(actors, mesh_actor, spark_mat, tag):

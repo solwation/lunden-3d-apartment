@@ -84,6 +84,9 @@ ARROW_MESH = "/Game/Lunden/Generated/l1007/StaticMeshes/furn_bow_arrow"  # (expo
 STAR_TEXTURE = FOLDER + "/T_LundenWandStar"
 STAR_MATERIAL = FOLDER + "/M_LundenWandStar"
 SPARK_MATERIAL = FOLDER + "/M_LundenWandSpark"
+FLY_TEXTURE = FOLDER + "/T_LundenWandButterfly"  # #3245: the magic butterflies (wand_magic.py)
+FLY_MATERIAL = FOLDER + "/M_LundenWandButterfly"
+FLY_MESH = FOLDER + "/SM_LundenWandButterfly"
 SLOT = "LundenNerfTarget"
 BADGE_SECONDS = 2.6  # (stats.js badge, as the basketball's)
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
@@ -799,6 +802,7 @@ def paint_graphs(bp, base):
     g.run("ActorComponent:K2_DestroyComponent", target=mark)
     t = g.fork(done, g.y + 300)
     t.run(A + "Array_Clear", TargetArray=t.get("TargetMarks"))
+    t.run(base + "DropFlies")  # #3245: the magic butterflies by the target too
 
     # Paint(Point, Normal, Index): an ordinary surface (not a thing that moves); a target part's splash rides with the target
     g, p = pp.function(bp, "Paint", [("Point", pp.VEC), ("Normal", pp.VEC), ("Index", pp.INT)])
@@ -988,6 +992,7 @@ def frame_graph(bp, base):
     events.run(base + "LoadScore")
     events.run(base + "DrawBoard")
     events.run(base + "SparkBegin")  # #3063
+    events.run(base + "FlyBegin")  # #3245
     events.run(base + "ArrowBegin")  # #3065
     # the darts' state, one per dart actor
     dart, _, done = events.loop(events.get("Darts"))
@@ -1178,6 +1183,15 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "MagicSpread": W["magic"]["spread"] * 100, "MagicColors": [hex_linear(c) for c in W["magic"]["colors"]],
         "PlingWandSound": sounds_["PlingWand"],
     })
+    # #3245: the magic butterflies' pool (MARKS.magic.flutter; MARKS.fade)
+    F = W["magic"]["flutter"]
+    flies = wand_magic.install_flies(actors, wand_mats[2], F["n"], SPARK_TAG)
+    zero = [0.0] * len(flies)
+    controller.set_editor_properties({
+        "FlyActors": flies, "FlyLifeBase": F["life"], "FlyFade": P["marks"]["fade"], "FlyRide": [False] * len(flies),
+        **{name: [u.Vector(0, 0, 0)] * len(flies) for name in ("FlyAt", "FlyN", "FlyT1", "FlyT2")},
+        **{name: list(zero) for name in ("FlyAge", "FlyLife", "FlyR", "FlyW", "FlyPh")},
+    })
     # #3065: the bow (src/config.js BOW, Bow.loose's origin, Arrows.update's depth), its arrows' pool and its string
     B = P["bow"]
     arrow_mesh = ASSETS.load_asset(ARROW_MESH)
@@ -1256,6 +1270,9 @@ def build(check):
         staging.mkdir(parents=True, exist_ok=True)
         wand_mats = (wand_magic.star_material(STAR_MATERIAL, STAR_TEXTURE, staging, import_file, save, FLAG, wand),
                      wand_magic.spark_material(SPARK_MATERIAL, save, FLAG, wand))
+        size = P["wands"]["magic"]["flutter"]["size"] * 100  # cm (Flutter's scale on the unit quad)
+        fly_mat = wand_magic.fly_material(FLY_MATERIAL, FLY_TEXTURE, staging, import_file, save, FLAG, wand, wand_magic.FLY_HINGE * size)
+        wand_mats += (wand_magic.fly_mesh(FLY_MESH, size, fly_mat, save, FLAG, wand),)
         install(world, actors, P, cls, sounds(audio), face_material(P, face), splash_material(splash), wand_mats)
     validate(actors, P, cls)
 

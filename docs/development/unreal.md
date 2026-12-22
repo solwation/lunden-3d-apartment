@@ -10395,8 +10395,16 @@ not ported yet.
   plings at 1.4 on taking and 0.9 on putting away. The target rises while a wand is held. The web's sparkles are an
   additive `Points` cloud of 5 cm soft dots; Unreal uses 80 unlit additive 5 cm spheres (`M_LundenWandSpark`, a soft
   edge from 1 − Fresnel, glow 4, one dynamic material each, hidden when dead; they stay pinker than the web's, #3247).
-  Results: [#3063 verification](../verification/3063/README.md). Not yet: the magic butterflies (#3245), the
-  cat's hiss and the glass magic breaks (#3240).
+  Results: [#3063 verification](../verification/3063/README.md). The magic butterflies (#3245): `Magic` sends 2–3
+  in random magic colours to the hit (`Flutter`, `src/marks.js` `Flutter.spawn`), from a pool of
+  `MARKS.magic.flutter.n` hidden actors of `SM_LundenWandButterfly` (`butterflyGeometry({ magic: true })`: three strips
+  of a 9 cm quad) with `M_LundenWandButterfly` (unlit, translucent, two-sided: `T_LundenWandButterfly`, the web's
+  `paintButterfly` atlas painted in Python, times `Color`, alpha times `Fade`; the wings' hinge as a World Position
+  Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
+  off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
+  `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
+  copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. Not yet: the bestiary's magic butterfly card (the insects
+  are not an Unreal family of the book), the cat's hiss and the glass magic breaks (#3240).
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
   of the blade's core and glow in the blade's frame (Unreal cm), the looks, the two pegboard hooks, the home pose, the carry
@@ -10555,7 +10563,7 @@ not ported yet.
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
 | Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062), hearts and PvP points (#3077); the shared room's move left |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
-| Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies #3245 |
+| Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies (#3245) |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights and tap shot left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the shark later |

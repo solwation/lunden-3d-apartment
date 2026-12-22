@@ -7,7 +7,8 @@ PIE on L_Lunden, real input:
 2. A left click at a wall 1.5-4 m away: the pling at a pitch 1-1.6, 18 sparkles from the star in the wand's colour mixed
    with white that rise, fall and fade (Sparkles.burst / update), the wave (Wand.tick), the magic: star decals of the
    magic colours at MARKS.kinds.star size on the wall round the hit (Marks.magic), the statistics counter `magic`.
-   A second click inside TOYS.wands.cooldown does nothing new.
+   A second click inside TOYS.wands.cooldown does nothing new. #3245: 2-3 magic butterflies in the magic colours
+   flutter round the hit (Flutter.spawn / update), fading in; the ones at the target go when it sinks.
 3. Looking round faster than TOYS.wands.swing rad/s waves it with 27 sparkles (Holdable.update, burst k 1.5).
 4. A click at the target's face scores (Target.hit from the eye), its star rides with the target.
 5. E on the empty hook hangs it back (the put pling at 0.9); the target sinks and its stars go.
@@ -195,7 +196,7 @@ def wands():
             raise RuntimeError("No wall of the room in reach for the magic")
         player.set_control_rotation(u.Rotator(yaw=wall[0], pitch=-5, roll=0))
         yield from frames(1.6)  # (turning there at once is a fast look: its wave's sparkles die first)
-        before = {k: prop(k) for k in ("Waved", "Sparkled", "Magics", "StarsMade")}
+        before = {k: prop(k) for k in ("Waved", "Sparkled", "Magics", "StarsMade", "Flutters")}
         magic0 = counted()
         marks0 = len(prop("Marks"))
         yield from click(.05)
@@ -229,6 +230,21 @@ def wands():
                 or row["waveK"] <= 0 or row["magicCounter"] != 1 \
                 or any(not all(w - 2e-3 <= x <= 1.001 for w, x in zip(want, c)) for c in spark_rows):
             raise RuntimeError(f"A click with a wand must do magic: {row}")
+        # #3245: the magic butterflies round the hit
+        row["flutters"] = prop("Flutters") - before["Flutters"]
+        pool = len(prop("FlyActors"))  # (the newest slots: an earlier fast look may have done magic too)
+        flies = [(prop("FlyNext") - 1 - k) % pool for k in range(max(0, row["flutters"]))]
+        hidden = [i for i in flies if prop("FlyActors")[i].get_editor_property("hidden")]
+        fly_cols = [prop("FlyMids")[i].get_vector_parameter_value("Color") for i in flies]
+        fly_rows = [{"off": round((prop("FlyActors")[i].get_actor_location() - wall[1]).length(), 1),
+                     "fade": round(prop("FlyMids")[i].get_scalar_parameter_value("Fade"), 3),
+                     "colour": min(range(4), key=lambda k, c=c: sum(abs(a - b) for a, b in zip((c.r, c.g, c.b), magic_cols[k])))}
+                    for i, c in zip(flies, fly_cols)]
+        row["flies"] = fly_rows
+        if not (2 <= row["flutters"] <= 3) or hidden or any(not (2 <= f["off"] <= 32) or not (0 < f["fade"] <= 1)
+                                                                                 for f in fly_rows):
+            raise RuntimeError(f"Magic must send 2-3 butterflies fluttering round the hit: {row['flutters']} {fly_rows}")
+        fly_at = [prop("FlyActors")[i].get_actor_location() for i in flies]
         # sparkles rise and fall: one followed for a while
         first = sparks[0]
         p0 = prop("SparkPos")[first]
@@ -236,6 +252,9 @@ def wands():
         yield from frames(.3)
         p1 = prop("SparkPos")[first]
         row["sparkMoved"] = round((p1 - p0).length(), 2)
+        row["flyMoved"] = [round((prop("FlyActors")[i].get_actor_location() - a).length(), 2) for i, a in zip(flies, fly_at)]
+        if not all(d > 0.5 for d in row["flyMoved"]):
+            raise RuntimeError(f"The butterflies must circle the spot: {row['flyMoved']}")
         # inside the cooldown: nothing new
         yield from frames(.4)
         waved = prop("Waved")
@@ -247,6 +266,12 @@ def wands():
         if live_sparks():
             raise RuntimeError(f"The sparkles must be gone after their life: {len(live_sparks())}")
         result["play"].append({"step": "cooldown", "waved": prop("Waved") - waved, "sparkMoved": row["sparkMoved"]})
+        # #3245: a close look at the butterflies, 70 cm off the wall
+        away = u.Vector(eye.x - wall[1].x, eye.y - wall[1].y, 0)
+        away = away * (70 / max(away.length(), 1e-3))
+        near = wall[1] + away
+        yield from stand(u.Vector(near.x, near.y, ground_under(near.x, near.y, wall[1].z + 50)), wall[1])
+        yield from photo("butterflies")
 
         # 3. a fast look waves it
         waved, sparkled = prop("Waved"), prop("Sparkled")
@@ -272,6 +297,10 @@ def wands():
         if row["hits"] != 1 or row["points"] <= 0 or row["targetMarks"] < 1:
             raise RuntimeError(f"Magic at the target must score and leave a star on it: {row}")
         yield from photo("target")
+        riding = [i for i, r in enumerate(prop("FlyRide")) if r]
+        row["ridingFlies"] = len(riding)
+        if len(riding) < 2:
+            raise RuntimeError(f"Magic at the target must send its butterflies there: {row}")
 
         # 5. back to the hook
         yield from stand(feet, home.translation)
@@ -283,6 +312,9 @@ def wands():
         if prop("WandPlings") != plings + 1 or prop("K") > 0.001 or prop("TargetMarks"):
             raise RuntimeError(f"Hanging it back must pling, sink the target and drop its stars: plings {prop('WandPlings') - plings}, "
                                f"K {prop('K')}, marks {len(prop('TargetMarks'))}")
+        gone = [i for i in riding if prop("FlyLife")[i] > 0 or prop("FlyRide")[i] or not prop("FlyActors")[i].get_editor_property("hidden")]
+        if gone:
+            raise RuntimeError(f"The target's butterflies must go as it sinks: {gone}")
         result["play"].append({"step": "back", "K": prop("K")})
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_WANDS_PIE_OK " + json.dumps(result, ensure_ascii=False))
