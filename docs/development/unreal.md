@@ -6387,8 +6387,17 @@ export builds it the same way:
   where the web holds the current view (#3215). The contract carries the preceding outbound heading through these samples.
   `back` in the contract is the web's own heading on the way back (not always the other way out, after a vertical piece),
   and there `Course` takes the sample further out, so a turn starts when its leg is reached (#3011).
-- **Not ported.** The visible arm pump (`src/gympump.js`), other players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness /
-  Realgymnasiet's indoor gyms.
+- **Exercise poses over the network (#3011, launcher only).** `PlayerRoom.cs` accepts an optional twentieth
+  presence row `kind,phase`. The game should append it only while exercising because older launchers reject
+  longer frames. Send the gym root and apparatus heading in the existing position and yaw fields, and the head
+  turn relative to that heading. The launcher sends `gx` with the same kind (1–8) and phase (0–1 rounded to
+  hundredths) as `src/gymposewire.js`. A changed pair triggers an update even at rest. As in `remote-pose.js`,
+  sit-ups and the bench press (5 and 7) use the legacy lying pose. Other exercises use standing with independent gaze.
+  The launcher reads both welcome and movement states and writes a separate `gx id kind phase` row per shown
+  player. A missing or invalid hint clears the pair to `0 0`. The ordinary twelve-field figure rows stay unchanged.
+  `PlayerBridgeTests` checks the web helper, old frames and both directions through a local Worker.
+- **Not ported.** Sending the pose from the gym Blueprint and applying it to other players' figures, the visible arm
+  pump (`src/gympump.js`), the touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
 - **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
   sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv
   (E, F to the top, one repetition, `gymReps` +1, E back where you stood); does step-up (eye along the board, two

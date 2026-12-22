@@ -20,12 +20,13 @@ namespace Lunden.Launcher;
 // #3232: optional row 17 is the jetpack (0 absent, 1 worn, 2 thrusting), the web's jp.
 // #3233: optional row 18 is the suit (1 worn, 0 absent), the web's boolean sp.
 // #3026: optional row 19 is the dance (1 floss, 2 Gangnam Style, 0 none), the web's dn.
-internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "", string Cue = "", int Jetpack = 0, bool Suit = false, int Dance = 0)
+// #3011: optional row 20 is the outdoor gym pose ("kind,phase" or empty), the web's gx.
+internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "", string Cue = "", int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default)
 {
     internal bool ChangedFrom(PresenceFrame? previous)
     {
         if (previous == null || Name != previous.Name || Look != previous.Look || Posture != previous.Posture || Cat != previous.Cat
-            || Fishing != previous.Fishing || Held != previous.Held || Cue != previous.Cue || Jetpack != previous.Jetpack || Suit != previous.Suit || Dance != previous.Dance)
+            || Fishing != previous.Fishing || Held != previous.Held || Cue != previous.Cue || Jetpack != previous.Jetpack || Suit != previous.Suit || Dance != previous.Dance || Gym != previous.Gym)
             return true;
         if (Ride != previous.Ride && (Ride.Length == 0 || previous.Ride.Length == 0 || Ride[0] != previous.Ride[0] ||
             PeerRide.Turn(PeerRide.Heading(Ride), PeerRide.Heading(previous.Ride)) > 0.03))
@@ -39,7 +40,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     internal static PresenceFrame? Read(string body)
     {
         string[] f = body.Split('\n');
-        if (f.Length is < 11 or > 19 || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        if (f.Length is < 11 or > 20 || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
         int[]? cat = f.Length >= 12 ? HeldCat.Read(f[11]) : null;
         if (f.Length >= 12 && f[11].Length != 0 && cat == null) return null;
         string ride = f.Length >= 13 ? f[12] : "";
@@ -50,6 +51,8 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         string suit = f.Length >= 18 ? f[17] : "";
         int dance = f.Length < 19 ? 0 : f[18] switch { "" or "0" => 0, "1" => 1, "2" => 2, _ => -1 };
         if (jetpack < 0 || dance < 0 || suit is not ("" or "0" or "1")) return null;
+        PeerGym gym = default;
+        if (f.Length == 20 && f[19].Length > 0 && !PeerGym.Read(f[19], out gym)) return null;
         double[]? cue = cueText.Length == 0 ? null : PeerCue.Read(cueText);
         if (cueText.Length != 0 && cue == null) return null;
         if (held.Length != 0 && !PeerHeld.Categories.Contains(held) && !PeerHeld.Weapons.Contains(held)) return null;
@@ -68,15 +71,20 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         double[] position = [R(v[0] / 100), R(v[2] / 100), R(v[1] / 100)];
         double yaw = R(Math.IEEERemainder(-90 - v[3], 360) * Math.PI / 180);
         double pitch = R(v[4] * Math.PI / 180);
-        double headYaw = f[9] == "1" ? R(-v[5] * Math.PI / 180) : 0;
+        // remote-pose.js restState: the gym uses the apparatus heading and an independent gaze.
+        // Old viewers see a lying pose for sit-ups and the bench press, standing for the rest.
+        int pose = gym.Kind == 0 ? int.Parse(f[9], CultureInfo.InvariantCulture) : gym.Kind is 5 or 7 ? 2 : 0;
+        bool crouched = gym.Kind == 0 && f[8] == "1";
+        double headYaw = pose == 1 || (gym.Kind != 0 && pose != 2) ? R(-v[5] * Math.PI / 180) : 0;
         var state = new Dictionary<string, object>
         {
             ["p"] = position,
             ["r"] = yaw,
         };
-        if (f[9] != "2") state["look"] = new[] { headYaw, pitch };
-        if (f[8] == "1") state["c"] = true;
-        if (f[9] != "0") state["pose"] = int.Parse(f[9], CultureInfo.InvariantCulture);
+        if (pose != 2) state["look"] = new[] { headYaw, pitch };
+        if (crouched) state["c"] = true;
+        if (pose != 0) state["pose"] = pose;
+        if (gym.Kind != 0) state["gx"] = new[] { gym.Kind, gym.Phase };
         if (cat != null) state["cat"] = new object[] { cat[0], cat[1], cat[2] == 1 };
         // #2704: main.js `bk` (a bicycle) or `sc` (an e-scooter): the heading in the camera-yaw convention of `r`
         if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
@@ -96,7 +104,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
             if (digits < look.Length) state["ax"] = look[digits..];
         }
         string json = JsonSerializer.Serialize(state);
-        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held, cueText, jetpack, suit == "1", dance) : null;
+        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, (crouched ? "1" : "0") + pose, position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held, cueText, jetpack, suit == "1", dance, gym) : null;
     }
 }
 
@@ -176,6 +184,30 @@ internal static class PeerFloat
         return string.Join('\t', "1", N(fb[0].GetDouble() * 100), N(fb[2].GetDouble() * 100), N(fb[1].GetDouble() * 100),
             fb[3].GetDouble() == 1 ? "1" : "0", rod ? "1" : "0");
     }
+}
+
+// #3011: src/gymposewire.js. Compare the quantized pair so sub-hundredth changes that round
+// to the same phase do not generate movement updates. Kind zero is the local clear marker only.
+internal readonly record struct PeerGym(int Kind, double Phase)
+{
+    static PeerGym Clean(double kind, double phase) =>
+        kind is >= 1 and <= 8 && kind == Math.Truncate(kind) && phase is >= 0 and <= 1
+            ? new((int)kind, Math.Round(phase * 100, MidpointRounding.AwayFromZero) / 100 + 0.0) : default;
+
+    internal static bool Read(string text, out PeerGym gym)
+    {
+        gym = default;
+        string[] fields = text.Split(',');
+        if (fields.Length != 2 || !int.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out int kind)
+            || !double.TryParse(fields[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double phase)) return false;
+        gym = Clean(kind, phase);
+        return gym.Kind != 0;
+    }
+
+    internal static PeerGym FromState(JsonElement state) =>
+        state.TryGetProperty("gx", out var gx) && gx.ValueKind == JsonValueKind.Array && gx.GetArrayLength() == 2 &&
+        gx[0].ValueKind == JsonValueKind.Number && gx[1].ValueKind == JsonValueKind.Number
+            ? Clean(gx[0].GetDouble(), gx[1].GetDouble()) : default;
 }
 
 // #3002: another player's billiard cue while they aim at the table (src/billiards.js cueState, players.js cleanCue): `cq`
@@ -271,7 +303,7 @@ internal static class PeerBadge
 
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
-    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "", string Cue = PeerCue.None, int Jetpack = 0, bool Suit = false, int Dance = 0)
+    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "", string Cue = PeerCue.None, int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default)
 {
     internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
         PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
@@ -299,7 +331,7 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
             row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
             PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row), PeerFloat.Row(row), PeerHeld.Row(row), PeerCue.Row(row), jetpack,
-            row.TryGetProperty("sp", out var sp) && sp.ValueKind == JsonValueKind.True, dance);
+            row.TryGetProperty("sp", out var sp) && sp.ValueKind == JsonValueKind.True, dance, PeerGym.FromState(row));
     }
 }
 
@@ -453,6 +485,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // #3026: missing dn on the next state ends the dance.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\ndn\t").Append(id).Append('\t').Append(p.Dance);
+            // #3011: all shown peers, including a zero pair when a state no longer carries gx.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\ngx\t").Append(id).Append('\t').Append(p.Gym.Kind).Append('\t')
+                    .Append(p.Gym.Phase.ToString("0.##", CultureInfo.InvariantCulture));
             return result.ToString();
         }
     }

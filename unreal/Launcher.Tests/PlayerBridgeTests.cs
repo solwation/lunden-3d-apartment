@@ -107,7 +107,7 @@ public sealed partial class PlayerBridgeTests
         Assert.True(old.ChangedFrom(worn));
         Assert.False(worn.ChangedFrom(worn));
         Assert.Equal(old.Message, PresenceFrame.Read(JetpackFrame("") + "\n0")!.Message);
-        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n" })
+        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n\n" })
             Assert.Null(PresenceFrame.Read(JetpackFrame("") + "\n" + bad));
         foreach (string value in new[] { "", ",\"sp\":false", ",\"sp\":1", ",\"sp\":\"true\"" })
         {
@@ -138,10 +138,61 @@ public sealed partial class PlayerBridgeTests
         }
     }
 
+    static string GymFrame(string gym) => DanceFrame("") + "\n" + gym;
+
+    [Fact]
+    public void GymUsesTheWebPoseAndClearsWhenMissing()
+    {
+        var old = PresenceFrame.Read(Frame())!;
+        Assert.Equal(old.Message, PresenceFrame.Read(GymFrame(""))!.Message);
+        Assert.Equal(old.Message, PresenceFrame.Read(DanceFrame(""))!.Message);
+        var start = PresenceFrame.Read(GymFrame("1,0"))!;
+        Assert.True(start.ChangedFrom(old));
+        Assert.False(PresenceFrame.Read(GymFrame("1,0.004"))!.ChangedFrom(start));
+        Assert.True(PresenceFrame.Read(GymFrame("1,0.005"))!.ChangedFrom(start));
+        Assert.True(PresenceFrame.Read(GymFrame("2,0"))!.ChangedFrom(start));
+        Assert.True(old.ChangedFrom(start));
+        foreach (string bad in new[] { "0,0", "9,1", "1.5,0", "2,-0.01", "3,1.01", "3,NaN", "4,Infinity", "5", "6,0,0", "7,0\n" })
+            Assert.Null(PresenceFrame.Read(GymFrame(bad)));
+
+        // Compare both directions with the web's actual rounding, including halfway values.
+        using var web = JsonDocument.Parse(Node("""
+            import { gymPoseWire } from './src/gymposewire.js';
+            console.log(JSON.stringify([0, .005, .125, .145, .55, .996, .333, 1].map((phase, i) =>
+                ({ gx: [i + 1, phase], want: gymPoseWire([i + 1, phase]), p: [0,0,0], r: 0 }))));
+            """));
+        foreach (var row in web.RootElement.EnumerateArray())
+        {
+            var gx = row.GetProperty("gx");
+            var want = row.GetProperty("want");
+            int kind = gx[0].GetInt32();
+            var local = PresenceFrame.Read(Frame(headYaw: 20) + new string('\n', 9) + kind + "," + gx[1].GetRawText())!;
+            using var state = JsonDocument.Parse(local.Message);
+            var wire = state.RootElement;
+            Assert.Equal(want.GetRawText(), wire.GetProperty("gx").GetRawText());
+            Assert.Equal(new PeerGym(kind, want[1].GetDouble()), new RoomPeer().Update(row).Gym);
+            if (kind is 5 or 7)
+            {
+                Assert.Equal(2, wire.GetProperty("pose").GetInt32());
+                Assert.False(wire.TryGetProperty("look", out _));
+            }
+            else
+            {
+                Assert.False(wire.TryGetProperty("pose", out _));
+                Assert.Equal(-.349, wire.GetProperty("look")[0].GetDouble());
+            }
+        }
+        foreach (string gx in new[] { "null", "false", "[]", "[1,2]", "[0,0]", "[2.5,0.1]", "[4,0,0]", "[8,\"1\"]" })
+        {
+            using var row = JsonDocument.Parse($$"""{"p":[0,0,0],"r":0,"gx":{{gx}}}""");
+            Assert.Equal(default(PeerGym), new RoomPeer(Gym: start.Gym).Update(row.RootElement).Gym);
+        }
+    }
+
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
-        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit rows)
+        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal) && !r.StartsWith("gx\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit, #3026 dance, #3011 gym rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
@@ -354,6 +405,18 @@ public sealed partial class PlayerBridgeTests
                     await Until(() => Sync(bridge, frame), r => r.Contains($"dn\t{webId}\t{dance}"), ct);
                     await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
                         (m.TryGetProperty("dn", out var dn) ? dn.GetInt32() == dance : dance == 0), ct);
+                }
+                // #3011: only gym effort changes, then both players go back to legacy frames.
+                foreach (var (phase, expected) in new[] { ("0", "0"), ("0.125", "0.13"), ("", "") })
+                {
+                    string frame = phase == "" ? Frame() : GymFrame("6," + phase);
+                    string state = phase == "" ? """{"p":[1,0.45,1],"r":3.14}""" :
+                        $$"""{"p":[1,0.45,1],"r":3.14,"gx":[4,{{phase}}]}""";
+                    await web.SendAsync(Encoding.UTF8.GetBytes(state).AsMemory(), WebSocketMessageType.Text, true, ct);
+                    string pair = phase == "" ? "0\t0" : "4\t" + expected;
+                    await Until(() => Sync(bridge, frame), r => r.Contains($"gx\t{webId}\t{pair}"), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        (m.TryGetProperty("gx", out var gx) ? gx.GetRawText() == $"[6,{expected}]" : phase == ""), ct);
                 }
                 // The published browser welcome and tm messages stay the real room v2 contract.
                 var initialClock = welcome.GetProperty("tm");
