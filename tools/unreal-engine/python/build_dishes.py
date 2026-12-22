@@ -40,6 +40,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import say_hud  # noqa: E402  #2874
+import asset_reuse  # noqa: E402  #3161
 import dishes_audio
 import hand_stores
 import room_audio
@@ -118,15 +119,8 @@ def dirt(kind):
     return []
 
 
-def fresh_material(path):
-    """The material at path, emptied, or a new one. Not deleted and created again: deleting an asset in use makes the
-    commandlet load every package that refers to it (the level's meshes), which took over 25 minutes (#2876)."""
-    if pp.ASSETS.does_asset_exist(path):
-        m = pp.ASSETS.load_asset(path)
-        u.MaterialEditingLibrary.delete_all_material_expressions(m)
-        return m
-    folder, name = path.rsplit("/", 1)
-    return u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+# #3161: asset_reuse.fresh_material (the shared form of this file's first fix, which also resets the material's settings)
+fresh_material = asset_reuse.fresh_material
 
 
 def dirt_material():

@@ -29,6 +29,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import asset_reuse  # noqa: E402  #3161
 import river_material  # noqa: E402
 import handwash_audio  # noqa: E402
 from build_network_peers import local_value  # noqa: E402
@@ -139,12 +140,7 @@ def linear(rgb):
 def wet_material(spec):
     """hand_arm.py's skin (colour x vertex shade, roughness, the small glow) with a `Wet` parameter that darkens the colour
     to x 0.88 and lowers the roughness to 0.24, as src/hand.js setWet lerps the shared skin material."""
-    if pp.ASSETS.does_asset_exist(MATERIAL):
-        pp.ASSETS.delete_asset(MATERIAL)
-    folder, name = MATERIAL.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Could not create " + MATERIAL)
+    m = asset_reuse.fresh_material(MATERIAL)  # #3161: emptied in place, not deleted (a delete loads every referencer)
     wet = MEL.create_material_expression(m, u.MaterialExpressionScalarParameter, -900, 300)
     wet.set_editor_property("parameter_name", "Wet")
     wet.set_editor_property("default_value", 0.0)
