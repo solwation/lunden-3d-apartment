@@ -77,6 +77,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     long conversationSeq;
     int conversationCapability;
     readonly SharedMess mess = new(); // #2900
+    string roomId = "";
     readonly SharedWaste waste = new(); // #2898: the web room's three fixed bins and tied bags
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
     readonly SharedTarget target = new(); // #3242
@@ -174,6 +175,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
             case "lm": return mess.Offer(f); // #2900
+            case "wm" when waste.Move(f, roomId) is { } move: command = new(move); break;
             case "wb" when waste.Offer(f) is { } bag: command = new(bag); break; // #2898
             case "bl" when boule.Offer(f) is { } play: // #2681
                 command = new(play); break;
@@ -314,6 +316,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
         partsLive = false;
+        roomId = "";
         waste.Reset();
         mess.Reset();
         chores.Clear();
@@ -524,6 +527,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         {
             case "w":
                 Reset();
+                roomId = id;
                 welcomes++;
                 if (m.TryGetProperty("target", out var board)) target.Receive(board, welcomes, true);
                 conversationCapability = m.TryGetProperty("conversation", out var talk) && talk.ValueKind == JsonValueKind.Object
@@ -546,7 +550,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 ReceiveThing(m);
                 break;
             case "li":
-                waste.Receive(m);
+                waste.Receive(m, roomId);
                 break;
             case "lm":
                 mess.Receive(m);

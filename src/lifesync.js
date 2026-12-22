@@ -9,6 +9,8 @@ import { LIFE_SYNC, THING_SYNC } from './config.js';
 //   Windows -> room: { t: 'li', n, nb: [id, version] } puts a new bag in a fixed, empty bin. The room includes a version
 //     in the optional message field bv: { [id]: version } for eligible rows in that message. The rows keep their usual shape.
 //     A refusal adds nb: id to the message sent back to the requester.
+//   Launcher -> room (#2898): { t: 'li', n, mb: [bag id, version, destination] }. The destination is hand,
+//     world or { at: 'bin', sort }. The room supplies the contents. Replies echo mb: id and n.
 //   room -> everybody (the sender too): { t: 'li', by, n, s: [[record, holder | 0], …], x: [id, …] }.
 //   room -> the sender only, when refused: { t: 'li', no: why, n, s: [[record, holder | 0], …], x: [id, …] } with the touched
 //     instances as the room has them ('held' by somebody else, 'full' a place is taken / too many, 'bad', 'slow', 'save').
@@ -74,6 +76,15 @@ export function cleanLifeRecord(e, L = LIFE_SYNC, C = THING_SYNC) {
 /** A batch from a client (already parsed), or null: { n, s: [record …], x: [id …] }, no id twice. */
 export function cleanLifeBatch(m, L = LIFE_SYNC, C = THING_SYNC) {
   if (m?.t !== 'li' || !Number.isSafeInteger(m.n) || m.n < 0) return null;
+  if (Object.hasOwn(m, 'mb')) {
+    if ('s' in m || 'x' in m || 'nb' in m || !Array.isArray(m.mb) || m.mb.length !== 3) return null;
+    const [id, version, dest] = m.mb;
+    if (!lifeId(id) || !id.startsWith('rubbishBag#') || typeof version !== 'string' ||
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(version)) return null;
+    const place = dest?.at === 'bin' && ['food', 'package', 'rest'].includes(dest.sort) ? { at: 'bin', sort: dest.sort }
+      : dest?.at === 'hand' || dest?.at === 'world' ? cleanLifePlace(dest, C) : null;
+    return place ? { n: m.n, mb: [id, version, place] } : null;
+  }
   if (Object.hasOwn(m, 'nb')) {
     if ('s' in m || 'x' in m || !Array.isArray(m.nb) || m.nb.length !== 2) return null;
     const [id, version] = m.nb;

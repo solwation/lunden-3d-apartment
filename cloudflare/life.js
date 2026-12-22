@@ -42,6 +42,11 @@ export class RoomLife {
   enqueue(fn) { const work = this.chain.then(async () => { await this.ready; return fn(); }); this.chain = work.catch(() => {}); return work; }
   flush() { return this.chain; }
   bagVersions = new WeakMap();
+  moveVersion(v) {
+    if (v?.e.type !== 'rubbishBag' || !['world', 'hand'].includes(v.e.place.at)) return null;
+    if (!this.bagVersions.has(v)) this.bagVersions.set(v, crypto.randomUUID());
+    return this.bagVersions.get(v);
+  }
   bagVersion(v) {
     if (!v || v.h) return null;
     const e = v.e, p = e.place, noBag = e.machine?.nobag;
@@ -57,7 +62,7 @@ export class RoomLife {
       const row = state.get(id);
       if (!row) continue;
       rows.push([row.e, row.h ?? 0]);
-      const version = this.bagVersion(row);
+      const version = this.bagVersion(row) ?? this.moveVersion(row);
       if (version) bv[id] = version;
     }
     return { [field]: rows, ...(Object.keys(bv).length ? { bv } : {}) };
@@ -109,9 +114,9 @@ export class RoomLife {
     }
     return { state: next, ids };
   }
-  tell(by, n, state, ids, only = null, no = null, nb = null) {
+  tell(by, n, state, ids, only = null, no = null, receipt = {}) {
     const x = [...ids].filter((id) => !state.has(id));
-    const out = JSON.stringify({ t: 'li', ...(no ? { no } : { by }), n, ...this.wireRows(state, ids, 's'), x, ...(nb ? { nb } : {}) });
+    const out = JSON.stringify({ t: 'li', ...(no ? { no } : { by }), n, ...this.wireRows(state, ids, 's'), x, ...receipt });
     if (only) this.send(only, out); else for (const { ws } of this.peers()) this.send(ws, out);
   }
   async sweep(now, feet = null, gone = null) {
@@ -180,6 +185,7 @@ export class RoomLife {
     await this.sweep(now);
     let why = now - (a.liAt ?? 0) < LIFE_SYNC.every * 1000 * 0.6 ? 'slow' : '';
     a.liAt = now;
+    if (m.mb) return this.moveBag(ws, a, m, now, why);
     if (m.nb) return this.newBag(ws, a, m, now, why);
     const ids = new Set([...m.s.map((e) => e.id), ...m.x]);
     const next = new Map(this.state);
@@ -197,6 +203,30 @@ export class RoomLife {
     if (why) { this.tell('', m.n, this.state, ids, ws, why); return; }
     this.state = next;
     this.tell(a.i, m.n, next, ids);
+  }
+  // #2898: a move consumes the version of an existing row. Never accept a replacement item
+  // from a delayed command, or let another player put down or discard what someone else holds.
+  async moveBag(ws, a, { n, mb: [id, version, place] }, now, why) {
+    const current = this.state.get(id), ids = new Set([id]), take = place.at === 'hand', drop = place.at === 'bin';
+    if (!why && this.moveVersion(current) !== version) why = 'stale';
+    if (!why && (take ? current.h || current.e.place.at !== 'world' : current.h !== a.i)) why = 'held';
+    if (!why && drop && current.e.machine?.sort !== place.sort) why = 'bad';
+    if (!why && take && [...this.state.values()].filter(v => v.h === a.i).length >= LIFE_SYNC.held) why = 'full';
+    if (!why) {
+      const next = new Map(this.state);
+      if (drop) next.delete(id);
+      else next.set(id, { e: { ...current.e, place }, h: take ? a.i : null, pv: take ? current.e.place : null });
+      why = this.check(next, ids);
+      if (!why) {
+        try { await this.touch(now); await this.writeChunks(next, ids); } catch { why = 'save'; }
+        if (!why) {
+          this.state = next;
+          this.tell(a.i, n, next, ids, null, null, { mb: id });
+          return;
+        }
+      }
+    }
+    this.tell('', n, this.state, ids, ws, why, { mb: id });
   }
   async newBag(ws, a, { n, nb: [id, version] }, now, why) {
     const current = this.state.get(id), ids = new Set([id]);
@@ -217,7 +247,7 @@ export class RoomLife {
         return;
       }
     }
-    this.tell('', n, this.state, ids, ws, why, id);
+    this.tell('', n, this.state, ids, ws, why, { nb: id });
   }
   /** A connection left: what it held is put down (at its feet when its old place is taken). */
   leave(a, now = this.clock()) { return this.enqueue(() => (a?.i ? this.sweep(now, Array.isArray(a.s?.p) ? a.s.p : null, a.i) : null)); }

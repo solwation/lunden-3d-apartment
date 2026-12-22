@@ -492,3 +492,43 @@ test('mess: crumbs and dust alone keep a shared kitchen from starting over; a ki
   await room.messy({}, a, op, t0 + 2 * day + 10);
   assert.equal(storage.get('lim').at, t0); assert.equal(room.mess.size, 0);
 });
+
+test('room bag moves keep contents, require the current holder and cannot recreate a discarded bag', async () => {
+  const w = world(), web = await w.join('Web'), game = await w.join('Game');
+  const id = 'rubbishBag#7', floor = { at: 'world', pos: [1, 0, 1], yaw: 0 }, hand = { at: 'hand' };
+  const item = { id, type: 'rubbishBag', place: floor, machine: { sort: 'package' }, amount: 2, parts: [{ type: 'package', amount: 1 }] };
+  await w.room.handle(web, web.a, cleanLifeBatch({ t: 'li', n: 1, s: [item] }), w.clock.t += 600);
+  const first = game.inbox.at(-1).bv[id];
+  const move = async (p, n, v, dest) => {
+    const m = cleanLifeBatch({ t: 'li', n, mb: [id, v, dest] });
+    assert.ok(m);
+    await w.room.handle(p, p.a, m, w.clock.t += 600);
+    const reply = p.inbox.at(-1);
+    assert.equal(reply.n, n);
+    assert.equal(reply.mb, id);
+    return reply;
+  };
+  for (const dest of [{ at: 'other' }, { at: 'world', pos: [0, 500, 0] }, { at: 'bin', sort: 'wrong' }])
+    assert.equal(cleanLifeBatch({ t: 'li', n: 2, mb: [id, first, dest] }), null);
+  for (const extra of [{ x: [id] }, { s: [item] }, { nb: [id, first] }])
+    assert.equal(cleanLifeBatch({ t: 'li', n: 2, mb: [id, first, hand], ...extra }), null);
+  const take = await move(game, 2, first, hand);
+  assert.deepEqual(take.s, [[{ ...item, place: hand }, 'Game']]);
+  assert.deepEqual(web.inbox.at(-1), take);
+  const held = take.bv[id];
+  assert.notEqual(held, first);
+  assert.equal((await move(web, 3, first, hand)).no, 'stale');
+  assert.equal((await move(web, 4, held, floor)).no, 'held');
+  assert.equal((await move(game, 5, held, { at: 'bin', sort: 'food' })).no, 'bad');
+  w.ctx.fail = true;
+  assert.equal((await move(game, 6, held, floor)).no, 'save');
+  w.ctx.fail = false;
+  const put = await move(game, 7, held, floor);
+  assert.deepEqual(put.s, [[item, 0]]);
+  assert.notEqual(put.bv[id], first);
+  const again = await move(game, 8, put.bv[id], hand);
+  const discard = await move(game, 9, again.bv[id], { at: 'bin', sort: 'package' });
+  assert.deepEqual(discard.x, [id]);
+  assert.equal((await move(web, 10, put.bv[id], hand)).no, 'stale');
+  assert.equal(w.room.state.has(id), false);
+});

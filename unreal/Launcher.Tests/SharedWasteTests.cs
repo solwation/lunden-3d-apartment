@@ -109,6 +109,34 @@ public sealed class SharedWasteTests
     }
 
     [Fact]
+    public void BagMovesWaitForTheMatchingReceiptAndVersion()
+    {
+        var room = new SharedRoom();
+        void Receive(string kind, string json) => room.Receive(kind, JsonSerializer.Deserialize<JsonElement>(json), id => id);
+        Receive("w", """{"i":"own"}""");
+        const string version = "12345678-0000-4000-8000-0123456789ab";
+        Receive("li", $$$"""
+            {"k":"a","f":1,"z":1,"r":[[{"id":"rubbishBag#7","type":"rubbishBag","place":{"at":"world","pos":[2,0,4],"yaw":0},
+            "amount":1,"machine":{"sort":"rest"}},0]],"bv":{"rubbishBag#7":"{{{version}}}"} }
+            """);
+        string command = $"shared\twm\t3\trubbishBag#7\t{version}\ttake";
+        Assert.False(room.Offer(command.Replace(version, Guid.NewGuid().ToString())));
+        Assert.False(room.Offer(command.Replace("take", "drop\t2")));
+        Assert.True(room.Offer(command));
+        Assert.False(room.Offer(command));
+        using var request = JsonDocument.Parse(room.Next()!.Json);
+        Assert.Equal("hand", request.RootElement.GetProperty("mb")[2].GetProperty("at").GetString());
+        Receive("li", """{"mb":"rubbishBag#7","n":1,"by":"other"}""");
+        Receive("li", """{"mb":"rubbishBag#7","n":2,"no":"held"}""");
+        Assert.Contains("waste-reply\t3\tpending", room.Snapshot("own"));
+        Receive("li", """{"mb":"rubbishBag#7","n":1,"no":"stale","x":["rubbishBag#7"]}""");
+        Assert.Contains("waste-reply\t3\tstale", room.Snapshot("own"));
+        Assert.False(room.Offer(command));
+        room.Reset();
+        Assert.DoesNotContain("waste-reply", room.Snapshot("own"));
+    }
+
+    [Fact]
     public void NewBagWaitsForAuthoritativeRowsAndRechecksTheVersionAfterReconnect()
     {
         var room = new SharedRoom();
@@ -226,7 +254,31 @@ public sealed partial class PlayerBridgeTests
             await Expect(placed);
             await Until(() => Sync(bridge, "away", "Shared"), rows => !rows.Contains("waste-ready\t1"), ct);
             await Expect(placed);
-            await Change(4, null);
+            // The game can move a room bag without resending its contents or inventing a new id.
+            async Task Move(int tag, string action, string status = "ok")
+            {
+                const string prefix = "waste-move\trubbishBag#12345678\t";
+                var rows = await Until(() => Sync(bridge, Frame(), "Shared"), r => r.Any(x => x.StartsWith(prefix)), ct);
+                string version = rows.Single(x => x.StartsWith(prefix))[prefix.Length..];
+                await Task.Delay(500, ct);
+                await Sync(bridge, $"shared\twm\t{tag}\trubbishBag#12345678\t{version}\t{action}");
+                await Until(() => Sync(bridge, Frame(), "Shared"), r => r.Contains($"waste-reply\t{tag}\t{status}"), ct);
+            }
+            await Move(1, "take");
+            await Expect("mine");
+            await Move(2, "put\t200\t400\t3\t0");
+            await Expect("world\t200\t400\t3\t0");
+            await Move(3, "take");
+            await Move(4, "drop\t0", "bad");
+            await Expect("mine");
+            await Move(5, "drop\t1");
+            await Expect(null);
+            var gone = await WaitFor(web, m => m.GetProperty("t").GetString() == "li" && m.TryGetProperty("mb", out _) &&
+                m.GetProperty("x").GetArrayLength() > 0, ct);
+            Assert.Equal("rubbishBag#12345678", gone.GetProperty("x")[0].GetString());
+            await Change(6, new { at = "world", pos = new[] { 2, 0.03, 4 }, yaw = 0 });
+            await Expect("world\t200\t400\t3\t0");
+            await Change(7, null);
             await Expect(null);
         }
         finally

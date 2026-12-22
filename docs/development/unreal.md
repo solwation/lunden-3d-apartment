@@ -2837,20 +2837,26 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   `waste-bag id sort amount food package rest location [x y z yaw]` row per valid `rubbishBag#…` in the
   world or a hand. The three part counts are independent of volume (one carton fills two units).
   Location is `mine` or `other` for a held bag, or `world` with Unreal centimetres and yaw in degrees.
-  The room's patches replace or remove rows by ID. A new welcome clears them. These rows are read-only
-  and separate from the game's local bag slots and save. The game still needs to consume them and reserve
-  the hand for moves. Ordinary `li` writes can create missing items, so a stale take could recreate a discarded
-  bag without a room-side check. `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~SharedWaste`
-  covers paging, hand ownership and web-protocol moves through a local Worker, including a reconnect.
+  The room's patches replace or remove rows by ID. A new welcome clears them. The rows are separate
+  from local bag slots and saves.
+- **Moving a room bag (#2898, launcher protocol).** A companion `waste-move id version` row authorizes
+  an attempt on a bag lying in the world or in our hand. Reserve the hand before sending
+  `shared wm tag id version take`, `... put X Y Z yaw` (Unreal cm and degrees) or `... drop sort`
+  (0 food, 1 packaging, 2 residual). Use a new positive integer tag per request. A single
+  `waste-reply tag status` row reports `pending`, `ok`, `timeout` or the room's refusal. Only a matching
+  `ok` confirms the action. On timeout or reconnect reconcile against the authoritative inventory.
+  The room checks the version, owner and drop-off sort and saves before confirming. The `mb` operation
+  cannot create a missing item. The old browser and launcher keep reading ordinary inventory patches.
+  `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~SharedWaste` covers the local Worker round trip.
 - **New bag from Windows.** With a free hand, E at a shared bin with no bag, zero amount and no parts asks the
   room to put in a bag from the roll. In `cloudflare/life.js`, the room checks the version of that exact fixed bin
   in the same queue as web item updates, saves the new bag state, then sends the usual inventory patch to
-  both clients. The optional `bv` message field maps eligible bin IDs to their versions.
+  both clients. The optional `bv` message field maps eligible bin and tied bag IDs to their versions.
   Inventory rows remain record and holder pairs for older Launchers and the browser. A later bag cycle has a different version. The Launcher deduplicates
   requests while waiting and discards pending requests when the inventory resets. Windows renders the room
   result and leaves the local bag slots and save intact. Other shared bin actions show a message in Windows.
-- **Remaining work.** Shared sorting from Windows, tying, carrying, placing and dropping off tied bags still
-  need room sharing. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
+- **Remaining work.** Shared sorting and tying still need room support. The game must read the room bag rows,
+  reserve the hand and connect carrying, placing and dropping off to the launcher. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
   The drinks actor watches `Throws` / `LastThrown`.
 
 ```text

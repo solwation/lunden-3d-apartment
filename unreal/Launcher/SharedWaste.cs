@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Lunden.Launcher;
 
-// The fixed waste bins and tied bags in the web's item room. The only outgoing operation is a versioned new bag.
+// The fixed waste bins and tied bags in the web's item room. Only the room can confirm a new bag or move.
 // The browser seeds empty rooms with the full kitchen. Local Windows bags keep their own IDs and save data.
 internal sealed class SharedWaste
 {
@@ -12,7 +12,11 @@ internal sealed class SharedWaste
         [("binFood", "binsFood", 8), ("binPack", "binsPack", 12), ("bin", "sinkBins", 12)];
 
     sealed record Bin(string Id, bool NoBag, double Amount, string? Version);
-    sealed record Bag(string Contents, string? Holder, string? Pose);
+    sealed record Bag(string Contents, string? Holder, string? Pose, string? Version = null);
+    sealed record MoveRequest(string Id, int Tag, long Number, long Until);
+    MoveRequest? moving;
+    string? reply;
+    static readonly string[] Sorts = ["food", "package", "rest"];
     static readonly Regex BagId = new(@"\ArubbishBag#[0-9]{1,12}\z"); // items.js mint and lifesync.js lifeId
     readonly Dictionary<string, Bag> bags = new();
     sealed record Request(long Number, long Until);
@@ -27,6 +31,8 @@ internal sealed class SharedWaste
         bins.Clear();
         bags.Clear();
         pending.Clear();
+        moving = null;
+        reply = null;
         paging = ready = false;
     }
 
@@ -42,7 +48,38 @@ internal sealed class SharedWaste
         return JsonSerializer.Serialize(new { t = "li", n = sequence, nb = new[] { bin.Id, version } });
     }
 
-    internal void Receive(JsonElement message)
+    // #2898: shared wm tag id version take | put X Y Z yaw | drop sort. One hand operation at a time.
+    // Send only the destination. An ordinary item batch could recreate a discarded bag.
+    internal string? Move(string[] f, string self)
+    {
+        if (!ready || self.Length == 0 || f.Length < 6 || !int.TryParse(f[2], NumberStyles.None,
+            CultureInfo.InvariantCulture, out int tag) || tag <= 0 || !bags.TryGetValue(f[3], out var bag) ||
+            bag.Version == null || f[4] != bag.Version) return null;
+        long now = Environment.TickCount64;
+        if (moving != null && moving.Until > now) return null;
+
+        object destination;
+        if (f[5] == "take" && f.Length == 6 && bag.Holder == null) destination = new { at = "hand" };
+        else if (bag.Holder != self) return null;
+        else if (f[5] == "drop" && f.Length == 7 && f[6] is "0" or "1" or "2")
+            destination = new { at = "bin", sort = Sorts[f[6][0] - '0'] };
+        else if (f[5] == "put" && f.Length == 10)
+        {
+            double[] v = new double[4];
+            for (int i = 0; i < v.Length; i++)
+                if (!double.TryParse(f[i + 6], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) ||
+                    !double.IsFinite(v[i])) return null;
+            if (v[0] is < -160000 or > 60000 || v[1] is < -160000 or > 60000 || v[2] is < -6000 or > 12000) return null;
+            destination = new { at = "world", pos = new[] { v[0] / 100, v[2] / 100, v[1] / 100 },
+                yaw = -Math.IEEERemainder(v[3], 360) * Math.PI / 180 };
+        }
+        else return null;
+        moving = new(f[3], tag, ++sequence, now + RequestTimeoutMs);
+        reply = null;
+        return JsonSerializer.Serialize(new { t = "li", n = sequence, mb = new object[] { f[3], bag.Version, destination } });
+    }
+
+    internal void Receive(JsonElement message, string self)
     {
         if (Text(message, "k") == "a")
         {
@@ -62,7 +99,19 @@ internal sealed class SharedWaste
         }
 
         if (!ready) return;
-        if (Text(message, "no") is not null)
+        if (Text(message, "mb") is { } moved)
+        {
+            string? refused = Text(message, "no");
+            if (moving is { } request && request.Id == moved && Number(message, "n") == request.Number &&
+                (refused != null || Text(message, "by") == self))
+            {
+                string result = refused switch { null => "ok", "stale" or "held" or "full" or "bad" or "slow" or "save" => refused, _ => "no" };
+                reply = FormattableString.Invariant($"waste-reply\t{request.Tag}\t{result}");
+                moving = null;
+            }
+            else if (refused != null) return;
+        }
+        else if (Text(message, "no") is not null)
         {
             if (Text(message, "nb") is not { } id || !pending.TryGetValue(id, out var request) ||
                 Field(message, "n", JsonValueKind.Number) is not { ValueKind: JsonValueKind.Number } number ||
@@ -100,14 +149,14 @@ internal sealed class SharedWaste
             var item = row[0];
             string? id = Text(item, "id");
             if (string.IsNullOrEmpty(id)) continue;
+            string? version = Text(versions, id);
+            if (!Guid.TryParseExact(version, "D", out _)) version = null;
             if (BagId.IsMatch(id))
             {
-                if (ReadBag(item, row[1]) is { } bag) bags[id] = bag;
+                if (ReadBag(item, row[1]) is { } bag) bags[id] = bag with { Version = version };
                 else bags.Remove(id); // e.g. moved from the floor into storage
                 continue;
             }
-            string? version = Text(versions, id);
-            if (!Guid.TryParseExact(version, "D", out _)) version = null;
             var bin = ReadBin(item, row[1], id, version);
             if (bin is { } known)
             {
@@ -192,8 +241,16 @@ internal sealed class SharedWaste
             if (bin.Version != null)
                 yield return FormattableString.Invariant($"waste-newbag\t{sort}\t{bin.Version}");
         }
+        if (moving is { } move)
+        {
+            string status = Environment.TickCount64 < move.Until ? "pending" : "timeout";
+            yield return FormattableString.Invariant($"waste-reply\t{move.Tag}\t{status}");
+        }
+        else if (reply != null) yield return reply;
         foreach (var (id, bag) in bags)
         {
+            if (bag.Version != null && (bag.Holder == null || bag.Holder == own))
+                yield return $"waste-move\t{id}\t{bag.Version}";
             string location = bag.Holder == null ? $"world\t{bag.Pose}" : bag.Holder == own ? "mine" : "other";
             yield return $"waste-bag\t{id}\t{bag.Contents}\t{location}";
         }
