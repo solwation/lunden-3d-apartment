@@ -70,6 +70,30 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void SharedRiverFishKeepsTheListWhenTheWelcomeFollowsAnEarlyOn()
+    {
+        var rf = new SharedRiverFish { Clock = () => 1000 };
+        Assert.True(rf.Offer(["shared", "rf", "1"]));
+        Assert.NotNull(rf.Next());
+        rf.Reset();
+        // On reconnect the writer can send 'on' before the reader processes the welcome.
+        Assert.Equal("""{"t":"rf","k":"on"}""", rf.Next());
+        using var welcome = JsonDocument.Parse("""{"t":"w","i":"me"}""");
+        rf.Receive("w", welcome.RootElement);
+        using var list = JsonDocument.Parse("""{"k":"L","s":1754,"now":1000,"g":[[3,1,101000],[5,1,201000]],"sh":{"w":5,"at":1000,"p":[1,3,-2],"r":1.57}}""");
+        rf.Receive("rf", list.RootElement);
+        Assert.Equal(100, rf.Left(3));
+        Assert.Equal(200, rf.Left(5));
+        Assert.Contains(rf.Rows(), r => r.StartsWith("rf-landed"));
+        Assert.Null(rf.Next()); // the room already subscribed us and ignores duplicate 'on'
+        Assert.True(rf.Offer(["shared", "rf", "0"]));
+        Assert.Equal("""{"t":"rf","k":"off"}""", rf.Next());
+        rf.Receive("rf", list.RootElement);
+        Assert.False(rf.On);
+        Assert.Single(rf.Rows());
+    }
+
+    [Fact]
     public void SharedRiverFishSharkUsesRoomTimeAndSeparateReceipts()
     {
         long now = 0;

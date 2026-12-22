@@ -134,7 +134,10 @@ internal sealed class SharedRiverFish
             case "sok" or "sno" when cast == null && Status == "pending":
                 answer = k.GetString() == "sok" ? "ok" : "no";
                 break;
-            case "L" when on:
+            // #3284: the writer can send 'on' before the reader handles the welcome, which resets on.
+            // L confirms that subscription. A duplicate 'on' would not get a second list from the room.
+            case "L" when on || wanted:
+                on = true;
                 shark = ReadShark(m);
                 seed = m.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int value) ? value : null;
                 testSchedule = m.TryGetProperty("sk", out var sk) && sk.ValueKind == JsonValueKind.Number && sk.TryGetInt32(out int test) && test == 1;
