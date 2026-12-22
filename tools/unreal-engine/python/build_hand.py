@@ -93,7 +93,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -353,6 +353,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = g.fork(pp.out(tail, "then_1"), g.y + 600)
         oven_refresh(h, oven, thing)
 
+    if waste_hand.present():
+        waste_hand.build_busy(bp)
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
     hand_arm.build(bp, me, camera, contract)
@@ -487,6 +489,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     h.run(me + ":Look")
     if picnic_hand.present():
         h = picnic_hand.try_use(h, acted)  # #3029: the roof picnic has a use for E (its claim marker): its press
+    if waste_hand.present():
+        h = waste_hand.shared_use(h, me, acted_reach)  # #2898: shared room bags (reserve hand, take, put, drop)
     if cat:
         h = cat_hand.try_use(h, acted, me)  # #2656: the indoor cat in the arms, or petted / taken up when aimed at
     if pony:

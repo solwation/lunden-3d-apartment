@@ -50,6 +50,7 @@ from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
 import waste_audio  # noqa: E402  #2898
+import waste_shared_bags  # noqa: E402  #2898
 import versioned_guard  # noqa: E402  #3273
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenWaste"
@@ -97,7 +98,8 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              "QuietNow": pp.INT, "QuietSeen": pp.INT, "Quiet": pp.INT, "Place": pp.INT,
              # #2900: the vacuum's dust bin emptied into a bin (src/waste.js emptyVacuum), counted for the tests
              "Emptied": pp.INT, "SharedBinSession": pp.STRING, "SharedBinPacket": pp.STRING, "SharedBinActive": pp.array(pp.BOOL),
-             "SharedBinAmount": pp.array(pp.REAL), "SharedBinNoBag": pp.array(pp.BOOL), "SharedBagVersion": pp.array(pp.STRING)}
+             "SharedBinAmount": pp.array(pp.REAL), "SharedBinNoBag": pp.array(pp.BOOL), "SharedBagVersion": pp.array(pp.STRING),
+             **waste_shared_bags.VARIABLES}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes"  # its Washed (dishes.js commit: 'washed')
 DISHWASHER = "/Game/Lunden/Dishwasher/BP_LundenDishwasher"  # its Plings (DishProgramme.finish: 'dishwasher')
@@ -108,7 +110,7 @@ VACUUM_TEXTS = {"empty": "Dammsugaren är redan tom", "rest": "Damm ska slängas
 LID_SECONDS, LID_DEGREES = 0.9, 63.025  # waste.js buildDropoff update: t -= dt / 0.9, rotation.x = -1.1 rad * sin(pi (1 - t))
 FUNCTIONS = ("RubbishGoal", "CompleteRubbish", "CountStat", "Refuse", "KindOf", "NameOf", "InPocket", "Setup", "SaveWaste",
              "ShowBins", "HideSpentBags", "SwingLids", "DishesWashed", "DishwasherRuns", "ClothWipes", "Watch", "VacuumIn",
-             "EmptyVacuum", "FindFreeBag", "UseWaste", "CleanUp", "ApplySharedBins", "SyncSharedBins", "UseSharedBin")
+             "EmptyVacuum", "FindFreeBag", "UseWaste", "CleanUp", "ApplySharedBins", "SyncSharedBins", "UseSharedBin") + waste_shared_bags.FUNCTIONS
 
 
 def merge(g, pins, y):
@@ -356,7 +358,8 @@ def build_functions(bp, me, spec):
     g.set("QuietSeen", g.get("QuietNow"))
     amounts = [at(g, "Amount", k) for k in range(len(SORTS))]
     amounts.extend(at(g, "BagAmount", k) for k in range(len(BAG_SLOTS)))
-    empty = both(g, *(g.op("LessEqual_DoubleDouble", A=amount, B=0) for amount in amounts))
+    empty = both(g, *(g.op("LessEqual_DoubleDouble", A=amount, B=0) for amount in amounts),
+                 g.op("EqualEqual_IntInt", A=g.get("SharedBagCount"), B=0))
     g.branch(empty)
     g.set("Quiet", g.op("Add_IntInt", A=g.get("Quiet"), B=1))
     g.run(me + "CompleteRubbish")
@@ -408,6 +411,7 @@ def build_functions(bp, me, spec):
         g = g.fork(miss, 300 * (k + 1))
     g.ret(Slot=-1)
 
+    waste_shared_bags.build_functions(bp, me)
     build_shared_bins(bp, me)
 
     # UseWaste(Hit, Held, HasHeld) -> Used, Gone
@@ -597,10 +601,13 @@ def build_shared_bins(bp, me):
     put(g, "SharedBinActive", index, True)
     put(g, "SharedBinNoBag", index, string_eq(g, g.item(fields, 2), "1"))
     put(g, "SharedBinAmount", index, g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
-    g.fork(done, 850).run(me + "ShowBins")
+    done_bins = g.fork(done, 850)
+    done_bins.run(me + "ShowBins")
+    done_bins.run(me + "ApplySharedBags", Packet=p["Packet"])
 
     g, _ = pp.function(bp, "SyncSharedBins")
     g.branch(g.get("Loaded"))
+    g.run(me + "CheckSharedMoveTimeout")
     pawn = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
     no_pawn = g.branch(valid(g, pawn))
     network = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=NET)
@@ -645,7 +652,8 @@ def build_shared_bins(bp, me):
 
 
 def build_blueprint(spec):
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"), Path(__file__).with_name("build_network_peers.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"),
+               Path(__file__).with_name("waste_shared_bags.py"), Path(__file__).with_name("build_network_peers.py"))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -688,6 +696,8 @@ def build_blueprint(spec):
         defaults.set_editor_property(name, value)
     for name, value in (("SharedBinActive", False), ("SharedBinAmount", 0.0), ("SharedBinNoBag", False), ("SharedBagVersion", "")):
         defaults.set_editor_property(name, [value] * len(SORTS))
+    bag_materials = [colour_material("Bag" + row["sort"].title(), row["bag"]) for row in spec["bins"]]
+    waste_shared_bags.defaults(defaults, spec, bag_materials, rotator)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)

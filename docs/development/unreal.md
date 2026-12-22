@@ -2842,15 +2842,18 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   Location is `mine` or `other` for a held bag, or `world` with Unreal centimetres and yaw in degrees.
   The room's patches replace or remove rows by ID. A new welcome clears them. The rows are separate
   from local bag slots and saves.
-- **Moving a room bag (#2898, launcher protocol).** A companion `waste-move id version` row authorizes
-  an attempt on a bag lying in the world or in our hand. Reserve the hand before sending
+- **Moving a room bag (#2898, launcher protocol + Unreal).** A companion `waste-move id version` row authorizes
+  an attempt on a bag lying in the world or in our hand. `BP_LundenWaste` (`waste_shared_bags.py`) spawns separate
+  visual/pick actors for room bags (never touching local bag slots or saves), sets `SharedHandReserved` before sending
   `shared wm tag id version take`, `... put X Y Z yaw` (Unreal cm and degrees) or `... drop sort`
-  (0 food, 1 packaging, 2 residual). Use a new positive integer tag per request. A single
-  `waste-reply tag status` row reports `pending`, `ok`, `timeout` or the room's refusal. Only a matching
-  `ok` confirms the action. On timeout or reconnect reconcile against the authoritative inventory.
+  (0 food, 1 packaging, 2 residual), and blocks `BPC_LundenHand` slot switches and local takes (`waste_hand.py`) until
+  a matching `waste-reply tag status` (`ok`, `timeout` or refusal) resolves or the 5 s local timeout fires. Only a
+  matching `ok` confirms the drop-off, lifts the container lid and credits `rubbishOut` / `resetKitchen.rubbish` once
+  (`SharedCreditedTag`). On timeout, refusal or reconnect, the game reconciles against the authoritative inventory.
   The room checks the version, owner and drop-off sort and saves before confirming. The `mb` operation
   cannot create a missing item. The old browser and launcher keep reading ordinary inventory patches.
-  `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~SharedWaste` covers the local Worker round trip.
+  `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~SharedWaste` covers the local Worker round trip, and
+  `Editor.Python.Lunden.test_waste_shared_bags` covers the Unreal PIE flow.
 - **New bag from Windows.** With a free hand, E at a shared bin with no bag, zero amount and no parts asks the
   room to put in a bag from the roll. In `cloudflare/life.js`, the room checks the version of that exact fixed bin
   in the same queue as web item updates, saves the new bag state, then sends the usual inventory patch to
@@ -2858,8 +2861,7 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   Inventory rows remain record and holder pairs for older Launchers and the browser. A later bag cycle has a different version. The Launcher deduplicates
   requests while waiting and discards pending requests when the inventory resets. Windows renders the room
   result and leaves the local bag slots and save intact. Other shared bin actions show a message in Windows.
-- **Remaining work.** Shared sorting and tying still need room support. The game must read the room bag rows,
-  reserve the hand and connect carrying, placing and dropping off to the launcher. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
+- **Remaining work.** Shared sorting and tying still need room support. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
   The drinks actor watches `Throws` / `LastThrown`.
 
 ```text

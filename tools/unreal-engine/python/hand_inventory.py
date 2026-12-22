@@ -7,6 +7,7 @@ import unreal as u
 import cue_hand
 import pad_input
 import player_parts as pp
+import waste_hand
 
 SLOTS = 5
 LEVEL = "L_Lunden"
@@ -127,7 +128,7 @@ def build(bp, me, camera):
     invalid = g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=slot, B=0),
                             B=g.op("Less_IntInt", A=slot, B=SLOTS)))
     same = g.branch(g.op("NotEqual_IntInt", A=slot, B=g.get("ActiveSlot")))
-    blocked = g.branch(can_stow(g))
+    blocked = g.branch(can_stow(g, me))
     g.run(me + ":HideHeld")
     g.set("ActiveSlot", slot)
     g.run(me + ":ShowActive")
@@ -153,7 +154,7 @@ def build(bp, me, camera):
     orphan = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
     item, index, not_carry = g.loop(g.get("ItemTags"))
     g.branch(g.pure("Actor:ActorHasTag", target=g.get("HitActor"), Tag=item_tag(g, item)))
-    pocket_block = g.branch(can_stow(g))
+    pocket_block = g.branch(can_stow(g, me))
     active = g.get("ActiveSlot")
     free = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("SlotItems"), ItemToFind=-1)
     use_active = g.op("Less_IntInt", A=g.get("Held"), B=0)
@@ -177,13 +178,17 @@ def build(bp, me, camera):
     b.fork(cue, 2200).ret(Targeted=True)
 
 
-def can_stow(g):
+def can_stow(g, me=None):
     empty = g.op("Less_IntInt", A=g.get("Held"), B=0)
     # Index 0 is only used for the non-short-circuit array read when the hand is empty.
     item = g.op("Max", A=g.get("Held"), B=0)
     # #3000: a billiard cue in the hand (CueHeld, cue_hand.py) is not pocketable: nothing else is taken or selected
-    return g.op("BooleanAND", A=g.op("BooleanOR", A=empty, B=g.item(g.get("Pocketable"), item)),
-                B=g.op("Not_PreBool", A=g.get("CueHeld")))
+    ok = g.op("BooleanAND", A=g.op("BooleanOR", A=empty, B=g.item(g.get("Pocketable"), item)),
+              B=g.op("Not_PreBool", A=g.get("CueHeld")))
+    if me and waste_hand.present():
+        # #2898: a pending or held shared waste bag reserves the hand against slot switches and local takes
+        ok = g.op("BooleanAND", A=ok, B=g.op("Not_PreBool", A=g.pure(me + ":IsSharedWasteBusy", result="Busy")))
+    return ok
 
 
 def restore(bp, me, camera):

@@ -1,0 +1,25 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "shared bag rows populate separate pool",
+    "world shared bag spawns visible at room pose; other bag stays hidden",
+    "local bag slots stay untouched by room bags",
+    "take reserves hand before ack and sends versioned shared wm take",
+    "slot switch blocked while hand is reserved",
+    "second E while pending is refused without sending a second tag",
+    "stale reply clears pending reservation and reports refusal",
+    "retry take sends tag 2 with v2",
+    "ok take attaches bag to camera and reserves hand",
+    "put sends versioned shared wm put with 10 fields",
+    "ok put detaches bag to floor and releases hand",
+    "re-take succeeds with v4",
+    "resetKitchen task active",
+    "wrong drop-off container refused locally without sending command",
+    "matching drop-off container sends tag 5 drop 1",
+    "denied drop gives no rubbish credit and keeps bag held",
+    "retry drop sends tag 6 with v6",
+    "ok drop removes bag, lifts lid, and credits stats and daily task once",
+    "repeated ok reply does not double-credit rubbishOut or lids",
+    "local save untouched by shared bag moves"
+  ]
+}
