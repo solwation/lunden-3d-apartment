@@ -4,7 +4,8 @@
     "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
-    "tools/unreal-engine/stats-contract.mjs": "d305f7dff9e5dd3b736e035a01d64a2f248f9d964b7fcb12f424533a57ce2553"
+    "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
+    "tools/unreal-engine/stats-contract.mjs": "5aba0a75ccd99f15c040b0d590b603322368f805c43c325b6f0c2d791ceb4c6b"
   },
   "maxLevel": 10,
   "medals": [
@@ -1135,6 +1136,12 @@
     {
       "label": "Måltavlepoäng",
       "counter": "target",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Fotbollsmål",
+      "counter": "footballGoals",
       "format": "count",
       "optional": false
     },

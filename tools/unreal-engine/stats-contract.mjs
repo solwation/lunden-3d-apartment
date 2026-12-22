@@ -11,7 +11,7 @@ import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
-const files = ['src/medalcatalog.js', 'src/stats.js', 'src/boardcatalog.js', 'tools/unreal-engine/stats-contract.mjs']; // (src/main.js and src/player.js: by their rules below)
+const files = ['src/medalcatalog.js', 'src/stats.js', 'src/boardcatalog.js', 'src/footballcredit.js', 'tools/unreal-engine/stats-contract.mjs']; // (src/main.js and src/player.js: by their rules below)
 const sources = Object.fromEntries(files.map(path => [path, hash(read(path))]));
 
 const medals = MEDALS.map(m => {
@@ -97,6 +97,7 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar',
   ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
   ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
   ['✨', 'Trollstavsträffar', 'magic'], ['🎯', 'Måltavlepoäng', 'target'],
+  ['⚽', 'Fotbollsmål', 'footballGoals', { literal: "['⚽ Fotbollsmål', `${stats.footballGoals ?? 0}`]" }],
   ['🏀', 'Korgar', 'baskets', { points: { counter: 'basketPoints', unit: 'p' },
     more: [{ counter: 'freeThrows', unit: 'straffkast' }, { counter: 'twoPointers', unit: 'tvåpoängare' }, { counter: 'threes', unit: 'trepoängare' }],
     literal: "['🏀 Korgar', `${stats.baskets}${stats.basketPoints ? ` (${stats.basketPoints} p)` : ''}`,",

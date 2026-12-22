@@ -1,4 +1,5 @@
 [
+  {"id": 2209, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet räknas dina egna fotbollsmål i delat spel i statistiken per profil utan att dubbelräknas vid återanslutning.", "issues": [2876]},
   {"id": 2208, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet bränner ljussabeln märken där klingan skär, och det fräser.", "issues": [3246]},
   {"id": 2207, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet står en ny kopp i skåpet när du öppnar det efter att en kopp har krossats.", "issues": [3240]},
   {"id": 2206, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet krossar Nerf-pilarna kaffekoppar, och kaffet stänker.", "issues": [3240]},

@@ -2555,8 +2555,11 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   hail or thunder; the web's shower has an id from its forecast, Unreal's lasts until the sky is dry (*deviation*), and
   the web's badge line is left out. `parts` in the contract are the "regn 1, snö 2" after "Ute i vädret", "Fiskar
   fångade" and "Avdrag" (`PartsOf`; the deductions are the `penalties.<key>` counters). `BP_LundenPaddockPony.CountPet` counts
-  `ponyPets` for the player's own fresh pat. Not counted yet: squirrels, fed river fish, football goals (the room's
-  credits now reach the launcher, see campus football below), roofs and rooms visited.
+  `ponyPets` for the player's own fresh pat. `football_credits.py` on `BPC_LundenStats` reads the launcher's
+  `football-credits` row from `BPC_LundenSharedRoom` every tick, remembers each profile's own connection ids
+  (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
+  only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
+  (`test_football_credits.py`). Not counted yet: squirrels, fed river fish, roofs and rooms visited.
 - **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
   accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
   scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds
@@ -5419,8 +5422,9 @@ seen a goal, an out or a stop. The game joins the same protocol:
     player's feet now, as `footballFeet` would.
     For #2876 the launcher also supplies a separate `football-credits epoch self [scorer count …]` row.
     The room sends cumulative counts by connection, including earlier connections. An empty list still
-    identifies the current match and player. The game must keep each profile's own ids for that epoch
-    and credit only the increase per id, as in `src/footballcredit.js`. The existing match row stays unchanged.
+    identifies the current match and player. `BPC_LundenStats` (`football_credits.py`) keeps each profile's own ids for
+    that epoch in `SG_LundenStats` and credits only the increase per id to `footballGoals`, as in `src/footballcredit.js`.
+    The existing match row stays unchanged.
 - **Game.** `football_shared.py`, installed into `BPC_LundenFootball`, reads the row every frame from
   `BPC_LundenSharedRoom`.
   - A new key loads the room's state, takes its score, gives back the balls the room says we hold, and plays the
