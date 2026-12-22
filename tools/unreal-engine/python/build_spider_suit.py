@@ -37,6 +37,7 @@ import yard_bicycle_ride as r  # noqa: E402
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, attach, interactable, visibility_pick, yaw  # noqa: E402
 from build_network_peers import string_eq  # noqa: E402
 import spider_keep  # noqa: E402  #3233
+import spider_top  # noqa: E402  #3233
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
@@ -789,6 +790,10 @@ def place(actors, cls, C, mats, pivot, row, digest):
     turn = u.Rotator(yaw=u.MathLibrary.make_rot_from_x(inward).yaw + 90)
     parts = [mesh_actor(actors, "Spindeldräkt", "model", "/Engine/BasicShapes/Cube", mats["Red"],
                         base + u.Vector(0, 0, F["hCm"] / 2), turn, (F["wCm"] / 100, F["dCm"] / 100, F["hCm"] / 100), False)]
+    top = mesh_actor(actors, "Spindeldräkt mönster", "model", "/Engine/BasicShapes/Plane", mats["Top"],  # #3233: topTexture
+                     base + u.Vector(0, 0, F["hCm"] + .05), turn, (F["wCm"] / 100, F["dCm"] / 100, 1), False)
+    top.static_mesh_component.set_editor_property("cast_shadow", False)
+    parts.append(top)
     for z in (2.2, 4.6):  # the folds: blue edges along the front
         parts.append(mesh_actor(actors, "Spindeldräkt veck", "model", "/Engine/BasicShapes/Cube", mats["Blue"], base + u.Vector(0, 0, z), turn,
                                 ((F["wCm"] + .4) / 100, (F["dCm"] + .4) / 100, .006), False))
@@ -840,10 +845,12 @@ def build(check=False):
         raise RuntimeError(f"No storage row {DRAWER}: re-export")
     stamp = hashlib.sha256(json.dumps(row, sort_keys=True).encode() + str(hurt_cm).encode())
     spider_keep.check_web(REPO)
-    for path in (CONTRACT, Path(__file__), Path(r.__file__), Path(spider_keep.__file__)):
+    spider_top.check_web(REPO)
+    for path in (CONTRACT, Path(__file__), Path(r.__file__), Path(spider_keep.__file__), Path(spider_top.__file__), spider_top.png(REPO)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     digest = stamp.hexdigest()
     mats = materials(C, digest)
+    mats["Top"] = spider_top.material(REPO, digest, STAMP)
     cls = build_class(C, hurt_cm, digest, check)
     world = LOADER.load_map(LEVEL)
     if not world:
@@ -853,7 +860,7 @@ def build(check=False):
     # #3243: a pick from before the fix carries only its own tag; take it along so a rebuild leaves no stray one
     current = [a for a in every if a.actor_has_tag(TAG) or a.actor_has_tag(TAG + ":pick")]
     mounts = [a for a in current if a.actor_has_tag("spidersuit:controller")]
-    expected = 2 + 3 + 3 + C["web"]["max"]  # (#3233: the folded suit's root)
+    expected = 2 + 4 + 3 + C["web"]["max"]  # (#3233: the folded suit's root)
     exact = len(current) == expected and len(mounts) == 1 and mounts[0].actor_has_tag(digest) and mounts[0].get_class() == cls
     if not exact:
         if check:
