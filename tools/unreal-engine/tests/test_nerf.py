@@ -217,11 +217,16 @@ def nerf():
             raise RuntimeError("No wall of the room in reach to paint")
         player.set_control_rotation(u.Rotator(yaw=wall[0], pitch=-12, roll=0))  # (below the poster: the web leaves no splash over its edge, Marks.fits)
         yield from frames(.5)
-        painted, splats = prop("Painted"), prop("Splats")
+        stats_c = next((x for x in player.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+        splashed = lambda: int(stats_c.call_method("LoadStats").get_editor_property("Counters").get("splashes", 0)) if stats_c else -1  # noqa: E731
+        painted, splats, splashed0 = prop("Painted"), prop("Splats"), splashed()
         yield from click(.6)
         start = elapsed()
         while prop("Splats") == splats and elapsed() - start < 2:
             yield from wait("the dart at the wall")
+        # #2876: the splash counts in the statistics (main.js toys.darts.onSplash = () => bump('splashes'))
+        if splashed() != splashed0 + 1:
+            raise RuntimeError(f"A dart's splash on the wall must count `splashes` once: {splashed0} -> {splashed()}")
         marks = list(prop("Marks"))
         mark = marks[-1] if marks else None
         want = P["nerf"]["colors"][0]

@@ -5,7 +5,7 @@
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "daeef180e7fb483246fc7db420c55b57e3c502102dc4d1a15ffeb6cf1159037c"
+    "tools/unreal-engine/stats-contract.mjs": "1488f3de9a218ca5ed9a02a34d4a387ae6c2594e6214834620bb8b7269caf289"
   },
   "maxLevel": 10,
   "medals": [
@@ -1179,6 +1179,12 @@
     {
       "label": "Studsar",
       "counter": "dribbles",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Nerf-pilar som träffat",
+      "counter": "splashes",
       "format": "count",
       "optional": false
     },

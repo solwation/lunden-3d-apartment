@@ -2497,7 +2497,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `SwingSeats`). Steps, whole metres and whole seconds are written by `Flush()` every 2 s, as the web saves every 2 s.
   The rows show "Steg   N  ·  M m", "Trappturer", "Tid i lägenheten" in `fmtTime` ("m:ss", "h h m min"), "Satt ner",
   "Lagt sig", and "Tvättat händerna" (`handwash`, #2653) and "Vardagsuppdrag klara" (`tasks`, #2645) once above zero. #3077 adds "Träffar på spelare" (`pvpHits`, "  ·  N avståndspoäng" from `pvpRangePoints` above zero), counted by
-  `BPC_LundenCombat`. #2876 adds "Danstid" (`danceSeconds`, "N sekunder", above zero; `dj_dance.py`), "Lightsaber-hugg"
+  `BPC_LundenCombat`. #2876 adds "Nerf-pilar som träffat" (`splashes`, a dart's splash off the target's face, counted in
+  `BP_LundenNerf.Impact` as the web's `toys.darts.onSplash`; another player's dart never reaches it), "Danstid" (`danceSeconds`, "N sekunder", above zero; `dj_dance.py`), "Lightsaber-hugg"
   (`cuts`, one per burn mark; `saber_burn.py`) and "Saker sönderskjutna" (`shattered`, "  ·  N avståndspoäng" from
   `shatterRange` above zero; a cup broken by a dart or the blade, `nerf_break.py`).
 - **Cycling (#2876).** `yard_bicycle_ride.RideFrame` totals the horizontal distance of each successful `TryRideStep` on

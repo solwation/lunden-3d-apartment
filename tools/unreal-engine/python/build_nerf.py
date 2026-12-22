@@ -472,7 +472,7 @@ def graphs(bp, base, sg_class, badge_class):
     g.ret(Points=0, Ring=-1)
 
     move_graphs(bp, base)
-    count_function(bp)  # CountStat(Key, Amount): the statistics counter `target` (stats.js)
+    count_function(bp)  # CountStat(Key, Amount): the statistics counters `target` and `splashes` (stats.js)
 
     # HitTarget(P, From): Target.hit
     g, p = pp.function(bp, "HitTarget", [("P", pp.VEC), ("From", pp.VEC)], [("Points", pp.INT)])
@@ -639,6 +639,7 @@ def graphs(bp, base, sg_class, badge_class):
     other = g.fork(face, g.y + 300)
     other.set("Splats", other.op("Add_IntInt", A=other.get("Splats"), B=1))
     other.run(base + "Paint", Point=p["Point"], Normal=p["Normal"], Index=i)
+    other.run(base + "CountStat", Key="splashes", Amount=1)  # #2876: main.js toys.darts.onSplash = () => bump('splashes')
     pp.link(other.exec, pp.inp(join, "execute"))
     play(g, "SplatSound", p["Point"])
     aset(g, "DPos", i, v.add(g, p["Point"], v.mul(g, p["Normal"], 3)))
