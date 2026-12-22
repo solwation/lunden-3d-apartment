@@ -52,6 +52,7 @@ import nerf_shared
 import weapons_shared  # #3079: the other weapons in shared fights
 import peer_torch  # #3079: the weapons another player holds (ARMED)
 import wand_magic
+import nerf_break  # noqa: E402  #3240
 import bow_archery
 import player_parts as pp
 import tracked_assets
@@ -334,7 +335,7 @@ def sounds(stamp):
     for key, samples in (("Shot", nerf_audio.nerf), ("PlingBull", lambda: nerf_audio.pling(2)), ("Pling", lambda: nerf_audio.pling(1.2)),
                          ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click")),
                          ("PlayerHit", nerf_audio.player_hit), ("PlingWand", lambda: nerf_audio.pling(1)),  # (#3063: the wands' pling, pitched at play)
-                         ("Thwip", bow_archery.thwip)):  # (#3065: the bow's loose)
+                         ("Thwip", bow_archery.thwip), ("ShatterChina", nerf_break.shatter)):  # (#3240)  # (#3065: the bow's loose)
         name = "SW_LundenNerf" + key
         path = f"{SOUNDS}/{name}"
         sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -410,7 +411,8 @@ def variables(sg_class, badge_class):
         "SplashLife": pp.REAL, "SplashFade": pp.REAL, "MaxMarks": pp.INT, "Colors": pp.array(COLOR), "FireColor": COLOR, "DColor": pp.array(COLOR),
         "Marks": pp.array(DECAL), "TargetMarks": pp.array(DECAL), "Surface": OBJECT,
         **nerf_shared.variables(snd, OBJECT),
-        **wand_magic.variables(snd, OBJECT, COLOR, DECAL),  # #3063: the wands
+        **wand_magic.variables(snd, OBJECT, COLOR, DECAL),
+        **nerf_break.variables(OBJECT, snd, COLOR),  # #3240: darts break cups  # #3063: the wands
         **bow_archery.variables(snd, OBJECT),  # #3065: the bow and its arrows
         **weapons_shared.variables(OBJECT, COLOR),  # #3079: the other weapons in shared fights
         # test log
@@ -623,6 +625,7 @@ def graphs(bp, base, sg_class, badge_class):
     g.ret(Used=True)
 
     paint_graphs(bp, base)
+    nerf_break.graphs(bp, base, DECAL, aget, aset, play)  # #3240: CupOnPath, BreakCup, ShardStep
 
     # Impact(Index, Point, Normal, OnFace, Old): Darts.impact (the face scores; anything else splats; both bounce off and fall)
     g, p = pp.function(bp, "Impact", [("Index", pp.INT), ("Point", pp.VEC), ("Normal", pp.VEC), ("OnFace", pp.BOOL)])
@@ -689,6 +692,13 @@ def graphs(bp, base, sg_class, badge_class):
     r.run(base + "PlaceDart", Index=i, Flat=False)
     # what the dart meets between Old and New (only an unspent dart; Darts.impact)
     fresh = g.branch(g.op("Not_PreBool", A=aget(g, "DSpent", i)))
+    # #3240: a standing cup on the way breaks first; the dart flies on through the pieces at 0.3 of its speed
+    cup = local_value(g, "CupHit", pp.INT, pp.out(g.node_of(base + "CupOnPath", Old=old, New=new), "Index"))
+    no_cup = g.branch(g.op("GreaterEqual_IntInt", A=cup, B=0))
+    g.run(base + "BreakCup", Index=cup, Point=old, Eye=aget(g, "DFrom", i), Dart=i)
+    aset(g, "DVel", i, v.mul(g, aget(g, "DVel", i), 0.3))
+    cup_done = g.exec
+    g = g.fork(no_cup, g.y + 300)
     n = g.get("FaceNormal")
     a = v.dot(g, v.sub(g, old, g.get("FaceCentre")), n)
     b = v.dot(g, v.sub(g, new, g.get("FaceCentre")), n)
@@ -708,7 +718,7 @@ def graphs(bp, base, sg_class, badge_class):
     w.set("Surface", surface)
     w.run(base + "Impact", Index=i, Point=point, Normal=normal, OnFace=False)
     # every way on joins: the face, a surface, nothing met, a spent dart
-    for pin in (w.exec, clear, fresh, r_free):
+    for pin in (w.exec, clear, fresh, r_free, cup_done):
         pp.link(pin, pp.inp(after, "execute"))
     # on the floor: it lies there; past the range: gone
     pos = aget(g, "DPos", i)
@@ -974,6 +984,7 @@ def frame_graph(bp, base):
     part, _, done = g.loop(g.get("TargetParts"))
     g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=hidden)
     g = g.fork(done, g.y + 300)
+    g.run(base + "ShardStep", Dt=dt)  # #3240
     g.run(base + "WandFrame", Dt=dt)  # #3063: the sparkles, the wave, a fast look, the take / put plings
     g.run(base + "BowFrame", Dt=dt)  # #3065: the draw, the loose, the string, the arrows
     g.run(base + "WeaponsFrame", Dt=dt)  # #3079: the others' streaks and balls, our basketball throws in a fight
@@ -1183,6 +1194,14 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "MagicSpread": W["magic"]["spread"] * 100, "MagicColors": [hex_linear(c) for c in W["magic"]["colors"]],
         "PlingWandSound": sounds_["PlingWand"],
     })
+    # #3240: the cup shards' pool, the coffee's colour for a spill, the shatter
+    shards = nerf_break.install(actors, mesh_actor, SPARK_TAG)
+    controller.set_editor_properties({
+        "ShardActors": shards, "ShatterSound": sounds_["ShatterChina"], "SpillColor": hex_linear(nerf_break.COFFEE_COLOR),
+        **{name: [u.Vector(0, 0, 0)] * len(shards) for name in ("ShardPos", "ShardVel", "ShardSpin")},
+        **{name: [0.0] * len(shards) for name in ("ShardSize", "ShardGround")},
+        "ShardAge": [1e6] * len(shards), "ShardBounced": [False] * len(shards), "ShardDown": [False] * len(shards),
+    })
     # #3245: the magic butterflies' pool (MARKS.magic.flutter; MARKS.fade)
     F = W["magic"]["flutter"]
     flies = wand_magic.install_flies(actors, wand_mats[2], F["n"], SPARK_TAG)
@@ -1242,7 +1261,7 @@ def validate(actors, P, cls):
 def build(check):
     P = params()
     digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
-    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__),
+    for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__), Path(nerf_break.__file__),
                    Path(bow_archery.__file__), Path(weapons_shared.__file__), Path(peer_torch.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     digest = digest.hexdigest()

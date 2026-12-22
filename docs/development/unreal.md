@@ -10538,7 +10538,18 @@ not ported yet.
   `penalties.pvpHurt` through `BPC_LundenStats.Penalize('pvpHurt')` (#3252: the deduction off the score total); Statistik
   shows "Träffar på spelare   N  ·  M avståndspoäng". Only what `HeldState` reports arms
   us (the blaster, and since #3079 the wands, the saber, the bow, the rifle and the basketball). Test: `tests/test_combat.py` (`-WithRhi`). Results: [#3077 verification](../verification/3077/README.md).
-- **Not ported yet.** Darts breaking glasses and cups (`breaking.js`, #3240), the cat's reaction, the shared room's
+- **Darts break cups (#3240).** `nerf_break.py`: before the surface a dart meets, `CupOnPath` looks for a standing
+  coffee cup (`BP_LundenCoffee` `Cups`, with collision, not in the hand) whose 5 cm sphere round its middle the step passes
+  (`Breaker.meshesNear` / `can`: of the dart-breakable kinds only the cups are things in Unreal). `BreakCup` is
+  `Breaker.smash` for a cup: it, its box and its liquid go (hidden with what is attached, no collision; a cup does not
+  come back), 10 china shards from a pool of 30 fly out away from the shooter, fall, bounce once and lie 8 s before
+  shrinking over 1.2 s (`ShardStep`, `Shards.update`), the coffee in it splashes under it (a splash mark of 16 cm in
+  `COFFEE.color`), `SW_LundenNerfShatterChina` (`sfx.shatter(pos, false)`) plays, an indoor cat within 4 m meows
+  (`NextMeow` 0), `shattered` and the range points (`Breaker.points` with the dart's 1.5, measured to the cup's sphere)
+  are counted, and the line "💥 Koppen krossad · N,N m" shows. The dart flies on at 0.3 of its speed. `BREAK` and
+  `COFFEE.color` are copied into the module. Not yet: the cabinet's new cup (`cups.js` `spare`), the wine glasses
+  (display only) and F's reset. Test: `tests/test_nerf_cups.py` (`-WithRhi`).
+- **Not ported yet.** The cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
   the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
