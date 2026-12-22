@@ -177,6 +177,16 @@ def spider_suit_test():
                               "modelHidden": [bool(m.get_editor_property("hidden")) for m in get("Model")]}
             require(get("Worn") and abs(result["wear"]["jump"] - CONTRACT["jumpCm"]) < .1 and all(result["wear"]["modelHidden"]),
                     f"E on the suit must put it on: {result['wear']}")
+            # #3233: indoors a click shoots a web that sticks, without a swing (spidersuit.js: attach is outdoors only)
+            before = {k: get(k) for k in ("Shots", "Sticks", "Attaches")}
+            controller.set_control_rotation(u.Rotator(yaw=controller.get_control_rotation().yaw, pitch=-30))
+            yield from frames(.2)
+            yield from hold("LeftMouseButton", .05, 1)
+            yield from frames(1.0)
+            yield from shot("unreal-suit-indoor-web")
+            result["indoorWeb"] = {k: get(k) - before[k] for k in before} | {"swinging": get("Swinging")}
+            require(result["indoorWeb"]["Shots"] >= 1 and result["indoorWeb"]["Sticks"] >= 1 and result["indoorWeb"]["Attaches"] == 0
+                    and not get("Swinging"), f"indoors a web must stick without a swing: {result['indoorWeb']}")
 
             # 2. outdoors at the spawn, facing our house: walk into the façade and hold on
             start = MEASUREMENTS["spawn"]["start"]["unreal"]

@@ -608,11 +608,11 @@ def frame(bp, C, hurt_cm):
     space = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", pc, Key="SpaceBar"),
                  B=g.pure("PlayerController:WasInputKeyJustPressed", pc, Key="Gamepad_FaceButton_Bottom"))
     g.set("Space", space)
-    # the click: a strand from empty hands, outdoors (main.js: with nothing in focus)
+    # the click: a strand from empty hands (main.js: with nothing in focus); indoors too, where the splat sticks and Attach
+    # (outdoors only) does not pull (#3233, spidersuit.js shoot / update)
     click = g.pure("PlayerController:WasInputKeyJustPressed", pc, Key="LeftMouseButton")
     empty = g.op("Less_IntInt", A=g.get("Held", hand_path_of(), g.get("Hand")), B=0)
-    out = g.run(ME + "Outdoor")
-    shoot = g.fork(g.branch(g.op("Not_PreBool", A=r.both(g, click, empty, pp.out(out, "Out")))), g.y + 300)
+    shoot = g.fork(g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=click, B=empty))), g.y + 300)
     shoot.run(ME + "Shoot")
     merge(g, shoot)
     swinging = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Swinging"))), g.y + 400)

@@ -1,4 +1,5 @@
 [
+  {"id": 2202, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet kan spindeldräkten skjuta nät inomhus också, där fastnar de utan att dra dig.", "issues": [3233]},
   {"id": 2201, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet kan du lägga ner spindeldräkten med E, och den ligger kvar efter omstart.", "issues": [3233]},
   {"id": 2200, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet har jetpackskylten sin svarta ram och fiskmås.", "issues": [3232]},
   {"id": 2199, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet lyfter jetpacken dig upp ur ån.", "issues": [3232]},
