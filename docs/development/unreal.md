@@ -9697,6 +9697,15 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 - **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
   their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
   same fish for all Windows players, not the web's places at the same instant).
+- **Shark in a shared room (#2965, launcher only).** When near the river and synced, the launcher writes
+  `rf-shark seed test roomMs sequence status` with the room's schedule flag (0 normal, 1 test), Unix milliseconds
+  and the current catch request number. Send `shared rf sc x y z yaw` with the landing pose in Unreal cm and
+  degrees. Only one request can be pending. The room judges the window, distance and landing. Status is `-`
+  before a request, then `pending`, `ok`, `no` or `timeout` after three seconds without an answer. The room has
+  no request id on this wire. A broadcast describes a catch by any player and does not award it to the local player.
+  A live catch adds `rf-landed window caughtMs body|bones x y z yaw` for one hour as a body, then 24 hours as
+  bones. Rejoining restores the room's live record. The local Worker test uses the web's actual shark position
+  on its test schedule. The game still needs the swimming path, graphics, interaction and offline handling.
 - **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
   `rf` messages (`cloudflare/riverfish.js`): `on` / `off` as the game's `shared rf 1|0` says (the first fish's `TellNear`,
   every second: within `RIVER_FISH.sync.enter` 70 m of the nearest fish to join, beyond `leave` 90 m to leave; the web
@@ -9794,7 +9803,7 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   are shown, not yet added to #3252's score total); there is no grill for fish in Unreal yet, so the pan is the
   only way to cook. Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
 - **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
-  hand (`riverfishfeed.js`), part of #2965. The shark (#1769) is not ported either.
+  hand (`riverfishfeed.js`), part of #2965. The shark (#1769) has launcher support only, as described above.
 - **Contract.** `node tools/unreal-engine/fishing-contract.mjs [--check]` writes `fishing-contract.json` from the web code
   (source hashes; the species; every fish's species and caught length; the river line; fixtures of the web's own
   `appetite()` on fish lists round a float and of the river frame). `node --test tools/unreal-engine/river-fishing-export.test.mjs`

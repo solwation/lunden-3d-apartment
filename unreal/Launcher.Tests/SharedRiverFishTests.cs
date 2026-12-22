@@ -15,9 +15,11 @@ public sealed partial class PlayerBridgeTests
     public void SharedRiverFishMatchesTheWebCount()
     {
         using var web = JsonDocument.Parse(Node("""
-            import { RIVER_FISH as C } from './src/config.js';
-            console.log(JSON.stringify({ count: C.count }));
+            import { RIVER_FISH as C, SHARK } from './src/config.js';
+            console.log(JSON.stringify({ count: C.count, body: SHARK.body, bones: SHARK.bones }));
             """));
+        Assert.Equal(SharedRiverFish.BodySeconds, web.RootElement.GetProperty("body").GetInt32());
+        Assert.Equal(SharedRiverFish.BonesSeconds, web.RootElement.GetProperty("bones").GetInt32());
         Assert.Equal(SharedRiverFish.Count, web.RootElement.GetProperty("count").GetInt32());
     }
 
@@ -67,6 +69,48 @@ public sealed partial class PlayerBridgeTests
         Assert.All(Row()[1..], c => Assert.Equal("0", c));
     }
 
+    [Fact]
+    public void SharedRiverFishSharkUsesRoomTimeAndSeparateReceipts()
+    {
+        long now = 0;
+        var rf = new SharedRiverFish { Clock = () => now };
+        void Receive(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            rf.Receive("rf", doc.RootElement);
+        }
+        bool Offer(string command) => rf.Offer(("shared rf " + command).Split(' '));
+        const string cast = "sc 100 -200 300 -90";
+        Assert.False(Offer(cast));
+        Assert.True(Offer("1"));
+        Assert.NotNull(rf.Next());
+        Receive("""{"k":"L","s":1754,"now":1000}""");
+        Assert.False(Offer("sc NaN 0 0 0"));
+        Assert.True(Offer(cast));
+        Assert.False(Offer(cast));
+        using var wire = JsonDocument.Parse(rf.Next()!);
+        Assert.Equal("[1,3,-2]", wire.RootElement.GetProperty("p").GetRawText());
+        Assert.Equal(Math.PI / 2, wire.RootElement.GetProperty("r").GetDouble(), 6);
+        Assert.Null(rf.Next());
+        Receive("""{"k":"S","sh":{"w":5,"at":1000,"p":[1,3,-2],"r":1.57}}""");
+        Receive("""{"k":"S","sh":{"w":6,"at":1000,"p":[1,3],"r":1}}""");
+        Assert.Contains("rf-landed\t5\t1000\tbody\t100\t-200\t300\t-89.95", rf.Rows());
+        Assert.Contains("rf-shark\t1754\t0\t1000\t1\tpending", rf.Rows());
+        Receive("""{"k":"sno"}""");
+        Assert.Contains("rf-shark\t1754\t0\t1000\t1\tno", rf.Rows());
+        now += 3600000;
+        Assert.Contains(rf.Rows(), r => r.Contains("\tbones\t"));
+        now += 86400000;
+        Assert.DoesNotContain(rf.Rows(), r => r.StartsWith("rf-landed"));
+        Assert.True(Offer(cast));
+        Assert.NotNull(rf.Next());
+        now += 3000;
+        Receive("""{"k":"sok"}""");
+        Assert.Contains(rf.Rows(), r => r.EndsWith("\ttimeout"));
+        rf.Reset();
+        Assert.Single(rf.Rows());
+    }
+
     // A web player (tools/unreal-engine/tests/river-fish-web-client.mjs: the web's own RiverFishSync) and the Windows launcher in
     // one private local Worker (cloudflare/dev.mjs on a loopback port): a web catch is gone in the Windows row, a Windows catch
     // (standing where the web's fish swims) is gone for the web player, and the gone list comes back after a reconnection.
@@ -82,6 +126,7 @@ public sealed partial class PlayerBridgeTests
         var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false,
             CreateNoWindow = true, RedirectStandardOutput = true };
         start.ArgumentList.Add("cloudflare/dev.mjs"); start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        start.Environment["LUNDEN_SHARK_TEST"] = "1";
         using var worker = Process.Start(start)!;
         var dir = Directory.CreateTempSubdirectory("lunden-riverfish-");
         var endpoint = new Uri($"ws://127.0.0.1:{port}/players");
@@ -106,13 +151,15 @@ public sealed partial class PlayerBridgeTests
             await using var bridge = PlayerBridge.Open(dir.FullName, endpoint);
             string frame = Frame();
             string last = "";
+            string[] shark = [];
             string[]? Rf()
             {
                 try {
                     using var stream = new FileStream(Path.Combine(bridge.DirectoryPath, "peers.csv"), FileMode.Open,
                         FileAccess.Read, FileShare.Read | FileShare.Delete);
                     string[] rows = (PresencePacket.Read(stream, "Shared") ?? "").Split('\n');
-                    last = string.Join(" | ", rows.Where(r => r.StartsWith("rfg\t")));
+                    shark = rows.Where(r => r.StartsWith("rf-")).ToArray();
+                    last = string.Join(" | ", rows.Where(r => r.StartsWith("rf")));
                     return rows.FirstOrDefault(r => r.StartsWith("rfg\t", StringComparison.Ordinal))?.Split('\t');
                 } catch (FileNotFoundException) { return null; }
             }
@@ -169,6 +216,24 @@ public sealed partial class PlayerBridgeTests
             await Sync(bridge, frame);
             row = await Row(r => Left(r, 3) > 0 && Left(r, 5) > 0, "shared\trf\t1");
             Assert.Equal(0, Left(row, 4));
+            // Fresh connection, so the room's two-second catch rate limit is clear. Use the actual web path.
+            await Row(_ => shark.Any(r => r.StartsWith("rf-shark\t1754\t1\t")));
+            using var spot = JsonDocument.Parse(Node("""
+                import { fishTime } from './src/riverfishswim.js';
+                import { sharkNow, sharkAt } from './src/sharkswim.js';
+                const t = fishTime(Date.now()), o = sharkAt(sharkNow(t, undefined, true), t);
+                console.log(JSON.stringify([o.x, o.z, o.y].map(v => Math.round(v*100))));
+                """));
+            var xyz = spot.RootElement.EnumerateArray().Select(v => v.GetInt32()).ToArray();
+            frame = Frame(x: xyz[0], y: xyz[1], z: xyz[2] + 50);
+            await Sync(bridge, frame);
+            await Task.Delay(500, ct);
+            await Row(_ => shark.Any(r => r.EndsWith("\t1\tok")) && shark.Any(r => r.Contains("\tbody\t")),
+                FormattableString.Invariant($"shared\trf\tsc\t{xyz[0]}\t{xyz[1]}\t{xyz[2]}\t90"));
+            string landed = shark.Single(r => r.StartsWith("rf-landed"));
+            await Sync(bridge, "away");
+            await Until(() => Sync(bridge, "away", "Shared"), r => !r.Any(s => s.StartsWith("rfg\t")), ct);
+            await Row(_ => shark.Contains(landed), "shared\trf\t1");
             web.StandardInput.WriteLine("quit");
             await web.WaitForExitAsync(ct);
         }

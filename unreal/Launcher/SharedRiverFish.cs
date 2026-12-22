@@ -15,7 +15,7 @@ namespace Lunden.Launcher;
 //     web players too;
 //   - the room's 'L' (clock offset, gone list) and 'g' (one more catch) become one row:
 //       rfg + Count x (seconds until the fish is back, 0 when it is in the river)
-// The shark ('S', 'sc', 'sh') is not ported.
+// Separate shark state and catch receipt. The game still needs to draw the shark and request a catch.
 internal sealed class SharedRiverFish
 {
     internal const int Count = 18; // RIVER_FISH.count
@@ -25,11 +25,30 @@ internal sealed class SharedRiverFish
     long offset; // room ms - local ms (src/riverfishsync.js `offset`)
     internal Func<long> Clock = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); // (tests)
 
-    internal void Reset()
+    internal const int BodySeconds = 3600, BonesSeconds = 86400;
+    sealed record Shark(long Window, long At, string Pose);
+    Shark? shark;
+    int? seed;
+    bool testSchedule;
+    string? cast;
+    int sequence;
+    long sentAt;
+    string answer = "-";
+
+    void LeaveRiver()
     {
         on = false;
-        Array.Clear(gone);
         catches.Clear();
+        seed = null;
+        shark = null;
+        cast = null;
+        answer = "-";
+    }
+
+    internal void Reset()
+    {
+        LeaveRiver();
+        Array.Clear(gone);
         offset = 0;
     }
 
@@ -37,6 +56,19 @@ internal sealed class SharedRiverFish
     internal bool Offer(string[] f)
     {
         if (f.Length == 3 && f[2] is "1" or "0") { wanted = f[2] == "1"; return true; }
+        if (f.Length == 7 && f[2] == "sc" && on && wanted && seed != null && Status != "pending")
+        {
+            var v = new double[4];
+            for (int j = 0; j < v.Length; j++)
+                if (!double.TryParse(f[j + 3], NumberStyles.Float, CultureInfo.InvariantCulture, out v[j]) ||
+                    !double.IsFinite(v[j]) || Math.Abs(v[j]) >= 1e6) return false;
+            var p = ThingSpace.WebPlace(v[0], v[1], v[2]);
+            double r = -(v[3] % 360) * Math.PI / 180;
+            cast = JsonSerializer.Serialize(new { t = "rf", k = "sc", p, r });
+            sequence = sequence == int.MaxValue ? 1 : sequence + 1;
+            answer = "pending";
+            return true;
+        }
         if (f.Length == 4 && f[2] == "c" && int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id < Count)
         {
             if (on && catches.Count < 4) catches.Enqueue(id);
@@ -48,8 +80,14 @@ internal sealed class SharedRiverFish
     /// <summary>The room's next river-fish message from us, if one is due.</summary>
     internal string? Next()
     {
-        if (on && !wanted) { on = false; catches.Clear(); return """{"t":"rf","k":"off"}"""; }
+        if (on && !wanted) { LeaveRiver(); return """{"t":"rf","k":"off"}"""; }
         if (wanted && !on) { on = true; return """{"t":"rf","k":"on"}"""; }
+        if (on && cast is { } wire)
+        {
+            cast = null;
+            sentAt = Clock();
+            return wire;
+        }
         if (on && catches.TryDequeue(out int id)) return JsonSerializer.Serialize(new { t = "rf", k = "c", f = id, b = Born(id) });
         return null;
     }
@@ -65,13 +103,41 @@ internal sealed class SharedRiverFish
             && u.ValueKind == JsonValueKind.Number && u.TryGetInt64(out until);
     }
 
+    // The room silently rate-limits catches and sends no id with sok/sno. Allow just one pending cast.
+    string Status => answer == "pending" && cast == null && Clock() - sentAt >= 3000 ? "timeout" : answer;
+
+    static Shark? ReadShark(JsonElement m)
+    {
+        if (!m.TryGetProperty("sh", out var sh) || sh.ValueKind != JsonValueKind.Object ||
+            !sh.TryGetProperty("w", out var w) || w.ValueKind != JsonValueKind.Number || !w.TryGetInt64(out long window) ||
+            !sh.TryGetProperty("at", out var at) || at.ValueKind != JsonValueKind.Number || !at.TryGetInt64(out long time) ||
+            time is < -100_000_000_000_000 or > 100_000_000_000_000 ||
+            !sh.TryGetProperty("p", out var p) || p.ValueKind != JsonValueKind.Array || p.GetArrayLength() != 3 ||
+            !sh.TryGetProperty("r", out var r) || r.ValueKind != JsonValueKind.Number || !r.TryGetDouble(out double turn) ||
+            !double.IsFinite(turn) || Math.Abs(turn) > 10) return null;
+        var v = new double[3];
+        for (int i = 0; i < 3; i++)
+            if (p[i].ValueKind != JsonValueKind.Number || !p[i].TryGetDouble(out v[i]) ||
+                !double.IsFinite(v[i]) || Math.Abs(v[i]) > 1e4) return null;
+        return new(window, time, FormattableString.Invariant($"{v[0]*100:0.##}\t{v[2]*100:0.##}\t{v[1]*100:0.##}\t{-turn*180/Math.PI:0.##}"));
+    }
+
     internal void Receive(string kind, JsonElement m)
     {
         if (kind == "w") { Reset(); return; }
         if (kind != "rf" || !m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
         switch (k.GetString())
         {
-            case "L":
+            case "S" when on:
+                if (ReadShark(m) is { } caught) shark = caught;
+                break;
+            case "sok" or "sno" when cast == null && Status == "pending":
+                answer = k.GetString() == "sok" ? "ok" : "no";
+                break;
+            case "L" when on:
+                shark = ReadShark(m);
+                seed = m.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int value) ? value : null;
+                testSchedule = m.TryGetProperty("sk", out var sk) && sk.ValueKind == JsonValueKind.Number && sk.TryGetInt32(out int test) && test == 1;
                 if (m.TryGetProperty("now", out var now) && now.ValueKind == JsonValueKind.Number && now.TryGetInt64(out long roomNow))
                     offset = roomNow - Clock();
                 Array.Clear(gone);
@@ -97,5 +163,13 @@ internal sealed class SharedRiverFish
         var cells = new List<string>(Count + 1) { "rfg" };
         for (int i = 0; i < Count; i++) cells.Add(Math.Round(Left(i), 1).ToString("0.#", CultureInfo.InvariantCulture));
         yield return string.Join('\t', cells);
+        if (seed is not { } roomSeed) yield break;
+        long ms = RoomMs;
+        yield return FormattableString.Invariant($"rf-shark\t{roomSeed}\t{(testSchedule ? 1 : 0)}\t{ms}\t{sequence}\t{Status}");
+        if (shark is { } rec && ms < rec.At + (BodySeconds + BonesSeconds) * 1000L)
+        {
+            string phase = ms < rec.At + BodySeconds * 1000L ? "body" : "bones";
+            yield return FormattableString.Invariant($"rf-landed\t{rec.Window}\t{rec.At}\t{phase}\t{rec.Pose}");
+        }
     }
 }
