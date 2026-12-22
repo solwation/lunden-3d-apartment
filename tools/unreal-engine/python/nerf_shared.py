@@ -38,9 +38,12 @@ def variables(snd, obj):
     return {"LastSharedPacket": pp.STRING, "LastSharedSeq": pp.INT, "SharedSeen": pp.BOOL, "FoeList": pp.array(obj),
             "HitRadius": pp.REAL, "BodyLow": pp.REAL, "BodyHigh": pp.REAL, "ShotLife": pp.REAL, "FlashSeconds": pp.REAL,
             "MarkerSeconds": pp.REAL, "PlayerHitSound": snd, "OuchSound": snd,
+            # #3242: shared room target state (SharedTarget.cs `tg` row)
+            "SharedTargetLive": pp.BOOL, "LastTargetWelcome": pp.INT,
             # test log
             "ShotsSent": pp.INT, "LastSentTo": pp.STRING, "RemoteShots": pp.INT, "HitsConfirmed": pp.INT, "PvpPoints": pp.INT,
-            "HurtsTaken": pp.INT, "LastHitTo": pp.STRING, "PredictSteps": pp.INT}
+            "HurtsTaken": pp.INT, "LastHitTo": pp.STRING, "PredictSteps": pp.INT,
+            "TargetHitsSent": pp.INT, "LastTargetSent": pp.STRING, "QuietPlaces": pp.INT}
 
 
 def num(g, text):
@@ -222,8 +225,82 @@ def graphs(bp, base):
 
 
 
+def send_target_graph(bp, base):
+    """#3242: SendTargetHit(Pts): send `shared tg pts v` for the launcher (SharedTarget.cs supplies n)."""
+    g, p = pp.function(bp, "SendTargetHit", [("Pts", pp.INT)])
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=NET)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    t = pp.cast_component(g, found, net.COMPONENT)
+    packet = net.join(g, ["shared", "tg", g.pure(S + "Conv_IntToString", InInt=p["Pts"]),
+                          g.pure(S + "Conv_IntToString", InInt=g.get("TVersion"))], "\t")
+    g.branch(g.pure(NET + ":WritePacket", t, result="Written", Packet=packet))
+    g.set("TargetHitsSent", g.op("Add_IntInt", A=g.get("TargetHitsSent"), B=1))
+    g.set("LastTargetSent", packet)
+
+
 def read_graph(bp, base):
-    """ReadShared (#3079: after weapons_shared.remote_graphs, whose FireRemoteWeapon it calls)."""
+    """SpotGroundAt, OnTarget (#3242) and ReadShared (#3079: after paint_graphs and weapons_shared.remote_graphs)."""
+    # SpotGroundAt(X, Z) -> Found, GroundCm: look up the known ground height of home or a park spot (web metres)
+    g, p = pp.function(bp, "SpotGroundAt", [("X", pp.REAL), ("Z", pp.REAL)], [("Found", pp.BOOL), ("GroundCm", pp.REAL)])
+    at_home = g.op("BooleanAND",
+                   A=g.op("Less_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=p["X"], B=g.get("HomeX"))), B=0.01),
+                   B=g.op("Less_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=p["Z"], B=g.get("HomeZ"))), B=0.01))
+    not_home = g.branch(at_home)
+    g.ret(Found=True, GroundCm=g.get("HomeGround"))
+    g = g.fork(not_home, g.y + 300)
+    sx, i, done = g.loop(g.get("SpotX"))
+    match = g.op("BooleanAND",
+                 A=g.op("Less_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=sx, B=p["X"])), B=0.01),
+                 B=g.op("Less_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=g.item(g.get("SpotZ"), i), B=p["Z"])), B=0.01))
+    g.branch(match)
+    g.ret(Found=True, GroundCm=g.item(g.get("SpotGround"), i))
+    g = g.fork(done, g.y + 400)
+    g.ret(Found=False, GroundCm=g.get("HomeGround"))
+
+    # OnTarget(Fields): #3242: persistent `tg welcomes v x z rot points quiet` row (TargetSync.receive + Target.move)
+    g, p = pp.function(bp, "OnTarget", [("Fields", STRINGS)])
+    f = p["Fields"]
+    welcomes = local_value(g, "Welcomes", pp.INT, g.pure(S + "Conv_StringToInt", InString=g.item(f, 1)))
+    ver = local_value(g, "Ver", pp.INT, g.pure(S + "Conv_StringToInt", InString=g.item(f, 2)))
+    tx = local_value(g, "TX", pp.REAL, num(g, g.item(f, 3)))
+    tz = local_value(g, "TZ", pp.REAL, num(g, g.item(f, 4)))
+    trot = local_value(g, "TRot", pp.REAL, num(g, g.item(f, 5)))
+    tpts = local_value(g, "TPts", pp.INT, g.pure(S + "Conv_StringToInt", InString=g.item(f, 6)))
+    quiet = local_value(g, "Quiet", pp.BOOL, string_eq(g, g.item(f, 7), "1"))
+    spot = g.node_of(base + "SpotGroundAt", X=tx, Z=tz)
+    ground = local_value(g, "TGround", pp.REAL, pp.out(spot, "GroundCm"))
+    valid = g.op("BooleanAND", A=pp.out(spot, "Found"),
+                 B=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=ver, B=0),
+                        B=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=tpts, B=0),
+                               B=g.op("BooleanAND", A=g.op("Less_IntInt", A=tpts, B=g.get("MoveEvery")),
+                                      B=g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=trot), B=3.141593)))))
+    g.branch(valid)
+    g.set("SharedTargetLive", True)
+    new_welcome = local_value(g, "NewWelcome", pp.BOOL, g.op("NotEqual_IntInt", A=welcomes, B=g.get("LastTargetWelcome")))
+    g.branch(g.op("BooleanOR", A=new_welcome, B=g.op("GreaterEqual_IntInt", A=ver, B=g.get("TVersion"))))
+    should_move = local_value(g, "ShouldMove", pp.BOOL, g.op("BooleanOR", A=new_welcome, B=g.op("Greater_IntInt", A=ver, B=g.get("TVersion"))))
+    g.set("LastTargetWelcome", welcomes)
+    g.set("TVersion", ver)
+    g.set("TPoints", tpts)
+    g.branch(should_move)
+    dx = g.op("Greater_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=tx, B=g.get("StateX"))), B=0.001)
+    dz = g.op("Greater_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=tz, B=g.get("StateZ"))), B=0.001)
+    dr = g.op("Greater_DoubleDouble", A=g.op("Abs", A=v.f(g, "Subtract", A=trot, B=g.get("StateRot"))), B=0.001)
+    g.branch(g.op("BooleanOR", A=g.op("BooleanOR", A=dx, B=dz), B=g.op("BooleanOR", A=dr, B=g.get("Pending"))))
+    animated = g.branch(quiet)
+    g.run(base + "DropTargetMarks")
+    g.run(base + "PlaceTarget", X=tx, Z=tz, Rot=trot, GroundCm=ground)
+    g.set("Pending", False)
+    g.set("QuietPlaces", g.op("Add_IntInt", A=g.get("QuietPlaces"), B=1))
+    a = g.fork(animated, g.y + 300)
+    a.set("PendX", tx)
+    a.set("PendZ", tz)
+    a.set("PendRot", trot)
+    a.set("PendGround", ground)
+    a.set("Pending", True)
+    a.set("Moves", a.op("Add_IntInt", A=a.get("Moves"), B=1))
+
     # ReadShared(): the launcher's Shared rows when they change
     g, _ = pp.function(bp, "ReadShared")
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
@@ -233,21 +310,27 @@ def read_graph(bp, base):
     packet = local_value(g, "Packet", pp.STRING, g.pure(TABLE + "GetTableEntrySourceString", TableId=g.get("PeerTableId", NET, t), Key="Shared"))
     g.branch(g.pure(S + "NotEqual_StrStr", A=packet, B=g.get("LastSharedPacket")))
     g.set("LastSharedPacket", packet)
+    g.set("SharedTargetLive", False)
     local(g, "Newest", pp.INT)
     lset(g, "Newest", g.get("LastSharedSeq"))
     rows = local_value(g, "Rows", STRINGS, split(g, packet, "\n"))
     row, index, done = g.loop(rows)
     g.branch(g.op("Greater_IntInt", A=index, B=0))  # (row 0 is the room header)
     fields = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
-    seq = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 0))
-    g.branch(g.op("Greater_IntInt", A=seq, B=g.get("LastSharedSeq")))
-    lset(g, "Newest", g.op("Max", A=seq, B=lget(g, "Newest")))
-    g.branch(g.get("SharedSeen"))  # (the first packet only sets where we start)
-    kind, n = g.item(fields, 1), g.pure(A + "Array_Length", TargetArray=fields)
-    not_a = g.branch(g.op("BooleanAND", A=string_eq(g, kind, "a"), B=g.op("EqualEqual_IntInt", A=n, B=10)))
-    vals = [num(g, g.item(fields, k)) for k in range(3, 10)]
-    g.run(base + "FireRemote", From=v.vec(g, *vals[0:3]), Dir=v.vec(g, *vals[3:6]), Speed=vals[6])
-    w = g.fork(not_a, g.y + 400)  # #3079: another weapon's shot
+    # #3242: persistent room target row: tg welcomes v x z rot points quiet (processed even on the first packet)
+    not_tg = g.branch(g.op("BooleanAND", A=string_eq(g, g.item(fields, 0), "tg"),
+                           B=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=8)))
+    g.run(base + "OnTarget", Fields=fields)
+    ev = g.fork(not_tg, g.y + 300)
+    seq = ev.pure(S + "Conv_StringToInt", InString=ev.item(fields, 0))
+    ev.branch(ev.op("Greater_IntInt", A=seq, B=ev.get("LastSharedSeq")))
+    lset(ev, "Newest", ev.op("Max", A=seq, B=lget(ev, "Newest")))
+    ev.branch(ev.get("SharedSeen"))  # (the first packet only sets where we start)
+    kind, n = ev.item(fields, 1), ev.pure(A + "Array_Length", TargetArray=fields)
+    not_a = ev.branch(ev.op("BooleanAND", A=string_eq(ev, kind, "a"), B=ev.op("EqualEqual_IntInt", A=n, B=10)))
+    vals = [num(ev, ev.item(fields, k)) for k in range(3, 10)]
+    ev.run(base + "FireRemote", From=v.vec(ev, *vals[0:3]), Dir=v.vec(ev, *vals[3:6]), Speed=vals[6])
+    w = ev.fork(not_a, ev.y + 400)  # #3079: another weapon's shot
     not_w = w.branch(w.op("BooleanAND", A=string_eq(w, kind, "a"), B=w.op("EqualEqual_IntInt", A=n, B=11)))
     vals = [num(w, w.item(fields, k)) for k in range(3, 10)]
     w.run(base + "FireRemoteWeapon", Id=w.item(fields, 2), W=w.item(fields, 10), From=v.vec(w, *vals[0:3]), Dir=v.vec(w, *vals[3:6]), Speed=vals[6])
@@ -258,7 +341,7 @@ def read_graph(bp, base):
     u2 = h.fork(not_hit, h.y + 300)
     u2.branch(u2.op("BooleanAND", A=string_eq(u2, kind, "hurt"), B=u2.op("EqualEqual_IntInt", A=n, B=5)))
     u2.run(base + "OnHurt")
-    g = g.fork(done, g.y + 900)
+    g = g.fork(done, g.y + 1200)
     g.set("LastSharedSeq", lget(g, "Newest"))
     g.set("SharedSeen", True)
 

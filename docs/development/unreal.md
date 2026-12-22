@@ -10320,12 +10320,16 @@ not ported yet.
   widget, the pling (pitch 2 on a bullseye, 1.2 otherwise) and the splat, and bounces the dart off at 0.6 m/s. The
   target rises while a blaster is held and sinks otherwise (smoothstep, hidden at the bottom). The score is kept in
   the SaveGame slot `LundenNerfTarget` (the web's `lunden.target`).
-- **Shared target (#3242, launcher only).** The bridge accepts `shared tg pts v` for a hit on the current
+- **Shared target (#3242).** The bridge accepts `shared tg pts v` for a hit on the current
   board and supplies the sequence number. The room chooses the destination. The persistent Shared row
-  `tg welcomes v x z rot points quiet` uses web metres and radians, as PlaceTarget does. Read the score
-  even at equal v. A new welcome can reset v and places the board quietly (quiet 1). During play only
-  a higher v moves it (quiet 0). The game still needs to connect AdvanceTarget and ReadShared to this
-  protocol. NerfSharedTests exercises a combined 40 + 10 point move with the web's TargetSync and a return.
+  `tg welcomes v x z rot points quiet` uses web metres and radians, as `PlaceTarget` does. In `BP_LundenNerf`
+  (`nerf_shared.py`, `build_nerf.py`), when a `tg` row is present (`SharedTargetLive`), `AdvanceTarget` sends
+  `shared tg pts v` (`SendTargetHit`) instead of picking a local spot; offline single-player still uses `ChooseSpot`.
+  `ReadShared` handles `tg` via `OnTarget` (and `SpotGroundAt` for known ground heights): updates `TPoints` even at
+  equal `v`, accepts a new `welcomes` even at a lower `v` and places the board silently (`quiet 1`: `DropTargetMarks`
+  + `PlaceTarget` without sinking), moves with sink/rise on a higher `v` (`quiet 0`), and ignores stale lower
+  non-welcome versions. Verified by `NerfSharedTests` (combined 40 + 10 point move with web `TargetSync` and return)
+  and `tests/test_nerf_shared_target.py` (`-WithRhi`). Results: [#3242 verification](../verification/3242/README.md).
 - **Shared Nerf (#2715).** The game's frame carries the weapon: `HeldState` is "nerf" while a
   `furn_nerf_blaster_*` is in the hand, and the launcher sends it as the web's `h` (`PlayerRoom.cs` `PeerHeld.Nerf`;
   other players' `h: 'nerf'` comes back as their "i" row). `peer_torch.py` gives `BP_LundenPeer` the ghost's
@@ -10568,8 +10572,7 @@ not ported yet.
   `COFFEE.color` are copied into the module. Opening the cabinet brings a broken cup back to its shelf, empty
   (`build_coffee.py` `RefillBroken`, `cups.js` refill of a `spare`). Not yet: the wine glasses
   (display only) and F's reset. Test: `tests/test_nerf_cups.py` (`-WithRhi`).
-- **Not ported yet.** The cat's reaction, the shared room's
-  target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),
+- **Not ported yet.** The cat's reaction,
   the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
   blaster 0, a scoring shot from 4 m, a second click inside the cooldown, a splat on the ground, E on the target,

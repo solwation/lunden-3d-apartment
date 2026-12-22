@@ -26,8 +26,8 @@ The score (total, best, hits) is kept in the SaveGame slot LundenNerfTarget (the
 The move (#3062, src/targetmove.js): after every TARGET.moveEvery board points (AdvanceTarget) the target picks one of the
 inspected park spots TARGET.moveDist +- moveSlack m from where it stands (none: home), turned to face the shooter; it sinks at
 the old spot, its paint marks go, and it rises at the new one (Target.move / place / update; no scoring while it travels). As on
-the web the spot is not saved: a new game starts at home. Shared rooms (the room's own pick, cloudflare/target.js) are not
-ported: in a shared game each player's target moves on its own.
+the web the spot is not saved: a new game starts at home. In a shared room (#3242, nerf_shared.py) AdvanceTarget sends
+`shared tg pts v` to the launcher and ReadShared applies the room's `tg` row (quiet on welcome, animated on higher v).
 The day score (#3062, src/targetscore.js creditTarget): each hit adds TARGET_SCORE.perPoint game points per board point,
 at most perDay a local calendar day (TargetScore, TargetDay, TargetDayPts in the same SaveGame slot), and the statistics
 counter `target` counts every board point (stats.js, BPC_LundenStats.Bump).
@@ -582,7 +582,6 @@ def graphs(bp, base, sg_class, badge_class):
     wand_magic.graphs(bp, base, DECAL)  # #3063: FindWands, SparkBegin, Burst, SparkStep, Star, StarOn, Magic, Wave, WandFrame
     bow_archery.graphs(bp, base)  # #3065: FindBow, ArrowBegin, PlaceArrow, FireArrow, ArrowStep, BowLoose, BowTrigger, BowString, BowFrame
     weapons_shared.remote_graphs(bp, base)  # #3079: Streak, FireRemoteWeapon, WeaponsFrame
-    nerf_shared.read_graph(bp, base)  # #2715: ReadShared, ExpireRemote
 
     # FireHeld(Held, HasHeld) -> Used: Blaster.onUse (#3063: a wand in the hand waves, Wand.onUse)
     g, p = pp.function(bp, "FireHeld", [("Held", OBJECT), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
@@ -625,6 +624,7 @@ def graphs(bp, base, sg_class, badge_class):
     g.ret(Used=True)
 
     paint_graphs(bp, base)
+    nerf_shared.read_graph(bp, base)  # #2715, #3242: SpotGroundAt, OnTarget, ReadShared, ExpireRemote (after paint_graphs for DropTargetMarks)
     nerf_break.graphs(bp, base, DECAL, aget, aset, play)  # #3240: CupOnPath, BreakCup, ShardStep
 
     # Impact(Index, Point, Normal, OnFace, Old): Darts.impact (the face scores; anything else splats; both bounce off and fall)
@@ -841,7 +841,10 @@ def move_graphs(bp, base):
     spot = local_value(g, "Spot", pp.VEC, v.vec(g, v.f(g, "Multiply", A=p["X"], B=100), v.f(g, "Multiply", A=p["Z"], B=100), p["GroundCm"]))
     root = g.get("TargetRoot")
     sx, sy, _ = v.brk(g, spot)
-    g.run("Actor:K2_SetActorLocationAndRotation", target=root, NewLocation=v.vec(g, sx, sy, v.f(g, "Subtract", A=p["GroundCm"], B=g.get("Depth"))),
+    k = g.get("K")
+    e = v.f(g, "Multiply", A=v.f(g, "Multiply", A=k, B=k), B=v.f(g, "Subtract", A=3, B=v.f(g, "Multiply", A=2, B=k)))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=root,
+          NewLocation=v.vec(g, sx, sy, v.f(g, "Subtract", A=p["GroundCm"], B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=1, B=e), B=g.get("Depth")))),
           NewRotation=turn, bSweep=False, bTeleport=True)
     g.set("FaceCentre", v.add(g, spot, g.op("GreaterGreater_VectorRotator", A=g.get("FaceLocal"), B=turn)))
     g.set("FaceNormal", g.op("GreaterGreater_VectorRotator", A=g.get("NormalLocal"), B=turn))
@@ -871,17 +874,23 @@ def move_graphs(bp, base):
         c.set("PendRot", v.f(c, "Multiply", A=c.op("DegAtan2", Y=v.f(c, "Subtract", A=c.get("PendX"), B=p["FromX"]),
                                                     X=v.f(c, "Subtract", A=c.get("PendZ"), B=p["FromZ"])), B=math.pi / 180))
 
-    # AdvanceTarget(Pts, From): advanceTarget: below moveEvery the points add up; at it, a new spot (v + 1, points 0) and
+    nerf_shared.send_target_graph(bp, base)  # #3242: SendTargetHit(Pts)
+
+    # AdvanceTarget(Pts, From): advanceTarget: in a shared room (#3242), send `shared tg pts v` for the launcher and let
+    # the room move the board; offline, below moveEvery the points add up and at it, a new spot (v + 1, points 0) and
     # Target.move: the board sinks where it stands (Pending) and PlaceTarget puts it at the new spot once down (Frame)
     g, p = pp.function(bp, "AdvanceTarget", [("Pts", pp.INT), ("From", pp.VEC)])
-    g.set("TPoints", g.op("Add_IntInt", A=g.get("TPoints"), B=p["Pts"]))
-    g.branch(g.op("GreaterEqual_IntInt", A=g.get("TPoints"), B=g.get("MoveEvery")))
-    fx, fz, _ = v.brk(g, p["From"])
-    g.run(base + "ChooseSpot", FromX=v.f(g, "Divide", A=fx, B=100), FromZ=v.f(g, "Divide", A=fz, B=100))
-    g.set("TPoints", 0)
-    g.set("TVersion", g.op("Add_IntInt", A=g.get("TVersion"), B=1))
-    g.set("Moves", g.op("Add_IntInt", A=g.get("Moves"), B=1))
-    g.set("Pending", True)
+    offline = g.branch(g.get("SharedTargetLive"))
+    g.run(base + "SendTargetHit", Pts=p["Pts"])
+    off = g.fork(offline, g.y + 300)
+    off.set("TPoints", off.op("Add_IntInt", A=off.get("TPoints"), B=p["Pts"]))
+    off.branch(off.op("GreaterEqual_IntInt", A=off.get("TPoints"), B=off.get("MoveEvery")))
+    fx, fz, _ = v.brk(off, p["From"])
+    off.run(base + "ChooseSpot", FromX=v.f(off, "Divide", A=fx, B=100), FromZ=v.f(off, "Divide", A=fz, B=100))
+    off.set("TPoints", 0)
+    off.set("TVersion", off.op("Add_IntInt", A=off.get("TVersion"), B=1))
+    off.set("Moves", off.op("Add_IntInt", A=off.get("Moves"), B=1))
+    off.set("Pending", True)
 
     # LocalDay() -> Day: localDay, "2026-12-20" (the local calendar day)
     g, _ = pp.function(bp, "LocalDay", outputs=[("Day", pp.STRING)])
