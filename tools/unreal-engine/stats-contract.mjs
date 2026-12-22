@@ -33,7 +33,7 @@ const medals = MEDALS.map(m => {
 // when the oven's or the microwave's door opens (their ApplianceDoor, kind 'appliance') or the hob is switched on,
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
 // and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. #3077: `pvpHits` per hit on another player and the award over its base in
-// `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). #2876: `splashes` per dart splash off the target's face (build_nerf.py Impact), `cuts` per lightsaber burn mark (saber_burn.py), `shattered` and
+// `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). #2876: `car` per press of the car key (build_car.py), `splashes` per dart splash off the target's face (build_nerf.py Impact), `cuts` per lightsaber burn mark (saber_burn.py), `shattered` and
 // `shatterRange` per cup broken by a dart or the blade (nerf_break.py BreakCup), `danceSeconds` from the disco floor (dj_dance.py). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
@@ -98,6 +98,7 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar',
   ['🔥', 'Grillen tänd', 'grill'],
   ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
   ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
+  ['🚗', 'Bilen kallad', 'car'],
   ['✨', 'Trollstavsträffar', 'magic'], ['🎯', 'Måltavlepoäng', 'target'],
   ['⚽', 'Fotbollsmål', 'footballGoals', { literal: "['⚽ Fotbollsmål', `${stats.footballGoals ?? 0}`]" }],
   ['🏀', 'Korgar', 'baskets', { points: { counter: 'basketPoints', unit: 'p' },
@@ -150,7 +151,7 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
-  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
+  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
   "const danceTime = new DanceTime(seconds => bump('danceSeconds', seconds));",
   "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
   "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",

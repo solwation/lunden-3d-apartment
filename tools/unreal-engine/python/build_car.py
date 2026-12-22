@@ -43,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import build_network as net  # noqa: E402
 import build_car_radio  # noqa: E402
+from build_stats import count_function  # noqa: E402  #2876
 import build_olof  # noqa: E402
 import car_audio  # noqa: E402
 import garage_control  # noqa: E402
@@ -89,7 +90,7 @@ NEAR_LIGHT = 450.0
 CURSOR_STEPS = 32  # route points the cursor may pass in one frame (dt is capped at 0.1 s: < 1 m at cruise)
 RESTORE_PLACES = 40  # calls of Place that walk the cursor to a saved D: 40 x 32 points (the longest route has 978)
 ROUTE = ("Loc", "Yaw", "Pitch", "InGarage", "Dist", "Steer")
-FUNCTIONS = ("SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
+FUNCTIONS = ("CountStat", "SetRoute", "Place", "Leave", "Call", "Blocked", "GateOpen", "Drive", "Doors", "Poll", "Inject", "Seats",
              "DoorSound", "SoundHum", "Feel", "Lamps", "Reach", "Keep", "Restore")
 SOUNDS = tuple(effect + "Sound" for effect in car_audio.EFFECTS)
 
@@ -354,6 +355,7 @@ def build_functions(bp, spec):
         chain.set("BlinkT", BLINK_TIME)  # #3229: car.js leave blinks as it sets off
         chain.run(ME + "Place")
 
+    count_function(bp)  # #2876: CountStat(Key, Amount), the statistics' `car` (main.js: the key's press bumps 'car')
     # Call(): the key (car.js call): standing, shut any open door first (then it goes), else go; driving: nothing
     g, _ = pp.function(bp, "Call")
     g.set("Calls", g.op("Add_IntInt", A=g.get("Calls"), B=1))
@@ -527,6 +529,7 @@ def build_functions(bp, spec):
     g.run(G + "PlaySoundAtLocation", Sound=g.get("BeepSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("KeyButton")))
     g.set("Beeps", g.op("Add_IntInt", A=g.get("Beeps"), B=1))
     g.run(ME + "Call")
+    g.run(ME + "CountStat", Key="car", Amount=1)  # #2876: main.js carkey: thing.press(); car.call(); bump('car')
     del no_key, same
 
     # Inject(): the front seats join the player's rest spots once per pawn (as the picnic's cushions), with an exit

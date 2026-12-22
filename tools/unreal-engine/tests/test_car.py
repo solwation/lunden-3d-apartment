@@ -156,6 +156,9 @@ def car_test():
         yield from stand_at(u.Vector(key.x - 12, key.y + 42, 0), key)  # (about the web picture's view; the eye is the pawn's)
         yield from shot("key-cabinet-open")
         yield from stand_at(u.Vector(key.x, key.y + 75, 0), key)
+        stats_c = next((x for x in controller.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C"), None)
+        called = lambda: int(stats_c.call_method("LoadStats").get_editor_property("Counters").get("car", 0)) if stats_c else -1  # noqa: E731
+        called0 = called()
         yield from press_counted(world, controller)
         result["calls"] = prop("Calls")
         result["stateAfterKey"] = prop("State")
@@ -167,6 +170,8 @@ def car_test():
         yield from frames(.3)
         result["secondPress"] = [prop("Beeps"), prop("State")]
         require(result["secondPress"] == [2, 1], f"the next E must press the key again: {result}")
+        result["carCounted"] = called() - called0  # #2876: main.js bumps 'car' on every press of the key
+        require(result["carCounted"] == 2, f"each press of the key must count `car` in the statistics: {result}")
 
         # it backs out, opens the garage door and drives to our door
         gate_opened = []
