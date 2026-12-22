@@ -1,0 +1,33 @@
+{
+ "pileHeight": 4.5,
+ "longPile": {
+  "livingLongPreview": {
+   "ballRose": 4.5,
+   "rugTopRise": 4.5
+  },
+  "livingLongCancelled": {
+   "ballRose": 0.0,
+   "rugTopRise": 0.0
+  },
+  "livingTallPreview": {
+   "ballRose": 4.5,
+   "rugTopRise": 4.5
+  },
+  "livingTallSaved": {
+   "ballRose": 4.5,
+   "rugTopRise": 4.5
+  },
+  "zigzagLongShared": {
+   "ballRose": 4.5,
+   "rugTopRise": 4.5
+  },
+  "livingBack": {
+   "ballRose": 0.0,
+   "rugTopRise": 0.0
+  },
+  "zigzagBack": {
+   "ballRose": 0.0,
+   "rugTopRise": 0.0
+  }
+ }
+}
