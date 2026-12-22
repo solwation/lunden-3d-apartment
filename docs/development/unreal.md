@@ -10427,7 +10427,12 @@ not ported yet.
   out over 0.2 s, `SW_LundenSaberOff` plays and the blade goes. Where it differs: the web's blade is unlit with
   `toneMapped: false`; Unreal lifts the core (emissive 4) and the additive glow (× 2) so they read as light under the
   tonemapper and bloom (#2952); a pocketed saber goes off here, while the web's pocket keeps it lit and humming (no hooks run).
-  Not ported yet: the burn marks, sizzle, the cut target and the cat's hiss (#96, #179, #288), cutting glass (#263, #3240),
+  Burn marks (#3246, `saber_burn.py`): while the blade is out full and swinging, or every `SABER.touchEvery` s, `BurnCheck`
+  traces from the eye to the blade's tip and, at the first surface that does not move (none within `MARKS.every` s or
+  `MARKS.gap` of the last mark), leaves a soot decal (`M_LundenSaberBurn`, the web's `TEXTURES.burn` painted in Python, 9 cm
+  × 0.75–1.25, 150 s, fading over the last 3 s) with its hot edge (`M_LundenSaberHot`, `TEXTURES.glow` lit × 6, 12 cm,
+  fading over 1.2 s), plays the sizzle (`SW_LundenSaberSizzle`, `sfx.sizzle`) and counts `cuts`.
+  Not ported yet: the smoke puff, the cut target and the cat's hiss (#179, #288), cutting glass (#263, #3240),
   the lawn target rising for the saber and other players seeing it (#3246). Test: `tests/test_saber.py`
   (`-WithRhi`). Results: [#3064 verification](../verification/3064/README.md).
   The builder makes the saber's meshes, materials and sounds before it opens the level, and after placing the saber again

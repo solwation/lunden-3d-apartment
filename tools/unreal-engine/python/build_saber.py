@@ -38,6 +38,8 @@ import basket_flight as v  # noqa: E402
 import lift_audio  # noqa: E402
 import player_parts as pp  # noqa: E402
 import tracked_assets  # noqa: E402
+import saber_burn  # noqa: E402  #3246
+from build_stats import count_function  # noqa: E402  #3246
 from build_interaction import GRAB_MIN, attach, visibility_pick  # noqa: E402
 from build_jetpack import build_mesh, fresh_material, wire  # noqa: E402
 from build_nerf import import_file  # noqa: E402
@@ -163,6 +165,7 @@ def sounds(C, stamp):
     made = {}
     bakes = [("On", lambda: saber_on(table), False), ("Off", lambda: saber_off(table), False), ("Hum", lambda: saber_hum(C["hum"]), True)]
     bakes += [(f"Swing{i}", (lambda k=k: saber_swing(table, k)), False) for i, k in enumerate(SWING_LEVELS)]
+    bakes += [("Sizzle", saber_burn.sizzle, False)]  # #3246
     for key, samples, loop in bakes:
         name = "SW_LundenSaber" + key
         path = f"{SOUNDS}/{name}"
@@ -243,6 +246,14 @@ def materials(C, stamp):
         MEL.recompile_material(m)
         _save(m, stamp)
     made["glow"], made["core"] = ASSETS.load_asset(GLOW_MAT), ASSETS.load_asset(CORE_MAT)
+    # #3246: the burn marks' decals (saber_burn.py), generated with the other materials
+    staging = PROJECT / "Saved" / "LundenSaber"
+    staging.mkdir(parents=True, exist_ok=True)
+    save = lambda asset: ASSETS.save_loaded_asset(asset, only_if_is_dirty=False)  # noqa: E731
+    made["burn"] = saber_burn.decal_material(GEN + "/M_LundenSaberBurn", GEN + "/T_LundenSaberBurn", staging, import_file, save, FLAG,
+                                             stamp, saber_burn.burn_png, False)
+    made["hot"] = saber_burn.decal_material(GEN + "/M_LundenSaberHot", GEN + "/T_LundenSaberHot", staging, import_file, save, FLAG,
+                                            stamp, saber_burn.glow_png, True)
     return made
 
 
@@ -272,6 +283,7 @@ def variables(hand_class):
         "GlowMID": BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()), "Color": COLOR,
         # test log
         "Swings": pp.INT, "Takes": pp.INT, "Puts": pp.INT, "Asks": pp.INT, "LastSwingLevel": pp.INT, "SwingK": pp.REAL,
+        **saber_burn.variables(OBJECT),  # #3246: the burn marks
     }
 
 
@@ -294,6 +306,8 @@ def _blade(g, hidden, scale):
 
 def graphs(bp, base, hand_class):
     hand_cp = pp.class_path(HAND)
+    count_function(bp)  # #3246: CountStat(Key, Amount), the statistics' `cuts`
+    saber_burn.graphs(bp, base)  # #3246: BurnCheck, BurnFrame
 
     # FindHand(): the local player's hand, and this controller ticks after it (the arm follows the swing)
     g, _ = pp.function(bp, "FindHand")
@@ -460,6 +474,7 @@ def graphs(bp, base, hand_class):
     o.run(base + "PutOff")
     g.branch(g.get("Held"))
     g.run(base + "HeldFrame", Dt=p["Dt"])
+    g.run(base + "BurnFrame", Dt=p["Dt"])  # #3246
 
     events = pp.events(bp)
     pp.event(events, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
@@ -557,6 +572,9 @@ def place(actors, cls, C, mats, hilt_mesh, core_mesh, glow_mesh, sounds_, digest
         "OnSound": sounds_["On"], "OffSound": sounds_["Off"], "HumSound": sounds_["Hum"],
         "SwingSounds": [sounds_[f"Swing{i}"] for i in range(len(SWING_LEVELS))], "Volume": master,
         "Attenuation": ASSETS.load_asset(ATTENUATION), "LastUse": -10.0,
+        # #3246: the burn marks (the tip at the hilt's top plus the blade; the decals built with the generated materials)
+        "TipLocal": u.Vector(0, 0, S["hilt"] + S["blade"]), "BurnIgnore": [root, core, glow], "LastMarkT": -10.0,
+        "LastMarkAt": u.Vector(0, 0, -1e6), "SizzleSound": sounds_["Sizzle"], "BurnMaterial": mats["burn"], "HotMaterial": mats["hot"],
     })
     return 1 + 2 + len(hooks) + 1 + 1
 
@@ -564,7 +582,7 @@ def place(actors, cls, C, mats, hilt_mesh, core_mesh, glow_mesh, sounds_, digest
 def build(check=False):
     C = contract()
     stamp = hashlib.sha256(json.dumps(C, sort_keys=True).encode())
-    for path in (Path(__file__), Path(lift_audio.__file__)):
+    for path in (Path(__file__), Path(lift_audio.__file__), Path(saber_burn.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     digest = stamp.hexdigest()
     if check:

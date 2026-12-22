@@ -198,6 +198,31 @@ def saber():
             raise RuntimeError(f"Turning faster than SABER.swingSpeed must swing it: {fast}")
         yield from frames(.6)
 
+        # 4b. #3246: close to the pegboard the blade burns it (Saber.burnCheck): a soot mark, the hot edge, the sizzle, `cuts`
+        burns = prop("Burns")
+        pawn.set_actor_location(u.Vector(at.x + 55, at.y + 40, floor + half + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), at + u.Vector(0, 40, 0)))
+        yield from frames(.3)
+        for _ in range(3):
+            if prop("Burns") > burns:
+                break
+            yield from click(.5)
+        mark = prop("LastBurn")
+        burn = {"step": "burn", "burns": prop("Burns") - burns, "at": xyz(mark.get_world_location()) if mark else None,
+                "side": round(mark.get_editor_property("decal_size").y * 2, 2) if mark else None}
+        result["play"].append(burn)
+        side = 9.0
+        if burn["burns"] < 1 or not mark or not (0.75 * side - 0.05 <= burn["side"] <= 1.25 * side + 0.05):
+            raise RuntimeError(f"The blade must burn the pegboard close by: {burn}")
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), mark.get_world_location()))
+        yield from frames(.2)
+        yield from photo("burn")
+        pawn.set_actor_location(u.Vector(at.x + 95, at.y, floor + half + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+
         # 5. E at its home hangs it back
         player.set_control_rotation(feet_look)
         yield from frames(.6)  # (turning back is a fast look too: let that swing end)
