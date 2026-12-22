@@ -61,6 +61,7 @@ LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
 ATTENUATION = "/Game/Lunden/Audio/ATT_LundenWindowWind"  # (window_audio.py: the web panner's inverse model, ref 1.2 m)
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
+NERF = "/Game/Lunden/Nerf/BP_LundenNerf"  # #3246: target raising/scoring and cup breaking
 FLAG = "Lunden.Saber"
 TAG = "saber:3064"
 ITEM = "furn_saber"
@@ -266,7 +267,7 @@ def meshes(C, mats, stamp):
 
 # ---------- BP_LundenSaber ----------
 
-def variables(hand_class):
+def variables(hand_class, nerf_class):
     snd = BP.get_object_reference_type(u.SoundBase.static_class())
     return {
         # constants (instance-editable, set by place from the contract)
@@ -277,7 +278,8 @@ def variables(hand_class):
         "OnSound": snd, "OffSound": snd, "HumSound": snd, "SwingSounds": pp.array(snd), "Volume": pp.REAL,
         "Attenuation": BP.get_object_reference_type(u.SoundAttenuation.static_class()),
         # state
-        "Hand": BP.get_object_reference_type(hand_class), "Prereq": pp.BOOL, "Held": pp.BOOL, "T": pp.REAL, "SwingT": pp.REAL,
+        "Hand": BP.get_object_reference_type(hand_class), "Nerf": BP.get_object_reference_type(nerf_class),
+        "Prereq": pp.BOOL, "Held": pp.BOOL, "T": pp.REAL, "SwingT": pp.REAL,
         "LastUse": pp.REAL, "LastYaw": pp.REAL, "LastPitch": pp.REAL, "Speed": pp.REAL, "HumK": pp.REAL, "BladeScale": pp.REAL,
         "Hum": BP.get_object_reference_type(u.AudioComponent.static_class()),
         "GlowMID": BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class()), "Color": COLOR,
@@ -304,10 +306,11 @@ def _blade(g, hidden, scale):
         g.run("Actor:SetActorRelativeScale3D", target=g.get(name), NewRelativeScale=v.vec(g, 1.0, 1.0, scale))
 
 
-def graphs(bp, base, hand_class):
+def graphs(bp, base, hand_class, nerf_class):
     hand_cp = pp.class_path(HAND)
+    nerf_cp = pp.class_path(NERF)
     count_function(bp)  # #3246: CountStat(Key, Amount), the statistics' `cuts`
-    saber_burn.graphs(bp, base)  # #3246: BurnCheck, BurnFrame
+    saber_burn.graphs(bp, base, nerf_cp)  # #3246: OnTarget, BurnDecal, BurnCheck, BurnFrame
 
     # FindHand(): the local player's hand, and this controller ticks after it (the arm follows the swing)
     g, _ = pp.function(bp, "FindHand")
@@ -319,6 +322,16 @@ def graphs(bp, base, hand_class):
     g.branch(g.op("Not_PreBool", A=g.get("Prereq")))
     g.run("Actor:AddTickPrerequisiteComponent", PrerequisiteComponent=g.get("Hand"))
     g.set("Prereq", True)
+
+    # FindNerf(): the Nerf target's controller (Level_kvarteret_interaction); the saber raises its target while held (#179, #3246)
+    g, _ = pp.function(bp, "FindNerf")
+    g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Nerf"))))
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=nerf_cp)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    g.set("Nerf", g.cast(found, ["CastToActor"], u.Actor.static_class(), nerf_class))
+    raisers = local_value(g, "Raise", pp.array(OBJECT), g.get("Raisers", nerf_cp, g.get("Nerf")))
+    g.run(A + "Array_AddUnique", TargetArray=raisers, NewItem=g.get("Saber"))
+    g.set("Raisers", raisers, nerf_cp, g.get("Nerf"))
 
     # Use(Speed) -> Used: Holdable.use (at most once per Cooldown) and Saber.onUse (the swing and its whoosh)
     g, p = pp.function(bp, "Use", [("Speed", pp.REAL)], [("Used", pp.BOOL)])
@@ -458,6 +471,11 @@ def graphs(bp, base, hand_class):
     f = g.fork(pp.out(seq, "then_0"), g.y + 300)
     f.branch(f.op("Not_PreBool", A=f.pure(K + "IsValid", Object=f.get("Hand"))))
     f.run(base + "FindHand")
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    fn = g.fork(pp.out(seq, "then_0"), g.y + 600)
+    fn.branch(fn.op("Not_PreBool", A=fn.pure(K + "IsValid", Object=fn.get("Nerf"))))
+    fn.run(base + "FindNerf")
     g.branch(g.pure(K + "IsValid", Object=g.get("Hand")))
     hand = g.get("Hand")
     held_now = local_value(g, "HeldNow", pp.BOOL, g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", hand_cp, hand), B=0),
@@ -506,11 +524,14 @@ def make_controller(digest):
     hand_class = u.load_class(None, pp.class_path(HAND))
     if not hand_class:
         raise RuntimeError("BPC_LundenHand is required (build_hand.py once, then again after this builder)")
-    vars_ = variables(hand_class)
+    nerf_class = u.load_class(None, pp.class_path(NERF))
+    if not nerf_class:
+        raise RuntimeError("BP_LundenNerf is required (build_nerf.py)")
+    vars_ = variables(hand_class, nerf_class)
     pp.variables(bp, vars_)
     for name in vars_:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
-    graphs(bp, pp.class_path(ACTOR) + ":", hand_class)
+    graphs(bp, pp.class_path(ACTOR) + ":", hand_class, nerf_class)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     tick = defaults.get_editor_property("primary_actor_tick")

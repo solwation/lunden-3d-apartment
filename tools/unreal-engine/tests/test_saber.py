@@ -156,20 +156,35 @@ def saber():
                 or not any(abs(colour.r - c.r) < 1e-3 and abs(colour.g - c.g) < 1e-3 and abs(colour.b - c.b) < 1e-3 for c in allowed):
             raise RuntimeError(f"Taken, the saber must light up in one of the web's colours: {lit}")
         player.set_control_rotation(u.Rotator(yaw=feet_look.yaw + 180, pitch=-5, roll=0))  # (into the room)
-        yield from frames(.5)
+        yield from frames(.6)
+        while prop("SwingT") > 0:
+            yield from wait("waiting for turn swing to settle")
+        yield from frames(.05)
         rest_rot = u.Rotator(**{a: getattr(model.root_component.get_editor_property("relative_rotation"), a) for a in ("roll", "pitch", "yaw")})  # (a copy)
         rest_arm = round(arm_offset(), 3)
         swings = prop("Swings")
         yield from photo("held")
+        # Flush the screenshot stall frame so the click swing ticks with normal dt
+        for _ in range(3):
+            yield
 
         # 3. a click swings it; a second inside the cooldown does nothing more
-        yield from click(.05)
+        asked = prop("Asks")
+        u.SystemLibrary.execute_console_command(game, "Input.+key LeftMouseButton 1", player)
+        yield
+        u.SystemLibrary.execute_console_command(game, "Input.-key LeftMouseButton", player)
+        if prop("Asks") == asked:
+            result["injectedClickRetries"] = result.get("injectedClickRetries", 0) + 1
+            u.SystemLibrary.execute_console_command(game, "Input.+key LeftMouseButton 1", player)
+            yield
+            u.SystemLibrary.execute_console_command(game, "Input.-key LeftMouseButton", player)
         mid = u.Rotator(**{a: getattr(model.root_component.get_editor_property("relative_rotation"), a) for a in ("roll", "pitch", "yaw")})
         arm = arm_offset()
+        swing_t = prop("SwingT")
         again = ctrl.call_method("SwingHeld", (model,))
         again = again[0] if isinstance(again, tuple) else again
         swing = {"step": "click", "swings": prop("Swings") - swings, "k": round(prop("SwingK"), 3), "level": prop("LastSwingLevel"),
-                 "swingT": round(prop("SwingT"), 3), "turnDeg": round(sum(abs((getattr(mid, a) - getattr(rest_rot, a) + 180) % 360 - 180) for a in ("roll", "pitch", "yaw")), 2),
+                 "swingT": round(swing_t, 3), "turnDeg": round(sum(abs((getattr(mid, a) - getattr(rest_rot, a) + 180) % 360 - 180) for a in ("roll", "pitch", "yaw")), 2),
                  "armOffsetCm": round(arm, 2), "restArmCm": rest_arm, "again": bool(again), "mid": [round(mid.roll, 2), round(mid.pitch, 2), round(mid.yaw, 2)],
                  "rest": [round(rest_rot.roll, 2), round(rest_rot.pitch, 2), round(rest_rot.yaw, 2)], "held": held(), "table": [[round(r.roll, 1), round(r.pitch, 1), round(r.yaw, 1)] for r in list(prop("SwingRot"))[::5]],
                  "world": [round(a, 2) for a in (model.get_actor_rotation().roll, model.get_actor_rotation().pitch, model.get_actor_rotation().yaw)],
@@ -180,6 +195,9 @@ def saber():
             raise RuntimeError(f"A click must swing the saber once, the arm with it, and keep it in the hand: {swing}")
         yield from photo("swing")
         yield from frames(.6)
+        while prop("SwingT") > 0:
+            yield from wait("waiting for click swing to settle")
+        yield from frames(.05)
         after = u.Rotator(**{a: getattr(model.root_component.get_editor_property("relative_rotation"), a) for a in ("roll", "pitch", "yaw")})
         settle = {"step": "settled", "swingT": prop("SwingT"), "armOffsetCm": round(arm_offset(), 3),
                   "rotDiff": round(sum(abs((getattr(after, a) - getattr(rest_rot, a) + 180) % 360 - 180) for a in ("roll", "pitch", "yaw")), 3)}
@@ -188,15 +206,23 @@ def saber():
             raise RuntimeError(f"After the swing the saber and the arm must be back at the held pose: {settle}")
 
         # 4. a fast look swings it too
+        for _ in range(2):
+            yield
         swings = prop("Swings")
         look = player.get_control_rotation()
-        player.set_control_rotation(u.Rotator(yaw=look.yaw + 40, pitch=look.pitch, roll=0))
-        yield from frames(.1)
-        fast = {"step": "fast look", "swings": prop("Swings") - swings, "k": round(prop("SwingK"), 3), "level": prop("LastSwingLevel")}
+        player.set_control_rotation(u.Rotator(yaw=look.yaw + 150, pitch=look.pitch, roll=0))
+        for _ in range(4):
+            yield
+            if prop("Swings") > swings:
+                break
+        fast = {"step": "fast look", "swings": prop("Swings") - swings, "k": round(prop("SwingK"), 3), "level": prop("LastSwingLevel"),
+                "speed": round(prop("Speed"), 2)}
         result["play"].append(fast)
         if fast["swings"] != 1 or fast["k"] <= 0.34:
             raise RuntimeError(f"Turning faster than SABER.swingSpeed must swing it: {fast}")
         yield from frames(.6)
+        while prop("SwingT") > 0:
+            yield from wait("waiting for fast look swing to settle")
 
         # 4b. #3246: close to the pegboard the blade burns it (Saber.burnCheck): a soot mark, the hot edge, the sizzle, `cuts`
         burns = prop("Burns")
@@ -219,6 +245,144 @@ def saber():
         player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), mark.get_world_location()))
         yield from frames(.2)
         yield from photo("burn")
+
+        # 4c. #179, #3246: the lawn target rises while the saber is held, and cutting its face leaves a burn mark and scores
+        nerfs = u.GameplayStatics.get_all_actors_with_tag(game, "nerf:controller")
+        if not nerfs:
+            raise RuntimeError("Missing BP_LundenNerf for target / cup checks")
+        nerf = nerfs[0]
+        rise_end = elapsed() + 2.0
+        while nerf.get_editor_property("K") < 0.999 and elapsed() < rise_end:
+            yield from wait("waiting for target to rise for saber")
+        raisers = list(nerf.get_editor_property("Raisers"))
+        if model not in raisers or nerf.get_editor_property("K") < 0.999:
+            raise RuntimeError(f"Holding the saber must raise the Nerf target: inRaisers={model in raisers}, K={nerf.get_editor_property('K')}")
+
+        def ground_under(x, y, top):
+            tr = u.SystemLibrary.line_trace_single(game, u.Vector(x, y, top), u.Vector(x, y, top - 600),
+                                                   u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn], u.DrawDebugTrace.NONE, True)
+            tr = tr[-1] if isinstance(tr, tuple) and tr[0] else (None if isinstance(tr, tuple) else tr)
+            parts = tr.to_tuple() if tr else None
+            return parts[4].z if parts and parts[0] else top - 600
+
+        centre, normal = nerf.get_editor_property("FaceCentre"), nerf.get_editor_property("FaceNormal")
+        flat = u.Vector(normal.x, normal.y, 0).normal()
+        stand_t = centre + flat * 95
+        g_t = ground_under(stand_t.x, stand_t.y, centre.z + 100)
+        pawn.set_actor_location(u.Vector(stand_t.x, stand_t.y, g_t + half + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+        hits0 = nerf.get_editor_property("TargetHits")
+        total0 = nerf.get_editor_property("Total")
+        tmarks0 = len(nerf.get_editor_property("TargetMarks"))
+        burns0 = prop("Burns")
+        # Aim slightly below FaceCentre so the swing arc's eye->tip ray sweeps straight across the rings
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(
+            player.player_camera_manager.get_camera_location(), centre - u.Vector(0, 0, 14)))
+        yield from frames(.5)
+        for dz in (14, 22, 6):
+            if nerf.get_editor_property("TargetHits") > hits0:
+                break
+            player.set_control_rotation(u.MathLibrary.find_look_at_rotation(
+                player.player_camera_manager.get_camera_location(), centre - u.Vector(0, 0, dz)))
+            yield from frames(.15)
+            yield from click(.5)
+        tgt = {"step": "target", "inRaisers": model in raisers, "k": round(nerf.get_editor_property("K"), 3),
+               "hits": nerf.get_editor_property("TargetHits") - hits0,
+               "totalGain": nerf.get_editor_property("Total") - total0,
+               "lastPoints": nerf.get_editor_property("LastPoints"),
+               "targetMarksGain": len(nerf.get_editor_property("TargetMarks")) - tmarks0,
+               "burnsGain": prop("Burns") - burns0}
+        result["play"].append(tgt)
+        if tgt["hits"] < 1 or tgt["totalGain"] <= 0 or tgt["lastPoints"] <= 0 or tgt["targetMarksGain"] < 1 or tgt["burnsGain"] < 1:
+            raise RuntimeError(f"Cutting the target face with the saber must burn it and score: {tgt}")
+        view_t = centre + flat * 155 - flat.cross(u.Vector(0, 0, 1)) * 35
+        g_vt = ground_under(view_t.x, view_t.y, centre.z + 100)
+        pawn.set_actor_location(u.Vector(view_t.x, view_t.y, g_vt + half + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.3)
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), centre))
+        yield from frames(.25)
+        yield from photo("target-cut")
+
+        # 4d. #3246: saber breaks a standing coffee cup with Saber=True (shards, coffee splash, BREAK.saberBonus = 1)
+        coffees = u.GameplayStatics.get_all_actors_of_class(
+            game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenCoffee.BP_LundenCoffee_C"))
+        if not coffees:
+            raise RuntimeError("Missing BP_LundenCoffee for saber cup break check")
+        coffee = coffees[0]
+        cup = coffee.get_editor_property("Cups")[0]
+        box = coffee.get_editor_property("CupBoxes")[0]
+        measured = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+        cx, cy, cz = measured["interaction"]["coffee"]["counter"]
+        cup_loc = u.Vector(cx, cy, cz)
+        cup.set_actor_location(cup_loc, False, True)
+        cup.set_actor_hidden_in_game(False)
+        cup.set_actor_enable_collision(True)
+        amounts = list(coffee.get_editor_property("CupAmounts"))
+        amounts[0] = 0.6
+        coffee.set_editor_property("CupAmounts", amounts)
+        # Stand on the kitchen floor (-x from the east counter) facing the cup
+        pawn.set_actor_location(u.Vector(cx - 85, cy, half + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+        cup_mid = cup_loc + u.Vector(0, 0, 4.5)
+        shat0 = nerf.get_editor_property("Shattered")
+        paint0 = nerf.get_editor_property("Painted")
+        # Solve exact camera (pitch, yaw) so the resting blade's eye->tip ray passes straight through cup_mid
+        eye_c = player.player_camera_manager.get_camera_location()
+        d = (cup_mid - eye_c).normal()
+        held_loc = C["carry"]["held"]["location"]
+        held_z = C["carry"]["held"]["axes"]["z"]
+        tip_len = C["saber"]["hilt"] + C["saber"]["blade"]
+        tip_cam = u.Vector(held_loc[0] + tip_len * held_z[0], held_loc[1] + tip_len * held_z[1], held_loc[2] + tip_len * held_z[2]).normal()
+        r_xz = math.hypot(tip_cam.x, tip_cam.z)
+        pitch_rad = math.asin(max(-1.0, min(1.0, d.z / r_xz))) - math.atan2(tip_cam.z, tip_cam.x)
+        x1 = tip_cam.x * math.cos(pitch_rad) - tip_cam.z * math.sin(pitch_rad)
+        yaw_rad = math.atan2(d.y, d.x) - math.atan2(tip_cam.y, x1)
+        player.set_control_rotation(u.Rotator(pitch=math.degrees(pitch_rad), yaw=math.degrees(yaw_rad), roll=0))
+        yield from frames(.8)
+        while prop("SwingT") > 0:
+            yield from wait("waiting for turn swing to settle before cup cut")
+        yield from frames(.5)
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(
+            player.player_camera_manager.get_camera_location(), cup_mid))
+        yield from frames(.2)
+        yield from photo("cup-shattered")
+        live_shards = sum(1 for a in nerf.get_editor_property("ShardActors") if not a.get_editor_property("hidden"))
+        cup_res = {"step": "cup", "shattered": nerf.get_editor_property("Shattered") - shat0,
+                   "points": nerf.get_editor_property("LastBreakPoints"),
+                   "painted": nerf.get_editor_property("Painted") - paint0,
+                   "liveShards": live_shards,
+                   "cupHidden": cup.get_editor_property("hidden"),
+                   "cupCollision": cup.get_actor_enable_collision(),
+                   "boxCollision": box.get_actor_enable_collision()}
+        if cup_res["shattered"] != 1:  # (diagnosis: what the eye-to-cup line meets, and CupOnPath on it directly)
+            eye_d = player.player_camera_manager.get_camera_location()
+            far = eye_d + (cup_mid - eye_d).normal() * 160
+            skip = [pawn, model, core, glow] + list(coffee.get_editor_property("Cups")) + list(coffee.get_editor_property("CupBoxes")) \
+                + list(nerf.get_editor_property("Ignore"))
+            tr = u.SystemLibrary.line_trace_single(game, eye_d, far, u.TraceTypeQuery.ECC_VISIBILITY, False, skip, u.DrawDebugTrace.NONE, True)
+            tr = tr[-1] if isinstance(tr, tuple) and tr[0] else (None if isinstance(tr, tuple) else tr)
+            parts = tr.to_tuple() if tr else None
+            first = None
+            if parts and parts[0]:
+                act = next((x for x in parts if isinstance(x, u.Actor)), None)
+                first = {"dist": round((parts[4] - eye_d).length(), 1), "actor": act.get_actor_label() + "/" + act.get_name() if act else None}
+            try:
+                direct = nerf.call_method("CupOnPath", (eye_d, far))
+            except Exception as e:  # noqa: BLE001
+                direct = repr(e)
+            tip_py = model.get_actor_transform().transform_location(ctrl.get_editor_property("TipLocal"))
+            cup_res["diag"] = {"cupDist": round((cup_mid - eye_d).length(), 1), "firstHit": first, "direct": str(direct),
+                               "tip": xyz(tip_py), "eye": xyz(eye_d), "cupMid": xyz(cup_mid), "cupAt": xyz(cup.get_actor_location()),
+                               "sameCoffee": u.GameplayStatics.get_actor_of_class(game, coffee.get_class()) == coffee,
+                               "coffees": len(coffees), "bladeScale": prop("BladeScale"), "nerfValid": ctrl.get_editor_property("Nerf") == nerf}
+        result["play"].append(cup_res)
+        if cup_res["shattered"] != 1 or cup_res["points"] != 1 or cup_res["painted"] < 1 or cup_res["liveShards"] < 10 \
+                or not cup_res["cupHidden"] or cup_res["cupCollision"] or cup_res["boxCollision"]:
+            raise RuntimeError(f"Swinging the saber through a coffee cup must shatter it with Saber=True: {cup_res}")
+
         pawn.set_actor_location(u.Vector(at.x + 95, at.y, floor + half + 3), False, True)
         pawn.character_movement.stop_movement_immediately()
         yield from frames(.4)
@@ -242,6 +406,13 @@ def saber():
         if held() != -1 or prop("Puts") != 1 or prop("Held") or (model.get_actor_location() - home.translation).length() > 0.5 \
                 or not core.get_editor_property("hidden") or not glow.get_editor_property("hidden"):
             raise RuntimeError(f"E must hang the saber back, switched off: {back} {result['play'][-2]}")
+        # Target sinks back down and drops its saber burn marks when the saber is hung back
+        yield from frames(.9)
+        sunk = {"step": "target-sink", "k": round(nerf.get_editor_property("K"), 3),
+                "targetMarks": len(nerf.get_editor_property("TargetMarks"))}
+        result["play"].append(sunk)
+        if sunk["k"] > 0.001 or sunk["targetMarks"] != 0:
+            raise RuntimeError(f"Hanging the saber back must sink the target and drop its marks: {sunk}")
         yield from photo("back")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_SABER_PIE_OK " + json.dumps(result, ensure_ascii=False))

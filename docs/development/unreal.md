@@ -10460,8 +10460,12 @@ not ported yet.
   `MARKS.gap` of the last mark), leaves a soot decal (`M_LundenSaberBurn`, the web's `TEXTURES.burn` painted in Python, 9 cm
   × 0.75–1.25, 150 s, fading over the last 3 s) with its hot edge (`M_LundenSaberHot`, `TEXTURES.glow` lit × 6, 12 cm,
   fading over 1.2 s), plays the sizzle (`SW_LundenSaberSizzle`, `sfx.sizzle`) and counts `cuts`.
-  Not ported yet: the smoke puff, the cut target and the cat's hiss (#179, #288), cutting glass (#263, #3240),
-  the lawn target rising for the saber and other players seeing it (#3246). Test: `tests/test_saber.py`
+  Before that trace a standing coffee cup on the eye-to-tip line breaks (`BP_LundenNerf.CupOnPath`, then
+  `BreakCup(..., Saber=True)`: slower shards and `BREAK.saberBonus` points, #263). While held, the saber joins the Nerf
+  target's `Raisers` (`FindNerf`), so the lawn target rises as for a blaster (#179); a cut on its face is exempt from the
+  no-moving-things rule, its decals ride on `TargetRoot` and join `TargetMarks` (dropped when it sinks), and
+  `HitTarget` scores it. Not ported yet: the smoke puff, the cat's hiss (#288), wine glasses and bottles (#3146) and
+  other players seeing the saber (#3246). Test: `tests/test_saber.py`
   (`-WithRhi`). Results: [#3064 verification](../verification/3064/README.md).
   The builder makes the saber's meshes, materials and sounds before it opens the level, and after placing the saber again
   it opens a blank map and collects garbage before the editor exits (#3249: an in-place rebuild with the level open crashed

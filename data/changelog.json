@@ -1,4 +1,5 @@
 [
+  {"id": 2214, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet reser sig måltavlan när du håller ljussabeln, ett hugg i den ger poäng och klingan krossar koppar.", "issues": [3246]},
   {"id": 2213, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet hör och ser andra spelare när du skålar med champagneglaset och skålar tillbaka en gång, och Olof skålar tillbaka från bilen.", "issues": [3238]},
   {"id": 2212, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet flyttas måltavlan gemensamt av rummet i delat spel och placeras tyst på rätt plats när du ansluter.", "issues": [3242]},
   {"id": 2211, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet syns delade ekollon och hasselnötter i världen, och du kan ta, hålla och lägga ner dem med E och rumsbekräftelse.", "issues": [2947]},

@@ -1,13 +1,16 @@
-"""#3246: the lightsaber's burn marks in BP_LundenSaber (src/saber.js Saber.burnCheck, src/marks.js Marks.burn; build_saber.py).
+"""#3246: the lightsaber's burn marks, cup breaking and target cutting in BP_LundenSaber (src/saber.js Saber.burnCheck, src/marks.js Marks.burn; build_saber.py).
 
-While the blade is out full (BladeScale 1) and swinging, or every SABER.touchEvery s while still, BurnCheck traces the
-Visibility channel from the eye to the blade's tip (the line we see the blade along); at the first surface Marks.add's
-rules apply (none within MARKS.every s of the last mark or MARKS.gap m of it; none on a thing that moves): a soot decal
-(M_LundenSaberBurn: TEXTURES.burn, fourteen dark blots and a darker slash, painted in Python with a fixed seed) of
-MARKS.kinds.burn.size x 0.75-1.25 turned at random, living MARKS.kinds.burn.life s and fading over the last MARKS.fade s,
-and the hot edge round it (M_LundenSaberHot: TEXTURES.glow, orange, glowing, MARKS.kinds.glow.size, fading over its
-life), the sizzle (sfx.sizzle, SW_LundenSaberSizzle) and the statistics counter `cuts` (main.js saber.onBurn).
-Not ported here (#3246): the smoke puff, the cut target, the cat's hiss and the cups and glasses the blade breaks.
+While the blade is out full (BladeScale 1) and swinging, or every SABER.touchEvery s while still, BurnCheck checks for a
+standing coffee cup along the eye-to-tip segment first (BP_LundenNerf.CupOnPath -> BreakCup(..., Saber=True), matching
+Marks.hit { weapon: 'saber' }), then traces the Visibility channel from the eye to the blade's tip (the line we see the
+blade along); at the first surface Marks.add's rules apply (none within MARKS.every s of the last mark or MARKS.gap m of
+it; none on a thing that moves, except the Nerf target): a soot decal (M_LundenSaberBurn: TEXTURES.burn, fourteen dark
+blots and a darker slash, painted in Python with a fixed seed) of MARKS.kinds.burn.size x 0.75-1.25 turned at random,
+living MARKS.kinds.burn.life s and fading over the last MARKS.fade s, and the hot edge round it (M_LundenSaberHot:
+TEXTURES.glow, orange, glowing, MARKS.kinds.glow.size, fading over its life), the sizzle (sfx.sizzle,
+SW_LundenSaberSizzle), the statistics counter `cuts` (main.js saber.onBurn), and on the Nerf target (#179) the burn
+decals ride with TargetRoot (added to TargetMarks so they drop when it sinks) and score via BP_LundenNerf.HitTarget.
+Not ported here (#3246): the smoke puff, the cat's hiss and wine glasses/bottles.
 MARKS and SABER.touchEvery are copied from src/config.js.
 """
 import math
@@ -143,46 +146,113 @@ def variables(obj):
             "LastMarkT": pp.REAL, "LastMarkAt": pp.VEC, "Burns": pp.INT, "BurnIgnore": pp.array(obj), "LastBurn": pp.BP.get_object_reference_type(u.DecalComponent.static_class())}
 
 
-def _decal(g, material, at, normal, size, life, fade, name):
-    side = local_value(g, name, pp.REAL, v.f(g, "Multiply", A=size, B=v.f(g, "Add", A=0.75, B=v.f(g, "Multiply", A=g.op("RandomFloat"), B=0.5))))
+def graphs(bp, base, nerf_cp):
+    obj_t = pp.BP.get_object_reference_type(u.Actor.static_class())
+    mat_t = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
+    decal_t = pp.BP.get_object_reference_type(u.DecalComponent.static_class())
+
+    # OnTarget(Actor) -> Yes: one of the Nerf target's parts (#179, #3246)
+    g, p = pp.function(bp, "OnTarget", [("Actor", obj_t)], [("Yes", pp.BOOL)])
+    g.fork(g.branch(g.pure(K + "IsValid", Object=g.get("Nerf"))), g.y + 300).ret(Yes=False)
+    g.ret(Yes=g.pure(A + "Array_Contains", TargetArray=g.get("TargetParts", nerf_cp, g.get("Nerf")), ItemToFind=p["Actor"]))
+
+    # BurnDecal(Material, At, Normal, Size, Life, Fade, On) -> Mark: loose world decal or attached to TargetRoot
+    g, p = pp.function(bp, "BurnDecal",
+                       [("Material", mat_t), ("At", pp.VEC), ("Normal", pp.VEC), ("Size", pp.REAL),
+                        ("Life", pp.REAL), ("Fade", pp.REAL), ("On", obj_t)],
+                       [("Mark", decal_t)])
+    side = local_value(g, "Side", pp.REAL, v.f(g, "Multiply", A=p["Size"], B=v.f(g, "Add", A=0.75, B=v.f(g, "Multiply", A=g.op("RandomFloat"), B=0.5))))
     turn = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=v.f(g, "Multiply", A=g.op("RandomFloat"), B=360), Pitch=0, Yaw=0),
-                B=g.op("MakeRotFromX", X=v.mul(g, normal, -1)))
-    node = g.node_of("GameplayStatics:SpawnDecalAtLocation", DecalMaterial=g.get(material),
-                     DecalSize=v.vec(g, DEPTH, v.f(g, "Multiply", A=side, B=0.5), v.f(g, "Multiply", A=side, B=0.5)),
-                     Location=at, Rotation=turn, LifeSpan=0)
-    decal = pp.out(node, "ReturnValue")
-    g.run("DecalComponent:SetFadeOut", target=decal, StartDelay=life - fade, Duration=fade, DestroyOwnerAfterFade=True)
-    g.run("DecalComponent:SetFadeScreenSize", target=decal, NewFadeScreenSize=0.0)
-    return decal
+                B=g.op("MakeRotFromX", X=v.mul(g, p["Normal"], -1)))
+    extent = v.vec(g, DEPTH, v.f(g, "Multiply", A=side, B=0.5), v.f(g, "Multiply", A=side, B=0.5))
+    if not g.g.add_local_variable("Made", decal_t, ""):
+        raise RuntimeError("Could not add the local Made")
 
+    def keep(h, pin):
+        setter = h.at(h.g.add_set_local_variable_node("Made"))
+        h.step(setter)
+        pp.feed(setter, "Made", pin)
 
-def graphs(bp, base):
+    free = g.branch(g.pure(K + "IsValid", Object=p["On"]))
+    riding = g.node_of("GameplayStatics:SpawnDecalAttached", DecalMaterial=p["Material"], DecalSize=extent,
+                       AttachToComponent=g.pure("Actor:K2_GetRootComponent", target=p["On"]), Location=p["At"], Rotation=turn,
+                       LocationType="KeepWorldPosition", LifeSpan=0)
+    keep(g, pp.out(riding, "ReturnValue"))
+    tail = g.named("Utilities|FlowControl|Sequence")
+    g.step(tail, exec_out="then_0")
+    f = g.fork(free, g.y + 300)
+    loose = f.node_of("GameplayStatics:SpawnDecalAtLocation", DecalMaterial=p["Material"], DecalSize=extent,
+                      Location=p["At"], Rotation=turn, LifeSpan=0)
+    keep(f, pp.out(loose, "ReturnValue"))
+    pp.link(f.exec, pp.inp(tail, "execute"))
+    out = pp.out(g.at(g.g.add_get_local_variable_node("Made")), "Made")
+    g.branch(g.pure(K + "IsValid", Object=out))
+    g.run("DecalComponent:SetFadeOut", target=out, StartDelay=v.f(g, "Subtract", A=p["Life"], B=p["Fade"]),
+          Duration=p["Fade"], DestroyOwnerAfterFade=g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=p["On"])))
+    g.run("DecalComponent:SetFadeScreenSize", target=out, NewFadeScreenSize=0.0)
+    g.ret(Mark=out)
+
     # BurnCheck(): Saber.burnCheck
     g, _ = pp.function(bp, "BurnCheck")
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     eye = local_value(g, "Eye", pp.VEC, g.pure("PlayerCameraManager:GetCameraLocation", camera))
-    tip = g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Saber")), Location=g.get("TipLocal"))
+    tip = local_value(g, "Tip", pp.VEC, g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Saber")), Location=g.get("TipLocal")))
+    # #3246: a standing coffee cup on the blade's line breaks first (Marks.hit { weapon: 'saber' } -> Breaker.smash)
+    no_nerf = g.branch(g.pure(K + "IsValid", Object=g.get("Nerf")))
+    cup_idx = local_value(g, "CupIdx", pp.INT, pp.out(g.node_of(nerf_cp + ":CupOnPath", target=g.get("Nerf"), Old=eye, New=tip), "Index"))
+    hit_cup = g.branch(g.op("Less_IntInt", A=cup_idx, B=0))
+    bc = g.fork(hit_cup, g.y + 300)
+    bc.run(nerf_cp + ":BreakCup", target=bc.get("Nerf"), Index=cup_idx, Point=tip, Eye=eye, Dart=0, Saber=True)
+    bc.ret()
+    after_cup = g.named("Utilities|FlowControl|Sequence")
+    g.step(after_cup, exec_out="then_0")
+    pp.link(no_nerf, pp.inp(after_cup, "execute"))
+
     node = g.node_of(K + "LineTraceSingle", Start=eye, End=tip, TraceChannel="TraceTypeQuery1", bTraceComplex=False,
                      ActorsToIgnore=g.get("BurnIgnore"), bIgnoreSelf=True)
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))
     g.branch(pp.out(node, "ReturnValue"))
     at = local_value(g, "At", pp.VEC, pp.out(hit, "ImpactPoint"))
     n = local_value(g, "N", pp.VEC, pp.out(hit, "ImpactNormal"))
-    met = pp.out(hit, "HitActor")
+    met = local_value(g, "Met", obj_t, pp.out(hit, "HitActor"))
     g.branch(g.pure(K + "IsValid", Object=met))
-    g.branch(g.op("NotEqual_ByteByte", B=2,  # (EComponentMobility::Movable: marks.js `moving`, none on a thing that moves)
-                  A=g.get("Mobility", "/Script/Engine.SceneComponent", g.pure("Actor:K2_GetRootComponent", target=met))))
+    on_target = local_value(g, "IsTarget", pp.BOOL, g.pure(base + "OnTarget", result="Yes", Actor=met))
+    g.branch(g.op("BooleanOR", A=on_target,
+                  B=g.op("NotEqual_ByteByte", B=2,  # (EComponentMobility::Movable: marks.js `moving`, target exempted)
+                         A=g.get("Mobility", "/Script/Engine.SceneComponent", g.pure("Actor:K2_GetRootComponent", target=met)))))
     now = local_value(g, "Now", pp.REAL, g.pure("GameplayStatics:GetTimeSeconds"))
     g.branch(g.op("GreaterEqual_DoubleDouble", A=v.f(g, "Subtract", A=now, B=g.get("LastMarkT")), B=EVERY))
     g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("VSize", A=v.sub(g, at, g.get("LastMarkAt"))), B=GAP * 100))
-    g.set("LastBurn", _decal(g, "BurnMaterial", at, n, BURN["size"] * 100, BURN["life"], FADE, "BurnSide"))
-    _decal(g, "HotMaterial", at, n, GLOW["size"] * 100, GLOW["life"], GLOW["life"], "HotSide")
+    if not g.g.add_local_variable("Ride", obj_t, ""):
+        raise RuntimeError("Could not add the local Ride")
+    not_tgt = g.branch(on_target)
+    setter = g.at(g.g.add_set_local_variable_node("Ride"))
+    g.step(setter)
+    pp.feed(setter, "Ride", g.get("TargetRoot", nerf_cp, g.get("Nerf")))
+    after_ride = g.named("Utilities|FlowControl|Sequence")
+    g.step(after_ride, exec_out="then_0")
+    pp.link(not_tgt, pp.inp(after_ride, "execute"))
+    ride_pin = pp.out(g.at(g.g.add_get_local_variable_node("Ride")), "Ride")
+    burn_mark = local_value(g, "BurnMark", decal_t, pp.out(g.node_of(
+        base + "BurnDecal", Material=g.get("BurnMaterial"), At=at, Normal=n, Size=BURN["size"] * 100,
+        Life=BURN["life"], Fade=FADE, On=ride_pin), "Mark"))
+    hot_mark = local_value(g, "HotMark", decal_t, pp.out(g.node_of(
+        base + "BurnDecal", Material=g.get("HotMaterial"), At=at, Normal=n, Size=GLOW["size"] * 100,
+        Life=GLOW["life"], Fade=GLOW["life"], On=ride_pin), "Mark"))
+    g.set("LastBurn", burn_mark)
     g.set("LastMarkT", now)
     g.set("LastMarkAt", at)
     g.set("Burns", g.op("Add_IntInt", A=g.get("Burns"), B=1))
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound"), Location=at, VolumeMultiplier=g.get("Volume"),
           AttenuationSettings=g.get("Attenuation"))
     g.run(base + "CountStat", Key="cuts", Amount=1)  # (main.js: saber.onBurn = () => bump('cuts'))
+    # #179, #3246: a cut on the target scores (Target.hit) and its decals ride with TargetRoot (Marks.dropUnder)
+    g.branch(on_target)
+    marks = local_value(g, "TargetBurns", pp.array(decal_t), g.get("TargetMarks", nerf_cp, g.get("Nerf")))
+    g.run(A + "Array_Add", TargetArray=marks, NewItem=burn_mark)
+    g.run(A + "Array_Add", TargetArray=marks, NewItem=hot_mark)
+    g.set("TargetMarks", marks, nerf_cp, g.get("Nerf"))
+    g.run(nerf_cp + ":HitTarget", target=g.get("Nerf"), P=at, From=eye)
 
     # BurnFrame(Dt): Saber.tick's contact check
     g, p = pp.function(bp, "BurnFrame", [("Dt", pp.REAL)])
