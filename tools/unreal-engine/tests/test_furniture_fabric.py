@@ -7,12 +7,14 @@ Checks, with stock E and the ordinary /möblera chat command:
 - E sends the aimed rug's id, surface, choice and that surface's own base revision;
 - #2860: the long pile. Lång lugg (the rug's own Lugg surface) shows the shag in the rug's textile and Blågrå långlugg (the
   living-room rug's plush) replaces the flat mesh; either lifts the rug's top for the hand and what stands on the rug by
-  PileHeight, cancel and a newer shared revision take it back, and the furniture ends where it began.
+  PileHeight, cancel and a newer shared revision take it back, and the furniture ends where it began. #3259: a loose thing
+  of the hand lying on the rug (the basketball) rises and sinks with it.
 Viewport images of three representative rugs go to Saved/Furniture2648 with the results JSON.
 """
 
 import csv
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -318,6 +320,17 @@ def test():
             base_heights = heights()
             base_tops = {rug: top(rug) for rug in (LIVING, ZIGZAG)}
             lifts = {}
+            # #3259: a loose thing of the hand put down on the living-room rug's floor rises and sinks with the pile
+            # (src/rearrange.js snapshotRugSupport `loose`); the basketball, 0.8 of the rug's half off its centre
+            tags = [str(n) for n in hand.get_editor_property("ItemTags")]
+            ball_i = next(i for i, n in enumerate(tags) if n.startswith("furn_basketball"))
+            ball = u.GameplayStatics.get_all_actors_with_tag(game, "carry:" + tags[ball_i])[0].get_attach_parent_actor()
+            spot = layout_of[LIVING].get_editor_property("RugIndex")[0]
+            rug_at, rug_half = hand.get_editor_property("RugCentre")[spot], hand.get_editor_property("RugHalf")[spot]
+            turn = math.radians(hand.get_editor_property("RugYaw")[spot])  # (rug_*: `half` is the capsule's, for stand)
+            ball.set_actor_location(u.Vector(rug_at.x + 0.8 * rug_half.x * math.cos(turn), rug_at.y - 0.8 * rug_half.x * math.sin(turn),
+                                             rug_at.z + hand.get_editor_property("RestLift")[ball_i]), False, True)
+            ball_base = ball.get_actor_location().z
 
             def lifted(name, rug, shown, worn=None, up=True, must=()):
                 state = look(rug)
@@ -336,7 +349,10 @@ def test():
                 if (not up and rose) or (up and (any(abs(v - height) > 0.05 for v in rose.values())
                                                  or not all(any(part in piece for piece in rose) for part in must))):
                     raise RuntimeError(f"{name}: the pieces moved {rose}")
-                lifts[name] = {"look": state, "rugTopRise": round(rise, 3), "piecesRose": rose}
+                ball_rise = ball.get_actor_location().z - ball_base
+                if abs(ball_rise - (0.0 if look(LIVING)["flat"] else height)) > 0.05:  # (the living-room rug's own pile)
+                    raise RuntimeError(f"{name}: the basketball on the living-room rug rose {ball_rise} cm")
+                lifts[name] = {"look": state, "rugTopRise": round(rise, 3), "piecesRose": rose, "ballRose": round(ball_rise, 3)}
 
             yield from stand(LIVING, u.Vector(20, -200, 0), u.Vector(110, -40, 0), 0)
             yield from wait_frames(game, 1.5)  # (back from the upper floor: one capture showed the view before it settled)

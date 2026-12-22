@@ -1,4 +1,5 @@
 [
+  {"id": 2204, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet lyfts saker som ligger på en matta med när mattan får lång lugg.", "issues": [3259]},
   {"id": 2203, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet har den hopvikta spindeldräkten sitt tryckta mönster ovanpå.", "issues": [3233]},
   {"id": 2202, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet kan spindeldräkten skjuta nät inomhus också, där fastnar de utan att dra dig.", "issues": [3233]},
   {"id": 2201, "date": "2026-12-21", "platform": "unreal", "text": "I en kommande version av spelet kan du lägga ner spindeldräkten med E, och den ligger kvar efter omstart.", "issues": [3233]},

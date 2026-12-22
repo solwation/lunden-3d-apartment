@@ -22,7 +22,7 @@ MATERIAL = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
-FUNCTIONS = ("RaiseOne", "RaisePiece", "LiftRugTop", "ReliftRug", "RenderPile", "PileOf", "SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "FabricRow", "SelectFabric", "ConfirmFabric",
+FUNCTIONS = ("RaiseOne", "RaisePiece", "LiftRugThings", "LiftRugTop", "ReliftRug", "RenderPile", "PileOf", "SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "FabricRow", "SelectFabric", "ConfirmFabric",
              "ApplyFabricPacket", "RestoreFabricCache", "ResolveFabricLate", "SyncFabric")
 # #2885: the last accepted material packet, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE) in the
 # save's shared settings (BFL_LundenSave GetSetting/SetSetting); the hub writes it (furniture_layout.py CacheFabricPacket)
@@ -58,6 +58,10 @@ INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "
 # rug's own mesh box, a little above and below its top. An upholstery surface is found by the part it hits (its box is
 # empty: low above high).
 SLACK_CM = 5.0
+# #3259: a loose thing of the hand rests on a rug's top when its base (location less RestLift) is this close to the top's
+# height; a put-down puts it exactly there (hand_place.py PlaceLocation). Smaller than the pile (LONG_PILE.fiberHeight
+# 4.5 cm), so a thing restored already lifted is not lifted again from the flat top (assumption)
+RUG_THING_GAP = 2.0
 # src/furniture.js bindRugMaterials: the textile choice that is its own plush (only the living-room rug offers it) and the
 # Lugg choice that lays the shag over the flat mesh; both lift the rug's top by LONG_PILE.fiberHeight (PileHeight)
 TALL_CHOICE = "rug-longpile-bluegrey"
@@ -109,6 +113,43 @@ def build_pile(bp):
     g = g.fork(done, 700)
     g.run(ME + "RaiseOne", Rise=p["Rise"])
 
+    # LiftRugThings(Spot, Delta), #3259: the hand's loose things (not held, not in a slot) lying on the hand's rug Spot, at
+    # its top before the lift, rise with it (src/rearrange.js snapshotRugSupport/reconcileRugSupport `loose`); their new
+    # pose is saved as a placed thing (RememberHome), like FollowTops' carry, so a restart finds them on the pile. Things
+    # on a piece standing on the rug are higher than the gap and follow their piece (RaisePiece) instead.
+    from furniture_preview import HAND
+    g, p = pp.function(bp, "LiftRugThings", [("Spot", pp.INT), ("Delta", pp.REAL)])
+    H = pp.class_path(HAND)
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=H), HAND)
+    cx, cy, cz = vector(g, g.item(g.get("RugCentre", H, hand), p["Spot"]))
+    hx, hy, _ = vector(g, g.item(g.get("RugHalf", H, hand), p["Spot"]))
+    turn = g.item(g.get("RugYaw", H, hand), p["Spot"])
+    item, index, _ = g.loop(g.get("ItemTags", H, hand))
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Held", H, hand), B=index))
+    g.branch(negate(g, g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("SlotItems", H, hand), ItemToFind=index)))
+    tag = g.pure("KismetStringLibrary:Conv_StringToName", InString=g.pure("KismetStringLibrary:Concat_StrStr", A="carry:",
+                 B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item)))
+    boxes = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=boxes), B=0))
+    thing = g.pure("Actor:GetAttachParentActor", target=g.item(boxes, 0))
+    g.branch(g.pure(K + "IsValid", Object=thing))
+    x, y, z = vector(g, g.pure("Actor:K2_GetActorLocation", target=thing))
+    dx, dy = g.op("Subtract_DoubleDouble", A=x, B=cx), g.op("Subtract_DoubleDouble", A=y, B=cy)
+    # (build_hand.py FindSpot's test: a rug turned by its yaw, a round one inside its radius)
+    c, s_ = g.op("DegCos", A=turn), g.op("DegSin", A=turn)
+    rx = g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=c, B=dx), B=g.op("Multiply_DoubleDouble", A=s_, B=dy))
+    ry = g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=s_, B=dx), B=g.op("Multiply_DoubleDouble", A=c, B=dy))
+    base = g.op("Subtract_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=z, B=g.item(g.get("RestLift", H, hand), index)), B=cz)
+    ring = either(g, negate(g, g.item(g.get("RugRound", H, hand), p["Spot"])),
+                  g.op("Less_DoubleDouble", A=g.op("VSizeXY", A=g.op("MakeVector", X=dx, Y=dy, Z=0)), B=hx))
+    g.branch(both(g, inside(g, rx, g.op("Multiply_DoubleDouble", A=hx, B=-1), hx),
+                  inside(g, ry, g.op("Multiply_DoubleDouble", A=hy, B=-1), hy),
+                  inside(g, base, -RUG_THING_GAP, RUG_THING_GAP), ring))
+    g.run("Actor:K2_AddActorWorldOffset", target=thing, DeltaLocation=g.op("MakeVector", X=0, Y=0, Z=p["Delta"]),
+          bSweep=False, bTeleport=True)
+    g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
+
     # LiftRugTop(Delta), on a rug's own receiver: its places for the hand Delta higher, both in the rug's frame (RugAt, which
     # FollowTops writes out after a move) and the hand's own (BPC_LundenHand RugCentre), where RugLift and a put-down find
     # the rug's top (written here too: FollowTops waits for the hand's saved things)
@@ -120,6 +161,7 @@ def build_pile(bp):
     spot, n, _ = g.loop(g.get("RugIndex"))
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("RugAt"), Index=n, bSizeToFit=False,
           Item=g.op("Add_VectorVector", A=g.item(g.get("RugAt"), n), B=up))
+    g.run(ME + "LiftRugThings", Spot=spot, Delta=p["Delta"])
     centres = g.get("RugCentre", pp.class_path(HAND), hand)
     g.run("KismetArrayLibrary:Array_Set", TargetArray=centres, Index=spot, bSizeToFit=False,
           Item=g.op("Add_VectorVector", A=g.item(g.get("RugCentre", pp.class_path(HAND), hand), spot), B=up))

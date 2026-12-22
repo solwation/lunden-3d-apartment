@@ -6479,7 +6479,10 @@ surface in the L1007 zone (53 surfaces in the export of 2026-12-16), and the `ga
   shows, and when the long pile comes or goes `ReliftRug` moves the rug's top by `PileHeight` for the hand (the rug
   receiver's `RugAt` and the hand's `RugCentre`, `LiftRugTop`) and raises every floor piece that stood on the rug, with
   what stands on it (`RaisePiece`, the Follow steps), like `src/rearrange.js` `reconcileRugSupport`. As on the web this is
-  local: the shared poses are not rewritten. Not ported: the web also re-lifts loose things lying on the rug itself.
+  local: the shared poses are not rewritten. Loose things of the hand lying on the rug itself (not held, not in a slot,
+  their base within `RUG_THING_GAP` 2 cm of the rug's top before the change) rise and sink with it too (`LiftRugThings`,
+  #3259; the web's `snapshotRugSupport` `loose`); their new pose is saved as a placed thing (`RememberHome`), and the
+  narrow gap keeps a thing restored already lifted from being lifted a second time.
 - **Not yet.** With `replaceDetails` the web also drops a cushion's vertex colours under a pattern; Unreal's textured
   branch still multiplies them.
 - **Tests.** `tools/unreal-engine/tests/test_furniture_upholstery.py` (RHI, isolated bridge folder) checks that every
@@ -6487,7 +6490,7 @@ surface in the L1007 zone (53 surfaces in the export of 2026-12-16), and the `ga
   cancels and saves on the sofa, saves the double bed's duvet, checks that every curtain is bound on all its panels,
   previews, cancels and saves the living room's curtain through its pick box, and checks that no furnishing moved.
   `tools/fabric2860browser.cjs` photographs the web from the Unreal cameras. `test_furniture_fabric.py` step 6 covers the
-  long pile (preview, cancel, E, a shared revision and a newer one back) and `tools/fabric2860pile.cjs` its web views.
+  long pile (preview, cancel, E, a shared revision and a newer one back; the basketball put on the living-room rug follows it, #3259) and `tools/fabric2860pile.cjs` its web views.
   Results:
   [docs/verification/2860/](../verification/2860/README.md).
 
