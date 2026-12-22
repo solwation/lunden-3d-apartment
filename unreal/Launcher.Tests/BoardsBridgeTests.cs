@@ -18,7 +18,7 @@ public sealed class BoardsBridgeTests
         throw new FileNotFoundException("The repository's local Worker fixture is required.");
     }
 
-    static async Task<string?> GameRequest(BoardsBridge bridge, CancellationToken ct)
+    static async Task<string?> GameRequest(BoardsBridge bridge, CancellationToken ct, string key = "Packet")
     {
         string id = Guid.NewGuid().ToString("N");
         string result = Path.Combine(bridge.DirectoryPath, $"result-{id}.csv");
@@ -26,7 +26,26 @@ public sealed class BoardsBridgeTests
             PresencePacket.Write("snapshot"), ct);
         while (!File.Exists(result)) await Task.Delay(25, ct);
         using var stream = TestFiles.Open(result, ct);
-        return PresencePacket.Read(stream);
+        return PresencePacket.Read(stream, key);
+    }
+
+    [Fact]
+    public void PortraitCodesMatchWebValidation()
+    {
+        string?[] examples = [null, "", "1203101", "120310101", "120310101100", "120310101200u1",
+            "120310101099", "120310101201", "9999999", "1203101x1234", "1203101\n", "1203101A0",
+            "120310101175" + string.Concat(Enumerable.Repeat("x123", 15)),
+            "1203101" + string.Concat(Enumerable.Repeat("x123", 16))];
+        var info = new ProcessStartInfo("node") { WorkingDirectory = WorkerRoot(), UseShellExecute = false, RedirectStandardOutput = true };
+        info.ArgumentList.Add("--input-type=module");
+        info.ArgumentList.Add("-e");
+        info.ArgumentList.Add("import {cleanLook} from './cloudflare/games.js'; console.log(JSON.stringify(" +
+            JsonSerializer.Serialize(examples) + ".map(v => cleanLook(v) ?? '-')));");
+        using var js = Process.Start(info)!;
+        string result = js.StandardOutput.ReadToEnd();
+        js.WaitForExit();
+        Assert.Equal(0, js.ExitCode);
+        Assert.Equal(JsonSerializer.Deserialize<string[]>(result), examples.Select(BoardsBridge.Portrait).ToArray());
     }
 
     static async Task VerifyStockMenu(string engine, string evidence, string userDir, string mode,
@@ -119,7 +138,7 @@ public sealed class BoardsBridgeTests
             Assert.False(Directory.Exists(first));
             using var a = await webA.PostAsJsonAsync(endpoint, new
             {
-                id = "board-test-ava", name = "Åva", c = new { tasks = 26 }
+                id = "board-test-ava", name = "Åva", avatar = "120310101175u1", c = new { tasks = 26 }
             }, ct);
             a.EnsureSuccessStatusCode();
             using var b = await webB.PostAsJsonAsync(endpoint, new
@@ -134,6 +153,8 @@ public sealed class BoardsBridgeTests
                 string expected = "ok\t1. Åva  ·  26\n2. Bosse  ·  21\t1. Bosse  ·  3\n2. Åva  ·  1";
                 Assert.Equal(expected, await GameRequest(populated, ct));
                 Assert.Equal(expected, await GameRequest(populated, ct));
+                Assert.Equal("120310101175u1\n-", await GameRequest(populated, ct, "TaskLooks"));
+                Assert.Equal("-\n120310101175u1", await GameRequest(populated, ct, "MedalLooks"));
                 if (engine != null)
                     await VerifyStockMenu(engine, evidence!, Path.Combine(profile.FullName, "online"),
                         "online", populated.GameArgument, ct);

@@ -56,7 +56,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
 
     async Task Exchange()
     {
-        string reply = "unavailable";
+        string reply = PresencePacket.Write("unavailable");
         DateTime refreshAfter = DateTime.MinValue;
         var ct = stop.Token;
         while (!ct.IsCancellationRequested)
@@ -73,7 +73,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
                         refreshAfter = DateTime.UtcNow + RefreshGap;
                     }
                     string result = Path.Combine(DirectoryPath, $"result-{id}.csv");
-                    await SharedFile.WriteAtomic(result, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(PresencePacket.Write(reply))).ToArray(), ct); // #3093
+                    await SharedFile.WriteAtomic(result, CsvEncoding.GetPreamble().Concat(CsvEncoding.GetBytes(reply)).ToArray(), ct); // #3093
                     File.Delete(request);
                     foreach (string old in Directory.EnumerateFiles(DirectoryPath, "result-*.csv"))
                         if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddMinutes(-1)) File.Delete(old);
@@ -111,12 +111,16 @@ internal sealed class BoardsBridge : IAsyncDisposable
             if (json.RootElement.ValueKind != JsonValueKind.Object ||
                 !json.RootElement.TryGetProperty("lists", out var lists) || lists.ValueKind != JsonValueKind.Object)
                 throw new InvalidDataException("Invalid boards response.");
-            return string.Join('\t', "ok", Lines(lists, "flest-tasks"), Lines(lists, "medaljer-total"));
+            // #2836: keep Packet at exactly three fields for existing games. Each optional key follows its own ranking.
+            var tasks = Lines(lists, "flest-tasks");
+            var medals = Lines(lists, "medaljer-total");
+            return PresencePacket.Write(string.Join('\t', "ok", tasks.Text, medals.Text)) +
+                PresencePacket.Row("TaskLooks", tasks.Looks) + PresencePacket.Row("MedalLooks", medals.Looks);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested &&
             ex is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException)
         {
-            return "unavailable";
+            return PresencePacket.Write("unavailable");
         }
     }
 
@@ -175,11 +179,19 @@ internal sealed class BoardsBridge : IAsyncDisposable
     internal static string Day(DateTimeOffset at) =>
         $"{at.Day.ToString(CultureInfo.InvariantCulture)} {Months[at.Month - 1]} {at.Year.ToString(CultureInfo.InvariantCulture)}";
 
-    static string Lines(JsonElement lists, string key)
+    // cloudflare/games.js cleanLook and src/config.js avatarCodeValid, including legacy 7 and 9 digit looks.
+    static readonly Regex Look = new(@"\A[0-4][0-9][0-5][0-3][0-7][0-4][01](?:[01][0-3](?:1[0-9]{2}|200)?)?(?:[a-z][0-9]{1,3})*\z",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    internal static string Portrait(string? code) =>
+        code is { Length: <= 72 } && Look.IsMatch(code) && code.Length - code.TakeWhile(char.IsAsciiDigit).Count() <= 60 ? code : "-";
+
+    static (string Text, string Looks) Lines(JsonElement lists, string key)
     {
         if (!lists.TryGetProperty(key, out var rows) || rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() > 10)
             throw new InvalidDataException("Invalid board list.");
         var lines = new List<string>();
+        var looks = new List<string>();
         foreach (var row in rows.EnumerateArray())
         {
             if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("name", out var name) ||
@@ -189,9 +201,10 @@ internal sealed class BoardsBridge : IAsyncDisposable
             string label = string.Concat(name.GetString()!.Take(20)
                 .Select(ch => char.IsControl(ch) || ch is '\u2028' or '\u2029' ? ' ' : ch)).Trim();
             if (label.Length == 0) label = "Anonym";
+            looks.Add(Portrait(row.TryGetProperty("avatar", out var av) && av.ValueKind == JsonValueKind.String ? av.GetString() : null));
             lines.Add($"{lines.Count + 1}. {label}  ·  {count.ToString(CultureInfo.InvariantCulture)}");
         }
-        return lines.Count == 0 ? "Inga resultat ännu." : string.Join('\n', lines);
+        return lines.Count == 0 ? ("Inga resultat ännu.", "-") : (string.Join('\n', lines), string.Join('\n', looks));
     }
 
     public async ValueTask DisposeAsync()

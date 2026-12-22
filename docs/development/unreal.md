@@ -6908,6 +6908,13 @@ leaderboards, the changelog (`ChangelogBridge`), the fridge's issue post-its (`T
 cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)) and the BIO's film choice (`CinemaBridge`, #2677;
 see [The BIO's film choice](#the-bios-film-choice-2677)).
 
+For leaderboard portraits (#2836) the transient `BoardsBridge` result keeps the original three fields in
+`Packet`. On success, two more string-table keys, `TaskLooks` and `MedalLooks`, list the corresponding
+appearance codes in each board's displayed rank order, one per line. A dash means a neutral silhouette
+(missing or invalid code) or an empty list. Ignore absent keys on older launchers. These codes come from
+the same public board response, without another request or player ids. The game still needs portrait rendering
+in `WBP_LundenBoards`. `BoardsBridgeTests` checks the web's validator and both rankings with a local Worker.
+
 ### The fridge's issue post-its (#2717)
 
 The web puts the open issues of its published `data/todo.json` (written by `tools/todo.py` when the site is published) on
