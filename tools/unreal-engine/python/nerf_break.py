@@ -38,6 +38,7 @@ LIE, FADE, CAT_NEAR = 8.0, 1.2, 4.0
 CUP = {"name": "koppen", "shards": 10, "color": 0xf3f1ec, "size": 0.026, "splash": 0.16}
 RANGE = {"from": 2.0, "k": 0.8, "pow": 1.5, "cap": 60}
 DART = 1.5
+SABER_BONUS = 1  # BREAK.saberBonus: the lightsaber's points for any break (#3246)
 COFFEE_COLOR = 0x1b0f08  # src/config.js COFFEE.color (DRINKS.coffee.color)
 CUP_RADIUS = 5.0  # cm round a cup's middle a dart meets it (the web tests the cup's meshes; *guess* for its ~8 cm body)
 CUP_MID = 4.5  # cm over the cup actor's origin (its base) to its middle (*guess*)
@@ -77,17 +78,28 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(COFFEE))
     none = g.branch(g.pure(K + "IsValid", Object=found))
     cof = g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee_cls)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
+    held = local_value(g, "HeldNow", pp.BP.get_object_reference_type(u.Actor.static_class()),
+                       g.get("HeldActor", pp.class_path(HAND), hand))
+    # (the trace passes the player, what the hand holds and what hangs on it: the lightsaber's hilt and blade, #3246)
+    skip = local_value(g, "Skip", pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())), g.get("Ignore"))
+    g.run(A + "Array_Add", TargetArray=skip, NewItem=pawn)  # (and the player's own arm along the blade's line)
+    for name in ("Cups", "CupBoxes"):  # (the cups themselves are tested below: their grab boxes are larger than CUP_RADIUS)
+        g.run(A + "Array_Append", TargetArray=skip, SourceArray=g.get(name, C, cof))
+    none_held = g.branch(g.pure(K + "IsValid", Object=held))
+    g.run(A + "Array_Add", TargetArray=skip, NewItem=held)
+    g.run(A + "Array_Append", TargetArray=skip, SourceArray=g.pure("Actor:GetAttachedActors", target=held, result="OutActors"))
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(none_held, pp.inp(join, "execute"))
     node = g.node_of(K + "LineTraceSingle", Start=p["Old"], End=p["New"], TraceChannel="TraceTypeQuery1", bTraceComplex=False,
-                     ActorsToIgnore=g.get("Ignore"), bIgnoreSelf=True)
+                     ActorsToIgnore=skip, bIgnoreSelf=True)
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))
     seg = local_value(g, "Seg", pp.VEC, v.sub(g, p["New"], p["Old"]))
     span = local_value(g, "Span", pp.REAL, g.op("FMax", A=g.op("VSize", A=seg), B=1e-3))
     limit = local_value(g, "Limit", pp.REAL, g.op("SelectFloat", A=g.op("VSize", A=v.sub(g, pp.out(hit, "ImpactPoint"), p["Old"])),
                                                  B=span, bPickA=pp.out(node, "ReturnValue")))
-    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
-    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
-    held = local_value(g, "HeldNow", pp.BP.get_object_reference_type(u.Actor.static_class()),
-                       g.get("HeldActor", pp.class_path(HAND), hand))
     cup, i, done = g.loop(g.get("Cups", C, cof))
     g.branch(g.op("Less_IntInt", A=g.get("CupFound"), B=0))
     g.branch(g.pure(K + "IsValid", Object=cup))
@@ -103,8 +115,9 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     g.fork(done, g.y + 300).ret(Index=g.get("CupFound"))
     g.fork(none, g.y + 600).ret(Index=-1)
 
-    # BreakCup(Index, Point, Eye, Dart)
-    g, p = pp.function(bp, "BreakCup", [("Index", pp.INT), ("Point", pp.VEC), ("Eye", pp.VEC), ("Dart", pp.INT)])
+    # BreakCup(Index, Point, Eye, Dart, Saber): Dart lends its colour slot to the spill; Saber: the lightsaber's blade
+    # (saber_burn.py BurnCheck, #3246): the shards fly out slower (Breaker.smash's 0.4) and the points are BREAK.saberBonus
+    g, p = pp.function(bp, "BreakCup", [("Index", pp.INT), ("Point", pp.VEC), ("Eye", pp.VEC), ("Dart", pp.INT), ("Saber", pp.BOOL)])
     found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(COFFEE))
     g.branch(g.pure(K + "IsValid", Object=found))
     cof = g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee_cls)
@@ -134,7 +147,8 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     # the shards: away from the shooter, up and out (cm/s)
     away0 = v.sub(g, p["Point"], p["Eye"])
     ax, ay, _ = v.brk(g, away0)
-    away = local_value(g, "Away", pp.VEC, v.mul(g, g.op("Normal", A=v.vec(g, ax, ay, 0), Tolerance=1e-6), 110.0))
+    away = local_value(g, "Away", pp.VEC, v.mul(g, g.op("Normal", A=v.vec(g, ax, ay, 0), Tolerance=1e-6),
+                                                     g.op("SelectFloat", A=40.0, B=110.0, bPickA=p["Saber"])))
     _, done = g.count(1, CUP["shards"])
     slot = local_value(g, "Slot", pp.INT, g.op("Percent_IntInt", A=g.get("ShardNext"), B=g.pure(A + "Array_Length", TargetArray=g.get("ShardActors"))))
     g.set("ShardNext", g.op("Add_IntInt", A=g.get("ShardNext"), B=1))
@@ -181,8 +195,8 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     # (the web measures to where the ray meets the cup's mesh: here its sphere round the middle)
     metres = local_value(g, "Metres", pp.REAL, v.f(g, "Divide", A=v.f(g, "Subtract", A=g.op("VSize", A=v.sub(g, p["Eye"], mid)),
                                                                       B=CUP_RADIUS), B=100.0))
-    pts = local_value(g, "Pts", pp.INT, g.op("Min", A=RANGE["cap"], B=g.op("FFloor", A=v.f(g, "Multiply", A=RANGE["k"] * DART, B=g.op(
-        "MultiplyMultiply_FloatFloat", Base=g.op("FMax", A=0.0, B=v.f(g, "Subtract", A=metres, B=RANGE["from"])), Exp=RANGE["pow"])))))
+    pts = local_value(g, "Pts", pp.INT, g.op("SelectInt", A=SABER_BONUS, B=g.op("Min", A=RANGE["cap"], B=g.op("FFloor", A=v.f(g, "Multiply", A=RANGE["k"] * DART, B=g.op(
+        "MultiplyMultiply_FloatFloat", Base=g.op("FMax", A=0.0, B=v.f(g, "Subtract", A=metres, B=RANGE["from"])), Exp=RANGE["pow"])))), bPickA=p["Saber"]))
     g.set("LastBreakPoints", pts)
     g.run(base + "CountStat", Key="shattered", Amount=1)
     nopts = g.branch(g.op("Greater_IntInt", A=pts, B=0))

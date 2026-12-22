@@ -7,7 +7,7 @@ rules apply (none within MARKS.every s of the last mark or MARKS.gap m of it; no
 MARKS.kinds.burn.size x 0.75-1.25 turned at random, living MARKS.kinds.burn.life s and fading over the last MARKS.fade s,
 and the hot edge round it (M_LundenSaberHot: TEXTURES.glow, orange, glowing, MARKS.kinds.glow.size, fading over its
 life), the sizzle (sfx.sizzle, SW_LundenSaberSizzle) and the statistics counter `cuts` (main.js saber.onBurn).
-Not ported here (#3246): the smoke puff, the cut target, the cat's hiss and the glass the blade breaks.
+Not ported here (#3246): the smoke puff, the cut target, the cat's hiss and the cups and glasses the blade breaks.
 MARKS and SABER.touchEvery are copied from src/config.js.
 """
 import math

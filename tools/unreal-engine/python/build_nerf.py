@@ -695,7 +695,7 @@ def graphs(bp, base, sg_class, badge_class):
     # #3240: a standing cup on the way breaks first; the dart flies on through the pieces at 0.3 of its speed
     cup = local_value(g, "CupHit", pp.INT, pp.out(g.node_of(base + "CupOnPath", Old=old, New=new), "Index"))
     no_cup = g.branch(g.op("GreaterEqual_IntInt", A=cup, B=0))
-    g.run(base + "BreakCup", Index=cup, Point=old, Eye=aget(g, "DFrom", i), Dart=i)
+    g.run(base + "BreakCup", Index=cup, Point=old, Eye=aget(g, "DFrom", i), Dart=i, Saber=False)
     aset(g, "DVel", i, v.mul(g, aget(g, "DVel", i), 0.3))
     cup_done = g.exec
     g = g.fork(no_cup, g.y + 300)
