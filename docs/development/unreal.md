@@ -9502,7 +9502,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   the pose against the web's formulas, the follow/yield/welcome state machine, and a private local Worker with a web
   leader from `tests/squirrel-web-client.mjs`: a late Windows join, a later web join after a silent Windows leader, a
   reconnection, the leader leaving) and `tests/test_squirrel_share.py` (PIE with injected rows).
-- **Nut data from the web (#2947, launcher only).** The same launcher writes separate read-only rows in `Shared`.
+- **Nut data from the web (#2947, launcher only).** The same launcher writes separate rows in `Shared`.
   - While following, `sq-carry animal mouth|paws` describes each squirrel carrying a nut (zero-based animal index,
     paws in the web's `eat` state). The leader's `n` lists and legacy `p` puts supply `sq-nut slot born kind x y` on
     the ground (kind 0 acorn, 1 hazelnut, Unreal horizontal cm). The game needs to supply ground height.
@@ -9510,8 +9510,14 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     has a full `sq-nut slot born kind x y z pitch yaw roll` row (`ThingSpace`, cm and degrees). Held nuts have no
     visible row. A take (`g`) hides that generation, and a feed (`F`) or the room's generation floor keeps a stale
     leader snapshot from reviving a consumed nut. The existing `sq` pose row is unchanged.
+  - For a visible nut send `shared sq t slot born`. After the room confirms ownership (`sq-held slot born`),
+    `shared sq p slot born x y z pitch yaw roll` returns it in Unreal units. One request at a time. Read
+    `sq-reply sequence t|p slot born pending|ok|no|timeout` until the next request or disconnect. A timeout after
+    six seconds allows a retry. The matching reply or a complete authoritative drop snapshot can confirm the
+    action. A refused put keeps the nut in hand. A web leader can feed a squirrel from this hand, reported as
+    `sq-fed slot born animal` until the next request or disconnect. Treat these rows as state, not per-frame events.
   - `SharedSquirrelsTests` checks the slot limits against the web and rejects stale or malformed data. In the local
-    Worker test a web player takes a nut, puts it down and feeds a squirrel after the follower reconnects. The
+    Worker test both players take and put the same nut. The web player feeds it after the follower reconnects. The
     Unreal game still needs to draw and handle the nuts.
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,

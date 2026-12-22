@@ -19,7 +19,7 @@ namespace Lunden.Launcher;
 //     follow 1 while a snapshot came within SQUIRRELS.sync.follow s (else the game plays its baked day again), and per
 //     animal the pose squirrels.js `pose` would show in Unreal cm and degrees (the haunch, the actor's yaw, the nose-up roll,
 //     the clip index of export-squirrels.js SQUIRREL_CLIPS and its rate), or seven `-` for an animal never in a snapshot.
-// #2947: separate read-only rows for the leader's nuts and the room's persistent drops. No local take, put or feed.
+// #2947: shared nuts. The room confirms takes and puts. Only the web leader can initiate a feed.
 internal sealed class SharedSquirrels
 {
     // src/config.js SQUIRRELS.animals: each look's scale and speed (SharedSquirrelsTests checks them against the web's config)
@@ -44,9 +44,21 @@ internal sealed class SharedSquirrels
     long lastSnap = long.MinValue / 2, yieldUntil = long.MinValue / 2, lastYield = long.MinValue / 2, backoff = YieldMs;
     internal Func<long> Clock = () => Environment.TickCount64; // (tests)
 
+    sealed record Request(int Id, string Action, int Slot, int Born, string Wire, long At);
+    int serial;
+    string own = "", result = "";
+    Request? request;
+    bool sent;
+    (int Slot, int Born)? held;
+    string? fed;
+
     internal void Reset()
     {
         on = lead = yieldNow = false;
+        own = result = "";
+        request = null;
+        held = null;
+        fed = null;
         Array.Clear(poses);
         Array.Clear(ground);
         Array.Clear(drops);
@@ -55,12 +67,65 @@ internal sealed class SharedSquirrels
         lastSnap = yieldUntil = long.MinValue / 2;
     }
 
-    /// <summary>`shared sq 1|0`: whether the game's player is near the squirrels. Nothing is queued: Next tells the room.</summary>
+    // One nut in hand at most. Keep the last receipt for the game across snapshot rewrites.
     internal bool Offer(string[] f)
     {
-        if (f.Length != 3 || f[2] is not ("1" or "0")) return false;
-        wanted = f[2] == "1";
+        if (f.Length == 3 && f[2] is "1" or "0")
+        {
+            wanted = f[2] == "1";
+            return true;
+        }
+        if (!(f.Length == 5 && f[2] == "t" || f.Length == 11 && f[2] == "p") ||
+            !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int s) || s >= MaxNuts ||
+            !int.TryParse(f[4], NumberStyles.None, CultureInfo.InvariantCulture, out int b) || b > 1_000_000_000 ||
+            own.Length == 0 || Pending) return false;
+        int n = serial >= 1_000_000_000 ? 1 : serial + 1;
+        string wire;
+        if (f[2] == "t")
+        {
+            var nut = drops[s] ?? (Following ? ground[s] : null);
+            if (held != null || nut?.Row == null || nut.Born != b) return false;
+            wire = JsonSerializer.Serialize(new { t = "sq", k = "t", s, b, n });
+        }
+        else
+        {
+            if (held != (s, b)) return false;
+            var v = new double[6];
+            for (int j = 0; j < v.Length; j++)
+                if (!double.TryParse(f[5 + j], NumberStyles.Float, CultureInfo.InvariantCulture, out v[j]) ||
+                    !double.IsFinite(v[j]) || Math.Abs(v[j]) > (j < 3 ? 500000 : 3600)) return false;
+            var p = ThingSpace.WebPlace(v[0], v[1], v[2]);
+            var q = ThingSpace.WebTurn(v[3], v[4], v[5]);
+            wire = JsonSerializer.Serialize(new { t = "sq", k = "p", s, b, n, p, q, x = p[0], z = p[2] });
+        }
+        serial = n;
+        request = new(n, f[2], s, b, wire, Clock());
+        result = "pending";
+        sent = false;
+        fed = null;
         return true;
+    }
+
+    bool Pending => result == "pending" && request != null && Clock() - request.At < 6000;
+
+    void Reply(JsonElement m, bool accepted)
+    {
+        if (!sent || request is not { } r || result != "pending" ||
+            !Identity(m, out int s, out int b) || (s, b) != (r.Slot, r.Born) ||
+            !m.TryGetProperty("n", out var n) || !Integer(n, r.Id, r.Id, out _)) return;
+        Complete(r, m, accepted);
+    }
+
+    void Complete(Request r, JsonElement m, bool accepted)
+    {
+        result = accepted ? "ok" : "no";
+        if (!accepted) return;
+        if (r.Action == "t")
+        {
+            held = (r.Slot, r.Born);
+            ChangeNut("g", m);
+        }
+        else held = null;
     }
 
     /// <summary>The room's next squirrel message from us, if one is due.</summary>
@@ -87,6 +152,11 @@ internal sealed class SharedSquirrels
             on = true;
             return """{"t":"sq","k":"on"}""";
         }
+        if (!sent && Pending)
+        {
+            sent = true;
+            return request!.Wire;
+        }
         return null;
     }
 
@@ -95,12 +165,16 @@ internal sealed class SharedSquirrels
         if (kind == "w")
         {
             Reset();
+            if (m.TryGetProperty("i", out var i) && i.ValueKind == JsonValueKind.String) own = i.GetString()!;
             if (m.TryGetProperty("nutDrops", out var welcome)) ReadDrops(welcome);
             return;
         }
         if (kind != "sq" || !m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
         switch (k.GetString())
         {
+            case "ok": case "no":
+                Reply(m, k.GetString() == "ok");
+                break;
             case "L":
                 bool off = m.TryGetProperty("off", out var o) && o.ValueKind == JsonValueKind.True;
                 lead = !off && m.TryGetProperty("lead", out var l) && l.ValueKind == JsonValueKind.True;
@@ -186,6 +260,7 @@ internal sealed class SharedSquirrels
                 !Integer(pair[0], 0, MaxNuts - 1, out int slot) || !Integer(pair[1], 0, 1_000_000_000, out int born)) return;
             limits[slot] = Math.Max(limits[slot] ?? -1, born);
         }
+        JsonElement? receipt = null;
         foreach (var item in d.EnumerateArray())
         {
             if (!Identity(item, out int slot, out int born) || next[slot] != null ||
@@ -195,11 +270,19 @@ internal sealed class SharedSquirrels
                 Math.Abs(Math.Sqrt(turn.Sum(x => x * x)) - 1) > .01 ||
                 !item.TryGetProperty("held", out var held) || held.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)) return;
             if (limits[slot] >= born) continue;
+            // SquirrelSync also accepts the room's authoritative D if the direct receipt was lost.
+            if (sent && result == "pending" && request is { } r && (slot, born) == (r.Slot, r.Born) &&
+                (r.Action == "t" ? held.GetString() == own :
+                    held.ValueKind == JsonValueKind.Null && item.TryGetProperty("last", out var last) && last.ValueKind == JsonValueKind.Object &&
+                    last.TryGetProperty("i", out var who) && who.ValueKind == JsonValueKind.String && who.GetString() == own &&
+                    last.TryGetProperty("n", out var id) && Integer(id, r.Id, r.Id, out _)))
+                receipt = item;
             string pose = string.Join('\t', ThingSpace.UnrealPose(place, turn).Select(N));
             next[slot] = new(born, held.ValueKind == JsonValueKind.String ? null :
                 FormattableString.Invariant($"sq-nut\t{slot}\t{born}\t{kind}\t{pose}"));
         }
         drops = next;
+        if (receipt is { } confirmed) Complete(request!, confirmed, true);
         for (int i = 0; i < MaxNuts; i++)
         {
             floors[i] = limits[i];
@@ -221,7 +304,17 @@ internal sealed class SharedSquirrels
             ground[slot] = Ground(slot, born, kind, wx * 100, wz * 100);
             return;
         }
-        if (action == "F") floors[slot] = Math.Max(floors[slot] ?? -1, born);
+        if (action == "F")
+        {
+            floors[slot] = Math.Max(floors[slot] ?? -1, born);
+            if (held == (slot, born) && m.TryGetProperty("i", out var i) && i.ValueKind == JsonValueKind.String &&
+                i.GetString() == own && m.TryGetProperty("an", out var an) && Integer(an, 0, Animals.Length - 1, out int animal))
+            {
+                held = null;
+                fed = FormattableString.Invariant($"sq-fed\t{slot}\t{born}\t{animal}");
+                if (result == "pending") result = "no";
+            }
+        }
         else taken[slot] = born;
         if (ground[slot]?.Born == born) ground[slot] = null;
         if (drops[slot]?.Born == born) drops[slot] = action == "F" ? null : new(born, null);
@@ -289,6 +382,13 @@ internal sealed class SharedSquirrels
             cells.AddRange(pose.Select(N));
         }
         yield return string.Join('\t', cells);
+        if (request is { } r)
+        {
+            string status = result == "pending" && !Pending ? "timeout" : result;
+            yield return FormattableString.Invariant($"sq-reply\t{r.Id}\t{r.Action}\t{r.Slot}\t{r.Born}\t{status}");
+        }
+        if (held is { } h) yield return FormattableString.Invariant($"sq-held\t{h.Slot}\t{h.Born}");
+        if (fed != null) yield return fed;
         if (follow)
             for (int i = 0; i < poses.Length; i++)
                 if (poses[i] is { HasNut: true } p)

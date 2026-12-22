@@ -176,6 +176,73 @@ public sealed partial class PlayerBridgeTests
         Assert.Empty(Nuts());
     }
 
+    [Fact]
+    public void SharedSquirrelsWaitForTheRoomBeforeGivingOrLosingANut()
+    {
+        long now = 0;
+        var sq = new SharedSquirrels { Clock = () => now };
+        void Receive(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            sq.Receive(doc.RootElement.GetProperty("t").GetString()!, doc.RootElement);
+        }
+        bool Offer(string command) => sq.Offer(("shared sq " + command).Split(' '));
+        Receive("""{"t":"w","i":"me","nutDrops":{"v":2,"d":[{"s":1,"b":2,"kd":0,"p":[-3,0.125,7],"q":[0,0,0,1],"held":null}],"g":[]}}""");
+        Assert.False(Offer("t 1 1"));
+        Assert.False(Offer("p 1 2 -300 700 10 0 0 0"));
+        Assert.True(Offer("t 1 2"));
+        Assert.NotNull(sq.Next());
+        Assert.Null(sq.Next());
+        Assert.False(Offer("t 1 2"));
+        Receive("""{"t":"sq","k":"ok","s":1,"b":3,"n":1}""");
+        Assert.Contains("sq-reply\t1\tt\t1\t2\tpending", sq.Rows());
+        now += 6001;
+        Assert.Contains("sq-reply\t1\tt\t1\t2\ttimeout", sq.Rows());
+        Assert.True(Offer("t 1 2"));
+        Assert.NotNull(sq.Next());
+        Receive("""{"t":"sq","k":"ok","s":1,"b":2,"n":1}""");
+        Assert.DoesNotContain("sq-held\t1\t2", sq.Rows());
+        Receive("""{"t":"sq","k":"ok","s":1,"b":2,"n":2}""");
+        Assert.Contains("sq-held\t1\t2", sq.Rows());
+        Assert.False(Offer("p 1 2 -300 NaN 10 0 0 0"));
+        Assert.True(Offer("p 1 2 -300 700 10 0 0 0"));
+        Assert.NotNull(sq.Next());
+        Receive("""{"t":"sq","k":"no","s":1,"b":2,"n":3}""");
+        Assert.Contains("sq-held\t1\t2", sq.Rows());
+        Receive("""{"t":"sq","k":"F","s":1,"b":2,"i":"me","an":3}""");
+        Assert.Contains("sq-fed\t1\t2\t3", sq.Rows());
+        Assert.DoesNotContain("sq-held\t1\t2", sq.Rows());
+        Receive("""{"t":"w","i":"again"}""");
+        Assert.Single(sq.Rows());
+    }
+
+    [Fact]
+    public void SharedSquirrelsCanRecoverReceiptsFromCompleteRoomSnapshots()
+    {
+        var sq = new SharedSquirrels();
+        void Drops(string owner, int n, string tail = "")
+        {
+            using var doc = JsonDocument.Parse($$$"""{"k":"D","v":2,"d":[{"s":0,"b":1,"kd":1,"p":[0,0,0],"q":[0,0,0,1],"held":{{{owner}}},"last":{"i":"me","n":{{{n}}}}}{{{tail}}}],"g":[]}""");
+            sq.Receive("sq", doc.RootElement);
+        }
+        using var welcome = JsonDocument.Parse("""{"i":"me"}""");
+        sq.Receive("w", welcome.RootElement);
+        Drops("null", 0);
+        Assert.True(sq.Offer("shared sq t 0 1".Split(' ')));
+        Assert.NotNull(sq.Next());
+        Drops("\"me\"", 0, ",null");
+        Assert.DoesNotContain("sq-held\t0\t1", sq.Rows());
+        Drops("\"me\"", 0);
+        Assert.Contains("sq-held\t0\t1", sq.Rows());
+        Assert.True(sq.Offer("shared sq p 0 1 0 0 0 0 0 0".Split(' ')));
+        Assert.NotNull(sq.Next());
+        Drops("null", 1);
+        Assert.Contains("sq-held\t0\t1", sq.Rows());
+        Drops("null", 2);
+        Assert.Contains("sq-reply\t2\tp\t0\t1\tok", sq.Rows());
+        Assert.DoesNotContain("sq-held\t0\t1", sq.Rows());
+    }
+
     // A web leader (tools/unreal-engine/tests/squirrel-web-client.mjs: the web's own SquirrelSync) and the Windows launcher in
     // one private local Worker (cloudflare/dev.mjs on a loopback port): the Windows player joins late and follows; first
     // near and alone it leads silently, yields to a web player who comes later and follows them; and after a reconnection.
@@ -302,6 +369,10 @@ public sealed partial class PlayerBridgeTests
             web.StandardInput.WriteLine("put");
             Assert.True((await Heard(inbox, m => Ev(m, "put"))).GetProperty("ok").GetBoolean());
             await Row(_ => nuts.Contains(dropped));
+            // The launcher takes the web drop, then returns it at the same pose for the reconnect check.
+            await Row(_ => nuts.Contains("sq-held\t2\t7") && !nuts.Contains(dropped), "shared\tsq\tt\t2\t7");
+            await Row(_ => nuts.Contains("sq-reply\t2\tp\t2\t7\tok") && nuts.Contains(dropped),
+                "shared\tsq\tp\t2\t7\t-400\t750\t12.3\t0\t0\t0");
             // 5. The Windows player reconnects: a new welcome, 'on' again, and the room's last snapshot at once.
             await Sync(bridge, "away");
             await Until(() => Sync(bridge, "away", "Shared"), r => !r.Any(s => s.StartsWith("sq\t")), ct);
