@@ -33,7 +33,8 @@ const medals = MEDALS.map(m => {
 // when the oven's or the microwave's door opens (their ApplianceDoor, kind 'appliance') or the hob is switched on,
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
 // and the row of `duckFeeds`, which the ducks already counted (#2939). `grill` counts lighting either kettle. #3077: `pvpHits` per hit on another player and the award over its base in
-// `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). A row is `optional` when the web shows
+// `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). #2876: `cuts` per lightsaber burn mark (saber_burn.py), `shattered` and
+// `shatterRange` per cup broken by a dart or the blade (nerf_break.py BreakCup), `danceSeconds` from the disco floor (dj_dance.py). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
 // #3217: `points` is a counter shown after the value as " (N p)" above zero, `more` the optional parts after it, each
@@ -72,7 +73,8 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar',
     literal: "['🛴 Elsparkcykel', `${(stats.scooterMetres / 1000).toFixed(1)} km`",
     rest: ["[`${stats.scooterJumps} hopp`, stats.scooterJumpCm ? `högsta ${stats.scooterJumpCm} cm` : '', stats.scooterTopKmh ? `max"] }], // (#3040)
   ['💺', 'Satt ner', 'sat'],
-  ['🛏', 'Lagt sig', 'lay'], ['💪', 'Repetitioner på utegymmet', 'gymReps'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
+  ['🛏', 'Lagt sig', 'lay'], ['🕺', 'Danstid', 'danceSeconds', { unit: 'sekunder', literal: "['🕺 Danstid', `${stats.danceSeconds} sekunder`]" }],
+  ['💪', 'Repetitioner på utegymmet', 'gymReps'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['🐟', 'Fiskpinnar uppätna', 'fish'],
   ['⚡', 'Kaffeturbo', 'turbo'],
   ['🍳', 'Fiskpinnar stekta', 'fried', { sub: { counter: 'burnt', unit: 'brända', optional: true },
@@ -106,6 +108,9 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar',
   ['🏀', 'Studsar', 'dribbles'],
   ['🎯', 'Träffar på spelare', 'pvpHits', { sub: { counter: 'pvpRangePoints', unit: 'avståndspoäng', optional: true },
     literal: "['🎯 Träffar på spelare', `${stats.pvpHits ?? 0}`, stats.pvpRangePoints ? `${stats.pvpRangePoints} avståndspoäng` : '']" }],
+  ['⚔️', 'Lightsaber-hugg', 'cuts'],
+  ['💥', 'Saker sönderskjutna', 'shattered', { sub: { counter: 'shatterRange', unit: 'avståndspoäng', optional: true },
+    literal: "['💥 Saker sönderskjutna', `${stats.shattered ?? 0}`, stats.shatterRange ? `${stats.shatterRange} avståndspoäng` : '']" }],
   ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['🖍', 'Teckningar ritade', 'drawn'],
   ['📺', 'Tv / dator på', 'tv', { addCounter: 'pc', literal: "['📺 Tv / dator på', `${stats.tv + stats.pc}`]" }],
@@ -144,7 +149,8 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
-  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');", "if (paddock) paddock.onPet = () => bump('ponyPets');",
+  "ducks.onFeed = () => bump('duckFeeds');", "cat.onPet = () => { bump('petted');", "if (paddock) paddock.onPet = () => bump('ponyPets');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
+  "const danceTime = new DanceTime(seconds => bump('danceSeconds', seconds));",
   "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
   "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",
   "airFryer.onDone = () => { if (vesselContents('airfryer').length) bump('airfried', 1, 'airfryer'); };",

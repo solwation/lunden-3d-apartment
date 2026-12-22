@@ -75,13 +75,14 @@ result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 
 # #2876: the counters of other features and their rows in the web's order (src/stats.js statRows)
 COUNTED = (("ponyPets", 1), ("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
-           ("target", 30), ("falls", 1))
+           ("target", 30), ("danceSeconds", 7), ("cuts", 3), ("shattered", 2), ("shatterRange", 5), ("falls", 1))
 FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
 FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
              "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1",
              "Fiskar fångade   3  ·  mört 2, gädda 1", "Fångade fiskar uppätna   1", "Avdrag   −6  ·  bränt 2")
 COUNTED_ROWS = ("Klappade hästar   1", "Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
-                "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Trollstavsträffar   4", "Måltavlepoäng   30", "Fall   1")
+                "Danstid   7 sekunder", "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Trollstavsträffar   4",
+                "Måltavlepoäng   30", "Lightsaber-hugg   3", "Saker sönderskjutna   2  ·  5 avståndspoäng", "Fall   1")
 
 
 def call(name, *args):

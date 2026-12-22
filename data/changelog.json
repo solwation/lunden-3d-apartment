@@ -1,4 +1,5 @@
 [
+  {"id": 2216, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet visar statistiken också danstid, hugg med ljussabeln och krossade saker.", "issues": [2876]},
   {"id": 2215, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet finns det något mer att upptäcka i cykelrummet, som i webbspelet.", "issues": [2837]},
   {"id": 2214, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet reser sig måltavlan när du håller ljussabeln, ett hugg i den ger poäng och klingan krossar koppar.", "issues": [3246]},
   {"id": 2213, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet hör och ser andra spelare när du skålar med champagneglaset och skålar tillbaka en gång, och Olof skålar tillbaka från bilen.", "issues": [3238]},
