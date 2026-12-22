@@ -6,6 +6,7 @@ PIE on L_Lunden: coffee cup 0, with coffee in it, is stood on the ground 1.5 m i
 courtyard); BP_LundenNerf.Fire sends a dart at its middle from 4 m (aimed up for the dart's drop). The cup goes (hidden, no
 collision, its box and liquid too), BREAK.kinds.cup.shards shards fly out, fall and lie, the coffee splashes under it,
 `shattered` is counted with the range points of Breaker.points(d, 'dart'), and the dart flies on at 0.3 of its speed.
+Opening the cabinet (UseCoffee on its box) brings the cup back to its shelf, empty and shown (cups.js refill).
 Pictures under Saved/NerfCups3240 when rendering.
 """
 
@@ -189,6 +190,22 @@ def nerf_cups():
         if row["shattered"] != 1 or not row["cupHidden"] or row["cupCollision"] or row["boxCollision"] or row["liveShards"] != 10 \
                 or row["painted"] != 1 or not (want - 1 <= row["points"] <= want) or row["shardsDown"] < 8:
             raise RuntimeError(f"A dart must shoot the cup to pieces: {row} onPath {result.get('onPath')} start {result.get('cupStart')} mid {result['mid']} path {result['path'][:14]}")
+        # opening the cabinet brings it back to its shelf, empty (cups.js refill)
+        coffee.set_editor_property("CabinetOpen", False)
+        refilled = coffee.get_editor_property("Refilled")
+        coffee.call_method("UseCoffee", (coffee.get_editor_property("CabinetBox"), None, False))
+        yield from frames(.3)
+        home = coffee.get_editor_property("CupHomes")[0]
+        back = {"refilled": coffee.get_editor_property("Refilled") - refilled, "open": coffee.get_editor_property("CabinetOpen"),
+                "atHome": round((cup.get_actor_location() - home).length(), 2), "hidden": cup.get_editor_property("hidden"),
+                "collision": cup.get_actor_enable_collision(), "boxCollision": box.get_actor_enable_collision(),
+                "amount": coffee.get_editor_property("CupAmounts")[0],
+                "meshesShown": sum(1 for a in [cup, *cup.get_attached_actors()] for c in a.get_components_by_class(u.StaticMeshComponent)
+                                   if not c.get_editor_property("hidden_in_game") and not a.get_editor_property("hidden"))}
+        result["refill"] = back
+        if back["refilled"] != 1 or not back["open"] or back["atHome"] > 0.5 or back["hidden"] or not back["collision"] \
+                or not back["boxCollision"] or back["amount"] > 0.01 or back["meshesShown"] < 1:
+            raise RuntimeError(f"Opening the cabinet must bring the broken cup back to its shelf: {back}")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_NERF_CUPS_OK " + json.dumps(result, ensure_ascii=False))
     finally:

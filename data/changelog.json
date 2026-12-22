@@ -1,4 +1,5 @@
 [
+  {"id": 2207, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet står en ny kopp i skåpet när du öppnar det efter att en kopp har krossats.", "issues": [3240]},
   {"id": 2206, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet krossar Nerf-pilarna kaffekoppar, och kaffet stänker.", "issues": [3240]},
   {"id": 2205, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet fladdrar magiska fjärilar runt platsen där trollstaven trollar.", "issues": [3245]},
   {"id": 2204, "date": "2026-12-22", "platform": "unreal", "text": "I en kommande version av spelet lyfts saker som ligger på en matta med när mattan får lång lugg.", "issues": [3259]},

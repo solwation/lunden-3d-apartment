@@ -38,14 +38,14 @@ DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
 FUNCTIONS = ("CountStat", "FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee",
-             "DrinkHeldCoffee", "SoilCup", "RefuseDirtyCup", "PourOutCup", "RefreshCupRing") + SOUND_FUNCTIONS + \
+             "DrinkHeldCoffee", "SoilCup", "RefuseDirtyCup", "PourOutCup", "RefreshCupRing", "RefillBroken") + SOUND_FUNCTIONS + \
     coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS + coffee_milk.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
         "JugCoffeeMesh", "TankWaterMesh", "FilterGrounds", "SwitchOff", "SwitchOn")
 VARIABLES = {**{name: ACTOR for name in REFS},
              "OriginalTag": pp.NAME, "OriginalPartsTag": pp.NAME, "TapTag": pp.NAME, "DoorYaw": pp.REAL,
-             "CabinetOpen": pp.BOOL, "CupBoxes": pp.array(ACTOR), "CupLiquids": pp.array(ACTOR),
+             "CabinetOpen": pp.BOOL, "Refilled": pp.INT, "CupBoxes": pp.array(ACTOR), "CupLiquids": pp.array(ACTOR),
              "Cups": pp.array(ACTOR), "CupIds": pp.array(pp.STRING),
              "CupHomes": pp.array(pp.VEC), "CupAmounts": pp.array(pp.REAL), "JugHome": pp.VEC, "ScoopHome": pp.VEC,
              "SipAmount": pp.REAL, "SipSeconds": pp.REAL, "NextSip": pp.REAL,
@@ -247,6 +247,31 @@ def restore_cup_visuals(bp):
     cup_visual(g, index, cup)
 
 
+def refill_broken(bp):
+    """#3240: cups.js refill for a cup a Nerf dart broke (nerf_break.py BreakCup: hidden with what hangs under it, no
+    collision): opening the cabinet brings it back to its shelf spot, empty and shown (the web takes a spare cup)."""
+    me = pp.class_path(PATH)
+    g, _ = pp.function(bp, "RefillBroken")
+    cup, index, _ = g.loop(g.get("Cups"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=cup))
+    g.branch(g.op("Not_PreBool", A=g.pure("Actor:GetActorEnableCollision", target=cup)))
+    g.run("Actor:K2_SetActorLocation", target=cup, NewLocation=g.item(g.get("CupHomes"), index), bSweep=False, bTeleport=True)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupAmounts"), Index=index, Item=0.0, bSizeToFit=False)
+    g.run("Actor:SetActorEnableCollision", target=cup, bNewActorEnableCollision=True)
+    g.run("Actor:SetActorHiddenInGame", target=cup, bNewHidden=False)
+    box = g.item(g.get("CupBoxes"), index)
+    g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=True)
+    # (the cup's own meshes again; the box's shape stays hidden as built)
+    g.run("SceneComponent:SetHiddenInGame", target=g.pure("Actor:K2_GetRootComponent", target=cup), NewHidden=False, bPropagateToChildren=False)
+    child, _, done = g.loop(g.pure("Actor:GetAttachedActors", target=cup, result="OutActors"))
+    g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=child, B=box)))
+    g.run("Actor:SetActorHiddenInGame", target=child, bNewHidden=False)
+    g.run("SceneComponent:SetHiddenInGame", target=g.pure("Actor:K2_GetRootComponent", target=child), NewHidden=False, bPropagateToChildren=True)
+    g = g.fork(done, 600)
+    cup_visual(g, index)
+    g.set("Refilled", g.op("Add_IntInt", A=g.get("Refilled"), B=1))
+
+
 def machine_use(g, hit, jug, scoop, me):
     tank = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("MachineBox")))
     not_jug = g.branch(jug)
@@ -368,6 +393,11 @@ def use_coffee(bp, tap_class):
     g.fork(clean, 1950).ret(Used=False, PutBack=True)
     g = g.fork(cup_back, 2050)
     g.set("CabinetOpen", g.op("Not_PreBool", A=g.get("CabinetOpen")))
+    shut = g.branch(g.get("CabinetOpen"))
+    g.run(me + ":RefillBroken")  # #3240: a cup a dart broke is back on its shelf
+    join = g.named("Utilities|FlowControl|Sequence")
+    g.step(join, exec_out="then_0")
+    pp.link(shut, pp.inp(join, "execute"))
     sound(g, me, "Click", "click-cupboard", location(g, g.get("CabinetDoor")))  # cups.js: the wall cabinet's door
     angle = g.op("SelectFloat", A=g.get("DoorYaw"), B=0, bPickA=g.get("CabinetOpen"))
     g.run("Actor:K2_SetActorRotation", target=g.get("CabinetDoor"),
@@ -521,6 +551,7 @@ def build_blueprint(spec):
     coffee_steam.build(bp, pp)  # #2875 (before use_coffee, which calls StartPuff)
     tap = u.load_class(None, DOOR)
     cup_dish_functions(bp)
+    refill_broken(bp)  # #3240 (before use_coffee, which calls it)
     use_coffee(bp, tap)
     drink_held_coffee(bp)
 

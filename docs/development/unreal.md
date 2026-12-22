@@ -10547,7 +10547,8 @@ not ported yet.
   `COFFEE.color`), `SW_LundenNerfShatterChina` (`sfx.shatter(pos, false)`) plays, an indoor cat within 4 m meows
   (`NextMeow` 0), `shattered` and the range points (`Breaker.points` with the dart's 1.5, measured to the cup's sphere)
   are counted, and the line "💥 Koppen krossad · N,N m" shows. The dart flies on at 0.3 of its speed. `BREAK` and
-  `COFFEE.color` are copied into the module. Not yet: the cabinet's new cup (`cups.js` `spare`), the wine glasses
+  `COFFEE.color` are copied into the module. Opening the cabinet brings a broken cup back to its shelf, empty
+  (`build_coffee.py` `RefillBroken`, `cups.js` refill of a `spare`). Not yet: the wine glasses
   (display only) and F's reset. Test: `tests/test_nerf_cups.py` (`-WithRhi`).
 - **Not ported yet.** The cat's reaction, the shared room's
   target move (`cloudflare/target.js`, the `tg` messages, #3242: in a shared game each Unreal player's target moves on its own),

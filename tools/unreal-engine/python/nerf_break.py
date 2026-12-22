@@ -15,7 +15,8 @@ its speed (toys.js Darts.update: `h.broke`). Of the dart-breakable kinds only th
                                  1.5) and says "💥 Koppen krossad · N,N m".
   ShardStep(Dt)                  Shards.update: falling at g, spinning, one bounce (below -0.8 m/s: up at 0.25, sideways
                                  at 0.35, spin at 0.3), then lying flat; gone after BREAK.lie s, shrinking over BREAK.fade s.
-Not ported: the cabinet's new cup when it opens (cups.js `spare`), the other kinds (wine glasses, #3146), F's reset.
+Opening the cabinet brings a broken cup back to its shelf (build_coffee.py RefillBroken, cups.js refill of a
+`spare`). Not ported: the other kinds (wine glasses, #3146), F's reset.
 BREAK and DRINKS.coffee are copied from src/config.js (nerf-params.json does not carry them).
 """
 import math
@@ -110,10 +111,11 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     cup = local_value(g, "Cup", pp.BP.get_object_reference_type(u.Actor.static_class()), g.item(g.get("Cups", C, cof), p["Index"]))
     mid = local_value(g, "Mid", pp.VEC, v.add(g, g.pure("Actor:K2_GetActorLocation", target=cup), v.vec(g, 0, 0, CUP_MID)))
     full = local_value(g, "Full", pp.BOOL, g.op("Greater_DoubleDouble", A=g.item(g.get("CupAmounts", C, cof), p["Index"]), B=0.01))
-    for name in ("Cups", "CupBoxes", "CupLiquids"):  # (gone: hidden, no collision; cups.js shatter)
+    for name in ("Cups", "CupBoxes", "CupLiquids"):  # (gone: hidden, no collision; cups.js shatter; the box is hidden as built)
         thing = g.item(g.get(name, C, cof), p["Index"])
         skip = g.branch(g.pure(K + "IsValid", Object=thing))
-        g.run("Actor:SetActorHiddenInGame", target=thing, bNewHidden=True)
+        if name != "CupBoxes":
+            g.run("Actor:SetActorHiddenInGame", target=thing, bNewHidden=True)
         # (and what is attached to it: the cup's own mesh hangs under its actor)
         g.run("SceneComponent:SetHiddenInGame", target=g.pure("Actor:K2_GetRootComponent", target=thing), NewHidden=True,
               bPropagateToChildren=True)
