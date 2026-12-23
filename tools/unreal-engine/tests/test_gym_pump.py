@@ -8,7 +8,11 @@ With the player's save slots moved aside (save_isolation):
    back 0.50 has decayed to 0.25 and 72 hours back to nothing (decayHours 72);
 4. the mirror gives the sampled 0.50 to both own figures, and the figure's upper-arm bones widen (in their local X/Y) by
    the volume-equal width while the elbow, forearm and hand keep their size and place; at a full pump likewise;
-5. after a restart of play the saved pump is still there and the figure wears it.
+5. the wire (the launcher's frame and peer rows, PlayerRoom.cs `bp`): with no pump BPC_LundenNetwork.LocalFrame has its
+   ordinary 16 rows, at 0.50 a 21st row "0.5" after rows 17-20 written out empty; a remote player's row with
+   "bp <id> 0.73" gives that figure's look Pump 0.73 and widens its upper arms the same way (forearm unchanged), and
+   "bp <id> 0" gives back the plain arms;
+6. after a restart of play the saved pump is still there and the figure wears it.
 Writes Saved/GymPump3011/result.json and (with an RHI) close-ups of the arm; logs LUNDEN_GYM_PUMP_TEST_OK.
 """
 import json
@@ -32,6 +36,10 @@ from png_export import export_png  # noqa: E402
 MAP = "/Game/Lunden/Maps/L_Lunden"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
 MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror.BP_LundenMirror_C"
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
+PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
+PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
+PEER_LOOK = "495374113"  # (test_gym_pose's remote look)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 OUT = PROJECT / "Saved/GymPump3011"
 CONTRACT = json.loads((TOOLS / "gym-contract.json").read_text(encoding="utf-8"))
@@ -186,6 +194,10 @@ def run():
         base = arm(figure)
         result["plain"] = base
         check(look_pump(avatar) == 0, f"the own figure starts without a pump ({look_pump(avatar)})")
+        network = pawn.get_component_by_class(u.load_class(None, NETWORK))
+        plain_frame = network.call_method("LocalFrame").split("\n")
+        result["plainFrameRows"] = len(plain_frame)
+        check(len(plain_frame) == 16, f"without a pump the frame has its 16 rows ({len(plain_frame)})")
         yield from close_up(world, cam, figure, "arm-plain")
 
         # 2. one real räckhäv repetition
@@ -242,7 +254,7 @@ def run():
         check(abs(look_pump(avatar) - .5) < 1e-6, f"the figure wears 0.50 ({look_pump(avatar)})")
         check(first is not None and abs(look_pump(first) - .5) < 1e-6, "the first-person body wears it too")
 
-        def arms_ok(now, p, label):
+        def arms_ok(now, p, label, base=base):
             want = width(p)
             ok = all(abs(now["shoulder"][k] / base["shoulder"][k] - want) < 2e-3 for k in (0, 1)) and \
                 abs(now["shoulder"][2] / base["shoulder"][2] - 1) < 2e-3
@@ -252,6 +264,9 @@ def run():
             check(abs(now["fore"] - base["fore"]) < .05 and abs(now["upper"] - base["upper"]) < .05,
                   f"{label}: the arm's lengths stay: {now} (plain {base})")
         arms_ok(quarter, .5, "pump 0.50")
+        sent = network.call_method("LocalFrame").split("\n")
+        result["halfFrame"] = {"rows": len(sent), "tail": sent[16:]}
+        check(len(sent) == 21 and sent[16:] == ["", "", "", "", "0.5"], f"at 0.50 row 21 is 0.5 ({len(sent)} rows, {sent[16:]})")
 
         def raw():
             saved_ = stats.call_method("LoadStats")
@@ -269,7 +284,44 @@ def run():
         arms_ok(full, 1.0, "pump 1")
         yield from close_up(world, cam, figure, "arm-pumped")
 
-        # 5. a restart of play keeps it
+        # 5b. another player's pump from the launcher's "bp" row, on a remote figure in front of us
+        receiver = pawn.get_component_by_class(u.load_class(None, PEERS))
+        feet = pawn.get_actor_location() - u.Vector(0, 0, pawn.capsule_component.get_scaled_capsule_half_height())
+        at = feet + u.MathLibrary.get_forward_vector(u.Rotator(yaw=VIEW["unrealYaw"])) * 140
+
+        def peer_packet(bp):
+            row = ["p-pump", "Pumparen", PEER_LOOK, *(f"{v:.2f}" for v in (at.x, at.y, at.z)), f"{VIEW['unrealYaw'] + 180:.2f}",
+                   "0", "0", "0", "0", "0"]
+            return "\n".join(["1\tself", "\t".join(row), "bp\tp-pump\t" + bp])
+
+        receiver.call_method("ApplyPeers", (peer_packet("0"),))
+        peer = yield from until(lambda: next(iter(u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, PEER))), None), 10, "peer")
+        peer_avatar = yield from until(lambda: peer.get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor"), 10, "peer body")
+        yield from until(lambda: peer_avatar.get_editor_property("LookCode") == PEER_LOOK, 10, "peer look")
+        peer_look = next(c for c in peer_avatar.get_components_by_class(u.ActorComponent) if c.get_name() == "Look")
+        peer_body = peer_look.get_editor_property("Figure")
+        yield from at_time(world, 1.0)
+        peer_base = arm(peer_body)
+        result["peerPlain"] = {"look": peer_look.get_editor_property("Pump"), **peer_base}
+        check(peer_look.get_editor_property("Pump") == 0, "bp 0: the remote figure has no pump")
+        yield from close_up(world, cam, peer_body, "peer-plain")
+        receiver.call_method("ApplyPeers", (peer_packet("0.73"),))
+        yield from at_time(world, .5)
+        pumped_peer = arm(peer_body)
+        result["peerPumped"] = {"figure": peer.get_editor_property("GymPump"), "look": peer_look.get_editor_property("Pump"), **pumped_peer}
+        check(abs(peer_look.get_editor_property("Pump") - .73) < 1e-6 and abs(peer.get_editor_property("GymPump") - .73) < 1e-6,
+              f"bp 0.73 sets the remote figure's pump ({result['peerPumped']})")
+        arms_ok(pumped_peer, .73, "remote pump 0.73", peer_base)
+        yield from close_up(world, cam, peer_body, "peer-pumped")
+        receiver.call_method("ApplyPeers", (peer_packet("0"),))
+        yield from at_time(world, .5)
+        back = arm(peer_body)
+        result["peerBack"] = {"look": peer_look.get_editor_property("Pump"), **back}
+        check(peer_look.get_editor_property("Pump") == 0, "bp 0 takes the remote pump away")
+        arms_ok(back, 0.0, "remote pump back to 0", peer_base)
+        receiver.call_method("ApplyPeers", ("1\tself",))
+
+        # 6. a restart of play keeps it
         LEVELS.editor_request_end_play()
         yield from until(lambda: WORLDS.get_game_world() is None, 30, "play ended")
         world, pawn, pc, stats, mirror, avatar = yield from start()

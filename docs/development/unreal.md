@@ -6423,7 +6423,7 @@ export builds it the same way:
   The launcher reads both welcome and movement states and writes a separate `gx id kind phase` row per shown
   player. A missing or invalid hint clears the pair to `0 0`. The ordinary twelve-field figure rows stay unchanged.
   `PlayerBridgeTests` checks the web helper, old frames and both directions through a local Worker.
-- **Arm pump over the network (#3011, launcher only).** `PlayerRoom.cs` accepts an optional twenty-first presence row,
+- **Arm pump over the network (#3011).** `PlayerRoom.cs` accepts an optional twenty-first presence row,
   the own pump as a decimal (`GymPumpNow`, invariant culture, e.g. `0.37`; empty or `0` for none). Rows 17–20 are then
   written out (empty when unused), and the row should only be appended while the pump is above 0, because older
   launchers reject frames longer than they know. `PeerPump` is `src/gympump.js` `pumpWire`: clamped to 0–1 and rounded
@@ -6434,7 +6434,14 @@ export builds it the same way:
   (a number only, `pumpWire` again; a missing `bp` on a new state clears it, a name-only update keeps it) and writes a
   three-field `bp id pump` row per shown player (`0.##`, `0` for none), which older games ignore. The figure rows stay
   unchanged. `PlayerBridgeTests` compares both directions with the web's own `pumpWire`, checks legacy and malformed
-  frames and relays the pump both ways through a local Worker.
+  frames and relays the pump both ways through a local Worker. In the game, `BPC_LundenNetwork.LocalFrame` first runs
+  `SamplePump` (the player controller's `BPC_LundenStats.GymPumpNow` into `PumpNow`, 0 without the statistics), and
+  `FormatFrame` appends row 21 (`Conv_DoubleToString`, e.g. `0.37`, after rows 17–20 written out) only while `PumpNow`
+  is above 0, so an idle frame keeps its 16 rows. `BPC_LundenNetworkPeers.ReadPump` takes each `bp id pump` row to that
+  figure's `BP_LundenPeer.SetPump` (`peer_gym.py`), which clamps it to 0–1 into `GymPump` and sets the drawn figure's
+  `BPC_LundenLook.Pump`, so `ABP_LundenLook` widens its upper arms as on the own figures; `bp id 0` gives back the plain
+  arms. `test_gym_pump.py` checks the 16-row and the 21-row frame and a remote figure's upper and lower arm at 0.73 and
+  0. *Not ported:* the bench press's bar moving for another player (the web's spectator body lifts the bench log).
 - **Arm pump (#3011).** As `main.js` `onRep` → `growGymPump`, every counted repetition also calls
   `BPC_LundenStats.GrowGymPump` (`gym_pump.py`, built into the statistics by `build_stats.py`): `src/gympump.js`
   `creditPump` on `SG_LundenStats` `GymPump` / `GymPumpAt` (UTC), the per-player save that already keeps the web's
@@ -6447,10 +6454,8 @@ export builds it the same way:
   identity, the component, its menu and the mirror are rebuilt). *Deviation:* the web swells the cross-section by
   `1 + circumference · pump · sin²(πt)` along the upper arm (zero at the shoulder and the elbow, in its vertex shader);
   one bone scales the segment evenly, so Unreal takes the width with the same volume, `√(1 + c·p + 3/8·c²·p²)` (1.32 at
-  a full pump against the web's 1.6 at mid-arm and 1 at the ends), faded only by the skin weights at the joints. *Not
-  ported:* the game's side of the pump on the wire: `FormatFrame` does not yet write row 21 and
-  `BPC_LundenNetworkPeers` does not yet read the launcher's `bp` rows onto the peers' `BPC_LundenLook.Pump`, so other
-  players see plain arms (the launcher relays `bp`, above).
+  a full pump against the web's 1.6 at mid-arm and 1 at the ends), faded only by the skin weights at the joints. Other
+  players see the pump through the launcher's `bp` (above).
 - **Exercise poses in the game (#3011).** `gym-contract.mjs` adds `poses` and `hands`. `poses`: for each station the
   exercise (1–8, `gymWirePose` or `pose`) and its root from the web's own `legacyGymBody` (räckhäv, bänkpress,
   step-up) or `moveApparatus` (sit-ups, dips), which is bilinear in the effort level c and the figure's height scale s:

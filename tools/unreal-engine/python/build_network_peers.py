@@ -488,6 +488,16 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":SetGym", figure, Kind=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
           Phase=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
 
+    # #3011: "bp", id, pump (0 … 1, 0 when absent): the figure's upper arms swell with the arm pump (peer_gym.py SetPump)
+    g, p = pp.function(bp, "ReadPump", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=3),
+                  B=string_eq(g, g.item(fields, 0), "bp")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":SetPump", figure, Value=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 2)))
+
     # #3232: "jp", id, jetpack (0 none, 1 worn, 2 thrusting): the wearers, listed again by every packet
     g, p = pp.function(bp, "ReadJetpack", [("Fields", STRINGS)])
     fields = p["Fields"]
@@ -613,6 +623,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadDance", Fields=split(g,row,"\t"))
     g.run(own + "ReadJetpack", Fields=split(g,row,"\t"))
     g.run(own + "ReadGym", Fields=split(g,row,"\t"))  # #3011
+    g.run(own + "ReadPump", Fields=split(g,row,"\t"))  # #3011
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -651,7 +662,7 @@ def main(argv):
         peer_ride.defaults(defaults)  # #2704
         peer_fishing.defaults(defaults)  # #2698
         peer_gym.defaults(defaults)  # #3011
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadGym", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadGym", "ReadPump", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):

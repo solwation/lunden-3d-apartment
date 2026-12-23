@@ -20,14 +20,17 @@
   "upper": 28.0,
   "fore": 29.0
  },
+ "plainFrameRows": 16,
  "pictures": [
   "arm-plain.png",
-  "arm-pumped.png"
+  "arm-pumped.png",
+  "peer-plain.png",
+  "peer-pumped.png"
  ],
- "afterOneRep": 0.009999483024691358,
- "after50": 0.4999973726851852,
+ "afterOneRep": 0.009999475308641976,
+ "after50": 0.4999973341049383,
  "future": 0.0,
- "after18h": 0.24999735725308642,
+ "after18h": 0.24999731867283953,
  "after72h": 0.0,
  "half": {
   "look": 0.5,
@@ -45,17 +48,27 @@
   "upper": 28.0,
   "fore": 29.0
  },
+ "halfFrame": {
+  "rows": 21,
+  "tail": [
+   "",
+   "",
+   "",
+   "",
+   "0.5"
+  ]
+ },
  "beforeFull": {
-  "value": 0.4999974035493827,
-  "at": "<Struct 'DateTime' (0x000001F92139F7C0) {}>",
-  "now": "<Struct 'DateTime' (0x000001F87ADDBC98) {}>",
-  "pumpOf": 0.4999859915123457
+  "value": 0.4999973688271605,
+  "at": "<Struct 'DateTime' (0x0000022F7E9F99C0) {}>",
+  "now": "<Struct 'DateTime' (0x00000231D463DCE0) {}>",
+  "pumpOf": 0.49998605324074075
  },
  "afterFull": {
   "value": 1.0,
-  "at": "<Struct 'DateTime' (0x000001F92139FFC0) {}>",
-  "now": "<Struct 'DateTime' (0x000001F87ADDDB78) {}>",
-  "pumpOf": 0.9999999537037038
+  "at": "<Struct 'DateTime' (0x0000022F7E9FA1C0) {}>",
+  "now": "<Struct 'DateTime' (0x00000231D463DFC8) {}>",
+  "pumpOf": 0.9999999614197531
  },
  "full": {
   "shoulder": [
@@ -71,7 +84,53 @@
   "upper": 28.0,
   "fore": 29.0
  },
- "afterRestart": 0.9999549151234568,
+ "peerPlain": {
+  "look": 0.0,
+  "shoulder": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "elbow": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "upper": 28.0,
+  "fore": 29.0
+ },
+ "peerPumped": {
+  "figure": 0.73,
+  "look": 0.73,
+  "shoulder": [
+   1.2288,
+   1.2288,
+   1.0
+  ],
+  "elbow": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "upper": 28.0,
+  "fore": 29.0
+ },
+ "peerBack": {
+  "look": 0.0,
+  "shoulder": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "elbow": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "upper": 28.0,
+  "fore": 29.0
+ },
+ "afterRestart": 0.9999246759259259,
  "afterRestartLook": 1.0,
  "problems": []
 }

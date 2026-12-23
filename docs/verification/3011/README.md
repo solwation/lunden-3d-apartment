@@ -82,3 +82,25 @@ Pictures:
 Deviations: the upper arm swells evenly with the web's volume instead of the web's mid-arm peak; the pump is not sent
 to other players (the launcher's frame has no field for it); the remote figure moves only its arms (standing, or lying
 for sit-ups and the bench press, at the web's root), and the bench press's shared log is not moved by a remote presser.
+
+## The arm pump on the wire, game side (2026-12-23)
+
+Clone `L2675-1209` on `main` (`d712ef55`), Unreal 5.8.4, `run-tests.ps1 -WithRhi -FixedFps 20`. The launcher's side
+(`PlayerRoom.cs` `bp`) is `d25fd6d5`.
+
+- `build_network_peers.py` (`LUNDEN_NETWORK_PEERS_OK`), `build_network.py` (`LUNDEN_NETWORK_OK`) and the two committed
+  classes that hash their sources, `build_mess.py` (`LUNDEN_MESS_BUILD_OK`) and `build_waste.py`
+  (`LUNDEN_WASTE_BUILD_OK`), build, and all four pass `--check`. The Blueprint errors during the build are the usual
+  intermediate ones of recreated functions, and `check_blueprints.py` compiled the rebuilt assets cleanly.
+- `tests/test_gym_pump.py` (extended): with no pump `LocalFrame` has its 16 rows. At 0.50 it has 21 rows, with rows
+  17–20 empty and row 21 "0.5". A remote figure given "bp p-pump 0.73" has `GymPump` and its look's `Pump` at 0.73, and
+  its upper-arm bone's X/Y scale is 1.2288 (√(1 + c·p + 3/8·c²·p²) with c 0.6, p 0.73). Z, the elbow and the arm's lengths
+  (28 and 29 cm) stay the same, and "bp p-pump 0" brings back 1.0. The earlier steps still pass
+  ([unreal-pump-result.json](unreal-pump-result.json)).
+- `tests/test_network.py`, `tests/test_gym_pose.py` and `tests/test_gym_course.py` still pass.
+
+Picture: [peer-pump-plain-pumped-unreal.jpg](peer-pump-plain-pumped-unreal.jpg) shows another player's figure from in
+front of and beside the left arm, with "bp 0" (left) and "bp 0.73" (right). The upper arm is wider, and the forearm and
+the hand are the same.
+
+Not ported: a remote presser does not move the bench press's shared log (`src/outdoorgym.js` `observe`).

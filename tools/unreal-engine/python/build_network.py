@@ -36,6 +36,7 @@ CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2656, build_indoor_cats.py
 RIDES = (("bicycle:controller", "b"), ("scooter:controller", "s"))
 HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #2713: what the player holds (build_hand.py IsFlashlightHeld)
 NUTS = "/Game/Lunden/Network/Shared/BP_LundenSharedNuts"  # #2947: the room nut in the hand (build_squirrel_nuts.py)
+STATS = "/Game/Lunden/Stats/BPC_LundenStats"  # #3011: GymPumpNow, the arm pump (build_stats.py, gym_pump.py)
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SLOT = "/Game/Lunden/Save/SG_LundenSave.SG_LundenSave_C"
 TAG = "Lunden.SpecHash"
@@ -45,7 +46,7 @@ T = "KismetStringTableLibrary:"
 K = "KismetSystemLibrary:"
 ASSETS = u.EditorAssetLibrary
 FUNCTIONS = ("SafeAppearance", "LookScale", "RefreshProfile", "ConfigureBridge", "WritePacket", "ReadPeers",
-             "SetPresenceAway", "HeldState", "FormatFrame", "RideState", "LocalFrame", "SyncPresence") + network_events.FUNCTIONS
+             "SetPresenceAway", "HeldState", "SamplePump", "FormatFrame", "RideState", "LocalFrame", "SyncPresence") + network_events.FUNCTIONS
 
 
 def join(g, fields, sep=""):
@@ -227,6 +228,17 @@ def player(bp):
     else:
         g.ret(Held="")
 
+    # #3011: the own arm pump for row 21 (src/gympump.js pumpSampler + pumpWire: BPC_LundenStats.GymPumpNow, on the
+    # player controller as BP_LundenMirror reads it), 0 without the statistics
+    g, _ = pp.function(bp, "SamplePump")
+    g.set("PumpNow", 0.0)
+    if u.load_class(None, pp.class_path(STATS)):
+        stats = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0),
+                       ComponentClass=pp.class_path(STATS))
+        g.branch(g.pure(K + "IsValid", Object=stats))
+        typed = pp.cast_component(g, stats, STATS)
+        g.set("PumpNow", g.pure(pp.class_path(STATS) + ":GymPumpNow", target=typed, result="Value"))
+
     shape = [("Feet", pp.VEC), ("BodyYaw", pp.REAL), ("Pitch", pp.REAL), ("Crouched", pp.BOOL),
              ("Pose", pp.INT), ("HeadYaw", pp.REAL), ("Ride", pp.STRING), ("Fishing", pp.STRING)]
     g, p = pp.function(bp, "FormatFrame", shape, [("Packet", pp.STRING)])
@@ -251,6 +263,12 @@ def player(bp):
                              bPickA=g.op("Greater_IntInt", A=g.get(name), B=0))
     gym = join(g, ["\n", code("JetCode"), "\n\n", code("DanceCode"), "\n", g.get("GymWire")])
     dance = g.op("SelectString", A=dance, B=gym, bPickA=empty(g, g.get("GymWire")))
+    # #3011: the twenty-first row, the own arm pump (PumpNow, from SamplePump: hundredths, "0.37"), only while it is over 0
+    # (rows 17-20 then written out): the launcher sends it as `bp` (PlayerRoom.cs, the web's pumpWire)
+    pumped = g.op("Greater_DoubleDouble", A=g.get("PumpNow"), B=0.0)
+    full = join(g, ["\n", code("JetCode"), "\n\n", code("DanceCode"), "\n", g.get("GymWire"), "\n",
+                    g.pure(S + "Conv_DoubleToString", InDouble=g.get("PumpNow"))])
+    dance = g.op("SelectString", A=full, B=dance, bPickA=pumped)
     cat = u.load_class(None, pp.class_path(CAT))
     if cat:
         # #2656: the carried cat's look, src/ghostcat.js heldCatState ("breed,coat,kitten" or empty); the launcher sends `cat`
@@ -285,6 +303,7 @@ def player(bp):
     primary = g.op("EqualEqual_ObjectObject", A=pawn, B=g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0))
     remote = g.branch(g.op("BooleanAND", A=primary, B=g.pure("Pawn:IsLocallyControlled", target=pawn)))
     g.fork(remote, 500).ret(Packet="")
+    g.run(ME + "SamplePump")  # #3011: row 21
     rot = g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Pawn:GetControlRotation", target=pawn))
     yaw = g.op("NormalizeAxis", Angle=pp.out(rot, "Yaw"))
     pitch = g.op("NormalizeAxis", Angle=pp.out(rot, "Pitch"))
@@ -362,7 +381,9 @@ def build(rest, hz, listener):
                       "JetCode": pp.INT,
                       # #3011: "" or "kind,phase" while exercising at the outdoor gym, with the figure's root (cm) and the
                       # apparatus heading (Unreal yaw): set by BP_LundenOutdoorGym (build_outdoor_gym.py SendPose), the web's `gx`
-                      "GymWire": pp.STRING, "GymRoot": pp.VEC, "GymYaw": pp.REAL})
+                      "GymWire": pp.STRING, "GymRoot": pp.VEC, "GymYaw": pp.REAL,
+                      # #3011: the own arm pump 0 … 1 in hundredths (SamplePump, BPC_LundenStats.GymPumpNow): row 21, the web's `bp`
+                      "PumpNow": pp.REAL})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)
@@ -408,7 +429,8 @@ def main(argv):
     long_sit = [i for i, v in enumerate(json.loads(measurements.read_text(encoding="utf-8"))["spawn"].get("restLegsUp", {}).get("legsUp", [])) if v]
     spec = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + network_events.graph_sources() +
                           json.dumps([hz, anchors, long_sit, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT)),
-                                      bool(u.EditorAssetLibrary.does_asset_exist(NUTS))], sort_keys=True).encode()).hexdigest()
+                                      bool(u.EditorAssetLibrary.does_asset_exist(NUTS)),
+                                      bool(u.EditorAssetLibrary.does_asset_exist(STATS))], sort_keys=True).encode()).hexdigest()
     if not u.load_class(None, pp.class_path(PEERS)):
         raise RuntimeError("Build build_network_peers.py before build_network.py")
     listener = network_events.listener("--check" in argv)
