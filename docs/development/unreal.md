@@ -2547,6 +2547,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `BP_LundenCoffee.TickBrew` counts `brews` when a jug is done (`mocca.onBrewed`) and `BP_LundenTurbo.StartTurbo` counts
   `turbo` (`turbo.onStart`); `duckFeeds` was already counted by the ducks (#2939). The rows are "Matade ankor" (above zero,
   first), "Ugn/mikro öppnad" and "Kaffeturbo" after "Kylskåpet öppnat", and "Kannor kaffe bryggda" after "Lampor tända".
+  #2947: "Matade ekorrar" (above zero) follows "Matade ankor"; the squirrels' feed counts `squirrelFeeds`
+  (`squirrel_feed.py FeedReward`, main.js `onFeed: () => bump('squirrelFeeds')`).
   `test_stats` opens and shuts the oven, switches the hob on and off, finishes a jug, starts a turbo and checks the rows.
   The rows no longer fit the card, so they scroll (`RowScroll`, like the medals' `MedalScroll`) and a long row wraps; an
   older `WBP_LundenStats` without `RowScroll` makes `build_stats.py` stop and ask for the asset to be deleted and built
@@ -9626,7 +9628,24 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     `tests/test_squirrel_nuts.py` (PIE `-WithRhi` via `peers.csv` / `game-*.csv`: ground acorn & 3D hazelnut rendering,
     pick-sphere raycast, hand reservation before ack, pending/refused take, confirmed take & camera attachment,
     3D put command & refused-put retention, confirmed 3D put, `sq-fed` notice, disconnect; screenshots in
-    `docs/verification/2947/shared-nuts/`). Remaining for #2947: `sq-carry` nut rendering on squirrels.
+    `docs/verification/2947/shared-nuts/`).
+  - **Carried nut** (`squirrel_carry.py`, installed by `squirrels.py`; the web's `mouth`, `poseLife`, `nutInPaws`):
+    `ReadCarry` (after `ReadShare`) turns this animal's `sq-carry` row into `Carry` 1 (mouth) or 2 (paws) while it
+    follows; `CarryNut` (each tick after `Motion`) draws the shared nuts' acorn (`build_squirrel_nuts.py`'s spheres and
+    `M_LundenNutAcorn*`, made once by `EnsureNut` on the figure). In the mouth it sits at (0, 0.112, 0.15 + HAUNCH) m ×
+    scale from the haunch, lying along the body and turned and moved with the rig root (`RootRot` / `RootMove`), so it
+    rides the hop and the sways as the web's group does; while eating it sits between the paw joints' sockets, raised
+    `SQUIRREL_LIFE.eatNut` and at 0.7 × the size, turned by `eatPaws`' spin. A squirrel this player fed (`FedNut`, set by
+    `FeedReward` on the room's confirmation) carries the nut in its mouth up the trunk until it climbs down. No row (or
+    the leader gone), no nut. *Deviations:* drawn only within the life layer's 20 m; the local feed shows it from the
+    room's confirmation, not the take, and only until the climb down (the scare's calm, not `SQUIRRELS.carry` 14 s); the
+    baked day has no `hasNut`. Checks: `tests/test_squirrel_share.py` (`sq-carry 0 mouth`: the nut ahead of the body at
+    the head, another squirrel bare; `paws` with the eat clip: between the paw sockets at 0.7 ×; gone without the row;
+    pictures `3-nut-in-the-mouth`, `4-nut-in-the-paws`) and `tests/test_squirrel_feed.py` (the fed squirrel runs off
+    with it).
+  - **Luring by other players:** the web leader lets remote players lure (`squirrels.js watchPlayer`: `hi === 'nut'`,
+    crouched, still, and the room's claim). A Windows player sends `c` but not yet `hi: 'nut'` for a held room nut
+    (`build_network.py HeldState`), so a web leader does not see its lure yet.
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
@@ -9732,7 +9751,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
     to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
 - **Not ported (#2663):** leading web players with the baked day (see above), nuts without the room, the squirrels'
-  own nut field (foraging, burying), luring by other players and the `sq-carry` nut (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
+  own nut field (foraging, burying), a Windows player's lure seen by a web leader (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
   below (#2945).
 
 ### Small birds, corvids and gulls (#2945)

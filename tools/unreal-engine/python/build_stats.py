@@ -16,7 +16,7 @@ Builds under /Game/Lunden/Stats/:
                           FLUSH_SECONDS, as the web saves every 2 s. A long tick (a hitch) may move as far as the pawn's
                           own speed carries it in Delta (HITCH_SLACK) and still counts; a teleport does not.
                           count_function(bp) gives another feature's Blueprint CountStat(Key, Amount), its life.bump
-                          (#2876: washed, dishwasher, rubbishOut, sandwiches, cucumberSlices, duckFeeds; the hob's
+                          (#2876: washed, dishwasher, rubbishOut, sandwiches, cucumberSlices, duckFeeds, squirrelFeeds; the hob's
                           `appliances`, the coffee maker's `brews`, the coffee turbo's `turbo`).
                           penalize_function(bp) gives it PenalizeScore(Key), main.js penalize (#3129).
   BP_LundenStatsListener  child of BP_LundenInteractionListener: on a real change to open (#2312's event) it bumps

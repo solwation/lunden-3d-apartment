@@ -313,6 +313,7 @@ def feed_reward(bp, me):
     g.branch(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("FedParts")), B=3))
     g.branch(g.op("EqualEqual_IntInt", A=g.pure(S + "Conv_StringToInt", InString=g.item(g.get("FedParts"), 2)), B=g.get("Index")))
     g.set("Feeds", g.op("Add_IntInt", A=g.get("Feeds"), B=1))
+    g.set("FedNut", True)  # (the nut in its mouth up the trunk, squirrel_carry.py)
     g.run(me + "CountStat", Key="squirrelFeeds", Amount=1)  # src/main.js squirrels onFeed: bump('squirrelFeeds')
     at = g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=g.get("Animal")),
               B=g.op("MakeVector", X=0.0, Y=0.0, Z=g.op("Multiply_DoubleDouble", A=20.0, B=g.get("LookScale"))))

@@ -5,7 +5,9 @@ writes them; SharedSquirrelsTests drives that side through a local Worker with a
 it jumps to the leader's pose when far from it, glides to the next (squirrelsync.js tick), plays the row's clip at its
 rate with the nose-up roll, an animal the row has no pose for stays on its baked day, and when the row stops following
 (no leader, or out of the room) the squirrel is back on its baked day. The first squirrel tells the launcher whether
-the player is near (TellNear). With RHI: pictures of the followed squirrel."""
+the player is near (TellNear). #2947: the launcher's `sq-carry <animal> mouth|paws` row shows the nut in that squirrel's
+mouth (ahead of the body at the head) or between its paws while it eats (squirrel_carry.py), and hides it without the
+row. With RHI: pictures of the followed squirrel."""
 
 import json
 import math
@@ -65,13 +67,14 @@ def row(poses, follow=1):
     return "\t".join(cells)
 
 
-def picture(world, location, yaw, name):
+def picture(world, location, yaw, name, near=False):
     view = one(world, "test:2946-camera")
     heading = math.radians(yaw)
     forward = u.Vector(math.cos(heading), math.sin(heading), 0)
     side = u.Vector(-forward.y, forward.x, 0)
-    eye = location + forward * 40 + side * 160 + u.Vector(0, 0, 45)
-    view.set_actor_location_and_rotation(eye, u.MathLibrary.find_look_at_rotation(eye, location + u.Vector(0, 0, 8)), False, True)
+    eye = location + (forward * 75 + side * 120 + u.Vector(0, 0, 35) if near else forward * 40 + side * 160 + u.Vector(0, 0, 45))
+    aim = location + (side * 15 + u.Vector(0, 0, 14) if near else u.Vector(0, 0, 8))
+    view.set_actor_location_and_rotation(eye, u.MathLibrary.find_look_at_rotation(eye, aim), False, True)
     target = u.RenderingLibrary.create_render_target2d(world, 960, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
     target.set_editor_property("target_gamma", 2.2)
     component = view.capture_component2d
@@ -168,6 +171,54 @@ def run():
         yield from seconds(world, 1.0)
         end = (animal0.get_actor_location() - on).length()
         say("glides to the next pose", .5 < mid < 99 and end < 2, midCm=mid, endCm=end, frameS=u.GameplayStatics.get_world_delta_seconds(world))
+        # 2b. #2947: the leader's squirrel 0 carries a nut: in its mouth while it runs, between its paws while it eats.
+        zone = spec["animals"][0]["zone"]
+        scale = spec["animals"][0]["scale"]
+
+        def nut_local():
+            root = day0.get_editor_property("NutRoot")
+            if not root:
+                return None, None
+            return root, figure.get_world_transform().inverse_transform_location(root.get_world_location())
+
+        def socket_local(bone):
+            return figure.get_world_transform().inverse_transform_location(figure.get_socket_location(bone))
+
+        def nut_visible():
+            root = day0.get_editor_property("NutRoot")
+            parts = day0.get_editor_property("NutParts")
+            return bool(root) and root.is_visible() and len(parts) == 3 and all(p.is_visible() for p in parts)
+
+        packet(HEADER + "\n" + row({0: [on.x, on.y, on.z, 90, 0, names.index("run"), 1.5]}) + "\nsq-carry\t0\tmouth")
+        yield from seconds(world, .5)
+        root, local = nut_local()
+        head = socket_local(f"{zone}-Joint_Head")
+        rest = day0.get_editor_property("RootMove")
+        say("the carry row shows the nut in the mouth", day0.get_editor_property("Carry") == 1 and nut_visible() and local is not None
+            and abs(local.x) < 3 and 15 < local.y - rest.y + day0.get_editor_property("HaunchCm") < 28 and 6 < local.z - rest.z < 16,
+            carry=day0.get_editor_property("Carry"), local=[local.x, local.y, local.z] if local else None,
+            rootMove=[rest.x, rest.y, rest.z], head=[head.x, head.y, head.z],
+            headGapCm=(local - head).length() * scale if local else None)
+        say("the nut is at the head", local is not None and (local - head).length() * scale < 12 and local.y > head.y,
+            headGapCm=(local - head).length() * scale if local else None)
+        say("another squirrel carries nothing", day1.get_editor_property("Carry") == 0 and not day1.get_editor_property("NutShown"))
+        if RHI:
+            result["mouthPicture"] = picture(world, animal0.get_actor_location(), 90, "3-nut-in-the-mouth", near=True)
+        packet(HEADER + "\n" + row({0: [on.x, on.y, on.z, 90, -30.1, names.index("eat"), 1]}) + "\nsq-carry\t0\tpaws")
+        yield from seconds(world, 1.0)
+        root, local = nut_local()
+        mid = (socket_local(f"{zone}-Joint_Paw_L") + socket_local(f"{zone}-Joint_Paw_R")) * 0.5
+        lift = local - mid if local else None
+        size = root.get_editor_property("relative_scale3d").x if root else 0
+        say("eating, the nut is between the paws", day0.get_editor_property("Carry") == 2 and nut_visible() and lift is not None
+            and abs(lift.x) < .5 and abs(lift.y - 1.0) < .5 and abs(lift.z - 1.2) < .5 and abs(size - .7) < 1e-3,
+            lift=[lift.x, lift.y, lift.z] if lift else None, size=size)
+        if RHI:
+            result["pawsPicture"] = picture(world, animal0.get_actor_location(), 90, "4-nut-in-the-paws", near=True)
+        packet(HEADER + "\n" + row({0: [on.x, on.y, on.z, 90, 0, names.index("idle"), 1]}))
+        yield from seconds(world, .5)
+        say("without the row the nut is gone", day0.get_editor_property("Carry") == 0 and not day0.get_editor_property("NutShown")
+            and not day0.get_editor_property("NutRoot").is_visible())
         # 3. Sitting up in the leader's scan (rise): the nose-up roll, the idle clip.
         packet(HEADER + "\n" + row({0: [on.x, on.y, on.z, 30, -30.1, names.index("idle"), 1]}))
         yield from seconds(world, 1.0)

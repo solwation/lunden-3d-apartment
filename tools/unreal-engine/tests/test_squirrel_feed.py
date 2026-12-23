@@ -5,7 +5,8 @@ The sky hour is set to a long ground stretch of one squirrel's baked day. The ro
 1. Standing still 4 m off with the nut: nothing. 2. Crouched and still: the squirrel leaves its day and creeps towards
 the hand; getting up before it arrives ends the lure and it goes back to its day. 3. Crouched again: it reaches the hand,
 takes the nut (`shared sq f slot born animal` to the launcher) and runs off up a trunk; the room's `sq-fed` empties the
-hand and counts squirrelFeeds and the bestiary's `feed` once (the same packet again counts nothing).
+hand and counts squirrelFeeds and the bestiary's `feed` once (the same packet again counts nothing), and the squirrel
+runs off with the nut in its mouth (#2947, squirrel_carry.py).
 Writes Saved/SquirrelFeed2947/result.json (+ PNG with -WithRhi); logs LUNDEN_SQUIRREL_FEED_TEST_OK."""
 
 import json
@@ -236,6 +237,10 @@ def run():
         say("fed once: hearts, chirp, squirrelFeeds and the bestiary", day.get_editor_property("Feeds") == 1
             and counted() - feeds0 == 1 and actions().get(ident + "|feed") == 1
             and day.get_editor_property("FeedHearts") is not None, feeds=counted() - feeds0, book=actions().get(ident + "|feed"))
+        # #2947: it runs off with the nut in its mouth (squirrel_carry.py, the web's hasNut after a take)
+        root = day.get_editor_property("NutRoot")
+        say("runs off with the nut in its mouth", day.get_editor_property("NutMode") == 1 and day.get_editor_property("NutShown")
+            and root is not None and root.is_visible(), phase=day.get_editor_property("Phase"), mode=day.get_editor_property("NutMode"))
         push(f"sq-reply\t1\tf\t{SLOT}\t{BORN}\tok", f"sq-fed\t{SLOT}\t{BORN}\t{index}", "sq-follow-noise")
         yield from seconds(world, .5)
         say("the same answer again counts nothing", day.get_editor_property("Feeds") == 1 and counted() - feeds0 == 1)

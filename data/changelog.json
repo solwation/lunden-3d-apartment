@@ -1,4 +1,5 @@
 [
+  {"id": 2224, "date": "2026-12-23", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet syns nöten i munnen eller mellan tassarna på en ekorre som bär eller äter en, och statistiken räknar hur många ekorrar du matat.", "issues": [2947]},
   {"id": 2223, "date": "2026-12-23", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet går två utekatter som ser varandra fram och nosar på varandra så att det blir hjärtan, och en katt som vilar kacklar åt fåglar som sitter i träden ovanför.", "issues": [2928]},
   {"id": 2222, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet sväller överarmarna av träning på utegymmet, och andra spelare ser dig träna på redskapen.", "issues": [3011]},
   {"id": 2221, "date": "2026-12-22", "platform": "unreal", "group": "fish", "text": "I en kommande version av spelet simmar hajen i Höje å ungefär en gång i veckan med fenan över vattnet, och en fångad haj blir liggande på stranden som kadaver och sedan skelett.", "issues": [2965]},

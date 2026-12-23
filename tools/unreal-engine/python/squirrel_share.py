@@ -141,6 +141,7 @@ def step(bp, me):
     """Step (each tick): the room's row, then the leader's pose or the baked day (its clip started afresh on return)."""
     g, _ = pp.function(bp, "Step")
     g.run(me + "ReadShare")
+    g.run(me + "ReadCarry")  # #2947: the leader's `sq-carry` row (squirrel_carry.py)
     g.run(me + "FeedReward")  # #2947: the room committed a feed from this player's hand (squirrel_feed.py)
     baked = g.branch(g.get("Shared"))
     g.set("Off", False)  # #2947: the leader's squirrel is never our scared one

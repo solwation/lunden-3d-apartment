@@ -13,7 +13,7 @@ squirrel on the same trunk. In the drey and while snow lies (MPC_LundenVegetatio
 squirrel is hidden. #2946: near a web player who leads the room's shared squirrels the actor follows that player's
 squirrels instead (squirrel_share.py). #2947: a player who runs or rises near one on the ground frightens it up a trunk
 (squirrel_scare.py); a crouched, still player with a nut lures one to the hand and it takes the nut
-(squirrel_feed.py). Logs LUNDEN_SQUIRRELS_OK.
+(squirrel_feed.py); a squirrel carrying a nut shows it in its mouth or paws (squirrel_carry.py). Logs LUNDEN_SQUIRRELS_OK.
 """
 
 import hashlib
@@ -24,6 +24,7 @@ import unreal as u
 
 import player_parts as pp
 import snow_cover
+import squirrel_carry
 import squirrel_feed
 import squirrel_motion
 import squirrel_scare
@@ -48,7 +49,7 @@ VARS = {
     "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
 }
 FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_feed.FUNCTIONS + squirrel_share.FUNCTIONS + \
-    squirrel_motion.FUNCTIONS
+    squirrel_motion.FUNCTIONS + squirrel_carry.FUNCTIONS
 
 
 def zones(spec):
@@ -207,7 +208,8 @@ def control_class(folder):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the squirrels' clock")
     me = pp.class_path(path) + ":"
-    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_feed.VARS, **squirrel_share.variables(), **squirrel_motion.VARS}  # #2947, #2946, #2954
+    wanted = {**VARS, **squirrel_scare.VARS, **squirrel_feed.VARS, **squirrel_share.variables(), **squirrel_motion.VARS,
+              **squirrel_carry.VARS}  # #2947, #2946, #2954
     pp.variables(bp, wanted)
     for prop in wanted:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
@@ -216,6 +218,7 @@ def control_class(folder):
     advance_graph(bp, me, sky_class)
     squirrel_scare.install(bp, me)  # #2947
     squirrel_feed.install(bp, me)  # #2947: the lure and the feeding
+    squirrel_carry.install(bp, me)  # #2947: the carried nut (Step reads its row)
     squirrel_share.install(bp, me)  # #2946
     squirrel_motion.install(bp, me)  # #2954
     graph = pp.events(bp)
@@ -228,6 +231,7 @@ def control_class(folder):
     pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(me + "Step")  # #2946: the web leader's pose or the baked day
     graph.run(me + "Motion")  # #2954: the clips' times, the blends' clip and the life layer
+    graph.run(me + "CarryNut")  # #2947: the nut in its mouth or paws (after the life layer's root)
     pp.compiled(bp)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the squirrel day controller")
@@ -281,6 +285,6 @@ def build(spec, folder, spawner):
             "LoopStart": float(loop["start"]) if loop else 0.0, "LoopLength": float(loop["length"]) if loop else 0.0,
             "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index, **squirrel_scare.defaults(spec, row, index),
             **squirrel_feed.defaults(spec, row, index, sounds),
-            **squirrel_motion.defaults(spec, row, index)})
+            **squirrel_motion.defaults(spec, row, index), **squirrel_carry.defaults(row, index)})
         keys += len(day["times"])
     u.log(f"LUNDEN_SQUIRRELS_OK {len(spec['animals'])} squirrels, {keys} day keys, {len(names)} clips")

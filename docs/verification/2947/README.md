@@ -31,3 +31,16 @@ top edge) and is about to take the nut.
 | `test_squirrel_scare.py` | 9/9 again with the feed layer installed |
 | `dotnet test unreal/Launcher.Tests --filter "FullyQualifiedName~SharedSquirrels&FullyQualifiedName!~ThroughTheLocalWorker"` | 6/6, with `SharedSquirrelsSoloLeaderFeedsItsOwnHeldNut` (the launcher's `f`: only as the leader, only for the nut in the hand, completed by the room's `F`) |
 | `site.squirrels.scare.lure` | the export's new rows (and an export without them) validate with `measurements.schema.json`; the local import was patched with `scareRows()` for the run and restored afterwards (the next export brings the rows) |
+
+## The carried nut (`sq-carry`)
+
+`carry/nut-in-mouth-and-paws.jpg` (from `tools/unreal-engine/tests/test_squirrel_share.py`, PIE in `L_Lunden`, RHI): Den
+stora follows an injected web-leader row. Left: running with `sq-carry 0 mouth`, the acorn lying along the body at the
+mouth (the web's 2.6 × nut size × the look's 1.25 scale). Right: eating (eat clip, sitting up) with `sq-carry 0 paws`, the
+nut between the paw joints at 0.7 × the size.
+
+| Check | Result |
+|---|---|
+| `test_squirrel_share.py` | 16/16: the nut in the mouth 21.4 cm ahead of the haunch and 11.3 cm over the rig root in the figure's unscaled frame, 5.6 cm from the head joint; another squirrel carries nothing; eating, the nut 1.0 cm ahead and 1.2 cm over the paw joints' midpoint at 0.7 ×; gone without the row; the earlier follow checks unchanged |
+| `test_squirrel_feed.py` | 10/10, with the fed squirrel running off with the nut in its mouth (mode 1 in phase 1) |
+| `test_stats.py` | passed, with "Matade ekorrar   2" after "Klappade hästar" among the counted rows |

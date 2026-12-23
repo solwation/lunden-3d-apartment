@@ -120,6 +120,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "scare": text_sha(squirrels.squirrel_scare.__file__),  # #2947
             "feed": text_sha(squirrels.squirrel_feed.__file__),  # #2947: the lure and the feeding
             "motion": text_sha(squirrels.squirrel_motion.__file__),  # #2954
+            "carry": text_sha(squirrels.squirrel_carry.__file__),  # #2947: the carried nut
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in squirrels.zones(animals)},
         }
     if birds:  # #2945
