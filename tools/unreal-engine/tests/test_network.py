@@ -119,7 +119,7 @@ def network_test():
                 assert net.call_method("WritePacket", (packet,))
                 assert last_file().name == f"game-{seq}.csv"
                 fields = consume().split("\n")
-                assert len(fields) == 15 and fields[:3] == ["1", ENCODED_NAME, LOOK] and fields[12:] == ["", "", ""]  # (#2704 ride, #2698 rod, #2713 held rows)
+                assert len(fields) == 16 and fields[:3] == ["1", ENCODED_NAME, LOOK] and fields[12:] == ["", "", "", ""]  # (#2704 ride, #2698 rod, #2713 held rows, #3002 cue/dance)
                 check_values(fields[3:11], [*feet, *rot, 0, pose, head])
 
             assert collision.read_bytes() == b"prior map offer"
