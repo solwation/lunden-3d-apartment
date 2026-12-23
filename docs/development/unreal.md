@@ -2163,7 +2163,10 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   sawtooth creak gliding 340 → 220 Hz opening, 260 → 380 Hz shutting, then the thud 0.38 s in) as `SW_LundenOvenOpen` /
   `SW_LundenOvenClose`. The microwave's door (`mikron`) gets `microDoor` the same way (`SW_LundenMicroOpen` /
   `SW_LundenMicroClose`: the latch click, the clack 0.42 s into shutting).
-- **Not ported:** fries and sausages on the tray (the fries need the air fryer's heap and pouring, `src/fries.js`; the
+- **Air fryer (#2341).** `oven_airfryer.py` drives the glow on the rear vent while the basket heats.
+  `fryer_vent.py` places both effects on the housing, so pulling the basket out leaves the vent in place.
+  The vent emits smoke while a burnt fish finger or burnt fries are still heating. The oven tray also accepts fries.
+- **Not ported:** sausages on the tray (the
   sausages grill only on the kettles so far, `src/cookstores.js` puts them on the tray), the caught fish,
   breaking off and eating the chicken (#2641's group) and the kitchen towel on the handle. The lamp cannot be seen
   through the shut door: the web's window is opaque near-black glass (`src/ovens.js` `glass`), so that is not a gap.

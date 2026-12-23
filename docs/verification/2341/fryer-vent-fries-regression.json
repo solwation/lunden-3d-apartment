@@ -1,0 +1,161 @@
+{
+  "source": "0b30fac66f118f1e0ee2f45d6a3d53eea29725d1",
+  "exportHash": "d4ee4e84cde979385e906732da1800d7684dc1849d91b31590113e0c8a52d3e4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "fish-only profile written",
+      "ok": true
+    },
+    {
+      "check": "older profile has an empty fryer, a full bag and its existing oven state",
+      "ok": true
+    },
+    {
+      "check": "E takes the exported bag from the freezer",
+      "ok": true
+    },
+    {
+      "check": "E pours 18 frozen fries and leaves the bag in the hand",
+      "ok": true,
+      "count": 18,
+      "pours": 1,
+      "cook": 0.0
+    },
+    {
+      "check": "pouring shrinks the thickness of the same bag",
+      "ok": true,
+      "thickness": 0.9083333333333333
+    },
+    {
+      "check": "E returns the bag to the open freezer",
+      "ok": true
+    },
+    {
+      "check": "E refuses to serve the frozen fries",
+      "ok": true
+    },
+    {
+      "check": "E still takes the existing fish finger",
+      "ok": true
+    },
+    {
+      "check": "fries in the basket refuse a fish without moving or changing it",
+      "ok": true
+    },
+    {
+      "check": "the fish returns to its pack",
+      "ok": true
+    },
+    {
+      "check": "the closed fryer runs at the recipe rate and leaves the oven and fish alone",
+      "ok": true
+    },
+    {
+      "check": "opening pauses both clocks and E refuses half-cooked fries",
+      "ok": true,
+      "left": 16.8999999538064,
+      "cook": 3.1000000461935997,
+      "refusal": "Pommesen \u00e4r inte klara \u00e4n"
+    },
+    {
+      "check": "the save records the depleted bag, paused load and appliance clocks",
+      "ok": true
+    },
+    {
+      "check": "restarting restores the paused basket, its fries and the partly empty bag",
+      "ok": true
+    },
+    {
+      "check": "closing the basket resumes heating",
+      "ok": true
+    },
+    {
+      "check": "mains loss dims the screen and pauses both clocks",
+      "ok": true
+    },
+    {
+      "check": "the cycle ends and the load is golden",
+      "ok": true,
+      "cook": 20.0,
+      "panel": "End"
+    },
+    {
+      "check": "E takes four fries and leaves the rest in the basket",
+      "ok": true,
+      "serving": 4,
+      "basket": 14
+    },
+    {
+      "check": "normal inventory restore returns the same serving and leaves the basket count alone",
+      "ok": true,
+      "serving": 4,
+      "basket": 14
+    },
+    {
+      "check": "E eats one fry, 3 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 2 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 1 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "E eats one fry, 0 left in the serving",
+      "ok": true
+    },
+    {
+      "check": "after the last bite, the hand is empty and the serving box is disabled",
+      "ok": true
+    }
+  ],
+  "lastAim": {
+    "target": [
+      490.0,
+      440.0,
+      320.0
+    ],
+    "handHit": "col_l1_x288_z285_y313",
+    "where": [
+      490,
+      440
+    ]
+  },
+  "doorBeforeBag": {
+    "open": true,
+    "face": [
+      467.04,
+      460.25,
+      93.5
+    ],
+    "bag": [
+      436.6,
+      516.77,
+      171.92
+    ]
+  },
+  "bagEye": [
+    428.6,
+    402.68,
+    162.0
+  ],
+  "bagRay": [
+    0.07,
+    0.99,
+    0.09
+  ],
+  "pictures": {
+    "golden-fries-in-air-fryer.png": [
+      1014,
+      550
+    ],
+    "served-fries-from-air-fryer.png": [
+      1014,
+      550
+    ]
+  }
+}

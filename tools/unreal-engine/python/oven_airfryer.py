@@ -4,6 +4,7 @@ import unreal as u
 
 import fryer_audio
 import fryer_fries
+import fryer_vent
 import player_parts as pp
 import room_audio
 from build_coffee import visibility_pick
@@ -13,7 +14,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 DIGITS = pp.BP.get_object_reference_type(u.TextRenderComponent)
 STATE = {"FryerOpen": pp.BOOL, "FryerRunning": pp.BOOL, "FryerLeft": pp.REAL, "FryerDone": pp.BOOL,
          "FishInFryer": pp.BOOL, **fryer_fries.STATE}
-FUNCTIONS = ("FindFryer", "FryerDisplay", "FryerFan", "TickFryer", "RefreshFryerFish", "UseFryer", *fryer_fries.FUNCTIONS)
+FUNCTIONS = ("FindFryer", "FryerDisplay", "FryerFan", "FryerVent", "TickFryer", "RefreshFryerFish", "UseFryer", *fryer_fries.FUNCTIONS)
 USE_RESULTS = [("Used", pp.BOOL), ("Place", pp.BOOL), ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT),
                ("GrabOverride", ACTOR)]
 KL = "KismetStringLibrary:"
@@ -22,6 +23,7 @@ KL = "KismetStringLibrary:"
 def variables():
     return {
         **fryer_fries.variables(),
+        **fryer_vent.variables(),
         **{name: ACTOR for name in ("FryerBasket", "FryerAnchor", "FryerHandle", "FryerTray", "FryerPanel")},
         "FryerFanSound": pp.BP.get_object_reference_type(u.SoundBase),
         "FryerDoneSound": pp.BP.get_object_reference_type(u.SoundBase),
@@ -150,6 +152,7 @@ def tick(bp, me, names, oven):
     h = g.fork(pending, 800)
     h.run(me + ":CheckpointOven")
     oven.join(g, g.exec, h.exec, paused)
+    g.run(me + ":FryerVent", Delta=p["Delta"], Heating=active)
     g.run(me + ":FryerDisplay")
 
 
@@ -252,6 +255,7 @@ def build(bp, me, names, oven):
     find(bp, me)
     display(bp, me)
     fan(bp)
+    fryer_vent.build(bp, oven)
     tick(bp, me, names, oven)
     refresh(bp, me, names, oven)
     use(bp, me, names, oven)
@@ -286,6 +290,7 @@ def place(actors, oven, spec, linear, rotator):
     attach(screen, oven)
     return {
         **fryer_fries.place(actors, anchor, spec["fries"], linear, rotator),
+        **fryer_vent.place(actors, oven, spec),
         **spots, "FryerAnchor": anchor, "FryerDigits": digits, "FryerBasketTag": u.Name(spec["basket"]),
         "FryerHome": u.Vector(*spec["home"]), "FryerOut": u.Vector(*spec["out"]),
         "FryerFishSeat": u.Vector(*spec["fish"]["location"]), "FryerFishRotation": u.Rotator(yaw=spec["fish"]["yaw"]),

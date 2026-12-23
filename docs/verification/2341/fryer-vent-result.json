@@ -1,0 +1,124 @@
+{
+  "source": "0b30fac66f118f1e0ee2f45d6a3d53eea29725d1",
+  "exportHash": "d4ee4e84cde979385e906732da1800d7684dc1849d91b31590113e0c8a52d3e4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "closed idle basket has no glow or smoke",
+      "ok": true
+    },
+    {
+      "check": "glow and smoke originate at the rear of the fixed housing",
+      "ok": true,
+      "glow": "<Struct 'Vector' (0x000001C01EED7030) {x: 538.142442, y: 536.542442, z: 115.500000}>",
+      "smoke": "<Struct 'Vector' (0x000001C01EED66D0) {x: 535.808990, y: 534.208990, z: 127.000000}>"
+    },
+    {
+      "check": "ordinary E starts a gradual glow without smoke in an empty basket",
+      "ok": true,
+      "level": 0.36000000536441806
+    },
+    {
+      "check": "vent reaches full glow while heating",
+      "ok": true
+    },
+    {
+      "check": "opening the basket fades the glow and pauses heating",
+      "ok": true,
+      "level": 0.6399999946355818
+    },
+    {
+      "check": "an open paused basket has no glow and leaves the vent fixed",
+      "ok": true
+    },
+    {
+      "check": "closing resumes the existing heat and glow",
+      "ok": true
+    },
+    {
+      "check": "power loss ends the glow while retaining a running cycle",
+      "ok": true
+    },
+    {
+      "check": "power return restores the glow",
+      "ok": true
+    },
+    {
+      "check": "a saved running cycle rebuilds the glow at the same vent",
+      "ok": true
+    },
+    {
+      "check": "natural End fades to dark without smoke",
+      "ok": true
+    },
+    {
+      "check": "E takes the existing fish from the freezer",
+      "ok": true
+    },
+    {
+      "check": "E seats the fish in the basket",
+      "ok": true
+    },
+    {
+      "check": "fresh fish heats and glows without smoke",
+      "ok": true
+    },
+    {
+      "check": "fish crossing the existing burn threshold sends smoke from the vent",
+      "ok": true,
+      "cook": 18.000000053644374,
+      "threshold": 18.0
+    },
+    {
+      "check": "opening the basket stops burnt-fish smoke",
+      "ok": true
+    },
+    {
+      "check": "shutting resumes the burnt fish smoke",
+      "ok": true
+    },
+    {
+      "check": "manual off ends both effects even with burnt fish",
+      "ok": true
+    },
+    {
+      "check": "saved fries profile prepared",
+      "ok": true
+    },
+    {
+      "check": "restored, nearly burnt basket fries are initially idle",
+      "ok": true
+    },
+    {
+      "check": "ordinary E cooks the restored fries past their threshold and emits smoke",
+      "ok": true,
+      "cook": 48.35000000670552
+    },
+    {
+      "check": "electricity loss stops smoke even once fries are burnt",
+      "ok": true
+    }
+  ],
+  "pictures": {
+    "fryer-vent-idle.png": [
+      1014,
+      550
+    ],
+    "fryer-vent-heating.png": [
+      1014,
+      550
+    ],
+    "fryer-vent-smoke.png": [
+      1014,
+      550
+    ]
+  },
+  "lastAim": {
+    "target": "<Struct 'Vector' (0x000001C1E60DEB80) {x: 516.010000, y: 514.410000, z: 125.080000}>",
+    "handHit": null,
+    "where": [
+      490,
+      440
+    ]
+  }
+}

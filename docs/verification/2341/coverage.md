@@ -76,3 +76,11 @@ Windows-provet på `L_Lunden` kördes i Unreal Editor 5.8.4 (58902052) med D3D12
 [Panelen vid naturligt slut](fryer-finished.png) · [Ljudutdrag från Unreal](fryer-audio.wav) · [Mätkurva för klarsignalen](fryer-audio-spectrum.svg) · [Ljudmätning](fryer-audio-measurement.json) · [Spelprov](fryer-audio-result.json)
 
 Samma bygge provades separat med [fiskpinnen i luftfritösen](fryer-audio-fish-regression.json) och [ordinarie ugn och häll](fryer-audio-oven-regression.json). Första ugnsprovet passerade 65/65 i spelet, men Unreal fick slut på minne vid export av automationsrapporten efter återkommande varningar från en fågel utomhus. Omprovet bad om loggnivån `Error` för `LogScript` och `LogAutomationController` och avslutades med exitkod 0.
+
+## Luftfritösens bakre ventil
+
+Ventilen på höljet glöder orange medan fritösen värmer. Ljuset tonar ut när korgen öppnas, strömmen bryts eller tiden tar slut. Bränd fiskpinne och brända pommes ger rök under fortsatt uppvärmning. Korgen kan dras ut utan att ventilens läge ändras.
+
+Windows-spelprovet på `L_Lunden` kördes med D3D12 och fast 20 Hz på kökskoden från `836807166` med ventiländringen. Den lokala provkopian återanvände lägenhetens tidigare export. Källorna för fritös, pommes, fiskpinne och exporten av kökets apparater var identiska med kontrollpunktens bas. Ventilprovet passerade 22/22 och pommesprovet 24/24 via ordinarie E. Efter öppning låg frysdörrens träffyta på (467, 460, 94) cm och påsen på (437, 517, 172) cm. Den bakre ventilens rök syns svagt ovanför locket. Spelprovet mätte också när röken slogs på och av för båda recepten.
+
+[Vilande ventil](fryer-vent-idle.png) · [Ventil under uppvärmning](fryer-vent-heating.png) · [Bränd fiskpinne](fryer-vent-smoke.png) · [Ventilens spelprov](fryer-vent-result.json) · [Pommes från fryspåse till sista tuggan](fryer-vent-fries-regression.json)
