@@ -1,0 +1,82 @@
+{
+  "checks": [
+    {
+      "ok": true,
+      "label": "web browser seeded binPack into local Worker room",
+      "detail": "binPack#1"
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted sb sort #1 from Windows peer",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":1,\"s\":[[{\"id\":\"binPack#1\",\"type\":\"binPack\",\"place\":{\"at\":\"slot\",\"store\":\"binsPack\",\"slot\":0},\"amount\":2,\"parts\":[{\"type\":\"package\",\"amount\":1}]},0]],\"bv\":{\"binPack#1\":\"ccb2a8de-9c97-4f11-8cce-d1d7888bce69\"},\"x\":[],\"sb\":\"binPack#1\"}"
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted sb sort #2 from Windows peer",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":2,\"s\":[[{\"id\":\"binPack#1\",\"type\":\"binPack\",\"place\":{\"at\":\"slot\",\"store\":\"binsPack\",\"slot\":0},\"amount\":4,\"parts\":[{\"type\":\"package\",\"amount\":2}]},0]],\"bv\":{\"binPack#1\":\"c6992413-6264-49eb-be18-39842373cf3c\"},\"x\":[],\"sb\":\"binPack#1\"}"
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted sb sort #3 from Windows peer",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":3,\"s\":[[{\"id\":\"binPack#1\",\"type\":\"binPack\",\"place\":{\"at\":\"slot\",\"store\":\"binsPack\",\"slot\":0},\"amount\":6,\"parts\":[{\"type\":\"package\",\"amount\":3}]},0]],\"bv\":{\"binPack#1\":\"86f2f720-18f8-43f3-af0d-1f2d57942e4a\"},\"x\":[],\"sb\":\"binPack#1\"}"
+    },
+    {
+      "ok": true,
+      "label": "web client adopted sorted package bin (amount=6, parts=[package:3])",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted tb tie and minted bag in Windows hand",
+      "detail": "rubbishBag#320071602"
+    },
+    {
+      "ok": true,
+      "label": "web client adopted empty bagless bin after Windows tie (bag hidden while held)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted mb put onto kitchen floor",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":5,\"s\":[[{\"id\":\"rubbishBag#320071602\",\"type\":\"rubbishBag\",\"place\":{\"at\":\"world\",\"pos\":[4.306,0,1.862],\"yaw\":0},\"amount\":6,\"machine\":{\"sort\":\"package\"},\"parts\":[{\"type\":\"package\",\"amount\":3}]},0]],\"bv\":{\"rubbishBag#320071602\":\"93201e52-3e05-4364-92af-cac19c86c9ec\"},\"x\":[],\"mb\":\"rubbishBag#320071602\"}"
+    },
+    {
+      "ok": true,
+      "label": "web client spawned tied rubbishBag on kitchen floor with exact contents",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted nb new bag",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":6,\"s\":[[{\"id\":\"binPack#1\",\"type\":\"binPack\",\"place\":{\"at\":\"slot\",\"store\":\"binsPack\",\"slot\":0}},0]],\"bv\":{\"binPack#1\":\"8fc31502-b9da-4f5d-8fdd-596bf0c0bc8e\"},\"x\":[],\"nb\":\"binPack#1\"}"
+    },
+    {
+      "ok": true,
+      "label": "web client adopted new bag in binPack",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted mb take",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":7,\"s\":[[{\"id\":\"rubbishBag#320071602\",\"type\":\"rubbishBag\",\"place\":{\"at\":\"hand\"},\"amount\":6,\"machine\":{\"sort\":\"package\"},\"parts\":[{\"type\":\"package\",\"amount\":3}]},\"88ee6bb4\"]],\"bv\":{\"rubbishBag#320071602\":\"8f9f4768-fa6e-459a-9cdb-7abc2058bd16\"},\"x\":[],\"mb\":\"rubbishBag#320071602\"}"
+    },
+    {
+      "ok": true,
+      "label": "Worker accepted mb drop and removed bag",
+      "detail": "{\"t\":\"li\",\"by\":\"88ee6bb4\",\"n\":8,\"s\":[],\"x\":[\"rubbishBag#320071602\"],\"mb\":\"rubbishBag#320071602\"}"
+    },
+    {
+      "ok": true,
+      "label": "web client removed dropped rubbishBag",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "zero browser page errors",
+      "detail": ""
+    }
+  ],
+  "binPackId": "binPack#1",
+  "bagId": "rubbishBag#320071602",
+  "errors": []
+}
