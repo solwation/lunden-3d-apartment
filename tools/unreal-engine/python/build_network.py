@@ -233,6 +233,12 @@ def player(bp):
     both = join(g, [g.op("SelectString", A=jet, B="\n", bPickA=g.op("Greater_IntInt", A=g.get("JetCode"), B=0)), "\n\n",
                     g.pure(S + "Conv_IntToString", InInt=g.get("DanceCode"))])
     dance = g.op("SelectString", A=both, B=jet, bPickA=g.op("Greater_IntInt", A=g.get("DanceCode"), B=0))
+    # #3011: the twentieth row, the gym pose "kind,phase" (GymWire, set by BP_LundenOutdoorGym SendPose), only while
+    # exercising (rows 17-19 then written out, empty when unused): the launcher sends it as `gx`
+    code = lambda name: g.op("SelectString", A=g.pure(S + "Conv_IntToString", InInt=g.get(name)), B="",  # noqa: E731
+                             bPickA=g.op("Greater_IntInt", A=g.get(name), B=0))
+    gym = join(g, ["\n", code("JetCode"), "\n\n", code("DanceCode"), "\n", g.get("GymWire")])
+    dance = g.op("SelectString", A=dance, B=gym, bPickA=empty(g, g.get("GymWire")))
     cat = u.load_class(None, pp.class_path(CAT))
     if cat:
         # #2656: the carried cat's look, src/ghostcat.js heldCatState ("breed,coat,kitten" or empty); the launcher sends `cat`
@@ -273,6 +279,12 @@ def player(bp):
     half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=g.get("CapsuleComponent", "/Script/Engine.Character", pawn))
     feet = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=pawn),
                 B=g.op("MakeVector", X=0, Y=0, Z=half))
+    # #3011: exercising at the outdoor gym (src/remote-pose.js restState): the figure's root and the apparatus heading,
+    # the head's turn from it, and row 20 (FormatFrame)
+    gym = g.fork(g.branch(empty(g, g.get("GymWire"))), 300)
+    gym_yaw = gym.get("GymYaw")
+    gym.ret(Packet=gym.pure(ME + "FormatFrame", result="Packet", Feet=gym.get("GymRoot"), BodyYaw=gym_yaw, Pitch=pitch, Crouched=False,
+                            Pose=0, HeadYaw=gym.op("NormalizeAxis", Angle=gym.op("Subtract_DoubleDouble", A=yaw, B=gym_yaw)), Ride="", Fishing=""))
     rest = component(g, pawn, REST)
     spot = g.get("Spot", pp.class_path(REST), rest)
     headings = g.get("SpotYaw", pp.class_path(REST), rest)
@@ -335,7 +347,10 @@ def build(rest, hz, listener):
                       # #3026: 0, or the dance (1 floss, 2 Gangnam Style): set by BP_LundenDj (dj_dance.py), the web's `dn`
                       "DanceCode": pp.INT,
                       # #3232: 0, 1 the jetpack worn, 2 thrusting: set by BP_LundenJetpack (jetpack_peers.py), the web's `jp`
-                      "JetCode": pp.INT})
+                      "JetCode": pp.INT,
+                      # #3011: "" or "kind,phase" while exercising at the outdoor gym, with the figure's root (cm) and the
+                      # apparatus heading (Unreal yaw): set by BP_LundenOutdoorGym (build_outdoor_gym.py SendPose), the web's `gx`
+                      "GymWire": pp.STRING, "GymRoot": pp.VEC, "GymYaw": pp.REAL})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)

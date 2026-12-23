@@ -3,6 +3,7 @@ run-python.ps1 tools/unreal-engine/python/build_network_peers.py [--check | --fo
 Only /Game/Lunden/Network/BP_LundenPeer and BPC_LundenNetworkPeers are written.
 """
 import hashlib
+import json
 from pathlib import Path
 import sys
 
@@ -14,6 +15,7 @@ import peer_swim  # #2707
 import peer_ride  # #2704
 import peer_fishing  # #2698
 import peer_torch  # #2713
+import peer_gym  # #3011
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -69,7 +71,7 @@ def local_value(g, name, kind, source):
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
-                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS))
+                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -286,6 +288,7 @@ def figure_graphs(bp, rig, look):
         avatar = child_actor(g, rig)
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.run(pp.class_path(LOOK) + ":StartDance", clothing, Kind=p["Kind"])
+    peer_gym.build(bp, rig, look, child_actor, RIG, LOOK)  # #3011: SetGym, the gym pose's hands
     # #3232: the drawn body's skeletal mesh, for what is worn on it
     g, _ = pp.function(bp, "FigureMesh", outputs=[("Mesh", BP.get_object_reference_type(u.SceneComponent.static_class()))])
     if rig and look:
@@ -474,6 +477,17 @@ def receiver_graphs(bp):
     g.branch(g.op("Greater_IntInt", A=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)), B=0))
     g.set("Dancers", g.op("Add_IntInt", A=g.get("Dancers"), B=1))
 
+    # #3011: "gx", id, kind, phase (0 0 when not training): the figure's hands on the apparatus (peer_gym.py)
+    g, p = pp.function(bp, "ReadGym", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=4),
+                  B=string_eq(g, g.item(fields, 0), "gx")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":SetGym", figure, Kind=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
+          Phase=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
+
     # #3232: "jp", id, jetpack (0 none, 1 worn, 2 thrusting): the wearers, listed again by every packet
     g, p = pp.function(bp, "ReadJetpack", [("Fields", STRINGS)])
     fields = p["Fields"]
@@ -598,6 +612,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadCue", Fields=split(g,row,"\t"))
     g.run(own + "ReadDance", Fields=split(g,row,"\t"))
     g.run(own + "ReadJetpack", Fields=split(g,row,"\t"))
+    g.run(own + "ReadGym", Fields=split(g,row,"\t"))  # #3011
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -613,6 +628,7 @@ def main(argv):
     digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
                             Path(peer_torch.__file__).read_bytes() + str(peer_torch.spec()).encode() +
                             str(peer_ride.spec()).encode() +
+                            Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
     paths = (PEER, RECEIVER)
@@ -634,7 +650,8 @@ def main(argv):
         defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
         peer_ride.defaults(defaults)  # #2704
         peer_fishing.defaults(defaults)  # #2698
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
+        peer_gym.defaults(defaults)  # #3011
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadGym", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):

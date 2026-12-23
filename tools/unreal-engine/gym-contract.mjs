@@ -10,7 +10,7 @@
 //   node tools/unreal-engine/gym-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { roundCm, webToUnrealRounded, webYawToUnrealYaw } from './coordinates.mjs';
+import { roundCm, webToUnreal, webToUnrealRounded, webYawToUnrealYaw } from './coordinates.mjs';
 
 // src/outdoorgym.js pulls in the wood grain's canvas: a minimal page for Node (as fishing-contract.mjs)
 const ctx = new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) },
@@ -21,12 +21,14 @@ const THREE = await import('three');
 const { OUTDOOR_GYM: C } = await import('../../src/config.js');
 const { GymEffort } = await import('../../src/gymeffort.js');
 const { OutdoorGym } = await import('../../src/outdoorgym.js');
-const { moveApparatus } = await import('../../src/gymapparatus.js');
+const { moveApparatus, legacyGymBody } = await import('../../src/gymapparatus.js');
 const { parkGround } = await import('../../src/surroundings.js');
+const { applyGymBodyPose } = await import('../../src/gymbodypose.js');
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const SOURCES = ['src/config.js', 'src/gymeffort.js', 'src/gymefforthud.js', 'src/outdoorgym.js', 'src/gymapparatus.js', 'src/main.js',
+  'src/remote-pose.js', 'src/gymposewire.js', 'src/gymbodypose.js',
   'tools/unreal-engine/gym-contract.mjs'];
 const sources = Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))]));
 
@@ -104,7 +106,39 @@ const routes = gym.stations.filter((s) => s.route).map((s) => {
 if (routes.length !== 4 || routes.some((r) => r.eyes.length < 2)) throw new Error('the outdoor gym no longer has four course routes');
 const course = { strideCm: C.use.stride * 100, speedCm: C.use.speed * 100, turnDeg: roundCm(C.use.turn * 180 / Math.PI) };
 
-const contract = { formatVersion: 2, sources, effort: C.effort, texts, sequences, course, routes };
+// #3011: what the others see (src/remote-pose.js restState): gx = [kind, phase] (src/gymposewire.js: the exercise 1-8 and
+// the effort level) and the figure's root p = spot.gymRoot. For a station the web's own legacyGymBody (räckhäv, bänkpress,
+// step-up) or moveApparatus (sit-ups, dips) places it bilinearly in the effort level c and the figure's height scale s:
+// root = base + c cycle + s scale + c s both (cm). On a route the root is the eye less its height (netEye on the net).
+const rootOf = (s, cycle, scale) => {
+  if (s.spot.gymWirePose) legacyGymBody(s, cycle, scale); else moveApparatus(s, cycle, 0, scale);
+  return webToUnreal([s.spot.gymRoot.x, s.spot.gymRoot.y, s.spot.gymRoot.z]);
+};
+const poses = Object.fromEntries(gym.stations.map((s) => {
+  const kind = s.spot.gymWirePose || s.pose;
+  if (s.route) return [s.spec.id, { kind, dropCm: roundCm((s.pose === 3 ? C.use.netEye : C.eye) * 100) }];
+  const [a, b, c, d] = [rootOf(s, 0, 1), rootOf(s, 1, 1), rootOf(s, 0, 2), rootOf(s, 1, 2)];
+  return [s.spec.id, { kind, base: a.map((v, i) => roundCm(2 * v - c[i])), cycle: a.map((v, i) => roundCm(c[i] - d[i] + 2 * b[i] - 2 * v)),
+    scale: a.map((v, i) => roundCm(c[i] - v)), both: a.map((v, i) => roundCm(d[i] - c[i] - b[i] + v)) }];
+}));
+// The hands the web's spectator body reaches for (src/gymbodypose.js applyGymBodyPose, poseOlof's targets collected
+// instead of solved: fig.collectPose), at phase 0 and 1 for a figure of scale 1, in the figure's component space (cm:
+// X = the web's x, Y = its z, Z = its y over the feet) with the elbow's pole beside the standing shoulder.
+const SHOULDER = [20, 0, 145]; // (SK_LundenLook: shoulderL 20 cm out, 55 over the hips at 90)
+const handsAt = (kind, phase) => {
+  const fig = { object: { scale: { y: 1, z: 1 } }, collectPose: true };
+  applyGymBodyPose(fig, [kind, phase]);
+  return fig.pendingPose.hands.map((h, i) => ({
+    at: [h.at[0], h.at[2], h.at[1]].map((v) => roundCm(v * 100)),
+    pole: [(i ? -1 : 1) * SHOULDER[0] + h.pole[0] * 100, h.pole[2] * 100, SHOULDER[2] + h.pole[1] * 100].map(roundCm) }));
+};
+const hands = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((kind) => {
+  const [low, high] = [handsAt(kind, 0), handsAt(kind, 1)];
+  return [kind, { left: low[0].at, leftUp: high[0].at, right: low[1].at, rightUp: high[1].at, poleL: low[0].pole, poleR: low[1].pole }];
+}));
+if (Object.keys(poses).length !== 10 || Object.values(poses).some((p) => !(p.kind >= 1 && p.kind <= 8))) throw new Error('the gym poses changed');
+
+const contract = { formatVersion: 2, sources, effort: C.effort, texts, sequences, course, routes, poses, hands };
 const file = new URL('./gym-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';
 if (process.argv.includes('--check')) {

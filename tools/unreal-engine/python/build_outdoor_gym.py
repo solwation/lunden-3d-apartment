@@ -15,7 +15,8 @@ Generated/utegym/Level_utegym to Generated/OutdoorGym/Level_OutdoorGym and adds 
   REST.move s and the view turns to the station (Rest.begin), then the view is clamped like a rest of that kind;
 - F (pad RT) pushes the effort (GymEffort.push: gain, at most one per pulseGap s); every frame it decays
   (GymEffort.update, frames over maxStep ignored) and a full rise to the top followed by a full release counts one
-  repetition, bumping the statistics counter gymReps (main.js onRep -> bump('gymReps'), the medal Utegymmare); the eye
+  repetition, bumping the statistics counter gymReps (main.js onRep -> bump('gymReps'), the medal Utegymmare) and the
+  arm pump (growGymPump, #3011: BPC_LundenStats.GrowGymPump, gym_pump.py); the eye
   (räckhäv, step-up) or the press's log (bänkpress) follows the effort level;
 - the HUD shows the station, its repetitions, the effort meter and the web's hint and exit lines;
 - E, Space or C (pad X, A or B) end the session: back where you stood, walking again, the view's limits restored and
@@ -52,6 +53,7 @@ UMG = "/Script/UMG."
 CAMERA = "/Script/Engine.PlayerCameraManager"
 CHARACTER = "/Script/Engine.Character"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"  # #3011: GymWire, GymRoot, GymYaw (build_network.py: row 20, `gx`)
 TAG = "lunden:outdoor-gym"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
@@ -62,7 +64,7 @@ SAMPLES = 5  # eyes per station along a cycle (export-outdoor-gym.js CYCLE)
 SETTLE = .25  # s between a start and an end (*guess*: longer than a key's double read, shorter than a deliberate press)
 TINY = 1e-6  # (a ray parallel to a pick box face: its slab interval becomes huge instead of a division by zero)
 METHODS = ("InputAllowed", "ClearSight", "AimStation", "Begin", "Glide", "ApplyLimits", "End", "Advance", "Push", "Decay",
-           "Course", "RouteEye", "Pose", "Status", "ShowBoard", "TickGym", pad_input.FUNCTION)
+           "Course", "RouteEye", "Pose", "Status", "ShowBoard", "TickGym", "SendPose", pad_input.FUNCTION)
 EPS_CM = 1e-6  # (the web's 1e-8 m of a finished round, in cm)
 STATE = {"Station": pp.INT, "Alpha": pp.REAL, "FromLocation": pp.VEC, "FromRotation": pp.ROT, "StandLocation": pp.VEC,
          "SavedPitchMin": pp.REAL, "SavedPitchMax": pp.REAL, "SavedYawMin": pp.REAL, "SavedYawMax": pp.REAL,
@@ -520,6 +522,7 @@ def tick(bp, texts):
     g.set("Counted", g.op("Add_IntInt", A=g.get("Counted"), B=completed))
     stats = stats_component(g)
     g.run(pp.class_path(STATS) + ":Bump", stats, Key="gymReps", Amount=completed)
+    g.run(pp.class_path(STATS) + ":GrowGymPump", stats, Reps=completed)  # #3011: main.js onRep growGymPump(n) (gym_pump.py)
 
     # then_1: the pose and the HUD
     r = rest_of
@@ -550,6 +553,37 @@ def tick(bp, texts):
     s.run(ME + "Begin", Index=aimed)
 
 
+def send_pose(bp):
+    """SendPose(): #3011 src/remote-pose.js restState while exercising: BPC_LundenNetwork sends the figure's root
+    (spot.gymRoot) as its position, the apparatus heading (CurrentYaw) as its yaw and row 20 "kind,phase" (src/gymposewire.js:
+    the exercise 1-8 and the effort level); empty again once the session ends. A station's root is bilinear in the level
+    and the figure's height scale (BodyScale, gym-contract.json poses); on a route it is the eye less its height."""
+    g, _ = pp.function(bp, "SendPose")
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    g.branch(g.pure("Pawn:IsLocallyControlled", target=who))
+    found = g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(NETWORK))
+    g.branch(inputs.valid(g, found))
+    wire = pp.cast_component(g, found, NETWORK)
+    net = pp.class_path(NETWORK)
+    idle = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Station"), B=0)), 500)
+    idle.branch(idle.pure("KismetStringLibrary:NotEqual_StrStr", A=idle.get("GymWire", net, wire), B=""))
+    idle.set("GymWire", "", net, wire)
+    st = g.get("Station")
+    level = g.op("FClamp", Value=g.get("Level"), Min=0, Max=1)
+    scale = g.get("BodyScale", net, wire)
+    vec = lambda name, k: g.op("Multiply_VectorFloat", A=g.item(g.get(name), st), B=k)  # noqa: E731
+    fixed = g.op("Add_VectorVector", A=g.op("Add_VectorVector", A=g.item(g.get("RootBase"), st), B=vec("RootCycle", level)),
+                 B=g.op("Add_VectorVector", A=vec("RootScale", scale), B=vec("RootBoth", g.op("Multiply_DoubleDouble", A=level, B=scale))))
+    walked = g.op("Subtract_VectorVector", A=g.pure(ME + "RouteEye", result="Eye"),
+                  B=g.op("MakeVector", X=0, Y=0, Z=g.item(g.get("RootDrop"), st)))
+    route = num(g, g.item(g.get("RouteLength"), st), "Greater", 0)
+    g.set("GymRoot", g.op("SelectVector", A=walked, B=fixed, bPickA=route), net, wire)
+    g.set("GymYaw", g.get("CurrentYaw"), net, wire)
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("PoseKind"), st)), B=",")
+    g.set("GymWire", g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=g.pure("KismetStringLibrary:Conv_DoubleToString", InDouble=level)), net, wire)
+
+
 def build_blueprint(spec, contract, rest_limits, board):
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
@@ -566,6 +600,7 @@ def build_blueprint(spec, contract, rest_limits, board):
     plain = [0] * len(spec["stations"])
     route_eyes = [e for r in routes for e in r["eyes"]]
     course_ = contract["course"]
+    poses = contract["poses"]
     defaults = {
         "RouteLength": [0.0] * len(plain) + [float(r["lengthCm"]) for r in routes],
         "RouteCount": plain + [len(r["eyes"]) - 1 for r in routes],
@@ -589,6 +624,10 @@ def build_blueprint(spec, contract, rest_limits, board):
         "SitPitchMax": float(rest_limits["sit"]["pitch"][1]), "LieYaw": float(rest_limits["lie"]["yaw"]),
         "LiePitchMin": float(rest_limits["lie"]["pitch"][0]), "LiePitchMax": float(rest_limits["lie"]["pitch"][1]),
         "Station": -1, "SwitchedAt": -1e9,
+        # #3011: the pose the others see (gym-contract.json poses, SendPose)
+        "PoseKind": [int(poses[s["id"]]["kind"]) for s in stations],
+        **{f"Root{k.title()}": [u.Vector(*poses[s["id"]].get(k, [0, 0, 0])) for s in stations] for k in ("base", "cycle", "scale", "both")},
+        "RootDrop": [float(poses[s["id"]].get("dropCm", 0)) for s in stations],
     }
     kinds = {"PickCentre": pp.array(pp.VEC), "PickExtent": pp.array(pp.VEC), "PickYaw": pp.array(pp.REAL),
              "EyeLow": pp.array(pp.VEC), "Eyes": pp.array(pp.VEC), "Yaw": pp.array(pp.REAL), "StartYaw": pp.array(pp.REAL),
@@ -597,7 +636,8 @@ def build_blueprint(spec, contract, rest_limits, board):
              "SitYaw": pp.REAL, "SitPitchMin": pp.REAL, "SitPitchMax": pp.REAL, "LieYaw": pp.REAL, "LiePitchMin": pp.REAL,
              "LiePitchMax": pp.REAL, "RouteLength": pp.array(pp.REAL), "RouteCount": pp.array(pp.INT), "RouteFirst": pp.array(pp.INT),
              "RouteFollow": pp.array(pp.BOOL), "RouteEyes": pp.array(pp.VEC), "RouteHeadings": pp.array(pp.REAL), "RouteBack": pp.array(pp.REAL), "Stride": pp.REAL,
-             "Speed": pp.REAL, "TurnRate": pp.REAL, "MaxStep": pp.REAL}
+             "Speed": pp.REAL, "TurnRate": pp.REAL, "MaxStep": pp.REAL, "PoseKind": pp.array(pp.INT), "RootDrop": pp.array(pp.REAL),
+             **{f"Root{k}": pp.array(pp.VEC) for k in ("Base", "Cycle", "Scale", "Both")}}
     pp.variables(bp, {**kinds, **STATE, "Log": inputs.ACTOR, "Board": pp.BP.get_object_reference_type(board)})
     for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads and plays the state)
@@ -616,6 +656,7 @@ def build_blueprint(spec, contract, rest_limits, board):
     effort(bp, contract["effort"])  # (Advance, Push, Decay)
     course(bp)
     pose(bp)
+    send_pose(bp)
     status(bp, texts)
     show_board(bp)
     tick(bp, texts)
@@ -634,6 +675,7 @@ def build_blueprint(spec, contract, rest_limits, board):
     g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=inputs.controller(g))
     g.set("Ordered", True)
     play.run(ME + "TickGym", DeltaSeconds=pp.out(tick_event, "DeltaSeconds"))
+    play.run(ME + "SendPose")  # #3011
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1100)
     g.branch(inputs.valid(g, g.get("Board")))
     g.run(UMG + "Widget:RemoveFromParent", g.get("Board"))
@@ -692,7 +734,7 @@ def main(argv):
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
-    digest = hashlib.sha256(json.dumps([spec, rest_limits, contract["effort"], contract["texts"], contract["course"], contract["routes"]],
+    digest = hashlib.sha256(json.dumps([spec, rest_limits, contract["effort"], contract["texts"], contract["course"], contract["routes"], contract["poses"]],
                                        sort_keys=True).encode())
     digest.update(imported["contentFingerprint"].encode())
     for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__):

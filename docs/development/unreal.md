@@ -6415,8 +6415,41 @@ export builds it the same way:
   The launcher reads both welcome and movement states and writes a separate `gx id kind phase` row per shown
   player. A missing or invalid hint clears the pair to `0 0`. The ordinary twelve-field figure rows stay unchanged.
   `PlayerBridgeTests` checks the web helper, old frames and both directions through a local Worker.
-- **Not ported.** Sending the pose from the gym Blueprint and applying it to other players' figures, the visible arm
-  pump (`src/gympump.js`), the touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
+- **Arm pump (#3011).** As `main.js` `onRep` → `growGymPump`, every counted repetition also calls
+  `BPC_LundenStats.GrowGymPump` (`gym_pump.py`, built into the statistics by `build_stats.py`): `src/gympump.js`
+  `creditPump` on `SG_LundenStats` `GymPump` / `GymPumpAt` (UTC), the per-player save that already keeps the web's
+  `stats.gymPump`. `PumpOf` is `pumpAt` (decay over `GYM_PUMP.decayHours`, nothing for a time in the future) and
+  `GymPumpNow` is `pumpSampler` + `pumpWire` (hundredths, read at most every `sampleMs`). The constants are read from
+  `src/config.js` `GYM_PUMP` at build time. `BP_LundenMirror` gives the sample to both own figures (the mirror's and
+  the first-person body) as `BPC_LundenLook.Pump`, and `ABP_LundenLook` widens each upper arm: the shoulder bone
+  scales in its local X/Y (it runs straight down its local −Z to the elbow) and the elbow takes the inverse, so the
+  forearm and the hand keep their size and place. Rebuild with `build_avatar_looks.py --pump-only` (the ABP keeps its
+  identity, the component, its menu and the mirror are rebuilt). *Deviation:* the web swells the cross-section by
+  `1 + circumference · pump · sin²(πt)` along the upper arm (zero at the shoulder and the elbow, in its vertex shader);
+  one bone scales the segment evenly, so Unreal takes the width with the same volume, `√(1 + c·p + 3/8·c²·p²)` (1.32 at
+  a full pump against the web's 1.6 at mid-arm and 1 at the ends), faded only by the skin weights at the joints. *Not
+  ported:* the pump on the wire (`bp`): the launcher's presence frame has no field for it, so other players see
+  plain arms.
+- **Exercise poses in the game (#3011).** `gym-contract.mjs` adds `poses` and `hands`. `poses`: for each station the
+  exercise (1–8, `gymWirePose` or `pose`) and its root from the web's own `legacyGymBody` (räckhäv, bänkpress,
+  step-up) or `moveApparatus` (sit-ups, dips), which is bilinear in the effort level c and the figure's height scale s:
+  `base + c·cycle + s·scale + c·s·both` (cm); for a route only the eye's height (`netEye` on the net), since there the
+  root is the eye less it. `BP_LundenOutdoorGym.SendPose` runs every frame after `TickGym`: while exercising it sets
+  `BPC_LundenNetwork` `GymWire` = "kind,level", `GymRoot` (the station's root with the network's `BodyScale`, or
+  `RouteEye` less the height) and `GymYaw` = `CurrentYaw`, and clears `GymWire` after the session. `LocalFrame` then
+  sends the root as the position, `GymYaw` as the yaw and the head's turn from it, and `FormatFrame` writes rows 17–19
+  out (empty when unused) and row 20. `hands`: the two hand targets and elbow poles of the web's spectator body
+  (`src/gymbodypose.js applyGymBodyPose` itself, with `poseOlof`'s targets collected through `fig.collectPose`) at
+  phase 0 and 1 for each exercise, in the figure's component space. `BPC_LundenNetworkPeers.ReadGym` takes the
+  launcher's `gx` row and calls `BP_LundenPeer.SetGym` (`peer_gym.py`), which lerps the targets by the phase onto
+  `BPC_LundenLook` `GymHandL/R`, `GymPoleL/R` and `GymAlpha`; `ABP_LundenLook` (`PullHead`) uses them in place of
+  the gestures' hand targets while `GymAlpha` is above 0, and kind 0 lets go. *Deviations:* the web's spectator body
+  also places the hips and feet and leans the torso; Unreal keeps the ordinary standing body (lying for sit-ups and
+  the bench press, as the launcher already sends) at the web's root and moves only the arms; on the two lying
+  exercises the arms keep the lying pose, because their web targets are in the upright torso's frame. A route's root
+  takes no height scale (the eye samples are for scale 1). The bench press's shared log (`OutdoorGym.observe`, moved
+  by a remote presser) is not ported.
+- **Not ported.** The touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
 - **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
   sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv
   (E, F to the top, one repetition, `gymReps` +1, E back where you stood); does step-up (eye along the board, two
@@ -6427,7 +6460,13 @@ export builds it the same way:
   armgång a full round with F (the eye along the bar to its far end, "Rundan klar!", one repetition and `gymReps` +1
   after letting go, a new round at 0 %, E back where you stood) and half of balansgång (the eye on the contract's path,
   heading and view turned together onto the middle leg, Space ends with nothing counted).
-  Results: [docs/verification/3011/](../verification/3011/README.md).
+  Results: [docs/verification/3011/](../verification/3011/README.md). `tests/test_gym_pump.py` (`-WithRhi -FixedFps 20`)
+  does one real räckhäv repetition (pump +1/`repsToFull`), `GrowGymPump`, a future time (nothing) and 18 hours of decay,
+  then checks the mirror's figure: its upper-arm bone's X/Y scale against the formula above, the elbow's scale and the
+  arm's lengths unchanged, the first-person body's pump, and the saved pump after a restart of play. `tests/test_gym_pose.py`
+  (`-WithRhi -FixedFps 20`) trains räckhäv and reads `LocalFrame` (20 rows, row 20 "6,<level>", the web's root and the
+  heading; an ordinary frame again after E), then gives a remote figure `gx` rows through `ApplyPeers` (räckhäv
+  halfway, dips at the top: both hands on the web's targets; kind 0: back to the plain pose).
 
 ## Rug textiles in the shared home (#2339, #2648)
 

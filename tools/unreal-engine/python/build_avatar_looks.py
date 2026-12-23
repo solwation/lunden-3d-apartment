@@ -44,6 +44,7 @@ import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, b
 import avatar_social  # noqa: E402  #2672: the greeter's wave
 import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
+import gym_pump  # noqa: E402  #3011: GYM_PUMP (the arm pump's swelling)
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
@@ -299,6 +300,10 @@ def figure_vars():
         "LipSkinMix": REAL, "LipDark": REAL, "LipstickMix": REAL,
         "SeededTall": REALS, "HeightPivot": REAL, "HeightTop": REAL, "HeightAdult": REAL, "HeadPow": REAL,
         "FigureScale": VECTOR, "HeadScale": REAL, "CaptureOnly": BOOL,
+        # #3011: the arm pump 0 … 1 (src/avatar.js setPump), set on the player's own figures by BP_LundenMirror
+        "Pump": REAL,
+        # #3011: another player's gym pose (src/gymbodypose.js): both hands on the apparatus, set by BP_LundenPeer SetGym
+        "GymAlpha": REAL, "GymHandL": VECTOR, "GymHandR": VECTOR, "GymPoleL": VECTOR, "GymPoleR": VECTOR,
     }
     out.update({"Colour" + n: COLOUR for n in REGION_PARAMS})
     return out
@@ -633,6 +638,8 @@ def build_component(data, parts, life, social):
     variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars(), **avatar_social.social_vars()})
     for name in {**avatar_life.life_vars(), **avatar_social.social_vars()}:  # #2671/#2672: set per figure (mirror, own body, peers, tests)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
+    for name in ("Pump", "GymAlpha", "GymHandL", "GymHandR", "GymPoleL", "GymPoleR"):  # #3011: set per figure (mirror, peers, tests)
+        BP.set_blueprint_variable_instance_editable(bp, name, True)
     BP.compile_blueprint(bp)
     ndigits = len(data["digits"])
     encode_look(bp)
@@ -818,23 +825,38 @@ def anim_node(ed, name, x, y, **props):
     return node
 
 
-def build_anim(rtg, core):
-    """ABP_LundenLook: the web rig follows its attached parent (Body) through RTG; torso breathes, head scales & turns."""
-    if ASSETS.does_asset_exist(ABP):
-        ASSETS.delete_asset(ABP)
-    factory = u.AnimBlueprintFactory()
-    factory.set_editor_property("target_skeleton", ASSETS.load_asset(LOOK_SKELETON))
-    factory.set_editor_property("parent_class", u.AnimInstance)
-    factory.set_editor_property("preview_skeletal_mesh", core)
-    folder, name = ABP.rsplit("/", 1)
-    abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
+def build_anim(rtg, core, reuse=False):
+    """ABP_LundenLook: the web rig follows its attached parent (Body) through RTG; torso breathes, head scales & turns.
+    With `reuse` (#3011 --pump-only) the existing asset keeps its identity and gets its graphs anew: the figures' loaded
+    component references it, so it cannot be deleted then."""
+    if reuse and ASSETS.does_asset_exist(ABP):
+        abp = ASSETS.load_asset(ABP)
+        if BP.find_graph(abp, "PullHead"):
+            BP.remove_function_graph(abp, "PullHead")
+        ed = GRAPH.get_graph_editor_by_name(abp, "AnimGraph")
+        ed.remove_nodes([n for n in ed.list_all_nodes() if n.get_class().get_name() != "AnimGraphNode_Root"])
+        events = GRAPH.get_graph_editor_by_name(abp, "EventGraph")
+        events.remove_nodes([n for n in events.list_all_nodes()])
+        BP.compile_blueprint(abp)
+    else:
+        if ASSETS.does_asset_exist(ABP):
+            ASSETS.delete_asset(ABP)
+        factory = u.AnimBlueprintFactory()
+        factory.set_editor_property("target_skeleton", ASSETS.load_asset(LOOK_SKELETON))
+        factory.set_editor_property("parent_class", u.AnimInstance)
+        factory.set_editor_property("preview_skeletal_mesh", core)
+        folder, name = ABP.rsplit("/", 1)
+        abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
     rot_type = BP.get_struct_type(u.Rotator.static_struct())
     variables(abp, {"HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type,
                     "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,  # #2672: the wave's right hand
-                    "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL})  # and the hug's two
+                    "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL,  # and the hug's two
+                    "ArmScale": VECTOR, "ElbowScale": VECTOR})  # #3011: the arm pump (anim_pull_head)
     BP.compile_blueprint(abp)
     d = u.get_default_object(abp.generated_class())
     d.set_editor_property("HeadScale", u.Vector(1, 1, 1))
+    d.set_editor_property("ArmScale", u.Vector(1, 1, 1))
+    d.set_editor_property("ElbowScale", u.Vector(1, 1, 1))
     d.set_editor_property("HeadRot", u.Rotator(0, 0, 0))
     d.set_editor_property("TorsoRot", u.Rotator(0, 0, 0))
     ed = GRAPH.get_graph_editor_by_name(abp, "AnimGraph")
@@ -878,7 +900,20 @@ def build_anim(rtg, core):
         for var, pin in ((f"Hand{side}Target", "EffectorLocation"), (f"Hand{side}Pole", "JointTargetLocation"), (f"Hand{side}Alpha", "Alpha")):
             link(out(ed.add_get_member_variable_node(var, ""), var), inp(arm, pin))
         last = arm
-    to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(150, 0), [])
+    # #3011: the arm pump (src/avatar.js armPump, src/gympump.js armPumpShape): the upper arm (shoulder bone, which runs
+    # straight down its local -Z to the elbow) widens in its local X and Y, and the elbow takes the inverse, so the
+    # forearm and the hand keep their size and place. See anim_pull_head for the amount.
+    for i, side in enumerate("RL"):
+        for j, (bone, var) in enumerate((("shoulder", "ArmScale"), ("elbow", "ElbowScale"))):
+            ref = u.BoneReference()
+            ref.set_editor_property("bone_name", bone + side)
+            node = anim_node(ed, "Animation|SkeletalControls|Transform(Modify)Bone", 150 + 150 * (2 * i + j), 0, bone_to_modify=ref,
+                             scale_mode=u.BoneModificationMode.BMM_REPLACE, scale_space=u.BoneControlSpace.BCS_BONE_SPACE,
+                             rotation_mode=u.BoneModificationMode.BMM_IGNORE, translation_mode=u.BoneModificationMode.BMM_IGNORE)
+            link(out(last, "Pose"), inp(node, "ComponentPose"))
+            link(out(ed.add_get_member_variable_node(var, ""), var), inp(node, "Scale"))
+            last = node
+    to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(800, 0), [])
     link(out(last, "Pose"), inp(to_ls, "ComponentPose"))
     link(out(to_ls, "Pose"), inp(root, "Result"))
     BP.compile_blueprint(abp)
@@ -1165,6 +1200,7 @@ def spawn_avatar(fn, avatar_class):
 SAVE_LIB = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 MIRROR = LOOKS + "/BP_LundenMirror"
 MIRROR_CLASS = MIRROR + ".BP_LundenMirror_C"
+STATS_CLASS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"  # #3011: GymPumpNow (build_stats.py, gym_pump.py)
 MIRROR_MATERIAL = LOOKS + "/M_LundenMirror"
 MIRROR_LEVEL = LOOKS + "/Level_LundenMirror"
 # #3210 src/main.js updateReactionCam: the camera's glide (s, its `ease`) and when it starts back (REACT.duration - ease)
@@ -1243,9 +1279,22 @@ def anim_pull_head():
     fn.set("HeadScale", fn.f(M + "MakeVector", X=hs, Y=hs, Z=hs))
     fn.set("HeadRot", other_get(fn, look, "HeadRot", COMPONENT_CLASS))
     fn.set("TorsoRot", other_get(fn, look, "TorsoRot", COMPONENT_CLASS))
-    for mine_ in ("HandRTarget", "HandRPole", "HandRAlpha", "HandLTarget", "HandLPole", "HandLAlpha"):
-        theirs = mine_
-        fn.set(mine_, other_get(fn, look, theirs, COMPONENT_CLASS))
+    # (#3011: a gym pose's hands, BPC_LundenLook GymAlpha, take the place of the gestures' while it lasts)
+    gym = fn.f(M + "Greater_DoubleDouble", A=other_get(fn, look, "GymAlpha", COMPONENT_CLASS), B=0.0)
+    for side in "RL":
+        for mine_, theirs, pick in ((f"Hand{side}Target", f"GymHand{side}", "SelectVector"), (f"Hand{side}Pole", f"GymPole{side}", "SelectVector"),
+                                    (f"Hand{side}Alpha", "GymAlpha", "SelectFloat")):
+            fn.set(mine_, fn.f(M + pick, A=other_get(fn, look, theirs, COMPONENT_CLASS), B=other_get(fn, look, mine_, COMPONENT_CLASS), bPickA=gym))
+    # #3011: the web swells the upper arm's cross-section by 1 + circumference x pump x sin^2(pi t) along it (zero at the
+    # shoulder and the elbow). One bone scales the whole segment evenly, so it takes the width with the same volume:
+    # sqrt(mean((1 + c p w)^2)) = sqrt(1 + c p + 3/8 c^2 p^2) (mean of sin^2 = 1/2, of sin^4 = 3/8)
+    c = gym_pump.constants()["circumference"]
+    pump = fn.f(M + "FClamp", Value=other_get(fn, look, "Pump", COMPONENT_CLASS), Min=0.0, Max=1.0)
+    wide = fn.f(M + "Sqrt", A=fn.f(M + "Add_DoubleDouble", A=fn.f(M + "Add_DoubleDouble", A=1.0, B=fn.f(M + "Multiply_DoubleDouble", A=pump, B=c)),
+                                   B=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Multiply_DoubleDouble", A=pump, B=pump), B=0.375 * c * c)))
+    fn.set("ArmScale", fn.f(M + "MakeVector", X=wide, Y=wide, Z=1.0))
+    narrow = fn.f(M + "Divide_DoubleDouble", A=1.0, B=wide)
+    fn.set("ElbowScale", fn.f(M + "MakeVector", X=narrow, Y=narrow, Z=1.0))
     fn.finish()
     BP.compile_blueprint(abp)
     events_graph(abp, [("BlueprintUpdateAnimation", ABP_CLASS + ":PullHead", None)])
@@ -1838,6 +1887,23 @@ def build_mirror(looks):
     fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing, fn.get("ReactCamOn")),
                  Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=fn.any(active, fn.get("ReactCamOn"))), Yaw=body_yaw, Pose=pose,
                  Speed=speed, Crouch=crouch)
+    # #3011: our arm pump (BPC_LundenStats.GymPumpNow, gym_pump.py: sampled four times a minute) on our own figures
+    pump_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(pump_seq))
+    fn.cur = out(pump_seq, "Then_0")
+    stats = fn.f("Actor:GetComponentByClass", self_=fn.f("GameplayStatics:GetPlayerController", PlayerIndex=0), ComponentClass=STATS_CLASS)
+    fn.cur, _ = fn.branch(fn.f(valid_node, Object=stats))
+    as_stats = fn.place(fn.g.create_node_from_name("Utilities|Casting|CastToActorComponent", u.Vector2D(0, 0), []))
+    if not fn.g.retarget_node_class(as_stats, u.ActorComponent.static_class(), u.load_class(None, STATS_CLASS)):
+        raise RuntimeError("Could not make a cast to BPC_LundenStats (build_stats.py first)")
+    link(stats, inp(as_stats, "Object"))
+    fn.then(as_stats)
+    typed = [p for p in BP.list_output_pins(as_stats) if str(p.get_pin_name()).startswith("As")][0]
+    pumped = out(fn.exec_call(STATS_CLASS + ":GymPumpNow", self_=typed), "Value")
+    other_set(fn, other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), "Pump", COMPONENT_CLASS, pumped)
+    fn.cur, _ = fn.branch(fn.f(valid_node, Object=fn.get("FirstPersonRest")))
+    other_set(fn, other_get(fn, fn.get("FirstPersonRest"), "Look", AVATAR_CLASS), "Pump", COMPONENT_CLASS, pumped)
+    fn.cur = out(pump_seq, "Then_1")
     # #3210 src/main.js updateReactionCam: back to the eye over the last REACT_CAM_EASE s of the reaction (or when it ended)
     cam_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
     link(fn.cur, BP.find_execute_pin(cam_seq))
@@ -2208,6 +2274,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
                  json.dumps(rest_legs_up()).encode(), json.dumps(mirror_rows(json.loads(data_text))).encode(),
+                 json.dumps(gym_pump.constants(), sort_keys=True).encode(),  # #3011
                  u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()
@@ -2237,6 +2304,21 @@ def main(argv):
             if not ASSETS.save_asset(package, only_if_is_dirty=False):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_MIRROR_BUILD_OK")
+        return
+    if "--pump-only" in argv:  # #3011: the arm pump: ABP_LundenLook, the component (and the menu that calls it), the mirror
+        if missing:
+            raise RuntimeError(f"Build the existing avatar looks before adding the arm pump: {missing}")
+        core = ASSETS.load_asset(PIECES + "/" + parts["core"])
+        build_anim(ASSETS.load_asset(RTG), core, reuse=True)
+        bp = build_component(data, parts, life, social)
+        anim_pull_head()
+        build_menu(parts, data)
+        build_mirror(data)
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+        for package in (ABP, COMPONENT, MENU, MIRROR):
+            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+                raise RuntimeError(f"Could not save {package}")
+        u.log("LUNDEN_AVATAR_PUMP_BUILD_OK")
         return
     if "--choices-only" in argv:  # #2670: the component's code functions and the look menu, from the existing pieces
         if [p for p in missing if p != MENU]:  # (the menu itself is made when missing)

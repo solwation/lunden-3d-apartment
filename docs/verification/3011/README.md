@@ -47,3 +47,38 @@ arm pump, the exercise points, the statistics row and other players' poses remai
   difference.
 
 The lighting differs as an intended deviation (#2952): Unreal's sun casts the trees' shadows on the grass.
+
+## The arm pump and other players' training poses (2026-12-23)
+
+Clone `L2675-1209` on `main` (`1787b146`), Unreal 5.8.4, `run-tests.ps1 -WithRhi -FixedFps 20`.
+
+- `build_stats.py` (`LUNDEN_STATS_OK`), `build_avatar_looks.py --pump-only` (`LUNDEN_AVATAR_PUMP_BUILD_OK`),
+  `build_network_peers.py` (`LUNDEN_NETWORK_PEERS_OK`), `build_network.py` (`LUNDEN_NETWORK_OK`) and
+  `build_outdoor_gym.py` (`LUNDEN_OUTDOOR_GYM_OK`, `--check` passes) build; Blueprint errors during the builds are the
+  usual intermediate ones of recreated functions, and `check_blueprints.py` compiled the rebuilt assets cleanly.
+- `node tools/unreal-engine/gym-contract.mjs --check`: current, now with the stations' root coefficients (`poses`) and
+  the spectator body's hand targets (`hands`, from `applyGymBodyPose` itself).
+- `tests/test_gym_pump.py`: a fresh save has no pump; one real räckhäv repetition gives 0.0100; `GrowGymPump(49)` 0.50;
+  on a loaded copy of the save a time one hour ahead gives 0, 18 hours back 0.25 and 72 hours back 0; the mirror's figure
+  and the first-person body wear the sampled 0.50, the upper-arm bone's X/Y scale is 1.1549 (√(1 + 0.3 + 0.03375)) with
+  Z, the elbow's scale and the arm's lengths (28 and 29 cm) unchanged; a full pump gives 1.3172; after a restart of play
+  the saved pump is still there and worn.
+- `tests/test_gym_pose.py`: training räckhäv, `LocalFrame` has 20 rows, row 20 "6,0.979" at the effort level 0.979,
+  the position the web's root to 0.0 cm and the yaw −45° (the heading); after E an ordinary 16-row frame. A remote
+  figure given "gx p-gym 6 0.5" holds both hands 0.0 cm from the web's targets halfway up the pull-up, "4 1" at the
+  top of the dips likewise, and "0 0" lets go (hands back within 3 cm of the plain idle pose).
+- `tests/test_gym_course.py` still passes.
+
+Pictures:
+
+- [arm-plain-pumped-unreal.jpg](arm-plain-pumped-unreal.jpg): the player's own figure (the hall mirror's) from in front
+  of and beside the left arm, without (left) and with (right) a full pump: the upper arm wider, the forearm and hand
+  the same.
+- [remote-pullup-unreal.jpg](remote-pullup-unreal.jpg): another player halfway up a pull-up at räckhäv, both hands on the
+  bar, seen from the approach point.
+- [unreal-pump-result.json](unreal-pump-result.json) and [unreal-pose-result.json](unreal-pose-result.json): the two
+  tests' measurements.
+
+Deviations: the upper arm swells evenly with the web's volume instead of the web's mid-arm peak; the pump is not sent
+to other players (the launcher's frame has no field for it); the remote figure moves only its arms (standing, or lying
+for sit-ups and the bench press, at the web's root), and the bench press's shared log is not moved by a remote presser.

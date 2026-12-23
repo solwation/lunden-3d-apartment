@@ -1,4 +1,5 @@
 [
+  {"id": 2222, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet sväller överarmarna av träning på utegymmet, och andra spelare ser dig träna på redskapen.", "issues": [3011]},
   {"id": 2221, "date": "2026-12-22", "platform": "unreal", "group": "fish", "text": "I en kommande version av spelet simmar hajen i Höje å ungefär en gång i veckan med fenan över vattnet, och en fångad haj blir liggande på stranden som kadaver och sedan skelett.", "issues": [2965]},
   {"id": 2220, "date": "2026-12-22", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet kan du locka fram en ekorre genom att sitta still på huk med en nöt i handen, så kommer den fram och tar nöten.", "issues": [2947]},
   {"id": 2219, "date": "2026-12-22", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet tonar utekatterna in och ut mjukt när de går in i regn och snö eller kommer ut igen.", "issues": [2928]},

@@ -48,6 +48,7 @@ import player_parts as pp
 import medal_pop  # #2877: the spinning medal
 import score_total  # #3252: the score total
 import football_credits  # #2876: per-profile football goal credits from the shared room
+import gym_pump  # #3011: the outdoor gym's arm pump
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Stats"
@@ -85,7 +86,7 @@ METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "RecordBest", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
            "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
-    medal_pop.METHODS + score_total.METHODS + football_credits.METHODS
+    medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 
@@ -172,7 +173,9 @@ def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
     pp.variables(bp, {"Counters": COUNTS, "MedalLevels": COUNTS, "MedalDates": WORDS, "VacuumRemainder": pp.REAL, "CycleRemainder": pp.REAL,
                       "SwimRemainder": pp.REAL, "DiveRemainder": pp.REAL, "ScooterRemainder": pp.REAL,
-                      "FootballEpoch": pp.STRING, "FootballOwnIds": STRINGS, "FootballCounts": COUNTS})
+                      "FootballEpoch": pp.STRING, "FootballOwnIds": STRINGS, "FootballCounts": COUNTS,
+                      **gym_pump.save_variables()})  # #3011: the web's stats.gymPump { value, at }
+    pp.BP.set_blueprint_variable_instance_editable(bp, "GymPumpAt", True)  # (test_gym_pump moves the time back)
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -803,9 +806,11 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     medal_pop.functions(bp)
     score_total.variables(bp, score_widget.generated_class())  # #3252
     football_credits.variables(bp)  # #2876
+    gym_pump.variables(bp)  # #3011
     component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
     football_credits.functions(bp, types.SimpleNamespace(**globals()), save_class)
+    gym_pump.functions(bp, types.SimpleNamespace(**globals()), save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
     pp.compiled(bp)
@@ -844,6 +849,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     defaults.set_editor_property("BoardsTableAsset", table)
     defaults.set_editor_property("MedalSound", medal_pop.build_sound(PROJECT))  # #2877
     score_total.defaults(defaults, score)  # #3252
+    gym_pump.defaults(defaults)  # #3011
     defaults.set_editor_property("BoardsTable", u.StringTableLibrary.get_table_id(table))
     return bp
 
@@ -1006,7 +1012,8 @@ def main(argv):
     if score.get("formatVersion") != 1 or score.get("kind") != "lunden-score-contract":
         raise RuntimeError("Invalid score contract (run score-contract.mjs)")
     digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings, "score": score}, sort_keys=True).encode())
-    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py"):
+    digest.update(json.dumps(gym_pump.constants(), sort_keys=True).encode())  # #3011: src/config.js GYM_PUMP
+    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py", "gym_pump.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
     paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP, score_total.WIDGET)
