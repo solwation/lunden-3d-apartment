@@ -272,7 +272,7 @@ tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a runni
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
 tools/unreal-engine/python/squirrel_feed.py   (#2947) BP_LundenSquirrel: a crouched, still player with a room nut in the hand lures a
                                    ground squirrel to the hand; it takes the nut (`shared sq f`), chirps, hearts, squirrelFeeds
-tools/unreal-engine/tests/test_squirrel_feed.py PIE: no lure standing, lure when crouched, getting up ends it, take, fed once; Saved/SquirrelFeed2947
+tools/unreal-engine/tests/test_squirrel_feed.py PIE: no lure standing, lure when crouched, getting up ends it, take, fed once, frame `nut`; Saved/SquirrelFeed2947
 tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk; Saved/SquirrelTrees3199
 tools/unreal-engine/python/clip_fade.py      (#3194) clip times on the controller + a per-skeleton AnimBlueprint that cross-fades them
                                    (and eases an overlay clip); used by river_ducks.py (ABP_LundenRiverDuck_<zone>)
@@ -9644,8 +9644,11 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     pictures `3-nut-in-the-mouth`, `4-nut-in-the-paws`) and `tests/test_squirrel_feed.py` (the fed squirrel runs off
     with it).
   - **Luring by other players:** the web leader lets remote players lure (`squirrels.js watchPlayer`: `hi === 'nut'`,
-    crouched, still, and the room's claim). A Windows player sends `c` but not yet `hi: 'nut'` for a held room nut
-    (`build_network.py HeldState`), so a web leader does not see its lure yet.
+    crouched, still, and the room's claim). A Windows player sends `c`, and `build_network.py HeldState` says `nut` (the
+    launcher's `hi`) while `BP_LundenSharedNuts.HeldSlot` holds a room nut; the take the room accepted (`SharedSquirrels.cs`
+    `t`) is what puts the player in the leader's `remoteHeld` (`cloudflare/squirrels.js` relays `{ k: 't', i }` to it). So a
+    web leader sees a crouched, still Windows player's lure. Check: `tests/test_squirrel_feed.py` (the offered frame's
+    fifteenth row is `nut` with a room nut in the hand, empty after the feed and once the room no longer lists it held).
 - **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
   the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
   clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
@@ -9751,7 +9754,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
     to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
 - **Not ported (#2663):** leading web players with the baked day (see above), nuts without the room, the squirrels'
-  own nut field (foraging, burying), a Windows player's lure seen by a web leader (#2947), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
+  own nut field (foraging, burying), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
   below (#2945).
 
 ### Small birds, corvids and gulls (#2945)
@@ -10452,7 +10455,7 @@ not ported yet.
   and `ShowHeld` hides the lamp for it until its own dark lens is built.
 - **Presence.** The web shares only what is held: `hi: 'flashlight'` while the lamp is in the hand, nothing when
   pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). The game sends a fifteenth frame row (`HeldState`:
-  `flashlight` or empty, after #2698's fishing row; #3002 adds a sixteenth, the billiard cue `cq`), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
+  `flashlight` or empty, `nut` for a held room nut (#2947), after #2698's fishing row; #3002 adds a sixteenth, the billiard cue `cq`), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
   `hi: 'rod'` wins while fishing), and the game gets one `i` row per figure.
 - **The other player's lamp.** `BP_LundenPeer` (`peer_torch.py`) shows the web ghost's lamp (`src/ghostprops.js`:
   dark body, grey head, the pale lit lens, `M_LundenPeerTorch`) in the figure's right hand (the remote rod's hand

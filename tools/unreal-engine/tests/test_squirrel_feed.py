@@ -6,9 +6,14 @@ The sky hour is set to a long ground stretch of one squirrel's baked day. The ro
 the hand; getting up before it arrives ends the lure and it goes back to its day. 3. Crouched again: it reaches the hand,
 takes the nut (`shared sq f slot born animal` to the launcher) and runs off up a trunk; the room's `sq-fed` empties the
 hand and counts squirrelFeeds and the bestiary's `feed` once (the same packet again counts nothing), and the squirrel
-runs off with the nut in its mouth (#2947, squirrel_carry.py).
+runs off with the nut in its mouth (#2947, squirrel_carry.py). While the room's nut is in the hand, the player frame the
+pawn offers the launcher carries the held item 'nut' (row 15, the web's `hi`), so a web leader lets this player lure; after
+the feed, and after the room no longer lists the nut in the hand (put down), the row is empty again.
 Writes Saved/SquirrelFeed2947/result.json (+ PNG with -WithRhi); logs LUNDEN_SQUIRREL_FEED_TEST_OK."""
 
+import codecs
+import csv
+import io
 import json
 import math
 from pathlib import Path
@@ -82,6 +87,34 @@ def ground_stretch(day):
             best = (t[i], t[j])
         i = j + 1
     return best
+
+
+def frame_packet(file):
+    """The packet of one offered game-N.csv (test_network.py saved_packet)."""
+    data = file.read_bytes()
+    text = data.decode("utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig")
+    packet = next(r["SourceString"] for r in csv.DictReader(io.StringIO(text, newline="")) if r["Key"] == "Packet")
+    for char, escaped in reversed((("\\", "\\\\"), ("\n", "\\n"), ("\r", "\\r"), ("\t", "\\t"), ("'", "\\'"), ('"', '\\"'))):
+        packet = packet.replace(escaped, char)
+    return packet
+
+
+def held_row(net, world):
+    """Consume offers like the launcher until a fresh player frame arrives; its fifteenth row (held item, `hi`).
+    The bridge is configured after BeginPlay, so no SyncPresence timer runs: take the sample by hand (test_network.py)."""
+    end = time.monotonic() + 10
+    while time.monotonic() < end:
+        last = str(net.get_editor_property("LastGameFile"))
+        if last:
+            Path(last).unlink(missing_ok=True)
+        net.call_method("SyncPresence")
+        fresh = str(net.get_editor_property("LastGameFile"))
+        if fresh and fresh != last and Path(fresh).exists():
+            packet = frame_packet(Path(fresh))
+            if packet.startswith("1\n"):
+                return packet.split("\n")[14]
+        yield from seconds(world, .2)
+    raise RuntimeError("The pawn offered no fresh player frame")
 
 
 def picture(world, eye, target, name):
@@ -177,6 +210,8 @@ def run():
         push(f"sq-held\t{SLOT}\t{BORN}")
         yield from seconds(world, .3)
         need(nuts.get_editor_property("HeldSlot") == SLOT, "The room's nut did not come into the hand")
+        held = yield from held_row(net, world)
+        say("the player frame carries the nut", held == "nut", held=held)
         yield from seconds(world, .5)
         baked = animal.get_actor_location()
         need(not animal.get_editor_property("hidden") and not day.get_editor_property("Off"), "The squirrel is not out on its day")
@@ -234,6 +269,8 @@ def run():
         yield from seconds(world, .5)
         ident = f"squirrel:{name}"
         say("the hand is empty", nuts.get_editor_property("HeldSlot") == -1 and not nuts.get_editor_property("Pending"))
+        held = yield from held_row(net, world)
+        say("the player frame no longer carries the nut after the feed", held == "", held=held)
         say("fed once: hearts, chirp, squirrelFeeds and the bestiary", day.get_editor_property("Feeds") == 1
             and counted() - feeds0 == 1 and actions().get(ident + "|feed") == 1
             and day.get_editor_property("FeedHearts") is not None, feeds=counted() - feeds0, book=actions().get(ident + "|feed"))
@@ -244,6 +281,18 @@ def run():
         push(f"sq-reply\t1\tf\t{SLOT}\t{BORN}\tok", f"sq-fed\t{SLOT}\t{BORN}\t{index}", "sq-follow-noise")
         yield from seconds(world, .5)
         say("the same answer again counts nothing", day.get_editor_property("Feeds") == 1 and counted() - feeds0 == 1)
+        # another room nut in the hand, then put down (the room no longer lists it as held): 'nut', then empty
+        pawn.un_crouch()
+        stand(-3000, 0)
+        push(f"sq-held\t{SLOT + 1}\t{BORN + 1}")
+        yield from seconds(world, .3)
+        held = yield from held_row(net, world)
+        say("a second nut in the hand is in the frame", nuts.get_editor_property("HeldSlot") == SLOT + 1 and held == "nut",
+            held=held)
+        push()
+        yield from seconds(world, .3)
+        held = yield from held_row(net, world)
+        say("put down: the frame's hand is empty", nuts.get_editor_property("HeldSlot") == -1 and held == "", held=held)
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_SQUIRREL_FEED_TEST " + json.dumps(result))

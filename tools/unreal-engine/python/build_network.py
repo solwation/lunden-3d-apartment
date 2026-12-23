@@ -35,6 +35,7 @@ CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2656, build_indoor_cats.py
 # this tracked component needs no reference to the generated Blueprints.
 RIDES = (("bicycle:controller", "b"), ("scooter:controller", "s"))
 HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #2713: what the player holds (build_hand.py IsFlashlightHeld)
+NUTS = "/Game/Lunden/Network/Shared/BP_LundenSharedNuts"  # #2947: the room nut in the hand (build_squirrel_nuts.py)
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SLOT = "/Game/Lunden/Save/SG_LundenSave.SG_LundenSave_C"
 TAG = "Lunden.SpecHash"
@@ -210,8 +211,19 @@ def player(bp):
             weapon = g.op("SelectString", A=key, B=weapon, bPickA=g.op("BooleanAND", A=some, B=test))
         # #3002: a billiard cue in the hand (BPC_LundenHand.CueHeld, cue_hand.py) is src/heldcategory.js 'cue'
         cue = g.op("SelectString", A="cue", B=weapon, bPickA=g.get("CueHeld", pp.class_path(HAND), hand))
-        g.ret(Held=g.op("SelectString", A="flashlight", B=cue,
-                        bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active")))
+        base = g.op("SelectString", A="flashlight", B=cue,
+                    bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active"))
+        nuts = u.load_class(None, pp.class_path(NUTS))
+        if nuts:
+            # #2947: a room nut in the hand (BP_LundenSharedNuts.HeldSlot, confirmed by the room's `sq-held`) is
+            # src/heldcategory.js 'nut': a web leader lets a crouched, still player with it lure (src/squirrels.js watchPlayer)
+            found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=nuts.get_path_name())
+            alone = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+            typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), nuts)
+            g.ret(Held=g.op("SelectString", A="nut", B=base,
+                            bPickA=g.op("GreaterEqual_IntInt", A=g.get("HeldSlot", pp.class_path(NUTS), typed), B=0)))
+            g = g.fork(alone, 400)
+        g.ret(Held=base)
     else:
         g.ret(Held="")
 
@@ -395,7 +407,8 @@ def main(argv):
     anchors = [s.get("networkRoot") for s in rest["spots"]]
     long_sit = [i for i, v in enumerate(json.loads(measurements.read_text(encoding="utf-8"))["spawn"].get("restLegsUp", {}).get("legsUp", [])) if v]
     spec = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + network_events.graph_sources() +
-                          json.dumps([hz, anchors, long_sit, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT))], sort_keys=True).encode()).hexdigest()
+                          json.dumps([hz, anchors, long_sit, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT)),
+                                      bool(u.EditorAssetLibrary.does_asset_exist(NUTS))], sort_keys=True).encode()).hexdigest()
     if not u.load_class(None, pp.class_path(PEERS)):
         raise RuntimeError("Build build_network_peers.py before build_network.py")
     listener = network_events.listener("--check" in argv)
