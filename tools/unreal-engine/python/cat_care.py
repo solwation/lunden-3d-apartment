@@ -305,6 +305,8 @@ def build(bp, me, held, hug_clip):
     g.set("Hugs", g.op("Add_IntInt", A=g.get("Hugs"), B=1))
     # #2876: main.js miele.onHug: Miele's hugs have a counter of their own, another cat's is a pat
     g.run(me + "CountStat", Key=g.op("SelectString", A="mieleHugs", B="petted", bPickA=g.get("IsMiele")), Amount=1)
+    g.run(me + "CountStat", Key="kittenPets", Amount=g.op("SelectInt", A=1, B=0, bPickA=g.get("IsKitten")))
+    g.run(me + "PhotoOnce")  # main.js: pet and hug share cat.photoOnce()
     g.run(me + "Purr", Kind=2)  # MieleHeld.purr: a new carried purr, renewed from here
     g.set("PurrT", g.get("PurrCarry"))
     g.run(me + "SwapClip", Index=hug_clip)

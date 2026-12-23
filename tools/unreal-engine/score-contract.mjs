@@ -3,7 +3,7 @@
 //   * `each`: points per count (SCORE.each); duckFeeds, gymReps and danceSeconds score only their `credited.<key>` counts;
 //   * `daily`: how many of those counts a local day credits (#3011: scorePerDay over the points per count);
 //   * `first` / `again`: points for each distinct thing the first time and for every time after (SCORE.first / again;
-//     less `tasks`, paid per task (#3055), and `visited` / `coats`, counted as rooms and coats, which Unreal has none of);
+//     less `tasks`, paid per task (#3055), and `visited`, counted as rooms, which Unreal has none of);
 //   * `penalties`: the deductions and their words (src/stats.js PENALTY_TEXT), by the id penalize counts them under
 //     (#3129): SCORE.penalties' numbers, the freezer's keys at the fridge's points, and a weapon's `key:sub` (catShot:dart);
 //     `fridgeMax`, the cap on the fridge's "still open" deductions per opening (src/fridge.js), stands apart;
@@ -34,7 +34,7 @@ const TRANSCRIBED = {
   creditDance: hash(body(read('src/dancescore.js'), 'export function creditDance(', '\n}\n')),
   targetScoreOf: hash(body(read('src/targetscore.js'), 'export function targetScoreOf(s) {', '\n}\n')),
 };
-const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks', 'visited', 'coats']);
+const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks', 'visited']);
 const each = Object.fromEntries(Object.entries(SCORE.each).filter(([k]) => !OTHER.has(k)));
 const daily = { duckFeeds: DUCKS.scorePerDay, gymReps: OUTDOOR_GYM.scorePerDay, danceSeconds: DANCE.scorePerDay };
 for (const k of Object.keys(daily)) {
@@ -42,6 +42,7 @@ for (const k of Object.keys(daily)) {
   if (!Number.isInteger(daily[k] /= SCORE.each[k])) throw new Error(`${k}: the day's ceiling is no whole number of counts`);
 }
 for (const [sp, pts] of Object.entries(FISHING.points)) each[`fishBySpecies.${sp}`] = pts; // #2876: rawScore's caught species
+for (const [b, pts] of Object.entries(SCORE.breeds)) each[`byBreed.${b}`] = pts; // #2876: rawScore's found breeds
 const first = Object.fromEntries(Object.entries(SCORE.first).filter(([k]) => !SPECIAL.has(k)));
 const again = Object.fromEntries(Object.keys(first).map(k => [k, SCORE.again[k] ?? 0]));
 const words = /const PENALTY_TEXT = (\{[^}]*\})/.exec(statsJs);

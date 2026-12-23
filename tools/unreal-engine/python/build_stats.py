@@ -85,7 +85,7 @@ SHOWER_SPEED = 3000.0  # cm/s: a faster move in the weather is a teleport (*assu
 METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "RecordBest", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
-           "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals") + \
+           "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals", "CatFound") + \
     medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
@@ -361,10 +361,52 @@ def component_functions(bp, save_class, contract):
 
     # #2876: PartsOf(Row, Stats) -> Text, Sum: the row's "word N" parts above zero, joined with ", " (src/stats.js: the
     # weather walks, the caught species, the deductions), and their sum
-    g, p = pp.function(bp, "PartsOf", [("Row", pp.INT), ("Stats", ref)], [("Text", pp.STRING), ("Sum", pp.INT)])
+    g, p = pp.function(bp, "PartsOf", [("Row", pp.INT), ("Stats", ref)], [("Text", pp.STRING), ("Sum", pp.INT), ("Kinds", pp.INT)])
     local(g, "Joined", pp.STRING, "")
     local(g, "Total", pp.INT, "0")
     local(g, "N", pp.INT, "0")
+    # #2876: a row with a prefix lists the saved counters that start with it (src/stats.js byVariant / byBreed)
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("KindNames"))
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("KindCounts"))
+    fixed = g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.item(g.get("RowKinds"), p["Row"]))))
+    keys = g.node_of(MAP + "Map_Keys", TargetMap=g.get("Counters", sg, p["Stats"]))
+    name, _, listed = g.loop(pp.out(keys, "Keys"))
+    listing = g.fork(listed, 450)
+    prefix = g.item(g.get("RowKinds"), p["Row"])
+    g.branch(g.pure(S + "StartsWith", SourceString=name, InPrefix=prefix))
+    g.branch(g.op("Greater_IntInt", A=found(g, g.get("Counters", sg, p["Stats"]), name), B=0))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("KindNames"),
+          NewItem=g.pure(S + "RightChop", SourceString=name, Count=g.pure(S + "Len", S=g.item(g.get("RowKinds"), p["Row"]))))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("KindCounts"), NewItem=found(g, g.get("Counters", sg, p["Stats"]), name))
+
+    def list_kind(chain, index):
+        lead = chain.op("SelectString", A="", B=", ", bPickA=chain.pure(S + "IsEmpty", InString=lget(chain, "Joined")))
+        lset(chain, "Joined", cat(chain, lget(chain, "Joined"), lead, chain.item(chain.get("KindNames"), index), " ",
+                                  num(chain, chain.item(chain.get("KindCounts"), index))))
+
+    def kinds_done(chain):
+        chain.ret(Text=lget(chain, "Joined"), Sum=0,
+                  Kinds=chain.pure(A + "Array_Length", TargetArray=chain.get("KindNames")))
+
+    in_order = listing.branch(listing.item(listing.get("RowKindsSorted"), p["Row"]))
+    _, _, sorted_done = listing.loop(listing.get("KindNames"))  # the largest first, ties as found (the web's stable sort)
+    kinds_done(listing.fork(sorted_done, 700))
+    listing.set("BestKind", -1)
+    listing.set("BestCount", 0)
+    count, at, chosen = listing.loop(listing.get("KindCounts"))
+    pick = listing.fork(chosen, 800)
+    listing.branch(listing.op("Greater_IntInt", A=count, B=listing.get("BestCount")))
+    listing.set("BestCount", count)
+    listing.set("BestKind", at)
+    pick.branch(pick.op("GreaterEqual_IntInt", A=pick.get("BestKind"), B=0))
+    list_kind(pick, pick.get("BestKind"))
+    pick.run("KismetArrayLibrary:Array_Set", TargetArray=pick.get("KindCounts"), Index=pick.get("BestKind"), Item=0)
+    found_order = listing.fork(in_order, 1000)
+    _, at, ordered = found_order.loop(found_order.get("KindNames"))
+    kinds_done(found_order.fork(ordered, 1150))
+    list_kind(found_order, at)
+
+    g = g.fork(fixed, 1400)
     row, i, done = g.loop(g.get("PartRows"))
     after = g.fork(done, 900)
     g.branch(g.op("EqualEqual_IntInt", A=row, B=p["Row"]))
@@ -378,7 +420,7 @@ def component_functions(bp, save_class, contract):
     lset(g, "Total", g.op("Add_IntInt", A=lget(g, "Total"), B=lget(g, "N")))
     lead = g.op("SelectString", A="", B=", ", bPickA=g.pure(S + "IsEmpty", InString=lget(g, "Joined")))
     lset(g, "Joined", cat(g, lget(g, "Joined"), lead, g.item(g.get("PartWords"), i), " ", num(g, lget(g, "N"))))
-    after.ret(Text=lget(after, "Joined"), Sum=lget(after, "Total"))
+    after.ret(Text=lget(after, "Joined"), Sum=lget(after, "Total"), Kinds=0)
 
     # The window: the rows; unlocked medals first, then locked, secrets last (src/medals.js render order)
     g, _ = pp.function(bp, "Describe", outputs=[("Rows", pp.STRING), ("Medals", pp.STRING), ("Count", pp.STRING)])
@@ -396,6 +438,7 @@ def component_functions(bp, save_class, contract):
     add_key = g.item(g.get("RowAddCounters"), index)
     added = g.op("SelectInt", A=0, B=found(g, counters, add_key), bPickA=g.pure(S + "IsEmpty", InString=add_key))
     value = g.op("SelectInt", A=pp.out(parts, "Sum"), B=g.op("Add_IntInt", A=primary, B=added), bPickA=g.item(g.get("RowSumParts"), index))
+    value = g.op("SelectInt", A=pp.out(parts, "Kinds"), B=value, bPickA=g.item(g.get("RowKindsCount"), index))
     # A row the web shows only above zero (`...(stats.x ? [...] : [])`).
     fmt = g.item(g.get("RowFormats"), index)
     is_area = g.pure(S + "EqualEqual_StrStr", A=fmt, B="area")
@@ -508,6 +551,25 @@ def count_function(bp, name="CountStat"):
     player's controller. A function of its own, so the caller's chain goes on when there is no controller or component."""
     g, p = pp.function(bp, name, [("Key", pp.STRING), ("Amount", pp.INT)])
     g.run(ME + "Bump", local_stats(g), Key=p["Key"], Amount=p["Amount"])
+
+
+def cat_found(bp):
+    """#2876: CatFound(Breed, Label, Rare, Kitten) on BPC_LundenStats: src/stats.js catFound (cats, rare, byBreed,
+    byVariant; `things.coats` for SCORE.first.coats) and main.js cat.onFound's `kittens`."""
+    g, p = pp.function(bp, "CatFound", [("Breed", pp.STRING), ("Label", pp.STRING), ("Rare", pp.BOOL), ("Kitten", pp.BOOL)])
+    g.run(ME + "Bump", Key="cats", Amount=1)
+    g.run(ME + "Bump", Key=cat(g, "byBreed.", p["Breed"]), Amount=1)
+    g.run(ME + "Bump", Key=cat(g, "byVariant.", p["Label"]), Amount=1)
+    g.run(ME + "BumpThing", Key="coats", Id=p["Label"])
+    g.run(ME + "BumpIf", Key="rare", Amount=g.op("SelectInt", A=1, B=0, bPickA=p["Rare"]))
+    g.branch(p["Kitten"])
+    g.run(ME + "BumpThing", Key="kittens", Id="kattunge")
+
+
+def cat_found_function(bp, name="CountCat"):
+    """#2876: Name(Breed, Label, Rare, Kitten) in a cat's Blueprint: CatFound on the local player's component."""
+    g, p = pp.function(bp, name, [("Breed", pp.STRING), ("Label", pp.STRING), ("Rare", pp.BOOL), ("Kitten", pp.BOOL)])
+    g.run(ME + "CatFound", local_stats(g), Breed=p["Breed"], Label=p["Label"], Rare=p["Rare"], Kitten=p["Kitten"])
 
 
 def penalize_function(bp, name="PenalizeScore"):
@@ -785,7 +847,9 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
                       # #2876: the prefix before a row's value, its parts (PartRows: the row each belongs to) and the shower
-                      "RowPrefixes": STRINGS, "RowSumParts": pp.array(pp.BOOL), "PartRows": pp.array(pp.INT), "PartWords": STRINGS,
+                      "RowPrefixes": STRINGS, "RowKinds": STRINGS, "RowKindsSorted": pp.array(pp.BOOL), "RowKindsCount": pp.array(pp.BOOL),
+                      "KindNames": STRINGS, "KindCounts": pp.array(pp.INT), "BestKind": pp.INT, "BestCount": pp.INT,
+                      "RowSumParts": pp.array(pp.BOOL), "PartRows": pp.array(pp.INT), "PartWords": STRINGS,
                       "PartCounters": STRINGS, "Sky": pp.BP.get_object_reference_type(u.load_class(None, SKY)),
                       **{k: pp.REAL for k in ("ShowerMetres", "ShowerMin", "ShowerNeed")}, "ShowerDone": pp.BOOL,
                       "RowFormats": STRINGS, "RowOptional": pp.array(pp.BOOL), "RowAddCounters": STRINGS, "RowSubCounters": STRINGS, "RowSubUnits": STRINGS,
@@ -809,6 +873,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     gym_pump.variables(bp)  # #3011
     component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
+    cat_found(bp)
     football_credits.functions(bp, types.SimpleNamespace(**globals()), save_class)
     gym_pump.functions(bp, types.SimpleNamespace(**globals()), save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
@@ -832,6 +897,9 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("RowUnits", [r.get("unit", "") for r in contract["rows"]]),
                        ("RowPrefixes", [r.get("prefix", "") for r in contract["rows"]]),
                        ("RowSumParts", [r.get("sumParts", False) for r in contract["rows"]]),
+                       ("RowKinds", [r.get("kinds", {}).get("prefix", "") for r in contract["rows"]]),
+                       ("RowKindsSorted", [r.get("kinds", {}).get("sorted", False) for r in contract["rows"]]),
+                       ("RowKindsCount", [r.get("kinds", {}).get("count", False) for r in contract["rows"]]),
                        ("PartRows", [n for n, _ in parts]), ("PartWords", [part["word"] for _, part in parts]),
                        ("PartCounters", ["|".join(part["counters"]) for _, part in parts]),
                        ("ShowerMin", float(contract["shower"]["min"])), ("ShowerNeed", float(contract["shower"]["metres"])),

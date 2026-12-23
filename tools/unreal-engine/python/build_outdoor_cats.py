@@ -50,7 +50,7 @@ import hob_audio  # #2928: sfx.chew
 import say_hud  # #2928: the found badge and the hunt's badges
 import river_fishing_input as fishing_input  # #2928: the caught fish a cat may eat
 import river_fishing_keep as fishing_keep
-from build_stats import COMPONENT as STATS, SAVE as STATS_SAVE, count_function
+from build_stats import COMPONENT as STATS, SAVE as STATS_SAVE, count_function, cat_found_function
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
 from river_ducks import join  # #2928
@@ -163,7 +163,7 @@ VARIABLES = {
     "FishWait": pp.REAL, "FoodScanT": pp.REAL, "EatT": pp.REAL, "ChewT": pp.REAL, "Best": pp.INT, "BestCm": pp.REAL,
     "BestAt": pp.VEC, "Taken": pp.BOOL, "Chews": pp.INT, "Fed": pp.INT, "Meows": pp.INT,
     # #2928: found (cat.onFound on becoming the ordinary cat) and the hunt (src/outdoorcathunt.js)
-    "Rare": pp.BOOL, "Found": pp.BOOL, "FoundBadges": pp.INT, "LastSaid": pp.STRING, "HuntIndex": pp.INT, "HuntBits": pp.array(pp.INT),
+    "Breed": pp.STRING, "CoatLabel": pp.STRING, "Rare": pp.BOOL, "Found": pp.BOOL, "FoundBadges": pp.INT, "LastSaid": pp.STRING, "HuntIndex": pp.INT, "HuntBits": pp.array(pp.INT),
     "HuntTotal": pp.INT, "HuntSpan": pp.INT, "HuntMaxLevel": pp.INT, "NearCm": pp.REAL, "HuntSeen": pp.BOOL,
     "HuntExtra": ACTOR, "HuntExtraTag": pp.NAME, "HuntExtraIndex": pp.INT, "HuntExtraSeen": pp.BOOL, "HuntValue": pp.INT,
     "HuntMask": pp.INT, "HuntCount": pp.INT, "Sightings": pp.INT, "SeenNow": pp.BOOL,
@@ -192,7 +192,7 @@ VARIABLES = {
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
              "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor",
-             "Say", "CountStat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
+             "Say", "CountStat", "CountCat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
              "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade",
              "NoseAt", "NzAvailable", "NzInfo", "NzJoin", "NzLeave", "NzStop", "NzScanPairs", "NzHeartsBurst", "NzBehave", "ChatScan", "ChatBehave",
              "PreyConsider", "PreyScan", "PreyCheck", "FlushPrey", "StartLeap", "Crouch", "PreyBehave")
@@ -1097,6 +1097,7 @@ def found_functions(bp):
     g.set("FoundBadges", op(g, "Add_IntInt", A=g.get("FoundBadges"), B=1))
     g.set("LastSaid", op(g, "SelectString", A="Ovanlig katt hittad", B="Katt hittad", bPickA=g.get("Rare")))
     g.run(ME + "Say", Text=g.get("LastSaid"))
+    g.run(ME + "CountCat", Breed=g.get("Breed"), Label=g.get("CoatLabel"), Rare=g.get("Rare"), Kitten=False)  # #2876
 
     # SeeOwn: this cat counts for the hunt once per approach (outdoorcats.js huntSeen)
     g, _ = pp.function(bp, "SeeOwn")
@@ -1668,6 +1669,7 @@ def control_class():
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     say_hud.build(bp)  # #2928
+    cat_found_function(bp)  # #2876
     count_function(bp)
     set_clip(bp)
     ground_at(bp)
@@ -1922,7 +1924,8 @@ def build(import_dir):
                   "WalkLen": [int(v) for v in cat["walk"]["len"]],
                   # #2928: a fish, the found badge and the hunt
                   **hunt_values, "Curious": float(cat["curious"]), "Lazy": float(cat["lazy"]), "Pitch": float(cat["pitch"]),
-                  "Size": float(cat["size"]), "Rare": bool(cat["rare"]), "FishIndex": -1, "HuntIndex": int(cat["hunt"]),
+                  "Size": float(cat["size"]), "Rare": bool(cat["rare"]), "Breed": cat["breed"],
+                  "CoatLabel": cat["coat"] if cat["breed"] == "huskatt" else f"{cat['breed']} ({cat['coat']})", "FishIndex": -1, "HuntIndex": int(cat["hunt"]),
                   "HuntExtraIndex": names_in_round.index("Kanel") if n == 0 else -1,
                   "MeowSound": sounds[cat_audio.VOICES[cat["voice"]]], "PurrSound": sounds["purr"][("Fish", cat_audio.VOICES[cat["voice"]])]}
         # #2928: nuzzling and chattering (the pair's lead scans the later cats: Peers, set below)

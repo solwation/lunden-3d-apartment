@@ -71,7 +71,7 @@ import cat_audio
 import cat_care
 import cat_fade  # #3192
 import say_hud
-from build_stats import count_function, penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
+from build_stats import count_function, cat_found_function, penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -133,7 +133,7 @@ TUNABLES = {
 }
 DATA = {
     "FigureActors": pp.array(ACTOR), "Figures": pp.array(FIGURE), "AllClips": pp.array(ANIMATION), "Weights": pp.array(R),
-    "Names": pp.array(S), "Breeds": pp.array(S), "DoorIds": pp.array(S), "DoorCentres": pp.array(V), "DoorNormals": pp.array(V),
+    "Names": pp.array(S), "Breeds": pp.array(S), "Labels": pp.array(S), "Rares": pp.array(B), "PhotoDone": B, "DoorIds": pp.array(S), "DoorCentres": pp.array(V), "DoorNormals": pp.array(V),
     "SpotCm": pp.array(V), "SpotYaw": pp.array(R), "SpotOn": pp.array(I), "SpotSleep": pp.array(I),
     "SetStart": pp.array(I), "SetCount": pp.array(I), "SetSpots": pp.array(I), "LeaveOffsets": pp.array(R),
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
@@ -175,7 +175,7 @@ FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "Pla
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat",
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "PhotoOnce", "PhotoDue",
              "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
@@ -328,6 +328,11 @@ def maybe_new_cat(bp):
     end.set("MieleSeen", op(end, "BooleanAND", A=end.get("MieleSeen"), B=op(end, "Not_PreBool", A=end.get("IsMiele"))))
     counted = both(end, op(end, "Not_PreBool", A=end.get("IsMiele")), op(end, "Not_PreBool", A=end.get("DailySeen")))
     end.set("DailyCats", op(end, "Add_IntInt", A=end.get("DailyCats"), B=op(end, "SelectInt", A=1, B=0, bPickA=counted)))
+    # #2876: a new physical cat may be photographed once; main.js cat.onFound (not Miele: CheckMiele counts her)
+    end.set("PhotoDone", False)
+    end.branch(op(end, "Not_PreBool", A=end.get("IsMiele")))
+    end.run(ME + "CountCat", Breed=end.item(end.get("Breeds"), end.get("Figure")), Label=end.item(end.get("Labels"), end.get("Figure")),
+            Rare=end.item(end.get("Rares"), end.get("Figure")), Kitten=end.get("IsKitten"))
     end.set("Kittens", op(end, "Add_IntInt", A=end.get("Kittens"), B=op(end, "SelectInt", A=1, B=0, bPickA=end.get("IsKitten"))))
     end.set("Mieles", op(end, "Add_IntInt", A=end.get("Mieles"), B=op(end, "SelectInt", A=1, B=0, bPickA=end.get("IsMiele"))))
     end.set("PlayWait", end.get("PlayMin"))  # (setCat: KITTEN.every[0] before the first game)
@@ -554,6 +559,18 @@ def face_yaw(g, at, towards):
     return op(g, "Subtract_DoubleDouble", A=op(g, "DegAtan2", Y=rel[1], X=rel[0]), B=90.0)
 
 
+def photo(bp):
+    """#2876: PhotoOnce: src/cat.js photoOnce, one `catPhotos` per physical cat (pet and hug share it); PhotoDue: 0.7 s
+    into a pat (updatePetting's petPhase)."""
+    g, _ = pp.function(bp, "PhotoOnce")
+    g.branch(op(g, "Not_PreBool", A=g.get("PhotoDone")))
+    g.set("PhotoDone", True)
+    g.run(ME + "CountStat", Key="catPhotos", Amount=1)
+    g, _ = pp.function(bp, "PhotoDue")
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=op(g, "Subtract_DoubleDouble", A=g.get("PetSeconds"), B=0.7)))
+    g.run(ME + "PhotoOnce")
+
+
 def pet(bp):
     """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (#2956: the Pet clip), then it leaves."""
     g, _ = pp.function(bp, "Pet")
@@ -565,6 +582,9 @@ def pet(bp):
     g.run(ME + "Purr", Kind=op(g, "SelectInt", A=0, B=-1, bPickA=op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0)))  # #2938: a new pat purrs
     # #2876: src/cat.js onPet: a new pat counts, a renewed one does not
     g.run(ME + "CountStat", Key="petted", Amount=op(g, "SelectInt", A=1, B=0, bPickA=op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0)))
+    # #2876: main.js cat.onPet, a kitten's new pat also counts in kittenPets
+    g.run(ME + "CountStat", Key="kittenPets", Amount=op(g, "SelectInt", A=1, B=0, bPickA=both(
+        g, g.get("IsKitten"), op(g, "LessEqual_DoubleDouble", A=g.get("PetT"), B=0.0))))
     for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0), ("PlayT", 0.0),
                         ("FishPhase", 0)):
         g.set(name, value)
@@ -736,6 +756,7 @@ def step(bp):
     q = r.fork(lingering, 220)
     purring = q.branch(op(q, "Greater_DoubleDouble", A=q.get("PetT"), B=0.0))
     q.set("PetT", op(q, "Subtract_DoubleDouble", A=q.get("PetT"), B=p["Dt"]))
+    q.run(ME + "PhotoDue")  # #2876
     q.set("Ignored", 0.0)
     q.branch(op(q, "LessEqual_DoubleDouble", A=q.get("PetT"), B=0.0))
     q.set("PetT", 0.0)
@@ -930,7 +951,7 @@ def adopt(bp):
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=False)
     for name, value in (("Visible", True), ("Outdoor", True), ("On", 0), ("CatDoor", ""), ("ClosedSince", False), ("Rest", 0),
                         ("Waking", False), ("Leaving", False), ("Released", False), ("PetT", 0.0), ("Ignored", 0.0), ("Block", -1),
-                        ("Clip", -1), ("PlayT", 0.0), ("FishPhase", 0)):
+                        ("Clip", -1), ("PlayT", 0.0), ("FishPhase", 0), ("PhotoDone", False)):
         g.set(name, value)
     g.set("SitT", op(g, "Multiply_DoubleDouble", A=op(g, "RandomFloat"), B=4.0))
     g.set("NextMeow", op(g, "RandomFloatInRange", Min=ADOPT_MEOW[0], Max=ADOPT_MEOW[0] + ADOPT_MEOW[1]))  # #2938
@@ -1320,6 +1341,8 @@ def control_class():
     play_clip(bp)
     say_hud.build(bp)  # #2956 (cat_care's words)
     count_function(bp)  # #2876: CountStat(Key, Amount), main.js cat.onPet and miele.onHug (before Pet and Hug call it)
+    cat_found_function(bp)
+    photo(bp)
     penalize_function(bp)  # #3129: PenalizeScore(Key), main.js cat.onHurt's penalize (before Hurt calls it)
     cat_care.build_early(bp, ME)  # #2956 (before PutDown calls HideRing)
     meow_with_spread(bp)
@@ -1468,6 +1491,9 @@ def build(import_dir):
         "Sets": spec["sets"], "ClipCount": clip_count,
         "FigureActors": figure_actors, "Figures": figures, "AllClips": all_clips, "Weights": cumulative,
         "Names": spec["names"], "Breeds": [c["breed"] for c in spec["cats"]],
+        # #2876: src/cat.js catLabel and breed.rare, per figure
+        "Labels": [c["coat"] if c["breed"] == "huskatt" else f"{c['breed']} ({c['coat']})" for c in spec["cats"]],
+        "Rares": [bool(c["rare"]) for c in spec["cats"]],
         "DoorIds": [d["id"] for d in spec["doors"]], "DoorCentres": [u.Vector(*d["centreCm"]) for d in spec["doors"]],
         "DoorNormals": [u.Vector(d["normal"][0], d["normal"][1], 0.0) for d in spec["doors"]],
         "SpotCm": [u.Vector(*c) for c in sp["cm"]], "SpotYaw": [float(y) for y in sp["yaw"]], "SpotOn": sp["on"], "SpotSleep": sp["sleep"],

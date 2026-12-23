@@ -2621,6 +2621,15 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   numbers (`SW_LundenMedal`, in 2D). One that loses the screen goes back to the head of the queue. Levels from the server
   (`TakeMedals`) never spin. The disc shows the level's number, not the medal's emoji (the UI font has none). There is no
   bonus line, because Unreal has no score. A seventh queued level is dropped; the web puts it on the badge line.
+- **Cats found (#2876).** `BPC_LundenStats.CatFound(Breed, Label, Rare, Kitten)` is `src/stats.js` `catFound`:
+  `cats`, `byBreed.<breed>`, `byVariant.<label>` (`catLabel`: a huskatt's coat, else "breed (coat)"), `rare`,
+  `things.coats` (for `SCORE.first.coats`) and `kittens`. The indoor cat calls it (`CountCat`) for every new cat that
+  turns up except Miele (`MaybeNewCat`), an outdoor cat once per visit (`FoundBadge`). A kitten's new pat or hug counts
+  `kittenPets`. `PhotoOnce` counts `catPhotos` once per physical cat, 0.7 s into a pat (`PhotoDue`) or at a hug. The rows
+  are "Katter hittade", "Ovanliga katter", "Kattraser N av 7", "Kattungar hittade" (above zero, "N klappade") and
+  "Kattfoton". A contract row's `kinds` lists the saved counters that start with `prefix` (`sorted`: largest first, ties
+  as found; `count`: the value is their number). Not counted: `catButts` (the web's check of the tail-up bum in view is
+  not ported).
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
@@ -2632,7 +2641,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   progress bar and no medal bonus points yet (#3160). A removed player's board row
   stays on the server, as on the web.
 - **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
-  (`each`; `first` / `again`, less `tasks`, paid per task in #3055, and `visited` / `coats`, which Unreal has none of; the
+  (`each`; `first` / `again`, less `tasks`, paid per task in #3055, and `visited`, which Unreal has none of; the
   flat `penalties` and their words) and runs the web's own `rawScore` / `totalScore` on a fixture. On `BPC_LundenStats`:
   `RawScore(Stats)` is `rawScore` for the saved counters: each counter × `each`, for each `first` key the distinct things
   × `first` and the later times × `again`, `pvpRangePoints`, and `SG_LundenNerfTarget.TargetScore` (#3062's daily-capped
@@ -2645,7 +2654,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   as sv-SE), a rise as "+n" for 1.8 s (summed while it shows) and a penalty as "−n words" for 2.6 s. The
   ducks', the gym's and the dance's points have a ceiling per local day (#3011): `Bump` calls `CreditDaily`, which adds the
   counts still within `daily` to `credited.<key>`, and only those score (`creditDuckFeeds`, `creditGym`, `creditDance`);
-  counts from before it score nothing. `danceSeconds` comes from the clubhouse's dances (#3026). *Not counted yet:* cats by breed, secrets,
+  counts from before it score nothing. `danceSeconds` comes from the clubhouse's dances (#3026). Found breeds score as `byBreed.<breed>` and coats as `first.coats` (#2876). *Not counted yet:* secrets,
   the tasks' rewards (#3055), the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
   Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
 - **Home deductions (#3129).** `build_stats.penalize_function(bp)` gives a feature's Blueprint `PenalizeScore(Key)`, which

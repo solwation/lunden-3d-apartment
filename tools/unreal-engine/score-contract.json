@@ -61,7 +61,14 @@
   "fishBySpecies.braxen": 7,
   "fishBySpecies.gädda": 12,
   "fishBySpecies.öring": 15,
-  "fishBySpecies.ål": 25
+  "fishBySpecies.ål": 25,
+  "byBreed.huskatt": 10,
+  "byBreed.siames": 30,
+  "byBreed.brittiskt korthår": 30,
+  "byBreed.maine coon": 35,
+  "byBreed.norsk skogkatt": 40,
+  "byBreed.perser": 100,
+  "byBreed.sphynx": 250
  },
  "daily": {
   "duckFeeds": 20,
@@ -92,6 +99,7 @@
   "blinds": 2,
   "curtains": 2,
   "cleanRoom": 15,
+  "coats": 10,
   "greets": 2,
   "catButts": 15,
   "walkRain": 15,
@@ -147,6 +155,7 @@
   "blinds": 0.05,
   "curtains": 0.05,
   "cleanRoom": 0,
+  "coats": 0,
   "greets": 0.1,
   "catButts": 1,
   "walkRain": 2,

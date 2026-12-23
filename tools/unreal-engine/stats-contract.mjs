@@ -51,8 +51,19 @@ const PENALTIES = Object.entries(SCORE.penalties).filter(([k]) => k !== 'fridgeM
 const penaltyRows = /const PENALTY_ROWS = (\[\[[\s\S]*?\]\]\]);/.exec(read('src/stats.js'));
 if (!penaltyRows) throw new Error('src/stats.js has no PENALTY_ROWS');
 const PENALTY_ROWS = Function(`return ${penaltyRows[1]}`)();
-const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar', 'ponyPets'], ['🦆', 'Matade ankor', 'duckFeeds'],
+// Cats found (src/stats.js catFound, BPC_LundenStats.CatFound): `kinds` lists the saved counters that start with
+// `prefix` as "name N" (`sorted`: the largest first, as the web's byVariant); `count` makes the row's value their number.
+const BREEDS = Object.keys(SCORE.breeds).length;
+const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.', sorted: true },
+    literal: "['🐈 Katter hittade', `${stats.cats}`, kinds]" }],
+  ['✨', 'Ovanliga katter', 'rare'],
+  ['🧬', 'Kattraser', 'byBreed', { unit: `av ${BREEDS}`, kinds: { prefix: 'byBreed.', count: true },
+    literal: "['🧬 Kattraser', `${Object.keys(stats.byBreed).length} av ${Object.keys(SCORE.breeds).length}`,",
+    rest: ["Object.entries(stats.byBreed).map(([b, k]) => `${b} ${k}`).join(', ')]"] }],
+  ['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar', 'ponyPets'], ['🦆', 'Matade ankor', 'duckFeeds'],
   ['🐿️', 'Matade ekorrar', 'squirrelFeeds'],
+  ['🐾', 'Kattungar hittade', 'kittens', { sub: { counter: 'kittenPets', unit: 'klappade', optional: true },
+    literal: "['🐾 Kattungar hittade', `${stats.kittens}`, stats.kittenPets ? `${stats.kittenPets} klappade` : '']" }],
   ['💖', 'Miele hittad', 'miele', { sub: { counter: 'mieleHugs', unit: 'kramar', optional: true },
     literal: "['💖 Miele hittad', `${stats.miele}`, stats.mieleHugs ? `${stats.mieleHugs} kramar` : '']" }], ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
@@ -96,6 +107,7 @@ const ROWS = [['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar',
   ['🐈', 'Råa fiskar katten ätit', 'catFishFeeds'], ['🐟', 'Fångade fiskar uppätna', 'fishEaten'],
   ['💡', 'Lampor tända', 'lights'],
   ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
+  ['📸', 'Kattfoton', 'catPhotos'],
   ['🔥', 'Grillen tänd', 'grill'],
   ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
   ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
@@ -133,6 +145,7 @@ const rows = ROWS.map(([icon, label, counter, extra = {}]) => {
   const optional = stats.lastIndexOf('\n', at) === stats.lastIndexOf(`\n    ...(${condition} ? [`, at);
   return { at, row: { label, counter, format: extra.format ?? 'count', optional, ...(extra.unit ? { unit: extra.unit } : {}), ...(extra.addCounter ? { addCounter: extra.addCounter } : {}), ...(extra.sub ? { sub: extra.sub } : {}),
     ...(extra.prefix ? { prefix: extra.prefix } : {}), ...(extra.sumParts ? { sumParts: true } : {}),
+    ...(extra.kinds ? { kinds: extra.kinds } : {}),
     ...(extra.parts ? { parts: extra.parts.map(([word, counters]) => ({ word, counters })) } : {}),
     ...(extra.points ? { points: extra.points } : {}), ...(extra.more ? { more: extra.more } : {}) } };
 });
@@ -152,7 +165,9 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
-  "ducks.onFeed = () => bump('duckFeeds');", "onFeed: () => bump('squirrelFeeds') });", "cat.onPet = () => { bump('petted');", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
+  "ducks.onFeed = () => bump('duckFeeds');", "onFeed: () => bump('squirrelFeeds') });", "cat.onPet = () => { bump('petted'); if (cat.kitten) bump('kittenPets');",
+  "cat.onFound = (label, rare, breed, kitten) => { catFound(label, rare, breed); if (kitten) bump('kittens', 1, 'kattunge'); };",
+  "bump('catPhotos');", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
   "const danceTime = new DanceTime(seconds => bump('danceSeconds', seconds));",
   "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
   "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",
@@ -193,6 +208,13 @@ const bumps = {
   'src/drawing.js': ["if (this.dirty) { this.dirty = false; this.onSaved?.(); this.onDrawn?.(); }", "this.dirty = !quiet;"],
  'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
   "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
+  'src/cat.js': ["else { this.mieleDaily?.counted(); this.onFound?.(catLabel(breed, coat), !!breed.rare, breed.name, kitten); }",
+    "export const catLabel = (breed, coat) => (breed.name === 'huskatt' ? coat.name : `${breed.name} (${coat.name})`);",
+    "if (!this.photoTaken && this.petPhase >= 0.7) { this.photoTaken = true; this.photoOnce(); }"],
+  'src/outdoorcats.js': ["k.onFound?.(catLabel(c.breed, c.coat), !!c.breed.rare, c.breed.name, false);"],
+  'src/stats.js': ["stats.cats += 1;", "if (rare) stats.rare += 1;", "stats.byBreed[breed] = (stats.byBreed[breed] ?? 0) + 1;",
+    "stats.byVariant[variantName] = (stats.byVariant[variantName] ?? 0) + 1;",
+    "const kinds = Object.entries(stats.byVariant).sort((a, b) => b[1] - a[1])"],
   'src/dishes.js': ["life.bump('washed', 1);"], 'src/dishwasher.js': ["this.life.bump('dishwasher', 1);"],
   'src/blinds.js': ["if (b) b.moved = false;", "if (b.t !== before)", "const first = !b.moved;", "this.onMove?.(b, first);"],
   'src/waste.js': ["life.bump('rubbishOut', 1);"] };

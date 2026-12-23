@@ -1,0 +1,182 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "catChecks": [
+  {
+   "check": "#2876: cats found, a kitten's pat and one photograph count",
+   "ok": true,
+   "delta": {
+    "cats": 4,
+    "rare": 1,
+    "kittens": 1,
+    "kittenPets": 1,
+    "catPhotos": 1,
+    "petted": 1,
+    "coats": 4,
+    "things.coats": 3,
+    "things.kittens": 1
+   },
+   "early": 0,
+   "breeds": {
+    "huskatt": 3,
+    "perser": 1
+   },
+   "labels": {
+    "svartvit": 2,
+    "perser (vit)": 1,
+    "svart": 1
+   }
+  },
+  {
+   "check": "#2876: B's cat rows",
+   "ok": true,
+   "rows": "Katter hittade   4  ·  svartvit 2, perser (vit) 1, svart 1\nOvanliga katter   1\nKattraser   2 av 7  ·  huskatt 3, perser 1\nKlappade katter   3\nKlappade hästar   1\nMatade ankor   2\nMatade ekorrar   2\nKattungar hittade   1  ·  1 klappade\nMiele hittad   1  ·  1 kramar\nDörrar öppnade   500\nGardiner dragna   0\nKärlek   2 pussar  ·  200 poäng\nHälsat   3\nUte i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1\nCyklat   0 m\nSimmat   0 m\nTid under ytan   0:00\nJetpack uppåt   12 höjdmeter\nJetpackturer   2\nSatt ner   0\nLagt sig   0\nDanstid   7 sekunder\nRepetitioner på utegymmet   5\nKranar påslagna   1\nKylskåpet öppnat   0\nUgn/mikro öppnad   2\nFiskpinnar uppätna   1\nKaffeturbo   1\nFiskpinnar stekta   0\nOmgångar i airfryern   0\nPommes frites uppätna   1\nMackor   1  ·  3 gurkskivor\nDiskat för hand   2  ·  1 omgångar i diskmaskinen\nSoppåsar utburna   1\nFiskpinnar katten ätit   1\nFiskar fångade   3  ·  mört 2, gädda 1\nRåa fiskar katten ätit   1\nFångade fiskar uppätna   1\nLampor tända   0\nTeckningar uppsatta   0\nTeckningar slängda   0\nKattfoton   2\nGrillen tänd   2\nMusik spelad   0\nLåtar i bilen   0\nBilen kallad   2\nTrollstavsträffar   4\nMåltavlepoäng   30\nFotbollsmål   0\nKorgar   0\nStudsar   0\nNerf-pilar som träffat   4\nTräffar på spelare   0\nLightsaber-hugg   3\nSaker sönderskjutna   2  ·  5 avståndspoäng\nKannor kaffe bryggda   1\nTeckningar ritade   0\nTv / dator på   0\nSteg   0  ·  0 m\nTrappturer   0\nFall   1\nTid i lägenheten   2:05\nAvdrag   −0\n",
+   "want": [
+    "Katter hittade   4  ·  svartvit 2, perser (vit) 1, svart 1",
+    "Ovanliga katter   1",
+    "Kattraser   2 av 7  ·  huskatt 3, perser 1",
+    "Kattungar hittade   1  ·  1 klappade",
+    "Kattfoton   2"
+   ]
+  },
+  {
+   "check": "#2876: after a PIE restart B keeps the cat counters",
+   "ok": true,
+   "kept": {
+    "seen.taps.tap_koksblandaren_l0_x531_z208": 1,
+    "things.taps": 1,
+    "taps": 1,
+    "doors": 500,
+    "seen.doors.door_l0_x85_z305": 1,
+    "things.doors": 1,
+    "dishwasher": 1,
+    "sandwiches": 1,
+    "rubbishOut": 1,
+    "cucumberSlices": 3,
+    "washed": 2,
+    "seen.appliances.int_ugnen_l0_x494_z78": 1,
+    "things.appliances": 1,
+    "appliances": 2,
+    "brews": 1,
+    "turbo": 1,
+    "duckFeeds": 2,
+    "credited.duckFeeds": 2,
+    "daily.duckFeeds": 2,
+    "dailyDay.duckFeeds": 20261224,
+    "ponyPets": 1,
+    "squirrelFeeds": 2,
+    "love": 2,
+    "greets": 3,
+    "jetpackMetres": 12,
+    "flights": 2,
+    "gymReps": 5,
+    "credited.gymReps": 5,
+    "daily.gymReps": 5,
+    "dailyDay.gymReps": 20261224,
+    "catFishFeeds": 1,
+    "magic": 4,
+    "car": 2,
+    "target": 30,
+    "danceSeconds": 7,
+    "credited.danceSeconds": 7,
+    "daily.danceSeconds": 7,
+    "dailyDay.danceSeconds": 20261224,
+    "splashes": 4,
+    "cuts": 3,
+    "shattered": 2,
+    "shatterRange": 5,
+    "falls": 1,
+    "seconds": 129,
+    "fish": 1,
+    "catFish": 1,
+    "fries": 1,
+    "petted": 3,
+    "catPhotos": 2,
+    "mieleHugs": 1,
+    "miele": 1,
+    "walkRain": 1,
+    "walkSnow": 1,
+    "walkHail": 1,
+    "walkStorm": 1,
+    "fishCaught": 3,
+    "fishBySpecies.gädda": 1,
+    "fishBySpecies.mört": 2,
+    "fishEaten": 1,
+    "grill": 2,
+    "cats": 4,
+    "byBreed.huskatt": 3,
+    "byVariant.svartvit": 2,
+    "seen.coats.svartvit": 1,
+    "things.coats": 3,
+    "coats": 4,
+    "mieleDay.day": 20261224,
+    "mieleDay.cats": 3,
+    "mieleDay.seen": 0,
+    "byBreed.perser": 1,
+    "byVariant.perser (vit)": 1,
+    "seen.coats.perser (vit)": 1,
+    "rare": 1,
+    "seen.kittens.kattunge": 1,
+    "things.kittens": 1,
+    "kittens": 1,
+    "kittenPets": 1,
+    "byVariant.svart": 1,
+    "seen.coats.svart": 1
+   }
+  },
+  {
+   "check": "#2876: after a PIE restart the cat rows show",
+   "ok": true,
+   "rows": "Katter hittade   4  ·  svartvit 2, perser (vit) 1, svart 1\nOvanliga katter   1\nKattraser   2 av 7  ·  huskatt 3, perser 1\nKlappade katter   3\nKlappade hästar   1\nMatade ankor   2\nMatade ekorrar   2\nKattungar hittade   1  ·  1 klappade\nMiele hittad   1  ·  1 kramar\nDörrar öppnade   500\nGardiner dragna   0\nKärlek   2 pussar  ·  200 poäng\nHälsat   3\nUte i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1\nCyklat   0 m\nSimmat   0 m\nTid under ytan   0:00\nJetpack uppåt   12 höjdmeter\nJetpackturer   2\nSatt ner   0\nLagt sig   0\nDanstid   7 sekunder\nRepetitioner på utegymmet   5\nKranar påslagna   1\nKylskåpet öppnat   0\nUgn/mikro öppnad   2\nFiskpinnar uppätna   1\nKaffeturbo   1\nFiskpinnar stekta   0\nOmgångar i airfryern   0\nPommes frites uppätna   1\nMackor   1  ·  3 gurkskivor\nDiskat för hand   2  ·  1 omgångar i diskmaskinen\nSoppåsar utburna   1\nFiskpinnar katten ätit   1\nFiskar fångade   3  ·  mört 2, gädda 1\nRåa fiskar katten ätit   1\nFångade fiskar uppätna   1\nLampor tända   0\nTeckningar uppsatta   0\nTeckningar slängda   0\nKattfoton   2\nGrillen tänd   2\nMusik spelad   0\nLåtar i bilen   0\nBilen kallad   2\nTrollstavsträffar   4\nMåltavlepoäng   30\nFotbollsmål   0\nKorgar   0\nStudsar   0\nNerf-pilar som träffat   4\nTräffar på spelare   0\nLightsaber-hugg   3\nSaker sönderskjutna   2  ·  5 avståndspoäng\nKannor kaffe bryggda   1\nTeckningar ritade   0\nTv / dator på   0\nSteg   0  ·  0 m\nTrappturer   0\nFall   1\nTid i lägenheten   2:09\nAvdrag   −0\n",
+   "want": [
+    "Katter hittade   4  ·  svartvit 2, perser (vit) 1, svart 1",
+    "Ovanliga katter   1",
+    "Kattraser   2 av 7  ·  huskatt 3, perser 1",
+    "Kattungar hittade   1  ·  1 klappade",
+    "Kattfoton   2"
+   ]
+  }
+ ],
+ "cats": {
+  "delta": {
+   "cats": 4,
+   "rare": 1,
+   "kittens": 1,
+   "kittenPets": 1,
+   "catPhotos": 1,
+   "petted": 1,
+   "coats": 4,
+   "things.coats": 3,
+   "things.kittens": 1
+  },
+  "found": [
+   [
+    "huskatt",
+    "svartvit"
+   ],
+   [
+    "perser",
+    "perser (vit)"
+   ],
+   [
+    "huskatt",
+    "svartvit"
+   ],
+   [
+    "huskatt",
+    "svart"
+   ]
+  ],
+  "early": 0
+ },
+ "totalChecks": 70,
+ "failed": [
+  "#2876: the air fryer's basket is in",
+  "#2876: the batch is done",
+  "#2876: the batch is done",
+  "#2876: the batch is done",
+  "#2876: the batch is done",
+  "#2876: golden before burnt",
+  "#2876: fish fingers, fries, pats and hugs count",
+  "#2876: B's rows of the food and the cats"
+ ]
+}

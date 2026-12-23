@@ -5,7 +5,7 @@
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "9d7c65b2bfacd847027162a89676cf6ab7f139d8187251fa1105516b1b95bc0f"
+    "tools/unreal-engine/stats-contract.mjs": "f5c44b2037e907157cfff8a85b5b899f0bf51e0459eae91d1f45889bcbb3362b"
   },
   "maxLevel": 10,
   "medals": [
@@ -772,6 +772,33 @@
   ],
   "rows": [
     {
+      "label": "Katter hittade",
+      "counter": "cats",
+      "format": "count",
+      "optional": false,
+      "kinds": {
+        "prefix": "byVariant.",
+        "sorted": true
+      }
+    },
+    {
+      "label": "Ovanliga katter",
+      "counter": "rare",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Kattraser",
+      "counter": "byBreed",
+      "format": "count",
+      "optional": false,
+      "unit": "av 7",
+      "kinds": {
+        "prefix": "byBreed.",
+        "count": true
+      }
+    },
+    {
       "label": "Klappade katter",
       "counter": "petted",
       "format": "count",
@@ -794,6 +821,17 @@
       "counter": "squirrelFeeds",
       "format": "count",
       "optional": true
+    },
+    {
+      "label": "Kattungar hittade",
+      "counter": "kittens",
+      "format": "count",
+      "optional": true,
+      "sub": {
+        "counter": "kittenPets",
+        "unit": "klappade",
+        "optional": true
+      }
     },
     {
       "label": "Miele hittad",
@@ -1119,6 +1157,12 @@
     {
       "label": "Teckningar slängda",
       "counter": "thrown",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Kattfoton",
+      "counter": "catPhotos",
       "format": "count",
       "optional": false
     },

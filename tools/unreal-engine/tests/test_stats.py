@@ -491,6 +491,10 @@ def run():
         oven = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenOven.BP_LundenOven_C"))
         hob = oven.get_editor_property("Hob")
 
+        # (the statistics windows above were removed without their Stäng button, which leaves the game paused: the
+        # fryer's step does nothing in a paused game)
+        u.GameplayStatics.set_game_paused(game, False)
+
         def fry(**state):
             for name, value in {**state, "FryerOpen": False, "FryerTravel": 0.0, "FryerDone": False, "FryerLeft": 0.2, "FryerRunning": True}.items():
                 oven.set_editor_property(name, value)
@@ -608,6 +612,92 @@ def run():
         check("#2876: B's grill row", "Grillen tänd   2\n" in rows
               and rows.index("Lampor tända") < rows.index("Grillen tänd") < rows.index("Kannor kaffe bryggda"), rows=rows)
         yield from picture(game, "stats-b.png")
+        w.remove_from_parent()
+
+        # #2876: cats found (src/stats.js catFound): an ordinary, a rare and a kitten turning up in the flat, an outdoor cat
+        # once per visit, a kitten's pat and the one photograph of a pat (cat.js photoOnce)
+        CAT_KEYS = ("cats", "rare", "kittens", "kittenPets", "catPhotos", "petted", "coats", "things.coats", "things.kittens")
+        cat = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Cats/BP_LundenIndoorCat.BP_LundenIndoorCat_C"))
+        breeds, labels = list(cat.get_editor_property("Breeds")), list(cat.get_editor_property("Labels"))
+        rares, young = list(cat.get_editor_property("Rares")), list(cat.get_editor_property("FigureKitten"))
+        miele = cat.get_editor_property("MieleIndex")
+        picks = (next(i for i in range(len(breeds)) if breeds[i] == "huskatt" and not young[i]),
+                 next(i for i in range(len(breeds)) if rares[i] and not young[i] and i != miele),
+                 next(i for i in range(len(breeds)) if young[i] and not rares[i]))
+        before = counters(stats)[0]
+        for figure in picks:
+            for name, value in (("Visible", False), ("KittenNext", False), ("ForceMiele", False), ("ForceFigure", figure)):
+                cat.set_editor_property(name, value)
+            cat.call_method("MaybeNewCat")
+        for name, value in (("Visible", True), ("Carried", False), ("Leaving", False), ("PetT", 0.0)):
+            cat.set_editor_property(name, value)
+        cat.call_method("Pet")
+        cat.call_method("Pet")
+        cat.call_method("PhotoDue")  # a pat just begun: no photograph yet
+        early = counters(stats)[0].get("catPhotos", 0) - before.get("catPhotos", 0)
+        cat.set_editor_property("PetT", cat.get_editor_property("PetSeconds") - 0.75)
+        cat.call_method("PhotoDue")
+        cat.call_method("PhotoDue")
+        for name, value in (("Visible", False), ("PetT", 0.0), ("ForceFigure", -1)):
+            cat.set_editor_property(name, value)
+        outdoor = next(a for a in u.GameplayStatics.get_all_actors_of_class(game, u.load_class(
+            None, "/Game/Lunden/Generated/OutdoorCats/BP_LundenOutdoorCat.BP_LundenOutdoorCat_C"))
+            if not a.get_editor_property("Found"))
+        outdoor.call_method("FoundBadge")
+        outdoor.call_method("FoundBadge")
+        yield from wait(3)
+        c = counters(stats)[0]
+        delta = {k: c.get(k, 0) - before.get(k, 0) for k in CAT_KEYS}
+        found = [(breeds[i], labels[i]) for i in picks] + [(outdoor.get_editor_property("Breed"), outdoor.get_editor_property("CoatLabel"))]
+        rare = 1 + int(bool(outdoor.get_editor_property("Rare")))
+        by_breed = {name: sum(f[0] == name for f in found) for name, _ in found}
+        by_label = {name: sum(f[1] == name for f in found) for _, name in found}
+        breed_delta = {name: c.get("byBreed." + name, 0) - before.get("byBreed." + name, 0) for name in by_breed}
+        label_delta = {name: c.get("byVariant." + name, 0) - before.get("byVariant." + name, 0) for name in by_label}
+        result["B"]["cats"] = {"delta": delta, "found": found, "early": early}
+        check("#2876: cats found, a kitten's pat and one photograph count", early == 0 and delta == {
+            "cats": 4, "rare": rare, "kittens": 1, "kittenPets": 1, "catPhotos": 1, "petted": 1, "coats": 4,
+            "things.coats": delta["things.coats"], "things.kittens": delta["things.kittens"]}
+            and breed_delta == by_breed and label_delta == by_label and delta["things.coats"] >= 1,
+            delta=delta, early=early, breeds=breed_delta, labels=label_delta)
+        kinds = [(k[len("byVariant."):], v) for k, v in c.items() if k.startswith("byVariant.") and v > 0]
+        kinds.sort(key=lambda kv: -kv[1])  # (stable: ties stay as found, as the web's sort)
+        breed_kinds = [(k[len("byBreed."):], v) for k, v in c.items() if k.startswith("byBreed.") and v > 0]
+        cat_rows = (f"Katter hittade   {c['cats']}  ·  " + ", ".join(f"{k} {v}" for k, v in kinds),
+                    f"Ovanliga katter   {c['rare']}",
+                    f"Kattraser   {len(breed_kinds)} av 7  ·  " + ", ".join(f"{k} {v}" for k, v in breed_kinds),
+                    f"Kattungar hittade   {c['kittens']}  ·  {c['kittenPets']} klappade",
+                    f"Kattfoton   {c['catPhotos']}")
+
+        def rows_have_cats(rows):
+            return all(line + "\n" in rows for line in cat_rows) \
+                and [rows.index(line) for line in cat_rows] == sorted(rows.index(line) for line in cat_rows)
+        w = yield from window(game, pc, STATS, "Stats")
+        rows = text(w, "Rows")
+        result["B"]["catRows"] = rows
+        check("#2876: B's cat rows", rows_have_cats(rows), rows=rows, want=cat_rows)
+        w.remove_from_parent()
+        # the rows persist across a PIE restart
+        old = game
+        levels.editor_request_end_play()
+        while editor.get_game_world() is not None:
+            yield
+        yield from wait(30)
+        levels.editor_request_begin_play()
+        game, pc = yield from pawn_in()
+        stats = component(pc, "BPC_LundenStats_C")
+        yield from wait(30)
+        kept = {k: counters(stats)[0].get(k, 0) for k in c}
+        check("#2876: after a PIE restart B keeps the cat counters", call("GetPlayerId") == second and all(
+            kept[k] == c[k] for k in c if k.startswith(("cats", "rare", "kitten", "catPhotos", "byBreed.", "byVariant."))),
+            kept=kept)
+        w = yield from window(game, pc, STATS, "Stats")
+        rows = text(w, "Rows")
+        check("#2876: after a PIE restart the cat rows show", rows_have_cats(rows), rows=rows, want=cat_rows)
+        yield from picture(game, "stats-cats.png")
+        scroll = next(s for s in u.ObjectIterator(u.ScrollBox) if s.get_name() == "RowScroll" and s.get_outer().get_outer() == w)
+        scroll.set_scroll_offset(scroll.get_scroll_offset_of_end() * 0.55)
+        yield from picture(game, "stats-cats-photos.png")
         w.remove_from_parent()
 
         # 3. back to A
