@@ -15,6 +15,8 @@ import re
 
 import unreal as u
 
+import asset_reuse  # #3161
+
 ASSETS = u.EditorAssetLibrary
 MEL = u.MaterialEditingLibrary
 ZONE = "utekatt-fjarilar"
@@ -58,11 +60,7 @@ def expr(m, kind, x, y, **props):
 
 def material(folder, spec):
     path = f"{folder}/{MATERIAL}"
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(MATERIAL, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Cannot create " + path)
+    m = asset_reuse.fresh_material(path)  # #3161: emptied in place, not deleted
     m.set_editor_property("two_sided", True)
     fold = spec["fold"]
     hinge = MEL.create_material_expression(m, u.MaterialExpressionCustom, -600, 400)

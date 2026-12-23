@@ -19,6 +19,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_reuse  # noqa: E402  #3161
 import player_parts as pp
 import river_fishing_input as inputs
 from build_interaction import DOOR, KIND_BUTTON, interactable, visibility_pick
@@ -39,6 +40,7 @@ GARAGE, PARKED = 0, 2  # build_car.py's states
 SHARP = 2  # widget pixels per canvas pixel
 EASE = 0.1  # s, the web's time constants of the level and the low-pass (0.05 and 0.1)
 STAMP = "Lunden.CarRadio"
+TREE_TAG, TREE_VERSION = "Lunden.CarRadioTree", "1"
 FUNCTIONS = ("Shelter", "Recall", "Wake", "Buttons", "Next", "Stop", "Play", "Remember", "Draw", "Hear", "StartTrack", "Level", "CountStat")
 
 
@@ -74,11 +76,7 @@ def saved(asset):
 
 
 def screen_material():
-    if ASSETS.does_asset_exist(MATERIAL):
-        m = ASSETS.load_asset(MATERIAL)
-        u.MaterialEditingLibrary.delete_all_material_expressions(m)
-    else:
-        m = new(MATERIAL, u.Material, u.MaterialFactoryNew())
+    m = asset_reuse.fresh_material(MATERIAL)  # #3161: emptied in place, not deleted
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     lib, glow = u.MaterialEditingLibrary, u.MaterialProperty.MP_EMISSIVE_COLOR
     picture = lib.create_material_expression(m, u.MaterialExpressionTextureSampleParameter2D, -500, 0)
@@ -94,62 +92,80 @@ def screen_material():
 
 def widget(R):
     """The centre screen's picture at SHARP x the canvas; the function Show(Name, Sub, Time, Progress)."""
-    if ASSETS.does_asset_exist(WIDGET):
-        if ASSETS.get_metadata_tag(ASSETS.load_asset(WIDGET), STAMP) == signature():
+    fresh = not ASSETS.does_asset_exist(WIDGET)
+    if not fresh:
+        old = ASSETS.load_asset(WIDGET)
+        if ASSETS.get_metadata_tag(old, STAMP) == signature():
             return
-        ASSETS.delete_asset(WIDGET)
-    bp = new(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
-    add = lambda cls, key, parent="": u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
-    add(u.CanvasPanel, "Root")
+        # #3161: Python cannot clear a widget tree, so keep an existing widget of this tree version in place and
+        # rebuild only its graphs (avoiding delete_asset on an asset referenced by BP_LundenCarRadio and the level).
+        find = u.EditorUtilityLibrary.find_source_widget_by_name
+        tagged = ASSETS.get_metadata_tag(old, TREE_TAG)
+        same_tree = isinstance(old, u.WidgetBlueprint) and (
+            tagged == TREE_VERSION or (not tagged and bool(find(old, "Fill")) and bool(find(old, "Key2")))
+        )
+        if not same_tree:
+            ASSETS.delete_asset(WIDGET)
+            fresh = True
+    if fresh:
+        bp = new(WIDGET, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+        add = lambda cls, key, parent="": u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
+        add(u.CanvasPanel, "Root")
 
-    def put(w, x, y, wide, high):  # canvas pixels, x from the centre screen's left (256 on the sheet's canvas)
-        slot = w.get_editor_property("slot")
-        slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(0, 0)))
-        slot.set_position(u.Vector2D((x - 256) * SHARP, y * SHARP))
-        slot.set_size(u.Vector2D(wide * SHARP, high * SHARP))
+        def put(w, x, y, wide, high):  # canvas pixels, x from the centre screen's left (256 on the sheet's canvas)
+            slot = w.get_editor_property("slot")
+            slot.set_anchors(u.Anchors(minimum=u.Vector2D(0, 0), maximum=u.Vector2D(0, 0)))
+            slot.set_position(u.Vector2D((x - 256) * SHARP, y * SHARP))
+            slot.set_size(u.Vector2D(wide * SHARP, high * SHARP))
 
-    def rect(key, x, y, wide, high, colour, parent="Root"):
-        b = add(u.Border, key, parent)
-        b.set_brush_color(linear(colour))
-        brush = u.SlateBrush()
-        brush.set_editor_property("draw_as", u.SlateBrushDrawType.IMAGE)
-        b.set_brush(brush)
-        if parent == "Root":
-            put(b, x, y, wide, high)
+        def rect(key, x, y, wide, high, colour, parent="Root"):
+            b = add(u.Border, key, parent)
+            b.set_brush_color(linear(colour))
+            brush = u.SlateBrush()
+            brush.set_editor_property("draw_as", u.SlateBrushDrawType.IMAGE)
+            b.set_brush(brush)
+            if parent == "Root":
+                put(b, x, y, wide, high)
 
-    def text(key, words, px, colour, bold, x, y, wide, just):
-        """A line whose letters stand on canvas row `y`, as fillText."""
-        box = add(u.InvalidationBox, key, "Root")
-        box.set_editor_property("can_cache", False)
-        put(box, x, y - px * 1.02, wide, px * 1.4)
-        box.set_editor_property("clipping", u.WidgetClipping.CLIP_TO_BOUNDS)
-        t = add(u.TextBlock, key + "Text", key)
-        t.set_text(u.Text(words))
-        font = t.get_editor_property("font")
-        font.set_editor_property("size", round(px * SHARP * 72 / 96))
-        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
-        t.set_editor_property("font", font)
-        t.set_editor_property("color_and_opacity", u.SlateColor(specified_color=linear(colour)))
-        t.set_editor_property("justification", just)
-        t.set_editor_property("text_overflow_policy", u.TextOverflowPolicy.ELLIPSIS)
-        t.set_editor_property("clipping", u.WidgetClipping.CLIP_TO_BOUNDS)
+        def text(key, words, px, colour, bold, x, y, wide, just):
+            """A line whose letters stand on canvas row `y`, as fillText."""
+            box = add(u.InvalidationBox, key, "Root")
+            box.set_editor_property("can_cache", False)
+            put(box, x, y - px * 1.02, wide, px * 1.4)
+            box.set_editor_property("clipping", u.WidgetClipping.CLIP_TO_BOUNDS)
+            t = add(u.TextBlock, key + "Text", key)
+            t.set_text(u.Text(words))
+            font = t.get_editor_property("font")
+            font.set_editor_property("size", round(px * SHARP * 72 / 96))
+            font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
+            t.set_editor_property("font", font)
+            t.set_editor_property("color_and_opacity", u.SlateColor(specified_color=linear(colour)))
+            t.set_editor_property("justification", just)
+            t.set_editor_property("text_overflow_policy", u.TextOverflowPolicy.ELLIPSIS)
+            t.set_editor_property("clipping", u.WidgetClipping.CLIP_TO_BOUNDS)
 
-    left, mid, right = u.TextJustify.LEFT, u.TextJustify.CENTER, u.TextJustify.RIGHT
-    rect("Ground", 256, 0, 256, 160, "#05080c")
-    rect("Panel", 262, 6, 244, 148, "#121a24")
-    rect("Cover", 272, 12, 40, 40, "#c55c9e")  # (the middle of the web's gradient #ff7a3d to #8a3dff)
-    text("Note", "♪", 26, "#ffffff", True, 272, 42, 40, mid)
-    text("Name", "Kanal", 16, "#f2f5f9", True, 322, 28, 110, left)
-    text("Time", "0:00 / 3:00", 12, "#8fa3b8", False, 416, 28, 80, right)
-    text("Sub", "Spelas nu", 12, "#8fa3b8", False, 322, 47, 174, left)
-    rect("Track", 272, 60, 224, 4, "#2c3a48")
-    fill = add(u.InvalidationBox, "Fill", "Root")  # (a graph variable, which a Border is not)
-    fill.set_editor_property("can_cache", False)
-    put(fill, 272, 60, 224, 4)
-    rect("Bar", 272, 60, 224, 4, "#4aa3ff", "Fill")
-    fill.set_render_transform_pivot(u.Vector2D(0, .5))
-    for i, glyph in enumerate(("|◀", "||", "▶|")):
-        text(f"Key{i}", glyph, 20, "#e9eef5", True, 262 + 244 * i / 3, 95, 244 / 3, mid)
+        left, mid, right = u.TextJustify.LEFT, u.TextJustify.CENTER, u.TextJustify.RIGHT
+        rect("Ground", 256, 0, 256, 160, "#05080c")
+        rect("Panel", 262, 6, 244, 148, "#121a24")
+        rect("Cover", 272, 12, 40, 40, "#c55c9e")  # (the middle of the web's gradient #ff7a3d to #8a3dff)
+        text("Note", "♪", 26, "#ffffff", True, 272, 42, 40, mid)
+        text("Name", "Kanal", 16, "#f2f5f9", True, 322, 28, 110, left)
+        text("Time", "0:00 / 3:00", 12, "#8fa3b8", False, 416, 28, 80, right)
+        text("Sub", "Spelas nu", 12, "#8fa3b8", False, 322, 47, 174, left)
+        rect("Track", 272, 60, 224, 4, "#2c3a48")
+        fill = add(u.InvalidationBox, "Fill", "Root")  # (a graph variable, which a Border is not)
+        fill.set_editor_property("can_cache", False)
+        put(fill, 272, 60, 224, 4)
+        rect("Bar", 272, 60, 224, 4, "#4aa3ff", "Fill")
+        fill.set_render_transform_pivot(u.Vector2D(0, .5))
+        for i, glyph in enumerate(("|◀", "||", "▶|")):
+            text(f"Key{i}", glyph, 20, "#e9eef5", True, 262 + 244 * i / 3, 95, 244 / 3, mid)
+    else:
+        bp = old
+        editor = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        editor.remove_nodes(list(editor.list_all_nodes()))
+        if BP.find_graph(bp, "Show"):
+            BP.remove_function_graph(bp, "Show")
     BP.compile_blueprint(bp)
     g, p = pp.function(bp, "Show", [("Name", pp.STRING), ("Sub", pp.STRING), ("Time", pp.STRING), ("Progress", pp.REAL)])
     for key in ("Name", "Sub", "Time"):
@@ -157,6 +173,7 @@ def widget(R):
         g.run(UMG + "TextBlock:SetText", label, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p[key]))
     g.run(UMG + "Widget:SetRenderScale", g.get("Fill"), Scale=g.op("MakeVector2D", X=p["Progress"], Y=1.0))
     pp.compiled(bp)
+    ASSETS.set_metadata_tag(bp, TREE_TAG, TREE_VERSION)
     ASSETS.set_metadata_tag(bp, STAMP, signature())
     saved(bp)
 

@@ -68,3 +68,28 @@ def fresh_instance(path, parent=None):
         MEL.set_material_instance_parent(mi, parent)
     return mi
 
+
+def unlit_text_material(path):
+    """The unlit copy of the engine's TextRender material at path, kept in place when it already exists."""
+    m = _drop_other(path, u.Material)
+    if m is None:
+        m = ASSETS.duplicate_asset("/Engine/EngineMaterials/DefaultTextMaterialOpaque", path)
+        if not m:
+            raise RuntimeError("Cannot copy the engine's TextRender material to " + path)
+    colour = MEL.get_material_property_input_node(m, u.MaterialProperty.MP_EMISSIVE_COLOR)
+    output = ""
+    if colour is not None:
+        if hasattr(MEL, "get_material_property_input_node_output_name"):
+            output = MEL.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_EMISSIVE_COLOR)
+    else:
+        colour = MEL.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
+        if colour is not None and hasattr(MEL, "get_material_property_input_node_output_name"):
+            output = MEL.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
+        if colour is None:
+            colour = next((e for e in MEL.get_material_expressions(m) if isinstance(e, u.MaterialExpressionVertexColor)), None)
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    if not colour or not MEL.connect_material_property(colour, output, u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Cannot make the text material glow: " + path)
+    MEL.recompile_material(m)
+    return m
+

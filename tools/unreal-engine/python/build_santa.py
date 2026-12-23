@@ -40,6 +40,7 @@ import wave
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_reuse  # noqa: E402  #3161
 import patio_glass_runtime as patio
 import player_parts as pp
 import sign_font
@@ -182,14 +183,7 @@ def laugh_wave(C, stamp):
 
 def text_material(stamp):
     """Words that glow over the figure (the engine's TextRender material made unlit, as build_new_year.py)."""
-    if ASSETS.does_asset_exist(TEXT):
-        ASSETS.delete_asset(TEXT)
-    m = ASSETS.duplicate_asset("/Engine/EngineMaterials/DefaultTextMaterialOpaque", TEXT)
-    colour = MEL.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
-    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
-    if colour and not MEL.connect_material_property(colour, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
-        raise RuntimeError("Cannot make the Santa words glow")
-    MEL.recompile_material(m)
+    m = asset_reuse.unlit_text_material(TEXT)  # #3161: kept in place, not deleted (Level_l1007_interaction uses it)
     save(m, stamp)
     return m
 

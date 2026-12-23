@@ -22,6 +22,7 @@ from pathlib import Path
 
 import unreal as u
 
+import asset_reuse  # #3161
 import player_parts as pp
 import river_fishing_input as inputs
 import say_hud
@@ -84,6 +85,10 @@ def anim_node(ed, name, x, y, **props):
 
 
 def import_clip(data):
+    if ASSETS.does_asset_exist(CLIP):
+        existing = ASSETS.load_asset(CLIP)
+        if isinstance(existing, u.AnimSequence) and ASSETS.get_metadata_tag(existing, "Lunden.GlbHash") == data["glb"]:
+            return existing
     incoming = FOLDER + "/_Import"
     if ASSETS.does_directory_exist(incoming):
         ASSETS.delete_directory(incoming)
@@ -106,20 +111,34 @@ def import_clip(data):
         raise RuntimeError(f"The clip must be {data['clip']['length']} s on {SKELETON}: {length}")
     if ASSETS.does_asset_exist(CLIP):
         ASSETS.delete_asset(CLIP)
-    if not ASSETS.rename_asset(found[0].get_path_name().split(".")[0], CLIP) or not ASSETS.save_asset(CLIP, only_if_is_dirty=False):
+    if not ASSETS.rename_asset(found[0].get_path_name().split(".")[0], CLIP):
+        raise RuntimeError("Could not save " + CLIP)
+    clip = ASSETS.load_asset(CLIP)
+    ASSETS.set_metadata_tag(clip, "Lunden.GlbHash", data["glb"])
+    if not ASSETS.save_loaded_asset(clip, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + CLIP)
     ASSETS.delete_directory(incoming)
-    return ASSETS.load_asset(CLIP)
+    return clip
 
 
 def anim_blueprint(clip):
-    if ASSETS.does_asset_exist(ABP):
-        ASSETS.delete_asset(ABP)
-    factory = u.AnimBlueprintFactory()
-    factory.set_editor_property("target_skeleton", ASSETS.load_asset(SKELETON))
-    factory.set_editor_property("parent_class", u.AnimInstance)
-    folder, name = ABP.rsplit("/", 1)
-    abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
+    existing = ASSETS.load_asset(ABP) if ASSETS.does_asset_exist(ABP) else None
+    if existing is not None and isinstance(existing, u.AnimBlueprint):
+        # #3161: keep the existing AnimBlueprint in place so BP_LundenOlof's reference stays intact
+        abp = existing
+        ed = GRAPH.get_graph_editor_by_name(abp, "AnimGraph")
+        ed.remove_nodes([n for n in ed.list_all_nodes() if n.get_class().get_name() != "AnimGraphNode_Root"])
+        events = GRAPH.get_graph_editor_by_name(abp, "EventGraph")
+        events.remove_nodes(list(events.list_all_nodes()))
+        BP.compile_blueprint(abp)
+    else:
+        if existing is not None and not ASSETS.delete_asset(ABP):
+            raise RuntimeError("Could not replace " + ABP)
+        factory = u.AnimBlueprintFactory()
+        factory.set_editor_property("target_skeleton", ASSETS.load_asset(SKELETON))
+        factory.set_editor_property("parent_class", u.AnimInstance)
+        folder, name = ABP.rsplit("/", 1)
+        abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
     pp.variables(abp, ABP_VARS)
     BP.compile_blueprint(abp)
     ed = GRAPH.get_graph_editor_by_name(abp, "AnimGraph")
@@ -360,10 +379,7 @@ def events(bp, car_class):
 
 def paper():
     """The bubble's white, unlit (the page's bubble is white at any hour)."""
-    if ASSETS.does_asset_exist(PAPER):
-        ASSETS.delete_asset(PAPER)
-    folder, name = PAPER.rsplit("/", 1)
-    m = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    m = asset_reuse.fresh_material(PAPER)  # #3161: emptied in place, not deleted (Level_kvarteret_interaction uses it)
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     lib = u.MaterialEditingLibrary
     white = lib.create_material_expression(m, u.MaterialExpressionConstant3Vector, -300, 0)

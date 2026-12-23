@@ -270,13 +270,24 @@ def bird_graph(flock_class):
 
 def controller(folder, name, variables, graph, sky_class, start=None):
     path = folder + "/" + name
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    factory = u.BlueprintFactory()
-    factory.set_editor_property("parent_class", u.Actor.static_class())
-    bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
-    if not bp:
-        raise RuntimeError("Could not create " + path)
+    existing = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+    if existing is not None and isinstance(existing, u.Blueprint):
+        # #3161: keep the existing Blueprint in place so outdoor cats and site actors keep their reference
+        bp = existing
+        editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        editor.remove_nodes(list(editor.list_all_nodes()))
+        for fn in ("FindKey", "Advance"):
+            if BP.find_graph(bp, fn):
+                BP.remove_function_graph(bp, fn)
+        BP.compile_blueprint(bp)
+    else:
+        if existing is not None and not ASSETS.delete_asset(path):
+            raise RuntimeError("Could not replace " + path)
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor.static_class())
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
+        if not bp:
+            raise RuntimeError("Could not create " + path)
     me = pp.class_path(path) + ":"
     pp.variables(bp, variables)
     for prop in variables:

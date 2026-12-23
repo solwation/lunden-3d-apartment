@@ -39,6 +39,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_reuse  # noqa: E402  #3161
 import patio_glass_runtime as patio
 import player_parts as pp
 import sign_font
@@ -158,16 +159,8 @@ def save(asset, stamp):
         raise RuntimeError("Could not save " + asset.get_path_name())
 
 
-def fresh_material(path):
-    if ASSETS.does_asset_exist(path):
-        m = ASSETS.load_asset(path)
-        MEL.delete_all_material_expressions(m)
-        return m
-    folder, name = path.rsplit("/", 1)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Cannot create " + path)
-    return m
+# #3161: asset_reuse.fresh_material empties existing materials in place and resets settings to defaults
+fresh_material = asset_reuse.fresh_material
 
 
 def connect(source_node, prop):
@@ -200,22 +193,7 @@ def screen_material(C, stamp):
 def text_material(stamp):
     """The overlay's words glow like the canvas they are drawn on: a copy of the engine's own TextRender material (its
     distance-field font edge) made unlit, its colour as the emission (the stock material is lit and goes dark in a dark room)."""
-    if ASSETS.does_asset_exist(TEXT):
-        ASSETS.delete_asset(TEXT)
-    m = ASSETS.duplicate_asset("/Engine/EngineMaterials/DefaultTextMaterialOpaque", TEXT)
-    if not m:
-        raise RuntimeError("Cannot copy the engine's TextRender material")
-    colour = MEL.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
-    u.log(f"NEW_YEAR_TEXT base={colour} emissive={MEL.get_material_property_input_node(m, u.MaterialProperty.MP_EMISSIVE_COLOR)} "
-          f"model={m.get_editor_property('shading_model')}")
-    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
-    if colour:
-        output = ""
-        if hasattr(MEL, "get_material_property_input_node_output_name"):
-            output = MEL.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
-        if not MEL.connect_material_property(colour, output, u.MaterialProperty.MP_EMISSIVE_COLOR):
-            raise RuntimeError("Cannot make the New Year words glow")
-    MEL.recompile_material(m)
+    m = asset_reuse.unlit_text_material(TEXT)  # #3161: kept in place, not deleted (Level_l1007_interaction uses it)
     save(m, stamp)
     return m
 
