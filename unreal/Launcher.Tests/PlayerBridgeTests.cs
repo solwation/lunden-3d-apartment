@@ -107,7 +107,7 @@ public sealed partial class PlayerBridgeTests
         Assert.True(old.ChangedFrom(worn));
         Assert.False(worn.ChangedFrom(worn));
         Assert.Equal(old.Message, PresenceFrame.Read(JetpackFrame("") + "\n0")!.Message);
-        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n\n" })
+        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n\n\n" })
             Assert.Null(PresenceFrame.Read(JetpackFrame("") + "\n" + bad));
         foreach (string value in new[] { "", ",\"sp\":false", ",\"sp\":1", ",\"sp\":\"true\"" })
         {
@@ -152,7 +152,7 @@ public sealed partial class PlayerBridgeTests
         Assert.True(PresenceFrame.Read(GymFrame("1,0.005"))!.ChangedFrom(start));
         Assert.True(PresenceFrame.Read(GymFrame("2,0"))!.ChangedFrom(start));
         Assert.True(old.ChangedFrom(start));
-        foreach (string bad in new[] { "0,0", "9,1", "1.5,0", "2,-0.01", "3,1.01", "3,NaN", "4,Infinity", "5", "6,0,0", "7,0\n" })
+        foreach (string bad in new[] { "0,0", "9,1", "1.5,0", "2,-0.01", "3,1.01", "3,NaN", "4,Infinity", "5", "6,0,0", "7,0\n\n" })
             Assert.Null(PresenceFrame.Read(GymFrame(bad)));
 
         // Compare both directions with the web's actual rounding, including halfway values.
@@ -189,10 +189,64 @@ public sealed partial class PlayerBridgeTests
         }
     }
 
+    static string PumpFrame(string pump, string gym = "") => GymFrame(gym) + "\n" + pump;
+
+    [Fact]
+    public void PumpUsesTheWebWireAndClearsWhenMissingOrMalformed()
+    {
+        var old = PresenceFrame.Read(Frame())!;
+        foreach (string none in new[] { "", "0", "-0", "-0.2", "0.004", "NaN", "Infinity", "-Infinity", "1e400", "abc", "0,5", "true", " " })
+        {
+            var cleared = PresenceFrame.Read(PumpFrame(none));
+            Assert.NotNull(cleared); // a cosmetic: a malformed value clears it, the frame stays valid
+            Assert.Equal(old.Message, cleared!.Message);
+            Assert.Equal(0, cleared.Pump);
+        }
+        Assert.Equal(old.Message, PresenceFrame.Read(GymFrame(""))!.Message); // a frame from before the pump
+        Assert.Null(PresenceFrame.Read(PumpFrame("0.5") + "\n")); // no twenty-second row
+        Assert.Null(PresenceFrame.Read(PumpFrame("0.5", "9,0"))); // row 20 is still checked
+        var both = PresenceFrame.Read(PumpFrame("0.5", "6,0.25"))!;
+        using (var state = JsonDocument.Parse(both.Message))
+        {
+            Assert.Equal("[6,0.25]", state.RootElement.GetProperty("gx").GetRawText());
+            Assert.Equal("0.5", state.RootElement.GetProperty("bp").GetRawText());
+        }
+        // The web sends a new pump value like a new score: a message of its own, but not movement (PlayerRoom.Sync).
+        var pumped = PresenceFrame.Read(PumpFrame("0.37"))!;
+        Assert.False(pumped.ChangedFrom(old));
+        Assert.NotEqual(old.Message, pumped.Message);
+
+        // Both directions against the web's own pumpWire, including halfway values and clamping.
+        using var web = JsonDocument.Parse(Node("""
+            import { pumpWire } from './src/gympump.js';
+            console.log(JSON.stringify([0, .005, .125, .145, .555, .996, 1, 1.5, 7, -0.2, -0.004, .37, '0.5', null, true, [0.5]].map(bp =>
+                ({ bp, want: pumpWire(bp), p: [0,0,0], r: 0 }))));
+            """));
+        foreach (var row in web.RootElement.EnumerateArray())
+        {
+            var bp = row.GetProperty("bp");
+            double want = row.GetProperty("want").GetDouble();
+            Assert.Equal(want, new RoomPeer(Pump: 0.9).Update(row).Pump);
+            if (bp.ValueKind != JsonValueKind.Number) continue;
+            var local = PresenceFrame.Read(PumpFrame(bp.GetRawText()))!;
+            Assert.Equal(want, local.Pump);
+            using var state = JsonDocument.Parse(local.Message);
+            Assert.Equal(want > 0, state.RootElement.TryGetProperty("bp", out var sent));
+            if (want > 0) Assert.Equal(row.GetProperty("want").GetRawText(), sent.GetRawText());
+        }
+        using (var missing = JsonDocument.Parse("""{"p":[0,0,0],"r":0}"""))
+            Assert.Equal(0, new RoomPeer(Pump: 0.9).Update(missing.RootElement).Pump);
+        using (var nameOnly = JsonDocument.Parse("""{"n":"Klara"}""")) // no position: the figure keeps its last state
+            Assert.Equal(0.9, new RoomPeer(Pump: 0.9).Update(nameOnly.RootElement).Pump);
+        Assert.Equal("0.13", PeerPump.Text(0.13));
+        Assert.Equal("1", PeerPump.Text(1));
+        Assert.Equal("0", PeerPump.Text(0));
+    }
+
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
-        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal) && !r.StartsWith("gx\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit, #3026 dance, #3011 gym rows)
+        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal) && !r.StartsWith("gx\t", StringComparison.Ordinal) && !r.StartsWith("bp\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit, #3026 dance, #3011 gym and pump rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
@@ -417,6 +471,16 @@ public sealed partial class PlayerBridgeTests
                     await Until(() => Sync(bridge, frame), r => r.Contains($"gx\t{webId}\t{pair}"), ct);
                     await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
                         (m.TryGetProperty("gx", out var gx) ? gx.GetRawText() == $"[6,{expected}]" : phase == ""), ct);
+                }
+                // #3011: only the arm pump changes (the web relays bp beside the score), then both go back to legacy frames.
+                foreach (var (pump, expected) in new[] { ("0.5", "0.5"), ("0.125", "0.13"), ("", "0") })
+                {
+                    string frame = pump == "" ? Frame() : PumpFrame(pump);
+                    string state = pump == "" ? """{"p":[1,0.45,1],"r":3.14}""" : $$"""{"p":[1,0.45,1],"r":3.14,"bp":{{pump}}}""";
+                    await web.SendAsync(Encoding.UTF8.GetBytes(state).AsMemory(), WebSocketMessageType.Text, true, ct);
+                    await Until(() => Sync(bridge, frame), r => r.Contains($"bp\t{webId}\t{expected}"), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        (m.TryGetProperty("bp", out var bp) ? bp.GetRawText() == expected : pump == ""), ct);
                 }
                 // The published browser welcome and tm messages stay the real room v2 contract.
                 var initialClock = welcome.GetProperty("tm");

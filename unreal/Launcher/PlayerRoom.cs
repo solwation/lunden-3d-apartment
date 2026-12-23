@@ -21,7 +21,8 @@ namespace Lunden.Launcher;
 // #3233: optional row 18 is the suit (1 worn, 0 absent), the web's boolean sp.
 // #3026: optional row 19 is the dance (1 floss, 2 Gangnam Style, 0 none), the web's dn.
 // #3011: optional row 20 is the outdoor gym pose ("kind,phase" or empty), the web's gx.
-internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "", string Cue = "", int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default)
+// #3011: optional row 21 is the arm pump (0-1, or empty), the web's bp (src/gympump.js pumpWire: malformed clears it).
+internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "", string Ride = "", string Fishing = "", string Held = "", string Cue = "", int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default, double Pump = 0)
 {
     internal bool ChangedFrom(PresenceFrame? previous)
     {
@@ -40,7 +41,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     internal static PresenceFrame? Read(string body)
     {
         string[] f = body.Split('\n');
-        if (f.Length is < 11 or > 20 || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        if (f.Length is < 11 or > 21 || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
         int[]? cat = f.Length >= 12 ? HeldCat.Read(f[11]) : null;
         if (f.Length >= 12 && f[11].Length != 0 && cat == null) return null;
         string ride = f.Length >= 13 ? f[12] : "";
@@ -52,7 +53,8 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         int dance = f.Length < 19 ? 0 : f[18] switch { "" or "0" => 0, "1" => 1, "2" => 2, _ => -1 };
         if (jetpack < 0 || dance < 0 || suit is not ("" or "0" or "1")) return null;
         PeerGym gym = default;
-        if (f.Length == 20 && f[19].Length > 0 && !PeerGym.Read(f[19], out gym)) return null;
+        if (f.Length >= 20 && f[19].Length > 0 && !PeerGym.Read(f[19], out gym)) return null;
+        double pump = f.Length < 21 ? 0 : PeerPump.Read(f[20]);
         double[]? cue = cueText.Length == 0 ? null : PeerCue.Read(cueText);
         if (cueText.Length != 0 && cue == null) return null;
         if (held.Length != 0 && !PeerHeld.Categories.Contains(held) && !PeerHeld.Weapons.Contains(held)) return null;
@@ -85,6 +87,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (crouched) state["c"] = true;
         if (pose != 0) state["pose"] = pose;
         if (gym.Kind != 0) state["gx"] = new[] { gym.Kind, gym.Phase };
+        if (pump > 0) state["bp"] = pump; // ghosts.js: `...(p.bp ? { bp: p.bp } : {})`
         if (cat != null) state["cat"] = new object[] { cat[0], cat[1], cat[2] == 1 };
         // #2704: main.js `bk` (a bicycle) or `sc` (an e-scooter): the heading in the camera-yaw convention of `r`
         if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
@@ -104,7 +107,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
             if (digits < look.Length) state["ax"] = look[digits..];
         }
         string json = JsonSerializer.Serialize(state);
-        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, (crouched ? "1" : "0") + pose, position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held, cueText, jetpack, suit == "1", dance, gym) : null;
+        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, (crouched ? "1" : "0") + pose, position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held, cueText, jetpack, suit == "1", dance, gym, pump) : null;
     }
 }
 
@@ -210,6 +213,22 @@ internal readonly record struct PeerGym(int Kind, double Phase)
             ? Clean(gx[0].GetDouble(), gx[1].GetDouble()) : default;
 }
 
+// #3011: src/gympump.js pumpWire, the arm pump on the wire: hundredths in [0, 1]; missing, non-finite or malformed is 0.
+// The game sends it at most four times a minute (pumpSampler); a change alone is sent without counting as movement.
+internal static class PeerPump
+{
+    internal static double Clean(double value) =>
+        double.IsFinite(value) ? Math.Round(Math.Clamp(value, 0, 1) * 100, MidpointRounding.AwayFromZero) / 100 + 0.0 : 0;
+
+    internal static double Read(string text) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? Clean(value) : 0;
+
+    internal static double FromState(JsonElement state) =>
+        state.TryGetProperty("bp", out var bp) && bp.ValueKind == JsonValueKind.Number ? Clean(bp.GetDouble()) : 0;
+
+    internal static string Text(double pump) => pump.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
 // #3002: another player's billiard cue while they aim at the table (src/billiards.js cueState, players.js cleanCue): `cq`
 // [dx, dz, w], the table-local direction (about unit length) and the charge 0..1 (0 = only aiming). The game gets one "cq" row
 // per shown figure: shown 0 / 1, dx, dz, w; BP_LundenBilliards draws the cue (billiards.js updateRemoteCues).
@@ -303,7 +322,7 @@ internal static class PeerBadge
 
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
-    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "", string Cue = PeerCue.None, int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default)
+    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "", string Cue = PeerCue.None, int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default, double Pump = 0)
 {
     internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
         PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
@@ -331,7 +350,7 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
             row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
             PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row), PeerRide.Row(row), PeerFloat.Row(row), PeerHeld.Row(row), PeerCue.Row(row), jetpack,
-            row.TryGetProperty("sp", out var sp) && sp.ValueKind == JsonValueKind.True, dance, PeerGym.FromState(row));
+            row.TryGetProperty("sp", out var sp) && sp.ValueKind == JsonValueKind.True, dance, PeerGym.FromState(row), PeerPump.FromState(row));
     }
 }
 
@@ -441,6 +460,8 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 changed = now;
                 frame = next;
             }
+            // #3011: ghosts.js sends a new pump value like a score change: without resetting the stillness time
+            else if (next.Pump != frame!.Pump) frame = next;
             touched = now;
             pump ??= Task.Run(Run);
             var result = new StringBuilder("1\t").Append(ownId);
@@ -489,6 +510,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\ngx\t").Append(id).Append('\t').Append(p.Gym.Kind).Append('\t')
                     .Append(p.Gym.Phase.ToString("0.##", CultureInfo.InvariantCulture));
+            // #3011: the arm pump of every shown peer ("bp", id, 0-1 in hundredths), 0 when a state no longer carries bp.
+            // Older games ignore this three-field row.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\nbp\t").Append(id).Append('\t').Append(PeerPump.Text(p.Pump));
             return result.ToString();
         }
     }
