@@ -5,7 +5,7 @@ import { BESTIARY } from '../../src/config.js';
 
 // #2666: the families whose animals are ported to Unreal. Their modules (imported below with literal paths, so
 // sources.mjs counts them as export sources) register the web's cards as a side effect.
-const PORTED = ['cats', 'ducks', 'squirrels', 'ponies', 'fish'];
+const PORTED = ['cats', 'ducks', 'squirrels', 'ponies', 'fish', 'insects'];
 
 const card = (entry) => ({ id: entry.id, number: entry.no, name: entry.name, variant: entry.variant,
   family: entry.family.label, rarity: entry.rarity?.label ?? '', facts: entry.facts,
@@ -14,7 +14,7 @@ const card = (entry) => ({ id: entry.id, number: entry.no, name: entry.name, var
 
 export async function exportBestiary(courtyardCat) {
   await Promise.all([import('../../src/cat.js'), import('../../src/ducks.js'), import('../../src/squirrels.js'),
-    import('../../src/paddock.js'), import('../../src/riverfish.js')]);
+    import('../../src/paddock.js'), import('../../src/riverfish.js'), import('../../src/outdoorcats.js'), import('../../src/marks.js')]);
   const id = catEntryId(courtyardCat.breed, courtyardCat.coat);
   const kanel = registry.get(id);
   if (!kanel) throw Error(`The courtyard cat has no Web bestiary card: ${id}`);
@@ -36,6 +36,6 @@ export async function exportBestiary(courtyardCat) {
     // Every web card of a ported family; build_bestiary.py shows those its watch list (the placed animals) can reach.
     cards: registry.list().filter((entry) => families.has(entry.family.id)).map(card),
     source: 'src/bestiaryworld.js BestiaryObserver; src/bestiarymetadata.js registerCats; src/ducks.js, src/squirrels.js, '
-      + 'src/paddock.js, src/riverfish.js creature(); src/catphoto.js CAT_PHOTO_FRAME; src/bestiaryphotos.js BestiaryPhotoQueue',
+      + 'src/paddock.js, src/riverfish.js, src/outdoorcats.js, src/marks.js creature(); src/catphoto.js CAT_PHOTO_FRAME; src/bestiaryphotos.js BestiaryPhotoQueue',
   };
 }

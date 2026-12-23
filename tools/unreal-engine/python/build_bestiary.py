@@ -39,7 +39,7 @@ ME = pp.class_path(COMPONENT) + ":"
 PROJECT = Path(__file__).resolve().parents[3] / "unreal/Lunden"
 SPEC_TAG = "Lunden.BestiarySpec"
 SYS = "KismetSystemLibrary:"
-METHODS = ("Restore", "Resolve", "MarkSeen", "AddAction", "Record", "Track", "CountPets", "ObserveActs", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
+METHODS = ("WatchActors", "Restore", "Resolve", "MarkSeen", "AddAction", "Record", "Track", "CountPets", "ObserveActs", "InDrawRange", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
            "ObservePhoto", "ObserveAll", "Observe",
            # #2668 (VisibleCat and ObservePhoto above are #2347's Kanel-only photo, removed by it)
            "SaveBook", "Meet", "StorePhoto", "MigratePhoto", "SinceLast", "RequestPhoto", "RememberShot", "Locate",
@@ -53,6 +53,7 @@ AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 PONY = pp.class_path("/Game/Lunden/Paddock/BP_LundenPaddockPony")  # paddock_ponies.py: Pets, DiscoveryId (#2659)
 DUCK = pp.class_path("/Game/Lunden/Outdoor/BP_LundenRiverDuck")  # river_ducks.py: Feeds, DiscoveryId (#2939)
+WANDS = pp.class_path("/Game/Lunden/Nerf/BP_LundenNerf")  # wand_magic.py: FlyActors and successful Magics
 INDOOR_CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")  # build_indoor_cats.py: Pets, Figure, FigureActors (#2656)
 KEY_SEPARATOR = "|"  # ActionKeys rows are "<card id>|<action>" (the web keeps row.actions[action] per card)
 
@@ -130,6 +131,19 @@ def restore(bp, save_class, spec):
     g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", save_class.get_path_name(), g.get("Book")), NewItem=kanel)
 
 
+def watch_actors(bp):
+    """The spell's pool shares a level tag with unrelated effects. Its controller owns the exact butterfly actors."""
+    g, p = pp.function(bp, "WatchActors", [("Tag", pp.NAME)], [("Targets", pp.array(ACTOR))])
+    if u.load_class(None, WANDS):
+        ordinary = g.fork(g.branch(g.op("EqualEqual_NameName", A=p["Tag"], B="bestiary:wand-butterflies")), 600)
+        caster = g.pure(store.GAME + "GetActorOfClass", ActorClass=WANDS)
+        g.branch(g.pure(SYS + "IsValid", Object=caster))
+        typed = g.cast(caster, ["CastToActor"], u.Actor.static_class(), u.load_class(None, WANDS))
+        g.ret(Targets=g.get("FlyActors", WANDS, typed))
+        g = ordinary
+    g.ret(Targets=pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=p["Tag"]), "OutActors"))
+
+
 def resolve(bp, save_class):
     """The placed actors of the animals not yet in the book (#2666). Streaming adds actors, so it runs on a timer."""
     g, _ = pp.function(bp, "Resolve")
@@ -140,7 +154,7 @@ def resolve(bp, save_class):
     entry = g.item(g.get("WatchIds"), index)
     ids = g.get("SeenIds", save_class.get_path_name(), g.get("Book"))
     g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=entry)))
-    found = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=tag), "OutActors")
+    found = pp.out(g.node_of(ME + "WatchActors", Tag=tag), "Targets")
     actor, _, _ = g.loop(found)
     g.run(ARRAY + "Array_Add", TargetArray=g.get("Actors"), NewItem=actor)
     g.run(ARRAY + "Array_Add", TargetArray=g.get("ActorIds"), NewItem=g.item(g.get("WatchIds"), index))
@@ -232,6 +246,14 @@ def observe_acts(bp):
         duck = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, DUCK))
         g.run(ME + "CountPets", Doer=duck, Pets=g.get("Feeds", DUCK, duck), Id=g.get("DiscoveryId", DUCK, duck), Action="feed")
 
+    if u.load_class(None, WANDS):
+        g = cats
+        casters = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=WANDS), "OutActors")
+        actor, _, done = g.loop(casters)
+        cats = g.fork(done, 1000)
+        wand = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, WANDS))
+        g.run(ME + "CountPets", Doer=wand, Pets=g.get("Magics", WANDS, wand), Id="butterfly:magic", Action="find")
+
     g = cats
     found = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=INDOOR_CAT), "OutActors")
     actor, _, _ = g.loop(found)
@@ -267,6 +289,19 @@ def in_frame(g, pc, point, limit, require):
         offset = g.op("Subtract_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=2, B=pp.out(screen, axis)), B=span)
         edge = g.op("Multiply_DoubleDouble", A=limit, B=span)
         require(g.op("Less_DoubleDouble", A=g.op("Abs", A=offset), B=edge))
+
+
+def in_draw_range(bp, near_cm):
+    """The cat butterflies' existing mesh cull distance, applied before a sighting or a photograph."""
+    g, p = pp.function(bp, "InDrawRange", [("Id", pp.STRING), ("Target", ACTOR)], [("Drawn", pp.BOOL)])
+    match = lambda ident: g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=ident)
+    g.fork(g.branch(g.op("BooleanOR", A=match("butterfly:yellow"), B=match("butterfly:orange"))), 400).ret(Drawn=True)
+    manager = g.get("PlayerCameraManager", "/Script/Engine.PlayerController", controller(g))
+    for obj in (manager, p["Target"]):
+        g.fork(g.branch(g.pure(SYS + "IsValid", Object=obj)), 600).ret(Drawn=False)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", manager)
+    point = g.pure("Actor:K2_GetActorLocation", p["Target"])
+    g.ret(Drawn=g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=eye, V2=point), B=near_cm))
 
 
 def visible(bp, spec):
@@ -441,8 +476,9 @@ def album(bp, save_class, spec, album):
     each, index, done = g.loop(g.get("WatchIds"))
     g.fork(done, 1200).ret(Visible=False)
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=each, B=p["Id"]))
-    actors = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=g.item(g.get("WatchTags"), index)), "OutActors")
+    actors = pp.out(g.node_of(ME + "WatchActors", Tag=g.item(g.get("WatchTags"), index)), "Targets")
     actor, _, _ = g.loop(actors)
+    g.branch(pp.out(g.node_of(ME + "InDrawRange", Id=each, Target=actor), "Drawn"))
     view = g.node_of(ME + "Visible", Target=actor, Aim=g.item(g.get("WatchAims"), index))
     g.branch(pp.out(view, "Visible"))
     g.ret(Visible=True, Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
@@ -527,7 +563,9 @@ def observe(bp, save_class, spec):
     entry = g.item(g.get("ActorIds"), at)
     ids = g.get("SeenIds", save_class.get_path_name(), g.get("Book"))
     g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=entry)))
-    view = g.node_of(ME + "Visible", Target=g.item(g.get("Actors"), at), Aim=g.item(g.get("ActorAims"), at))
+    actor = g.item(g.get("Actors"), at)
+    g.branch(pp.out(g.node_of(ME + "InDrawRange", Id=entry, Target=actor), "Drawn"))
+    view = g.node_of(ME + "Visible", Target=actor, Aim=g.item(g.get("ActorAims"), at))
     g.branch(pp.out(view, "Traced"))
     g.set("Checks", g.op("Add_IntInt", A=g.get("Checks"), B=1))
     g.branch(pp.out(view, "Visible"))
@@ -556,6 +594,8 @@ def build_component(save_class, spec, watch):
                       # #2668
                       "PhotoId": pp.STRING, "PhotoSlot": pp.STRING, "Matches": pp.INT, "OldestAt": pp.INT, "LastAt": pp.INT,
                       "Queue": pp.array(pp.STRING), "LastIds": pp.array(pp.STRING), "LastTimes": pp.array(pp.REAL)})
+    watch_actors(bp)
+    in_draw_range(bp, spec["catButterflyDistanceCm"])
     visible(bp, spec)
     take_photo(bp, spec["photo"])
     album(bp, save_class, spec, spec["album"])
@@ -585,6 +625,9 @@ def watch_rows(measurements, spec):
     cat = lambda row: f"cat:{row['breed']}:{row['coat']}:adult"  # src/bestiary.js catEntryId, the adult form
     rows = [(spec["entry"]["actorTag"], spec["entry"]["id"], spec["entry"]["aimCm"])]
     rows += [(f"outdoor-cat:{c['name']}", cat(c), aim["cat"]) for c in interaction.get("outdoorCats", {}).get("cats", [])]
+    rows += [(f"outdoor-cat-butterfly:{c['name']}", "butterfly:yellow" if c["area"] == "innergården" else "butterfly:orange", 0)
+             for c in interaction.get("outdoorCats", {}).get("cats", [])]
+    rows.append(("bestiary:wand-butterflies", "butterfly:magic", 0))
     rows += [(f"indoor-cat-model:{c['zone']}", f"cat:{c['breed']}:{c['coat']}:{'kitten' if c.get('kitten') else 'adult'}", aim["cat"])
              for c in interaction.get("indoorCats", {}).get("cats", [])]  # #3183: a kitten model sees its kitten card
     rows += [(f"river-duck:{b['id']}", "duck:female" if b["female"] else "duck:male", aim["duck"])
@@ -613,6 +656,7 @@ def main(argv):
     spec = measurements["interaction"]["bestiary"]
     if spec["version"] != 3 or spec["photo"]["minFov"] > spec["photo"]["maxFov"]:
         raise RuntimeError("Invalid bestiary export contract")
+    spec["catButterflyDistanceCm"] = measurements["interaction"]["outdoorCats"]["butterflies"]["drawDistanceCm"]
     watch = watch_rows(measurements, spec)
     shown = {row[1] for row in watch}
     cards = [card for card in spec["cards"] if card["id"] in shown]
@@ -622,6 +666,7 @@ def main(argv):
     for file in source:
         digest.update(file.read_text(encoding="utf-8").encode())
     digest.update(b"ducks" if pp.ASSETS.does_asset_exist(DUCK.rsplit(".", 1)[0]) else b"")  # #2939: ObserveActs reads them
+    digest.update(b"wand-butterflies" if pp.ASSETS.does_asset_exist(WANDS.rsplit(".", 1)[0]) else b"")
     stamp = digest.hexdigest()
     present = all(pp.ASSETS.does_asset_exist(path) for path in (SAVE, CAPTURE, COMPONENT, WIDGET))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""

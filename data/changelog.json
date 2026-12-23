@@ -1,4 +1,5 @@
 [
+  {"id": 2237, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet får fjärilarna som utekatterna jagar varsitt färgkort i djurboken, och med trollstaven kan du hitta den magiska fjärilen.", "issues": [3293]},
   {"id": 2236, "date": "2026-12-23", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet försvinner smulor och damm även i webbspelet när du dammsuger dem i Windows i samma delade rum.", "issues": [2900]},
   {"id": 2235, "date": "2026-12-23", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet glöder luftfritösens bakre ventil under uppvärmning och ryker om maten i korgen bränns vid.", "issues": [2341]},
   {"id": 2234, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet hörs musiken från högtalarna dämpad också när du står uppe på grannhusens tak.", "issues": [3017]},

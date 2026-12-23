@@ -9283,8 +9283,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   shadow, cull distance the web's `near`, 7 m: the web draws it only near); `BP_LundenOutdoorCat` `AdvanceButterfly`
   finds the chase on the day's clock (`FindBfKey`), flies it there by the same sums, heading along the ellipse, and shows
   it while the cat is out. The height is above the ground at the ellipse's centre (the web: under the butterfly).
-  *Not ported:* Kanel's own chase (its patrol, `build_courtyard_cat.py`) and the bestiary cards the butterflies give on
-  the web (`bestiaryworld.js`).
+  The book observes the yellow and orange butterflies at that draw distance (#3293). Kanel's own chase is still pending.
 - **Nuzzling (#2928):** as `src/catnuzzle.js`, the pair's lead (the earlier cat; `Peers` are the later ones) scans every
   `nuzzle.scan` s (`NzScanPairs`): both cats on their days (`route`, not in Creep, Chase, Climb, Sleep or Pounce), out and
   faded in (`Alpha` > 0.9), on the walk grid's ground, without a fish, beyond `take` + `viewerGap` from the visitor, off
@@ -10753,8 +10752,8 @@ not ported yet.
   Offset with the phase in custom primitive data 0). `FlyStep` circles each at 8–20 cm round the spot, bobs it 6 ± 4 cm
   off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
   `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
-  copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. Not yet: the bestiary's magic butterfly card (the insects
-  are not an Unreal family of the book), the cat's hiss and the glass magic breaks (#3240).
+  copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. A successful spell finds the magic butterfly card (#3293).
+  The cat's hiss and the glass magic breaks are pending (#3240).
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
   of the blade's core and glow in the blade's frame (Unreal cm), the looks, the two pegboard hooks, the home pose, the carry
@@ -10948,14 +10947,16 @@ not ported yet.
 `export-bestiary.js` writes `interaction.bestiary` (version 3 since #2668): src/config.js `BESTIARY` (`observeEvery`, `seenDistance`,
 `occlusionChecks`, and for the album `maxPhotos`, `photoGlobalEvery`, `photoQueue`, `photoEveryMs` as `album`), the frame limit and the aim heights of src/bestiaryworld.js `BestiaryObserver.candidates()`
 (`aimCm`), Kanel's photo `entry` (#2347) and `cards`: every web registry card of a family with ported animals (cats,
-ducks, squirrels, fish, ponies; the modules that register them are imported by the export). `build_bestiary.py`
+ducks, squirrels, fish, ponies and butterflies; the modules that register them are imported by the export). `build_bestiary.py`
 derives its watch list from the placed animals' own sections and tags: `courtyard-cat:Kanel`, `outdoor-cat:<name>` and
 `indoor-cat-model:<zone>` (src/bestiary.js `catEntryId`, adult form), `river-duck:<id>` (`duck:female`/`duck:male`),
 `squirrel:<name>`, `paddock-pony:<name>`, `river-fish-species:<node>` (`fish:<name>`) and, for `fish:shark` (#2965,
 src/bestiaryworld.js `add('fish:shark', shark.fin)`), `river-shark:controller` (the weekly shark's controller, at its fin
 on the water line while it is up, else far away) and `river-shark:hunter-fin` (the attacking shark's fin, hidden in game
 without an attack), aimed at the fin's middle. It refuses a placed animal without a web card; the book shows only the
-cards the watch list can reach (58 today with the shark; gulls, butterflies and figures wait for their ports). The rod's
+cards the watch list can reach. The outdoor cats' butterfly actors give the yellow and orange cards when visible.
+The wand controller's `FlyActors` pool supplies the magic butterfly sightings and each increase of its successful-spell
+count records one `find` (#3293, `test_bestiary_butterflies.py`). The rod's
 landed shark records `fish:shark` `catch` (`river_fishing_shark.py` LandShark calls `Record`, as main.js `onSharkCatch`).
 
 `BPC_LundenBestiary` keeps the profile's `SG_LundenBestiary` open as `Book` (`SeenIds`; a #2347 save with only
