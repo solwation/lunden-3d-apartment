@@ -6,12 +6,14 @@
 // throughSlab for our own flat), the panel's Swedish lines, and fixtures: listeners in L1007's rooms against every
 // speaker with the room factor and the whole gain the web gives them. #3017: the status light, the Kaffeturbo duck, the
 // statistics counter, the roof's muffling (player.aloft over our flat) and the load-failure line; the vacuum's duck (#3218) and
-// the visited flats (L1004, L1201: their slabs and walls, main.js behindWall with player.unit). A changed rule fails --check.
+// the visited flats (L1004, L1201: their slabs and walls, main.js behindWall with player.unit); the other roofs (player.aloft
+// outside our footprint: the feet more than ROOFS.aloft over src/surroundings.js groundY). A changed rule fails --check.
 //   node tools/unreal-engine/sonos-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { EXTRA_WALLS, FURNITURE, HUS_L, L1201, LEVELS, OPTIONS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP, VISIT_UNITS, storeyFloor } from '../../src/config.js';
+import { EXTRA_WALLS, FURNITURE, HUS_L, L1201, LEVELS, OPTIONS, ROOFS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP, VISIT_UNITS, storeyFloor } from '../../src/config.js';
 import { L1201_PLAN } from '../../src/l1201plan.js';
+import { groundY } from '../../src/surroundings.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -71,9 +73,10 @@ for (const [key, file] of Object.entries(ruleHomes)) if (!read(file).includes(ru
 const duck = { turbo: 0.3, ease: 0.3, vacuum: 0.45, vacuumRadiusCm: 600 };
 // Sonos.update's light (furniture.js sonosLed, MeshBasicMaterial: unlit), sRGB
 const led = { on: 0xffffff, off: 0x4a4a4a };
-// player.aloft over our flat (its footprint): the feet within `margin` m of UNIT_TOP; then every speaker is on another level
-// and behind the roof (behindWall)
-const roof = { unitTop: UNIT_TOP, margin: 0.3 };
+// player.aloft over our flat (its footprint): the feet within `margin` m of UNIT_TOP; elsewhere (not in a visited flat or a
+// stairwell) the feet more than `aloft` m (ROOFS.aloft) over the ground (surroundings.js groundY); then every speaker is on
+// another level and behind the roof (behindWall)
+const roof = { unitTop: UNIT_TOP, margin: 0.3, aloft: ROOFS.aloft };
 
 // the panel (index.html #sonos-panel), the aim labels (main.js) and the status lines (sonos.js render / trackName)
 const texts = {
@@ -232,12 +235,25 @@ const unitFixtures = units.flatMap((u, ui) => unitSpots[u.id].map(([x, z, li]) =
   }) };
 }));
 
+// #3017: the other roofs: an Å-hus's hip roof (its top over the stairwell, which ends under it) and the grass beside it.
+// Aloft (feet over groundY + ROOFS.aloft) the listener's level is -1 and behindWall's first rule takes every speaker of our
+// flat; on the ground it is level 0 with our slabs and level 0's walls, as in our own rooms' fixtures.
+const aloftFactor = (s, p) => (s.level !== -1 ? S.floor : 1) * (p.x > 0 && p.x < size.x && p.z > 0 && p.z < size.z && p.y < UNIT_TOP ? S.wall : 1);
+const roofSpots = { 'a-hus-roof': [-0.24, 40.82], 'a-hus-grass': [-13.0, 40.82] };
+const roofFixtures = Object.entries(roofSpots).map(([spot, [x, z]]) => {
+  const ground = +groundY(x, z).toFixed(4), eye = { x, z, y: ground + 1.62 };
+  return { spot, at: [x, z], ground, speakers: speakers.map((s) => {
+    const p = speakerAt(s);
+    return { webId: s.webId, aloft: aloftFactor(s, p), ground: roomFactor(eye, 0, s, p) };
+  }) };
+});
+
 const contract = {
   formatVersion: 2, sources, transcribed: TRANSCRIBED, texts, channels,
   steps: S.steps, start: S.start, gain: S.gain, wall: S.wall, floor: S.floor, masterGain, volumes,
   panner: { model: 'inverse', refDistance: 1, rolloff: 1.1, lift },
   speakers, size, levels: LEVELS.map((L) => ({ floor: L.floor, ceiling: L.ceiling, top: L.top })), stairHole: STAIR.hole,
-  walls, fixtures, duck, led, roof, counter: 'songs', units, unitFixtures,
+  walls, fixtures, duck, led, roof, counter: 'songs', units, unitFixtures, roofFixtures,
 };
 const file = new URL('./sonos-contract.json', import.meta.url);
 const stored = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : '';

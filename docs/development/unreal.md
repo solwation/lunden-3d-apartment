@@ -6070,7 +6070,7 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   plays on). The pad uses the left stick, A and X. A recording that ends gives the channel's next one. Playing, channel
   and volume are kept per profile in the save's number map.
 - **Life around the music (#3017).** `sonos-contract.json` also carries the rules below (`duck`, `led`, `roof`,
-  `counter`, `units`, `unitFixtures`), each checked against the web's line, so `--check` fails when one changes:
+  `counter`, `units`, `unitFixtures`, `roofFixtures`), each checked against the web's line, so `--check` fails when one changes:
   - *Status light.* Each speaker's LED (`furniture.js` `sonosLed`, exported as the speaker's own `<id>__<n>` primitive
     with `bas_4a4a4a_r100_m0`, found by `led_ids` in `l1007.glb`) is set to white while the music plays and back to
     0x4a4a4a when it stops (`SetLed`: `BaseColorFactor` on the LED actor's materials, only when it changes).
@@ -6084,6 +6084,12 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The rows "Musik spelad" and "Låtar i bilen" (#3229) show both.
   - *Roof.* Up on our flat's roof (`player.aloft` over its footprint: the feet within 0.3 m of `UNIT_TOP`) the listener's
     level is -1 and every speaker counts as on another level and behind the roof (`ListenerLevel`, `BehindWall`).
+    The same holds on any other roof and in the air outdoors: `AwayAloft` sets `Aloft` when the feet are outside our
+    footprint, not in a visited flat (`Unit`) or a stairwell (`BPC_LundenStepSurface` `FeetInfo` `Where` core) and more
+    than `roof.aloft` (`ROOFS.aloft`, 2 m) over the ground, or over no ground at all. The ground is `GroundUnder`: the
+    highest hit of a vertical line through the feet (30 m up, 1 km down) on the site's ground collision copies
+    (`build_site.py`, tagged `derived:site-collision`; collected once in `Ground`), never on a building or roof, as
+    `surroundings.js` `groundY`. `roofFixtures` gives the web's factors on an Å-hus's hip roof and the grass beside it.
   - *Visited flats.* `units` places L1004 and L1201 as `world.js` does (`husLLayout`, transcribed, its slot's `ox`,
     L1201's `oz`), with each storey's floor, ceiling, top and footprint, the upper storey's hole and the walls of each
     storey (the plan's walls but the half ones). `UnitAt` is `world.unitAt` (`VisitUnit.contains` without its stair
@@ -6093,8 +6099,7 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     for a listener on each storey.
   - *Load failure.* `StartTrack` takes the channel's next loadable recording; when none can be loaded the channel stays
     quiet and the panel says "Spelas nu: Musiken kunde inte laddas" (`Composer.startTrack`, `trackName`).
-- **Not ported.** Aloft over other roofs than ours (`player.aloft` with `groundY + ROOFS.aloft` there: level -1), and
-  the laptop/Nest ducks (no source). The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker
+- **Not ported.** The laptop/Nest ducks (no source). The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker
   plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
   mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
@@ -6109,7 +6114,8 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   Results: [docs/verification/2689/](../verification/2689/README.md). `tests/test_sonos_life.py`
   (`-WithRhi -WithSound -FixedFps 20`) checks the status lights off and on, the counter for E and D, the Kaffeturbo duck
   (levels and recording), the vacuum's duck at 599, 600 and 601 cm from the lamp speaker, stopped, and together with
-  Kaffeturbo, the roof's factors, both visited flats' factors on each storey, the load-failure line and a restart that
+  Kaffeturbo, the roof's factors, both visited flats' factors on each storey, an Å-hus roof (aloft) against the grass
+  beside it (not, its ground within 30 cm of `groundY`) and flying 10 cm under and over `ROOFS.aloft` there, the load-failure line and a restart that
   plays the same channel and volume again without counting. Results: [docs/verification/3017/](../verification/3017/README.md).
 
 ## Clubhouse posters, neon signs and disco spots (#2988)

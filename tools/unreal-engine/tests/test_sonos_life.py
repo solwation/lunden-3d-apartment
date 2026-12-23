@@ -14,6 +14,9 @@ Play In Editor on L_Lunden, the player's save slots moved aside (save_isolation)
 4. the roof: up over our flat every speaker counts as on another level and behind the roof (floor x wall);
 4b. the visited flats (L1004, L1201): on each storey the listener is on level 0 and the flat's slabs, ours and its walls
    muffle as main.js behindWall with player.unit (the contract's unitFixtures);
+4c. the other roofs (the contract's roofFixtures): standing on an Å-hus's hip roof the listener is aloft (level -1, the
+   web's factors), on the grass beside it not (level 0, the ground's factors, the ground found within 30 cm of groundY);
+   flying over that grass the feet 10 cm under ROOFS.aloft over the ground are not aloft, 10 cm over it they are;
 5. a channel whose recordings cannot be loaded stays quiet and the panel says "Spelas nu: Musiken kunde inte laddas";
 6. a restart: the session ends while the music plays on channel 1 at volume 5; a new session plays it again with the
    same channel and volume, and the restored play counts nothing.
@@ -373,6 +376,57 @@ def run():
                   f"{f['unit']} storey {f['unitLevel']}: in flat {row['index']} storey {row['unitLevel']} level {row['level']}")
             check(all(abs(a - b) < 1e-9 for a, b in zip(k, row["web"])), f"{f['unit']} storey {f['unitLevel']}: room factors {k}, web {row['web']}")
         result["visitedFlats"] = flats
+        # 4c. the other roofs
+        spots = {f["spot"]: f for f in C["roofFixtures"]}
+
+        def rooms(name):
+            sonos.call_method("UpdateRooms")
+            row = {"where": name, "level": sonos.get_editor_property("Level"), "aloft": sonos.get_editor_property("Aloft"),
+                   "groundCm": round(sonos.get_editor_property("GroundCm"), 1), "groundHit": sonos.get_editor_property("GroundHit"),
+                   "k": list(sonos.get_editor_property("K")),
+                   "eye": [round(v) for v in pc.player_camera_manager.get_camera_location().to_tuple()]}
+            return row
+
+        roofs = []
+        f = spots["a-hus-roof"]
+        x, y = 100 * f["at"][0], 100 * f["at"][1]
+        top = u.Vector(x, y, 100 * f["ground"] + 3000)
+        hit = u.SystemLibrary.line_trace_single(world, top, top - u.Vector(0, 0, 3000), u.TraceTypeQuery.ECC_VISIBILITY, True,
+                                              [pawn], u.DrawDebugTrace.NONE, True)
+        hit = hit[-1] if isinstance(hit, tuple) and hit[0] else (None if isinstance(hit, tuple) else hit)
+        parts = hit.to_tuple() if hit else None
+        check(parts and parts[0] and parts[5].z > 100 * (f["ground"] + C["roof"]["aloft"]), f"no Å-hus roof under {top}: {parts and parts[5]}")
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+        pawn.set_actor_location(u.Vector(x, y, parts[5].z + half + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from at_time(world, .8)
+        row = rooms("a-hus-roof")
+        row["web"] = [s_["aloft"] for s_ in f["speakers"]]
+        row["roofCm"] = round(parts[5].z, 1)
+        roofs.append(row)
+        check(row["aloft"] and row["level"] == -1, f"on the Å-hus roof the listener should be aloft: {row}")
+        check(all(abs(a - b) < 1e-9 for a, b in zip(row["k"], row["web"])), f"Å-hus roof: room factors {row['k']}, web {row['web']}")
+        yield from shot(world, pc, "a-hus-roof")
+        g = spots["a-hus-grass"]
+        gx, gy = 100 * g["at"][0], 100 * g["at"][1]
+        yield from stand_with_eye_at(world, pawn, u.Vector(gx, gy, 100 * g["ground"] + 162))
+        row = rooms("a-hus-grass")
+        row["web"] = [s_["ground"] for s_ in g["speakers"]]
+        roofs.append(row)
+        check(not row["aloft"] and row["level"] == 0, f"on the grass beside the Å-hus the listener is not aloft: {row}")
+        check(row["groundHit"] and abs(row["groundCm"] - 100 * g["ground"]) < 30, f"the grass's ground {row['groundCm']}, web {100 * g['ground']}")
+        check(all(abs(a - b) < 1e-9 for a, b in zip(row["k"], row["web"])), f"grass: room factors {row['k']}, web {row['web']}")
+        for over, want in ((-10, False), (10, True)):
+            feet = 100 * (g["ground"] + C["roof"]["aloft"]) + over
+            yield from fly_to(world, pawn, u.Vector(gx, gy, feet + 300))
+            cam = pc.player_camera_manager.get_camera_location().z
+            yield from fly_to(world, pawn, u.Vector(gx, gy, feet + 300 + (feet + 162 - cam)))
+            row = rooms(f"grass, feet {over:+d} cm round ROOFS.aloft")
+            row["feetCm"] = round(row["eye"][2] - 162, 1)
+            roofs.append(row)
+            check(row["aloft"] == want and row["level"] == (-1 if want else 0), f"flying over the grass: {row}")
+        result["otherRoofs"] = roofs
         yield from stand_with_eye_at(world, pawn, eye_of(living))
 
         # 5. a channel that cannot be loaded

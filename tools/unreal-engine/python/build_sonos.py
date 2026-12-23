@@ -25,7 +25,9 @@ Everything it writes is generated (Content/Lunden/Generated/Sonos, ignored by Gi
                      the car radio (CarDuck, #3229), the running vacuum (BP_LundenMess Running) within 600 cm of a
                      speaker 0.45 (#3218; Tilly's laptop clips and Nest have no source in the game); every play and
                      channel change while playing bumps the statistics counter `songs` (sonos.onPlay); on our flat's
-                     roof every speaker is on another level and behind it (player.aloft, behindWall); in a visited
+                     roof, and on any other roof or in the air outdoors (the feet more than ROOFS.aloft over the
+                     ground: the site's ground collision under them, not in a stairwell or visited flat), every speaker is
+                     on another level and behind it (player.aloft, behindWall); in a visited
                      flat (L1004, L1201: world.unitAt) the listener is on level 0 and its own slabs, ours and its walls
                      on the visitor's level muffle (behindWall with player.unit); a channel whose recordings cannot
                      be loaded stays quiet and says so.
@@ -80,9 +82,12 @@ EYE = 162.0  # cm: the standing eye over the feet (src/config.js PLAYER), for th
 METHODS = ("Edge", "GuardRest", "InputAllowed", "ClearSight", "Gain", "ListenerLevel", "ThroughSlab", "BehindWall", "FindSpeakers",
            "AimSpeaker", "StopVoices", "StartTrack", "ApplyGains", "UpdateRooms", "Play", "Pause", "Toggle", "Next",
            "SetVolume", "OpenPanel", "ClosePanel", "Refresh", "SaveSonos", "RestoreSonos", "PanelKeys", "TickSonos",
-           "SetLed", "DuckNow", "CountSong", "UnitAt", "VacuumNear", pad_input.FUNCTION)
+           "SetLed", "DuckNow", "CountSong", "UnitAt", "VacuumNear", "FindGround", "GroundUnder", "AwayAloft", pad_input.FUNCTION)
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"  # (only its Bump: the Stats assets are not changed, #3017)
 TURBO = "/Game/Lunden/Generated/Turbo/BP_LundenTurbo"  # (its Active: the Kaffeturbo is running)
+STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"  # (its FeetInfo Where: core = a stairwell, src/core.js contains)
+GROUND_TAG = "derived:site-collision"  # build_site.py: the walkable ground's collision copies
+GROUND_UP, GROUND_DOWN = 3000.0, 100000.0  # cm over and under the feet the ground is looked for (the garage under the deck)
 MESS = "/Game/Lunden/Kitchen/BP_LundenMess"  # (its Running and Vacuum: the stick vacuum's motor and actor, #2900; only read)
 LED_MATERIAL = "bas_4a4a4a_r100_m0"  # src/furniture.js sonosLed (MeshBasicMaterial 0x4a4a4a) as the export names it
 KEYS = {"Playing": "sonos:playing", "Channel": "sonos:channel", "Volume": "sonos:volume"}
@@ -258,8 +263,54 @@ def make_panel():
 
 # the room rule (main.js throughSlab, behindWall; Sonos.update) --------------------------------------------------------------
 
+def ground_graphs(bp, c):
+    """#3017: player.aloft away from our flat: GroundUnder(Feet) gives GroundCm, the highest of the site's walkable ground
+    copies (build_site.py, tagged derived:site-collision: terrain, streets, paths, the courtyard deck, the bridges; never a
+    building or roof) on the vertical through the feet, as src/surroundings.js groundY; AwayAloft(Feet) sets Aloft when the
+    feet are outside our footprint, not in a visited flat (Unit) or a stairwell (BPC_LundenStepSurface Where core) and more
+    than ROOFS.aloft over that ground (or over no ground at all)."""
+    g, _ = pp.function(bp, "FindGround")
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(ARR + "Array_Length", TargetArray=g.get("Ground")), B=0))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", Tag=GROUND_TAG, result="OutActors")
+    actor, _, _ = g.loop(found)
+    mesh = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent")
+    typed = g.cast(mesh, ["CastToPrimitiveComponent"], u.PrimitiveComponent.static_class())
+    g.run(ARR + "Array_Add", TargetArray=g.get("Ground"), NewItem=typed)
+
+    g, p = pp.function(bp, "GroundUnder", [("Feet", pp.VEC)])
+    g.run(ME + "FindGround")
+    g.set("GroundHit", False)
+    g.set("GroundCm", -1e9)
+    top = g.op("Add_VectorVector", A=p["Feet"], B=g.op("MakeVector", X=0, Y=0, Z=GROUND_UP))
+    bottom = g.op("Subtract_VectorVector", A=p["Feet"], B=g.op("MakeVector", X=0, Y=0, Z=GROUND_DOWN))
+    piece, _, _ = g.loop(g.get("Ground"))
+    g.branch(inputs.valid(g, piece))
+    trace = g.node_of("PrimitiveComponent:K2_LineTraceComponent", target=piece, TraceStart=top, TraceEnd=bottom,
+                      bTraceComplex=True, bShowTrace=False, bPersistentShowTrace=False)
+    _, _, z = split(g, pp.out(trace, "HitLocation"))
+    g.branch(g.op("BooleanAND", A=pp.out(trace, "ReturnValue"), B=num(g, z, "Greater", g.get("GroundCm"))))
+    g.set("GroundCm", z)
+    g.set("GroundHit", True)
+
+    g, p = pp.function(bp, "AwayAloft", [("Feet", pp.VEC)])
+    g.set("Aloft", False)
+    fx, fy, fz = split(g, p["Feet"])
+    over = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=fx, Min=0, Max=100.0 * c["size"]["x"], InclusiveMin=False, InclusiveMax=False),
+                B=g.op("InRange_FloatFloat", Value=fy, Min=0, Max=100.0 * c["size"]["z"], InclusiveMin=False, InclusiveMax=False))
+    # (the web's order: the stairwell, then a visited flat's rooms, then the height; over our footprint ListenerLevel decides)
+    g.branch(g.op("Not_PreBool", A=over))
+    g.branch(g.op("Less_IntInt", A=g.get("Unit"), B=0))
+    step = inputs.typed_component(g, inputs.pawn(g), pp.class_path(STEP))
+    info = g.node_of(pp.class_path(STEP) + ":FeetInfo", step)
+    g.branch(g.op("NotEqual_NameName", A=pp.out(info, "Where"), B="core"))
+    g.run(ME + "GroundUnder", Feet=p["Feet"])
+    high = num(g, fz, "Greater", g.op("Add_DoubleDouble", A=g.get("GroundCm"), B=100.0 * c["roof"]["aloft"]))
+    g.set("Aloft", g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("GroundHit")), B=high))
+
+
 def room_graphs(bp, c):
     floor1 = 100.0 * c["levels"][1]["floor"]
+    ground_graphs(bp, c)
     g, _ = pp.function(bp, "ListenerLevel", [], [("Level", pp.INT)], pure=True)
     ex, ey, ez = split(g, inputs.eye(g))
     feet = g.op("Subtract_DoubleDouble", A=ez, B=EYE)
@@ -269,7 +320,9 @@ def room_graphs(bp, c):
     top = 100.0 * (c["roof"]["unitTop"] - c["roof"]["margin"])
     over = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=ex, Min=0, Max=100.0 * c["size"]["x"], InclusiveMin=False, InclusiveMax=False),
                 B=g.op("InRange_FloatFloat", Value=ey, Min=0, Max=100.0 * c["size"]["z"], InclusiveMin=False, InclusiveMax=False))
-    aloft = g.op("BooleanAND", A=over, B=num(g, feet, "Greater", top))
+    # (away from it: AwayAloft, the feet over the ground + ROOFS.aloft, on another building's roof or in the air)
+    aloft = g.op("BooleanOR", A=g.op("BooleanAND", A=over, B=num(g, feet, "Greater", top)),
+                 B=g.op("BooleanAND", A=g.op("Not_PreBool", A=over), B=g.get("Aloft")))
     # (player.level: 0 outside our footprint, as in a visited flat)
     g.ret(Level=g.op("SelectInt", A=-1, B=g.op("SelectInt", A=level, B=0, bPickA=over), bPickA=aloft))
 
@@ -434,6 +487,7 @@ def music_graphs(bp, c):
     _, _, bottom = split(g, g.item(g.get("UnitMin"), g.op("Max", A=g.get("Unit"), B=0)))
     unit_level = g.op("SelectInt", A=1, B=0, bPickA=num(g, fz, "Greater", g.op("Add_DoubleDouble", A=bottom, B=160)))  # (levelAt)
     g.set("UnitLevel", g.op("SelectInt", A=unit_level, B=-1, bPickA=g.op("GreaterEqual_IntInt", A=g.get("Unit"), B=0)))
+    g.run(ME + "AwayAloft", Feet=feet)
     g.set("Level", g.pure(ME + "ListenerLevel", result="Level"))
     point, index, done = g.loop(g.get("SpeakerAt"))
     other = g.op("NotEqual_IntInt", A=g.item(g.get("SpeakerLevel"), index), B=g.get("Level"))
@@ -815,6 +869,8 @@ def build_blueprint(c, waves, measurements, board, leds):
              "FaceOwner": pp.array(pp.INT), "FaceMin": pp.array(pp.VEC), "FaceMax": pp.array(pp.VEC), "HoleMin": pp.array(pp.VEC),
              "HoleMax": pp.array(pp.VEC), "UnitMin": pp.array(pp.VEC), "UnitMax": pp.array(pp.VEC), "UnitUpMin": pp.array(pp.VEC),
              "UnitUpMax": pp.array(pp.VEC), "Unit": pp.INT, "UnitLevel": pp.INT, "VacuumClose": pp.BOOL,
+             "Ground": pp.array(pp.BP.get_object_reference_type(u.PrimitiveComponent.static_class())), "GroundCm": pp.REAL,
+             "GroundHit": pp.BOOL, "Aloft": pp.BOOL,
              "Voices": pp.array(pp.BP.get_object_reference_type(u.AudioComponent.static_class())),
              "Playing": pp.BOOL, "Channel": pp.INT, "Volume": pp.INT, "TrackNo": pp.INT, "Wave": pp.INT, "Level": pp.INT,
              "Plays": pp.INT, "Open": pp.BOOL, "Restored": pp.BOOL, "Ordered": pp.BOOL, "Aimed": pp.INT,
@@ -827,7 +883,7 @@ def build_blueprint(c, waves, measurements, board, leds):
     for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
                  "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted",
                  "Waves", "Duck", "CarDuck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds", "Unit", "UnitLevel",
-                 "VacuumClose", "DuckTarget"):
+                 "VacuumClose", "DuckTarget", "Aloft", "GroundCm", "GroundHit"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
     texts = dict(c["texts"])
     texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"

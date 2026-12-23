@@ -55,3 +55,27 @@ five rooms' factors equal the web's). [unreal-result.json](unreal-result.json) i
 
 - [vacuum-by-lamp-unreal.jpg](vacuum-by-lamp-unreal.jpg): the vacuum running in the hand (its dust meter at the top
   left) by the lamp speaker, whose status light is white, while Jazz plays ducked to 0.45.
+
+## The other roofs (third delivery)
+
+Clone `L2675-1209` on `main` (`21a65690a`) with this change. `test_sonos_life.py` (extended with 4c), same mixer and
+`-FixedFps 20`, passed on its first run; [unreal-result.json](unreal-result.json) is that run (`otherRoofs`).
+
+- `sonos-contract.mjs --check`: current. New: `roof.aloft` (`ROOFS.aloft`, 2 m) and `roofFixtures`, the web's factors
+  on an Å-hus's hip roof (-0.24, 40.82) and on the grass beside it (-13, 40.82), with `groundY` there (-3 m).
+- `build_sonos.py` builds; `--check` passes. `build_car.py` was rebuilt (its radio hashes `sonos-contract.json`) and
+  its `--check` passes.
+- On the Å-hus roof (its collision at 1380.9 cm) the listener is aloft, level -1, and all three factors are 0.09, as
+  the web. There is no ground collision under the house, so `GroundHit` is false; no ground counts as aloft.
+- On the grass beside it the ground is found at -301 cm (web -300), the listener is on level 0 and the factors are the
+  web's ground ones (0.09, 0.45, 1). Flying there with the feet 10 cm under ground + 2 m gives level 0, 10 cm over it -1.
+- A one-off probe (not kept as a test) compared `GroundUnder` with the web's `groundY` at the centres of the 763
+  distinct "exposed" boxes of `spawn.surface` outside our footprint (roofs, loftgång, terraces, canopies, the patio,
+  the river park's deck) and at the 17 `ground.points`: the aloft decision agreed at 779 of 780 points. The one
+  difference is a box centre exactly 2.00 m over the web's ground, where the Unreal ground lies 1 cm lower. All 186
+  points without ground collision under them are aloft on the web too. The ground points lay within 21 cm of `groundY`.
+- `test_sonos.py` passes (the five rooms' factors equal the web's). Its first run failed once on the aim line (empty
+  0.3 s after turning to the lamp speaker, at real time; every room factor and recording passed); the rerun passed.
+
+- [a-hus-roof-unreal.jpg](a-hus-roof-unreal.jpg): standing on the Å-hus's hip roof by its roof box while Jazz plays
+  (the panel is still open from the step before); here all three speakers are at 0.09.

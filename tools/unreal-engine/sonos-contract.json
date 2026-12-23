@@ -10,7 +10,7 @@
   "src/vacuum.js": "4a594cbac3fed9fc8ffc11b77e6267ec89fd6d1480f5d3a939afe7d872cacbe7",
   "src/l1201plan.js": "a1157a7d3e1630939a6ff5a32d095b469f0e32d9f07ca6a708bf6dbf45be31ea",
   "tools/unreal-engine/audio-params.json": "bd59a610d552d5eccdad6d68fb1a7588cfcf1313bf3a1deccc8de503501073f6",
-  "tools/unreal-engine/sonos-contract.mjs": "fdbd2aa52ef4d547e8fb7bb512cd159f0bf36feb4bef84dd098fe5eacd8893b8"
+  "tools/unreal-engine/sonos-contract.mjs": "1cf331ba0094dfe51c48f4ef5a5ff021f5ee661920a7a7fa55afbba70f8914fc"
  },
  "transcribed": {
   "throughSlab": "72c6158791ec50de259cd6d5fffaf68d672b54ea57fff8b12aeb2785f81e551a",
@@ -1910,7 +1910,8 @@
  },
  "roof": {
   "unitTop": 6.3999999999999995,
-  "margin": 0.3
+  "margin": 0.3,
+  "aloft": 2
  },
  "counter": "songs",
  "units": [
@@ -4593,6 +4594,58 @@
     {
      "webId": "f-symfonisk-0-4.55-12.3-0-0",
      "room": 0.45
+    }
+   ]
+  }
+ ],
+ "roofFixtures": [
+  {
+   "spot": "a-hus-roof",
+   "at": [
+    -0.24,
+    40.82
+   ],
+   "ground": -3,
+   "speakers": [
+    {
+     "webId": "f-symfonisk-1-4.5665000000000004-0.33-0-0",
+     "aloft": 0.09000000000000001,
+     "ground": 0.09000000000000001
+    },
+    {
+     "webId": "f-symfonisk-0-4.48-0.33-0-0",
+     "aloft": 0.09000000000000001,
+     "ground": 0.45
+    },
+    {
+     "webId": "f-symfonisk-0-4.55-12.3-0-0",
+     "aloft": 0.09000000000000001,
+     "ground": 1
+    }
+   ]
+  },
+  {
+   "spot": "a-hus-grass",
+   "at": [
+    -13,
+    40.82
+   ],
+   "ground": -3,
+   "speakers": [
+    {
+     "webId": "f-symfonisk-1-4.5665000000000004-0.33-0-0",
+     "aloft": 0.09000000000000001,
+     "ground": 0.09000000000000001
+    },
+    {
+     "webId": "f-symfonisk-0-4.48-0.33-0-0",
+     "aloft": 0.09000000000000001,
+     "ground": 0.45
+    },
+    {
+     "webId": "f-symfonisk-0-4.55-12.3-0-0",
+     "aloft": 0.09000000000000001,
+     "ground": 1
     }
    ]
   }

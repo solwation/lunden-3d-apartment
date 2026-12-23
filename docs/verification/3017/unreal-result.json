@@ -41,12 +41,13 @@
   2
  ],
  "recordings": {
-  "before-turbo": -49.32,
-  "turbo": -59.63
+  "before-turbo": -49.31,
+  "turbo": -59.55
  },
  "pictures": [
   "turbo-ducked.png",
   "vacuum-by-lamp.png",
+  "a-hus-roof.png",
   "load-failed.png"
  ],
  "turbo": {
@@ -62,7 +63,7 @@
     0.08586501033599195
    ]
   ],
-  "db": 10.32,
+  "db": 10.24,
   "webDb": 10.46
  },
  "vacuum": {
@@ -267,6 +268,89 @@
     400,
     1102
    ]
+  }
+ ],
+ "otherRoofs": [
+  {
+   "where": "a-hus-roof",
+   "level": -1,
+   "aloft": true,
+   "groundCm": -1000000000.0,
+   "groundHit": false,
+   "k": [
+    0.09000000000000001,
+    0.09000000000000001,
+    0.09000000000000001
+   ],
+   "eye": [
+    -22,
+    4080,
+    1544
+   ],
+   "web": [
+    0.09000000000000001,
+    0.09000000000000001,
+    0.09000000000000001
+   ],
+   "roofCm": 1380.9
+  },
+  {
+   "where": "a-hus-grass",
+   "level": 0,
+   "aloft": false,
+   "groundCm": -301.0,
+   "groundHit": true,
+   "k": [
+    0.09000000000000001,
+    0.45,
+    1.0
+   ],
+   "eye": [
+    -1300,
+    4082,
+    -139
+   ],
+   "web": [
+    0.09000000000000001,
+    0.45,
+    1
+   ]
+  },
+  {
+   "where": "grass, feet -10 cm round ROOFS.aloft",
+   "level": 0,
+   "aloft": false,
+   "groundCm": -301.0,
+   "groundHit": true,
+   "k": [
+    0.09000000000000001,
+    0.45,
+    1.0
+   ],
+   "eye": [
+    -1300,
+    4082,
+    52
+   ],
+   "feetCm": -110
+  },
+  {
+   "where": "grass, feet +10 cm round ROOFS.aloft",
+   "level": -1,
+   "aloft": true,
+   "groundCm": -301.0,
+   "groundHit": true,
+   "k": [
+    0.09000000000000001,
+    0.09000000000000001,
+    0.09000000000000001
+   ],
+   "eye": [
+    -1300,
+    4082,
+    72
+   ],
+   "feetCm": -90
   }
  ],
  "failed": {
