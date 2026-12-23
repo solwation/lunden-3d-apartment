@@ -8,9 +8,11 @@ import { LIFE_SYNC, THING_SYNC } from './config.js';
 //     they are now, new ones included; `x`: instances that are gone). A batch is taken whole or refused whole.
 //   Windows -> room: { t: 'li', n, nb: [id, version] } puts a new bag in a fixed, empty bin. The room includes a version
 //     in the optional message field bv: { [id]: version } for eligible rows in that message. The rows keep their usual shape.
-//     A refusal adds nb: id to the message sent back to the requester.
-//   Launcher -> room (#2898): { t: 'li', n, mb: [bag id, version, destination] }. The destination is hand,
-//     world or { at: 'bin', sort }. The room supplies the contents. Replies echo mb: id and n.
+//     Replies echo nb: id (on refusal, and on success for tagged clients).
+//   Launcher -> room (#2898):
+//     { t: 'li', n, mb: [bag id, version, destination] } moves an existing bag (hand, world or { at: 'bin', sort }); replies echo mb: id.
+//     { t: 'li', n, tb: [bin id, version] } ties a non-empty fixed bin into a new rubbishBag held by the sender; replies echo tb: id.
+//     { t: 'li', n, sb: [bin id, version, kind] } sorts one waste item ('food' | 'package' | 'rest') into a bagged fixed bin; replies echo sb: id.
 //   room -> everybody (the sender too): { t: 'li', by, n, s: [[record, holder | 0], …], x: [id, …] }.
 //   room -> the sender only, when refused: { t: 'li', no: why, n, s: [[record, holder | 0], …], x: [id, …] } with the touched
 //     instances as the room has them ('held' by somebody else, 'full' a place is taken / too many, 'bad', 'slow', 'save').
@@ -19,6 +21,7 @@ import { LIFE_SYNC, THING_SYNC } from './config.js';
 // Ordinary batches keep places unique (one thing per slot / carrier spot), carriers before what lies on them, and who holds what.
 
 const ID = /^[A-Za-z][A-Za-z0-9]{0,23}#[0-9]{1,12}$/, TYPE = /^[A-Za-z][A-Za-z0-9]{0,23}$/, STORE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/, WORD = /^[A-Za-z]{1,12}$/, KEY = /^[A-Za-z][A-Za-z0-9_]{0,23}$/;
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/, WASTE_SORTS = ['food', 'package', 'rest'];
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
@@ -77,18 +80,29 @@ export function cleanLifeRecord(e, L = LIFE_SYNC, C = THING_SYNC) {
 export function cleanLifeBatch(m, L = LIFE_SYNC, C = THING_SYNC) {
   if (m?.t !== 'li' || !Number.isSafeInteger(m.n) || m.n < 0) return null;
   if (Object.hasOwn(m, 'mb')) {
-    if ('s' in m || 'x' in m || 'nb' in m || !Array.isArray(m.mb) || m.mb.length !== 3) return null;
+    if ('s' in m || 'x' in m || 'nb' in m || 'tb' in m || 'sb' in m || !Array.isArray(m.mb) || m.mb.length !== 3) return null;
     const [id, version, dest] = m.mb;
-    if (!lifeId(id) || !id.startsWith('rubbishBag#') || typeof version !== 'string' ||
-        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(version)) return null;
-    const place = dest?.at === 'bin' && ['food', 'package', 'rest'].includes(dest.sort) ? { at: 'bin', sort: dest.sort }
+    if (!lifeId(id) || !id.startsWith('rubbishBag#') || typeof version !== 'string' || !UUID.test(version)) return null;
+    const place = dest?.at === 'bin' && WASTE_SORTS.includes(dest.sort) ? { at: 'bin', sort: dest.sort }
       : dest?.at === 'hand' || dest?.at === 'world' ? cleanLifePlace(dest, C) : null;
     return place ? { n: m.n, mb: [id, version, place] } : null;
+  }
+  if (Object.hasOwn(m, 'tb')) {
+    if ('s' in m || 'x' in m || 'nb' in m || 'sb' in m || !Array.isArray(m.tb) || m.tb.length !== 2) return null;
+    const [id, version] = m.tb;
+    if (!lifeId(id) || typeof version !== 'string' || !UUID.test(version)) return null;
+    return { n: m.n, tb: [id, version] };
+  }
+  if (Object.hasOwn(m, 'sb')) {
+    if ('s' in m || 'x' in m || 'nb' in m || !Array.isArray(m.sb) || m.sb.length !== 3) return null;
+    const [id, version, kind] = m.sb;
+    if (!lifeId(id) || typeof version !== 'string' || !UUID.test(version) || !WASTE_SORTS.includes(kind)) return null;
+    return { n: m.n, sb: [id, version, kind] };
   }
   if (Object.hasOwn(m, 'nb')) {
     if ('s' in m || 'x' in m || !Array.isArray(m.nb) || m.nb.length !== 2) return null;
     const [id, version] = m.nb;
-    if (!lifeId(id) || typeof version !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(version)) return null;
+    if (!lifeId(id) || typeof version !== 'string' || !UUID.test(version)) return null;
     return { n: m.n, nb: [id, version] };
   }
   const s = m.s ?? [], x = m.x ?? [];

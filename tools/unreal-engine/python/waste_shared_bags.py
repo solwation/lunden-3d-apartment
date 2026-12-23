@@ -9,6 +9,8 @@ from build_network_peers import local_value, split, string_eq
 
 ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 ROOM = pp.class_path(ROOM_PATH)
+HAND_PATH = "/Game/Lunden/Player/BPC_LundenHand"
+HAND = pp.class_path(HAND_PATH)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
@@ -44,6 +46,8 @@ VARIABLES = {
     "SharedMoveAction": pp.STRING,
     "SharedMoveBagId": pp.STRING,
     "SharedMoveDropSort": pp.INT,
+    "SharedMoveBin": pp.INT,
+    "SharedMoveHeldActor": ACTOR,
     "SharedMoveAmount": pp.REAL,
     "SharedMoveSentAt": pp.REAL,
     "SharedCreditedTag": pp.INT,
@@ -59,6 +63,7 @@ FUNCTIONS = (
     "CheckSharedMoveTimeout",
     "WantsSharedUse",
     "SendSharedBagMove",
+    "SendSharedBinAction",
     "UseSharedBag",
 )
 
@@ -103,6 +108,7 @@ def defaults(d, spec, materials, rotator):
     d.set_editor_property("SharedBagCylinderMesh", u.load_asset("/Engine/BasicShapes/Cylinder.Cylinder"))
     d.set_editor_property("SharedHeldSort", -1)
     d.set_editor_property("SharedMoveDropSort", -1)
+    d.set_editor_property("SharedMoveBin", -1)
 
 
 def build_functions(bp, me):
@@ -161,48 +167,105 @@ def build_functions(bp, me):
     g.run(A + "Array_Add", TargetArray=g.get("SharedBagSeen"), NewItem=False)
     g.ret(Slot=slot)
 
-    # ApplySharedReply(Tag, Status): resolve a pending shared bag move once its matching terminal waste-reply arrives.
+    # ApplySharedReply(Tag, Status): resolve a pending shared bag move or bin action once its matching terminal waste-reply arrives.
     g, p = pp.function(bp, "ApplySharedReply", [("Tag", pp.INT), ("Status", pp.STRING)])
     g.set("SharedLastReplyTag", p["Tag"])
     g.set("SharedLastReplyStatus", p["Status"])
     g.branch(both(g, g.get("SharedMovePending"), g.op("EqualEqual_IntInt", A=p["Tag"], B=g.get("SharedMoveTag"))))
     g.branch(g.op("Not_PreBool", A=string_eq(g, p["Status"], "pending")))
+    action_done = local_value(g, "DoneAction", pp.STRING, g.get("SharedMoveAction"))
+    drop_done = local_value(g, "DoneDropSort", pp.INT, g.get("SharedMoveDropSort"))
+    bin_done = local_value(g, "DoneBin", pp.INT, g.get("SharedMoveBin"))
+    held_done = local_value(g, "DoneHeld", ACTOR, g.get("SharedMoveHeldActor"))
     g.set("SharedMovePending", False)
+    g.set("SharedMoveAction", "")
+    g.set("SharedMoveBagId", "")
+    g.set("SharedMoveDropSort", -1)
+    g.set("SharedMoveBin", -1)
     not_ok = g.branch(string_eq(g, p["Status"], "ok"))
-    # Confirmed ok: if this was a drop-off and not yet credited for this tag, credit stats, lid, sound and daily task ONCE.
-    not_drop = g.branch(both(g, string_eq(g, g.get("SharedMoveAction"), "drop"),
-                             g.op("NotEqual_IntInt", A=g.get("SharedCreditedTag"), B=p["Tag"])))
+    # Confirmed ok: credit each confirmed tag at most once across drop / tie / newbag / sort.
+    already_credited = g.branch(g.op("NotEqual_IntInt", A=g.get("SharedCreditedTag"), B=p["Tag"]))
+    del already_credited
+
+    def play_bin_rustle(flow, y_merge):
+        flow.set("Rustles", flow.op("Add_IntInt", A=flow.get("Rustles"), B=1))
+        bad_bin = flow.branch(both(flow, flow.op("GreaterEqual_IntInt", A=bin_done, B=0),
+                                   flow.op("Less_IntInt", A=bin_done, B=3)))
+        flow.run(G + "PlaySoundAtLocation", Sound=flow.get("RustleSound"),
+                 Location=flow.pure("Actor:K2_GetActorLocation", target=at(flow, "BinBoxes", bin_done)))
+        return merge(flow, [flow.exec, bad_bin], y_merge)
+
+    not_drop = g.branch(string_eq(g, action_done, "drop"))
     g.set("SharedCreditedTag", p["Tag"])
     g.set("OutAmount", g.get("SharedMoveAmount"))
     g.set("RubbishOut", g.op("Add_IntInt", A=g.get("RubbishOut"), B=1))
     g.run(me + "CountStat", Key="rubbishOut", Amount=1)
     g.set("Lids", g.op("Add_IntInt", A=g.get("Lids"), B=1))
-    sort_idx = g.get("SharedMoveDropSort")
-    bad_sort = g.branch(both(g, g.op("GreaterEqual_IntInt", A=sort_idx, B=0), g.op("Less_IntInt", A=sort_idx, B=3)))
-    put(g, "LidT", sort_idx, 1.0)
+    bad_sort = g.branch(both(g, g.op("GreaterEqual_IntInt", A=drop_done, B=0), g.op("Less_IntInt", A=drop_done, B=3)))
+    put(g, "LidT", drop_done, 1.0)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("LidSound"),
-          Location=g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=at(g, "DropBoxes", sort_idx)), B="0,0,50"))
+          Location=g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=at(g, "DropBoxes", drop_done)), B="0,0,50"))
     g = merge(g, [g.exec, bad_sort], 260)
     g.run(me + "RubbishGoal")
-    g = merge(g, [g.exec, not_drop], 420)
-    g.set("SharedMoveAction", "")
-    g.set("SharedMoveBagId", "")
-    g.set("SharedMoveDropSort", -1)
-    # Denied or timed out: clear pending move and show refusal notice; never credit drop-off.
-    d = g.fork(not_ok, 750)
-    d.set("SharedMoveAction", "")
-    d.set("SharedMoveBagId", "")
-    d.set("SharedMoveDropSort", -1)
-    for code, text in (("stale", "Påsen hann flyttas"),
-                       ("held", "Någon annan håller redan påsen"),
-                       ("full", "Lägg ifrån dig det du håller först"),
-                       ("bad", "Fel kärl för den här påsen"),
-                       ("slow", "Vänta ett ögonblick"),
-                       ("timeout", "Inget svar från det delade rummet")):
-        miss = d.branch(string_eq(d, p["Status"], code))
-        d.run(me + "Refuse", Text=text)
-        d = d.fork(miss, d.y + 120)
-    d.run(me + "Refuse", Text="Kunde inte flytta den delade påsen")
+
+    # Confirmed tie: increment Ties and play rustle sound at the bin.
+    t_ok = g.fork(not_drop, 420)
+    not_tie = t_ok.branch(string_eq(t_ok, action_done, "tie"))
+    t_ok.set("SharedCreditedTag", p["Tag"])
+    t_ok.set("Ties", t_ok.op("Add_IntInt", A=t_ok.get("Ties"), B=1))
+    play_bin_rustle(t_ok, 490)
+
+    # Confirmed newbag: increment NewBags and play rustle sound at the bin.
+    nb_ok = t_ok.fork(not_tie, 580)
+    not_nb = nb_ok.branch(string_eq(nb_ok, action_done, "newbag"))
+    nb_ok.set("SharedCreditedTag", p["Tag"])
+    nb_ok.set("NewBags", nb_ok.op("Add_IntInt", A=nb_ok.get("NewBags"), B=1))
+    play_bin_rustle(nb_ok, 650)
+
+    # Confirmed sort: increment Throws, record LastThrown (for BP_LundenDrinks milk carton), play rustle, and release held item home.
+    s_ok = nb_ok.fork(not_nb, 740)
+    not_sort = s_ok.branch(string_eq(s_ok, action_done, "sort"))
+    del not_sort
+    s_ok.set("SharedCreditedTag", p["Tag"])
+    s_ok.set("Throws", s_ok.op("Add_IntInt", A=s_ok.get("Throws"), B=1))
+    s_ok.set("LastThrown", held_done)
+    s_ok = play_bin_rustle(s_ok, 810)
+    hand = s_ok.pure("Actor:GetComponentByClass", target=s_ok.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
+    s_ok.branch(valid(s_ok, hand))
+    typed = pp.cast_component(s_ok, hand, HAND_PATH)
+    held_idx = local_value(s_ok, "HeldIdx", pp.INT, s_ok.get("Held", HAND, typed))
+    s_ok.branch(both(s_ok, s_ok.op("GreaterEqual_IntInt", A=held_idx, B=0),
+                     s_ok.op("EqualEqual_ObjectObject", A=s_ok.get("HeldActor", HAND, typed), B=held_done)))
+    s_ok.run(HAND + ":Release", typed,
+             Location=s_ok.item(s_ok.get("HomeLocation", HAND, typed), held_idx),
+             Rotation=s_ok.item(s_ok.get("HomeRotation", HAND, typed), held_idx), Returned=True)
+
+    # Denied or timed out: show refusal notice without crediting drop-off, ties, throws or releasing held items.
+    d = g.fork(not_ok, 1020)
+    is_bin = local_value(d, "WasBinAction", pp.BOOL,
+                         both(d, d.op("GreaterEqual_IntInt", A=bin_done, B=0), d.op("Less_IntInt", A=bin_done, B=3)))
+    miss_stale = d.branch(string_eq(d, p["Status"], "stale"))
+    d.run(me + "Refuse", Text=d.op("SelectString", A="Kärlet hann ändras", B="Påsen hann flyttas", bPickA=is_bin))
+    d = d.fork(miss_stale, 1140)
+    miss_held = d.branch(string_eq(d, p["Status"], "held"))
+    d.run(me + "Refuse", Text="Någon annan håller redan påsen")
+    d = d.fork(miss_held, 1260)
+    miss_full = d.branch(string_eq(d, p["Status"], "full"))
+    sort_full = miss_full_ok = d.branch(both(d, string_eq(d, action_done, "sort"), is_bin))
+    del miss_full_ok
+    d.run(me + "Refuse", Text=at(d, "FullTexts", bin_done))
+    d.fork(sort_full, 1340).run(me + "Refuse", Text="Lägg ifrån dig det du håller först")
+    d = d.fork(miss_full, 1440)
+    miss_bad = d.branch(string_eq(d, p["Status"], "bad"))
+    d.run(me + "Refuse", Text=d.op("SelectString", A="Det går inte i det här kärlet", B="Fel kärl för den här påsen", bPickA=is_bin))
+    d = d.fork(miss_bad, 1560)
+    miss_slow = d.branch(string_eq(d, p["Status"], "slow"))
+    d.run(me + "Refuse", Text="Vänta ett ögonblick")
+    d = d.fork(miss_slow, 1680)
+    miss_timeout = d.branch(string_eq(d, p["Status"], "timeout"))
+    d.run(me + "Refuse", Text="Inget svar från det delade rummet")
+    d = d.fork(miss_timeout, 1800)
+    d.run(me + "Refuse", Text=d.op("SelectString", A="Kunde inte ändra det delade kärlet", B="Kunde inte flytta den delade påsen", bPickA=is_bin))
 
     # ApplySharedBags(Packet): reconcile visual shared bag actors, move versions, pending replies and hand reservation.
     g, p = pp.function(bp, "ApplySharedBags", [("Packet", pp.STRING)])
@@ -220,6 +283,7 @@ def build_functions(bp, me):
     g.set("SharedMoveAction", "")
     g.set("SharedMoveBagId", "")
     g.set("SharedMoveDropSort", -1)
+    g.set("SharedMoveBin", -1)
     g.set("SharedHandReserved", False)
     actor_off, off_i, _ = g.loop(g.get("SharedBagActors"))
     put(g, "SharedBagIds", off_i, "")
@@ -353,6 +417,7 @@ def build_functions(bp, me):
     g.set("SharedMoveAction", p["Action"])
     g.set("SharedMoveBagId", p["Id"])
     g.set("SharedMoveDropSort", p["DropSort"])
+    g.set("SharedMoveBin", -1)
     g.set("SharedMoveAmount", p["Amount"])
     g.set("SharedMoveSentAt", g.pure(G + "GetRealTimeSeconds"))
     g.set("SharedHandReserved", True)
@@ -379,12 +444,55 @@ def build_functions(bp, me):
     nv.run(me + "Refuse", Text="Den delade påsen går inte att flytta just nu")
     nv.ret(Sent=False)
 
+    # SendSharedBinAction(Action, Verb, BinIndex, Version, Extra, HeldActor) -> Sent:
+    # Reserve the hand BEFORE sending `shared\t<verb>\t<tag>\t<bin>\t<version><extra>` (wt / ws / wb).
+    g, p = pp.function(bp, "SendSharedBinAction",
+                       [("Action", pp.STRING), ("Verb", pp.STRING), ("BinIndex", pp.INT),
+                        ("Version", pp.STRING), ("Extra", pp.STRING), ("HeldActor", ACTOR)],
+                       [("Sent", pp.BOOL)])
+    no_ver = g.branch(g.pure(S + "NotEqual_StrStr", A=p["Version"], B=""))
+    pawn = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    no_pawn = g.branch(valid(g, pawn))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=ROOM)
+    no_room = g.branch(valid(g, found))
+    room = pp.cast_component(g, found, ROOM_PATH)
+    g.set("SharedMoveTag", g.op("Add_IntInt", A=g.get("SharedMoveTag"), B=1))
+    g.set("SharedMovePending", True)
+    g.set("SharedMoveAction", p["Action"])
+    g.set("SharedMoveBagId", "")
+    g.set("SharedMoveDropSort", -1)
+    g.set("SharedMoveBin", p["BinIndex"])
+    g.set("SharedMoveHeldActor", p["HeldActor"])
+    g.set("SharedMoveAmount", 0.0)
+    g.set("SharedMoveSentAt", g.pure(G + "GetRealTimeSeconds"))
+    g.set("SharedHandReserved", True)
+    tag_str = g.pure(S + "Conv_IntToString", InInt=g.get("SharedMoveTag"))
+    bin_str = g.pure(S + "Conv_IntToString", InInt=p["BinIndex"])
+    base = join(g, ["shared", p["Verb"], tag_str, bin_str, p["Version"]], "\t")
+    command = local_value(g, "BinCmd", pp.STRING, g.pure(S + "Concat_StrStr", A=base, B=p["Extra"]))
+    sent = g.run(ROOM + ":SendShared", target=room, Command=command)
+    failed = g.branch(pp.out(sent, "Sent"))
+    g.set("SharedLastSent", command)
+    g.ret(Sent=True)
+    f = g.fork(failed, 500)
+    f.set("SharedMovePending", False)
+    f.set("SharedMoveAction", "")
+    f.set("SharedMoveBin", -1)
+    f.set("SharedHandReserved", f.pure(S + "NotEqual_StrStr", A=f.get("SharedHeldBagId"), B=""))
+    f.run(me + "Refuse", Text="Det delade kärlet går inte att nå just nu")
+    f.ret(Sent=False)
+    nr = merge(g, [no_ver, no_pawn, no_room], 850)
+    nr.run(me + "Refuse", Text="Det delade kärlet går inte att nå just nu")
+    nr.ret(Sent=False)
+
     # UseSharedBag(Hit, HasHeld, SpotValid, SpotLocation, SpotYaw): handle take, put-down, and drop-off of shared bags.
     g, p = pp.function(bp, "UseSharedBag",
                        [("Hit", ACTOR), ("HasHeld", pp.BOOL), ("SpotValid", pp.BOOL),
                         ("SpotLocation", pp.VEC), ("SpotYaw", pp.REAL)])
     not_pending = g.branch(g.get("SharedMovePending"))
-    g.run(me + "Refuse", Text="Väntar på den delade påsen")
+    g.run(me + "Refuse", Text=g.op("SelectString", A="Väntar på det delade kärlet",
+                                   B="Väntar på den delade påsen",
+                                   bPickA=g.op("GreaterEqual_IntInt", A=g.get("SharedMoveBin"), B=0)))
     g = g.fork(not_pending, 300)
     not_holding = g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedHeldBagId"), B=""))
     # Holding a shared bag: check drop-off container first.

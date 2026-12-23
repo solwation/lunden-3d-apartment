@@ -418,12 +418,180 @@ def run():
               and stat_counters(world).get("rubbishOut") == 1
               and waste.get_editor_property("Lids") == 1)
 
-        # Local save has no shared bag pollution.
+        # 7. Shared bins under the sink: sort waste -> tie bag -> new bag (with refusals and hand reservation).
+        centre = vec(bins[1]["base"])
+        for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor):
+            if any(str(t).startswith("interact:") for t in actor.tags) and actor.get_actor_location().distance(centre) < 70:
+                try:
+                    actor.call_method("OpenDoor")
+                except Exception:
+                    pass
+        yield from seconds(world, 1.2)
+
+        def at_bin(k):
+            row, box = bins[k], list(waste.get_editor_property("BinBoxes"))[k]
+            target = box.get_actor_location()
+            for front in (front_of(row), front_of(row) * -1):
+                try:
+                    yield from aim(world, pawn, pc, hand, target, front, floor, lambda hit: hit == box)
+                    return
+                except RuntimeError:
+                    continue
+            raise RuntimeError(f"Could not aim at {row['sort']} bin")
+
+        bv1 = "77777777-7777-4777-8777-777777777777"
+        bv2 = "88888888-8888-4888-8888-888888888888"
+        bv3 = "99999999-9999-4999-8999-999999999999"
+        bv4 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        bv5 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        push_packet(
+            "waste\t0\t0\t0",
+            f"waste-bin\t0\t{bv1}",
+            "waste\t1\t0\t0",
+            f"waste-bin\t1\t{bv1}",
+            "waste\t2\t0\t0",
+            f"waste-bin\t2\t{bv1}",
+        )
+        yield from seconds(world, 0.15)
+        check("shared bins mirror active state and action versions",
+              list(waste.get_editor_property("SharedBinActive")) == [True, True, True]
+              and list(waste.get_editor_property("SharedBinActionVersion")) == [bv1, bv1, bv1])
+
+        # Take the cheese from the fridge and tag it as package waste (same hook as test_waste.py).
+        cheese_id = "furn_life_fridge_0"
+        cheese_item = next(i for i in MEASURE["carry"]["items"] if i["id"] == cheese_id)
+        one(world, "interact:" + cheese_item["store"]["front"]).call_method("OpenDoor")
+        yield from seconds(world, 1.2)
+        cheese, grab = one(world, cheese_id), one(world, "carry:" + cheese_id)
+        for front in (u.Vector(-1, 0, 0), u.Vector(1, 0, 0), u.Vector(0, -1, 0), u.Vector(0, 1, 0)):
+            try:
+                yield from aim(world, pawn, pc, hand, grab.get_actor_location(), front, floor, lambda hit: hit == grab)
+                break
+            except RuntimeError:
+                continue
+        yield from press(world, pc)
+        check("normal E takes carry item for shared sort test", hand.get_editor_property("HeldActor") == cheese)
+        cheese.tags = [*cheese.tags, u.Name("waste:package")]
+
+        # Wrong bin refused locally without sending command.
+        yield from at_bin(FOOD)
+        yield from press(world, pc)
+        check("wrong shared bin refused locally without sending command",
+              waste.get_editor_property("SharedMoveTag") == 6
+              and "Förpackningar" in str(waste.get_editor_property("LastRefusal"))
+              and hand.get_editor_property("HeldActor") == cheese,
+              tag=waste.get_editor_property("SharedMoveTag"), refusal=waste.get_editor_property("LastRefusal"))
+
+        # Matching bin sends tag 7 shared ws; stale refusal keeps item in hand and does not increment Throws.
+        yield from at_bin(PACKAGE)
+        yield from press(world, pc)
+        check("shared sort reserves hand and sends versioned shared ws",
+              waste.get_editor_property("SharedMovePending")
+              and waste.get_editor_property("SharedHandReserved")
+              and waste.get_editor_property("SharedLastSent") == f"shared\tws\t7\t1\t{bv1}\t1"
+              and hand.get_editor_property("HeldActor") == cheese,
+              sent=waste.get_editor_property("SharedLastSent"))
+        push_packet(
+            "waste-reply\t7\tstale",
+            "waste\t1\t0\t0",
+            f"waste-bin\t1\t{bv2}",
+        )
+        yield from seconds(world, 0.15)
+        check("stale shared sort refusal keeps held item and zero Throws",
+              not waste.get_editor_property("SharedMovePending")
+              and not waste.get_editor_property("SharedHandReserved")
+              and waste.get_editor_property("Throws") == 0
+              and hand.get_editor_property("HeldActor") == cheese
+              and waste.get_editor_property("LastRefusal") == "Kärlet hann ändras",
+              refusal=waste.get_editor_property("LastRefusal"))
+
+        # Retry sort with bv2 -> ok releases held item home, increments Throws/Rustles, records LastThrown, grows heap.
+        yield from press(world, pc)
+        check("retry shared sort sends tag 8 with bv2",
+              waste.get_editor_property("SharedLastSent") == f"shared\tws\t8\t1\t{bv2}\t1",
+              sent=waste.get_editor_property("SharedLastSent"))
+        push_packet(
+            "waste-reply\t8\tok",
+            "waste\t1\t0\t2",
+            f"waste-bin\t1\t{bv3}",
+        )
+        yield from seconds(world, 0.15)
+        heaps, rims = list(waste.get_editor_property("Heaps")), list(waste.get_editor_property("Rims"))
+        check("ok shared sort releases held item, updates Throws/LastThrown/Rustles and shows heap",
+              not waste.get_editor_property("SharedMovePending")
+              and not waste.get_editor_property("SharedHandReserved")
+              and hand.get_editor_property("Held") < 0
+              and waste.get_editor_property("Throws") == 1
+              and waste.get_editor_property("LastThrown") == cheese
+              and waste.get_editor_property("Rustles") == 1
+              and not hidden(heaps[PACKAGE])
+              and not hidden(rims[PACKAGE]),
+              held=hand.get_editor_property("Held"), throws=waste.get_editor_property("Throws"))
+        if RHI:
+            bin_pt = vec(bins[PACKAGE]["base"]) + u.Vector(0, 0, bins[PACKAGE]["sizeCm"][2] * 0.6)
+            photo(world, bin_pt + f * 65 + u.Vector(0, 0, 55), bin_pt, "shared-bin-sorted", hide_avatar=True)
+
+        # 8. Tie the non-empty shared bin with free hand -> sends shared wt tag 9, ok attaches minted bag and hides rim.
+        yield from press(world, pc)
+        check("shared tie reserves hand and sends versioned shared wt",
+              waste.get_editor_property("SharedMovePending")
+              and waste.get_editor_property("SharedHandReserved")
+              and waste.get_editor_property("SharedLastSent") == f"shared\twt\t9\t1\t{bv3}",
+              sent=waste.get_editor_property("SharedLastSent"))
+        push_packet(
+            "waste-reply\t9\tok",
+            "waste\t1\t1\t0",
+            f"waste-newbag\t1\t{bv4}",
+            f"waste-move\trubbishBag#900\t{bv4}",
+            "waste-bag\trubbishBag#900\t1\t2\t0\t1\t0\tmine",
+        )
+        yield from seconds(world, 0.15)
+        check("ok shared tie increments Ties/Rustles, hides bin rim and puts minted bag in hand",
+              not waste.get_editor_property("SharedMovePending")
+              and waste.get_editor_property("Ties") == 1
+              and waste.get_editor_property("Rustles") == 2
+              and waste.get_editor_property("SharedHeldBagId") == "rubbishBag#900"
+              and waste.get_editor_property("SharedHandReserved")
+              and hidden(rims[PACKAGE])
+              and hidden(heaps[PACKAGE]),
+              held=waste.get_editor_property("SharedHeldBagId"), ties=waste.get_editor_property("Ties"))
+        if RHI:
+            bin_pt = vec(bins[PACKAGE]["base"]) + u.Vector(0, 0, bins[PACKAGE]["sizeCm"][2] * 0.6)
+            photo(world, bin_pt + f * 65 + u.Vector(0, 0, 55), bin_pt, "shared-bin-tied", hide_avatar=True)
+
+        # Clear held bag from room, then insert new bag at bagless shared bin (tagged shared wb tag 10).
+        push_packet(
+            "waste\t1\t1\t0",
+            f"waste-newbag\t1\t{bv4}",
+        )
+        yield from seconds(world, 0.15)
+        yield from press(world, pc)
+        check("shared new bag sends tagged shared wb tag 10",
+              waste.get_editor_property("SharedMovePending")
+              and waste.get_editor_property("SharedLastSent") == f"shared\twb\t10\t1\t{bv4}",
+              sent=waste.get_editor_property("SharedLastSent"))
+        push_packet(
+            "waste-reply\t10\tok",
+            "waste\t1\t0\t0",
+            f"waste-bin\t1\t{bv5}",
+        )
+        yield from seconds(world, 0.15)
+        check("ok shared new bag increments NewBags/Rustles and restores rim",
+              not waste.get_editor_property("SharedMovePending")
+              and not waste.get_editor_property("SharedHandReserved")
+              and waste.get_editor_property("NewBags") == 1
+              and waste.get_editor_property("Rustles") == 3
+              and not hidden(rims[PACKAGE])
+              and list(waste.get_editor_property("SharedBinActionVersion"))[PACKAGE] == bv5,
+              newbags=waste.get_editor_property("NewBags"), rustles=waste.get_editor_property("Rustles"))
+
+        # Local save has no shared bag or bin pollution.
         saved = u.GameplayStatics.load_game_from_slot(library.call_method("SlotName", (world,)), 0)
         if saved:
             kv = {str(k): float(v) for k, v in saved.get_editor_property("KitchenValues").items()}
-            check("local save untouched by shared bag moves",
-                  not any("rubbishBag" in k for k in kv), keys=list(kv.keys()))
+            check("local save untouched by shared bag moves or shared bin actions",
+                  not any("rubbishBag" in k for k in kv) and kv.get("l1007.waste.package.amount", 0.0) == 0.0,
+                  keys=list(kv.keys()))
 
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_WASTE_SHARED_TEST " + json.dumps(report))

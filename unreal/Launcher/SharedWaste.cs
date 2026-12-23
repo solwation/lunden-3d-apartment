@@ -11,7 +11,7 @@ internal sealed class SharedWaste
     static readonly (string Type, string Store, int Capacity)[] Definitions =
         [("binFood", "binsFood", 8), ("binPack", "binsPack", 12), ("bin", "sinkBins", 12)];
 
-    sealed record Bin(string Id, bool NoBag, double Amount, string? Version);
+    sealed record Bin(string Id, bool NoBag, double Amount, string? Version, string? ActionVersion = null);
     sealed record Bag(string Contents, string? Holder, string? Pose, string? Version = null);
     sealed record MoveRequest(string Id, int Tag, long Number, long Until);
     MoveRequest? moving;
@@ -36,16 +36,64 @@ internal sealed class SharedWaste
         paging = ready = false;
     }
 
-    internal string? Offer(string[] fields)
+    internal string? Offer(string[] fields, string self = "")
     {
-        if (!ready || fields.Length != 4 ||
-            !int.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out int sort) ||
-            !bins.TryGetValue(sort, out var bin) || bin.Version is not { } version || fields[3] != version)
+        if (!ready) return null;
+        if (fields.Length == 4)
+        {
+            if (!int.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out int sort) ||
+                !bins.TryGetValue(sort, out var bin) || bin.Version is not { } version || fields[3] != version)
+                return null;
+            long now = Environment.TickCount64;
+            if (pending.TryGetValue(bin.Id, out var request) && request.Until > now) return null;
+            pending[bin.Id] = new(++sequence, now + RequestTimeoutMs);
+            return JsonSerializer.Serialize(new { t = "li", n = sequence, nb = new[] { bin.Id, version } });
+        }
+        // #2898: shared wb tag sort version (tagged new-bag request with waste-reply receipt).
+        if (fields.Length == 5 && self.Length > 0 &&
+            int.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out int tag) && tag > 0 &&
+            int.TryParse(fields[3], NumberStyles.None, CultureInfo.InvariantCulture, out int tSort) &&
+            bins.TryGetValue(tSort, out var tBin) && tBin.Version is { } tVer && fields[4] == tVer)
+        {
+            long now = Environment.TickCount64;
+            if (moving != null && moving.Until > now) return null;
+            moving = new(tBin.Id, tag, ++sequence, now + RequestTimeoutMs);
+            reply = null;
+            return JsonSerializer.Serialize(new { t = "li", n = sequence, nb = new[] { tBin.Id, tVer } });
+        }
+        return null;
+    }
+
+    // #2898: shared wt tag sort version. Ties a non-empty bagged bin into a room bag held by self.
+    internal string? Tie(string[] f, string self)
+    {
+        if (!ready || self.Length == 0 || f.Length != 5 ||
+            !int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int tag) || tag <= 0 ||
+            !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int sort) ||
+            !bins.TryGetValue(sort, out var bin) || bin.NoBag || bin.Amount <= 0 ||
+            bin.ActionVersion is not { } version || f[4] != version)
             return null;
         long now = Environment.TickCount64;
-        if (pending.TryGetValue(bin.Id, out var request) && request.Until > now) return null;
-        pending[bin.Id] = new(++sequence, now + RequestTimeoutMs);
-        return JsonSerializer.Serialize(new { t = "li", n = sequence, nb = new[] { bin.Id, version } });
+        if (moving != null && moving.Until > now) return null;
+        moving = new(bin.Id, tag, ++sequence, now + RequestTimeoutMs);
+        reply = null;
+        return JsonSerializer.Serialize(new { t = "li", n = sequence, tb = new[] { bin.Id, version } });
+    }
+
+    // #2898: shared ws tag sort version kind. Sorts one waste item (0 food, 1 package, 2 rest) into a bagged bin.
+    internal string? Sort(string[] f, string self)
+    {
+        if (!ready || self.Length == 0 || f.Length != 6 ||
+            !int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int tag) || tag <= 0 ||
+            !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int sort) ||
+            !bins.TryGetValue(sort, out var bin) || bin.NoBag ||
+            bin.ActionVersion is not { } version || f[4] != version || f[5] is not ("0" or "1" or "2"))
+            return null;
+        long now = Environment.TickCount64;
+        if (moving != null && moving.Until > now) return null;
+        moving = new(bin.Id, tag, ++sequence, now + RequestTimeoutMs);
+        reply = null;
+        return JsonSerializer.Serialize(new { t = "li", n = sequence, sb = new[] { bin.Id, version, Sorts[f[5][0] - '0'] } });
     }
 
     // #2898: shared wm tag id version take | put X Y Z yaw | drop sort. One hand operation at a time.
@@ -99,26 +147,28 @@ internal sealed class SharedWaste
         }
 
         if (!ready) return;
-        if (Text(message, "mb") is { } moved)
+        string? receipt = Text(message, "mb") ?? Text(message, "tb") ?? Text(message, "sb") ?? Text(message, "nb");
+        string? refused = Text(message, "no");
+        if (receipt is not null)
         {
-            string? refused = Text(message, "no");
-            if (moving is { } request && request.Id == moved && Number(message, "n") == request.Number &&
+            if (moving is { } request && request.Id == receipt && Number(message, "n") == request.Number &&
                 (refused != null || Text(message, "by") == self))
             {
                 string result = refused switch { null => "ok", "stale" or "held" or "full" or "bad" or "slow" or "save" => refused, _ => "no" };
                 reply = FormattableString.Invariant($"waste-reply\t{request.Tag}\t{result}");
                 moving = null;
             }
-            else if (refused != null) return;
+            else if (refused != null)
+            {
+                if (Text(message, "nb") is { } nbId && pending.TryGetValue(nbId, out var pendingReq) &&
+                    Field(message, "n", JsonValueKind.Number) is { ValueKind: JsonValueKind.Number } number &&
+                    number.TryGetInt64(out long n) && n == pendingReq.Number)
+                    pending.Remove(nbId);
+                else
+                    return;
+            }
         }
-        else if (Text(message, "no") is not null)
-        {
-            if (Text(message, "nb") is not { } id || !pending.TryGetValue(id, out var request) ||
-                Field(message, "n", JsonValueKind.Number) is not { ValueKind: JsonValueKind.Number } number ||
-                !number.TryGetInt64(out long n) || n != request.Number)
-                return;
-            pending.Remove(id);
-        }
+        else if (refused != null) return;
         var removed = Field(message, "x", JsonValueKind.Array);
         if (removed.ValueKind == JsonValueKind.Array)
             foreach (var id in removed.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String))
@@ -183,7 +233,7 @@ internal sealed class SharedWaste
         bool noBag = Number(machine, "nobag") == 1 || Field(machine, "nobag", JsonValueKind.True).ValueKind == JsonValueKind.True;
         var parts = Field(item, "parts", JsonValueKind.Array);
         bool empty = amount == 0 && (parts.ValueKind != JsonValueKind.Array || parts.GetArrayLength() == 0);
-        return (sort, new Bin(id, noBag, amount.Value, noBag && empty ? version : null));
+        return (sort, new Bin(id, noBag, amount.Value, noBag && empty ? version : null, !noBag ? version : null));
     }
 
     // src/waste.js tieBag moves the bin's volume and its separate item counts into the bag.
@@ -240,6 +290,8 @@ internal sealed class SharedWaste
             yield return FormattableString.Invariant($"waste\t{sort}\t{(bin.NoBag ? 1 : 0)}\t{bin.Amount:0.######}");
             if (bin.Version != null)
                 yield return FormattableString.Invariant($"waste-newbag\t{sort}\t{bin.Version}");
+            if (bin.ActionVersion != null)
+                yield return FormattableString.Invariant($"waste-bin\t{sort}\t{bin.ActionVersion}");
         }
         if (moving is { } move)
         {

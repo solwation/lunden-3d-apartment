@@ -1,4 +1,4 @@
-import { LIFE_SYNC } from '../src/config.js';
+import { ITEMS, LIFE, LIFE_SYNC } from '../src/config.js';
 import { cleanLifeRecord, cleanLifePlace, lifeKey, cleanMessRow, messKey } from '../src/lifesync.js';
 
 // #1981 (part of #1964): the life simulator's things (food, dishes, laundry, rubbish) as ONE kitchen for the room. The protocol is
@@ -43,17 +43,26 @@ export class RoomLife {
   enqueue(fn) { const work = this.chain.then(async () => { await this.ready; return fn(); }); this.chain = work.catch(() => {}); return work; }
   flush() { return this.chain; }
   bagVersions = new WeakMap();
+  fixedBin(v) {
+    if (!v || v.h) return null;
+    const e = v.e, p = e.place;
+    return p?.at === 'slot' && p.slot === 0 && p.store === binStores.get(e.type) ? e : null;
+  }
   moveVersion(v) {
     if (v?.e.type !== 'rubbishBag' || !['world', 'hand'].includes(v.e.place.at)) return null;
     if (!this.bagVersions.has(v)) this.bagVersions.set(v, crypto.randomUUID());
     return this.bagVersions.get(v);
   }
   bagVersion(v) {
-    if (!v || v.h) return null;
-    const e = v.e, p = e.place, noBag = e.machine?.nobag;
-    if (p?.at !== 'slot' || p.slot !== 0 || p.store !== binStores.get(e.type) ||
-        (e.amount ?? 0) !== 0 || e.parts?.length || (noBag !== 1 && noBag !== true)) return null;
+    const e = this.fixedBin(v), noBag = e?.machine?.nobag;
+    if (!e || (e.amount ?? 0) !== 0 || e.parts?.length || (noBag !== 1 && noBag !== true)) return null;
     // A replacement row gets a new version, even if a later cycle leaves the same contents.
+    if (!this.bagVersions.has(v)) this.bagVersions.set(v, crypto.randomUUID());
+    return this.bagVersions.get(v);
+  }
+  binVersion(v) {
+    const e = this.fixedBin(v), noBag = e?.machine?.nobag;
+    if (!e || noBag === 1 || noBag === true) return null;
     if (!this.bagVersions.has(v)) this.bagVersions.set(v, crypto.randomUUID());
     return this.bagVersions.get(v);
   }
@@ -63,7 +72,7 @@ export class RoomLife {
       const row = state.get(id);
       if (!row) continue;
       rows.push([row.e, row.h ?? 0]);
-      const version = this.bagVersion(row) ?? this.moveVersion(row);
+      const version = this.bagVersion(row) ?? this.binVersion(row) ?? this.moveVersion(row);
       if (version) bv[id] = version;
     }
     return { [field]: rows, ...(Object.keys(bv).length ? { bv } : {}) };
@@ -223,6 +232,8 @@ export class RoomLife {
     let why = now - (a.liAt ?? 0) < LIFE_SYNC.every * 1000 * 0.6 ? 'slow' : '';
     a.liAt = now;
     if (m.mb) return this.moveBag(ws, a, m, now, why);
+    if (m.tb) return this.tieBag(ws, a, m, now, why);
+    if (m.sb) return this.sortBin(ws, a, m, now, why);
     if (m.nb) return this.newBag(ws, a, m, now, why);
     const ids = new Set([...m.s.map((e) => e.id), ...m.x]);
     const next = new Map(this.state);
@@ -265,6 +276,81 @@ export class RoomLife {
     }
     this.tell('', n, this.state, ids, ws, why, { mb: id });
   }
+  // #2898: sort one waste item into a bagged fixed bin, checking version, strict sorting and capacity.
+  async sortBin(ws, a, { n, sb: [id, version, kind] }, now, why) {
+    const current = this.state.get(id), ids = new Set([id]);
+    if (!why && this.binVersion(current) !== version) why = 'stale';
+    const def = current && ITEMS[current.e.type];
+    const sort = def?.sort ?? 'rest', cap = def?.capacity ?? 10, vol = kind === 'package' ? 2 : 1;
+    if (!why && LIFE.rules.strictSorting && sort !== kind) why = 'bad';
+    const amount = Math.round(((current?.e.amount ?? 0) + vol) * 1e6) / 1e6;
+    if (!why && amount > cap + 1e-6) why = 'full';
+    if (!why) {
+      const parts = (current.e.parts ?? []).map((p) => ({ ...p }));
+      const existing = parts.find((p) => p.type === kind);
+      if (existing) existing.amount = Math.round(((existing.amount ?? 0) + 1) * 1e6) / 1e6;
+      else parts.push({ type: kind, amount: 1 });
+      const e = cleanLifeRecord({ ...current.e, amount, parts });
+      if (!e) why = 'bad';
+      else {
+        const next = new Map(this.state);
+        next.set(id, { ...current, e });
+        why = this.check(next, ids);
+        if (!why) {
+          try { await this.touch(now); await this.writeChunks(next, ids); } catch { why = 'save'; }
+          if (!why) {
+            this.state = next;
+            this.tell(a.i, n, next, ids, null, null, { sb: id });
+            return;
+          }
+        }
+      }
+    }
+    this.tell('', n, this.state, ids, ws, why, { sb: id });
+  }
+  // #2898: tie a non-empty bagged fixed bin into a new rubbishBag in the sender's hand (contents moved, never copied).
+  async tieBag(ws, a, { n, tb: [id, version] }, now, why) {
+    const current = this.state.get(id);
+    if (!why && this.binVersion(current) !== version) why = 'stale';
+    const amount = current?.e.amount ?? 0;
+    if (!why && amount <= 0) why = 'bad';
+    if (!why && [...this.state.values()].filter((v) => v.h === a.i).length >= LIFE_SYNC.held) why = 'full';
+    if (!why && this.state.size >= LIFE_SYNC.max) why = 'full';
+    if (!why) {
+      let bagId = '';
+      for (let tries = 0; tries < 32; tries++) {
+        const candidate = `rubbishBag#${Math.floor(Math.random() * 9e8 + 1e8)}`;
+        if (!this.state.has(candidate)) { bagId = candidate; break; }
+      }
+      const sort = ITEMS[current.e.type]?.sort ?? 'rest';
+      const { amount: _a, parts: _p, ...restBin } = current.e;
+      const nextBin = cleanLifeRecord({ ...restBin, machine: { ...(current.e.machine ?? {}), nobag: 1 } });
+      const bag = bagId ? cleanLifeRecord({
+        id: bagId,
+        type: 'rubbishBag',
+        place: { at: 'hand' },
+        amount,
+        ...(current.e.parts?.length ? { parts: current.e.parts.map((p) => ({ ...p })) } : {}),
+        machine: { sort },
+      }) : null;
+      if (!nextBin || !bag) why = 'bad';
+      else {
+        const next = new Map(this.state), ids = new Set([id, bagId]);
+        next.set(id, { ...current, e: nextBin });
+        next.set(bagId, { e: bag, h: a.i, pv: null });
+        why = this.check(next, ids);
+        if (!why) {
+          try { await this.touch(now); await this.writeChunks(next, ids); } catch { why = 'save'; }
+          if (!why) {
+            this.state = next;
+            this.tell(a.i, n, next, ids, null, null, { tb: id });
+            return;
+          }
+        }
+      }
+    }
+    this.tell('', n, this.state, new Set([id]), ws, why, { tb: id });
+  }
   async newBag(ws, a, { n, nb: [id, version] }, now, why) {
     const current = this.state.get(id), ids = new Set([id]);
     if (!why && this.bagVersion(current) !== version) why = 'stale';
@@ -280,7 +366,7 @@ export class RoomLife {
       try { await this.touch(now); await this.writeChunks(next, ids); } catch { why = 'save'; }
       if (!why) {
         this.state = next;
-        this.tell(a.i, n, next, ids);
+        this.tell(a.i, n, next, ids, null, null, { nb: id });
         return;
       }
     }

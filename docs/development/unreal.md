@@ -2875,15 +2875,25 @@ ports that. It owns `/Game/Lunden/Kitchen/BP_LundenWaste`, `/Game/Lunden/Kitchen
   cannot create a missing item. The old browser and launcher keep reading ordinary inventory patches.
   `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~SharedWaste` covers the local Worker round trip, and
   `Editor.Python.Lunden.test_waste_shared_bags` covers the Unreal PIE flow.
-- **New bag from Windows.** With a free hand, E at a shared bin with no bag, zero amount and no parts asks the
-  room to put in a bag from the roll. In `cloudflare/life.js`, the room checks the version of that exact fixed bin
-  in the same queue as web item updates, saves the new bag state, then sends the usual inventory patch to
-  both clients. The optional `bv` message field maps eligible bin and tied bag IDs to their versions.
-  Inventory rows remain record and holder pairs for older Launchers and the browser. A later bag cycle has a different version. The Launcher deduplicates
-  requests while waiting and discards pending requests when the inventory resets. Windows renders the room
-  result and leaves the local bag slots and save intact. Other shared bin actions show a message in Windows.
-- **Remaining work.** Shared sorting and tying still need room support. Bin labels are tracked in #3096. The empty milk carton is the only real waste so far (#2912).
-  The drinks actor watches `Throws` / `LastThrown`.
+- **Sorting, tying and new bag in shared bins (#2898).** Every unheld fixed bagged bin receives a version in `bv`
+  (`binVersion` in `cloudflare/life.js`), exposed by `SharedWaste.cs` as `waste-bin sort version` alongside
+  `waste-newbag sort version` for empty bagless bins (older Launchers ignore `bv` on bagged bins and web `LifeShare`
+  ignores `bv`). `BP_LundenWaste` (`UseSharedBin`, `SendSharedBinAction`, `ApplySharedReply`) reserves the hand before
+  sending versioned, tagged commands:
+  - `shared ws tag sort version kind` → room `sb: [binId, version, kind]` (checks version, strict sorting and capacity,
+    increments `amount` by 2 for packages / 1 otherwise and `parts[kind]` by 1, saves durably before replying with
+    `sb: binId`; on `ok`, Windows increments `Throws`/`Rustles`, sets `LastThrown` for `BP_LundenDrinks` and releases
+    the held item home).
+  - `shared wt tag sort version` → room `tb: [binId, version]` (checks version, non-empty bin and hand/item limits,
+    atomically moves `amount` and `parts` into a freshly minted `rubbishBag#<id>` held by the sender, empties the bin
+    with `nobag: 1`, saves durably before replying with `tb: binId`; on `ok`, Windows increments `Ties`/`Rustles` and
+    attaches the minted room bag to the camera).
+  - `shared wb [tag] sort version` → room `nb: [binId, version]` (puts a new bag from the roll into an empty bagless
+    fixed bin, saves durably and replies with `nb: binId`; tagged requests increment `NewBags`/`Rustles` on `ok`, while
+    the 4-field legacy form remains supported).
+  `Watch()` also accounts for `SharedBinAmount` when `SharedBinActive` is set. Local bag slots and saves stay
+  untouched. Emptying the stick vacuum into a shared bin remains outside #2898 (#2900). Bin labels are tracked in
+  #3096. The empty milk carton is the only real waste so far (#2912); the drinks actor watches `Throws` / `LastThrown`.
 
 ```text
 node tools/unreal-engine/export-world.mjs (interaction.waste)

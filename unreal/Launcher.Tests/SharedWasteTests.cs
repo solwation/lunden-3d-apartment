@@ -193,9 +193,84 @@ public sealed class SharedWasteTests
         Receive("""
             {"t":"li","k":"d","s":[[{"id":"binPack#1","type":"binPack","place":{"at":"slot","store":"binsPack","slot":0}},0]]}
             """);
-        Assert.Contains("waste	1	0	0", Snapshot());
+        Assert.Contains("waste\t1\t0\t0", Snapshot());
         Assert.DoesNotContain("waste-newbag", Snapshot());
-        Assert.False(room.Offer($"shared	wb	1	{changed}"));
+        Assert.False(room.Offer($"shared\twb\t1\t{changed}"));
+    }
+
+    [Fact]
+    public void BinSortTieAndTaggedNewBagUseVersionsAndReceipts()
+    {
+        long now = 10_000;
+        var room = new SharedRoom { Clock = () => now };
+        void Receive(string kind, string json) => room.Receive(kind, JsonSerializer.Deserialize<JsonElement>(json), id => id);
+        Receive("w", """{"i":"windows"}""");
+        const string v1 = "11111111-1111-4111-8111-111111111111";
+        const string v2 = "22222222-2222-4222-8222-222222222222";
+        const string v3 = "33333333-3333-4333-8333-333333333333";
+        const string vBag = "44444444-4444-4444-8444-444444444444";
+        const string v4 = "55555555-5555-4555-8555-555555555555";
+        Receive("li", $$$"""
+            {"k":"a","f":1,"z":1,"r":[[{"id":"binPack#1","type":"binPack","place":{"at":"slot","store":"binsPack","slot":0}},0]],"bv":{"binPack#1":"{{{v1}}}"}}
+            """);
+        Assert.Contains($"waste-bin\t1\t{v1}", room.Snapshot("windows"));
+        Assert.DoesNotContain("waste-newbag", room.Snapshot("windows"));
+        // Cannot tie an empty bin or sort with a stale version.
+        Assert.False(room.Offer($"shared\twt\t1\t1\t{v1}"));
+        Assert.False(room.Offer($"shared\tws\t1\t1\t{v2}\t1"));
+
+        // Sort package (kind 1) into package bin (sort 1).
+        Assert.True(room.Offer($"shared\tws\t1\t1\t{v1}\t1"));
+        Assert.False(room.Offer($"shared\tws\t2\t1\t{v1}\t1"));
+        using (var req = JsonDocument.Parse(Assert.IsType<SharedRoom.Command>(room.Next()).Json))
+        {
+            Assert.Equal("binPack#1", req.RootElement.GetProperty("sb")[0].GetString());
+            Assert.Equal(v1, req.RootElement.GetProperty("sb")[1].GetString());
+            Assert.Equal("package", req.RootElement.GetProperty("sb")[2].GetString());
+        }
+        Receive("li", $$$"""
+            {"sb":"binPack#1","n":1,"by":"windows","s":[[{"id":"binPack#1","type":"binPack","amount":2,"parts":[{"type":"package","amount":1}],"place":{"at":"slot","store":"binsPack","slot":0}},0]],"bv":{"binPack#1":"{{{v2}}}"}}
+            """);
+        Assert.Contains("waste-reply\t1\tok", room.Snapshot("windows"));
+        Assert.Contains("waste\t1\t0\t2", room.Snapshot("windows"));
+        Assert.Contains($"waste-bin\t1\t{v2}", room.Snapshot("windows"));
+
+        // Tie the non-empty bin -> minted bag appears as mine and bin becomes bagless with waste-newbag.
+        now += 500;
+        Assert.True(room.Offer($"shared\twt\t2\t1\t{v2}"));
+        using (var req = JsonDocument.Parse(Assert.IsType<SharedRoom.Command>(room.Next()).Json))
+        {
+            Assert.Equal("binPack#1", req.RootElement.GetProperty("tb")[0].GetString());
+            Assert.Equal(v2, req.RootElement.GetProperty("tb")[1].GetString());
+        }
+        Receive("li", $$$"""
+            {"tb":"binPack#1","n":2,"by":"windows","s":[
+              [{"id":"binPack#1","type":"binPack","place":{"at":"slot","store":"binsPack","slot":0},"machine":{"nobag":1}},0],
+              [{"id":"rubbishBag#500000001","type":"rubbishBag","place":{"at":"hand"},"amount":2,"parts":[{"type":"package","amount":1}],"machine":{"sort":"package"}},"windows"]
+            ],"bv":{"binPack#1":"{{{v3}}}","rubbishBag#500000001":"{{{vBag}}}"}}
+            """);
+        Assert.Contains("waste-reply\t2\tok", room.Snapshot("windows"));
+        Assert.Contains("waste\t1\t1\t0", room.Snapshot("windows"));
+        Assert.Contains($"waste-newbag\t1\t{v3}", room.Snapshot("windows"));
+        Assert.DoesNotContain("waste-bin\t1\t", room.Snapshot("windows"));
+        Assert.Contains("waste-bag\trubbishBag#500000001\t1\t2\t0\t1\t0\tmine", room.Snapshot("windows"));
+        Assert.Contains($"waste-move\trubbishBag#500000001\t{vBag}", room.Snapshot("windows"));
+
+        // Tagged new bag (5-field shared wb) produces waste-reply ok and restores waste-bin.
+        now += 500;
+        Assert.True(room.Offer($"shared\twb\t3\t1\t{v3}"));
+        using (var req = JsonDocument.Parse(Assert.IsType<SharedRoom.Command>(room.Next()).Json))
+        {
+            Assert.Equal("binPack#1", req.RootElement.GetProperty("nb")[0].GetString());
+            Assert.Equal(v3, req.RootElement.GetProperty("nb")[1].GetString());
+        }
+        Receive("li", $$$"""
+            {"nb":"binPack#1","n":3,"by":"windows","s":[[{"id":"binPack#1","type":"binPack","place":{"at":"slot","store":"binsPack","slot":0}},0]],"bv":{"binPack#1":"{{{v4}}}"}}
+            """);
+        Assert.Contains("waste-reply\t3\tok", room.Snapshot("windows"));
+        Assert.Contains("waste\t1\t0\t0", room.Snapshot("windows"));
+        Assert.Contains($"waste-bin\t1\t{v4}", room.Snapshot("windows"));
+        Assert.DoesNotContain("waste-newbag", room.Snapshot("windows"));
     }
 }
 
@@ -204,7 +279,7 @@ public sealed partial class PlayerBridgeTests
     [Fact]
     public async Task SharedWasteBagsFollowWebTakePlaceReconnectAndRemovalOnLocalWorker()
     {
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var ct = deadline.Token;
         using var reservation = new TcpListener(IPAddress.Loopback, 0);
         reservation.Start();
@@ -230,10 +305,26 @@ public sealed partial class PlayerBridgeTests
                 await Until(() => Sync(bridge, Frame(), "Shared"), rows => rows.Contains("waste-ready\t1") &&
                     (location == null ? !rows.Any(s => s.StartsWith("waste-bag\t")) : rows.Contains(bag + location)), ct);
 
+            long lastWebUtc = 0, lastWebTick = 0, lastBridgeUtc = 0, lastBridgeTick = 0;
+            async Task WaitPace(bool onBridge)
+            {
+                long prevUtc = onBridge ? lastBridgeUtc : lastWebUtc;
+                long prevTick = onBridge ? lastBridgeTick : lastWebTick;
+                if (prevTick == 0) return;
+                while (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - prevUtc < 500 ||
+                       Environment.TickCount64 - prevTick < 500)
+                    await Task.Delay(80, ct);
+            }
+            void MarkSent(bool onBridge)
+            {
+                if (onBridge) { lastBridgeUtc = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); lastBridgeTick = Environment.TickCount64; }
+                else { lastWebUtc = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); lastWebTick = Environment.TickCount64; }
+            }
+
             // Web life messages, including the carton's original volume (2) and item count (1).
             async Task Change(int n, object? place)
             {
-                if (n > 1) await Task.Delay(500, ct); // LIFE_SYNC.every
+                await WaitPace(onBridge: false); // LIFE_SYNC.every
                 const string id = "rubbishBag#12345678";
                 var item = new { id, type = "rubbishBag", amount = 2, parts = new[] { new { type = "package", amount = 1 } },
                     machine = new { sort = "package" }, place };
@@ -241,6 +332,7 @@ public sealed partial class PlayerBridgeTests
                     JsonSerializer.SerializeToUtf8Bytes(new { t = "li", n, s = new[] { item } });
                 await web.SendAsync(json.AsMemory(), WebSocketMessageType.Text, true, ct);
                 var ack = await WaitFor(web, m => m.GetProperty("t").GetString() == "li" && m.GetProperty("n").GetInt32() == n, ct);
+                MarkSent(onBridge: false);
                 Assert.False(ack.TryGetProperty("no", out _));
             }
 
@@ -260,9 +352,10 @@ public sealed partial class PlayerBridgeTests
                 const string prefix = "waste-move\trubbishBag#12345678\t";
                 var rows = await Until(() => Sync(bridge, Frame(), "Shared"), r => r.Any(x => x.StartsWith(prefix)), ct);
                 string version = rows.Single(x => x.StartsWith(prefix))[prefix.Length..];
-                await Task.Delay(500, ct);
+                await WaitPace(onBridge: true);
                 await Sync(bridge, $"shared\twm\t{tag}\trubbishBag#12345678\t{version}\t{action}");
                 await Until(() => Sync(bridge, Frame(), "Shared"), r => r.Contains($"waste-reply\t{tag}\t{status}"), ct);
+                MarkSent(onBridge: true);
             }
             await Move(1, "take");
             await Expect("mine");
@@ -280,6 +373,70 @@ public sealed partial class PlayerBridgeTests
             await Expect("world\t200\t400\t3\t0");
             await Change(7, null);
             await Expect(null);
+
+            // Seed a fixed package bin from the web, then sort -> tie -> drop -> new bag from the launcher.
+            await WaitPace(onBridge: false);
+            var seedBin = new { id = "binPack#1", type = "binPack", place = new { at = "slot", store = "binsPack", slot = 0 } };
+            await web.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new { t = "li", n = 8, s = new[] { seedBin } }).AsMemory(),
+                WebSocketMessageType.Text, true, ct);
+            var seedAck = await WaitFor(web, m => m.GetProperty("t").GetString() == "li" && m.GetProperty("n").GetInt32() == 8, ct);
+            MarkSent(onBridge: false);
+            Assert.False(seedAck.TryGetProperty("no", out _));
+
+            async Task<string> BinVersion(string prefix)
+            {
+                var rows = await Until(() => Sync(bridge, Frame(), "Shared"), r => r.Any(x => x.StartsWith(prefix)), ct);
+                return rows.Single(x => x.StartsWith(prefix))[prefix.Length..];
+            }
+
+            string bv1 = await BinVersion("waste-bin\t1\t");
+            // Wrong waste kind refused by room (strict sorting).
+            await WaitPace(onBridge: true);
+            await Sync(bridge, $"shared\tws\t10\t1\t{bv1}\t0");
+            await Until(() => Sync(bridge, Frame(), "Shared"), r => r.Contains("waste-reply\t10\tbad"), ct);
+            MarkSent(onBridge: true);
+
+            // Sort package into package bin (volume 2).
+            await WaitPace(onBridge: true);
+            await Sync(bridge, $"shared\tws\t11\t1\t{bv1}\t1");
+            await Until(() => Sync(bridge, Frame(), "Shared"),
+                r => r.Contains("waste-reply\t11\tok") && r.Contains("waste\t1\t0\t2"), ct);
+            MarkSent(onBridge: true);
+            var webSorted = await WaitFor(web, m => m.GetProperty("t").GetString() == "li" &&
+                m.TryGetProperty("sb", out var sb) && sb.GetString() == "binPack#1", ct);
+            Assert.Equal(2, webSorted.GetProperty("s")[0][0].GetProperty("amount").GetDouble());
+
+            // Tie the bin from Windows -> bag appears as mine, bin becomes nobag, web gets both rows.
+            string bv2 = await BinVersion("waste-bin\t1\t");
+            Assert.NotEqual(bv1, bv2);
+            await WaitPace(onBridge: true);
+            await Sync(bridge, $"shared\twt\t12\t1\t{bv2}");
+            var tiedRows = await Until(() => Sync(bridge, Frame(), "Shared"),
+                r => r.Contains("waste-reply\t12\tok") && r.Contains("waste\t1\t1\t0") &&
+                     r.Any(x => x.StartsWith("waste-bag\trubbishBag#") && x.EndsWith("\t1\t2\t0\t1\t0\tmine")), ct);
+            MarkSent(onBridge: true);
+            string bagRow = tiedRows.Single(x => x.StartsWith("waste-bag\trubbishBag#"));
+            string tiedBagId = bagRow.Split('\t')[1];
+            string bagVer = tiedRows.Single(x => x.StartsWith($"waste-move\t{tiedBagId}\t"))[$"waste-move\t{tiedBagId}\t".Length..];
+            var webTied = await WaitFor(web, m => m.GetProperty("t").GetString() == "li" &&
+                m.TryGetProperty("tb", out var tb) && tb.GetString() == "binPack#1", ct);
+            Assert.Equal(2, webTied.GetProperty("s").GetArrayLength());
+
+            // Drop the tied bag in the package drop-off container.
+            await WaitPace(onBridge: true);
+            await Sync(bridge, $"shared\twm\t13\t{tiedBagId}\t{bagVer}\tdrop\t1");
+            await Until(() => Sync(bridge, Frame(), "Shared"),
+                r => r.Contains("waste-reply\t13\tok") && !r.Any(x => x.StartsWith("waste-bag\t")), ct);
+            MarkSent(onBridge: true);
+
+            // Insert a new bag with tagged shared wb.
+            string nbVer = await BinVersion("waste-newbag\t1\t");
+            await WaitPace(onBridge: true);
+            await Sync(bridge, $"shared\twb\t14\t1\t{nbVer}");
+            await Until(() => Sync(bridge, Frame(), "Shared"),
+                r => r.Contains("waste-reply\t14\tok") && r.Contains("waste\t1\t0\t0") &&
+                     r.Any(x => x.StartsWith("waste-bin\t1\t")), ct);
+            MarkSent(onBridge: true);
         }
         finally
         {

@@ -118,7 +118,8 @@ test('a shared new bag changes only the current empty fixed bin and old requests
   const success = windows.inbox.find((m) => m.n === 14 && m.by === 'Windows');
   assert.deepEqual(success.s.map(([record]) => record.id), [id]);
   assert.equal(oldLauncherRow(success.s)[0].machine.nobag, undefined);
-  assert.equal(success.bv, undefined);
+  assert.equal(w.room.bagVersion(w.room.state.get(id)), null);
+  assert.ok(success.bv?.[id] && success.bv[id] !== latest, 'bagged bin gets a fresh action version');
   assert.deepEqual(success.x, []);
   // No synthetic Windows players are needed to drive the browser after the transaction.
   windows.open = another.open = false;
@@ -531,6 +532,108 @@ test('room bag moves keep contents, require the current holder and cannot recrea
   assert.deepEqual(discard.x, [id]);
   assert.equal((await move(web, 10, put.bv[id], hand)).no, 'stale');
   assert.equal(w.room.state.has(id), false);
+});
+
+test('shared bin sort and tie move contents atomically into a held bag and sync to web clients', async () => {
+  const w = world();
+  let bin;
+  const web = await w.join('Web', (I) => {
+    I.addStore({ id: 'binsPack', name: 'förpackningskärlet', slots: [{ size: 'xl' }] });
+    bin = I.create('binPack', { at: 'slot', store: 'binsPack', slot: 0 });
+  });
+  await w.settle();
+  const game = { open: true, a: { i: 'Game', s: { p: [2, 0, 2] } }, inbox: [] };
+  const other = { open: true, a: { i: 'Other', s: { p: [3, 0, 2] } }, inbox: [] };
+  w.peers.push(game, other);
+  await w.room.welcome(game, w.clock.t);
+  const id = bin.id;
+  const binVer = () => w.room.binVersion(w.room.state.get(id));
+  const firstVer = game.inbox.find((m) => m.bv?.[id])?.bv[id];
+  assert.equal(firstVer, binVer());
+
+  // Wire validation rejects malformed or mixed sb/tb batches.
+  assert.equal(cleanLifeBatch({ t: 'li', n: 1, sb: [id, firstVer, 'wrong'] }), null);
+  assert.equal(cleanLifeBatch({ t: 'li', n: 1, sb: [id, firstVer, 'package'], x: [id] }), null);
+  assert.equal(cleanLifeBatch({ t: 'li', n: 1, tb: [id, 'bad-uuid'] }), null);
+  assert.equal(cleanLifeBatch({ t: 'li', n: 1, tb: [id, firstVer], nb: [id, firstVer] }), null);
+
+  const sendSort = async (peer, n, v, kind) => {
+    const m = cleanLifeBatch({ t: 'li', n, sb: [id, v, kind] });
+    assert.ok(m);
+    await w.room.handle(peer, peer.a, m, w.clock.t += 600);
+    return peer.inbox.at(-1);
+  };
+  const sendTie = async (peer, n, v) => {
+    const m = cleanLifeBatch({ t: 'li', n, tb: [id, v] });
+    assert.ok(m);
+    await w.room.handle(peer, peer.a, m, w.clock.t += 600);
+    return peer.inbox.at(-1);
+  };
+
+  // Empty bin cannot be tied; wrong kind is refused under strict sorting.
+  assert.equal((await sendTie(game, 1, firstVer)).no, 'bad');
+  assert.equal((await sendSort(game, 2, firstVer, 'food')).no, 'bad');
+
+  // Sort one package (volume 2, count 1); storage failure keeps bin unchanged.
+  w.ctx.fail = true;
+  assert.equal((await sendSort(game, 3, firstVer, 'package')).no, 'save');
+  assert.equal(w.room.state.get(id).e.amount ?? 0, 0);
+  w.ctx.fail = false;
+
+  const sorted = await sendSort(game, 4, firstVer, 'package');
+  assert.equal(sorted.sb, id);
+  assert.equal(sorted.by, 'Game');
+  assert.equal(sorted.s[0][0].amount, 2);
+  assert.deepEqual(sorted.s[0][0].parts, [{ type: 'package', amount: 1 }]);
+  const afterSortVer = sorted.bv[id];
+  assert.ok(afterSortVer && afterSortVer !== firstVer);
+  assert.equal((await sendSort(other, 5, firstVer, 'package')).no, 'stale');
+
+  // Fill to capacity (12 = 6 packages total) and verify overflow returns 'full'.
+  let v = afterSortVer;
+  for (let i = 0; i < 5; i++) {
+    const r = await sendSort(game, 10 + i, v, 'package');
+    assert.equal(r.no, undefined);
+    v = r.bv[id];
+  }
+  assert.equal(w.room.state.get(id).e.amount, 12);
+  assert.equal((await sendSort(game, 20, v, 'package')).no, 'full');
+
+  // Failed save during tie leaves bin full and mints no bag.
+  w.ctx.fail = true;
+  assert.equal((await sendTie(game, 21, v)).no, 'save');
+  assert.equal(w.room.state.get(id).e.amount, 12);
+  assert.equal(w.room.state.size, 1);
+  w.ctx.fail = false;
+
+  // Two players race to tie the same bin: first wins, second gets stale.
+  game.inbox.length = other.inbox.length = 0;
+  await Promise.all([sendTie(game, 22, v), sendTie(other, 23, v)]);
+  assert.equal(other.inbox.find((m) => m.n === 23 && m.tb === id)?.no, 'stale');
+  const tied = game.inbox.find((m) => m.n === 22 && m.tb === id && m.by === 'Game');
+  assert.ok(tied);
+  const bagRow = tied.s.find(([r]) => r.type === 'rubbishBag');
+  assert.ok(bagRow && bagRow[1] === 'Game');
+  assert.equal(bagRow[0].amount, 12);
+  assert.deepEqual(bagRow[0].parts, [{ type: 'package', amount: 6 }]);
+  assert.equal(bagRow[0].machine.sort, 'package');
+  const newBagVer = tied.bv[id];
+  assert.equal(newBagVer, w.room.bagVersion(w.room.state.get(id)));
+  assert.ok(tied.bv[bagRow[0].id], 'minted bag immediately has a move version');
+
+  // Web client adopts the empty bagless bin and does not see the bag while Game holds it.
+  game.open = other.open = false;
+  await w.settle();
+  assert.equal(web.items.get(id).amount, 0);
+  assert.deepEqual(web.items.get(id).parts, []);
+  assert.equal(web.items.get(id).machine.nobag, 1);
+  assert.equal(web.items.get(bagRow[0].id), null);
+
+  // Persisted across Durable Object restart.
+  const reopened = new RoomLife(w.ctx, () => {}, () => []);
+  await reopened.ready;
+  assert.equal(reopened.state.get(id).e.machine.nobag, 1);
+  assert.equal(reopened.state.get(bagRow[0].id).e.amount, 12);
 });
 
 test('mess: only the sender gets the durable, capacity-bounded vacuum result', async () => {

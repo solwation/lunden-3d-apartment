@@ -99,6 +99,7 @@ VARIABLES = {"Amount": pp.array(pp.REAL), "NoBag": pp.array(pp.BOOL), "Parts": p
              # #2900: the vacuum's dust bin emptied into a bin (src/waste.js emptyVacuum), counted for the tests
              "Emptied": pp.INT, "SharedBinSession": pp.STRING, "SharedBinPacket": pp.STRING, "SharedBinActive": pp.array(pp.BOOL),
              "SharedBinAmount": pp.array(pp.REAL), "SharedBinNoBag": pp.array(pp.BOOL), "SharedBagVersion": pp.array(pp.STRING),
+             "SharedBinActionVersion": pp.array(pp.STRING),
              **waste_shared_bags.VARIABLES}
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes"  # its Washed (dishes.js commit: 'washed')
@@ -356,7 +357,8 @@ def build_functions(bp, me, spec):
     first = g.branch(g.op("GreaterEqual_IntInt", A=g.get("QuietSeen"), B=0))
     same = g.branch(g.op("Greater_IntInt", A=g.get("QuietNow"), B=g.get("QuietSeen")))
     g.set("QuietSeen", g.get("QuietNow"))
-    amounts = [at(g, "Amount", k) for k in range(len(SORTS))]
+    amounts = [g.op("SelectFloat", A=at(g, "SharedBinAmount", k), B=at(g, "Amount", k), bPickA=at(g, "SharedBinActive", k))
+               for k in range(len(SORTS))]
     amounts.extend(at(g, "BagAmount", k) for k in range(len(BAG_SLOTS)))
     empty = both(g, *(g.op("LessEqual_DoubleDouble", A=amount, B=0) for amount in amounts),
                  g.op("EqualEqual_IntInt", A=g.get("SharedBagCount"), B=0))
@@ -423,8 +425,8 @@ def build_functions(bp, me, spec):
     g.run(me + "SyncSharedBins")
     shared = g.branch(g.op("Not_PreBool", A=at(g, "SharedBinActive", g.get("Bin"))))
     shared_use = g.fork(shared, 250)
-    shared_use.run(me + "UseSharedBin", HasHeld=p["HasHeld"])
-    shared_use.ret(Used=True, Gone=False)
+    used_shared = pp.out(shared_use.run(me + "UseSharedBin", Held=p["Held"], HasHeld=p["HasHeld"]), "Used")
+    shared_use.ret(Used=used_shared, Gone=False)
     free = g.branch(p["HasHeld"])
     # #2900: the stick vacuum in the hand empties its dust bin into this bin (waste.js emptyVacuum)
     vac = g.branch(g.op("Not_PreBool", A=g.pure(me + "VacuumIn", result="Yes", Held=p["Held"])))
@@ -585,7 +587,9 @@ def build_shared_bins(bp, me):
     for kind in range(len(SORTS)):
         put(g, "SharedBinActive", kind, False)
         put(g, "SharedBagVersion", kind, "")
-    rows = local_value(g, "Rows", pp.array(pp.STRING), split(g, p["Packet"], "\n"))
+        put(g, "SharedBinActionVersion", kind, "")
+    clean_packet = g.pure(S + "Replace", SourceString=p["Packet"], From="\r", To="")
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split(g, clean_packet, "\n"))
     row, _, done = g.loop(rows)
     fields = local_value(g, "Fields", pp.array(pp.STRING), split(g, row, "\t"))
     count = g.pure(A + "Array_Length", TargetArray=fields)
@@ -595,13 +599,16 @@ def build_shared_bins(bp, me):
     kind = g.item(fields, 0)
     bin_row = g.branch(string_eq(g, kind, "waste"))
     v = g.fork(bin_row, 750)
-    v.branch(both(v, string_eq(v, kind, "waste-newbag"), v.op("EqualEqual_IntInt", A=count, B=3)))
+    not_nb_row = v.branch(both(v, string_eq(v, kind, "waste-newbag"), v.op("EqualEqual_IntInt", A=count, B=3)))
     put(v, "SharedBagVersion", index, v.item(fields, 2))
+    vb = v.fork(not_nb_row, 950)
+    vb.branch(both(vb, string_eq(vb, kind, "waste-bin"), vb.op("EqualEqual_IntInt", A=count, B=3)))
+    put(vb, "SharedBinActionVersion", index, vb.item(fields, 2))
     g.branch(g.op("EqualEqual_IntInt", A=count, B=4))
     put(g, "SharedBinActive", index, True)
     put(g, "SharedBinNoBag", index, string_eq(g, g.item(fields, 2), "1"))
     put(g, "SharedBinAmount", index, g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
-    done_bins = g.fork(done, 850)
+    done_bins = g.fork(done, 1150)
     done_bins.run(me + "ShowBins")
     done_bins.run(me + "ApplySharedBags", Packet=p["Packet"])
 
@@ -633,22 +640,59 @@ def build_shared_bins(bp, me):
     g.run(me + "ApplySharedBins", Packet=packet)
     merge(g, [no_pawn, no_network, no_snapshot, no_component], 900).run(me + "ApplySharedBins", Packet="")
 
-    g, p = pp.function(bp, "UseSharedBin", [("HasHeld", pp.BOOL)])
-    version = at(g, "SharedBagVersion", g.get("Bin"))
-    denied = g.branch(both(g, g.op("Not_PreBool", A=p["HasHeld"]),
-                           g.pure(S + "NotEqual_StrStr", A=version, B="")))
-    pawn = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
-    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=ROOM)
-    unavailable = g.branch(valid(g, found))
-    room = pp.cast_component(g, found, ROOM_PATH)
-    index = g.pure(S + "Conv_IntToString", InInt=g.get("Bin"))
-    command = g.pure(S + "Concat_StrStr", A="shared\twb\t", B=g.pure(S + "Concat_StrStr", A=index,
-                     B=g.pure(S + "Concat_StrStr", A="\t", B=version)))
-    sent = g.run(ROOM + ":SendShared", target=room, Command=command)
-    offline = g.branch(pp.out(sent, "Sent"))
+    g, p = pp.function(bp, "UseSharedBin", [("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Used", pp.BOOL)])
+    not_pending = g.branch(g.get("SharedMovePending"))
     g.run(me + "Refuse", Text="Väntar på det delade kärlet")
-    merge(g, [unavailable, offline], 600).run(me + "Refuse", Text="Det delade kärlet går inte att nå just nu")
-    g.fork(denied, 800).run(me + "Refuse", Text="Det delade kärlet ändras i webbspelet")
+    g.ret(Used=True)
+    g = g.fork(not_pending, 250)
+    free = g.branch(p["HasHeld"])
+    # Held item at a shared bin: refuse vacuum (handled in #2900), validate waste kind / bag / strict sorting / capacity,
+    # then send tagged shared ws request and wait for room ok before releasing the held item.
+    not_vac = g.branch(g.op("Not_PreBool", A=g.pure(me + "VacuumIn", result="Yes", Held=p["Held"])))
+    v = g.fork(not_vac, 420)
+    v.run(me + "Refuse", Text="Det delade kärlet ändras i webbspelet")
+    v.ret(Used=True)
+    g.set("Kind", pp.out(g.run(me + "KindOf", Thing=p["Held"]), "WasteKind"))
+    not_waste = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Kind"), B=0))
+    bagless = g.branch(g.op("Not_PreBool", A=at(g, "SharedBinNoBag", g.get("Bin"))))
+    wrong = g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("Strict")),
+                          B=g.op("EqualEqual_IntInt", A=g.get("Kind"), B=g.get("Bin"))))
+    more = g.op("Add_DoubleDouble", A=at(g, "SharedBinAmount", g.get("Bin")), B=at(g, "Volumes", g.get("Kind")))
+    full = g.branch(g.op("LessEqual_DoubleDouble", A=more,
+                         B=g.op("Add_DoubleDouble", A=at(g, "Capacity", g.get("Bin")), B=1e-6)))
+    kind_extra = g.pure(S + "Concat_StrStr", A="\t", B=g.pure(S + "Conv_IntToString", InInt=g.get("Kind")))
+    g.run(me + "SendSharedBinAction", Action="sort", Verb="ws", BinIndex=g.get("Bin"),
+          Version=at(g, "SharedBinActionVersion", g.get("Bin")), Extra=kind_extra, HeldActor=p["Held"])
+    g.ret(Used=True)
+    nw = g.fork(not_waste, 580)
+    nw.run(me + "Refuse", Text=nw.get("TextNotWaste"))
+    nw.ret(Used=True)
+    nb_err = g.fork(bagless, 720)
+    nb_err.run(me + "Refuse", Text=nb_err.get("TextNoBag"))
+    nb_err.ret(Used=True)
+    wr = g.fork(wrong, 860)
+    name = wr.pure(me + "NameOf", result="Name", Thing=p["Held"])
+    named = wr.pure(S + "Concat_StrStr",
+                    A=wr.pure(S + "ToUpper", SourceString=wr.pure(S + "GetSubstring", SourceString=name, StartIndex=0, Length=1)),
+                    B=wr.pure(S + "RightChop", SourceString=name, Count=1))
+    wr.run(me + "Refuse", Text=wr.pure(S + "Concat_StrStr", A=named,
+                                       B=wr.pure(S + "Concat_StrStr", A=" → ", B=at(wr, "Labels", wr.get("Kind")))))
+    wr.ret(Used=True)
+    fl = g.fork(full, 1020)
+    fl.run(me + "Refuse", Text=at(fl, "FullTexts", fl.get("Bin")))
+    fl.ret(Used=True)
+    # Free hand at a shared bin: bagless -> new bag (wb), non-empty bagged -> tie bag (wt), empty bagged -> unused.
+    e = g.fork(free, 1200)
+    has_bag = e.branch(at(e, "SharedBinNoBag", e.get("Bin")))
+    e.run(me + "SendSharedBinAction", Action="newbag", Verb="wb", BinIndex=e.get("Bin"),
+          Version=at(e, "SharedBagVersion", e.get("Bin")), Extra="", HeldActor=p["Held"])
+    e.ret(Used=True)
+    hb = e.fork(has_bag, 1380)
+    empty_bin = hb.branch(hb.op("Greater_DoubleDouble", A=at(hb, "SharedBinAmount", hb.get("Bin")), B=0))
+    hb.run(me + "SendSharedBinAction", Action="tie", Verb="wt", BinIndex=hb.get("Bin"),
+           Version=at(hb, "SharedBinActionVersion", hb.get("Bin")), Extra="", HeldActor=p["Held"])
+    hb.ret(Used=True)
+    hb.fork(empty_bin, 1560).ret(Used=False)
 
 
 def build_blueprint(spec):
@@ -694,7 +738,8 @@ def build_blueprint(spec):
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Bin": -1, "Kind": -1, "Found": -1, "QuietSeen": -1, "Place": -1}.items():
         defaults.set_editor_property(name, value)
-    for name, value in (("SharedBinActive", False), ("SharedBinAmount", 0.0), ("SharedBinNoBag", False), ("SharedBagVersion", "")):
+    for name, value in (("SharedBinActive", False), ("SharedBinAmount", 0.0), ("SharedBinNoBag", False),
+                        ("SharedBagVersion", ""), ("SharedBinActionVersion", "")):
         defaults.set_editor_property(name, [value] * len(SORTS))
     bag_materials = [colour_material("Bag" + row["sort"].title(), row["bag"]) for row in spec["bins"]]
     waste_shared_bags.defaults(defaults, spec, bag_materials, rotator)

@@ -56,10 +56,15 @@ const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if
 { task: 'makeSandwich', goal: 'prep', event: 'prepared', line: "if (sandwich && ['prepared', 'bite', 'ate'].includes(kind)) {",
   unreal: 'BP_LundenSandwich: butter spread or a topping laid on the slice of bread' },
 { task: 'makeSandwich', goal: 'eat', event: 'ate', line: "if (kind === 'ate') this.completeGoal('makeSandwich', 'eat');",
-  unreal: 'BP_LundenSandwich.Bite: the last bite of a slice with something on it' }];
+  unreal: 'BP_LundenSandwich.Bite: the last bite of a slice with something on it' },
+// #2898: src/waste.js dropBag emits 'rubbishOut' with amount > 0; BP_LundenWaste.RubbishGoal / Watch (build_waste.py)
+// call CompleteGoal on rubbish drop-off and on washed/dishwasher/wipe when no bin or bag holds rubbish.
+{ task: 'resetKitchen', goal: 'rubbish', event: 'rubbishOut', line: "if (kind === 'rubbishOut' && data.amount > 0) this.completeGoal('resetKitchen', 'rubbish');",
+  unreal: 'BP_LundenWaste: dropping a rubbish bag with contents, or washing/wiping with no rubbish left' }];
 for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
 if (!read('src/bedcare.js').includes("life.emit('bedMade',{id:u.id})")) throw new Error('src/bedcare.js makeBed no longer emits bedMade');
+if (!tasksJs.includes("if (['washed', 'dishwasher', 'wipe'].includes(kind) && !this.hasRubbish()) this.completeGoal('resetKitchen', 'rubbish');")) throw new Error('src/tasks.js no longer completes resetKitchen.rubbish when no rubbish remains');
 const signals = SIGNALS.map(({ line, ...s }) => s);
 // #2646: the day's chores shared with the other players (#1976), as build_tasks.py follows them (Register, Hello, ReadRow):
 // a goal of somebody else counts for our task, we are paid only with one goal of our own, the welcome re-sends our own goals

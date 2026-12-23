@@ -11,7 +11,7 @@ namespace Lunden.Launcher;
 internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile = null)
 {
     internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false, bool Pool = false,
-        string? Screen = null, string? Kind = null);
+        string? Screen = null, string? Kind = null, bool Life = false);
     readonly Queue<Command> outgoing = new();
     readonly Queue<(long At, string Row)> events = new();
     readonly Dictionary<string, (string Name, long Until)> typing = new();
@@ -179,8 +179,10 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
             case "lm": return mess.Offer(f); // #2900
-            case "wm" when waste.Move(f, roomId) is { } move: command = new(move); break;
-            case "wb" when waste.Offer(f) is { } bag: command = new(bag); break; // #2898
+            case "wm" when waste.Move(f, roomId) is { } move: command = new(move, Life: true); break;
+            case "wt" when waste.Tie(f, roomId) is { } tie: command = new(tie, Life: true); break; // #2898
+            case "ws" when waste.Sort(f, roomId) is { } sort: command = new(sort, Life: true); break; // #2898
+            case "wb" when waste.Offer(f, roomId) is { } bag: command = new(bag, Life: true); break; // #2898
             case "bl" when boule.Offer(f) is { } play: // #2681
                 command = new(play); break;
             case "ft" when football.Offer(f) is { } kick: command = new(kick); break; // #2684
@@ -254,6 +256,9 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     // network jitter can bunch two sends, so thing requests leave at least ThingGapMs apart.
     const long ThingGapMs = 400;
     long thingSent = long.MinValue / 2;
+    // The room refuses ('slow') a connection's life request within 0.6 x LIFE_SYNC.every (300 ms) of its last one.
+    const long LifeGapMs = 400;
+    long lifeSent = long.MinValue / 2;
     // The room drops a part message within 0.6 x LIFE_SYNC.partEvery of the connection's last one (cloudflare/life.js part).
     const long PartGapMs = 600;
     long partSent = long.MinValue / 2;
@@ -304,6 +309,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (command is { Screen: { } screen, Kind: "release" }) releases[screen] = (command.Json, Clock());
         else if (command is { Screen: { } taken, Kind: "claim" }) releases.Remove(taken);
         if (command.Thing) thingSent = Environment.TickCount64;
+        if (command.Life) lifeSent = Clock();
         if (command.Part) partSent = Environment.TickCount64;
         if (command.Chore) choreSent = Environment.TickCount64;
         if (command.Pool) poolSent = Environment.TickCount64;
@@ -311,6 +317,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     }
 
     bool Blocked(Command command) => command.Thing && Environment.TickCount64 - thingSent < ThingGapMs
+        || command.Life && Clock() - lifeSent < LifeGapMs
         || command.Part && Environment.TickCount64 - partSent < PartGapMs
         || command.Chore && Environment.TickCount64 - choreSent < ChoreGapMs
         || command.Pool && Environment.TickCount64 - poolSent < PoolGapMs;
