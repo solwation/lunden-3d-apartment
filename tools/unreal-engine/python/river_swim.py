@@ -21,6 +21,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 CHAR = pp.BP.get_object_reference_type(u.Character.static_class())
 DRY, SURFACE, CLIMB = range(3)
 TAG = "river-swim:local"
+LANDING = "/Game/Lunden/Player/BPC_LundenLanding"  # #2719's eye dip on BaseEyeHeight (build_landing.py)
 BED_CLEARANCE_CM = 14
 
 
@@ -146,6 +147,13 @@ def begin(bp, data):
     g.run("MovementComponent:StopMovementImmediately", movement)
     g.run("CharacterMovementComponent:SetMovementMode", movement, NewMovementMode="MOVE_None", NewCustomMode=0)
     g.set("Phase", SURFACE)
+    # #3290: walking off the bank onto the bed is a landing, and its dip (#2719) may still be in BaseEyeHeight. The
+    # standing eye is the eye without it (the web's PLAYER.eye), and the water ends the dip as the web's swimCheck comes
+    # before a landing. Last in the chain: a pawn without the component (its cast fails) still swims.
+    landing = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(LANDING)), LANDING)
+    g.set("StandingEye", difference(g, g.get("StandingEye"), g.get("Applied", pp.class_path(LANDING), landing)))
+    for name in ("Offset", "Applied"):
+        g.set(name, 0.0, pp.class_path(LANDING), landing)
 
 
 def finish(bp):

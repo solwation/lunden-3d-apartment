@@ -1560,7 +1560,10 @@ the answers of the web's `Fall` for 16 drops). Every frame the component looks a
   fade to #2300's blackout. While a hurt is pending, no other landing counts (as on the web).
 - **The eye.** The dip is an offset on the pawn's `BaseEyeHeight` that eases back at 14 per second (`settleEye`).
   The component only takes back the offset it added. When something else writes `BaseEyeHeight` (crouch, swimming,
-  rest), it forgets the offset it had applied.
+  rest), it forgets the offset it had applied. Walking off the river bank onto the bed is a landing: the swim
+  (`river_swim.py` `EnterWater`, #3290) keeps the standing eye without the component's `Applied` dip and zeroes its
+  `Offset` and `Applied`, as the web's `swimCheck` comes before a landing. Before #3290 the part of the dip still in the eye
+  at the entry stayed there after climbing out (9 cm at 20 fps; at real time a frame over 1 / 14 s had eased it away).
 - **Sounds.** The waves `/Game/Lunden/Audio/Landing/SW_LundenLanding000` … `050`, `100` and `SW_LundenOuch` are
   baked by `landing_audio.py` from a transcription of the web functions. They are 2D in the Effects class, stored at
   half level (`sfx.landing(1)` peaks just over 1) and played at `masterGain` × 2. `build_landing.py` refuses to build
@@ -10192,6 +10195,14 @@ from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fa
   limit, the air still / upstream / downstream, the warning, the rise and the recovery, the meter hiding at full air, and W
   up the far bank. `tests/dive-contract.test.mjs` checks the contract; `tests/dive-web.cjs` takes the web pictures.
   Results: [#2706 verification](../verification/2706/README.md).
+- **Test of the surface swim:** `tests/test_river_swim.py` (#2358; PIE, `-WithRhi -FixedFps 20 -ExtraArgs -d3d12`):
+  ordinary walking on the road deck and the fishing path, W from the bank into the water, the passive current along the
+  flow and not across it, the floating eye, a test-only barrier that blocks the swept capsule, the climb up the far bank
+  and the standing eye after it. #3290: at real time a whole-map frame (0.24-0.4 s) is longer than the landing's
+  1 / `eyeEase`, which hides the bank's landing dip, so the test stops at once on such a frame; it waits until the
+  released W has stopped stroking before it measures the current (a released key strokes for one or two more frames);
+  it asserts on `-d3d12`, and moves the save slots aside and back with `save_isolation` (#2311), so `Saved/SaveGames`
+  need not be empty and keeps no test file.
 - **Stroke, sounds, shake and drowning (#3035).** The contract adds `SWIM.kick`, fixtures of one stroke and of a stroke up
   from the bed (`kickStep` / `kickDepth` at 60 Hz) and hashes of `swim.js`'s stroke functions and `audio.js`'s diver sounds.
   - *Stroke* (`KickStep`): Space or the pad's A while swimming (not climbing out) is `kickStart`: one push the way the eye
