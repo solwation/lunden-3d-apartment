@@ -3016,7 +3016,7 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   queued work on reconnect. After a send it waits for the room's authoritative state and never replays an uncertain
   addition. The web can add to or remove that same room spot. Windows worktop crumbs, automatic dust, suction and
   wiping have no outgoing shared delta yet.
-- **Not yet (deviations).** No smears (no butter smear flow yet). Sonos ducking is tracked in #3017. The Klk door does
+- **Not yet (deviations).** No smears (no butter smear flow yet). (The running vacuum ducks the SYMFONISK music, #3017.) The Klk door does
   not have to be open to take or dock it.
   The dust timer counts real play seconds. The dishcloth (#2901): E on a top puts it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges
@@ -6070,23 +6070,32 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   plays on). The pad uses the left stick, A and X. A recording that ends gives the channel's next one. Playing, channel
   and volume are kept per profile in the save's number map.
 - **Life around the music (#3017).** `sonos-contract.json` also carries the rules below (`duck`, `led`, `roof`,
-  `counter`), each checked against the web's line, so `--check` fails when one changes:
+  `counter`, `units`, `unitFixtures`), each checked against the web's line, so `--check` fails when one changes:
   - *Status light.* Each speaker's LED (`furniture.js` `sonosLed`, exported as the speaker's own `<id>__<n>` primitive
     with `bas_4a4a4a_r100_m0`, found by `led_ids` in `l1007.glb`) is set to white while the music plays and back to
     0x4a4a4a when it stops (`SetLed`: `BaseColorFactor` on the LED actor's materials, only when it changes).
-  - *Ducking.* While Kaffeturbo runs (`BP_LundenTurbo.Active`) the music ducks to 0.3, eased over 0.3 s (`DuckNow`,
-    `Sonos.setDuck`, `Gain` x `Duck`). The car radio ducks it through `CarDuck` (#3229). Tilly's laptop clips and Nest have no source in the game yet. On the
-    web a running vacuum ducks to 0.45 within 6 m (strict 3D distance between model origins, #3218). The contract
-    records this rule. The Windows Blueprint still needs the vacuum connection (#3017).
+  - *Ducking.* `DuckNow` follows `main.js` `sonos.setDuck` in the web's order, eased over 0.3 s (`Gain` x `Duck`):
+    Kaffeturbo (`BP_LundenTurbo.Active`) 0.3, the car radio's `CarDuck` (#3229), then the running vacuum
+    (`BP_LundenMess.Running`) 0.45 when the `Vacuum` actor's origin is less than `duck.vacuumRadiusCm` (600 cm, strict, 3D)
+    from at least one speaker actor's origin where it stands now (`VacuumNear`, `vacuum.js` `nearSonos`, #3218), else 1.
+    Tilly's laptop clips and Nest have no source in the game: the laptop runs the Lime computer (#3024) and the Nest
+    speakers do not talk.
   - *Counter.* Every play by E or Space and every channel change while playing bumps `songs` through
     `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The rows "Musik spelad" and "Låtar i bilen" (#3229) show both.
   - *Roof.* Up on our flat's roof (`player.aloft` over its footprint: the feet within 0.3 m of `UNIT_TOP`) the listener's
     level is -1 and every speaker counts as on another level and behind the roof (`ListenerLevel`, `BehindWall`).
+  - *Visited flats.* `units` places L1004 and L1201 as `world.js` does (`husLLayout`, transcribed, its slot's `ox`,
+    L1201's `oz`), with each storey's floor, ceiling, top and footprint, the upper storey's hole and the walls of each
+    storey (the plan's walls but the half ones). `UnitAt` is `world.unitAt` (`VisitUnit.contains` without its stair
+    test: the stair is inside both footprints); there the listener's level is 0, as everywhere outside our footprint
+    (`player.level`), and `BehindWall` uses the flat's own slabs (`ThroughSlab` with its owner index), ours and its
+    walls on the visitor's storey (`levelAt`: the feet over its floor + 1.6 m). `unitFixtures` gives the web's factors
+    for a listener on each storey.
   - *Load failure.* `StartTrack` takes the channel's next loadable recording; when none can be loaded the channel stays
     quiet and the panel says "Spelas nu: Musiken kunde inte laddas" (`Composer.startTrack`, `trackName`).
-- **Not ported.** A visited flat's muffling (its own walls and slabs,
-  `visitunit.js`), aloft over other roofs than ours, and the laptop/Nest ducks. The web's E on the lamp speaker's
-  glass is the lamp; here the whole lamp speaker plays music.
+- **Not ported.** Aloft over other roofs than ours (`player.aloft` with `groundY + ROOFS.aloft` there: level -1), and
+  the laptop/Nest ducks (no source). The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker
+  plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
   mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
   - every volume gain and every room factor of the five rooms equal the web's;
@@ -6099,8 +6108,9 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
 
   Results: [docs/verification/2689/](../verification/2689/README.md). `tests/test_sonos_life.py`
   (`-WithRhi -WithSound -FixedFps 20`) checks the status lights off and on, the counter for E and D, the Kaffeturbo duck
-  (levels and recording), the roof's factors, the load-failure line and a restart that plays the same channel and
-  volume again without counting. Results: [docs/verification/3017/](../verification/3017/README.md).
+  (levels and recording), the vacuum's duck at 599, 600 and 601 cm from the lamp speaker, stopped, and together with
+  Kaffeturbo, the roof's factors, both visited flats' factors on each storey, the load-failure line and a restart that
+  plays the same channel and volume again without counting. Results: [docs/verification/3017/](../verification/3017/README.md).
 
 ## Clubhouse posters, neon signs and disco spots (#2988)
 

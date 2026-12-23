@@ -41,11 +41,12 @@
   2
  ],
  "recordings": {
-  "before-turbo": -49.28,
-  "turbo": -59.47
+  "before-turbo": -49.32,
+  "turbo": -59.63
  },
  "pictures": [
   "turbo-ducked.png",
+  "vacuum-by-lamp.png",
   "load-failed.png"
  ],
  "turbo": {
@@ -61,8 +62,109 @@
     0.08586501033599195
    ]
   ],
-  "db": 10.19,
+  "db": 10.32,
   "webDb": 10.46
+ },
+ "vacuum": {
+  "599": {
+   "distance": 599.0,
+   "running": true,
+   "near": true,
+   "duck": 0.45,
+   "share": [
+    0.45,
+    0.45,
+    0.45
+   ]
+  },
+  "600.05": {
+   "distance": 600.05,
+   "running": true,
+   "near": false,
+   "duck": 1.0,
+   "share": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "601": {
+   "distance": 601.0,
+   "running": true,
+   "near": false,
+   "duck": 1.0,
+   "share": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "stopped": {
+   "distance": 599.0,
+   "running": false,
+   "near": false,
+   "duck": 1.0,
+   "share": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "again": {
+   "distance": 599.0,
+   "running": true,
+   "near": true,
+   "duck": 0.45,
+   "share": [
+    0.45,
+    0.45,
+    0.45
+   ]
+  },
+  "turbo+vacuum": {
+   "distance": 599.0,
+   "running": true,
+   "near": true,
+   "duck": 0.3,
+   "share": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "turbo over": {
+   "distance": 599.0,
+   "running": true,
+   "near": true,
+   "duck": 0.45,
+   "share": [
+    0.45,
+    0.45,
+    0.45
+   ]
+  },
+  "off": {
+   "distance": 599.0,
+   "running": false,
+   "near": false,
+   "duck": 1.0,
+   "share": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "by the lamp": {
+   "distance": 147.167,
+   "running": true,
+   "near": true,
+   "duck": 0.45,
+   "share": [
+    0.45,
+    0.45,
+    0.45
+   ]
+  }
  },
  "roof": {
   "level": -1,
@@ -77,6 +179,96 @@
    807
   ]
  },
+ "visitedFlats": [
+  {
+   "unit": "L1004",
+   "storey": 0,
+   "index": 0,
+   "unitLevel": 0,
+   "level": 0,
+   "k": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "web": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "eye": [
+    -2062,
+    1100,
+    162
+   ]
+  },
+  {
+   "unit": "L1004",
+   "storey": 1,
+   "index": 0,
+   "unitLevel": 1,
+   "level": 0,
+   "k": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "web": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "eye": [
+    -2023,
+    1050,
+    487
+   ]
+  },
+  {
+   "unit": "L1201",
+   "storey": 0,
+   "index": 1,
+   "unitLevel": 0,
+   "level": 0,
+   "k": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "web": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "eye": [
+    -3850,
+    400,
+    802
+   ]
+  },
+  {
+   "unit": "L1201",
+   "storey": 1,
+   "index": 1,
+   "unitLevel": 1,
+   "level": 0,
+   "k": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "web": [
+    0.09000000000000001,
+    0.45,
+    0.45
+   ],
+   "eye": [
+    -3850,
+    400,
+    1102
+   ]
+  }
+ ],
  "failed": {
   "unavailable": true,
   "voices": 0,

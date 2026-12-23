@@ -21,11 +21,14 @@ Everything it writes is generated (Content/Lunden/Generated/Sonos, ignored by Gi
                      (the music plays on). A finished recording gives the channel's next one. Playing, channel and
                      volume are kept per profile in the save (src/keep.js sonos).
                      #3017: the speakers' status lights turn white while the music plays (Sonos.update sonosLed; the
-                     LED nodes of l1007.glb); Kaffeturbo ducks the music to 0.3 over 0.3 s (main.js setDuck; the
-                     car radio, laptop clips and Nest have no source in the game; the web's vacuum duck at less
-                     than 6 m, #3218, remains to be wired here); every play and channel change while playing bumps the statistics counter `songs`
-                     (sonos.onPlay); on our flat's roof every speaker is on another level and behind it (player.aloft,
-                     behindWall); a channel whose recordings cannot be loaded stays quiet and says so.
+                     LED nodes of l1007.glb); main.js setDuck in the web's order, eased over 0.3 s: Kaffeturbo 0.3,
+                     the car radio (CarDuck, #3229), the running vacuum (BP_LundenMess Running) within 600 cm of a
+                     speaker 0.45 (#3218; Tilly's laptop clips and Nest have no source in the game); every play and
+                     channel change while playing bumps the statistics counter `songs` (sonos.onPlay); on our flat's
+                     roof every speaker is on another level and behind it (player.aloft, behindWall); in a visited
+                     flat (L1004, L1201: world.unitAt) the listener is on level 0 and its own slabs, ours and its walls
+                     on the visitor's level muffle (behindWall with player.unit); a channel whose recordings cannot
+                     be loaded stays quiet and says so.
 Ends with LUNDEN_SONOS_OK.
 """
 
@@ -77,9 +80,10 @@ EYE = 162.0  # cm: the standing eye over the feet (src/config.js PLAYER), for th
 METHODS = ("Edge", "GuardRest", "InputAllowed", "ClearSight", "Gain", "ListenerLevel", "ThroughSlab", "BehindWall", "FindSpeakers",
            "AimSpeaker", "StopVoices", "StartTrack", "ApplyGains", "UpdateRooms", "Play", "Pause", "Toggle", "Next",
            "SetVolume", "OpenPanel", "ClosePanel", "Refresh", "SaveSonos", "RestoreSonos", "PanelKeys", "TickSonos",
-           "SetLed", "DuckNow", "CountSong", pad_input.FUNCTION)
+           "SetLed", "DuckNow", "CountSong", "UnitAt", "VacuumNear", pad_input.FUNCTION)
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"  # (only its Bump: the Stats assets are not changed, #3017)
 TURBO = "/Game/Lunden/Generated/Turbo/BP_LundenTurbo"  # (its Active: the Kaffeturbo is running)
+MESS = "/Game/Lunden/Kitchen/BP_LundenMess"  # (its Running and Vacuum: the stick vacuum's motor and actor, #2900; only read)
 LED_MATERIAL = "bas_4a4a4a_r100_m0"  # src/furniture.js sonosLed (MeshBasicMaterial 0x4a4a4a) as the export names it
 KEYS = {"Playing": "sonos:playing", "Channel": "sonos:channel", "Volume": "sonos:volume"}
 
@@ -266,27 +270,52 @@ def room_graphs(bp, c):
     over = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=ex, Min=0, Max=100.0 * c["size"]["x"], InclusiveMin=False, InclusiveMax=False),
                 B=g.op("InRange_FloatFloat", Value=ey, Min=0, Max=100.0 * c["size"]["z"], InclusiveMin=False, InclusiveMax=False))
     aloft = g.op("BooleanAND", A=over, B=num(g, feet, "Greater", top))
-    g.ret(Level=g.op("SelectInt", A=-1, B=level, bPickA=aloft))
+    # (player.level: 0 outside our footprint, as in a visited flat)
+    g.ret(Level=g.op("SelectInt", A=-1, B=g.op("SelectInt", A=level, B=0, bPickA=over), bPickA=aloft))
 
-    g, p = pp.function(bp, "ThroughSlab", [("A", pp.VEC), ("B", pp.VEC)], [("Through", pp.BOOL)])
+    # #3017: world.unitAt(feet): the visited flat whose rooms the feet are in (VisitUnit.contains: its lowest level's
+    # footprint, the feet from 1 m under its floor to 0.3 m under its roof, on its upper storey inside that one's
+    # footprint; the stair's own test is left out, the stair is inside both), else -1
+    g, p = pp.function(bp, "UnitAt", [("Feet", pp.VEC)], [("Index", pp.INT)])
+    fx, fy, fz = split(g, p["Feet"])
+    lo, index, done = g.loop(g.get("UnitMin"))
+    hi = g.item(g.get("UnitMax"), index)
+    up_lo, up_hi = g.item(g.get("UnitUpMin"), index), g.item(g.get("UnitUpMax"), index)
+    lx, ly, bottom = split(g, lo)
+    hx, hy, roof_top = split(g, hi)
+    ux0, uy0, up_floor = split(g, up_lo)
+    ux1, uy1, _ = split(g, up_hi)
+    def in_rect(x0, x1, y0, y1):
+        return g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=fx, Min=x0, Max=x1, InclusiveMin=False, InclusiveMax=False),
+                    B=g.op("InRange_FloatFloat", Value=fy, Min=y0, Max=y1, InclusiveMin=False, InclusiveMax=False))
+    height = g.op("BooleanAND", A=num(g, fz, "GreaterEqual", g.op("Subtract_DoubleDouble", A=bottom, B=100)),
+                  B=num(g, fz, "LessEqual", g.op("Subtract_DoubleDouble", A=roof_top, B=30)))
+    storey = g.op("BooleanOR", A=num(g, fz, "Less", g.op("Subtract_DoubleDouble", A=up_floor, B=30)), B=in_rect(ux0, ux1, uy0, uy1))
+    g.branch(g.op("BooleanAND", A=in_rect(lx, hx, ly, hy), B=g.op("BooleanAND", A=height, B=storey)))
+    g.ret(Index=index)
+    g.fork(done, 900).ret(Index=-1)
+
+    g, p = pp.function(bp, "ThroughSlab", [("A", pp.VEC), ("B", pp.VEC), ("Owner", pp.INT)], [("Through", pp.BOOL)])
     ax, ay, az = split(g, p["A"])
     bx, by, bz = split(g, p["B"])
     face, index, done = g.loop(g.get("Faces"))
+    # (#3017: -1 our flat's faces, main.js throughSlab; else a visited flat's, VisitUnit.throughSlab)
+    g.branch(g.op("EqualEqual_IntInt", A=g.item(g.get("FaceOwner"), index), B=p["Owner"]))
     sides = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=az, B=face),
                  B=g.op("Subtract_DoubleDouble", A=bz, B=face))
     g.branch(num(g, sides, "Less", 0))
     t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=face, B=az), B=g.op("Subtract_DoubleDouble", A=bz, B=az))
     x = g.op("Add_DoubleDouble", A=ax, B=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=bx, B=ax), B=t))
     y = g.op("Add_DoubleDouble", A=ay, B=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=by, B=ay), B=t))
-    size_x, size_y = 100.0 * c["size"]["x"], 100.0 * c["size"]["z"]
-    inside = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=x, Min=0, Max=size_x, InclusiveMin=False, InclusiveMax=False),
-                  B=g.op("InRange_FloatFloat", Value=y, Min=0, Max=size_y, InclusiveMin=False, InclusiveMax=False))
+    f0x, f0y, _ = split(g, g.item(g.get("FaceMin"), index))
+    f1x, f1y, _ = split(g, g.item(g.get("FaceMax"), index))
+    inside = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=x, Min=f0x, Max=f1x, InclusiveMin=False, InclusiveMax=False),
+                  B=g.op("InRange_FloatFloat", Value=y, Min=f0y, Max=f1y, InclusiveMin=False, InclusiveMax=False))
     g.branch(inside)
-    h = c["stairHole"]
-    in_hole = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=x, Min=100 * h["x0"] - 5, Max=100 * h["x1"] + 5,
-                                        InclusiveMin=False, InclusiveMax=False),
-                   B=g.op("InRange_FloatFloat", Value=y, Min=100 * h["z0"] - 5, Max=100 * h["z1"] + 5,
-                          InclusiveMin=False, InclusiveMax=False))
+    h0x, h0y, _ = split(g, g.item(g.get("HoleMin"), index))
+    h1x, h1y, _ = split(g, g.item(g.get("HoleMax"), index))
+    in_hole = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=x, Min=h0x, Max=h1x, InclusiveMin=False, InclusiveMax=False),
+                   B=g.op("InRange_FloatFloat", Value=y, Min=h0y, Max=h1y, InclusiveMin=False, InclusiveMax=False))
     opening = g.op("BooleanAND", A=g.item(g.get("FaceHole"), index), B=in_hole)
     g.branch(g.op("Not_PreBool", A=opening))
     g.ret(Through=True)
@@ -301,15 +330,23 @@ def room_graphs(bp, c):
     roof = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=p["Level"], B=-1),
                 B=g.op("BooleanAND", A=inside, B=num(g, pz, "Less", 100.0 * c["roof"]["unitTop"])))
     g.fork(g.branch(g.op("Not_PreBool", A=roof)), g.y + 300).ret(Behind=True)
-    slab = g.fork(g.branch(g.op("Not_PreBool", A=pp.out(g.node_of(ME + "ThroughSlab", A=p["Eye"], B=p["P"]), "Through"))), 300)
+    # #3017: in a visited flat (Unit, UnitLevel: UpdateRooms) its own slabs first, then ours, then its walls on that level
+    unit = g.get("Unit")
+    in_unit = g.op("GreaterEqual_IntInt", A=unit, B=0)
+    own = pp.out(g.node_of(ME + "ThroughSlab", A=p["Eye"], B=p["P"], Owner=unit), "Through")
+    g.fork(g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=in_unit, B=own))), g.y + 300).ret(Behind=True)
+    slab = g.fork(g.branch(g.op("Not_PreBool", A=pp.out(g.node_of(ME + "ThroughSlab", A=p["Eye"], B=p["P"], Owner=-1), "Through"))), 300)
     slab.ret(Behind=True)
+    # (the walls' level code: ours 0 / 1 (main.js: Math.max(0, player.level)), a visited flat's 10 + 2 x its index + its level)
+    unit_code = g.op("Add_IntInt", A=g.op("Add_IntInt", A=10, B=g.op("Multiply_IntInt", A=2, B=unit)), B=g.get("UnitLevel"))
+    code = g.op("SelectInt", A=unit_code, B=g.op("Max", A=p["Level"], B=0), bPickA=in_unit)
     ax, az, _ = split(g, p["Eye"])
     bx, bz, _ = split(g, p["P"])
     a, index, done = g.loop(g.get("WallA"))
     b = g.item(g.get("WallB"), index)
     cx, cz, lv = split(g, a)
     dx, dz, _ = split(g, b)
-    g.branch(g.op("EqualEqual_IntInt", A=g.op("FTrunc", A=lv), B=p["Level"]))
+    g.branch(g.op("EqualEqual_IntInt", A=g.op("FTrunc", A=lv), B=code))
     sub = lambda m, n: g.op("Subtract_DoubleDouble", A=m, B=n)  # noqa: E731
     mul = lambda m, n: g.op("Multiply_DoubleDouble", A=m, B=n)  # noqa: E731
     d = sub(mul(sub(bx, ax), sub(dz, cz)), mul(sub(bz, az), sub(dx, cx)))
@@ -390,8 +427,14 @@ def music_graphs(bp, c):
 
     g, _ = pp.function(bp, "UpdateRooms")
     g.set("RoomUpdates", g.op("Add_IntInt", A=g.get("RoomUpdates"), B=1))  # (the tests count them)
-    g.set("Level", g.pure(ME + "ListenerLevel", result="Level"))
     eye = inputs.eye(g)
+    feet = g.op("Subtract_VectorVector", A=eye, B=g.op("MakeVector", X=0, Y=0, Z=EYE))
+    g.set("Unit", pp.out(g.node_of(ME + "UnitAt", Feet=feet), "Index"))
+    _, _, fz = split(g, feet)
+    _, _, bottom = split(g, g.item(g.get("UnitMin"), g.op("Max", A=g.get("Unit"), B=0)))
+    unit_level = g.op("SelectInt", A=1, B=0, bPickA=num(g, fz, "Greater", g.op("Add_DoubleDouble", A=bottom, B=160)))  # (levelAt)
+    g.set("UnitLevel", g.op("SelectInt", A=unit_level, B=-1, bPickA=g.op("GreaterEqual_IntInt", A=g.get("Unit"), B=0)))
+    g.set("Level", g.pure(ME + "ListenerLevel", result="Level"))
     point, index, done = g.loop(g.get("SpeakerAt"))
     other = g.op("NotEqual_IntInt", A=g.item(g.get("SpeakerLevel"), index), B=g.get("Level"))
     behind = pp.out(g.node_of(ME + "BehindWall", Eye=eye, Level=g.get("Level"), P=point), "Behind")
@@ -476,9 +519,10 @@ def restore_graph(bp):
     g.run(ME + "Play", Quiet=True)  # (keep.js: no points again)
 
 
-def led_duck_graphs(bp, c, turbo):
+def led_duck_graphs(bp, c, turbo, mess):
     """#3017: SetLed() (Sonos.update: sonosLed white while playing, else 0x4a4a4a; the unlit LED's BaseColorFactor, set
-    only when it changes) and DuckNow() (main.js setDuck: Kaffeturbo 0.3, else 1; a change eases over 0.3 s)."""
+    only when it changes) and DuckNow() (main.js setDuck, in the web's order: Kaffeturbo 0.3, the car radio's CarDuck,
+    the running vacuum within duck.vacuumRadiusCm of a speaker 0.45 (#3218), else 1; a change eases over 0.3 s)."""
     g, _ = pp.function(bp, "SetLed")
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("LedKnown")),
                   B=g.op("NotEqual_BoolBool", A=g.get("LedOn"), B=g.get("Playing"))))
@@ -494,18 +538,38 @@ def led_duck_graphs(bp, c, turbo):
     g.run("MeshComponent:SetVectorParameterValueOnMaterials", typed, ParameterName="BaseColorFactor", ParameterValue=colour)
     g.set("LedSets", g.op("Add_IntInt", A=g.get("LedSets"), B=1))
 
+    # VacuumNear(At): src/vacuum.js nearSonos: a speaker's model origin (its actor, where it stands now) within the radius
+    g, p = pp.function(bp, "VacuumNear", [("At", pp.VEC)], [("Near", pp.BOOL)])
+    ident, _, done = g.loop(g.get("SpeakerIds"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", Tag=g.pure("KismetStringLibrary:Conv_StringToName", InString=ident),
+                   result="OutActors")
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARR + "Array_Length", TargetArray=found), B=0))
+    far = g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=g.item(found, 0)), V2=p["At"])
+    g.branch(num(g, far, "Less", float(c["duck"]["vacuumRadiusCm"])))
+    g.ret(Near=True)
+    g.fork(done, 600).ret(Near=False)
+
     g, _ = pp.function(bp, "DuckNow")
-    want = g.get("CarDuck")  # (#3229: 0.3 while one sits in the car with its radio on, build_car_radio.py; else 1)
+    g.set("VacuumClose", False)
+    if mess:
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=mess.get_path_name())
+        none = g.branch(inputs.valid(g, found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), mess)
+        vacuum = g.get("Vacuum", pp.class_path(MESS), typed)
+        off = g.branch(g.op("BooleanAND", A=g.get("Running", pp.class_path(MESS), typed), B=inputs.valid(g, vacuum)))
+        g.set("VacuumClose", pp.out(g.node_of(ME + "VacuumNear", At=g.pure("Actor:K2_GetActorLocation", target=vacuum)), "Near"))
+        merge(g, none, off)
+    # (#3229: CarDuck is 0.3 while one sits in the car with its radio on, build_car_radio.py; else 1)
+    below = g.op("SelectFloat", A=c["duck"]["vacuum"], B=1.0, bPickA=g.get("VacuumClose"))
+    want = g.op("SelectFloat", A=g.get("CarDuck"), B=below, bPickA=num(g, g.get("CarDuck"), "Less", 1))
+    g.set("DuckTarget", want)
     if turbo:
         found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=turbo.get_path_name())
         on = g.branch(inputs.valid(g, found))
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), turbo)
         active = g.get("Active", pp.class_path(TURBO), typed)
-        want = g.op("SelectFloat", A=c["duck"]["turbo"], B=g.get("CarDuck"), bPickA=active)
-        g.set("DuckTarget", want)
+        g.set("DuckTarget", g.op("SelectFloat", A=c["duck"]["turbo"], B=g.get("DuckTarget"), bPickA=active))
         merge(g, on)
-    else:
-        g.set("DuckTarget", want)
     g.branch(num(g, g.op("Abs", A=g.op("Subtract_DoubleDouble", A=g.get("DuckTarget"), B=g.get("Duck"))), "Greater", 1e-6))
     g.set("Duck", g.get("DuckTarget"))
     g.set("Fade", c["duck"]["ease"])
@@ -698,13 +762,38 @@ def build_blueprint(c, waves, measurements, board, leds):
         first.append(sum(counts))
         counts.append(len(channel["tracks"]))
     tracks = [t for channel in c["channels"] for t in channel["tracks"]]
-    faces, holes = [], []
+    # the slabs' faces: our flat's (owner -1: its footprint, the stair hole + 5 cm, main.js throughSlab) and each visited
+    # flat's (its owner index: each level's own footprint, the upper level's hole on the lower level's faces)
+    faces = {"Faces": [], "FaceHole": [], "FaceOwner": [], "FaceMin": [], "FaceMax": [], "HoleMin": [], "HoleMax": []}
+    def face(y, owner, rect, hole, margin):
+        faces["Faces"].append(100.0 * y)
+        faces["FaceOwner"].append(owner)
+        faces["FaceMin"].append(u.Vector(100 * rect["x0"], 100 * rect["z0"], 0))
+        faces["FaceMax"].append(u.Vector(100 * rect["x1"], 100 * rect["z1"], 0))
+        faces["FaceHole"].append(hole is not None)
+        h = hole or {"x0": 0, "x1": 0, "z0": 0, "z1": 0}
+        faces["HoleMin"].append(u.Vector(100 * h["x0"] - margin, 100 * h["z0"] - margin, 0))
+        faces["HoleMax"].append(u.Vector(100 * h["x1"] + margin, 100 * h["z1"] + margin, 0))
+    ours = {"x0": 0, "x1": c["size"]["x"], "z0": 0, "z1": c["size"]["z"]}
     for i, level in enumerate(c["levels"]):
         for y in (level["floor"] + level["ceiling"], level["top"]):
-            faces.append(100.0 * y)
-            holes.append(i == 0)
-    wall_a = [u.Vector(100 * s[0], 100 * s[1], li) for li, segs in enumerate(c["walls"]) for s in segs]
-    wall_b = [u.Vector(100 * s[2], 100 * s[3], li) for li, segs in enumerate(c["walls"]) for s in segs]
+            face(y, -1, ours, c["stairHole"] if i == 0 else None, 5)
+    units = {"UnitMin": [], "UnitMax": [], "UnitUpMin": [], "UnitUpMax": []}
+    codes = [(li, segs) for li, segs in enumerate(c["walls"])]
+    for ui, unit in enumerate(c["units"]):
+        levels = unit["levels"]
+        for i, level in enumerate(levels):
+            for y in (level["floor"] + level["ceiling"], level["top"]):
+                face(y, ui, level["rect"], unit["hole"] if i == 0 else None, 0)
+        r0, r1 = levels[0]["rect"], levels[-1]["rect"]
+        units["UnitMin"].append(u.Vector(100 * r0["x0"], 100 * r0["z0"], 100 * levels[0]["floor"]))
+        units["UnitMax"].append(u.Vector(100 * r0["x1"], 100 * r0["z1"], 100 * levels[-1]["top"]))
+        units["UnitUpMin"].append(u.Vector(100 * r1["x0"], 100 * r1["z0"], 100 * levels[1]["floor"] if len(levels) > 1 else 1e9))
+        units["UnitUpMax"].append(u.Vector(100 * r1["x1"], 100 * r1["z1"], 0))
+        codes += [(10 + 2 * ui + li, segs) for li, segs in enumerate(unit["walls"])]
+    # (each wall's z: its level code, BehindWall)
+    wall_a = [u.Vector(100 * s[0], 100 * s[1], code) for code, segs in codes for s in segs]
+    wall_b = [u.Vector(100 * s[2], 100 * s[3], code) for code, segs in codes for s in segs]
     lift = 100.0 * c["panner"]["lift"]
     defaults = {
         "Waves": waves, "Durations": [float(w.get_editor_property("duration")) for w in waves], "Titles": [t["title"] for t in tracks], "Artists": [t["artist"] for t in tracks],
@@ -713,7 +802,7 @@ def build_blueprint(c, waves, measurements, board, leds):
         "SpeakerAt": [u.Vector(*s["unreal"]["location"]) + u.Vector(0, 0, lift) for s in speakers],
         "SpeakerTags": [u.Name(f"{BODY}{i}") for i in range(len(speakers))],
         "K": [1.0] * len(speakers), "Levels": [0.0] * len(speakers),
-        "Faces": faces, "FaceHole": holes, "WallA": wall_a, "WallB": wall_b,
+        **faces, **units, "WallA": wall_a, "WallB": wall_b, "Unit": -1, "UnitLevel": -1,
         "Volume": int(c["start"]), "Channel": 0, "SwitchedAt": -1e9, "Aimed": -1, "Held": [False] * len(EDGES), "SavedPick": -1.0,
         "LedIds": leds, "LedWhite": u.Vector(*(srgb(c["led"]["on"] >> s_ & 255) for s_ in (16, 8, 0))),
         "LedDim": u.Vector(*(srgb(c["led"]["off"] >> s_ & 255) for s_ in (16, 8, 0))), "Duck": 1.0, "DuckTarget": 1.0, "CarDuck": 1.0, "Fade": EASE,
@@ -723,6 +812,9 @@ def build_blueprint(c, waves, measurements, board, leds):
              "ChannelCount": pp.array(pp.INT), "SpeakerIds": pp.array(pp.STRING), "SpeakerLevel": pp.array(pp.INT),
              "SpeakerAt": pp.array(pp.VEC), "K": pp.array(pp.REAL), "Levels": pp.array(pp.REAL), "Faces": pp.array(pp.REAL),
              "FaceHole": pp.array(pp.BOOL), "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
+             "FaceOwner": pp.array(pp.INT), "FaceMin": pp.array(pp.VEC), "FaceMax": pp.array(pp.VEC), "HoleMin": pp.array(pp.VEC),
+             "HoleMax": pp.array(pp.VEC), "UnitMin": pp.array(pp.VEC), "UnitMax": pp.array(pp.VEC), "UnitUpMin": pp.array(pp.VEC),
+             "UnitUpMax": pp.array(pp.VEC), "Unit": pp.INT, "UnitLevel": pp.INT, "VacuumClose": pp.BOOL,
              "Voices": pp.array(pp.BP.get_object_reference_type(u.AudioComponent.static_class())),
              "Playing": pp.BOOL, "Channel": pp.INT, "Volume": pp.INT, "TrackNo": pp.INT, "Wave": pp.INT, "Level": pp.INT,
              "Plays": pp.INT, "Open": pp.BOOL, "Restored": pp.BOOL, "Ordered": pp.BOOL, "Aimed": pp.INT,
@@ -734,7 +826,8 @@ def build_blueprint(c, waves, measurements, board, leds):
     pp.variables(bp, kinds)
     for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
                  "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted",
-                 "Waves", "Duck", "CarDuck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds"):
+                 "Waves", "Duck", "CarDuck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds", "Unit", "UnitLevel",
+                 "VacuumClose", "DuckTarget"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
     texts = dict(c["texts"])
     texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"
@@ -745,7 +838,7 @@ def build_blueprint(c, waves, measurements, board, leds):
     save_graph(bp)
     music_graphs(bp, c)
     restore_graph(bp)
-    led_duck_graphs(bp, c, u.load_class(None, pp.class_path(TURBO)))
+    led_duck_graphs(bp, c, u.load_class(None, pp.class_path(TURBO)), u.load_class(None, pp.class_path(MESS)))
     panel_graphs(bp, c, texts)
     rest_guard_graph(bp)
     tick_graph(bp)
@@ -839,6 +932,7 @@ def main(argv):
     leds = led_ids(PROJECT / "Import/l1007.glb", [items[s["webId"]]["id"] for s in contract["speakers"]])
     digest_.update(json.dumps(leds).encode())
     digest_.update(str(bool(u.load_class(None, pp.class_path(TURBO)))).encode())
+    digest_.update(str(bool(u.load_class(None, pp.class_path(MESS)))).encode())
     signature = digest_.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
     exact = state.get("signature") == signature and state.get("files") == packages()

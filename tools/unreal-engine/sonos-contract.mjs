@@ -5,15 +5,17 @@
 // another level than the listener counts SONOS.floor, one behind a wall or slab SONOS.wall, main.js behindWall and
 // throughSlab for our own flat), the panel's Swedish lines, and fixtures: listeners in L1007's rooms against every
 // speaker with the room factor and the whole gain the web gives them. #3017: the status light, the Kaffeturbo duck, the
-// statistics counter, the roof's muffling (player.aloft over our flat) and the load-failure line. A changed rule fails --check.
+// statistics counter, the roof's muffling (player.aloft over our flat) and the load-failure line; the vacuum's duck (#3218) and
+// the visited flats (L1004, L1201: their slabs and walls, main.js behindWall with player.unit). A changed rule fails --check.
 //   node tools/unreal-engine/sonos-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { EXTRA_WALLS, FURNITURE, LEVELS, OPTIONS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP } from '../../src/config.js';
+import { EXTRA_WALLS, FURNITURE, HUS_L, L1201, LEVELS, OPTIONS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP, VISIT_UNITS, storeyFloor } from '../../src/config.js';
+import { L1201_PLAN } from '../../src/l1201plan.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
-const SOURCES = ['src/config.js', 'src/sonos.js', 'src/music.js', 'src/keep.js', 'music/CREDITS.md', 'data/plan.json', 'src/vacuum.js',
+const SOURCES = ['src/config.js', 'src/sonos.js', 'src/music.js', 'src/keep.js', 'music/CREDITS.md', 'data/plan.json', 'src/vacuum.js', 'src/l1201plan.js',
   'tools/unreal-engine/audio-params.json', 'tools/unreal-engine/sonos-contract.mjs'];
 const sources = Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))]));
 
@@ -32,6 +34,11 @@ const TRANSCRIBED = {
   next: hash(body(sonos, '  next(d) {', '\n  }\n')),
   startTrack: hash(body(sonos, '  startTrack(A) {', '\n  }\n')),
   aloft: hash(body(read('src/player.js'), '  get aloft() {', '\n  }\n')),
+  // #3017: the visited flats: where they stand, what counts as inside, their levels and slabs
+  husLLayout: hash(body(read('src/exterior.js'), 'export function husLLayout(W = 5.75) {')),
+  unitContains: hash(body(read('src/visitunit.js'), '  contains(x, z, y) {', '\n  }\n')),
+  unitThroughSlab: hash(body(read('src/visitunit.js'), '  throughSlab(a, b) {', '\n  }\n')),
+  playerLevel: hash(body(read('src/player.js'), '  get level() {', '\n  }\n')),
 };
 
 // #3017: main.js's lines this port follows (the duck, the counter, the roof) and the status light (Sonos.update)
@@ -43,13 +50,25 @@ const rules = {
   led: 'sonosLed.color.setHex(this.playing ? 0xffffff : 0x4a4a4a);',
   aloftOver: 'return this.inFootprint(p.x, p.z) ? p.y > UNIT_TOP - 0.3 : p.y > groundY(p.x, p.z) + ROOFS.aloft;',
   vacuum: 'return sonos.speakers.some((s) => s.object.getWorldPosition(speakerPosition).distanceTo(p) < 6.0);',
+  unitLevel: '  levelAt(y) { return y > this.levels[0].floor + 1.6 ? 1 : 0; }',
+  unitRect: 'const rect = (f) => ({ x0: Math.min(0, ...f.walls.flatMap((w) => w.outer.map((q) => q[0]))), x1: f.size.x, z0: 0, z1: f.size.z });',
+  unitLevels: 'const levels = L.map((v, i) => ({ ...v, rect: rect(plan.floors[i]), hole: i === 1 ? (own ? P.hole : STAIR.hole) : null }));',
+  unitStoreys: 'const L = own ? P.levels.map((v, i) => ({ name: v.name, floor: storeyFloor(3 + i), ceiling: v.rh, top: storeyFloor(4 + i) }))',
+  unitOrigin: 'const oz = own ? HUS_L.loftgangDepth : 0;',
+  unitSlot: 'const ox = slots.find((u) => u.lower === U.slot || u.upper === U.slot).ox;',
+  unitWalls: 'this.walls = built.map((l) => l.wallSegments.map((s) => shift(s, ox, oz)));',
+  levelWalls: 'if (!w.half) { group.add(prism(w.outer, y0, yC, M.wall)); wallSegments.push(...polySegments(w.outer)); }',
   speakerTarget: "g.userData.interact = { name: item.kind === 'lamp' ? 'högtalaren i lampan' : 'högtalaren', kind: 'speaker', verb: 'spela musik på', pickable: g, object: g, level: item.level };",
 };
 const ruleHomes = { duck: 'src/main.js', songs: 'src/main.js', roof: 'src/main.js', roofWall: 'src/main.js', led: 'src/sonos.js',
-  aloftOver: 'src/player.js', vacuum: 'src/vacuum.js', speakerTarget: 'src/furniture.js' };
+  aloftOver: 'src/player.js', vacuum: 'src/vacuum.js', speakerTarget: 'src/furniture.js', unitLevel: 'src/visitunit.js',
+  unitRect: 'src/world.js', unitLevels: 'src/world.js', unitStoreys: 'src/world.js', unitOrigin: 'src/world.js', unitSlot: 'src/world.js',
+  unitWalls: 'src/visitunit.js', levelWalls: 'src/world.js' };
 for (const [key, file] of Object.entries(ruleHomes)) if (!read(file).includes(rules[key])) throw new Error(`${file} no longer has ${key}: ${rules[key]}`);
-// the duck that has a source in the game (Kaffeturbo, BP_LundenTurbo Active); the car radio, the laptop clips and Nest have none yet
-const duck = { turbo: 0.3, ease: 0.3, vacuum: 0.45, vacuumRadiusCm: 600 }; // vacuum pending in the Blueprint (#3017)
+// the ducks that have a source in the game: Kaffeturbo (BP_LundenTurbo Active), the car radio (BP_LundenSonos.CarDuck, #3229)
+// and the running vacuum within 6 m of a speaker (BP_LundenMess Running and Vacuum, #3218); Tilly's laptop clips and Nest have
+// none yet (the laptop runs the Lime computer, #3024; the Nest speakers do not talk)
+const duck = { turbo: 0.3, ease: 0.3, vacuum: 0.45, vacuumRadiusCm: 600 };
 // Sonos.update's light (furniture.js sonosLed, MeshBasicMaterial: unlit), sRGB
 const led = { on: 0xffffff, off: 0x4a4a4a };
 // player.aloft over our flat (its footprint): the feet within `margin` m of UNIT_TOP; then every speaker is on another level
@@ -128,6 +147,38 @@ function behindWall(eye, level, p) {
 const roomFactor = (eye, level, speaker, p) => (speaker.level !== level ? S.floor : 1) * (behindWall(eye, level, p) ? S.wall : 1);
 const inverse = (d) => 1 / (1 + 1.1 * (Math.max(d, 1) - 1)); // PannerNode inverse, refDistance 1, rolloffFactor 1.1
 
+// #3017: the visited flats (world.js visitFlatParts, VisitUnit): each at its slot in Hus L's row (exterior.js husLLayout,
+// transcribed: it lives with three.js), its storeys and footprints (levels[i].rect; the upper level's hole, which
+// throughSlab skips on the lower level's faces) and its walls per level (levelParts: the plan's walls but the half ones; the
+// standard finish has no EXTRA_WALLS), in world coordinates. In one, player.level is 0 (not in our footprint) and
+// behindWall uses its slabs, ours and its walls on the visitor's level (levelAt: the feet over its floor + 1.6 m).
+function husLLayout(W = 5.75) {
+  const H = HUS_L, P = H.pitch, c = H.wall, units = [];
+  const span = (ox) => (Math.abs(ox) < 1e-6 ? { ox, x0: 0, x1: W }
+    : ox < 0 ? { ox, x0: ox + c, x1: Math.min(ox + c + P, 0) } : { ox, x0: Math.max(ox + c, W), x1: ox + c + P });
+  const coreX1 = -H.before * P, coreX0 = coreX1 - H.core.w;
+  for (let k = H.west; k >= 1; k--) units.push(span(coreX0 - k * P));
+  for (let k = -H.before; k <= H.after; k++) units.push(span(k * P));
+  const id = (n) => `L1${String(n).padStart(3, '0')}`;
+  units.forEach((u, i) => Object.assign(u, { lower: id(i + 1), upper: id(200 + i + (i < H.west ? 1 : 2)) }));
+  return units;
+}
+const slots = husLLayout(size.x);
+const units = VISIT_UNITS.map((U) => {
+  const own = U.plan === 'L1201', unitPlan = own ? L1201_PLAN : plan;
+  const ox = slots.find((u) => u.lower === U.slot || u.upper === U.slot).ox, oz = own ? HUS_L.loftgangDepth : 0;
+  const storeys = own ? L1201.levels.map((v, i) => ({ floor: storeyFloor(3 + i), ceiling: v.rh, top: storeyFloor(4 + i) }))
+    : LEVELS.map((v) => ({ floor: v.floor, ceiling: v.ceiling, top: v.top }));
+  const rect = (f) => ({ x0: Math.min(0, ...f.walls.flatMap((w) => w.outer.map((q) => q[0]))), x1: f.size.x, z0: 0, z1: f.size.z });
+  const move = (r) => r && { x0: r.x0 + ox, x1: r.x1 + ox, z0: r.z0 + oz, z1: r.z1 + oz };
+  const shift = (s) => [s[0] + ox, s[1] + oz, s[2] + ox, s[3] + oz];
+  return {
+    id: U.id, ox, oz, hole: move(own ? L1201.hole : STAIR.hole),
+    levels: storeys.map((v, i) => ({ ...v, rect: move(rect(unitPlan.floors[i])) })),
+    walls: unitPlan.floors.map((f) => f.walls.filter((w) => !w.half).flatMap((w) => polySegments(w.outer)).map(shift)),
+  };
+});
+
 // listeners: standing eyes in L1007's rooms (the room names of data/plan.json; eye 1.62 m over the level's floor)
 const at = (level, x, z) => ({ level, x, z, y: LEVELS[level].floor + 1.62 });
 const listeners = {
@@ -146,12 +197,47 @@ const fixtures = Object.entries(listeners).map(([room, eye]) => ({
   }),
 }));
 
+// listeners in the visited flats: what main.js behindWall gives there (u.throughSlab, ours, u.walls[unitLevel]) with
+// player.level 0, from standing eyes on each storey
+const inRect = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
+function unitSlab(u, a, b) {
+  for (let i = 0; i < u.levels.length; i++) {
+    const L = u.levels[i];
+    for (const y of [L.floor + L.ceiling, L.top]) {
+      if ((a.y - y) * (b.y - y) >= 0) continue;
+      const t = (y - a.y) / (b.y - a.y), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+      if (!inRect(L.rect, x, z)) continue;
+      if (i === 0 && inRect(u.hole, x, z)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+const crosses = (segs, eye, p) => segs.some(([cx, cz, dx, dz]) => {
+  const ax = eye.x, az = eye.z, bx = p.x, bz = p.z;
+  const d = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / d;
+  const u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / d;
+  return t > 0 && t < 0.98 && u > 0 && u < 1;
+});
+const unitSpots = { L1004: [[-20.625, 11.0, 0], [-20.225, 10.5, 1]], L1201: [[-38.5, 4.0, 0], [-38.5, 4.0, 1]] };
+const unitFixtures = units.flatMap((u, ui) => unitSpots[u.id].map(([x, z, li]) => {
+  const eye = { x, z, y: u.levels[li].floor + 1.62 };
+  if (!inRect(u.levels[li].rect, x, z)) throw new Error(`${u.id}: ${x}, ${z} is outside its level ${li}`);
+  return { unit: u.id, index: ui, unitLevel: li, eye: [x, eye.y, z], speakers: speakers.map((s) => {
+    const p = speakerAt(s);
+    const behind = unitSlab(u, eye, p) || throughSlab(eye, p) || crosses(u.walls[li], eye, p);
+    return { webId: s.webId, room: (s.level !== 0 ? S.floor : 1) * (behind ? S.wall : 1) };
+  }) };
+}));
+
 const contract = {
   formatVersion: 2, sources, transcribed: TRANSCRIBED, texts, channels,
   steps: S.steps, start: S.start, gain: S.gain, wall: S.wall, floor: S.floor, masterGain, volumes,
   panner: { model: 'inverse', refDistance: 1, rolloff: 1.1, lift },
   speakers, size, levels: LEVELS.map((L) => ({ floor: L.floor, ceiling: L.ceiling, top: L.top })), stairHole: STAIR.hole,
-  walls, fixtures, duck, led, roof, counter: 'songs',
+  walls, fixtures, duck, led, roof, counter: 'songs', units, unitFixtures,
 };
 const file = new URL('./sonos-contract.json', import.meta.url);
 const stored = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : '';

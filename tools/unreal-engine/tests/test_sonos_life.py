@@ -8,7 +8,12 @@ Play In Editor on L_Lunden, the player's save slots moved aside (save_isolation)
    playing) by one more (main.js sonos.onPlay);
 3. Kaffeturbo: the turbo starts, the music ducks to 0.3 (each voice's level x 0.3, the recording about 10.5 dB lower),
    the turbo ends and the music comes back;
+3b. the vacuum (#3218): the running vacuum in the hand ducks the music to 0.45 when its model origin is less than
+   600 cm from a speaker's (599 cm), not at 600 or 601 cm and not when it stops; with Kaffeturbo too the turbo's 0.3 wins
+   and the vacuum's 0.45 is back when the turbo ends;
 4. the roof: up over our flat every speaker counts as on another level and behind the roof (floor x wall);
+4b. the visited flats (L1004, L1201): on each storey the listener is on level 0 and the flat's slabs, ours and its walls
+   muffle as main.js behindWall with player.unit (the contract's unitFixtures);
 5. a channel whose recordings cannot be loaded stays quiet and the panel says "Spelas nu: Musiken kunde inte laddas";
 6. a restart: the session ends while the music plays on channel 1 at volume 5; a new session plays it again with the
    same channel and volume, and the restored play counts nothing.
@@ -32,6 +37,7 @@ import save_isolation  # noqa: E402
 MAP = "/Game/Lunden/Maps/L_Lunden"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 SUBMIX = "/Game/Lunden/Generated/Sonos/SM_LundenSonos"
 OUT = PROJECT / "Saved/Sonos3017"
 C = json.loads((PROJECT.parents[1] / "tools/unreal-engine/sonos-contract.json").read_text(encoding="utf-8"))
@@ -154,6 +160,35 @@ def led_colours(world, sonos):
     return out
 
 
+def fly_to(world, pawn, at):
+    pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FLYING)
+    pawn.set_actor_location(at, False, True)
+    pawn.character_movement.stop_movement_immediately()
+    yield from at_time(world, .3)
+
+
+def nearest_speaker(world, sonos, at):
+    out = []
+    for ident in sonos.get_editor_property("SpeakerIds"):
+        actor = u.GameplayStatics.get_all_actors_with_tag(world, u.Name(str(ident)))[0]
+        out.append((actor.get_actor_location() - at).length())
+    return min(out)
+
+
+def vacuum_at(world, pawn, sonos, vacuum, lamp, want):
+    """Fly so that the held vacuum's origin is `want` cm from the lamp speaker's (along the line it is on now, from the
+    north-west, away from the other two); returns the measured distance to the nearest speaker."""
+    for _ in range(4):
+        v = vacuum.get_actor_location()
+        d = (v - lamp).length()
+        if abs(d - want) < .02:
+            break
+        goal = lamp + (v - lamp) * (want / d)
+        yield from fly_to(world, pawn, pawn.get_actor_location() + (goal - v))
+    yield from at_time(world, .4)  # (DuckNow runs a tenth of a second at a time)
+    return nearest_speaker(world, sonos, vacuum.get_actor_location())
+
+
 def stats_count(pc, key):
     stats = pc.get_component_by_class(u.load_class(None, STATS))
     saved = stats.call_method("LoadStats")
@@ -241,6 +276,76 @@ def run():
         check(all(abs(a - b) < 1e-6 for a, b in zip(ducked_levels, want)), f"turbo: voice levels {ducked_levels}, want {want}")
         check(abs((full - ducked) + 20 * math.log10(C["duck"]["turbo"])) < 3, f"turbo duck recorded {full - ducked:.1f} dB")
 
+        # 3b. the running vacuum near a speaker (#3218)
+        mess = u.GameplayStatics.get_all_actors_with_tag(world, "lunden:mess")[0]
+        vacuum = mess.get_editor_property("Vacuum")
+        hand = pawn.get_component_by_class(u.load_class(None, HAND))
+        tag = str(mess.get_editor_property("VacuumId"))
+        box = u.GameplayStatics.get_all_actors_with_tag(world, u.Name("carry:" + tag))[0]
+        hand.call_method("Take", ([str(t) for t in hand.get_editor_property("ItemTags")].index(tag), vacuum, box))
+        yield from at_time(world, .3)
+        check(hand.get_editor_property("HeldActor") == vacuum, "the vacuum should be in the hand")
+        mess.set_editor_property("Running", True)
+        lamp_actor = u.GameplayStatics.get_all_actors_with_tag(world, u.Name(str(sonos.get_editor_property("SpeakerIds")[2])))[0]
+        lamp_at = lamp_actor.get_actor_location()
+        # from the north-west and low (x 100, z 100 cm), so the kitchen and bedroom speakers stay over 7 m away
+        start = lamp_at + u.Vector(-355, -472, 100)
+        yield from fly_to(world, pawn, pawn.get_actor_location() + (start - vacuum.get_actor_location()))
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(),
+                                                                     lamp_at + u.Vector(0, 0, 30)))
+        yield from at_time(world, .2)
+        gain = C["masterGain"] * C["gain"] * (sonos.get_editor_property("Volume") / C["steps"]) ** 1.5
+        rows = {}
+        def duck_row(name, distance):
+            levels, k = list(sonos.get_editor_property("Levels")), list(sonos.get_editor_property("K"))
+            rows[name] = {"distance": round(distance, 3), "running": mess.get_editor_property("Running"),
+                          "near": sonos.get_editor_property("VacuumClose"), "duck": round(sonos.get_editor_property("Duck"), 6),
+                          "share": [round(a / (b * gain), 6) for a, b in zip(levels, k) if b]}
+            return rows[name]
+        for want in (599.0, 600.05, 601.0):
+            d = yield from vacuum_at(world, pawn, sonos, vacuum, lamp_at, want)
+            row = duck_row(f"{want:g}", d)
+            duck = C["duck"]["vacuum"] if d < C["duck"]["vacuumRadiusCm"] else 1.0
+            check(abs(d - want) < .5 and row["running"], f"vacuum at {want}: measured {d:.3f} cm, running {row['running']}")
+            check(row["near"] == (d < C["duck"]["vacuumRadiusCm"]) and abs(row["duck"] - duck) < 1e-6
+                  and all(abs(x - duck) < 1e-5 for x in row["share"]), f"vacuum at {d:.3f} cm: {row}, want duck {duck}")
+        check(rows["599"]["duck"] == C["duck"]["vacuum"] and rows["600.05"]["duck"] == 1 and rows["601"]["duck"] == 1,
+              f"the vacuum's duck at 599 / 600 / 601 cm: {rows}")
+        d = yield from vacuum_at(world, pawn, sonos, vacuum, lamp_at, 599.0)
+        mess.set_editor_property("Running", False)
+        yield from at_time(world, .4)
+        row = duck_row("stopped", d)
+        check(not row["near"] and row["duck"] == 1, f"a stopped vacuum does not duck: {row}")
+        mess.set_editor_property("Running", True)
+        yield from at_time(world, .4)
+        check(duck_row("again", d)["duck"] == C["duck"]["vacuum"], f"running again it ducks: {rows['again']}")
+        turbo.call_method("Drink", (float(turbo.get_editor_property("CupsNeeded")),))
+        yield from until(lambda: turbo.get_editor_property("Active"), 10, "turbo on with the vacuum")
+        yield from at_time(world, .4)
+        row = duck_row("turbo+vacuum", d)
+        check(row["near"] and abs(row["duck"] - C["duck"]["turbo"]) < 1e-6, f"Kaffeturbo goes before the vacuum: {row}")
+        turbo.call_method("StopTurbo")
+        yield from at_time(world, .4)
+        row = duck_row("turbo over", d)
+        check(abs(row["duck"] - C["duck"]["vacuum"]) < 1e-6, f"after the turbo the vacuum's duck is back: {row}")
+        mess.set_editor_property("Running", False)
+        yield from at_time(world, .4)
+        check(duck_row("off", d)["duck"] == 1, f"the vacuum off: the music is back: {rows['off']}")
+        # (the picture: the running vacuum in the hand by the lamp speaker, its light white, the music ducked)
+        yield from stand_with_eye_at(world, pawn, eye_of(living))
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(),
+                                                                     lamp_at + u.Vector(0, 0, 25)))
+        mess.set_editor_property("Running", True)
+        yield from at_time(world, .5)
+        row = duck_row("by the lamp", nearest_speaker(world, sonos, vacuum.get_actor_location()))
+        check(row["near"] and abs(row["duck"] - C["duck"]["vacuum"]) < 1e-6, f"the vacuum by the lamp ducks: {row}")
+        yield from shot(world, pc, "vacuum-by-lamp")
+        mess.set_editor_property("Running", False)
+        yield from at_time(world, .4)
+        result["vacuum"] = rows
+        hand.call_method("Release", (box.get_actor_location(), box.get_actor_rotation(), True))
+        yield from stand_with_eye_at(world, pawn, eye_of(living))
+
         # 4. up on our flat's roof
         roof = u.Vector(50 * C["size"]["x"], 50 * C["size"]["z"], 100 * C["roof"]["unitTop"] + 100)
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FLYING)
@@ -253,6 +358,21 @@ def run():
                           "eye": [round(v) for v in pc.player_camera_manager.get_camera_location().to_tuple()]}
         check(sonos.get_editor_property("Level") == -1, "up on the roof the listener's level should be -1")
         check(all(abs(f - C["floor"] * C["wall"]) < 1e-9 for f in k), f"roof room factors {k}, web {C['floor'] * C['wall']}")
+        # 4b. the visited flats
+        flats = []
+        for f in C["unitFixtures"]:
+            yield from stand_with_eye_at(world, pawn, eye_of(f))
+            sonos.call_method("UpdateRooms")
+            k = list(sonos.get_editor_property("K"))
+            row = {"unit": f["unit"], "storey": f["unitLevel"], "index": sonos.get_editor_property("Unit"),
+                   "unitLevel": sonos.get_editor_property("UnitLevel"), "level": sonos.get_editor_property("Level"), "k": k,
+                   "web": [s["room"] for s in f["speakers"]],
+                   "eye": [round(v) for v in pc.player_camera_manager.get_camera_location().to_tuple()]}
+            flats.append(row)
+            check(row["index"] == f["index"] and row["unitLevel"] == f["unitLevel"] and row["level"] == 0,
+                  f"{f['unit']} storey {f['unitLevel']}: in flat {row['index']} storey {row['unitLevel']} level {row['level']}")
+            check(all(abs(a - b) < 1e-9 for a, b in zip(k, row["web"])), f"{f['unit']} storey {f['unitLevel']}: room factors {k}, web {row['web']}")
+        result["visitedFlats"] = flats
         yield from stand_with_eye_at(world, pawn, eye_of(living))
 
         # 5. a channel that cannot be loaded

@@ -1,4 +1,5 @@
 [
+  {"id": 2233, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet sänks musiken i högtalarna när dammsugaren går nära, och hos grannarna i L1004 och L1201 hörs den dämpad genom väggar och bjälklag.", "issues": [3017]},
   {"id": 2232, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet hamnar blicken i rätt höjd igen när du klättrar upp ur Höje å efter att ha gått ner i vattnet från stranden.", "issues": [3290]},
   {"id": 2231, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet ser du bänkpressens stock på utegymmet åka upp och ner när en annan spelare tränar bänkpress.", "issues": [3011]},
   {"id": 2230, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina svällda överarmar efter träning på utegymmet, och du ser deras.", "issues": [3011]},
