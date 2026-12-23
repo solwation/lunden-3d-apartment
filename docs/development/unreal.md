@@ -9249,11 +9249,33 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web sits up with the head
   raised at the bird and the jaw and tail tip trembling, Unreal sits with the Look clip (no head, jaw or tail control);
   the baked clicks are the same each burst (the web draws 7–10 anew) and use the storage attenuation (1.2 m) where the web's
-  is 1.5 m. The small birds do not react to the cat (as before: the cats do not flush them).
+  is 1.5 m. The small birds do not react to the chattering cat (only its leap at prey flushes them, below).
+- **Hunting prey (#2928):** as the brain's `prey` and `leap` (`outdoorcatbrain.js`, `outdoorcatprey.js` pickPrey / leapTo /
+  leapPose, main.js `prey()`): while its baked day is on a stalk (`Stalking`: the Creep and Pounce keys and the Look after
+  them until the day walks again, the web's kind `stalk`; the export carries no outing kinds, so this is read from the
+  clips), when `ReactTo` looked this tick and left the cat on its day or way home, on the ground, off its huntCool, the
+  visitor beyond `notice` and within the cull distance, `PreyScan` picks the nearest prey within `preyRange` on a clear
+  way (a bird's distance × `birdBias`): a squirrel (`lunden:squirrel`, `squirrels.py`) or a small bird whose loop is shown
+  (`small-birds:loop`, `small_birds.py`), either within 40 cm of the cat's walk grid's ground (the web: on the ground).
+  `PreyBehave` creeps up to it (the Creep clip at `brain.creep`, following it while it moves less than 1.5 m between
+  ticks), a squirrel to 1.8 m, a bird to `stop`, and crouches (`Crouch`: the Creep clip held still where it stopped, the low body of the web's crouch, frozen mid-step). A squirrel is
+  watched until it is gone, the stalk ends or after 25 s; a bird, once within `stop` + 0.12 m for `wait` s, gets the leap
+  (`StartLeap`: `leapLen` or 85 % of the way, on a clear way; the Pounce clip from its hop, `leapPose`'s way forward over
+  `leapSecs`), the bird's flock flies off (`FlushPrey`: the flock's clock jumps to the stay's departure, as for the eye) and
+  the cat looks `after` s, then `huntCool`. A bird gone close by within `giveUp` still gets the leap at the empty spot. Then
+  it walks home onto its day. Nothing is caught. The numbers are `src/config.js` `OUTDOOR_CATS.brain` (`preyRange`,
+  `creep`) and `brain.hunt` (`web_social`); the squirrel's 1.8 m and 25 s are the brain's literals. *Differences:* the
+  stalk is read from the clips (the walk back from the pounce spot is no longer a stalk); a squirrel is on the ground by
+  height above the walk grid (the web: by its brain's height), a bird by the same test and its flock shown (the web: a
+  sitting bird of a ground group; Unreal may count one still landing); a chatter chosen in the same scan wins over prey (the web
+  checks prey first); the web's flock already lifts for a creeping cat within `stalkFlush` × its flush distance (Unreal
+  flushes only at the leap; a creeping cat stops beyond that distance anyway) and the cat looks up after it (`lookUp`;
+  Unreal: the Look clip); no crouch clip: the held creep has no bottom wiggle and its legs stay mid-step; the squirrels do not react to a cat, as on the web; as on the web a squirrel hunt has no
+  cooldown, so a cat back on a stalk may go for the same squirrel again.
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
   pictures come from `tests/outdoor-cats-web.cjs`. `LUNDEN_OUTDOOR_CATS_ONLY=social` (through `WSLENV` from WSL) runs only
-  the nuzzle and chatter steps.
-- **Not ported (#2654, #2928):** of the visitor's local layer: hunting real squirrels and birds; the far LOD (the web draws two baked poses beyond `near`;
+  the nuzzle and chatter steps, `=prey` only the hunt's.
+- **Not ported (#2654, #2928):** the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
 - **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
   `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
@@ -9797,8 +9819,8 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   leave their spots), none at night. The web pictures come from `tests/small-birds-web.cjs`, which puts the real app's
   flock at the poses Unreal played and renders it from Unreal's eye.
 - **Deviations and not ported:** the flush leads to the loop's next group, not to one far from the threat in a tree or on a
-  roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats do not flush the birds
-  nor stalk them (#2654; they chatter at perched ones, #2928); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`).
+  roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats flush them only by a leap at a bird
+  they stalk on the ground (#2928; they chatter at perched ones); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`).
 - **Gulls:** the web's gull is a pure function of its page clock: ten circle `BIRDS.center` on seeded radii, heights and
   speeds (`birds.js` vert: bob, bank sway, the glide gate on the flap), three of them high (hidden under a cloudy sky,
   `SKYLAYER.cloudy`); the seven low ones land now and then (`GullRoost`: a seeded period and offset, a glide from the circle

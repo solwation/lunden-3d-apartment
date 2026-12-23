@@ -59,3 +59,25 @@ export already imported; automation passed, all earlier steps as before):
   visitor stands 7 m off. Tiger goes `route → chatter`, sits turned to the bird (0.0° off) with the Look clip and chatters
   3 bursts in 3 s; the bird moved 5 m away ends it (`home → route`, chatterCool set). The bird is not in the test's
   picture: no image.
+
+## Hunting squirrels and birds (last slice)
+
+`tests/test_outdoor_cats.py` (PIE with RHI, UE 5.8, OLW-B-W11, clone L2675-1209 at fbc909dd7 + this change, the local
+export already imported; automation passed, all earlier steps as before; `LUNDEN_OUTDOOR_CATS_ONLY=prey` runs only these):
+
+- **Squirrel:** Tiger sits in the look after a baked stalk (its Creep and Pounce keys, 28288 s; `Stalking` set from them).
+  A squirrel of the site (Den smala, its day paused) is set on the ground 3.8 m off on a clear way; the visitor stands 8 m
+  away. Tiger goes `route → prey`, creeps up with the Creep clip (9.58 s at the web's 0.22 m/s) and crouches (the Creep clip
+  held still) 182.1 cm from it (the web's 1.8 m; the test allows ±15 cm), watches it for 25.2 s (the web's 25 s), then goes
+  `home → route`, back on its day 0.0 cm off (`prey-squirrel-unreal.jpg`, a 2x crop of the test picture).
+- **Bird:** one of the site's small birds (a crow of the courtyard flock, its flock's loop set to sit at the same spot) on
+  the ground: Tiger creeps to 233.7 cm (the web's `stop` 2.3 m), crouches 0.74 s (the web's `wait` 1.1 s, here 1.24 s on the
+  frame steps, counts from `stop` + 0.12 m, while it still creeps the last centimetres), leaps 180 cm (`leapLen`, the Pounce clip from its hop), the
+  flock flies off (one flush; the bird 176 cm up 1.6 s later), Tiger looks after it and goes `home → route` with 36 s of
+  `huntCool` left, 0.0 cm off its day. The nuzzle picture now shows only the pair.
+- **The grey sitting cat by the nuzzle (earlier slice):** it was the ordinary cat (`BP_LundenIndoorCat`'s norsk skogkatt
+  grå figure) Findus became within `take` of the visitor while walking home after the fish; the test then turned the
+  visitor layer off with Findus bound, so nothing gave the ordinary cat back. A test cleanup fault, not a game fault: every
+  step now ends through `leave()`, which releases a bound cat first, and the nuzzle step fails if an ordinary cat figure is
+  left within 6 m. The nuzzle step also set `NzChance` 1.0 as "certain", but the chance is
+  `chance` × (0.6 + 0.4 × social), 0.68 for Findus and Smulan: one full run missed it; the test now sets 2.0.

@@ -18,6 +18,10 @@ caught fish laid on the ground near a resting cat: it goes for it, eats it (the 
 #2928: two cats of one area (src/catnuzzle.js), the second held resting 2.6 m from the first, both seen by a visitor standing
 still beyond take: they walk to meet, touch noses, the hearts burst, and both walk home onto their days with a cooldown. A
 resting cat with a small bird perched 2.5 m up 3 m away turns to it and chatters (bursts of clicks); the bird flying off ends it.
+#2928: the hunt (outdoorcatbrain.js 'prey' / 'leap'): a calm cat in the look after its baked day's stalk (Creep, Pounce), a
+squirrel of the site set on the ground 3.8 m away on a clear way: it creeps up to 1.8 m, crouches and watches for the web's
+25 s, then walks home onto its day; one of the site's small birds set sitting there instead: it creeps to the web's `stop`,
+crouches for `wait` s, leaps (the Pounce clip) and the bird's flock flies off; after the look it walks home with huntCool.
 """
 
 import datetime
@@ -46,6 +50,9 @@ WORLD = "/Game/Lunden/Maps/L_Lunden"
 RESULTS = PROJECT / "Saved/OutdoorCats2654"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 SOCIAL_ONLY = os.environ.get("LUNDEN_OUTDOOR_CATS_ONLY") == "social"  # (#2928: only the nuzzle and chatter steps, for iterating)
+PREY_ONLY = os.environ.get("LUNDEN_OUTDOOR_CATS_ONLY") == "prey"  # (#2928: only the hunt's steps)
+STATE_NAMES = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat",
+               10: "social", 11: "chatter", 12: "prey", 13: "leap"}  # BP_LundenOutdoorCat STATES
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(600)
@@ -261,6 +268,15 @@ def outdoor_cats():
         def flat(a, b):
             return math.hypot(a.x - b.x, a.y - b.y)
 
+        def leave(day, **extra):
+            """A step's end: the cat back on its day without the visitor layer. A cat that became the ordinary cat meanwhile
+            (a visitor within take while it walked home) gives it back first: with React off nothing else would (#2928: the
+            grey ordinary Findus left sitting by the fish step)."""
+            if STATE_NAMES[day.get_editor_property("State")] == "bound":
+                u.log("LUNDEN_OUTDOOR_CATS_RELEASED " + day.get_editor_property("CatName"))
+                one("indoor-cat").call_method("Release")
+            day.set_editor_properties({"React": False, "State": 0, **extra})
+
         def social_steps():
             """#2928: the nuzzle and the chatter (see the module docstring). Returns the result row."""
             row = {}
@@ -310,10 +326,9 @@ def outdoor_cats():
             yield from frames(4.5)  # (the visitor has stood still: a shy cat calms)
             for d in (lead_day, peer_day):
                 d.set_editor_properties({"NzCoolUntil": 0.0, "NzScanT": 0.0, "Nuzzles": 0, "React": True})
-            lead_day.set_editor_property("NzChance", 1.0)  # (the web's chance by sociability, here certain)
+            lead_day.set_editor_property("NzChance", 2.0)  # (the web's chance x (0.6 + 0.4 social), here certain: 1.0 left it ~0.68)
             states = {lead_name: [], peer_name: []}
-            names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat",
-                     10: "social", 11: "chatter"}
+            names = STATE_NAMES
 
             def note():
                 for n, d in ((lead_name, lead_day), (peer_name, peer_day)):
@@ -363,7 +378,12 @@ def outdoor_cats():
                     yield from wait()
                 shot = {"size": viewport_capture.verify(path, expected_shot), "eyeCm": xyz(control.player_camera_manager.get_camera_location()),
                         "midCm": xyz(mid)}
-            row["nuzzle"] = {"cats": [lead_name, peer_name], "second": second, "noseGapCm": round(gap, 2),
+            near = [{"label": a.get_actor_label(), "tags": [str(t) for t in a.tags][:3], "cm": xyz(a.get_actor_location())}
+                    for a in u.GameplayStatics.get_all_actors_of_class(game, u.SkeletalMeshActor)
+                    if not a.get_editor_property("hidden") and flat(a.get_actor_location(), mid) < 600 and a not in (lead_cat, peer_cat)]
+            if any(t.startswith("indoor-cat-model:") for a in near for t in a["tags"]):
+                raise RuntimeError(f"An ordinary cat an earlier step adopted must not be left sitting by the nuzzle: {near}")
+            row["nuzzle"] = {"cats": [lead_name, peer_name], "second": second, "noseGapCm": round(gap, 2), "near": near,
                              "noseGapAtBurstCm": round(lead_day.get_editor_property("NzNoseGap"), 2), "walkedCm": walked,
                              "heartScale": hearts.get_editor_property("HeartScale"), "shot": shot}
             end = game_time() + 40
@@ -383,7 +403,7 @@ def outdoor_cats():
             row["nuzzle"].update({"states": states, "homeMissCm": [round(miss_lead, 2), round(miss_peer, 2)],
                                   "cooldownLeft": [round(c_) for c_ in cool]})
             for d in (lead_day, peer_day):
-                d.set_editor_properties({"React": False, "State": 0})
+                leave(d)
             peer_day.set_editor_property("DayLoaded", False)  # (UpdateWeather loads its own day again)
             lead_day.set_editor_property("NzChance", 0.65)
             # chatter: a calm cat resting; a small bird perched 2.5 m up, 3 m from it; the visitor 7 m off, looking at both
@@ -437,13 +457,229 @@ def outdoor_cats():
             bird.set_actor_location(kept[0], False, True)
             bird.set_actor_hidden_in_game(kept[1])
             loop.set_actor_tick_enabled(True)
-            day.set_editor_properties({"React": False, "State": 0})
+            leave(day)
             return row
+
+        def prey_steps():
+            """#2928: the hunt on a squirrel, then on a small bird (see the module docstring). Returns the result row."""
+            row = {}
+            vis = spec["visitor"]
+            pounce, look = clip_names.index("Pounce"), clip_names.index("Look")
+
+            def stalk(name):
+                """The look after a baked stalk (a Pounce key, then 40 s or more of Look on the spot, on the cat's grid), a spot
+                3.8 m off on a clear way for the prey and a place 8 m off for the visitor: (pounce s, look s, at, spot, eye)."""
+                d0, walk = cats[name]["days"]["summer"][0], cats[name]["walk"]
+                T, C, P = d0["times"], d0["clip"], d0["cm"]
+                for i in range(len(T) - 1):
+                    if not 7 * 3600 <= T[i] <= 18 * 3600 or C[i] != pounce or (i and C[i - 1] == pounce):  # (daylight: birds about)
+                        continue
+                    j = i
+                    while j < len(T) - 1 and C[j] == pounce:
+                        j += 1
+                    if j >= len(T) - 1 or C[j] != look or T[j + 1] - T[j] < 40 or P[j] != P[j + 1]:
+                        continue
+                    at = P[j]
+                    g0 = walk_cell(walk, at[0], at[1])
+                    if g0 is None or abs(g0 - at[2]) > 10:
+                        continue
+                    for k in range(16):
+                        a = k * math.pi / 8
+                        spot = (at[0] + 380 * math.cos(a), at[1] + 380 * math.sin(a))
+                        gs = walk_cell(walk, *spot)
+                        if gs is None or not clear_way(walk, at[:2], spot, vis["maxStepCm"]):
+                            continue
+                        for m in range(32):
+                            b = m * math.pi / 16
+                            eye = (at[0] + 800 * math.cos(b), at[1] + 800 * math.sin(b))
+                            ge = walk_cell(walk, *eye)
+                            if ge is not None and math.hypot(eye[0] - spot[0], eye[1] - spot[1]) > 700:
+                                return T[i], T[j], at, (spot[0], spot[1], gs), (eye[0], eye[1], ge)
+                return None
+
+            name, found = next((c["name"], f) for c in sorted(cats.values(), key=lambda c: c["social"])
+                               if c["shy"] <= 0.5 and (f := stalk(c["name"])))
+            t_pounce, t_look, at, spot, eye = found
+            cat, day = actors[name]
+            place(*eye)
+            set_clock(7, t_pounce + 0.2)
+            yield from frames(1.3)
+            day.set_editor_properties({"React": True, "PreyCool": 999.0, "Hunts": 0, "Leaps": 0, "PreyFlushes": 0, "State": 0})
+            yield from frames(0.5)
+            stalking = day.get_editor_property("Stalking")
+            set_clock(7, t_look + 3)
+            yield from frames(1.0)
+            if not stalking or not day.get_editor_property("Stalking") or STATE_NAMES[day.get_editor_property("State")] != "route" \
+                    or day.get_editor_property("ActiveClip") != look:
+                raise RuntimeError(f"{name}'s baked stalk must count as stalking through the look after it: {stalking}, "
+                                   f"{day.get_editor_property('Stalking')}, {STATE_NAMES[day.get_editor_property('State')]}")
+            here = cat.get_actor_location()
+            toward = math.degrees(math.atan2(here.y - spot[1], here.x - spot[0]))
+
+            def look_at(p):
+                control.set_control_rotation(u.MathLibrary.find_look_at_rotation(control.player_camera_manager.get_camera_location(), p))
+
+            def shot(file):
+                if not RHI:
+                    return None
+                RESULTS.mkdir(parents=True, exist_ok=True)
+                path = RESULTS / (file + ".png")
+                path.unlink(missing_ok=True)
+                expected_shot = viewport_capture.request(game, path, control)
+                while not path.is_file() or path.stat().st_size < 32:
+                    yield from wait()
+                return {"size": viewport_capture.verify(path, expected_shot), "eyeCm": xyz(control.player_camera_manager.get_camera_location())}
+
+            # a squirrel of the site, its day paused, on the ground at the spot
+            squirrel = sorted(u.GameplayStatics.get_all_actors_with_tag(game, "lunden:squirrel"), key=lambda a: a.get_actor_label())[0]
+            sq_name = next(str(t) for t in squirrel.tags if str(t).startswith("squirrel:")).split(":", 1)[1]
+            sq_day = one("squirrel-day:" + sq_name)
+            kept = (squirrel.get_actor_location(), squirrel.get_actor_rotation(), squirrel.get_editor_property("hidden"))
+            sq_day.set_actor_tick_enabled(False)
+            sq_at = u.Vector(spot[0], spot[1], spot[2] + 3)
+            squirrel.set_actor_location_and_rotation(sq_at, u.Rotator(roll=0.0, pitch=0.0, yaw=toward + 90), False, True)
+            squirrel.set_actor_hidden_in_game(False)
+            look_at((here + sq_at) * 0.5)
+            yield from frames(0.3)
+            day.set_editor_property("PreyCool", 0.0)
+            began = game_time()
+            seen = yield from watch(day, 3, lambda st: st == "prey")
+            if seen[-1] != "prey" or day.get_editor_property("PreyActor") != squirrel or day.get_editor_property("PreyKind") != 0:
+                raise RuntimeError(f"{name} stalking must go for a squirrel on the ground 3.8 m off: {seen}, "
+                                   f"{day.get_editor_property('PreyActor')}")
+            began, clips, gap = game_time(), [], None
+            end = began + 20
+            while game_time() < end:
+                c = clip_names[day.get_editor_property("ActiveClip")]
+                if not clips or clips[-1] != c:
+                    clips.append(c)
+                gap = flat(cat.get_actor_location(), squirrel.get_actor_location())
+                if c == "Creep" and gap < 200 and not day.get_editor_property("Walking"):
+                    break
+                yield from frames(0.05)
+            yield from frames(0.5)
+            gap = flat(cat.get_actor_location(), squirrel.get_actor_location())
+            rate = cat.skeletal_mesh_component.get_play_rate()
+            if clips[-1] != "Creep" or "Pounce" in clips or day.get_editor_property("Walking") or rate != 0.0 or abs(gap - 180) > 15 \
+                    or STATE_NAMES[day.get_editor_property("State")] != "prey":
+                raise RuntimeError(f"{name} must creep up to 1.8 m of the squirrel and crouch there (the Creep clip held): {clips}, "
+                                   f"{gap:.0f} cm, rate {rate}")
+            crept = round(game_time() - began, 2)
+            # the picture: from the side, both in view
+            mid = (cat.get_actor_location() + squirrel.get_actor_location()) * 0.5
+            side = math.radians(toward + 90)
+            stand = (mid.x + 260 * math.cos(side), mid.y + 260 * math.sin(side))
+            ground_cm = walk_cell(cats[name]["walk"], *stand)
+            place(stand[0], stand[1], ground_cm if ground_cm is not None else mid.z)
+            yield from frames(0.4)
+            look_at(mid + u.Vector(0, 0, 10))
+            yield from frames(0.4)
+            picture = yield from shot("prey-squirrel")
+            place(*eye)
+            seen += yield from watch(day, 30, lambda st: st == "home")
+            watched = round(game_time() - began, 1)
+            squirrel.set_actor_location_and_rotation(kept[0], kept[1], False, True)  # (back to its day: no new hunt)
+            squirrel.set_actor_hidden_in_game(kept[2])
+            sq_day.set_actor_tick_enabled(True)
+            seen += yield from watch(day, 20, lambda st: st == "route")
+            yield from frames(0.3)
+            _, cm, _ = expected(cats[name]["days"]["summer"][0], sky.get_editor_property("Hour") * 3600.0)
+            miss = max(abs(p_ - q_) for p_, q_ in zip(xyz(cat.get_actor_location()), cm, strict=True))
+            if "home" not in seen or seen[-1] != "route" or not 24 <= watched <= 27 or miss > 5:
+                raise RuntimeError(f"{name} must watch the squirrel for the web's 25 s, then walk home onto its day: {seen}, "
+                                   f"{watched} s, {miss:.1f} cm off")
+            row["squirrel"] = {"cat": name, "second": t_look + 3, "squirrel": sq_name, "states": seen, "clips": clips, "creptS": crept,
+                               "watchGapCm": round(gap, 1), "watchedS": watched, "homeMissCm": round(miss, 2), "shot": picture}
+            # a small bird of the site, its flock's loop set to sit at the spot (small_birds.py BP_LundenBirdFlock / BP_LundenSmallBird)
+            day.set_editor_property("PreyCool", 999.0)
+            loop = sorted(u.GameplayStatics.get_all_actors_with_tag(game, "small-birds:loop"), key=lambda a: a.get_actor_label())[0]
+            bird, flock = loop.get_editor_property("Bird"), loop.get_editor_property("Flock")
+            loop_keys, flock_keys = ("Times", "Positions", "Rotations", "Flaps", "Folds", "BlendStart", "SeenFlushes"), \
+                ("Times", "Untils", "Centres", "Reaches", "Ups", "LoopLength", "Offset", "Home", "Reach", "CalmUntil")
+            kept_loop = {k: loop.get_editor_property(k) for k in loop_keys}
+            kept_flock = {k: flock.get_editor_property(k) for k in flock_keys}
+            now_s = sky.get_editor_property("Hour") * 3600.0
+            until = now_s + 900.0
+            b_at = u.Vector(spot[0], spot[1], spot[2] + 2)
+            away = u.Vector(spot[0] - 300 * math.cos(math.radians(toward)), spot[1] - 300 * math.sin(math.radians(toward)), spot[2] + 450)
+            turn = u.Rotator(roll=0.0, pitch=0.0, yaw=toward + 90)
+            flock.set_editor_properties({"Times": [0.0], "Untils": [until], "Centres": [b_at], "Reaches": [60.0], "Ups": [100.0],
+                                         "LoopLength": 86400.0, "Offset": 0.0, "Home": b_at, "Reach": 5000.0, "CalmUntil": 0.0})
+            loop.set_editor_properties({"Times": [0.0, until, until + 4.0], "Positions": [b_at, b_at, away], "Rotations": [turn] * 3,
+                                        "Flaps": [0.0, 0.0, 1.0], "Folds": [1.0, 1.0, 0.0], "BlendStart": -100.0,
+                                        "SeenFlushes": flock.get_editor_property("Flushes")})
+            flushes = flock.get_editor_property("Flushes")
+            yield from frames(0.5)
+            here = cat.get_actor_location()
+            if flat(bird.get_actor_location(), b_at) > 5 or not loop.get_editor_property("Visible"):
+                diag = {k: str(o.get_editor_property(k)) for o, ks in ((flock, ("Shown", "Updates", "Clock", "Key", "Offset", "CalmUntil")),
+                                                                      (loop, ("Visible", "Updates", "Clock", "Key"))) for k in ks}
+                raise RuntimeError(f"The small bird must sit at the spot: {xyz(bird.get_actor_location())} vs {xyz(b_at)}, {diag}, "
+                                   f"hour {sky.get_editor_property('Hour'):.3f}, tick {loop.is_actor_tick_enabled()} {flock.is_actor_tick_enabled()}")
+            look_at((here + b_at) * 0.5)
+            day.set_editor_properties({"PreyCool": 0.0, "PreyFlushes": 0})
+            seen = yield from watch(day, 3, lambda st: st == "prey")
+            if seen[-1] != "prey" or day.get_editor_property("PreyActor") != bird or day.get_editor_property("PreyKind") != 1:
+                raise RuntimeError(f"{name} stalking must go for a small bird sitting on the ground: {seen}, {day.get_editor_property('PreyActor')}")
+            began, clips, crouched, gap = game_time(), [], None, None
+            end = began + 20
+            while game_time() < end and STATE_NAMES[day.get_editor_property("State")] == "prey":
+                c = clip_names[day.get_editor_property("ActiveClip")]
+                if not clips or clips[-1] != c:
+                    clips.append(c)
+                if c == "Creep" and not day.get_editor_property("Walking") and crouched is None:
+                    crouched = game_time()
+                gap = flat(cat.get_actor_location(), b_at)
+                yield from frames(0.02)
+            leapt = game_time()
+            seen.append(STATE_NAMES[day.get_editor_property("State")])
+            stop = day.get_editor_property("PreyStopCm")
+            start = day.get_editor_property("LeapFrom")
+            if seen[-1] != "leap" or clips[-1] != "Creep" or "Pounce" in clips or crouched is None or not stop - 10 <= gap <= stop + 15 \
+                    or day.get_editor_property("PreyWait") < day.get_editor_property("PreyWaitSecs") \
+                    or not 0.25 <= leapt - crouched <= day.get_editor_property("PreyWaitSecs") + 0.3:  # (the wait starts 12 cm out)
+                raise RuntimeError(f"{name} must creep to {stop:.0f} cm of the bird, crouch for `wait` s and leap: {seen}, {clips}, "
+                                   f"{gap:.0f} cm, crouched {None if crouched is None else round(leapt - crouched, 2)} s")
+            leap_clip = clip_names[day.get_editor_property("ActiveClip")]
+            sky.set_editor_property("TimeScale", 1.0)  # (the flock's flight runs on the sky's clock)
+            yield from frames(1.6)
+            jump = flat(cat.get_actor_location(), start)
+            want = min(day.get_editor_property("LeapLenCm"), 0.85 * flat(start, b_at))
+            rose = bird.get_actor_location().z - b_at.z
+            if day.get_editor_property("PreyFlushes") != 1 or flock.get_editor_property("Flushes") != flushes + 1 or rose < 50 \
+                    or abs(jump - want) > 10 or day.get_editor_property("Leaps") < 1 or leap_clip != "Pounce":
+                raise RuntimeError(f"{name}'s leap must land {want:.0f} cm on and the bird's flock fly off: leapt {jump:.0f} cm, "
+                                   f"the bird {rose:.0f} cm up, flushes {day.get_editor_property('PreyFlushes')}")
+            seen += yield from watch(day, 20, lambda st: st == "route")
+            cool = day.get_editor_property("PreyCool")
+            sky.set_editor_property("TimeScale", 0.0)
+            yield from frames(0.3)
+            _, cm, _ = expected(cats[name]["days"]["summer"][0], sky.get_editor_property("Hour") * 3600.0)
+            miss = max(abs(p_ - q_) for p_, q_ in zip(xyz(cat.get_actor_location()), cm, strict=True))
+            if "home" not in seen or seen[-1] != "route" or cool < day.get_editor_property("PreyCoolSecs") - 15 or miss > 5:
+                raise RuntimeError(f"After the leap {name} must look, then walk home onto its day with huntCool: {seen}, "
+                                   f"cool {cool:.1f}, {miss:.1f} cm off")
+            row["bird"] = {"cat": name, "bird": bird.get_actor_label(), "states": seen, "clips": clips, "gapAtLeapCm": round(gap, 1),
+                           "crouchedS": round(leapt - crouched, 2), "waitedS": round(day.get_editor_property("PreyWait"), 2), "leapClip": leap_clip, "leapCm": round(jump, 1), "leapWantCm": round(want, 1),
+                           "birdRoseCm": round(rose), "coolLeft": round(cool, 1), "homeMissCm": round(miss, 2)}
+            loop.set_editor_properties(kept_loop)
+            flock.set_editor_properties(kept_flock)
+            leave(day, PreyCool=0.0)
+            return row
+
+        if PREY_ONLY:
+            vis = spec["visitor"]
+            state_names = STATE_NAMES
+            result["prey"] = yield from prey_steps()
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            (RESULTS / "result-prey.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            u.log("LUNDEN_OUTDOOR_CATS_PREY_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}
+                                                                for k, v in result["prey"].items()}, ensure_ascii=False))
+            return
 
         if SOCIAL_ONLY:
             vis = spec["visitor"]
-            state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food",
-                           9: "eat", 10: "social", 11: "chatter"}
+            state_names = STATE_NAMES
             for _, d in actors.values():
                 d.set_editor_property("React", False)
             result["social"] = yield from social_steps()
@@ -617,8 +853,7 @@ def outdoor_cats():
         result["variants"] = varied
         # #2928: the visitor layer. A social cat at rest: the visitor stands in its seek range on a clear way.
         vis = spec["visitor"]
-        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat",
-                       10: "social", 11: "chatter"}
+        state_names = STATE_NAMES
 
         spec_linger = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["indoorCats"]["carry"]["lingerSeconds"]
 
@@ -747,7 +982,7 @@ def outdoor_cats():
         if seen[-1] not in ("notice", "bound"):
             raise RuntimeError(f"{name} must notice a visitor who stands still: {seen}")
         visitors["flee"] = {"cat": name, "second": second, "states": seen, "movedCm": round(moved), "furtherCm": round(away), "shot": shot}
-        day.set_editor_properties({"React": False, "State": 0})
+        leave(day)
         # #2928: a raw caught fish (a catch BP_LundenRiverFishing keeps, as one landed) put down by the hand 2.5 m from a
         # resting cat that does not seek the visitor 8 m off: it goes for it, eats it and the catch is gone
         name = min((c for c in cats.values() if c["shy"] <= 0.5), key=lambda c: c["social"])["name"]
@@ -807,9 +1042,10 @@ def outdoor_cats():
                             "chews": day.get_editor_property("Chews"), "meows": day.get_editor_property("Meows"),
                             "wait": round(day.get_editor_property("FishWait"), 2), "shot": shot}
         catch.set_actor_scale3d(size)
-        day.set_editor_properties({"React": False, "State": 0})
+        leave(day)
         result["visitor"] = visitors
         result["social"] = yield from social_steps()  # #2928
+        result["prey"] = yield from prey_steps()  # #2928
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_OUTDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

@@ -26,6 +26,9 @@ the round's finds as one counter, the medal's outdoorCatRounds and its badge), K
 #2928: two cats of one area resting near each other in the visitor's view walk to meet and touch noses (src/catnuzzle.js:
 the Sniff clip, the kiss's hearts), then walk home; a resting cat chatters at a small bird perched above it (the brain's
 'chatter': turned to it, bursts of clicks).
+#2928: a cat on a stalk of its day goes for the nearest squirrel or small bird on the ground within the brain's preyRange on
+a clear way (outdoorcatbrain.js 'prey'): it creeps up (the Creep clip), crouches and watches (the Creep clip held); at a
+bird it leaps after `wait` s and the bird's flock flies off (small_birds.py's flush); then home, a leap's huntCool after.
 Logs LUNDEN_OUTDOOR_CATS_OK.
 """
 
@@ -96,7 +99,7 @@ VISITOR_VARS = {"NoticeCm": "noticeCm", "SeekRangeCm": "seekRangeCm", "SeekSpeed
                 "FoodScan": "foodScan", "FoodGroundCm": "foodGroundCm", "FoodHomeCm": "foodHomeCm", "FishStopCm": "fishStopCm",
                 "FishEat": "fishEat", "ChewEvery": "chewEvery", "ChewGain": "chewGain", "MeowNearCm": "meowNearCm"}
 STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5, "follow": 6, "bound": 7, "food": 8, "eat": 9,
-          "social": 10, "chatter": 11}
+          "social": 10, "chatter": 11, "prey": 12, "leap": 13}
 # #2928: src/catnuzzle.js (OUTDOOR_CATS.nuzzle) and the brain's chatter (OUTDOOR_CATS.brain.hunt), read from src/config.js in
 # web_social(): variable <- (block, key, factor to Unreal units)
 NUZZLE_VARS = {"NzScan": ("scan", 1), "NzChance": ("chance", 1), "NzCooldown": ("cooldown", 1), "NzReachCm": ("reach", 100),
@@ -106,6 +109,24 @@ NUZZLE_VARS = {"NzScan": ("scan", 1), "NzChance": ("chance", 1), "NzCooldown": (
                "NzHeartScale": ("heartScale", 1)}
 CHATTER_VARS = {"ChatRangeCm": ("chatterRange", 100), "ChatUpCm": ("chatterUp", 100), "ChatChance": ("chatterChance", 1),
                 "ChatCoolSecs": ("chatterCool", 1), "ChatBurstEvery": ("burstEvery", 1), "ChatLevel": ("level", 1)}
+# #2928: the hunt (outdoorcatbrain.js 'prey' / 'leap', outdoorcatprey.js pickPrey / leapTo / leapPose): variable <- (block,
+# key, factor); `brain` keys from OUTDOOR_CATS.brain, the others from brain.hunt
+PREY_VARS = {"PreyRangeCm": ("brain", "preyRange", 100), "CreepCm": ("brain", "creep", 100), "BirdBias": ("hunt", "birdBias", 1),
+             "PreyStopCm": ("hunt", "stop", 100), "PreyWaitSecs": ("hunt", "wait", 1), "PreyCoolSecs": ("hunt", "huntCool", 1),
+             "LeapLenCm": ("hunt", "leapLen", 100), "LeapSecs": ("hunt", "leapSecs", 1), "LeapAfter": ("hunt", "after", 1),
+             "PreyGiveUp": ("hunt", "giveUp", 1)}
+SQUIRREL_STOP_CM, SQUIRREL_GIVE_UP = 180.0, 25.0  # outdoorcatbrain.js 'prey': a squirrel's stop (1.8 m) and time (25 s), literals there
+PREY_KEEP_CM = 150.0  # outdoorcatbrain.js 'prey': the prey is the one within 1.5 m of where it was
+PREY_LEAP_ANYWAY_CM = 160.0  # 'prey': a flock lifting this close beyond `stop`: it leaps at the empty spot anyway
+PREY_CLOSE_CM = 12.0  # 'prey': within stop + 0.12 m it wiggles, then leaps
+PREY_GROUND_CM = 40.0  # a squirrel's haunch or a bird this close above the cat's walk grid is on the ground (squirrel_scare.GROUND_CM)
+SQUIRREL_TAG = "lunden:squirrel"  # squirrel_share.TAG: every squirrel's animal actor (squirrels.py)
+BIRD_LOOP_TAG = "small-birds:loop"  # small_birds.py: each small bird's BP_LundenSmallBird (Bird, Flock, Visible)
+SITE = "/Game/Lunden/Generated/SiteWorld"  # build_site.py FOLDER: small_birds.py's classes
+SMALL_BIRD, BIRD_FLOCK = SITE + "/BP_LundenSmallBird", SITE + "/BP_LundenBirdFlock"  # small_birds.py BIRD_NAME, FLOCK_NAME
+FLOCK_CALM = 1.5  # small_birds.py CALM_SECONDS: just flushed, the flock's new course stands this long
+CREEP_CLIP, POUNCE_CLIP = 1, 8  # CAT_CLIPS 'Creep', 'Pounce' (checked in build())
+LEAP_CLIP_AT = 0.49  # s into the Pounce clip where its hop starts: the leap plays it from there
 NUZZLE_CLIP, SLEEP_CLIP = 7, 6  # CAT_CLIPS 'Sniff' (the closest clip to the web's standing nuzzle pose), 'Sleep'
 GAIT_CLIPS = (0, 1, 2, 3)  # Walk, Creep, Chase, Climb: walking (a stop starts when the day's clip leaves them)
 BUSY_CLIPS = (1, 2, 3, 6, 8)  # Creep, Chase, Climb, Sleep, Pounce: catnuzzle.js available() leaves out climb/chase/sleep/crouch/pounce
@@ -161,13 +182,20 @@ VARIABLES = {
     "BirdLast": pp.array(pp.VEC), "BirdsT": pp.REAL, "ChatScanT": pp.REAL, "ChatCool": pp.REAL, "ChatWant": pp.BOOL,
     "WasWalking": pp.BOOL, "ChatBird": ACTOR, "ChatSpot": pp.VEC, "ChatSecs": pp.REAL, "ChatN": pp.INT, "ChatBest": pp.REAL,
     "ChatterSound": SOUND, "Chatters": pp.INT, "Chats": pp.INT, "Stops": pp.INT, "ChatPick": pp.INT, "BirdStill": pp.BOOL,
+    # #2928: the hunt (outdoorcatbrain.js 'prey' / 'leap'): the prey (a squirrel's animal or a small bird's mesh; its loop)
+    **{name: pp.REAL for name in PREY_VARS}, "Stalking": pp.BOOL, "PreyCool": pp.REAL, "PreyRefreshT": pp.REAL,
+    "Squirrels": pp.array(ACTOR), "BirdLoops": pp.array(ACTOR), "PreyCand": ACTOR, "PreyCandLoop": ACTOR, "PreyCandKind": pp.INT,
+    "PreyActor": ACTOR, "PreyLoop": ACTOR, "PreyKind": pp.INT, "PreySpot": pp.VEC, "PreyAt": pp.VEC, "PreyOk": pp.BOOL,
+    "PreyBest": pp.REAL, "PreyFound": pp.BOOL, "PreyWait": pp.REAL, "LeapAim": pp.VEC, "LeapFrom": pp.VEC, "LeapTo": pp.VEC,
+    "LeapYaw": pp.REAL, "Hunts": pp.INT, "Leaps": pp.INT, "PreyFlushes": pp.INT,
 }
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
              "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor",
              "Say", "CountStat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
              "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade",
-             "NoseAt", "NzAvailable", "NzInfo", "NzJoin", "NzLeave", "NzStop", "NzScanPairs", "NzHeartsBurst", "NzBehave", "ChatScan", "ChatBehave")
+             "NoseAt", "NzAvailable", "NzInfo", "NzJoin", "NzLeave", "NzStop", "NzScanPairs", "NzHeartsBurst", "NzBehave", "ChatScan", "ChatBehave",
+             "PreyConsider", "PreyScan", "PreyCheck", "FlushPrey", "StartLeap", "Crouch", "PreyBehave")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -330,6 +358,7 @@ def set_clip(bp):
     g.set("ActiveClip", p["Id"])
     g.run("SkeletalMeshComponent:PlayAnimation", g.get("Figure"),
           NewAnimToPlay=g.item(g.get("Clips"), g.get("ActiveClip")), bLooping=True)
+    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=1.0)  # (#2928: Crouch holds the creep still)
 
 
 # --- #2928: the visitor layer (outdoorcatbrain.js update) ------------------------------------------------------------------
@@ -485,13 +514,13 @@ def step_graph(bp):
     g.set("Walking", True)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("Here"),
           NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
-    g.run(ME + "SetClip", Id=WALK_CLIP)
+    g.run(ME + "SetClip", Id=op(g, "SelectInt", A=CREEP_CLIP, B=WALK_CLIP, bPickA=is_state(g, "prey")))  # (#2928: it creeps on prey)
 
 
 def settle(bp):
     """Settle: standing, it looks about, and turns to the visitor when it watches them or came to them."""
     g, _ = pp.function(bp, "Settle")
-    g.run(ME + "SetClip", Id=LOOK_CLIP)
+    g.run(ME + "SetClip", Id=op(g, "SelectInt", A=CREEP_CLIP, B=LOOK_CLIP, bPickA=is_state(g, "prey")))  # (#2928: crouched at prey)
     g.branch(op(g, "BooleanOR", A=g.get("Face"), B=op(g, "BooleanOR", A=is_state(g, "seek"), B=is_state(g, "follow"))))
     g.set("Yaw", g.pure("KismetMathLibrary:FixedTurn", InCurrent=g.get("Yaw"),
                         InDesired=face_yaw(g, op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here"))),
@@ -546,6 +575,9 @@ def behave(bp):
     rest = g.branch(is_state(g, "chatter"))
     g.run(ME + "ChatBehave")
     g = g.fork(rest, 100)
+    rest = g.branch(either(g, is_state(g, "prey"), is_state(g, "leap")))  # #2928: the hunt (PreyBehave)
+    g.run(ME + "PreyBehave")
+    g = g.fork(rest, 125)
     # #2928: a fish (FoodBehave)
     rest = g.branch(op(g, "BooleanOR", A=is_state(g, "food"), B=is_state(g, "eat")))
     g.run(ME + "FoodBehave")
@@ -785,6 +817,7 @@ def visitor(bp):
     g.run(ME + "NzScanPairs")  # #2928: nuzzling
     g.run(ME + "ChatScan")  # #2928: chattering at a perched bird
     g.run(ME + "ReactTo")
+    g.run(ME + "PreyScan")  # #2928: the hunt, when ReactTo found nothing to do
     g.run(ME + "Behave")
     g.run(ME + "TryTake")
 
@@ -1414,6 +1447,195 @@ def chatter_functions(bp):
         f.run(ME + "SetState", New=op(f, "SelectInt", A=STATES["notice"], B=STATES["home"], bPickA=near))
 
 
+def prey_functions(bp, bird_class, flock_class):
+    """#2928: outdoorcatbrain.js update's hunt (main.js prey(): squirrels on the ground, small birds sitting on the ground)."""
+    bird_owner, flock_owner = bird_class.get_path_name(), flock_class.get_path_name()
+    flat_d = lambda g, a, b: op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=a, B=b))
+    is_bird = lambda g: op(g, "EqualEqual_IntInt", A=g.get("PreyKind"), B=1)
+
+    def on_ground(g, at):
+        below = ground(g, at)
+        return every(g, op(g, "NotEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")),
+                     op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z_of(g, at), B=ground(g, at))), B=PREY_GROUND_CM))
+
+    # PreyConsider: outdoorcatprey.js pickPrey's step for PreyCand (its loop PreyCandLoop, kind PreyCandKind: 0 squirrel, 1
+    # bird): on the cat's walk grid's ground, within preyRange, nearer than the best so far (a bird's distance x birdBias)
+    # and on a clear way
+    g, _ = pp.function(bp, "PreyConsider")
+    g.branch(valid(g, g.get("PreyCand")))
+    at = g.pure("Actor:K2_GetActorLocation", target=g.get("PreyCand"))
+    d = flat_d(g, at, g.get("Here"))
+    bias = op(g, "SelectFloat", A=g.get("BirdBias"), B=1.0, bPickA=op(g, "EqualEqual_IntInt", A=g.get("PreyCandKind"), B=1))
+    g.branch(every(g, on_ground(g, at), op(g, "Less_DoubleDouble", A=d, B=g.get("PreyRangeCm")),
+                   op(g, "Less_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=d, B=bias), B=g.get("PreyBest"))))
+    g.run(ME + "Clear", A=g.get("Here"), B=g.pure("Actor:K2_GetActorLocation", target=g.get("PreyCand")))
+    g.branch(g.get("ClearOk"))
+    at = g.pure("Actor:K2_GetActorLocation", target=g.get("PreyCand"))
+    g.set("PreyBest", op(g, "Multiply_DoubleDouble", A=flat_d(g, at, g.get("Here")),
+                         B=op(g, "SelectFloat", A=g.get("BirdBias"), B=1.0, bPickA=op(g, "EqualEqual_IntInt", A=g.get("PreyCandKind"), B=1))))
+    g.set("PreyFound", True)
+    g.set("PreyActor", g.get("PreyCand"))
+    g.set("PreyLoop", g.get("PreyCandLoop"))
+    g.set("PreyKind", g.get("PreyCandKind"))
+    g.set("PreySpot", g.pure("Actor:K2_GetActorLocation", target=g.get("PreyCand")))
+
+    # PreyScan (every tick after ReactTo): Stalking is the baked day's stalk outing (its Creep and Pounce, and the look after
+    # them until it walks again: the web's kind 'stalk'); when ReactTo looked this tick and left the cat on its day or way
+    # home, on the ground, off its huntCool, the visitor beyond notice and within the cull distance: the nearest prey
+    # (pickPrey) and the hunt begins
+    g, _ = pp.function(bp, "PreyScan")
+    g.set("PreyCool", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("PreyCool"), B=g.get("Dt")), B=0.0))
+    clip = lambda c: op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=c)
+    g.set("Stalking", either(g, clip(CREEP_CLIP), clip(POUNCE_CLIP),
+                             every(g, g.get("Stalking"), op(g, "NotEqual_IntInt", A=g.get("SchedClip"), B=WALK_CLIP))))
+    g.branch(every(g, either(g, is_state(g, "route"), is_state(g, "home")),
+                   op(g, "EqualEqual_DoubleDouble", A=g.get("ReactT"), B=g.get("ReactEvery")),  # (ReactTo looked just now)
+                   g.get("Stalking"), op(g, "LessEqual_DoubleDouble", A=g.get("PreyCool"), B=0.0),
+                   op(g, "GreaterEqual_DoubleDouble", A=g.get("Dist"), B=g.get("NoticeCm")),
+                   op(g, "Less_DoubleDouble", A=g.get("Dist"), B=g.get("DrawCm"))))
+    below = ground(g, g.get("Here"))
+    g.branch(every(g, op(g, "NotEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")),
+                   op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z_of(g, g.get("Here")), B=below)), B=10.0)))
+    g.set("PreyRefreshT", op(g, "Subtract_DoubleDouble", A=g.get("PreyRefreshT"), B=g.get("ReactEvery")))
+    fresh = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("PreyRefreshT"), B=0.0))
+    g.set("PreyRefreshT", BIRD_REFRESH)
+    g.set("Squirrels", g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=SQUIRREL_TAG))
+    g.set("BirdLoops", g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=BIRD_LOOP_TAG))
+    join(g, g.exec, fresh)
+    g.set("PreyFound", False)
+    g.set("PreyBest", 1.0e9)
+    squirrel, _, done = g.loop(g.get("Squirrels"))
+    g.set("PreyCand", squirrel)
+    g.set("PreyCandLoop", squirrel)
+    g.set("PreyCandKind", 0)
+    g.run(ME + "PreyConsider")
+    b = g.fork(done, 500)
+    loop, _, done = b.loop(b.get("BirdLoops"))
+    bird = b.cast(loop, ["CastToActor"], u.Actor.static_class(), bird_class)
+    b.branch(b.get("Visible", bird_owner, bird))  # (its flock shown: daylight, fair weather, the eye in its area)
+    b.set("PreyCand", b.get("Bird", bird_owner, bird))
+    b.set("PreyCandLoop", loop)
+    b.set("PreyCandKind", 1)
+    b.run(ME + "PreyConsider")
+    e = b.fork(done, 800)
+    e.branch(e.get("PreyFound"))
+    e.set("PreyWait", 0.0)
+    e.set("Hunts", op(e, "Add_IntInt", A=e.get("Hunts"), B=1))
+    e.run(ME + "SetState", New=STATES["prey"])
+
+    # PreyCheck -> PreyOk, PreyAt: the prey is still there: within 1.5 m of where it was, on the ground, a bird still shown
+    g, _ = pp.function(bp, "PreyCheck")
+    g.set("PreyOk", False)
+    g.branch(valid(g, g.get("PreyActor")))
+    g.set("PreyAt", g.pure("Actor:K2_GetActorLocation", target=g.get("PreyActor")))
+    g.branch(every(g, on_ground(g, g.get("PreyAt")), op(g, "Less_DoubleDouble", A=flat_d(g, g.get("PreyAt"), g.get("PreySpot")), B=PREY_KEEP_CM)))
+    squirrel = g.branch(is_bird(g))
+    bird = g.cast(g.get("PreyLoop"), ["CastToActor"], u.Actor.static_class(), bird_class)
+    g.branch(g.get("Visible", bird_owner, bird))
+    g.set("PreyOk", True)
+    g.fork(squirrel, 400).set("PreyOk", True)
+
+    # FlushPrey: the bird's flock flies off, as small_birds.py's flush when the eye comes near (the web's flock flees the
+    # leaping cat: its threat at the full flush distance): while it sits on the stay, its clock jumps to the stay's departure
+    g, _ = pp.function(bp, "FlushPrey")
+    bird = g.cast(g.get("PreyLoop"), ["CastToActor"], u.Actor.static_class(), bird_class)
+    flock = g.cast(g.get("Flock", bird_owner, bird), ["CastToActor"], u.Actor.static_class(), flock_class)
+    key = g.get("Key", flock_owner, flock)
+    g.branch(every(g, op(g, "GreaterEqual_IntInt", A=key, B=0),
+                   op(g, "Less_IntInt", A=key, B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Times", flock_owner, flock)))))
+    clock = g.get("Clock", flock_owner, flock)
+    until = g.item(g.get("Untils", flock_owner, flock), g.get("Key", flock_owner, flock))
+    g.branch(every(g, op(g, "GreaterEqual_DoubleDouble", A=clock, B=g.item(g.get("Times", flock_owner, flock), g.get("Key", flock_owner, flock))),
+                   op(g, "Less_DoubleDouble", A=clock, B=until)))
+    g.set("Offset", op(g, "Add_DoubleDouble", A=g.get("Offset", flock_owner, flock),
+                       B=op(g, "Subtract_DoubleDouble", A=g.item(g.get("Untils", flock_owner, flock), g.get("Key", flock_owner, flock)),
+                            B=g.get("Clock", flock_owner, flock))), flock_owner, flock)
+    g.set("Flushes", op(g, "Add_IntInt", A=g.get("Flushes", flock_owner, flock), B=1), flock_owner, flock)
+    g.set("CalmUntil", op(g, "Add_DoubleDouble", A=g.pure("KismetSystemLibrary:GetGameTimeInSeconds"), B=FLOCK_CALM), flock_owner, flock)
+    g.set("PreyFlushes", op(g, "Add_IntInt", A=g.get("PreyFlushes"), B=1))
+
+    # StartLeap: outdoorcatprey.js leapTo at LeapAim (at most leapLen, 85 % of the way: it lands short) on a clear way: the
+    # leap (the Pounce clip from its hop), a bird's flock flies off; a blocked way: home
+    g, _ = pp.function(bp, "StartLeap")
+    d = op(g, "FMax", A=flat_d(g, g.get("LeapAim"), g.get("Here")), B=1.0)
+    way = op(g, "Divide_VectorFloat", A=flat_vec(g, op(g, "Subtract_VectorVector", A=g.get("LeapAim"), B=g.get("Here"))), B=d)
+    g.set("LeapTo", op(g, "Add_VectorVector", A=g.get("Here"), B=op(g, "Multiply_VectorFloat", A=way,
+                                                                     B=op(g, "FMin", A=g.get("LeapLenCm"), B=op(g, "Multiply_DoubleDouble", A=d, B=0.85)))))
+    g.run(ME + "Clear", A=g.get("Here"), B=g.get("LeapTo"))
+    blocked = g.branch(g.get("ClearOk"))
+    to = g.get("LeapTo")
+    g.set("LeapTo", op(g, "MakeVector", X=g.pure("KismetMathLibrary:BreakVector", InVec=to, result="X"),
+                       Y=g.pure("KismetMathLibrary:BreakVector", InVec=to, result="Y"), Z=ground(g, to)))
+    g.set("LeapFrom", g.get("Here"))
+    g.set("LeapYaw", face_yaw(g, op(g, "Subtract_VectorVector", A=g.get("LeapAim"), B=g.get("Here"))))
+    g.set("Yaw", g.get("LeapYaw"))
+    g.run(ME + "SetState", New=STATES["leap"])
+    g.set("Leaps", op(g, "Add_IntInt", A=g.get("Leaps"), B=1))
+    g.set("ActiveClip", POUNCE_CLIP)
+    g.run("SkeletalMeshComponent:PlayAnimation", g.get("Figure"), NewAnimToPlay=g.item(g.get("Clips"), POUNCE_CLIP), bLooping=False)
+    g.run("SkeletalMeshComponent:SetPosition", g.get("Figure"), InPos=LEAP_CLIP_AT, bFireNotifies=False)
+    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=1.0)
+    g.branch(is_bird(g))
+    g.run(ME + "FlushPrey")
+    g.fork(blocked, 500).run(ME + "SetState", New=STATES["home"])
+
+    # Crouch: standing at prey the Creep clip is held where it stopped (the low body: the web's crouch is the creep's pose
+    # standing, wantCrouch; it freezes mid-step), and plays again once it creeps on
+    g, _ = pp.function(bp, "Crouch")
+    g.branch(every(g, is_state(g, "prey"), op(g, "EqualEqual_IntInt", A=g.get("ActiveClip"), B=CREEP_CLIP)))
+    g.run("SkeletalMeshComponent:SetPlayRate", g.get("Figure"), Rate=op(g, "SelectFloat", A=1.0, B=0.0, bPickA=g.get("Walking")))
+
+    # PreyBehave (prey, leap): outdoorcatbrain.js 'prey': creep up to it (StopCm short: a bird's `stop`, a squirrel's 1.8 m),
+    # crouch and watch; at a bird, within stop + 0.12 m for `wait` s: the leap. Gone (a bird's flock lifted) close by: it
+    # leaps at the empty spot anyway; gone, the stalk over or its time up (a bird's giveUp, a squirrel's 25 s): home.
+    # 'leap': leapPose's way forward over leapSecs, then it looks `after` s; then huntCool and home.
+    g, _ = pp.function(bp, "PreyBehave")
+    leaping = g.branch(is_state(g, "prey"))
+    g.run(ME + "PreyCheck")
+    gone = g.branch(g.get("PreyOk"))
+    ends = g.branch(every(g, g.get("Stalking"), op(g, "LessEqual_DoubleDouble", A=g.get("StateT"),
+                                                      B=op(g, "SelectFloat", A=g.get("PreyGiveUp"), B=SQUIRREL_GIVE_UP, bPickA=is_bird(g)))))
+    g.set("PreySpot", g.get("PreyAt"))
+    g.set("Target", g.get("PreyAt"))
+    g.set("Speed", g.get("CreepCm"))
+    g.set("StopCm", op(g, "SelectFloat", A=g.get("PreyStopCm"), B=SQUIRREL_STOP_CM, bPickA=is_bird(g)))
+    far = g.branch(every(g, is_bird(g), op(g, "LessEqual_DoubleDouble", A=flat_d(g, g.get("PreyAt"), g.get("Here")),
+                                            B=op(g, "Add_DoubleDouble", A=g.get("PreyStopCm"), B=PREY_CLOSE_CM))))
+    g.set("PreyWait", op(g, "Add_DoubleDouble", A=g.get("PreyWait"), B=g.get("Dt")))
+    wait = g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("PreyWait"), B=g.get("PreyWaitSecs")))
+    g.set("LeapAim", g.get("PreySpot"))
+    g.run(ME + "StartLeap")
+    for i, pin in enumerate((wait, far)):
+        w = g.fork(pin, 400 + 200 * i)
+        w.run(ME + "Move")
+        w.run(ME + "Crouch")
+    e = g.fork(ends, 900)
+    e.run(ME + "SetState", New=STATES["home"])
+    e.run(ME + "Move")
+    x = g.fork(gone, 1100)
+    anyway = x.branch(every(x, is_bird(x), op(x, "Less_DoubleDouble", A=x.get("StateT"), B=x.get("PreyGiveUp")),
+                            op(x, "Less_DoubleDouble", A=flat_d(x, x.get("PreySpot"), x.get("Here")),
+                               B=op(x, "Add_DoubleDouble", A=x.get("PreyStopCm"), B=PREY_LEAP_ANYWAY_CM))))
+    x.set("LeapAim", x.get("PreySpot"))
+    x.run(ME + "StartLeap")
+    y = x.fork(anyway, 1300)
+    y.run(ME + "SetState", New=STATES["home"])
+    y.run(ME + "Move")
+    # the leap
+    l = g.fork(leaping, 1600)
+    k = op(l, "FClamp", Value=op(l, "Divide_DoubleDouble", A=op(l, "Divide_DoubleDouble", A=l.get("StateT"), B=op(l, "FMax", A=l.get("LeapSecs"), B=0.01)),
+                                   B=0.75), Min=0.0, Max=1.0)
+    fwd = op(l, "Multiply_DoubleDouble", A=op(l, "Multiply_DoubleDouble", A=k, B=k), B=op(l, "Subtract_DoubleDouble", A=3.0, B=op(l, "Multiply_DoubleDouble", A=2.0, B=k)))
+    l.set("Here", op(l, "VLerp", A=l.get("LeapFrom"), B=l.get("LeapTo"), Alpha=fwd))
+    l.run("Actor:K2_SetActorLocationAndRotation", l.get("Cat"), NewLocation=l.get("Here"),
+          NewRotation=op(l, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=l.get("LeapYaw")), bSweep=False, bTeleport=True)
+    l.branch(op(l, "GreaterEqual_DoubleDouble", A=l.get("StateT"), B=l.get("LeapSecs")))
+    l.run(ME + "SetClip", Id=LOOK_CLIP)  # (landed on nothing: it looks after the bird)
+    l.branch(op(l, "Greater_DoubleDouble", A=l.get("StateT"), B=op(l, "Add_DoubleDouble", A=l.get("LeapSecs"), B=l.get("LeapAfter"))))
+    l.set("PreyCool", l.get("PreyCoolSecs"))
+    l.run(ME + "SetState", New=STATES["home"])
+
+
 def control_class():
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
@@ -1436,6 +1658,9 @@ def control_class():
     indoor_class = u.load_class(None, pp.class_path(INDOOR))
     if not indoor_class:
         raise RuntimeError("Build the indoor cat (build_indoor_cats.py) before the outdoor cats: they become it (#2928)")
+    bird_class, flock_class = u.load_class(None, pp.class_path(SMALL_BIRD)), u.load_class(None, pp.class_path(BIRD_FLOCK))
+    if not bird_class or not flock_class:
+        raise RuntimeError("Build the site (build_site.py: small_birds.py) before the outdoor cats: they stalk its small birds (#2928)")
     fish_class = u.load_class(None, FO)
     if not fish_class:
         raise RuntimeError("Build the river fishing (build_river_fishing.py) before the outdoor cats: they eat its catches (#2928)")
@@ -1469,6 +1694,7 @@ def control_class():
     found_functions(bp)
     nuzzle_functions(bp)  # #2928
     chatter_functions(bp)
+    prey_functions(bp, bird_class, flock_class)  # #2928: the hunt
     behave(bp)
     try_take(bp, indoor_class)
     bound_graph(bp, indoor_class)
@@ -1534,6 +1760,12 @@ def web_social():
                 raise RuntimeError(f"src/config.js OUTDOOR_CATS lacks {key}: update build_outdoor_cats.py")
             values[name] = float(row[key]) * factor
     low, high = (float(v) for v in rows[1]["chatterSecs"].strip("[]").split(","))
+    # the hunt (#2928): brain.preyRange and brain.creep, and brain.hunt's
+    for name, (where, key, factor) in PREY_VARS.items():
+        value = rows[1].get(key) if where == "hunt" else (re.search(rf"\n    [^\n]*\b{key}: ([\d.]+)", block.group(1)) or [None, None])[1]
+        if value is None:
+            raise RuntimeError(f"src/config.js OUTDOOR_CATS.brain lacks {key}: update build_outdoor_cats.py")
+        values[name] = float(value) * factor
     return {**values, "ChatSecsMin": low, "ChatSecsMax": high}
 
 
@@ -1608,7 +1840,8 @@ def build(import_dir):
     butterflies = cat_butterflies.meshes_in(f"{GENERATED_ROOT}/{flights['zone']}", flights["nodes"])
     names = spec["clipNames"]
     if spec["variants"] != VARIANTS or (names[CHASE_CLIP], names[WALK_CLIP], names[LOOK_CLIP]) != ("Chase", "Walk", "Look") \
-            or len(names) <= EAT_CLIP or names[EAT_CLIP] != "Eat":
+            or len(names) <= EAT_CLIP or names[EAT_CLIP] != "Eat" \
+            or (names[CREEP_CLIP], names[POUNCE_CLIP]) != ("Creep", "Pounce"):
         raise RuntimeError("export-outdoor-cats.js VARIANTS or CAT_CLIPS changed: update build_outdoor_cats.py")
     missing = [key for key in VISITOR_VARS.values() if key not in spec["visitor"]]
     if missing:
@@ -1694,7 +1927,8 @@ def build(import_dir):
                   "MeowSound": sounds[cat_audio.VOICES[cat["voice"]]], "PurrSound": sounds["purr"][("Fish", cat_audio.VOICES[cat["voice"]])]}
         # #2928: nuzzling and chattering (the pair's lead scans the later cats: Peers, set below)
         values.update({**social_values, "Area": cat["area"], "NoseBone": nose_bone(figure, cat["name"]), "Me": controller,
-                       "NzScanT": 0.27 * n, "ChatScanT": 0.05 * n, "ChatterSound": chatter, "WasWalking": True})
+                       "NzScanT": 0.27 * n, "ChatScanT": 0.05 * n, "ChatterSound": chatter, "WasWalking": True,
+                       "PreyRefreshT": 0.0})
         for day, arrays in days.items():
             values.update({day + name: value for name, value in arrays.items()})
         controller.set_editor_properties(values)
@@ -1711,7 +1945,8 @@ def build(import_dir):
         u.log_warning(f"LUNDEN_OUTDOOR_CATS only {takeable} of {len(spec['cats'])} cats have an ordinary cat model of their breed and coat")
     u.log(f"LUNDEN_OUTDOOR_CATS_OK {len(spec['cats'])} cats, {keys} schedule keys, {flight_keys} butterfly chases, "
           f"{walk_cells} walk cells, {takeable} can become the ordinary cat, "
-          f"{sum(1 for i, a in enumerate(spec['cats']) for b in spec['cats'][i + 1:] if a['area'] == b['area'])} pairs may nuzzle")
+          f"{sum(1 for i, a in enumerate(spec['cats']) for b in spec['cats'][i + 1:] if a['area'] == b['area'])} pairs may nuzzle, "
+          f"stalking prey within {social_values['PreyRangeCm']:.0f} cm")
 
 
 if __name__ == "__main__":

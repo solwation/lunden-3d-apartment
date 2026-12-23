@@ -1,4 +1,5 @@
 [
+  {"id": 2226, "date": "2026-12-23", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet smyger utekatterna på ekorrar och småfåglar på marken, hukar och tittar, och mot en fågel tar de ett språng så att den flyger iväg.", "issues": [2928]},
   {"id": 2225, "date": "2026-12-23", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet kan ekorrarna hos spelare på webben lockas fram av dig när du sitter still på huk med en nöt i handen.", "issues": [2947]},
   {"id": 2224, "date": "2026-12-23", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet syns nöten i munnen eller mellan tassarna på en ekorre som bär eller äter en, och statistiken räknar hur många ekorrar du matat.", "issues": [2947]},
   {"id": 2223, "date": "2026-12-23", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet går två utekatter som ser varandra fram och nosar på varandra så att det blir hjärtan, och en katt som vilar kacklar åt fåglar som sitter i träden ovanför.", "issues": [2928]},
