@@ -179,6 +179,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
             case "lm": return mess.Offer(f); // #2900
+            case "ld": return mess.OfferDust(f); // #2900
             case "wm" when waste.Move(f, roomId) is { } move: command = new(move, Life: true); break;
             case "wt" when waste.Tie(f, roomId) is { } tie: command = new(tie, Life: true); break; // #2898
             case "ws" when waste.Sort(f, roomId) is { } sort: command = new(sort, Life: true); break; // #2898
@@ -345,7 +346,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     }
     internal void Local(string name, string text) => Add("m", "", name, text);
 
-    internal string Snapshot(string own)
+    internal string Snapshot(string own, bool first = false)
     {
         while (events.TryPeek(out var oldest) && Environment.TickCount64 - oldest.At >= 60_000) events.Dequeue();
         long now = Environment.TickCount64;
@@ -362,7 +363,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         // #2672: `conv v`, the room's conversation version from its welcome (0: none; the menu then says why)
         if (own.Length > 0) rows.Add($"conv\t{conversationCapability}");
         if (own.Length > 0) rows.AddRange(waste.Rows(own)); // #2898
-        if (own.Length > 0) rows.AddRange(mess.Rows()); // #2900
+        if (own.Length > 0) rows.AddRange(mess.Rows(first)); // #2900
         if (own.Length > 0) rows.AddRange(boule.Rows()); // #2681
         if (own.Length > 0) rows.AddRange(football.Rows(own)); // #2684
         if (own.Length > 0) rows.AddRange(homeTv.Rows(own)); // #2688

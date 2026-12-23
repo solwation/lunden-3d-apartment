@@ -103,7 +103,7 @@ CAT_RANGE_CM, CAT_HEIGHT_CM = 320.0, 150.0
 FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 SHARED_SPOT = (("Kinds", pp.INT), ("Locs", pp.VEC), ("Amts", pp.REAL), ("Rots", pp.REAL), ("Surfs", pp.INT))
 VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
-             "SharedMessActive": pp.BOOL, "SharedMessSession": pp.STRING, "SharedMessPacket": pp.STRING,
+             "SharedMessActive": pp.BOOL, "SharedMessFirst": pp.BOOL, "SharedMessSession": pp.STRING, "SharedMessPacket": pp.STRING,
              "SharedMessToken": pp.STRING, "SharedVacuumLocations": pp.array(pp.VEC),
              "SharedVacuumHandles": pp.array(pp.INT), "SharedVacuumId": pp.STRING, "SharedVacuumSyncAt": pp.REAL,
              "SharedVacuumToken": pp.STRING, "SharedVacuumLimit": pp.INT, "SharedVacuumPoint": pp.VEC,
@@ -111,7 +111,8 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
              "Max": pp.array(pp.INT), "SizeCm": pp.array(pp.REAL), "Used": pp.array(pp.INT), "Here": pp.array(pp.INT),
-             "Candidates": pp.array(pp.VEC), "CandidateRooms": pp.array(pp.INT), "MergeCm": pp.REAL, "DustEvery": pp.REAL,
+             "Candidates": pp.array(pp.VEC), "CandidateRooms": pp.array(pp.INT), "RoomNames": pp.array(pp.STRING),
+             "Beside": pp.VEC, "BesideAt": pp.VEC, "NameRoom": pp.INT, "MergeCm": pp.REAL, "DustEvery": pp.REAL,
              "DustPerRoom": pp.INT, "DustAmount": pp.REAL, "DustT": pp.REAL, "Auto": pp.BOOL, "VacuumId": pp.NAME,
              "Vacuum": ACTOR, "HeadLocal": pp.VEC, "Head": pp.VEC, "RadiusCm": pp.REAL, "Running": pp.BOOL,
              "Vacuumed": pp.REAL, "LastHead": pp.VEC, "HadHead": pp.BOOL, "Takes": pp.INT, "Profile": pp.STRING, "Loaded": pp.BOOL, "Revision": pp.INT,
@@ -138,7 +139,8 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "DustBin": pp.REAL, "DustCapacity": pp.REAL, "FullSaid": pp.BOOL, "FullText": pp.STRING, "FullSays": pp.INT,
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
-FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "SendSharedCrumb", "SaveMess", "AddMess", "Crosses",
+FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "RoomNameAt", "BesideOnTop", "SendSharedCrumb",
+             "SendSharedDust", "SaveMess", "AddMess", "Crosses",
              "InReach", "TakeAt", "SendSharedVacuum", "ConfirmSharedVacuum", "SharedVacuumTick", "VacuumCredit",
              "SweepArea", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
@@ -320,6 +322,7 @@ def shared_mess_functions(bp, me, shared_crumb):
     g.set("SharedMessPacket", p["Packet"])
     g.set("SharedMessActive", g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=""))
     g.set("SharedMessToken", "")
+    g.set("SharedMessFirst", False)
     for name in ("SharedVacuumLocations", "SharedVacuumHandles"):
         g.run(A + "Array_Clear", TargetArray=g.get(name))
     for name, _ in SHARED_SPOT:
@@ -332,7 +335,11 @@ def shared_mess_functions(bp, me, shared_crumb):
                               string_eq(g, g.item(fields, 0), "mess-ready")))
     g.branch(string_eq(g, g.item(fields, 1), "1"))
     g.set("SharedMessToken", g.item(fields, 2))
-    g = g.fork(not_token, 350)
+    g = g.fork(not_token, 250)
+    not_first = g.branch(both(g, g.op("EqualEqual_IntInt", A=count, B=2),
+                              string_eq(g, g.item(fields, 0), "mess-first")))
+    g.set("SharedMessFirst", True)
+    g = g.fork(not_first, 350)
     not_receipt = g.branch(both(g, g.op("EqualEqual_IntInt", A=count, B=3),
                                 string_eq(g, g.item(fields, 0), "mess-receipt")))
     g.run(me + "ConfirmSharedVacuum", Id=g.item(fields, 1),
@@ -399,27 +406,92 @@ def shared_mess_functions(bp, me, shared_crumb):
     merge(g, [no_pawn, no_network, offline, no_component], 900).run(me + "ApplySharedMess", Packet="")
 
 
-    # Only ordinary floor crumbs cross from Windows. SendShared checks joined/away before writing a packet.
-    g, p = pp.function(bp, "SendSharedCrumb", [("Location", pp.VEC)])
-    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedMessToken"), B=""))
-    actor = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
-    found = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass=ROOM)
-    g.branch(valid(g, found))
-    room = pp.cast_component(g, found, ROOM_PATH)
+    # RoomNameAt(Location) -> Name: the room of the nearest dust candidate on the level (*assumption*, as AddMess)
+    g, p = pp.function(bp, "RoomNameAt", [("Location", pp.VEC)], [("Name", pp.STRING)])
+    g.set("NameRoom", -1)
+    g.set("RoomD", 1e9)
+    cand, c, scanned = g.loop(g.get("Candidates"))
+    gap = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=cand, B=p["Location"]))
+    g.branch(g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, cand), B=vz(g, p["Location"]))), B=200.0))
+    g.branch(g.op("Less_DoubleDouble", A=gap, B=g.get("RoomD")))
+    g.set("RoomD", gap)
+    g.set("NameRoom", at(g, "CandidateRooms", c))
+    g = g.fork(scanned, 250)
+    none = g.branch(g.op("GreaterEqual_IntInt", A=g.get("NameRoom"), B=0))
+    g.ret(Name=at(g, "RoomNames", g.get("NameRoom")))
+    g.fork(none, 450).ret(Name="")
+
+    # BesideOnTop(Location) -> Found: Beside = a point 20-28 cm from Location on a worktop (src/mess.js fromEvent 'cut':
+    # six tries, else no crumb)
+    g, p = pp.function(bp, "BesideOnTop", [("Location", pp.VEC)], [("Found", pp.BOOL)])
+    _, failed = g.count(0, 5)
+    x, y, z = split(g, p["Location"])
+    angle = g.op("RandomFloatInRange", Min=0, Max=360)
+    reach = g.op("RandomFloatInRange", Min=20, Max=28)
+    g.set("BesideAt", g.op("MakeVector", X=reach, Y=angle, Z=0))  # (drawn once: a random pure node redraws per use)
+    r, turn, _ = split(g, g.get("BesideAt"))
+    g.set("BesideAt", g.op("MakeVector", X=g.op("Add_DoubleDouble", A=x, B=g.op("Multiply_DoubleDouble", A=r, B=g.op("DegCos", A=turn))),
+                           Y=g.op("Add_DoubleDouble", A=y, B=g.op("Multiply_DoubleDouble", A=r, B=g.op("DegSin", A=turn))), Z=z))
+    low, k, _ = g.loop(g.get("WorktopMin"))
+    lx, ly, lz = split(g, low)
+    hx, hy, hz = split(g, at(g, "WorktopMax", k))
+    px, py, pz = split(g, g.get("BesideAt"))
+    within = lambda v, a, b: g.op("InRange_FloatFloat", Value=v, Min=a, Max=b, InclusiveMin=True, InclusiveMax=True)  # noqa: E731
+    g.branch(both(g, within(px, lx, hx), within(py, ly, hy), within(pz, lz, hz)))
+    g.set("Beside", g.op("MakeVector", X=px, Y=py, Z=g.op("Multiply_DoubleDouble", A=g.op("Add_DoubleDouble", A=lz, B=hz), B=0.5)))
+    g.ret(Found=True)
+    g.fork(failed, 900).ret(Found=False)
+
+    # The Windows crumbs that cross to the room. SendShared checks joined/away before writing a packet.
+    g, p = pp.function(bp, "SendSharedCrumb", [("Location", pp.VEC), ("Surf", pp.INT)])
+    room = shared_room(g)
+    floor_case = g.branch(g.op("Greater_IntInt", A=p["Surf"], B=0))
+    # On a top: a cut (Surf 1) falls beside the board, a bite over a table (Surf 2) where it is
+    table = g.branch(g.op("EqualEqual_IntInt", A=p["Surf"], B=1))
+    g.branch(g.pure(me + "BesideOnTop", result="Found", Location=p["Location"]))
+    send_crumb(g, me, room, g.get("Beside"), str(shared_crumb["cut"]), "worktop")
+    t = g.fork(table, 900)
+    send_crumb(t, me, room, p["Location"], str(shared_crumb["bite"]), "table")
+    g = g.fork(floor_case, 1300)
     x, y, z = split(g, p["Location"])
     upper = g.op("Greater_DoubleDouble", A=z, B=g.op("Subtract_DoubleDouble", A=g.get("Level1Z"), B=40.0))
     floor = g.op("SelectFloat", A=g.get("Level1Z"), B=0.0, bPickA=upper)
-    level = g.op("SelectString", A="1", B="0", bPickA=upper)
     x0, x1, y0, y1 = shared_crumb["floorBoxCm"]
     above_floor = g.op("Abs", A=g.op("Subtract_DoubleDouble", A=z, B=floor))
     # A missed sandwich trace passes the zero vector. Strict lower bounds reject it.
     g.branch(both(g, g.op("Greater_DoubleDouble", A=x, B=x0), g.op("LessEqual_DoubleDouble", A=x, B=x1),
                   g.op("Greater_DoubleDouble", A=y, B=y0), g.op("LessEqual_DoubleDouble", A=y, B=y1),
                   g.op("LessEqual_DoubleDouble", A=above_floor, B=FLOOR_LIFT_CM)))
-    cm = [g.pure(S + "Conv_DoubleToString", InDouble=n) for n in (x, y, floor)]
-    cm.append(str(shared_crumb["bite"]))
-    packet = join(g, ["shared", "lm", g.get("SharedMessToken"), level, *cm], "\t")
+    send_crumb(g, me, room, g.op("MakeVector", X=x, Y=y, Z=floor), str(shared_crumb["bite"]), "floor")
+
+    # SendSharedDust(): the dust Dust() picked, for the room (the Launcher grows a spot as src/mess.js dust does)
+    g, _ = pp.function(bp, "SendSharedDust")
+    room = shared_room(g)
+    point = at(g, "Candidates", g.get("Pick"))
+    send_delta(g, "ld", room, point, [g.pure(S + "Conv_DoubleToString", InDouble=g.get("DustAmount")),
+                                      g.pure(S + "Conv_IntToString", InInt=g.get("DustPerRoom")),
+                                      at(g, "RoomNames", at(g, "CandidateRooms", g.get("Pick")))])
+
+
+def shared_room(g):
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedMessToken"), B=""))
+    actor = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass=ROOM)
+    g.branch(valid(g, found))
+    return pp.cast_component(g, found, ROOM_PATH)
+
+
+def send_delta(g, verb, room, point, rest):
+    x, y, z = split(g, point)
+    upper = g.op("Greater_DoubleDouble", A=z, B=g.op("Subtract_DoubleDouble", A=g.get("Level1Z"), B=40.0))
+    level = g.op("SelectString", A="1", B="0", bPickA=upper)
+    cm = [g.pure(S + "Conv_DoubleToString", InDouble=n) for n in (x, y, z)]
+    packet = join(g, ["shared", verb, g.get("SharedMessToken"), level, *cm, *rest], "\t")
     g.run(ROOM + ":SendShared", target=room, Command=packet)
+
+
+def send_crumb(g, me, room, point, amount, surface):
+    send_delta(g, "lm", room, point, [amount, surface, g.pure(me + "RoomNameAt", result="Name", Location=point)])
 
 
 def confirm_shared_vacuum(bp, me):
@@ -574,9 +646,8 @@ def build_functions(bp, me, shared_crumb):
                         g.op("Less_IntInt", A=p["Kind"], B=length(g, "Max"))))
     g.run(me + "SyncSharedMess")
     solo = g.branch(g.get("SharedMessActive"))
-    unsupported = g.branch(both(g, g.op("EqualEqual_IntInt", A=p["Kind"], B=0),
-                                g.op("EqualEqual_IntInt", A=p["Surf"], B=0)))
-    g.run(me + "SendSharedCrumb", Location=p["Location"])
+    unsupported = g.branch(g.op("EqualEqual_IntInt", A=p["Kind"], B=0))
+    g.run(me + "SendSharedCrumb", Location=p["Location"], Surf=p["Surf"])
     merge(g, [g.exec, unsupported, bad], 1300).ret(Spot=-1)
     g = g.fork(solo, 500)
     # #2900: a spot without a room (Room -1, the eating flows) takes the nearest dust candidate's room on its level
@@ -695,6 +766,9 @@ def build_functions(bp, me, shared_crumb):
     g.branch(g.op("Greater_IntInt", A=length(g, "Candidates"), B=0))
     g.set("Pick", g.op("RandomIntegerInRange", Min=0, Max=g.op("Subtract_IntInt", A=length(g, "Candidates"), B=1)))
     room = at(g, "CandidateRooms", g.get("Pick"))
+    solo = g.branch(g.get("SharedMessActive"))
+    g.run(me + "SendSharedDust")
+    g = g.fork(solo, 250)
     g.run(A + "Array_Clear", TargetArray=g.get("Here"))
     _, i, done = g.loop(g.get("Locs"))
     g.branch(both(g, g.op("EqualEqual_IntInt", A=at(g, "Kinds", i), B=1), g.op("EqualEqual_IntInt", A=at(g, "Rooms", i), B=room)))
@@ -710,7 +784,9 @@ def build_functions(bp, me, shared_crumb):
 
     # DustTick(Dt): dust every DustEvery s of play while the automatic mess is on (src/mess.js update)
     g, p = pp.function(bp, "DustTick", [("Dt", pp.REAL)])
-    g.branch(both(g, g.get("Loaded"), g.get("Auto"), g.op("Not_PreBool", A=g.get("SharedMessActive"))))
+    # In a shared room only the first client makes dust (main.js mess.quiet)
+    g.branch(both(g, g.get("Loaded"), g.get("Auto"),
+                  g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("SharedMessActive")), B=g.get("SharedMessFirst"))))
     g.set("DustT", g.op("Add_DoubleDouble", A=g.get("DustT"), B=p["Dt"]))
     g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("DustT"), B=g.get("DustEvery")))
     g.set("DustT", 0.0)
@@ -1243,6 +1319,7 @@ def build_level(cls, spec):
         "BitCm": BIT_CM, "CleanTexts": [clean_room_name(room) for room in spec["rooms"]],
         "Pool": pool, "PoolStart": starts, "Max": [int(n) for n in spec["max"]], "SizeCm": [float(n) for n in spec["sizeCm"]],
         "Candidates": [u.Vector(*c["at"]) for c in spec["candidates"]], "CandidateRooms": [int(c["room"]) for c in spec["candidates"]],
+        "RoomNames": list(spec["rooms"]),
         "MergeCm": float(spec["mergeCm"]), "DustEvery": float(spec["dust"]["every"]), "DustPerRoom": int(spec["dust"]["perRoom"]),
         "DustAmount": float(spec["dust"]["amount"]), "VacuumId": u.Name(v["id"]), "HeadLocal": u.Vector(*v["headCm"]),
         "RadiusCm": float(v["radiusCm"]), "FloorLiftCm": FLOOR_LIFT_CM, "Used": [0] * len(spec["kinds"]),
@@ -1295,7 +1372,8 @@ def main(argv):
                           (REPO / "src/mess.js").read_text(encoding="utf-8"))
     if not floor_box:
         raise RuntimeError("src/mess.js floorSpot box changed: update the shared crumb floor bounds")
-    shared_crumb = {"floorBoxCm": [float(x) * 100 for x in floor_box.groups()], "bite": float(spec["per"]["bite"])}
+    shared_crumb = {"floorBoxCm": [float(x) * 100 for x in floor_box.groups()], "bite": float(spec["per"]["bite"]),
+                    "cut": float(spec["per"]["cut"])}
     cls = build_blueprint(shared_crumb)
     level = PROJECT / "Content/Lunden/Generated/Kitchen/Level_l1007_mess.umap"
     stamp = level.with_name("build-stamp-mess.json")

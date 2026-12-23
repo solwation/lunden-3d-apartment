@@ -406,6 +406,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             if (shared.Offer(packet)) changed = Environment.TickCount64;
         }
     }
+    // src/ghosts.js `first`: the smallest connection id in the room among those not away (ordinal, as JavaScript compares).
+    internal static bool First(string own, IEnumerable<KeyValuePair<string, RoomPeer>> others) =>
+        own.Length > 0 && !others.Any(p => !p.Value.Away && string.CompareOrdinal(p.Key, own) < 0);
+
     internal string Table(PresenceFrame? next)
     {
         lock (gate) {
@@ -413,7 +417,7 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // A welcome acknowledges the local player. Count active room members before they
             // send a position, while leaving away avatars out of the online total.
             int visitors = next == null || ownId.Length == 0 ? 0 : 1 + peers.Values.Count(peer => !peer.Away);
-            string rows = shared.Snapshot(ownId);
+            string rows = shared.Snapshot(ownId, First(ownId, peers));
             if (ownId.Length > 0) foreach (string top in games.Rows()) rows += "\n" + top; // #2695
             return PresencePacket.Write(snapshot, Events(), rows, visitors);
         }

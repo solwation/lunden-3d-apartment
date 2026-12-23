@@ -178,4 +178,80 @@ public sealed class SharedMessTests
         Assert.True(room.NeedsVacuumResync(Token(), secondId)); // lost before bridge read
         Assert.Null(room.Next());
     }
+
+    [Fact]
+    public void WindowsSharesTopCrumbsAndItsDustAsTheWebMergesThem()
+    {
+        var room = new SharedRoom();
+        long now = 1000;
+        room.Clock = () => now;
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+
+        string Token() => room.Snapshot("windows").Split('\n')
+            .Single(row => row.StartsWith("mess-ready\t", StringComparison.Ordinal)).Split('\t')[2];
+        string[] Sent()
+        {
+            now += 500;
+            using var wire = JsonDocument.Parse(Assert.IsType<SharedRoom.Command>(room.Next()).Json);
+            return wire.RootElement.GetProperty("o").EnumerateArray().Select(row => row.GetRawText()).ToArray();
+        }
+
+        const string snapshot = """
+            {"t":"lm","k":"a","s":[["crumb",0,2,0.9,3,"worktop","kitchen",0.2,1],["dust",0,1,0,1,"floor","hall",0.35,2],
+                                   ["dust",1,1,2.8,1,"floor","hall",0.35,0]]}
+            """;
+        Receive("""{"t":"w","i":"windows"}""");
+        Receive(snapshot);
+        string token = Token();
+        string Crumb(string x, string y, string surface, string name) => $"shared\tlm\t{token}\t0\t{x}\t300\t{y}\t0.2\t{surface}\t{name}";
+        string Dust(string x, string perRoom, string name) => $"shared\tld\t{token}\t0\t{x}\t100\t0\t0.35\t{perRoom}\t{name}";
+
+        Assert.False(room.Offer(Crumb("210", "90", "bed", "kitchen")));
+        Assert.False(room.Offer(Dust("300", "0", "hall")));
+        Assert.False(room.Offer(Dust("300", "3", "")));
+        // Grows the room's worktop spot (within the merge distance); a table and a new worktop spot keep their surface.
+        Assert.True(room.Offer(Crumb("210", "90", "worktop", "kitchen")));
+        Assert.True(room.Offer(Crumb("400", "74", "table", "living")));
+        Assert.True(room.Offer(Crumb("260", "90", "worktop", "kitchen")));
+        var rows = Sent();
+        Assert.Equal("""["crumb",0,2,0.9,3,"worktop","kitchen",0.2,1]""", rows[0]);
+        Assert.StartsWith("""["crumb",0,4,0.74,3,"table","living",0.2,""", rows[1]);
+        Assert.StartsWith("""["crumb",0,2.6,0.9,3,"worktop","kitchen",0.2,""", rows[2]);
+
+        // Below the room's limit: a new floor spot at the candidate; a candidate beside a spot grows it.
+        Assert.True(room.Offer(Dust("300", "3", "hall")));
+        var added = Assert.Single(Sent());
+        Assert.StartsWith("""["dust",0,3,0,1,"floor","hall",0.35,""", added);
+        Assert.True(room.Offer(Dust("105", "3", "hall")));
+        Assert.Equal("""["dust",0,1,0,1,"floor","hall",0.35,2]""", Assert.Single(Sent()));
+        // At the limit (on this level) one of the room's own spots grows by half the amount.
+        Assert.True(room.Offer(Dust("500", "1", "hall")));
+        Assert.Equal("""["dust",0,1,0,1,"floor","hall",0.175,2]""", Assert.Single(Sent()));
+        // Dust never merges with a crumb.
+        Assert.True(room.Offer($"shared\tld\t{token}\t0\t200\t300\t90\t0.35\t3\tkitchen"));
+        Assert.StartsWith("""["dust",0,2,0.9,3,"floor","kitchen",0.35,""", Assert.Single(Sent()));
+    }
+
+    [Fact]
+    public void OnlyTheSmallestPresentConnectionIsFirstAndTheGameIsTold()
+    {
+        static KeyValuePair<string, RoomPeer> Peer(string id, bool away = false) => new(id, new RoomPeer() with { Away = away });
+        Assert.True(PlayerRoom.First("b", []));
+        Assert.True(PlayerRoom.First("b", [Peer("c"), Peer("a", away: true)]));
+        Assert.False(PlayerRoom.First("b", [Peer("c"), Peer("a")]));
+        Assert.True(PlayerRoom.First("B", [Peer("a")])); // ordinal, as JavaScript compares strings
+        Assert.False(PlayerRoom.First("", []));
+
+        var room = new SharedRoom();
+        using var welcome = JsonDocument.Parse("""{"t":"w","i":"windows"}""");
+        using var snapshot = JsonDocument.Parse("""{"t":"lm","k":"a","s":[]}""");
+        room.Receive("w", welcome.RootElement, id => id);
+        room.Receive("lm", snapshot.RootElement, id => id);
+        Assert.Contains("\nmess-first\t1", room.Snapshot("windows", first: true));
+        Assert.DoesNotContain("mess-first", room.Snapshot("windows"));
+    }
 }
