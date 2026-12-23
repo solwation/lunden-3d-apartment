@@ -10170,7 +10170,9 @@ from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fa
   `SWIM.dive.look.fade` while the camera is under the water line: the scene's own height-fog colour × `look.tint` pulled
   in from `near` to `far`, the mask's wash and rim (scaled to the fog's brightness) and the warning's dark edge. It runs in
   the HDR scene before tonemapping (#2952), so it is not a pixel match for the web's DOM wash.
-- **Test:** `tests/test_river_dive.py` (PIE, `-WithRhi`): from the bank with W into the water, Left Ctrl down to the bed
+- **Test:** `tests/test_river_dive.py` (PIE, `-WithRhi -FixedFps 20`; #3289: at real time a whole-map frame over the
+  statistics' `movement.maxDt` credits no swim distance, so the test stops at once on such a frame, and its waits count
+  game time as well as wall time): from the bank with W into the water, Left Ctrl down to the bed
   limit, the air still / upstream / downstream, the warning, the rise and the recovery, the meter hiding at full air, and W
   up the far bank. `tests/dive-contract.test.mjs` checks the contract; `tests/dive-web.cjs` takes the web pictures.
   Results: [#2706 verification](../verification/2706/README.md).

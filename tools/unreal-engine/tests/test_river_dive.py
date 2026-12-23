@@ -4,6 +4,8 @@
 rate holding still, stroking and stroking upstream, the warning, the recovery, and the meter shown and hidden.
 #2876 checks accepted own strokes and fully submerged time, their saved fractions and the rows after a restart.
 Writes Saved/RiverDive2706/result.json and pictures (with the UI); logs LUNDEN_RIVER_DIVE_OK.
+Run with run-tests.ps1 -WithRhi -FixedFps 20 (#3289): at real time a slow frame over the statistics' maxDt (0.1 s) credits
+no swim distance, so the first distance check fails with entryMetres 0.
 """
 
 import json
@@ -33,15 +35,25 @@ OUT = PROJECT / "Saved/RiverDive2706"
 C = json.loads((REPO / "tools/unreal-engine/dive-contract.json").read_text(encoding="utf-8"))
 MAX_DT = json.loads((REPO / "tools/unreal-engine/stats-contract.json").read_text(encoding="utf-8"))["movement"]["maxDt"]
 DRY, SURFACE, CLIMB = range(3)
-u.AutomationScheduler.set_latent_command_timeout(300)
+u.AutomationScheduler.set_latent_command_timeout(600)
+
+
+def game_time():
+    world = WORLDS.get_game_world()
+    return u.GameplayStatics.get_time_seconds(world) if world else None
 
 
 def until(get, wait, what):
-    deadline = time.monotonic() + wait
-    while time.monotonic() < deadline:
+    # #3289: with -FixedFps the game clock runs slower than the wall clock on a slow GPU, so a wait on the game
+    # times out only once `wait` seconds have passed on both clocks (the wall clock alone outside the game).
+    deadline, started = time.monotonic() + wait, game_time()
+    while True:
         value = get()
         if value:
             return value
+        played = game_time()
+        if time.monotonic() >= deadline and (started is None or played is None or played - started >= wait):
+            break
         yield
     raise RuntimeError(f"Timed out: {what}")
 
@@ -135,6 +147,12 @@ def run():
         # (a cold start compiles pipeline states for a while: wait until the game runs at a steady pace)
         warm = u.GameplayStatics.get_time_seconds(world) + 2.0
         yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= warm, 240, "the game warmed up")
+        # #3289: the statistics credit no swim distance (nor dive time) over a frame longer than movement.maxDt, as the web;
+        # a whole-map -WithRhi render is slower than that, so this test needs run-tests.ps1 -FixedFps 20.
+        frame = u.GameplayStatics.get_world_delta_seconds(world)
+        if frame > MAX_DT:
+            raise RuntimeError(f"A frame of {frame:.3f} s is over the statistics' maxDt {MAX_DT} s: run with -FixedFps 20")
+        result["frameSeconds"] = round(frame, 4)
 
         legacy = os.environ.get("LUNDEN_LEGACY_DIVE_STATS_FIXTURE")
         if legacy:
