@@ -9774,7 +9774,34 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   no request id on this wire. A broadcast describes a catch by any player and does not award it to the local player.
   A live catch adds `rf-landed window caughtMs body|bones x y z yaw` for one hour as a body, then 24 hours as
   bones. Rejoining restores the room's live record. The local Worker test uses the web's actual shark position
-  on its test schedule. The game still needs the swimming path, graphics, interaction and offline handling.
+  on its test schedule. The game draws the swimming shark and the landed carcass and skeleton (below); catching it
+  with the rod still needs the game's side.
+- **The weekly shark (#2965, `river_shark.py`).** `export-river-shark.js` adds the web's shark meshes to the `river-fish`
+  zone (`river-fish-shark-*`: the swimming fin, shark.glb's `Shark_fin` × 1.15; the body, `sharksurface.js`
+  `sharkBodyGeometry` at `SHARK.len` with the cut painted as its back and the fish's flex in UV0; the carcass rolled on
+  either side and lifted onto the ground; the skeleton, shark.glb's `Shark_skeleton`; the wake's V) and writes
+  `site.riverFish.shark`: every weekly `sharkWindow` for the default seed for ten years from `RIVER_FISH.epoch`, its start
+  and end on Lund's civil clock (seconds since 2026-11-01 00:00 civil, Europe/Stockholm, the clock BP_LundenSky shows) and
+  the numbers of its path (`pathOf`: centre, half span, the two phases, recovered from `sharkAt`), plus the river's
+  centre-line vertices, blended normals and half widths (`riverPoint`) and the water's fall (`waterAt`).
+  `BP_LundenRiverShark` (SiteWorld) evaluates `sharkAt` itself each frame from the sky's date and hour: the window, s and
+  the sideways offset, the heading from u ∓ 0.5 s, the 20 s rise and sink. The fin stands with its base 4 cm under the
+  surface and sways as `Shark.place`; where the web paints a flat dark shadow, Unreal draws the body itself under the
+  water with the fish's material (#2952), its back at the fin's base where the web's intact dorsal stands; the wake
+  (`M_LundenRiverSharkWake`, additive) and up to three rings (the fish's ring mesh and material, one per
+  `SHARK.ring.every` s at the shark's place then) on the surface. `ReadLanded` reads the launcher's `rf-landed` row every
+  0.5 s: while it names the current window the shark no longer swims, and the carcass (body phase) or the skeleton (bones
+  phase) lies at the landing pose, the carcass rolled with its grey back towards the land. Cull distance `SHARK.drawDist`.
+  Checks: `node tools/unreal-engine/river-shark-test.mjs` (the Blueprint's arithmetic on the exported numbers against the
+  web's `sharkAt` in every seventh window within 2 cm, the civil clock in winter and summer time) and
+  `tests/test_river_shark.py` (PIE: the fin at the web's place in a winter and a summer window, base under and tip over
+  the water, open water at the fin, the body under it, wake and ring; no shark outside a window; injected rows: carcass,
+  skeleton, swimming again; [#2965 verification](../verification/2965/README.md)). *Deviations:* the room's own seed and its test schedule (`rf-shark` seed
+  and test flag) are not baked (the default seed's windows only); no windows before 2026-11-01 or after ten years; a
+  daylight-saving change inside a 10–20 minute window shifts the rest of that window by the hour; the carcass's side is
+  judged from the nearest centre-line vertex (the web projects onto the segment); the fin's 0.04 rad roll is left out;
+  the rings use the fish's ring material (its night dimming 0.15 instead of the shark's 0.25). The bite on swimmers
+  (`sharkattack.js`), the catch with the rod and the fin in the hand are not ported.
 - **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
   `rf` messages (`cloudflare/riverfish.js`): `on` / `off` as the game's `shared rf 1|0` says (the first fish's `TellNear`,
   every second: within `RIVER_FISH.sync.enter` 70 m of the nearest fish to join, beyond `leave` 90 m to leave; the web
@@ -9799,7 +9826,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
   ([#2664 verification](../verification/2664/README.md)).
-- **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), a catch counted in
+- **Not ported (#2664):** catching the shark (#1769; it swims and lies on the bank, above), feeding and scaring by a swimmer (`riverfishfeed.js`), a catch counted in
   the bestiary (`catch`, all #2965); the web's flattened look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)

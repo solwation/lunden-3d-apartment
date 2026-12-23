@@ -9,6 +9,7 @@ import { RiverFlora } from '../../src/riverfloraview.js';
 import { swimBedY, swimWater } from '../../src/farwalk.js';
 import { COLORS, FISH_SURFACE, RIVER_FISH as C, RIVER_FISH_SCHOOL as SC } from '../../src/config.js';
 import { fishLoop } from './river-fish-day.mjs';
+import { sharkParts } from './export-river-shark.js';
 
 export const FISH_ZONE = 'river-fish';
 const SLUG = { ö: 'o', ä: 'a', å: 'a' };
@@ -51,6 +52,8 @@ export async function riverFishExport(formatVersion) {
   ringMesh.name = RING_NODE; ringMesh.userData = { id: RING_NODE, zone: FISH_ZONE, kind: 'part', name: RING_NODE, noCollision: true };
   root.add(ringMesh);
   triangles += ring.index.count / 3;
+  const shark = await sharkParts(root, FISH_ZONE); // #2965: the weekly shark's meshes and schedule
+  triangles += shark.triangles;
   const model = await new GLTFExporter().parseAsync(root, { binary: true, trs: true });
   // RiverFlora on the export's site: the stones and lily pads a fish may hold behind (main.js gives it swimBedY / swimWater)
   const flora = new RiverFlora({ scene: new Scene(), bedY: swimBedY, open: swimWater });
@@ -64,6 +67,7 @@ export async function riverFishExport(formatVersion) {
     count: C.count, seed: C.seed, drawDistanceCm: C.drawDist * 100, cover: { stones: flora.cover.stones.length, lilies: flora.cover.lilies.length },
     wag: { radians: C.wag[0], rate: C.wag[1] }, flex: { frequency: FISH_SURFACE.flex.frequency, waves: FISH_SURFACE.flex.waves },
     ring: { night: C.ring.night, glow: C.ring.glow }, water: COLORS.water, murk: C.murk, schools: SC.kinds, ...loop,
+    shark: shark.rows,
   };
-  return { model, rows, triangles, nodes: species.length + 2 };
+  return { model, rows, triangles, nodes: species.length + 2 + shark.nodes };
 }

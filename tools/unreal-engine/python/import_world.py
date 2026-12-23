@@ -1335,7 +1335,8 @@ def main(argv):
         if zone in fish_models:
             import river_fish
             model = fish_models[zone]
-            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, river_fish.__file__,
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha,
+                                 (river_fish.__file__, river_fish.river_shark.__file__),  # #2965: and the shark's materials
                                  partial(river_fish.import_model, model=model, overrides=effective_overrides),
                                  partial(river_fish.fingerprint, spec=model), force, check_only)
             continue

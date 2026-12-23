@@ -134,6 +134,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "loop": hashlib.sha256(json.dumps(fish, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(river_fish.__file__),
             "catch": text_sha(river_fish.river_fish_catch.__file__),  # #2965
+            "shark": text_sha(river_fish.river_shark.__file__),  # #2965
             "models": sha(content / f"Lunden/Generated/{river_fish.ZONE}/import-stamp.json"),
         }
     if habitat:

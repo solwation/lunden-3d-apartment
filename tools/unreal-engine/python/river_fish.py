@@ -33,6 +33,7 @@ import player_parts as pp
 from river_ducks import find_key
 import river_material
 import river_fish_catch
+import river_shark  # #2965: the weekly shark, imported and drawn with the fish
 
 ASSETS = u.EditorAssetLibrary
 BP = u.BlueprintEditorLibrary
@@ -226,7 +227,8 @@ def meshes_in(folder, nodes):
 
 
 def nodes_of(spec):
-    return [row["node"] for row in spec["species"]] + [spec["ringNode"]]
+    shark = river_shark.nodes_of(spec["shark"]) if spec.get("shark") else []
+    return [row["node"] for row in spec["species"]] + [spec["ringNode"]] + shark
 
 
 def fingerprint(folder, spec):
@@ -235,6 +237,8 @@ def fingerprint(folder, spec):
     for node, mesh in meshes.items():
         material = mesh.get_material(0)
         want = RING_MATERIAL if node == spec["ringNode"] else FISH_MATERIAL
+        if spec.get("shark") and node in river_shark.nodes_of(spec["shark"]):
+            want = river_shark.material_name(spec["shark"], node, FISH_MATERIAL)
         if not material or material.get_name() != want:
             raise RuntimeError(f"{mesh.get_name()} lost {want}")
         data["meshes"][node] = [mesh.get_path_name(), material.get_path_name()]
@@ -269,12 +273,17 @@ def import_model(glb, folder, model, overrides=None):
     found = meshes_in(folder, nodes_of(model))
     fish = fish_material(folder, model)
     ring = ring_material(folder, model)
+    shark = model.get("shark")
+    opaque, wake = river_shark.materials(folder) if shark else (None, None)
     for node, mesh in found.items():
         nanite = mesh.get_editor_property("nanite_settings")
         if nanite.get_editor_property("enabled"):
             nanite.set_editor_property("enabled", False)
             mesh.set_editor_property("nanite_settings", nanite)
-        mesh.set_material(0, ring if node == model["ringNode"] else fish)
+        if shark and node in river_shark.nodes_of(shark):
+            mesh.set_material(0, river_shark.material_for(shark, node, fish, opaque, wake))
+        else:
+            mesh.set_material(0, ring if node == model["ringNode"] else fish)
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", u.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
@@ -493,5 +502,6 @@ def build(spec, folder, spawner):
         "Pool": pool, "Times": [float(r["born"]) for r in rows], "Positions": positions,
         "Lives": [float(r["life"]) for r in rows], "Starts": [float(r["r"][0]) for r in rows], "Ends": [float(r["r"][1]) for r in rows],
         "Glows": [float(r["glow"]) for r in rows], "LoopLength": float(spec["length"]), "MaxLife": float(life), "DrawDistance": draw})
+    river_shark.build(spec.get("shark"), folder, spawner, meshes, meshes[spec["ringNode"]])
     u.log(f"LUNDEN_RIVER_FISH_OK {len(spec['fish'])} fish, {keys} loop keys, loop {spec['length']} s, {len(rows)} rings, "
-          f"{len(meshes) - 1} species meshes")
+          f"{len(spec['species'])} species meshes")
