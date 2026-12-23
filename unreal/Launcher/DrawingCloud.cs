@@ -92,7 +92,7 @@ internal sealed record DrawingImage(string MediaType, byte[] Bytes)
 // immutable under its ID. Move it with PUT and a newer Updated, or remove it with DELETE.
 internal sealed class DrawingCloud
 {
-    static readonly Uri World = new("https://lunden-l1007.olw.workers.dev/");
+    static readonly Uri Production = new("https://lunden-l1007.olw.workers.dev/");
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
@@ -101,6 +101,7 @@ internal sealed class DrawingCloud
     const int MaxDrawingListBytes = 128 * 1024;
     readonly HttpClient http;
     readonly Uri world;
+    internal Uri World => world;
 
     internal DrawingCloud(HttpClient http, Uri? testWorld = null)
     {
@@ -108,7 +109,7 @@ internal sealed class DrawingCloud
             testWorld.AbsolutePath != "/" || testWorld.UserInfo.Length != 0 || testWorld.Query.Length != 0 || testWorld.Fragment.Length != 0))
             throw new ArgumentException("The drawing fixture must use a loopback Worker root.", nameof(testWorld));
         this.http = http;
-        world = testWorld ?? World;
+        world = testWorld ?? Production;
     }
 
     internal async Task<DrawingPlacement[]> List(CancellationToken ct)

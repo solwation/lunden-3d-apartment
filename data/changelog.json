@@ -1,4 +1,5 @@
 [
+  {"id": 2241, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet sitter uppsatta teckningar kvar efter omstart även utan nät, och det du ändrade då skickas till de andra nästa gång.", "issues": [2340]},
   {"id": 2240, "date": "2026-12-23", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet räknar statistiken hittade katter, ovanliga katter, kattraser, kattungar och kattfoton, och de ger poäng som i webbspelet.", "issues": [2876]},
   {"id": 2239, "date": "2026-12-23", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du också sortera skräp, knyta soppåsen och sätta i en ny påse i de delade sopkärlen under diskbänken.", "issues": [2898]},
   {"id": 2238, "date": "2026-12-23", "platform": "unreal", "text": "Byggverktygen för Unreal uppdaterar fler befintliga material, animeringar och widgets på plats i stället för att radera dem först.", "issues": [3161]},

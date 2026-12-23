@@ -1631,6 +1631,14 @@ change the Worker cannot take now (no network, 429, 5xx) and sends it again (2 s
 runs), later changes waiting behind it, reads answered meanwhile (src/cloud.js local first). Not ported yet: keeping
 clear of the changelog note on the freezer door (`overNote`). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
+The launcher also keeps the drawings on its own disk (#2340, `unreal/Launcher/DrawingLocal.cs`, the web's IndexedDB and
+kept queue), per Worker address under `Drawings/Local/` in its user data. Every change the game writes goes into an
+outbox (also while it waits behind an earlier one, and the last ones when the launcher closes) until the Worker has
+answered; what an earlier start left there is sent first. A mirror holds the walls and the desk sheet as the Worker and
+the outbox have them: the snapshot lays the unsent changes over the Worker's list, and with the Worker away it is the
+mirror, so drawings stay up after a restart without network. With `--offline` the bridge now runs too, without any
+network. [Verification](../verification/2340/local-first/README.md).
+
 Two graph pitfalls found here: a number literal set on a promotable operator's pin (vector × float, double + double)
 is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt` (#3208
 found the same for vector × float in other builders, see above); and a

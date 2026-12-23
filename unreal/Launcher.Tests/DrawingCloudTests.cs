@@ -334,6 +334,101 @@ public sealed class DrawingCloudTests
     }
 
     [Fact]
+    public async Task DrawingsStayOnTheWallsAndUnsentChangesGoOutAtTheNextStart()
+    {
+        // #2340: local first across a restart (src/posters.js IndexedDB, src/cloud.js's kept queue).
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var endpoint = new Uri($"http://127.0.0.1:{port}/");
+        var profile = Directory.CreateTempSubdirectory("lunden-drawings-kept-");
+        Process? worker = null;
+        async Task StartWorker()
+        {
+            var start = new ProcessStartInfo("node") { WorkingDirectory = WorkerRoot(), UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true };
+            start.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
+            start.ArgumentList.Add("cloudflare/dev.mjs");
+            start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+            worker = Process.Start(start)!;
+            Assert.Contains($"localhost:{port}", await worker.StandardOutput.ReadLineAsync(ct));
+        }
+        async Task Write(DrawingBridge bridge, long number, string packet, byte[]? image = null)
+        {
+            if (image != null)
+                await File.WriteAllBytesAsync(Path.Combine(bridge.DirectoryPath, $"drawing-input-{number}.png"), image, ct);
+            await File.WriteAllTextAsync(Path.Combine(bridge.DirectoryPath, $"drawing-request-{number}.csv"),
+                PresencePacket.Write(packet), Encoding.Unicode, ct);
+        }
+        try
+        {
+            byte[] png = Convert.FromBase64String(Png);
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var placement = new DrawingPlacement("synthetic-kept", "wall", 1, [1.5, 2, 3.25], [0, 0, 1], .125, now, now, null);
+            string Put(DrawingPlacement row) => "put\t" + JsonSerializer.Serialize(row, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+            // no Worker: the game's last changes are written just as the launcher closes
+            await using (var away = DrawingBridge.Open(profile.FullName, endpoint))
+            {
+                await Write(away, 1, Put(placement), png);
+                await Write(away, 2, $"put-paper\t{now}", png);
+            }
+
+            // next start, still no Worker: both are shown, a move waits behind them
+            var moved = placement with { Pos = [2.5, 2, 3.25], Updated = now + 10 };
+            await using (var still = DrawingBridge.Open(profile.FullName, endpoint))
+            {
+                var rows = (await GameCommand(still, 1, "snapshot", ct)).Split('\n');
+                Assert.Equal("ok", rows[0]);
+                Assert.Equal("synthetic-kept", rows[1].Split('\t')[0]);
+                Assert.Equal(png, await File.ReadAllBytesAsync(Path.Combine(still.DirectoryPath, rows[1].Split('\t')[1]), ct));
+                Assert.Equal($"paper\tdrawing-paper-{now}.png\t{now}", rows[2]);
+                await Write(still, 2, Put(moved));
+                Assert.Equal("150", rows[1].Split('\t')[2]);
+                string later = await GameCommand(still, 3, "snapshot", ct);
+                Assert.Equal("250", later.Split('\n')[1].Split('\t')[2]);
+            }
+
+            // next start with the Worker: the put, the sheet and the move arrive in order
+            await StartWorker();
+            using var browser = new HttpClient { BaseAddress = endpoint };
+            await using (var online = DrawingBridge.Open(profile.FullName, endpoint))
+            {
+                JsonElement[] list = [];
+                while (list.Length == 0 || list[0].GetProperty("pos")[0].GetDouble() != 2.5)
+                {
+                    await Task.Delay(100, ct);
+                    list = (await browser.GetFromJsonAsync<JsonElement[]>("drawings", ct))!;
+                }
+                Assert.Equal(png, await browser.GetByteArrayAsync("drawings/synthetic-kept", ct));
+                var paper = await browser.GetFromJsonAsync<JsonElement>("paper", ct);
+                Assert.Equal(now, paper.GetProperty("updated").GetInt64());
+                Assert.Equal("250", (await GameCommand(online, 1, "snapshot", ct)).Split('\n')[1].Split('\t')[2]);
+            }
+            worker!.Kill(entireProcessTree: true);
+            await worker.WaitForExitAsync(ct);
+
+            // thrown away with no Worker: gone at once and after a restart
+            await using (var away = DrawingBridge.Open(profile.FullName, endpoint))
+            {
+                await Write(away, 1, "delete\tsynthetic-kept");
+                Assert.DoesNotContain("synthetic-kept", await GameCommand(away, 2, "snapshot", ct));
+            }
+            await using (var again = DrawingBridge.Open(profile.FullName, endpoint, offline: true))
+                Assert.DoesNotContain("synthetic-kept", await GameCommand(again, 1, "snapshot", ct));
+        }
+        finally
+        {
+            if (worker is { HasExited: false }) { worker.Kill(entireProcessTree: true); await worker.WaitForExitAsync(); }
+            worker?.Dispose();
+            profile.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task RejectsUnsafeAddressesAndOversizeImagesBeforeAnyWrite()
     {
         using var http = new HttpClient();

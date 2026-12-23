@@ -40,7 +40,7 @@ internal static class DrawingPose
         FormattableString.Invariant($"{vector.X:R}\t{vector.Y:R}\t{vector.Z:R}");
 }
 
-internal sealed class DrawingSnapshot(string directory, DrawingCloud service)
+internal sealed class DrawingSnapshot(string directory, DrawingCloud service, DrawingLocal local)
 {
     sealed record CachedImage(DrawingPlacement Placement, string Name);
     const int ImagesPerPoll = 8;
@@ -54,7 +54,17 @@ internal sealed class DrawingSnapshot(string directory, DrawingCloud service)
 
     internal async Task<string> Poll(CancellationToken ct)
     {
-        var rows = (await service.List(ct)).Where(row => DrawingPose.ToWire(row, "") != null).ToArray();
+        // #2340: what is still unsent lies over the Worker's list, and without the Worker the mirror stands in for it
+        var pending = local.Pending();
+        DrawingPlacement[] listed;
+        bool away = false;
+        try { listed = Overlay(await service.List(ct), pending); }
+        catch (Exception failure) when (!local.IsEmpty && failure is HttpRequestException or OperationCanceledException)
+        {
+            (listed, away) = (local.Drawings, true);
+        }
+        var unsent = pending.Select(row => DrawingLocal.Placement(row.Change)?.Id).ToHashSet(StringComparer.Ordinal);
+        var rows = listed.Where(row => DrawingPose.ToWire(row, "") != null).ToArray();
         // UGC records can arrive back under an old ID after a removal or expiry. A normal move
         // increments its revision and keeps the image, while a new record can start at one again.
         var missing = rows.Where(row => (!rejected.TryGetValue(row.Id, out var rejectedRow) ||
@@ -64,7 +74,11 @@ internal sealed class DrawingSnapshot(string directory, DrawingCloud service)
         var fetched = await Task.WhenAll(Enumerable.Range(0, limit).Select(async i =>
         {
             var row = missing[(i + fetchOffset) % missing.Length];
-            try { return (Row: row, Image: await service.ReadImage(row.Id, ct), Rejected: false); }
+            try
+            {
+                var image = away || unsent.Contains(row.Id) ? local.Image(row.Id) : null;
+                return (Row: row, Image: image ?? (away ? null : await service.ReadImage(row.Id, ct)), Rejected: false);
+            }
             catch (InvalidDataException) { return (Row: row, Image: (DrawingImage?)null, Rejected: true); }
         }));
         fetchOffset = missing.Length > limit ? (fetchOffset + limit) % missing.Length : 0;
@@ -97,26 +111,67 @@ internal sealed class DrawingSnapshot(string directory, DrawingCloud service)
             lines.Add(DrawingPose.ToWire(current ? row : saved.Placement, saved.Name)!);
             if (current) images[row.Id] = saved with { Placement = row };
         }
-        if (await PaperRow(ct) is { } paper) lines.Add(paper);
+        if (!away) local.Keep(rows, Cached);
+        if (await PaperRow(away, pending, ct) is { } paper) lines.Add(paper);
         return string.Join('\n', lines);
     }
 
-    async Task<string?> PaperRow(CancellationToken ct)
+    static DrawingPlacement[] Overlay(DrawingPlacement[] rows, List<(string File, DrawingChange Change)> pending)
+    {
+        if (pending.Count == 0) return rows;
+        var result = rows.ToList();
+        foreach (var (_, change) in pending)
+        {
+            if (change.Verb == "delete") result.RemoveAll(row => row.Id == change.Argument);
+            else if (DrawingLocal.Placement(change) is { } placement &&
+                !result.Any(row => row.Id == placement.Id && row.Updated > placement.Updated))
+            {
+                result.RemoveAll(row => row.Id == placement.Id);
+                result.Add(placement);
+            }
+        }
+        return result.ToArray();
+    }
+
+    DrawingImage? Cached(DrawingPlacement row)
+    {
+        if (!images.TryGetValue(row.Id, out var saved) || !SameImage(saved.Placement, row)) return null;
+        string filename = Path.Combine(directory, saved.Name);
+        if (!File.Exists(filename)) return null;
+        return new DrawingImage(saved.Name.EndsWith(".png", StringComparison.Ordinal) ? "image/png" : "image/jpeg", File.ReadAllBytes(filename));
+    }
+
+    async Task<string?> PaperRow(bool away, List<(string File, DrawingChange Change)> pending, CancellationToken ct)
     {
         try
         {
-            var paper = await service.ReadPaper(ct);
+            // an unsent or unreachable desk sheet comes from the mirror
+            (DrawingImage Image, long Updated)? paper = null;
+            if (away || pending.Any(row => row.Change.Verb == "put-paper"))
+            {
+                if (local.Paper() is { } kept) paper = (kept, local.PaperUpdated);
+            }
+            else
+            {
+                try { paper = await service.ReadPaper(ct); }
+                catch (Exception failure) when (paperName == null && local.Paper() != null &&
+                    failure is HttpRequestException or OperationCanceledException)
+                {
+                    paper = (local.Paper()!, local.PaperUpdated);
+                }
+            }
             if (paper is not { } value)
             {
-                ForgetPaper();
-                return null;
+                if (!away) ForgetPaper();
+                return Row();
             }
             if (value.Updated != paperUpdated || paperName == null || !File.Exists(Path.Combine(directory, paperName)))
             {
                 if (!value.Image.FitsViewer()) return Row();
                 string name = $"drawing-paper-{value.Updated}" + (value.Image.MediaType == "image/png" ? ".png" : ".jpg");
                 string filename = Path.Combine(directory, name);
-                await File.WriteAllBytesAsync(filename + ".tmp", value.Image.Bytes, ct);
+                local.KeepPaper(value.Image, value.Updated);
+                await File.WriteAllBytesAsync(filename + ".tmp", value.Image.Bytes, CancellationToken.None);
                 File.Move(filename + ".tmp", filename, true);
                 if (paperName != name) ForgetPaper();
                 (paperName, paperUpdated) = (name, value.Updated);

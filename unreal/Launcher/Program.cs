@@ -159,8 +159,8 @@ internal static class Program
                             Console.Error.WriteLine("Flerspelarläget är inte tillgängligt. Du kan fortfarande spela lokalt.");
                         }
                     }
-                    if (!options.Offline && drawings == null) {
-                        try { drawings = DrawingBridge.Open(userData, options.Worker); }
+                    if (drawings == null) {
+                        try { drawings = DrawingBridge.Open(userData, options.Worker, options.Offline); }
                         catch (Exception ex) when (ExpectedFailure(ex)) {
                             Console.Error.WriteLine("Delade teckningar är inte tillgängliga.");
                         }
