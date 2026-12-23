@@ -9947,9 +9947,12 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   phase) lies at the landing pose, the carcass rolled with its grey back towards the land. Cull distance `SHARK.drawDist`.
   Checks: `node tools/unreal-engine/river-shark-test.mjs` (the Blueprint's arithmetic on the exported numbers against the
   web's `sharkAt` in every seventh window within 2 cm, the civil clock in winter and summer time) and
-  `tests/test_river_shark.py` (PIE: the fin at the web's place in a winter and a summer window, base under and tip over
-  the water, open water at the fin, the body under it, wake and ring; no shark outside a window; injected rows: carcass,
-  skeleton, swimming again; [#2965 verification](../verification/2965/README.md)). *Deviations:* the room's own seed and its test schedule (`rf-shark` seed
+  `tests/test_river_shark.py` (PIE, `-WithRhi -FixedFps 20 -ExtraArgs -d3d12`: the fin at the web's place in a winter and a
+  summer window, base under and tip over the water, open water at the fin, the body under it, wake and ring; no shark
+  outside a window; injected rows: carcass, skeleton, swimming again; [#2965 verification](../verification/2965/README.md)).
+  #3291: at real time a whole-map frame (0.24-0.4 s) is longer than the attacking shark's timing checks allow, so the test
+  stops at once on a frame over 0.1 s; its waits count game time as well as wall time (#3289), and the calm before the
+  attacking shark surfaces is measured on the game clock with one frame's slack. *Deviations:* the room's own seed and its test schedule (`rf-shark` seed
   and test flag) are not baked (the default seed's windows only); no windows before 2026-11-01 or after ten years; a
   daylight-saving change inside a 10–20 minute window shifts the rest of that window by the hour; the carcass's side is
   judged from the nearest centre-line vertex (the web projects onto the segment); the fin's 0.04 rad roll is left out;

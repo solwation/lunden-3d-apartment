@@ -22,6 +22,12 @@
    sinks with the pause `again`; no new shark during the pause, one after it; a swimmer ashore makes it give up after
    `linger` s. The bestiary: the rod's catch records fish:shark (section 5); both sharks' fins are watched as fish:shark and
    the book's sight rule (Visible) sees the attacking one.
+
+Run with run-tests.ps1 -WithRhi -FixedFps 20 -ExtraArgs -d3d12 (#3291), as test_river_dive and test_river_swim. At real time
+a whole-map frame (0.24-0.4 s) is longer than the attacking shark's timing allows (`linger` within 0.3 s), so the test stops
+at once on a frame over MAX_FRAME_S. Its waits count game time as well as wall time (the fixed-step game clock runs slower
+than the wall clock), and the calm is measured on the game clock with one frame's slack (the frame the swimmer is seen in
+the water and the frame the shark is seen surfacing).
 """
 
 import datetime
@@ -54,8 +60,9 @@ EPOCH_MS = 1793491200000  # RIVER_FISH.epoch (s) in ms: the room's clock for the
 SURFACE, DRY = 1, 0  # river_swim.py phases
 WAIT, BITE, FISH, HOME = 3, 4, 5, 0  # river_fishing_play.py phases
 BITE_S = 339.5  # m along the river: inside the local swim reach (s ~331-341), near its downstream end
+MAX_FRAME_S = 0.1  # #3291: the longest frame the timing checks allow (run with -FixedFps 20: 0.05 s)
 
-u.AutomationScheduler.set_latent_command_timeout(600)
+u.AutomationScheduler.set_latent_command_timeout(900)
 
 
 def need(condition, message):
@@ -68,12 +75,22 @@ def one(world, tag):
     return actors[0] if len(actors) == 1 else None
 
 
+def game_time():
+    world = EDITOR.get_game_world()
+    return u.GameplayStatics.get_time_seconds(world) if world else None
+
+
 def await_value(action, timeout, message):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
+    # #3289, #3291: with -FixedFps the game clock runs slower than the wall clock on a slow GPU, so a wait times out only
+    # once `timeout` seconds have passed on both clocks (the wall clock alone outside the game).
+    end, started = time.monotonic() + timeout, game_time()
+    while True:
         value = action()
         if value:
             return value
+        played = game_time()
+        if time.monotonic() >= end and (started is None or played is None or played - started >= timeout):
+            break
         yield
     raise RuntimeError(message)
 
@@ -192,6 +209,11 @@ def run():
         book = pc0.get_component_by_class(u.load_class(None, "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"))
         need(book, "The player controller has no bestiary")
         yield from await_value(lambda: book.get_editor_property("Book"), 10, "The bestiary's book did not open")
+        frame = u.GameplayStatics.get_world_delta_seconds(world)
+        if frame > MAX_FRAME_S:
+            raise RuntimeError(f"A frame of {frame:.3f} s is longer than the shark's timing checks allow ({MAX_FRAME_S} s): "
+                               "run with -FixedFps 20")
+        result["frameSeconds"] = round(frame, 4)
 
         def packet(text):
             room.call_method("ReceiveShared", (HEADER + "\n" + text,))
@@ -406,15 +428,19 @@ def run():
         bitten0, woke0 = swim.get_editor_property("SharkBites"), swim.get_editor_property("SharkWoke")
         swim_at(middle)
         yield from await_value(lambda: swim.get_editor_property("Phase") == SURFACE, 5, "The swimmer did not enter the river for the attack")
+        # #3291: both moments are the game time of the frame the state is first seen in (the waits poll every frame); the
+        # swim counts the entry frame's own delta into the calm, so the shark may surface one frame before `calm` has passed
         entered = u.GameplayStatics.get_time_seconds(world)
         yield from await_value(lambda: swim.get_editor_property("AttackStarts") > starts0, 12, "No attacking shark surfaced")
         after = u.GameplayStatics.get_time_seconds(world) - entered
+        frame = u.GameplayStatics.get_world_delta_seconds(world)
         gap = swim.get_editor_property("AttackPos") - pawn.get_actor_location()
         d0 = math.hypot(gap.x, gap.y) / 100.0  # (AttackDist is measured from the next frame on)
         reach_m = attack["speed"] * attack["warn"]
         say("a shark surfaces after the calm, the warning's distance up or down the river", swim.get_editor_property("AttackPhase") == 1
-            and after >= attack["test"]["calm"] - 0.1 and reach_m * 0.7 - 2.5 < d0 < reach_m + 2.5
-            and not hunter["AttackFin"].get_owner().get_editor_property("hidden"), afterS=round(after, 2), distM=round(d0, 2))
+            and after >= attack["test"]["calm"] - frame - 1e-3 and reach_m * 0.7 - 2.5 < d0 < reach_m + 2.5
+            and not hunter["AttackFin"].get_owner().get_editor_property("hidden"), afterS=round(after, 3), frameS=round(frame, 4),
+            distM=round(d0, 2))
         yield from seconds(world, 1.5)
         fin = hunter["AttackFin"].get_world_location()
         wl = swim.get_editor_property("AttackPos").z
