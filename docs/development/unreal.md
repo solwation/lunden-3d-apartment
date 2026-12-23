@@ -9216,10 +9216,42 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   it while the cat is out. The height is above the ground at the ellipse's centre (the web: under the butterfly).
   *Not ported:* Kanel's own chase (its patrol, `build_courtyard_cat.py`) and the bestiary cards the butterflies give on
   the web (`bestiaryworld.js`).
+- **Nuzzling (#2928):** as `src/catnuzzle.js`, the pair's lead (the earlier cat; `Peers` are the later ones) scans every
+  `nuzzle.scan` s (`NzScanPairs`): both cats on their days (`route`, not in Creep, Chase, Climb, Sleep or Pounce), out and
+  faded in (`Alpha` > 0.9), on the walk grid's ground, without a fish, beyond `take` + `viewerGap` from the visitor, off
+  their `cooldown`, and seen (`NzAvailable`: the nose within the web's `near` and on screen, `InView`), in one area,
+  `minDistance` … `reach` apart; the goals put the noses (the rig's `-nose` bone, `NoseAt`, measured live as
+  `catNoseShape` measures the model) together on the line between them, on clear ways (`Clear` on each cat's own grid)
+  and with the noses' heights within `maxHeadShift`; then the chance `chance` × (0.6 + 0.4 × their mean `social`). Both
+  enter `social` (`NzJoin`) and walk there (`NzBehave`): each turns toward its goal's heading at `turn` and, once facing it
+  within `face`, walks at `speed` (Walk clip); arrived, it stands nose to nose with the **Sniff** clip and leans up to 15 cm
+  along its heading so the nose bones touch (the web moves the head: `poseCatNuzzle`). After `settle` s of both arrived the
+  lead bursts the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
+  after `settle` + `duration` (or `timeout`, a cat no longer available or seen, a blocked way) both get the `cooldown`
+  (`NzStop` / `NzLeave`) and walk `home` onto their days. The numbers are read from `src/config.js` `OUTDOOR_CATS.nuzzle`
+  (`web_social`: the export does not carry them). Only Findus and Smulan share an area among these cats. The other cat's
+  state, nose and ground are read through `NzInfo` (impure: Blueprint gives neither a get nor a pure call of another
+  instance of its own class a target pin). *Differences:* Kanel (its own patrol) does not nuzzle with Sotis as on the web;
+  no head rub (`rub`, `rubHz`: a single-node clip has no head control) and the Sniff clip lowers the head a little where
+  the web keeps it level; ten hearts (`KISS.hearts`) instead of the web's five, as the squirrels'.
+- **Chattering at birds (#2928):** as the brain's `chatter` (`outdoorcatbrain.js`, `outdoorcatprey.js`): each stop of the
+  day (its clip leaving Walk, Creep, Chase or Climb) gets one chance, `chatterChance` × (0.4 + `curious`) (`ChatScan`);
+  resting there (Look, Wash or Sniff) on the ground and off `chatterCool`, every 0.5 s it looks for the nearest small bird
+  (`small_birds.py`'s `small-birds:bird` actors, refreshed every 5 s) that is perched (still since the last look and drawn
+  within the last second) at least `chatterUp` above its ground and 1 m … `chatterRange` away (`pickPerched`), and
+  chatters (`chatter`, `ChatBehave`) for `chatterSecs` s: turned to it on the spot (3 rad/s) with the Look clip, a burst of
+  clicks every `burstEvery` s (`SW_LundenCatChatter`, `sfx.catChatter` baked once: 8 band-passed clicks, at `level`).
+  The bird moving more than 1.5 m (flown) or no longer drawn, the visitor within `notice` + 0.5 m, or its time up ends it:
+  `chatterCool`, then it notices the visitor or goes home. *Differences:* the web's chance is a hash of the cat and the
+  stop (the same on every visit), Unreal draws it per stop; a bird the visitor's camera does not draw does not count
+  (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web sits up with the head
+  raised at the bird and the jaw and tail tip trembling, Unreal sits with the Look clip (no head, jaw or tail control);
+  the baked clicks are the same each burst (the web draws 7–10 anew) and use the storage attenuation (1.2 m) where the web's
+  is 1.5 m. The small birds do not react to the cat (as before: the cats do not flush them).
 - **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
-  pictures come from `tests/outdoor-cats-web.cjs`.
-- **Not ported (#2654, #2928):** of the visitor's local layer: nuzzling, chattering at birds, hunting real squirrels
-  and birds; the far LOD (the web draws two baked poses beyond `near`;
+  pictures come from `tests/outdoor-cats-web.cjs`. `LUNDEN_OUTDOOR_CATS_ONLY=social` (through `WSLENV` from WSL) runs only
+  the nuzzle and chatter steps.
+- **Not ported (#2654, #2928):** of the visitor's local layer: hunting real squirrels and birds; the far LOD (the web draws two baked poses beyond `near`;
   Unreal keeps the skeletal mesh to the cull distance, an intended difference: it costs little and looks better).
 - **Coat (#2921):** every cat zone's generated coat master (`M_KanelCoat`, `M_OutdoorCatCoat`, a copy of
   `M_LundenGltfVertexColor`) carries `src/catfur.js` as one Custom step on BaseColor (`import_courtyard_cat.py` `fur_step`):
@@ -9743,8 +9775,8 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   leave their spots), none at night. The web pictures come from `tests/small-birds-web.cjs`, which puts the real app's
   flock at the poses Unreal played and renders it from Unreal's eye.
 - **Deviations and not ported:** the flush leads to the loop's next group, not to one far from the threat in a tree or on a
-  roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats do not flush the birds,
-  nor stalk or chatter at them (#2654); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`).
+  roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats do not flush the birds
+  nor stalk them (#2654; they chatter at perched ones, #2928); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`).
 - **Gulls:** the web's gull is a pure function of its page clock: ten circle `BIRDS.center` on seeded radii, heights and
   speeds (`birds.js` vert: bob, bank sway, the glide gate on the flap), three of them high (hidden under a cloudy sky,
   `SKYLAYER.cloudy`); the seven low ones land now and then (`GullRoost`: a seeded period and offset, a glide from the circle

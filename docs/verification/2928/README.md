@@ -44,3 +44,18 @@ passed, all earlier checks as before):
   (`route → food → eat`), stops 26 cm from the fish and eats it with the Eat clip: the fish at 0.76 of its size 0.6 s
   in, 4 chews, then the catch is gone (unused, hidden), `Fed` 1, and Findus goes home (`visitor-fish-unreal.jpg`, a 2x
   crop of the test picture).
+
+## Nuzzling and chattering at birds (fifth slice)
+
+`tests/test_outdoor_cats.py` (PIE with RHI, UE 5.8, OLW-B-W11, clone L2675-1209 at f5fca86a4 + this change, the local
+export already imported; automation passed, all earlier steps as before):
+
+- **Nuzzle:** Findus rests at 22990.5 s; Smulan (the only other cat of its area) is held resting 2.6 m from it, and the
+  visitor stands still 6.3 m off, looking at both (both seen, beyond take). Within one scan both go `route → social`, walk
+  99 and 104 cm to meet and stand nose to nose with the Sniff clip: the nose bones 5.65 cm apart (5.88 cm at the burst;
+  the test allows 8 cm), the kiss's hearts live at heart scale 2.5. Then both go `home → route`, back on their days 0.0 cm
+  off, with 148 s of the 150 s cooldown left (`nuzzle-unreal.jpg`, a 4x crop of the test picture).
+- **Chatter:** Tiger rests at 22225 s; one of the site's sparrows (its loop paused) is set 2.5 m up, 3 m from it, and the
+  visitor stands 7 m off. Tiger goes `route → chatter`, sits turned to the bird (0.0° off) with the Look clip and chatters
+  3 bursts in 3 s; the bird moved 5 m away ends it (`home → route`, chatterCool set). The bird is not in the test's
+  picture: no image.

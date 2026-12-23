@@ -15,9 +15,13 @@ where it stood, outdoors, the outdoor cat hidden), is petted, taken up and put d
 past `release` it takes over again there, follows them a little, then walks home onto its day.
 #2928: becoming the ordinary cat shows the found badge once and the cat counts in the hunt ("Hitta alla utekatter"); a raw
 caught fish laid on the ground near a resting cat: it goes for it, eats it (the Eat clip, chews), the catch is gone and fed.
+#2928: two cats of one area (src/catnuzzle.js), the second held resting 2.6 m from the first, both seen by a visitor standing
+still beyond take: they walk to meet, touch noses, the hearts burst, and both walk home onto their days with a cooldown. A
+resting cat with a small bird perched 2.5 m up 3 m away turns to it and chatters (bursts of clicks); the bird flying off ends it.
 """
 
 import datetime
+import os
 
 import json
 import math
@@ -41,6 +45,7 @@ COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 WORLD = "/Game/Lunden/Maps/L_Lunden"
 RESULTS = PROJECT / "Saved/OutdoorCats2654"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+SOCIAL_ONLY = os.environ.get("LUNDEN_OUTDOOR_CATS_ONLY") == "social"  # (#2928: only the nuzzle and chatter steps, for iterating)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(600)
@@ -164,6 +169,10 @@ def outdoor_cats():
             flat = lambda text: "".join(ch for ch in text.lower() if ch.isalnum())
             if not mesh or not flat(mesh.get_name()).endswith(flat(cats[name]["butterfly"]["node"])):
                 raise RuntimeError(f"{name}'s butterfly must be the exported {cats[name]['butterfly']['node']}")
+        # (the fur check reads the figure's slots: let the start's fade in end first, it swaps them for the dithered fade)
+        end = u.GameplayStatics.get_time_seconds(game) + 4
+        while u.GameplayStatics.get_time_seconds(game) < end and any(d.get_editor_property("FadeOn") for _, d in actors.values()):
+            yield from wait()
         for name, (cat, day) in actors.items():
             if not (cat.actor_has_tag(f"cat-breed:{cats[name]['breed']}") and cat.actor_has_tag(f"cat-coat:{cats[name]['coat']}")):
                 raise RuntimeError(f"{name} must keep its catalogue breed and coat")
@@ -222,6 +231,227 @@ def outdoor_cats():
             return {"size": size, "eyeCm": xyz(camera.get_camera_location()), "yaw": view.yaw, "pitch": view.pitch,
                     "horizontalFov": player_view.horizontal_fov(camera, *size[:2]), "catCm": xyz(cat.get_actor_location())}
 
+        def visit(name, distance_m, at_least=120, lead=20):
+            """A rest of `name` with a clear spot `distance_m` from it: (start second, rest cm, spot cm)."""
+            walk = cats[name]["walk"]
+            after = 6 * 3600
+            for _ in range(400):
+                t0, t1, at = resting(cats[name]["days"]["summer"][0], clip_names, at_least, after)
+                for k in range(16):
+                    a = k * math.pi / 8
+                    spot = (at[0] + distance_m * 100 * math.cos(a), at[1] + distance_m * 100 * math.sin(a))
+                    ground_cm = walk_cell(walk, *spot)
+                    if ground_cm is not None and walk_cell(walk, at[0], at[1]) is not None and abs(walk_cell(walk, at[0], at[1]) - at[2]) < 10 \
+                            and clear_way(walk, at[:2], spot, vis["maxStepCm"]):
+                        return t0 + lead, at, (spot[0], spot[1], ground_cm)
+                after = t1
+            raise RuntimeError(f"No rest of {name} with a clear spot {distance_m} m away")
+
+        def watch(day, seconds, until=None):
+            seen, end = [], game_time() + seconds
+            while game_time() < end:
+                st = state_names[day.get_editor_property("State")]
+                if not seen or seen[-1] != st:
+                    seen.append(st)
+                if until and until(st):
+                    break
+                yield from frames(0.05)
+            return seen
+
+        def flat(a, b):
+            return math.hypot(a.x - b.x, a.y - b.y)
+
+        def social_steps():
+            """#2928: the nuzzle and the chatter (see the module docstring). Returns the result row."""
+            row = {}
+            vis = spec["visitor"]
+            lead_name, peer_name = next((a["name"], b["name"]) for i, a in enumerate(spec["cats"]) for b in spec["cats"][i + 1:]
+                                        if a["area"] == b["area"])
+            lead_cat, lead_day = actors[lead_name]
+            peer_cat, peer_day = actors[peer_name]
+            lw, pw = cats[lead_name]["walk"], cats[peer_name]["walk"]
+            day0 = cats[lead_name]["days"]["summer"][0]
+
+            def pick():
+                after = 6 * 3600
+                for _ in range(400):
+                    t0, t1, at = resting(day0, clip_names, 60, after)
+                    for k in range(16):
+                        a = k * math.pi / 8
+                        spot = (at[0] + 260 * math.cos(a), at[1] + 260 * math.sin(a))
+                        gl, gp = walk_cell(lw, *spot), walk_cell(pw, *spot)
+                        if gl is None or gp is None or abs(gl - gp) > 10 or walk_cell(lw, at[0], at[1]) is None \
+                                or walk_cell(pw, at[0], at[1]) is None or not clear_way(lw, at[:2], spot, vis["maxStepCm"]) \
+                                or not clear_way(pw, spot, at[:2], vis["maxStepCm"]):
+                            continue
+                        mid = ((at[0] + spot[0]) / 2, (at[1] + spot[1]) / 2)
+                        for side in (1, -1):
+                            for r in (630, 600, 660):
+                                eye = (mid[0] - side * r * math.sin(a), mid[1] + side * r * math.cos(a))
+                                ge = walk_cell(lw, *eye)
+                                if ge is not None:
+                                    return t0 + 3, at, (spot[0], spot[1], gp), (eye[0], eye[1], ge), a
+                    after = t1
+                raise RuntimeError(f"No rest of {lead_name} with a clear spot for {peer_name} beside it")
+
+            second, at, spot, eye, a = pick()
+            set_clock(7, second)
+            yield from frames(1.3)
+            look = clip_names.index("Look")
+            yaw = math.degrees(math.atan2(at[1] - spot[1], at[0] - spot[0]))
+            peer_day.set_editor_properties({"Times": [0.0, 86400.0], "Positions": [u.Vector(*spot), u.Vector(*spot)],
+                                            "Rotations": [u.Rotator(roll=0.0, pitch=0.0, yaw=yaw)] * 2, "ClipIds": [look, look],
+                                            "State": 0})
+            place(*eye)
+            mid = u.Vector((at[0] + spot[0]) / 2, (at[1] + spot[1]) / 2, (at[2] + spot[2]) / 2)
+            yield from frames(1.0)
+            control.set_control_rotation(u.MathLibrary.find_look_at_rotation(control.player_camera_manager.get_camera_location(),
+                                                                             mid + u.Vector(0, 0, 15)))
+            yield from frames(4.5)  # (the visitor has stood still: a shy cat calms)
+            for d in (lead_day, peer_day):
+                d.set_editor_properties({"NzCoolUntil": 0.0, "NzScanT": 0.0, "Nuzzles": 0, "React": True})
+            lead_day.set_editor_property("NzChance", 1.0)  # (the web's chance by sociability, here certain)
+            states = {lead_name: [], peer_name: []}
+            names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat",
+                     10: "social", 11: "chatter"}
+
+            def note():
+                for n, d in ((lead_name, lead_day), (peer_name, peer_day)):
+                    st = names[d.get_editor_property("State")]
+                    if not states[n] or states[n][-1] != st:
+                        states[n].append(st)
+
+            end = game_time() + 8
+            while game_time() < end and lead_day.get_editor_property("State") != 10:
+                note()
+                yield from frames(0.05)
+            note()
+            if states[lead_name][-1] != "social" or states[peer_name][-1] != "social":
+                diag = {n: {k: (xyz(v) if isinstance(v, u.Vector) else v) for k, v in
+                            ((k, d.get_editor_property(k)) for k in ("NzOk", "SeenNow", "Alpha", "Out", "SchedClip", "NzScanT", "Here",
+                                                                      "Eye", "NzD", "ClearOk", "State", "NzCoolUntil", "Dist", "React", "NzGoal", "NzU", "NzRa"))}
+                        for n, d in ((lead_name, lead_day), (peer_name, peer_day))}
+                diag["noses"] = [xyz(c.skeletal_mesh_component.get_socket_location(d.get_editor_property("NoseBone")))
+                                 for c, d in ((lead_cat, lead_day), (peer_cat, peer_day))]
+                diag["at"], diag["spot"], diag["eye"] = at, spot, eye
+                raise RuntimeError(f"{lead_name} and {peer_name} resting near each other in view must start a nuzzle: {states} {diag}")
+            start = {n: c.get_actor_location() for n, c in ((lead_name, lead_cat), (peer_name, peer_cat))}
+            end = game_time() + 25
+            while game_time() < end and lead_day.get_editor_property("Nuzzles") < 1:
+                note()
+                yield from frames(0.05)
+            note()
+
+            def nose_of(cat, day):
+                return cat.skeletal_mesh_component.get_socket_location(day.get_editor_property("NoseBone"))
+
+            gap = (nose_of(lead_cat, lead_day) - nose_of(peer_cat, peer_day)).length()
+            hearts = lead_day.get_editor_property("NzHearts")
+            walked = {n: round(flat(start[n], c.get_actor_location())) for n, c in ((lead_name, lead_cat), (peer_name, peer_cat))}
+            if lead_day.get_editor_property("Nuzzles") != 1 or gap > 8 or not hearts or not hearts.get_editor_property("HeartsLive") \
+                    or abs(hearts.get_editor_property("HeartScale") - lead_day.get_editor_property("NzHeartScale")) > 1e-3 \
+                    or peer_day.get_editor_property("ActiveClip") != clip_names.index("Sniff") or min(walked.values()) < 20:
+                raise RuntimeError(f"The pair must meet nose to nose (within 8 cm) with the Sniff clip and the hearts: {states}, nose gap "
+                                   f"{gap:.1f} cm, walked {walked}, hearts {bool(hearts)}")
+            shot = None
+            if RHI:
+                RESULTS.mkdir(parents=True, exist_ok=True)
+                path = RESULTS / "nuzzle.png"
+                path.unlink(missing_ok=True)
+                expected_shot = viewport_capture.request(game, path, control)
+                while not path.is_file() or path.stat().st_size < 32:
+                    yield from wait()
+                shot = {"size": viewport_capture.verify(path, expected_shot), "eyeCm": xyz(control.player_camera_manager.get_camera_location()),
+                        "midCm": xyz(mid)}
+            row["nuzzle"] = {"cats": [lead_name, peer_name], "second": second, "noseGapCm": round(gap, 2),
+                             "noseGapAtBurstCm": round(lead_day.get_editor_property("NzNoseGap"), 2), "walkedCm": walked,
+                             "heartScale": hearts.get_editor_property("HeartScale"), "shot": shot}
+            end = game_time() + 40
+            while game_time() < end and not all(s_[-1] == "route" and "home" in s_ for s_ in states.values()):
+                note()
+                yield from frames(0.05)
+            note()
+            yield from frames(0.3)
+            _, cm, _ = expected(day0, sky.get_editor_property("Hour") * 3600.0)
+            miss_lead = max(abs(p_ - q_) for p_, q_ in zip(xyz(lead_cat.get_actor_location()), cm, strict=True))
+            miss_peer = max(abs(p_ - q_) for p_, q_ in zip(xyz(peer_cat.get_actor_location()), spot, strict=True))
+            now_ = game_time()
+            cool = [d.get_editor_property("NzCoolUntil") - now_ for d in (lead_day, peer_day)]
+            if not all(s_[-1] == "route" and "home" in s_ for s_ in states.values()) or miss_lead > 5 or miss_peer > 5 or min(cool) < 100:
+                raise RuntimeError(f"After the nuzzle both must walk home onto their days with the cooldown: {states}, "
+                                   f"{miss_lead:.1f} / {miss_peer:.1f} cm off, cooldown {cool}")
+            row["nuzzle"].update({"states": states, "homeMissCm": [round(miss_lead, 2), round(miss_peer, 2)],
+                                  "cooldownLeft": [round(c_) for c_ in cool]})
+            for d in (lead_day, peer_day):
+                d.set_editor_properties({"React": False, "State": 0})
+            peer_day.set_editor_property("DayLoaded", False)  # (UpdateWeather loads its own day again)
+            lead_day.set_editor_property("NzChance", 0.65)
+            # chatter: a calm cat resting; a small bird perched 2.5 m up, 3 m from it; the visitor 7 m off, looking at both
+            name = min((c for c in cats.values() if c["shy"] <= 0.5), key=lambda c: c["social"] + (0 if c["area"] != cats[lead_name]["area"] else 9))["name"]
+            cat, day = actors[name]
+            second, at, perch = visit(name, 3.0, 60, 3)
+            set_clock(7, second)
+            yield from frames(1.3)
+            walk = cats[name]["walk"]
+            stand = next(((x, y, walk_cell(walk, x, y)) for k in range(32) for x, y in
+                          [(at[0] + 700 * math.cos(k * math.pi / 16), at[1] + 700 * math.sin(k * math.pi / 16))]
+                          if walk_cell(walk, x, y) is not None), None)
+            if not stand:
+                raise RuntimeError(f"No place 7 m from {name}")
+            place(*stand)
+            bird_at = u.Vector(perch[0], perch[1], at[2] + 250)
+            # (one of the site's small birds, its loop paused, set on a perch: small_birds.py BP_LundenSmallBird)
+            existing = u.GameplayStatics.get_all_actors_with_tag(game, "small-birds:bird")
+            if not existing:
+                raise RuntimeError("The site's small birds (small-birds:bird) are needed for the chatter step")
+            bird = existing[0]
+            mark = next(str(t) for t in bird.tags if str(t).startswith("small-bird:"))
+            loop = one("small-bird-loop:" + mark.split(":", 1)[1])
+            loop.set_actor_tick_enabled(False)
+            kept = (bird.get_actor_location(), bird.get_editor_property("hidden"))
+            bird.set_actor_location(bird_at, False, True)
+            bird.set_actor_hidden_in_game(False)
+            mesh = bird.static_mesh_component.static_mesh
+            yield from frames(0.5)
+            control.set_control_rotation(u.MathLibrary.find_look_at_rotation(control.player_camera_manager.get_camera_location(),
+                                                                             (cat.get_actor_location() + bird_at) * 0.5))
+            day.set_editor_properties({"ChatWant": True, "ChatCool": 0.0, "BirdsT": 0.0, "Chatters": 0, "React": True})
+            seen = yield from watch(day, 6, lambda st: st == "chatter")
+            if seen[-1] != "chatter" or day.get_editor_property("ChatBird") != bird:
+                raise RuntimeError(f"{name} must chatter at a bird perched above it: {seen}, clip {day.get_editor_property('SchedClip')}")
+            yield from frames(3.0)
+            here = cat.get_actor_location()
+            want = -math.degrees(math.atan2(bird_at.x - here.x, bird_at.y - here.y))
+            off = abs((cat.get_actor_rotation().yaw - want + 180) % 360 - 180)
+            chatters = day.get_editor_property("Chatters")
+            if off > 15 or chatters < 2 or day.get_editor_property("ActiveClip") != clip_names.index("Look") \
+                    or names[day.get_editor_property("State")] != "chatter":
+                raise RuntimeError(f"{name} must sit turned to the bird and chatter in bursts: {off:.0f} deg off, {chatters} bursts")
+            shot = yield from photograph("chatter", cat, None, move=False)
+            bird.set_actor_location(bird_at + u.Vector(400, 0, 300), False, True)  # (it flies off)
+            seen += yield from watch(day, 30, lambda st: st == "route")
+            if "home" not in seen or seen[-1] != "route" or day.get_editor_property("ChatCool") < 20:
+                raise RuntimeError(f"{name} must stop chattering once the bird flies, then walk back onto its day: {seen}")
+            row["chatter"] = {"cat": name, "second": second, "states": seen, "yawOffDeg": round(off, 1), "bursts": chatters,
+                              "birdMesh": mesh.get_name(), "shot": shot}
+            bird.set_actor_location(kept[0], False, True)
+            bird.set_actor_hidden_in_game(kept[1])
+            loop.set_actor_tick_enabled(True)
+            day.set_editor_properties({"React": False, "State": 0})
+            return row
+
+        if SOCIAL_ONLY:
+            vis = spec["visitor"]
+            state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food",
+                           9: "eat", 10: "social", 11: "chatter"}
+            for _, d in actors.values():
+                d.set_editor_property("React", False)
+            result["social"] = yield from social_steps()
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            (RESULTS / "result-social.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            u.log("LUNDEN_OUTDOOR_CATS_SOCIAL_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}
+                                                                  for k, v in result["social"].items()}, ensure_ascii=False))
+            return
         for scene in scenes["scenes"]:
             name, season = scene["cat"], scene["season"]
             cat, day = actors[name]
@@ -387,37 +617,8 @@ def outdoor_cats():
         result["variants"] = varied
         # #2928: the visitor layer. A social cat at rest: the visitor stands in its seek range on a clear way.
         vis = spec["visitor"]
-        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat"}
-
-        def visit(name, distance_m, at_least=120, lead=20):
-            """A rest of `name` with a clear spot `distance_m` from it: (start second, rest cm, spot cm)."""
-            walk = cats[name]["walk"]
-            after = 6 * 3600
-            for _ in range(400):
-                t0, t1, at = resting(cats[name]["days"]["summer"][0], clip_names, at_least, after)
-                for k in range(16):
-                    a = k * math.pi / 8
-                    spot = (at[0] + distance_m * 100 * math.cos(a), at[1] + distance_m * 100 * math.sin(a))
-                    ground_cm = walk_cell(walk, *spot)
-                    if ground_cm is not None and walk_cell(walk, at[0], at[1]) is not None and abs(walk_cell(walk, at[0], at[1]) - at[2]) < 10 \
-                            and clear_way(walk, at[:2], spot, vis["maxStepCm"]):
-                        return t0 + lead, at, (spot[0], spot[1], ground_cm)
-                after = t1
-            raise RuntimeError(f"No rest of {name} with a clear spot {distance_m} m away")
-
-        def watch(day, seconds, until=None):
-            seen, end = [], game_time() + seconds
-            while game_time() < end:
-                st = state_names[day.get_editor_property("State")]
-                if not seen or seen[-1] != st:
-                    seen.append(st)
-                if until and until(st):
-                    break
-                yield from frames(0.05)
-            return seen
-
-        def flat(a, b):
-            return math.hypot(a.x - b.x, a.y - b.y)
+        state_names = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat",
+                       10: "social", 11: "chatter"}
 
         spec_linger = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["indoorCats"]["carry"]["lingerSeconds"]
 
@@ -608,6 +809,7 @@ def outdoor_cats():
         catch.set_actor_scale3d(size)
         day.set_editor_properties({"React": False, "State": 0})
         result["visitor"] = visitors
+        result["social"] = yield from social_steps()  # #2928
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_OUTDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

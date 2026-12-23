@@ -23,6 +23,9 @@ walks there on its walk grid, eats it (the Eat clip, the fish shrinking, the hob
 as catFishFeeds (outdoorcats.js feed / eat, fishing.eatenByCat). Becoming the ordinary cat shows the found badge ("Katt
 hittad", cat.onFound); a cat seen up close (within `near`, in view) counts in "Hitta alla utekatter" (src/outdoorcathunt.js:
 the round's finds as one counter, the medal's outdoorCatRounds and its badge), Kanel's sightings through the first cat's.
+#2928: two cats of one area resting near each other in the visitor's view walk to meet and touch noses (src/catnuzzle.js:
+the Sniff clip, the kiss's hearts), then walk home; a resting cat chatters at a small bird perched above it (the brain's
+'chatter': turned to it, bursts of clicks).
 Logs LUNDEN_OUTDOOR_CATS_OK.
 """
 
@@ -47,6 +50,8 @@ import river_fishing_keep as fishing_keep
 from build_stats import COMPONENT as STATS, SAVE as STATS_SAVE, count_function
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
+from river_ducks import join  # #2928
+import lift_audio  # #2928: the chatter's clicks
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 DEST = "/Game/Lunden/Generated/OutdoorCats"
@@ -90,7 +95,27 @@ VISITOR_VARS = {"NoticeCm": "noticeCm", "SeekRangeCm": "seekRangeCm", "SeekSpeed
                 "FoodReachCm": "foodReachCm", "FoodWait": "foodWait", "FoodMaxWait": "foodMaxWait", "FoodSpeedCm": "foodSpeedCm",
                 "FoodScan": "foodScan", "FoodGroundCm": "foodGroundCm", "FoodHomeCm": "foodHomeCm", "FishStopCm": "fishStopCm",
                 "FishEat": "fishEat", "ChewEvery": "chewEvery", "ChewGain": "chewGain", "MeowNearCm": "meowNearCm"}
-STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5, "follow": 6, "bound": 7, "food": 8, "eat": 9}
+STATES = {"route": 0, "notice": 1, "seek": 2, "flee": 3, "home": 4, "away": 5, "follow": 6, "bound": 7, "food": 8, "eat": 9,
+          "social": 10, "chatter": 11}
+# #2928: src/catnuzzle.js (OUTDOOR_CATS.nuzzle) and the brain's chatter (OUTDOOR_CATS.brain.hunt), read from src/config.js in
+# web_social(): variable <- (block, key, factor to Unreal units)
+NUZZLE_VARS = {"NzScan": ("scan", 1), "NzChance": ("chance", 1), "NzCooldown": ("cooldown", 1), "NzReachCm": ("reach", 100),
+               "NzMinCm": ("minDistance", 100), "NzSpeedCm": ("speed", 100), "NzTurn": ("turn", 57.29578), "NzFace": ("face", 57.29578),
+               "NzArriveCm": ("arrive", 100), "NzSettle": ("settle", 1), "NzDuration": ("duration", 1), "NzTimeout": ("timeout", 1),
+               "NzHeadCm": ("maxHeadShift", 100), "NzGapCm": ("viewerGap", 100), "NzHeartLiftCm": ("heartLift", 100),
+               "NzHeartScale": ("heartScale", 1)}
+CHATTER_VARS = {"ChatRangeCm": ("chatterRange", 100), "ChatUpCm": ("chatterUp", 100), "ChatChance": ("chatterChance", 1),
+                "ChatCoolSecs": ("chatterCool", 1), "ChatBurstEvery": ("burstEvery", 1), "ChatLevel": ("level", 1)}
+NUZZLE_CLIP, SLEEP_CLIP = 7, 6  # CAT_CLIPS 'Sniff' (the closest clip to the web's standing nuzzle pose), 'Sleep'
+GAIT_CLIPS = (0, 1, 2, 3)  # Walk, Creep, Chase, Climb: walking (a stop starts when the day's clip leaves them)
+BUSY_CLIPS = (1, 2, 3, 6, 8)  # Creep, Chase, Climb, Sleep, Pounce: catnuzzle.js available() leaves out climb/chase/sleep/crouch/pounce
+NOSE_RADIUS_CM = 1.0  # catnuzzlepose.js catNoseShape radius (0.006 x the head's scale: under a centimetre)
+NZ_ADJUST_CM, NZ_ADJUST_SPEED = 15.0, 20.0  # how far and fast the standing cat leans to touch noses (catnuzzlepose.js moves the head; *guess*)
+HEARTS = "/Game/Lunden/Network/Shared/BP_LundenKissHearts"  # the kiss's hearts (kiss_effects.py), as the squirrels' (#2928)
+BIRD_TAG = "small-birds:bird"  # small_birds.py: each small bird's and corvid's mesh actor
+BIRD_SCAN, BIRD_REFRESH, BIRD_STILL_CM, BIRD_KEEP_CM = 0.5, 5.0, 3.0, 150.0  # s, s, cm a perched bird moves at most between scans, the web's 1.5 m
+BIRD_SEEN = 1.0  # s: a bird counts as shown while drawn this recently (Blueprint cannot read another actor's hidden flag)
+CHATTER_SOUND = "/Game/Lunden/Generated/OutdoorCats/SW_LundenCatChatter"
 CHASE_CLIP, WALK_CLIP, LOOK_CLIP = 2, 0, 4  # export-outdoor-cats.js CAT_CLIPS (checked in build())
 FLEE_TURNS = (0.0, 0.6, -0.6, 1.2, -1.2)  # rad off straight away (outdoorcatbrain.js update 'flee')
 VARIABLES = {
@@ -125,12 +150,24 @@ VARIABLES = {
     "Alpha": pp.REAL, "FadeSeconds": pp.REAL, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()),
     "FadeOn": pp.BOOL, "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())), "FadeNow": pp.REAL,
     "Fades": pp.INT,
+    # #2928: nuzzling (src/catnuzzle.js): the pair's lead scans its Peers (the later cats), both walk to the meeting goals
+    **{name: pp.REAL for name in NUZZLE_VARS}, "Peers": pp.array(ACTOR), "Area": pp.STRING, "NoseBone": pp.NAME, "Partner": ACTOR,
+    "NzLead": pp.BOOL, "NzOk": pp.BOOL, "NzAt": pp.VEC, "NzGoal": pp.VEC, "NzYaw": pp.REAL, "NzPoint": pp.VEC, "NzDir": pp.VEC,
+    "NzAge": pp.REAL, "NzContact": pp.REAL, "NzBurst": pp.BOOL, "NzArrived": pp.BOOL, "NzScanT": pp.REAL, "NzCoolUntil": pp.REAL,
+    "NzAdjust": pp.REAL, "NzHearts": ACTOR, "NzD": pp.REAL, "NzU": pp.VEC, "NzGoalB": pp.VEC, "NzYawB": pp.REAL, "Nuzzles": pp.INT,
+    "NzNoseGap": pp.REAL, "Me": ACTOR, "NzRa": pp.REAL, "NzRb": pp.REAL,
+    # #2928: chattering at a perched bird (outdoorcatbrain.js 'chatter', outdoorcatprey.js pickPerched / chatterAt)
+    **{name: pp.REAL for name in CHATTER_VARS}, "ChatSecsMin": pp.REAL, "ChatSecsMax": pp.REAL, "Birds": pp.array(ACTOR),
+    "BirdLast": pp.array(pp.VEC), "BirdsT": pp.REAL, "ChatScanT": pp.REAL, "ChatCool": pp.REAL, "ChatWant": pp.BOOL,
+    "WasWalking": pp.BOOL, "ChatBird": ACTOR, "ChatSpot": pp.VEC, "ChatSecs": pp.REAL, "ChatN": pp.INT, "ChatBest": pp.REAL,
+    "ChatterSound": SOUND, "Chatters": pp.INT, "Chats": pp.INT, "Stops": pp.INT, "ChatPick": pp.INT, "BirdStill": pp.BOOL,
 }
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
              "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor",
              "Say", "CountStat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
-             "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade")
+             "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade",
+             "NoseAt", "NzAvailable", "NzInfo", "NzJoin", "NzLeave", "NzStop", "NzScanPairs", "NzHeartsBurst", "NzBehave", "ChatScan", "ChatBehave")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -502,6 +539,13 @@ def behave(bp):
     g.set("StopCm", 0.0)
     g.set("Face", False)
     g.set("Target", g.get("Here"))
+    # #2928: nuzzling (NzBehave) and chattering at a bird (ChatBehave)
+    rest = g.branch(is_state(g, "social"))
+    g.run(ME + "NzBehave")
+    g = g.fork(rest, 60)
+    rest = g.branch(is_state(g, "chatter"))
+    g.run(ME + "ChatBehave")
+    g = g.fork(rest, 100)
     # #2928: a fish (FoodBehave)
     rest = g.branch(op(g, "BooleanOR", A=is_state(g, "food"), B=is_state(g, "eat")))
     g.run(ME + "FoodBehave")
@@ -738,6 +782,8 @@ def visitor(bp):
     g.run(ME + "SightOwn")  # #2928: the hunt
     g.run(ME + "SightExtra")
     g.run(ME + "Feed")  # #2928: a fish
+    g.run(ME + "NzScanPairs")  # #2928: nuzzling
+    g.run(ME + "ChatScan")  # #2928: chattering at a perched bird
     g.run(ME + "ReactTo")
     g.run(ME + "Behave")
     g.run(ME + "TryTake")
@@ -1066,6 +1112,308 @@ def found_functions(bp):
         g.run(ME + "HuntFind", Index=g.get(index))
 
 
+# --- #2928: nuzzling (src/catnuzzle.js, catnuzzlepose.js) and chattering at perched birds (outdoorcatbrain.js 'chatter') ------
+
+def peer_of(g, pin, bp):
+    """`pin` (an actor) cast to this controller's own class; the chain goes on only when it is one."""
+    return g.cast(pin, ["CastToActor"], u.Actor.static_class(), bp.generated_class())
+
+
+def flat_vec(g, v):
+    part = lambda axis: g.pure("KismetMathLibrary:BreakVector", InVec=v, result=axis)
+    return op(g, "MakeVector", X=part("X"), Y=part("Y"), Z=0.0)
+
+
+def z_of(g, v):
+    return g.pure("KismetMathLibrary:BreakVector", InVec=v, result="Z")
+
+
+def nose(g, target=None):
+    return g.pure(ME + "NoseAt", target=target, result="Cm")
+
+
+def nuzzle_functions(bp):
+    # NoseAt -> Cm: the nose bone where the clip has it now (catnuzzlepose.js catNoseShape measures the real nose too)
+    g, _ = pp.function(bp, "NoseAt", [], [("Cm", pp.VEC)], pure=True)
+    g.ret(Cm=g.pure("SceneComponent:GetSocketLocation", target=g.get("Figure"), InSocketName=g.get("NoseBone")))
+
+    # NzAvailable(Active) -> NzOk: catnuzzle.js available() and seen(): out and faded in, on the ground, no fish, not the
+    # ordinary cat, beyond take + viewerGap from the visitor; on its day and not busy (or already nuzzling: Active), off its
+    # cooldown; its nose within the web's near and on screen (outdoorcats.js socialVisible)
+    g, p = pp.function(bp, "NzAvailable", [("Active", pp.BOOL)])
+    g.set("NzOk", False)
+    below = ground(g, g.get("Here"))
+    idle = every(g, is_state(g, "route"), op(g, "Not_PreBool", A=either(g, *(op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=c) for c in BUSY_CLIPS))))
+    g.branch(every(g, g.get("Out"), op(g, "Greater_DoubleDouble", A=g.get("Alpha"), B=0.9),
+                   op(g, "NotEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")),
+                   op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z_of(g, g.get("Here")), B=below)), B=10.0),
+                   op(g, "Less_IntInt", A=g.get("FishIndex"), B=0),
+                   op(g, "Greater_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=g.get("Here"))),
+                      B=op(g, "Add_DoubleDouble", A=g.get("TakeCm"), B=g.get("NzGapCm"))),
+                   either(g, every(g, p["Active"], is_state(g, "social")),
+                          every(g, op(g, "Not_PreBool", A=p["Active"]), idle,
+                                op(g, "GreaterEqual_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("NzCoolUntil"))))))
+    g.branch(op(g, "Less_DoubleDouble", A=op(g, "VSize", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=nose(g))),
+                B=op(g, "FMin", A=g.get("NearCm"), B=g.get("DrawCm"))))
+    g.run(ME + "InView", P=nose(g))
+    g.set("NzOk", g.get("SeenNow"))
+
+    # NzInfo(P) -> what the pair's other cat reads of this one, with its nose and its ground at P (impure: neither a get nor
+    # a pure call of another instance of the own class gets a target pin)
+    g, p = pp.function(bp, "NzInfo", [("P", pp.VEC)], [("St", pp.INT), ("Ok", pp.BOOL), ("Ar", pp.STRING), ("At", pp.VEC),
+                                                      ("Cl", pp.BOOL), ("So", pp.REAL), ("Arr", pp.BOOL), ("No", pp.VEC), ("Gr", pp.REAL)])
+    g.ret(St=g.get("State"), Ok=g.get("NzOk"), Ar=g.get("Area"), At=g.get("Here"), Cl=g.get("ClearOk"), So=g.get("Social"),
+          Arr=g.get("NzArrived"), No=nose(g), Gr=ground(g, p["P"]))
+
+    # NzJoin(...): this cat joins a pair (catnuzzle.js: c.set('social') with its goal), leaving its day where it stands
+    g, p = pp.function(bp, "NzJoin", [("P", ACTOR), ("Lead", pp.BOOL), ("Goal", pp.VEC), ("Face", pp.REAL), ("Dir", pp.VEC),
+                                      ("Point", pp.VEC)])
+    for name, pin in (("Partner", "P"), ("NzLead", "Lead"), ("NzGoal", "Goal"), ("NzYaw", "Face"), ("NzDir", "Dir"), ("NzPoint", "Point")):
+        g.set(name, p[pin])
+    g.run(ME + "SetState", New=STATES["social"])
+    g.set("NzAt", g.get("Here"))
+    g.set("NzAdjust", 0.0)
+    g.set("NzArrived", False)
+    g.set("NzAge", 0.0)
+    g.set("NzContact", 0.0)
+    g.set("NzBurst", False)
+
+    # NzLeave: catnuzzle.js stop() for this cat: the cooldown, and home onto its day when it was nuzzling
+    g, _ = pp.function(bp, "NzLeave")
+    g.set("NzCoolUntil", op(g, "Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("NzCooldown")))
+    g.set("NzAdjust", 0.0)
+    g.branch(is_state(g, "social"))
+    g.run(ME + "SetState", New=STATES["home"])
+
+    # NzStop: catnuzzle.js stop(): both cats
+    g, _ = pp.function(bp, "NzStop")
+    g.run(ME + "NzLeave")
+    g.branch(valid(g, g.get("Partner")))
+    partner = peer_of(g, g.get("Partner"), bp)
+    g.run(ME + "NzLeave", target=partner)
+
+    # NzHeartsBurst(At): the web's Hearts.burst at nuzzle.heartScale (BP_LundenKissHearts, spawned the first time, as the squirrels')
+    g, p = pp.function(bp, "NzHeartsBurst", [("At", pp.VEC)])
+    spawned = g.branch(op(g, "Not_PreBool", A=valid(g, g.get("NzHearts"))))
+    action = next(str(n) for n in g.g.list_available_nodes([]) if str(n).replace(" ", "").lower().endswith("spawnactorfromclass"))
+    spawn = g.named(action)
+    pp.feed(spawn, "Class", pp.class_path(HEARTS))
+    pp.feed(spawn, "SpawnTransform", op(g, "MakeTransform", Scale="1,1,1"))
+    pp.feed(spawn, "CollisionHandlingOverride", "AlwaysSpawn")
+    g.step(spawn)
+    g.set("NzHearts", pp.out(spawn, "ReturnValue"))
+    join(g, g.exec, spawned)
+    g.branch(valid(g, g.get("NzHearts")))
+    hearts_class = u.load_class(None, pp.class_path(HEARTS))
+    if not hearts_class:
+        raise RuntimeError("BP_LundenKissHearts is required for the nuzzle's hearts (build_network_shared.py)")
+    hearts = g.cast(g.get("NzHearts"), ["CastToActor"], u.Actor.static_class(), hearts_class)
+    g.set("HeartScale", g.get("NzHeartScale"), pp.class_path(HEARTS), hearts)
+    g.run(pp.class_path(HEARTS) + ":Burst", hearts, At=p["At"])
+
+    # NzScanPairs (the lead: every NzScan s on its day): catnuzzle.js update's scan over this cat and each later cat (Peers):
+    # both available and seen, the same area, minDistance ... reach apart, the meeting goals nose to nose on the line between
+    # them on clear ways, the noses' heights within maxHeadShift, and the chance by their sociability: both walk to meet
+    g, _ = pp.function(bp, "NzScanPairs")
+    g.branch(is_state(g, "route"))
+    g.branch(op(g, "Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Peers")), B=0))
+    g.set("NzScanT", op(g, "Subtract_DoubleDouble", A=g.get("NzScanT"), B=g.get("Dt")))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("NzScanT"), B=0.0))
+    g.set("NzScanT", g.get("NzScan"))
+    g.run(ME + "NzAvailable", Active=False)
+    g.branch(g.get("NzOk"))
+    item, _, _ = g.loop(g.get("Peers"))
+    g.branch(is_state(g, "route"))  # (a pair already started with an earlier peer)
+    peer = peer_of(g, item, bp)
+    g.run(ME + "NzAvailable", target=peer, Active=False)
+    first = g.node_of(ME + "NzInfo", target=peer, P=g.get("Here"))
+    info = lambda name: pp.out(first, name)
+    g.branch(info("Ok"))
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Area"), B=info("Ar")))
+    g.set("NzD", op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=info("At"), B=g.get("Here"))))
+    g.branch(every(g, op(g, "GreaterEqual_DoubleDouble", A=g.get("NzD"), B=g.get("NzMinCm")),
+                   op(g, "LessEqual_DoubleDouble", A=g.get("NzD"), B=g.get("NzReachCm"))))
+    # (numbers into Multiply_VectorFloat come from variables or plain calls: a promotable operator there turns vector, #2659)
+    g.set("NzU", g.pure("KismetMathLibrary:Normal", A=flat_vec(g, op(g, "Subtract_VectorVector", A=info("At"), B=g.get("Here"))), Tolerance=0.0001))
+    g.set("NzRa", op(g, "Add_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=nose(g), B=g.get("Here"))), B=NOSE_RADIUS_CM))
+    g.set("NzRb", op(g, "Add_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=info("No"), B=info("At"))), B=NOSE_RADIUS_CM))
+    mid = op(g, "VLerp", A=g.get("Here"), B=info("At"), Alpha=0.5)
+    g.set("NzGoal", op(g, "Subtract_VectorVector", A=mid, B=op(g, "Multiply_VectorFloat", A=g.get("NzU"), B=g.get("NzRa"))))
+    mid = op(g, "VLerp", A=g.get("Here"), B=info("At"), Alpha=0.5)
+    g.set("NzGoalB", op(g, "Add_VectorVector", A=mid, B=op(g, "Multiply_VectorFloat", A=g.get("NzU"), B=g.get("NzRb"))))
+    g.run(ME + "Clear", A=g.get("Here"), B=g.get("NzGoal"))
+    g.branch(g.get("ClearOk"))
+    g.run(ME + "Clear", target=peer, A=info("At"), B=g.get("NzGoalB"))
+    second = g.node_of(ME + "NzInfo", target=peer, P=g.get("NzGoalB"))
+    g.branch(pp.out(second, "Cl"))
+    head_a = lambda: op(g, "Add_DoubleDouble", A=ground(g, g.get("NzGoal")),
+                        B=op(g, "Subtract_DoubleDouble", A=z_of(g, nose(g)), B=z_of(g, g.get("Here"))))
+    head_b = lambda: op(g, "Add_DoubleDouble", A=pp.out(second, "Gr"),
+                        B=op(g, "Subtract_DoubleDouble", A=z_of(g, pp.out(second, "No")), B=z_of(g, info("At"))))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=head_a(), B=head_b())), B=g.get("NzHeadCm")))
+    social = op(g, "Multiply_DoubleDouble", A=op(g, "Add_DoubleDouble", A=g.get("Social"), B=info("So")), B=0.5)
+    g.branch(op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"),
+                B=op(g, "Multiply_DoubleDouble", A=g.get("NzChance"),
+                     B=op(g, "Add_DoubleDouble", A=0.6, B=op(g, "Multiply_DoubleDouble", A=0.4, B=social)))))
+    # the pair: goals on the ground, each facing the other; the meeting point at the noses' mean height
+    point = op(g, "VLerp", A=g.get("NzGoal"), B=g.get("NzGoalB"), Alpha=0.5)
+    g.set("NzPoint", op(g, "MakeVector", X=g.pure("KismetMathLibrary:BreakVector", InVec=point, result="X"),
+                        Y=g.pure("KismetMathLibrary:BreakVector", InVec=point, result="Y"),
+                        Z=op(g, "Multiply_DoubleDouble", A=op(g, "Add_DoubleDouble", A=head_a(), B=head_b()), B=0.5)))
+    for name in ("NzGoal", "NzGoalB"):
+        v = g.get(name)
+        below = ground(g, v) if name == "NzGoal" else pp.out(second, "Gr")
+        g.set(name, op(g, "MakeVector", X=g.pure("KismetMathLibrary:BreakVector", InVec=v, result="X"),
+                       Y=g.pure("KismetMathLibrary:BreakVector", InVec=v, result="Y"), Z=below))
+    back = op(g, "NegateVector", A=g.get("NzU"))
+    g.run(ME + "NzJoin", P=item, Lead=True, Goal=g.get("NzGoal"), Face=face_yaw(g, g.get("NzU")), Dir=g.get("NzU"), Point=g.get("NzPoint"))
+    g.run(ME + "NzJoin", target=peer, P=g.get("Me"), Lead=False, Goal=g.get("NzGoalB"), Face=face_yaw(g, back),
+          Dir=op(g, "NegateVector", A=g.get("NzU")), Point=g.get("NzPoint"))
+
+    # NzBehave (state social): catnuzzle.js update for this cat: it turns toward its goal's heading (turn rad/s) and, once
+    # facing it within `face`, walks there at `speed`; arrived, it stands nose to nose (the Sniff clip, leaning up to
+    # NZ_ADJUST_CM so the noses touch as poseCatNuzzle moves the head). The lead counts the contact while both have arrived:
+    # after `settle` s the hearts burst at the noses, after settle + duration (or `timeout`, or anything failing) both go home.
+    g, _ = pp.function(bp, "NzBehave")
+    fails = [g.branch(valid(g, g.get("Partner")))]
+    partner = peer_of(g, g.get("Partner"), bp)
+    other = g.node_of(ME + "NzInfo", target=partner, P=g.get("Here"))
+    fails.append(g.branch(op(g, "EqualEqual_IntInt", A=pp.out(other, "St"), B=STATES["social"])))
+    g.run(ME + "NzAvailable", Active=True)
+    fails.append(g.branch(g.get("NzOk")))
+    fails.append(g.branch(op(g, "Not_PreBool", A=every(g, g.get("NzLead"), op(g, "Greater_DoubleDouble", A=g.get("NzAge"), B=g.get("NzTimeout"))))))
+    g.set("NzAge", op(g, "Add_DoubleDouble", A=g.get("NzAge"), B=g.get("Dt")))
+    ready = op(g, "Less_DoubleDouble", A=op(g, "Abs", A=g.pure("KismetMathLibrary:NormalizeAxis",
+                                                                    Angle=op(g, "Subtract_DoubleDouble", A=g.get("NzYaw"), B=g.get("Yaw")))),
+               B=g.get("NzFace"))
+    g.set("Face", ready)
+    g.set("Yaw", g.pure("KismetMathLibrary:FixedTurn", InCurrent=g.get("Yaw"), InDesired=g.get("NzYaw"),
+                        InDeltaRate=op(g, "Multiply_DoubleDouble", A=g.get("Dt"), B=g.get("NzTurn"))))
+    way = flat_vec(g, op(g, "Subtract_VectorVector", A=g.get("NzGoal"), B=g.get("NzAt")))
+    go = op(g, "SelectFloat", A=op(g, "FMin", A=op(g, "VSizeXY", A=way), B=op(g, "Multiply_DoubleDouble", A=g.get("NzSpeedCm"), B=g.get("Dt"))),
+            B=0.0, bPickA=g.get("Face"))
+    g.set("NzAt", op(g, "Add_VectorVector", A=g.get("NzAt"),
+                     B=op(g, "Multiply_VectorFloat", A=g.pure("KismetMathLibrary:Normal", A=way, Tolerance=0.0001), B=go)))
+    below = ground(g, g.get("NzAt"))
+    g.set("NzAt", op(g, "MakeVector", X=g.pure("KismetMathLibrary:BreakVector", InVec=g.get("NzAt"), result="X"),
+                     Y=g.pure("KismetMathLibrary:BreakVector", InVec=g.get("NzAt"), result="Y"),
+                     Z=op(g, "SelectFloat", A=z_of(g, g.get("NzGoal")), B=below,
+                          bPickA=op(g, "EqualEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")))))
+    g.run(ME + "Clear", A=g.get("NzAt"), B=g.get("NzGoal"))
+    fails.append(g.branch(g.get("ClearOk")))
+    left = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("NzGoal"), B=g.get("NzAt")))
+    g.set("NzArrived", every(g, g.get("Face"), op(g, "LessEqual_DoubleDouble", A=left, B=g.get("NzArriveCm"))))
+    walking = every(g, g.get("Face"), op(g, "Not_PreBool", A=g.get("NzArrived")))
+    g.run(ME + "SetClip", Id=op(g, "SelectInt", A=WALK_CLIP, B=NUZZLE_CLIP, bPickA=walking))
+    # the lean: the nose onto the meeting point along its heading (only while it stands there)
+    aim = g.get("NzPoint")  # (the noses' radius, under a centimetre, left out)
+    err = g.pure("KismetMathLibrary:Dot_VectorVector", A=op(g, "Subtract_VectorVector", A=aim, B=nose(g)), B=g.get("NzDir"))
+    step = op(g, "Multiply_DoubleDouble", A=g.get("Dt"), B=NZ_ADJUST_SPEED)
+    lean = op(g, "FClamp", Value=op(g, "Add_DoubleDouble", A=g.get("NzAdjust"), B=op(g, "FClamp", Value=err, Min=op(g, "Multiply_DoubleDouble", A=step, B=-1.0), Max=step)),
+              Min=-NZ_ADJUST_CM, Max=NZ_ADJUST_CM)
+    g.set("NzAdjust", op(g, "SelectFloat", A=lean, B=0.0, bPickA=g.get("NzArrived")))
+    g.set("Here", op(g, "Add_VectorVector", A=g.get("NzAt"), B=op(g, "Multiply_VectorFloat", A=g.get("NzDir"), B=g.get("NzAdjust"))))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Cat"), NewLocation=g.get("Here"),
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Yaw")), bSweep=False, bTeleport=True)
+    g.branch(g.get("NzLead"))
+    other = g.node_of(ME + "NzInfo", target=partner, P=g.get("Here"))
+    both = every(g, g.get("NzArrived"), pp.out(other, "Arr"))
+    g.set("NzContact", op(g, "Add_DoubleDouble", A=g.get("NzContact"), B=op(g, "SelectFloat", A=g.get("Dt"), B=0.0, bPickA=both)))
+    over = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("NzContact"), B=op(g, "Add_DoubleDouble", A=g.get("NzSettle"), B=g.get("NzDuration"))))
+    g.branch(every(g, op(g, "Not_PreBool", A=g.get("NzBurst")), op(g, "GreaterEqual_DoubleDouble", A=g.get("NzContact"), B=g.get("NzSettle"))))
+    g.set("NzBurst", True)
+    g.set("Nuzzles", op(g, "Add_IntInt", A=g.get("Nuzzles"), B=1))
+    g.set("NzNoseGap", op(g, "VSize", A=op(g, "Subtract_VectorVector", A=nose(g), B=pp.out(other, "No"))))
+    at = op(g, "VLerp", A=nose(g), B=pp.out(other, "No"), Alpha=0.5)
+    g.run(ME + "NzHeartsBurst", At=op(g, "Add_VectorVector", A=at, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=g.get("NzHeartLiftCm"))))
+    for i, pin in enumerate(fails + [over]):
+        g.fork(pin, 600 + 200 * i).run(ME + "NzStop")
+
+
+def chatter_functions(bp):
+    # ChatScan (every tick on the visitor layer): a stop of its day begins when its clip leaves walking (each stop is one
+    # chance: chatterChance x (0.4 + curious), outdoorcatprey.js wantsChatter); resting there (Look, Wash, Sniff) on the
+    # ground, off its chatterCool, every BIRD_SCAN s it looks for the nearest small bird perched (shown and still since the
+    # last look) at least chatterUp above its ground and 1 m ... chatterRange away (pickPerched): it chatters at it
+    g, _ = pp.function(bp, "ChatScan")
+    g.set("ChatCool", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("ChatCool"), B=g.get("Dt")), B=0.0))
+    walking = either(g, *(op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=c) for c in GAIT_CLIPS))
+    stop = every(g, is_state(g, "route"), op(g, "Not_PreBool", A=walking), g.get("WasWalking"))
+    roll = op(g, "Less_DoubleDouble", A=op(g, "RandomFloat"), B=op(g, "FClamp", Value=op(g, "Multiply_DoubleDouble", A=g.get("ChatChance"),
+                                                                                       B=op(g, "Add_DoubleDouble", A=0.4, B=g.get("Curious"))), Min=0.0, Max=1.0))
+    new = g.branch(stop)
+    g.set("ChatWant", roll)
+    g.set("Stops", op(g, "Add_IntInt", A=g.get("Stops"), B=1))
+    join(g, g.exec, new)
+    walking = either(g, *(op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=c) for c in GAIT_CLIPS))
+    g.set("WasWalking", either(g, walking, op(g, "Not_PreBool", A=is_state(g, "route"))))
+    g.branch(every(g, is_state(g, "route"), g.get("ChatWant"), op(g, "LessEqual_DoubleDouble", A=g.get("ChatCool"), B=0.0),
+                   either(g, *(op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=c) for c in (LOOK_CLIP, 5, NUZZLE_CLIP)))))
+    below = ground(g, g.get("Here"))
+    g.branch(every(g, op(g, "NotEqual_DoubleDouble", A=below, B=g.get("WalkBlocked")),
+                   op(g, "Less_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=z_of(g, g.get("Here")), B=below)), B=10.0)))
+    g.set("ChatScanT", op(g, "Subtract_DoubleDouble", A=g.get("ChatScanT"), B=g.get("Dt")))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("ChatScanT"), B=0.0))
+    g.set("ChatScanT", BIRD_SCAN)
+    g.set("BirdsT", op(g, "Subtract_DoubleDouble", A=g.get("BirdsT"), B=BIRD_SCAN))
+    fresh = g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("BirdsT"), B=0.0))
+    g.set("BirdsT", BIRD_REFRESH)
+    g.set("Birds", g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=BIRD_TAG))
+    join(g, g.exec, fresh)
+    g.set("ChatPick", -1)
+    g.set("ChatBest", g.get("ChatRangeCm"))
+    g.run(ARRAY + "Array_Resize", TargetArray=g.get("BirdLast"), Size=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Birds")))
+    bird, i, done = g.loop(g.get("Birds"))
+    at = g.pure("Actor:K2_GetActorLocation", target=bird)
+    g.set("BirdStill", op(g, "Less_DoubleDouble", A=op(g, "VSize", A=op(g, "Subtract_VectorVector", A=at, B=g.item(g.get("BirdLast"), i))),
+                          B=BIRD_STILL_CM))  # (still since the last look, read before BirdLast moves on)
+    g.run(ARRAY + "Array_Set", TargetArray=g.get("BirdLast"), Index=i, Item=g.pure("Actor:K2_GetActorLocation", target=bird), bSizeToFit=True)
+    g.branch(g.get("BirdStill"))
+    g.branch(g.pure("Actor:WasRecentlyRendered", target=bird, Tolerance=BIRD_SEEN))  # (shown: a hidden actor is never drawn)
+    at = g.pure("Actor:K2_GetActorLocation", target=bird)
+    d = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=at, B=g.get("Here")))
+    g.branch(every(g, op(g, "GreaterEqual_DoubleDouble", A=d, B=100.0), op(g, "Less_DoubleDouble", A=d, B=g.get("ChatBest")),
+                   op(g, "GreaterEqual_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=z_of(g, at), B=ground(g, g.get("Here"))), B=g.get("ChatUpCm"))))
+    g.set("ChatBest", op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=bird), B=g.get("Here"))))
+    g.set("ChatPick", i)
+    g.set("ChatSpot", g.pure("Actor:K2_GetActorLocation", target=bird))
+    e = g.fork(done, 700)
+    e.branch(op(e, "GreaterEqual_IntInt", A=e.get("ChatPick"), B=0))
+    e.set("ChatBird", e.item(e.get("Birds"), e.get("ChatPick")))
+    e.set("ChatWant", False)
+    e.set("ChatSecs", op(e, "RandomFloatInRange", Min=e.get("ChatSecsMin"), Max=e.get("ChatSecsMax")))
+    e.set("ChatN", -1)
+    e.set("Chats", op(e, "Add_IntInt", A=e.get("Chats"), B=1))
+    e.run(ME + "SetState", New=STATES["chatter"])
+
+    # ChatBehave (state chatter): outdoorcatbrain.js 'chatter': it sits turned to the bird (the Look clip; the web sits up
+    # with the head raised at it and the jaw and tail tip trembling), a burst of clicks every burstEvery s (sfx.catChatter at
+    # `level`); the bird gone or flown (moved over 1.5 m), the visitor within notice + 0.5 m, or its time up: chatterCool,
+    # then it notices the visitor or goes home
+    g, _ = pp.function(bp, "ChatBehave")
+    fails = [g.branch(valid(g, g.get("ChatBird")))]
+    fails.append(g.branch(g.pure("Actor:WasRecentlyRendered", target=g.get("ChatBird"), Tolerance=BIRD_SEEN)))
+    fails.append(g.branch(every(g, op(g, "Less_DoubleDouble", A=op(g, "VSize", A=op(g, "Subtract_VectorVector",
+                                                                                  A=g.pure("Actor:K2_GetActorLocation", target=g.get("ChatBird")),
+                                                                                  B=g.get("ChatSpot"))), B=BIRD_KEEP_CM),
+                                op(g, "GreaterEqual_DoubleDouble", A=g.get("Dist"), B=op(g, "Add_DoubleDouble", A=g.get("NoticeCm"), B=50.0)),
+                                op(g, "LessEqual_DoubleDouble", A=g.get("StateT"), B=g.get("ChatSecs")))))
+    g.run(ME + "SetClip", Id=LOOK_CLIP)
+    g.run(ME + "FaceTo", P=g.get("ChatSpot"))
+    n = op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=g.get("StateT"), B=op(g, "FMax", A=g.get("ChatBurstEvery"), B=0.05)))
+    g.branch(op(g, "NotEqual_IntInt", A=n, B=g.get("ChatN")))
+    g.set("ChatN", op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=g.get("StateT"), B=op(g, "FMax", A=g.get("ChatBurstEvery"), B=0.05))))
+    g.set("Chatters", op(g, "Add_IntInt", A=g.get("Chatters"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ChatterSound"),
+          Location=op(g, "Add_VectorVector", A=g.get("Here"), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=40.0)),
+          VolumeMultiplier=g.get("ChatLevel"), PitchMultiplier=1.0)
+    for i, pin in enumerate(fails):
+        f = g.fork(pin, 600 + 250 * i)
+        f.set("ChatCool", f.get("ChatCoolSecs"))
+        near = op(f, "Less_DoubleDouble", A=f.get("Dist"), B=op(f, "Add_DoubleDouble", A=f.get("NoticeCm"), B=50.0))
+        f.run(ME + "SetState", New=op(f, "SelectInt", A=STATES["notice"], B=STATES["home"], bPickA=near))
+
+
 def control_class():
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
@@ -1119,6 +1467,8 @@ def control_class():
     move(bp)
     fish_functions(bp, fish_class)
     found_functions(bp)
+    nuzzle_functions(bp)  # #2928
+    chatter_functions(bp)
     behave(bp)
     try_take(bp, indoor_class)
     bound_graph(bp, indoor_class)
@@ -1167,6 +1517,75 @@ def web_fade():
     return float(value.group(1))
 
 
+def web_social():
+    """#2928: OUTDOOR_CATS.nuzzle and the chatter numbers of OUTDOOR_CATS.brain.hunt from src/config.js (the export carries
+    neither): {variable: value} in Unreal units, plus ChatSecsMin / ChatSecsMax (chatterSecs)."""
+    config = (PROJECT.parents[1] / "src/config.js").read_text(encoding="utf-8")
+    block = re.search(r"export const OUTDOOR_CATS = \{(.*?)\n\};", config, re.S)
+    nuzzle = re.search(r"\n  nuzzle: \{([^}]*)\}", block.group(1)) if block else None
+    hunt = re.search(r"\n    hunt: \{([^}]*)\}", block.group(1)) if block else None
+    if not nuzzle or not hunt:
+        raise RuntimeError("OUTDOOR_CATS.nuzzle or brain.hunt in src/config.js has another form")
+    rows = [dict((k, v) for k, v in re.findall(r"(\w+):\s*(\[[^\]]*\]|-?[\d.]+)", m.group(1))) for m in (nuzzle, hunt)]
+    values = {}
+    for table, row in ((NUZZLE_VARS, rows[0]), (CHATTER_VARS, rows[1])):
+        for name, (key, factor) in table.items():
+            if key not in row:
+                raise RuntimeError(f"src/config.js OUTDOOR_CATS lacks {key}: update build_outdoor_cats.py")
+            values[name] = float(row[key]) * factor
+    low, high = (float(v) for v in rows[1]["chatterSecs"].strip("[]").split(","))
+    return {**values, "ChatSecsMin": low, "ChatSecsMax": high}
+
+
+def chatter_sound():
+    """#2928: src/audio.js sfx.catChatter baked once: 8 quick dry clicks (band-passed noise 2300-3000 Hz, Q 2.2, 30 ms each,
+    every 62-74 ms, gain 0.7-1; the web draws 7-10 of them anew each burst). Played at `level` (ChatLevel) per burst."""
+    from tap_audio import EFFECTS
+    import storage_audio
+    assets = u.EditorAssetLibrary
+    spec = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    sound = assets.load_asset(CHATTER_SOUND) if assets.does_asset_exist(CHATTER_SOUND) else None
+    if sound and assets.get_metadata_tag(sound, "Lunden.ChatterSpec") == spec:
+        return sound
+    import random
+    rng = random.Random(2182)
+    mix = lift_audio.Mix(0.62, 2182)
+    t = 0.0
+    for _ in range(8):
+        mix.noise(t, 0.03, "bandpass", 2300 + 700 * rng.random(), 2.2, 0.7 + 0.3 * rng.random(), attack=0.002)
+        t += 0.062 + 0.012 * rng.random()
+    staging = PROJECT / "Saved" / "LundenCatAudio"
+    staging.mkdir(parents=True, exist_ok=True)
+    name = CHATTER_SOUND.rsplit("/", 1)[1]
+    wav = staging / (name + ".wav")
+    lift_audio.write(wav, mix.out)
+    task = u.AssetImportTask()
+    for k, v in {"filename": str(wav), "destination_path": DEST, "destination_name": name, "automated": True,
+                 "replace_existing": True}.items():
+        task.set_editor_property(k, v)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    sound = assets.load_asset(CHATTER_SOUND)
+    if not isinstance(sound, u.SoundWave):
+        raise RuntimeError(f"Could not import {wav}")
+    storage_audio.build(PROJECT)
+    sound.set_editor_property("looping", False)
+    sound.set_editor_property("sound_class_object", assets.load_asset(EFFECTS))
+    sound.set_editor_property("attenuation_settings", assets.load_asset(storage_audio.FOLDER + "/ATT_LundenStorage"))
+    assets.set_metadata_tag(sound, "Lunden.ChatterSpec", spec)
+    if not assets.save_loaded_asset(sound, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + CHATTER_SOUND)
+    return sound
+
+
+def nose_bone(figure, name):
+    """The rig's nose bone (export-courtyard-cat.js names it `<prefix>-nose`)."""
+    bones = [str(figure.get_bone_name(i)) for i in range(figure.get_num_bones())]
+    found = [b for b in bones if b.lower().replace("_", "-").endswith("nose")]
+    if len(found) != 1:
+        raise RuntimeError(f"{name}'s rig must have one nose bone: {found} of {len(bones)}")
+    return found[0]
+
+
 def build(import_dir):
     spec = json.loads((import_dir / "measurements.json").read_text(encoding="utf-8"))["interaction"].get("outdoorCats")
     if not spec:
@@ -1211,6 +1630,7 @@ def build(import_dir):
     hunt_values = {"HuntBits": [1 << i for i in range(len(names_in_round))], "HuntTotal": len(names_in_round),
                    "HuntSpan": 1 << len(names_in_round), "HuntMaxLevel": int(hunt["maxLevel"]), "NearCm": float(hunt["nearCm"]),
                    "HuntExtraTag": "courtyard-cat:Kanel", "ChewSound": chew, "DrawCm": float(spec["drawDistanceCm"])}
+    social_values, chatter = web_social(), chatter_sound()  # #2928
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
@@ -1222,6 +1642,7 @@ def build(import_dir):
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace a previous outdoor cat actor")
     keys = flight_keys = walk_cells = 0
+    controllers = []
     for n, cat in enumerate(spec["cats"]):
         rig, clips = rigs[cat["name"]]
         days = {f"{season.capitalize()}{v}": day_values(cat["days"][season][v], cat["butterfly"]["days"][season][v])
@@ -1271,19 +1692,26 @@ def build(import_dir):
                   "Size": float(cat["size"]), "Rare": bool(cat["rare"]), "FishIndex": -1, "HuntIndex": int(cat["hunt"]),
                   "HuntExtraIndex": names_in_round.index("Kanel") if n == 0 else -1,
                   "MeowSound": sounds[cat_audio.VOICES[cat["voice"]]], "PurrSound": sounds["purr"][("Fish", cat_audio.VOICES[cat["voice"]])]}
+        # #2928: nuzzling and chattering (the pair's lead scans the later cats: Peers, set below)
+        values.update({**social_values, "Area": cat["area"], "NoseBone": nose_bone(figure, cat["name"]), "Me": controller,
+                       "NzScanT": 0.27 * n, "ChatScanT": 0.05 * n, "ChatterSound": chatter, "WasWalking": True})
         for day, arrays in days.items():
             values.update({day + name: value for name, value in arrays.items()})
         controller.set_editor_properties(values)
+        controllers.append(controller)
         keys += sum(len(d["Times"]) for d in days.values())
         flight_keys += sum(len(d["BfStarts"]) for d in days.values())
         walk_cells += len(cat["walk"]["cm"])
+    for n, controller in enumerate(controllers):
+        controller.set_editor_property("Peers", controllers[n + 1:])
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated courtyard interaction level")
     takeable = sum(1 for cat in spec["cats"] if (cat["breed"], cat["coat"]) in models)
     if takeable < len(spec["cats"]):
         u.log_warning(f"LUNDEN_OUTDOOR_CATS only {takeable} of {len(spec['cats'])} cats have an ordinary cat model of their breed and coat")
     u.log(f"LUNDEN_OUTDOOR_CATS_OK {len(spec['cats'])} cats, {keys} schedule keys, {flight_keys} butterfly chases, "
-          f"{walk_cells} walk cells, {takeable} can become the ordinary cat")
+          f"{walk_cells} walk cells, {takeable} can become the ordinary cat, "
+          f"{sum(1 for i, a in enumerate(spec['cats']) for b in spec['cats'][i + 1:] if a['area'] == b['area'])} pairs may nuzzle")
 
 
 if __name__ == "__main__":
