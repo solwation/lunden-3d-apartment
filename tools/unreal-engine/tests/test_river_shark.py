@@ -8,7 +8,18 @@
 3. The launcher's rows (unreal/Launcher/SharedRiverFish.cs) say it was caught in this window: `rf-landed ... body` lays the
    carcass on the bank at the landing pose and the swimming shark is gone; the same row in the bones phase (the launcher's
    clock past SHARK.body s) shows the skeleton instead; picture of the skeleton; without the row it swims again.
+4. The bite (river_shark_bite.py, the web's #1947 shared bite): in a window whose shark passes the local swim reach, the shark's
+   controller stands at the fin; a swimmer 6.5 m from it is not bitten, one at its place is bitten once (the splash and chew, the
+   death's cover: BlackoutT), stays bitten while in the water, wakes on land with the notice; picture of the bite moment.
+5. The catch with the rod (river_fishing_shark.py, the web's #1769): with the launcher's `rf-shark` row injected, a float at the
+   shark gets the shark's bite (Hooked -1, its weight SHARK.bite), the strike sends `shared rf sc x y z yaw` (captured as
+   LastSharkCommand) with the landing SHARK.landOff from the feet, away from the river, and Phase FISH; the injected `ok` answer
+   with its `rf-landed` row lands it (the rod down, SharkLanded, the carcass at the pose; picture); a slip (SHARK.strike.slip) asks
+   nothing; a refused (`no`) request lands nothing.
 """
+
+import datetime
+import math
 
 import json
 from pathlib import Path
@@ -34,6 +45,9 @@ TOL_CM = 5.0  # the fin against the web's sharkAt (the export's numbers are roun
 HEADER = "1\tX\t10\t10\t7\t"
 ZEROS = "\t".join(["0"] * 18)  # an `rfg` row: every fish in the river
 EPOCH_MS = 1793491200000  # RIVER_FISH.epoch (s) in ms: the room's clock for the injected rows
+SURFACE, DRY = 1, 0  # river_swim.py phases
+WAIT, BITE, FISH, HOME = 3, 4, 5, 0  # river_fishing_play.py phases
+BITE_S = 339.5  # m along the river: inside the local swim reach (s ~331-341), near its downstream end
 
 u.AutomationScheduler.set_latent_command_timeout(600)
 
@@ -73,6 +87,27 @@ def ground(world, x, y, top):
         hit = hit[-1] if hit[0] else None
     parts = hit.to_tuple() if hit else None
     return parts[5].z if parts and parts[0] else None
+
+
+def bite_moment(spec):
+    """(window, u) of a window whose shark passes BITE_S with its fin up (the web's sharkAt base(), as river_shark.py): the first
+    one in daylight (for the pictures), else the first one."""
+    w, found = spec["windows"], []
+    for k in range(len(w["c"])):
+        length = w["end"][k] - w["start"][k]
+        uu = 12.0
+        while uu < length - 12:
+            if abs(w["c"][k] + w["half"][k] * math.sin(2 * math.pi * uu / spec["passS"] + w["ph"][k]) - BITE_S) < 0.25:
+                found.append((k, uu))
+                break
+            uu += 0.5
+    day = [m for m in found if 9 <= civil_sky(spec["windows"]["start"][m[0]] + m[1])["hour"] <= 15]
+    return (day or found or [None])[0]
+
+
+def civil_sky(seconds):
+    t = datetime.datetime(2026, 11, 1) + datetime.timedelta(seconds=seconds)
+    return {"year": t.year, "month": t.month, "day": t.day, "hour": t.hour + t.minute / 60 + (t.second + t.microsecond / 1e6) / 3600}
 
 
 def capture(world, eye, look, name, hidden):
@@ -228,6 +263,120 @@ def run():
         yield from seconds(world, .8)
         say("without the row: nothing on the bank, the shark swims again", not bones.is_visible() and not left.is_visible()
             and not right.is_visible() and shark.get_editor_property("Swimming") and parts["Fin"].is_visible())
+        # 4. the bite on a swimmer
+        site = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["site"]
+        reach = site["riverSwim"]
+        swim = one(world, "river-swim:local")
+        need(swim, "The local swim station is missing")
+        # (a fall from the pictures' standpoints above may have killed the player: wait for that wake first)
+        yield from await_value(lambda: pawn.get_editor_property("BlackoutT") < 0, 20, "The player is still in a death's blackout")
+        stand(u.Vector(x, y, z + pawn.capsule_component.get_scaled_capsule_half_height() + 5))
+        yield from seconds(world, 1.0)
+        moment = bite_moment(spec)
+        need(moment, "No window passes the swim reach")
+        k, uu = moment
+        set_sky(civil_sky(spec["windows"]["start"][k] + uu))
+        yield from seconds(world, .5)
+        at = shark.get_actor_location()
+        fin = parts["Fin"].get_world_location()
+        water = shark.get_editor_property("Water")
+        say("a window through the swim reach: the controller stands at the fin on the water", shark.get_editor_property("Window") == k
+            and shark.get_editor_property("Swimming") and shark.get_editor_property("Show") > 0.5
+            and math.hypot(at.x - fin.x, at.y - fin.y) < 1 and abs(at.z - water) < 1, window=k, u=uu, atCm=[round(at.x), round(at.y), round(at.z)])
+        down = u.Vector(*reach["downstream"])
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+
+        def swim_at(point):
+            pawn.set_actor_location(u.Vector(point.x, point.y, water - 40 + half), False, True)
+            pawn.character_movement.stop_movement_immediately()
+
+        bites0 = swim.get_editor_property("SharkBites")
+        swim_at(at - down * 650)
+        yield from await_value(lambda: swim.get_editor_property("Phase") == SURFACE, 5, "The swimmer did not enter the river")
+        yield from seconds(world, .6)
+        say("6.5 m from the shark: swimming, not bitten", swim.get_editor_property("Phase") == SURFACE
+            and swim.get_editor_property("SharkBites") == bites0 and swim.get_editor_property("SharkDistCm") > 300,
+            distCm=round(swim.get_editor_property("SharkDistCm"), 1))
+        woke0 = swim.get_editor_property("SharkWoke")
+        swim_at(at)
+        yield from await_value(lambda: swim.get_editor_property("SharkBites") > bites0, 3, "The shark did not bite the swimmer at its head")
+        say("at the shark's head: bitten (the death's cover starts)", swim.get_editor_property("SharkBites") == bites0 + 1
+            and swim.get_editor_property("SharkBitten") and pawn.get_editor_property("BlackoutT") >= 0,
+            distCm=round(swim.get_editor_property("SharkDistCm"), 1), blackout=pawn.get_editor_property("BlackoutT"))
+        if RHI:
+            look = u.Vector(at.x, at.y, water + 10)
+            side = u.Vector(-down.y, down.x, 0)
+            result["pictures"]["bite"] = capture(world, look - down * 420 + side * 160 + u.Vector(0, 0, 150), look, "shark-bite", [])
+        swim_at(at)
+        yield from seconds(world, 1.0)
+        say("still in the water: bitten once", swim.get_editor_property("SharkBites") == bites0 + 1)
+        yield from await_value(lambda: swim.get_editor_property("SharkWoke") > woke0, 20, "The bitten swimmer did not wake")
+        yield from seconds(world, .3)
+        say("woke on land: out of the water, ready for the next swim", swim.get_editor_property("Phase") == DRY
+            and not swim.get_editor_property("SharkBitten") and swim.get_editor_property("SharkWoke") == woke0 + 1)
+        # 5. the catch with the rod (the launcher's rows injected; the room's clock as above)
+        station = one(world, "river-fishing:station")
+        need(station, "The fishing station is missing")
+        ms = EPOCH_MS + 1000 * (7 * 24 * 3600 * k)
+        packet(f"rfg\t{ZEROS}\nrf-shark\t1754\t0\t{ms}\t0\t-")
+        cross = u.Vector(*reach["crossStream"])
+        bank = at + cross * (reach["bankOffsetCm"][1] + 120)
+        gz = ground(world, bank.x, bank.y, water + 1500)
+        need(gz is not None, "No ground on the bank by the shark")
+        stand(u.Vector(bank.x, bank.y, gz + half + 5))
+        yield from seconds(world, 1.0)
+        station.set_editor_properties({"WaterPoint": u.Vector(at.x, at.y, water), "RateScale": 1.0e4, "SharkSlip": 0.0})
+        hooked = False
+        for _ in range(4):
+            station.call_method("SetPhase", (WAIT,))
+            yield from await_value(lambda: station.get_editor_property("Phase") == BITE, 8, "No bite at the float by the shark")
+            if station.get_editor_property("Hooked") == -1:
+                hooked = True
+                break
+        weights = list(station.get_editor_property("Weights"))
+        say("a float at the shark: the shark bites (Hooked -1, its weight SHARK.bite x (1 - d / radius))", hooked
+            and weights and 3.9 < weights[-1] <= 4.0, weight=weights[-1] if weights else None)
+        asks = station.get_editor_property("SharkAsks")
+        station.call_method("StrikeShark")
+        command = station.get_editor_property("LastSharkCommand")
+        f = command.split("\t")
+        spot = station.get_editor_property("SharkAt")
+        feet = pawn.get_actor_location() - u.Vector(0, 0, half)
+        off = math.hypot(spot.x - feet.x, spot.y - feet.y)
+        farther = math.hypot(spot.x - at.x, spot.y - at.y) > math.hypot(feet.x - at.x, feet.y - at.y)
+        say("struck: the catch request sent, the landing 1.6 m from the feet away from the river", station.get_editor_property("Phase") == FISH
+            and station.get_editor_property("SharkAsks") == asks + 1 and f[:3] == ["shared", "rf", "sc"] and len(f) == 7
+            and abs(float(f[3]) - spot.x) < 0.01 and abs(off - 160) < 1 and farther and abs(spot.z - feet.z) < 150,
+            command=command, offCm=round(off, 2), feetZ=round(feet.z, 1), spotZ=round(spot.z, 1))
+        landing = "\t".join(f[3:7])
+        packet(f"rfg\t{ZEROS}\nrf-shark\t1754\t0\t{ms + 2000}\t1\tok\nrf-landed\t{k}\t{ms + 1000}\tbody\t{landing}")
+        yield from seconds(world, .8)
+        carcass = right if right.is_visible() else left
+        off = (carcass.get_world_location() - spot).length()
+        say("the room's ok: landed (the rod down, counted, the carcass at the pose, no swimming shark)", station.get_editor_property("Phase") == HOME
+            and station.get_editor_property("SharkLanded") == 1 and carcass.is_visible() and off < 1
+            and not parts["Fin"].is_visible() and shark.get_actor_location().z < -50000, offCm=round(off, 2))
+        if RHI:
+            look = spot + u.Vector(0, 0, 20)  # (from over the river; the player stays on the bank, hidden: a fall would kill)
+            result["pictures"]["landed"] = capture(world, look - cross * 380 + down * 260 + u.Vector(0, 0, 260), look, "shark-landed", hidden)
+        # a slip asks nothing; a refused request lands nothing (the shark swims again: the landed row gone)
+        packet(f"rfg\t{ZEROS}\nrf-shark\t1754\t0\t{ms + 3000}\t1\tok")
+        yield from seconds(world, .8)
+        station.set_editor_properties({"SharkSlip": 1.0, "Hooked": -1})
+        station.call_method("SetPhase", (BITE,))
+        station.call_method("StrikeShark")
+        say("it tears loose (slip): back to waiting, nothing asked", station.get_editor_property("Phase") == WAIT
+            and station.get_editor_property("SharkSlips") == 1 and station.get_editor_property("SharkAsks") == asks + 1)
+        station.set_editor_properties({"SharkSlip": 0.0, "Hooked": -1})
+        station.call_method("SetPhase", (BITE,))
+        station.call_method("StrikeShark")
+        need(station.get_editor_property("Phase") == FISH, "The second strike did not ask the room")
+        packet(f"rfg\t{ZEROS}\nrf-shark\t1754\t0\t{ms + 4000}\t2\tno")
+        yield from seconds(world, .8)
+        say("the room's no: nothing lands", station.get_editor_property("Phase") == WAIT and station.get_editor_property("SharkRefused") == 1
+            and station.get_editor_property("SharkLanded") == 1 and not left.is_visible() and not right.is_visible()
+            and shark.get_editor_property("Swimming"))
+        station.set_editor_properties({"RateScale": 1.0, "SharkSlip": 0.35})
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_RIVER_SHARK_TEST " + json.dumps(result))

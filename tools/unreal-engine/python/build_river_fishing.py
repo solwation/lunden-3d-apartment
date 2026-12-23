@@ -19,6 +19,7 @@ import river_fishing_species as species
 import river_fishing_ui as ui
 import river_fishing_wire as wire  # #2698
 import river_fishing_quest as quest  # #2699
+import river_fishing_shark as shark  # #2965
 
 ASSETS = u.EditorAssetLibrary
 LEVELS = u.EditorLoadingAndSavingUtils
@@ -31,7 +32,7 @@ TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Line": "river-fishing:line"}
 KEPT_TAG = "river-fishing:kept"
 KEPT_DEPTH = 5000.0  # cm under the rod's home where the unused catches wait  # #2697: the kept catches (and `carry:<id>` on each one's grab box)
-METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + shark.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
                                                  "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
@@ -56,6 +57,7 @@ def frame(bp, spec):
     g.fork(g.branch(in_range), 380).run(ME + "LeaveFishing")
     g.run(ME + "DrawRod")
     g.run(ME + "FishingFrame")
+    g.run(ME + "SharkFrame")  # #2965
     g.run(ME + "UseFishing")
     nearby = g.op("LessEqual_DoubleDouble", A=rod_dist, B=280)
     active = inputs.not_(g, play.at(g, play.HOME))
@@ -103,9 +105,10 @@ def controller_class(spec):
                       "LastPrompt": pp.STRING, "Phase": pp.INT, "UseLatched": pp.BOOL,
                       "Misses": pp.INT, "Catches": pp.INT,
                       "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
-                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES, **keeping.VARIABLES})
+                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES, **keeping.VARIABLES,
+                      **shark.variables()})
     # (#2699: Hooked too, so a test can land a chosen fish through LandCatch, the struck bite's own function)
-    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, "Hooked"):
+    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, *shark.EDITABLE, "Hooked", "Phase", "WaterPoint"):
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
     pad_input.add_pad_active(bp)
     # (each function only calls ones made before it)
@@ -255,7 +258,8 @@ def build_level(spec):
         prop.set_actor_hidden_in_game(True)
         props[role] = prop
     kept, boxes = kept_catches(spawner, spec, home, catches[0])
-    actor.set_editor_properties({**props, **species_properties(spec, catches), **keep_properties(spec, catches, kept, boxes)})
+    actor.set_editor_properties({**props, **species_properties(spec, catches), **keep_properties(spec, catches, kept, boxes),
+                                 **shark.properties(shark.contract())})
     if not world or not LEVELS.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated river fishing level")
 
@@ -297,7 +301,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.CONTRACT_FILE, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

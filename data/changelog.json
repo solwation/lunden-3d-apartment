@@ -1,4 +1,5 @@
 [
+  {"id": 2227, "date": "2026-12-23", "platform": "unreal", "group": "fish", "text": "I en kommande version av spelet kan hajen i Höje å bita den som simmar intill den, och med spöet kan du få den på kroken och dra upp den på stranden.", "issues": [2965]},
   {"id": 2226, "date": "2026-12-23", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet smyger utekatterna på ekorrar och småfåglar på marken, hukar och tittar, och mot en fågel tar de ett språng så att den flyger iväg.", "issues": [2928]},
   {"id": 2225, "date": "2026-12-23", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet kan ekorrarna hos spelare på webben lockas fram av dig när du sitter still på huk med en nöt i handen.", "issues": [2947]},
   {"id": 2224, "date": "2026-12-23", "platform": "unreal", "group": "squirrels", "text": "I en kommande version av spelet syns nöten i munnen eller mellan tassarna på en ekorre som bär eller äter en, och statistiken räknar hur många ekorrar du matat.", "issues": [2947]},

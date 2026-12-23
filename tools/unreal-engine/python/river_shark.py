@@ -16,6 +16,10 @@ the heading from u -/+ 0.5 s, the fin rising and sinking over the window's first
 The launcher's rows (unreal/Launcher/SharedRiverFish.cs) say whether it was caught: `rf-landed window caughtMs body|bones
 x y z yaw`. While that row names the current window the shark no longer swims; the carcass (rolled with its grey back
 towards the land, as Shark.update does) lies at the landing pose for the body phase, then the skeleton for the bones phase.
+#2965 (the bite and the catch): the controller itself stands where the web's Shark.near would find the shark (PlaceTarget: the
+fin's place on the water line while it swims and is up more than SHARK's half, `show > 0.5`), else far away (TARGET_AWAY). The
+swim station's bite (river_shark_bite.py) and the rod's appetite (river_fishing_shark.py) measure from the actor tagged
+`river-shark:controller`, so neither needs this class.
 Logs LUNDEN_RIVER_SHARK_OK.
 
 Deviations: the room's own seed and its test schedule (`rf-shark` seed / test) are not baked; windows run from
@@ -48,6 +52,8 @@ A = "KismetArrayLibrary:"
 READ_EVERY = 0.5  # s between reads of the launcher's row (as the fish's gone list)
 RING_SLOTS = 3  # src/shark.js: an InstancedMesh of three rings
 SEARCH_STEPS = 6  # binary search over the river's vertices (2^6 > the path's 25)
+TARGET_AWAY = (1.0e7, 1.0e7, -1.0e5)  # cm: where the controller waits while no shark can bite or be hooked (far from every float)
+TARGET_SHOW = 0.5  # src/shark.js near: o.show > 0.5
 BODY = BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 
@@ -378,6 +384,16 @@ def step_landed(bp, me):
     show(b, b.get("Bones"))
 
 
+def place_target(bp):
+    """PlaceTarget: the controller at the shark on the water line while Shark.near would find it, else far away."""
+    g, _ = pp.function(bp, "PlaceTarget")
+    o = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("FinBase"))
+    up = g.op("BooleanAND", A=g.get("Swimming"), B=g.op("Greater_DoubleDouble", A=g.get("Show"), B=TARGET_SHOW))
+    where = g.op("SelectVector", A=g.op("MakeVector", X=pp.out(o, "X"), Y=pp.out(o, "Y"), Z=g.get("Water")),
+                 B=g.op("MakeVector", X=TARGET_AWAY[0], Y=TARGET_AWAY[1], Z=TARGET_AWAY[2]), bPickA=up)
+    g.run("Actor:K2_SetActorLocation", NewLocation=where, bSweep=False, bTeleport=True)
+
+
 def controller(folder, sky_class):
     path = folder + "/" + NAME
     factory = u.BlueprintFactory()
@@ -399,11 +415,13 @@ def controller(folder, sky_class):
     read_landed(bp, me)
     roll_side(bp)
     step_landed(bp, me)
+    place_target(bp)
     g, _ = pp.function(bp, "Advance")
     g.run(me + "ReadClock")
     g.run(me + "ReadLanded")
     g.run(me + "StepSwim")
     g.run(me + "StepLanded")
+    g.run(me + "PlaceTarget")
     events = pp.events(bp)
     pp.event(events, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     events.set("Sky", events.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
@@ -448,6 +466,7 @@ def build(spec, folder, spawner, meshes, ring_mesh):
     shark = spawner.spawn_actor_from_class(cls, u.Vector(0, 0, 0), u.Rotator())
     shark.set_actor_label("River shark")
     shark.tags = [u.Name(TAG), u.Name("river-shark:controller")]
+    shark.root_component.set_mobility(u.ComponentMobility.MOVABLE)  # (PlaceTarget moves it)
     shark.set_editor_properties({
         "Fin": comps["fin"], "Body": comps["body"], "Wake": comps["wake"], "Rings": rings,
         "CarcassLeft": comps["carcassLeft"], "CarcassRight": comps["carcassRight"], "Bones": comps["bones"],

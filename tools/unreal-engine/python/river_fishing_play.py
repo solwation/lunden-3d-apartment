@@ -4,6 +4,7 @@ import math
 
 import pad_input
 import river_fishing_quest as quest  # #2699
+import river_fishing_shark as shark  # #2965
 import player_parts as pp
 from river_fishing_input import (ACTOR, ME, add, and_, controller, eye, forward, game_time, horizontal,
                                  location, not_, pawn, scale, subtract, view, xyz, z)
@@ -137,7 +138,7 @@ def use_fishing(bp):
 
     dropped = g  # #2697: a catch is the hand's (fishing_hand.py), no longer this station's
     idle_rod = g.fork(g.branch(at(g, BITE)), 580)
-    g.run(ME + "LandCatch")
+    g.run(ME + "Strike")  # #2965: the shark's strike, else LandCatch
     g = idle_rod
     idle = g.fork(g.branch(at(g, WAIT)), 780)
     g.run(ME + "Reel")
@@ -162,7 +163,7 @@ def hand_pose(g, side):
 def draw_rod(bp):
     g, _ = pp.function(bp, "DrawRod")
     g.branch(g.op("InRange_FloatFloat", Value=g.op("Conv_IntToDouble", InInt=g.get("Phase")),
-                  Min=ROD, Max=BITE, InclusiveMin=True, InclusiveMax=True))
+                  Min=ROD, Max=FISH, InclusiveMin=True, InclusiveMax=True))  # (#2965 FISH: the room decides on the shark)
     rod_pose = hand_pose(g, 17)
     facing = add(g, forward(g), "0,0,0.65")
     rotate = g.op("MakeRotFromX", X=facing)
@@ -210,11 +211,11 @@ def fishing_frame(bp, spec):
     height = g.op("Subtract_DoubleDouble", A=bob, B=dip)
     g.run(ME + "DrawLine", End=add(g, g.get("WaterPoint"), g.op("MakeVector", X=0, Y=0, Z=height)))
     waiting = g.fork(g.branch(at(g, BITE)), 1180)
-    g.branch(g.op("Greater_DoubleDouble", A=age(g), B=bite["windowSeconds"]))
+    window = g.op("SelectFloat", A=g.get("SharkStrikeS"), B=bite["windowSeconds"], bPickA=g.op("EqualEqual_IntInt", A=g.get("Hooked"), B=-1))
+    g.branch(g.op("Greater_DoubleDouble", A=age(g), B=window))  # (#2965: SHARK.strike.window for the shark)
     g.set("Misses", g.op("Add_IntInt", A=g.get("Misses"), B=1))
-    # the web: the fish that got away is shy for `shySeconds`; the float stays for the next one
-    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FishShy"), Index=g.get("Hooked"),
-          Item=g.op("Add_DoubleDouble", A=game_time(g), B=bite["shySeconds"]), bSizeToFit=False)
+    # the web: the fish (or the shark) that got away is shy for `shySeconds`; the float stays for the next one
+    g.run(ME + "SharkMissShy", Seconds=bite["shySeconds"])
     g.set("ShyUntil", g.op("Add_DoubleDouble", A=game_time(g), B=bite["shySeconds"]))
     phase(g, WAIT)
     g.run(ME + "Say", Words="Fisken simmade iväg")
@@ -229,6 +230,7 @@ def build(bp, spec):
     reel_and_place(bp)
     cast(bp, spec)
     catch_fish(bp)
+    shark.late(bp, shark.contract(), {"WAIT": WAIT, "BITE": BITE, "FISH": FISH})  # #2965
     use_fishing(bp)
     draw_rod(bp)
     draw_line(bp, spec)

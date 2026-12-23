@@ -6,7 +6,7 @@ import pad_input
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from river_fishing_input import FOLDER, ME, controller, game_time, valid
-from river_fishing_play import BITE, FLIGHT, ROD, WAIT, at
+from river_fishing_play import BITE, FISH, FLIGHT, ROD, WAIT, at
 
 WIDGET = FOLDER + "/WBP_LundenRiverFishing"
 UMG = "/Script/UMG."
@@ -80,7 +80,8 @@ def refresh(bp, spec):
         return pad_input.words(g, ME, line, line.replace("E ", "X ").replace(" med E", " med X"))
     label = say("Fiske · E Ta spöet")
     for phase, line in ((ROD, say("Fiske · Sikta mot vattnet och kasta med E")), (FLIGHT, "Fiske · Kast"),
-                        (WAIT, say("Fiske · Väntar på napp · E Veva in")), (BITE, say("Napp! · E Haka"))):
+                        (WAIT, say("Fiske · Väntar på napp · E Veva in")), (BITE, say("Napp! · E Haka")),
+                        (FISH, "Fiske · Vevar in")):  # (#2965: the room decides on the shark)
         label = g.op("SelectString", A=line, B=label, bPickA=at(g, phase))
     notice = g.op("Greater_DoubleDouble", A=g.get("NoticeUntil"), B=game_time(g))
     label = g.op("SelectString", A=g.pure(TEXT + "Concat_StrStr", A=g.pure(TEXT + "Concat_StrStr", A=g.get("Notice"), B="\n"), B=label),

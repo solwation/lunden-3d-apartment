@@ -13,6 +13,7 @@
 import unreal as u
 
 import player_parts as pp
+import river_fishing_shark as shark  # #2965
 from river_fishing_input import ACTOR, ME, add, game_time, horizontal, location, subtract, xyz
 
 ARRAY = "KismetArrayLibrary:"
@@ -102,6 +103,7 @@ def appetite(bp, spec):
     g.set("AppetiteSum", g.op("Add_DoubleDouble", A=g.get("AppetiteSum"), B=weight))
     g.set("Near", g.op("Add_IntInt", A=g.get("Near"), B=g.op("SelectInt", A=1, B=0, bPickA=g.op("Greater_DoubleDouble", A=weight, B=0))))
     g = g.fork(done, 800)
+    g.run(ME + "SharkAppetite")  # #2965: the weekly shark, the last weight (river_fishing_shark.py)
     g.set("AppetiteRate", g.op("Multiply_DoubleDouble", A=bite["rate"], B=g.get("AppetiteSum")))
     g.branch(g.op("Greater_DoubleDouble", A=g.get("AppetiteSum"), B=0))
     # the web's pick: r = rnd x sum, the first fish whose running weight takes r to 0 or below
@@ -131,6 +133,7 @@ def try_bite(bp, spec, phase_of_bite):
     chance = g.op("Subtract_DoubleDouble", A=1, B=g.op("Exp", A=g.op("Multiply_DoubleDouble", A=-1, B=g.op("Multiply_DoubleDouble", A=rate, B=dt))))
     g.branch(g.op("Less_DoubleDouble", A=g.op("RandomFloat"), B=chance))
     g.set("Hooked", g.get("Picked"))
+    g.run(ME + "SharkHooked")  # #2965: the shark's pick is Hooked -1
     g.run(ME + "SetPhase", Phase=phase_of_bite)
 
 
@@ -150,7 +153,10 @@ def join(g, parts):
 def build(bp, spec, phases):
     """After RiverProject (river_project) and SetPhase."""
     find_fish(bp, spec)
+    C = shark.contract()
+    shark.early(bp, C)  # #2965: the shark's weight (Appetite) and the missed bite's shyness (FishingFrame)
     appetite(bp, spec)
     say(bp)
+    shark.hooked(bp, C)  # (it says the shark's words)
     try_bite(bp, spec, phases["BITE"])
     # (#2697: ShowCatch and Release went to river_fishing_keep.py: the catch is the hand's)

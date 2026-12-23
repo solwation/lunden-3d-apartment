@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "source": "src/sharkhunt.js SharkHunt.update/bite, src/shark.js near, src/main.js onBite/onSharkCatch, src/fishing.js appetite/strike/caught/sharkSpot/landShark, src/config.js SHARK/FISHING/SCORE",
+ "sources": {
+  "src/sharkhunt.js": "2811e7e4cf59ff8acbbb84dc08bc4ebe4b9a05810a576c8a6c6e7a137018abd3",
+  "src/shark.js": "f0cfb76e46982990f6f65b142a3d579c8a80312ef39e735daa481f1c61b0a12c",
+  "tools/unreal-engine/shark-contract.mjs": "77916bd650ce2f62ee57edd6bc775fd5cbcc223fc8a49fea404102b80cdc4b9f"
+ },
+ "bite": {
+  "sharedCm": 300,
+  "show": 0.5,
+  "chewK": 1.6
+ },
+ "catch": {
+  "appetite": 4,
+  "radiusCm": 1000,
+  "strikeS": 1,
+  "slip": 0.35,
+  "shyS": 25,
+  "answerS": 5,
+  "landOffCm": 160,
+  "groundUpCm": 50,
+  "groundKeepCm": 150
+ },
+ "score": {
+  "key": "sharkFin",
+  "first": 400
+ },
+ "texts": {
+  "wake": "Hajen tog dig – du lever igen",
+  "bite": "Något stort nappar!",
+  "slip": "Något stort slet sig loss!",
+  "gone": "Fisken simmade iväg",
+  "landedWeb": "En haj! Bara fenan går att bära – resten blir kvar på stranden.",
+  "landed": "En haj! Den blir kvar på stranden."
+ }
+}

@@ -267,6 +267,10 @@ tools/unreal-engine/python/river_fish_catch.py (#2965) BP_LundenRiverFish leaves
                                    unreal/Launcher/SharedRiverFish.cs, or the rod's own catch) and comes back; `shared rf 1|0|c`
 tools/unreal-engine/tests/test_river_fish_catch.py PIE: injected `rfg` rows and the rod's LandCatch: out, back, own catch; Saved/RiverFishCatch2965
 tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSync for unreal/Launcher.Tests/SharedRiverFishTests.cs
+tools/unreal-engine/shark-contract.mjs      (#2965) shark-contract.json: the weekly shark's bite on swimmers and its catch on the rod
+                                   (SHARK, FISHING, SCORE and the web lines followed; --check)
+tools/unreal-engine/python/river_shark_bite.py (#2965) BP_LundenRiverSwim: a swimmer within SHARK.attack.shared of the weekly shark is bitten
+tools/unreal-engine/python/river_fishing_shark.py (#2965) BP_LundenRiverFishing: the shark bites on the rod; `shared rf sc` asks the room
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
@@ -9889,8 +9893,8 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   no request id on this wire. A broadcast describes a catch by any player and does not award it to the local player.
   A live catch adds `rf-landed window caughtMs body|bones x y z yaw` for one hour as a body, then 24 hours as
   bones. Rejoining restores the room's live record. The local Worker test uses the web's actual shark position
-  on its test schedule. The game draws the swimming shark and the landed carcass and skeleton (below); catching it
-  with the rod still needs the game's side.
+  on its test schedule. The game draws the swimming shark and the landed carcass and skeleton (below) and asks
+  for the catch from the rod (below).
 - **The weekly shark (#2965, `river_shark.py`).** `export-river-shark.js` adds the web's shark meshes to the `river-fish`
   zone (`river-fish-shark-*`: the swimming fin, shark.glb's `Shark_fin` × 1.15; the body, `sharksurface.js`
   `sharkBodyGeometry` at `SHARK.len` with the cut painted as its back and the fish's flex in UV0; the carcass rolled on
@@ -9915,8 +9919,38 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   and test flag) are not baked (the default seed's windows only); no windows before 2026-11-01 or after ten years; a
   daylight-saving change inside a 10–20 minute window shifts the rest of that window by the hour; the carcass's side is
   judged from the nearest centre-line vertex (the web projects onto the segment); the fin's 0.04 rad roll is left out;
-  the rings use the fish's ring material (its night dimming 0.15 instead of the shark's 0.25). The bite on swimmers
-  (`sharkattack.js`), the catch with the rod and the fin in the hand are not ported.
+  the rings use the fish's ring material (its night dimming 0.15 instead of the shark's 0.25). The fin in the hand is not
+  ported. `PlaceTarget` (every tick) puts the controller actor itself where the web's `Shark.near` finds the shark (the fin's
+  place on the water line while it swims with `show > 0.5`), else far away; the bite and the rod below measure from the
+  actor tagged `river-shark:controller` and need not cast to its class.
+- **The bite on a swimmer (#2965, `river_shark_bite.py` in `BP_LundenRiverSwim`).** The web's shared bite (#1947:
+  `sharkhunt.js` update / bite, `shark.js` near, `main.js` onBite): `SharkBite` every tick, while the swim's Phase is the
+  surface (1; diving included, climbing out is the web's `swim.exit`) and the controller is within `SHARK.attack.shared`
+  (3 m, flat) of the pawn, bites once per swim (`SharkBitten`, cleared out of the water): the baked `sfx.splash` and
+  `sfx.chew(null, 1.6)` (`SW_LundenSharkSplash`, `SW_LundenSharkChew` in `Generated/DiveAudio`, 2D), then
+  `BP_LundenPlayer.Die` (the death's red and black cover and the wake point, as the drowning); `SharkWake` says "Hajen tog
+  dig – du lever igen" on the wake. Numbers and words: `shark-contract.json` (`node tools/unreal-engine/shark-contract.mjs
+  [--check]`, from `SHARK`, `FISHING`, `SCORE` and the web lines it checks). *Deviations:* Unreal swims only on the local
+  swim reach (s ≈ 331–341 m), which the weekly shark passes in 14 of the 522 baked windows, so a bite is much rarer than on
+  the web, where the whole river can be swum; the swimmer's own attacking shark (`sharkattack.js`: a random shark that
+  surfaces, warns "En haj! Simma i land!", chases and gives up, with `again`) is not ported, nor the cover's text, the
+  emoji, the splash's 3D place or the room's life request on the bite (`combat.fall`; the drowning sends none either).
+- **The shark on the rod (#2965, `river_fishing_shark.py` in `BP_LundenRiverFishing`).** The web's #1769 (`fishing.js`
+  appetite, strike, caught, sharkSpot, landShark): `Appetite` adds the shark after the fish (`SharkAppetite`: `SHARK.bite`
+  × (1 − distance / radius) from the controller, unless shy), as the last of `Weights`; a pick of it makes `Hooked` −1 with
+  "Något stort nappar!", and its strike window is `SHARK.strike.window` (1 s; a miss makes the shark shy). E or the click on
+  it (`Strike` → `StrikeShark`): it tears loose at `SHARK.strike.slip` ("Något stort slet sig loss!") before anybody is
+  asked; else `SharkSpot` lays the landing `SHARK.landOff` (1.6 m) from the feet, away from the river's centre line, on the
+  ground under it (else at the feet's height), the nose downstream, and the station waits in Phase FISH (5, the rod still
+  in the hand, "Fiske · Vevar in"). With the launcher's `rf-shark` row (the river room joined) it sends `shared rf sc x y
+  z yaw` (`LastSharkCommand`) and `SharkFrame` reads the row's answer for the next request number: `ok` lands it, `no` or
+  `timeout`, or no answer in `FISHING.wait.answer` (5 s), and it tore loose. Without the row it lands at once (the web's
+  solo catch). `LandShark`: the rod at your feet, `catches`, the statistics' `sharkFin` (`SCORE.first.sharkFin`, 400, in
+  the score total) and "En haj! Den blir kvar på stranden."; the room's `rf-landed` row then shows the carcass (above).
+  *Deviations:* no fin to carry (the web's "Bara fenan går att bära" line is shortened accordingly), no bestiary shark card
+  (`BPC_LundenBestiary`'s book has none yet), no pling; a solo catch shows no carcass (there is no `rf-landed` row
+  offline; the web keeps its own record); walking away while the room decides does not reel in (the 5 s limit ends it).
+  Checks: `tests/test_river_shark.py` sections 4 (the bite) and 5 (the rod with injected rows).
 - **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
   `rf` messages (`cloudflare/riverfish.js`): `on` / `off` as the game's `shared rf 1|0` says (the first fish's `TellNear`,
   every second: within `RIVER_FISH.sync.enter` 70 m of the nearest fish to join, beyond `leave` 90 m to leave; the web
@@ -9941,7 +9975,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
   ([#2664 verification](../verification/2664/README.md)).
-- **Not ported (#2664):** catching the shark (#1769; it swims and lies on the bank, above), feeding and scaring by a swimmer (`riverfishfeed.js`), a catch counted in
+- **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above), feeding and scaring by a swimmer (`riverfishfeed.js`), a catch counted in
   the bestiary (`catch`, all #2965); the web's flattened look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
@@ -10014,7 +10048,7 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   are shown, not yet added to #3252's score total); there is no grill for fish in Unreal yet, so the pan is the
   only way to cook. Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
 - **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
-  hand (`riverfishfeed.js`), part of #2965. The shark (#1769) has launcher support only, as described above.
+  hand (`riverfishfeed.js`), part of #2965. The shark (#1769) bites on the rod and is landed through the room, as described above.
 - **Contract.** `node tools/unreal-engine/fishing-contract.mjs [--check]` writes `fishing-contract.json` from the web code
   (source hashes; the species; every fish's species and caught length; the river line; fixtures of the web's own
   `appetite()` on fish lists round a float and of the river frame). `node --test tools/unreal-engine/river-fishing-export.test.mjs`
@@ -10709,8 +10743,8 @@ not ported yet.
   reeled back at 14 m/s, its point away from the gun. Back in the gun (`Landed`) a struck fish becomes a kept catch at the
   player's feet (`KeepLaid`, `river_fishing_keep.py`: Keep without the hand's take, so the gun stays in the hand), `Catches`
   counts it and the station says "Du harpunerade en <art>, <cm> cm! Den ligger vid dina fötter." with the splash. Put down,
-  back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: there is no shark in Unreal yet, so
-  neither the weekly nor the attacking shark can be struck; the room's refusal ("Fisken slet sig från harpunen", the 3 s
+  back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: the harpoon does not strike the shark (the weekly
+  shark swims and is caught on the rod since #2965; the attacking shark is not ported); the room's refusal ("Fisken slet sig från harpunen", the 3 s
   verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
   bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
@@ -10810,7 +10844,7 @@ not ported yet.
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
-| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the suit's web and the shark later |
+| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers (#2965); the suit's web and the swimmer's attacking shark later |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 
