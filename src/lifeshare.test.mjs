@@ -388,7 +388,7 @@ test('parts: a programme is told when it starts and ends, not while its time run
 
 // --- #1990: crumbs and dust (MessShare) ------------------------------------------------------------------------------
 import { MessShare } from './lifeshare.js';
-import { cleanMessText } from './lifesync.js';
+import { cleanMessText, cleanMessMessage } from './lifesync.js';
 
 function messWorld(storage = new Map()) {
   const peers = [], clock = { t: 9e6 };
@@ -531,4 +531,74 @@ test('room bag moves keep contents, require the current holder and cannot recrea
   assert.deepEqual(discard.x, [id]);
   assert.equal((await move(web, 10, put.bv[id], hand)).no, 'stale');
   assert.equal(w.room.state.has(id), false);
+});
+
+test('mess: only the sender gets the durable, capacity-bounded vacuum result', async () => {
+  const values = new Map(), a = {}, b = {}, peers = [a, b];
+  const events = new Map(peers.map(ws => [ws, []]));
+  let lim2Fails = false, touchFails = false, releaseSave;
+  const ctx = { storage: {
+    get: async k => structuredClone(values.get(k)),
+    put: async (k, v) => {
+      if (k === 'lim2' && lim2Fails || k === 'lim' && touchFails) throw new Error('test write failure');
+      if (k === 'lim2' && releaseSave) await releaseSave.promise;
+      values.set(k, structuredClone(v));
+    },
+  } };
+  const makeRoom = () => new RoomLife(ctx, (ws, text) => events.get(ws).push(JSON.parse(text)), () => peers.map(ws => ({ ws })));
+  const room = makeRoom();
+  const floor = ['crumb', 0, 3, 0, 3.7, 'floor', 'kitchen', 0.751, 0];
+  const table = ['crumb', 0, 4, 0.9, 3.7, 'table', 'kitchen', 0.25, 1];
+  const delta = (row, change) => [...row.slice(0, 7), change, row[8]];
+  const take = (ws, at, n, ...o) => {
+    const m = cleanMessMessage(JSON.stringify({ t: 'lm', n, o }));
+    assert.ok(m);
+    return room.messy(ws, {}, m.o, at, m.n);
+  };
+  const ack = ws => events.get(ws).findLast(m => m.ack)?.ack;
+  const amount = () => values.get('lim2').s.find(row => row[2] === 3)?.[7] ?? 0;
+  const t = 864e5 * 10;
+  await room.messy(b, {}, [floor, table], t);
+  await room.messWelcome(a);
+  assert.equal(events.get(a).at(-1).vacuum, 1);
+  assert.equal(cleanMessMessage(JSON.stringify({ t: 'lm', n: 1, o: [delta(floor, 0.25)] })), null);
+  assert.equal(cleanMessMessage(JSON.stringify({ t: 'lm', n: 1, o: [delta(table, -0.25)] })), null);
+  assert.equal(cleanMessMessage(JSON.stringify({ t: 'lm', n: 1, o: [delta(floor, -0.25), delta(floor, -0.25)] })), null);
+
+  let finish;
+  releaseSave = { promise: new Promise(resolve => { finish = resolve; }) };
+  const first = take(a, t + 500, 1, delta(floor, -0.75), delta([...table.slice(0, 5), 'floor', ...table.slice(6)], -0.25));
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(ack(a), undefined);
+  const retry = take(a, t + 1000, 1, delta(floor, -0.75));
+  const other = take(b, t + 1000, 1, delta(floor, -0.25));
+  finish();
+  releaseSave = undefined;
+  await first;
+  await retry;
+  await other;
+  assert.deepEqual(events.get(a).filter(m => m.ack).map(m => m.ack), [[1, 749], [1, 0]]);
+  assert.deepEqual(events.get(b).filter(m => m.ack).map(m => m.ack), [[1, 2]]);
+  assert.equal(amount(), 0);
+  assert.deepEqual(values.get('lim2').s, [table]);
+  await take(b, t + 1500, 2, delta(floor, -1));
+  assert.deepEqual(ack(b), [2, 0]);
+  await room.messy(a, {}, [floor], t + 1500);
+  await take(a, t + 1600, 2, delta(floor, -0.25));
+  assert.deepEqual(ack(a), [2, 0]);
+  assert.equal(amount(), 0.751);
+
+  lim2Fails = true;
+  await take(a, t + 2000, 3, delta(floor, -0.25));
+  assert.deepEqual(ack(a), [3, 0]);
+  assert.equal(amount(), 0.751);
+  lim2Fails = false;
+  touchFails = true;
+  await take(a, t + 2 * 864e5, 4, delta(floor, -0.25));
+  assert.deepEqual(ack(a), [4, 250]);
+  assert.deepEqual(events.get(b).at(-1).s, [delta(floor, 0.501)]);
+  assert.equal(events.get(b).at(-1).ack, undefined);
+  await makeRoom().messWelcome(b);
+  assert.equal(events.get(b).at(-1).s.find(row => row[2] === 3)[7], 0.501);
 });

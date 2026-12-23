@@ -3,12 +3,13 @@ using System.Text.Json;
 
 namespace Lunden.Launcher;
 
-// Authoritative room view and transient positive Windows floor-crumb deltas (#2900).
+// Authoritative room view and transient Windows floor-mess deltas (#2900).
 internal sealed class SharedMess
 {
     readonly record struct Place(int Kind, int Level, double X, double Y, double Z);
-    readonly record struct Spot(double Amount, double Rotation, string? Surface, string? Room);
+    readonly record struct Spot(double Amount, double Rotation, string? Surface, string? Room, int Handle);
     readonly record struct Addition(double Amount, double Rotation, string? Room);
+    sealed record VacuumRequest(string LocalId, int Number, int Limit, object?[][] Rows);
     readonly Dictionary<Place, Spot> spots = new();
     readonly Dictionary<Place, Addition> additions = new();
     const int MaxOps = 24;
@@ -16,6 +17,10 @@ internal sealed class SharedMess
     const double MergeDistance = 0.16;
     string session = "";
     long? lastSent;
+    bool vacuum;
+    int nextHandle, nextRequest;
+    VacuumRequest? queuedVacuum, sentVacuum;
+    (string Id, int Removed)? receipt;
 
     internal void Reset()
     {
@@ -23,6 +28,10 @@ internal sealed class SharedMess
         lastSent = null;
         spots.Clear();
         additions.Clear();
+        vacuum = false;
+        nextHandle = nextRequest = 0;
+        queuedVacuum = sentVacuum = null;
+        receipt = null;
     }
 
     internal void Receive(JsonElement message)
@@ -34,6 +43,8 @@ internal sealed class SharedMess
             if (Text(key) != "a") return;
             spots.Clear();
             if (session.Length == 0) session = Guid.NewGuid().ToString("N");
+            vacuum = message.TryGetProperty("vacuum", out var capability) &&
+                Number(capability, 1, 1, out _);
         }
         if (session.Length == 0) return;
 
@@ -53,8 +64,54 @@ internal sealed class SharedMess
             Place place = new(kind, (int)level, x, y, z);
             if (amount == 0) spots.Remove(place);
             else
-                spots[place] = new(amount, rotation, Text(row[5]), Text(row[6]));
+                spots[place] = new(amount, rotation, Text(row[5]), Text(row[6]),
+                    spots.TryGetValue(place, out var old) ? old.Handle : ++nextHandle);
         }
+        if (sentVacuum is { } sent && message.TryGetProperty("ack", out var ack) &&
+            ack.ValueKind == JsonValueKind.Array && ack.GetArrayLength() == 2 &&
+            ack[0].ValueKind == JsonValueKind.Number && ack[0].TryGetInt32(out int request) && request == sent.Number &&
+            ack[1].ValueKind == JsonValueKind.Number && ack[1].TryGetInt32(out int removed) &&
+            removed >= 0 && removed <= sent.Limit)
+        {
+            receipt = (sent.LocalId, removed);
+            sentVacuum = null;
+        }
+    }
+
+    internal bool NeedsVacuumResync(string token, string id)
+    {
+        if (!vacuum || token != session || id.Length > 36 || !Guid.TryParse(id, out _) ||
+            receipt?.Id == id)
+            return false;
+        // A missing local file has no queued request. Do not interrupt a newer request.
+        var request = sentVacuum ?? queuedVacuum;
+        return request == null || request.LocalId == id;
+    }
+
+    internal bool OfferVacuum(string[] fields)
+    {
+        if (!vacuum || fields.Length is < 6 or > (5 + MaxOps) || fields[2] != session ||
+            fields[3].Length > 36 || !Guid.TryParse(fields[3], out _) ||
+            !int.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out int limit) ||
+            limit is < 1 or > MaxOps * 1000 || queuedVacuum != null || sentVacuum != null ||
+            receipt?.Id == fields[3])
+            return false;
+
+        int maxRemoval = limit;
+        var selectable = spots.Where(p => p.Value.Surface == "floor").ToDictionary(p => p.Value.Handle);
+        var rows = new List<object?[]>();
+        for (int i = 5; i < fields.Length && limit > 0; i++)
+        {
+            if (!int.TryParse(fields[i], NumberStyles.None, CultureInfo.InvariantCulture, out int handle)) return false;
+            if (!selectable.Remove(handle, out var pair)) continue;
+            var (p, spot) = pair;
+            int taken = Math.Min(limit, (int)Math.Round(spot.Amount * 1000));
+            limit -= taken;
+            rows.Add([p.Kind == 0 ? "crumb" : "dust", p.Level, p.X, p.Y, p.Z, "floor", spot.Room, -taken / 1000.0, spot.Rotation]);
+        }
+        if (rows.Count == 0) receipt = (fields[3], 0);
+        else queuedVacuum = new(fields[3], ++nextRequest, maxRemoval - limit, rows.ToArray());
+        return true;
     }
 
     internal bool Offer(string[] fields)
@@ -94,7 +151,16 @@ internal sealed class SharedMess
 
     internal string? Next(long now)
     {
-        if (additions.Count == 0 || lastSent is long sent && now - sent < SendIntervalMs) return null;
+        if (lastSent is long sent && now - sent < SendIntervalMs) return null;
+        if (queuedVacuum is { } request)
+        {
+            // Completion is uncertain if the socket closes during send. Never resend.
+            sentVacuum = request;
+            queuedVacuum = null;
+            lastSent = now;
+            return JsonSerializer.Serialize(new { t = "lm", o = request.Rows, n = request.Number });
+        }
+        if (additions.Count == 0) return null;
         var rows = additions.Select(pair => new object?[]
         {
             "crumb", pair.Key.Level, pair.Key.X, pair.Key.Y, pair.Key.Z, "floor", pair.Value.Room,
@@ -122,12 +188,15 @@ internal sealed class SharedMess
         if (session.Length == 0) yield break;
         // An authoritative empty room still selects the shared view.
         yield return $"mess-ready\t1\t{session}";
+        if (receipt is { } result) yield return FormattableString.Invariant($"mess-receipt\t{result.Id}\t{result.Removed}");
         foreach (var (p, spot) in spots)
         {
             double yaw = -Math.IEEERemainder(spot.Rotation, 2 * Math.PI) * 180 / Math.PI;
             int elevated = spot.Surface is "worktop" or "table" ? 1 : 0;
             yield return FormattableString.Invariant(
                 $"mess\t{p.Kind}\t{p.X * 100:0.###}\t{p.Z * 100:0.###}\t{p.Y * 100:0.###}\t{yaw + 0.0:0.###}\t{spot.Amount:0.###}\t{elevated}");
+            if (vacuum && spot.Surface == "floor")
+                yield return FormattableString.Invariant($"mess-floor\t{p.X * 100:0.###}\t{p.Z * 100:0.###}\t{p.Y * 100:0.###}\t{spot.Amount:0.###}\t{spot.Handle}");
         }
     }
 

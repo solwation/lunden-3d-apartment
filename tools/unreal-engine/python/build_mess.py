@@ -104,7 +104,10 @@ FIELDS = ("k", "x", "y", "z", "a", "o", "r", "s")
 SHARED_SPOT = (("Kinds", pp.INT), ("Locs", pp.VEC), ("Amts", pp.REAL), ("Rots", pp.REAL), ("Surfs", pp.INT))
 VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "SharedMessActive": pp.BOOL, "SharedMessSession": pp.STRING, "SharedMessPacket": pp.STRING,
-             "SharedMessToken": pp.STRING,
+             "SharedMessToken": pp.STRING, "SharedVacuumLocations": pp.array(pp.VEC),
+             "SharedVacuumHandles": pp.array(pp.INT), "SharedVacuumId": pp.STRING, "SharedVacuumSyncAt": pp.REAL,
+             "SharedVacuumToken": pp.STRING, "SharedVacuumLimit": pp.INT, "SharedVacuumPoint": pp.VEC,
+             "SharedVacuumArea": pp.REAL, "SharedTravel": pp.REAL, "HadSharedHead": pp.BOOL,
              "Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
              "Max": pp.array(pp.INT), "SizeCm": pp.array(pp.REAL), "Used": pp.array(pp.INT), "Here": pp.array(pp.INT),
@@ -136,7 +139,8 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
 FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "SendSharedCrumb", "SaveMess", "AddMess", "Crosses",
-             "TakeAt", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
+             "InReach", "TakeAt", "SendSharedVacuum", "ConfirmSharedVacuum", "SharedVacuumTick", "VacuumCredit",
+             "SweepArea", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
 UMG = "/Script/UMG."
 
@@ -316,16 +320,32 @@ def shared_mess_functions(bp, me, shared_crumb):
     g.set("SharedMessPacket", p["Packet"])
     g.set("SharedMessActive", g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=""))
     g.set("SharedMessToken", "")
+    for name in ("SharedVacuumLocations", "SharedVacuumHandles"):
+        g.run(A + "Array_Clear", TargetArray=g.get(name))
     for name, _ in SHARED_SPOT:
         g.run(A + "Array_Clear", TargetArray=g.get("Shared" + name))
     rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
     row, _, done = g.loop(rows)
     fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
     count = g.pure(A + "Array_Length", TargetArray=fields)
-    not_token = g.branch(g.op("EqualEqual_IntInt", A=count, B=3))
-    g.branch(both(g, string_eq(g, g.item(fields, 0), "mess-ready"), string_eq(g, g.item(fields, 1), "1")))
+    not_token = g.branch(both(g, g.op("EqualEqual_IntInt", A=count, B=3),
+                              string_eq(g, g.item(fields, 0), "mess-ready")))
+    g.branch(string_eq(g, g.item(fields, 1), "1"))
     g.set("SharedMessToken", g.item(fields, 2))
     g = g.fork(not_token, 350)
+    not_receipt = g.branch(both(g, g.op("EqualEqual_IntInt", A=count, B=3),
+                                string_eq(g, g.item(fields, 0), "mess-receipt")))
+    g.run(me + "ConfirmSharedVacuum", Id=g.item(fields, 1),
+          Removed=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)))
+    g = g.fork(not_receipt, 500)
+    not_floor = g.branch(both(g, g.op("EqualEqual_IntInt", A=count, B=6),
+                              string_eq(g, g.item(fields, 0), "mess-floor")))
+    floor = [g.pure(S + "Conv_StringToDouble", InString=g.item(fields, i)) for i in range(1, 4)]
+    g.run(A + "Array_Add", TargetArray=g.get("SharedVacuumLocations"),
+          NewItem=g.op("MakeVector", X=floor[0], Y=floor[1], Z=floor[2]))
+    g.run(A + "Array_Add", TargetArray=g.get("SharedVacuumHandles"),
+          NewItem=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 5)))
+    g = g.fork(not_floor, 680)
     g.branch(g.op("EqualEqual_IntInt", A=count, B=8))
     g.branch(string_eq(g, g.item(fields, 0), "mess"))
     kind = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 1))
@@ -335,7 +355,13 @@ def shared_mess_functions(bp, me, shared_crumb):
               g.pure(S + "Conv_StringToInt", InString=g.item(fields, 7)))
     for (name, _), value in zip(SHARED_SPOT, values):
         g.run(A + "Array_Add", TargetArray=g.get("Shared" + name), NewItem=value)
-    g.fork(done, 800).run(me + "Redraw")
+    g = g.fork(done, 1050)
+    old_room = g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedVacuumToken"), B=g.get("SharedMessToken")))
+    g.set("SharedVacuumToken", g.get("SharedMessToken"))
+    g.set("SharedVacuumId", "")
+    g.set("SharedTravel", 0.0)
+    g.set("HadSharedHead", False)
+    merge(g, [g.exec, old_room], 1260).run(me + "Redraw")
 
     g, _ = pp.function(bp, "SyncSharedMess")
     g.branch(g.get("Loaded"))
@@ -361,6 +387,15 @@ def shared_mess_functions(bp, me, shared_crumb):
     g.branch(both(g, g.get("Joined", ROOM, room),
                   g.pure(S + "Contains", SearchIn=packet, Substring="\nmess-ready\t1", bUseCase=True)))
     g.run(me + "ApplySharedMess", Packet=packet)
+
+    # A lost local export or silent server refusal gets a fresh connection, never another copy of the delta.
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedVacuumId"), B=""))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedMessToken"), B=""))
+    now = g.pure(K + "GetGameTimeInSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("SharedVacuumSyncAt")))
+    g.set("SharedVacuumSyncAt", g.op("Add_DoubleDouble", A=now, B=8.0))
+    packet = join(g, ["shared", "mv-sync", g.get("SharedMessToken"), g.get("SharedVacuumId")], "\t")
+    g.run(ROOM + ":SendShared", target=room, Command=packet)
     merge(g, [no_pawn, no_network, offline, no_component], 900).run(me + "ApplySharedMess", Packet="")
 
 
@@ -385,6 +420,71 @@ def shared_mess_functions(bp, me, shared_crumb):
     cm.append(str(shared_crumb["bite"]))
     packet = join(g, ["shared", "lm", g.get("SharedMessToken"), level, *cm], "\t")
     g.run(ROOM + ":SendShared", target=room, Command=packet)
+
+
+def confirm_shared_vacuum(bp, me):
+    g, p = pp.function(bp, "ConfirmSharedVacuum", [("Id", pp.STRING), ("Removed", pp.INT)])
+    g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=p["Id"], B=""),
+                  string_eq(g, p["Id"], g.get("SharedVacuumId")),
+                  string_eq(g, g.get("SharedVacuumToken"), g.get("SharedMessToken"))))
+    g.set("SharedVacuumId", "")
+    g.branch(both(g, g.op("Greater_IntInt", A=p["Removed"], B=0),
+                  g.op("LessEqual_IntInt", A=p["Removed"], B=g.get("SharedVacuumLimit"))))
+    amount = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=p["Removed"]), B=1000.0)
+    g.run(me + "VacuumCredit", Amount=amount, Point=g.get("SharedVacuumPoint"))
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("SharedVacuumArea"), B=0))
+    g.run(build_stats.ME + "AddVacuumArea", build_stats.local_stats(g), Area=g.get("SharedVacuumArea"))
+
+
+def shared_vacuum_functions(bp, me):
+    # A handle names a confirmed floor spot for this Launcher generation. A vanished handle is never reused.
+    g, p = pp.function(bp, "SendSharedVacuum", [("Limit", pp.INT)])
+    g.branch(string_eq(g, g.get("SharedVacuumId"), ""))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SharedMessToken"), B=""))
+    actor = g.pure(G + "GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass=ROOM)
+    g.branch(valid(g, found))
+    room = pp.cast_component(g, found, ROOM_PATH)
+    handles = local_value(g, "Handles", pp.STRING, "")
+    count = local_value(g, "Count", pp.INT, 0)
+    loc, i, done = g.loop(g.get("SharedVacuumLocations"))
+    g.branch(g.op("Less_IntInt", A=count, B=24))
+    g.branch(g.pure(me + "InReach", result="Yes", Origin=g.get("Head"), Spot=loc, Radius=g.get("RadiusCm")))
+    g.branch(g.op("Not_PreBool", A=g.pure(me + "Crosses", result="Yes", A=g.get("Head"), B=loc)))
+    handle = g.pure(S + "Conv_IntToString", InInt=at(g, "SharedVacuumHandles", i))
+    setter = g.at(g.g.add_set_local_variable_node("Handles"))
+    g.step(setter)
+    pp.feed(setter, "Handles", join(g, [handles, "\t", handle]))
+    setter = g.at(g.g.add_set_local_variable_node("Count"))
+    g.step(setter)
+    pp.feed(setter, "Count", g.op("Add_IntInt", A=count, B=1))
+    g = g.fork(done, 650)
+    g.branch(g.op("Greater_IntInt", A=count, B=0))
+    guid = g.pure("KismetGuidLibrary:NewGuid")
+    ident = local_value(g, "RequestId", pp.STRING, g.pure("KismetGuidLibrary:Conv_GuidToString", InGuid=guid))
+    limit = g.pure(S + "Conv_IntToString", InInt=p["Limit"])
+    packet = join(g, [join(g, ["shared", "mv", g.get("SharedMessToken"), ident, limit], "\t"), handles])
+    g.branch(pp.out(g.run(ROOM + ":SendShared", target=room, Command=packet), "Sent"))
+    g.set("SharedVacuumId", ident)
+    g.set("SharedVacuumSyncAt", g.op("Add_DoubleDouble", A=g.pure(K + "GetGameTimeInSeconds"), B=8.0))
+    g.set("SharedVacuumLimit", p["Limit"])
+    g.set("SharedVacuumPoint", g.get("Head"))
+    g.set("SharedVacuumArea", g.get("SharedTravel"))
+    g.set("SharedTravel", 0.0)
+
+    g, p = pp.function(bp, "SharedVacuumTick", [("Dt", pp.REAL)])
+    first = g.branch(g.get("HadSharedHead"))
+    area = g.pure(me + "SweepArea", result="Area", Dt=p["Dt"])
+    g.set("SharedTravel", g.op("FMin", A=0.375, B=g.op("Add_DoubleDouble", A=g.get("SharedTravel"), B=area)))
+    g = merge(g, [g.exec, first], 310)
+    g.set("LastHead", g.get("Head"))
+    g.set("HadSharedHead", True)
+    room = g.op("Subtract_DoubleDouble", A=g.get("DustCapacity"), B=g.get("DustBin"))
+    milli = g.op("FTrunc", A=g.op("Multiply_DoubleDouble", A=room, B=1000.0))
+    limit = local_value(g, "Limit", pp.INT, g.op("Min", A=milli, B=24000))
+    full = g.branch(g.op("Greater_IntInt", A=limit, B=0))
+    g.run(me + "SendSharedVacuum", Limit=limit)
+    g.fork(full, 670).run(me + "FullNote")
 
 
 def build_functions(bp, me, shared_crumb):
@@ -420,6 +520,31 @@ def build_functions(bp, me, shared_crumb):
         draw.run(me + "DrawSpot", Kind=at(draw, prefix + "Kinds", i), Location=loc, Amount=at(draw, prefix + "Amts", i),
                  Rotation=at(draw, prefix + "Rots", i), Surface=at(draw, prefix + "Surfs", i))
 
+    # FullNote(): "Dammbehållaren är full" on the badge line once per filling (src/vacuum.js fullNotified, #2900)
+    g, _ = pp.function(bp, "FullNote")
+    g.branch(g.op("Not_PreBool", A=g.get("FullSaid")))
+    g.set("FullSaid", True)
+    g.set("FullSays", g.op("Add_IntInt", A=g.get("FullSays"), B=1))
+    g.run(me + "Say", Text=g.get("FullText"))
+
+    # The solo take and the confirmed shared take get the same effects and task credit.
+    g, p = pp.function(bp, "VacuumCredit", [("Amount", pp.REAL), ("Point", pp.VEC)])
+    got = p["Amount"]
+    g.set("DustBin", g.op("FMin", A=g.get("DustCapacity"), B=g.op("Add_DoubleDouble", A=g.get("DustBin"), B=got)))
+    filling = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
+    g.run(me + "FullNote")
+    g = merge(g, [g.exec, filling], 350)
+    g.set("Vacuumed", g.op("Add_DoubleDouble", A=g.get("Vacuumed"), B=got))
+    g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
+    g.set("Slurps", g.op("Add_IntInt", A=g.get("Slurps"), B=1))  # src/vacuum.js update: sfx.vacuumSlurp(headPos) (#2900)
+    g.run(G + "PlaySoundAtLocation", Sound=g.get("SlurpSound"), Location=p["Point"])
+    g.run(me + "Burst", At=p["Point"])  # src/vacuum.js update: slurpParticles.burst(headPos)
+    tasks = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
+    g.branch(valid(g, tasks))
+    task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
+    g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
+
+    confirm_shared_vacuum(bp, me)
     shared_mess_functions(bp, me, shared_crumb)
 
     # SaveMess(): read the profile right before writing, so its other keys survive
@@ -520,6 +645,11 @@ def build_functions(bp, me, shared_crumb):
     g.ret(Yes=True)
     g.fork(done, 900).ret(Yes=False)
 
+    g, p = pp.function(bp, "InReach", [("Origin", pp.VEC), ("Spot", pp.VEC), ("Radius", pp.REAL)], [("Yes", pp.BOOL)])
+    diff = g.op("Subtract_VectorVector", A=p["Spot"], B=p["Origin"])
+    g.ret(Yes=both(g, g.op("Less_DoubleDouble", A=g.op("Abs", A=vz(g, diff)), B=30.0),
+                   g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=diff), B=p["Radius"])))
+
     # TakeAt(Location, Radius, Tops, Limit, Walls) -> Amount: the spots near the head (src/vacuum.js, Mess.take): a spot
     # is taken whole while the Limit allows (the vacuum's dust bin room, #2900), else that much of it is taken and the
     # rest stays; with Walls a spot behind a wall of the level is left (src/vacuum.js crosses)
@@ -533,9 +663,7 @@ def build_functions(bp, me, shared_crumb):
     g.set("At", g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.get("N"), B=1), B=j))
     loc = at(g, "Locs", g.get("At"))
     g.branch(both(g, g.op("EqualEqual_BoolBool", A=g.op("Greater_IntInt", A=at(g, "Surfs", g.get("At")), B=0), B=p["Tops"]),
-                  g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=vz(g, loc), B=vz(g, p["Location"]))), B=30.0),
-                  g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=loc, B=p["Location"])),
-                       B=p["Radius"])))
+                  g.pure(me + "InReach", result="Yes", Origin=p["Location"], Spot=loc, Radius=p["Radius"])))
     g.set("Left", g.op("Subtract_DoubleDouble", A=p["Limit"], B=g.get("Got")))
     g.branch(g.op("Greater_DoubleDouble", A=g.get("Left"), B=1e-6))
     wall = g.branch(p["Walls"])  # (without Walls: straight to the take)
@@ -588,13 +716,6 @@ def build_functions(bp, me, shared_crumb):
     g.set("DustT", 0.0)
     g.run(me + "Dust")
 
-    # FullNote(): "Dammbehållaren är full" on the badge line once per filling (src/vacuum.js fullNotified, #2900)
-    g, _ = pp.function(bp, "FullNote")
-    g.branch(g.op("Not_PreBool", A=g.get("FullSaid")))
-    g.set("FullSaid", True)
-    g.set("FullSays", g.op("Add_IntInt", A=g.get("FullSays"), B=1))
-    g.run(me + "Say", Text=g.get("FullText"))
-
     # MeterTick(): the HUD's dust-bin meter while the vacuum is in the hand (src/vacuum.js updateHud, index.html
     # #vacuum-hud: a bar of dustAmount / dustCapacity, red with "Full!" when full), made on first need
     g, _ = pp.function(bp, "MeterTick")
@@ -624,14 +745,19 @@ def build_functions(bp, me, shared_crumb):
     del hidden  # (no meter yet and none wanted: nothing to do)
 
     # Sweep(Dt): src/vacuum.js counts the nozzle's 3D travel with a speed cap, even with no dirt or space in the bin.
-    g, p = pp.function(bp, "Sweep", [("Dt", pp.REAL)])
-    g.branch(g.get("HadHead"))
+    g, p = pp.function(bp, "SweepArea", [("Dt", pp.REAL)], [("Area", pp.REAL)])
     travel_cm = g.op("VSize", A=g.op("Subtract_VectorVector", A=g.get("Head"), B=g.get("LastHead")))
     travel_m = g.op("Divide_DoubleDouble", A=travel_cm, B=100)
     cap = g.op("Multiply_DoubleDouble", A=p["Dt"], B=SWEEP_SPEED_M_S)
     swept = g.op("Multiply_DoubleDouble", A=g.op("FMin", A=travel_m, B=cap), B=SWEEP_WIDTH_M)
+    g.ret(Area=swept)
+
+    g, p = pp.function(bp, "Sweep", [("Dt", pp.REAL)])
+    g.branch(g.get("HadHead"))
+    swept = g.pure(me + "SweepArea", result="Area", Dt=p["Dt"])
     g.branch(g.op("Greater_DoubleDouble", A=swept, B=0))
     g.run(build_stats.ME + "AddVacuumArea", build_stats.local_stats(g), Area=swept)
+    shared_vacuum_functions(bp, me)
 
     # VacuumCat: a loose, visible cat on the same side of the walls reacts to the running nozzle (src/vacuum.js).
     g, _ = pp.function(bp, "VacuumCat")
@@ -669,23 +795,17 @@ def build_functions(bp, me, shared_crumb):
     got = pp.out(g.run(me + "TakeAt", Location=g.get("Head"), Radius=g.get("RadiusCm"), Tops=False,
                        Limit=g.op("Subtract_DoubleDouble", A=g.get("DustCapacity"), B=g.get("DustBin")), Walls=True), "Amount")
     g.branch(g.op("Greater_DoubleDouble", A=got, B=0))
-    g.set("DustBin", g.op("FMin", A=g.get("DustCapacity"), B=g.op("Add_DoubleDouble", A=g.get("DustBin"), B=got)))
-    filling = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("DustBin"), B=g.get("DustCapacity")))
-    g.run(me + "FullNote")
-    g = merge(g, [g.exec, filling], 350)
-    g.set("Vacuumed", g.op("Add_DoubleDouble", A=g.get("Vacuumed"), B=got))
-    g.set("Takes", g.op("Add_IntInt", A=g.get("Takes"), B=1))
-    g.set("Slurps", g.op("Add_IntInt", A=g.get("Slurps"), B=1))  # src/vacuum.js update: sfx.vacuumSlurp(headPos) (#2900)
-    g.run(G + "PlaySoundAtLocation", Sound=g.get("SlurpSound"), Location=g.get("Head"))
-    g.run(me + "Burst", At=g.get("Head"))  # src/vacuum.js update: slurpParticles.burst(headPos)
-    tasks = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerController", PlayerIndex=0), ComponentClass=TASKS)
-    g.branch(valid(g, tasks))
-    task_typed = pp.cast_component(g, tasks, TASKS.rsplit(".", 1)[0])
-    g.run(TASKS + ":CompleteGoal", target=task_typed, Task="snackClean", Goal="crumbs")
+    g.run(me + "VacuumCredit", Amount=got, Point=g.get("Head"))
     stopped = merge(g, [off, off2], 600)
     stopped.set("Running", False)
-    merge(g, [idle, stopped.exec, mirrored], 700).set("HadHead", False)
-    g.fork(room, 800).run(me + "FullNote")
+    stopped = merge(g, [idle, stopped.exec], 700)
+    stopped.set("HadHead", False)
+    stopped.set("HadSharedHead", False)
+    stopped.set("SharedTravel", 0.0)
+    shared = g.fork(mirrored, 900)
+    shared.set("HadHead", False)
+    shared.run(me + "SharedVacuumTick", Dt=p["Dt"])
+    g.fork(room, 1100).run(me + "FullNote")
 
     # ClothClick() -> Used: the dishcloth in the hand rinses at the running wash tap or wipes the aimed top (#2901)
     g, _ = pp.function(bp, "ClothClick", outputs=[("Used", pp.BOOL)])

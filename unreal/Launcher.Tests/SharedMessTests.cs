@@ -115,4 +115,67 @@ public sealed class SharedMessTests
         Assert.Equal(1, added[7].GetDouble());
         Assert.DoesNotContain("mess\t0", room.Snapshot("windows"));
     }
+
+    [Fact]
+    public void VacuumOnlySendsConfirmedFloorHandlesAndAcceptsItsOwnBoundedReceipt()
+    {
+        var room = new SharedRoom();
+        long now = 1000;
+        room.Clock = () => now;
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+
+        string[] Rows(string kind) => room.Snapshot("windows").Split('\n')
+            .Where(row => row.StartsWith(kind + "\t", StringComparison.Ordinal)).ToArray();
+        string Token() => Assert.Single(Rows("mess-ready")).Split('\t')[2];
+        string Handle(int index) => Rows("mess-floor")[index].Split('\t')[5];
+        string Offer(string token, string id, string limit, params string[] handles) =>
+            $"shared\tmv\t{token}\t{id}\t{limit}\t" + string.Join('\t', handles);
+
+        const string welcome = """{"t":"w","i":"windows"}""";
+        const string spots = """
+            ["crumb",0,3,0,3.7,"floor","kitchen",0.125,1],["dust",0,4,0,3,"floor",null,0.5,0],
+            ["crumb",0,3,0.9,3.7,"table","kitchen",0.25,1]
+            """;
+        const string firstId = "11111111-2222-3333-4444-555555555555";
+        const string secondId = "21111111-2222-3333-4444-555555555555";
+        Receive(welcome);
+        Receive("{\"t\":\"lm\",\"k\":\"a\",\"s\":[" + spots + "]}");
+        Assert.Empty(Rows("mess-floor")); // A legacy Worker cannot accept the new action.
+        Assert.False(room.Offer(Offer(Token(), firstId, "150", "1")));
+        Receive(welcome);
+        Receive("{\"t\":\"lm\",\"k\":\"a\",\"vacuum\":1,\"s\":[" + spots + "]}");
+        Assert.Equal(2, Rows("mess-floor").Length);
+        var token = Token();
+        Assert.True(room.Offer(Offer(token, firstId, "150", Handle(0), Handle(0), Handle(1))));
+        Assert.False(room.Offer(Offer(token, secondId, "150", Handle(1))));
+        using var wire = JsonDocument.Parse(Assert.IsType<SharedRoom.Command>(room.Next()).Json);
+        Assert.Equal(1, wire.RootElement.GetProperty("n").GetInt32());
+        Assert.Equal(new[] { -0.125, -0.025 }, wire.RootElement.GetProperty("o").EnumerateArray().Select(row => row[7].GetDouble()));
+        now += 1000;
+        Assert.Null(room.Next()); // An uncertain send is never resent.
+        Receive("""{"t":"lm","s":[],"ack":[2,125]}""");
+        Receive("""{"t":"lm","s":[],"ack":[1,151]}""");
+        Assert.Empty(Rows("mess-receipt"));
+        Assert.True(room.NeedsVacuumResync(token, firstId)); // the send is uncertain
+        Assert.False(room.NeedsVacuumResync(token, secondId));
+        Assert.False(room.NeedsVacuumResync("stale", firstId));
+        Receive("""{"t":"lm","s":[["crumb",0,3,0,3.7,"floor",null,0,0]],"ack":[1,125]}""");
+        Assert.Equal($"mess-receipt\t{firstId}\t125", Assert.Single(Rows("mess-receipt")));
+        Assert.False(room.NeedsVacuumResync(token, firstId)); // a matching receipt arrived
+        Assert.False(room.Offer(Offer(token, firstId, "150", Handle(0))));
+        Assert.True(room.Offer(Offer(token, secondId, "150", Handle(0))));
+        Assert.NotNull(room.Next());
+        Receive(welcome);
+        Receive("{\"t\":\"lm\",\"k\":\"a\",\"vacuum\":1,\"s\":[" + spots + "]}");
+        Receive("""{"t":"lm","s":[],"ack":[2,125]}""");
+        Assert.Empty(Rows("mess-receipt"));
+        Assert.False(room.Offer(Offer(token, secondId, "150", Handle(0))));
+        Assert.False(room.NeedsVacuumResync(token, secondId)); // stale local file
+        Assert.True(room.NeedsVacuumResync(Token(), secondId)); // lost before bridge read
+        Assert.Null(room.Next());
+    }
 }

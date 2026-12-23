@@ -3017,8 +3017,18 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   be inside the web apartment's rectangle and within 2 cm of either floor height. A missed trace cannot publish the origin.
   The Windows solo bite still adds 1.0. The Launcher batches additions within a connection and discards
   queued work on reconnect. After a send it waits for the room's authoritative state and never replays an uncertain
-  addition. The web can add to or remove that same room spot. Windows worktop crumbs, automatic dust, suction and
-  wiping have no outgoing shared delta yet.
+  addition. The web can add to or remove that same room spot. Windows worktop crumbs, automatic dust and wiping
+  have no outgoing shared delta yet.
+- **Shared floor suction (#2900).** The held, running Windows vacuum uses the same nozzle radius, height and walls
+  as solo. The Launcher selects up to 24 confirmed floor spots within the Windows dust container's remaining capacity.
+  The room advertises this operation in the `lm` snapshot. An optional request number on a negative batch yields a
+  sender-only receipt in thousandths after the durable spot write. The browser and earlier Launchers still receive
+  the normal absolute rows. The game credits the dust meter, suction effects, snack cleanup and reserved swept area
+  once for a positive receipt in the same room generation. The solo save and solo room-clean counters are isolated.
+  A short presence gap keeps the room view. An unfinished batch is discarded on reconnect and never sent again.
+  If a request stays unconfirmed for eight seconds, the game asks the Launcher for a fresh room connection.
+  It can repeat that read-only request while waiting. The fresh snapshot clears the pending operation without
+  crediting it locally. A new suction request uses that snapshot and the latest nozzle position and capacity.
 - **Not yet (deviations).** No smears (no butter smear flow yet). (The running vacuum ducks the SYMFONISK music, #3017.) The Klk door does
   not have to be open to take or dock it.
   The dust timer counts real play seconds. The dishcloth (#2901): E on a top puts it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on

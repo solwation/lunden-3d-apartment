@@ -36,7 +36,7 @@ import { RoomGraffiti, cleanGraffiti, GRAFFITI_SYNC } from './graffiti.js';
 import { RoomDoors, cleanDoor } from './doors.js';
 import { RoomThings, cleanThingText } from './things.js';
 import { RoomLife } from './life.js'; // #1981: the life simulator's things as one kitchen
-import { cleanLifeText, LIFE_PREFIX, cleanPartText, PART_PREFIX, cleanMessText, MESS_PREFIX } from '../src/lifesync.js';
+import { cleanLifeText, LIFE_PREFIX, cleanPartText, PART_PREFIX, cleanMessMessage, MESS_PREFIX } from '../src/lifesync.js';
 import { LIFE_SYNC } from '../src/config.js';
 import { RoomChores, cleanChoreText } from './chores.js'; // #1976: who helped with which chore // #1974: loose things shared between the players
 import { RoomTarget, cleanTarget } from './target.js';
@@ -665,7 +665,7 @@ export class PlayerRoom {
     const dr = plain.startsWith('{"t":"dr"') ? cleanDoor(plain) : null; // #1775
     const th = plain.startsWith('{"t":"th"') ? cleanThingText(plain) : null; // #1974
     const ch = plain.startsWith('{"t":"ch"') ? cleanChoreText(plain) : null; // #1976
-    const li = plain.startsWith(LIFE_PREFIX) ? cleanLifeText(plain) : null, lx = plain.startsWith(PART_PREFIX) ? cleanPartText(plain) : null, lm = plain.startsWith(MESS_PREFIX) ? cleanMessText(plain) : null; // #1981, #1990
+    const li = plain.startsWith(LIFE_PREFIX) ? cleanLifeText(plain) : null, lx = plain.startsWith(PART_PREFIX) ? cleanPartText(plain) : null, lm = plain.startsWith(MESS_PREFIX) ? cleanMessMessage(plain) : null; // #1981, #1990
     const cv = plain.startsWith('{"t":"cv"') ? cleanConversation(plain) : null;
     const scr = plain.startsWith('{"t":"scr"') ? cleanScreenFrame(plain) : null; // #2241: a computer game's picture for the onlookers
     const tm = plain.startsWith('{"t":"tm"') ? cleanTime(plain) : null; // #1774 (a malformed one is an ordinary, ignored state)
@@ -768,7 +768,7 @@ export class PlayerRoom {
     else if (dr) this.doors.handle(ws, a, dr, now); // #1775
     else if (th) await this.things.handle(ws, a, th, now); // #1974, #1978 (saved before it is confirmed)
     else if (ch) this.chores.handle(ws, a, ch, now); // #1976
-    else if (lm) { await this.life.messy(ws, a, lm, now); ws.serializeAttachment(a); } // #1990: crumbs and dust
+    else if (lm) { await this.life.messy(ws, a, lm.o, now, lm.n); ws.serializeAttachment(a); } // #1990: crumbs and dust
     else if (lx) { await this.life.part(ws, a, lx, now); ws.serializeAttachment(a); } // #1981: the dishwasher's programme, made beds …
     else if (li) { await this.life.handle(ws, a, li, now); ws.serializeAttachment(a); } // #1981 (saved before it is confirmed)
     else if (tm) await this.roomTime.handle(ws, a, tm, now); // #1774

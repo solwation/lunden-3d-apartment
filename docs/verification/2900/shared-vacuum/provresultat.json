@@ -1,0 +1,49 @@
+{
+  "windows": {
+    "rhi": "D3D12",
+    "ordinary_e_and_click": true,
+    "worker_amounts": [
+      0.75,
+      0.625,
+      0
+    ],
+    "dust_bin": 6.0,
+    "credited_area": 0.13032720513343804,
+    "credited": 1.0,
+    "takes": 3,
+    "full_empty_no_extra_credit": true,
+    "transient_presence_retains_room": true,
+    "ack_loss_resynced_without_replay": true,
+    "fresh_normal_suction_after_resync": true,
+    "no_replay_after_reconnect": true,
+    "solo_save_unchanged": true,
+    "solo_restored_after_disconnect": true
+  },
+  "browser": [
+    "LUNDEN_2900_BROWSER_VACUUM_OK {\"seed\":[\"crumb\",0,3.187,0,2.845,\"floor\",null,0.75,5.055],\"partial\":[\"crumb\",0,3.187,0,2.845,\"floor\",null,0.625,5.055],\"final\":[\"crumb\",0,3.187,0,2.845,\"floor\",null,0,0],\"afterDroppedReceipt\":[\"crumb\",0,3.187,0,2.845,\"floor\",null,0.25,0.744],\"afterNewSuction\":[\"crumb\",0,3.187,0,2.845,\"floor\",null,0,0]}"
+  ],
+  "relay": [
+    "connect 1",
+    "close 1 4100",
+    "connect 2",
+    "send 2 1 [[\"crumb\",0,3.187,0,2.845,\"floor\",null,-0.125,5.055]]",
+    "ack 2 [1,125]",
+    "send 2 2 [[\"crumb\",0,3.187,0,2.845,\"floor\",null,-0.625,5.055]]",
+    "ack 2 [2,625]",
+    "send 2 3 [[\"crumb\",0,3.187,0,2.845,\"floor\",null,-0.25,0.744]]",
+    "ack 2 [3,250]",
+    "dropped acknowledgement 2 [3,250]",
+    "close 2 4100",
+    "connect 3",
+    "send 3 1 [[\"crumb\",0,3.187,0,2.845,\"floor\",null,-0.25,0.744]]",
+    "ack 3 [1,250]",
+    "close 3 4100",
+    "connect 4",
+    "close 4 4100"
+  ],
+  "unit_tests": {
+    "lifeshare": "23/23",
+    "shared_mess_launcher": "3/3",
+    "bridge": "1/1"
+  }
+}

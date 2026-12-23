@@ -127,11 +127,20 @@ export function cleanMessRow(r, lo, hi, L = LIFE_SYNC, C = THING_SYNC) {
 }
 /** A mess message from a client (text), or null: [row with a delta, …]. */
 export function cleanMessText(text, L = LIFE_SYNC) {
+  return cleanMessMessage(text, L)?.o ?? null;
+}
+/** Optional n asks a capable room for a sender-only receipt, in removed thousandths. */
+export function cleanMessMessage(text, L = LIFE_SYNC) {
   if (typeof text !== 'string' || text.length > L.maxBytes) return null;
   let m; try { m = JSON.parse(text); } catch { return null; }
   if (m?.t !== 'lm' || !Array.isArray(m.o) || !m.o.length || m.o.length > L.messOps) return null;
   const o = m.o.map((r) => cleanMessRow(r, -1, 1, L));
-  return o.every((r) => r && r[7] !== 0) ? o : null;
+  if (!o.every((r) => r && r[7] !== 0)) return null;
+  if (!Object.hasOwn(m, 'n')) return { o };
+  if (!Number.isInteger(m.n) || m.n < 1 || m.n > 0x7fffffff ||
+      !o.every((r, i) => m.o[i][5] === 'floor' && (r[0] === 'crumb' || r[0] === 'dust') && r[7] < 0) ||
+      new Set(o.map(messKey)).size !== o.length) return null;
+  return { o, n: m.n };
 }
 /** A part message from a client (text), or null. */
 export function cleanPartText(text, L = LIFE_SYNC) {

@@ -393,6 +393,16 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                 if (hour < 24 && clock is { } present && shared.Send(present.Set(hour, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))) changed = Environment.TickCount64;
                 return;
             }
+            if (packet.Split('\t') is ["shared", "mv-sync", var token, var request])
+            {
+                if (shared.NeedsVacuumResync(token, request))
+                {
+                    Interlocked.Increment(ref generation);
+                    changed = Environment.TickCount64;
+                    ClearPeers();
+                }
+                return;
+            }
             if (shared.Offer(packet)) changed = Environment.TickCount64;
         }
     }

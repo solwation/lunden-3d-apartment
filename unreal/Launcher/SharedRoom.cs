@@ -126,10 +126,14 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         (id == "j0" || id[0] == 'u' && int.TryParse(id.AsSpan(1), out int slot) && slot < 24) &&
         data.Length is > 0 and <= 200 && data.All(c => c is >= ' ' and <= '~');
 
+    internal bool NeedsVacuumResync(string token, string id) => mess.NeedsVacuumResync(token, id);
+
     internal bool Offer(string packet)
     {
         string[] f = packet.Split('\t');
-        if (f.Length < 3 || f[0] != "shared" || outgoing.Count >= 32) return false;
+        if (f.Length < 3 || f[0] != "shared") return false;
+        if (f[1] == "mv") return mess.OfferVacuum(f); // #2900
+        if (outgoing.Count >= 32) return false;
         Command command;
         switch (f[1])
         {
