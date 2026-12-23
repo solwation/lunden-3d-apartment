@@ -28,3 +28,15 @@ sends `shared rf sc 3372.25 11349.58 -549.97 82.95` (the landing 160.0 cm from t
 ground) and waits in Phase FISH; the room's `ok` with its `rf-landed` row lands it (rod down, `SharkLanded` 1, the carcass at
 the pose within 0.01 cm, no swimming shark); a slip asks nothing; the room's `no` lands nothing. `test_river_fish` and
 `test_river_fishing` unchanged green.
+
+## The attacking shark (`test_river_shark.py` section 6)
+
+- `unreal-shark-attack.jpg` — noon two days before a window (no weekly shark), the web's `&shark=attack` rates: the
+  attacking shark's fin a few metres from the swimmer (the player's figure hidden), seen from just behind them.
+
+Checks (all passed, UE 5.8.4, `-WithRhi`): under automation `AttackOn` starts false; switched on, a shark surfaces 1.97 s
+into the swim (`calm` 2 s) 20.0 m up or down the river; 1.5 s later it is 15.8 m off at 2.5 m/s, its fin through the water
+surface over open water (the bed 1.35 m under it); within 1.25 m it bites (the weekly shark's bite, the death's cover) and
+sinks with the pause 4.0 s (`again` of the test rates; 120 s otherwise); the woken swimmer back in the water during a pause
+gets no shark, one after it; a swimmer ashore makes it give up after 5.8 s (`linger` 6 s, counted from the station's own
+leaving).

@@ -270,6 +270,8 @@ tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSyn
 tools/unreal-engine/shark-contract.mjs      (#2965) shark-contract.json: the weekly shark's bite on swimmers and its catch on the rod
                                    (SHARK, FISHING, SCORE and the web lines followed; --check)
 tools/unreal-engine/python/river_shark_bite.py (#2965) BP_LundenRiverSwim: a swimmer within SHARK.attack.shared of the weekly shark is bitten
+tools/unreal-engine/python/river_shark_attack.py (#2965) BP_LundenRiverSwim: the swimmer's own attacking shark (sharkattack.js: warning,
+                                   chase in the river's frame, bite, `again` pause, giving up ashore)
 tools/unreal-engine/python/river_fishing_shark.py (#2965) BP_LundenRiverFishing: the shark bites on the rod; `shared rf sc` asks the room
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
@@ -9932,9 +9934,26 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   dig – du lever igen" on the wake. Numbers and words: `shark-contract.json` (`node tools/unreal-engine/shark-contract.mjs
   [--check]`, from `SHARK`, `FISHING`, `SCORE` and the web lines it checks). *Deviations:* Unreal swims only on the local
   swim reach (s ≈ 331–341 m), which the weekly shark passes in 14 of the 522 baked windows, so a bite is much rarer than on
-  the web, where the whole river can be swum; the swimmer's own attacking shark (`sharkattack.js`: a random shark that
-  surfaces, warns "En haj! Simma i land!", chases and gives up, with `again`) is not ported, nor the cover's text, the
-  emoji, the splash's 3D place or the room's life request on the bite (`combat.fall`; the drowning sends none either).
+  the web, where the whole river can be swum; not ported: the cover's text, the emoji, the splash's 3D place or the room's
+  life request on the bite (`combat.fall`; the drowning sends none either). The bite itself is `SharkBiteNow`, shared with
+  the attacking shark below.
+- **The attacking shark (#2965, `river_shark_attack.py` in `BP_LundenRiverSwim`).** The web's #1947 `sharkattack.js`
+  `attackStep` with `sharkhunt.js`'s river and `main.js`'s `onWarn` / `onGone`: `AttackStep` every tick after `SharkBite`.
+  Idle: `AttackCool` runs down; while swimming (Phase 1, not bitten) `AttackSwum` counts and, past `calm` s, without a pause
+  and while the weekly shark's controller is not placed at its fin (its `blocked`), the chance 1 − exp(−dt · perMinute / 60)
+  starts an attack: on the centre line `speed` × `warn` m up or down the river from the swimmer (¾ of it, then the other way,
+  as `spawn`), "En haj! Simma i land!" through `Say`. Warn: the fin rises over `rise` s, the shark makes for the swimmer at
+  `speed` m/s (heading turned at `min(1, 6 dt)`); within `bite` m of a swimmer `SharkBiteNow` (splash, chew, `Die`, the
+  wake's notice) and the pause `again` (120 s); a swimmer ashore makes it stop `bite` m short of where they left the water
+  and give up after `linger` s ("Hajen gav upp – du klarade dig"), with the same pause. Leave: it sinks over `sink` s,
+  gliding on at 0.4 × speed while there is water. Drawn with a second set of the weekly shark's fin, body and wake
+  (`StaticMeshActor`s hidden in game without an attack; no rings). Numbers and words: `shark-contract.json` `attack`,
+  `texts.warn`, `texts.given`. *Deviations:* the shark moves in the river's own frame (S along the exported centre line, D
+  across it, kept `edgeM` off the bank), which replaces the web's straight line with its "along the channel" fallback and
+  never crosses a bank; `blocked` is the weekly shark swimming with its fin up, not its whole window; while the editor runs
+  automation tests (`Automation RunTests` on the command line) `AttackOn` starts false, so the other swim tests are not
+  bitten by chance (`test_river_shark` turns it on with `AttackTest`, the web's `&shark=attack` rates); the harpoon cannot
+  hit it (#1953); no emoji. Check: `tests/test_river_shark.py` section 6.
 - **The shark on the rod (#2965, `river_fishing_shark.py` in `BP_LundenRiverFishing`).** The web's #1769 (`fishing.js`
   appetite, strike, caught, sharkSpot, landShark): `Appetite` adds the shark after the fish (`SharkAppetite`: `SHARK.bite`
   × (1 − distance / radius) from the controller, unless shy), as the last of `Weights`; a pick of it makes `Hooked` −1 with
@@ -9975,8 +9994,12 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
   ([#2664 verification](../verification/2664/README.md)).
-- **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above), feeding and scaring by a swimmer (`riverfishfeed.js`), a catch counted in
-  the bestiary (`catch`, all #2965); the web's flattened look (replaced, see above).
+- **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above); feeding
+  and scaring by a swimmer (`riverfishfeed.js`, #1946): the lure needs a cracked mussel, which Unreal cannot pick up or
+  crack (#2969), and the scare (a stroke within `RIVER_FISH.feed.scare` 5 m) could never fire, because no fish's baked loop
+  comes within 35 m of the local swim reach (the nearest, fish 12, 35.3 m); it waits until the river can be swum where the
+  fish are. A catch counted in the bestiary (`catch`, #2965) waits too. The web's flattened
+  look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
 

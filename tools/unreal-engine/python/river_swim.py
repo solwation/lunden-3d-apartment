@@ -9,6 +9,7 @@ import build_stats
 import player_parts as pp
 import river_dive  # #2706: diving, the air and the view under the surface
 import river_shark_bite  # #2965: the weekly shark bites a swimmer
+import river_shark_attack  # #2965: the swimmer's own attacking shark
 from build_pilot_doors import blueprint
 from build_drawings import save
 
@@ -323,7 +324,7 @@ def update(bp, data, length):
     climb.run(ME + "ClimbBank", **fields)
 
 
-def build(data, spawner):
+def build(data, spawner, fish=None):
     if not data or data["version"] != 1:
         raise RuntimeError("The local swim reach requires riverSwim export v1")
     a, b = data["startCm"], data["endCm"]
@@ -336,21 +337,22 @@ def build(data, spawner):
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("WaterFrame", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
                      "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", *river_dive.FUNCTIONS,
-                     *river_shark_bite.FUNCTIONS):
+                     *river_shark_bite.FUNCTIONS, *river_shark_attack.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
     dive = river_dive.contract()
     gauge = river_dive.gauge_widget(dive)
     look = river_dive.look_material(dive)
     pp.variables(bp, {"Phase": pp.INT, "Swimmer": CHAR, "StandingEye": pp.REAL, "SwimTime": pp.REAL, "ExitAcross": pp.REAL,
-                      **river_dive.variables(gauge), **river_shark_bite.variables()})
-    for name in ("Phase", *river_dive.EDITABLE, *river_shark_bite.EDITABLE):
+                      **river_dive.variables(gauge), **river_shark_bite.variables(), **river_shark_attack.variables()})
+    for name in ("Phase", *river_dive.EDITABLE, *river_shark_bite.EDITABLE, *river_shark_attack.EDITABLE):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     profile(bp, data, span)
     floor(bp)
     river_dive.install(bp, ME, dive, data, gauge)
     shark = river_shark_bite.contract()
     river_shark_bite.install(bp, ME, shark)  # #2965
+    river_shark_attack.install(bp, ME, shark)  # #2965
     begin(bp, data)
     finish(bp)
     update_eye(bp, data)
@@ -365,8 +367,10 @@ def build(data, spawner):
     graph.run(ME + "UpdateLook", Delta=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "SharkBite")  # #2965
     graph.run(ME + "SharkWake")
+    graph.run(ME + "AttackStep", Delta=pp.out(tick, "DeltaSeconds"))
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 300)
     graph.run(ME + "StartDive")
+    graph.run(ME + "AttackBegin")  # #2965
     pp.event(graph, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 450)
     graph.run(ME + "LeaveWater")
     pp.compiled(bp)
@@ -379,3 +383,4 @@ def build(data, spawner):
     station.set_editor_property("Look", river_dive.place_look(spawner, look))  # #2706
     station.set_editor_properties(river_dive.sounds(dive))  # #3035
     station.set_editor_properties(river_shark_bite.sounds(river_dive.PROJECT, shark))  # #2965
+    station.set_editor_properties({**river_shark_attack.defaults(fish), **river_shark_attack.place_parts(spawner, fish)})

@@ -148,7 +148,8 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
         wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__),
                                "dive": [text_sha(river_dive.__file__), text_sha(river_dive.CONTRACT_FILE),
                                         text_sha(river_dive.dive_audio.__file__), text_sha(river_dive.say_hud.__file__)],
-                               "sharkBite": [text_sha(river_swim.river_shark_bite.__file__), text_sha(river_swim.river_shark_bite.CONTRACT_FILE)]}  # #2706, #3035, #2965
+                               "sharkBite": [text_sha(river_swim.river_shark_bite.__file__), text_sha(river_swim.river_shark_bite.CONTRACT_FILE),
+                                             text_sha(river_swim.river_shark_attack.__file__)]}  # #2706, #3035, #2965
     wanted["slideRide"] = [text_sha(slide_ride.__file__), text_sha(slide_ride.CONTRACT_FILE)]  # #2708
     if ponies:
         wanted["paddockPonies"] = {
@@ -261,7 +262,7 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
     river_habitat.build(habitat, FOLDER, spawner)
     courtyard_boule.build(FOLDER, spawner, scoreboard)
     if swim:
-        river_swim.build(swim, spawner)
+        river_swim.build(swim, spawner, fish)
     slide_ride.build(spawner)  # #2708
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)

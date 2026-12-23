@@ -1,15 +1,34 @@
 {
  "version": 1,
- "source": "src/sharkhunt.js SharkHunt.update/bite, src/shark.js near, src/main.js onBite/onSharkCatch, src/fishing.js appetite/strike/caught/sharkSpot/landShark, src/config.js SHARK/FISHING/SCORE",
+ "source": "src/sharkhunt.js SharkHunt.update/bite, src/sharkattack.js attackStep, src/shark.js near, src/main.js onBite/onSharkCatch, src/fishing.js appetite/strike/caught/sharkSpot/landShark, src/config.js SHARK/FISHING/SCORE",
  "sources": {
   "src/sharkhunt.js": "2811e7e4cf59ff8acbbb84dc08bc4ebe4b9a05810a576c8a6c6e7a137018abd3",
   "src/shark.js": "f0cfb76e46982990f6f65b142a3d579c8a80312ef39e735daa481f1c61b0a12c",
-  "tools/unreal-engine/shark-contract.mjs": "77916bd650ce2f62ee57edd6bc775fd5cbcc223fc8a49fea404102b80cdc4b9f"
+  "src/sharkattack.js": "1be806ad82905bd659292788ed640d04517de8f0bbfa659c31aa24a9095e2ca9",
+  "tools/unreal-engine/shark-contract.mjs": "f5b624220de92b486190fd704d524ba43d9ca50cb254343c4a49a7409f1d7036"
  },
  "bite": {
   "sharedCm": 300,
   "show": 0.5,
   "chewK": 1.6
+ },
+ "attack": {
+  "perMinute": 0.12,
+  "calm": 20,
+  "again": 120,
+  "warn": 8,
+  "speed": 2.5,
+  "bite": 1.4,
+  "rise": 1.2,
+  "sink": 2.5,
+  "linger": 6,
+  "leaveShare": 0.4,
+  "turn": 6,
+  "test": {
+   "perMinute": 600,
+   "calm": 2,
+   "again": 4
+  }
  },
  "catch": {
   "appetite": 4,
@@ -32,6 +51,8 @@
   "slip": "Något stort slet sig loss!",
   "gone": "Fisken simmade iväg",
   "landedWeb": "En haj! Bara fenan går att bära – resten blir kvar på stranden.",
-  "landed": "En haj! Den blir kvar på stranden."
+  "landed": "En haj! Den blir kvar på stranden.",
+  "warn": "En haj! Simma i land!",
+  "given": "Hajen gav upp – du klarade dig"
  }
 }

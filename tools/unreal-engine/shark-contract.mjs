@@ -30,17 +30,29 @@ const LINES = [
   ['src/fishing.js', "this.onMessage('En haj! Bara fenan går att bära – resten blir kvar på stranden.');"],
   ['src/fishing.js', '} else if (this.t > F.wait.answer && this.pending) {'],
   ['src/main.js', "onSharkCatch: () => { discoverCreature('fish:shark','catch'); bump('sharkFin'); sfx.pling?.(null, 0.8); },"],
+  // the swimmer's own attacking shark (#1947, src/sharkattack.js, hashed below): its warning and its giving up, blocked while the weekly
+  // shark is in the river; the same bite as the weekly shark's
+  ['src/main.js', "onWarn: () => badge('🦈 En haj! Simma i land!', false),"],
+  ['src/main.js', "onGone: () => badge('Hajen gav upp – du klarade dig', false),"],
+  ['src/sharkhunt.js', 'w.dt = dt; w.swimming = swimming && !this.bitten; w.x = p.pos.x; w.z = p.pos.z; w.blocked = shared; w.test = this.test;'],
+  ['src/sharkhunt.js', 'for (const k of [1, 0.75]) { const p = pathPoint(s + sign * A.speed * A.warn * k); if (p && swimWater(p.x, p.z)) return p; }'],
 ];
 for (const [file, line] of LINES) if (!read(file).includes(line)) throw new Error(`${file} no longer has: ${line}`);
 // (src/main.js, src/fishing.js and src/config.js change often: their lines and numbers are checked above and below, not hashed)
-const files = ['src/sharkhunt.js', 'src/shark.js', 'tools/unreal-engine/shark-contract.mjs'];
+const files = ['src/sharkhunt.js', 'src/shark.js', 'src/sharkattack.js', 'tools/unreal-engine/shark-contract.mjs'];
 const sources = Object.fromEntries(files.map((p) => [p, hash(read(p))]));
 
 const contract = {
   version: 1,
-  source: 'src/sharkhunt.js SharkHunt.update/bite, src/shark.js near, src/main.js onBite/onSharkCatch, src/fishing.js appetite/strike/caught/sharkSpot/landShark, src/config.js SHARK/FISHING/SCORE',
+  source: 'src/sharkhunt.js SharkHunt.update/bite, src/sharkattack.js attackStep, src/shark.js near, src/main.js onBite/onSharkCatch, src/fishing.js appetite/strike/caught/sharkSpot/landShark, src/config.js SHARK/FISHING/SCORE',
   sources,
   bite: { sharedCm: SHARK.attack.shared * 100, show: 0.5, chewK: 1.6 },
+  // src/sharkattack.js attackStep (SHARK.attack; `test`: the debug rates of `&shark=attack`)
+  attack: {
+    perMinute: SHARK.attack.perMinute, calm: SHARK.attack.calm, again: SHARK.attack.again, warn: SHARK.attack.warn, speed: SHARK.attack.speed,
+    bite: SHARK.attack.bite, rise: SHARK.attack.rise, sink: SHARK.attack.sink, linger: SHARK.attack.linger, leaveShare: 0.4, turn: 6,
+    test: { ...SHARK.attack.test },
+  },
   catch: {
     appetite: SHARK.bite, radiusCm: FISHING.wait.radius * 100, strikeS: SHARK.strike.window, slip: SHARK.strike.slip,
     shyS: FISHING.wait.shy, answerS: FISHING.wait.answer, landOffCm: SHARK.landOff * 100, groundUpCm: 50, groundKeepCm: 150,
@@ -51,6 +63,7 @@ const contract = {
   texts: {
     wake: 'Hajen tog dig – du lever igen', bite: 'Något stort nappar!', slip: 'Något stort slet sig loss!', gone: 'Fisken simmade iväg',
     landedWeb: 'En haj! Bara fenan går att bära – resten blir kvar på stranden.', landed: 'En haj! Den blir kvar på stranden.',
+    warn: 'En haj! Simma i land!', given: 'Hajen gav upp – du klarade dig',
   },
 };
 

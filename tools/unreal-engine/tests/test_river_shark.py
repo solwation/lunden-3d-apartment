@@ -16,6 +16,11 @@
    LastSharkCommand) with the landing SHARK.landOff from the feet, away from the river, and Phase FISH; the injected `ok` answer
    with its `rf-landed` row lands it (the rod down, SharkLanded, the carcass at the pose; picture); a slip (SHARK.strike.slip) asks
    nothing; a refused (`no`) request lands nothing.
+6. The swimmer's own attacking shark (river_shark_attack.py, the web's #1947 sharkattack.js) with the web's test rates
+   (`&shark=attack`), outside the weekly window: off under automation by default; it surfaces after `calm` s about
+   speed x warn m away, makes for the swimmer with its fin up in open water (picture), bites (the weekly shark's bite) and
+   sinks with the pause `again`; no new shark during the pause, one after it; a swimmer ashore makes it give up after
+   `linger` s.
 """
 
 import datetime
@@ -377,6 +382,80 @@ def run():
             and station.get_editor_property("SharkLanded") == 1 and not left.is_visible() and not right.is_visible()
             and shark.get_editor_property("Swimming"))
         station.set_editor_properties({"RateScale": 1.0, "SharkSlip": 0.35})
+        # 6. the swimmer's own attacking shark (river_shark_attack.py, the web's #1947 sharkattack.js), outside the weekly window
+        attack = json.loads((TOOLS / "shark-contract.json").read_text(encoding="utf-8"))["attack"]
+        noon = civil_sky(spec["windows"]["start"][1] - 2 * 86400)  # (two days before a window, at noon: daylight for the picture)
+        set_sky(dict(noon, hour=12.0))
+        yield from seconds(world, .5)
+        need(shark.get_editor_property("Window") == -1, "Noon two days before a window is inside one")
+        hunter = {k: swim.get_editor_property(k) for k in ("AttackFin", "AttackBody", "AttackWake")}
+        need(all(hunter.values()), "The swim station lacks the attacking shark's parts")
+        say("under automation the attacking shark is off by default", not swim.get_editor_property("AttackOn")
+            and swim.get_editor_property("AttackPhase") == 0 and all(c.get_owner().get_editor_property("hidden") for c in hunter.values()))
+        swim.set_editor_properties({"AttackOn": True, "AttackTest": True})
+        middle = u.Vector(*reach["startCm"]) + down * 450
+        starts0, bites0, given0 = (swim.get_editor_property(k) for k in ("AttackStarts", "AttackBites", "AttackGiven"))
+        bitten0, woke0 = swim.get_editor_property("SharkBites"), swim.get_editor_property("SharkWoke")
+        swim_at(middle)
+        yield from await_value(lambda: swim.get_editor_property("Phase") == SURFACE, 5, "The swimmer did not enter the river for the attack")
+        entered = u.GameplayStatics.get_time_seconds(world)
+        yield from await_value(lambda: swim.get_editor_property("AttackStarts") > starts0, 12, "No attacking shark surfaced")
+        after = u.GameplayStatics.get_time_seconds(world) - entered
+        gap = swim.get_editor_property("AttackPos") - pawn.get_actor_location()
+        d0 = math.hypot(gap.x, gap.y) / 100.0  # (AttackDist is measured from the next frame on)
+        reach_m = attack["speed"] * attack["warn"]
+        say("a shark surfaces after the calm, the warning's distance up or down the river", swim.get_editor_property("AttackPhase") == 1
+            and after >= attack["test"]["calm"] - 0.1 and reach_m * 0.7 - 2.5 < d0 < reach_m + 2.5
+            and not hunter["AttackFin"].get_owner().get_editor_property("hidden"), afterS=round(after, 2), distM=round(d0, 2))
+        yield from seconds(world, 1.5)
+        fin = hunter["AttackFin"].get_world_location()
+        wl = swim.get_editor_property("AttackPos").z
+        d1 = swim.get_editor_property("AttackDist")
+        surface, bed = ground(world, fin.x, fin.y, wl + 300), ground(world, fin.x, fin.y, wl - 2)
+        say("it makes for the swimmer, its fin up through the surface of open water", swim.get_editor_property("AttackPhase") == 1
+            and d1 < d0 - 1.5 and swim.get_editor_property("AttackShow") == 1.0 and fin.z < wl < fin.z + spec["finTopCm"] - 30
+            and surface is not None and abs(surface - wl) < 5 and bed is not None and bed < wl - 20,
+            distM=round(d1, 2), speed=round(swim.get_editor_property("AttackSpeed"), 2), finCm=round(fin.z, 1), waterCm=round(wl, 1),
+            surfaceCm=surface and round(surface, 1), bedCm=bed and round(bed, 1))
+
+        def close():  # (the picture once the fin is a few metres off, from just behind and above the swimmer)
+            if RHI and "attack" not in result["pictures"] and swim.get_editor_property("AttackDist") < 6:
+                p, fin = pawn.get_actor_location(), hunter["AttackFin"].get_world_location()
+                look = u.Vector(fin.x, fin.y, wl + 15)
+                way = (look - u.Vector(p.x, p.y, look.z)).normal()
+                result["pictures"]["attack"] = capture(world, u.Vector(p.x, p.y, wl + 120) - way * 220, look, "shark-attack", hidden)
+            return swim.get_editor_property("AttackBites") > bites0
+        yield from await_value(close, 15, "The attacking shark did not reach the swimmer")
+        say("within SHARK.attack.bite of the swimmer: bitten (the weekly shark's bite, the death's cover), then it sinks with the pause",
+            swim.get_editor_property("SharkBites") == bitten0 + 1 and swim.get_editor_property("AttackPhase") == 2
+            and abs(swim.get_editor_property("AttackCool") - attack["test"]["again"]) < 1e-3 and pawn.get_editor_property("BlackoutT") >= 0,
+            distM=round(swim.get_editor_property("AttackDist"), 2), cool=swim.get_editor_property("AttackCool"))
+        yield from await_value(lambda: swim.get_editor_property("SharkWoke") > woke0, 20, "The swimmer bitten by the attacking shark did not wake")
+        yield from await_value(lambda: swim.get_editor_property("AttackPhase") == 0, 6, "The attacking shark did not sink")
+        say("woke on land; the shark sank and is hidden", swim.get_editor_property("Phase") == DRY
+            and hunter["AttackFin"].get_owner().get_editor_property("hidden"))
+        # the pause (the wake may outlast the test's 4 s, so it is set again): no new shark while AttackCool runs, though the
+        # test rates start one within about a second after the calm
+        swim_at(middle)
+        yield from await_value(lambda: swim.get_editor_property("Phase") == SURFACE, 5, "The swimmer did not get back in")
+        swim.set_editor_property("AttackCool", 5.0)
+        yield from seconds(world, 4.0)
+        say("during the pause no new shark", swim.get_editor_property("AttackStarts") == starts0 + 1
+            and 0 < swim.get_editor_property("AttackCool") < 1.5, cool=round(swim.get_editor_property("AttackCool"), 2))
+        yield from await_value(lambda: swim.get_editor_property("AttackStarts") > starts0 + 1, 15, "No shark after the pause")
+        say("after the pause a shark surfaces again", swim.get_editor_property("AttackPhase") == 1
+            and swim.get_editor_property("AttackCool") == 0)
+        # out of the water: it waits `linger` s where the swimmer went ashore and gives up
+        stand(u.Vector(bank.x, bank.y, gz + half + 5))
+        yield from await_value(lambda: swim.get_editor_property("Phase") == DRY, 5, "The swimmer did not leave the water")
+        left_at = u.GameplayStatics.get_time_seconds(world)
+        yield from await_value(lambda: swim.get_editor_property("AttackGiven") > given0, attack["linger"] + 6, "The shark did not give up")
+        waited = u.GameplayStatics.get_time_seconds(world) - left_at
+        say("ashore: it gives up after linger s, no bite", swim.get_editor_property("AttackBites") == bites0 + 1
+            and attack["linger"] - 0.3 < waited < attack["linger"] + 1.0 and swim.get_editor_property("AttackPhase") == 2,
+            waitedS=round(waited, 2))
+        yield from await_value(lambda: swim.get_editor_property("AttackPhase") == 0, 6, "The given-up shark did not sink")
+        swim.set_editor_properties({"AttackOn": False, "AttackTest": False})
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_RIVER_SHARK_TEST " + json.dumps(result))

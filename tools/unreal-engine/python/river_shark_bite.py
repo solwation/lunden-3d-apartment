@@ -12,8 +12,8 @@ igen". Unreal:
 - SharkWake: once the death's wake point is reached (Revives counts on), the web's notice through Say (no emoji: the UI font
   has none).
 Numbers and words from shark-contract.json (`node tools/unreal-engine/shark-contract.mjs`).
-Not ported: the swimmer's own attacking shark (sharkattack.js: a random shark that surfaces, warns and chases; SHARK.attack's
-rates, `again`), the cover's text, the room's life request on the bite (combat.fall; the drowning does not send it either).
+The swimmer's own attacking shark (sharkattack.js) is river_shark_attack.py, which bites through SharkBiteNow.
+Not ported: the cover's text, the room's life request on the bite (combat.fall; the drowning does not send it either).
 """
 
 import hashlib
@@ -32,7 +32,7 @@ SHARK_TAG = "river-shark:controller"
 FOLDER = "/Game/Lunden/Generated/DiveAudio"
 SPEC_TAG = "Lunden.SharkBiteAudio"
 LOOK_EVERY = 2.0  # s between looks for the shark's controller while it is not there (the site level streaming in)
-FUNCTIONS = ("FindShark", "SharkBite", "SharkWake")
+FUNCTIONS = ("FindShark", "SharkBiteNow", "SharkBite", "SharkWake")
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 SOUND = pp.BP.get_object_reference_type(u.SoundBase.static_class())
 
@@ -135,6 +135,17 @@ def install(bp, me, C):
     g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=actors), B=0))
     g.set("Shark", g.item(actors, 0))
 
+    # SharkBiteNow: sharkhunt.js bite / main.js onBite, for the weekly shark and the attacking one (river_shark_attack.py)
+    g, _ = pp.function(bp, "SharkBiteNow")
+    g.set("SharkBitten", True)
+    g.set("SharkBites", g.op("Add_IntInt", A=g.get("SharkBites"), B=1))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("SharkSplash"))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("SharkChew"))
+    typed = player_cast(g)
+    g.set("SharkWakeFrom", g.get("Revives", pp.class_path(PLAYER), typed))
+    g.set("SharkWaking", True)
+    g.run(pp.class_path(PLAYER) + ":Die", target=typed)
+
     # SharkBite: in the water, the shark within reach: one bite per swim (sharkhunt.js update / bite)
     g, _ = pp.function(bp, "SharkBite")
     dry = g.branch(g.op("EqualEqual_IntInt", A=g.get("Phase"), B=1))
@@ -147,14 +158,7 @@ def install(bp, me, C):
     g.set("SharkDistCm", g.op("Vector_Distance2D", V1=g.pure("Actor:K2_GetActorLocation", target=pawn),
                               V2=g.pure("Actor:K2_GetActorLocation", target=g.get("Shark"))))
     g.branch(g.op("LessEqual_DoubleDouble", A=g.get("SharkDistCm"), B=g.get("SharkBiteCm")))
-    g.set("SharkBitten", True)
-    g.set("SharkBites", g.op("Add_IntInt", A=g.get("SharkBites"), B=1))
-    g.run("GameplayStatics:PlaySound2D", Sound=g.get("SharkSplash"))
-    g.run("GameplayStatics:PlaySound2D", Sound=g.get("SharkChew"))
-    typed = player_cast(g)
-    g.set("SharkWakeFrom", g.get("Revives", pp.class_path(PLAYER), typed))
-    g.set("SharkWaking", True)
-    g.run(pp.class_path(PLAYER) + ":Die", target=typed)
+    g.run(me + "SharkBiteNow")
 
     # SharkWake: the wake point reached after the bite: the web's onWake badge
     g, _ = pp.function(bp, "SharkWake")
