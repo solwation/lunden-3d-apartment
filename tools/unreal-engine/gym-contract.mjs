@@ -138,7 +138,9 @@ const hands = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((kind) => {
 }));
 if (Object.keys(poses).length !== 10 || Object.values(poses).some((p) => !(p.kind >= 1 && p.kind <= 8))) throw new Error('the gym poses changed');
 
-const contract = { formatVersion: 2, sources, effort: C.effort, texts, sequences, course, routes, poses, hands };
+// #3011: how near the bench press a remote presser lifts the shared log (src/outdoorgym.js observe, OUTDOOR_GYM.use.observerReach)
+const observer = { reachCm: roundCm(C.use.observerReach * 100) };
+const contract = { formatVersion: 2, sources, effort: C.effort, texts, sequences, course, routes, poses, hands, observer };
 const file = new URL('./gym-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';
 if (process.argv.includes('--check')) {

@@ -1,4 +1,5 @@
 [
+  {"id": 2231, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet ser du bänkpressens stock på utegymmet åka upp och ner när en annan spelare tränar bänkpress.", "issues": [3011]},
   {"id": 2230, "date": "2026-12-23", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina svällda överarmar efter träning på utegymmet, och du ser deras.", "issues": [3011]},
   {"id": 2229, "date": "2026-12-23", "platform": "unreal", "group": "fish", "text": "I en kommande version av spelet får hajen ett eget kort i djurboken när du ser dess fena eller drar upp den med spöet.", "issues": [2965]},
   {"id": 2228, "date": "2026-12-23", "platform": "unreal", "group": "fish", "text": "I en kommande version av spelet kan en haj dyka upp i Höje å när du simmar, varna dig och jaga dig tills du tar dig upp på land.", "issues": [2965]},

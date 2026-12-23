@@ -6,6 +6,11 @@
 2. Receiving: a remote player's row at the räckhäv root with "gx id 6 0.5" (the launcher's row) gets SetGym: kind 6,
    the look's GymAlpha 1 and both hands of the drawn figure on the web's targets (halfway up, gym-contract.json hands);
    "gx id 4 1" moves them to the dips' bars; "gx id 0 0" lets go and the hands drop back.
+3. The shared bench-press log (src/outdoorgym.js observe): a remote presser ("gx id 7 phase") at the press's root lifts
+   the log to LogBase + phase × LogLift × its height scale (the local press's Pose at that level, LogBase + level ×
+   LogLift, for a figure of scale 1; within 0.5 cm); of two pressers the lower id (as JavaScript's string <) wins, even
+   when it came later; phase 0 and kind 0 leave the log at rest, so does a presser 3 m from the log; and the own press
+   wins over a remote one.
 Writes Saved/GymPose3011/result.json and (with an RHI) pictures; logs LUNDEN_GYM_POSE_TEST_OK.
 """
 import json
@@ -209,6 +214,79 @@ def run():
                               "fromRest": [round((d - r).length(), 2) for d, r in zip(dropped, rest)]}
         check(figure.get_editor_property("GymKind") == 0 and look.get_editor_property("GymAlpha") == 0, "gx 0 lets go")
         check(max(result["released"]["fromRest"]) < 5, f"the hands drop back to the plain pose ({result['released']['fromRest']})")
+
+        # 3. the shared bench-press log follows the lowest-id remote presser within reach
+        bench = next(s for s in SPEC["stations"] if s["id"] == "press")
+        log = gym.get_editor_property("Log")
+        base = gym.get_editor_property("LogBase")
+        lift = gym.get_editor_property("LogLift")
+        reach = CONTRACT["observer"]["reachCm"]
+        lying = root_of(CONTRACT["poses"]["press"], .5, 1.0)
+        yield from place(world, pawn, u.Vector(*bench["entry"]))
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), base))
+
+        def many(rows):
+            lines = ["1\tself"]
+            for pid, at, gx in rows:
+                f = list(frame)
+                f[2:7] = [LOOK, *(f"{v:.2f}" for v in (at.x, at.y, at.z)), f"{bench['yaw']:.2f}"]
+                f[7:11] = ["0", "0", "0", "0"]
+                lines.append("\t".join([pid, "Gymmare " + pid, *f[2:9], "0", *f[9:11]]))
+            lines += ["gx\t" + pid + "\t" + gx for pid, _, gx in rows]
+            return "\n".join(lines)
+
+        def figure_of(pid):
+            return next((a for a in u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, PEER))
+                         if a.get_editor_property("PeerId") == pid), None)
+
+        def scale_of(pid):
+            body = figure_of(pid).get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor")
+            return body.get_editor_property("HeightScale")
+
+        def log_at(label, rows, want_phase, want_id):
+            receiver.call_method("ApplyPeers", (many(rows),))
+            yield from at_time(world, 1.0)
+            got = log.get_actor_location().z - base.z
+            scale = scale_of(want_id) if want_id else 1.0
+            want = want_phase * lift * scale
+            result.setdefault("log", {})[label] = {"lift": round(got, 2), "want": round(want, 2), "scale": scale,
+                                                   "localAtPhase": round(want_phase * lift, 2),
+                                                   "watched": gym.get_editor_property("WatchedId")}
+            check(abs(got - want) < .5, f"{label}: the log is {want:.2f} cm up (phase {want_phase} of {want_id or 'nobody'}), not {got:.2f}")
+            check(gym.get_editor_property("WatchedId") == (want_id or ""), f"{label}: the log follows {want_id or 'nobody'}")
+
+        yield from log_at("alone", [("p-c", lying, "7\t0.9")], .9, "p-c")
+        yield from log_at("lowerId", [("p-c", lying, "7\t0.9"), ("p-b", lying, "7\t0.5")], .5, "p-b")
+        yield from picture(world, pc, "remote-press")
+        check(abs(scale_of("p-b") - 1) > 1e-3 or abs(result["log"]["lowerId"]["lift"] - result["log"]["lowerId"]["localAtPhase"]) < .5,
+              "a figure of scale 1 lifts the log as the own press at that level")
+        yield from log_at("phaseZero", [("p-c", lying, "0\t0"), ("p-b", lying, "7\t0")], 0, "p-b")
+        yield from log_at("kindZero", [("p-c", lying, "0\t0"), ("p-b", lying, "0\t0")], 0, None)
+        far = u.Vector(base.x + 300, base.y, lying.z)
+        yield from log_at("far", [("p-b", far, "7\t0.5")], 0, None)
+        check(300 > reach, f"3 m is outside the web's reach ({reach} cm)")
+
+        # the own press wins over a remote presser
+        receiver.call_method("ApplyPeers", (many([("p-b", lying, "7\t0.5")]),))
+        yield from at_time(world, 1.0)
+        check(log.get_actor_location().z - base.z > .4 * lift * scale_of("p-b"), "the remote presser lifts the log before the own press")
+        yield from place(world, pawn, u.Vector(*bench["entry"]))
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(),
+                                                                     u.Vector(*bench["pick"]["centre"])))
+        yield from at_time(world, .3)
+        press_station = SPEC["stations"].index(bench)
+        yield from press(world, pc, "E")
+        yield from until(lambda: gym.get_editor_property("Station") == press_station and gym.get_editor_property("Alpha") >= 1, 4, "bänkpress")
+        yield from at_time(world, .5)
+        own = log.get_actor_location().z - base.z
+        level = gym.get_editor_property("Level")
+        result["log"]["own"] = {"lift": round(own, 2), "level": level}
+        check(abs(own - level * lift) < .5, f"lying on the press the own level moves the log ({own:.2f} cm, level {level:.3f})")
+        yield from press(world, pc, "E")
+        yield from until(lambda: gym.get_editor_property("Station") == -1, 3, "E ends the press")
+        receiver.call_method("ApplyPeers", ("1\tself",))
+        yield from at_time(world, .5)
+        check(abs(log.get_actor_location().z - base.z) < .1, "with nobody pressing the log rests")
     except Exception as error:  # noqa: BLE001
         problems.append(f"{type(error).__name__}: {error}")
     finally:

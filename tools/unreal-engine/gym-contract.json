@@ -10,7 +10,7 @@
   "src/remote-pose.js": "c9a057af62e6928012bf63fe6884677f62725d9f6b64003f94a96d82fde79f37",
   "src/gymposewire.js": "54fc7e8d33eceb6ff0c5aafe2241b9faafefd252f406ecbb993ac030326d3f6c",
   "src/gymbodypose.js": "870193dbfb0e78595b42e4b8630e8a42af758e57e478710fc812d8018d073c47",
-  "tools/unreal-engine/gym-contract.mjs": "6efc3946c2d239e8b72dcbba5c375230a52216c67719a1982862fd22ecd46b82"
+  "tools/unreal-engine/gym-contract.mjs": "664bd097f2056dd60d080a9d7803a64b51d76879e61bda96213b4f68080c467f"
  },
  "effort": {
   "gain": 0.2,
@@ -17822,5 +17822,8 @@
     195
    ]
   }
+ },
+ "observer": {
+  "reachCm": 250
  }
 }

@@ -1,0 +1,114 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "plainRows": 16,
+ "sent": {
+  "rows": 20,
+  "row20": "6,0.979",
+  "level": 0.9789999996870756,
+  "scale": 1.0,
+  "feet": [
+   "-14540.41",
+   "2805.02",
+   "178.818"
+  ],
+  "yaw": "-45.0",
+  "rootError": 0.0
+ },
+ "afterRows": 16,
+ "pullup": {
+  "kind": 6,
+  "phase": 0.5,
+  "alpha": 1.0,
+  "handError": [
+   0.0,
+   0.0
+  ],
+  "hands": [
+   [
+    20.0,
+    30.0,
+    159.0
+   ],
+   [
+    -20.0,
+    30.0,
+    159.0
+   ]
+  ]
+ },
+ "pictures": [
+  "remote-pullup.png",
+  "remote-press.png"
+ ],
+ "dips": {
+  "kind": 4,
+  "phase": 1.0,
+  "alpha": 1.0,
+  "handError": [
+   0.0,
+   0.0
+  ],
+  "hands": [
+   [
+    30.0,
+    20.0,
+    127.0
+   ],
+   [
+    -30.0,
+    20.0,
+    127.0
+   ]
+  ]
+ },
+ "released": {
+  "kind": 0,
+  "alpha": 0.0,
+  "fromRest": [
+   2.57,
+   2.9
+  ]
+ },
+ "log": {
+  "alone": {
+   "lift": 30.6,
+   "want": 30.6,
+   "scale": 1.0,
+   "localAtPhase": 30.6,
+   "watched": "p-c"
+  },
+  "lowerId": {
+   "lift": 17.0,
+   "want": 17.0,
+   "scale": 1.0,
+   "localAtPhase": 17.0,
+   "watched": "p-b"
+  },
+  "phaseZero": {
+   "lift": 0.0,
+   "want": 0.0,
+   "scale": 1.0,
+   "localAtPhase": 0.0,
+   "watched": "p-b"
+  },
+  "kindZero": {
+   "lift": 0.0,
+   "want": 0.0,
+   "scale": 1.0,
+   "localAtPhase": 0.0,
+   "watched": ""
+  },
+  "far": {
+   "lift": 0.0,
+   "want": 0.0,
+   "scale": 1.0,
+   "localAtPhase": 0.0,
+   "watched": ""
+  },
+  "own": {
+   "lift": 0.0,
+   "level": 0.0
+  }
+ },
+ "problems": []
+}

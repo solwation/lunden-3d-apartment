@@ -6441,7 +6441,7 @@ export builds it the same way:
   figure's `BP_LundenPeer.SetPump` (`peer_gym.py`), which clamps it to 0–1 into `GymPump` and sets the drawn figure's
   `BPC_LundenLook.Pump`, so `ABP_LundenLook` widens its upper arms as on the own figures; `bp id 0` gives back the plain
   arms. `test_gym_pump.py` checks the 16-row and the 21-row frame and a remote figure's upper and lower arm at 0.73 and
-  0. *Not ported:* the bench press's bar moving for another player (the web's spectator body lifts the bench log).
+  0.
 - **Arm pump (#3011).** As `main.js` `onRep` → `growGymPump`, every counted repetition also calls
   `BPC_LundenStats.GrowGymPump` (`gym_pump.py`, built into the statistics by `build_stats.py`): `src/gympump.js`
   `creditPump` on `SG_LundenStats` `GymPump` / `GymPumpAt` (UTC), the per-player save that already keeps the web's
@@ -6473,8 +6473,17 @@ export builds it the same way:
   also places the hips and feet and leans the torso; Unreal keeps the ordinary standing body (lying for sit-ups and
   the bench press, as the launcher already sends) at the web's root and moves only the arms; on the two lying
   exercises the arms keep the lying pose, because their web targets are in the upright torso's frame. A route's root
-  takes no height scale (the eye samples are for scale 1). The bench press's shared log (`OutdoorGym.observe`, moved
-  by a remote presser) is not ported.
+  takes no height scale (the eye samples are for scale 1).
+- **The bench press's shared log (#3011).** `BP_LundenOutdoorGym.Observe` runs every frame after `SendPose`, as
+  `main.js` calls `outdoorGym.observe(ghosts.others)`: while the own player is not on the bench press (`Station` ≠
+  `LogStation`; the own press wins and `Pose` moves the log), it walks every `BP_LundenPeer` and picks, among those whose
+  `GymKind` is the press's exercise (`PoseKind` of the log's station, 7) within `gym-contract.json` `observer.reachCm`
+  (the web's `OUTDOOR_GYM.use.observerReach`, 250 cm) of `LogBase` horizontally, the one with the lowest `PeerId`
+  (`IdBefore`: JavaScript's string `<`, code unit by code unit). The log goes to `LogBase` + phase × `LogLift` × that
+  figure's `HeightScale` (the web's `avatar.object.scale.y`), or back to `LogBase` when nobody presses. *Deviations:* the
+  web also requires the ghost to be visible (`root.visible`); Unreal's remote figures have no hidden state, so every
+  shown figure counts. The own press's `Pose` lifts the log by level × `LogLift` without the own height scale (the web
+  multiplies by `rest.scale`), so a figure of another scale lifts it differently locally and remotely.
 - **Not ported.** The touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
 - **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
   sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv
@@ -6492,7 +6501,9 @@ export builds it the same way:
   arm's lengths unchanged, the first-person body's pump, and the saved pump after a restart of play. `tests/test_gym_pose.py`
   (`-WithRhi -FixedFps 20`) trains räckhäv and reads `LocalFrame` (20 rows, row 20 "6,<level>", the web's root and the
   heading; an ordinary frame again after E), then gives a remote figure `gx` rows through `ApplyPeers` (räckhäv
-  halfway, dips at the top: both hands on the web's targets; kind 0: back to the plain pose).
+  halfway, dips at the top: both hands on the web's targets; kind 0: back to the plain pose),
+  and moves the bench press's log with remote pressers (the lowest id within reach wins; phase 0, kind 0 or 3 m away leave
+  it at rest; the own press wins).
 
 ## Rug textiles in the shared home (#2339, #2648)
 

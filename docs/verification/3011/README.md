@@ -104,3 +104,24 @@ front of and beside the left arm, with "bp 0" (left) and "bp 0.73" (right). The 
 the hand are the same.
 
 Not ported: a remote presser does not move the bench press's shared log (`src/outdoorgym.js` `observe`).
+
+## The bench press's shared log for remote pressers (2026-12-23)
+
+Clone `L2675-1209` on `main` (`255a29b5`), Unreal 5.8.4, `run-tests.ps1 -WithRhi -FixedFps 20`.
+
+- `gym-contract.mjs` adds `observer.reachCm` (250, the web's `OUTDOOR_GYM.use.observerReach`); `--check` is current.
+- `build_outdoor_gym.py` builds (`LUNDEN_OUTDOOR_GYM_OK 714c8eec07ee7820`) and passes `--check`.
+- `tests/test_gym_pose.py` (extended, step 3): with "gx p-c 7 0.9" alone at the press's root the log is 30.60 cm up
+  (0.9 × `LogLift`); adding "gx p-b 7 0.5" (a lower id, spawned later) moves it to 17.00 cm, the own press's `Pose` at
+  level 0.5 for a figure of `HeightScale` 1 (tolerance 0.5 cm) while p-c's 0.9 is ignored; p-b at phase 0, then both at
+  kind 0, then p-b 3 m away all leave it at rest (0.00 cm); lying on the press locally keeps the log at the own level
+  (0.00 cm at level 0 although p-b sends 0.5); after the session with nobody pressing it rests
+  ([unreal-press-log-result.json](unreal-press-log-result.json)).
+- `tests/test_gym_course.py`, `tests/test_gym_pump.py` and `tests/test_outdoor_gym.py` still pass.
+
+Picture: [press-log-remote-unreal.jpg](press-log-remote-unreal.jpg) shows the bench press from its foot with the remote
+figure "p-b" at phase 0.5: the log is lifted off its posts.
+
+Deviations: Unreal's remote figures have no hidden state, so every shown figure counts (the web also requires
+`root.visible`); the own press's lift takes no own height scale (the web multiplies by `rest.scale`), so only for a
+figure of scale 1 are the local and the remote heights the same.

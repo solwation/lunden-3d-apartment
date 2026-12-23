@@ -54,6 +54,8 @@ CAMERA = "/Script/Engine.PlayerCameraManager"
 CHARACTER = "/Script/Engine.Character"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"  # #3011: GymWire, GymRoot, GymYaw (build_network.py: row 20, `gx`)
+PEER = "/Game/Lunden/Network/BP_LundenPeer"  # #3011: PeerId, GymKind, GymPhase (peer_gym.py), its drawn body (Figure)
+RIG = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar"  # (HeightScale: the web's avatar.object.scale.y)
 TAG = "lunden:outdoor-gym"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
@@ -64,13 +66,14 @@ SAMPLES = 5  # eyes per station along a cycle (export-outdoor-gym.js CYCLE)
 SETTLE = .25  # s between a start and an end (*guess*: longer than a key's double read, shorter than a deliberate press)
 TINY = 1e-6  # (a ray parallel to a pick box face: its slab interval becomes huge instead of a division by zero)
 METHODS = ("InputAllowed", "ClearSight", "AimStation", "Begin", "Glide", "ApplyLimits", "End", "Advance", "Push", "Decay",
-           "Course", "RouteEye", "Pose", "Status", "ShowBoard", "TickGym", "SendPose", pad_input.FUNCTION)
+           "Course", "RouteEye", "Pose", "Status", "ShowBoard", "TickGym", "SendPose", "IdBefore", "Observe", pad_input.FUNCTION)
 EPS_CM = 1e-6  # (the web's 1e-8 m of a finished round, in cm)
 STATE = {"Station": pp.INT, "Alpha": pp.REAL, "FromLocation": pp.VEC, "FromRotation": pp.ROT, "StandLocation": pp.VEC,
          "SavedPitchMin": pp.REAL, "SavedPitchMax": pp.REAL, "SavedYawMin": pp.REAL, "SavedYawMax": pp.REAL,
          "Level": pp.REAL, "Peaked": pp.BOOL, "Cooldown": pp.REAL, "Reps": pp.INT, "Counted": pp.INT, "Sessions": pp.INT,
          "LogBase": pp.VEC, "LastLine": pp.STRING, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL, "BestIndex": pp.INT, "BestAlong": pp.REAL,
-         "Distance": pp.REAL, "Intent": pp.REAL, "CurrentYaw": pp.REAL}  # (#3011: the walk along a route, cm; the view's yaw)
+         "Distance": pp.REAL, "Intent": pp.REAL, "CurrentYaw": pp.REAL,  # (#3011: the walk along a route, cm; the view's yaw)
+         "Watched": pp.BOOL, "WatchedId": pp.STRING, "WatchedPhase": pp.REAL, "WatchedScale": pp.REAL}  # (#3011: Observe's presser)
 
 
 # the HUD -------------------------------------------------------------------------------------------------------------------
@@ -584,6 +587,62 @@ def send_pose(bp):
     g.set("GymWire", g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=g.pure("KismetStringLibrary:Conv_DoubleToString", InDouble=level)), net, wire)
 
 
+def id_before(bp):
+    """IdBefore(A, B) -> Before: JavaScript's `String(a) < String(b)` (code unit by code unit, a prefix first), which
+    src/outdoorgym.js observe uses to pick the lowest remote id."""
+    g, p = pp.function(bp, "IdBefore", [("A", pp.STRING), ("B", pp.STRING)], [("Before", pp.BOOL)])
+    S = "KismetStringLibrary:"
+    la, lb = g.pure(S + "Len", S=p["A"]), g.pure(S + "Len", S=p["B"])
+    k, done = g.count(0, g.op("Subtract_IntInt", A=g.op("Min", A=la, B=lb), B=1))
+    ca = g.pure(S + "GetCharacterAsNumber", SourceString=p["A"], Index=k)
+    cb = g.pure(S + "GetCharacterAsNumber", SourceString=p["B"], Index=k)
+    g.branch(g.op("NotEqual_IntInt", A=ca, B=cb))
+    g.ret(Before=g.op("Less_IntInt", A=ca, B=cb))
+    g.fork(done, 500).ret(Before=g.op("Less_IntInt", A=la, B=lb))
+
+
+def observe(bp):
+    """Observe(): #3011 src/outdoorgym.js observe, the shared log. While this player is not on the bench press, the log
+    follows the lowest-id remote player (BP_LundenPeer.PeerId, compared as the web's strings) whose gx exercise is the
+    press (PoseKind of the log's station, 7) within the web's observerReach of the log (horizontally, gym-contract.json
+    observer): at LogBase + phase × LogLift × that figure's height scale (the web's winner.avatar.object.scale.y);
+    with nobody it rests at LogBase. The own press wins (Pose moves the log then)."""
+    g, _ = pp.function(bp, "Observe")
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Station"), B=g.get("LogStation")))
+    g.branch(inputs.valid(g, g.get("Log")))
+    g.set("Watched", False)
+    g.set("WatchedId", "")
+    g.set("WatchedPhase", 0.0)
+    g.set("WatchedScale", 1.0)
+    peer_class = u.load_class(None, pp.class_path(PEER))
+    rig_class = u.load_class(None, pp.class_path(RIG))
+    if not peer_class or not rig_class:
+        raise RuntimeError("Observe needs BP_LundenPeer and BP_LundenAvatar")
+    peer_path = peer_class.get_path_name()
+    found = g.run("GameplayStatics:GetAllActorsOfClass", ActorClass=peer_path)
+    actor, _, done = g.loop(pp.out(found, "OutActors"))
+    peer = g.cast(actor, ["CastToActor", "Cast To Actor"], u.Actor.static_class(), peer_class)
+    g.branch(g.op("EqualEqual_IntInt", A=g.get("GymKind", peer_path, peer), B=g.item(g.get("PoseKind"), g.get("LogStation"))))
+    away = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=inputs.location(g, peer), B=g.get("LogBase")))
+    g.branch(num(g, away, "Less", g.get("ObserverReach")))
+    pid = g.get("PeerId", peer_path, peer)
+    first = g.op("Not_PreBool", A=g.get("Watched"))
+    before = pp.out(g.node_of(ME + "IdBefore", A=pid, B=g.get("WatchedId")), "Before")
+    g.branch(g.op("BooleanOR", A=first, B=before))
+    g.set("Watched", True)
+    g.set("WatchedId", pid)
+    g.set("WatchedPhase", g.get("GymPhase", peer_path, peer))
+    g.set("WatchedScale", 1.0)
+    body = g.get("ChildActor", "/Script/Engine.ChildActorComponent", g.get("Figure", peer_path, peer))
+    drawn = g.cast(body, ["CastToActor", "Cast To Actor"], u.Actor.static_class(), rig_class)
+    g.set("WatchedScale", g.get("HeightScale", rig_class.get_path_name(), drawn))
+    g = g.fork(done, 900)
+    lift = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("WatchedPhase"), B=g.get("LogLift")), B=g.get("WatchedScale"))
+    lift = g.op("SelectFloat", A=lift, B=0.0, bPickA=g.get("Watched"))
+    g.run("Actor:K2_SetActorLocation", target=g.get("Log"), NewLocation=g.op("Add_VectorVector", A=g.get("LogBase"),
+          B=g.op("MakeVector", X=0, Y=0, Z=lift)), bSweep=False, bTeleport=True)
+
+
 def build_blueprint(spec, contract, rest_limits, board):
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
@@ -628,6 +687,7 @@ def build_blueprint(spec, contract, rest_limits, board):
         "PoseKind": [int(poses[s["id"]]["kind"]) for s in stations],
         **{f"Root{k.title()}": [u.Vector(*poses[s["id"]].get(k, [0, 0, 0])) for s in stations] for k in ("base", "cycle", "scale", "both")},
         "RootDrop": [float(poses[s["id"]].get("dropCm", 0)) for s in stations],
+        "ObserverReach": float(contract["observer"]["reachCm"]), "WatchedScale": 1.0,  # #3011: Observe
     }
     kinds = {"PickCentre": pp.array(pp.VEC), "PickExtent": pp.array(pp.VEC), "PickYaw": pp.array(pp.REAL),
              "EyeLow": pp.array(pp.VEC), "Eyes": pp.array(pp.VEC), "Yaw": pp.array(pp.REAL), "StartYaw": pp.array(pp.REAL),
@@ -637,9 +697,11 @@ def build_blueprint(spec, contract, rest_limits, board):
              "LiePitchMax": pp.REAL, "RouteLength": pp.array(pp.REAL), "RouteCount": pp.array(pp.INT), "RouteFirst": pp.array(pp.INT),
              "RouteFollow": pp.array(pp.BOOL), "RouteEyes": pp.array(pp.VEC), "RouteHeadings": pp.array(pp.REAL), "RouteBack": pp.array(pp.REAL), "Stride": pp.REAL,
              "Speed": pp.REAL, "TurnRate": pp.REAL, "MaxStep": pp.REAL, "PoseKind": pp.array(pp.INT), "RootDrop": pp.array(pp.REAL),
+             "ObserverReach": pp.REAL,
              **{f"Root{k}": pp.array(pp.VEC) for k in ("Base", "Cycle", "Scale", "Both")}}
     pp.variables(bp, {**kinds, **STATE, "Log": inputs.ACTOR, "Board": pp.BP.get_object_reference_type(board)})
-    for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw"):
+    for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw",
+                 "LogBase", "LogLift", "Watched", "WatchedId", "WatchedPhase", "WatchedScale"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads and plays the state)
     pad_input.add_pad_active(bp)
     inputs.input_allowed(bp)
@@ -657,6 +719,8 @@ def build_blueprint(spec, contract, rest_limits, board):
     course(bp)
     pose(bp)
     send_pose(bp)
+    id_before(bp)
+    observe(bp)  # #3011
     status(bp, texts)
     show_board(bp)
     tick(bp, texts)
@@ -676,6 +740,7 @@ def build_blueprint(spec, contract, rest_limits, board):
     g.set("Ordered", True)
     play.run(ME + "TickGym", DeltaSeconds=pp.out(tick_event, "DeltaSeconds"))
     play.run(ME + "SendPose")  # #3011
+    play.run(ME + "Observe")  # #3011: main.js outdoorGym.observe(ghosts.others), every frame after the own gym
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1100)
     g.branch(inputs.valid(g, g.get("Board")))
     g.run(UMG + "Widget:RemoveFromParent", g.get("Board"))
@@ -734,7 +799,8 @@ def main(argv):
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
-    digest = hashlib.sha256(json.dumps([spec, rest_limits, contract["effort"], contract["texts"], contract["course"], contract["routes"], contract["poses"]],
+    digest = hashlib.sha256(json.dumps([spec, rest_limits, contract["effort"], contract["texts"], contract["course"], contract["routes"], contract["poses"],
+                                        contract["observer"]],
                                        sort_keys=True).encode())
     digest.update(imported["contentFingerprint"].encode())
     for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__):
