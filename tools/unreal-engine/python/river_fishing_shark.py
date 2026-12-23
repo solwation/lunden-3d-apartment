@@ -11,10 +11,11 @@ BP_LundenRiverFishing (build_river_fishing.py).
   stand, away from the river, on the ground; nose downstream). In a room (the launcher's `rf-shark` row: SharedRiverFish.cs)
   `shared rf sc x y z yaw` asks it (LastSharkCommand); SharkFrame reads the row's answer for the next request number: `ok`
   lands it, `no` or `timeout` (or nothing after FISHING.wait.answer s) and it tore loose. Without a room it lands at once.
-- LandShark: the rod at your feet, `catches`, the stats' `sharkFin` (score's first reward), the landing line. The carcass and
+- LandShark: the rod at your feet, `catches`, the stats' `sharkFin` (score's first reward), the landing line, the bestiary's
+  `fish:shark` `catch` (BPC_LundenBestiary.Record, as main.js onSharkCatch). The carcass and
   the skeleton on the bank are the shark controller's, from the room's `rf-landed` row.
 Numbers and words from shark-contract.json. Not ported: the fin in the hand (no carry item; the line says the shark stays on the
-bank), the bestiary's shark card (#2347's book has none yet), the pling, the solo catch's carcass (no `rf-landed` row offline)
+bank), the pling, the solo catch's carcass (no `rf-landed` row offline)
 and the walk-away reel-in while the room decides (the 5 s answer limit ends it).
 """
 
@@ -30,6 +31,8 @@ CONTRACT_FILE = Path(__file__).resolve().parents[1] / "shark-contract.json"
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 RC = pp.class_path(ROOM)
 TAG = "river-shark:controller"
+BESTIARY = "/Game/Lunden/Bestiary/BPC_LundenBestiary"  # #2965: the catch records the shark's card
+SHARK_CARD = "fish:shark"  # src/bestiary.js / src/main.js onSharkCatch
 TEXT = "KismetStringLibrary:"
 ARRAY = "KismetArrayLibrary:"
 LOOK_EVERY = 2.0  # s between looks for the shark's controller while it is not there
@@ -190,6 +193,11 @@ def late(bp, C, phases):
     g.set("SharkLanded", g.op("Add_IntInt", A=g.get("SharkLanded"), B=1))
     g.run(ME + "CountStat", Key=C["score"]["key"], Amount=1)
     g.run(ME + "Say", Words=t["landed"])
+    # main.js onSharkCatch: discoverCreature('fish:shark', 'catch') (the book lives on the player controller)
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    book = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(BESTIARY)), BESTIARY)
+    g.run(pp.class_path(BESTIARY) + ":Record", book, Id=SHARK_CARD, Action="catch", Times=1)
 
     # SharkMissed: caught(-1, false): it tore loose (the room said no, or no answer); the float stays for the next bite
     g, _ = pp.function(bp, "SharkMissed")

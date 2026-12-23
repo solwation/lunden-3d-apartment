@@ -20,7 +20,8 @@
    (`&shark=attack`), outside the weekly window: off under automation by default; it surfaces after `calm` s about
    speed x warn m away, makes for the swimmer with its fin up in open water (picture), bites (the weekly shark's bite) and
    sinks with the pause `again`; no new shark during the pause, one after it; a swimmer ashore makes it give up after
-   `linger` s.
+   `linger` s. The bestiary: the rod's catch records fish:shark (section 5); both sharks' fins are watched as fish:shark and
+   the book's sight rule (Visible) sees the attacking one.
 """
 
 import datetime
@@ -186,6 +187,11 @@ def run():
         comps = list(pawn.get_components_by_class(u.ActorComponent))
         room = next(c for c in comps if c.get_class().get_name() == "BPC_LundenSharedRoom_C")
         u.SystemLibrary.clear_timer(room, "RefreshShared")  # this script is the launcher's table now
+
+        pc0 = u.GameplayStatics.get_player_controller(world, 0)
+        book = pc0.get_component_by_class(u.load_class(None, "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"))
+        need(book, "The player controller has no bestiary")
+        yield from await_value(lambda: book.get_editor_property("Book"), 10, "The bestiary's book did not open")
 
         def packet(text):
             room.call_method("ReceiveShared", (HEADER + "\n" + text,))
@@ -361,6 +367,8 @@ def run():
         say("the room's ok: landed (the rod down, counted, the carcass at the pose, no swimming shark)", station.get_editor_property("Phase") == HOME
             and station.get_editor_property("SharkLanded") == 1 and carcass.is_visible() and off < 1
             and not parts["Fin"].is_visible() and shark.get_actor_location().z < -50000, offCm=round(off, 2))
+        found = [str(i) for i in book.get_editor_property("Book").get_editor_property("FoundIds")] if book else []
+        say("the catch records the bestiary's fish:shark card (main.js onSharkCatch: catch)", "fish:shark" in found, found=found[-3:])
         if RHI:
             look = spot + u.Vector(0, 0, 20)  # (from over the river; the player stays on the bank, hidden: a fall would kill)
             result["pictures"]["landed"] = capture(world, look - cross * 380 + down * 260 + u.Vector(0, 0, 260), look, "shark-landed", hidden)
@@ -417,6 +425,22 @@ def run():
             and surface is not None and abs(surface - wl) < 5 and bed is not None and bed < wl - 20,
             distM=round(d1, 2), speed=round(swim.get_editor_property("AttackSpeed"), 2), finCm=round(fin.z, 1), waterCm=round(wl, 1),
             surfaceCm=surface and round(surface, 1), bedCm=bed and round(bed, 1))
+        # the bestiary watches the attacking shark's fin (and the weekly shark's controller) for fish:shark and sees it
+        pc = u.GameplayStatics.get_player_controller(world, 0)
+        rows = dict(zip([str(t) for t in book.get_editor_property("WatchTags")], [str(i) for i in book.get_editor_property("WatchIds")]))
+        fin_actor = hunter["AttackFin"].get_owner()
+        aim_cm = float(book.get_editor_property("WatchAims")[list(rows).index("river-shark:hunter-fin")]) if "river-shark:hunter-fin" in rows else 0.0
+        sight = (False, False)
+        for _ in range(30):
+            aim = hunter["AttackFin"].get_world_location() + u.Vector(0, 0, aim_cm)
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), aim))
+            yield
+            sight = book.call_method("Visible", (fin_actor, aim_cm))
+            if sight[0]:
+                break
+        say("the bestiary watches both sharks' fins as fish:shark and its sight rule sees the attacking one",
+            rows.get("river-shark:hunter-fin") == "fish:shark" and rows.get("river-shark:controller") == "fish:shark" and sight[0],
+            visible=bool(sight[0]), traced=bool(sight[1]), aimCm=aim_cm)
 
         def close():  # (the picture once the fin is a few metres off, from just behind and above the swimmer)
             if RHI and "attack" not in result["pictures"] and swim.get_editor_property("AttackDist") < 6:

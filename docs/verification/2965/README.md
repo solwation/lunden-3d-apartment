@@ -29,7 +29,7 @@ ground) and waits in Phase FISH; the room's `ok` with its `rf-landed` row lands 
 the pose within 0.01 cm, no swimming shark); a slip asks nothing; the room's `no` lands nothing. `test_river_fish` and
 `test_river_fishing` unchanged green.
 
-## The attacking shark (`test_river_shark.py` section 6)
+## The attacking shark and the bestiary card (`test_river_shark.py` section 6, section 5's last check)
 
 - `unreal-shark-attack.jpg` — noon two days before a window (no weekly shark), the web's `&shark=attack` rates: the
   attacking shark's fin a few metres from the swimmer (the player's figure hidden), seen from just behind them.
@@ -39,4 +39,5 @@ into the swim (`calm` 2 s) 20.0 m up or down the river; 1.5 s later it is 15.8 m
 surface over open water (the bed 1.35 m under it); within 1.25 m it bites (the weekly shark's bite, the death's cover) and
 sinks with the pause 4.0 s (`again` of the test rates; 120 s otherwise); the woken swimmer back in the water during a pause
 gets no shark, one after it; a swimmer ashore makes it give up after 5.8 s (`linger` 6 s, counted from the station's own
-leaving).
+leaving). The bestiary: the rod's landed shark records `fish:shark` (`FoundIds`); the watch list has `fish:shark` for both
+sharks' fins and the book's `Visible` sees the attacking one.

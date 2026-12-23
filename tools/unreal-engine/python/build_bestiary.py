@@ -593,6 +593,12 @@ def watch_rows(measurements, spec):
              for a in site.get("squirrels", {}).get("animals", [])]
     rows += [(f"paddock-pony:{p['name']}", f"pony:{p['name']}", aim["pony"]) for p in site.get("paddockPonies", {}).get("ponies", [])]
     rows += [(f"river-fish-species:{f['node']}", f"fish:{f['name']}", aim["fish"]) for f in site.get("riverFish", {}).get("species", [])]
+    shark = site.get("riverFish", {}).get("shark")
+    if shark:  # #2965: src/bestiaryworld.js add('fish:shark', shark.fin): the weekly shark's controller (river_shark.py: at its fin
+        # on the water line while it is up, else far away) and the swimmer's attacking shark's fin (river_shark_attack.py, hidden
+        # in game while there is none), each aimed at the middle of the fin
+        rows += [("river-shark:controller", "fish:shark", shark["finHeightCm"] / 2 - shark["finSinkCm"]),
+                 ("river-shark:hunter-fin", "fish:shark", shark["finHeightCm"] / 2)]
     known = {c["id"] for c in spec["cards"]}
     missing = sorted({row[1] for row in rows} - known)
     if missing:

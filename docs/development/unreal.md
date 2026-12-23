@@ -9965,9 +9965,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   z yaw` (`LastSharkCommand`) and `SharkFrame` reads the row's answer for the next request number: `ok` lands it, `no` or
   `timeout`, or no answer in `FISHING.wait.answer` (5 s), and it tore loose. Without the row it lands at once (the web's
   solo catch). `LandShark`: the rod at your feet, `catches`, the statistics' `sharkFin` (`SCORE.first.sharkFin`, 400, in
-  the score total) and "En haj! Den blir kvar på stranden."; the room's `rf-landed` row then shows the carcass (above).
-  *Deviations:* no fin to carry (the web's "Bara fenan går att bära" line is shortened accordingly), no bestiary shark card
-  (`BPC_LundenBestiary`'s book has none yet), no pling; a solo catch shows no carcass (there is no `rf-landed` row
+  the score total), "En haj! Den blir kvar på stranden." and the bestiary's `fish:shark` `catch`; the room's `rf-landed`
+  row then shows the carcass (above).
+  *Deviations:* no fin to carry (the web's "Bara fenan går att bära" line is shortened accordingly), no pling; a solo catch shows no carcass (there is no `rf-landed` row
   offline; the web keeps its own record); walking away while the room decides does not reel in (the 5 s limit ends it).
   Checks: `tests/test_river_shark.py` sections 4 (the bite) and 5 (the rod with injected rows).
 - **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
@@ -9998,7 +9998,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   and scaring by a swimmer (`riverfishfeed.js`, #1946): the lure needs a cracked mussel, which Unreal cannot pick up or
   crack (#2969), and the scare (a stroke within `RIVER_FISH.feed.scare` 5 m) could never fire, because no fish's baked loop
   comes within 35 m of the local swim reach (the nearest, fish 12, 35.3 m); it waits until the river can be swum where the
-  fish are. A catch counted in the bestiary (`catch`, #2965) waits too. The web's flattened
+  fish are. A fish catch counted in the bestiary (`catch`, #2965) waits too; the shark's is recorded. The web's flattened
   look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
@@ -10877,9 +10877,12 @@ not ported yet.
 ducks, squirrels, fish, ponies; the modules that register them are imported by the export). `build_bestiary.py`
 derives its watch list from the placed animals' own sections and tags: `courtyard-cat:Kanel`, `outdoor-cat:<name>` and
 `indoor-cat-model:<zone>` (src/bestiary.js `catEntryId`, adult form), `river-duck:<id>` (`duck:female`/`duck:male`),
-`squirrel:<name>`, `paddock-pony:<name>` and `river-fish-species:<node>` (`fish:<name>`). It refuses a placed animal
-without a web card; the book shows only the cards the watch list can reach (38 today; kittens, the shark, gulls,
-butterflies and figures wait for their ports).
+`squirrel:<name>`, `paddock-pony:<name>`, `river-fish-species:<node>` (`fish:<name>`) and, for `fish:shark` (#2965,
+src/bestiaryworld.js `add('fish:shark', shark.fin)`), `river-shark:controller` (the weekly shark's controller, at its fin
+on the water line while it is up, else far away) and `river-shark:hunter-fin` (the attacking shark's fin, hidden in game
+without an attack), aimed at the fin's middle. It refuses a placed animal without a web card; the book shows only the
+cards the watch list can reach (58 today with the shark; gulls, butterflies and figures wait for their ports). The rod's
+landed shark records `fish:shark` `catch` (`river_fishing_shark.py` LandShark calls `Record`, as main.js `onSharkCatch`).
 
 `BPC_LundenBestiary` keeps the profile's `SG_LundenBestiary` open as `Book` (`SeenIds`; a #2347 save with only
 Kanel's `SeenEntry` is carried into `SeenIds`, and its one `PhotoBytes` photo into the album, #2668). `Resolve` (every 2 s, as streaming adds actors) collects
