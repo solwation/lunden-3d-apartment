@@ -68,6 +68,21 @@ def hand_phase(world, viewer, picture_file):
                     return
         raise RuntimeError("No fruit under the crosshair")
 
+    def only(name):
+        found, = [a for a in u.GameplayStatics.get_all_actors_of_class(world, u.Actor) if a.get_class().get_name() == name]
+        return found
+
+    billiards, santa, cat = only("BP_LundenBilliards_C"), only("BP_LundenSanta_C"), only("BP_LundenIndoorCat_C")
+
+    def tools_answer():
+        """The fixed things that hand something out: does each of them see the hand as full (main.js heldItem())?"""
+        billiards.call_method("ToggleCue")
+        cue = billiards.get_editor_property("HasCue")
+        if cue:
+            billiards.call_method("ToggleCue")  # back into the rack
+        santa.call_method("Give")
+        return {"cue": cue, "parcel": santa.get_editor_property("Held") >= 0, "catRefused": answer(cat.call_method("HandBusy"))}
+
     out = {}
     d.aim_at(world, d.DESK)
     yield from d.frames()
@@ -82,6 +97,13 @@ def hand_phase(world, viewer, picture_file):
           not answer(hand.call_method("SelectSlot", (1,))) and state() == before and said("Lägg ned det du håller först") == 1)
     check("the wheel changed place with the drawing in the hand",
           not answer(hand.call_method("CycleSlot", (1,))) and state() == before)
+    d.aim_at(world, d.DESK)  # (stands upright on the floor again, as InputAllowed wants)
+    yield from d.seconds(.5)
+    out["toolsWithSheet"] = tools_answer()
+    check(f"a fixed thing was taken with the drawing in the hand: {out['toolsWithSheet']}",
+          out["toolsWithSheet"] == {"cue": False, "parcel": False, "catRefused": True} and state() == before)
+    yield from at_fruit()
+    answer(hand.call_method("SelectSlot", (1,)))  # the refusals on the badge line again, for the picture
     yield from d.frames(20)
     if picture_file:
         shots = Path(u.Paths.convert_relative_path_to_full(u.Paths.screen_shot_dir()))
@@ -99,6 +121,9 @@ def hand_phase(world, viewer, picture_file):
     d.use(viewer)
     yield from d.frames()
     check("the sheet did not leave the hand at the desk", not state()["sheet"] and not viewer.get_editor_property("Holding"))
+    out["toolsFree"] = tools_answer()
+    check(f"a free hand got nothing from a fixed thing: {out['toolsFree']}",
+          out["toolsFree"] == {"cue": True, "parcel": True, "catRefused": False})
     yield from at_fruit()
     check("a free hand did not take the thing", answer(hand.call_method("TryTake")) and state()["held"] >= 0)
     out["taken"] = state()

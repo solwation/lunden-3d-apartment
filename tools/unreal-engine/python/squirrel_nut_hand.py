@@ -75,7 +75,7 @@ def shared_use(h, me, acted_reach):
                  B=h.get("PlaceTurn"))
     yaw = h.op("Multiply_DoubleDouble", A=h.op("Conv_IntToDouble", InInt=steps), B=h.get("Turn"))
     h.run(pp.class_path(CONTROL) + ":UseSharedNut", target=typed, Hit=h.get("HitActor"),
-          HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0),
+          HasHeld=h.op("BooleanOR", A=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), B=h.get("SheetHeld")),  # #2340
           SpotValid=h.get("PlaceValid"), SpotLocation=h.get("Spot"), SpotYaw=yaw)
     acted_reach(h)
     h = h.fork(unused, h.y + 450)

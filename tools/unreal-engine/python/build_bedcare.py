@@ -253,7 +253,9 @@ def install_make(bp):
     hand = g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"), ComponentClass=pp.class_path(HAND))
     absent = g.branch(is_valid(g, hand))
     typed = pp.cast_component(g, hand, HAND)
-    empty = g.branch(g.op("Less_IntInt", A=g.get("Held", pp.class_path(HAND), typed), B=0))
+    full = g.op("BooleanOR", A=g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), typed), B=0),
+                B=g.get("SheetHeld", pp.class_path(HAND), typed))  # #2340: heldItem() is the drawing too
+    empty = g.branch(g.op("Not_PreBool", A=full))
     g.fork(empty, 1250).ret(Used=False)
     start = g.at(g.g.add_branch_node())
     pp.feed(start, "Condition", True)

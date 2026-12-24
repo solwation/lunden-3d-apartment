@@ -510,6 +510,7 @@ def use_graph(bp, c, texts):
     free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
     seated = pp.out(g.node_of(ME + "SeatedAllowed"), "Allowed")  # (InputAllowed refuses every rest)
     g.branch(g.op("BooleanOR", A=free, B=seated))
+    g.branch(g.op("Not_PreBool", A=g.get("SheetHeld", inputs.HAND, inputs.typed_component(g, inputs.pawn(g), inputs.HAND))))  # #2340: handBusy()
     # #3029: E is ours while there is something to do here: the claim marker stops the hand (picnic_hand.py) and with it
     # BPC_LundenRest.Use, so a seated player eats and drinks instead of getting up (main.js: a focused thing first)
     g.set("Claim", g.pure(S + "NotEqual_StrStr", A=g.get("Hint"), B=""))

@@ -350,6 +350,7 @@ def check_player_use(bp):
     hand_path = "/Game/Lunden/Player/BPC_LundenHand"
     hand = component(pawn, hand_path)
     require(g.op("Less_IntInt", A=g.get("Held", pp.class_path(hand_path), hand), B=0))
+    require(not_(g.get("SheetHeld", pp.class_path(hand_path), hand)))  # #2340: nor a drawing (main.js heldItem())
     since_use = g.op("Subtract_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"),
                      B=g.get("LastUse", pp.class_path(hand_path), hand))
     require(not_(physics.between(g, since_use, 0, .0001)))

@@ -1635,9 +1635,12 @@ drawings up (`python/drawing_hand.py`). The component polls E and the pad's X it
   `BPC_LundenHand.SheetHeld` when the sheet comes into the view and clears it when it is taped up, put back on the desk
   or hung back. While it is set nothing else is taken or selected (`can_stow`: "Lägg ifrån dig det du håller först",
   `SelectSlot` says "Lägg ned det du håller först", the wheel does nothing) and `UseCat` counts the hand as full. The
-  web's F (hide the furniture), which also puts the sheet back, has no counterpart: Unreal has no F toggle. Takes that
-  only look at `Held` (billiard cue and other fixed tools) do not ask `SheetHeld` yet. `tests/test_drawing_preview.py`
-  covers the hand (`LUNDEN_DRAWING_HAND_CAPTURE=<png>`).
+  web's F (hide the furniture), which also puts the sheet back, has no counterpart: Unreal has no F toggle. The
+  fixed things that only looked at `Held` ask `SheetHeld` too where the web asks `heldItem()`/`handBusy()`: the billiard
+  cue, the courtyard boule, picking up a cat, making a bed, the christmas parcel and gift, the picnic, the outdoor gym,
+  the slide, washing and drying hands, taking a shared waste bag or nut, and the spider suit's click. Putting on the
+  jetpack or the suit and the TV set's switch ask nothing, as on the web. `tests/test_drawing_preview.py` covers the
+  hand, the cue, the parcel and the cat (`LUNDEN_DRAWING_HAND_CAPTURE=<png>`).
 
 The spot check follows `Posters.spot()` and `flat()`: an upright surface (|normal z| ≤ 0.08) within `HOLD.reach`,
 not a door, window sash or switch interactable, whose nine probes over the sheet all meet the same component 3 cm in

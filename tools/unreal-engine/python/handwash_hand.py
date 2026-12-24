@@ -15,7 +15,7 @@ def try_use(g, acted):
     target = g.pure("Actor:GetComponentByClass", target=owner, ComponentClass=built.get_path_name())
     absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=target))
     typed = g.cast(target, ["CastToActorComponent"], u.ActorComponent.static_class(), built)
-    used = pp.out(g.run(built.get_path_name() + ":TryUse", target=typed, HasHeld=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
+    used = pp.out(g.run(built.get_path_name() + ":TryUse", target=typed, HasHeld=g.op("BooleanOR", A=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0), B=g.get("SheetHeld")),  # #2340
                         HitActor=g.get("HitActor"), Eye=g.get("Eye"), Ahead=g.get("Ahead"),
                         Distance=g.get("HitDistance")), "Used")
     other = g.branch(used)

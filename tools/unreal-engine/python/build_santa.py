@@ -573,7 +573,8 @@ def give(bp, C, R, parts_per_slot):
     """Give(): christmasGifts.give: busy hands get the web's words; else a wrapped parcel with a toy drawn once, into the hand."""
     g, _ = pp.function(bp, "Give")
     hand_free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
-    busy = g.fork(g.branch(both(g, hand_free, g.op("Less_IntInt", A=g.get("Held"), B=0))), g.y + 300)
+    drawing = g.get("SheetHeld", inputs.HAND, inputs.typed_component(g, inputs.pawn(g), inputs.HAND))  # #2340: handBusy()
+    busy = g.fork(g.branch(both(g, hand_free, g.op("Less_IntInt", A=g.get("Held"), B=0), not_(g, drawing))), g.y + 300)
     busy.run(ME + "Say", Words=C["gifts"]["words"]["busy"])
     g.set("Free", -1)
     used, i, done = g.loop(g.get("SlotUsed"))
@@ -624,6 +625,7 @@ def place(bp):
 
 def take_gift(bp):
     g, p = pp.function(bp, "TakeGift", [("Slot", pp.INT)])
+    g.branch(not_(g, g.get("SheetHeld", inputs.HAND, inputs.typed_component(g, inputs.pawn(g), inputs.HAND))))  # #2340: handBusy()
     set_item(g, "SlotPlaced", p["Slot"], False)
     g.set("Held", p["Slot"])
     g.run(ME + "HoldTick")

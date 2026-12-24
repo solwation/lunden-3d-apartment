@@ -672,7 +672,8 @@ def hand_busy(bp, hand_class):
     found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=hand_class.get_path_name())
     absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
     hand = g.cast(found, ["CastToActorComponent"], u.ActorComponent.static_class(), hand_class)
-    g.ret(Busy=op(g, "GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0))
+    g.ret(Busy=op(g, "BooleanOR", A=op(g, "GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0),
+                  B=g.get("SheetHeld", pp.class_path(HAND), hand)))  # #2340: or the drawing
     g.fork(absent, 400).ret(Busy=False)
 
 

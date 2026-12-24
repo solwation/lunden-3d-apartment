@@ -470,7 +470,8 @@ def play_graphs(bp, base, c, texts):
     found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
     busy = g.fork(g.branch(g.op("BooleanOR", A=g.get("HasCue"), B=g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=found)))), g.y + 300)
     hand = pp.cast_component(busy, found, HAND)
-    free = busy.branch(busy.op("GreaterEqual_IntInt", A=busy.get("Held", pp.class_path(HAND), hand), B=0))
+    free = busy.branch(busy.op("BooleanOR", A=busy.op("GreaterEqual_IntInt", A=busy.get("Held", pp.class_path(HAND), hand), B=0),
+                               B=busy.get("SheetHeld", pp.class_path(HAND), hand)))  # #2340: nor with a drawing
     busy.run(base + "Notice", Text=texts["hand"])
     busy.ret()
     joined = g.named("Utilities|FlowControl|Sequence")

@@ -547,6 +547,8 @@ def tick(bp, texts):
     hide = s.fork(s.branch(s.op("GreaterEqual_IntInt", A=aimed, B=0)), 600)
     hide.run(ME + "ShowBoard", Title="", Percent=0, Hint="", Exit="", Exercise=False, Show=False)
     allowed = pp.out(s.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
+    hand = inputs.typed_component(s, inputs.pawn(s), inputs.HAND)  # #2340: nor with a drawing (main.js !heldItem())
+    allowed = s.op("BooleanAND", A=allowed, B=s.op("Not_PreBool", A=s.get("SheetHeld", inputs.HAND, hand)))
     blocked = s.fork(s.branch(allowed), 750)
     blocked.run(ME + "ShowBoard", Title=texts["blocked"], Percent=0, Hint="", Exit="", Exercise=False, Show=True)
     title = s.pure("KismetStringLibrary:Concat_StrStr", A=texts["aim"], B=s.item(s.get("Labels"), aimed))

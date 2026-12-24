@@ -208,6 +208,8 @@ def begin(bp, C):
     who, pc = inputs.pawn(g), inputs.controller(g)
     no(g.fork(g.branch(g.op("Not_PreBool", A=g.get("Active"))), g.y + 300))
     no(g.fork(g.branch(pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")), g.y + 300))
+    hand = inputs.typed_component(g, who, inputs.HAND)  # #2340: nor with a drawing (main.js !heldItem())
+    no(g.fork(g.branch(g.op("Not_PreBool", A=g.get("SheetHeld", inputs.HAND, hand))), g.y + 300))
     at = feet(g, who)
     x, y, z = split(g, at)
     S, E = C["slide"], C["entry"]
