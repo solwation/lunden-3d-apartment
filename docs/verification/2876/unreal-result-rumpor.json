@@ -1,0 +1,63 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "totalChecks": 71,
+ "passed": 71,
+ "checks": [
+  {
+   "check": "up and down count two stair trips",
+   "ok": true
+  },
+  {
+   "check": "leaving the flat is no stair trip",
+   "ok": true
+  },
+  {
+   "check": "#2876: the batch is done",
+   "ok": true
+  },
+  {
+   "check": "#2876: the batch is done",
+   "ok": true
+  },
+  {
+   "check": "#2876: the batch is done",
+   "ok": true
+  },
+  {
+   "check": "#2876: the batch is done",
+   "ok": true
+  },
+  {
+   "check": "#2876: golden before burnt",
+   "ok": true
+  },
+  {
+   "check": "#2876: B's rows of the food and the cats",
+   "ok": true
+  },
+  {
+   "check": "#2876: cats found, a kitten's pat and one photograph count",
+   "ok": true
+  },
+  {
+   "check": "#2876: a cat's behind counts once per tail-up, seen from behind",
+   "ok": true
+  },
+  {
+   "check": "#2876: two hits, one of them the last life, are one kill",
+   "ok": true
+  },
+  {
+   "check": "#2876: B's cat rows",
+   "ok": true
+  },
+  {
+   "check": "#2876: after a PIE restart B keeps the cat counters",
+   "ok": true
+  },
+  {
+   "check": "#2876: after a PIE restart the cat rows show",
+   "ok": true
+  }
+ ]
+}

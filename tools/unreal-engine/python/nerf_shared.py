@@ -41,7 +41,7 @@ def variables(snd, obj):
             # #3242: shared room target state (SharedTarget.cs `tg` row)
             "SharedTargetLive": pp.BOOL, "LastTargetWelcome": pp.INT,
             # test log
-            "ShotsSent": pp.INT, "LastSentTo": pp.STRING, "RemoteShots": pp.INT, "HitsConfirmed": pp.INT, "PvpPoints": pp.INT,
+            "ShotsSent": pp.INT, "LastSentTo": pp.STRING, "RemoteShots": pp.INT, "HitsConfirmed": pp.INT, "PvpPoints": pp.INT, "KillsConfirmed": pp.INT,
             "HurtsTaken": pp.INT, "LastHitTo": pp.STRING, "PredictSteps": pp.INT,
             "TargetHitsSent": pp.INT, "LastTargetSent": pp.STRING, "QuietPlaces": pp.INT}
 
@@ -199,6 +199,9 @@ def graphs(bp, base):
     head = string_eq(g, g.item(f, 6), "1")
     g.set("HitsConfirmed", g.op("Add_IntInt", A=g.get("HitsConfirmed"), B=1))
     g.set("PvpPoints", g.op("Add_IntInt", A=g.get("PvpPoints"), B=g.pure(S + "Conv_StringToInt", InString=g.item(f, 5))))
+    # #2876: a hit that was the target's last life (stats.js recordPlayerKill; each event row is read once)
+    g.set("KillsConfirmed", g.op("Add_IntInt", A=g.get("KillsConfirmed"),
+                                 B=g.op("SelectInt", A=1, B=0, bPickA=string_eq(g, g.item(f, 4), "1"))))
     g.set("LastHitTo", g.item(f, 2))
     g.set("BadgeText", g.op("SelectString", A="Huvudträff!", B="Träff!", bPickA=head))
     g.set("BadgeT", g.get("MarkerSeconds"))

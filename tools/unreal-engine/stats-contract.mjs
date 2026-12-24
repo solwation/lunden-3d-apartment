@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
-import { BICYCLE, FISHING, PLAYER, SCORE, SWIM, WEATHER } from '../../src/config.js';
+import { BICYCLE, CAT_TAIL_UP, FISHING, PLAYER, SCORE, SWIM, WEATHER } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -62,6 +62,7 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
     rest: ["Object.entries(stats.byBreed).map(([b, k]) => `${b} ${k}`).join(', ')]"] }],
   ['✋', 'Klappade katter', 'petted'], ['🐴', 'Klappade hästar', 'ponyPets'], ['🦆', 'Matade ankor', 'duckFeeds'],
   ['🐿️', 'Matade ekorrar', 'squirrelFeeds'],
+  ['🍑', 'Kattrumpor sedda', 'catButts'],
   ['🐾', 'Kattungar hittade', 'kittens', { sub: { counter: 'kittenPets', unit: 'klappade', optional: true },
     literal: "['🐾 Kattungar hittade', `${stats.kittens}`, stats.kittenPets ? `${stats.kittenPets} klappade` : '']" }],
   ['💖', 'Miele hittad', 'miele', { sub: { counter: 'mieleHugs', unit: 'kramar', optional: true },
@@ -126,11 +127,14 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['⚔️', 'Lightsaber-hugg', 'cuts'],
   ['💥', 'Saker sönderskjutna', 'shattered', { sub: { counter: 'shatterRange', unit: 'avståndspoäng', optional: true },
     literal: "['💥 Saker sönderskjutna', `${stats.shattered ?? 0}`, stats.shatterRange ? `${stats.shatterRange} avståndspoäng` : '']" }],
+  // #2876: the web's row; nothing bumps `cooked` any more (main.js onCooked counts `grilledChicken`), only old saves have it
+  ['🍗', 'Hela kycklingar stekta', 'cooked'],
   ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['🖍', 'Teckningar ritade', 'drawn'],
   ['📺', 'Tv / dator på', 'tv', { addCounter: 'pc', literal: "['📺 Tv / dator på', `${stats.tv + stats.pc}`]" }],
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
+  ['⚔️', 'Dödade spelare', 'pvpKills'],
   ['🤕', 'Fall', 'falls', { literal: "['🤕 Fall', `${stats.falls ?? 0}`]" }],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }],
   ['😬', 'Avdrag', 'penaltyPoints', { prefix: '−', literal: "['😬 Avdrag', `−${Math.round(stats.penaltyPoints ?? 0)}`, PENALTY_ROWS.map(",
@@ -167,7 +171,8 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
   "ducks.onFeed = () => bump('duckFeeds');", "onFeed: () => bump('squirrelFeeds') });", "cat.onPet = () => { bump('petted'); if (cat.kitten) bump('kittenPets');",
   "cat.onFound = (label, rare, breed, kitten) => { catFound(label, rare, breed); if (kitten) bump('kittens', 1, 'kattunge'); };",
-  "bump('catPhotos');", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
+  "bump('catPhotos');", "bump('catButts', 1, key);", "chicken.onCooked = () => bump('grilledChicken');",
+  "if (buttCounted === `${key}#${cat.tailPeriod}` || !cat.buttFacing(camera.position)) return;", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
   "const danceTime = new DanceTime(seconds => bump('danceSeconds', seconds));",
   "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
   "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",
@@ -208,11 +213,15 @@ const bumps = {
   'src/drawing.js': ["if (this.dirty) { this.dirty = false; this.onSaved?.(); this.onDrawn?.(); }", "this.dirty = !quiet;"],
  'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
   "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
-  'src/cat.js': ["else { this.mieleDaily?.counted(); this.onFound?.(catLabel(breed, coat), !!breed.rare, breed.name, kitten); }",
+  'src/combat.js': ["recordPlayerKill(m, this.ghosts.me);"],
+  'src/cat.js': ["if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || catMats()[0].opacity < 0.5) return false;",
+    "if (dist > CAT_TAIL_UP.dist || dist < 1e-3) return false;",
+    "return (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / h > Math.cos(THREE.MathUtils.degToRad(CAT_TAIL_UP.cone));",
+    "else { this.mieleDaily?.counted(); this.onFound?.(catLabel(breed, coat), !!breed.rare, breed.name, kitten); }",
     "export const catLabel = (breed, coat) => (breed.name === 'huskatt' ? coat.name : `${breed.name} (${coat.name})`);",
     "if (!this.photoTaken && this.petPhase >= 0.7) { this.photoTaken = true; this.photoOnce(); }"],
   'src/outdoorcats.js': ["k.onFound?.(catLabel(c.breed, c.coat), !!c.breed.rare, c.breed.name, false);"],
-  'src/stats.js': ["stats.cats += 1;", "if (rare) stats.rare += 1;", "stats.byBreed[breed] = (stats.byBreed[breed] ?? 0) + 1;",
+  'src/stats.js': ["stats.cats += 1;", "stats.pvpKills = (stats.pvpKills ?? 0) + 1;", "if (rare) stats.rare += 1;", "stats.byBreed[breed] = (stats.byBreed[breed] ?? 0) + 1;",
     "stats.byVariant[variantName] = (stats.byVariant[variantName] ?? 0) + 1;",
     "const kinds = Object.entries(stats.byVariant).sort((a, b) => b[1] - a[1])"],
   'src/dishes.js': ["life.bump('washed', 1);"], 'src/dishwasher.js': ["this.life.bump('dishwasher', 1);"],
@@ -237,7 +246,17 @@ const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 1
 // derives each player's medal levels from them and answers with the levels it keeps (src/medals.js mergeServer)
 const boardCounters = Object.keys(COUNTERS);
 
-const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, months, boardCounters };
+// #2876: src/cat.js buttFacing: the X behind a standing cat with its tail up (m at size 1, from its origin: `back`
+// behind, `up` above), seen within `dist` m and `cone` degrees of straight behind; `tailSeconds`: tailU reaches 0.8
+const cat = read('src/cat.js');
+const BUTT = /const BUTT = \{ sit: \[[^\]]*\], stand: \[0, ([-\d.]+), ([-\d.]+)\] \};/.exec(cat);
+const ROOT = [...cat.matchAll(/tailRoot: \[0, ([-\d.]+), ([-\d.]+)\]/g)].at(-1);
+if (!BUTT || !ROOT) throw new Error('src/cat.js has no BUTT or standing tailRoot');
+const catButt = { dist: CAT_TAIL_UP.dist, cone: CAT_TAIL_UP.cone, tailSeconds: 0.8 * CAT_TAIL_UP.blend,
+  up: Math.round((+ROOT[1] + +BUTT[1]) * 1e4) / 1e4, back: -Math.round((+ROOT[2] + +BUTT[2]) * 1e4) / 1e4 };
+if (main.includes("bump('cooked'")) throw new Error("src/main.js now counts `cooked`: port it to the oven and grill");
+
+const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters };
 const output = new URL('./stats-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

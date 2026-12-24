@@ -5,7 +5,7 @@
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "f5c44b2037e907157cfff8a85b5b899f0bf51e0459eae91d1f45889bcbb3362b"
+    "tools/unreal-engine/stats-contract.mjs": "7c70cb20a220e3d036aa52d30b9f36843b37479825788d8354417d4da491f7ae"
   },
   "maxLevel": 10,
   "medals": [
@@ -823,6 +823,12 @@
       "optional": true
     },
     {
+      "label": "Kattrumpor sedda",
+      "counter": "catButts",
+      "format": "count",
+      "optional": false
+    },
+    {
       "label": "Kattungar hittade",
       "counter": "kittens",
       "format": "count",
@@ -1273,6 +1279,12 @@
       }
     },
     {
+      "label": "Hela kycklingar stekta",
+      "counter": "cooked",
+      "format": "count",
+      "optional": false
+    },
+    {
       "label": "Kannor kaffe bryggda",
       "counter": "brews",
       "format": "count",
@@ -1305,6 +1317,12 @@
     {
       "label": "Trappturer",
       "counter": "stairs",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Dödade spelare",
+      "counter": "pvpKills",
       "format": "count",
       "optional": false
     },
@@ -1400,6 +1418,13 @@
   "shower": {
     "min": 0.3,
     "metres": 20
+  },
+  "catButt": {
+    "dist": 3.5,
+    "cone": 55,
+    "tailSeconds": 0.32000000000000006,
+    "up": 0.193,
+    "back": 0.224
   },
   "months": [
     "jan.",

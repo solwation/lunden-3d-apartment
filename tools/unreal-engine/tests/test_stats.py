@@ -660,14 +660,62 @@ def run():
             "things.coats": delta["things.coats"], "things.kittens": delta["things.kittens"]}
             and breed_delta == by_breed and label_delta == by_label and delta["things.coats"] >= 1,
             delta=delta, early=early, breeds=breed_delta, labels=label_delta)
+        # #2876: a cat's behind seen with its tail up counts once per tail-up, from behind only (main.js checkCatButt);
+        # a confirmed hit that takes the last life is a kill (stats.js recordPlayerKill); `cooked` is the web's row that
+        # only an old save fills (seeded here)
+        u.GameplayStatics.set_game_paused(game, False)  # (the combat component counts on its tick)
+        pawn = u.GameplayStatics.get_player_pawn(game, 0)
+        pc.set_control_rotation(u.Rotator(pitch=-25.0, yaw=pawn.get_actor_rotation().yaw))
+        yield from wait(10)
+        manager = u.GameplayStatics.get_player_camera_manager(game, 0)
+        eye, yaw = manager.get_camera_location(), manager.get_camera_rotation().yaw
+        ahead = u.MathLibrary.get_forward_vector(u.Rotator(yaw=yaw))
+        floor = pawn.get_actor_location().z - pawn.capsule_component.get_scaled_capsule_half_height()
+        figure = cat.get_editor_property("FigureActors")[picks[0]]
+        for name, value in (("Figure", picks[0]), ("Visible", True), ("Carried", False), ("Leaving", False)):
+            cat.set_editor_property(name, value)
+        figure.set_actor_location(u.Vector(eye.x + ahead.x * 250, eye.y + ahead.y * 250, floor), False, True)
+        before = counters(stats)[0]
+        seen = []
+
+        def look(turn, clip, raised):
+            figure.set_actor_rotation(u.Rotator(yaw=yaw + turn), True)
+            for name, value in (("Clip", clip), ("TailT", 1.0), ("TailRaises", raised)):
+                cat.set_editor_property(name, value)
+            cat.call_method("CheckCatButt")
+            seen.append(counters(stats)[0].get("catButts", 0) - before.get("catButts", 0))
+        look(-90, 12, 101)  # heading away (yaw + 90), StandTail: seen
+        look(-90, 12, 101)  # the same tail-up
+        look(-90, 11, 102)  # the next one, walking off
+        look(90, 12, 103)  # facing us
+        look(-90, 0, 104)  # the tail down
+        c = counters(stats)[0]
+        check("#2876: a cat's behind counts once per tail-up, seen from behind", seen == [1, 1, 2, 2, 2]
+              and c.get("things.catButts", 0) - before.get("things.catButts", 0) <= 1 and c.get("things.catButts", 0) >= 1,
+              seen=seen, eye=str(eye), floor=floor)
+        cat.set_editor_property("Visible", False)
+        cat.set_editor_property("Clip", -1)
+        nerf = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Nerf/BP_LundenNerf.BP_LundenNerf_C"))
+        before = counters(stats)[0]
+        nerf.call_method("OnHit", (["1", "hit", "nobody", "3", "0", "0", "0"],))
+        nerf.call_method("OnHit", (["2", "hit", "nobody", "0", "1", "0", "0"],))
+        yield from wait(10)
+        c = counters(stats)[0]
+        fought = {k: c.get(k, 0) - before.get(k, 0) for k in ("pvpHits", "pvpKills")}
+        check("#2876: two hits, one of them the last life, are one kill", fought == {"pvpHits": 2, "pvpKills": 1}, fought=fought)
+        stats.call_method("Bump", ("cooked", 2))
+        c = counters(stats)[0]
         kinds = [(k[len("byVariant."):], v) for k, v in c.items() if k.startswith("byVariant.") and v > 0]
         kinds.sort(key=lambda kv: -kv[1])  # (stable: ties stay as found, as the web's sort)
         breed_kinds = [(k[len("byBreed."):], v) for k, v in c.items() if k.startswith("byBreed.") and v > 0]
         cat_rows = (f"Katter hittade   {c['cats']}  ·  " + ", ".join(f"{k} {v}" for k, v in kinds),
                     f"Ovanliga katter   {c['rare']}",
                     f"Kattraser   {len(breed_kinds)} av 7  ·  " + ", ".join(f"{k} {v}" for k, v in breed_kinds),
+                    f"Kattrumpor sedda   {c['catButts']}",
                     f"Kattungar hittade   {c['kittens']}  ·  {c['kittenPets']} klappade",
-                    f"Kattfoton   {c['catPhotos']}")
+                    f"Kattfoton   {c['catPhotos']}",
+                    "Hela kycklingar stekta   2",
+                    f"Dödade spelare   {c['pvpKills']}")
 
         def rows_have_cats(rows):
             return all(line + "\n" in rows for line in cat_rows) \
@@ -689,7 +737,7 @@ def run():
         yield from wait(30)
         kept = {k: counters(stats)[0].get(k, 0) for k in c}
         check("#2876: after a PIE restart B keeps the cat counters", call("GetPlayerId") == second and all(
-            kept[k] == c[k] for k in c if k.startswith(("cats", "rare", "kitten", "catPhotos", "byBreed.", "byVariant."))),
+            kept[k] == c[k] for k in c if k.startswith(("cats", "rare", "kitten", "catPhotos", "catButts", "cooked", "pvpKills", "byBreed.", "byVariant."))),
             kept=kept)
         w = yield from window(game, pc, STATS, "Stats")
         rows = text(w, "Rows")
@@ -698,6 +746,8 @@ def run():
         scroll = next(s for s in u.ObjectIterator(u.ScrollBox) if s.get_name() == "RowScroll" and s.get_outer().get_outer() == w)
         scroll.set_scroll_offset(scroll.get_scroll_offset_of_end() * 0.55)
         yield from picture(game, "stats-cats-photos.png")
+        scroll.scroll_to_end()  # (Hela kycklingar stekta and Dödade spelare are near the end)
+        yield from picture(game, "stats-cats-end.png")
         w.remove_from_parent()
 
         # 3. back to A

@@ -51,7 +51,7 @@ CONTRACT = REPO / "tools/unreal-engine/combat-contract.json"
 # The compass in WBP_LundenHud (build_ui.py hud(): top right, 16 from the edges, COMPASS = 64 across): the hearts' line
 # hangs livesGapPx under it, centred on its middle, as src/hudicons.css puts #lives under #compass.
 COMPASS_EDGE, COMPASS = 16, 64
-FUNCTIONS = ("Online", "Armed", "Foes", "Watch", "CountHits", "CountHurts", "Heal", "Show", "CountStat")
+FUNCTIONS = ("Online", "Armed", "Foes", "Watch", "CountHits", "CountHurts", "CountKills", "Heal", "Show", "CountStat")
 K, S, A, UMG = "KismetSystemLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:", "/Script/UMG."
 VARIABLES = {
     "Weapons": pp.array(pp.STRING), "Heart": pp.STRING, "HitBase": pp.INT, "HealSeconds": pp.REAL,
@@ -60,7 +60,7 @@ VARIABLES = {
     "SeenHurts": pp.INT, "HealAt": pp.REAL, "LastLine": pp.STRING,
     # test log
     "WeHold": pp.BOOL, "FoeCount": pp.INT, "Active": pp.BOOL, "HeartsShown": pp.BOOL, "HeartsText": pp.STRING,
-    "CountedHits": pp.INT, "CountedRange": pp.INT, "CountedHurts": pp.INT, "Healed": pp.INT,
+    "CountedHits": pp.INT, "CountedRange": pp.INT, "SeenKills": pp.INT, "CountedKills": pp.INT, "CountedHurts": pp.INT, "Healed": pp.INT,
 }
 
 
@@ -195,17 +195,30 @@ def build(C, widget_class):
     _, _ = g.count(1, stats.lget(g, "New"))
     g.run(stats.ME + "Penalize", stats.local_stats(g), Key=C["counters"]["hurt"].split(".", 1)[1])
 
+    # CountKills(): stats.js recordPlayerKill: `pvpKills` + 1 per hit that took the target's last life (#2876)
+    g, _ = pp.function(bp, "CountKills")
+    typed = g.cast(g.get("Nerf"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, nerf))
+    kills = g.get("KillsConfirmed", nerf, typed)
+    stats.local(g, "New", pp.INT)
+    stats.lset(g, "New", g.op("Subtract_IntInt", A=kills, B=g.get("SeenKills")))
+    g.branch(g.op("Greater_IntInt", A=stats.lget(g, "New"), B=0))
+    g.set("SeenKills", kills)
+    g.set("CountedKills", g.op("Add_IntInt", A=g.get("CountedKills"), B=stats.lget(g, "New")))
+    g.run(me + ":CountStat", Key="pvpKills", Amount=stats.lget(g, "New"))
+
     # Watch(): find the Nerf controller (its level streams in after BeginPlay), then count what it confirmed since
     g, _ = pp.function(bp, "Watch")
     found = g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Nerf"))))
     g.set("Nerf", g.pure("GameplayStatics:GetActorOfClass", ActorClass=nerf))
     g.branch(g.pure(K + "IsValid", Object=g.get("Nerf")))
     typed = g.cast(g.get("Nerf"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, nerf))
-    for mine, theirs in (("SeenHits", "HitsConfirmed"), ("SeenPoints", "PvpPoints"), ("SeenHurts", "HurtsTaken")):
+    for mine, theirs in (("SeenHits", "HitsConfirmed"), ("SeenPoints", "PvpPoints"), ("SeenHurts", "HurtsTaken"),
+                         ("SeenKills", "KillsConfirmed")):
         g.set(mine, g.get(theirs, nerf, typed))
     f = g.fork(found, 500)
     f.run(me + ":CountHits")
     f.run(me + ":CountHurts")
+    f.run(me + ":CountKills")
 
     # Heal(): src/combat.js recoveryClock / recoverOffline (real time, as the web's Date.now)
     g, _ = pp.function(bp, "Heal")

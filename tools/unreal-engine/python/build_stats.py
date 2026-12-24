@@ -566,6 +566,12 @@ def cat_found(bp):
     g.run(ME + "BumpThing", Key="kittens", Id="kattunge")
 
 
+def thing_function(bp, name="CountThing"):
+    """#2876: Name(Key, Id) in another feature's Blueprint: main.js bump(key, 1, id), BumpThing on the local player."""
+    g, p = pp.function(bp, name, [("Key", pp.STRING), ("Id", pp.STRING)])
+    g.run(ME + "BumpThing", local_stats(g), Key=p["Key"], Id=p["Id"])
+
+
 def cat_found_function(bp, name="CountCat"):
     """#2876: Name(Breed, Label, Rare, Kitten) in a cat's Blueprint: CatFound on the local player's component."""
     g, p = pp.function(bp, name, [("Breed", pp.STRING), ("Label", pp.STRING), ("Rare", pp.BOOL), ("Kitten", pp.BOOL)])

@@ -2646,8 +2646,15 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `kittenPets`. `PhotoOnce` counts `catPhotos` once per physical cat, 0.7 s into a pat (`PhotoDue`) or at a hug. The rows
   are "Katter hittade", "Ovanliga katter", "Kattraser N av 7", "Kattungar hittade" (above zero, "N klappade") and
   "Kattfoton". A contract row's `kinds` lists the saved counters that start with `prefix` (`sorted`: largest first, ties
-  as found; `count`: the value is their number). Not counted: `catButts` (the web's check of the tail-up bum in view is
-  not ported).
+  as found; `count`: the value is their number).
+- **Cats' behinds, kills, whole chickens (#2876).** The indoor cat's `CheckCatButt` is `main.js` `checkCatButt`: the
+  tail up (the WalkTail clip, or StandTail from `tailSeconds`), the eye within `dist` and `cone` degrees of straight
+  behind the X (contract `catButt`, from `CAT_TAIL_UP` and `src/cat.js`), the point on the screen with nothing between;
+  `catButts` once per tail-up, the thing the cat's name, breed and coat (`SCORE.first.catButts`). `nerf_shared.OnHit`
+  counts `KillsConfirmed` for a confirmed hit that took the last life and `BPC_LundenCombat.CountKills` turns it into
+  `pvpKills` ("Dödade spelare"). "Hela kycklingar stekta" shows `cooked`, which nothing has counted on the web since
+  `onCooked` moved to `grilledChicken`, so only an old web save has it; Unreal counts neither (`grilledChicken`'s points
+  are not ported).
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.

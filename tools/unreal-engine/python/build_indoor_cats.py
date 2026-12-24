@@ -60,6 +60,7 @@ with the web's words.
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -71,7 +72,7 @@ import cat_audio
 import cat_care
 import cat_fade  # #3192
 import say_hud
-from build_stats import count_function, cat_found_function, penalize_function, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
+from build_stats import count_function, cat_found_function, thing_function, penalize_function, CONTRACT as STATS_CONTRACT, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
 from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
@@ -133,7 +134,7 @@ TUNABLES = {
 }
 DATA = {
     "FigureActors": pp.array(ACTOR), "Figures": pp.array(FIGURE), "AllClips": pp.array(ANIMATION), "Weights": pp.array(R),
-    "Names": pp.array(S), "Breeds": pp.array(S), "Labels": pp.array(S), "Rares": pp.array(B), "PhotoDone": B, "DoorIds": pp.array(S), "DoorCentres": pp.array(V), "DoorNormals": pp.array(V),
+    "Names": pp.array(S), "Breeds": pp.array(S), "Labels": pp.array(S), "Rares": pp.array(B), "PhotoDone": B, "ButtDistCm": R, "ButtConeCos": R, "ButtBackCm": R, "ButtUpCm": R, "ButtTailS": R, "ButtCounted": S, "DoorIds": pp.array(S), "DoorCentres": pp.array(V), "DoorNormals": pp.array(V),
     "SpotCm": pp.array(V), "SpotYaw": pp.array(R), "SpotOn": pp.array(I), "SpotSleep": pp.array(I),
     "SetStart": pp.array(I), "SetCount": pp.array(I), "SetSpots": pp.array(I), "LeaveOffsets": pp.array(R),
     "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
@@ -175,7 +176,7 @@ FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "Pla
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
-             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "PhotoOnce", "PhotoDue",
+             "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "CountThing", "PhotoOnce", "PhotoDue", "CheckCatButt",
              "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
@@ -736,6 +737,7 @@ def step(bp):
     g.run(ME + "StepStars", Dt=p["Dt"])  # #2956: round a petted rare cat
     g.branch(g.get("Visible"))
     g.run(ME + "CheckMiele")  # #2937
+    g.run(ME + "CheckCatButt")  # #2876
     # #2656: in the arms (put down at the feet when the hand takes something), just put down, purring
     loose = g.branch(g.get("Carried"))
     busy = g.branch(g.pure(ME + "HandBusy", result="Busy"))
@@ -891,6 +893,62 @@ def check_miele(bp):
           Location=op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=head)),
           VolumeMultiplier=1.0, PitchMultiplier=PLING_PITCH)
     g.run(ME + "MieleScore")
+
+
+def butt_values():
+    """#2876: src/cat.js buttFacing's numbers (stats-contract.json catButt) as the controller's values."""
+    butt = json.loads(STATS_CONTRACT.read_text(encoding="utf-8"))["catButt"]
+    return {"ButtDistCm": butt["dist"] * 100.0, "ButtConeCos": math.cos(math.radians(butt["cone"])),
+            "ButtBackCm": butt["back"] * 100.0, "ButtUpCm": butt["up"] * 100.0, "ButtTailS": float(butt["tailSeconds"])}
+
+
+def check_cat_butt(bp):
+    """#2876: CheckCatButt: main.js checkCatButt: the tail up (the WalkTail clip, or StandTail once the tail has risen),
+    the X behind the standing cat within ButtDistCm of the eye and the cone behind it, on the screen with nothing
+    between: `catButts`, once per tail-up (the cat, TailRaises and Leaves), the thing its name, breed and coat."""
+    g, _ = pp.function(bp, "CheckCatButt")
+    risen = both(g, op(g, "EqualEqual_IntInt", A=g.get("Clip"), B=STAND_TAIL),
+                 op(g, "GreaterEqual_DoubleDouble", A=g.get("TailT"), B=g.get("ButtTailS")))
+    g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0),
+                  op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=g.get("Clip"), B=WALK_TAIL), B=risen)))
+    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", figure_actor(g)), result="Yaw")
+    forward = heading_vector(g, op(g, "Add_DoubleDouble", A=yaw, B=90.0))
+    size = g.item(g.get("FigureSize"), g.get("Figure"))
+    back = op(g, "Multiply_VectorFloat", A=forward, B=op(g, "Multiply_DoubleDouble", A=g.get("ButtBackCm"), B=size))
+    up = op(g, "MakeVector", X=0.0, Y=0.0, Z=op(g, "Multiply_DoubleDouble", A=g.get("ButtUpCm"), B=size))
+    point = op(g, "Add_VectorVector", A=op(g, "Subtract_VectorVector", A=figure_location(g), B=back), B=up)
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    rel = op(g, "Subtract_VectorVector", A=g.pure("PlayerCameraManager:GetCameraLocation", target=camera), B=point)
+    flat = split(g, rel)
+    behind = op(g, "Dot_VectorVector", A=op(g, "Normal", A=op(g, "MakeVector", X=flat[0], Y=flat[1], Z=0.0)), B=forward)
+    g.branch(both(g, op(g, "LessEqual_DoubleDouble", A=op(g, "VSize", A=rel), B=g.get("ButtDistCm")),
+                  op(g, "Less_DoubleDouble", A=behind, B=op(g, "Multiply_DoubleDouble", A=g.get("ButtConeCos"), B=-1.0))))
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    seen = g.node_of("GameplayStatics:ProjectWorldToScreen", Player=pc, WorldPosition=point, bPlayerViewportRelative=False)
+    at = g.node_of("KismetMathLibrary:BreakVector2D", InVec=pp.out(seen, "ScreenPosition"))
+    view = g.node_of("KismetMathLibrary:BreakVector2D", InVec=g.pure("/Script/UMG.WidgetLayoutLibrary:GetViewportSize"))
+    g.branch(both(g, pp.out(seen, "ReturnValue"), inside(g, pp.out(at, "X"), 0.0, pp.out(view, "X")),
+                  inside(g, pp.out(at, "Y"), 0.0, pp.out(view, "Y"))))
+    ignored = g.named("Utilities|Array|MakeArray")
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    trace = g.run("KismetSystemLibrary:LineTraceSingle", Start=g.pure("PlayerCameraManager:GetCameraLocation", target=camera),
+                  End=point, TraceChannel="TraceTypeQuery1", bTraceComplex=False, ActorsToIgnore=pp.out(ignored, "Array"),
+                  bIgnoreSelf=True)
+    pp.link(g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), pp.inp(ignored, "[0]"))
+    g.branch(op(g, "Not_PreBool", A=pp.out(trace, "ReturnValue")))
+
+    def text(*parts):
+        result = parts[0]
+        for part in parts[1:]:
+            result = g.pure("KismetStringLibrary:Concat_StrStr", A=result, B=part)
+        return result
+
+    thing = text(g.get("CatName"), "|", g.item(g.get("Breeds"), g.get("Figure")), "|", g.item(g.get("Labels"), g.get("Figure")))
+    number = lambda name: g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get(name))
+    period = text(thing, "#", number("TailRaises"), "/", number("Leaves"))
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=period, B=g.get("ButtCounted")))
+    g.set("ButtCounted", period)
+    g.run(ME + "CountThing", Key="catButts", Id=thing)
 
 
 def miele_daily(bp):
@@ -1342,6 +1400,8 @@ def control_class():
     say_hud.build(bp)  # #2956 (cat_care's words)
     count_function(bp)  # #2876: CountStat(Key, Amount), main.js cat.onPet and miele.onHug (before Pet and Hug call it)
     cat_found_function(bp)
+    thing_function(bp)
+    check_cat_butt(bp)
     photo(bp)
     penalize_function(bp)  # #3129: PenalizeScore(Key), main.js cat.onHurt's penalize (before Hurt calls it)
     cat_care.build_early(bp, ME)  # #2956 (before PutDown calls HideRing)
@@ -1494,6 +1554,7 @@ def build(import_dir):
         # #2876: src/cat.js catLabel and breed.rare, per figure
         "Labels": [c["coat"] if c["breed"] == "huskatt" else f"{c['breed']} ({c['coat']})" for c in spec["cats"]],
         "Rares": [bool(c["rare"]) for c in spec["cats"]],
+        **butt_values(),
         "DoorIds": [d["id"] for d in spec["doors"]], "DoorCentres": [u.Vector(*d["centreCm"]) for d in spec["doors"]],
         "DoorNormals": [u.Vector(d["normal"][0], d["normal"][1], 0.0) for d in spec["doors"]],
         "SpotCm": [u.Vector(*c) for c in sp["cm"]], "SpotYaw": [float(y) for y in sp["yaw"]], "SpotOn": sp["on"], "SpotSleep": sp["sleep"],
