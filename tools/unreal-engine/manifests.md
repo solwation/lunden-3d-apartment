@@ -77,8 +77,9 @@ hashes, global containers and base IoStore files. In an unchunked cook the whole
 changed entry was `Lunden/AssetRegistry.bin`. The release applies chunk zero and
 the affected zone together. A changed global, base IoStore or program rejects
 a content-only release and requires a new app distribution. The current cook
-supports either `Lunden-Windows` or `pakchunkN-Windows` groups and their
-`_sN.ucas` partitions. UAT staging lists and the build completion record stay
+produces `pakchunk0`–`pakchunk9-Windows` groups
+([content chunks](../../docs/development/unreal.md#content-chunks-3300)); the generator also accepts the
+older single `Lunden-Windows` base and `_sN.ucas` partitions. UAT staging lists and the build completion record stay
 with the producer. Runtime notices are included. GitHub assets must be
 smaller than 2 GiB each and fit the release's 1000-asset limit.
 

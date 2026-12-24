@@ -6939,7 +6939,7 @@ and one by NVIDIA Corporation.
 The runtime takes `..\..\..\Lunden\Lunden.uproject` as its first argument, as
 in Epic's Windows bootstrap for content-only games. UE switches to the executable
 directory on initialization. The stock cook stores `Lunden/Lunden.uproject` in
-`Lunden/Content/Paks/Lunden-Windows.pak`, mounted at `../../../`.
+`Lunden/Content/Paks/Lunden-Windows.pak` (`pakchunk0-Windows.pak` since the chunked cook, #3300), mounted at `../../../`.
 From the archive root, the signed game ran headlessly for 46 s with that first
 argument, `-UserDir=<fresh directory> -nullrhi -nosound -unattended`. The process
 had 37 threads, accumulated 63 s of CPU time and created its configuration under
@@ -7048,6 +7048,78 @@ its chunk 1 UCAS and UTOC and chunk 0's PAK (the embedded `AssetRegistry.bin` ch
 The other eight containers, including Zone B's entire chunk, remained identical. A client
 running the original signed stock executable displayed the moved actor after replacing
 those three files (11,224,531 bytes). [Two-zone experiment, images and all hashes](../verification/2248/zone-spike.md).
+
+#### Content chunks (#3300)
+
+Up to `app-v0.2.29` the whole game was one IoStore container (`Lunden-Windows.ucas`, 669 MB), so any change
+re-downloaded about 687 MB. `unreal/Lunden/Config/DefaultGame.ini` now sets `bGenerateChunks=True` and
+`bForceOneChunkPerFile=True` and assigns every cooked package to one of ten `pakchunkN-Windows` containers by content
+folder. `make-manifest.mjs` already lists them as the `chunk-N` packages, and the launcher fetches only files whose
+path and SHA-256 changed, so neither needed changes.
+
+| Chunk | Content (asset type in `DefaultGame.ini`) |
+| ---: | --- |
+| 0 | Engine content, NNEDenoiser (103 MB), shaders shared between chunks, `AssetRegistry.bin` in the PAK |
+| 1 | `Generated/Dj` (music) |
+| 2 | `Generated/Sonos` (music) |
+| 3 | `Generated/l1007/Textures` and `Materials` |
+| 4 | `Generated/l1007/StaticMeshes` |
+| 5 | `Generated/l1007-rug-pile` and `l1007-uteplats` |
+| 6 | `Generated/ExteriorWorld`, `fond` and `hus-l` |
+| 7 | `Generated/omgivning`, `kvarteret` and `SiteWorld` |
+| 8 | The 48 indoor and outdoor cat folders (`Generated/<cat>/<cat>`) |
+| 9 | Core: `L_Lunden`, its sublevels and everything else it reaches (Blueprints, UI, player, small generated folders) |
+
+How the assignment works:
+
+- Each folder chunk is an editor-only `LundenChunk*` asset type with `CookRule=Unknown`. It only labels packages that the
+  cook already includes and never adds unreferenced assets. The Asset Manager names these guessed primary assets by their
+  short asset name, so the folders of one type must hold unique names (a second `M_OutdoorCatCoat` would only warn and be
+  left to chance). That is why the cats use their inner folders and why some chunks have several types.
+- The folder types are not recursive. A recursive type takes the Blueprints its assets reference: in a trial, a
+  recursive Dj type moved the player, avatar and UI Blueprints into chunk 1.
+- Worlds always register as the engine's `Map` type, so a custom type cannot label levels. The core chunk therefore
+  replaces BaseGame's `Map` entry (it is keyed by `PrimaryAssetType`) with one that also scans `/Game/Lunden/Maps`,
+  recursive, `Priority=100`, `ChunkId=9`. It manages shared references first. A folder package that `L_Lunden` also
+  reaches gets both IDs and `bForceOneChunkPerFile` keeps the lowest, its folder chunk.
+- UE puts shaders used by more than one chunk into chunk 0 and each chunk's own shaders into that chunk.
+- `node tools/unreal-engine/check-chunks.mjs` checks the table: unique names per type, no overlapping folders, folder
+  types editor-only and non-recursive, chunk 0 unused and the Map core chunk with the highest ID and priority. A
+  missing (not yet imported) `Generated` folder is only a warning. Tests: `tools/unreal-engine/tests/check-chunks.test.mjs`.
+
+**Measured (2026-12-24, UE 5.8.4, commit `5dbfc01a`, `release.ps1 -SkipImportGate` in the release clone).** The local
+import in that clone was older than the export (import gate) and its derived levels lacked some actors, so the cook had
+11,043 packages against 11,582 in 0.2.29. Dj, Santa, the yard bicycles and some interaction Blueprints were missing, and
+chunk 1 was empty. With a current import, Dj adds about 97 MB to chunk 1.
+
+| Container (UCAS) | Bytes |
+| --- | ---: |
+| pakchunk0 | 197,683,408 |
+| pakchunk2 | 84,542,592 |
+| pakchunk3 | 19,360,880 |
+| pakchunk4 | 42,178,128 |
+| pakchunk5 | 15,686,048 |
+| pakchunk6 | 64,219,088 |
+| pakchunk7 | 41,238,816 |
+| pakchunk8 | 30,339,520 |
+| pakchunk9 | 78,614,800 |
+
+- **Repeatability.** Two release cooks of the same revision and import, with the same `-OutputRoot`, gave 29 of 29
+  identical files in `Lunden/Content/Paks` (`compare-cooks.mjs`).
+- **Small change.** Changing one L1007 material instance colour and moving one actor in `Level_l1007_interaction`, then
+  cooking again, changed five files. The material changed chunk 3's UCAS and UTOC plus chunk 0's PAK (31.2 MB in all).
+  The moved actor changed chunk 9's UCAS and UTOC (79.0 MB). Together the update was 110.2 MB, against 687 MB before.
+  The download was calculated as the launcher does it: every manifest file whose path or SHA-256 differs from the
+  installed tree, using a `make-manifest.mjs` draft.
+- **First chunked release.** All container names change, so an installation of 0.2.29 downloads every content container
+  once (588 MB in this cook, about 685 MB with Dj). Engine files (226 MB) and the global container are reused.
+- Every content-container change also changes chunk 0's 11.7 MB PAK, because its `AssetRegistry.bin` lists all packages.
+
+Not yet reached: chunk 0 is 198 MB (above the roughly 150 MB guideline: NNEDenoiser plus 82 MB of shared shaders, both
+rarely changed), and a furniture move in the interaction levels re-downloads the 79 MB core chunk. The same
+`DefaultGame.ini` applies to the Linux cook, and `make-linux-manifest.mjs` already accepts `pakchunkN-Linux` groups, but
+no Linux cook has been made with it yet (`release-linux.py` needs a Linux editor, #2586). The signed launcher has not
+yet installed a chunked release.
 
 #### Verify published package files before promoting a manifest
 
