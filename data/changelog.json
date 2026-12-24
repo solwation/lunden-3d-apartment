@@ -1,4 +1,5 @@
 [
+  {"id": 2260, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet fräser katten och flyr även för AK-geväret, ljussabeln och trollstavarna.", "issues": [2344], "group": "cats"},
   {"id": 2259, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns spindeldräkten även på andra spelare.", "issues": [3233], "group": "avatars"},
   {"id": 2258, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet krossar även AK-geväret och trollstavarna kaffekopparna.", "issues": [3240]},
   {"id": 2257, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet slår en kattunge omkull en kopp som står på golvet, och tomten och Olof finns i djurboken när man har sett och hälsat på dem.", "issues": [3183], "group": "cats"},

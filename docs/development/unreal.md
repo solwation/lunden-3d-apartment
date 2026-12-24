@@ -9757,6 +9757,12 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `CAT_HURT.speed` × the leave speed, once per flight, no pat meanwhile, and `AwayFor` = `CAT_HURT.away` s in which no cat
   turns up behind a door (`OnInteractableChanged`). The export's `purr`, `tailUp`, `flank`, `stretchAfter` and `hurt` rows
   (version 5). Test: the `life_checks` part of `tests/test_indoor_cats.py` ([#2938 verification](../verification/2938/README.md)).
+- **The gun, the lightsaber and the wands (#2344, `cat_weapons.py`):** as src/rifle.js, saber.js and toys.js `Wand.onUse`
+  they call the same `Hurt` (with their name, for `catShot` / `kittenShot`). The figure has no collision, so the cat watches
+  the weapons' own counters and the weapon Blueprints are unchanged: a new shot (`Shots`, `LastDir`), a new wave (`Waved`,
+  along the view) and the lit blade every frame (eye to tip). A line within `hurt.radiusCm` x size of its middle, with a
+  clear Visibility trace from the eye to the middle, hurts it. Unlike the web the shot also goes on behind the cat
+  (hole, burn or stars), as a Nerf dart already does.
   #3192: walking off it fades out over the last `CAT_LEAVE.fade` s (`FadeTo` from `LeaveStep`, src/cat.js setOpacity):
   `cat_fade.py` swaps the figure's slots for the fade only to dynamic instances of `M_LundenCatFade`, a masked copy of the
   glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters

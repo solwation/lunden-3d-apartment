@@ -46,7 +46,8 @@ MIELE.carryPurr s, in the arms. Waking it plays the Stretch clip; sitting, a 'wr
 and a washing block washes the flank (WashFlank) in CAT_LIFE.sit.flank of its 6 s cycles after the first. Now and then
 (CAT_TAIL_UP.every s) it raises its tail for CAT_TAIL_UP.seconds: up on its feet (StandTail), first a stretch when it had sat
 CAT_LIFE.stretch.after s, turning half to a whole way round on the spot in CAT_TAIL_UP.turn s; it walks off tail up
-(WalkTail) at CAT_TAIL_UP.leave. Hurt (src/cat.js hurt; the game's weapon is the Nerf dart): a dart that flies within
+(WalkTail) at CAT_TAIL_UP.leave. Hurt (src/cat.js hurt: the Nerf dart here, the gun, the lightsaber and the wands in
+cat_weapons.py): a dart that flies within
 hurt.radiusCm x its size of its middle makes it hiss and run off at CAT_HURT.speed x the leave speed; no pat then, and no
 cat turns up behind a door for CAT_HURT.away s. The fade (the figure is hidden at the end), the ears following a sound and the
 living tail spring stay as the clips have them (docs/development/unreal.md).
@@ -73,6 +74,7 @@ import cat_care
 import cat_fade  # #3192
 import cat_keep  # #2344
 import cat_toy  # #3183
+import cat_weapons  # #2344
 import say_hud
 from build_stats import count_function, cat_found_function, thing_function, penalize_function, CONTRACT as STATS_CONTRACT, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
@@ -174,13 +176,14 @@ STATE = {
     "FadeOn": B, "FadeNow": R, "Fades": I, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())),
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES,
+             **cat_weapons.variables(ACTOR),
              **cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class()))}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
              "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "CountThing", "PhotoOnce", "PhotoDue", "CheckCatButt",
-             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS + cat_weapons.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -736,6 +739,8 @@ def step(bp):
     g, p = pp.function(bp, "Step", [("Dt", R)])
     g.set("AwayFor", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("AwayFor"), B=p["Dt"]), B=0.0))  # #2938 (also while gone)
     g.run(ME + "HurtStep")  # #2938: a dart through it
+    for name in ("RifleStep", "SaberStep", "WandStep"):  # #2344
+        g.run(ME + name)
     g.run(ME + "StepHearts")  # #2956: a hug's hearts rise on after it is put down
     g.run(ME + "StepStars", Dt=p["Dt"])  # #2956: round a petted rare cat
     g.branch(g.get("Visible"))
@@ -1330,10 +1335,10 @@ def scare(bp):
 
 
 def hurt(bp):
-    """Hurt: src/cat.js hurt('dart'): it hisses (cat_audio.py), stops purring, leaves the fish, runs off at CAT_HURT.speed x the
+    """Hurt(Weapon: dart, rifle, saber, wand): src/cat.js hurt: it hisses (cat_audio.py), stops purring, leaves the fish, runs off at CAT_HURT.speed x the
     leave speed (StartLeave), once per flight; no cat turns up behind a door for CAT_HURT.away s. Never in the arms.
-    #3129: main.js cat.onHurt: penalize(cat.kitten ? 'kittenShot' : 'catShot', 'dart') off the score."""
-    g, _ = pp.function(bp, "Hurt")
+    #3129: main.js cat.onHurt: penalize(cat.kitten ? 'kittenShot' : 'catShot', weapon) off the score."""
+    g, p = pp.function(bp, "Hurt", [("Weapon", pp.STRING)])
     g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "Not_PreBool", A=both(g, g.get("Leaving"), g.get("HurtFlight")))))
     g.run(ME + "StopPurr")
     for name, value in (("PetT", 0.0), ("Released", False), ("FishPhase", 0), ("TailUp", False)):
@@ -1345,7 +1350,8 @@ def hurt(bp):
     g.set("Speed", op(g, "Multiply_DoubleDouble", A=g.get("Speed"), B=g.get("HurtSpeed")))
     g.set("AwayFor", g.get("HurtAway"))
     g.set("Hurts", op(g, "Add_IntInt", A=g.get("Hurts"), B=1))
-    g.run(ME + "PenalizeScore", Key=op(g, "SelectString", A="kittenShot:dart", B="catShot:dart", bPickA=g.get("IsKitten")))
+    g.run(ME + "PenalizeScore", Key=g.pure("KismetStringLibrary:Concat_StrStr", B=p["Weapon"],
+                                           A=op(g, "SelectString", A="kittenShot:", B="catShot:", bPickA=g.get("IsKitten"))))
 
 
 def hurt_step(bp):
@@ -1368,12 +1374,12 @@ def hurt_step(bp):
                           op(g, "Less_DoubleDouble", A=near, B=op(g, "Multiply_DoubleDouble", A=g.get("HurtRadiusCm"), B=size))))
     g.run(ARRAY + "Array_Set", TargetArray=g.get("NerfWas"), Index=i, Item=g.pure("Actor:K2_GetActorLocation", target=actor), bSizeToFit=False)
     g.branch(g.get("DartHit"))
-    g.run(ME + "Hurt")
+    g.run(ME + "Hurt", Weapon="dart")
 
 
 def control_class():
     signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
-                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__, cat_toy.__file__))).hexdigest()  # #2956, #3192
+                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__, cat_toy.__file__, cat_weapons.__file__))).hexdigest()  # #2956, #3192
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1430,6 +1436,7 @@ def control_class():
     leave_step(bp)
     hurt(bp)  # #2938
     hurt_step(bp)
+    cat_weapons.functions(bp, ME, {"op": op, "both": both, "figure_location": figure_location, "lift": AIM_LIFT})  # #2344
     hand_busy(bp, hand_class)
     pet(bp)
     put_down(bp)
@@ -1465,6 +1472,7 @@ def control_class():
     graph.set("Hob", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB)))  # #2938
     graph.set("Oven", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN)))
     graph.set("NerfActors", graph.pure("GameplayStatics:GetAllActorsWithTag", Tag=NERF_TAG, result="OutActors"))  # #2938
+    cat_weapons.begin_play(graph)  # #2344
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(ME + "Step", Dt=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "KeepStep", Dt=pp.out(tick, "DeltaSeconds"))  # #2344

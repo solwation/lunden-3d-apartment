@@ -15,6 +15,7 @@ a game on the spot after KITTEN.every s, a KITTEN.run times quicker walk off).
 #2938: meowing and the fish finger; purring (a pat, after the fish, renewed in the arms), the stretch on waking and before the
 tail goes up, the tail straight up (standing, turning on the spot; walking off), the flank wash and the tail round the paws,
 and the hurt cat (a Nerf dart through it: it hisses and runs, no pat, no cat behind a door for CAT_HURT.away s).
+#2344: the rifle, a wand and the lit lightsaber (their own Blueprints) hurt it the same way, not past it or through the floor.
 """
 
 import json
@@ -401,6 +402,144 @@ def indoor_cats():
             coffee.set_editor_property("CupAmounts", [0.0] * len(coffee.get_editor_property("CupAmounts")))
             return {"gapCm": round(gap, 1), "pitch": round(turn.pitch, 1), **({"shot": shot} if shot else {})}
 
+        def weapon_checks(sc):
+            """#2344: the gun, the lightsaber and a wand (their own Blueprints' shots) hurt the cat as the dart does, once per
+            flight; a shot past it, or at it through the floor, does not."""
+            def controller(tag):
+                found, = u.GameplayStatics.get_all_actors_with_tag(game, tag)
+                return found
+
+            rifle, nerf, saber = (controller(t) for t in ("rifle:controller", "nerf:controller", "saber:controller"))
+
+            def middle():
+                return figure().get_actor_location() + u.Vector(0, 0, 18 * get("FigureSize")[get("Figure")])
+
+            def aim(at):
+                camera = control.player_camera_manager
+                control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), at))
+
+            def shoot():
+                rifle.set_editor_property("FireT", 0.0)  # (runs down only in the hand)
+                rifle.call_method("Shoot")
+
+            def wave():
+                nerf.call_method("Wave", (nerf.get_editor_property("Wands")[0], 0.0))
+
+            def checked(weapon, hurts, before):
+                need(get("Hurts") == hurts + 1 and get("Leaving") and get("HurtFlight") and abs(get("AwayFor") - spec["hurt"]["away"]) < 1
+                     and abs(get("Speed") - spec["leave"]["speedCm"] * spec["hurt"]["speed"]) < 0.01,
+                     f"{weapon}: it hisses and runs", hurts=get("Hurts") - hurts, away=get("AwayFor"), speed=get("Speed"))
+                after = stat_counters()
+                return {k: v - before.get(k, 0) for k, v in after.items() if v != before.get(k, 0) and "cat" in k.lower()}
+
+            sitting = way = None
+
+            def out_again():
+                """The first scene's cat, seen from its doorway (the fish spot's floor has a part without a material, where
+                the rifle's own ShotHit logs an error that would fail the test)."""
+                nonlocal sitting, way
+                reset()
+                cat.set_editor_property("AwayFor", 0.0)  # (a hurt cat keeps away CAT_HURT.away s)
+                yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, figure=0)
+                cat.set_editor_properties({"PlayWait": 99.0, "TailWait": 99.0})
+                sitting = figure().get_actor_location()
+                eye = door_side(sc["door"], sc["side"], scenes["eyeFromDoorCm"])
+                flat = u.Vector(eye.x - sitting.x, eye.y - sitting.y, 0)
+                way = flat * (1.0 / flat.length())
+                stand(eye, sitting + u.Vector(0, 0, 18))
+                yield from frames(2.0)  # (the door leaf out of the way)
+                need(get("Visible") and not get("Leaving"), "a sitting cat to aim at", visible=get("Visible"), leaving=get("Leaving"))
+
+            out = {}
+            for weapon, fire in (("rifle", shoot), ("wand", wave)):
+                yield from out_again()
+                hurts = get("Hurts")
+                # past it, and at it with the floor in between
+                aim(middle() + u.Vector(-way.y, way.x, 0) * 90)
+                yield from frames(0.3)
+                fire()
+                yield from frames(0.4)
+                need(get("Hurts") == hurts, f"{weapon}: a shot past the cat", hurts=get("Hurts") - hurts)
+                figure().set_actor_location(sitting - u.Vector(0, 0, 70), False, True)
+                aim(middle())
+                yield from frames(0.3)
+                fire()
+                yield from frames(0.4)
+                need(get("Hurts") == hurts, f"{weapon}: the floor shields it", hurts=get("Hurts") - hurts)
+                figure().set_actor_location(sitting, False, True)
+                aim(middle())
+                yield from frames(0.4)
+                need(get("Hurts") == hurts, f"{weapon}: looking at it is harmless", hurts=get("Hurts") - hurts)
+                before = stat_counters()
+                fire()
+                end = game_time() + 0.5
+                while get("Hurts") == hurts and game_time() < end:
+                    yield from frames(0.02)
+                counted = checked(weapon, hurts, before)
+                shot = yield from photograph(f"hurt-{weapon}", middle())
+                aim(middle())
+                yield from frames(0.4)
+                fire()
+                yield from frames(0.3)
+                need(get("Hurts") == hurts + 1, f"{weapon}: once per flight", hurts=get("Hurts") - hurts)
+                out[weapon] = {"counted": counted, **({"shot": shot} if shot else {})}
+
+            # the lightsaber: taken off its hooks with E, then the cat put on the line from the eye to the blade's tip
+            reset()
+            contract = json.loads((TESTS.parent / "saber-contract.json").read_text(encoding="utf-8"))
+            model = saber.get_editor_property("Saber")
+            at = u.MathLibrary.transform_location(model.get_actor_transform(), u.Vector(*contract["carry"]["grab"]["centre"]))
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(at.x + 95, at.y, contract["saber"]["floor"] + half + 3), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from frames(0.4)
+            aim(at)
+            yield from frames(0.3)
+            for _ in range(2):  # (an injected key may be missed once)
+                u.SystemLibrary.execute_console_command(game, "Input.+key E 1", control)
+                yield
+                u.SystemLibrary.execute_console_command(game, "Input.-key E", control)
+                yield from frames(0.6)
+                if saber.get_editor_property("Held"):
+                    break
+            need(saber.get_editor_property("Held") and saber.get_editor_property("BladeScale") >= 0.999, "the lit lightsaber in the hand",
+                 held=saber.get_editor_property("Held"), blade=saber.get_editor_property("BladeScale"))
+            yield from out_again()
+            control.set_control_rotation(u.Rotator(yaw=control.get_control_rotation().yaw, pitch=-20, roll=0))
+            yield from frames(1.0)  # (the turn's swing settles)
+
+            def on_blade():
+                """A point near the tip on the line from the eye, and whether the room leaves it in sight of the eye."""
+                eye = control.player_camera_manager.get_camera_location()
+                tip = u.MathLibrary.transform_location(model.get_actor_transform(), saber.get_editor_property("TipLocal"))
+                point = eye + (tip - eye) * 0.9
+                ignore = [pawn] + list(saber.get_editor_property("BurnIgnore"))
+                return point, not u.SystemLibrary.line_trace_single(game, eye, point, u.TraceTypeQuery.ECC_VISIBILITY, False, ignore,
+                                                                    u.DrawDebugTrace.NONE, True)
+
+            for turn in range(8):  # (the blade's side of the view may be furniture or a wall here)
+                if on_blade()[1]:
+                    break
+                control.set_control_rotation(u.Rotator(yaw=control.get_control_rotation().yaw + 45, pitch=-20, roll=0))
+                yield from frames(1.0)
+            need(on_blade()[1], "a clear line along the blade")
+            hurts = get("Hurts")
+            figure().set_actor_location(sitting + u.Vector(-way.y, way.x, 0) * 120, False, True)
+            yield from frames(0.3)
+            need(get("Hurts") == hurts, "the blade away from it is harmless", hurts=get("Hurts") - hurts)
+            drop = middle() - figure().get_actor_location()
+            before = stat_counters()
+            figure().set_actor_location(on_blade()[0] - drop, False, True)
+            end = game_time() + 0.5
+            while get("Hurts") == hurts and game_time() < end:
+                yield from frames(0.02)
+            counted = checked("saber", hurts, before)
+            shot = yield from photograph("hurt-saber", middle())
+            need(get("Hurts") == hurts + 1, "saber: once per flight", hurts=get("Hurts") - hurts)
+            out["saber"] = {"counted": counted, **({"shot": shot} if shot else {})}
+            reset()
+            return out
+
         def life_checks(sc, sitting, way, clear_cm):
             """#2938: purring, the tail up with the stretch and the turn, the flank wash, the tail round the paws, walking off tail up
             and the hurt cat, on the fish test's floor spot with the player looking at it from its free side."""
@@ -506,6 +645,7 @@ def indoor_cats():
             yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
             need(get("Visible"), "after CAT_HURT.away a cat turns up again")
             out["hurt"] = {"speedCm": round(run_speed, 1), "awayS": spec["hurt"]["away"], **({"shot": hurt_shot} if hurt_shot else {})}
+            out["weapons"] = yield from weapon_checks(sc)
             reset()
             return out
 
