@@ -1,0 +1,254 @@
+{
+ "source": "df6e7e4ade4c4ebeb5d9b412de60254a693a3906",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the oven door is open",
+   "ok": true
+  },
+  {
+   "check": "E on the pack takes a sausage",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_0' (0x000002A67756B400) Class 'TargetPoint'>"
+  },
+  {
+   "check": "E into the open oven lays it on the tray",
+   "ok": true,
+   "state": [
+    6,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "refusal": "",
+   "off": 0.0
+  },
+  {
+   "check": "the second takes the other spot",
+   "ok": true,
+   "state": [
+    6,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "refusal": ""
+  },
+  {
+   "check": "a third is refused: the tray is full",
+   "ok": true,
+   "refusal": "Det f\u00e5r inte plats mer i ugnspl\u00e5ten"
+  },
+  {
+   "check": "E on the handle pulls the basket out",
+   "ok": true
+  },
+  {
+   "check": "E on the basket lays the sausage on its plate",
+   "ok": true,
+   "state": [
+    6,
+    6,
+    7,
+    0,
+    0,
+    0
+   ],
+   "refusal": "",
+   "off": 0.0
+  },
+  {
+   "check": "lying still, nothing cooks",
+   "ok": true,
+   "cook": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "check": "a fish finger is taken from the freezer",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_3' (0x000002A6765F0F00) Class 'TargetPoint'>"
+  },
+  {
+   "check": "the basket with a sausage refuses the fish finger",
+   "ok": true,
+   "refusal": "Korgen har korven",
+   "sausage": ""
+  },
+  {
+   "check": "the fish finger is put away",
+   "ok": true,
+   "held": "None"
+  },
+  {
+   "check": "the fryer runs with the sausage",
+   "ok": true,
+   "refusal": ""
+  },
+  {
+   "check": "the oven door is shut",
+   "ok": true
+  },
+  {
+   "check": "the shut oven cooks the tray's sausages at its rate and the fryer its own at its rate",
+   "ok": true,
+   "oven": 1.6078259229660037,
+   "fryer": 2.0097824037075043
+  },
+  {
+   "check": "the three sausages' places and cooking were written to the profile",
+   "ok": true,
+   "saved": [
+    [
+     6.0,
+     2.238825443387032
+    ],
+    [
+     6.0,
+     2.238825443387032
+    ],
+    [
+     7.0,
+     4.370962597429752
+    ]
+   ],
+   "before": [
+    2.2175655245780947,
+    2.2175655245780947,
+    4.344387698918581
+   ]
+  },
+  {
+   "check": "after a restart they lie on the tray and in the basket and go on cooking",
+   "ok": true,
+   "state": [
+    6,
+    6,
+    7,
+    0,
+    0,
+    0
+   ],
+   "cook": [
+    2.9855820029973987,
+    2.9855820029973987,
+    6.604815915226936,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "before": [
+    2.2175655245780947,
+    2.2175655245780947,
+    4.344387698918581
+   ],
+   "left": [
+    14.195184096693993,
+    15.655612301081419
+   ]
+  },
+  {
+   "check": "they grill brown",
+   "ok": true,
+   "cook": [
+    12.706845283508303,
+    12.706845283508303,
+    13.008556604385376,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "check": "the basket is pulled out",
+   "ok": true,
+   "refusal": ""
+  },
+  {
+   "check": "E with an empty hand takes the sausage, not the basket",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_2' (0x000002A73625E100) Class 'TargetPoint'>",
+   "state": [
+    6,
+    6,
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "check": "three bites eat it",
+   "ok": true,
+   "state": [
+    6,
+    6,
+    4,
+    0,
+    0,
+    0
+   ],
+   "bites": [
+    0,
+    0,
+    3,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "check": "the oven door is open",
+   "ok": true
+  },
+  {
+   "check": "E with an empty hand takes a sausage off the tray, the tray stays",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_0' (0x000002A73625D700) Class 'TargetPoint'>",
+   "state": [
+    1,
+    6,
+    4,
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "lastAim": {
+  "target": [
+   522.9199886322021,
+   69.24000120162964,
+   113.80000257492065
+  ],
+  "handHit": "furn_oven_tray grab"
+ },
+ "pictures": {
+  "sausages-raw-on-tray.png": [
+   1014,
+   550
+  ],
+  "sausage-raw-in-basket.png": [
+   1014,
+   550
+  ],
+  "sausage-grilled-in-basket.png": [
+   1014,
+   550
+  ],
+  "sausages-grilled-on-tray.png": [
+   1014,
+   550
+  ]
+ },
+ "ok": true
+}

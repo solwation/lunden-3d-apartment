@@ -64,6 +64,12 @@ export function ovenRows(door, doorId, tray, chicken, ids, fries) {
       offset: relative({ position: tray.spot, quaternion: new THREE.Quaternion() }).location.map((v, i) => roundCm(v + fries.offset[i])),
       centre: relative({ position: tray.spot, quaternion: new THREE.Quaternion() }).location.map((v, i) => roundCm(v + fries.centre[i])),
     },
+    // #2341: src/cookstores.js 'ovenRack', two sausage spots on the tray
+    sausage: {
+      spots: [-0.09, 0.09].map((dz) => relative({ position: tray.spot.clone().add(new THREE.Vector3(0, 0.003, dz)),
+        quaternion: new THREE.Quaternion() })),
+      rate: cookRate('sausage', 'oven'),
+    },
     texts: {
       tray: 'Lägg maten på ugnsplåten', open: 'Öppna ugnen först', heldTray: 'Ställ ner ugnsplåten först',
       chickenBusy: busy('fiskpinnar'), fishBusy: busy('kycklingen'), egg: cookRefusal('egg', 'oven'),

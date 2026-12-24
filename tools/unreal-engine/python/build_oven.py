@@ -177,6 +177,7 @@ def variables(names):
         "ChickenHome": pp.VEC, "ChickenHomeRot": pp.ROT, "ChickenHomeKnown": pp.BOOL, "ChickenHomeTried": pp.BOOL,
         "ChickenItem": pp.NAME, "TextChickenRetry": pp.STRING, "ChickenWasBurnt": pp.BOOL, "ChickenRenewals": pp.INT,
         "SausageInPan": pp.BOOL,  # #3156: a sausage lies in the frying pan (set by BP_LundenSausages, built after this)
+        "SausageOnTray": pp.BOOL, "SausageInFryer": pp.BOOL,  # #2341: likewise on the tray, in the air fryer's basket
         # #2873: the chicken's smoke (its mesh, the clock, CHICKEN.smokeSeconds) and sizzle (the clock, how many played)
         "ChickenSmoke": pp.BP.get_object_reference_type(u.StaticMeshComponent), "SmokeT": pp.REAL, "SmokeSeconds": pp.REAL,
         "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
@@ -725,6 +726,16 @@ def use(bp, me, names):
     hit, held, has = p["Hit"], p["Held"], p["HasHeld"]
     landed = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hit))
     g.fork(landed, 300).ret(Used=False)
+    # #2341: one kind of food per vessel (src/main.js vesselBusy): sausages there (BP_LundenSausages tells) refuse the rest
+    for flag, foods, spots, text in (
+            ("SausageOnTray", ("Chicken", "Fish", "FriesBag"), ("TrayBox", "CavityBox", "TrayFriesBox"),
+             "Det ligger redan korven på ugnsplåten"),
+            ("SausageInFryer", ("Fish", "FriesBag"), ("FryerTray",), "Korgen har korven")):
+        food = either(g, *[same(g, held, names.hob_get(g, "Fish") if name == "Fish" else g.get(name)) for name in foods])
+        refused = g.branch(both(g, has, g.get(flag), food, either(g, *[same(g, hit, g.get(name)) for name in spots])))
+        g.run(me + ":Refuse", Text=text)
+        g.ret(Used=True)
+        g = g.fork(refused, 150)
     fryer = g.run(me + ":UseFryer", Hit=hit, Held=held, HasHeld=has)
     other_appliance = g.branch(pp.out(fryer, "Handled"))
     g.ret(**{name: pp.out(fryer, name) for name, _ in oven_airfryer.USE_RESULTS})

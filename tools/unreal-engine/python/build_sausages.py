@@ -68,9 +68,17 @@ LIFT_CM = 8.0  # a sausage / bun taken out of its pack appears this far over it 
 SAVE_EVERY = 5.0  # s: grilling is checkpointed this often (*guess*, as the grill's burn time)
 IN_PAN = 5  # SState (#3156): in the frying pan (src/eggs.js fryingPan store: it takes a sausage too, #1640)
 SIZZLE_EVERY = 0.8  # s: src/eggs.js update, sfx.sizzle at the pan every 0.8 s while what lies in it fries
+ON_TRAY, IN_BASKET = 6, 7  # SState (#2341): on the oven tray / in the air fryer's basket (src/cookstores.js)
+SPOT_AIM = 6.0  # cm: an empty hand this close to a sausage on the tray takes it, not the tray (as BP_LundenOven FOOD_AIM)
+# #2341: src/cookstores.js add (fullText, shutText) and src/main.js vesselBusy
+STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öppna ugnen först",
+               "TextTrayFull": "Det får inte plats mer i ugnsplåten", "TextBasketFull": "Det får inte plats mer i korgen i airfryern",
+               "TextTrayFish": "Det ligger redan fiskpinnar på ugnsplåten", "TextTrayChicken": "Det ligger redan kycklingen på ugnsplåten",
+               "TextTrayFries": "Det ligger redan pommes frites på ugnsplåten", "TextBasketFish": "Korgen har fiskpinnar",
+               "TextBasketFries": "Korgen har pommes frites"}
 PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
-             "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
+             "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
              "TickSausages")
 TEXTS = ("packEmpty", "bagEmpty", "cook", "full", "chicken", "oneSausage")
 
@@ -116,6 +124,10 @@ def variables(grill):
         "Hob": pp.BP.get_object_reference_type(hob_class()), "Oven": pp.BP.get_object_reference_type(oven_class()),
         "AnyInPan": pp.BOOL, "Frying": pp.BOOL, "PanSizzleT": pp.REAL, "PanSizzles": pp.INT,
         "TextPanOff": pp.STRING, "TextPanBusy": pp.STRING,
+        # #2341: the oven tray's and the air fryer basket's two spots, their rates and the web's texts
+        "TraySpots": pp.array(pp.VEC), "TraySpotRot": pp.ROT, "BasketSpots": pp.array(pp.VEC), "BasketYaw": pp.REAL,
+        "OvenRate": pp.REAL, "FryerRate": pp.REAL, "AnyOnTray": pp.BOOL, "AnyInFryer": pp.BOOL,
+        **{name: pp.STRING for name in STORE_TEXTS},
         # #2873: a sausage grills on a burning kettle (the last one seen), the grill sizzle's clock and count
         "SizzleGrill": typed, "GrillSizzling": pp.BOOL, "GrillSizzleT": pp.REAL, "GrillSizzles": pp.INT,
     }
@@ -303,6 +315,27 @@ def helpers(bp, me, grill):
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=p["Location"], bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=p["Rotation"], bSweep=False, bTeleport=True)
 
+    # #2341: FreeSlot(State) -> Slot: the first of the two spots of the tray (the basket) no sausage lies on, or -1
+    g, p = pp.function(bp, "FreeSlot", [("State", pp.INT)], [("Slot", pp.INT)])
+    spot, all_done = g.count(0, 1)
+    g.set("Busy", False)
+    state, i, done = g.loop(g.get("SState"))
+    g.branch(both(g, ieq(g, state, p["State"]), ieq(g, g.item(g.get("SSpot"), i), spot)))
+    g.set("Busy", True)
+    g.exec = done
+    g.branch(g.op("Not_PreBool", A=g.get("Busy")))
+    g.ret(Slot=spot)
+    g.exec = all_done
+    g.ret(Slot=-1)
+
+    # #2341: Lying(Hit, State) -> Yes: the view is on a sausage on the tray (in the basket), so the next one goes there too
+    g, p = pp.function(bp, "Lying", [("Hit", ACTOR), ("State", pp.INT)], [("Yes", pp.BOOL)])
+    box, i, done = g.loop(g.get("SBoxes"))
+    g.branch(both(g, same(g, box, p["Hit"]), ieq(g, g.item(g.get("SState"), i), p["State"])))
+    g.ret(Yes=True)
+    g.exec = done
+    g.ret(Yes=False)
+
     # #3156: InPan() -> Index: the sausage lying in the frying pan, or -1
     g, _ = pp.function(bp, "InPan", [], [("Index", pp.INT)])
     state, i, done = g.loop(g.get("SState"))
@@ -406,10 +439,81 @@ def use(bp, me, grill):
     g = g.fork(no_hob, y)
     join(g, g.exec, a)
     y += 300
+    # 1c. #2341: an empty hand aimed at a sausage on the tray (in the basket) takes it, not the tray (the basket)
+    op = oven_class().get_path_name()
+
+    def oven(h, name):
+        return h.get(name, op, h.get("Oven"))
+
+    no_oven = g.branch(valid(g, g.get("Oven")))
+    bare = g.branch(g.op("Not_PreBool", A=has))
+    for state, boxes, ready in ((ON_TRAY, ("TrayBox", "CavityBox", "TrayFriesBox"), "TrayOpen"),
+                                (IN_BASKET, ("FryerTray", "FryerHandle"), "FryerOpen")):
+        is_open = g.pure(op + ":TrayOpen", target=g.get("Oven"), result="Yes") if ready == "TrayOpen" else oven(g, ready)
+        a = g.branch(both(g, either(g, *[same(g, hit, oven(g, box)) for box in boxes]), is_open))
+        lying, i, done = g.loop(g.get("SState"))
+        g.branch(ieq(g, lying, state))
+        near = g.pure(op + ":Aimed", target=g.get("Oven"), result="Yes", Radius=SPOT_AIM,
+                      Target=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("SBoxes"), i)))
+        g.branch(near)
+        g.ret(Used=False, GrabOverride=g.item(g.get("SBoxes"), i))
+        g.exec = done
+        join(g, g.exec, a)
+    join(g, g.exec, no_oven, bare)
+    y += 600
     # 2. a sausage in the hand
     s = g.node_of(me + ":SausageOf", Thing=held)
     i = pp.out(s, "Index")
     b = g.branch(both(g, has, g.op("GreaterEqual_IntInt", A=i, B=0)))
+    no_oven = g.branch(valid(g, g.get("Oven")))
+
+    def say(h, name):
+        h.run(me + ":Refuse", Text=h.get(name))
+        h.ret(Used=True)
+
+    def lay(h, state, spots, frame, rotation, full):
+        """Onto the first free spot of the tray (the basket), or `full`."""
+        slot = pp.out(h.node_of(me + ":FreeSlot", State=state), "Slot")
+        room = h.branch(h.op("GreaterEqual_IntInt", A=slot, B=0))
+        put(h, "SState", i, state)
+        put(h, "SSpot", i, slot)
+        h.run(me + ":SaveSausages")
+        transform = h.pure("Actor:GetTransform", target=frame(h))
+        h.ret(Used=False, Place=True, PlaceLocation=h.op("TransformLocation", T=transform, Location=h.item(h.get(spots), slot)),
+              PlaceRotation=h.op("ComposeRotators", A=rotation(h), B=h.pure("Actor:K2_GetActorRotation", target=frame(h))))
+        say(h.fork(room, h.y + 200), full)
+
+    # 2d. #2341: on the tray, or into the open oven with the tray in it (src/cookstores.js 'ovenRack'): one kind of food
+    on_it = g.pure(me + ":Lying", result="Yes", Hit=hit, State=ON_TRAY)
+    at_tray = g.branch(either(g, on_it, same(g, hit, oven(g, "TrayBox")), same(g, hit, oven(g, "CavityBox")),
+                              same(g, hit, oven(g, "TrayFriesBox")),
+                              both(g, same(g, hit, g.get("FishBox", hob_class().get_path_name(), g.get("Hob"))), oven(g, "FishOnTray")),
+                              both(g, same(g, hit, oven(g, "ChickenBox")), oven(g, "ChickenOnTray"))))
+    bare_oven = g.branch(either(g, g.op("Not_PreBool", A=same(g, hit, oven(g, "CavityBox"))),
+                                g.pure(op + ":TrayInOven", target=g.get("Oven"), result="Yes")))
+    shut = g.branch(g.pure(op + ":TrayOpen", target=g.get("Oven"), result="Yes"))
+    no_fish = g.branch(g.op("Not_PreBool", A=oven(g, "FishOnTray")))
+    no_bird = g.branch(g.op("Not_PreBool", A=oven(g, "ChickenOnTray")))
+    no_fries = g.branch(g.op("LessEqual_IntInt", A=oven(g, "TrayFriesCount"), B=0))
+    lay(g, ON_TRAY, "TraySpots", lambda h: oven(h, "Tray"), lambda h: h.get("TraySpotRot"), "TextTrayFull")
+    for n, (pin, name) in enumerate(((bare_oven, "TextNoTray"), (shut, "TextOvenShut"), (no_fish, "TextTrayFish"),
+                                     (no_bird, "TextTrayChicken"), (no_fries, "TextTrayFries"))):
+        say(g.fork(pin, y + 200 * (n + 1)), name)
+    y += 1400
+    g = g.fork(at_tray, y)
+    # 2e. #2341: into the pulled-out basket (its box answers only while it is out; 'fryerBasket')
+    on_it = g.pure(me + ":Lying", result="Yes", Hit=hit, State=IN_BASKET)
+    at_basket = g.branch(both(g, oven(g, "FryerOpen"), either(g, on_it, same(g, hit, oven(g, "FryerTray")), both(
+        g, same(g, hit, g.get("FishBox", hob_class().get_path_name(), g.get("Hob"))), oven(g, "FishInFryer")))))
+    no_fish = g.branch(g.op("Not_PreBool", A=oven(g, "FishInFryer")))
+    no_fries = g.branch(g.op("LessEqual_IntInt", A=oven(g, "FriesCount"), B=0))
+    lay(g, IN_BASKET, "BasketSpots", lambda h: oven(h, "FryerAnchor"),
+        lambda h: h.op("MakeRotator", Roll=0, Pitch=0, Yaw=h.get("BasketYaw")), "TextBasketFull")
+    say(g.fork(no_fish, y + 200), "TextBasketFish")
+    say(g.fork(no_fries, y + 400), "TextBasketFries")
+    y += 600
+    g = g.fork(at_basket, y)
+    join(g, g.exec, no_oven)
     # 2a. on a kettle (or a sausage on its grate): onto the next free spot of that grate (src/sausages.js grate store)
     aim = g.node_of(me + ":AimedGrill", Hit=hit)
     k = pp.out(aim, "Index")
@@ -523,11 +627,18 @@ def tick(bp, me, grill):
     g.set("AnyInPan", False)
     g.set("Frying", False)
     g.set("GrillSizzling", False)
+    g.set("AnyOnTray", False)
+    g.set("AnyInFryer", False)
+    op = oven_class().get_path_name()
+
+    def oven(name):
+        return g.get(name, op, g.get("Oven"))
+
     top = g.op("Add_DoubleDouble", A=g.get("BurnAt"), B=g.get("Seconds"))
     root, i, done = g.loop(g.get("Sausages"))
     held = g.pure(me + ":Held", result="Yes", Thing=root)
     # taken off its grate into the hand (src/life.js take): out
-    taken = g.branch(both(g, either(g, ieq(g, g.item(g.get("SState"), i), 2), ieq(g, g.item(g.get("SState"), i), IN_PAN)), held))
+    taken = g.branch(both(g, either(g, *[ieq(g, g.item(g.get("SState"), i), n) for n in (2, IN_PAN, ON_TRAY, IN_BASKET)]), held))
     put(g, "SState", i, 1)
     g.run(me + ":SaveSausages")
     join(g, g.exec, taken)
@@ -564,13 +675,44 @@ def tick(bp, me, grill):
     g.set("Cooking", True)
     g.set("Frying", True)
     join(g, g.exec, in_pan, fry)
+    # #2341: on the oven tray / in the basket: at its spot (riding the tray, the basket), cooked while that appliance heats
+    # (src/cookstores.js update, at COOKING's rates)
+    for state, any_, parent_, spots, rotation, rate in (
+            (ON_TRAY, "AnyOnTray", "Tray", "TraySpots", lambda: g.get("TraySpotRot"), "OvenRate"),
+            (IN_BASKET, "AnyInFryer", "FryerAnchor", "BasketSpots",
+             lambda: g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.get("BasketYaw")), "FryerRate")):
+        here = g.branch(ieq(g, g.item(g.get("SState"), i), state))
+        no_oven = g.branch(valid(g, g.get("Oven")))
+        no_parent = g.branch(valid(g, oven(parent_)))
+        g.set(any_, True)
+        g.run(me + ":Ride", Thing=root, Parent=oven(parent_), Location=g.item(g.get(spots), g.item(g.get("SSpot"), i)),
+              Rotation=rotation())
+        if state == ON_TRAY:
+            heats = g.pure(op + ":Cooking", target=g.get("Oven"), result="Yes")
+        else:
+            heats = both(g, oven("FryerRunning"), g.op("Not_PreBool", A=oven("FryerOpen")),
+                         g.op("Less_DoubleDouble", A=oven("FryerTravel"), B=0.02),
+                         g.pure(op + ":Powered", target=g.get("Oven"), result="Yes"))
+        cold = g.branch(heats)
+        put(g, "SCook", i, g.op("FMin", A=top, B=g.op("Add_DoubleDouble", A=g.item(g.get("SCook"), i),
+                                                       B=g.op("Multiply_DoubleDouble", A=delta, B=g.get(rate)))))
+        g.set("Cooking", True)
+        join(g, g.exec, here, no_oven, no_parent, cold)
     # what shows: out or on a grate (the hand shows every part of a thing it shows; the TargetPoint root and the box never)
     state = g.item(g.get("SState"), i)
-    shown = either(g, ieq(g, state, 1), ieq(g, state, 2), ieq(g, state, IN_PAN))
+    shown = either(g, *[ieq(g, state, n) for n in (1, 2, IN_PAN, ON_TRAY, IN_BASKET)])
     g.run("Actor:SetActorHiddenInGame", target=root, bNewHidden=True)
     box = g.item(g.get("SBoxes"), i)
     g.run("Actor:SetActorHiddenInGame", target=box, bNewHidden=True)
     g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=both(g, shown, g.op("Not_PreBool", A=held)))
+    # #2341: behind the shut oven door, in the shut basket or on the tray in the hand it cannot be aimed at
+    for n, name in ((ON_TRAY, "TrayOpen"), (IN_BASKET, "FryerOpen")):
+        inside = g.branch(ieq(g, g.item(g.get("SState"), i), n))
+        no_oven = g.branch(valid(g, g.get("Oven")))
+        no_tray = g.branch(valid(g, oven("Tray")))  # (the oven finds it on its own tick, after a restart too)
+        is_open = g.pure(op + ":TrayOpen", target=g.get("Oven"), result="Yes") if n == ON_TRAY else oven(name)
+        g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=is_open)
+        join(g, g.exec, inside, no_oven, no_tray)
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("SParts"), i), bNewHidden=g.op("Not_PreBool", A=shown))
     # its colour (sausagemodels.js sausageColor: raw -> grilled over SAUSAGE.seconds, -> burnt from burnAt over seconds) and
     # length (shorter by its bites)
@@ -583,9 +725,10 @@ def tick(bp, me, grill):
     g.exec = done
     # #3156: the oven keeps the hob's PanBusy (a sausage in the pan: no egg, no fish finger, the pan not home with food);
     # sfx.sizzle at the pan every SIZZLE_EVERY s while it fries (src/eggs.js update)
-    op = oven_class().get_path_name()
     no_oven = g.branch(valid(g, g.get("Oven")))
     g.set("SausageInPan", g.get("AnyInPan"), op, g.get("Oven"))
+    g.set("SausageOnTray", g.get("AnyOnTray"), op, g.get("Oven"))  # (#2341: the oven refuses other food then)
+    g.set("SausageInFryer", g.get("AnyInFryer"), op, g.get("Oven"))
     join(g, g.exec, no_oven)
     quiet = g.branch(g.get("Frying"))
     g.set("PanSizzleT", g.op("Subtract_DoubleDouble", A=g.get("PanSizzleT"), B=delta))
@@ -704,7 +847,7 @@ def box_of(store):
     return u.Vector(*store["min"]), u.Vector(*store["max"])
 
 
-def build_level(cls, spec):
+def build_level(cls, spec, appliances):
     maps = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     zone = spec["zone"]
@@ -775,6 +918,11 @@ def build_level(cls, spec):
         "SausageBites": int(spec["bites"]["sausage"]), "BunBitesMax": int(spec["bites"]["bun"]),
         "Texts": [spec["texts"][t] for t in TEXTS],
         "TextPanOff": PAN_TEXTS["panOff"], "TextPanBusy": PAN_TEXTS["panBusy"],  # #3156
+        "TraySpots": [u.Vector(*s["location"]) for s in appliances["oven"]["spots"]],  # #2341
+        "TraySpotRot": rotator(appliances["oven"]["spots"][0]["axes"]),
+        "BasketSpots": [u.Vector(*v) for v in appliances["airFryer"]["spots"]], "BasketYaw": float(appliances["airFryer"]["yaw"]),
+        "OvenRate": float(appliances["oven"]["rate"]), "FryerRate": float(appliances["airFryer"]["rate"]),
+        **STORE_TEXTS,
     }
     for name, value in values.items():
         control.set_editor_property(name, value)
@@ -785,14 +933,16 @@ def build_level(cls, spec):
 def main(argv):
     paths = [arg for arg in argv if not arg.startswith("--")]
     measurements = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
-    spec = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]["sausages"]
+    interaction = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]
+    spec = interaction["sausages"]
+    appliances = {name: interaction[name]["sausage"] for name in ("oven", "airFryer")}  # #2341
     cls, signature = build_blueprint()
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
     level = generated / "Kitchen/Level_l1007_sausages.umap"
     stamp = level.with_name("build-stamp-sausages.json")
     inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
-              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec, "appliances": appliances}
     if "--check" in argv:
         old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
         if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():
@@ -804,7 +954,7 @@ def main(argv):
         if old.get("inputs") == inputs and old.get("level") == hashlib.sha256(level.read_bytes()).hexdigest():
             u.log("LUNDEN_SAUSAGES_BUILD_OK (unchanged)")
             return
-    build_level(cls, spec)
+    build_level(cls, spec, appliances)
     stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
                                 indent=1, sort_keys=True) + "\n", encoding="utf-8")
     u.log("LUNDEN_SAUSAGES_BUILD_OK")

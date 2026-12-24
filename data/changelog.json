@@ -1,4 +1,5 @@
 [
+  {"id": 2242, "date": "2026-12-24", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du grilla korv på ugnsplåten och i airfryern.", "issues": [2341]},
   {"id": 2241, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet sitter uppsatta teckningar kvar efter omstart även utan nät, och det du ändrade då skickas till de andra nästa gång.", "issues": [2340]},
   {"id": 2240, "date": "2026-12-23", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet räknar statistiken hittade katter, ovanliga katter, kattraser, kattungar och kattfoton, och de ger poäng som i webbspelet.", "issues": [2876]},
   {"id": 2239, "date": "2026-12-23", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet kan du också sortera skräp, knyta soppåsen och sätta i en ny påse i de delade sopkärlen under diskbänken.", "issues": [2898]},

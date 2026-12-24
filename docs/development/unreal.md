@@ -2174,9 +2174,19 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
 - **Air fryer (#2341).** `oven_airfryer.py` drives the glow on the rear vent while the basket heats.
   `fryer_vent.py` places both effects on the housing, so pulling the basket out leaves the vent in place.
   The vent emits smoke while a burnt fish finger or burnt fries are still heating. The oven tray also accepts fries.
-- **Not ported:** sausages on the tray (the
-  sausages grill only on the kettles so far, `src/cookstores.js` puts them on the tray), the caught fish,
-  breaking off and eating the chicken (#2641's group) and the kitchen towel on the handle. The lamp cannot be seen
+- **Sausages on the tray and in the air fryer (#2341,** `src/cookstores.js`; owned by `BP_LundenSausages`,
+  `build_sausages.py`, which is built after the oven). A sausage in the hand: E on the tray (put down, or in the open
+  oven) lays it on one of two spots, E on the pulled-out basket likewise. Full: "Det får inte plats mer i …". One
+  kind of food per vessel both ways: a fish finger, the chicken or fries there refuse the sausage with the web's
+  texts, and the oven refuses them while sausages lie there (`SausageOnTray` / `SausageInFryer`, set by the sausages'
+  tick, "Det ligger redan korven på ugnsplåten" / "Korgen har korven"). They cook in the shut, powered oven at
+  `cookRate('sausage', 'oven')` and in the running, shut basket at `cookRate('sausage', 'airfryer')`, ride the tray and
+  the basket, and E with an empty hand aimed within 6 cm takes one (else the tray or basket answers). Saved with the
+  sausages (`state` 6 tray, 7 basket). The spots come from the export (`interaction.oven.sausage`,
+  `interaction.airFryer.sausage`). Not ported: the basket's sizzle and smoke from a burnt sausage.
+  Check: `test_sausage_appliances.py`, results in [docs/verification/2341/sausages/](../verification/2341/sausages/README.md).
+- **Not ported:** the caught fish on the tray and in the basket,
+  breaking off and eating the chicken (needs new carry items in the hand) and the kitchen towel on the handle. The lamp cannot be seen
   through the shut door: the web's window is opaque near-black glass (`src/ovens.js` `glass`), so that is not a gap.
 
 ```text
@@ -2234,7 +2244,7 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   bun or hot dog, each shorter; the last eats it. The save keeps every sausage's and bun's state, cooking, bites, kettle
   and spot (`KitchenValues` `l1007.sausages.s<i>.*`, `b<j>.*`, `hotdogs`); the hand's save keeps their places.
   *Not ported:* the rustle and chew sounds, the pack's and bag's opening and counts, the eating animation,
-  sausages in the oven or air fryer (`src/cookstores.js`), the hot-dog score, putting a sausage back into its pack.
+  the hot-dog score, putting a sausage back into its pack. (Oven tray and air fryer: see "Oven and oven tray".)
 - **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
   sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
   `GRILL.sparks` sparks (a 1.2–2.7 s life, 1.6 m over the rim, spreading ±0.2 m) are one mesh of tiny quads per effect

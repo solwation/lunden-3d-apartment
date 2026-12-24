@@ -24,6 +24,9 @@ export function airFryerRows(fryer) {
     tray: { centre: point(basket, 0, fryer.plateY + 0.02, frontZ + 0.075), halfCm: [11, 6.5, 2.5] },
     panel: { centre: position(panelPick), halfCm: [12, 5, 1.4] },
     fish: { location: [slot.x, slot.z, slot.y].map((n) => roundCm(n * 100)), yaw: 90, rate: cookRate('fishFinger', 'airfryer') },
+    // #2341: src/cookstores.js 'fryerBasket', two sausage spots across the plate, in the basket's frame
+    sausage: { spots: [-0.055, 0.055].map((x) => [x, frontZ + 0.02 + 0.105, fryer.plateY + 0.002].map((n) => roundCm(n * 100))),
+      yaw: 90, rate: cookRate('sausage', 'airfryer') },
     cycleSeconds: A.seconds, clock: A.clock, temperature: A.temp,
     texts: { open: fryer.panelTarget.blockedText, done: 'End', egg: cookRefusal('egg', 'airfryer'),
       chicken: cookRefusal('chicken', 'airfryer'), other: cookRefusal(null, 'airfryer') },
