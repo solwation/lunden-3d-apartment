@@ -271,7 +271,7 @@ def build_widget(save_class, entry, photo, cards, album):
                       "FoundList": pp.array(pp.STRING), "KeyList": pp.array(pp.STRING), "CountList": pp.array(pp.INT),
                       "CardIds": pp.array(pp.STRING), "CardHeads": pp.array(pp.STRING), "CardNames": pp.array(pp.STRING),
                       "CardTexts": pp.array(pp.STRING), "MonthNames": pp.array(pp.STRING), "View": pp.INT,
-                      "Selected": pp.INT, "PhotoAt": pp.INT, "Hits": pp.INT, "FirstAt": pp.INT,
+                      "Selected": pp.INT, "PhotoAt": pp.INT, "Hits": pp.INT, "FirstAt": pp.INT, "BestAt": pp.INT,
                       "ShownTextures": pp.array(TEXTURE_REF), "ShownTimes": pp.array(store.DATE)})
 
     # The active profile's collection: card ids (with #2347's Kanel-only SeenEntry), found cards, actions and the save.
@@ -365,8 +365,13 @@ def build_widget(save_class, entry, photo, cards, album):
                          Counts=g.get("CountList"), Before="\n", After=": ")
         g.set("Hits", g.op("Add_IntInt", A=g.get("Hits"), B=pp.out(part, "Times")))
         lines = pp.out(part, "Words") if lines is None else concat(g, lines, pp.out(part, "Words"))
-    g.ret(Words=concat(g, "Första mötet: ", pp.out(first, "Words"), "\nHittad: ",
-                       g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("Hits")), lines))
+    words = concat(g, "Första mötet: ", pp.out(first, "Words"), "\nHittad: ",
+                   g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("Hits")), lines)
+    # #2355: catbinder.js "Längsta fångst: N cm" when the card has a measured catch
+    g.set("BestAt", g.pure(ARRAY + "Array_Find", TargetArray=g.get("BestIds", owner, g.get("Loaded")), ItemToFind=p["Id"]))
+    g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("BestAt"), B=0)), g.y + 500).ret(Words=words)
+    g.ret(Words=concat(g, words, "\nLängsta fångst: ", g.pure("KismetStringLibrary:Conv_IntToString",
+                       InInt=g.item(g.get("BestCm", owner, g.get("Loaded")), g.get("BestAt"))), " cm"))
 
     # Shows or collapses a widget (both ways, so a caller's chain goes on).
     g, p = pp.function(bp, "Toggle", [("Target", WIDGET_REF), ("On", pp.BOOL)])

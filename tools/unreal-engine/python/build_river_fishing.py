@@ -10,6 +10,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pad_input
 import player_parts as pp
+from build_stats import count_function
 from build_drawings import save
 from build_pilot_doors import blueprint
 import river_fishing_input as inputs
@@ -117,6 +118,7 @@ def controller_class(spec):
     inputs.cast_target(bp, spec)
     play.set_phase(bp)
     species.build(bp, spec, {"HOME": play.HOME, "BITE": play.BITE})
+    count_function(bp)  # #2876: CountStat(Key, Amount), main.js bump (before quest, catch, keep and shark use it)
     quest.build(bp)  # #2699 (after Say; before UseFishing, LandCatch and the kept catches)
     play.land_near_player(bp)
     keeping.build(bp, spec["kept"]["words"])

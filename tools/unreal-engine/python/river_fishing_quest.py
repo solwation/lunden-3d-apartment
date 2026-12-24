@@ -1,7 +1,8 @@
 """#2699: the station's moments that reach the hidden fishing quest (src/main.js fishQuest hooks, fishquest-contract.json hooks).
 
 - FishStep(Step): BPC_LundenTasks.QuestStep (fish_quest.py) on the local controller; when it completes the quest the badge
-  "Hemligt uppdrag klart: Fiskelycka! +150" (main.js onDone, without the emoji) is said once.
+  "Hemligt uppdrag klart: Fiskelycka! +150" (main.js onDone, without the emoji) is said once and
+  the quest counts once (bump('fishQuest'): the +150 of the score total, #2355).
 Called from UseFishing (the rod taken: rod), LandCatch (rod, catch), TickKeep (a catch taken out of the pan cooked, not burnt:
 cook) and EatCatch (the last bite of a cooked, not burnt catch: eat). Nothing is shown before the quest is completed.
 """
@@ -28,6 +29,7 @@ def build(bp):
     step = g.node_of(pp.class_path(TASKS) + ":QuestStep", tasks, Step=p["Step"])
     g.branch(pp.out(step, "Completed"))
     g.run(ME + "Say", Words=badge())
+    g.run(ME + "CountStat", Key="fishQuest", Amount=1)  # #2355: main.js pay: bump('fishQuest'), SCORE.first.fishQuest
 
 
 def step(g, name):

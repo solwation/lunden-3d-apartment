@@ -75,6 +75,7 @@ VARIABLES = {
     "KeptGrill": pp.array(pp.INT), "Grills": pp.array(ACTOR), "GrillRate": pp.REAL,  # #2873
     "KeepSizzleT": pp.REAL, "KeepSizzles": pp.INT,  # #2873: the sizzle's clock and how many played (CaughtFish.cookTick)
     "KeepWasBurnt": pp.BOOL,  # #3129: the catch cooking now was burnt before this step
+    "KeepWasRaw": pp.BOOL,  # #2355: and raw (main.js onCooked counts the step from raw to cooked)
 }
 EDITABLE = ("Kept", "KeptBoxes", "Lums", "Golden", "Char", "Skin", "CookDone", "CookBurn", "PanRate", "GrillRate", "BiteCount", "TintParam",
             "RoughParam", "MetalParam", "RoughRaw", "RoughCooked", "MetalRaw", "MetalCooked",
@@ -478,10 +479,20 @@ def tick_keep(bp):
     def cooking(c, rate):
         # #3129: (read before KeptCook is set: pure nodes are evaluated when used)
         c.set("KeepWasBurnt", c.op("GreaterEqual_DoubleDouble", A=item(c, "KeptCook", n), B=c.get("CookBurn")))
+        c.set("KeepWasRaw", c.op("Less_DoubleDouble", A=item(c, "KeptCook", n), B=c.get("CookDone")))  # #2355
         cook = c.op("FMin", A=c.get("CookBurn"), B=c.op("Add_DoubleDouble", A=item(c, "KeptCook", n),
                                                        B=c.op("Multiply_DoubleDouble", A=dt, B=c.get(rate))))
         put(c, "KeptCook", n, cook)
         c.run(ME + "Paint", Index=n)
+        # #2355: src/fishing.js cookTick: was raw && cooked -> main.js onCooked: bump('fishCooked'), whatever cooks it
+        done = c.branch(c.op("BooleanAND", A=c.get("KeepWasRaw"),
+                             B=c.op("GreaterEqual_DoubleDouble", A=item(c, "KeptCook", n), B=c.get("CookDone"))))
+        c.run(ME + "CountStat", Key="fishCooked", Amount=1)
+        counted = c.at(c.g.add_branch_node())
+        pp.feed(counted, "Condition", True)
+        pp.link(c.exec, pp.inp(counted, "execute"))
+        pp.link(done, pp.inp(counted, "execute"))
+        c.exec = pp.out(counted, "then")
         # #3129: src/fishing.js cookTick: !burntCounted && burnt -> main.js onBurnt: penalize('burnt') and its badge
         fresh = c.branch(c.op("BooleanAND", A=c.op("Not_PreBool", A=c.get("KeepWasBurnt")),
                               B=c.op("GreaterEqual_DoubleDouble", A=item(c, "KeptCook", n), B=c.get("CookBurn"))))
@@ -621,7 +632,6 @@ def save_keep(bp):
 def build(bp, words):
     """After SetPhase, Say, LandNearPlayer and CastTarget, which these call."""
     words = {**words, **GRILL_WORDS}
-    count_function(bp)  # #2876: CountStat(Key, Amount), main.js bump
     penalize_function(bp)  # #3129: PenalizeScore(Key), main.js penalize
     find_hob(bp)
     find_grills(bp)

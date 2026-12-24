@@ -10260,9 +10260,13 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   [Daily everyday tasks](#daily-everyday-tasks-2645)), which keeps the web's step order and pays once. On completion the
   station says "Hemligt uppdrag klart: Fiskelycka! +150" and Vardagsuppdrag shows the card on top. The steps, texts,
   reward, hooks and fixtures of the web's own `FishQuest.step` come from `fishquest-contract.json`
-  (`node tools/unreal-engine/fishquest-contract.mjs [--check]`). Deviations: no emoji, no chime, no score (the 150 points
-  are shown, not yet added to #3252's score total); there is no grill for fish in Unreal yet, so the pan is the
-  only way to cook. Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
+  (`node tools/unreal-engine/fishquest-contract.mjs [--check]`). Deviations: no emoji, no chime. Completing it counts
+  `fishQuest` once, so the 150 points are in #3252's score total (#2355). Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
+- **What a catch counts (#2355).** As `main.js` `onCatch` / `onCooked`: `LandCatch` counts `fishCaught` and the species and
+  records `catch` on the species' Djurbok card (`fish:<art>`; `BPC_LundenBestiary.RecordBest` keeps the longest length,
+  shown as "Längsta fångst: N cm", as `catbinder.js`), and a catch that goes from raw to cooked in the pan or on a grill
+  counts `fishCooked` (+4). `test_fish_quest.py` checks the card, the page, both counters and the +154 with the quest.
+  [#2355 verification](../verification/2355/catch-counts/README.md).
 - **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
   hand (`riverfishfeed.js`), part of #2965. The shark (#1769) bites on the rod and is landed through the room, as described above.
 - **Contract.** `node tools/unreal-engine/fishing-contract.mjs [--check]` writes `fishing-contract.json` from the web code

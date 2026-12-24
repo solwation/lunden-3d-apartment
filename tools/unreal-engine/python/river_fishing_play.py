@@ -100,6 +100,20 @@ def cast(bp, spec):
     phase(g, FLIGHT)
 
 
+def record_catch(g):
+    """Last in a chain of its own branch, so a missing book never stops the landing's other steps."""
+    step = g.named("Utilities|FlowControl|Sequence")
+    g.step(step, exec_out="then_0")
+    pc = controller(g)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    book = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(shark.BESTIARY)), shark.BESTIARY)
+    card = g.pure("KismetStringLibrary:Concat_StrStr", A="fish:",
+                  B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked"))))
+    g.run(pp.class_path(shark.BESTIARY) + ":RecordBest", book, Id=card, Cm=g.item(g.get("FishCm"), g.get("Hooked")))
+    g.run(pp.class_path(shark.BESTIARY) + ":Record", book, Id=card, Action="catch", Times=1)
+    g.exec = pp.out(step, "then_1")
+
+
 def catch_fish(bp):
     g, _ = pp.function(bp, "LandCatch")
     g.run(ME + "PutRod")
@@ -115,6 +129,9 @@ def catch_fish(bp):
           InInt=g.item(g.get("FishCm"), g.get("Hooked"))), B=" cm!")))
     quest.step(g, "rod")  # #2699: main.js onCatch: the rod, then the catch
     quest.step(g, "catch")
+    # #2355: main.js onCatch: discoverCreature(`fish:<species>`, 'catch', { cm }): the card found, the catch counted and
+    # its longest length kept (the book lives on the player controller)
+    record_catch(g)
     # #2965: the landed fish leaves the river (river_fish_catch.py takes a hidden mesh for a catch and brings it back later)
     g.run(ME + "FindFish")  # (the river's fish, as a bite found them; empty until the first look)
     g.branch(g.pure("KismetArrayLibrary:Array_IsValidIndex", TargetArray=g.get("FishActors"), IndexToTest=g.get("Hooked")))

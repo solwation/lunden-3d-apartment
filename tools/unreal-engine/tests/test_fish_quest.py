@@ -9,6 +9,9 @@ Against tools/unreal-engine/fishquest-contract.json (the web's steps, texts and 
    the real pan on the real hob, as #2697's test_river_catch): `cook` completes the quest; the badge "Hemligt uppdrag klart:
    Fiskelycka! +150" once; the card on top of Vardagsuppdrag with the web's texts.
 4. Four bites with E: the last one is the optional `eat`; no second completion.
+   #2355 (main.js onCatch / onCooked / fishQuest.pay): each landed fish is counted on its Djurbok card `fish:mört` with the
+   longest length ("Längsta fångst: N cm" on the card's page), cooking it counts `fishCooked` once, and completing the quest
+   counts `fishQuest` once: together +154 on the score total (fishCooked 4, the quest 150).
    (A PIE restart half-way, before the kitchen, reads rod and catch back.)
 5. PIE again on the same profile: the same steps and day, the same card; no step counts twice.
 Writes Saved/FishQuest2699/result.json and pictures; logs LUNDEN_FISH_QUEST_OK.
@@ -97,6 +100,55 @@ def run():
     def steps():
         c = counters()
         return [s["id"] for s in QUEST["steps"] if c.get("fishQuest." + s["id"], 0) > 0]
+
+    def stat(key):
+        saved = state["stats"].call_method("LoadStats")
+        return int(dict((str(k), v) for k, v in saved.get_editor_property("Counters").items()).get(key, 0))
+
+    def score():
+        out = state["stats"].call_method("TotalScore")
+        return int(out[0] if isinstance(out, tuple) else out)
+
+    def book():
+        """The controller's Djurbok: the mört card's (seen and found, catches counted, longest cm)."""
+        saved = component(state["pc"], "BPC_LundenBestiary_C").get_editor_property("Book")
+        keys = [str(k) for k in saved.get_editor_property("ActionKeys")]
+        ids = [str(k) for k in saved.get_editor_property("BestIds")]
+        card_id = "fish:mört"
+        return (card_id in [str(k) for k in saved.get_editor_property("FoundIds")],
+                int(saved.get_editor_property("ActionCounts")[keys.index(card_id + "|catch")]) if card_id + "|catch" in keys else 0,
+                int(saved.get_editor_property("BestCm")[ids.index(card_id)]) if card_id in ids else 0)
+
+    def book_page(name):
+        """Meny → Djurbok → the mört card's page: its "Dina möten" text and a picture."""
+        menu = component(state["pc"], "BPC_LundenUI_C").get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        yield
+        menu.get_editor_property("ExtBestiary").get_editor_property("on_clicked").broadcast()
+        for _ in range(8):
+            yield
+        cls = u.load_class(None, "/Game/Lunden/Bestiary/WBP_LundenBestiary.WBP_LundenBestiary_C")
+        panel = next(w for w in u.ObjectIterator(cls) if w.get_world() == state["game"] and w.is_in_viewport())
+        panel.call_method("ShowDetail", ([str(k) for k in panel.get_editor_property("CardIds")].index("fish:mört"),))
+        for _ in range(30):
+            yield
+        words = str(panel.get_editor_property("StatsBox").get_content().get_text())
+        for _ in range(3):
+            yield
+        next(b for b in u.ObjectIterator(u.ScrollBox) if b.get_name() == "DetailScroll" and b.get_world() == state["game"]).scroll_to_end()  # ("Dina möten" is at the page's end)
+        for _ in range(10):
+            yield
+        path = OUT / (name + ".png")
+        path.unlink(missing_ok=True)
+        u.SystemLibrary.execute_console_command(state["game"], f'shot showui filename="{path.as_posix()}" -nosuffix', state["pc"])
+        for _ in range(90):
+            yield
+        panel.remove_from_parent()
+        menu.call_method("Close")
+        for _ in range(3):
+            yield
+        yield from seconds(.3)
+        return words
 
     def body():
         return str(state["tasks"].call_method("Describe")[2])
@@ -233,6 +285,8 @@ def run():
         yield from land(fish_ids[0])
         first = held()
         check("a landed catch: the step catch, in the hand", first is not None and steps() == ["rod", "catch"], steps=steps())
+        cm = next(x["cm"] for x in contract["fish"] if x["id"] == fish_ids[0])
+        check("the catch is on its Djurbok card: found, one catch, its length", book() == (True, 1, cm), book=book(), cm=cm)
         check("not completed: no card", QUEST["texts"]["card"] not in body() and "fishQuest.t" not in counters(), counters=counters())
         yield from look(spot)
         yield from press()
@@ -247,6 +301,11 @@ def run():
         slots = list(state["hand"].get_editor_property("SlotItems"))
         own = state["hand"].get_editor_property("ActiveSlot")
         yield from press(SLOT_KEYS[next(k for k, v in enumerate(slots) if v < 0 and k != own)])
+        longest = max(x["cm"] for x in contract["fish"] if x["id"] in fish_ids)
+        check("a second catch: two on the card, the longest kept", book() == (True, 2, longest), book=book(), longest=longest)
+        result["texts"]["book"] = words = yield from book_page("unreal-bestiary-catch")
+        check("the card's page: Fångster and Längsta fångst", "Fångster: 2" in words and f"Längsta fångst: {longest} cm" in words,
+              words=words)
         check("the second catch is kept: stowed in a place", held() is None and st("KeptUsed")[i])
         # a restart half-way (as test_river_catch.py, which reaches the kitchen in a new world): the progress is read back
         yield from stop()
@@ -279,6 +338,8 @@ def run():
         yield from use(h("PanBox").get_actor_location())
         check("E on the pan lays it in", held() is None and st("KeptPan")[i])
         check("cooking is not the step: nothing yet", steps() == ["rod", "catch"] and "fishQuest.t" not in counters())
+        check("raw: not yet counted as cooked", stat("fishCooked") == 0, cooked=stat("fishCooked"))
+        before_score = score()
         u.GameplayStatics.set_global_time_dilation(state["game"], 4)
         while st("KeptCook")[i] < st("CookDone") + 2:
             yield from wait()
@@ -294,6 +355,9 @@ def run():
         shown = yield from window("unreal-quest-card")
         result["texts"]["card"] = shown
         check("the card on top of Vardagsuppdrag", shown is not None and shown.startswith(expect({"rod", "catch", "cook"})), shown=shown)
+        check("cooked and the quest paid once each: +4 and +150 on the score",
+              stat("fishCooked") == 1 and stat("fishQuest") == 1 and score() - before_score == 154,
+              cooked=stat("fishCooked"), quest=stat("fishQuest"), gained=score() - before_score)
         day = c["fishQuest.t"]
         # 4. eaten: the optional step, no second completion
         for _ in range(8):
@@ -309,6 +373,8 @@ def run():
         yield from play()
         after = counters()
         check("after a restart: the same record", after == before, before=before, after=after)
+        check("and the same counts and card", stat("fishCooked") == 1 and stat("fishQuest") == 1 and book()[1:] == (2, longest),
+              cooked=stat("fishCooked"), quest=stat("fishQuest"), book=book())
         again = [bool(state["tasks"].call_method("QuestStep", (s["id"],))[0]) for s in QUEST["steps"]]
         check("no step counts twice", not any(again) and counters() == before, again=again)
         shown = yield from window("unreal-quest-card-after-restart")

@@ -39,7 +39,7 @@ ME = pp.class_path(COMPONENT) + ":"
 PROJECT = Path(__file__).resolve().parents[3] / "unreal/Lunden"
 SPEC_TAG = "Lunden.BestiarySpec"
 SYS = "KismetSystemLibrary:"
-METHODS = ("WatchActors", "Restore", "Resolve", "MarkSeen", "AddAction", "Record", "Track", "CountPets", "ObserveActs", "InDrawRange", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
+METHODS = ("WatchActors", "Restore", "Resolve", "MarkSeen", "AddAction", "Record", "RecordBest", "Track", "CountPets", "ObserveActs", "InDrawRange", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
            "ObservePhoto", "ObserveAll", "Observe",
            # #2668 (VisibleCat and ObservePhoto above are #2347's Kanel-only photo, removed by it)
            "SaveBook", "Meet", "StorePhoto", "MigratePhoto", "SinceLast", "RequestPhoto", "RememberShot", "Locate",
@@ -72,7 +72,9 @@ def create_save():
                       # #2668: the album (each photo its own slot; this class with PhotoBytes and SeenEntry = card id)
                       # and each card's first meeting (src/bestiarystore.js row.photos, row.firstSeen)
                       "PhotoIds": pp.array(pp.STRING), "PhotoSlots": pp.array(pp.STRING), "PhotoTimes": pp.array(store.DATE),
-                      "PhotoSerial": pp.INT, "FirstIds": pp.array(pp.STRING), "FirstTimes": pp.array(store.DATE)})
+                      "PhotoSerial": pp.INT, "FirstIds": pp.array(pp.STRING), "FirstTimes": pp.array(store.DATE),
+                      # #2355: each card's longest catch in cm (src/bestiarystore.js row.best.cm)
+                      "BestIds": pp.array(pp.STRING), "BestCm": pp.array(pp.INT)})
     pp.BP.set_blueprint_variable_instance_editable(bp, "PhotoBytes", True)
     pp.compiled(bp)
     save(bp)
@@ -204,6 +206,26 @@ def record(bp, save_class):
     g.run(ME + "RequestPhoto", Id=p["Id"])  # src/main.js onRecord: every play action asks for a photo
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=g.get("KanelId")))
     g.set("Seen", True)
+
+
+def record_best(bp, save_class):
+    """#2355: RecordBest(Id, Cm): src/bestiarystore.js record(..., { cm }): the card keeps its longest catch. Called
+    before Record('catch'), which saves the book."""
+    owner = save_class.get_path_name()
+    g, p = pp.function(bp, "RecordBest", [("Id", pp.STRING), ("Cm", pp.INT)])
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.branch(g.op("Greater_IntInt", A=p["Cm"], B=0))
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=p["Id"]), B=0))
+    seen = g.pure(ARRAY + "Array_Find", TargetArray=g.get("BestIds", owner, g.get("Book")), ItemToFind=p["Id"])
+    known = g.branch(g.op("Less_IntInt", A=seen, B=0))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("BestIds", owner, g.get("Book")), NewItem=p["Id"])
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("BestCm", owner, g.get("Book")), NewItem=p["Cm"])
+    k = g.fork(known, g.y + 300)
+    at = k.pure(ARRAY + "Array_Find", TargetArray=k.get("BestIds", owner, k.get("Book")), ItemToFind=p["Id"])
+    k.branch(k.op("Greater_IntInt", A=p["Cm"], B=k.item(k.get("BestCm", owner, k.get("Book")), at)))
+    k.run(ARRAY + "Array_Set", TargetArray=k.get("BestCm", owner, k.get("Book")),
+          Index=k.pure(ARRAY + "Array_Find", TargetArray=k.get("BestIds", owner, k.get("Book")), ItemToFind=p["Id"]),
+          Item=p["Cm"], bSizeToFit=False)
 
 
 def count_pets(bp):
@@ -603,6 +625,7 @@ def build_component(save_class, spec, watch):
     resolve(bp, save_class)
     mark_seen(bp, save_class, spec["entry"]["id"])
     record(bp, save_class)
+    record_best(bp, save_class)
     count_pets(bp)
     observe_acts(bp)
     finish_photo(bp, save_class, spec["entry"]["id"], spec["photo"])
