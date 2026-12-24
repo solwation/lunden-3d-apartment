@@ -23,7 +23,8 @@ Everything it writes is generated (Content/Lunden/Generated/Sonos, ignored by Gi
                      #3017: the speakers' status lights turn white while the music plays (Sonos.update sonosLed; the
                      LED nodes of l1007.glb); main.js setDuck in the web's order, eased over 0.3 s: Kaffeturbo 0.3,
                      the car radio (CarDuck, #3229), the running vacuum (BP_LundenMess Running) within 600 cm of a
-                     speaker 0.45 (#3218; Tilly's laptop clips and Nest have no source in the game); every play and
+                     speaker 0.45 (#3218), a smart speaker talking within 600 cm of the eye 0.45 (#2354; Tilly's
+                     laptop clips have no source in the game); every play and
                      channel change while playing bumps the statistics counter `songs` (sonos.onPlay); on our flat's
                      roof, and on any other roof or in the air outdoors (the feet more than ROOFS.aloft over the
                      ground: the site's ground collision under them, not in a stairwell or visited flat), every speaker is
@@ -88,6 +89,7 @@ TURBO = "/Game/Lunden/Generated/Turbo/BP_LundenTurbo"  # (its Active: the Kaffet
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"  # (its FeetInfo Where: core = a stairwell, src/core.js contains)
 GROUND_TAG = "derived:site-collision"  # build_site.py: the walkable ground's collision copies
 GROUND_UP, GROUND_DOWN = 3000.0, 100000.0  # cm over and under the feet the ground is looked for (the garage under the deck)
+NEST = "/Game/Lunden/Generated/Nest/BP_LundenNest"  # (its Talking: a smart speaker speaks, #2354; only read)
 MESS = "/Game/Lunden/Kitchen/BP_LundenMess"  # (its Running and Vacuum: the stick vacuum's motor and actor, #2900; only read)
 LED_MATERIAL = "bas_4a4a4a_r100_m0"  # src/furniture.js sonosLed (MeshBasicMaterial 0x4a4a4a) as the export names it
 KEYS = {"Playing": "sonos:playing", "Channel": "sonos:channel", "Volume": "sonos:volume"}
@@ -573,10 +575,10 @@ def restore_graph(bp):
     g.run(ME + "Play", Quiet=True)  # (keep.js: no points again)
 
 
-def led_duck_graphs(bp, c, turbo, mess):
+def led_duck_graphs(bp, c, turbo, mess, nest):
     """#3017: SetLed() (Sonos.update: sonosLed white while playing, else 0x4a4a4a; the unlit LED's BaseColorFactor, set
-    only when it changes) and DuckNow() (main.js setDuck, in the web's order: Kaffeturbo 0.3, the car radio's CarDuck,
-    the running vacuum within duck.vacuumRadiusCm of a speaker 0.45 (#3218), else 1; a change eases over 0.3 s)."""
+    only when it changes) and DuckNow() (main.js setDuck, in the web's order: Kaffeturbo 0.3, the car radio's CarDuck, a
+    smart speaker talking near (#2354), the running vacuum within duck.vacuumRadiusCm of a speaker 0.45 (#3218), else 1; a change eases over 0.3 s)."""
     g, _ = pp.function(bp, "SetLed")
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("LedKnown")),
                   B=g.op("NotEqual_BoolBool", A=g.get("LedOn"), B=g.get("Playing"))))
@@ -613,8 +615,21 @@ def led_duck_graphs(bp, c, turbo, mess):
         off = g.branch(g.op("BooleanAND", A=g.get("Running", pp.class_path(MESS), typed), B=inputs.valid(g, vacuum)))
         g.set("VacuumClose", pp.out(g.node_of(ME + "VacuumNear", At=g.pure("Actor:K2_GetActorLocation", target=vacuum)), "Near"))
         merge(g, none, off)
+    # (#2354: main.js nests.talkingNear(camera): a talking smart speaker within NEST.near of the eye)
+    g.set("NestClose", False)
+    if nest:
+        found = g.pure("GameplayStatics:GetAllActorsOfClass", ActorClass=nest.get_path_name(), result="OutActors")
+        speaker, _, done = g.loop(found)
+        typed = g.cast(speaker, ["CastToActor"], u.Actor.static_class(), nest)
+        g.branch(g.get("Talking", pp.class_path(NEST), typed))
+        # (FaceAt follows nothing: the actor is attached to the speaker's own, so its location is the speaker's)
+        far = g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=typed), V2=inputs.eye(g))
+        g.branch(num(g, far, "Less", float(c["duck"]["nestRadiusCm"])))
+        g.set("NestClose", True)
+        g = g.fork(done, g.y + 700)
     # (#3229: CarDuck is 0.3 while one sits in the car with its radio on, build_car_radio.py; else 1)
     below = g.op("SelectFloat", A=c["duck"]["vacuum"], B=1.0, bPickA=g.get("VacuumClose"))
+    below = g.op("SelectFloat", A=c["duck"]["nest"], B=below, bPickA=g.get("NestClose"))
     want = g.op("SelectFloat", A=g.get("CarDuck"), B=below, bPickA=num(g, g.get("CarDuck"), "Less", 1))
     g.set("DuckTarget", want)
     if turbo:
@@ -868,7 +883,7 @@ def build_blueprint(c, waves, measurements, board, leds):
              "FaceHole": pp.array(pp.BOOL), "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
              "FaceOwner": pp.array(pp.INT), "FaceMin": pp.array(pp.VEC), "FaceMax": pp.array(pp.VEC), "HoleMin": pp.array(pp.VEC),
              "HoleMax": pp.array(pp.VEC), "UnitMin": pp.array(pp.VEC), "UnitMax": pp.array(pp.VEC), "UnitUpMin": pp.array(pp.VEC),
-             "UnitUpMax": pp.array(pp.VEC), "Unit": pp.INT, "UnitLevel": pp.INT, "VacuumClose": pp.BOOL,
+             "UnitUpMax": pp.array(pp.VEC), "Unit": pp.INT, "UnitLevel": pp.INT, "VacuumClose": pp.BOOL, "NestClose": pp.BOOL,
              "Ground": pp.array(pp.BP.get_object_reference_type(u.PrimitiveComponent.static_class())), "GroundCm": pp.REAL,
              "GroundHit": pp.BOOL, "Aloft": pp.BOOL,
              "Voices": pp.array(pp.BP.get_object_reference_type(u.AudioComponent.static_class())),
@@ -883,7 +898,7 @@ def build_blueprint(c, waves, measurements, board, leds):
     for name in ("Playing", "Channel", "Volume", "TrackNo", "Wave", "Level", "Plays", "Open", "K", "Levels", "Voices",
                  "SpeakerAt", "SpeakerTags", "Line", "Aimed", "RoomUpdates", "Starts", "NextRoom", "TrackStarted",
                  "Waves", "Duck", "CarDuck", "Songs", "Unavailable", "LedOn", "LedSets", "LedIds", "Unit", "UnitLevel",
-                 "VacuumClose", "DuckTarget", "Aloft", "GroundCm", "GroundHit"):
+                 "VacuumClose", "NestClose", "DuckTarget", "Aloft", "GroundCm", "GroundHit"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads the state)
     texts = dict(c["texts"])
     texts["helpPad"] = "Spak vänster/höger byter kanal · upp/ned volym · A spelar/pausar · X stänger (musiken spelar vidare)"
@@ -894,7 +909,8 @@ def build_blueprint(c, waves, measurements, board, leds):
     save_graph(bp)
     music_graphs(bp, c)
     restore_graph(bp)
-    led_duck_graphs(bp, c, u.load_class(None, pp.class_path(TURBO)), u.load_class(None, pp.class_path(MESS)))
+    led_duck_graphs(bp, c, u.load_class(None, pp.class_path(TURBO)), u.load_class(None, pp.class_path(MESS)),
+                    u.load_class(None, pp.class_path(NEST)))
     panel_graphs(bp, c, texts)
     rest_guard_graph(bp)
     tick_graph(bp)
@@ -989,6 +1005,7 @@ def main(argv):
     digest_.update(json.dumps(leds).encode())
     digest_.update(str(bool(u.load_class(None, pp.class_path(TURBO)))).encode())
     digest_.update(str(bool(u.load_class(None, pp.class_path(MESS)))).encode())
+    digest_.update(str(bool(u.load_class(None, pp.class_path(NEST)))).encode())
     signature = digest_.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
     exact = state.get("signature") == signature and state.get("files") == packages()

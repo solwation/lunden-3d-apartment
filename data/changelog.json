@@ -1,4 +1,5 @@
 [
+  {"id": 2251, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet svarar de smarta högtalarna och skärmen när man trycker E på dem.", "issues": [2354]},
   {"id": 2250, "date": "2026-12-24", "text": "I en kommande Windows-version låter klubbhuset och bion som inomhus: stegen går på trägolv, rummet har klang och vinden ute dämpas.", "platform": "unreal", "issues": [2352]},
   {"id": 2249, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet visar Klossar topplistan på datorskärmen före och efter en omgång.", "issues": [2353]},
   {"id": 2248, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet klickar boulekloten när de träffas och en ruta berättar hur kastet eller biljardstöten gick.", "issues": [2350]},

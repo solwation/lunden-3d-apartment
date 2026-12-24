@@ -6193,8 +6193,8 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     Kaffeturbo (`BP_LundenTurbo.Active`) 0.3, the car radio's `CarDuck` (#3229), then the running vacuum
     (`BP_LundenMess.Running`) 0.45 when the `Vacuum` actor's origin is less than `duck.vacuumRadiusCm` (600 cm, strict, 3D)
     from at least one speaker actor's origin where it stands now (`VacuumNear`, `vacuum.js` `nearSonos`, #3218), else 1.
-    Tilly's laptop clips and Nest have no source in the game: the laptop runs the Lime computer (#3024) and the Nest
-    speakers do not talk.
+    A talking smart speaker (`BP_LundenNest`, #2354) within 600 cm of the eye ducks to 0.45. Tilly's laptop clips have no
+    source in the game: the laptop runs the Lime computer (#3024).
   - *Counter.* Every play by E or Space and every channel change while playing bumps `songs` through
     `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The rows "Musik spelad" and "Låtar i bilen" (#3229) show both.
   - *Roof.* Up on our flat's roof (`player.aloft` over its footprint: the feet within 0.3 m of `UNIT_TOP`) the listener's
@@ -6214,7 +6214,7 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     for a listener on each storey.
   - *Load failure.* `StartTrack` takes the channel's next loadable recording; when none can be loaded the channel stays
     quiet and the panel says "Spelas nu: Musiken kunde inte laddas" (`Composer.startTrack`, `trackName`).
-- **Not ported.** The laptop/Nest ducks (no source). The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker
+- **Not ported.** The laptop duck (no source). The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker
   plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
   mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
@@ -6232,6 +6232,25 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   Kaffeturbo, the roof's factors, both visited flats' factors on each storey, an Å-hus roof (aloft) against the grass
   beside it (not, its ground within 30 cm of `groundY`) and flying 10 cm under and over `ROOFS.aloft` there, the load-failure line and a restart that
   plays the same channel and volume again without counting. Results: [docs/verification/3017/](../verification/3017/README.md).
+
+## Smart speakers and the smart display (#2354)
+
+The web's three smart speakers (`src/nest.js` Nests): the display on the kitchen window board and a round speaker in the
+living room and in the upstairs hall. `build_nest.py` writes into the ignored `Generated/Nest` folder:
+
+- **Contract.** `nest-contract.mjs` writes `nest-contract.json` from the web's lines, wordless sounds, time phrases,
+  `NEST` tuning and the three `FURNITURE` items (their yaw is `rot` + 180°). The transcribed web functions are hashed, so
+  `--check` fails when the web changes them.
+- **Game.** `BP_LundenNest` in `Level_Nest`, one actor per speaker, attached to the speaker's own actor. E on an aimed
+  speaker: chime, then a random answer never twice in a row (the game's time and date, the weather from `BP_LundenSky`,
+  the Moccamaster, the hall's or living room's name, the web's lines, a fanfare, drum roll or boop). The display shows
+  the clock, date and weather word, Miele's photo 10 s of every 50 and the caption card while it talks; a round speaker
+  lights its four dots and shows the words over it. The other speakers fall silent; a power cut hushes them and blacks the
+  display; each speaker counts once in the statistics (`nest`); `BP_LundenSonos` ducks to 0.45 while one talks within 6 m.
+- **Not ported.** No speech (the web uses the browser's Swedish voice; the engine has none), no weather icon, and not the
+  speakers' light modes and disco (`src/lightmodes.js`): E answers directly instead of opening the web's menu.
+- **Verification.** `tests/test_nest.py` (`run-tests.ps1 -WithRhi -FixedFps 20`, copied to `Content/Python` for the run).
+  Results: [docs/verification/2354/nest/](../verification/2354/nest/README.md).
 
 ## Clubhouse posters, neon signs and disco spots (#2988)
 

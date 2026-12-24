@@ -1,0 +1,363 @@
+{
+ "formatVersion": 1,
+ "transcribed": {
+  "answers": "c0b60c231e0e676353bcbbd9f98f166f15cacca7ed682333442057be2da71d93",
+  "weatherLine": "e5cfe0e49448f98340396b7411b39d56f9cf1d3b61991b80e190937694bfeaf4",
+  "weatherNow": "2e22b883574bda9dad00f3b1aecb3e963a3bc2efb72a2d9222499bfc65536bfb",
+  "choose": "be041bcc84158169d188f209d2ca1d93c26d4709bab08029be544f4ad575f1cf",
+  "reply": "9da7b761561404429e7035a273f82d263bf660f85d14d9f455082e86466bd80e",
+  "update": "81f402e428c2e53b0a12384f75ebff152aabb11e564ba564da215872b0d1af2e",
+  "draw": "d1e8dd3f3c607e4c18518d6b084a4aef1db085b75b3fee86e3baa696ef664297",
+  "nesthub": "72906fcb3099c3d647978f92f8cff2538625a96da9f80b6e73e85bbf08388328",
+  "nestmini": "b145a5016248f0a483905eacb1ec04de2591c69c2cda0667f338e38d37d417e2",
+  "speaker": "2c219c60fe69a360ebeae45a7d4f75e0ab28de1d1b71357d064daf9701f78c45",
+  "sfx": "0393e34babbbecb167da1f18069e90a30dbd8028a9460f94d2a4c30751b31297"
+ },
+ "texts": {
+  "time": [
+   "Klockan är ",
+   "."
+  ],
+  "date": [
+   "I dag är det ",
+   " den ",
+   "."
+  ],
+  "christmas": " Det är julafton!",
+  "countdown": " dagar kvar till julafton.",
+  "brewing": "Kaffet håller på att bryggas. Snart klart!",
+  "coffee": "Kaffet är klart! Det står en kanna på bryggaren i köket.",
+  "where": [
+   "Hej från ",
+   "! Här händer det grejer."
+  ],
+  "storm": "Det är åska över Lund just nu. Räkna sekunderna mellan blixten och mullret!",
+  "snow": "Det snöar i Lund! Perfekt väder för en snögubbe.",
+  "hail": "Det haglar ute just nu. Kanske bäst att stanna inne en stund.",
+  "rain": "Det regnar i Lund just nu. Ta med paraply om du ska ut.",
+  "night": "Uppehåll i Lund i natt. Kanske syns stjärnorna.",
+  "cloudy": "Uppehåll men molnigt i Lund just nu.",
+  "dry": "Uppehållsväder i Lund. Fint läge för en promenad längs Höje å!",
+  "names": {
+   "hub": "den smarta skärmen",
+   "mini": "den smarta högtalaren"
+  },
+  "verb": "Prata med "
+ },
+ "lines": [
+  {
+   "key": "joke-wall",
+   "text": "Vad sa den ena väggen till den andra? Vi ses i hörnet!"
+  },
+  {
+   "key": "joke-lemon",
+   "text": "Vad kallas en katt som har ätit en citron? En surkatt."
+  },
+  {
+   "key": "joke-pirate",
+   "text": "Vilken bokstav gillar pirater bäst? Rrrrr!"
+  },
+  {
+   "key": "joke-eight",
+   "text": "Vad sa nollan till åttan? Snyggt bälte!"
+  },
+  {
+   "key": "joke-snowman",
+   "text": "Vad äter snögubbar till frukost? Snöflingor, förstås."
+  },
+  {
+   "key": "joke-napkin",
+   "text": "Hur får man en servett att skratta? Man kittlar den tills den viker sig."
+  },
+  {
+   "key": "lund-cathedral",
+   "text": "Lunds domkyrka invigdes år elvahundrafyrtiofem. Den är alltså nästan niohundra år gammal."
+  },
+  {
+   "key": "lund-clock",
+   "text": "I Lunds domkyrka finns ett astronomiskt ur. Varje dag spelar det en melodi och små figurer rör sig."
+  },
+  {
+   "key": "lund-university",
+   "text": "Lunds universitet grundades år sextonhundrasextiosex. Det är ett av Nordens äldsta."
+  },
+  {
+   "key": "lund-old",
+   "text": "Lund är över tusen år gammalt. Här fanns en stad redan på vikingatiden."
+  },
+  {
+   "key": "hoje",
+   "text": "Höje å rinner från Vombsjön ut i Öresund vid Lomma. Den går precis söder om oss."
+  },
+  {
+   "key": "stlars",
+   "text": "Där vi bor hette det förr Sankt Lars sjukhus. De gamla tegelhusen står kvar runt parken."
+  },
+  {
+   "key": "cat-sleep",
+   "text": "Katter sover ungefär sexton timmar om dygnet. Nästan lika mycket som tonåringar."
+  },
+  {
+   "key": "cat-sweet",
+   "text": "Katter kan inte känna söt smak. Godis bryr de sig inte om – men fiskpinnar, däremot!"
+  },
+  {
+   "key": "cat-whiskers",
+   "text": "En katts morrhår är ungefär lika breda som katten. Så vet den om den får plats."
+  },
+  {
+   "key": "cat-purr",
+   "text": "När en katt spinner vibrerar den mellan tjugofem och hundrafemtio gånger i sekunden."
+  },
+  {
+   "key": "pep-water",
+   "text": "Du är bra precis som du är. Och glöm inte att dricka vatten!"
+  },
+  {
+   "key": "pep-stretch",
+   "text": "Dags att sträcka på dig! Upp med armarna … och ner igen. Snyggt!"
+  },
+  {
+   "key": "pep-day",
+   "text": "Det här blir en fin dag. Jag känner det i alla mina mikrofoner."
+  },
+  {
+   "key": "silly-catflap",
+   "text": "Söker efter kattlucka … Ingen kattlucka hittades."
+  },
+  {
+   "key": "silly-plants",
+   "text": "Jag har räknat alla krukväxter i huset. De är … väldigt många."
+  },
+  {
+   "key": "silly-fish",
+   "text": "Förlåt, jag lyssnade inte. Jag tänkte på fiskpinnar."
+  },
+  {
+   "key": "silly-meow",
+   "text": "Uppdatering klar: jag kan nu säga mjau på fyra språk. Mjau. Miaou. Meow. Miau."
+  },
+  {
+   "key": "silly-pingping",
+   "text": "Påminnelse: någon borde krama Pingping i dag."
+  },
+  {
+   "key": "silly-hands",
+   "text": "Jag skulle gärna hjälpa till med disken, men jag har inga händer."
+  }
+ ],
+ "sounds": [
+  {
+   "key": "fanfare",
+   "text": "🎺 Ta-da!",
+   "sound": "fanfare"
+  },
+  {
+   "key": "drumroll",
+   "text": "🥁 Trumvirvel …",
+   "sound": "drumroll"
+  },
+  {
+   "key": "boop",
+   "text": "Boop!",
+   "sound": "boop"
+  }
+ ],
+ "hours": [
+  "tolv",
+  "ett",
+  "två",
+  "tre",
+  "fyra",
+  "fem",
+  "sex",
+  "sju",
+  "åtta",
+  "nio",
+  "tio",
+  "elva"
+ ],
+ "weekdays": [
+  "söndag",
+  "måndag",
+  "tisdag",
+  "onsdag",
+  "torsdag",
+  "fredag",
+  "lördag"
+ ],
+ "months": [
+  "januari",
+  "februari",
+  "mars",
+  "april",
+  "maj",
+  "juni",
+  "juli",
+  "augusti",
+  "september",
+  "oktober",
+  "november",
+  "december"
+ ],
+ "times": [
+  {
+   "hour": 0,
+   "words": "tolv på natten"
+  },
+  {
+   "hour": 0.04,
+   "words": "ungefär tolv på natten"
+  },
+  {
+   "hour": 6.3,
+   "words": "ungefär tjugo över sex på morgonen"
+  },
+  {
+   "hour": 7.25,
+   "words": "kvart över sju på morgonen"
+  },
+  {
+   "hour": 9.99,
+   "words": "ungefär tio på förmiddagen"
+  },
+  {
+   "hour": 11.5,
+   "words": "halv tolv på eftermiddagen"
+  },
+  {
+   "hour": 12,
+   "words": "tolv på eftermiddagen"
+  },
+  {
+   "hour": 13.75,
+   "words": "kvart i två på eftermiddagen"
+  },
+  {
+   "hour": 17.9,
+   "words": "ungefär fem i sex på kvällen"
+  },
+  {
+   "hour": 18.4,
+   "words": "ungefär fem i halv sju på kvällen"
+  },
+  {
+   "hour": 21.58,
+   "words": "fem över halv tio på kvällen"
+  },
+  {
+   "hour": 23.99,
+   "words": "ungefär tolv på natten"
+  }
+ ],
+ "chime": 0.7,
+ "talk": {
+  "min": 2.5,
+  "perChar": 0.06
+ },
+ "duck": 0.45,
+ "near": 6,
+ "photoEvery": 40,
+ "photoFor": 10,
+ "night": 0.35,
+ "photo": "textures/miele.jpg",
+ "hub": {
+  "screen": [
+   0.152,
+   0.088
+  ],
+  "px": [
+   480,
+   280
+  ]
+ },
+ "mini": {
+  "r": 0.049
+ },
+ "speakers": [
+  {
+   "webId": "f-nesthub-0-3.82-0.35-0-0",
+   "kind": "hub",
+   "room": "",
+   "yaw": 345,
+   "face": [
+    3.81605,
+    0.89047,
+    0.36474
+   ],
+   "normal": [
+    -0.25113,
+    0.24192,
+    0.93723
+   ],
+   "box": {
+    "centre": [
+     3.82,
+     0.874,
+     0.35
+    ],
+    "half": [
+     0.089,
+     0.074,
+     0.045000000000000005
+    ]
+   }
+  },
+  {
+   "webId": "f-nestmini-0-0.2018-11.6-0-0",
+   "kind": "mini",
+   "room": "vardagsrummet",
+   "yaw": 90,
+   "face": [
+    0.25277,
+    1.68,
+    11.6
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "box": {
+    "centre": [
+     0.2268,
+     1.68,
+     11.6
+    ],
+    "half": [
+     0.055,
+     0.055,
+     0.025
+    ]
+   }
+  },
+  {
+   "webId": "f-nestmini-1-1.5418-6.014-0-0",
+   "kind": "mini",
+   "room": "hallen",
+   "yaw": 90,
+   "face": [
+    1.59277,
+    4.85,
+    6.014
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "box": {
+    "centre": [
+     1.5668,
+     4.85,
+     6.014
+    ],
+    "half": [
+     0.055,
+     0.055,
+     0.025
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "dates": {
+  "eve": [
+   "I dag är det torsdag den 24 december. Det är julafton!",
+   "torsdag 24 december"
+  ],
+  "soon": [
+   "I dag är det söndag den 20 december. 4 dagar kvar till julafton.",
+   "söndag 20 december"
+  ],
+  "june": [
+   "I dag är det söndag den 6 juni.",
+   "söndag 6 juni"
+  ]
+ },
+ "aimLine": "Prata med den smarta skärmen · E",
+ "timeAnswer": "Klockan är ungefär tjugo över två på eftermiddagen.",
+ "weatherAnswer": "Uppehållsväder i Lund. Fint läge för en promenad längs Höje å!",
+ "answers": [
+  "Uppehållsväder i Lund. Fint läge för en promenad längs Höje å!",
+  "Förlåt, jag lyssnade inte. Jag tänkte på fiskpinnar.",
+  "Klockan är ungefär tjugo över två på eftermiddagen.",
+  "Vilken bokstav gillar pirater bäst? Rrrrr!",
+  "I dag är det söndag den 20 december. 4 dagar kvar till julafton.",
+  "Jag skulle gärna hjälpa till med disken, men jag har inga händer.",
+  "Höje å rinner från Vombsjön ut i Öresund vid Lomma. Den går precis söder om oss.",
+  "I dag är det söndag den 20 december. 4 dagar kvar till julafton.",
+  "I Lunds domkyrka finns ett astronomiskt ur. Varje dag spelar det en melodi och små figurer rör sig.",
+  "I dag är det söndag den 20 december. 4 dagar kvar till julafton.",
+  "Vad sa nollan till åttan? Snyggt bälte!",
+  "Uppehållsväder i Lund. Fint läge för en promenad längs Höje å!"
+ ],
+ "duckTalking": 0.45,
+ "duckAfter": 1.0,
+ "problems": []
+}

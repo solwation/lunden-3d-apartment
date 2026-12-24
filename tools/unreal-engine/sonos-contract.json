@@ -10,7 +10,7 @@
   "src/vacuum.js": "4a594cbac3fed9fc8ffc11b77e6267ec89fd6d1480f5d3a939afe7d872cacbe7",
   "src/l1201plan.js": "a1157a7d3e1630939a6ff5a32d095b469f0e32d9f07ca6a708bf6dbf45be31ea",
   "tools/unreal-engine/audio-params.json": "bd59a610d552d5eccdad6d68fb1a7588cfcf1313bf3a1deccc8de503501073f6",
-  "tools/unreal-engine/sonos-contract.mjs": "1cf331ba0094dfe51c48f4ef5a5ff021f5ee661920a7a7fa55afbba70f8914fc"
+  "tools/unreal-engine/sonos-contract.mjs": "039343cd6d6598cb7073235a34959bee086dc925f8c58220cb43358e187742de"
  },
  "transcribed": {
   "throughSlab": "72c6158791ec50de259cd6d5fffaf68d672b54ea57fff8b12aeb2785f81e551a",
@@ -1901,6 +1901,8 @@
  "duck": {
   "turbo": 0.3,
   "ease": 0.3,
+  "nest": 0.45,
+  "nestRadiusCm": 600,
   "vacuum": 0.45,
   "vacuumRadiusCm": 600
  },

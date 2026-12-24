@@ -11,7 +11,7 @@
 //   node tools/unreal-engine/sonos-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { EXTRA_WALLS, FURNITURE, HUS_L, L1201, LEVELS, OPTIONS, ROOFS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP, VISIT_UNITS, storeyFloor } from '../../src/config.js';
+import { EXTRA_WALLS, FURNITURE, HUS_L, L1201, LEVELS, NEST, OPTIONS, ROOFS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP, VISIT_UNITS, storeyFloor } from '../../src/config.js';
 import { L1201_PLAN } from '../../src/l1201plan.js';
 import { groundY } from '../../src/surroundings.js';
 
@@ -67,10 +67,11 @@ const ruleHomes = { duck: 'src/main.js', songs: 'src/main.js', roof: 'src/main.j
   unitRect: 'src/world.js', unitLevels: 'src/world.js', unitStoreys: 'src/world.js', unitOrigin: 'src/world.js', unitSlot: 'src/world.js',
   unitWalls: 'src/visitunit.js', levelWalls: 'src/world.js' };
 for (const [key, file] of Object.entries(ruleHomes)) if (!read(file).includes(rules[key])) throw new Error(`${file} no longer has ${key}: ${rules[key]}`);
-// the ducks that have a source in the game: Kaffeturbo (BP_LundenTurbo Active), the car radio (BP_LundenSonos.CarDuck, #3229)
-// and the running vacuum within 6 m of a speaker (BP_LundenMess Running and Vacuum, #3218); Tilly's laptop clips and Nest have
-// none yet (the laptop runs the Lime computer, #3024; the Nest speakers do not talk)
-const duck = { turbo: 0.3, ease: 0.3, vacuum: 0.45, vacuumRadiusCm: 600 };
+// the ducks that have a source in the game: Kaffeturbo (BP_LundenTurbo Active), the car radio (BP_LundenSonos.CarDuck, #3229),
+// a talking smart speaker within 6 m of the player (BP_LundenNest Talking, #2354) and the running vacuum within 6 m of a
+// speaker (BP_LundenMess Running and Vacuum, #3218); Tilly's laptop clips have none yet (the laptop runs the Lime computer,
+// #3024)
+const duck = { turbo: 0.3, ease: 0.3, nest: NEST.duck, nestRadiusCm: 100 * NEST.near, vacuum: 0.45, vacuumRadiusCm: 600 };
 // Sonos.update's light (furniture.js sonosLed, MeshBasicMaterial: unlit), sRGB
 const led = { on: 0xffffff, off: 0x4a4a4a };
 // player.aloft over our flat (its footprint): the feet within `margin` m of UNIT_TOP; elsewhere (not in a visited flat or a

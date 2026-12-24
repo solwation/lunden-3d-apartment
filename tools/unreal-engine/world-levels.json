@@ -243,6 +243,13 @@
       "builder": "build_sonos.py",
       "streaming": "always",
       "what": "L1007's SYMFONISK music from src/sonos.js: six channels of licensed recordings in the three speakers, volume steps, room levels and the panel"
+    },
+    {
+      "package": "/Game/Lunden/Generated/Nest/Level_Nest",
+      "owner": "#2354",
+      "builder": "build_nest.py",
+      "streaming": "always",
+      "what": "the three smart speakers from src/nest.js: E answers with the web's lines, time, date, weather and coffee, the display's clock and caption, the dots and sounds"
     }
   ]
 }
