@@ -71,6 +71,7 @@ import player_parts as pp
 import cat_audio
 import cat_care
 import cat_fade  # #3192
+import cat_keep  # #2344
 import say_hud
 from build_stats import count_function, cat_found_function, thing_function, penalize_function, CONTRACT as STATS_CONTRACT, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
@@ -171,13 +172,13 @@ STATE = {
     # #3192: the fade over the last CAT_LEAVE.fade s of the walk off (cat_fade.py)
     "FadeOn": B, "FadeNow": R, "Fades": I, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())),
 }
-VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES}
+VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
              "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "CountThing", "PhotoOnce", "PhotoDue", "CheckCatButt",
-             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS + cat_keep.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -1368,7 +1369,7 @@ def hurt_step(bp):
 
 def control_class():
     signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
-                                        for f in (__file__, cat_care.__file__, cat_fade.__file__))).hexdigest()  # #2956, #3192
+                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__))).hexdigest()  # #2956, #3192
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1449,6 +1450,7 @@ def control_class():
     fish_chew(bp, hob_class)
     fish_step(bp, hob_class, oven_class)
     step(bp)
+    cat_keep.build(bp, ME, figure_actor, WASH)  # #2344: keep.js `cat`, the cat after a restart
     pp.compiled(bp)
     on_changed(bp)
     graph = pp.events(bp)
@@ -1459,6 +1461,7 @@ def control_class():
     graph.set("NerfActors", graph.pure("GameplayStatics:GetAllActorsWithTag", Tag=NERF_TAG, result="OutActors"))  # #2938
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(ME + "Step", Dt=pp.out(tick, "DeltaSeconds"))
+    graph.run(ME + "KeepStep", Dt=pp.out(tick, "DeltaSeconds"))  # #2344
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, "Lunden.IndoorCatGraph", signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

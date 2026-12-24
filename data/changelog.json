@@ -1,4 +1,5 @@
 [
+  {"id": 2246, "date": "2026-12-24", "platform": "unreal", "group": "cats", "text": "I en kommande Windows-version finns katten som sitter eller sover hemma kvar där efter att du startat om spelet, med samma namn.", "issues": [2344]},
   {"id": 2245, "date": "2026-12-24", "platform": "unreal", "group": "cats", "text": "I en kommande version av spelet räknar statistiken även kattrumpor sedda och dödade spelare, och har raden för hela stekta kycklingar.", "issues": [2876]},
   {"id": 2244, "date": "2026-12-24", "platform": "unreal", "group": "avatars", "text": "I en kommande Windows-version byter stillastående figurer tyngdpunkt, tittar sig omkring och lägger ibland armarna i kors, händerna i fickorna eller sträcker på sig.", "issues": [2348]},
   {"id": 2243, "date": "2026-12-24", "platform": "unreal", "group": "kitchen", "text": "I en kommande version av spelet syns bänksmulorna du gör i Windows även i webbspelet i samma delade rum, och är du först i rummet gör ditt spel dammet åt alla.", "issues": [2900]},

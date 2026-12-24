@@ -9698,6 +9698,15 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   little every 12.6 s); the hearts are the ponies' opaque pink, not the hug's dimmer additive pink; the stars are all gold
   (the web mixes in pale pink and blue); the web's choice menu stays the
   #2656 decision (E pets, a second E takes it up).
+- **After a restart (#2344, `cat_keep.py`).** As `src/keep.js` `cat`: the cat that sits or sleeps somewhere (behind a door
+  or put down to stay) is there again after a restart, the same model, name, age, place, heading, door (`ClosedSince`),
+  Miele's `seen`, the photo, the ignored time and `out`, awake and sitting. A cat walking off, just put down or in the arms
+  is not kept (the record says `have` 0). `KeepCat` looks every second and writes only on a change into the active
+  player's `KitchenValues` (`l1007.cat.*`; the name and the door id are the tails of their own keys), so Återställ
+  hemmet clears it as the web's reset does; `RestoreCat` runs at the first tick. Another player in the list has their own.
+  *Differences:* an outdoor cat that became this one comes back as the ordinary cat (as on the web); the game looks once
+  a second, so a change in the last second before quitting is lost. Test: `tests/test_cat_keep.py`
+  ([#2344 verification](../verification/2344/keep/README.md)).
 - **Not ported (#2655, #2937, #2938):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
   its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
   bestiary's kitten cards (a kitten counts on its grown card) (#3183); the fade (a hide instead); the ears and tail life of
