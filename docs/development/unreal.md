@@ -9500,7 +9500,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   badges leave out the web's emoji (no Unreal notice uses one yet); `stats.cats` / `byBreed` (the web's statistics only) are not counted.
 - **Fish (#2928):** as outdoorcats.js `feed` / `eat` and the brain's `food` / `eat`, a roaming cat on the ground (on its
   day, home, noticing, seeking, following or fleeing) within the cull distance of the visitor looks every `foodScan` s
-  for a raw caught fish lying loose (`FishFree`: a catch of `BP_LundenRiverFishing`, #2697, used, not in the hand or a
+  for a raw caught fish lying loose or held out in the hand up to `food.held` over the ground (#2344, `CatFood`; `FishFree`: a catch of `BP_LundenRiverFishing`, #2697, used, not stowed in a
   place of the inventory, not in the pan or on a grill, not cooked, on the walk grid's ground within `foodGroundCm`)
   within `foodReachCm` × (0.8 + 0.4 curious), not more than `foodHomeCm` from its place on the day, on a clear way, and
   not claimed by another cat (`outdoor-cat-food` on the catch's mesh tags, as the web's `outdoorCat` mark). It meows when
@@ -9510,8 +9510,8 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   (actor scale) and the hob's chew every `chewEvery` s at `chewGain`. Then the catch is gone (`KeptPending` = eaten, so
   `TickKeep` frees it as one eaten from the hand, and the room's drop journal with it), counted (`catFishFeeds`, the
   `catfish` medal) and the cat purrs (`cat_audio.py`'s 3 s purr in its voice) and goes home. A fish taken, cooked or gone
-  first, rain, or a blocked way ends it (`LetGo`). *Not ported:* a fish held out in the hand (Unreal's held fish rides the
-  camera, as for the indoor cat), the bestiary's `feed`.
+  first, rain, or a blocked way ends it (`LetGo`). A catch held out in the hand lures it too (#2344: `CatFood`, 10 cm under to
+  `OUTDOOR_CATS.food.held` over the ground; eaten, `CatEaten` takes it out of the hand). *Not ported:* the bestiary's `feed`.
 - **Butterflies (#2926):** the butterfly a cat chases (`src/outdoorcatbrain.js` `bfAt` / `poseAt`: an ellipse about the
   chase spot, a bobbing height with a fast wobble, about from 6 s before the chase to 5 s after it, settling before and
   rising away after) is exported as its chases, not keys (`export-outdoor-cats.js` `flightRows`, `cats[].butterfly`):
@@ -9822,7 +9822,13 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   are Walk, Look, Wash, Sleep, Eat (a kitten's games 5 – 7). Test: the fish part of `tests/test_indoor_cats.py`
   ([#2938 verification](../verification/2938/README.md)). *Not ported:* a fish held out in the hand (#1766: Unreal's held
   fish rides the camera), the per-step wall check on the way (the start needs a clear trace), the head turning before it
-  stands up, the bestiary's `feed`, the `catFish` count.
+  stands up, the bestiary's `feed`, the `catFish` count. (A caught fish: see the next point.)
+- **A caught fish as lure (#2344, `cat_lure.py`; the web's #1766):** the same scan first looks for a raw catch
+  (`BP_LundenRiverFishing.CatFood`: lying loose, or held out in the hand) within `CAT_FISH.reach` with a clear
+  trace, within 2 m up or down when held (10 cm lying). The cat meows, turns, walks to where the hand has it now
+  (`CatchFollow`; a wall or furniture 8 cm ahead makes it give up and look after it), eats for `fishEat` s while the
+  fish shrinks, and `CatEaten` takes it out of the hand (`catFishFeeds`). A cooked, stowed or claimed catch is left
+  alone. Replaces the "held out in the hand" and per-step wall check items above for catches, not for the fish finger.
 - **Purring, small motions and the hurt cat (#2938):** five more clips after the kitten games (`LIFE_CLIPS`, clips 8 – 12;
   the grown cats repeat Look in the game slots, so the controller's `ClipCount` is 13 and the earlier clips keep their
   bytes), sampled from the same renderer through new `preview` options in `export-courtyard-cat.js`: **Stretch**

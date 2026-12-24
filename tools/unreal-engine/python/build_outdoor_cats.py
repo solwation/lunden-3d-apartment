@@ -159,7 +159,7 @@ VARIABLES = {
     # #2928: a fish (its catch on BP_LundenRiverFishing, -1 none), the cat's traits and voice
     "Curious": pp.REAL, "Lazy": pp.REAL, "Pitch": pp.REAL, "Size": pp.REAL, "DrawCm": pp.REAL,
     "MeowSound": SOUND, "PurrSound": SOUND, "ChewSound": SOUND, "Fishing": ACTOR, "Others": pp.array(ACTOR),
-    "FishIndex": pp.INT, "FishOk": pp.BOOL, "FishSpot": pp.VEC, "FishAt": pp.VEC, "FishScale": pp.VEC, "FishT": pp.REAL,
+    "FishIndex": pp.INT, "FishOk": pp.BOOL, "FishHeld": pp.BOOL, "FishSpot": pp.VEC, "FishAt": pp.VEC, "FishScale": pp.VEC, "FishT": pp.REAL,
     "FishWait": pp.REAL, "FoodScanT": pp.REAL, "EatT": pp.REAL, "ChewT": pp.REAL, "Best": pp.INT, "BestCm": pp.REAL,
     "BestAt": pp.VEC, "Taken": pp.BOOL, "Chews": pp.INT, "Fed": pp.INT, "Meows": pp.INT,
     # #2928: found (cat.onFound on becoming the ordinary cat) and the hunt (src/outdoorcathunt.js)
@@ -854,6 +854,15 @@ def number(g, pin):
     return g.pure("KismetStringLibrary:Conv_IntToString", InInt=pin)
 
 
+def held_up_cm():
+    """src/config.js OUTDOOR_CATS.food.held: how high over the ground a held fish may be and still lure (cm)."""
+    text = (Path(__file__).resolve().parents[3] / "src/config.js").read_text(encoding="utf-8")
+    found = re.search(r"food: \{[^}\n]*\bheld: ([\d.]+) \}", text)
+    if not found:
+        raise RuntimeError("build_outdoor_cats: OUTDOOR_CATS.food.held not found in src/config.js")
+    return 100.0 * float(found.group(1))
+
+
 def food_tags(g, actor):
     """The catch's mesh component's tags (a cat's claim; Actor.Tags would be this controller's own)."""
     body = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent")
@@ -894,17 +903,11 @@ def fish_functions(bp, fish_class):
     g.set("FishOk", False)
     fish = fishing_of(g, fish_class)
     i = p["Index"]
-    g.branch(every(g, op(g, "GreaterEqual_IntInt", A=i, B=0),
-                   op(g, "Less_IntInt", A=i, B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept", FO, fish)))))
-    g.branch(g.item(g.get("KeptUsed", FO, fish), i))
-    g.branch(every(g, op(g, "Not_PreBool", A=g.item(g.get("KeptPan", FO, fish), i)),
-                   op(g, "EqualEqual_IntInt", A=g.item(g.get("KeptGrill", FO, fish), i), B=0),
-                   op(g, "Less_DoubleDouble", A=g.item(g.get("KeptCook", FO, fish), i), B=g.get("CookDone", FO, fish))))
-    held = g.node_of(FO + ":InHand", target=fish, Index=i)
-    g.branch(op(g, "Not_PreBool", A=pp.out(held, "Yes")))
-    actor = g.item(g.get("Kept", FO, fish), i)
-    g.branch(op(g, "Not_PreBool", A=valid(g, g.pure("Actor:GetAttachParentActor", target=actor))))
-    g.set("FishSpot", g.pure("Actor:K2_GetActorLocation", target=actor))
+    # #2344: BP_LundenRiverFishing.CatFood: loose, or held out in the hand (the web's feedable)
+    food = g.node_of(FO + ":CatFood", target=fish, Index=i)
+    g.branch(pp.out(food, "Ok"))
+    g.set("FishHeld", pp.out(food, "Held"))
+    g.set("FishSpot", pp.out(food, "Spot"))
     g.set("FishOk", True)
 
     # TakenByOther(Index) -> Taken: another cat goes for that catch already (outdoorcats.js marks it `outdoorCat`: here the
@@ -952,10 +955,12 @@ def fish_functions(bp, fish_class):
     g.branch(g.get("FishOk"))
     spot = g.get("FishSpot")
     under = ground(g, spot)
-    g.branch(every(g, op(g, "NotEqual_DoubleDouble", A=under, B=g.get("WalkBlocked")),
-                   op(g, "LessEqual_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble",
-                                                                    A=g.pure("KismetMathLibrary:BreakVector", InVec=spot, result="Z"), B=under)),
-                      B=g.get("FoodGroundCm"))))
+    up = op(g, "Subtract_DoubleDouble", A=g.pure("KismetMathLibrary:BreakVector", InVec=spot, result="Z"), B=under)
+    # #2344 (#1782): on the ground (within FoodGroundCm), or in a hand held out over it (10 cm under to food.held up)
+    high = every(g, g.get("FishHeld"), op(g, "GreaterEqual_DoubleDouble", A=up, B=-10.0),
+                 op(g, "LessEqual_DoubleDouble", A=up, B=held_up_cm()))
+    low = every(g, op(g, "Not_PreBool", A=g.get("FishHeld")), op(g, "LessEqual_DoubleDouble", A=op(g, "Abs", A=up), B=g.get("FoodGroundCm")))
+    g.branch(every(g, op(g, "NotEqual_DoubleDouble", A=under, B=g.get("WalkBlocked")), either(g, high, low)))
     away = op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("FishSpot"), B=g.get("Here")))
     g.branch(every(g, op(g, "Less_DoubleDouble", A=away, B=g.get("BestCm")),
                    op(g, "Less_DoubleDouble", A=op(g, "VSizeXY", A=op(g, "Subtract_VectorVector", A=g.get("FishSpot"), B=g.get("SchedLoc"))),
@@ -1040,8 +1045,7 @@ def fish_functions(bp, fish_class):
     _, tags = food_tags(d, actor)
     d.run(ARRAY + "Array_RemoveItem", TargetArray=tags, Item=FOOD_TAG)
     # fishing.eatenByCat: gone (BP_LundenRiverFishing TickKeep frees the catch, as one eaten from the hand) and counted
-    d.run(ARRAY + "Array_Set", TargetArray=d.get("KeptPending", FO, fish), Index=d.get("FishIndex"),
-          Item=fishing_keep.PENDING_EATEN, bSizeToFit=False)
+    d.run(FO + ":CatEaten", target=fish, Index=d.get("FishIndex"))  # #2344: also out of the hand
     d.set("FishIndex", -1)
     d.set("EatT", 0.0)
     d.set("Fed", op(d, "Add_IntInt", A=d.get("Fed"), B=1))

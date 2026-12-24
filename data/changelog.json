@@ -1,4 +1,5 @@
 [
+  {"id": 2263, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet lockar en fisk i handen katterna, som äter den ur handen.", "issues": [2344], "group": "cats"},
   {"id": 2262, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet går en fångad fisk att laga på ugnsplåten och i airfryern.", "issues": [2341, 2355]},
   {"id": 2261, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns en förhandsvisning av var teckningen i handen hamnar när du sätter upp den.", "issues": [2340]},
   {"id": 2260, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet fräser katten och flyr även för AK-geväret, ljussabeln och trollstavarna.", "issues": [2344], "group": "cats"},

@@ -73,6 +73,7 @@ import cat_audio
 import cat_care
 import cat_fade  # #3192
 import cat_keep  # #2344
+import cat_lure  # #2344
 import cat_toy  # #3183
 import cat_weapons  # #2344
 import say_hud
@@ -176,14 +177,14 @@ STATE = {
     "FadeOn": B, "FadeNow": R, "Fades": I, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())),
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES,
-             **cat_weapons.variables(ACTOR),
+             **cat_weapons.variables(ACTOR), **cat_lure.variables(ACTOR, V),
              **cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class()))}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
              "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "CountThing", "PhotoOnce", "PhotoDue", "CheckCatButt",
-             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS + cat_weapons.FUNCTIONS
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS + cat_weapons.FUNCTIONS + cat_lure.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -739,6 +740,7 @@ def step(bp):
     g, p = pp.function(bp, "Step", [("Dt", R)])
     g.set("AwayFor", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("AwayFor"), B=p["Dt"]), B=0.0))  # #2938 (also while gone)
     g.run(ME + "HurtStep")  # #2938: a dart through it
+    g.run(ME + "CatchRelease")  # #2344
     for name in ("RifleStep", "SaberStep", "WandStep"):  # #2344
         g.run(ME + name)
     g.run(ME + "StepHearts")  # #2956: a hug's hearts rise on after it is put down
@@ -1135,7 +1137,7 @@ def fish_step(bp, hob_class, oven_class):
     g.set("FishT", op(g, "Add_DoubleDouble", A=g.get("FishT"), B=p["Dt"]))
     g.set("Ignored", 0.0)
     g.run(ME + "MeowEvery", Dt=p["Dt"], Least=g.get("MeowFish0"), Spread=g.get("MeowFishSpread"))
-    state = g.node_of(ME + "FishLying")
+    state = g.node_of(ME + "FishTarget")  # #2344: the fish finger or a catch
     gone = g.branch(op(g, "BooleanOR", A=pp.out(state, "Lying"), B=op(g, "EqualEqual_IntInt", A=g.get("FishPhase"), B=4)))
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     # 4: look after it at the visitor
@@ -1162,6 +1164,13 @@ def fish_step(bp, hob_class, oven_class):
     w = n.fork(notice, 1000)
     walk = w.branch(op(w, "EqualEqual_IntInt", A=w.get("FishPhase"), B=2))
     w.run(ME + "PlayClip", Index=WALK)
+    # #2344: a catch held out moves with the hand, and the way to it may close: then it gives up and looks after it
+    follow = w.node_of(ME + "CatchFollow")
+    free = w.branch(pp.out(follow, "Blocked"))
+    w.set("FishPhase", 4)
+    w.set("FishT", 0.0)
+    w.ret(Busy=True)
+    w = w.fork(free, 1150)
     here = figure_location(w)
     hx, hy, hz = split(w, here)
     ax, ay, _ = split(w, w.get("FishAt"))
@@ -1186,7 +1195,30 @@ def fish_step(bp, hob_class, oven_class):
     e.run(ME + "PlayClip", Index=EAT)
     e.run(ME + "FishChew", Dt=p["Dt"])
     hp = pp.class_path(HOB)
-    b = e
+    # #2344: a catch shrinks over FishEat s (cat.js updateFish), then fishing.eatenByCat
+    c = e
+    finger = c.branch(op(c, "GreaterEqual_IntInt", A=c.get("FishCatch"), B=0))
+    fish = cat_lure.fishing(c, ME)
+    left = op(c, "FMax", A=0.05, B=op(c, "Subtract_DoubleDouble", A=1.0, B=op(c, "Divide_DoubleDouble", A=c.get("FishT"), B=c.get("FishEat"))))
+    c.run("Actor:SetActorScale3D", c.item(c.get("Kept", cat_lure.FO, fish), c.get("FishCatch")),
+          NewScale3D=op(c, "Multiply_VectorFloat", A=c.get("CatchScale"), B=left))
+    chewing = c.branch(op(c, "GreaterEqual_DoubleDouble", A=c.get("FishT"), B=c.get("FishEat")))
+    actor = c.item(c.get("Kept", cat_lure.FO, fish), c.get("FishCatch"))
+    c.run("Actor:SetActorScale3D", actor, NewScale3D=c.get("CatchScale"))
+    _, tags = cat_lure.body_of(c, c.item(c.get("Kept", cat_lure.FO, fish), c.get("FishCatch")))
+    c.run(ARRAY + "Array_RemoveItem", TargetArray=tags, Item=cat_lure.TAG)
+    c.run(cat_lure.FO + ":CatEaten", target=fish, Index=c.get("FishCatch"))
+    c.set("FishCatch", -1)
+    c.set("FishPhase", 0)
+    c.set("CatchesEaten", op(c, "Add_IntInt", A=c.get("CatchesEaten"), B=1))
+    c.run(ME + "CountStat", Key="catFishFeeds", Amount=1)  # (main.js fishing.onCatFed)
+    c.run(ME + "Purr", Kind=1)
+    c.set("NextMeow", op(c, "Add_DoubleDouble", A=c.get("MeowAfter0"), B=op(c, "Multiply_DoubleDouble", A=op(c, "RandomFloat"), B=c.get("MeowAfterSpread"))))
+    c.set("SitT", 0.0)
+    c.set("Block", -1)
+    c.ret(Busy=True)
+    e.fork(chewing, 2100).ret(Busy=True)
+    b = e.fork(finger, 1700)
     oven = b.cast(b.get("Oven"), ["CastToActor"], u.Actor.static_class(), oven_class)
     bites = op(b, "Conv_IntToDouble", InInt=op(b, "Max", A=1, B=b.get("FishBites", pp.class_path(OVEN), oven)))
     due = op(b, "Multiply_DoubleDouble", A=op(b, "Conv_IntToDouble", InInt=op(b, "Add_IntInt", A=b.get("FishBitesDone"), B=1)),
@@ -1210,6 +1242,13 @@ def fish_step(bp, hob_class, oven_class):
     i.set("FishScanT", op(i, "Subtract_DoubleDouble", A=i.get("FishScanT"), B=p["Dt"]))
     i.branch(both(i, op(i, "LessEqual_DoubleDouble", A=i.get("FishScanT"), B=0.0), op(i, "EqualEqual_IntInt", A=i.get("On"), B=0)))
     i.set("FishScanT", i.get("FishScanEvery"))
+    scan = i.node_of(ME + "CatchScan")  # #2344: a caught fish first
+    none = i.branch(pp.out(scan, "Found"))
+    for name, value in (("FishPhase", 1), ("FishT", 0.0), ("NextMeow", 0.0), ("Ignored", 0.0)):
+        i.set(name, value)
+    i.set("FishSeen", op(i, "Add_IntInt", A=i.get("FishSeen"), B=1))
+    i.ret(Busy=True)
+    i = i.fork(none, 2500)
     found = i.node_of(ME + "FishLying")
     i.branch(pp.out(found, "Lying"))
     mid = pp.out(found, "Middle")
@@ -1379,7 +1418,7 @@ def hurt_step(bp):
 
 def control_class():
     signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
-                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__, cat_toy.__file__, cat_weapons.__file__))).hexdigest()  # #2956, #3192
+                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__, cat_toy.__file__, cat_weapons.__file__, cat_lure.__file__))).hexdigest()  # #2956, #3192
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1459,6 +1498,7 @@ def control_class():
     fish_lying(bp, hob_class, oven_class)
     fish_turn(bp)
     fish_chew(bp, hob_class)
+    cat_lure.functions(bp, ME, figure_location, figure_actor)  # #2344 (after fish_lying: FishTarget calls it)
     fish_step(bp, hob_class, oven_class)
     cat_toy.functions(bp, ME, {"op": op, "both": both, "split": split, "figure_location": figure_location, "figure_actor": figure_actor,
                                 "face_yaw": face_yaw, "ACTOR": ACTOR, "BP": BP, "WALK": WALK, "LOOK": LOOK, "BAT": PLAY_FIRST + 2})
@@ -1596,7 +1636,7 @@ def build(import_dir):
         "MeowAfter0": mw["afterFish"][0], "MeowAfterSpread": mw["afterFish"][1], "MeowSpread": mw["spread"], "MeowReleased": mw["released"],
         "Meows": [meows[v] for v in cat_audio.VOICES], "FigurePitch": [float(c["pitch"]) for c in spec["cats"]],
         "FigureVoice": [int(c["voice"]) for c in spec["cats"]], "FigureSize": [float(c["size"]) for c in spec["cats"]],
-        "NextMeow": 1.0, "FishPhase": 0,
+        "NextMeow": 1.0, "FishPhase": 0, "FishCatch": -1,
         # #2938
         "PurrPet": pu["petSeconds"], "PurrFish": pu["fishSeconds"], "PurrCarry": pu["carrySeconds"],
         "Purrs": [meows["purr"][(k, v)] for k in PURR_KINDS for v in cat_audio.VOICES], "Hiss": meows["hiss"],

@@ -1043,6 +1043,35 @@ def outdoor_cats():
                             "wait": round(day.get_editor_property("FishWait"), 2), "shot": shot}
         catch.set_actor_scale3d(size)
         leave(day)
+        # #2344 (#1782): another catch held out in the hand: the cat comes to it and eats it there
+        set_clock(7, second)
+        place(spot[0] + 40 * out[0], spot[1] + 40 * out[1], spot[2])
+        control.set_control_rotation(u.Rotator(roll=0.0, pitch=-25.0, yaw=math.degrees(math.atan2(-out[1], -out[0]))))
+        yield from frames(0.5)
+        fed = day.get_editor_property("Fed")
+        fishing.call_method("Keep", (0,))
+        yield from frames(0.3)
+        catch = hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
+        if catch not in kept:
+            raise RuntimeError("A second catch must come into the hand")
+        index, size = kept.index(catch), catch.get_actor_scale3d()
+        day.set_editor_property("React", True)
+        seen = yield from watch(day, 30, lambda st: st == "eat")
+        if seen[-1] != "eat" or "food" not in seen or day.get_editor_property("FishIndex") != index or hand.get_editor_property("Held") < 0:
+            raise RuntimeError(f"{name} must come to a raw fish held out and eat it: {seen}, fish {day.get_editor_property('FishIndex')}, "
+                               f"at {xyz(catch.get_actor_location())}, cat {xyz(cat.get_actor_location())}")
+        gap = flat(cat.get_actor_location(), catch.get_actor_location())
+        yield from frames(0.8)
+        shrunk = catch.get_actor_scale3d().x / max(size.x, 1e-6)
+        shot = yield from photograph("held-fish", cat, None, aim_cm=5, move=False)
+        seen += yield from watch(day, 6, lambda st: st == "home")
+        yield from frames(0.5)
+        if seen[-1] != "home" or day.get_editor_property("Fed") != fed + 1 or fishing.get_editor_property("KeptUsed")[index] \
+                or hand.get_editor_property("Held") >= 0 or not 0.05 <= shrunk < 0.95 or gap > 40:
+            raise RuntimeError(f"The held fish must be eaten out of the hand: {seen}, fed {day.get_editor_property('Fed') - fed}, held "
+                               f"{hand.get_editor_property('Held')}, shrunk {shrunk:.2f}, {gap:.0f} cm")
+        visitors["heldFish"] = {"cat": name, "states": seen, "gapCm": round(gap), "shrunk": round(shrunk, 2), "shot": shot}
+        leave(day)
         result["visitor"] = visitors
         result["social"] = yield from social_steps()  # #2928
         result["prey"] = yield from prey_steps()  # #2928

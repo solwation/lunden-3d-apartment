@@ -81,7 +81,7 @@ TRAY_BUSY = (("FishOnTray", None, "Det ligger redan fiskpinnar på ugnsplåten")
              ("ChickenOnTray", None, "Det ligger redan kycklingen på ugnsplåten"))
 BASKET_BUSY = (("FishInFryer", None, "Korgen har fiskpinnar"), ("FriesCount", 0, "Korgen har pommes frites"),
                ("SausageInFryer", None, "Korgen har korven"))
-METHODS = ("CountStat", "PenalizeScore", "FindHob", "FindGrills", "PanReady", "FindOven", "UseCatchOven", "TellOven", "InHand", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
+METHODS = ("CountStat", "PenalizeScore", "FindHob", "FindGrills", "PanReady", "FindOven", "UseCatchOven", "TellOven", "InHand", "CatFood", "CatEaten", "ApplyLook", "Paint", "Keep", "KeepLaid", "UseCatch", "EatCatch", "TickKeep",
            "RestoreKeep", "SaveKeep") + drop.METHODS
 VARIABLES = {
     **drop.VARIABLES,
@@ -331,6 +331,47 @@ def in_hand(bp):
     found = g.op("GreaterEqual_IntInt", A=slot, B=0)
     filled = g.op("GreaterEqual_IntInt", A=g.item(g.get("SlotItems", HAND, h), g.op("Max", A=slot, B=0)), B=0)
     g.ret(Yes=g.op("BooleanAND", A=found, B=filled))
+
+
+def held_now(g, index):
+    """The catch is the thing in the hand right now (the web's CaughtFish.held; InHand also counts the stowed ones)."""
+    h = hand(g)
+    return g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, h), B=0),
+                B=g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, h), B=item(g, "Kept", index)))
+
+
+def cat_functions(bp):
+    """#2344 (#1766): what the cats read and do (BP_LundenIndoorCat, the outdoor cats).
+    CatFood(Index) -> Ok, Held, Spot: that catch is a raw fish they may eat (fishing.feedable): lying loose, or held out in
+    the hand. CatEaten(Index): fishing.eatenByCat: out of the hand if it is there, then gone (TickKeep frees it)."""
+    g, p = pp.function(bp, "CatFood", [("Index", pp.INT)], [("Ok", pp.BOOL), ("Held", pp.BOOL), ("Spot", pp.VEC)])
+    i = p["Index"]
+    g.fork(g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=i, B=0),
+                         B=g.op("Less_IntInt", A=i, B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Kept"))))), 200).ret(Ok=False, Held=False)
+    g.fork(g.branch(item(g, "KeptUsed", i)), 300).ret(Ok=False, Held=False)
+    raw = g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=item(g, "KeptCook", i), B=g.get("CookDone")),
+               B=g.op("Not_PreBool", A=item(g, "KeptPan", i)))
+    cold = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=item(g, "KeptGrill", i), B=0),
+                B=g.op("EqualEqual_IntInt", A=item(g, "KeptOven", i), B=0))
+    g.fork(g.branch(g.op("BooleanAND", A=raw, B=cold)), 400).ret(Ok=False, Held=False)
+    loose = g.branch(held_now(g, i))
+    g.ret(Ok=True, Held=True, Spot=location(g, item(g, "Kept", i)))
+    g = g.fork(loose, 600)
+    stowed = g.node_of(ME + "InHand", Index=i)
+    g.fork(g.branch(g.op("Not_PreBool", A=pp.out(stowed, "Yes"))), 800).ret(Ok=False, Held=False)
+    parent = g.pure("Actor:GetAttachParentActor", target=item(g, "Kept", i))
+    g.fork(g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=parent))), 900).ret(Ok=False, Held=False)
+    g.ret(Ok=True, Held=False, Spot=location(g, item(g, "Kept", i)))
+
+    g, p = pp.function(bp, "CatEaten", [("Index", pp.INT)])
+    i = p["Index"]
+    away = g.branch(held_now(g, i))
+    h = hand(g)
+    g.run(HAND + ":Release", target=h, Location=g.item(g.get("HomeLocation", HAND, h), g.get("Held", HAND, h)),
+          Rotation=g.item(g.get("HomeRotation", HAND, h), g.get("Held", HAND, h)), Returned=True)
+    put(g, "KeptPending", i, PENDING_EATEN)
+    a = g.fork(away, 500)
+    put(a, "KeptPending", i, PENDING_EATEN)
 
 
 def body_of(g, actor):
@@ -846,6 +887,7 @@ def build(bp, words):
     use_catch_oven(bp)
     tell_oven(bp)
     in_hand(bp)
+    cat_functions(bp)
     paint(bp)
     apply_look(bp)
     save_keep(bp)

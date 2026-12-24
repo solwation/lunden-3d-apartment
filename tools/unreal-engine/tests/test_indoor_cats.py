@@ -16,6 +16,7 @@ a game on the spot after KITTEN.every s, a KITTEN.run times quicker walk off).
 tail goes up, the tail straight up (standing, turning on the spot; walking off), the flank wash and the tail round the paws,
 and the hurt cat (a Nerf dart through it: it hisses and runs, no pat, no cat behind a door for CAT_HURT.away s).
 #2344: the rifle, a wand and the lit lightsaber (their own Blueprints) hurt it the same way, not past it or through the floor.
+#2344: a raw caught fish held out in the hand lures it (lure_checks).
 """
 
 import json
@@ -161,6 +162,18 @@ def indoor_cats():
             cat.set_editor_properties({"ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1, "ForceKitten": False,
                                        "ForceMiele": False, "MieleLock": False, "PlayWait": 99.0,
                                        "KittenChance": 0.0})  # (a pinned grown cat stays grown; the kitten checks set their own)
+
+        def freest(sitting):
+            """(cm, direction): the freest of 16 directions on the cat's floor (a Visibility trace 15 cm up)."""
+            def free(a):
+                d = u.Vector(math.cos(a), math.sin(a), 0)
+                start = sitting + u.Vector(0, 0, 15)
+                hit = u.SystemLibrary.line_trace_single(game, start, start + d * 400, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn],
+                                                        u.DrawDebugTrace.NONE, True)
+                hit = hit[-1] if isinstance(hit, tuple) and hit[0] else (None if isinstance(hit, tuple) else hit)
+                parts = hit.to_tuple() if hit else None
+                return (float(parts[3]) if parts and parts[0] else 400.0), d
+            return max((free(k * math.pi / 8) for k in range(16)), key=lambda r: r[0])
 
         def figure():
             return figures[get("Figure")]
@@ -440,10 +453,17 @@ def indoor_cats():
                 nonlocal sitting, way
                 reset()
                 cat.set_editor_property("AwayFor", 0.0)  # (a hurt cat keeps away CAT_HURT.away s)
-                yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, figure=0)
-                cat.set_editor_properties({"PlayWait": 99.0, "TailWait": 99.0})
-                sitting = figure().get_actor_location()
                 eye = door_side(sc["door"], sc["side"], scenes["eyeFromDoorCm"])
+                for spot in range(8):
+                    reset()
+                    yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, figure=0, spot=spot)
+                    cat.set_editor_properties({"PlayWait": 99.0, "TailWait": 99.0})
+                    stand(eye)
+                    yield from frames(0.5)
+                    if u.SystemLibrary.line_trace_single(game, control.player_camera_manager.get_camera_location(), middle(),
+                                                         u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn], u.DrawDebugTrace.NONE, True) is None:
+                        break
+                sitting = figure().get_actor_location()
                 flat = u.Vector(eye.x - sitting.x, eye.y - sitting.y, 0)
                 way = flat * (1.0 / flat.length())
                 stand(eye, sitting + u.Vector(0, 0, 18))
@@ -539,6 +559,121 @@ def indoor_cats():
             out["saber"] = {"counted": counted, **({"shot": shot} if shot else {})}
             reset()
             return out
+
+        def lure_checks(sc):
+            """#2344 (#1766): a raw caught fish held out in the hand lures the cat: it walks to where the hand has it, follows
+            it and eats it out of the hand; a cooked one does not. One lying on the floor is eaten too."""
+            fishing, = u.GameplayStatics.get_all_actors_of_class(
+                game, u.load_class(None, "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing.BP_LundenRiverFishing_C"))
+            hand = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"))
+
+            def held():
+                return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
+
+            def used(k):
+                return fishing.get_editor_property("KeptUsed")[k]
+
+            def set_cook(k, value):
+                cooks = list(fishing.get_editor_property("KeptCook"))
+                cooks[k] = value
+                fishing.set_editor_property("KeptCook", cooks)
+
+            def flat(a, b):
+                return u.Vector(a.x - b.x, a.y - b.y, 0).length()
+
+            reset()
+            cat.set_editor_property("AwayFor", 0.0)
+            yield from open_from(sc["door"], sc["side"], roll=0.0, set=0, figure=0)
+            cat.set_editor_properties({"PlayWait": 99.0, "TailWait": 99.0, "FishScanT": 99.0})
+            yield from frames(2.0)  # (the door leaf out of the way)
+            need(get("Visible") and get("On") == 0, "a cat sitting on the floor", on=get("On"))
+            sitting = figure().get_actor_location()
+            clear_cm, way = freest(sitting)  # (the player where the fish finger's stands: the cat walks toward the camera)
+            eye = sitting + way * min(clear_cm - 40, 160)
+            stand(eye, sitting + u.Vector(0, 0, 18))
+            yield from frames(0.3)
+            fishing.call_method("Keep", (0,))
+            yield from frames(0.8)
+            catch = held()
+            kept = list(fishing.get_editor_property("Kept"))
+            need(catch in kept, "a kept catch in the hand")
+            index, size = kept.index(catch), catch.get_actor_scale3d()
+            set_cook(index, 1.0e6)
+            cat.set_editor_property("FishScanT", 0.0)
+            yield from frames(1.2)
+            need(get("FishPhase") == 0 and get("FishCatch") == -1, "a cooked fish does not lure", phase=get("FishPhase"))
+            set_cook(index, 0.0)
+            end = game_time() + 2
+            while get("FishPhase") == 0 and game_time() < end:
+                yield from frames(0.05)
+            need(get("FishPhase") == 1 and get("FishCatch") == index and get("CatchHeld"), "the fish held out catches its eye",
+                 phase=get("FishPhase"), catch=get("FishCatch"), fish=catch.get_actor_location(), cat=sitting)
+            first = catch.get_actor_location()
+            end = game_time() + 3
+            while get("FishPhase") != 2 and game_time() < end:
+                yield from frames(0.05)
+            yield from frames(0.3)
+            aside = u.Vector(-way.y, way.x, 0)
+
+            def open_side(d):
+                start = sitting + way * 60 + u.Vector(0, 0, 15)
+                return u.SystemLibrary.line_trace_single(game, start, start + d * 80, u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn],
+                                                         u.DrawDebugTrace.NONE, True) is None
+            aside = aside if open_side(aside) else aside * -1.0
+            stand(eye + aside * 25, sitting + aside * 25 + u.Vector(0, 0, 18))  # (the hand moves)
+            end = game_time() + 1.5  # (the hand, then the cat's step: a frame or two behind)
+            while True:
+                yield from frames(0.1)
+                moved = flat(catch.get_actor_location(), first)
+                follow = flat(get("FishAt"), catch.get_actor_location())
+                if (moved > 10 and follow < 3) or get("FishPhase") != 2 or game_time() > end:
+                    break
+            need(get("FishPhase") == 2 and moved > 10 and follow < 3, "it follows the fish as the hand moves",
+                 phase=get("FishPhase"), moved=moved, follow=follow)
+            walk_shot = yield from photograph("lure-walk", figure().get_actor_location() + u.Vector(0, 0, 14))
+            before = stat_counters()
+            eaten = get("CatchesEaten")
+            end = game_time() + 12
+            while get("FishPhase") != 3 and game_time() < end:
+                yield from frames(0.05)
+            yield from frames(0.2)  # (the Eat clip starts on the step after it arrives)
+            need(get("FishPhase") == 3 and get("Clip") == EAT, "it eats out of the hand", phase=get("FishPhase"), clip=get("Clip"),
+                 gap=flat(figure().get_actor_location(), catch.get_actor_location()))
+            gap = flat(figure().get_actor_location(), catch.get_actor_location())
+            yield from frames(1.2)
+            shrunk = catch.get_actor_scale3d().x / size.x
+            eat_shot = yield from photograph("lure-eat", figure().get_actor_location() + u.Vector(0, 0, 10))
+            end = game_time() + 6
+            while get("FishPhase") == 3 and game_time() < end:
+                yield from frames(0.1)
+            yield from frames(0.4)
+            after = stat_counters()
+            need(get("CatchesEaten") == eaten + 1 and hand.get_editor_property("Held") < 0 and not used(index) and shrunk < 0.95
+                 and catch.get_editor_property("hidden") and after.get("catFishFeeds", 0) == before.get("catFishFeeds", 0) + 1,
+                 "the fish is gone out of the hand and counted", eaten=get("CatchesEaten") - eaten, held=hand.get_editor_property("Held"),
+                 used=used(index), shrunk=shrunk)
+            # one lying on the floor
+            cat.set_editor_property("FishScanT", 99.0)
+            fishing.call_method("Keep", (0,))
+            yield from frames(0.8)
+            catch = held()
+            need(catch is not None, "another catch")
+            index = list(fishing.get_editor_property("Kept")).index(catch)
+            here = figure().get_actor_location()
+            spot = u.Vector(here.x, here.y, sitting.z + 3) + freest(u.Vector(here.x, here.y, sitting.z))[1] * 60
+            hand.call_method("Release", (spot, u.Rotator(), False))
+            yield from frames(0.3)
+            eaten = get("CatchesEaten")
+            cat.set_editor_property("FishScanT", 0.0)
+            end = game_time() + 14
+            while get("CatchesEaten") == eaten and game_time() < end:
+                yield from frames(0.1)
+            yield from frames(0.4)
+            need(get("CatchesEaten") == eaten + 1 and not used(index), "the fish on the floor is eaten", eaten=get("CatchesEaten") - eaten,
+                 phase=get("FishPhase"), at=catch.get_actor_location(), cat=here)
+            reset()
+            return {"heldGapCm": round(gap, 1), "movedCm": round(moved), "shrunk": round(shrunk, 2),
+                    **({"walkShot": walk_shot, "eatShot": eat_shot} if eat_shot else {})}
 
         def life_checks(sc, sitting, way, clear_cm):
             """#2938: purring, the tail up with the stretch and the turn, the flank wash, the tail round the paws, walking off tail up
@@ -645,6 +780,7 @@ def indoor_cats():
             yield from open_from(sc["door"], sc["side"], roll=0.0, set=0)
             need(get("Visible"), "after CAT_HURT.away a cat turns up again")
             out["hurt"] = {"speedCm": round(run_speed, 1), "awayS": spec["hurt"]["away"], **({"shot": hurt_shot} if hurt_shot else {})}
+            out["lure"] = yield from lure_checks(sc)  # (before the weapons: the saber stays in the hand)
             out["weapons"] = yield from weapon_checks(sc)
             reset()
             return out
@@ -772,17 +908,7 @@ def indoor_cats():
         door_at = door_side(first["door"], first["side"])
         towards = u.Vector(door_at.x - sitting.x, door_at.y - sitting.y, 0)
         gap = max(towards.length(), 1.0)
-        # the freest of 16 directions on the cat's floor (a Visibility trace 15 cm up): the fish 100 cm along it, the player
-        # beyond it looking back (the cat walks toward the camera)
-        def free(a):
-            d = u.Vector(math.cos(a), math.sin(a), 0)
-            start = sitting + u.Vector(0, 0, 15)
-            hit = u.SystemLibrary.line_trace_single(game, start, start + d * 400, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn],
-                                                    u.DrawDebugTrace.NONE, True)
-            hit = hit[-1] if isinstance(hit, tuple) and hit[0] else (None if isinstance(hit, tuple) else hit)
-            parts = hit.to_tuple() if hit else None
-            return (float(parts[3]) if parts and parts[0] else 400.0), d
-        clear_cm, way = max((free(k * math.pi / 8) for k in range(16)), key=lambda r: r[0])
+        clear_cm, way = freest(sitting)
         need(clear_cm >= 200, "a free way on the cat's floor for the fish finger", clearCm=clear_cm)
         put = sitting + way * 100
         fish.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
