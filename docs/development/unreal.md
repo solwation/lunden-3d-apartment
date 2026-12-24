@@ -10612,6 +10612,16 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   or a media file of the short into a version tree would redistribute a copyrighted Disney film. The TV keeps the clip's
   still and title through the launcher's CinemaBridge, as the films do. **Revisit** together with #3020's custom Shipping
   target: a web view can then play the same embed.
+- **The moving clip in the browser (#3057).** While he is there, aiming at the locked living-room TV with empty hands
+  (the set's own E reach) shows "Titta på Kalle Anka i webbläsaren · E". E opens
+  `https://www.youtube.com/watch?v=I0SW0f0ww84&t=<s>s` in the player's own browser (`LaunchURL`, as #3222 does for
+  films), so the picture and sound are YouTube's and nothing is copied into the game. `<s>` is the web's
+  `santaTvPosition`: the UTC wall clock modulo the clip's length. The length is 232 s, what the web's player reported
+  (`getDuration()`, headless Chromium, 2026-12-24; `santa-contract.mjs`). A web player that reports another fraction of
+  a second lands elsewhere in the loop, so the same frame as a web player is not promised. The browser plays the clip
+  once and does not loop it, and the game's own TV stays locked on the still. `AimTv` and `WatchClip` are on
+  `BP_LundenSanta`; its `NoBrowser` keeps `tests/test_santa.py` from opening a window while it reads `LastLink`.
+  Results: [#3057 browser clip](../verification/3057/browser/README.md).
 - **Not ported:** Santa's breathing, head turns, waving, sipping and blush, and his speech bubble (the export bakes each
   pose into fixed world-frame meshes; they need the figure's parts and region weights exported, #3239),
   the hand's five places for a gift (the gift is held by `BP_LundenSanta`, not `BPC_LundenHand`), E through the hand's

@@ -22,7 +22,9 @@ ordinary Sky clock (#2349's shared world time) and follows the web:
 he stays away while the player rests where he would be (Santa.update: on the sofa while he would sleep, on his seat while he
 would sit), and the gifts are kept in the profile's KitchenValues (l1007.santa.gift.<slot>.<field>, the web's
 christmasGifts.saveState / loadState) and come back after a restart where they were, opened or not, or in the hand.
-Not ported: the clip's moving picture and sound (the game shows the clip's still; #3020, no licensed source), Santa's
+#3057: the game shows only the clip's still (#3020: no web view, no licensed copy), so E on the locked TV opens the video
+in the player's own browser, where the web's wall clock is in it (as #3222 does for films): moving picture and sound.
+Not ported: the clip's moving picture and sound on the screen itself, Santa's
 breathing, head turns, waving, sipping and blush, the hand's five places for a gift, and E through the hand's shared use.
     run-python.ps1 tools/unreal-engine/python/build_santa.py [--check]   (after import_world.py --zones santa and build_lounge_tv.py)
 Logs LUNDEN_SANTA_OK.
@@ -57,6 +59,7 @@ LAUGH = FOLDER + "/SW_LundenSantaLaugh"
 ZONE_LEVEL = "/Game/Lunden/Generated/santa/Level_santa"
 TV = "/Game/Lunden/Generated/LoungeTV/BP_LundenLoungeTV"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+TV_REACH = 330.0  # cm, build_lounge_tv.USE_REACH (E on the set)
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 CONTRACT_FILE = REPO / "tools/unreal-engine/santa-contract.json"
@@ -80,7 +83,7 @@ MAPS = "/Script/Engine.BlueprintMapLibrary:"
 SAVE_KEY = "l1007.santa.gift."  # + slot + "." + field, in KitchenValues (Återställ hemmet clears them, as the web's reset)
 SAVE_FIELDS = ("used", "opened", "placed", "kind", "held", "x", "y", "z", "yaw")
 FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
-             "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "ShowLine", "Say", "TickSanta")
+             "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "AimTv", "WatchClip", "ShowLine", "Say", "TickSanta")
 
 
 def contract():
@@ -700,6 +703,31 @@ def tv_tick(bp, C):
     g.run("SceneComponent:SetVisibility", light, bNewVisibility=False, bPropagateToChildren=False)
 
 
+def aim_tv(bp):
+    """AimTv() -> Hit: the locked living-room TV is under the crosshair within the set's own E reach, with empty hands
+    (the TV's Aimed, which also rules out menus, measuring and furniture editing)."""
+    g, _ = pp.function(bp, "AimTv", outputs=[("Hit", pp.BOOL)])
+    g.branch(both(g, g.get("TvLocked"), g.pure("KismetSystemLibrary:IsValid", Object=g.get("Tv"))))
+    g.ret(Hit=g.pure(TVF + "Aimed", target=g.get("Tv"), result="Hit", Reach=TV_REACH, Remote=False))
+
+
+def watch_clip(bp, C):
+    """WatchClip(): the clip in the player's browser at santaTvPosition(Date.now()) (LastLink and Watches are what a test
+    reads; NoBrowser keeps the test from opening a window)."""
+    W = C["tv"]["watch"]
+    g, _ = pp.function(bp, "WatchClip")
+    epoch = g.op("MakeDateTime", Year=1970, Month=1, Day=1)
+    now = g.pure("KismetMathLibrary:GetTotalSeconds", A=g.op("Subtract_DateTimeDateTime", A=g.op("UtcNow"), B=epoch))
+    length = float(W["seconds"])
+    at = mul(g, g.op("Fraction", A=g.op("Divide_DoubleDouble", A=now, B=length)), length)
+    seconds = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.op("FTrunc", A=at))
+    link = g.pure("KismetStringLibrary:Concat_StrStr", A=W["url"] + C["tv"]["video"] + "&t=", B=seconds)
+    g.set("LastLink", g.pure("KismetStringLibrary:Concat_StrStr", A=link, B="s"))
+    g.set("Watches", g.op("Add_IntInt", A=g.get("Watches"), B=1))
+    g.branch(not_(g, g.get("NoBrowser")))
+    g.run("KismetSystemLibrary:LaunchURL", URL=g.get("LastLink"))
+
+
 def show_line(bp):
     g, p = pp.function(bp, "ShowLine", [("Text", pp.STRING)])
     g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=p["Text"], B=g.get("LastLine")))
@@ -766,6 +794,7 @@ def tick(bp, C, R, laugh_s):
     aim_santa_ = pp.out(r.node_of(ME + "AimSanta"), "Hit")
     santa_hit = local_value(r, "SantaHit", pp.BOOL, aim_santa_)
     gift_hit = local_value(r, "GiftHit", pp.INT, pp.out(r.node_of(ME + "AimGift"), "Index"))
+    tv_hit = local_value(r, "TvHit", pp.BOOL, pp.out(r.node_of(ME + "AimTv"), "Hit"))
     holding = r.op("GreaterEqual_IntInt", A=r.get("Held"), B=0)
     wrapped_held = both(r, holding, not_(r, r.item(r.get("SlotOpened"), r.op("Max", A=r.get("Held"), B=0))))
     # E: Santa (greet), else open a held parcel, else take a gift that lies there
@@ -778,8 +807,10 @@ def tick(bp, C, R, laugh_s):
     notopen = o.fork(o.branch(wrapped_held), o.y + 300)
     o.run(ME + "Open")
     t = notopen
-    t.branch(both(t, not_(t, holding), t.op("GreaterEqual_IntInt", A=gift_hit, B=0)))
+    notake = t.fork(t.branch(both(t, not_(t, holding), t.op("GreaterEqual_IntInt", A=gift_hit, B=0))), t.y + 300)
     t.run(ME + "TakeGift", Slot=gift_hit)
+    notake.branch(both(notake, not_(notake, holding), tv_hit))
+    notake.run(ME + "WatchClip")
     # the buttons: left puts a held gift down, right opens it (the web's right click: useLabel)
     k = noe
     left = both(k, holding, k.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="LeftMouseButton"))
@@ -797,6 +828,8 @@ def tick(bp, C, R, laugh_s):
     gift_name = k.op("SelectString", A=toy, B=R["gift"]["words"]["wrapped"], bPickA=k.item(k.get("SlotOpened"), k.op("Max", A=gift_hit, B=0)))
     line = k.op("SelectString", A=k.pure("KismetStringLibrary:Concat_StrStr", A=k.pure("KismetStringLibrary:Concat_StrStr", A="Ta ", B=gift_name), B=" · E"), B="",
                 bPickA=both(k, not_(k, holding), k.op("GreaterEqual_IntInt", A=gift_hit, B=0)))
+    line = k.op("SelectString", A=f"{C['tv']['watch']['prompt']} · E", B=line,
+                bPickA=both(k, tv_hit, not_(k, holding), k.op("Less_IntInt", A=gift_hit, B=0)))
     line = k.op("SelectString", A=f"{C['gifts']['words']['open']} · E · klicka: lägg ner", B=line, bPickA=wrapped_held)
     line = k.op("SelectString", A="Klicka: lägg ner", B=line, bPickA=both(k, holding, not_(k, wrapped_held)))
     line = k.op("SelectString", A=f"{R['greeting']['verb'].capitalize()} {R['greeting']['name']} · E", B=line, bPickA=santa_hit)
@@ -829,13 +862,13 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
         "Placed": pp.INT, "Free": pp.INT, "Best": pp.INT, "BestAlong": pp.REAL, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL,
         "SeatsMoved": pp.INT, "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
         "SofaItem": pp.STRING, "SeatSpot": pp.INT, "PlayerBlocked": pp.BOOL, "Loaded": pp.BOOL, "Profile": pp.STRING, "Saves": pp.INT,
-        "Restored": pp.INT,
+        "Restored": pp.INT, "LastLink": pp.STRING, "NoBrowser": pp.BOOL, "Watches": pp.INT,
     }
     pp.variables(bp, kinds)
     for name in ("SitActors", "SleepActors", "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
                  "SlotPlaced", "SlotKind", "Greeted", "Laughs", "Given", "Opened", "Placed", "Delivering", "TvLocked", "TvWasOn", "TvStarts",
                  "Refusals", "TvWords", "SeatsMoved", "LastLine", "CivilHour", "CivilDate", "Changes", "Message", "SofaItem", "SeatSpot",
-                 "PlayerBlocked", "Saves", "Restored", "Loaded"):
+                 "PlayerBlocked", "Saves", "Restored", "Loaded", "LastLink", "NoBrowser", "Watches"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     inputs.input_allowed(bp)
     inputs.clear_sight(bp)
@@ -858,6 +891,8 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     place(bp)
     take_gift(bp)
     tv_tick(bp, C)
+    aim_tv(bp)
+    watch_clip(bp, C)
     show_line(bp)
     tick(bp, C, R, laugh_s)
     g = pp.events(bp)

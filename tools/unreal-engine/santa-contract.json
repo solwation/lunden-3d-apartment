@@ -6,7 +6,7 @@
   "src/santagiftconfig.js": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
   "src/santatv.js": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
   "src/santatvconfig.js": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
-  "tools/unreal-engine/santa-contract.mjs": "b76cfc5c8bbcfad01c0f46dc15152db5f6d8da2c71f215eb4919b9461a50dbba"
+  "tools/unreal-engine/santa-contract.mjs": "763047b571b83a3ccf71bba15b59525f34fe12f2ff8b7a70f04f200b0bfb108d"
  },
  "transcribed": {
   "santaState": "4241a6b9efe28bc6a23bdfd617067d6a76bee802e669ff6756dce8330d229390",
@@ -134,7 +134,12 @@
     "drift": 190
    }
   ],
-  "duration": 437
+  "duration": 437,
+  "watch": {
+   "url": "https://www.youtube.com/watch?v=",
+   "seconds": 232,
+   "prompt": "Titta på Kalle Anka i webbläsaren"
+  }
  },
  "visits": [
   {

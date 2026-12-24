@@ -46,6 +46,10 @@ const visits = [
 ];
 const timeline = [];
 for (let h = 14; h <= 22; h += 0.25) timeline.push({ hour: h, state: santaState(day(2026, 12, 24, h)) });
+// #3057: Unreal has no web view (#3020), so E on the locked TV opens the same video in the player's browser (as #3222 for
+// films) where the web's wall clock would be in it. `seconds` is what the web's own player reports for this video
+// (YT.Player getDuration() in headless Chromium, 2026-12-24; YouTube's lengthSeconds).
+const watch = { url: 'https://www.youtube.com/watch?v=', seconds: 232, prompt: 'Titta på Kalle Anka i webbläsaren' };
 // the clip on the shared wall clock: positions at a few instants for an assumed duration, and the drift rule
 const duration = 437;
 const clock = [0, 1, 436.5, 437, 1e12 + 0.25].map((ms) => ({ nowMs: ms * 1000, position: r6(santaTvPosition(ms * 1000, duration)) }));
@@ -63,7 +67,7 @@ const contract = {
   gifts: { pool: SANTA_GIFTS.pool, words: { open: 'Öppna julklappen', got: 'Du fick {name}!', busy: 'Lägg ifrån dig det du håller först' } },
   tv: { video: SANTA_TV.video, sync: SANTA_TV_SYNC, words: { loading: 'Laddar Kalle Anka…', press: 'Tryck på TV:n för att starta Kalle Anka.',
     failed: 'Kalle Anka kunde inte spelas. Försök starta TV:n igen.', unloadable: 'Kalle Anka kunde inte laddas. Kontrollera anslutningen.' },
-    title: 'Kalle Anka – Toy Tinkers', clock, drift, duration },
+    title: 'Kalle Anka – Toy Tinkers', clock, drift, duration, watch },
   visits,
   timeline,
 };

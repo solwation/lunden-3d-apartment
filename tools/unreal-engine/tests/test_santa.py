@@ -196,6 +196,26 @@ def santa_test():
             yield from wait(name + " up")
         yield from seconds(.3)
 
+    def watch():
+        """#3057: E on the locked TV opens the clip in the browser at the web's wall-clock place (NoBrowser: no window)."""
+        W = C["tv"]["watch"]
+        state["santa"].set_editor_property("NoBrowser", True)  # (never a window on the user's desktop)
+        screen = tv().get_editor_property("Screen").get_world_location()
+        view(((screen.x, screen.y + 200, 150), -90, 0))
+        yield from frames(3)
+        look_at(screen)
+        yield from frames(10)
+        line = get("LastLine")
+        yield from photo("unreal-watch-prompt")
+        before = time.time()
+        yield from key("E")
+        link, prefix = get("LastLink"), f"{W['url']}{C['tv']['video']}&t="
+        at = int(link[len(prefix):-1]) if link.startswith(prefix) and link.endswith("s") else None
+        off = None if at is None else (at - before % W["seconds"] + W["seconds"] / 2) % W["seconds"] - W["seconds"] / 2
+        check("watch_prompt", line == f"{W['prompt']} · E", line=line)
+        check("watch_link", get("Watches") == 1 and off is not None and -2 <= off <= 10, link=link, off=off)
+        check("watch_tv_stays", tv().get_editor_property("Powered") and get("TvLocked"))
+
     def photo(label, where=None):
         if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
             return
@@ -247,6 +267,7 @@ def santa_test():
                   words=get("TvWords"), films=result.get("films"))
             yield from photo("unreal-sitting", SOFA)
             yield from photo("unreal-programme", TV)
+            yield from watch()
         else:
             yield from visit("sitting")
 
