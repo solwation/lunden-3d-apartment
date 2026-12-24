@@ -1907,7 +1907,7 @@ Results: [docs/verification/2642/](../verification/2642/README.md).
 on `src/beershelf.js`, `data/beer-shelf-default.json`) with the web's own `Holdable` classes, so the export's carry data
 (`interaction.carry.items`) gives them their held pose, hand, rest and grab box like the remote. With the fridge open, E
 takes them, puts them down on a top or the floor and back with E at their home on the shelf. Browning came with the oven and the grill, breaking off
-and eating with [the pieces](#pieces-off-the-chicken-2341); drinking a beer is not ported (#2641). `test_cold_food.py` checks the chicken, the first
+and eating with [the pieces](#pieces-off-the-chicken-2341), drinking a beer with [the beers](#drinking-a-beer-2341). `test_cold_food.py` checks the chicken, the first
 beer and the fish fingers (above) in PIE.
 
 ### The fridge's doors and alarm (#2848)
@@ -1989,7 +1989,7 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
   för att hälla mjölk i dricksglaset" or its reason ("Mjölken är slut", "Häll ut vattnet först", "Dricksglaset är
   fullt"), with a glass in the hand "Klicka för att dricka" (the pad's X / RT while the pad was used last). The builder
   reads `LIFE.drink.pour` and `DRINKS.tilt` from `src/config.js`. Results: [docs/verification/2915/](../verification/2915/README.md).
-- **Not ported** (child issues of #2641): the tap fill's sound, the beer cans and other fridge drinks. `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
+- **Not ported** (child issues of #2641): the tap fill's sound and the fridge drinks other than [the beers](#drinking-a-beer-2341). `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
   milk for water too; E never reaches it with a drink in the glass, since the drinks actor pours it out first.
 
 ```text
@@ -2149,6 +2149,16 @@ piece sent home whole goes back on the bird. The last of the seven makes `BP_Lun
 in the fridge; the chicken task's renewal makes the pieces whole too. State and bites are KitchenValues
 `l1007.chicken.p<i>` / `.b<i>`; the statistic is `chicken`. Not ported: the shared room (#2774), a prompt naming
 "bryta loss". Test: `tests/test_chicken_pieces.py` (PIE `-WithRhi`, `LUNDEN_CHICKEN_CAPTURE`).
+
+### Drinking a beer (#2341)
+
+`python/drinks_beer.py`, part of `BP_LundenDrinks`: with one of the shelf's beers in the hand a click or the pad's RT
+takes a gulp (a fifth of its millilitres, `BEER_CAN`), through the glass's `DrinkHeld` and sip motion with `BeerCan.tick`'s
+offsets. An empty one is package waste ("den tomma burken" / "flaskan"); thrown away it is hidden until the fridge is next
+opened after being shut. KitchenValues `l1007.drinks.beer<i>` and `.away`; the statistic is `beer`. Not ported: pouring a
+beer into a wine glass, the lighter beer riding higher, the life portion, the cleaning codes on empties, the shared room.
+The web's "Lägg maten på en tallrik först" is never shown (its cavity pick box answers only a plate), so there is nothing
+to port for the microwave. Test: `tests/test_beer.py` (PIE `-WithRhi`, `LUNDEN_BEER_CAPTURE`).
 
 ### Frozen meals (#2933)
 

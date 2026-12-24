@@ -50,6 +50,7 @@ from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 import coffee_milk  # noqa: E402
 import drinks_motion as motion  # noqa: E402 (#2915)
+import drinks_beer as beers  # noqa: E402 (#2341)
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenDrinks"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_drinks"
@@ -151,7 +152,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "SipWater": pp.BOOL, "WaterText": pp.STRING, "MilkText": pp.STRING, "WaterMaterial": MATERIAL,
              "LevelMilk": pp.array(MATERIAL)}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
-             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS
+             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS + beers.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 NAMED = "name:den tomma mjölkkartongen"  # build_waste.py NameOf (#2898): src/milk.js name at ml <= 0.5, for its wrong-bin text
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
@@ -234,6 +235,7 @@ def build_functions(bp, me):
 
     # Setup(): a looping timer until the kitchen's glasses and the carton are loaded and the active profile is known:
     # each glass's milk rides with it (the liquid root snaps onto the glass), then the saved amounts come back
+    beers.build_functions(bp, me)  # #2341
     g, _ = pp.function(bp, "Setup")
     found = g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=g.get("CartonTag"))
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=found), B=0))
@@ -256,8 +258,10 @@ def build_functions(bp, me):
     g.branch(valid(g, saved))
     g.set("Profile", g.get("PlayerId", SAVE, saved))
     g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
-    g.run(K + "K2_ClearTimer", FunctionName="Setup")
     values = g.get("KitchenValues", SAVE, saved)
+    beers.setup(g)
+    g.run(K + "K2_ClearTimer", FunctionName="Setup")
+    beers.restore(g, me, values)
     milk = g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + "milk")
     g.set("MilkMl", g.op("FClamp", Value=g.op("SelectFloat", A=pp.out(milk, "Value"), B=g.get("MilkFull"), bPickA=pp.out(milk, "ReturnValue")),
                          Min=0, Max=g.get("MilkFull")))
@@ -291,7 +295,10 @@ def build_functions(bp, me):
     g.run(MAP + "Map_Add", TargetMap=values, Key=g.pure(S + "Concat_StrStr", A=key_of(g, ident), B=WATER_KEY),
           Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.item(g.get("GlassWater"), k)))
     g = g.fork(done, 500)
+    beers.save(g, values)
     g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    beers.build_drink(bp, me, WASTE)
 
     # UpdateDrinks(): each glass shows the level nearest its milk (none when empty), nothing while the glass is in a
     # pocket (in the hand's SlotItems but not the held one: the hand hides it and everything attached to it)
@@ -508,6 +515,10 @@ def build_functions(bp, me):
     # DrinkHeld(Held) -> Used: a sip from the glass in the hand (dishes.js drink); a milk sip makes the glass dirty
     g, p = pp.function(bp, "DrinkHeld", [("Held", ACTOR)], [("Used", pp.BOOL)])
     unready = g.branch(g.get("Loaded"))
+    beer = g.run(me + "DrinkBeer", Held=p["Held"])  # #2341
+    plain = g.branch(pp.out(beer, "IsBeer"))
+    g.ret(Used=pp.out(beer, "Used"))
+    g = g.fork(plain, 2500)
     k = pp.out(g.run(me + "FindGlass", Thing=p["Held"]), "Index")
     g.set("Found", k)
     other = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))
@@ -588,7 +599,7 @@ def clean_up(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__), Path(beers.__file__))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -613,7 +624,7 @@ def build_blueprint():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = {**VARIABLES, **motion.variables(motion.make_widget())}  # #2915
+    variables = {**VARIABLES, **motion.variables(motion.make_widget()), **beers.VARIABLES}  # #2915, #2341
     pp.variables(bp, variables)
     for name in variables:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -629,6 +640,7 @@ def build_blueprint():
     g.run(me + "TickTilt", Delta=g.pure(G + "GetWorldDeltaSeconds"))
     g.run(me + "UpdateDrinks")
     g.run(me + "TickMilk")
+    g.run(me + "TickBeers")
     g.run(me + "TickFill")
     g.run(me + "UpdateHint")
     pp.compiled(bp)
@@ -703,6 +715,7 @@ def build_level(cls, spec):
         # #2915: the pour's time and the carton's tilt (src/config.js), the pour and gulp sounds
         "PourSeconds": spec["motion"]["pourSeconds"], "TiltDegrees": spec["motion"]["tiltDegrees"], **motion.sounds(PROJECT),
     }
+    values.update(beers.values(spec["beers"]))
     for name, value in values.items():
         drinks.set_editor_property(name, value)
     if not maps.save_map(world, LEVEL):
@@ -723,6 +736,7 @@ def read_spec(path):
         raise RuntimeError("The export has no basin taps")
     spec["water"] = web_water()
     spec["motion"] = motion.web_motion(REPO)  # #2915
+    spec["beers"] = beers.data(REPO, json.loads(path.read_text(encoding="utf-8"))["interaction"]["carry"]["items"])  # #2341
     return spec
 
 

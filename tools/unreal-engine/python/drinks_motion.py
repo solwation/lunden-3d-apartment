@@ -45,7 +45,8 @@ AUDIO = pp.BP.get_object_reference_type(u.AudioComponent.static_class())
 VARIABLES = {"PourIndex": pp.INT, "PourFrom": pp.REAL, "PourGot": pp.REAL, "PourStart": pp.REAL, "PourSeconds": pp.REAL,
              "TiltDegrees": pp.REAL, "Tilt": pp.REAL, "TiltUntil": pp.REAL, "PourSound": SOUND, "GulpSound": SOUND,
              "PourVoice": AUDIO, "SipIndex": pp.INT, "SipStart": pp.REAL, "Gulped": pp.BOOL, "Gulps": pp.INT,
-             "SipLift": pp.REAL, "HintWords": pp.STRING, "RefusedAt": pp.REAL, "PourSounds": pp.INT}
+             "SipLift": pp.REAL, "SipThing": pp.BP.get_object_reference_type(u.Actor.static_class()), "SipDuration": pp.REAL,
+             "SipVector": pp.VEC, "SipPitch": pp.REAL, "SipRoll": pp.REAL, "HintWords": pp.STRING, "RefusedAt": pp.REAL, "PourSounds": pp.INT}
 FUNCTIONS = ("StartTilt", "StopVoice", "TickPour", "TickTilt", "TickSip", "UpdateHint")
 DEFAULTS = {"PourIndex": -1, "SipIndex": -1, "RefusedAt": -100.0}
 
@@ -259,24 +260,23 @@ def build_functions(bp, me, hand_path):
     g.branch(_all(g, g.op("GreaterEqual_IntInt", A=g.get("SipIndex"), B=0), _valid(g, g.get("Hand"))))
     hand = g.get("Hand")
     held = g.get("Held", HAND, hand)
-    glass = g.item(g.get("Glasses"), g.get("SipIndex"))
+    glass = g.get("SipThing")  # the glass, or a beer (#2341, drinks_beer.py)
     gone = g.branch(_all(g, g.op("GreaterEqual_IntInt", A=held, B=0),
                          g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, hand), B=glass)))
     k = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure(G + "GetTimeSeconds"),
                                                                  B=g.get("SipStart")),
-                                  B=g.op("FMax", A=g.get("SipSeconds"), B=0.01)), Min=0, Max=1)
+                                  B=g.op("FMax", A=g.get("SipDuration"), B=0.01)), Min=0, Max=1)
     g.set("SipLift", g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=math.pi)))
     a = g.get("SipLift")
-    ox, oy, oz = SIP_OFFSET  # web (x right, y up, z back) in m -> Unreal camera (X forward, Y right, Z up) in cm
-    offset = g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=a, B=-oz * 100), Y=g.op("Multiply_DoubleDouble", A=a, B=ox * 100),
-                  Z=g.op("Multiply_DoubleDouble", A=a, B=oy * 100))
+    offset = g.op("Multiply_VectorFloat", A=g.get("SipVector"), B=a)
     index = g.op("Max", A=held, B=0)
     g.run("Actor:K2_SetActorRelativeLocation", target=glass, bSweep=False, bTeleport=True,
           NewRelativeLocation=g.op("Add_VectorVector", A=g.item(g.get("HeldLocation", HAND, hand), index), B=offset))
     # three.js rotation.x + 1.1 a: the top towards the viewer, Unreal's +Pitch about the camera's right axis
     g.run("Actor:K2_SetActorRelativeRotation", target=glass, bSweep=False, bTeleport=True,
           NewRelativeRotation=g.op("ComposeRotators", A=g.item(g.get("HeldRotation", HAND, hand), index),
-                                   B=g.op("MakeRotator", Pitch=g.op("Multiply_DoubleDouble", A=a, B=math.degrees(SIP_TIP)))))
+                                   B=g.op("MakeRotator", Pitch=g.op("Multiply_DoubleDouble", A=a, B=g.get("SipPitch")),
+                                          Roll=g.op("Multiply_DoubleDouble", A=a, B=g.get("SipRoll")))))
     quiet = g.branch(_all(g, g.op("GreaterEqual_DoubleDouble", A=k, B=0.5), g.op("Not_PreBool", A=g.get("Gulped"))))
     g.set("Gulped", True)
     g.set("Gulps", g.op("Add_IntInt", A=g.get("Gulps"), B=1))
@@ -317,11 +317,16 @@ def build_functions(bp, me, hand_path):
     pouring_at = _all(g, holding, g.op("EqualEqual_ObjectObject", A=held_actor, B=g.get("Carton")),
                       g.op("GreaterEqual_IntInt", A=aimed, B=0))
     glass_held = _all(g, holding, g.op("GreaterEqual_IntInt", A=pp.out(g.run(me + "FindGlass", Thing=held_actor), "Index"), B=0))
+    # #2341: a beer with something left in it (drinks_beer.py)
+    beer = g.pure(A + "Array_Find", TargetArray=g.get("Beers"), ItemToFind=held_actor)
+    beer_held = _all(g, holding, g.op("GreaterEqual_IntInt", A=beer, B=0), g.op(
+        "Greater_DoubleDouble", A=g.item(g.get("BeerMl"), g.op("Max", A=beer, B=0)), B=0.5))
+    glass_held = g.op("BooleanOR", A=glass_held, B=beer_held)
     drink = _select(g, pad, "Tryck RT för att " + DRINK_WORDS, "Klicka för att " + DRINK_WORDS)
     refused = _all(g, g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("RefusedAt")), B=REFUSAL_SECONDS),
                    g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("LastRefusal"))))
     pour_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("PourStart")), B=g.op("FMax", A=g.get("PourSeconds"), B=0.01))
-    sip_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("SipStart")), B=g.op("FMax", A=g.get("SipSeconds"), B=0.01))
+    sip_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("SipStart")), B=g.op("FMax", A=g.get("SipDuration"), B=0.01))
     words = _select(g, g.op("GreaterEqual_IntInt", A=g.get("PourIndex"), B=0),
                     _cat(g, POUR_WORDS[0].upper() + POUR_WORDS[1:] + " … ", _percent(g, pour_k), " %"), _select(
         g, g.op("GreaterEqual_IntInt", A=g.get("SipIndex"), B=0),
@@ -347,5 +352,11 @@ def start_pour(g, me):
 def start_sip(g):
     """In DrinkHeld, after a sip is taken: the glass rises and tips (TickSip)."""
     g.set("SipIndex", g.get("Found"))
+    g.set("SipThing", g.item(g.get("Glasses"), g.get("Found")))
+    g.set("SipDuration", g.get("SipSeconds"))
+    ox, oy, oz = SIP_OFFSET  # web (x right, y up, z back) in m -> Unreal camera (X forward, Y right, Z up) in cm
+    g.set("SipVector", g.op("MakeVector", X=-oz * 100, Y=ox * 100, Z=oy * 100))
+    g.set("SipPitch", math.degrees(SIP_TIP))
+    g.set("SipRoll", 0.0)
     g.set("SipStart", g.pure(G + "GetTimeSeconds"))
     g.set("Gulped", False)
