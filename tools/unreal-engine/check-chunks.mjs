@@ -21,6 +21,17 @@ export function parseChunkTypes(ini) {
   return types;
 }
 
+// CustomPrimaryAssetRules that move part of the Map type (sublevels in one folder) into its own chunk.
+export function parseMapRules(ini) {
+  const rules = [];
+  for (const line of ini.split(/\r?\n/)) {
+    const m = /^\+CustomPrimaryAssetRules=\(PrimaryAssetType="Map",FilterDirectory=\(Path="([^"]+)"\),FilterString="",Rules=\(Priority=(-?\d+),ChunkId=(\d+),bApplyRecursively=(True|False),CookRule=(\w+)\)\)$/.exec(line);
+    if (/^\+CustomPrimaryAssetRules=/.test(line) && !m) throw new Error('Unreadable CustomPrimaryAssetRules: ' + line);
+    if (m) rules.push({ name: 'Map:' + m[1], dir: m[1], priority: Number(m[2]), chunk: Number(m[3]), recursive: m[4] === 'True', cookRule: m[5] });
+  }
+  return rules;
+}
+
 async function assetNames(dir) {
   const names = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -32,17 +43,23 @@ async function assetNames(dir) {
 
 export async function checkChunks(ini, contentRoot) {
   const types = parseChunkTypes(ini), problems = [], warnings = [];
-  const core = types.find(t => t.name === 'Map'), folders = types.filter(t => t !== core);
+  const core = types.find(t => t.name === 'Map'), folders = types.filter(t => t !== core), levels = parseMapRules(ini);
   if (!core || !folders.length) problems.push('Expected LundenChunk* asset types and the Map core chunk in DefaultGame.ini.');
   if (!/^bGenerateChunks=True$/m.test(ini) || !/^bForceOneChunkPerFile=True$/m.test(ini))
     problems.push('Chunked packaging needs bGenerateChunks=True and bForceOneChunkPerFile=True.');
-  const seenDirs = [];
+  const seenDirs = levels.map(level => ({ type: level.name, dir: level.dir }));
   // The engine's Map type names worlds by package path, so it cannot clash. It is the recursive core chunk: the
   // highest priority manages shared references first, and the highest ID lets a folder chunk keep its own packages.
   if (core) {
     if (!core.dirs.includes('/Game/Lunden/Maps') || !core.recursive) problems.push('The Map type must scan /Game/Lunden/Maps recursively.');
-    for (const type of folders)
+    for (const type of [...folders, ...levels])
       if (type.chunk >= core.chunk || type.priority >= core.priority) problems.push(`${type.name} must have a lower chunk ID and priority than the Map core chunk.`);
+    // A sublevel chunk only works for worlds the Map type scans; it recurses so that what only its levels reach follows.
+    for (const level of levels) {
+      if (!core.dirs.includes(level.dir)) problems.push(`${level.name}: the Map type must scan ${level.dir}.`);
+      if (!level.recursive || level.cookRule !== 'Unknown') problems.push(`${level.name} must be recursive with CookRule=Unknown.`);
+      if (folders.some(t => t.chunk === level.chunk)) problems.push(`${level.name} must not share chunk ${level.chunk} with a folder type.`);
+    }
   }
   for (const type of folders) {
     if (!type.editorOnly || type.cookRule !== 'Unknown') problems.push(type.name + ' must be editor-only with CookRule=Unknown.');
@@ -73,5 +90,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   for (const warning of warnings) console.warn('warning: ' + warning);
   for (const problem of problems) console.error(problem);
   if (problems.length) process.exit(1);
-  console.log(`chunks ok: ${types.length} asset types in ${new Set(types.map(t => t.chunk)).size} chunks`);
+  const chunks = new Set([...types, ...parseMapRules(ini)].map(t => t.chunk));
+  console.log(`chunks ok: ${types.length} asset types and ${parseMapRules(ini).length} sublevel rules in ${chunks.size} chunks`);
 }
