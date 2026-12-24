@@ -84,6 +84,13 @@
       "what": "grill sausages from the fridge's pack and hot-dog buns from the pantry's bag: grilled on the kettle grills, put in a bun and eaten"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_chicken_pieces",
+      "owner": "#2341",
+      "builder": "build_chicken_pieces.py (after import_world.py --zones l1007-chicken-pieces and build_oven.py)",
+      "streaming": "always",
+      "what": "the legs, wings and bits broken off the cooked chicken, and eating them"
+    },
+    {
       "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_fruit",
       "owner": "#2341",
       "builder": "build_fruit.py (after import_world.py --zones l1007-fruit and build_hob.py)",

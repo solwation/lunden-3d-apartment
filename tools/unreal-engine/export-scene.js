@@ -1906,6 +1906,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root: fruit.root, zone: FRUIT_ZONE, triangles: fruit.triangles, what: "the fruit bowl's pieces after each bite" });
     measurements.interaction.fruit = fruit.rows;
   }
+  const chickenBird = wanted.includes('l1007') && (await import('./export-home-things.js')).homeThings.chicken;
+  if (chickenBird) { // #2341: the pieces off the cooked chicken; last, so every earlier zone keeps its bytes
+    const { CHICKEN_PIECES_ZONE, exportChickenPieces } = await import('./export-chicken-pieces.js');
+    const chicken = await exportChickenPieces(chickenBird.home.pos, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root: chicken.root, zone: CHICKEN_PIECES_ZONE, triangles: chicken.triangles, what: 'the legs, wings and bits of the cooked chicken' });
+    measurements.interaction.chickenPieces = chicken.rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

@@ -34,6 +34,8 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 CHEW = "/Game/Lunden/Generated/Kitchen/HobAudio/SW_LundenHobChew"
 SAVE_LIB = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+WASTE_ASSET = "/Game/Lunden/Kitchen/BP_LundenWaste"
+WASTE = pp.class_path(WASTE_ASSET)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 AL = "KismetArrayLibrary:"
 KM = "KismetMathLibrary:"
@@ -83,7 +85,7 @@ def hand_of(g):
 
 def build_blueprint():
     bp, fresh = blueprint(PATH, u.Actor)
-    names = ("Setup", "Show", "SaveFruit", "Restore", "CountStat", "Bite", "TickFruit")
+    names = ("Setup", "Show", "SaveFruit", "Restore", "CountStat", "Bite", "WatchWaste", "TickFruit")
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
@@ -100,7 +102,7 @@ def build_blueprint():
               "ReachCm": pp.VEC, "Turns": pp.array(pp.REAL), "BiteSeconds": pp.REAL,
               "ChewSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
               "Loaded": pp.BOOL, "Profile": pp.STRING, "Age": pp.REAL, "Biting": pp.INT, "BiteT": pp.REAL, "BiteDone": pp.BOOL,
-              "BiteBase": pp.VEC, "Pending": pp.REAL, "Chews": pp.INT}
+              "BiteBase": pp.VEC, "Pending": pp.REAL, "Chews": pp.INT, "SeenThrows": pp.INT, "Thrown": pp.INT}
     pp.variables(bp, wanted)
     for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -203,6 +205,27 @@ def build_blueprint():
           Location=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Actors"), i)))
     g = shared_mouth.send(g, "bite")
 
+    # WatchWaste(): a core or a peel thrown into a bin is gone (src/fruit.js discard; BP_LundenWaste.Throws / LastThrown,
+    # the hand sends it home). Put back in the bowl by hand it stays there, as on the web (Fruit.home). A function of its
+    # own: its branches end it, not the tick.
+    waste_cls = u.load_class(None, WASTE)
+    if not waste_cls:
+        raise RuntimeError("Build the waste first (build_waste.py): the cores and peels go into its bins")
+    g, _ = pp.function(bp, "WatchWaste")
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(WASTE_ASSET))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    bins = g.cast(found, ["CastToActor"], u.Actor.static_class(), waste_cls)
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Throws", WASTE, bins), B=g.get("SeenThrows")))
+    g.set("SeenThrows", g.get("Throws", WASTE, bins))
+    g.set("Thrown", g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=g.get("LastThrown", WASTE, bins)))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Thrown"), B=0))
+    g.branch(both(g, g.op("EqualEqual_IntInt", A=g.item(g.get("Taken"), g.get("Thrown")), B=g.item(g.get("Most"), g.get("Thrown"))),
+                  g.op("Not_PreBool", A=g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("Remains"), g.get("Thrown")), B=""))))
+    g.run(AL + "Array_Set", TargetArray=g.get("Taken"), Index=g.get("Thrown"),
+          Item=g.op("Add_IntInt", A=g.item(g.get("Most"), g.get("Thrown")), B=1), bSizeToFit=False)
+    g.run(me + "Show", Index=g.get("Thrown"))
+    g.run(me + "SaveFruit")
+
     g, p = pp.function(bp, "TickFruit", [("Delta", pp.REAL)])
     delta = p["Delta"]
     side, done = only_if(g, g.op("Not_PreBool", A=g.get("Loaded")))
@@ -215,22 +238,7 @@ def build_blueprint():
     g.branch(g.get("HomeReady", holder, hand))
     held_now = g.op("GreaterEqual_IntInt", A=g.get("Held", holder, hand), B=0)
 
-    # a core or a peel that went back home (into a bin, or set in the bowl) is gone
-    side, done = only_if(g, g.op("Greater_DoubleDouble", A=g.get("Age"), B=2.0))
-    value, index, after = side.loop(side.get("Taken"))
-    piece = side.item(side.get("Actors"), index)
-    home = side.op("Less_DoubleDouble", A=side.op("Vector_Distance", V1=side.pure("Actor:K2_GetActorLocation", target=piece),
-                                                  V2=side.item(side.get("Homes"), index)), B=1.0)
-    loose = side.op("Not_PreBool", A=side.pure("KismetSystemLibrary:IsValid",
-                                               Object=side.pure("Actor:GetAttachParentActor", target=piece)))
-    side.branch(both(side, side.op("EqualEqual_IntInt", A=value, B=side.item(side.get("Most"), index)),
-                     side.op("Not_PreBool", A=side.pure(S + "EqualEqual_StrStr", A=side.item(side.get("Remains"), index), B="")),
-                     loose, home))
-    side.run(AL + "Array_Set", TargetArray=side.get("Taken"), Index=index, Item=side.op("Add_IntInt", A=value, B=1), bSizeToFit=False)
-    side.run(me + "Show", Index=index)
-    side.run(me + "SaveFruit")
-    side.exec = after
-    done()
+    g.run(me + "WatchWaste")
     held = g.get("HeldActor", holder, hand)
     index = g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=held)
 

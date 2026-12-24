@@ -61,6 +61,7 @@ import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
 import fryer_fries  # noqa: E402
 import frozen_hand  # noqa: E402  #2933
+import chicken_hand  # noqa: E402  #2341
 import cue_hand  # noqa: E402  #3000
 import say_hud  # noqa: E402  #3000
 
@@ -179,7 +180,7 @@ def oven_refresh(g, oven, thing):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
-          materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False):
+          materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES,
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
@@ -557,6 +558,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(missing, pp.inp(converge, "execute"))
     if frozen:
         h = frozen_hand.use(h, me, acted, acted_reach)  # #2933: a wrapped piece out of its box, a piece onto a plate
+    if chicken:
+        h = chicken_hand.use(h)  # #2341: E on a part of the cooked bird takes that piece off
     if oven:
         # #2872: the oven (build_oven.py UseOven), before the hob's: the tray back into the open oven, food onto the tray, a
         # fried fish finger kept out of its pack, the cooking rule's refusals
@@ -884,6 +887,10 @@ def main(argv):
     if frozen:
         carry["items"].extend(frozen_hand.items(m))  # #2933: the frozen meals' pieces
         inventory.EXTRA_LEVELS.append(frozen_hand.LEVEL)
+    chicken = chicken_hand.present(m)
+    if chicken:
+        carry["items"].extend(chicken_hand.items(m))  # #2341: the pieces off the cooked bird
+        inventory.EXTRA_LEVELS.append(chicken_hand.LEVEL)
     saber = saber_hand.present()
     if saber:
         carry["items"].extend(saber_hand.items())  # #3064: the lightsaber (Level_l1007_interaction, build_saber.py)
@@ -974,6 +981,8 @@ def main(argv):
         sources += (Path(grill_hand.__file__),)
     if frozen:  # #2933
         sources += (Path(frozen_hand.__file__),)
+    if chicken:  # #2341
+        sources += (Path(chicken_hand.__file__),)
     if fries:
         sources += (Path(fryer_fries.__file__),)
     remote = tv_hand.present()  # #2687
@@ -1020,7 +1029,7 @@ def main(argv):
             ghost = hand_place.ghost_material()
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, ghost, hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
-              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen)
+              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen, chicken=chicken)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

@@ -156,7 +156,19 @@ def run():
         home = control.get_editor_property("Homes")[0]
         state["hand"].call_method("Release", (home, u.Rotator(), True))
         yield from settle(1.0)
-        check("a core gone home is gone", taken(0) == 5 and actor(0).get_editor_property("hidden"))
+        check("a core put back stays in the bowl, as on the web",
+              held() < 0 and taken(0) == 4 and not actor(0).get_editor_property("hidden"))
+        yield from shot("core-in-bowl")
+        yield from take(0)
+        world = state["pawn"].get_world()
+        waste = u.GameplayStatics.get_all_actors_of_class(
+            world, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenWaste.BP_LundenWaste_C"))[0]
+        food = list(waste.get_editor_property("BinBoxes"))[0]
+        used = waste.call_method("UseWaste", (food, actor(0), True))
+        out["waste"] = str(used)
+        state["hand"].call_method("Release", (home, u.Rotator(), True))
+        yield from settle(1.0)
+        check("a core thrown into the food bin is gone", taken(0) == 5 and actor(0).get_editor_property("hidden"))
 
         # the clementine: three bites and it is eaten
         yield from take(4)

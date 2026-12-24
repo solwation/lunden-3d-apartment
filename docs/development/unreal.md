@@ -1906,8 +1906,8 @@ Results: [docs/verification/2642/](../verification/2642/README.md).
 `export-home-things.js` builds the chicken (`src/chicken.js`) and the four beers of the default shelf (`src/beercan.js`
 on `src/beershelf.js`, `data/beer-shelf-default.json`) with the web's own `Holdable` classes, so the export's carry data
 (`interaction.carry.items`) gives them their held pose, hand, rest and grab box like the remote. With the fridge open, E
-takes them, puts them down on a top or the floor and back with E at their home on the shelf. Breaking off, browning and
-eating the chicken and drinking a beer are not ported (#2640, #2641). `test_cold_food.py` checks the chicken, the first
+takes them, puts them down on a top or the floor and back with E at their home on the shelf. Browning came with the oven and the grill, breaking off
+and eating with [the pieces](#pieces-off-the-chicken-2341); drinking a beer is not ported (#2641). `test_cold_food.py` checks the chicken, the first
 beer and the fish fingers (above) in PIE.
 
 ### The fridge's doors and alarm (#2848)
@@ -2131,10 +2131,24 @@ the right mouse button or the right trigger takes a bite, and so does the left b
 press. Half way to the mouth the held actor's mesh becomes the next shape (not a banana, it also turns, as `Fruit.pose`);
 the chew (`SW_LundenHobChew`, 1.3 for apple and pear, 0.6 otherwise) and the room's `bite` go with it. The last bite
 of a pear, orange or clementine empties the hand and hides the piece; apple and banana leave their remains, tagged
-`waste:food` and `name:` on the root component for the food bin, and remains that go home (into the bin, or put in the
-bowl, which the web refuses) are gone. Bites are KitchenValues `l1007.fruit.<slot>`; the statistic is `fruit`. Not
+`waste:food` and `name:` on the root component for the food bin. Remains put back in the bowl stay there, as on the
+web; remains thrown into a bin (`BP_LundenWaste.LastThrown`, so `build_waste.py` comes first) are gone. Bites are KitchenValues `l1007.fruit.<slot>`; the statistic is `fruit`. Not
 ported: bites in the shared room (#2774), a prompt naming the click. Test: `tests/test_fruit.py` (PIE `-WithRhi`,
 `LUNDEN_FRUIT_CAPTURE`).
+
+### Pieces off the chicken (#2341)
+
+`python/build_chicken_pieces.py` puts `BP_LundenChickenPieces` (Lunden/Kitchen, versioned because the hand calls it;
+alone in `Generated/Kitchen/Level_l1007_chicken_pieces`). The zone `l1007-chicken-pieces` (`export-chicken-pieces.js`)
+holds the two legs, the two wings and three bits of the body, built by the web's `ChickenPiece`; they are carry items
+waiting hidden under the floor. With the bird cooked (`BP_LundenOven.ChickenCook`) and off the tray and the grill, E on a
+leg or a wing, or on the body once the limbs are gone, gives that piece to the hand (`chicken_hand.py`; `Aim` takes each of
+the bird's meshes as the ellipsoid in its bounds). The bird hides that part, or shrinks its body by thirds, and the piece
+wears the bird's own materials. Two bites (the right mouse button, the right trigger, or an unused left click) eat it; a
+piece sent home whole goes back on the bird. The last of the seven makes `BP_LundenOven.RenewChicken` put a new raw bird
+in the fridge; the chicken task's renewal makes the pieces whole too. State and bites are KitchenValues
+`l1007.chicken.p<i>` / `.b<i>`; the statistic is `chicken`. Not ported: the shared room (#2774), a prompt naming
+"bryta loss". Test: `tests/test_chicken_pieces.py` (PIE `-WithRhi`, `LUNDEN_CHICKEN_CAPTURE`).
 
 ### Frozen meals (#2933)
 
@@ -2247,7 +2261,7 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   which is the web's. Check: `test_fish_appliances.py`, results in
   [docs/verification/2341/fish/](../verification/2341/fish/README.md).
 - **Not ported:**
-  breaking off and eating the chicken (needs new carry items in the hand) and the kitchen towel on the handle. The lamp cannot be seen
+  the kitchen towel on the handle. The lamp cannot be seen
   through the shut door: the web's window is opaque near-black glass (`src/ovens.js` `glass`), so that is not a gap.
 
 ```text
