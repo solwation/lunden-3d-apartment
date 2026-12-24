@@ -84,6 +84,13 @@
       "what": "grill sausages from the fridge's pack and hot-dog buns from the pantry's bag: grilled on the kettle grills, put in a bun and eaten"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_fruit",
+      "owner": "#2341",
+      "builder": "build_fruit.py (after import_world.py --zones l1007-fruit and build_hob.py)",
+      "streaming": "always",
+      "what": "eating the coffee table's fruit: the bitten shapes, the core and the peel"
+    },
+    {
       "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_frozen_meals",
       "owner": "#2933",
       "builder": "build_frozen_meals.py (after import_world.py --zones l1007-frozen-meals and build_microwave.py)",

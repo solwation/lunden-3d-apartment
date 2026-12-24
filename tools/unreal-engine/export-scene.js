@@ -1900,6 +1900,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root: meals.root, zone: FROZEN_MEALS_ZONE, triangles: meals.triangles, what: "Billys pizzas and Gorby's pirogs from the freezer's boxes" });
     measurements.interaction.frozenMeals = meals.rows;
   }
+  if (wanted.includes('l1007') && !loose.error) { // #2341: the bitten stages of the coffee table's fruit; last, so every earlier zone keeps its bytes
+    const { FRUIT_ZONE, exportFruit } = await import('./export-fruit.js');
+    const fruit = await exportFruit(FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root: fruit.root, zone: FRUIT_ZONE, triangles: fruit.triangles, what: "the fruit bowl's pieces after each bite" });
+    measurements.interaction.fruit = fruit.rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

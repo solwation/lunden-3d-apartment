@@ -2122,6 +2122,20 @@ tools/browsertest.sh node tools/unreal-engine/tests/microwave-web.cjs http://loc
 
 Results: [docs/verification/2640/](../verification/2640/README.md).
 
+### Eating the fruit (#2341)
+
+`python/build_fruit.py` puts `BP_LundenFruit` (Generated/Fruit, alone in `Generated/Kitchen/Level_l1007_fruit`) over the
+coffee table's fruit. The zone `l1007-fruit` (`export-fruit.js`) holds each piece's shape after each bite, made by the
+web's own `Fruit.biteOff` with the piece before the eye, and the apple core and banana peel. With a fruit in the hand
+the right mouse button or the right trigger takes a bite, and so does the left button when the hand had no use for the
+press. Half way to the mouth the held actor's mesh becomes the next shape (not a banana, it also turns, as `Fruit.pose`);
+the chew (`SW_LundenHobChew`, 1.3 for apple and pear, 0.6 otherwise) and the room's `bite` go with it. The last bite
+of a pear, orange or clementine empties the hand and hides the piece; apple and banana leave their remains, tagged
+`waste:food` and `name:` on the root component for the food bin, and remains that go home (into the bin, or put in the
+bowl, which the web refuses) are gone. Bites are KitchenValues `l1007.fruit.<slot>`; the statistic is `fruit`. Not
+ported: bites in the shared room (#2774), a prompt naming the click. Test: `tests/test_fruit.py` (PIE `-WithRhi`,
+`LUNDEN_FRUIT_CAPTURE`).
+
 ### Frozen meals (#2933)
 
 The ready meals of `src/cooking.js` and `src/microwave.js` for L1007: Billys pan pizzas and Gorby's pirogs out of their boxes
