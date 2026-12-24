@@ -586,6 +586,11 @@ def graphs(bp, base, decal_ref):
     g, p = pp.function(bp, "Magic", [("Eye", pp.VEC), ("Dir", pp.VEC)])
     skip = local_value(g, "Skip", pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())), g.get("Ignore"))
     g.run(A + "Array_Append", TargetArray=skip, SourceArray=g.get("Wands"))
+    # #3240: a standing cup on the way breaks, and the magic ends there (toys.js Wand.onUse: h.broke)
+    g.set("ShotFrom", p["Eye"])
+    g.set("ShotTo", v.add(g, p["Eye"], v.mul(g, p["Dir"], g.get("WandReach"))))
+    g.run(base + "ShotCup")
+    g.branch(g.op("Not_PreBool", A=g.get("ShotBroke")))
     node = g.node_of(K + "LineTraceSingle", Start=p["Eye"], End=v.add(g, p["Eye"], v.mul(g, p["Dir"], g.get("WandReach"))),
                      TraceChannel="TraceTypeQuery1", bTraceComplex=False, ActorsToIgnore=skip, bIgnoreSelf=True)
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))

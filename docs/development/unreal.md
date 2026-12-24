@@ -10937,7 +10937,7 @@ not ported yet.
   off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
   `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
   copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. A successful spell finds the magic butterfly card (#3293).
-  The cat's hiss and the glass magic breaks are pending (#3240).
+  Magic breaks a coffee cup (#3240, "Darts break cups"); the cat's hiss is pending.
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
   of the blade's core and glow in the blade's frame (Unreal cm), the looks, the two pegboard hooks, the home pose, the carry
@@ -11063,7 +11063,7 @@ not ported yet.
   lies flat on its side with the clatter for 120 s), a fresh one comes up from 12 cm below from 0.75 s and clicks in at 1.2 s
   (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
   blips in `magOut` / `magIn` are baked as squares. Where it differs: the cat's hiss and flight (`cat.hurt`), glass and bottles
-  shattering (#263, `breaking.js`: #3240) and the room's shared
+  shattering (#263, `breaking.js`: #3240; only the coffee cups break, "Darts break cups" below) and the room's shared
   copy of it (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
@@ -11090,8 +11090,12 @@ not ported yet.
   (`NextMeow` 0), `shattered` and the range points (`Breaker.points` with the dart's 1.5, measured to the cup's sphere)
   are counted, and the line "💥 Koppen krossad · N,N m" shows. The dart flies on at 0.3 of its speed. `BREAK` and
   `COFFEE.color` are copied into the module. Opening the cabinet brings a broken cup back to its shelf, empty
-  (`build_coffee.py` `RefillBroken`, `cups.js` refill of a `spare`). Not yet: the wine glasses
-  (display only) and F's reset. Test: `tests/test_nerf_cups.py` (`-WithRhi`).
+  (`build_coffee.py` `RefillBroken`, `cups.js` refill of a `spare`). The AK-47's shot (`build_rifle.py` `CupShot`) and a
+  wand's magic (`wand_magic.py` `Magic`) break the cups too, through `BP_LundenNerf.ShotCup` (`ShotFrom` → `ShotTo`,
+  `ShotBroke`): the points are `BREAK.weapons` 1, and no bullet hole or magic follows. Unlike the web's shot, one through
+  a window pane does not reach a cup behind it (`CupOnPath` stops at the first Visibility hit). Not yet: the wine
+  glasses (display only, #3146) and F's reset. Test: `tests/test_nerf_cups.py` (`-WithRhi`), results
+  [#3240 verification](../verification/3240/guns-wands/README.md).
 - **Not ported yet.** The cat's reaction,
   the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on

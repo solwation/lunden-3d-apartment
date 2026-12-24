@@ -7,6 +7,9 @@ courtyard); BP_LundenNerf.Fire sends a dart at its middle from 4 m (aimed up for
 collision, its box and liquid too), BREAK.kinds.cup.shards shards fly out, fall and lie, the coffee splashes under it,
 `shattered` is counted with the range points of Breaker.points(d, 'dart'), and the dart flies on at 0.3 of its speed.
 Opening the cabinet (UseCoffee on its box) brings the cup back to its shelf, empty and shown (cups.js refill).
+Then an AK-47 shot (BP_LundenRifle.Shoot, no spread) breaks cup 1 and a wand's magic (BP_LundenNerf.Wave) cup 2, each
+stood on the same spot and aimed at from about 4 m: the cup goes, the points are Breaker.points(d, 1) from the eye,
+and no bullet hole or magic follows.
 Pictures under Saved/NerfCups3240 when rendering.
 """
 
@@ -206,6 +209,42 @@ def nerf_cups():
         if back["refilled"] != 1 or not back["open"] or back["atHome"] > 0.5 or back["hidden"] or not back["collision"] \
                 or not back["boxCollision"] or back["amount"] > 0.01 or back["meshesShown"] < 1:
             raise RuntimeError(f"Opening the cabinet must bring the broken cup back to its shelf: {back}")
+        # the AK-47's shot and a wand's magic (#3240): cups 1 and 2 on the same spot, aimed at from about 4 m
+        rifle, = u.GameplayStatics.get_all_actors_with_tag(game, "rifle:controller")
+        rifle.set_editor_property("Spread", 0.0)
+        near = u.Vector(spot.x, spot.y, ground) + flat * 60 + flat.cross(u.Vector(0, 0, 1)) * 45
+        far = spot + flat * 400
+        far = u.Vector(far.x, far.y, ground_under(far.x, far.y, centre.z + 100))
+        wands = list(prop("Wands"))
+        for index, weapon in ((1, "rifle"), (2, "wand")):
+            cup = coffee.get_editor_property("Cups")[index]
+            cup.set_actor_location(u.Vector(spot.x, spot.y, ground), False, True)
+            cup.set_actor_hidden_in_game(False)
+            yield from frames(8.5 if index == 1 else 8.0)  # (the last break's shards are gone)
+            yield from stand(near, u.Vector(spot.x, spot.y, ground + 5))
+            yield from photo(f"{weapon}-before")
+            yield from stand(far, u.Vector(spot.x, spot.y, ground + 4.5))
+            eye = player.player_camera_manager.get_camera_location()
+            metres = (eye - u.Vector(spot.x, spot.y, ground + 4.5)).length() / 100 - 0.05
+            count = lambda: {"shattered": prop("Shattered"), "holes": rifle.get_editor_property("HolesMade"),
+                             "hits": rifle.get_editor_property("Hits"), "magics": prop("Magics")}
+            before = count()
+            if weapon == "rifle":
+                rifle.call_method("Shoot")
+            else:
+                ctrl.call_method("Wave", (wands[0], 0.0))
+            row = {k: v - before[k] for k, v in count().items()}
+            row.update({"metres": round(metres, 2), "points": prop("LastBreakPoints"),
+                        "want": int(min(60, math.floor(0.8 * max(0.0, metres - 2) ** 1.5))),
+                        "cupHidden": cup.get_editor_property("hidden"), "cupCollision": cup.get_actor_enable_collision(),
+                        "liveShards": sum(1 for a in prop("ShardActors") if not a.get_editor_property("hidden"))})
+            yield from stand(near, u.Vector(spot.x, spot.y, ground + 5))
+            yield from photo(f"{weapon}-shattered")
+            row["liveShards"] = sum(1 for a in prop("ShardActors") if not a.get_editor_property("hidden"))
+            result[weapon] = row
+            if row["shattered"] != 1 or row["holes"] or row["hits"] or row["magics"] or not row["cupHidden"] or row["cupCollision"] \
+                    or row["liveShards"] != 10 or row["points"] != row["want"] or row["points"] < 1:
+                raise RuntimeError(f"The {weapon} must break the cup: {row}")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_NERF_CUPS_OK " + json.dumps(result, ensure_ascii=False))
     finally:

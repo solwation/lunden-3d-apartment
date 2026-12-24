@@ -23,13 +23,14 @@ the drawer). BP_LundenRifle follows the web:
     the recoil, the crack (sfx.gunshot), the statistics counter `shots`, and a hitscan from the eye along the view with up to
     RIFLE.spread of scatter for RIFLE.range: the first surface (a complex Camera-channel trace past Höje å's surface) gets a
     bullet hole (MARKS.kinds.hole: a decal of the web's hole drawing, size and life; at most MARKS.max), the Nerf target
-    scores (BP_LundenNerf.HitTarget from the eye, as Target.hit) and its hole rides with it and goes when it sinks;
+    scores (BP_LundenNerf.HitTarget from the eye, as Target.hit) and its hole rides with it and goes when it sinks; a
+    standing coffee cup before that surface breaks instead, and no hole is made (CupShot, BP_LundenNerf.ShotCup, #3240);
   - empty, RIFLE.reloadDelay s after the last shot the reload starts (RIFLE.reloadSeconds): the magazine goes down and out and
     drops (one of RIFLE.maxDrops pooled magazines falls, spinning, to the floor below with the clatter and lies there
     RIFLE.magLife s), a fresh one comes up and clicks in at 1.2 s (sfx.magOut / magIn); the rifle tips while it reloads and no
     shot is fired;
   - held, the Nerf target rises (the rifle `hitsTarget`: BP_LundenNerf.Raisers).
-Not ported: the cat's hiss and flight when shot (cat.hurt), glass and bottles shattering (#263, breaking.js: #3240), fights with
+Not ported: the cat's hiss and flight when shot (cat.hurt), glass and bottles shattering (#263, breaking.js: #3240; only the coffee cups break, CupShot), fights with
 the rifle in a shared room (combat.js 'rifle', #2715's family), the room's shared copy of the rifle (thingshare.js 't' ids), F's
 reset of the dropped magazines (Unreal has no F reset) and the touch button. A rifle put away mid-reload is reloaded at once
 (the web pauses the reload until it is held again).
@@ -537,6 +538,14 @@ def graphs(bp, base, hand_cp, door_cp, nerf_cp):
     add1(g, "HolesMade")
     g.ret(Mark=out)
 
+    # CupShot(From, To) -> Broke: a standing coffee cup on the shot breaks (marks.js hit 'rifle', #3240; BP_LundenNerf.ShotCup)
+    g, p = pp.function(bp, "CupShot", [("From", pp.VEC), ("To", pp.VEC)], [("Broke", pp.BOOL)])
+    g.fork(g.branch(g.pure(K + "IsValid", Object=g.get("Nerf"))), g.y + 300).ret(Broke=False)
+    g.set("ShotFrom", p["From"], nerf_cp, g.get("Nerf"))
+    g.set("ShotTo", p["To"], nerf_cp, g.get("Nerf"))
+    g.run(nerf_cp + ":ShotCup", target=g.get("Nerf"))
+    g.ret(Broke=g.get("ShotBroke", nerf_cp, g.get("Nerf")))
+
     # Shoot(): Rifle.shoot (no shot while reloading, empty, or before the rate allows)
     g, _ = pp.function(bp, "Shoot")
     g.branch(g.op("Less_DoubleDouble", A=g.get("Reload"), B=0.0))
@@ -569,6 +578,9 @@ def graphs(bp, base, hand_cp, door_cp, nerf_cp):
                                              A=g.op("Normal", A=v.vec(g, 1.0, jitter(), jitter()), Tolerance=1e-8)))
     g.set("LastDir", d)
     hit = g.node_of(base + "ShotHit", From=eye, To=v.add(g, eye, v.mul(g, d, g.get("Range"))))
+    # #3240: a cup up to what the shot meets (5 cm on: the cup may be that surface) breaks, and no hole is made
+    cup = g.node_of(base + "CupShot", From=eye, To=v.add(g, pp.out(hit, "Point"), v.mul(g, d, 5.0)))
+    g.branch(g.op("Not_PreBool", A=pp.out(cup, "Broke")))
     g.branch(pp.out(hit, "Hit"))
     point, normal, actor = pp.out(hit, "Point"), pp.out(hit, "Normal"), pp.out(hit, "Actor")
     add1(g, "Hits")

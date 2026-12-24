@@ -1,4 +1,5 @@
-"""#3240: a Nerf dart shoots a coffee cup to pieces in BP_LundenNerf (src/breaking.js Breaker for the dart; build_nerf.py).
+"""#3240: a Nerf dart, the AK-47's shot and a wand's magic shoot a coffee cup to pieces in BP_LundenNerf (src/breaking.js
+Breaker; build_nerf.py).
 
 On the web Marks.hit asks the Breaker for the standing breakables a weapon's segment passes before any other surface
 (meshesNear, `can`: a dart breaks only the `light` kinds) and calls `smash`; the dart flies on through the pieces at 0.3 of
@@ -16,7 +17,12 @@ its speed (toys.js Darts.update: `h.broke`). Of the dart-breakable kinds only th
   ShardStep(Dt)                  Shards.update: falling at g, spinning, one bounce (below -0.8 m/s: up at 0.25, sideways
                                  at 0.35, spin at 0.3), then lying flat; gone after BREAK.lie s, shrinking over BREAK.fade s.
 Opening the cabinet brings a broken cup back to its shelf (build_coffee.py RefillBroken, cups.js refill of a
-`spare`). Not ported: the other kinds (wine glasses, #3146), F's reset.
+`spare`).
+  ShotCup()                      the AK-47 (build_rifle.py CupShot) and a wand's magic (wand_magic.py Magic), rifle.js / toys.js
+                                 marks.hit(…, weapon): a standing cup on ShotFrom → ShotTo breaks as above, scored with
+                                 BREAK.weapons.rifle / wand (1, not the dart's 1.5); ShotBroke says so, and the shot or the magic
+                                 goes no further (no bullet hole, no stars). Declared early (declare), so Magic can call it.
+Not ported: the other kinds (wine glasses, #3146), F's reset.
 BREAK and DRINKS.coffee are copied from src/config.js (nerf-params.json does not carry them).
 """
 import math
@@ -63,7 +69,13 @@ def variables(obj, snd, colour):
     return {"ShardActors": pp.array(obj), "ShardPos": pp.array(pp.VEC), "ShardVel": pp.array(pp.VEC), "ShardSpin": pp.array(pp.VEC),
             "ShardSize": pp.array(pp.REAL), "ShardGround": pp.array(pp.REAL), "ShardBounced": pp.array(pp.BOOL),
             "ShardDown": pp.array(pp.BOOL), "ShardAge": pp.array(pp.REAL), "ShardNext": pp.INT, "ShatterSound": snd,
-            "CupFound": pp.INT, "Shattered": pp.INT, "LastBreakPoints": pp.INT, "SpillColor": colour}
+            "CupFound": pp.INT, "Shattered": pp.INT, "LastBreakPoints": pp.INT, "SpillColor": colour,
+            "ShotFrom": pp.VEC, "ShotTo": pp.VEC, "ShotBroke": pp.BOOL, "FlatBreak": pp.BOOL}
+
+
+def declare(bp):
+    """ShotCup, empty: graphs() fills it, after the functions it calls exist."""
+    pp.function(bp, "ShotCup")
 
 
 def graphs(bp, base, decal_ref, aget, aset, play):
@@ -145,7 +157,7 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     ground = local_value(g, "CupGround", pp.REAL, g.op("SelectFloat", A=v.brk(g, pp.out(under, "ImpactPoint"))[2],
                                                     B=v.f(g, "Subtract", A=mz, B=CUP_MID), bPickA=pp.out(down, "ReturnValue")))
     # the shards: away from the shooter, up and out (cm/s)
-    away0 = v.sub(g, p["Point"], p["Eye"])
+    away0 = v.sub(g, mid, p["Eye"])  # (mid: the hit point is on the cup)
     ax, ay, _ = v.brk(g, away0)
     away = local_value(g, "Away", pp.VEC, v.mul(g, g.op("Normal", A=v.vec(g, ax, ay, 0), Tolerance=1e-6),
                                                      g.op("SelectFloat", A=40.0, B=110.0, bPickA=p["Saber"])))
@@ -195,7 +207,8 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     # (the web measures to where the ray meets the cup's mesh: here its sphere round the middle)
     metres = local_value(g, "Metres", pp.REAL, v.f(g, "Divide", A=v.f(g, "Subtract", A=g.op("VSize", A=v.sub(g, p["Eye"], mid)),
                                                                       B=CUP_RADIUS), B=100.0))
-    pts = local_value(g, "Pts", pp.INT, g.op("SelectInt", A=SABER_BONUS, B=g.op("Min", A=RANGE["cap"], B=g.op("FFloor", A=v.f(g, "Multiply", A=RANGE["k"] * DART, B=g.op(
+    pts = local_value(g, "Pts", pp.INT, g.op("SelectInt", A=SABER_BONUS, B=g.op("Min", A=RANGE["cap"], B=g.op("FFloor", A=v.f(g, "Multiply",
+        A=g.op("SelectFloat", A=RANGE["k"], B=RANGE["k"] * DART, bPickA=g.get("FlatBreak")), B=g.op(
         "MultiplyMultiply_FloatFloat", Base=g.op("FMax", A=0.0, B=v.f(g, "Subtract", A=metres, B=RANGE["from"])), Exp=RANGE["pow"])))), bPickA=p["Saber"]))
     g.set("LastBreakPoints", pts)
     g.run(base + "CountStat", Key="shattered", Amount=1)
@@ -209,6 +222,18 @@ def graphs(bp, base, decal_ref, aget, aset, play):
             "KismetTextLibrary:Conv_DoubleToText", Value=metres, RoundingMode="HalfToEven", MinimumIntegralDigits=1,
             MaximumIntegralDigits=324, MinimumFractionalDigits=1, MaximumFractionalDigits=1)), From=".", To=",", SearchCase="IgnoreCase"))
     say_hud.notice(g, g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=" m"))
+
+    # ShotCup(): the AK-47's shot and a wand's magic (ShotFrom → ShotTo; BREAK.weapons 1; the colour slot is dart 0's)
+    pp.BP.compile_blueprint(bp)
+    editor = pp.GRAPH.get_graph_editor_by_name(bp, "ShotCup")
+    g = pp.Graph(editor, editor.find_graph_entry_pin(), bp)
+    g.set("ShotBroke", False)
+    found = local_value(g, "Found", pp.INT, pp.out(g.node_of(base + "CupOnPath", Old=g.get("ShotFrom"), New=g.get("ShotTo")), "Index"))
+    g.branch(g.op("GreaterEqual_IntInt", A=found, B=0))
+    g.set("ShotBroke", True)
+    g.set("FlatBreak", True)
+    g.run(base + "BreakCup", Index=found, Point=g.get("ShotFrom"), Eye=g.get("ShotFrom"), Dart=0, Saber=False)
+    g.set("FlatBreak", False)
 
     # ShardStep(Dt): Shards.update (cm, z up)
     g, p = pp.function(bp, "ShardStep", [("Dt", pp.REAL)])

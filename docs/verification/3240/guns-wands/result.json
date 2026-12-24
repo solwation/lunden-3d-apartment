@@ -1,0 +1,186 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "cup-before": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "cup-shattered": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "rifle-before": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "rifle-shattered": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "wand-before": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "wand-shattered": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -64.466,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "cupStart": {
+    "hidden": false,
+    "collision": true
+  },
+  "onPath": 0,
+  "break": {
+    "shattered": 1,
+    "cupHidden": true,
+    "cupCollision": false,
+    "boxCollision": false,
+    "liveShards": 10,
+    "painted": 1,
+    "points": 3,
+    "shardsDown": 10,
+    "shardHeights": [
+      0.35,
+      0.77,
+      0.73,
+      0.33,
+      0.38,
+      0.69,
+      0.58,
+      0.31,
+      0.63,
+      0.62
+    ]
+  },
+  "mid": [
+    1094.9,
+    2570.0,
+    3.5
+  ],
+  "path": [
+    [
+      694.9,
+      2570.0,
+      3.5
+    ]
+  ],
+  "refill": {
+    "refilled": 1,
+    "open": true,
+    "atHome": 0.0,
+    "hidden": false,
+    "collision": true,
+    "boxCollision": true,
+    "amount": 0.0,
+    "meshesShown": 6
+  },
+  "rifle": {
+    "shattered": 1,
+    "holes": 0,
+    "hits": 0,
+    "magics": 0,
+    "metres": 4.25,
+    "points": 2,
+    "want": 2,
+    "cupHidden": true,
+    "cupCollision": false,
+    "liveShards": 10
+  },
+  "wand": {
+    "shattered": 1,
+    "holes": 0,
+    "hits": 0,
+    "magics": 0,
+    "metres": 4.25,
+    "points": 2,
+    "want": 2,
+    "cupHidden": true,
+    "cupCollision": false,
+    "liveShards": 10
+  }
+}

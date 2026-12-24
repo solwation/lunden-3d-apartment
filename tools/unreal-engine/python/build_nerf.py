@@ -579,6 +579,7 @@ def graphs(bp, base, sg_class, badge_class):
     nerf_shared.graphs(bp, base)  # #2715: Foes, Meets, PredictTarget, SendShot, FireRemote, OnHit, OnHurt
     weapons_shared.aim_graphs(bp, base)  # #3079: RangeOf, AimStraight, AimSaber, AimArc, ShareShot
 
+    nerf_break.declare(bp)  # #3240: ShotCup, called by the wands' Magic (filled by nerf_break.graphs below)
     wand_magic.graphs(bp, base, DECAL)  # #3063: FindWands, SparkBegin, Burst, SparkStep, Star, StarOn, Magic, Wave, WandFrame
     bow_archery.graphs(bp, base)  # #3065: FindBow, ArrowBegin, PlaceArrow, FireArrow, ArrowStep, BowLoose, BowTrigger, BowString, BowFrame
     weapons_shared.remote_graphs(bp, base)  # #3079: Streak, FireRemoteWeapon, WeaponsFrame
