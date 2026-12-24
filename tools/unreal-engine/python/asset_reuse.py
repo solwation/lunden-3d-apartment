@@ -1,4 +1,4 @@
-"""#3161: rebuild a material or a material instance in place instead of deleting and creating it.
+"""#3161: rebuild a material, a material instance or a static mesh in place instead of deleting and creating it.
 
 Deleting an asset that is in use makes the commandlet load every package that refers to it (the level's meshes, the
 Blueprints and instances that use it) to clear those references, and leaves the loaded referencers pointing at nothing
@@ -67,6 +67,17 @@ def fresh_instance(path, parent=None):
     if parent is not None:
         MEL.set_material_instance_parent(mi, parent)
     return mi
+
+
+def fresh_mesh(path, template="/Engine/BasicShapes/Plane"):
+    """The StaticMesh at path, or a new copy of `template`. The caller replaces its slots and geometry
+    (build_from_static_mesh_descriptions), so the levels and Blueprints that show it keep their reference."""
+    sm = _drop_other(path, u.StaticMesh)
+    if sm is None:
+        sm = ASSETS.duplicate_asset(template, path)
+        if not sm:
+            raise RuntimeError("Could not create " + path)
+    return sm
 
 
 def unlit_text_material(path):

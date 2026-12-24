@@ -95,9 +95,13 @@ def build(proxies, treads):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     if assets.does_directory_exist(FOLDER):
-        for path in assets.list_assets(FOLDER, recursive=True, include_folder=False):
-            if not assets.delete_asset(path.split(".")[0]):
-                raise RuntimeError("Cannot clear " + path)
+        # #3161: the level first (deleting a mesh it still places makes the commandlet load it to clear the reference),
+        # then the rest at once (asset by asset each delete collects garbage)
+        if assets.does_asset_exist(TARGET) and not assets.delete_asset(TARGET):
+            raise RuntimeError("Cannot clear " + TARGET)
+        assets.delete_directory(FOLDER)  # (returns False when the build stamp keeps the folder itself)
+        if assets.list_assets(FOLDER, recursive=True, include_folder=False):
+            raise RuntimeError("Cannot clear " + FOLDER)
     world = u.EditorLoadingAndSavingUtils.new_blank_map(False)
     if not world:
         raise RuntimeError("Cannot create a blank map")

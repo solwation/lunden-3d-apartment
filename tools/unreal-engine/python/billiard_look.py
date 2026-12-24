@@ -17,6 +17,8 @@ from pathlib import Path
 
 import unreal as u
 
+import asset_reuse
+
 ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
 FOLDER = "/Game/Lunden/Generated/Billiards"
 MATERIAL = FOLDER + "/M_LundenBilliardBall"
@@ -161,10 +163,7 @@ def cue_mesh(spec, length_m, shaft_material, tip_material):
         old = ASSETS.load_asset(CUE)
         if ASSETS.get_metadata_tag(old, FLAG) == stamp:
             return old
-        ASSETS.delete_asset(CUE)
-    sm = ASSETS.duplicate_asset("/Engine/BasicShapes/Plane", CUE)
-    if not sm:
-        raise RuntimeError("Could not create " + CUE)
+    sm = asset_reuse.fresh_mesh(CUE)  # #3161
     sm.set_editor_property("static_materials", [u.StaticMaterial(material_interface=m, material_slot_name=u.Name(k))
                                                 for k, m in (("shaft", shaft_material), ("tip", tip_material))])
     desc = u.StaticMesh.create_static_mesh_description(sm)

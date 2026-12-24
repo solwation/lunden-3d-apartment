@@ -1052,7 +1052,7 @@ its own binaries, so the editor and the packaged game load only Epic-signed code
   (#2876). `asset_reuse.py` keeps the asset and empties it: `fresh_material(path)` (no expressions, the usual settings
   back at the engine's defaults) and `fresh_instance(path, parent)` (no parameter overrides). Delete only what has to
   go: a renamed or removed asset, an asset of another class, a copy of another material that must start from that
-  source's graph (`build_materials.py`, the TextRender copies), a mesh duplicated from a template, a generated level or
+  source's graph (`build_materials.py`, the TextRender copies), a mesh that crashes when rebuilt in place (New Year), a generated level or
   controller the builder replaces. Measured on OLW-B-W11 (#3161, "Execution of commandlet took", same clone back to
   back): `build_interaction.py` 219 s → 158 s once `lift_control.py`'s two lift-button instances and two materials are
   rebuilt in place (deleting them loaded the zones' meshes; peak memory 5.5 → 4.6 GB), `build_clubhouse_use.py` 35 s →
@@ -1060,7 +1060,11 @@ its own binaries, so the editor and the packaged game load only Epic-signed code
   generated levels and controllers before rebuilding them. `river_fish.py` and `river_habitat.py` (`import_world.py`'s
   river zones) reuse their materials the same way, and `MPC_LundenRiverHabitat` keeps its `Seconds` parameter (and its id).
   There it saves little: a forced import of the two zones took 16.4 s before and 16.0 s after, since a lone import loads
-  nothing that refers to those materials.
+  nothing that refers to those materials. `fresh_mesh(path)` does the same for a script-built StaticMesh (jetpack, cue):
+  the caller sets its slots and rebuilds the geometry. To clear a whole generated folder (`build_l1007.py`,
+  `build_exterior.py`), delete its level first and then call `delete_directory` once: one `delete_asset` per package
+  collects garbage every time (exterior, 1136 packages: 466 s → 84 s for the forced rebuild,
+  [timings](../verification/3161/level-first-meshes/README.md)).
 - **Python never ships.** The packaged game runs Blueprints and assets only. Editor Python covers import, builders
   and tests (`tools/unreal-engine/tests/test_<area>.py`, run through `PythonAutomationTest` in Play In Editor).
 - **Shared values come from data.** Read measurements, IDs and rules from the #2245 export (`measurements.json`,

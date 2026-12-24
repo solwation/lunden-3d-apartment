@@ -45,6 +45,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_reuse  # noqa: E402
 import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 import jetpack_audio  # noqa: E402
@@ -217,11 +218,7 @@ def build_mesh(path, groups, stamp):
         for i, (_, material, _) in enumerate(groups):
             sm.set_material(i, material)
         return sm
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    sm = ASSETS.duplicate_asset("/Engine/BasicShapes/Plane", path)
-    if not sm:
-        raise RuntimeError("Could not create " + path)
+    sm = asset_reuse.fresh_mesh(path)  # #3161
     sm.set_editor_property("static_materials", [u.StaticMaterial(material_interface=m, material_slot_name=u.Name(k))
                                                 for k, m, _ in groups])
     desc = u.StaticMesh.create_static_mesh_description(sm)
