@@ -5553,6 +5553,18 @@ seen a goal, an out or a stop. The game joins the same protocol:
     - E and click sent to the room, and offline play.
   - Results: [docs/verification/2684/](../verification/2684/README.md).
 
+## Campus drinking fountain (#2351)
+
+`python/football_fountain.py`, installed into `BPC_LundenFootball` by `build_football.py`, is the web's direct sip from
+the fountain beside the pitch (`src/footballlife.js`). E (pad X) with the view on the fountain within the hand's reach
+shows the stream for 1.2 s, then adds one to the `water` statistic and plays the gulp; the next sip is allowed 5 s later.
+A full hand is refused with the web's line; walking out of reach, a menu or sitting down stops the sip uncounted. A
+dribbled ball is let go. The spot, pick box, stream curve and times are `fountain` in `football-contract.json`
+(`football-contract.mjs`), so no export change; the static fountain is in the campus level, and the builder writes
+`BP_LundenFountainWater` (ten cylinder pieces, spawned hidden) and `M_LundenFountainWater` (the web's unlit colour).
+The prompt shows on the football board (the web shows it at the crosshair). Check: `tests/test_football_fountain.py`
+(`-WithRhi`), web view `capture-football-fountain.cjs`, results [docs/verification/2351/fountain/](../verification/2351/fountain/README.md).
+
 ## Courtyard boule shared with the room (#2681)
 
 The web shares its court through the room (`cloudflare/roomboule.js`, `src/boulesync.js`, `src/bouleclient.js`): the room

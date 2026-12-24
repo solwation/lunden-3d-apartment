@@ -8,6 +8,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import football_fountain as fountain  # #2351
 import football_input as inputs
 import football_shared as shared  # #2684
 import football_roll as roll
@@ -23,7 +24,7 @@ BALL, PLAY, ME = roll.BALL, roll.PLAY, roll.ME
 UMG = "/Script/UMG."
 STAMP = "Lunden.FootballSpec"
 METHODS = roll.FUNCTIONS + roll.LEGACY + inputs.FUNCTIONS + shared.FUNCTIONS + ("EnsurePitch", "SyncScore", "PlayFrame", "TickFootball",
-                                                                "LeavePitch", "StepBall", pad_input.FUNCTION)
+                                                                "LeavePitch", "StepBall", pad_input.FUNCTION) + fountain.FUNCTIONS
 
 
 def ball_asset(spec):
@@ -105,6 +106,8 @@ def scoreboard(bp):
     tip = g.pure("KismetMathLibrary:SelectString", A=dribble, B=aim, bPickA=g.get("Dribbling"))
     waiting = g.op("Greater_DoubleDouble", A=g.get("ResetAt"), B=0)  # (the played ball: roll.mirror)
     tip = g.pure("KismetMathLibrary:SelectString", A="Bollen återställs", B=tip, bPickA=waiting)
+    at_fountain = inputs.not_(g, g.pure(strings + "EqualEqual_StrStr", A=g.get("FountainHint"), B=""))  # (#2351)
+    tip = g.pure("KismetMathLibrary:SelectString", A=g.get("FountainHint"), B=tip, bPickA=at_fountain)
     changed = inputs.not_(g, g.pure(strings + "EqualEqual_StrStr", A=g.get("LastLabel"), B=join(line, tip)))
     g.branch(changed)
     g.set("LastLabel", join(line, tip))
@@ -159,6 +162,8 @@ def movement(bp, spec):
     g, _ = pp.function(bp, "LeavePitch")
     g.set("Dribbling", False)
     g.set("Accumulator", 0)
+    g.run(ME + "StopSip")  # (#2351)
+    g.set("FountainHint", "")
     board = g.get("Board")
     g.branch(inputs.valid(g, board))
     g.run(UMG + "Widget:SetVisibility", board, InVisibility="Collapsed")
@@ -172,6 +177,7 @@ def movement(bp, spec):
     near = g.op("LessEqual_DoubleDouble", A=distance, B=pitch["drawDistanceCm"])
     g.fork(g.branch(near), 480).run(ME + "LeavePitch")
     g.run(ME + "EnsurePitch")
+    g.run(ME + "TickFountain")  # #2351: before the balls' E
     g.branch(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Balls")), B=2))
     g.run(ME + "PlayFrame", Delta=p["Delta"])
     g.run(ME + "SyncScore")
@@ -186,11 +192,13 @@ def movement(bp, spec):
 
 def build(spec):
     ball = ball_asset(spec)
+    fountain.water_asset()
     board = ui.make_panel()
     asset = pp.fresh_component(PLAY, METHODS)
     pp.variables(asset, {"Balls": pp.array(pp.BP.get_object_reference_type(ball)), "Board": pp.BP.get_object_reference_type(board),
                          "Velocity": pp.VEC, "Dribbling": pp.BOOL, "ResetAt": pp.REAL, "Accumulator": pp.REAL,
-                         "First": pp.INT, "Second": pp.INT, "LastLabel": pp.STRING, **roll.VARIABLES, **shared.variables()})
+                         "First": pp.INT, "Second": pp.INT, "LastLabel": pp.STRING, **roll.VARIABLES, **shared.variables(),
+                         **fountain.variables()})
     for name in [*roll.VARIABLES, "First", "Second", "SharedKey"]:  # (the PIE tests set the state)
         pp.BP.set_blueprint_variable_instance_editable(asset, name, True)
     if "Ball" in {str(n) for n in pp.BP.list_member_variable_names(asset)}:
@@ -199,6 +207,7 @@ def build(spec):
     roll.build(asset, spec)
     shared.install(asset)
     inputs.build(asset, spec)
+    fountain.build(asset, spec)
     ensure_pitch(asset, spec)
     scoreboard(asset)
     play_frame(asset, spec)
@@ -209,6 +218,7 @@ def build(spec):
         if name == "Spots" or name == "Velocities":
             value = [u.Vector(*v) for v in value]
         default.set_editor_property(name, value)
+    fountain.defaults(default)
     return asset
 
 
@@ -220,18 +230,20 @@ def main(argv):
         raise RuntimeError("Invalid campus football export version")
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     digest.update(path.with_name(spec["ball"]["zone"] + ".glb").read_bytes())
-    for name in ("build_football.py", "football_roll.py", "football_input.py", "football_ui.py", "pad_input.py", "football_shared.py"):
+    for name in ("build_football.py", "football_roll.py", "football_input.py", "football_ui.py", "pad_input.py", "football_shared.py",
+                 "football_fountain.py", "river_material.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").encode())
     digest.update(roll.CONTRACT_FILE.read_text(encoding="utf-8").replace("\r\n", "\n").encode())  # #2683
     signature = digest.hexdigest()
-    paths = BALL, PLAY, ui.WIDGET
+    paths = BALL, PLAY, ui.WIDGET, *fountain.ASSETS
     present = all(ASSETS.does_asset_exist(asset) for asset in paths)
     same = present and ASSETS.get_metadata_tag(ASSETS.load_asset(PLAY), STAMP) == signature
     if "--check" in argv:
         if not same:
             raise RuntimeError("Football Blueprints are missing or stale")
         for path in paths:
-            pp.compiled(ASSETS.load_asset(path))
+            if path != fountain.MATERIAL:
+                pp.compiled(ASSETS.load_asset(path))
     elif "--force" in argv or not same:
         asset = build(spec)
         ASSETS.set_metadata_tag(asset, STAMP, signature)

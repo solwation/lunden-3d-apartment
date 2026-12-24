@@ -1,9 +1,11 @@
 {
  "formatVersion": 1,
  "sources": {
-  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
   "src/footballphysics.js": "cc74c91c1262863b4cb2d56b9f644c49d6007b6d0e18e5771472565e3bfc2cb3",
-  "tools/unreal-engine/football-contract.mjs": "5d38a9c374955060135e2977410f4d8fc0e955e859e5ad4e17254d61a3a623ca"
+  "src/footballmodel.js": "737f18fd27dc16d7c63feb863a93d04104784151a279bcb3f2a1bf34455e8f6a",
+  "src/footballlife.js": "3fb2e5e4aef97180269c4367142d1c28b2ad544d6d74d1b6db42036f8031f308",
+  "tools/unreal-engine/football-contract.mjs": "95ecc3094028a16060de491f8131d6a16fb98e0c85759e783b6a6b65ceb19702"
  },
  "frame": "pitch-local cm: u = pitch.side, v = pitch.forward, h up; seconds",
  "homes": [
@@ -61,6 +63,77 @@
   "headerMinHeight": 140,
   "loftSpeedShare": 0.35,
   "loftLift": 0.85
+ },
+ "fountain": {
+  "at": [
+   1200,
+   900
+  ],
+  "base": 44,
+  "height": 90,
+  "reach": 220,
+  "stream": [
+   [
+    1200,
+    900,
+    90
+   ],
+   [
+    1198.02,
+    900,
+    92.025
+   ],
+   [
+    1196.08,
+    900,
+    93.3
+   ],
+   [
+    1194.18,
+    900,
+    93.825
+   ],
+   [
+    1192.32,
+    900,
+    93.6
+   ],
+   [
+    1190.5,
+    900,
+    92.625
+   ],
+   [
+    1188.72,
+    900,
+    90.9
+   ],
+   [
+    1186.98,
+    900,
+    88.425
+   ],
+   [
+    1185.28,
+    900,
+    85.2
+   ],
+   [
+    1183.62,
+    900,
+    81.225
+   ],
+   [
+    1182,
+    900,
+    76.5
+   ]
+  ],
+  "streamRadius": 0.6,
+  "colour": 12444143,
+  "opacity": 0.75,
+  "drinkSeconds": 1.2,
+  "every": 5
  },
  "kicks": [
   {

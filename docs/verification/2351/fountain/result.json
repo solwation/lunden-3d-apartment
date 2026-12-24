@@ -1,0 +1,50 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "foot_on_ground": {
+      "ok": true,
+      "detail": "foot -25000 -1200 244.7, pitch centre z 290.0"
+    },
+    "prompt": {
+      "ok": true,
+      "detail": "'E \u00b7 Drick direkt ur font\u00e4nen'"
+    },
+    "stream_shows": {
+      "ok": true,
+      "detail": "10 pieces, 'Dricker ur font\u00e4nen \u2026', water 0"
+    },
+    "one_water_after_sip": {
+      "ok": true,
+      "detail": "water 0 -> 1 after about 1.28 s"
+    },
+    "cooldown": {
+      "ok": true,
+      "detail": "'V\u00e4nta lite mellan klunkarna'"
+    },
+    "after_cooldown": {
+      "ok": true,
+      "detail": "'E \u00b7 Drick direkt ur font\u00e4nen'"
+    },
+    "second_sip_started": {
+      "ok": true,
+      "detail": "'Dricker ur font\u00e4nen \u2026'"
+    },
+    "walked_off": {
+      "ok": true,
+      "detail": "sips 1, water 1, ''"
+    },
+    "full_hand": {
+      "ok": true,
+      "detail": "'L\u00e4gg ifr\u00e5n dig det du h\u00e5ller f\u00f6rst', SipEnds 0.0, held 6"
+    },
+    "out_of_reach": {
+      "ok": true,
+      "detail": "''"
+    }
+  },
+  "shots": {
+    "fountain": "C:\\LundenBuilds\\opus55-2860\\unreal\\Lunden\\Saved\\FootballFountain2351\\unreal-fountain.png"
+  },
+  "eyeAboveFootCm": 169.87344679715
+}

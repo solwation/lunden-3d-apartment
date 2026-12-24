@@ -5,12 +5,12 @@
 //   node tools/unreal-engine/football-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { FOOTBALL as C } from '../../src/config.js';
+import { FOOTBALL as C, HOLD } from '../../src/config.js';
 import { advanceFootball, footballCommand, footballWorld, initialFootball } from '../../src/footballphysics.js';
 
 const cm = (v) => Math.round(v * 100 * 1e9) / 1e9;
 const hash = (input) => createHash('sha256').update(input).digest('hex');
-const sources = Object.fromEntries(['src/config.js', 'src/footballphysics.js', 'tools/unreal-engine/football-contract.mjs'].map((path) => [path,
+const sources = Object.fromEntries(['src/config.js', 'src/footballphysics.js', 'src/footballmodel.js', 'src/footballlife.js', 'tools/unreal-engine/football-contract.mjs'].map((path) => [path,
   hash(fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'))]));
 
 const constants = {
@@ -96,8 +96,17 @@ if (!find('header').points.some((p) => p.balls[0].headerAt)) throw new Error('th
 if (find('header-too-high').points.some((p) => p.balls[0].headerAt)) throw new Error('a ball over the head must not be headed');
 { if (!find('two-balls').points.some((p) => p.balls[1].vel[1] > 100)) throw new Error('the two balls must collide'); }
 
+// The drinking fountain beside the pitch (src/footballmodel.js, src/footballlife.js): its spot (u, v), the invisible pick
+// box (base x base x height), the stream's curve from the tap down to the bowl as 11 points [u, v, h], and the sip.
+const F = C.fountain, [fu, fv] = F.at;
+const bezier = [[fu, fv, F.height], [fu - .10, fv, F.height + F.streamRise], [fu - .18, fv, F.height * .85]];
+const fountain = { at: [cm(fu), cm(fv)], base: cm(F.base), height: cm(F.height), reach: cm(HOLD.reach),
+  stream: Array.from({ length: 11 }, (_, i) => { const t = i / 10, w = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2];
+    return [0, 1, 2].map((k) => cm(w.reduce((sum, x, j) => sum + x * bezier[j][k], 0))); }),
+  streamRadius: cm(F.streamR), colour: C.colors.water, opacity: .75, drinkSeconds: F.drinkSeconds, every: F.everyMs / 1000 };
+
 const contract = { formatVersion: 1, sources, frame: 'pitch-local cm: u = pitch.side, v = pitch.forward, h up; seconds',
-  homes: [[-cm(C.reserveSpacing), 0], [cm(C.reserveSpacing), 0]], constants, kicks, physics };
+  homes: [[-cm(C.reserveSpacing), 0], [cm(C.reserveSpacing), 0]], constants, fountain, kicks, physics };
 const file = new URL('./football-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';
 if (process.argv.includes('--check')) {
