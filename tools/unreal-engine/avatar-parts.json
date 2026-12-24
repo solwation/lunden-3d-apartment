@@ -20,213 +20,215 @@
  "partsFound": 399,
  "pieces": [
   { "name": "SKM_LundenLookPiece_000", "any": [
-    { "bracelet": [ 1]}], "parts": 1, "vertices": 54, "sha256": "70b6c161a17ef4d408c7368b0482bc9e072593cb53d8d36123a084eb5e4e4181"},
+    { "bracelet": [ 1]}], "parts": 1, "vertices": 54, "sha256": "a266891e041a3eb85fb5d90b3925482bd98a1bb2a6dc60f0b59265d56e262867"},
   { "name": "SKM_LundenLookPiece_001", "any": [
-    { "bracelet": [ 2]}], "parts": 1, "vertices": 324, "sha256": "bf660dcd09a730b0bee1660d8e7faf257b161d74fdb960dce3617b81e4139254"},
+    { "bracelet": [ 2]}], "parts": 1, "vertices": 324, "sha256": "d3dfa4fa19186126a7d1e12d06f2c17a5a28f2b6e390f7461e6a16d29ca00a75"},
   { "name": "SKM_LundenLookPiece_002", "any": [
-    { "bracelet": [ 3]}], "parts": 1, "vertices": 54, "sha256": "9c187c725ceb136fa64e69d2504dc6d6473e7b374b04c617293ba7e622050907"},
+    { "bracelet": [ 3]}], "parts": 1, "vertices": 54, "sha256": "4a66080be054b228980efc751ae9d048a1f2e5ae37e0eda2833def73a7fecc66"},
   { "name": "SKM_LundenLookPiece_003", "any": [
-    { "bracelet": [ 4]}], "parts": 1, "vertices": 54, "sha256": "f59182d38bc34bb6ca7a55712ee4c9c62d789b3e7ec8c521721d51b221cc4c12"},
+    { "bracelet": [ 4]}], "parts": 1, "vertices": 54, "sha256": "604c70a5e3be14f32c2e890af84aaafd2fceb8e75a0cade1834b9748bc20f95a"},
   { "name": "SKM_LundenLookPiece_004", "any": [
-    { "bracelet": [ 5]}], "parts": 1, "vertices": 324, "sha256": "0fec96a66f7b3d3dd01b94f086545ec962978621e4c0313fa9cb6d0a993cb62c"},
+    { "bracelet": [ 5]}], "parts": 1, "vertices": 324, "sha256": "b7c18cdd5c5bdb53a6c90322f82b43123b36936aaf89e4766692626889f7b505"},
   { "name": "SKM_LundenLookPiece_005", "any": [
-    { "bracelet": [ 6]}], "parts": 1, "vertices": 54, "sha256": "25f62c78f303a353b1efcebbef784241618d5c1fdd4acdae69fe2c8ff68370ac"},
+    { "bracelet": [ 6]}], "parts": 1, "vertices": 54, "sha256": "5ed87afff41e7df0150cc40ee2c5543a2414853e2939b4e4277564097448a115"},
   { "name": "SKM_LundenLookPiece_006", "any": [
-    { "cut": [ 2]}], "parts": 2, "vertices": 468, "sha256": "0d194d97533569e36addcea191ba9ac5e9d1c2f74055d982d4303dc7d4353af6"},
+    { "cut": [ 2]}], "parts": 2, "vertices": 468, "sha256": "de6178cf9f995f9967b687022fbebc98beefc5ed374533a48ac94f68a52c379f"},
   { "name": "SKM_LundenLookPiece_007", "any": [
-    { "earrings": [ 1]}], "parts": 2, "vertices": 216, "sha256": "ee171e5ec11551837504a2baa003cc077ddc31cbd2fe72bf779ca05ec85a600a"},
+    { "earrings": [ 1]}], "parts": 2, "vertices": 216, "sha256": "e2b98e3a6c115f948043775f33ae24628f2b03207b08334bbbb71276e2c65079"},
   { "name": "SKM_LundenLookPiece_008", "any": [
-    { "earrings": [ 2]}], "parts": 2, "vertices": 672, "sha256": "40ab0197681940b4d3c45100135ca6aba6c67b630101b878ff0385441434c103"},
+    { "earrings": [ 2]}], "parts": 2, "vertices": 672, "sha256": "34acb0b6bfc28f408fcb2e121b8a3aa2245528376eec765cc09cdc55c347e4e7"},
   { "name": "SKM_LundenLookPiece_009", "any": [
-    { "earrings": [ 3]}], "parts": 4, "vertices": 672, "sha256": "766f8cee7c5fb4d906bd2f88728c617f928398c4c9373b30796fd04caebd9612"},
+    { "earrings": [ 3]}], "parts": 4, "vertices": 672, "sha256": "8c14b6a32b0f28c5e789b3ecadd3853dca62704682f53df7443e6f641a2a37d2"},
   { "name": "SKM_LundenLookPiece_010", "any": [
-    { "earrings": [ 4]}], "parts": 2, "vertices": 216, "sha256": "766f8977f21e1c651b2d2cfa03df2103fc74bbf74fe1bb0bdb0139507f322e30"},
+    { "earrings": [ 4]}], "parts": 2, "vertices": 216, "sha256": "9141d2dbf4f273524bb6d9690df292fee9e805c3113611a56259f67c50e1826f"},
   { "name": "SKM_LundenLookPiece_011", "any": [
-    { "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 360, "sha256": "2c7392de42f8f03c8ca882aeac79b6293b91461918247585a220219347ec0a20"},
+    { "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 360, "sha256": "5c828aa85ba381b829c302f5537576018bf056db91b704c78a700fdb62d8672d"},
   { "name": "SKM_LundenLookPiece_012", "any": [
-    { "facial": [ 2], "beardCut": [ 0]}], "parts": 2, "vertices": 600, "sha256": "b4a5b81eaba7fa20d11485565b2a055212799c17ec4df0d8f40fab97114641e5"},
+    { "facial": [ 2], "beardCut": [ 0]}], "parts": 2, "vertices": 600, "sha256": "08ba99ddcebff2d48fb2d487dd5e50f9e8f55e1ade73b66d6823b4af734f180a"},
   { "name": "SKM_LundenLookPiece_013", "any": [
-    { "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 360, "sha256": "0e3b242f360c2a4c300aed3c6cefe4bed8333855ef25ef9af75472009f0feb08"},
+    { "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 360, "sha256": "c234a19e331fc5090be2107785410240a5cd738b4b4a8e3f8f3309a121949795"},
   { "name": "SKM_LundenLookPiece_014", "any": [
-    { "gender": [ 0], "cut": [ 0]}], "parts": 1, "vertices": 1488, "sha256": "4eb6f0d709aecf9a6f2e8750114d16748314f9bd386b324ab2dd7d820d581eda"},
+    { "gender": [ 0], "cut": [ 0]}], "parts": 1, "vertices": 1488, "sha256": "1234aa46b5d20c06b0653c2e8005072de39310ae5714fcc6d3a8e27139dfb916"},
   { "name": "SKM_LundenLookPiece_015", "any": [
-    { "gender": [ 0], "cut": [ 1]}], "parts": 3, "vertices": 4224, "sha256": "fb09895c010b209312b8a8d8b2ebbb5c6a44e34978f7dce2bb357de67262440f"},
+    { "gender": [ 0], "cut": [ 1]}], "parts": 3, "vertices": 4224, "sha256": "4acedc09e3b61713e209d00cc53ab4496be7271c519a8c04f16680583e1aa74a"},
   { "name": "SKM_LundenLookPiece_016", "any": [
-    { "gender": [ 0], "cut": [ 2]}], "parts": 3, "vertices": 3792, "sha256": "bd706182b23a8fbac93c1201d6dc516f266670b7fdf746a14c9ba94ec4d8485a"},
+    { "gender": [ 0], "cut": [ 2]}], "parts": 3, "vertices": 3792, "sha256": "2c855d598556acac56bac2420c1e7d953186f832fcd25564f2533c7e47247147"},
   { "name": "SKM_LundenLookPiece_017", "any": [
-    { "gender": [ 0], "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 2304, "sha256": "a0aaa6a76b3dabf1fc8406a47ddca35d6fc269e1ff272d25225552dc6004d2c1"},
+    { "gender": [ 0], "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 2304, "sha256": "88f968ba2392713f5221e7a73391d2b03685abe7d25f48d27f3a39f6b2bec1e8"},
   { "name": "SKM_LundenLookPiece_018", "any": [
-    { "gender": [ 0], "facial": [ 1], "beardCut": [ 2]}], "parts": 1, "vertices": 2304, "sha256": "5f2e4b6fd63cea34858960dbd9928fe201785ea8ece5496313622b66d0333d5d"},
+    { "gender": [ 0], "facial": [ 1], "beardCut": [ 2]}], "parts": 1, "vertices": 2304, "sha256": "4ede03fde1bb6d211398302a5c13bd10168f55d09126121837a3270fd8845d03"},
   { "name": "SKM_LundenLookPiece_019", "any": [
-    { "gender": [ 0], "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 2532, "sha256": "9e54cb9868c957a80b911856ee8bb7c2eff8385e697462d816b0eb16f40b3bba"},
+    { "gender": [ 0], "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 2532, "sha256": "fbbf2e8a9282c839268ebc0a03560677aa877f4de0adf3ccffd799d2b44eed42"},
   { "name": "SKM_LundenLookPiece_020", "any": [
-    { "gender": [ 0], "facial": [ 3], "beardCut": [ 2]}], "parts": 1, "vertices": 2532, "sha256": "d005e253997d00b73f230a1f6c9ad303603b61eb430453d10e8446f17d488bb5"},
+    { "gender": [ 0], "facial": [ 3], "beardCut": [ 2]}], "parts": 1, "vertices": 2532, "sha256": "2222f850626801c866c3f361fbf776c3006bf475507bc7d48ba0b1be0513f60e"},
   { "name": "SKM_LundenLookPiece_021", "any": [
-    { "gender": [ 0], "legs": [ 0, 1, 2, 3]}], "parts": 1, "vertices": 420, "sha256": "00b9fddf7b60778dce892528d2da5e6365feff7dd8d64a039e35fa9bb866d3cd"},
+    { "gender": [ 0], "legs": [ 0, 1, 2, 3]}], "parts": 1, "vertices": 420, "sha256": "0eca1004ccd64ebf1a637fe4db525414aadd5a2c123ff231bd7866d186d90854"},
   { "name": "SKM_LundenLookPiece_022", "any": [
-    { "gender": [ 0], "legs": [ 4]}], "parts": 1, "vertices": 420, "sha256": "d5b89c14186ee7ca55db557da54a79889867a15a8eb28fab1e88904107226d70"},
+    { "gender": [ 0], "legs": [ 4]}], "parts": 1, "vertices": 420, "sha256": "f4654a9d1c8193860fe48862b190ad53994347ea916290bc10293066e39a8bf6"},
   { "name": "SKM_LundenLookPiece_023", "any": [
-    { "gender": [ 0], "necklace": [ 1, 3]}], "parts": 1, "vertices": 648, "sha256": "39d70704e83407f19194d4f6a4b62c4f05daa6b04fd97f66ca49b2378ae7f8a7"},
+    { "gender": [ 0], "necklace": [ 1, 3]}], "parts": 1, "vertices": 648, "sha256": "de6084846dbc3e700ad43300aad1b3c4833cb896d371471cc414b3df35b2f215"},
   { "name": "SKM_LundenLookPiece_024", "any": [
-    { "gender": [ 0], "necklace": [ 2]}], "parts": 1, "vertices": 1920, "sha256": "d3db897bc5b78f37b2a8b2d3ef6724bf603481c10807b686be82b2fb511d220d"},
+    { "gender": [ 0], "necklace": [ 2]}], "parts": 1, "vertices": 1920, "sha256": "898f5da2f7baaa5dd5b53a33b5ef2ea88a9255856c7beeeb5a29f1af05b68267"},
   { "name": "SKM_LundenLookPiece_025", "any": [
-    { "gender": [ 0], "necklace": [ 3]}], "parts": 1, "vertices": 228, "sha256": "3c217b42c812ee7534c9095970e388e4de1fd7acfe544080680410183b8c8493"},
+    { "gender": [ 0], "necklace": [ 3]}], "parts": 1, "vertices": 228, "sha256": "1344571fd73ca5b95d2eb7e7b2d8347726ccec31603079ae2e424f9dca3be70b"},
   { "name": "SKM_LundenLookPiece_026", "any": [
-    { "gender": [ 0], "necklace": [ 4]}], "parts": 1, "vertices": 720, "sha256": "c216888a569bd28361acb4feeb9ad9c5aa785671b0dfcee23c80a0704f31a033"},
+    { "gender": [ 0], "necklace": [ 4]}], "parts": 1, "vertices": 720, "sha256": "9132a9b26121b884a244338973bf065cfaf8c25e4b02755ec21f6a3e09115e2d"},
   { "name": "SKM_LundenLookPiece_027", "any": [
-    { "gender": [ 0]}], "parts": 1, "vertices": 288, "sha256": "1390e33815f7516488f68cae931e84af66ecab28c16af4feefe4e297ee7fa085"},
+    { "gender": [ 0]}], "parts": 1, "vertices": 288, "sha256": "3d7ab4df85a5d626206e05037219496d6f49400c5682bf10c8a8fb6134d34049"},
   { "name": "SKM_LundenLookPiece_028", "any": [
-    { "gender": [ 1], "cut": [ 0]}], "parts": 1, "vertices": 1488, "sha256": "edfc0b7e33c639ceffdcdd609f51dd27790a206207bb2290d164e997668f6281"},
+    { "gender": [ 1], "cut": [ 0]}], "parts": 1, "vertices": 1488, "sha256": "2d3e54edde14b8b8468c4311492d1e5da7f30efab3ca5097220951cb4165416b"},
   { "name": "SKM_LundenLookPiece_029", "any": [
-    { "gender": [ 1], "cut": [ 1]}], "parts": 3, "vertices": 4224, "sha256": "22dbde4fe7ed7d47f84d8cb21a0a73ef50def02916f054f58e4ddb66a615f008"},
+    { "gender": [ 1], "cut": [ 1]}], "parts": 3, "vertices": 4224, "sha256": "417f69d78b97228956846e6b8cbae013b453798c4ad108755fdf7d8dabd55d62"},
   { "name": "SKM_LundenLookPiece_030", "any": [
-    { "gender": [ 1], "cut": [ 2]}], "parts": 3, "vertices": 3792, "sha256": "a9dc66090ac5c5459eb6c1b589a1cd81aeb20dd6227d16a714fada56b3ce0f1f"},
+    { "gender": [ 1], "cut": [ 2]}], "parts": 3, "vertices": 3792, "sha256": "d829b25be92636a057232458b6df6edd90e13affbc1b94dd03c2a3c7c7dafa46"},
   { "name": "SKM_LundenLookPiece_031", "any": [
-    { "gender": [ 1], "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 2304, "sha256": "03cd9b99b31ae49e61b133a178dc27b778b17a3fbc944460df0d90bb4a712e45"},
+    { "gender": [ 1], "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 2304, "sha256": "77f9203107f321c2467eaa372dfd00f05270076de01c19066048bacf21ce39b7"},
   { "name": "SKM_LundenLookPiece_032", "any": [
-    { "gender": [ 1], "facial": [ 1], "beardCut": [ 2]}], "parts": 1, "vertices": 2304, "sha256": "faf8c81a6a59da319f5253abbbd6d9af01b0ec4d41525868e24293419858ac9b"},
+    { "gender": [ 1], "facial": [ 1], "beardCut": [ 2]}], "parts": 1, "vertices": 2304, "sha256": "341db0074bdb68689f1cefd10b88a911b798397124c3ccf62bd69290f05c15fa"},
   { "name": "SKM_LundenLookPiece_033", "any": [
-    { "gender": [ 1], "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 2532, "sha256": "3be4481e3ccecb094564c9a5e81d0c2c7d9105c5340b4f12f0dab9bc192a5d49"},
+    { "gender": [ 1], "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 2532, "sha256": "74f1e3a36eea2c48162fa4619d5f793bfa8829355ae85984edca5e0f82a4b2d9"},
   { "name": "SKM_LundenLookPiece_034", "any": [
-    { "gender": [ 1], "facial": [ 3], "beardCut": [ 2]}], "parts": 1, "vertices": 2532, "sha256": "7d992d7939c25a6b586de9f51e99b8e9991dcf1a86ba66ca7c4199d8a187a521"},
+    { "gender": [ 1], "facial": [ 3], "beardCut": [ 2]}], "parts": 1, "vertices": 2532, "sha256": "4f8f0390b8e17887278434803d37c39d3bce69a4beffd3ceadecbacaf3a87a08"},
   { "name": "SKM_LundenLookPiece_035", "any": [
-    { "gender": [ 1], "legs": [ 0, 1, 2, 3]}], "parts": 1, "vertices": 420, "sha256": "d4c7589c38840023f72466f7516795a2ee8e28eee78222d792e726bc048872a9"},
+    { "gender": [ 1], "legs": [ 0, 1, 2, 3]}], "parts": 1, "vertices": 420, "sha256": "4b936e5377cf4955359c89e2eeb5b4f1e859667ca04c810528924fae54a73f1c"},
   { "name": "SKM_LundenLookPiece_036", "any": [
-    { "gender": [ 1], "legs": [ 4]}], "parts": 1, "vertices": 420, "sha256": "9016a6b07ea2686a2173e001a7d532ee5faf464fecfa5192d4d5d2a74abb3f87"},
+    { "gender": [ 1], "legs": [ 4]}], "parts": 1, "vertices": 420, "sha256": "6e2d5522ee616e0d1636505883ef3cc431d17cec135b547981e1fdfd3c7abc37"},
   { "name": "SKM_LundenLookPiece_037", "any": [
-    { "gender": [ 1], "necklace": [ 1, 3]}], "parts": 1, "vertices": 648, "sha256": "05dafbfca8d2cdae15d99e1b37e6ed46b3ef46255320bb78828ac8574665a086"},
+    { "gender": [ 1], "necklace": [ 1, 3]}], "parts": 1, "vertices": 648, "sha256": "d055b7a4b187d3d323a2fbdcc38ea6019cf822e24b364a9a6c04308ce49aed69"},
   { "name": "SKM_LundenLookPiece_038", "any": [
-    { "gender": [ 1], "necklace": [ 2]}], "parts": 1, "vertices": 1800, "sha256": "ab2b05fd987f0522748ea07f8484792aab657b6fadd306a2c5cec2c3d422670e"},
+    { "gender": [ 1], "necklace": [ 2]}], "parts": 1, "vertices": 1800, "sha256": "96351bc1913c7967dc9c18f69c557c815171c2bb5b199766c475492a09e74594"},
   { "name": "SKM_LundenLookPiece_039", "any": [
-    { "gender": [ 1], "necklace": [ 3]}], "parts": 1, "vertices": 228, "sha256": "c83d207f57abf18526efe33841e07fc1f04534a3fa4bedfb35f6952bc1589eb4"},
+    { "gender": [ 1], "necklace": [ 3]}], "parts": 1, "vertices": 228, "sha256": "3209e0680dd189905aff82810d9c695c87c6e349751783b2642e5d2050c9e6d7"},
   { "name": "SKM_LundenLookPiece_040", "any": [
-    { "gender": [ 1], "necklace": [ 4]}], "parts": 1, "vertices": 720, "sha256": "156c97ac3dbd968f6b1dde0ad6443eab07b550223c02d4881f6f402709db0473"},
+    { "gender": [ 1], "necklace": [ 4]}], "parts": 1, "vertices": 720, "sha256": "f28ed9a2393a283ba45f8570b680228d8e107d67717396b3e3200e0def9279fa"},
   { "name": "SKM_LundenLookPiece_041", "any": [
-    { "gender": [ 1]}], "parts": 1, "vertices": 288, "sha256": "2518bf41fc0dbb93d021c97a926c1557e7a7de70233650406b4b21ded17e3932"},
+    { "gender": [ 1]}], "parts": 1, "vertices": 288, "sha256": "975ba306e3494dab64ce8e93031ac4405ba3691b3cc1e47171afd95817633795"},
   { "name": "SKM_LundenLookPiece_042", "any": [
-    { "glasses": [ 1, 2, 3, 4]}], "parts": 3, "vertices": 180, "sha256": "e6c5e1721f5eaf60148bb9880b1fac45ed1fe693a51993b43d6db52b48cd5326"},
+    { "glasses": [ 1, 2, 3, 4]}], "parts": 3, "vertices": 180, "sha256": "b9706e8936f437bc674229b2fb3160ab612a8114e100ae29551ab44d313a918f"},
   { "name": "SKM_LundenLookPiece_043", "any": [
-    { "glasses": [ 1]}], "parts": 2, "vertices": 1440, "sha256": "138f136f73026555253d6657fb3cc030d76c6693040bdc3eab915875b7670d61"},
+    { "glasses": [ 1]}], "parts": 2, "vertices": 1440, "sha256": "93885805aa72bc4bacf1a3116541040607de6fa848a99845faababfe567c5fe8"},
   { "name": "SKM_LundenLookPiece_044", "any": [
-    { "glasses": [ 2, 3]}], "parts": 2, "vertices": 1536, "sha256": "b1b2e481ebf98ca58061376427f11b58646f5ac68022d8f032d003b3e00ff657"},
+    { "glasses": [ 2, 3]}], "parts": 2, "vertices": 1536, "sha256": "165251b8083ce9aca79108e5aea4529d55ee916e4c17360b5c3d646acf71c6c9"},
   { "name": "SKM_LundenLookPiece_045", "any": [
-    { "glasses": [ 3]}], "parts": 2, "vertices": 72, "sha256": "fdbe59c2a1f0e6e80e3eef18513aaa78828a6664a96363429dc8f751f90a757c"},
+    { "glasses": [ 3]}], "parts": 2, "vertices": 72, "sha256": "bac3299f2113ef80438553375c149d34750e834ae8fa539dc711c7fff28dc964"},
   { "name": "SKM_LundenLookPiece_046", "any": [
-    { "glasses": [ 4]}], "parts": 5, "vertices": 420, "sha256": "8cf4bb3cbda8acde694b3bb88aec33e76689da518d38e193791fb322c73b531d"},
+    { "glasses": [ 4]}], "parts": 5, "vertices": 420, "sha256": "930972a269fb2c1545920da311249a0ba2f739c7532a89ca434f64d350856320"},
   { "name": "SKM_LundenLookPiece_047", "any": [
-    { "hat": [ 1, 2]}], "parts": 3, "vertices": 864, "sha256": "70094ca50ececd1f7720e61cbb0ceb64aebdf683efe1577c5784c6cc0daf4fec"},
+    { "hat": [ 1, 2]}], "parts": 3, "vertices": 864, "sha256": "892ca84a16754141700ec1bedc7890f3a5952bf2f241bffb30fe7ef2959f3dfd"},
   { "name": "SKM_LundenLookPiece_048", "any": [
-    { "hat": [ 1]}], "parts": 2, "vertices": 96, "sha256": "bc2309a425d8cabab9cb769613c1a251032f9a500f160e3d0315e936b4ae731b"},
+    { "hat": [ 1]}], "parts": 2, "vertices": 96, "sha256": "da9d04b1b402c86a9bb43ff7cd8dbe48dfbf3ba7229ebe0c9af78d67617fefee"},
   { "name": "SKM_LundenLookPiece_049", "any": [
-    { "hat": [ 2]}], "parts": 2, "vertices": 96, "sha256": "027db9239513031a03c3e83de151231ac471d8c973927ec53758e981b821d2cd"},
+    { "hat": [ 2]}], "parts": 2, "vertices": 96, "sha256": "02af4eb4cda10a4c115369d31c205b1e15684efb514c88ddf1e03fa2ac310df4"},
   { "name": "SKM_LundenLookPiece_050", "any": [
-    { "hat": [ 3]}], "parts": 7, "vertices": 1440, "sha256": "fd89eb86112a71a4ba543fd9579c7a50b70098f14360e364ee8171ab9e6ad685"},
+    { "hat": [ 3]}], "parts": 7, "vertices": 1440, "sha256": "c3da0483520036df9479be4907ae287052da5accb7a38e9416dbfe27addadaa1"},
   { "name": "SKM_LundenLookPiece_051", "any": [
-    { "hat": [ 4]}], "parts": 5, "vertices": 1056, "sha256": "bb427b95eea81b40e9bbfe4062a308c19805b38a567d0aa36eaffe839988a84f"},
+    { "hat": [ 4]}], "parts": 5, "vertices": 1056, "sha256": "d9323d6e9170f9ee1478bd6bd94aa4285ef65538212bf22ee015f9bd7c006bb2"},
   { "name": "SKM_LundenLookPiece_052", "any": [
-    { "legs": [ 0, 1, 2]}], "parts": 1, "vertices": 36, "sha256": "b4d0ce7c1163432829a64afbc87a3a3fb027d9a3f39dc79cd5f77eaea0ec93bf"},
+    { "legs": [ 0, 1, 2]}], "parts": 1, "vertices": 36, "sha256": "a70f0ecfa049704d3152f6a3a405a4273d676de27a9e65b7ca3467f05cfe86ea"},
   { "name": "SKM_LundenLookPiece_053", "any": [
-    { "legs": [ 0]}], "parts": 2, "vertices": 2448, "sha256": "4221f0298461f3ebbbdb91bf25c6f7afadc3d03752bed8638ac9c531fce2006c"},
+    { "legs": [ 0]}], "parts": 2, "vertices": 2448, "sha256": "b4819824347fe72d60d2a9ec1c460d363b2afe1b2b75f852ff6632f5dd085dc8"},
   { "name": "SKM_LundenLookPiece_054", "any": [
-    { "legs": [ 1, 3, 4], "shoeModel": [ 0, 2, 3], "socks": [ 1]}], "parts": 2, "vertices": 576, "sha256": "f8d19e47faf00e495d273c83594070a52036304fb1f33685fdba4b3bd81e7ce8"},
+    { "legs": [ 1, 3, 4], "shoeModel": [ 0, 2, 3], "socks": [ 1]}], "parts": 2, "vertices": 576, "sha256": "3f91775409fe69a81790597c1f105c82edd06ecc54c651e7662bc1180ad2ff91"},
   { "name": "SKM_LundenLookPiece_055", "any": [
-    { "legs": [ 1, 3, 4], "shoeModel": [ 0, 2, 3], "socks": [ 2]}], "parts": 2, "vertices": 576, "sha256": "dc58d2fcf76a816017a7d206fb522804ac812f161ba90a88bbd27890fe962880"},
+    { "legs": [ 1, 3, 4], "shoeModel": [ 0, 2, 3], "socks": [ 2]}], "parts": 2, "vertices": 576, "sha256": "28b98c8177994a98d64c7502192e3ea8874966793a520d81e7e3ffa519149af1"},
   { "name": "SKM_LundenLookPiece_056", "any": [
-    { "legs": [ 1, 3, 4], "shoeModel": [ 0, 2, 3], "socks": [ 3]}], "parts": 2, "vertices": 576, "sha256": "a2b5a8ec3ee6ef9a858a672d529f5fc6d7b0314005c59a1d0c9a1a46004fb9e0"},
+    { "legs": [ 1, 3, 4], "shoeModel": [ 0, 2, 3], "socks": [ 3]}], "parts": 2, "vertices": 576, "sha256": "0965cdb0b866f64797babfa1e893c78188ba9c5d88b7a30bb69a3b2374bb5eba"},
   { "name": "SKM_LundenLookPiece_057", "any": [
-    { "legs": [ 1, 3, 4]}], "parts": 2, "vertices": 2016, "sha256": "bf512d2b5a765a72b41f43ef12f73b2b5d9b72174ba7afb3a9451b4d8681f68b"},
+    { "legs": [ 1, 3, 4]}], "parts": 2, "vertices": 2016, "sha256": "746f12cce1bded1b56f760dc29206c720298d5408016d154b2da563a3bdfdb27"},
   { "name": "SKM_LundenLookPiece_058", "any": [
-    { "legs": [ 1, 3]}], "parts": 2, "vertices": 720, "sha256": "2dc95107ee55e9eb018be15e3ad848eab09de1bae0a9e05157ceb74535cd8929"},
+    { "legs": [ 1, 3]}], "parts": 2, "vertices": 720, "sha256": "0fc935850870a86799a6b25018197b09c9b448aa6220a113d18cf1fd990bc98d"},
   { "name": "SKM_LundenLookPiece_059", "any": [
-    { "legs": [ 2]}], "parts": 2, "vertices": 2448, "sha256": "cb8ba476c119a8789f7ee9961b22156d10147cf4d7000cf2ab00f8ffdd4c000a"},
+    { "legs": [ 2]}], "parts": 2, "vertices": 2448, "sha256": "c150e5e5146e664e46c25e93ab3f929a22745d62ae3c7a31a34ef6d2eb6a6709"},
   { "name": "SKM_LundenLookPiece_060", "any": [
-    { "legs": [ 3]}], "parts": 1, "vertices": 1920, "sha256": "bcd48e09c332f3e42d9c0888ee5b3b4fbf9003be44f3b0e6c118b7e2c2e271fa"},
+    { "legs": [ 3]}], "parts": 1, "vertices": 1920, "sha256": "e2076dc25366f51e00f65426f4c66c6d7fb789b71b0392db8138f7455381393d"},
   { "name": "SKM_LundenLookPiece_061", "any": [
-    { "legs": [ 4]}], "parts": 3, "vertices": 2640, "sha256": "4d079aab99eba0fd8a97e02b5ce2f017b8106d49d809d213511362e64c73029d"},
+    { "legs": [ 4]}], "parts": 3, "vertices": 2640, "sha256": "61f699289402855f6d17008191f2c385381e76b2269078453ac92134e0cba355"},
   { "name": "SKM_LundenLookPiece_062", "any": [
-    { "phones": [ 1]}], "parts": 5, "vertices": 1680, "sha256": "a6cbd3bc2e61f964e3694fa3c18b47bb199dd778da767264a0063c890175d515"},
+    { "phones": [ 1]}], "parts": 5, "vertices": 1680, "sha256": "8d066e1b71246e54fe9cc85eedb43ac20b7209450ebe0850924b37d88d9eb53f"},
   { "name": "SKM_LundenLookPiece_063", "any": [
-    { "phones": [ 2]}], "parts": 5, "vertices": 1776, "sha256": "dc145b3f28f5ef41de33518098812ee200cb315dffb76772e94c0bffa119271a"},
+    { "phones": [ 2]}], "parts": 5, "vertices": 1776, "sha256": "2e48764a68a41c7e130c6b82397c712b9bd1c17d48502c595af0037c191d52e3"},
   { "name": "SKM_LundenLookPiece_064", "any": [
-    { "ring": [ 1]}], "parts": 1, "vertices": 144, "sha256": "673d40997747135d724e7f8bee0f575cfd11ad0edeb62407d9afe3e8be336f75"},
+    { "ring": [ 1]}], "parts": 1, "vertices": 144, "sha256": "915f1142f70bab6b91eea23f85b9f147ad6facc481c2c9fb8150c61afa82af87"},
   { "name": "SKM_LundenLookPiece_065", "any": [
-    { "ring": [ 10]}], "parts": 1, "vertices": 144, "sha256": "ba09b88f67723bb55c901fd352a20593112afbe0f1666d9d2b2dc5e4cfc60720"},
+    { "ring": [ 10]}], "parts": 1, "vertices": 144, "sha256": "0fb9cc8ac56964a7789a9b3eda3b03dc59feafa702ab010e0b43cb2105b0d842"},
   { "name": "SKM_LundenLookPiece_066", "any": [
-    { "ring": [ 2]}], "parts": 1, "vertices": 144, "sha256": "ec3fff8e9093ef06c5b318266a3f7978121f0762c9942b6f60601b2605c18c31"},
+    { "ring": [ 2]}], "parts": 1, "vertices": 144, "sha256": "589b4cb3f519f1f0b7baf4ceb0948d2b21e7bba2f32840a1d96c50ebb8482030"},
   { "name": "SKM_LundenLookPiece_067", "any": [
-    { "ring": [ 3]}], "parts": 1, "vertices": 144, "sha256": "54b93fef7252646596d81303de9fd73402cd81593c8987e5ca0cef673b393489"},
+    { "ring": [ 3]}], "parts": 1, "vertices": 144, "sha256": "d3453ce50cef49040ee2d07a9a61f8dadc353d816ca7c2cf1181e356938fe4ef"},
   { "name": "SKM_LundenLookPiece_068", "any": [
-    { "ring": [ 4]}], "parts": 1, "vertices": 144, "sha256": "f61dafed18ee13daf725d86ca90b61e55cddff5d6190670c9813b0e2f42852f3"},
+    { "ring": [ 4]}], "parts": 1, "vertices": 144, "sha256": "684f7003f2eb1a6ee3be952ff3cbd8cd8db2d35c7c95363a2a2139e3ad8fb6d3"},
   { "name": "SKM_LundenLookPiece_069", "any": [
-    { "ring": [ 5]}], "parts": 1, "vertices": 144, "sha256": "630e0d9e74e96ac8250087a275fd2f7ece86d015d9d4b080c897e2140413fcf1"},
+    { "ring": [ 5]}], "parts": 1, "vertices": 144, "sha256": "6e30f6052292e9226a81b190453799879e791a52d69d80f86b7acbc4cb49bad5"},
   { "name": "SKM_LundenLookPiece_070", "any": [
-    { "ring": [ 6]}], "parts": 1, "vertices": 144, "sha256": "77b5f3f5b1ebd5491c522282b2448fc22ac5349872b3e41fe60f20822a1f508d"},
+    { "ring": [ 6]}], "parts": 1, "vertices": 144, "sha256": "8be089434dbe65deaea2f5002b96d5b41900a2ad73ddc5d613e339115e42f949"},
   { "name": "SKM_LundenLookPiece_071", "any": [
-    { "ring": [ 7]}], "parts": 1, "vertices": 144, "sha256": "470e9496c6c823e1fce6ee269a8f5ed07913130833e7c2e50964bb464bab2984"},
+    { "ring": [ 7]}], "parts": 1, "vertices": 144, "sha256": "5a9ad9e2a2a24ddf8bd7007fb56e49846dbc7b800184d086ea92304b6b27d5fd"},
   { "name": "SKM_LundenLookPiece_072", "any": [
-    { "ring": [ 8]}], "parts": 1, "vertices": 144, "sha256": "778ac8e32c5aae3f8d842210a2dcb76f14e465699b2d26cc9486defa8c22943a"},
+    { "ring": [ 8]}], "parts": 1, "vertices": 144, "sha256": "e14ac59e8be26fda926db87a3ec3e2effe4c3d69f3cc0d9f504d662c5dab72a8"},
   { "name": "SKM_LundenLookPiece_073", "any": [
-    { "ring": [ 9]}], "parts": 1, "vertices": 144, "sha256": "ca81a617dc946fe17612094fb921c82a0dcc73e4412312899fb0bd94be006fe0"},
+    { "ring": [ 9]}], "parts": 1, "vertices": 144, "sha256": "32dfadd1b4728e7ce1e054ae1cb5381506259adc23b871e0b5f11d9aa325277d"},
   { "name": "SKM_LundenLookPiece_074", "any": [
-    { "shoeModel": [ 0, 1]}], "parts": 2, "vertices": 420, "sha256": "8c03b13459ac809f72520e21e140ba0ab684bd89f695d7c09cb975aeca9d70f4"},
+    { "shoeModel": [ 0, 1]}], "parts": 2, "vertices": 420, "sha256": "2aed9a3a38cee5ef36cbf6caa66fbf34f0e6647300445ba4b8a5d9acae1b2e3f"},
   { "name": "SKM_LundenLookPiece_075", "any": [
-    { "shoeModel": [ 0]}], "parts": 10, "vertices": 1416, "sha256": "dc71ec3d1250da29631b6b8693f7944d8968ada37e05047f934cd76ca2fab712"},
+    { "shoeModel": [ 0]}], "parts": 10, "vertices": 1416, "sha256": "c72ce20eb55fd7f99f938e65f693b412124a0ca9acc202b487c8814b4a24fa45"},
   { "name": "SKM_LundenLookPiece_076", "any": [
-    { "shoeModel": [ 1]}], "parts": 6, "vertices": 2256, "sha256": "3d5fb84b68eeab7719ed0056e17657e0050dd1b57222109226708084fd3c551e"},
+    { "shoeModel": [ 1]}], "parts": 6, "vertices": 2256, "sha256": "31da97bde959e1a915720c086697c690efe62fbe2096affde941f37ae0b8d9d3"},
   { "name": "SKM_LundenLookPiece_077", "any": [
-    { "shoeModel": [ 2]}], "parts": 7, "vertices": 1110, "sha256": "3fe622331fbb8677cc053575c8fbc4cf1ca4d39c15f23116472fa0e2b6902894"},
+    { "shoeModel": [ 2]}], "parts": 7, "vertices": 1110, "sha256": "2a16898423c2561d67a6641c79baf16706846492c3e16af8135e7199f6870861"},
   { "name": "SKM_LundenLookPiece_078", "any": [
-    { "shoeModel": [ 3]}], "parts": 10, "vertices": 2328, "sha256": "4c1da5122efbc7179e54a3a19c10ed9fc1efd0a511b938168d1cbe94ebcd4b79"},
+    { "shoeModel": [ 3]}], "parts": 10, "vertices": 2328, "sha256": "9eedb7e3784a1416cf7da07a6f6570707ec0321b57bfd5e61e6b86248e109716"},
   { "name": "SKM_LundenLookPiece_079", "any": [
-    { "sleeves": [ 0], "cut": [ 0]}], "parts": 2, "vertices": 1872, "sha256": "b9b32d919323e5e1361a28ef4a378093b826e9b6799aa10a775d9d0fc7195ab5"},
+    { "sleeves": [ 0], "cut": [ 0]}], "parts": 2, "vertices": 1872, "sha256": "83241d60633dbb1cd54d8a7a6e34ca4982b3e521649c7d47db4bcc974d7f7f22"},
   { "name": "SKM_LundenLookPiece_080", "any": [
     { "sleeves": [ 0], "cut": [ 2]},
-    { "sleeves": [ 1], "cut": [ 0, 2, 3, 4]}], "parts": 2, "vertices": 720, "sha256": "434e607ff27b3f66780e3acaecaf94e6e9d3d36ea6eecea15f27f1a276fc05b1"},
+    { "sleeves": [ 1], "cut": [ 0, 2, 3, 4]}], "parts": 2, "vertices": 720, "sha256": "c7f1f329d001f5b371cfd1cf8e23e42023cbaa29ff0b83e4f5ffd5247af0efc0"},
   { "name": "SKM_LundenLookPiece_081", "any": [
-    { "sleeves": [ 0], "gender": [ 0], "cut": [ 0]}], "parts": 2, "vertices": 1152, "sha256": "03f628785336a3590cacff05cf917a9ca71a8d14165223d84f0cc331f80c4b71"},
+    { "sleeves": [ 0], "gender": [ 0], "cut": [ 0]}], "parts": 2, "vertices": 1152, "sha256": "24c0f723648e56cba673b4d321110c9b00491024677f018d66ee9fcdd5f7a871"},
   { "name": "SKM_LundenLookPiece_082", "any": [
-    { "sleeves": [ 0], "gender": [ 1], "cut": [ 0]}], "parts": 2, "vertices": 1152, "sha256": "f4923c12e40c7182f51b1809e521bb727a89e16f68156344935b511f06586fab"},
+    { "sleeves": [ 0], "gender": [ 1], "cut": [ 0]}], "parts": 2, "vertices": 1152, "sha256": "29b95394d9b85d26eee832c393bf7347744f8c8f7301acdacc0d8f4c68817988"},
   { "name": "SKM_LundenLookPiece_083", "any": [
-    { "sleeves": [ 1], "cut": [ 3]}], "parts": 1, "vertices": 480, "sha256": "b828ef65adbef6f3cc189a8e9c7c6685dd5d8e449d0c5a2a5fb1a34c442722b5"},
+    { "sleeves": [ 1], "cut": [ 3]}], "parts": 1, "vertices": 480, "sha256": "6cbb1f581ea845696c8011b5f93ee82c73ee9baf37abeb09a1f598e9d3dfed14"},
   { "name": "SKM_LundenLookPiece_084", "any": [
-    { "sleeves": [ 1], "cut": [ 4]}], "parts": 1, "vertices": 480, "sha256": "7ea85021f9387155d0240ca9a029161a05817cb39d26322f81f56cc88f71e671"},
+    { "sleeves": [ 1], "cut": [ 4]}], "parts": 1, "vertices": 480, "sha256": "385185b1d064575a83a809ff23f8dbe2087873f6f9736a186768678bee66b0c2"},
   { "name": "SKM_LundenLookPiece_085", "any": [
-    { "sleeves": [ 1], "gender": [ 0], "cut": [ 0]}], "parts": 2, "vertices": 2304, "sha256": "5d2acf9b612c881f2a42301d20aa068a927350ca0878afc4eba8f8a1297dd357"},
+    { "sleeves": [ 1], "gender": [ 0], "cut": [ 0]}], "parts": 2, "vertices": 2304, "sha256": "893a4919c31b8b9f560b164c502d90d565894a6e2540a88d403045e82753facc"},
   { "name": "SKM_LundenLookPiece_086", "any": [
-    { "sleeves": [ 1], "gender": [ 0], "cut": [ 3]}], "parts": 4, "vertices": 3912, "sha256": "77cb1e03dd10607bdba27781b948a9c2982918b2b00789e44280a49b009092e3"},
+    { "sleeves": [ 1], "gender": [ 0], "cut": [ 3]}], "parts": 4, "vertices": 3912, "sha256": "b8b4d31ffa656dae8902509be44648676995cef2ac6ffe25dfb865f967eeb718"},
   { "name": "SKM_LundenLookPiece_087", "any": [
-    { "sleeves": [ 1], "gender": [ 0], "cut": [ 4]}], "parts": 4, "vertices": 4368, "sha256": "db041455fca4705eca9f057fafca330d6568276f3c1359c9eac961f163801fdb"},
+    { "sleeves": [ 1], "gender": [ 0], "cut": [ 4]}], "parts": 4, "vertices": 4368, "sha256": "a7b1f3e766f12b759a28569c23bb0c6b1a4d7219a8e4a4cea3e0f4e9822bb8c7"},
   { "name": "SKM_LundenLookPiece_088", "any": [
-    { "sleeves": [ 1], "gender": [ 1], "cut": [ 0]}], "parts": 2, "vertices": 2304, "sha256": "6f758e801f036b0aa8bd199b2ee9ed14425f7c417ba36b32b7b6ca2a5a2be943"},
+    { "sleeves": [ 1], "gender": [ 1], "cut": [ 0]}], "parts": 2, "vertices": 2304, "sha256": "e9889e970f70f278e653da1d76d2bc66a7e604c37d3f270488f3d73455ec69d8"},
   { "name": "SKM_LundenLookPiece_089", "any": [
-    { "sleeves": [ 1], "gender": [ 1], "cut": [ 3]}], "parts": 4, "vertices": 3912, "sha256": "fbc7d602b1b5e4d6864f46e89ed493ef4592ec14ae38a831a3190d120024a82c"},
+    { "sleeves": [ 1], "gender": [ 1], "cut": [ 3]}], "parts": 4, "vertices": 3912, "sha256": "d07b2c0c002cc9e888f7a2c95652c4888e53f8399cea012cf75946a70f749dbf"},
   { "name": "SKM_LundenLookPiece_090", "any": [
-    { "sleeves": [ 1], "gender": [ 1], "cut": [ 4]}], "parts": 4, "vertices": 4368, "sha256": "ae2399b49ce325f075833d757ef4f45d6edb8e16f2acfb54058c4fe371823649"},
+    { "sleeves": [ 1], "gender": [ 1], "cut": [ 4]}], "parts": 4, "vertices": 4368, "sha256": "ec58078503f595302521bbda774d3f5e071355df2173e189c91911e6732e0f25"},
   { "name": "SKM_LundenLookPiece_091", "any": [
-    { "style": [ 0]}], "parts": 35, "vertices": 5172, "sha256": "04fcf444656b3e1e7db741c11996b58a0dbb0b9f6f7d984ea591bebab04c20f7"},
+    { "style": [ 0]}], "parts": 35, "vertices": 5172, "sha256": "d35482c6423ebc393cc9f66269beba3c8085c5cea23861bf549fa4155562c64e"},
   { "name": "SKM_LundenLookPiece_092", "any": [
-    { "style": [ 1]}], "parts": 56, "vertices": 8352, "sha256": "7b8fb64fff5bd3a53b57bb29febf7d1be8493f2a4f41e033f6bf4f9607666639"},
+    { "style": [ 1]}], "parts": 56, "vertices": 8352, "sha256": "bed9b399913320c42b7fdaa0fc6956767c17f967ce00ae33e4da3bab1efd230d"},
   { "name": "SKM_LundenLookPiece_093", "any": [
-    { "style": [ 2]}], "parts": 20, "vertices": 6648, "sha256": "394380fe6ff1c1e73da085ec30866e69ee5d7be7e94ee7002359b601dab4c13d"},
+    { "style": [ 2]}], "parts": 20, "vertices": 6648, "sha256": "2e7193fbc7cb0b7fd7a2f4d4d9785c782e9d877d51d9b98347eb87a84460419c"},
   { "name": "SKM_LundenLookPiece_094", "any": [
-    { "style": [ 3]}], "parts": 8, "vertices": 6276, "sha256": "8a5ef8f606bc1cc4a72c07a4787f175bf1296c5be13113e4d131cbd1b98ebfa7"},
+    { "style": [ 3]}], "parts": 8, "vertices": 6276, "sha256": "ba00b1d00dc45ed8650c69139bfb8fda1d6cef3cec0edcf851ba831c1c49b805"},
   { "name": "SKM_LundenLookPiece_095", "any": [
-    { "style": [ 4]}], "parts": 6, "vertices": 23640, "sha256": "9f13b9a45cb569d7f8db2ba3509863ae7c11887e34321b5a32131203673e8455"},
+    { "style": [ 4]}], "parts": 6, "vertices": 23640, "sha256": "4059243d1257c4cdf6aa47d6cae9fcf1577f4921bf41db0a466fe81eb83fba2d"},
   { "name": "SKM_LundenLookPiece_096", "any": [
-    { "watch": [ 1]}], "parts": 4, "vertices": 210, "sha256": "92bb97143710b97acd598c08345895597967930c479ea3fad267c772020f82d5"},
+    { "watch": [ 1]}], "parts": 4, "vertices": 210, "sha256": "af14c88e2caccb2bcb07aea2d1b7e7a57b46c18064301c1b17514ee9c17fe982"},
   { "name": "SKM_LundenLookPiece_097", "any": [
-    { "watch": [ 2]}], "parts": 3, "vertices": 96, "sha256": "811df9eb517c76915ca733945b43ca8025bd9751f3f0c8af87128faefc671716"},
+    { "watch": [ 2]}], "parts": 3, "vertices": 96, "sha256": "82c4986422543c1b1612392463e30058a86202b969265e4d81b19f9120a55074"},
   { "name": "SKM_LundenLookPiece_098", "any": [
-    { "watch": [ 3]}], "parts": 4, "vertices": 234, "sha256": "e492ae28b4d6b20628a10936c13d4725cacde58e5a7e5cb0cc31c108a68496ec"},
+    { "watch": [ 3]}], "parts": 4, "vertices": 234, "sha256": "80217ec188efbc64dc1120af4ed6bf433e6af8f0845e71e150885c7f5aa47b5d"},
   { "name": "SKM_LundenLookPiece_099", "any": [
-    { "watch": [ 4]}], "parts": 4, "vertices": 210, "sha256": "51d6f0bf235198a197ad2b77c90377e9a6d17f0cf912cdb464f0a5216e45d4bd"},
+    { "watch": [ 4]}], "parts": 4, "vertices": 210, "sha256": "b5dd41354f69919ad227b390198055a4e6bdbb4c56682687b688de02922b2af4"},
   { "name": "SKM_LundenLookPiece_100", "any": [
-    { "watch": [ 5]}], "parts": 3, "vertices": 96, "sha256": "6d68be9d23a268a74a5ececd44a9249fe185e377b00a00b3bc0eaef0fa64b87e"},
+    { "watch": [ 5]}], "parts": 3, "vertices": 96, "sha256": "f4003749041ff7d959a2d7b24a01c84e23996a5fef2ee5b37147a63103881c0e"},
   { "name": "SKM_LundenLookPiece_101", "any": [
-    { "watch": [ 6]}], "parts": 4, "vertices": 234, "sha256": "8905068ecd437c7fa20aaa55150e9c6023a543973d24618aba421c9dc4f40268"},
+    { "watch": [ 6]}], "parts": 4, "vertices": 234, "sha256": "bce7886cbfb326dd20064acb55087ee9b78aa1d174531b6e5e1f183ba3894128"},
   { "name": "SKM_LundenLookPiece_102", "any": [
-    {}], "parts": 47, "vertices": 17988, "sha256": "b6636e051dac8c703d6ba5f09d3c53c01885bf21a20543047e7e04c0c449effe"}
+    {}], "parts": 47, "vertices": 17988, "sha256": "40a79399f43c4a5f2636d46a84d430c908981d2e3e4d3f4a95ce14a260625f07"}
  ],
+ "suit": { "torsoWidth": 0.391, "torsoY": 0.9, "torsoTop": 0.71, "mask": 0.291667, "headMin": [ -0.09572, 1.518, -0.098], "headSize": [ 0.191439, 0.243, 0.233952], "headFront": 0.018976, "red": "#c8202a", "blue": "#1d3f9a", "roughness": 0.92
+ },
  "samples": [
   { "what": "legacy 7 digits", "code": "1233541", "values": { "style": 4, "sleeves": 1, "gender": 0, "facial": 0, "beardCut": 0, "legs": 0, "cut": 0, "shoeModel": 0, "socks": 0, "glasses": 0, "earrings": 0, "hat": 0, "phones": 0, "necklace": 0, "ring": 0, "bracelet": 0, "watch": 0}, "pieces": [ "SKM_LundenLookPiece_014", "SKM_LundenLookPiece_021", "SKM_LundenLookPiece_027", "SKM_LundenLookPiece_052", "SKM_LundenLookPiece_053", "SKM_LundenLookPiece_074", "SKM_LundenLookPiece_075", "SKM_LundenLookPiece_080", "SKM_LundenLookPiece_085", "SKM_LundenLookPiece_095", "SKM_LundenLookPiece_102"], "scale": null, "heightCm": null, "linear": { "skin": [ 0.745404, 0.423268, 0.254152], "top": [ 0.045186, 0.254152, 0.076185], "pants": [ 0.152926, 0.102242, 0.059511], "hair": [ 0.254152, 0.262251, 0.278894], "shoes": [ 0.013702, 0.042311, 0.107023], "lips": [ 0.585549, 0.290779, 0.184905], "iris": [ 0.155926, 0.084376, 0.036889], "brow": [ 0.254152, 0.262251, 0.278894]}, "colours": { "skin": "#e0ae8a", "top": "#3c8a4e", "pants": "#6d5a45", "hair": "#8a8c90", "shoes": "#1f3a5c", "iris": "#6e5236", "beard": "#8a8c90", "brow": "#8a8c90"}},
   { "what": "legacy 9 digits", "code": "012340100", "values": { "style": 0, "sleeves": 1, "gender": 0, "facial": 0, "beardCut": 0, "legs": 0, "cut": 0, "shoeModel": 0, "socks": 0, "glasses": 0, "earrings": 0, "hat": 0, "phones": 0, "necklace": 0, "ring": 0, "bracelet": 0, "watch": 0}, "pieces": [ "SKM_LundenLookPiece_014", "SKM_LundenLookPiece_021", "SKM_LundenLookPiece_027", "SKM_LundenLookPiece_052", "SKM_LundenLookPiece_053", "SKM_LundenLookPiece_074", "SKM_LundenLookPiece_075", "SKM_LundenLookPiece_080", "SKM_LundenLookPiece_085", "SKM_LundenLookPiece_091", "SKM_LundenLookPiece_102"], "scale": null, "heightCm": null, "linear": { "skin": [ 0.879622, 0.584078, 0.391572], "top": [ 0.462077, 0.038204, 0.028426], "pants": [ 0.07036, 0.102242, 0.187821], "hair": [ 0.693872, 0.539479, 0.254152], "shoes": [ 0.013702, 0.042311, 0.107023], "lips": [ 0.665812, 0.386943, 0.267082], "iris": [ 0.155926, 0.084376, 0.036889], "brow": [ 0.693872, 0.539479, 0.254152]}, "colours": { "skin": "#f1c9a8", "top": "#b5372f", "pants": "#4b5a78", "hair": "#d9c28a", "shoes": "#1f3a5c", "iris": "#6e5236", "beard": "#d9c28a", "brow": "#d9c28a"}},

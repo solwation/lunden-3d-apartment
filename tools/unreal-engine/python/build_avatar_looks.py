@@ -27,7 +27,7 @@ Assets (one owner, #2291):
 
 Run (Windows checkout; lock every .uasset under Avatar/Looks first; the GLBs in Saved/avatar-parts must match
 avatar-parts.json):
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py [--force | --check]
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py [--force | --check | --pieces-only]
 A run whose inputs are unchanged (metadata Lunden.SpecHash on BPC_LundenLook) saves nothing; --check fails when an
 asset is missing or was built from other inputs. Logs LUNDEN_AVATAR_LOOKS_OK.
 """
@@ -2334,6 +2334,16 @@ def main(argv):
             if not ASSETS.save_asset(package, only_if_is_dirty=False):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_CHOICES_BUILD_OK")
+        return
+    if "--pieces-only" in argv:  # #3233: only the pieces' GLBs changed (their data), the rest of the looks as it is
+        if missing:
+            raise RuntimeError(f"Build the existing avatar looks before importing the pieces anew: {missing}")
+        import_pieces(parts, ASSETS.load_asset(MATERIAL))
+        ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
+        for package in [PIECES + "/" + p["name"] for p in parts["pieces"]] + [COMPONENT]:
+            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+                raise RuntimeError(f"Could not save {package}")
+        u.log("LUNDEN_AVATAR_PIECES_BUILD_OK")
         return
     if check:
         if missing or have != spec:

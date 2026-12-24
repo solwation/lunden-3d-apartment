@@ -226,7 +226,11 @@ function glb(piece) {
       const headRole = Math.round(at.suitRole.array[i]) === 2 ? 1 : 0;
       // COLOR_0.a: #3207 one less the kiss's pout weight (src/avatar.js `pucker`, 8 bits as the web's): 1 where nothing pouts,
       // so every piece without lips keeps its bytes; M_LundenLook narrows and pushes the lips by 1 - a at the kiss cue
-      col.set([at.color.array[i * 3], at.color.array[i * 3 + 1], at.color.array[i * 3 + 2], 1 - (at.pucker ? at.pucker.array[i] / 255 : 0)], (o + i) * 4);
+      // COLOR_0.rg: #3233 the web's suit role of this triangle (src/avatar.js suitRole) as two flags, 0 or 1 so no colour
+      // space can move them: r the torso (1, the printed atlas), g red all over (3 knees and feet, 4 hands). The head (2)
+      // is UV2.y's headRole, everything else is blue. M_LundenLook reads only the alpha; the colour itself is in UV1 / UV2.
+      const role = Math.round(at.suitRole.array[i]);
+      col.set([role === 1 ? 1 : 0, role === 3 || role === 4 ? 1 : 0, 0, 1 - (at.pucker ? at.pucker.array[i] / 255 : 0)], (o + i) * 4);
       // #3100: four UV sets at most (a skeletal mesh keeps MAX_TEXCOORDS = 4); the shade is the colour's red (UV1.x).
       uv.set([r, at.position.array[i * 3 + 2]], (o + i) * 2); // UV0: the colour region (src/avatar.js REGION), #2671 bind pos z
       uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where
@@ -332,7 +336,25 @@ for (const s of LOOKS.samples) {
   for (const sig of mine) if (!built.has(sig)) failures.push(`${s.code}: piece part ${sig} not built by the web`);
 }
 
+// --- the Spider-Man suit on a figure (#3233, python/peer_suit.py): what the web's shader reads (src/avatar.js setSuit) -----
+/** The atlas' mapping: the torso across its widest radius and the atlas height, the head's front over the projection box of
+ * the skull (the same for every look, checked), the mask band as spidersuit.js draws it. */
+function suitOf() {
+  const src = fs.readFileSync(path.join(ROOT, 'src/avatar.js'), 'utf8'), suit = fs.readFileSync(path.join(ROOT, 'src/spidersuit.js'), 'utf8');
+  const top = src.match(/const TORSO_ATLAS_TOP = ([\d.]+);/), profile = src.match(/const TORSO_PROFILE = (\[\[[^;]*\]\]);/);
+  const maskH = suit.match(/const maskH = (\d+)/), height = suit.match(/c\.width = 256; c\.height = (\d+);/);
+  if (!top || !profile || !maskH || !height) throw new Error('avatar-parts: the suit atlas mapping is not where expected');
+  const radius = Math.max(...JSON.parse(profile[1]).map((p) => p[0]));
+  const boxes = LOOKS.samples.map((s) => A.avatarModelGeometry(C.decodeAvatarLook(s.code, 'avatar-parts')).userData.headProjection);
+  const round = (v) => Math.round(v * 1e6) / 1e6, key = (b) => JSON.stringify([...b.min.toArray(), ...b.max.toArray()].map(round));
+  if (new Set(boxes.map(key)).size !== 1) failures.push('suit: the head projection differs between looks');
+  const b = boxes[0];
+  return { torsoWidth: round(2 * radius * 1.15), torsoY: round(olof.bindAt('torso').y), torsoTop: Number(top[1]), mask: round(maskH[1] / height[1]),
+    headMin: b.min.toArray().map(round), headSize: b.max.clone().sub(b.min).toArray().map(round), headFront: round((b.min.z + b.max.z) / 2),
+    red: hex(C.SPIDER.colors.red), blue: hex(C.SPIDER.colors.blue), roughness: C.AVATAR_SURFACE?.finish?.cloth ?? null };
+}
 const glbs = pieces.map((p) => ({ ...p, ...glb(p) }));
+const suit = suitOf();
 const out = {
   formatVersion: 1,
   what: 'The web figure (src/avatar.js avatarModelGeometry) in pieces on the models/avatar-rigged.glb skeleton, for Unreal (#2291). Written by tools/unreal-engine/avatar-parts.mjs.',
@@ -344,6 +366,7 @@ const out = {
   core: pieces.find((p) => p.any.length === 1 && !Object.keys(p.any[0]).length)?.name,
   looksChecked: variants.size, partsFound: partsSeen.size,
   pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, vertices: p.vertices, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
+  suit,
   samples,
 };
 if (failures.length) { console.error(`avatar-parts: ${failures.length} failures:\n  ` + failures.slice(0, 20).join('\n  ')); process.exit(1); }

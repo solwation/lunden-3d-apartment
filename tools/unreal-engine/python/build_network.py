@@ -250,24 +250,26 @@ def player(bp):
         fields.append(g.pure(S + "Conv_DoubleToString", InDouble=number))
     fields += [g.op("SelectString", A="1", B="0", bPickA=p["Crouched"]), g.pure(S + "Conv_IntToString", InInt=p["Pose"]),
                g.pure(S + "Conv_DoubleToString", InDouble=p["HeadYaw"])]
-    # #3232: the seventeenth row, `jp`, only while the jetpack is worn, and #3026: the nineteenth, `dn`, only while dancing: a
-    # launcher from before them refuses a longer frame. Row 18 (the suit, #3233) is empty until its feature sends it.
+    # #3232: the seventeenth row, `jp`, only while the jetpack is worn, #3233: the eighteenth, `sp`, only while the
+    # Spider-Man suit is on (SuitOn), and #3026: the nineteenth, `dn`, only while dancing: a launcher from before them
+    # refuses a longer frame.
+    code = lambda name: g.op("SelectString", A=g.pure(S + "Conv_IntToString", InInt=g.get(name)), B="",  # noqa: E731
+                             bPickA=g.op("Greater_IntInt", A=g.get(name), B=0))
+    suit = g.op("SelectString", A="1", B="", bPickA=g.get("SuitOn"))
+    worn = join(g, ["\n", code("JetCode"), "\n", suit])  # rows 17 and 18
     jet = g.op("SelectString", A=join(g, ["\n", g.pure(S + "Conv_IntToString", InInt=g.get("JetCode"))]), B="",
                bPickA=g.op("Greater_IntInt", A=g.get("JetCode"), B=0))
-    both = join(g, [g.op("SelectString", A=jet, B="\n", bPickA=g.op("Greater_IntInt", A=g.get("JetCode"), B=0)), "\n\n",
-                    g.pure(S + "Conv_IntToString", InInt=g.get("DanceCode"))])
+    jet = g.op("SelectString", A=worn, B=jet, bPickA=g.get("SuitOn"))
+    both = join(g, [worn, "\n", g.pure(S + "Conv_IntToString", InInt=g.get("DanceCode"))])
     dance = g.op("SelectString", A=both, B=jet, bPickA=g.op("Greater_IntInt", A=g.get("DanceCode"), B=0))
     # #3011: the twentieth row, the gym pose "kind,phase" (GymWire, set by BP_LundenOutdoorGym SendPose), only while
     # exercising (rows 17-19 then written out, empty when unused): the launcher sends it as `gx`
-    code = lambda name: g.op("SelectString", A=g.pure(S + "Conv_IntToString", InInt=g.get(name)), B="",  # noqa: E731
-                             bPickA=g.op("Greater_IntInt", A=g.get(name), B=0))
-    gym = join(g, ["\n", code("JetCode"), "\n\n", code("DanceCode"), "\n", g.get("GymWire")])
+    gym = join(g, [worn, "\n", code("DanceCode"), "\n", g.get("GymWire")])
     dance = g.op("SelectString", A=dance, B=gym, bPickA=empty(g, g.get("GymWire")))
     # #3011: the twenty-first row, the own arm pump (PumpNow, from SamplePump: hundredths, "0.37"), only while it is over 0
     # (rows 17-20 then written out): the launcher sends it as `bp` (PlayerRoom.cs, the web's pumpWire)
     pumped = g.op("Greater_DoubleDouble", A=g.get("PumpNow"), B=0.0)
-    full = join(g, ["\n", code("JetCode"), "\n\n", code("DanceCode"), "\n", g.get("GymWire"), "\n",
-                    g.pure(S + "Conv_DoubleToString", InDouble=g.get("PumpNow"))])
+    full = join(g, [gym, "\n", g.pure(S + "Conv_DoubleToString", InDouble=g.get("PumpNow"))])
     dance = g.op("SelectString", A=full, B=dance, bPickA=pumped)
     cat = u.load_class(None, pp.class_path(CAT))
     if cat:
@@ -379,6 +381,8 @@ def build(rest, hz, listener):
                       "DanceCode": pp.INT,
                       # #3232: 0, 1 the jetpack worn, 2 thrusting: set by BP_LundenJetpack (jetpack_peers.py), the web's `jp`
                       "JetCode": pp.INT,
+                      # #3233: the Spider-Man suit is on: set by BP_LundenSpiderSuit (build_spider_suit.py), the web's `sp`
+                      "SuitOn": pp.BOOL,
                       # #3011: "" or "kind,phase" while exercising at the outdoor gym, with the figure's root (cm) and the
                       # apparatus heading (Unreal yaw): set by BP_LundenOutdoorGym (build_outdoor_gym.py SendPose), the web's `gx`
                       "GymWire": pp.STRING, "GymRoot": pp.VEC, "GymYaw": pp.REAL,

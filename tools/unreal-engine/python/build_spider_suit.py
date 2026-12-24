@@ -36,6 +36,7 @@ import player_parts as pp  # noqa: E402
 import yard_bicycle_ride as r  # noqa: E402
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, attach, interactable, visibility_pick, yaw  # noqa: E402
 from build_network_peers import string_eq  # noqa: E402
+import build_network as net  # noqa: E402  #3233: our own `sp`
 import spider_keep  # noqa: E402  #3233
 import spider_top  # noqa: E402  #3233
 
@@ -702,6 +703,7 @@ def events(bp):
     g.run(ME + "SuitFrame", Delta=pp.out(tick, "DeltaSeconds"))
     g.run(ME + "TakeOffKey")
     g.run(ME + "KeepSuit")
+    g.run(ME + "SendSuit")  # #3233
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1060)
     g.branch(g.get("Worn"))
     g.branch(r.valid(g, g.get("Movement")))
@@ -722,6 +724,16 @@ VARIABLES = {
 EDITABLE = ("Worn", "Climbing", "Swinging", "Flinging", "WallN", "Anchor", "V", "Len", "SwingT", "Grabs", "Mantles", "Attaches",
             "Flings", "Shots", "Sticks", "Shot", "ShotTo", "ShotHit", "Model", "Pick", "Strand", "Splats", "Drawer", "SplatAge",
             "NextSplat", "UseId", "Radius", "Half", "FoldRoot", "Down", "DownAt", "TakeOffs", "State")
+
+
+def send(bp):
+    """SendSuit(): the web's `sp: suit.worn` (src/main.js), for the room: BPC_LundenNetwork.SuitOn, the frame's row 18."""
+    g, _ = pp.function(bp, "SendSuit")
+    who = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    g.branch(r.valid(g, who))
+    wire = net.component(g, who, net.COMPONENT)
+    g.branch(r.valid(g, wire))
+    g.set("SuitOn", g.get("Worn"), pp.class_path(net.COMPONENT), wire)
 
 
 def build_class(C, hurt_cm, digest, check):
@@ -761,6 +773,7 @@ def build_class(C, hurt_cm, digest, check):
     frame(bp, C, hurt_cm)
     spider_keep.build(bp, ME, STEP, MOVE)  # #3233
     cheat(bp)  # #2837
+    send(bp)  # #3233
     events(bp)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())

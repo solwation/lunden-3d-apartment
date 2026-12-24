@@ -10725,7 +10725,17 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
 - **Room protocol (#3233).** The launcher accepts optional presence row 18 after the jetpack. A 1 sends
   `sp: true`, while 0, empty or absent omits the field. Each peer with a position has an `sp id 1|0` row.
   `PlayerBridgeTests` checks both directions through the local Worker including a return to the older format.
-  The game still needs to send this flag and apply it to peers.
+- **The game's side (#3233, `peer_suit.py`).** `BP_LundenSpiderSuit.SendSuit` sets `BPC_LundenNetwork.SuitOn` every tick
+  (`suit.worn`), which writes row 18. `BPC_LundenNetworkPeers.ReadSuit` reads the `sp` rows into
+  `BP_LundenPeer.ShowSuit`, and `SuitStep` dresses the figure's pieces in `M_LundenPeerSuit` while it is on (also when the
+  look is dressed anew); their own material comes back after. The material is masked: blue all over, red head, hands and
+  lower legs, the web's printed atlas (`spider-top.png`) on the torso and the mask band on the face; hair, eyes, glasses,
+  hats and jewellery are clipped, as the web collapses them. It reads the pieces' own data: `avatar-parts.mjs` puts the
+  web's `suitRole` in the vertex colour (r torso, g hands, knees and feet; the head is in UV2.y already) and the atlas
+  mapping in `avatar-parts.json` `suit`. `build_avatar_looks.py --pieces-only` imports just the pieces anew.
+  Not carried: the web's flattened nose and the climbing, swinging and flying poses of another player (`am`).
+  Test: `tests/test_spider_peers.py` (PIE, `-WithRhi`); web pictures: `capture-avatar-looks.cjs … CODE:suit`.
+  Results: [docs/verification/3233/peers/](../verification/3233/peers/README.md).
 - **Laying it down and its saved place (#3233, `spider_keep.py`).** The folds and the E button hang on one empty root
   (`FoldRoot`) on the drawer's pivot. E with nothing to use while it can come off (on the ground, not on a wall or a
   strand, empty hands, not seated; indoors too) lays it SPIDER.drop in front of the feet when that is level and clear,
@@ -10735,8 +10745,8 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   (saved from Chrome; `TOP_SHA` pins the function's text), on a plane over the folded suit, the mask band toward the back.
 - **Webs indoors (#3233).** The click shoots from empty hands indoors too: the splat sticks, and `Attach` (outdoors
   only) does not pull.
-- **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), the suit
-  on other players (`sp`). (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
+- **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), other
+  players' climbing and swinging poses (`am`). (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
   the body under it, with the capsule's top rather than the web's headroom.) **Known deviation (#3234):**
   the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 
